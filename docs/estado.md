@@ -16,6 +16,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; ampliación del 2026-11-30: `.gitleaksignore` en la raíz del repositorio (falso positivo de la detección de secretos). Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
+| IT-010 Componentes de interfaz (segunda parte) | programador-2 | `iter/IT-010-componentes-ui-2` | `/root/wt/IT-010` | En `src/frontend/`: `bibliotecas/ui/` (carpetas nuevas y `index.ts`), `aplicacion/src/app/muestra/`, `LEEME.md` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
