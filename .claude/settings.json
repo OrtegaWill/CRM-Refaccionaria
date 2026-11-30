@@ -1,3 +1,25 @@
 {
-  "model": "claude-opus-5-5"
+  "model": "claude-opus-5-5",
+  "permissions": {
+    "allow": [
+      "Bash(git status*)", "Bash(git log*)", "Bash(git diff*)", "Bash(git show*)",
+      "Bash(git add *)", "Bash(git commit *)", "Bash(git fetch*)", "Bash(git merge *)",
+      "Bash(git merge-base *)", "Bash(git rev-parse *)",
+      "Bash(git worktree list*)", "Bash(git worktree add *)",
+      "Bash(git push origin iter/*)", "Bash(git push -u origin iter/*)",
+      "Bash(git push -q origin iter/*)", "Bash(git push -q -u origin iter/*)",
+      "Bash(git push origin main)", "Bash(git push -q origin main)",
+      "Bash(gh pr create *)", "Bash(gh pr checks *)", "Bash(gh pr view *)", "Bash(gh pr list*)",
+      "Bash(gh run view *)", "Bash(gh run watch *)", "Bash(gh run list*)", "Bash(gh api repos/*)",
+      "Bash(dotnet build *)", "Bash(dotnet test *)", "Bash(dotnet format *)",
+      "Bash(dotnet list *)", "Bash(dotnet restore *)", "Bash(dotnet run *)",
+      "Bash(npm *)", "Bash(npx *)", "Bash(node *)",
+      "Bash(docker *)", "Bash(python3 *)", "Bash(curl *)"
+    ],
+    "ask": [
+      "Bash(gh pr merge *)", "Bash(git push --force*)", "Bash(git push -f *)",
+      "Bash(git push origin --delete *)", "Bash(git branch -d *)", "Bash(git branch -D *)",
+      "Bash(git worktree remove *)", "Bash(git reset --hard*)"
+    ]
+  }
 }

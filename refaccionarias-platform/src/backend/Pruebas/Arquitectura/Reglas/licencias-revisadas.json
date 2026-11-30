@@ -12,14 +12,14 @@
       "paquete": "NetArchTest.Rules",
       "version": "1.3.2",
       "licencia": "MIT",
-      "fuente": "https://github.com/BenMorris/NetArchTest/blob/master/LICENSE",
+      "fuente": "https://github.com/BenMorris/NetArchTest/blob/v1.3.2/LICENSE",
       "revisado": "2026-11-30"
     },
     {
       "paquete": "xunit.abstractions",
       "version": "2.0.3",
       "licencia": "Apache-2.0",
-      "fuente": "https://github.com/xunit/abstractions.xunit/blob/main/license.txt",
+      "fuente": "https://github.com/xunit/abstractions.xunit/blob/f62f6907f7a209865fe9cbbd99612c0a28fe4bf5/license.txt",
       "revisado": "2026-11-30"
     }
   ]

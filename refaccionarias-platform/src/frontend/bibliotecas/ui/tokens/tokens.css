@@ -43,6 +43,8 @@
   --control-md: 36px;
   --control-touch: 44px;
   --control-primary: 54px;
+  --control-search: 52px;     /* búsqueda principal (SC-006) */
+  --control-search-sm: 34px;  /* búsqueda de lista (SC-006) */
 
   /* Estructura */
   --rail-width: 76px;      /* navegación del POS */
@@ -50,6 +52,8 @@
   --topbar-height: 52px;
   --statusbar-height: 30px;
   --ticket-width: 400px;
+  --panel-width: 400px;    /* panel lateral y diálogo (SC-006) */
+  --row-height: 56px;      /* fila de tabla por omisión: 50 a 62 px (SC-006) */
 
   /* Movimiento: corto y solo para dar continuidad */
   --motion-fast: 120ms;

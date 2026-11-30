@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 
@@ -8,6 +10,7 @@ namespace Plataforma.Pruebas.Integracion.Anfitrion;
 public sealed class RegistroDeAccesoPruebas : IDisposable
 {
     private const string CategoriaAcceso = "Plataforma.Anfitrion.Sucursal.Acceso";
+    private const string CategoriaArranque = "Microsoft.Hosting.Lifetime";
 
     private readonly FabricaAnfitrion _fabrica = new(new ModuloPrueba());
 
@@ -18,6 +21,7 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
     {
         fabrica ??= _fabrica;
         using var cliente = fabrica.CreateClient();
+        await EsperarArranque(fabrica);
         fabrica.Registro.Limpiar();
         using var peticion = new HttpRequestMessage(metodo, ruta);
         if (correlacion is not null)
@@ -27,14 +31,36 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
 
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer token-que-no-debe-aparecer");
         var respuesta = await cliente.SendAsync(peticion);
-        return (respuesta, fabrica.Registro.Lineas);
+        return (respuesta, [.. fabrica.Registro.Lineas.Where(l => l.Categoria != CategoriaArranque)]);
     }
+
+    /// <summary>
+    /// El anfitrión escribe su línea de arranque («Application started…») de forma asíncrona respecto de CreateClient:
+    /// si llega después de limpiar, cae dentro de las líneas de la petición. Se espera a que el anfitrión dé el arranque
+    /// por hecho; la garantía de fondo es que <see cref="Pedir"/> descarta la categoría de arranque. Las pruebas de
+    /// datos sensibles examinan todo lo demás; las de correlación, solo las líneas de la petición.
+    /// </summary>
+    private static async Task EsperarArranque(FabricaAnfitrion fabrica)
+    {
+        var arrancado = fabrica.Services.GetRequiredService<IHostApplicationLifetime>().ApplicationStarted;
+        var limite = DateTime.UtcNow.AddSeconds(10);
+        while (!arrancado.IsCancellationRequested)
+        {
+            Assert.True(DateTime.UtcNow < limite, "El anfitrión no terminó de arrancar en 10 s.");
+            await Task.Delay(5);
+        }
+    }
+
+    /// <summary>Solo las líneas de la petición: las del registro de acceso y las del canal, que llevan el identificador de la petición (RequestId) en su ámbito.</summary>
+    private static IReadOnlyList<LineaRegistro> LineasDeLaPeticion(IReadOnlyList<LineaRegistro> lineas) =>
+        [.. lineas.Where(l => l.Categoria == CategoriaAcceso || l.Ambitos.Any(a => a.ContainsKey("RequestId")))];
 
     private static LineaRegistro Acceso(IReadOnlyList<LineaRegistro> lineas) =>
         Assert.Single(lineas, l => l.Categoria == CategoriaAcceso);
 
     private static void TodasLlevanCorrelacion(IReadOnlyList<LineaRegistro> lineas, string esperada)
     {
+        lineas = LineasDeLaPeticion(lineas);
         Assert.NotEmpty(lineas);
         foreach (var linea in lineas)
         {
@@ -100,7 +126,7 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
         Assert.NotEqual("malo\"{}<script>", devuelta);
         Assert.Equal(devuelta, Acceso(lineas).Correlacion);
         TodasLlevanCorrelacion(lineas, devuelta);
-        Assert.DoesNotContain(lineas, l => l.Correlacion!.Contains('<', StringComparison.Ordinal));
+        Assert.DoesNotContain(LineasDeLaPeticion(lineas), l => l.Correlacion!.Contains('<', StringComparison.Ordinal));
     }
 
     [Fact]

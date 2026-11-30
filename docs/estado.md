@@ -16,8 +16,6 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; ampliación del 2026-11-30: `.gitleaksignore` en la raíz del repositorio (falso positivo de la detección de secretos). Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
-| IT-006 Componentes de interfaz: búsqueda, tabla, panel lateral y diálogo | programador-2 | `iter/IT-006-componentes-ui` | `/root/wt/IT-006` | `refaccionarias-platform/src/frontend/` (completa); `.github/workflows/frontend.yml` | 2026-11-30 (en revisión, pull request 5) |
-| IT-008 Prueba intermitente del registro de acceso | programador-2 | `iter/IT-008-prueba-intermitente` | `/root/wt/IT-008` | `src/backend/Pruebas/Integracion/Anfitrion/` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -28,6 +26,9 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-004 Primeras tablas: organización, empresa y sucursal | programador-1 | Aceptada (DEC-072); 13 criterios; `core/0001`; transacción compartida; rutas declaradas una vez; pull request 4 | 2026-11-30 |
 | IT-002 Estructura de la aplicación web y base del Design System | programador-2 | Aceptada (DEC-074); 13 criterios; SC-005 opción B; pull request 3 | 2026-11-30 |
 | IT-007 Mantenimiento de la integración continua del servidor | programador-2 | Aceptada (DEC-077); pendientes 13–15 de IT-001 resueltos; pull request 6 | 2026-11-30 |
+| IT-006 Componentes de interfaz | programador-2 | Aceptada (DEC-078); búsqueda, tabla, panel, diálogo; SC-006; pull request 5 | 2026-11-30 |
+| IT-008 Prueba intermitente del registro de acceso | programador-2 | Aceptada (DEC-078); pull request 8 | 2026-11-30 |
+| IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | Aceptada (DEC-082); gitleaks por rango, digest, acciones por SHA, auditoría npm; pull request 9 | 2026-11-30 |
 
 ## Cola
 
@@ -37,7 +38,6 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 |---|---|---|---|---|
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5); de IT-003: cadena mal escrita dentro del mensaje agrupado, salida limpia en lugar del código 134 y comentario largo en `VerificadorArranque.cs` (por planear; DEC-063, SC-002, DEC-066) | SPEC-CORE-001, paso 1 | — | Por definir |
 | 3b | **IT-005 Usuarios y sesión** (ficha `docs/iteraciones/IT-005.md`; plan aprobado por delegación, DEC-071; **en curso**). Tokens opacos con resumen, PBKDF2, bloqueo por intentos, puerto de dispositivo con implementación solo de desarrollo | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 (servidor) | Iteración de interfaz |
-| 3c | **IT-006 Componentes de interfaz** (ficha `docs/iteraciones/IT-006.md`; plan aprobado por delegación, DEC-071; **en curso**). Búsqueda, tabla de datos con lista virtual, panel lateral y diálogo; pendientes menores de IT-002 | Design System; SPEC-CORE-001, paso 7 (componentes) | — | IT-005 |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405, las rutas de administración y la operación de baja definitiva de sucursal (DEC-075) | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |
@@ -49,7 +49,8 @@ El detalle de cada pendiente está en `docs/iteraciones/IT-001.md`, sección "Pe
 ## Bloqueos y pendientes para Ortega
 
 1. **Resuelto el 2026-11-30:** ADR-014 aceptado (DEC-066) y su cambio de ORM construido en IT-003 (DEC-069): Entity Framework Core 10 con el proveedor de Microting; arrancar sin migrar es «solo verificar» en producción; identificador en `BINARY(16)`. Rutas mínimas por módulo (DEC-067, SC-004). Siguiente paso: planear la iteración 3.
-2. Para la aplicación web (IT-002): **resuelto** el 2026-11-30, Node 26.13.1 LTS instalado en `/opt/node` con autorización de Ortega (el Node 12 del sistema queda sin uso).
+2. Pendientes de herramientas del frontend (de IT-009): `auditoria.mjs` usa `new URL().pathname`, que falla con rutas con espacios o en Windows, y la caducidad de las excepciones se mide en hora universal. Se atienden en el próximo cambio de `herramientas/`. Regla para fusionar IT-005: siempre con un commit de fusión, nunca con rebase, porque `.gitleaksignore` depende del SHA `b94facb`.
+3. Para la aplicación web (IT-002): **resuelto** el 2026-11-30, Node 26.13.1 LTS instalado en `/opt/node` con autorización de Ortega (el Node 12 del sistema queda sin uso).
 3. Datos del negocio que no bloquean la Etapa 1 pero sí etapas siguientes: PAC, política de devoluciones, descuentos y márgenes, datos reales del cliente, sistema operativo del servidor de sucursal.
 
 4. Limpieza: borrar los worktrees `/root/wt/IT-001` y `/root/wt/IT-003` y las ramas `iter/IT-001-estructura-backend` e `iter/IT-003-orm-ef10`, locales y en GitHub.

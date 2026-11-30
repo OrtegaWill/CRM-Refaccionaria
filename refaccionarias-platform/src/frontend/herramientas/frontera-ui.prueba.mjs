@@ -38,6 +38,9 @@ describe('Frontera de la biblioteca ui (IT-002, criterio 3)', () => {
       "import { LucideAngularModule } from '@lucide/angular';",
       "import { Boton } from '../boton/boton';",
       "import { Insignia } from '@ui/insignia/insignia';",
+      "import { Dialog } from '@angular/cdk/dialog';",
+      "import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';",
+      "import { Tabla } from '../tabla/tabla';",
     ].join('\n');
     expect(await violaciones(`${codigo}\nexport const a = 1;\n`, EN_UI)).toHaveLength(0);
   });

@@ -1,0 +1,31 @@
+<label class="solo-lector" [for]="id">{{ etiqueta() }}</label>
+<div class="control">
+  <svg [lucideIcon]="iconoBuscar" size="1.3em" aria-hidden="true"></svg>
+  <input
+    #campo
+    [id]="id"
+    type="search"
+    autocomplete="off"
+    [value]="valor()"
+    [placeholder]="marcador()"
+    [disabled]="deshabilitado()"
+    [attr.aria-keyshortcuts]="atajo()"
+    (input)="alEscribir($event)"
+    (keydown.enter)="alPulsarEnter($event)"
+  />
+  @if (valor() && !deshabilitado()) {
+    <button
+      uiBoton
+      type="button"
+      variante="fantasma"
+      tamano="compacto"
+      [soloIcono]="true"
+      [icono]="iconoLimpiar"
+      aria-label="Limpiar búsqueda"
+      (click)="limpiar()"
+    ></button>
+  }
+  @if (atajo(); as a) {
+    <kbd uiTecla>{{ a }}</kbd>
+  }
+</div>

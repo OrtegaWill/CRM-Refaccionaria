@@ -1,0 +1,154 @@
+:host {
+  display: block;
+  height: 100%;
+  min-height: calc(var(--space-12) * 6);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+  overflow: hidden;
+}
+
+/* Desplazamiento horizontal en pantallas angostas */
+.contenedor {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow-x: auto;
+}
+
+.interior {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  width: 100%;
+  min-width: min-content;
+  min-height: 0;
+}
+
+/* Cargando o vacía: el encabezado no se estira; debajo va el esqueleto o el estado vacío */
+.interior.sin-filas {
+  flex: none;
+}
+
+.interior:focus {
+  outline: none;
+}
+
+.fila {
+  display: grid;
+  grid-template-columns: var(--plantilla);
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  border-left: 2px solid transparent;
+}
+
+.encabezado {
+  flex: none;
+  height: var(--control-md);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.envoltura-encabezado {
+  flex: none;
+  overflow-y: hidden;
+  scrollbar-gutter: stable;
+}
+
+.cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  scrollbar-gutter: stable;
+}
+
+.cuerpo .fila:hover {
+  background: var(--surface-2);
+}
+
+.cuerpo .fila.seleccionada {
+  border-left-color: var(--primary);
+  background: var(--primary-soft);
+}
+
+.interior:focus-visible .fila.activa {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+.celda {
+  min-width: 0;
+  padding: 0 var(--space-3);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.celda[data-tipo='codigo'] {
+  font: var(--text-code);
+}
+
+.celda[data-tipo='cifra'] {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.casilla {
+  display: flex;
+  justify-content: center;
+}
+
+input[type='checkbox'] {
+  width: var(--space-4);
+  height: var(--space-4);
+  margin: 0;
+  accent-color: var(--primary);
+  cursor: pointer;
+}
+
+input[type='checkbox']:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+.orden {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  cursor: pointer;
+}
+
+.orden:hover {
+  color: var(--text);
+}
+
+.orden:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.celda[data-tipo='cifra'] .orden {
+  flex-direction: row-reverse;
+}
+
+ui-esqueleto {
+  flex: none;
+}
+
+@media (pointer: coarse) {
+  input[type='checkbox'] {
+    width: var(--space-6);
+    height: var(--space-6);
+  }
+}

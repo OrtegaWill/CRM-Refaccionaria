@@ -28,15 +28,16 @@ env:
 
 jobs:
   construir-y-probar:
-    name: Compilar, analizar y probar
+    name: "Frontend: compilar, analizar y probar"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
       run:
         working-directory: ${{ env.RAIZ }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # Acciones fijadas por el SHA completo de su versión estable (IT-009 P3, como en IT-007); ambas corren con node24.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: ${{ env.RAIZ }}/.nvmrc
           cache: npm
@@ -44,7 +45,12 @@ jobs:
       - name: Instalar dependencias (instalación limpia)
         run: npm ci
       - name: Paquetes con vulnerabilidades conocidas (producción)
-        run: npm audit --omit=dev --audit-level=high
+        # Política de IT-009 P4: falla con un aviso alto o crítico sin excepción vigente en
+        # auditoria-excepciones.json, o con una excepción vencida. "npm audit" termina en 1 si hay avisos;
+        # el guion lee su salida y también falla si no puede interpretarla (sin red, error del registro).
+        run: |
+          npm audit --json --omit=dev > "$RUNNER_TEMP/auditoria.json" || true
+          npm run auditoria -- "$RUNNER_TEMP/auditoria.json"
       - name: Licencias de los paquetes (sin GPL, AGPL ni LGPL)
         run: npm run licencias
       - name: Formato
@@ -53,7 +59,7 @@ jobs:
         run: npm run lint
       - name: Pruebas de componentes (con axe-core)
         run: npm test
-      - name: Pruebas de herramientas (contraste, valores sueltos, palabras del giro, frontera, licencias)
+      - name: Pruebas de herramientas (contraste, valores sueltos, palabras del giro, frontera, licencias, auditoría)
         run: npm run test:herramientas
       - name: Compilar para producción sin advertencias
         run: |

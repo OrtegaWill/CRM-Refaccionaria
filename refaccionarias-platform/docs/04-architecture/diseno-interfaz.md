@@ -1,6 +1,6 @@
 # Diseño de interfaz y Design System
 
-Versión 1.1, del 2026-11-30 (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
+Versión 1.2, del 2026-11-30 (SC-006: tokens de búsqueda, panel y fila, sin cambio visible). Versión 1.1, del mismo día (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
 
 Este documento es la línea de diseño de toda la plataforma: POS, CRM, inventarios, compras, taller, finanzas, reportes y administración. Fija la identidad visual, los tokens, los componentes, los patrones y las reglas de interacción que comparte toda pantalla.
 
@@ -85,8 +85,8 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 |---|---|
 | Espaciado (escala de 4) | 4, 8, 12, 16, 20, 24, 32, 48 |
 | Radios | 7 (controles pequeños), 8 (controles), 12 (tarjetas y tablas), 16 (tarjetas táctiles), píldora |
-| Tamaños de control | 28 (compacto), 36 (normal), 44 (táctil), 54 (acción principal del POS) |
-| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px |
+| Tamaños de control | 28 (compacto), 36 (normal), 44 (táctil), 54 (acción principal del POS); búsqueda principal 52 (`--control-search`) y de lista 34 (`--control-search-sm`) (SC-006) |
+| Estructura | Riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px; panel lateral y diálogo 400 px (`--panel-width`); fila de tabla 56 px por omisión, entre 50 y 62 (`--row-height`; la lista virtual lo refleja en TypeScript y una prueba vigila que coincidan) (SC-006) |
 | Movimiento | 120 a 180 ms, solo para dar continuidad; se desactiva con «reducir movimiento» |
 
 Elevación, con sombra en dos capas: una de contacto y una difusa.

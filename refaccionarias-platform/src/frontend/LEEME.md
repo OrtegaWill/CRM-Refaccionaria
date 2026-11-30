@@ -1,7 +1,8 @@
 # Aplicación web (src/frontend)
 
 Aplicación Angular de la plataforma: el cascarón (marco vacío por ahora) y la biblioteca `ui` con el
-Design System. Se construyó en IT-002 (SPEC-CORE-001, paso 7: solo el marco visual). Las reglas
+Design System. Se construyó en IT-002 (SPEC-CORE-001, paso 7: solo el marco visual) y se amplió en
+IT-006 con búsqueda, tabla de datos, panel lateral y diálogo. Las reglas
 visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de implementación está en
 `Prototipo/GUIA-ANGULAR.md`.
 
@@ -9,6 +10,11 @@ visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de imple
 
 - **Node 26.13.1 LTS** (`.nvmrc`) y npm 11. Con otra versión de Node, `npm ci` se detiene (`engine-strict`).
 - Acceso al registro de npm solo para instalar. La aplicación ya compilada no carga nada de internet.
+- Scripts de instalación: `allowScripts` de `package.json` (npm 11) los declara todos y ninguno se
+  ejecuta. `esbuild`, `lmdb`, `msgpackr-extract` y `@parcel/watcher` están negados: sus scripts solo
+  verifican o recompilan binarios opcionales (caché y modo `watch`) y sin ellos la compilación y las
+  pruebas funcionan igual (se comprobó). Un paquete nuevo con scripts hace que `npm ci` avise: se
+  revisa y se aprueba con `npm install-scripts approve <paquete>` o se niega con `deny`.
 
 ## Comandos (desde `refaccionarias-platform/src/frontend`)
 
@@ -35,7 +41,9 @@ src/frontend/
     src/app/muestra/          página de muestra, solo en desarrollo
     src/app/muestra.rutas*.ts rutas de la muestra: vacías en producción, reales en desarrollo
   bibliotecas/
-    ui/                       Design System: tokens, boton, campo, insignia, aviso, tecla
+    ui/                       Design System: tokens, boton, campo, insignia, aviso, tecla (IT-002);
+                              busqueda, tabla, superposicion (panel y diálogo), estado-vacio y
+                              esqueleto (IT-006)
       tokens/tokens.css       FUENTE de todos los valores visuales (colores, tamaños, sombras)
       tokens/fuentes.css      Inter y JetBrains Mono desde los paquetes @fontsource-variable (OFL-1.1)
       pruebas/                auxiliares de prueba (axe); no entran en la aplicación
@@ -46,6 +54,29 @@ src/frontend/
 Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*` (carpetas, no paquetes publicados).
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
+## Componentes de `ui` (IT-006)
+
+Todos se importan de `@ui`. Ninguno tiene lógica de negocio ni llama al servidor: reciben datos y
+emiten eventos. Cada uno se ve en `/muestra` (solo en desarrollo).
+
+| Componente              | Cómo se usa                                                                                                 | Eventos y notas                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ui-busqueda`           | `<ui-busqueda etiqueta="…" tamano="principal" atajo="F2" [(valor)]="texto" [retardo]="250" />`              | `buscar` (texto, tras `retardo` ms sin escribir y al limpiar), `accion` (Enter, cancela el retardo). `enfocar()` pasa el foco al campo. `principal` mide 52 px y `lista` 34 px. La normalización de códigos y la tolerancia a errores son del servidor                                                                                                                                                                                                                                                                                                                 |
+| `ui-tabla`              | `<ui-tabla etiqueta="…" [columnas]="…" [filas]="…" [claveFila]="…" accionVacio="…" />`                      | Columnas `texto`, `codigo` (monoespaciada) y `cifra` (derecha, cifras tabulares), con `valor` o `plantilla` propios. `seleccionable` `ninguna`, `simple` o `multiple` con `[(seleccion)]` (claves de fila). `[(orden)]` con `ascendente`, `descendente` o sin orden: la pantalla ordena `filas`. `cargando` muestra esqueleto; sin filas, el estado vacío con su acción (`accionVacioElegida`). `activar` con Enter o doble clic. Lista virtual del CDK de `altoFila` px (50 a 62; 56 por omisión): quien la use le da un alto (por ejemplo, un contenedor con altura) |
+| `SuperposicionServicio` | `abrirPanel(contenido, { titulo, datos })` y `abrirDialogo(...)`                                            | `contenido` es un componente o una `ng-template`. Devuelve una `RefSuperposicion` (`cerrar(resultado)`, `cerrado`). Un componente recibe la referencia y los datos por inyección (`RefSuperposicion`, `DATOS_SUPERPOSICION`); una plantilla, en `let-datos` y `let-ref="ref"`. El panel cierra con el fondo por omisión; el diálogo, no (`cerrarConFondo`). `rol: 'alertdialog'` para confirmar algo irreversible                                                                                                                                                      |
+| `ui-estado-vacio`       | `<ui-estado-vacio variante="sin-resultados" titulo="…"><button uiBoton accion>…</button></ui-estado-vacio>` | Siempre lleva la siguiente acción (atributo `accion`); en desarrollo lanza un error si falta                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ui-esqueleto`          | `<ui-esqueleto tipo="filas" [cantidad]="6" />`                                                              | Región de estado con «Cargando» para lector de pantalla; sin animación con «reducir movimiento»                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+**Foco, Esc y overlay (panel y diálogo).** Van sobre `@angular/cdk/dialog`, que a su vez usa el
+overlay del CDK. El CDK pone el `role`, `aria-modal`, el título enlazado por `aria-labelledby`, la
+trampa de foco y devuelve el foco al elemento que abrió. Al abrir, el foco va al primer control del
+cuerpo (o a «Cerrar» si no hay). Esc y el fondo los atiende el servicio, para poder desactivar el
+fondo sin perder Esc. La pantalla de fondo no se destruye.
+
+**Tabla y teclado.** La tabla es una sola parada con Tab (`role="grid"` con `aria-activedescendant`,
+porque las filas de una lista virtual se reciclan): flechas, Inicio, Fin, RePág y AvPág mueven la fila
+activa; Enter emite `activar`; Espacio selecciona.
+
 ## Reglas que vigila el código
 
 - **Frontera de `ui`** (`eslint.config.mjs`): `ui` no importa de `nucleo`, de la aplicación ni de
@@ -55,6 +86,13 @@ Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 - **Sin valores sueltos:** ningún color, tamaño ni sombra escrito a mano fuera de `tokens.css`
   (`herramientas/valores-sueltos.prueba.mjs`). Si falta un token, se agrega primero a
   `diseno-interfaz.md` y a `tokens.css` por solicitud de cambio.
+- **Iconos decorativos:** cada icono de `ui` declara `aria-hidden="true"` en su plantilla
+  (`herramientas/iconos-decorativos.prueba.mjs`); los hexadecimales de 3 y 4 dígitos se detectan
+  también en html y ts, donde `#abc` podría ser una referencia de plantilla.
+- **Tema antes del primer pintado:** `aplicacion/src/index.html` trae un guion en línea que pone
+  `theme-dark` o `theme-light` en `<html>` antes de que arranque Angular, con la misma clave y regla
+  que `TemaServicio` (`herramientas/tema-inicial.prueba.mjs`). Si se agrega una política de
+  seguridad de contenido, ese guion entra por su hash.
 - **Contraste:** los pares de texto de `tokens.css` superan 4.5:1 en claro y oscuro
   (`herramientas/contraste.prueba.mjs`). Si se cambia un color, esa prueba lo revisa.
 - **Accesibilidad:** cada componente se prueba con `axe-core` en cada estado. `axe-core` solo es
@@ -70,7 +108,8 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance de IT-002
+## Fuera de alcance de IT-002 e IT-006
 
 Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), sesión, menú por
-permisos, servicio de atajos, llamadas HTTP, pruebas de punta a punta y los demás componentes.
+permisos, servicio de atajos, paleta de comandos, indicador de conexión, llamadas HTTP, pruebas de
+punta a punta y los componentes que faltan (selector, pestañas, contador, notificación breve).

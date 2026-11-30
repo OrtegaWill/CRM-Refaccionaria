@@ -122,4 +122,17 @@ describe('Boton (IT-002, criterio 6; diseno-interfaz.md §4)', () => {
     cont.remove();
     expect(v.some((x) => x.startsWith('button-name'))).toBe(true);
   });
+  it('hover del primario: fondo y borde --primary-hover con texto --on-primary (SC-005, M-8)', () => {
+    montar((a) => (a.variante = 'primario'));
+    const css = textoDeEstilos();
+    const regla = css.match(/data-variante=["']?primario["']?[^{}]*:hover[^{}]*\{([^}]*)\}/);
+    expect(regla, 'debe existir la regla de hover del primario').not.toBeNull();
+    expect(regla![1]).toMatch(/background:\s*var\(--primary-hover\)/);
+    expect(regla![1]).toMatch(/border-color:\s*var\(--primary-hover\)/);
+    // El texto no cambia en hover: sigue el --on-primary de la regla base del primario.
+    expect(regla![1]).not.toMatch(/(?<!-)color:/);
+    expect(css).toMatch(
+      /data-variante=["']?primario["']?[^{}]*\{[^}]*color:\s*var\(--on-primary\)/,
+    );
+  });
 });
