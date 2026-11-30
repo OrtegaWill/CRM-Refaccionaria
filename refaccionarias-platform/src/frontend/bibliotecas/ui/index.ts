@@ -29,3 +29,14 @@ export type {
   VarianteVacioTabla,
   TipoColumna,
 } from './tabla/tabla';
+export { Selector } from './selector/selector';
+export type { OpcionSelector } from './selector/selector';
+export { Segmentado } from './segmentado/segmentado';
+export type { OpcionSegmentada } from './segmentado/segmentado';
+export { Pestanas } from './pestanas/pestanas';
+export type { ActivacionPestanas, Pestana } from './pestanas/pestanas';
+export { Contador } from './contador/contador';
+export type { TamanoContador } from './contador/contador';
+export { DURACION_NOTIFICACION, NotificacionServicio } from './notificacion/notificacion.servicio';
+export type { Notificacion, OpcionesNotificacion } from './notificacion/notificacion.servicio';
+export { Notificaciones } from './notificacion/notificaciones';
