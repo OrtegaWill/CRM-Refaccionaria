@@ -12,7 +12,13 @@ namespace Plataforma.Anfitrion.Sucursal;
 /// <summary>Arranque del servidor de sucursal: configuración, módulos, canal de peticiones y rutas.</summary>
 public static class AnfitrionSucursal
 {
-    public static WebApplication Construir(WebApplicationBuilder constructor, IReadOnlyList<IModulo> modulos)
+    /// <param name="constructor">Constructor de la aplicación web.</param>
+    /// <param name="modulos">Módulos cargados.</param>
+    /// <param name="delProducto">Módulos que el producto contiene y que se migran siempre; por omisión, <see cref="ModulosDeSucursal.DelProducto"/>.</param>
+    public static WebApplication Construir(
+        WebApplicationBuilder constructor,
+        IReadOnlyList<IModulo> modulos,
+        IReadOnlyList<ModuloDelProducto>? delProducto = null)
     {
         ArgumentNullException.ThrowIfNull(constructor);
         ArgumentNullException.ThrowIfNull(modulos);
@@ -33,6 +39,11 @@ public static class AnfitrionSucursal
         constructor.Services.AddSingleton(fuente);
         constructor.Services.AddHostedService<VerificadorArranque>();
         constructor.Services.AddHostedService<MigracionesAlArrancar>();
+
+        foreach (var modulo in delProducto ?? ModulosDeSucursal.DelProducto)
+        {
+            constructor.Services.AddSingleton(modulo);
+        }
 
         foreach (var modulo in modulos)
         {

@@ -1,5 +1,8 @@
+using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
+using Plataforma.Anfitrion.Sucursal;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Configuracion;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Pruebas.Integracion.Base;
@@ -209,5 +212,57 @@ public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         using var segunda = new FabricaAnfitrion().ConConfiguracion(configuracion);
         var ex = Assert.ThrowsAny<Exception>(() => segunda.CreateClient());
         Assert.Contains("0001_crea_tabla_base.sql", ex.ToString(), StringComparison.Ordinal);
+    }
+
+    private async Task<Dictionary<string, string?>> ConfiguracionDeAnfitrionAsync(string raiz) => new()
+    {
+        ["Plataforma:BaseDatos:CadenaConexion"] = await MySql.CrearBaseVaciaAsync(),
+        ["Plataforma:Migraciones:Ruta"] = raiz,
+        ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
+    };
+
+    [Fact]
+    public async Task AC_IT004_6_un_modulo_del_producto_que_no_esta_cargado_igual_queda_migrado()
+    {
+        var raiz = CopiarGuiones();
+        var configuracion = await ConfiguracionDeAnfitrionAsync(raiz);
+        var cadena = configuracion["Plataforma:BaseDatos:CadenaConexion"]!;
+
+        // "alfa" es del producto pero no tiene módulo cargado: el anfitrión solo carga CORE.
+        using (var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion).ConModulosDelProducto(new ModuloDelProducto(Alfa)))
+        using (fabrica.CreateClient())
+        {
+            Assert.DoesNotContain(fabrica.Services.GetServices<IModulo>(), m => m.Declaracion.Codigo == "alfa");
+        }
+
+        Assert.Equal(["1|crea_tabla_hija"], await Leer(cadena, "SELECT orden, nombre FROM alfa_migracion ORDER BY orden"));
+        Assert.Equal(
+            ["alfa_prueba_hija"],
+            await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'alfa_prueba_hija'"));
+    }
+
+    [Fact]
+    public async Task AC_IT004_6_control_sin_declararlo_del_producto_el_modulo_no_se_migra()
+    {
+        var raiz = CopiarGuiones();
+        var configuracion = await ConfiguracionDeAnfitrionAsync(raiz);
+        var cadena = configuracion["Plataforma:BaseDatos:CadenaConexion"]!;
+
+        using (var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion))
+        using (fabrica.CreateClient())
+        {
+            Assert.Equal(["1", "2"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+        }
+
+        Assert.Empty(await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'alfa%'"));
+    }
+
+    [Fact]
+    public async Task AC_IT004_6_el_ejecutor_se_conecta_con_la_cadena_normalizada_y_rechaza_otro_formato()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+
+        Assert.Equal(MySqlGuidFormat.Binary16, Ejecutor(cadena, CopiarGuiones()).FormatoDeIdentificador);
+        Assert.Throws<CadenaConexionInvalidaException>(() => Ejecutor(cadena + ";GuidFormat=Char36", CopiarGuiones()));
     }
 }

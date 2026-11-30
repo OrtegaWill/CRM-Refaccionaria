@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Anfitrion.Sucursal;
 using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Pruebas.Integracion.Base;
@@ -10,6 +11,7 @@ namespace Plataforma.Pruebas.Integracion.Base;
 public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
 {
     private readonly IModulo[] _modulosExtra;
+    private ModuloDelProducto[] _delProductoExtra = [];
 
     /// <summary>Todo lo que el anfitrión registra mientras corre.</summary>
     public ProveedorRegistroCapturado Registro { get; } = new();
@@ -31,6 +33,13 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Módulos que el producto contiene pero que el anfitrión no carga: se migran igual (ADR-014 D4).</summary>
+    public FabricaAnfitrion ConModulosDelProducto(params ModuloDelProducto[] modulos)
+    {
+        _delProductoExtra = modulos;
+        return this;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Pruebas");
@@ -38,6 +47,11 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
         builder.ConfigureServices(servicios =>
         {
             servicios.AddSingleton<Microsoft.Extensions.Logging.ILoggerProvider>(Registro);
+            foreach (var modulo in _delProductoExtra)
+            {
+                servicios.AddSingleton(modulo);
+            }
+
             foreach (var modulo in _modulosExtra)
             {
                 servicios.AddSingleton(modulo);
