@@ -1,3 +1,4 @@
+using Plataforma.Compartido.Configuracion;
 using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Anfitrion.Sucursal.Arranque;
@@ -25,11 +26,11 @@ public sealed class FuenteDeRutas
 }
 
 /// <summary>
-/// Primera verificación del arranque (SPEC-CORE-001 §9): valida el grafo de módulos y exige que toda ruta
+/// Primera verificación del arranque (SPEC-CORE-001 §9): valida el grafo de módulos, el formato del identificador en la cadena de conexión (ADR-014 D3) y exige que toda ruta
 /// real declare su permiso o se marque sin sesión, y que coincida con lo que su módulo declaró.
 /// En esta iteración solo se declara; la evaluación del permiso llega con la sesión.
 /// </summary>
-public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRutas fuente) : IHostedService
+public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRutas fuente, IConfiguration configuracion) : IHostedService
 {
     private const string Prefijo = "/api/v1/";
 
@@ -39,6 +40,15 @@ public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRu
         ValidadorModulos.Validar(lista.Select(m => m.Declaracion));
 
         var problemas = new List<string>();
+        try
+        {
+            CadenaConexionPlataforma.Validar(configuracion[ClavesConfiguracion.CadenaConexion]);
+        }
+        catch (CadenaConexionInvalidaException excepcion)
+        {
+            problemas.Add(excepcion.Message);
+        }
+
         foreach (var ruta in fuente.Endpoints.OfType<RouteEndpoint>())
         {
             Verificar(ruta, lista, problemas);
