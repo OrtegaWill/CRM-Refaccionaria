@@ -550,7 +550,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         const string Nueva = "contrasena-nueva-ficticia-456";
 
         var cambio = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, EscenarioDeSesion.Contrasena, Nueva, new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, EscenarioDeSesion.Contrasena, Nueva, new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
 
         Assert.Equal(ResultadoDeCambioDeContrasena.Cambiada, cambio.Valor);
         Assert.Equal(RechazoDeInicio.Credenciales, (await e.IniciarAsync("ana")).Valor.Rechazo);
@@ -567,14 +567,119 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var origen = new OrigenDelCambio(usuario.Id, null);
 
         var equivocada = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456", origen, CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456", origen, CancellationToken.None));
         var corta = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, EscenarioDeSesion.Contrasena, "corta", origen, CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, EscenarioDeSesion.Contrasena, "corta", origen, CancellationToken.None));
 
         Assert.Equal(ResultadoDeCambioDeContrasena.ContrasenaActualIncorrecta, equivocada.Valor);
         Assert.Equal(1, await e.ConsultarEscalarAsync<long>("SELECT intentos_fallidos FROM core_usuario"));
         Assert.Equal(ErroresCore.CodigoDatosInvalidos, corta.Error!.Codigo);
         Assert.Contains(corta.Error.Detalle, d => d.Campo == "contrasenaNueva");
         Assert.NotNull(await e.IniciarCorrectamenteAsync("ana"));
+    }
+
+    // ---- D1: sucursal suspendida (DEC-076 A) ----
+
+    [Fact]
+    public async Task SPEC_CORE_001_6_una_sucursal_suspendida_no_acepta_sesiones_nuevas_ni_valida_las_abiertas_y_al_reactivarla_vuelve_a_funcionar()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var abierta = await e.IniciarCorrectamenteAsync("ana");
+        var admin = OrigenDelCambio.Anonimo;
+
+        var suspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>()
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, admin, CancellationToken.None));
+        Assert.True(suspendida.EsCorrecto);
+
+        var nueva = await e.IniciarAsync("ana");
+        var mala = await e.IniciarAsync("ana", "contrasena-incorrecta-999");
+        var validada = await e.ValidarAsync(abierta.Tokens.TokenAcceso);
+
+        Assert.Equal(RechazoDeInicio.Credenciales, nueva.Valor.Rechazo);
+        Assert.Equal(RechazoDeInicio.Credenciales, mala.Valor.Rechazo);
+        Assert.Equal(1, await e.ContarAsync("core_sesion", "motivo = 'sucursal_no_activa'"));
+        Assert.False(validada.EsCorrecto);
+        Assert.Equal(ErroresCore.CodigoSesionNoValida, validada.Error!.Codigo);
+
+        await e.EnOperacionAsync(s => s.GetRequiredService<ReactivarSucursal>()
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, admin, CancellationToken.None));
+        Assert.True((await e.ValidarAsync(abierta.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.NotNull(await e.IniciarCorrectamenteAsync("ana"));
+    }
+
+    // ---- D2: cambiar la contraseña cierra las demás sesiones ----
+
+    [Fact]
+    public async Task FR_CORE_005_cambiar_la_contrasena_cierra_las_demas_sesiones_activas_y_deja_la_actual()
+    {
+        using var e = await NuevoEscenarioAsync();
+        var usuario = await e.CrearUsuarioAsync("ana");
+        var otraPersona = await e.CrearUsuarioAsync("beto");
+        var actual = await e.IniciarCorrectamenteAsync("ana");
+        var vieja1 = await e.IniciarCorrectamenteAsync("ana");
+        var vieja2 = await e.IniciarCorrectamenteAsync("ana");
+        var ajena = await e.IniciarCorrectamenteAsync("beto");
+
+        var cambio = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, usuario.Id, actual.SesionId, EscenarioDeSesion.Contrasena, "contrasena-nueva-ficticia-456", new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+
+        Assert.Equal(ResultadoDeCambioDeContrasena.Cambiada, cambio.Valor);
+        Assert.True((await e.ValidarAsync(actual.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.False((await e.ValidarAsync(vieja1.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.False((await e.ValidarAsync(vieja2.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.Equal(RechazoDeRenovacion.Sesion, (await e.RenovarAsync(vieja1.Tokens.TokenRenovacion)).Valor.Rechazo);
+        Assert.True((await e.ValidarAsync(ajena.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.Equal(2, await e.ContarAsync("core_sesion", "estado = 'cerrada' AND motivo = 'contrasena_cambiada'"));
+        Assert.Equal(2, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.NotNull(otraPersona);
+    }
+
+    [Fact]
+    public async Task FR_CORE_005_una_contrasena_actual_equivocada_no_cierra_ninguna_sesion()
+    {
+        using var e = await NuevoEscenarioAsync();
+        var usuario = await e.CrearUsuarioAsync("ana");
+        var actual = await e.IniciarCorrectamenteAsync("ana");
+        var otra = await e.IniciarCorrectamenteAsync("ana");
+
+        await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, usuario.Id, actual.SesionId, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456", new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+
+        Assert.True((await e.ValidarAsync(otra.Tokens.TokenAcceso)).EsCorrecto);
+    }
+
+    // ---- B2: conflictos de concurrencia en todas las ramas de renovar ----
+
+    [Fact]
+    public async Task AC_IT005_8_renovaciones_simultaneas_con_un_token_ya_rotado_nunca_terminan_en_error_del_servidor()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var sesion = await e.IniciarCorrectamenteAsync("ana");
+        var rotado = (await e.RenovarAsync(sesion.Tokens.TokenRenovacion)).Valor.Tokens!;
+
+        // El token viejo (reutilización) y el vigente a la vez, varias veces: cada petición termina en un resultado, no en una excepción.
+        var tareas = Enumerable.Range(0, 6).Select(i => e.RenovarAsync(i % 2 == 0 ? sesion.Tokens.TokenRenovacion : rotado.TokenRenovacion)).ToList();
+        var resultados = await Task.WhenAll(tareas);
+
+        Assert.All(resultados, r => Assert.True(r.EsCorrecto));
+        Assert.All(resultados.Where(r => r.Valor.Rechazo != RechazoDeRenovacion.Ninguno), r => Assert.Equal(RechazoDeRenovacion.Sesion, r.Valor.Rechazo));
+    }
+
+    [Fact]
+    public async Task AC_IT005_8_renovar_y_cerrar_a_la_vez_nunca_terminan_en_error_del_servidor()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var sesion = await e.IniciarCorrectamenteAsync("ana");
+        var actual = (await e.ValidarAsync(sesion.Tokens.TokenAcceso)).Valor;
+
+        var renovar = e.RenovarAsync(sesion.Tokens.TokenRenovacion);
+        var cerrar = e.EnOperacionAsync(s => s.GetRequiredService<CerrarSesion>().EjecutarAsync(actual, CancellationToken.None));
+        await Task.WhenAll(renovar, cerrar);
+
+        Assert.True((await renovar).EsCorrecto);
+        Assert.True((await cerrar).EsCorrecto || (await cerrar).Error!.Codigo == ErroresCore.CodigoVersionObsoleta);
     }
 }

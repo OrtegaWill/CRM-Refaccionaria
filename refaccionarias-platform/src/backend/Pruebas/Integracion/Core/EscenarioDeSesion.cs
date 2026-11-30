@@ -205,7 +205,7 @@ public sealed class EscenarioDeSesion : IDisposable
     }
 
     public static async Task<JsonElement> LeerJsonAsync(HttpResponseMessage respuesta) =>
-        JsonDocument.Parse(await respuesta.Content.ReadAsStringAsync()).RootElement.Clone();
+        JsonElement.Parse(await respuesta.Content.ReadAsStringAsync());
 
     // ---- la base ----
 

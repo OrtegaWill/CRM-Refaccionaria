@@ -200,6 +200,9 @@ internal sealed class RepositorioSesiones(CoreContexto contexto) : IRepositorioS
 
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
 
+    public async Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        await contexto.Sesiones.Where(s => s.UsuarioId == usuarioId && s.Estado == EstadoDeSesion.Activa).ToListAsync(cancelacion);
+
     public async Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion) =>
         await contexto.Sesiones.AsNoTracking().Where(s => s.UsuarioId == usuarioId).OrderByDescending(s => s.CreadoEn).Take(limite).ToListAsync(cancelacion);
 }

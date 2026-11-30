@@ -24,12 +24,14 @@ public static class MotivosDeSesion
     public const string UsuarioDesactivado = "usuario_desactivado";
     public const string BloqueoTemporal = "bloqueo_temporal";
     public const string SinAsignacion = "sin_asignacion";
+    public const string SucursalNoActiva = "sucursal_no_activa";
 
     public const string CierreDelUsuario = "cierre_del_usuario";
     public const string RenovacionReutilizada = "renovacion_reutilizada";
     public const string OtroDispositivo = "otro_dispositivo";
     public const string RenovacionVencida = "renovacion_vencida";
     public const string UsuarioNoActivo = "usuario_no_activo";
+    public const string ContrasenaCambiada = "contrasena_cambiada";
 }
 
 /// <summary>

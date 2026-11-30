@@ -107,6 +107,12 @@ public sealed class IniciarSesion(
         }
 
         var motivo = MotivoDeEstado(usuario!, ahora);
+        if (motivo is null && ubicacion.Estado != EstadoSucursal.Activa)
+        {
+            // Una sucursal suspendida no acepta operaciones nuevas (SPEC-CORE-001 §6, punto 4): tampoco sesiones nuevas.
+            motivo = MotivosDeSesion.SucursalNoActiva;
+        }
+
         if (motivo is null && !await asignaciones.CubreSucursalAsync(usuario!.Id, ubicacion, ct))
         {
             motivo = MotivosDeSesion.SinAsignacion;
@@ -180,7 +186,7 @@ public sealed class ValidarSesion(
 
         var usuario = await usuarios.BuscarPorIdAsync(usuarioId, cancelacion);
         var ubicacion = await sucursales.BuscarUbicacionAsync(sucursalId, cancelacion);
-        if (usuario is not { Estado: EstadoDeUsuario.Activo } || ubicacion is null || ubicacion.OrganizacionId != usuario.OrganizacionId)
+        if (usuario is not { Estado: EstadoDeUsuario.Activo } || ubicacion is not { Estado: EstadoSucursal.Activa } || ubicacion.OrganizacionId != usuario.OrganizacionId)
         {
             return Resultado.Fallo<SesionActual>(ErroresCore.SesionNoValida());
         }
@@ -212,7 +218,24 @@ public sealed class RenovarSesion(
 {
     public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
         string? tokenRenovacion, string? tokenDispositivo, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(ct => RenovarAsync(tokenRenovacion, tokenDispositivo, ct), cancelacion);
+        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, ct), cancelacion);
+
+    /// <summary>
+    /// Dos peticiones simultáneas sobre la misma sesión (renovar con el mismo token, o renovar y cerrar) chocan en la versión
+    /// de la fila: la que pierde no tiene un token vigente ni una sesión que cerrar, así que se rechaza como sesión no válida.
+    /// Se captura en toda rama que guarda, no solo en la rotación.
+    /// </summary>
+    private async Task<Resultado<ResultadoDeRenovacion>> RenovarSinConflictosAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
+    {
+        try
+        {
+            return await RenovarAsync(tokenRenovacion, tokenDispositivo, ct);
+        }
+        catch (ConflictoDeVersionException)
+        {
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+    }
 
     private async Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
     {
@@ -272,15 +295,7 @@ public sealed class RenovarSesion(
         var (tokenAcceso, resumenAcceso) = TokenOpaco.Generar();
         var (nuevoRenovacion, resumenRenovacion) = TokenOpaco.Generar();
         sesion.Renovar(resumenAcceso, resumenRenovacion, configuracion.VidaAcceso, configuracion.VidaRenovacion, ahora, origen);
-        try
-        {
-            await sesiones.GuardarAsync(ct);
-        }
-        catch (ConflictoDeVersionException)
-        {
-            // Otra renovación con el mismo token ganó la carrera: esta ya no tiene un token vigente.
-            return Rechazo(RechazoDeRenovacion.Sesion);
-        }
+        await sesiones.GuardarAsync(ct);
 
         return Resultado.Correcto(ResultadoDeRenovacion.Renovado(
             new TokensDeSesion(tokenAcceso, sesion.AccesoVenceEn!.Value, nuevoRenovacion, sesion.RenovacionVenceEn!.Value)));
@@ -309,7 +324,15 @@ public sealed class CerrarSesion(
                 }
 
                 sesion.Cerrar(MotivosDeSesion.CierreDelUsuario, reloj.Ahora, new OrigenDelCambio(actual.UsuarioId, actual.DispositivoId));
-                await sesiones.GuardarAsync(ct);
+                try
+                {
+                    await sesiones.GuardarAsync(ct);
+                }
+                catch (ConflictoDeVersionException)
+                {
+                    return Resultado.Fallo(ErroresCore.VersionObsoleta("Sesión"));
+                }
+
                 return Resultado.Correcto();
             },
             cancelacion);

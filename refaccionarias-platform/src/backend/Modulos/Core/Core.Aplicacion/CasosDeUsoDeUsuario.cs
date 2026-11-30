@@ -245,17 +245,20 @@ public sealed class AsignarRol(
 
 /// <summary>
 /// Cambio de la propia contraseña (FR-CORE-005). Pide la actual: una equivocada cuenta como fallo de acceso, para que un
-/// token robado no sirva para adivinarla. La nueva cumple la política y levanta la obligación de cambiarla.
+/// token robado no sirva para adivinarla. La nueva cumple la política y levanta la obligación de cambiarla. Las demás
+/// sesiones activas del usuario se cierran: quien tuviera la contraseña vieja no conserva el acceso; la actual sigue.
 /// </summary>
 public sealed class CambiarContrasena(
     IConexionOperacion operacion,
     IRepositorioUsuarios usuarios,
+    IRepositorioSesiones sesiones,
     IReloj reloj,
     IOptions<OpcionesDeSesion> opciones)
 {
     public Task<Resultado<ResultadoDeCambioDeContrasena>> EjecutarAsync(
         Guid organizacionId,
         Guid usuarioId,
+        Guid? sesionActualId,
         string? contrasenaActual,
         string? contrasenaNueva,
         OrigenDelCambio origen,
@@ -291,6 +294,11 @@ public sealed class CambiarContrasena(
                 }
 
                 usuario.CambiarContrasena(DerivacionDeContrasena.Derivar(contrasenaNueva!, configuracion.IteracionesContrasena), ahora, origen);
+                foreach (var otra in (await sesiones.ListarActivasParaModificarAsync(usuarioId, ct)).Where(x => x.Id != sesionActualId))
+                {
+                    otra.Cerrar(MotivosDeSesion.ContrasenaCambiada, ahora, origen);
+                }
+
                 try
                 {
                     await usuarios.GuardarAsync(ct);

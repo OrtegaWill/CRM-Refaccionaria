@@ -70,6 +70,9 @@ public interface IRepositorioSesiones
 
     Task GuardarAsync(CancellationToken cancelacion);
 
+    /// <summary>Las sesiones activas del usuario, para modificarlas (por ejemplo, cerrarlas al cambiar su contraseña).</summary>
+    Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion);
+
     /// <summary>Historial de accesos del usuario, del más reciente al más antiguo (FR-CORE-006).</summary>
     Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion);
 }

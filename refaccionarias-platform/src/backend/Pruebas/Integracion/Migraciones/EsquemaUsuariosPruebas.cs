@@ -132,4 +132,26 @@ public sealed class EsquemaUsuariosPruebas(MySqlDesechable mysql) : PruebaDeInte
         var repetida = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, $"INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES (UUID_TO_BIN(UUID()), {Usuario}, UUID_TO_BIN('00000000-0000-7000-8000-000000000003'), 'organizacion', {Organizacion}, UTC_TIMESTAMP(3))"));
         Assert.Contains("uq_core_asignacion_rol_alcance", repetida.Message, StringComparison.Ordinal);
     }
+
+    [Fact]
+    public async Task AC_IT005_2_una_base_en_core_0001_con_datos_y_creado_por_nulo_llega_a_core_0002_sin_error()
+    {
+        // m4: las llaves foráneas nuevas deben poder crearse sobre filas que ya existen, siempre que su origen sea nulo.
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var soloPrimera = Directory.CreateTempSubdirectory("plataforma-core-0001-").FullName;
+        Directory.CreateDirectory(Path.Combine(soloPrimera, "core"));
+        File.Copy(
+            Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "0001_*.sql").Single(),
+            Path.Combine(soloPrimera, "core", Path.GetFileName(Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "0001_*.sql").Single())));
+        Assert.Equal(["core:0001"], await new EjecutorMigraciones(cadena, soloPrimera, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]));
+        await EjecutarAsync(cadena, $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Organizacion}, 'Org', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), {Organizacion}, 'Emp', 'E1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, "INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000004'), UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), 'S1', 'Sucursal', UTC_TIMESTAMP(3))");
+
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+
+        Assert.Equal(["core:0002"], aplicadas);
+        Assert.Equal(["1|1|1"], await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal)"));
+        Assert.Equal(["6"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND constraint_type = 'FOREIGN KEY' AND constraint_name REGEXP '^fk_core_(organizacion|empresa|sucursal)_(creado|actualizado)_por$'"));
+    }
 }
