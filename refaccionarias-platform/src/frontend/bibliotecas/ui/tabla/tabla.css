@@ -26,6 +26,11 @@
   min-height: 0;
 }
 
+/* Cargando o vacía: el encabezado no se estira; debajo va el esqueleto o el estado vacío */
+.interior.sin-filas {
+  flex: none;
+}
+
 .interior:focus {
   outline: none;
 }

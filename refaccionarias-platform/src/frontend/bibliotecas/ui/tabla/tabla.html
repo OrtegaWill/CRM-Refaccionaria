@@ -1,6 +1,7 @@
 <div class="contenedor">
   <div
     class="interior"
+    [class.sin-filas]="!mostrarFilas()"
     role="grid"
     [attr.aria-label]="etiqueta()"
     [attr.aria-rowcount]="total() + 1"

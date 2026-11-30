@@ -438,6 +438,9 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(rejilla().getAttribute('aria-busy')).toBe('true');
       expect(filasPintadas()).toHaveLength(0);
       expect(rejilla().hasAttribute('tabindex')).toBe(false);
+      // El encabezado no se estira: el esqueleto queda justo debajo.
+      expect(rejilla().classList).toContain('sin-filas');
+      expect(textoDeEstilos()).toMatch(/\.interior\.sin-filas[^{}]*\{[^}]*flex:\s*none/);
       expect(await violacionesAxe(el())).toEqual([]);
       a.cargando.set(false);
       await estable();
