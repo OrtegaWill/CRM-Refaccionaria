@@ -5,6 +5,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Infraestructura;
 using Plataforma.Core.Infraestructura.Datos;
@@ -23,6 +24,18 @@ public sealed class CoreModulo : IModulo
         servicios.AddDbContext<CoreContexto>((proveedor, opciones) =>
             opciones.UsarLaOperacion(proveedor.GetRequiredService<IConexionOperacion>()));
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
+        servicios.AgregarRepositoriosDeCore();
+
+        // Casos de uso y consultas (SPEC-CORE-001, paso 2). Sin rutas HTTP hasta que existan sesión y permisos (IT-004, P2).
+        servicios.AddScoped<RegistrarOrganizacion>();
+        servicios.AddScoped<CrearEmpresa>();
+        servicios.AddScoped<EditarEmpresa>();
+        servicios.AddScoped<CrearSucursal>();
+        servicios.AddScoped<EditarSucursal>();
+        servicios.AddScoped<SuspenderSucursal>();
+        servicios.AddScoped<ReactivarSucursal>();
+        servicios.AddScoped<ConsultasDeOrganizacion>();
+        servicios.AddScoped<ISucursales, ConsultaDeSucursales>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

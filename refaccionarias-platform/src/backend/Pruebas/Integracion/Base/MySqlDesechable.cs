@@ -16,6 +16,7 @@ public sealed class MySqlDesechable : IAsyncLifetime
     private readonly MySqlContainer _contenedor = new MySqlBuilder(Imagen)
         .WithUsername("root")
         .WithPassword("pruebas-" + Guid.NewGuid().ToString("N"))
+        .WithCommand("--max-connections=1000")
         .Build();
 
     public string Servidor => _contenedor.Hostname;
