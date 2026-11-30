@@ -16,7 +16,6 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; ampliación del 2026-11-30: `.gitleaksignore` en la raíz del repositorio (falso positivo de la detección de secretos). Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
-| IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | `iter/IT-009-ci-2` | `/root/wt/IT-009` | `.github/workflows/backend.yml`, `.github/workflows/frontend.yml`; `src/backend/Pruebas/Arquitectura/Reglas/licencias-revisadas.json`; en `src/frontend/`: archivos nuevos de `herramientas/`, `package.json` (solo el guion nuevo), `auditoria-excepciones.json` (nuevo) | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -29,6 +28,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-007 Mantenimiento de la integración continua del servidor | programador-2 | Aceptada (DEC-077); pendientes 13–15 de IT-001 resueltos; pull request 6 | 2026-11-30 |
 | IT-006 Componentes de interfaz | programador-2 | Aceptada (DEC-078); búsqueda, tabla, panel, diálogo; SC-006; pull request 5 | 2026-11-30 |
 | IT-008 Prueba intermitente del registro de acceso | programador-2 | Aceptada (DEC-078); pull request 8 | 2026-11-30 |
+| IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | Aceptada (DEC-082); gitleaks por rango, digest, acciones por SHA, auditoría npm; pull request 9 | 2026-11-30 |
 
 ## Cola
 
