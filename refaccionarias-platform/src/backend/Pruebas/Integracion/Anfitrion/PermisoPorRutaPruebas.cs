@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Anfitrion;

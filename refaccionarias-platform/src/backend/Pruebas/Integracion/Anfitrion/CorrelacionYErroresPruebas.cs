@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Anfitrion;

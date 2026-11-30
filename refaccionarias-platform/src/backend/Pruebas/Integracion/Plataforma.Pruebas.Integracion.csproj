@@ -9,6 +9,8 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
+    <PackageReference Include="Testcontainers.MySql" />
+    <PackageReference Include="MySql.Data" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />

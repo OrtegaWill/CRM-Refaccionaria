@@ -1,23 +1,32 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 
-namespace Plataforma.Pruebas.Integracion.Anfitrion;
+namespace Plataforma.Pruebas.Integracion.Base;
 
 /// <summary>Anfitrión de sucursal en memoria, con módulos de prueba opcionales.</summary>
-internal sealed class FabricaAnfitrion : WebApplicationFactory<Program>
+public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
 {
     private readonly IModulo[] _modulosExtra;
+    private IReadOnlyDictionary<string, string?> _configuracion = new Dictionary<string, string?>();
 
     public FabricaAnfitrion(params IModulo[] modulosExtra)
     {
         _modulosExtra = modulosExtra;
     }
 
+    public FabricaAnfitrion ConConfiguracion(IReadOnlyDictionary<string, string?> configuracion)
+    {
+        _configuracion = configuracion;
+        return this;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseEnvironment("Pruebas");
+        builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(_configuracion));
         builder.ConfigureServices(servicios =>
         {
             foreach (var modulo in _modulosExtra)
