@@ -1,3 +1,4 @@
+using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
@@ -21,6 +22,10 @@ public static class AnfitrionSucursal
         constructor.Services.AddSingleton<IReloj, RelojSistema>();
         constructor.Services.AddSingleton<IGeneradorIdentificador, GeneradorIdentificador>();
 
+        var fuente = new FuenteDeRutas();
+        constructor.Services.AddSingleton(fuente);
+        constructor.Services.AddHostedService<VerificadorArranque>();
+
         foreach (var modulo in modulos)
         {
             constructor.Services.AddSingleton(modulo);
@@ -38,6 +43,7 @@ public static class AnfitrionSucursal
             modulo.MapearRutas(aplicacion.MapGroup($"/api/v1/{modulo.Declaracion.Codigo}"));
         }
 
+        fuente.Asignar(aplicacion);
         return aplicacion;
     }
 }

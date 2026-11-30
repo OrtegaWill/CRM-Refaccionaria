@@ -10,7 +10,13 @@ namespace Plataforma.Pruebas.Integracion.Anfitrion;
 internal sealed class ModuloPrueba : IModulo
 {
     public ModuloDeclaracion Declaracion { get; } = new(
-        "prueba", [], [], []);
+        "prueba",
+        [],
+        [],
+        [
+            new RutaDeclarada("GET", "/error", AccesoRuta.SinSesionExpresa),
+            new RutaDeclarada("GET", "/eco", AccesoRuta.SinSesionExpresa),
+        ]);
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
@@ -18,7 +24,8 @@ internal sealed class ModuloPrueba : IModulo
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
-        grupo.MapGet("/error", () => { throw new InvalidOperationException("Detalle interno secreto: Server=db;Password=x"); });
-        grupo.MapGet("/eco", () => "ok");
+        grupo.MapGet("/error", () => { throw new InvalidOperationException("Detalle interno secreto: Server=db;Password=x"); })
+            .SinSesion();
+        grupo.MapGet("/eco", () => "ok").SinSesion();
     }
 }
