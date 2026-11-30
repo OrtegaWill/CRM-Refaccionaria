@@ -1,0 +1,15 @@
+@for (o of opciones(); track $index) {
+  <button
+    type="button"
+    role="radio"
+    class="opcion"
+    [attr.aria-checked]="o.valor === valor()"
+    [attr.aria-disabled]="o.deshabilitada ? 'true' : null"
+    [disabled]="o.deshabilitada"
+    [tabIndex]="$index === indiceTab() ? 0 : -1"
+    (click)="elegir($index)"
+    (keydown)="alPulsar($event, $index)"
+  >
+    {{ o.etiqueta }}
+  </button>
+}

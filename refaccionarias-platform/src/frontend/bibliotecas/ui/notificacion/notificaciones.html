@@ -1,0 +1,20 @@
+<div class="region" aria-live="polite" aria-atomic="true">
+  @for (n of visibles(); track n.id) {
+    <div class="nota">
+      <span class="texto">{{ n.texto }}</span>
+      @if (servicio.enEspera() > 0) {
+        <span class="espera">+{{ servicio.enEspera() }}</span>
+      }
+      <button
+        uiBoton
+        type="button"
+        variante="fantasma"
+        tamano="compacto"
+        [soloIcono]="true"
+        [icono]="iconoCerrar"
+        aria-label="Cerrar notificación"
+        (click)="servicio.cerrar(n.id)"
+      ></button>
+    </div>
+  }
+</div>

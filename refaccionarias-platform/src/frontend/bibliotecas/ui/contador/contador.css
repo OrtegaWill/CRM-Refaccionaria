@@ -1,0 +1,111 @@
+:host {
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.grupo {
+  display: inline-flex;
+  align-items: stretch;
+  height: var(--control-touch);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  overflow: hidden;
+}
+
+:host([data-tamano='compacto']) .grupo {
+  height: var(--control-sm);
+  border-radius: var(--radius-sm);
+}
+
+.grupo:hover:not(:has(input:disabled)) {
+  border-color: var(--border-strong);
+}
+
+.grupo:focus-within {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--space-1) var(--focus-soft);
+}
+
+.paso {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: var(--control-touch);
+  padding: 0;
+  border: 0;
+  background: var(--surface-2);
+  color: var(--text);
+  cursor: pointer;
+}
+
+:host([data-tamano='compacto']) .paso {
+  width: var(--control-sm);
+}
+
+.paso:hover:not(:disabled) {
+  background: var(--surface-3);
+}
+
+.paso:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: calc(-1 * var(--space-1));
+}
+
+.paso:disabled {
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.campo {
+  flex: 1;
+  width: var(--control-touch);
+  min-width: 0;
+  padding: 0 var(--space-1);
+  border: 0;
+  border-inline: 1px solid var(--border);
+  border-radius: 0;
+  background: transparent;
+  color: var(--text);
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  appearance: textfield;
+}
+
+:host([data-tamano='compacto']) .campo {
+  width: var(--control-md);
+}
+
+.campo::-webkit-inner-spin-button,
+.campo::-webkit-outer-spin-button {
+  appearance: none;
+  margin: 0;
+}
+
+.campo:focus {
+  outline: none;
+}
+
+.campo:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: calc(-1 * var(--space-1));
+}
+
+.campo:disabled {
+  background: var(--surface-3);
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.mensaje {
+  margin: 0;
+  color: var(--danger);
+  font: var(--text-small);
+}
+
+.mensaje:empty {
+  display: none;
+}
