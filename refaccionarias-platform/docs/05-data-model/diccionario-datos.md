@@ -284,7 +284,7 @@ Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actual
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
 | `nombre` | Texto 200 | Sí | Único |
-| `activo` | Lógico | Sí | Se usa `activo` en lugar de `estado` (DEC-072). Hoy no hay operación para desactivarla |
+| `activo` | Lógico | Sí | Se usa `activo` en lugar de `estado` (DEC-072); solo activa o inactiva, sin «suspendida» hasta el licenciamiento de V1 (DEC-075). Hoy no hay operación para desactivarla |
 
 **`core_empresa`**
 
@@ -303,9 +303,9 @@ Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actual
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
 | `empresa_id` | Identificador | Sí | Llave foránea a la empresa |
-| `codigo` | Texto 50 | Sí | Único por empresa. No distingue mayúsculas ni acentos. No se edita después de crearla (pendiente de confirmar con el negocio) |
+| `codigo` | Texto 50 | Sí | Único por empresa. No distingue mayúsculas ni acentos. Inmutable una vez creada (DEC-075) |
 | `nombre` | Texto 200 | Sí | Único campo editable |
-| `estado` | Texto 20 | Sí | `activa`, `suspendida` o `baja`. La baja no tiene operación hasta que el negocio la defina (DEC-070, P5) |
+| `estado` | Texto 20 | Sí | `activa`, `suspendida` o `baja`. La baja es definitiva: conserva la historia en solo lectura y no se reactiva (DEC-075). Su operación se construye con el canal y los permisos |
 
 ## 18. Inventario de datos personales
 

@@ -69,7 +69,7 @@ Ajustes respecto de la estructura pedida, con su motivo:
 - `08-specifications`: se agrega `catalogos`.
 - `02-requirements`: los requisitos funcionales están en dos archivos para mantener visible la frontera entre plataforma y giro.
 - `07-backlog`: las historias del taller tienen archivo propio.
-- `src/backend/` y `database/` existen desde la primera iteración de construcción (IT-001, aceptada el 2026-11-30; `../docs/iteraciones/IT-001.md`). Guía de arranque: `src/backend/LEEME.md`. No se crea `tests/`: las pruebas viven junto al código, en `src/backend/Pruebas/`. `src/frontend/` aún no existe. Su organización prevista está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
+- `src/backend/` y `database/` existen desde la primera iteración de construcción (IT-001, aceptada el 2026-11-30; `../docs/iteraciones/IT-001.md`). Guía de arranque: `src/backend/LEEME.md`. No se crea `tests/`: las pruebas viven junto al código, en `src/backend/Pruebas/`. `src/frontend/` existe desde IT-002 (Angular 22.3; guía en `src/frontend/LEEME.md`). Su organización está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
 
 ## Fuentes
 

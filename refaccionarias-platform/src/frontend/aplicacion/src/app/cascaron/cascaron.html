@@ -1,0 +1,17 @@
+<header class="barra-superior">
+  <span class="marca">Plataforma</span>
+  <span class="relleno"></span>
+  <button
+    uiBoton
+    variante="fantasma"
+    [soloIcono]="true"
+    [icono]="iconoTema()"
+    [attr.aria-label]="etiquetaTema()"
+    (click)="tema.alternar()"
+  ></button>
+</header>
+<nav class="riel" aria-label="Navegación principal"></nav>
+<main class="area-trabajo" id="area-trabajo">
+  <router-outlet />
+</main>
+<footer class="barra-estado"></footer>

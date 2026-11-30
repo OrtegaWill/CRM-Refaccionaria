@@ -1,0 +1,19 @@
+<label class="etiqueta" [for]="id">{{ etiqueta() }}</label>
+<div class="control" [class.con-icono]="icono()">
+  @if (icono(); as i) {
+    <svg [lucideIcon]="i" size="1.15em" aria-hidden="true"></svg>
+  }
+  <input
+    [id]="id"
+    [type]="tipo()"
+    [value]="valor()"
+    [placeholder]="marcador()"
+    [disabled]="deshabilitado()"
+    [attr.aria-invalid]="hayError() ? 'true' : null"
+    [attr.aria-describedby]="hayError() ? idError : null"
+    (input)="alEscribir($event)"
+  />
+</div>
+@if (error(); as e) {
+  <p class="error" [id]="idError" role="alert">{{ e }}</p>
+}
