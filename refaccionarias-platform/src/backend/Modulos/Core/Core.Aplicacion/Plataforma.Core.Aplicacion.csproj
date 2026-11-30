@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Core.Aplicacion</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core.Dominio/Plataforma.Core.Dominio.csproj" />
+    <ProjectReference Include="../Core.Contratos/Plataforma.Core.Contratos.csproj" />
+  </ItemGroup>
+</Project>
