@@ -13,6 +13,7 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
     private readonly IModulo[] _modulosExtra;
     private ModuloDelProducto[] _delProductoExtra = [];
     private Action<IServiceCollection>? _servicios;
+    private string _entorno = "Pruebas";
 
     /// <summary>Todo lo que el anfitrión registra mientras corre.</summary>
     public ProveedorRegistroCapturado Registro { get; } = new();
@@ -48,9 +49,16 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>Entorno del anfitrión. Por omisión es el de pruebas; "Production" sirve para probar lo que el arranque exige fuera de desarrollo.</summary>
+    public FabricaAnfitrion ConEntorno(string entorno)
+    {
+        _entorno = entorno;
+        return this;
+    }
+
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
-        builder.UseEnvironment("Pruebas");
+        builder.UseEnvironment(_entorno);
         builder.ConfigureAppConfiguration(c => c.AddInMemoryCollection(_configuracion));
         builder.ConfigureServices(servicios =>
         {

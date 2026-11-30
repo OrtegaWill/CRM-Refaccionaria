@@ -1,0 +1,369 @@
+using Microsoft.Extensions.Options;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+
+namespace Plataforma.Core.Aplicacion;
+
+/// <summary>Lo que el cliente envía para abrir sesión (catalogo-api: POST /core/sesiones).</summary>
+public sealed record ComandoDeInicio(string? NombreAcceso, string? Contrasena, string? TokenDispositivo);
+
+internal static class VerificacionDeDispositivo
+{
+    /// <summary>
+    /// Pregunta a los verificadores registrados. Devuelve la terminal activa, o el motivo real por el que no sirve
+    /// (PS-03: sin token, desconocida, pendiente o bloqueada).
+    /// </summary>
+    public static async Task<(DispositivoVerificado? Dispositivo, string? Motivo)> VerificarAsync(
+        IEnumerable<IVerificadorDispositivo> verificadores, string? token, CancellationToken cancelacion)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return (null, MotivosDeSesion.DispositivoAusente);
+        }
+
+        foreach (var verificador in verificadores)
+        {
+            if (await verificador.VerificarAsync(token, cancelacion) is { } dispositivo)
+            {
+                return dispositivo.Estado == EstadoDeDispositivo.Activo
+                    ? (dispositivo, null)
+                    : (null, MotivosDeSesion.DispositivoNoActivo);
+            }
+        }
+
+        return (null, MotivosDeSesion.DispositivoDesconocido);
+    }
+}
+
+/// <summary>
+/// Inicia sesión (SPEC-CORE-001 §6.1, IT-005 P5). Valida, en este orden: la terminal, las credenciales, el estado del
+/// usuario y que alguna asignación de rol cubra la sucursal de la terminal. Todo rechazo distinto del de la terminal
+/// responde lo mismo, y el motivo real queda en <c>core_sesion</c>. Un rechazo es un resultado, no un fallo: el intento y
+/// el contador de fallos se guardan.
+/// </summary>
+public sealed class IniciarSesion(
+    IConexionOperacion operacion,
+    IEnumerable<IVerificadorDispositivo> verificadores,
+    IRepositorioSucursales sucursales,
+    IRepositorioUsuarios usuarios,
+    IRepositorioAsignaciones asignaciones,
+    IRepositorioSesiones sesiones,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    IOptions<OpcionesDeSesion> opciones)
+{
+    public Task<Resultado<ResultadoDeInicio>> EjecutarAsync(ComandoDeInicio comando, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        return operacion.EjecutarAsync(ct => IniciarAsync(comando, ct), cancelacion);
+    }
+
+    private async Task<Resultado<ResultadoDeInicio>> IniciarAsync(ComandoDeInicio comando, CancellationToken ct)
+    {
+        var configuracion = opciones.Value;
+        var ahora = reloj.Ahora;
+
+        var (dispositivo, motivoDispositivo) = await VerificacionDeDispositivo.VerificarAsync(verificadores, comando.TokenDispositivo, ct);
+        if (dispositivo is null)
+        {
+            await RegistrarRechazoAsync(motivoDispositivo!, null, null, null, ahora, ct);
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo));
+        }
+
+        var ubicacion = await sucursales.BuscarUbicacionAsync(dispositivo.SucursalId, ct);
+        if (ubicacion is null)
+        {
+            await RegistrarRechazoAsync(MotivosDeSesion.DispositivoSinSucursal, null, null, dispositivo.DispositivoId, ahora, ct);
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo));
+        }
+
+        var origen = new OrigenDelCambio(null, dispositivo.DispositivoId);
+        var nombreAcceso = (comando.NombreAcceso ?? string.Empty).Trim();
+        var contrasena = comando.Contrasena ?? string.Empty;
+
+        // Una cuenta se busca solo con un nombre posible. Siempre se gasta una derivación, exista o no la cuenta, para que el
+        // tiempo no revele qué usuarios existen (P3). Una contraseña más larga que el máximo nunca coincide.
+        var usuario = nombreAcceso.Length is > 0 and <= Usuario.LongitudNombreAcceso
+            ? await usuarios.BuscarParaAutenticarAsync(ubicacion.OrganizacionId, nombreAcceso, ct)
+            : null;
+        var cabe = contrasena.Length <= PoliticaDeContrasena.LongitudMaxima;
+        var correcta = usuario is not null && cabe
+            ? DerivacionDeContrasena.Verificar(contrasena, usuario.ResumenContrasena)
+            : DerivacionDeContrasena.VerificarContraNadie(cabe ? contrasena : string.Empty, configuracion.IteracionesContrasena);
+
+        if (!correcta)
+        {
+            // Solo una cuenta que puede intentar entrar cuenta el fallo. Mientras dura un bloqueo no se cuenta nada.
+            if (usuario is { Estado: EstadoDeUsuario.Activo } && !usuario.TieneBloqueoTemporal(ahora))
+            {
+                usuario.RegistrarFalloDeAcceso(ahora, configuracion.Bloqueo, origen);
+                await usuarios.GuardarAsync(ct);
+            }
+
+            await RegistrarRechazoAsync(MotivosDeSesion.Credenciales, usuario?.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales));
+        }
+
+        var motivo = MotivoDeEstado(usuario!, ahora);
+        if (motivo is null && ubicacion.Estado != EstadoSucursal.Activa)
+        {
+            // Una sucursal suspendida no acepta operaciones nuevas (SPEC-CORE-001 §6, punto 4): tampoco sesiones nuevas.
+            motivo = MotivosDeSesion.SucursalNoActiva;
+        }
+
+        if (motivo is null && !await asignaciones.CubreSucursalAsync(usuario!.Id, ubicacion, ct))
+        {
+            motivo = MotivosDeSesion.SinAsignacion;
+        }
+
+        if (motivo is not null)
+        {
+            await RegistrarRechazoAsync(motivo, usuario!.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales));
+        }
+
+        usuario!.RegistrarAccesoCorrecto(ahora, origen);
+        await usuarios.GuardarAsync(ct);
+
+        var (tokenAcceso, resumenAcceso) = TokenOpaco.Generar();
+        var (tokenRenovacion, resumenRenovacion) = TokenOpaco.Generar();
+        var sesion = Sesion.Abrir(
+            identificadores.Nuevo(),
+            usuario.Id,
+            ubicacion.SucursalId,
+            dispositivo.DispositivoId,
+            resumenAcceso,
+            resumenRenovacion,
+            configuracion.VidaAcceso,
+            configuracion.VidaRenovacion,
+            ahora);
+        await sesiones.AgregarAsync(sesion, ct);
+
+        var tokens = new TokensDeSesion(tokenAcceso, sesion.AccesoVenceEn!.Value, tokenRenovacion, sesion.RenovacionVenceEn!.Value);
+        return Resultado.Correcto(ResultadoDeInicio.Aceptado(
+            new SesionIniciada(sesion.Id, usuario.Id, ubicacion.SucursalId, usuario.DebeCambiarContrasena, tokens)));
+    }
+
+    private static string? MotivoDeEstado(Usuario usuario, DateTimeOffset ahora) => usuario.Estado switch
+    {
+        EstadoDeUsuario.Bloqueado => MotivosDeSesion.UsuarioBloqueado,
+        EstadoDeUsuario.Desactivado => MotivosDeSesion.UsuarioDesactivado,
+        _ => usuario.TieneBloqueoTemporal(ahora) ? MotivosDeSesion.BloqueoTemporal : null,
+    };
+
+    private Task RegistrarRechazoAsync(
+        string motivo, Guid? usuarioId, Guid? sucursalId, Guid? dispositivoId, DateTimeOffset ahora, CancellationToken ct) =>
+        sesiones.AgregarAsync(Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora), ct);
+}
+
+/// <summary>
+/// Valida el token de acceso de una petición (IT-005 P6): busca su resumen y comprueba la vigencia, que la sesión no esté
+/// cerrada y el estado del usuario. Por eso un usuario bloqueado con sesión activa se rechaza en la siguiente petición
+/// (PS-06), y un token alterado o vencido, también (PS-02). Si es válida, llena el contexto de la operación.
+/// El bloqueo temporal por intentos fallidos solo impide abrir sesión nueva: no corta las que ya están abiertas.
+/// </summary>
+public sealed class ValidarSesion(
+    IRepositorioSesiones sesiones,
+    IRepositorioUsuarios usuarios,
+    IRepositorioSucursales sucursales,
+    ContextoDeOperacion contexto,
+    IReloj reloj)
+{
+    public async Task<Resultado<SesionActual>> EjecutarAsync(string? tokenAcceso, CancellationToken cancelacion)
+    {
+        if (!TokenOpaco.TieneForma(tokenAcceso))
+        {
+            return Resultado.Fallo<SesionActual>(ErroresCore.SesionNoValida());
+        }
+
+        var sesion = await sesiones.BuscarPorAccesoAsync(TokenOpaco.Resumir(tokenAcceso!), cancelacion);
+        if (sesion is not { UsuarioId: { } usuarioId, SucursalId: { } sucursalId } || !sesion.AccesoVigente(reloj.Ahora))
+        {
+            return Resultado.Fallo<SesionActual>(ErroresCore.SesionNoValida());
+        }
+
+        var usuario = await usuarios.BuscarPorIdAsync(usuarioId, cancelacion);
+        var ubicacion = await sucursales.BuscarUbicacionAsync(sucursalId, cancelacion);
+        if (usuario is not { Estado: EstadoDeUsuario.Activo } || ubicacion is not { Estado: EstadoSucursal.Activa } || ubicacion.OrganizacionId != usuario.OrganizacionId)
+        {
+            return Resultado.Fallo<SesionActual>(ErroresCore.SesionNoValida());
+        }
+
+        var actual = new SesionActual(
+            sesion.Id,
+            usuario.Id,
+            ubicacion.OrganizacionId,
+            ubicacion.EmpresaId,
+            ubicacion.SucursalId,
+            sesion.DispositivoId ?? Guid.Empty,
+            usuario.DebeCambiarContrasena);
+        contexto.Establecer(actual);
+        return Resultado.Correcto(actual);
+    }
+}
+
+/// <summary>
+/// Renueva los tokens (PS-07, IT-005 P2). Rota el de renovación. Usar uno ya rotado, o usar el actual desde otra terminal,
+/// cierra la sesión: es señal de que el token se copió.
+/// </summary>
+public sealed class RenovarSesion(
+    IConexionOperacion operacion,
+    IEnumerable<IVerificadorDispositivo> verificadores,
+    IRepositorioSesiones sesiones,
+    IRepositorioUsuarios usuarios,
+    IRepositorioSucursales sucursales,
+    IReloj reloj,
+    IOptions<OpcionesDeSesion> opciones)
+{
+    public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
+        string? tokenRenovacion, string? tokenDispositivo, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, ct), cancelacion);
+
+    /// <summary>
+    /// Dos peticiones simultáneas sobre la misma sesión (renovar con el mismo token, o renovar y cerrar) chocan en la versión
+    /// de la fila: la que pierde no tiene un token vigente ni una sesión que cerrar, así que se rechaza como sesión no válida.
+    /// Se captura en toda rama que guarda, no solo en la rotación.
+    /// </summary>
+    private async Task<Resultado<ResultadoDeRenovacion>> RenovarSinConflictosAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
+    {
+        try
+        {
+            return await RenovarAsync(tokenRenovacion, tokenDispositivo, ct);
+        }
+        catch (ConflictoDeVersionException)
+        {
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+    }
+
+    private async Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
+    {
+        var configuracion = opciones.Value;
+        var ahora = reloj.Ahora;
+
+        var (dispositivo, _) = await VerificacionDeDispositivo.VerificarAsync(verificadores, tokenDispositivo, ct);
+        if (dispositivo is null)
+        {
+            return Rechazo(RechazoDeRenovacion.Dispositivo);
+        }
+
+        if (!TokenOpaco.TieneForma(tokenRenovacion))
+        {
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        var resumen = TokenOpaco.Resumir(tokenRenovacion!);
+        var origen = new OrigenDelCambio(null, dispositivo.DispositivoId);
+
+        var sesion = await sesiones.BuscarParaModificarPorRenovacionAsync(resumen, ct);
+        if (sesion is null)
+        {
+            // Un token que ya se rotó: quien lo usa no es quien tiene el vigente. La sesión se cierra.
+            var reutilizada = await sesiones.BuscarParaModificarPorRenovacionAnteriorAsync(resumen, ct);
+            if (reutilizada is not null)
+            {
+                reutilizada.Cerrar(MotivosDeSesion.RenovacionReutilizada, ahora, origen);
+                await sesiones.GuardarAsync(ct);
+            }
+
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        if (sesion.DispositivoId != dispositivo.DispositivoId)
+        {
+            sesion.Cerrar(MotivosDeSesion.OtroDispositivo, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        if (!sesion.RenovacionVigente(ahora))
+        {
+            sesion.Cerrar(MotivosDeSesion.RenovacionVencida, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        var usuario = sesion.UsuarioId is { } id ? await usuarios.BuscarPorIdAsync(id, ct) : null;
+        if (usuario is not { Estado: EstadoDeUsuario.Activo })
+        {
+            sesion.Cerrar(MotivosDeSesion.UsuarioNoActivo, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        // Una sucursal suspendida no acepta operaciones nuevas: la sesión no sigue rotando tokens, igual que el inicio y la validación.
+        var ubicacion = sesion.SucursalId is { } sucursalId ? await sucursales.BuscarUbicacionAsync(sucursalId, ct) : null;
+        if (ubicacion is not { Estado: EstadoSucursal.Activa })
+        {
+            sesion.Cerrar(MotivosDeSesion.SucursalNoActiva, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
+        var (tokenAcceso, resumenAcceso) = TokenOpaco.Generar();
+        var (nuevoRenovacion, resumenRenovacion) = TokenOpaco.Generar();
+        sesion.Renovar(resumenAcceso, resumenRenovacion, configuracion.VidaAcceso, configuracion.VidaRenovacion, ahora, origen);
+        await sesiones.GuardarAsync(ct);
+
+        return Resultado.Correcto(ResultadoDeRenovacion.Renovado(
+            new TokensDeSesion(tokenAcceso, sesion.AccesoVenceEn!.Value, nuevoRenovacion, sesion.RenovacionVenceEn!.Value)));
+    }
+
+    private static Resultado<ResultadoDeRenovacion> Rechazo(RechazoDeRenovacion rechazo) =>
+        Resultado.Correcto(ResultadoDeRenovacion.Rechazado(rechazo));
+}
+
+/// <summary>
+/// Cierra la sesión de la petición (FR-CORE-006). Cerrar una sesión que ya está cerrada no es un error. Si otra operación
+/// cambió la sesión entre la lectura y el guardado, devuelve <c>VersionObsoleta</c> y la ruta responde el mismo 401 uniforme.
+/// </summary>
+public sealed class CerrarSesion(
+    IConexionOperacion operacion,
+    IRepositorioSesiones sesiones,
+    IReloj reloj)
+{
+    public Task<Resultado> EjecutarAsync(SesionActual actual, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(actual);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sesion = await sesiones.BuscarParaModificarAsync(actual.SesionId, ct);
+                if (sesion is null || sesion.UsuarioId != actual.UsuarioId)
+                {
+                    return Resultado.Fallo(ErroresCore.NoExiste("Sesión"));
+                }
+
+                sesion.Cerrar(MotivosDeSesion.CierreDelUsuario, reloj.Ahora, new OrigenDelCambio(actual.UsuarioId, actual.DispositivoId));
+                try
+                {
+                    await sesiones.GuardarAsync(ct);
+                }
+                catch (ConflictoDeVersionException)
+                {
+                    return Resultado.Fallo(ErroresCore.VersionObsoleta("Sesión"));
+                }
+
+                return Resultado.Correcto();
+            },
+            cancelacion);
+    }
+}
+
+/// <summary>Historial de accesos de un usuario (FR-CORE-006), acotado por su organización.</summary>
+public sealed class ConsultarHistorialDeAccesos(IRepositorioUsuarios usuarios, IRepositorioSesiones sesiones)
+{
+    public async Task<Resultado<IReadOnlyList<AccesoDto>>> EjecutarAsync(
+        Guid organizacionId, Guid usuarioId, int limite, CancellationToken cancelacion)
+    {
+        if (await usuarios.BuscarAsync(organizacionId, usuarioId, cancelacion) is null)
+        {
+            return Resultado.Fallo<IReadOnlyList<AccesoDto>>(ErroresCore.NoExiste("Usuario"));
+        }
+
+        var accesos = await sesiones.ListarDeUsuarioAsync(usuarioId, Math.Clamp(limite, 1, 200), cancelacion);
+        return Resultado.Correcto<IReadOnlyList<AccesoDto>>([.. accesos.Select(AccesoDto.De)]);
+    }
+}

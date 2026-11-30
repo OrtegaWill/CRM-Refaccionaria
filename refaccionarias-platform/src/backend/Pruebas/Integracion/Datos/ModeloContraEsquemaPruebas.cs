@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Plataforma.Core.Infraestructura;
@@ -115,5 +116,59 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
         var diferencias = await CompararAsync(escenario);
 
         Assert.Contains("Tabla core_suelta: está en la base y no en el modelo.", diferencias);
+    }
+
+    // ---- core/0002 (IT-005, criterio 2): las tablas nuevas y las llaves foráneas de origen de las tablas de IT-004 ----
+
+    [Fact]
+    public async Task AC_IT005_2_el_modelo_incluye_las_cuatro_tablas_nuevas_y_las_llaves_foraneas_de_origen()
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await using var alcance = escenario.Servicios.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<CoreContexto>();
+
+        var tablas = contexto.Model.GetEntityTypes().Select(t => t.GetTableName()).Order(StringComparer.Ordinal).ToList();
+        var llaves = contexto.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()).Select(f => f.GetConstraintName()).ToHashSet();
+
+        Assert.Equal(["core_asignacion_rol", "core_empresa", "core_organizacion", "core_rol", "core_sesion", "core_sucursal", "core_usuario"], tablas);
+        foreach (var tabla in new[] { "core_organizacion", "core_empresa", "core_sucursal" })
+        {
+            Assert.Contains($"fk_{tabla}_creado_por", llaves);
+            Assert.Contains($"fk_{tabla}_actualizado_por", llaves);
+        }
+    }
+
+    [Fact]
+    public async Task AC_IT005_2_control_sin_la_llave_foranea_de_origen_de_una_tabla_anterior_hace_fallar_la_comparacion()
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await EjecutarAsync(escenario, "ALTER TABLE core_empresa DROP FOREIGN KEY fk_core_empresa_creado_por");
+
+        var diferencias = await CompararAsync(escenario);
+
+        Assert.Contains(diferencias, d => d.StartsWith("Llave foránea core_empresa.fk_core_empresa_creado_por", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AC_IT005_2_control_sin_el_indice_de_los_resumenes_de_token_o_con_otro_tipo_hace_fallar_la_comparacion()
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await EjecutarAsync(escenario, "ALTER TABLE core_sesion DROP INDEX uq_core_sesion_token_acceso_resumen, MODIFY token_renovacion_resumen BINARY(16) NULL");
+
+        var diferencias = await CompararAsync(escenario);
+
+        Assert.Contains(diferencias, d => d.StartsWith("Índice core_sesion.uq_core_sesion_token_acceso_resumen", StringComparison.Ordinal));
+        Assert.Contains(diferencias, d => d.StartsWith("Columna core_sesion.token_renovacion_resumen", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task AC_IT005_2_control_sin_la_restriccion_de_tokens_de_la_sesion_hace_fallar_la_comparacion()
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await EjecutarAsync(escenario, "ALTER TABLE core_sesion DROP CHECK ck_core_sesion_tokens");
+
+        var diferencias = await CompararAsync(escenario);
+
+        Assert.Contains(diferencias, d => d.StartsWith("Restricción core_sesion.ck_core_sesion_tokens", StringComparison.Ordinal));
     }
 }

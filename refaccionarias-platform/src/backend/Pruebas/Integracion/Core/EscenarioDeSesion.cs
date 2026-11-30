@@ -1,0 +1,314 @@
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+using Plataforma.Pruebas.Integracion.Base;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Core;
+
+/// <summary>Reloj que la prueba mueve: los tokens, los bloqueos y las fechas de la base dependen de él.</summary>
+public sealed class RelojAjustable(DateTimeOffset inicio) : IReloj
+{
+    public DateTimeOffset Ahora { get; set; } = inicio;
+
+    public void Avanzar(TimeSpan tiempo) => Ahora += tiempo;
+}
+
+/// <summary>
+/// Interruptor del choque de versiones: con <see cref="Activo"/>, la siguiente escritura de una sesión encuentra la fila ya
+/// cambiada por "otra operación", como en una carrera real pero de forma controlada y sin depender del reloj ni de los hilos.
+/// </summary>
+public sealed class ChoqueDeVersion
+{
+    public bool Activo { get; set; }
+}
+
+/// <summary>
+/// Decora el repositorio real de sesiones: antes de guardar, si el interruptor está activo, sube la versión de las sesiones
+/// seguidas con otra conexión. El guardado del contexto exige la versión leída y falla como en una escritura simultánea.
+/// </summary>
+internal sealed class RepositorioDeSesionesConChoque(IRepositorioSesiones interno, ChoqueDeVersion choque, string cadena) : IRepositorioSesiones
+{
+    public Task AgregarAsync(Sesion sesion, CancellationToken cancelacion) => interno.AgregarAsync(sesion, cancelacion);
+
+    public Task<Sesion?> BuscarPorAccesoAsync(byte[] resumen, CancellationToken cancelacion) => interno.BuscarPorAccesoAsync(resumen, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarAsync(Guid id, CancellationToken cancelacion) => interno.BuscarParaModificarAsync(id, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarPorRenovacionAsync(byte[] resumen, CancellationToken cancelacion) =>
+        interno.BuscarParaModificarPorRenovacionAsync(resumen, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarPorRenovacionAnteriorAsync(byte[] resumen, CancellationToken cancelacion) =>
+        interno.BuscarParaModificarPorRenovacionAnteriorAsync(resumen, cancelacion);
+
+    public Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        interno.ListarActivasParaModificarAsync(usuarioId, cancelacion);
+
+    public Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion) =>
+        interno.ListarDeUsuarioAsync(usuarioId, limite, cancelacion);
+
+    public async Task GuardarAsync(CancellationToken cancelacion)
+    {
+        if (choque.Activo)
+        {
+            await using var conexion = new MySqlConnection(cadena);
+            await conexion.OpenAsync(cancelacion);
+            await new MySqlCommand("UPDATE core_sesion SET version = version + 1 WHERE estado = 'activa'", conexion).ExecuteNonQueryAsync(cancelacion);
+        }
+
+        await interno.GuardarAsync(cancelacion);
+    }
+}
+
+/// <summary>Verificador de terminal de pruebas: reconoce los tokens que se le den, con el estado que se le dé.</summary>
+public sealed class VerificadorDePrueba : IVerificadorDispositivo
+{
+    private readonly Dictionary<string, DispositivoVerificado> _conocidos = [];
+
+    public void Conocer(string token, DispositivoVerificado dispositivo) => _conocidos[token] = dispositivo;
+
+    public Task<DispositivoVerificado?> VerificarAsync(string? token, CancellationToken cancelacion) =>
+        Task.FromResult(token is not null && _conocidos.TryGetValue(token, out var d) ? d : null);
+}
+
+/// <summary>
+/// El anfitrión real con los guiones reales, la terminal de desarrollo configurada, un reloj controlable y una jerarquía
+/// sembrada con identificadores fijos (organización, dos empresas, tres sucursales). Los datos son ficticios.
+/// Las iteraciones de la derivación bajan por configuración, sin cambiar el código de producción (riesgo de IT-005).
+/// </summary>
+public sealed class EscenarioDeSesion : IDisposable
+{
+    public static readonly Guid OrganizacionId = Guid.Parse("00000000-0000-7000-8000-00000000f001");
+    public static readonly Guid EmpresaId = Guid.Parse("00000000-0000-7000-8000-00000000f002");
+    public static readonly Guid SucursalId = Guid.Parse("00000000-0000-7000-8000-00000000f003");
+    public static readonly Guid OtraSucursalId = Guid.Parse("00000000-0000-7000-8000-00000000f004");
+    public static readonly Guid OtraEmpresaId = Guid.Parse("00000000-0000-7000-8000-00000000f005");
+    public static readonly Guid SucursalDeOtraEmpresaId = Guid.Parse("00000000-0000-7000-8000-00000000f006");
+    public static readonly Guid DispositivoId = Guid.Parse("00000000-0000-7000-8000-00000000f0d1");
+
+    /// <summary>Terminal de desarrollo de las pruebas. Se genera al azar en cada ejecución: ningún literal con forma de llave en el repositorio.</summary>
+    public static readonly string TokenDeDispositivo = "terminal-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+
+    /// <summary>Valor por omisión de los parámetros de terminal: significa "la terminal de desarrollo configurada".</summary>
+    public const string LaDeDesarrollo = "@terminal-de-desarrollo";
+    public const string Contrasena = "contrasena-ficticia-123";
+    public const int BloqueoMinutos = 7;
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
+
+    private readonly FabricaAnfitrion _fabrica;
+
+    private EscenarioDeSesion(
+        FabricaAnfitrion fabrica, string cadena, RelojAjustable reloj, VerificadorDePrueba verificador, ProveedorRegistroCapturado registro, ChoqueDeVersion choque)
+    {
+        Choque = choque;
+        _fabrica = fabrica;
+        Cadena = cadena;
+        Reloj = reloj;
+        Verificador = verificador;
+        Registro = registro;
+        Cliente = fabrica.CreateClient();
+    }
+
+    public string Cadena { get; }
+
+    public ChoqueDeVersion Choque { get; }
+
+    public RelojAjustable Reloj { get; }
+
+    public VerificadorDePrueba Verificador { get; }
+
+    public ProveedorRegistroCapturado Registro { get; }
+
+    public HttpClient Cliente { get; }
+
+    public IServiceProvider Servicios => _fabrica.Services;
+
+    public static async Task<EscenarioDeSesion> CrearAsync(
+        MySqlDesechable mysql, string rutaMigraciones, IReadOnlyDictionary<string, string?>? ajustes = null)
+    {
+        var cadena = await mysql.CrearBaseVaciaAsync();
+        var reloj = new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
+        var verificador = new VerificadorDePrueba();
+        var choque = new ChoqueDeVersion();
+        var configuracion = new Dictionary<string, string?>
+        {
+            ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
+            ["Plataforma:Migraciones:Ruta"] = rutaMigraciones,
+            ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
+            ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
+            ["Plataforma:Sesion:BloqueoMinutos"] = BloqueoMinutos.ToString(System.Globalization.CultureInfo.InvariantCulture),
+            ["Plataforma:Dispositivo:Desarrollo:Token"] = TokenDeDispositivo,
+            ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = SucursalId.ToString(),
+            ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = DispositivoId.ToString(),
+        };
+        foreach (var (clave, valor) in ajustes ?? new Dictionary<string, string?>())
+        {
+            configuracion[clave] = valor;
+        }
+
+        var fabrica = new FabricaAnfitrion()
+            .ConConfiguracion(configuracion)
+            .ConServicios(s =>
+            {
+                s.AddSingleton<IReloj>(reloj);
+                s.AddSingleton<IVerificadorDispositivo>(verificador);
+                s.AddSingleton(choque);
+
+                // El repositorio real de sesiones es interno de la infraestructura: se crea por su nombre y se decora.
+                var real = Type.GetType("Plataforma.Core.Infraestructura.Repositorios.RepositorioSesiones, Plataforma.Core.Infraestructura", throwOnError: true)!;
+                s.AddScoped<IRepositorioSesiones>(proveedor => new RepositorioDeSesionesConChoque(
+                    (IRepositorioSesiones)ActivatorUtilities.CreateInstance(proveedor, real), choque, cadena));
+            });
+        var registro = fabrica.Registro;
+        var escenario = new EscenarioDeSesion(fabrica, cadena, reloj, verificador, registro, choque); // arranca el anfitrión y migra
+        await escenario.SembrarJerarquiaAsync();
+        return escenario;
+    }
+
+    private async Task SembrarJerarquiaAsync()
+    {
+        var ahora = "UTC_TIMESTAMP(3)";
+        var sentencias = new[]
+        {
+            $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('{OrganizacionId}'), 'Organización Ficticia', {ahora})",
+            $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (UUID_TO_BIN('{EmpresaId}'), UUID_TO_BIN('{OrganizacionId}'), 'Empresa Ficticia Uno', 'EMP1', 'USD', 'UTC', 1, {ahora}), (UUID_TO_BIN('{OtraEmpresaId}'), UUID_TO_BIN('{OrganizacionId}'), 'Empresa Ficticia Dos', 'EMP2', 'USD', 'UTC', 1, {ahora})",
+            $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{SucursalId}'), UUID_TO_BIN('{EmpresaId}'), 'S1', 'Sucursal Uno', {ahora}), (UUID_TO_BIN('{OtraSucursalId}'), UUID_TO_BIN('{EmpresaId}'), 'S2', 'Sucursal Dos', {ahora}), (UUID_TO_BIN('{SucursalDeOtraEmpresaId}'), UUID_TO_BIN('{OtraEmpresaId}'), 'S3', 'Sucursal Tres', {ahora})",
+        };
+        foreach (var sql in sentencias)
+        {
+            await EjecutarAsync(sql);
+        }
+    }
+
+    private static string? Terminal(string? dispositivo) => dispositivo == LaDeDesarrollo ? TokenDeDispositivo : dispositivo;
+
+    // ---- operaciones de CORE, cada una en su propio alcance, como una petición ----
+
+    public async Task<T> EnOperacionAsync<T>(Func<IServiceProvider, Task<T>> trabajo)
+    {
+        await using var alcance = _fabrica.Services.CreateAsyncScope();
+        return await trabajo(alcance.ServiceProvider);
+    }
+
+    /// <summary>Crea un usuario, un rol propio y una asignación del rol con el alcance indicado. Devuelve el usuario.</summary>
+    public async Task<UsuarioDto> CrearUsuarioAsync(
+        string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null)
+    {
+        var usuario = (await EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
+            .EjecutarAsync(OrganizacionId, nombreAcceso, "Persona " + nombreAcceso, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+        if (alcance is { } tipo)
+        {
+            var rol = (await EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
+                .EjecutarAsync(OrganizacionId, EmpresaId, "rol-" + nombreAcceso, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            var id = alcanceId ?? tipo switch
+            {
+                TipoDeAlcance.Organizacion => OrganizacionId,
+                TipoDeAlcance.Empresa => EmpresaId,
+                _ => SucursalId,
+            };
+            var asignada = await EnOperacionAsync(s => s.GetRequiredService<AsignarRol>()
+                .EjecutarAsync(OrganizacionId, usuario.Id, rol.Id, tipo, id, OrigenDelCambio.Anonimo, CancellationToken.None));
+            Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        }
+
+        return usuario;
+    }
+
+    public Task<Resultado<ResultadoDeInicio>> IniciarAsync(string nombreAcceso, string contrasena = Contrasena, string? dispositivo = LaDeDesarrollo) =>
+        EnOperacionAsync(s => s.GetRequiredService<IniciarSesion>()
+            .EjecutarAsync(new ComandoDeInicio(nombreAcceso, contrasena, Terminal(dispositivo)), CancellationToken.None));
+
+    public async Task<SesionIniciada> IniciarCorrectamenteAsync(string nombreAcceso, string contrasena = Contrasena)
+    {
+        var resultado = await IniciarAsync(nombreAcceso, contrasena);
+        Assert.Equal(RechazoDeInicio.Ninguno, resultado.Valor.Rechazo);
+        return resultado.Valor.Sesion!;
+    }
+
+    public Task<Resultado<SesionActual>> ValidarAsync(string? tokenAcceso) =>
+        EnOperacionAsync(s => s.GetRequiredService<ValidarSesion>().EjecutarAsync(tokenAcceso, CancellationToken.None));
+
+    public Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? dispositivo = LaDeDesarrollo) =>
+        EnOperacionAsync(s => s.GetRequiredService<RenovarSesion>().EjecutarAsync(tokenRenovacion, Terminal(dispositivo), CancellationToken.None));
+
+    // ---- por HTTP ----
+
+    public Task<HttpResponseMessage> PostAsync(string ruta, object cuerpo, string? dispositivo = LaDeDesarrollo)
+    {
+        var peticion = new HttpRequestMessage(HttpMethod.Post, ruta) { Content = JsonContent.Create(cuerpo, options: Json) };
+        if (Terminal(dispositivo) is { } terminal)
+        {
+            peticion.Headers.Add("X-Dispositivo", terminal);
+        }
+
+        return Cliente.SendAsync(peticion);
+    }
+
+    public Task<HttpResponseMessage> CerrarPorHttpAsync(string? tokenAcceso)
+    {
+        var peticion = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/core/sesiones");
+        if (tokenAcceso is not null)
+        {
+            peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tokenAcceso);
+        }
+
+        return Cliente.SendAsync(peticion);
+    }
+
+    public static async Task<JsonElement> LeerJsonAsync(HttpResponseMessage respuesta) =>
+        JsonElement.Parse(await respuesta.Content.ReadAsStringAsync());
+
+    // ---- la base ----
+
+    public async Task EjecutarAsync(string sql)
+    {
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+    }
+
+    public async Task<T> ConsultarEscalarAsync<T>(string sql)
+    {
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        var valor = await new MySqlCommand(sql, conexion).ExecuteScalarAsync();
+        return (T)Convert.ChangeType(valor!, typeof(T), System.Globalization.CultureInfo.InvariantCulture);
+    }
+
+    public Task<long> ContarAsync(string tabla, string condicion = "1 = 1") =>
+        ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM {tabla} WHERE {condicion}");
+
+    /// <summary>Todo lo que hay en una tabla, fila por fila, como texto: sirve para buscar lo que no debería estar.</summary>
+    public async Task<string> VolcarAsync(string tabla)
+    {
+        await using var conexion = new MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand($"SELECT * FROM {tabla}", conexion).ExecuteReaderAsync();
+        var texto = new System.Text.StringBuilder();
+        while (await lector.ReadAsync())
+        {
+            for (var i = 0; i < lector.FieldCount; i++)
+            {
+                var valor = lector.GetValue(i);
+                texto.Append(valor is byte[] bytes ? Convert.ToHexString(bytes) + "|" + Convert.ToBase64String(bytes) : Convert.ToString(valor, System.Globalization.CultureInfo.InvariantCulture)).Append(';');
+            }
+
+            texto.AppendLine();
+        }
+
+        return texto.ToString();
+    }
+
+    public void Dispose()
+    {
+        Cliente.Dispose();
+        _fabrica.Dispose();
+        MySqlConnection.ClearAllPools();
+    }
+}

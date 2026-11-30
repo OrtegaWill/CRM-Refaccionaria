@@ -15,7 +15,7 @@ namespace Plataforma.Pruebas.Integracion.Core;
 /// </summary>
 public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private static readonly OrigenDelCambio Origen = new(Guid.Parse("00000000-0000-7000-8000-0000000000a1"), Guid.Parse("00000000-0000-7000-8000-0000000000d1"));
+    private static readonly OrigenDelCambio Origen = new(EscenarioCore.UsuarioDeOrigen, Guid.Parse("00000000-0000-7000-8000-0000000000d1"));
 
     private static readonly DatosDeEmpresa DatosValidos = new("Empresa Ficticia SA", "ABC 010101 XY1", "mxn", "America/Mexico_City", true);
 
@@ -160,7 +160,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
     {
         using var e = await NuevoEscenarioAsync();
         var (organizacion, empresa) = await OrganizacionConEmpresaAsync(e);
-        var editor = new OrigenDelCambio(Guid.Parse("00000000-0000-7000-8000-0000000000b2"), null);
+        var editor = new OrigenDelCambio(EscenarioCore.OtroUsuarioDeOrigen, null);
 
         var editada = await e.EnOperacionAsync(s => s.GetRequiredService<EditarEmpresa>().EjecutarAsync(
             organizacion.Id, empresa.Id, empresa.Version, DatosValidos with { RazonSocial = "Razón Nueva SA", PreciosConImpuesto = false }, editor, CancellationToken.None));

@@ -7,16 +7,22 @@ using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Migraciones;
 
-/// <summary>El guion real <c>core/0001</c>: una base vacía llega a él y deja tres tablas con las convenciones del modelo físico. Criterio 7 de IT-004.</summary>
+/// <summary>
+/// Los guiones reales de CORE: una base vacía llega a ellos. <c>core/0001</c> deja tres tablas con las convenciones del modelo
+/// físico (criterio 7 de IT-004); <c>core/0002</c> agrega las de usuarios y sesión (criterio 2 de IT-005).
+/// </summary>
 public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private static readonly string[] Tablas = ["core_empresa", "core_organizacion", "core_sucursal"];
+
+    private static readonly string[] TodasLasTablas =
+        ["core_asignacion_rol", "core_empresa", "core_organizacion", "core_rol", "core_sesion", "core_sucursal", "core_usuario"];
 
     private async Task<string> BaseMigradaAsync()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
-        Assert.Equal(["core:0001"], aplicadas);
+        Assert.Equal(["core:0001", "core:0002"], aplicadas);
         return cadena;
     }
 
@@ -47,9 +53,9 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         var cadena = await BaseMigradaAsync();
 
         Assert.Equal(
-            Tablas,
+            TodasLasTablas,
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
-        Assert.Equal(["1|organizacion_empresa_sucursal"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion"));
+        Assert.Equal(["1|organizacion_empresa_sucursal", "2|usuario_sesion_rol_asignacion"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion ORDER BY orden"));
         Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]));
     }
 
