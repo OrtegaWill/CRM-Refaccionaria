@@ -50,7 +50,7 @@ un archivo aparte: se registran en `EXP/00-governance/registro-decisiones.md`.
 - Monolito modular: los módulos se hablan por contratos en proceso y
   por eventos; ninguno lee las tablas de otro. Sin dependencias
   circulares.
-- Comandos de build, pruebas y lint: [completar al crear la solución].
+- Comandos de build, pruebas y lint (desde `refaccionarias-platform/src/backend`, SDK .NET 10 y Docker; guía en `src/backend/LEEME.md`): `dotnet build Plataforma.sln` · `dotnet test Plataforma.sln` (integración requiere Docker) · `dotnet format Plataforma.sln --verify-no-changes`.
 - Nunca commitear secretos, credenciales ni datos fiscales o
   personales reales.
 
