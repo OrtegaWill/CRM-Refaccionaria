@@ -147,6 +147,16 @@ describe('Notificación breve (IT-010, criterios 3 y 6; diseno-interfaz.md §4 y
     expect(region.querySelector('.nota')).not.toBe(primero);
   });
 
+  it('reemplazar con el mismo texto crea un nodo nuevo, para que se vuelva a anunciar', () => {
+    const { f, servicio, region } = montar();
+    servicio.mostrar('Guardado');
+    f.detectChanges();
+    const primero = region.querySelector('.nota');
+    servicio.mostrar('Guardado', { reemplazar: true });
+    f.detectChanges();
+    expect(region.querySelector('.nota')).not.toBe(primero);
+  });
+
   it('respeta «reducir movimiento»: la animación se apaga', () => {
     montar();
     expect(textoDeEstilos()).toMatch(

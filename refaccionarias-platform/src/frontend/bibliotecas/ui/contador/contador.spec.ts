@@ -119,6 +119,17 @@ describe('Contador (IT-010 T-contador, criterios 3 y 5; diseno-interfaz.md §4)'
     expect(mas.disabled).toBe(true);
   });
 
+  it('un paso que rebasaría el máximo se queda en el máximo', () => {
+    const { f, mas, a } = montar((x) => {
+      x.maximo = 4;
+      x.paso = 5;
+      x.valor = 3;
+    });
+    mas.click();
+    f.detectChanges();
+    expect(a.valor).toBe(4);
+  });
+
   it('sin máximo, + nunca se deshabilita', () => {
     const { input, mas } = montar((x) => (x.valor = 9999));
     expect(input.hasAttribute('max')).toBe(false);
