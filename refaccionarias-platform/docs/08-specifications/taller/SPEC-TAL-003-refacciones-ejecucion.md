@@ -148,7 +148,7 @@ Rutas relativas a `src/backend/Modulos/Taller/` y `src/frontend/bibliotecas/tall
 | Casos de uso | `AsignarTecnico`, `SolicitarSurtido`, `EntregarRefaccion`, `DevolverRefaccion`, `SustituirLinea`, `IniciarActividad`, `PausarActividad`, `TerminarActividad`, `ReanudarOrdenAlLlegarRefaccion` (manejador de evento) |
 | Acceso a datos | Repositorios de orden (agregado con líneas), técnicos, bahías, actividades |
 | Contrato usado | `Inventarios.Contratos.IMovimientosPorDocumento`, `IReservas`; implementación nula en TAL para cuando INV no está |
-| Controladores | `AsignacionesController`, `RefaccionesOrdenController`, `ActividadesController` |
+| Rutas (DEC-067) | grupo `Asignaciones`, grupo `RefaccionesOrden`, grupo `Actividades` |
 | Migraciones | `tal_tecnico`, `tal_bahia`, `tal_asignacion`, `tal_actividad`, `tal_entrega_refaccion`; índices del modelo físico §5 |
 | Permisos | Los de la sección 5.1, como migración de datos |
 | Interfaz | Pantalla de surtido para el almacén; panel de refacciones de la orden con las cuatro cantidades; lista de actividades del mecánico apta para tableta; diálogo de asignación |

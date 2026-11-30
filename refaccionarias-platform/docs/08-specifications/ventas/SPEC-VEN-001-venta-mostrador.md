@@ -144,7 +144,7 @@ Rutas relativas a `src/backend/Modulos/Ventas/` y `src/frontend/bibliotecas/vent
 | Contratos de entrada y salida | `CalcularPreciosPeticion`, `LineaCalculada`, `ConfirmarVentaPeticion`, `VentaConfirmadaRespuesta`, `DocumentoVentaDetalle` |
 | Casos de uso | `CalcularPrecios`, `ConfirmarVenta`, `ConsultarDocumento`, `GuardarVentaEnEspera`, `RecuperarVentaEnEspera` |
 | Contratos usados | `Inventarios.Contratos.IMovimientosPorDocumento`, `IExistencias`; `Finanzas.Contratos.ICredito` (opcional); `Core.Contratos.IFolios`, `IAutorizaciones` |
-| Controladores | `PreciosController`, `DocumentosVentaController`, `ReglasDescuentoController` |
+| Rutas (DEC-067) | grupo `Precios`, grupo `DocumentosVenta`, grupo `ReglasDescuento` |
 | Eventos | `ven.documento.confirmado` |
 | Migraciones | `ven_documento`, `ven_documento_linea`, `ven_regla_descuento`; serie de folios de venta; permisos; parámetros de límites |
 | Interfaz | Pantalla de venta de mostrador con búsqueda integrada, atajos, panel de cliente, diálogo de faltantes, diálogo de autorización, paso a cobro |

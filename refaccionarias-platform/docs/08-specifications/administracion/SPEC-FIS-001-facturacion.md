@@ -85,7 +85,7 @@ Unitarias: armado del comprobante contra casos validados por el contador; redond
 | Entidades | `Emisor`, `Receptor`, `ClaveConcepto`, `Comprobante`, `ComprobanteDocumento`, `RelacionComprobante`, `SolicitudCola`, `RegistroFiscal` |
 | Contratos | `Fiscal.Contratos.IEstadoFiscal`; interfaz interna `IProveedorTimbrado` con implementación simulada y, después, la del PAC elegido |
 | Casos de uso | `ConfigurarEmisor`, `GuardarDatosReceptor`, `SolicitarFactura`, `ProcesarCola`, `EmitirGlobal`, `EmitirNotaCredito`, `CancelarComprobante`, manejador de `ven.devolucion.registrada` |
-| Controladores | `EmisorController`, `ReceptoresController`, `ClavesController`, `ComprobantesController`, `GlobalesController`, `ColaController` |
+| Rutas (DEC-067) | grupo `Emisor`, grupo `Receptores`, grupo `Claves`, grupo `Comprobantes`, grupo `Globales`, grupo `Cola` |
 | Eventos | `fis.comprobante.timbrado`, `.cancelado`, `.rechazado` |
 | Migraciones | Ocho tablas; catálogos fiscales oficiales como datos de referencia; llave única de comprobante vigente por documento |
 | Interfaz | Captura de datos fiscales al facturar; botón de facturar en la venta y en el comprobante; cola visible; emisión de global; representación impresa |

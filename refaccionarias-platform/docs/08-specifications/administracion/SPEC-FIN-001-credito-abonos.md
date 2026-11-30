@@ -79,7 +79,7 @@ Unitarias: disponible; bloqueo por vencido; aplicación por antigüedad. Integra
 | Entidades | `LineaCredito`, `DocumentoPorCobrar`, `Abono`, `AplicacionAbono`, `SaldoFavor` |
 | Contratos | `Finanzas.Contratos.ICredito`, `ISaldosFavor`; implementa `ISeccionHistorialTercero` |
 | Casos de uso | `AsignarCredito`, `ConsultarCreditoDisponible`, `CrearDocumentoPorCobrar`, `RegistrarAbono`, `GenerarEstadoDeCuenta`, `RegistrarSaldoFavor`, `AplicarSaldoFavor` |
-| Controladores | `CreditosController`, `PorCobrarController`, `AbonosController` |
+| Rutas (DEC-067) | grupo `Creditos`, grupo `PorCobrar`, grupo `Abonos` |
 | Eventos | `fin.abono.registrado`, `fin.credito.bloqueado` |
 | Migraciones | Cinco tablas; parámetro de días de gracia |
 | Interfaz | Pestaña de crédito en la ficha del cliente; cobro de abono en caja; estado de cuenta imprimible |

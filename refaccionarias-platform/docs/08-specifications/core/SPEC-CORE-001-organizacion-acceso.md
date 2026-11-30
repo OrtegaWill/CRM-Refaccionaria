@@ -82,7 +82,7 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 | Contratos | `Core.Contratos.IContextoOperacion`, `IPermisos` |
 | Casos de uso | `IniciarSesion`, `RenovarSesion`, `CerrarSesion`, `CrearEmpresa`, `CrearSucursal`, `SuspenderSucursal`, `CrearUsuario`, `BloquearUsuario`, `AsignarRol`, `DefinirRol`, `ConfigurarPrimeraVez` |
 | Infraestructura | Canal de peticiones; filtro de aislamiento en la capa de datos; registro de permisos declarados por los módulos |
-| Controladores | `SesionesController`, `EmpresasController`, `SucursalesController`, `UsuariosController`, `RolesController` |
+| Rutas (DEC-067) | grupo `Sesiones`, grupo `Empresas`, grupo `Sucursales`, grupo `Usuarios`, grupo `Roles` |
 | Migraciones | Las nueve tablas; permisos y roles semilla |
 | Interfaz | Cascarón de la aplicación: inicio de sesión, menú por módulos habilitados y permisos, bloqueo de pantalla; administración de usuarios, roles y sucursales; asistente inicial |
 | Orden | 1) estructura de la solución y pruebas de arquitectura; 2) organización, empresa, sucursal; 3) usuarios y sesión; 4) permisos y canal; 5) aislamiento; 6) roles semilla; 7) cascarón; 8) asistente inicial |

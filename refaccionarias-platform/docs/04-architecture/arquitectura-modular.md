@@ -181,6 +181,10 @@ src/frontend/                   previsto
 
 La biblioteca `ui` implementa `diseno-interfaz.md` (DEC-065, SC-003): ningún módulo define estilos propios fuera de ella, salvo la distribución de su pantalla, y `ui` no importa nada de negocio.
 
+Acceso a datos (ADR-014, DEC-066): Entity Framework Core 10 con el proveedor `Microting.EntityFrameworkCore.MySql`, solo en la capa de infraestructura de cada módulo; un contexto de datos por módulo con sus propias tablas; una conexión y una transacción compartidas por petición.
+
+Rutas (DEC-067): rutas mínimas de ASP.NET Core, agrupadas por módulo bajo `/api/v1/{modulo}`; cada ruta se declara una sola vez, con su permiso. No se usan controladores.
+
 Las pruebas de arquitectura descubren solas los proyectos bajo `Modulos/`: un módulo nuevo queda vigilado sin registrarlo en ninguna lista, y su nombre debe seguir la forma `Plataforma.{Modulo}.{Capa}`.
 
 El menú y las rutas de la aplicación web se arman con los módulos habilitados y los permisos del usuario.

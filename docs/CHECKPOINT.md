@@ -1,6 +1,6 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) y su incorporación al expediente (SC-003).
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), y la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
@@ -9,7 +9,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. Además el prototipo de interfaz del POS y su Design System están **aprobados** como línea de diseño de toda la plataforma (DEC-065). El siguiente paso es redactar el ADR-014 con tres decisiones técnicas antes de planear la iteración de las primeras tablas.
+El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. El prototipo y el Design System están aprobados (DEC-065) y en el expediente (SC-003). El ADR-014 de acceso a datos y la forma de las rutas están decididos (DEC-066, DEC-067). El siguiente paso es planear la iteración 3, la de las primeras tablas, que incluye el cambio a Entity Framework Core 10.
 
 ---
 
@@ -21,7 +21,7 @@ El expediente de ingeniería está completo y aprobado, la construcción empezó
 
 **Fase.** Las cinco fases de ingeniería (descubrimiento, requisitos, arquitectura, backlog, especificaciones) están aprobadas. El proyecto está en **construcción, Etapa 1 del roadmap (cimientos de E1)**.
 
-**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y Ortega lo aprobó (DEC-065): bajo esa línea se diseña todo el sistema. Sigue sin respuesta la pregunta anterior: si se redacta el ADR-014 y se planean las dos iteraciones siguientes.
+**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y Ortega lo aprobó (DEC-065): bajo esa línea se diseña todo el sistema. Después se llevó el Design System al expediente y se redactó y aceptó el ADR-014 (DEC-066), junto con la forma de las rutas (DEC-067).
 
 **Relación del prototipo con el resto.** No cambia la arquitectura ni el código. Aprobado, es la referencia visual oficial y entra a la construcción por la iteración de la aplicación web (IT-002), a través de especificaciones aprobadas.
 
@@ -178,7 +178,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** Design System llevado al expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); antes, la aprobación del prototipo (DEC-065, `6f5fc08`).
+- **Última actividad ejecutada:** ADR-014 redactado y aceptado (DEC-066); rutas mínimas por módulo (DEC-067, SC-004). Antes: Design System en el expediente (SC-003, `3d03c55`) y aprobación del prototipo (DEC-065, `6f5fc08`).
 - **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
   - `b7114a7`: modelo del coordinador;
   - `be3e961`: prototipo;
@@ -187,8 +187,10 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `95d5741`, `4c2ff9b`, `3cf94ad`: Ortega sube la imagen de referencia `Prototipo/referencias/estilo-tarjetas.jpg` desde GitHub;
   - `e60f605`: elevación de tarjetas del prototipo;
   - `7118618`: punto de control con ese ajuste;
+  - `6f5fc08`: aprobación del prototipo (DEC-065);
+  - `3d03c55`: Design System en el expediente (SC-003);
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo; `EXP/04-architecture/diseno-interfaz.md` y `EXP/00-governance/cambios/SC-003.md` (nuevos); `EXP/README.md`, `arquitectura-modular.md` §8, Definition of Done punto 12, DEC-065 (columna «Afecta»), `CLAUDE.md`, `docs/estado.md` y `Prototipo/` (README, `tokens.css`, y `DESIGN-SYSTEM.md` convertido en remisión). Antes, en `6f5fc08`: aprobación del prototipo. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
+- **Últimos archivos modificados:** este archivo; `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md` y `EXP/00-governance/cambios/SC-004.md` (nuevos); índice de ADR; DEC-066 y DEC-067; `estrategia-migraciones.md` §3.1; `arquitectura-modular.md` §8; las 21 especificaciones (fila «Controladores» → «Rutas»); `10-sdd/plantillas.md`; `docs/estado.md`.
 - **Últimos entregables:**
   - el prototipo (`Prototipo/` y el enlace de la sección B.5);
   - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
@@ -198,9 +200,9 @@ Solo planeado, sin hacer: todo lo de la sección F.
 Cabos sueltos al guardar:
 
 1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: el worktree `/root/wt/IT-001`, la rama local y remota `iter/IT-001-estructura-backend`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
-2. **Preguntas sin responder:**
-   - "¿Redacto el ADR-014 y planeo esas dos iteraciones?" (IT-002 y la de reintentos al arrancar).
-3. **ADR-003 sin tocar:** no dice la serie 8.4 de MySQL porque un ADR aceptado no se edita. Va en el ADR-014.
+2. **Pregunta sin responder:** si se planean IT-002 (aplicación web) y la iteración de reintentos al arrancar.
+3. **ADR-003 sin tocar:** la serie 8.4 de MySQL quedó fijada en ADR-014 (D6), como debía.
+4. **Corrección del coordinador:** al proponer la forma de las rutas dijo que las tres especificaciones aprobadas no mencionaban controladores; sí los mencionaban. Por eso su cambio pasó por SC-004.
 
 No hay ningún proceso a medias ni nada sin commit.
 
@@ -208,16 +210,16 @@ No hay ningún proceso a medias ni nada sin commit.
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (65 decisiones, DEC-001 a DEC-065).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (67 decisiones, DEC-001 a DEC-067).
 
 ### CONFIRMADO o APROBADO
 
 - **Método:** nada se programa sin especificación Aprobada y plan técnico aprobado (DEC-032). Cinco agentes con regla de exclusividad (DEC-057). La aceptación final es humana.
 - **Entregas:** E1 flujo comercial, E2 taller, con un solo diseño (DEC-036).
-- **Arquitectura** (13 ADR aceptados, DEC-059): monolito modular; Angular, ASP.NET Core y MySQL 8 por sucursal; mismo código en modo central, sin Laravel (DEC-037); identificador global; contratos y eventos entre módulos; inventario como libro de movimientos; orden de servicio, consumo y documento comercial como tres objetos separados (DEC-050, DEC-051).
+- **Arquitectura** (14 ADR aceptados: DEC-059 y, el ADR-014, DEC-066): monolito modular; Angular, ASP.NET Core y MySQL 8 por sucursal; mismo código en modo central, sin Laravel (DEC-037); identificador global; contratos y eventos entre módulos; inventario como libro de movimientos; orden de servicio, consumo y documento comercial como tres objetos separados (DEC-050, DEC-051).
 - **Organización:** tres niveles: organización, empresa, sucursal (DEC-040).
-- **Técnicas de la construcción** (DEC-061, DEC-062): .NET 10; MySQL 8.4; Entity Framework Core 9 con Pomelo 9 (licencia MIT); migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
-- **API** (DEC-063): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`.
+- **Técnicas de la construcción** (DEC-061, DEC-062, DEC-066): .NET 10; MySQL 8.4; **Entity Framework Core 10 con `Microting.EntityFrameworkCore.MySql` 10.0.x (MIT)**, que reemplaza a Pomelo 9 porque la versión 9 del ORM quedó sin soporte el 10 de noviembre de 2026 (verificado) y Pomelo no ha publicado la 10 (verificado en NuGet); un contexto de datos por módulo con transacción compartida; identificador `BINARY(16)`; arrancar sin migrar = «solo verificar» en producción; migrar todos los módulos; migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
+- **API** (DEC-063, DEC-067): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`; las rutas son rutas mínimas por módulo, declaradas una sola vez con su permiso.
 - **Diseño de interfaz** (DEC-065, SC-003): el Design System, hoy en `EXP/04-architecture/diseno-interfaz.md`, y la referencia visual de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
 
 ### DESCARTADO
@@ -232,16 +234,10 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (65 deci
 
 - 45 requisitos funcionales, 29 reglas de negocio y 39 requisitos no funcionales que propuso el análisis sin una decisión detrás, sobre todo cifras de rendimiento y respaldo y funciones de CRM. Conteo en `EXP/02-requirements/SRS.md` §7.
 - Las dieciocho especificaciones en Borrador.
-- ADR-014 "Acceso a datos y migraciones": recomendado por el aprobador, sin redactar.
 
 ### PENDIENTE
 
-Decisiones técnicas, necesarias antes de la iteración de las primeras tablas:
-
-1. Forma de las rutas: rutas mínimas, como quedaron en IT-001, o controladores, como dicen las especificaciones.
-2. Formato del identificador en la base: Pomelo usa texto de 36 caracteres por omisión; ADR-004 pide 16 bytes ordenables.
-3. Si la opción de arrancar sin migrar puede existir en producción.
-4. Qué hacer si Pomelo 10 no llega a tiempo. El aprobador cree que el soporte de Entity Framework Core 9 terminó en noviembre de 2026: NO VERIFICADO.
+Decisiones técnicas: ninguna pendiente. Las cuatro que bloqueaban la iteración 3 quedaron resueltas el 2026-11-30 (DEC-066, DEC-067).
 
 Datos del negocio (no bloquean la Etapa 1; sí etapas siguientes):
 
@@ -266,11 +262,10 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
 | 0 | Recomendado, sin bloqueo: cronometrar una venta en el prototipo con dos o tres cajeros del cliente y validar los atajos en las cajas reales (`EXP/04-architecture/diseno-interfaz.md` §7 y §10) | — | Acceso a cajeros y cajas del cliente |
-| 1 | Redactar el ADR-014 "Acceso a datos y migraciones" y que Ortega lo acepte | Decisiones técnicas 2, 3 y 4 de la sección E | Ninguno para redactarlo |
-| 2 | Decidir la forma de las rutas | — | Decisión de Ortega |
+| 1 | Planear la iteración 3 (ver fila 5), incluido el trabajo del ADR-014: Entity Framework Core 10 con el proveedor de Microting, `BINARY(16)` con su prueba de orden, migrar todos los módulos, modo «solo verificar», transacción compartida, versión de MySQL en un solo lugar; y la doble declaración de rutas (DEC-067) | — | Ninguno. **Urgente:** la versión 9 del ORM ya no recibe correcciones de seguridad |
 | 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b) | — | Ninguno |
 | 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Incluye tokens y componentes base del Design System aprobado (`Prototipo/GUIA-ANGULAR.md` §2.1; DEC-065) | Actualizar Node en el servidor | Node 12 no sirve |
-| 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 y 2 | Sin ellos no se debe crear la primera tabla |
+| 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 | — |
 | 6 | Iteración 4: permisos, canal de peticiones, aislamiento, roles semilla (US-CORE-004); formato de error en 404 y 405 | 5 | — |
 | 7 | Iteración 5: cascarón y asistente inicial (cierra US-CORE-001) | 4 y 6 | — |
 | 8 | SPEC-SYN-001 y SPEC-CORE-002 | 6 | — |
@@ -286,17 +281,15 @@ Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archiv
 ## G. Continuación del trabajo
 
 0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). El Design System ya está en el expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); falta usarlo como base de IT-002. Todo cambio visual posterior se pide con solicitud de cambio y actualiza en el mismo cambio el documento, `tokens.css` y la referencia visual de `Prototipo/project/`, que se publica en el mismo enlace.
-1. **Qué sigue.** Redactar el ADR-014 "Acceso a datos y migraciones" y presentar a Ortega las tres decisiones técnicas abiertas (forma de las rutas, formato del identificador, arrancar sin migrar).
-2. **Por qué a continuación.** La siguiente iteración con valor para el negocio crea las primeras tablas. Si se crean con el formato de identificador por omisión o con una forma de rutas no decidida, corregirlo después obliga a migrar datos y a reescribir cada módulo. Es barato decidirlo ahora y caro después.
+1. **Qué sigue.** Planear la iteración 3: primeras tablas de CORE (organización, empresa, sucursal, usuarios y sesión; SPEC-CORE-001, pasos 2 y 3), con el trabajo del ADR-014 al principio de la iteración o como iteración previa corta.
+2. **Por qué a continuación.** Es la primera iteración con valor para el negocio, y lo construido en IT-001 está sobre una versión del ORM sin soporte desde el 10 de noviembre de 2026. Cambiarla antes de la primera tabla es barato; después, no.
 3. **Qué se necesita.**
-   - `docs/iteraciones/IT-001.md`: secciones "Reporte del aprobador" y "Pendientes y deuda" (puntos 5 a 12 y 20).
-   - `EXP/04-architecture/adr/ADR-003-mysql-por-sucursal.md` y `ADR-004-identificador-global.md`.
-   - `EXP/05-data-model/estrategia-migraciones.md`, incluida la sección 3.1.
-   - `EXP/10-sdd/plantillas.md` §4 (plantilla de ADR) y `EXP/10-sdd/control-cambios.md`.
-   - El código real: `refaccionarias-platform/src/backend/Compartido/Migraciones/`, `Modulos/Core/Core.Api/` y `Directory.Packages.props`.
-   - Comprobar en la fuente oficial las fechas de soporte de Entity Framework Core 9 y si ya existe Pomelo 10.
-4. **Resultado esperado.** `EXP/04-architecture/adr/ADR-014-…md` en estado Propuesto, con alternativas y consecuencias; el índice `EXP/04-architecture/adr/README.md` actualizado; las tres decisiones presentadas a Ortega con recomendación.
-5. **Cuándo está terminada.** Ortega acepta el ADR-014 y decide las tres cuestiones; queda registrado en el registro de decisiones; `docs/estado.md` deja de listar esos puntos como bloqueo de la iteración 3.
+   - `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md`, sección «Consecuencias», con los seis trabajos.
+   - `EXP/08-specifications/core/SPEC-CORE-001-organizacion-acceso.md`, pasos 2 y 3 de su orden de implementación.
+   - `docs/iteraciones/PLANTILLA-IT.md` y los pendientes 4 a 12 y 20 de `docs/iteraciones/IT-001.md`.
+   - Decidir con Ortega si el cambio de ORM va como iteración previa corta o dentro de la iteración 3.
+4. **Resultado esperado.** Ficha `docs/iteraciones/IT-003.md` (o dos fichas, si el ORM va aparte) con plan técnico, archivos reservados y criterios de aceptación; presentada a Ortega para aprobación.
+5. **Cuándo está terminada.** Ortega aprueba el plan técnico y se lanza al programador.
 
 En paralelo, si Ortega lo autoriza: planear IT-002 y la iteración de reintentos, cada una con su ficha y sus archivos reservados.
 
@@ -331,10 +324,12 @@ aprobados (DEC-065): son la línea de diseño de toda la plataforma.
 El Design System normativo está en el expediente:
 refaccionarias-platform/docs/04-architecture/diseno-interfaz.md (SC-003).
 
+El ADR-014 (acceso a datos y migraciones) y la forma de las rutas están
+aceptados (DEC-066, DEC-067).
+
 Frente abierto:
-Redactar el ADR-014 "Acceso a datos y migraciones" y presentarme tres
-decisiones: forma de las rutas, formato del identificador en la base y
-si puede existir en producción la opción de arrancar sin migrar.
+Planear la iteración 3 (primeras tablas de CORE), con el cambio a Entity
+Framework Core 10 y el proveedor de Microting que pide el ADR-014.
 ```
 
 Reglas y criterios que deben conservarse al retomar:

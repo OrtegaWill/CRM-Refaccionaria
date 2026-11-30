@@ -78,7 +78,7 @@ Unitarias: resolución de precio vigente; redondeo con impuesto incluido y desgl
 | Entidades | `Concepto`, `ProductoDetalle`, `ServicioDetalle`, `Codigo`, `Categoria`, `Marca`, `UnidadMedida`, `Impuesto`, `ListaPrecio`, `Precio`, `MargenMinimo`, `Equivalencia`, `Importacion` |
 | Contratos | `Catalogo.Contratos.IConceptos`, `IPrecios`, `IFuenteBusqueda` |
 | Casos de uso | `CrearConcepto`, `EditarConcepto`, `DesactivarConcepto`, `DefinirPrecio`, `CambiarPreciosMasivo`, `ImportarConceptos`, `BuscarConceptos` |
-| Controladores | `ConceptosController`, `ClasificacionesController`, `ListasPrecioController`, `PreciosController`, `ImportacionesController` |
+| Rutas (DEC-067) | grupo `Conceptos`, grupo `Clasificaciones`, grupo `ListasPrecio`, grupo `Precios`, grupo `Importaciones` |
 | Eventos | `cat.concepto.creado`, `.actualizado`; `cat.precio.cambiado` |
 | Migraciones | Las quince tablas; índice de texto completo; unidades e impuestos semilla |
 | Interfaz | Catálogo con búsqueda; ficha del concepto; listas de precios; cambio masivo; asistente de importación con simulación |

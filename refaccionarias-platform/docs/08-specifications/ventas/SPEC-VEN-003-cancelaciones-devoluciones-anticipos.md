@@ -81,7 +81,7 @@ Integración: cancelación con reversa completa; devolución parcial con reingre
 | Entidades | `Cancelacion`, `Devolucion`, `DevolucionLinea`, `Anticipo`, `AplicacionAnticipo`; cambios en `DocumentoVenta` y `LineaVenta` |
 | Contratos | `Ventas.Contratos.IDocumentosPorOrigen`, `IAnticipos` |
 | Casos de uso | `CancelarVenta`, `RegistrarDevolucion`, `RecibirAnticipo`, `AplicarAnticipo`, `DevolverAnticipo`, `CrearDocumentoPorOrigen`, `MarcarDocumentoPagado` |
-| Controladores | Acción `cancelar` en `DocumentosVentaController`; `DevolucionesController`; `AnticiposController` |
+| Rutas (DEC-067) | Acción `cancelar` en grupo `DocumentosVenta`; grupo `Devoluciones`; grupo `Anticipos` |
 | Eventos | `ven.documento.cancelado`, `ven.documento.pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido`, `.aplicado`, `.devuelto` |
 | Migraciones | Cinco tablas y las columnas indicadas; llave única por origen y clase; parámetro de plazo; motivos |
 | Interfaz | Búsqueda de venta por folio; diálogo de devolución por línea; recepción de anticipo; indicador de anticipos disponibles al cobrar |

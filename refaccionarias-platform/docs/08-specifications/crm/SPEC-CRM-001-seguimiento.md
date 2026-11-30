@@ -76,7 +76,7 @@ Integración: funcionamiento con solo TER y CRM habilitados; tarea automática p
 | Entidades | `Interaccion`, `Tarea` |
 | Contratos | `Crm.Contratos.ITareas` (crear por cuenta de otro módulo); implementa `ISeccionHistorialTercero`; usa `Ventas.Contratos.ICotizacionesAbiertas` y `Taller.Contratos.IPresupuestosPendientes` como opcionales |
 | Casos de uso | `RegistrarInteraccion`, `CrearTarea`, `CerrarTarea`, `ReasignarTarea`, `ConsultarSeguimiento`, `MarcarTareasVencidas`, manejadores de eventos |
-| Controladores | `InteraccionesController`, `TareasController`, `SeguimientoController` |
+| Rutas (DEC-067) | grupo `Interacciones`, grupo `Tareas`, grupo `Seguimiento` |
 | Eventos | `crm.tarea.vencida` |
 | Migraciones | Dos tablas; tipos de interacción; parámetros por evento |
 | Interfaz | Panel "mis pendientes" en la pantalla de inicio; registro rápido de interacción desde la ficha del tercero; lista de seguimiento |

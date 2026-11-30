@@ -82,7 +82,7 @@ Integración: tercero con dos roles; duplicado por identificador fiscal; alta r�
 | Entidades | `Tercero`, `RolTercero`, `Contacto`, `Direccion`, `CondicionCliente`, `CondicionProveedor`, `TipoUnidad`, `Unidad`, `PropietarioUnidad` |
 | Contratos | `Terceros.Contratos.ITerceros`, `IUnidades`, `ISeccionHistorialTercero` (la implementan VEN, FIN, FIS, CRM, TAL) |
 | Casos de uso | `RegistrarTercero`, `BuscarDuplicados`, `AgregarRol`, `EditarCondiciones`, `InactivarTercero`, `RegistrarUnidad`, `CambiarPropietario`, `ConsultarHistorial` |
-| Controladores | `TercerosController`, `ContactosController`, `DireccionesController`, `CondicionesController`, `UnidadesController` |
+| Rutas (DEC-067) | grupo `Terceros`, grupo `Contactos`, grupo `Direcciones`, grupo `Condiciones`, grupo `Unidades` |
 | Eventos | `ter.tercero.creado`, `.actualizado`; `ter.unidad.propietario_cambiado` |
 | Migraciones | Las diez tablas; clasificaciones y tipos de unidad semilla; público en general por empresa |
 | Interfaz | Buscador y ficha del tercero con pestañas; alta rápida desde venta y recepción; aviso de duplicados; ficha de unidad; línea de tiempo |

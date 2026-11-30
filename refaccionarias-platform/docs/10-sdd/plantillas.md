@@ -56,7 +56,7 @@ No incluye: {lista, con la especificación o entrega donde sí está}
 {Por nivel: unitarias, integración, aceptación, concurrencia, rendimiento, interfaz.}
 
 ## 11. Plan técnico
-{Entidades, contratos de entrada y salida, casos de uso, acceso a datos, controladores, eventos, migraciones, interfaz, archivos de otros módulos que se modifican, orden de implementación.}
+{Entidades, contratos de entrada y salida, casos de uso, acceso a datos, rutas (rutas mínimas por módulo, DEC-067), eventos, migraciones, interfaz, archivos de otros módulos que se modifican, orden de implementación.}
 
 ## 12. Preguntas abiertas
 {Numeradas. Una especificación con preguntas que cambian el diseño no puede aprobarse.}

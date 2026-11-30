@@ -85,7 +85,7 @@ Integración: autorización por tercero, rechazo, autoautorización impedida, l�
 | Contratos | `Core.Contratos.IAutorizaciones`, `IBitacora`, `IParametros`, `IFolios`, `IArchivos`, `IAvisos`, `IModulos`, `ITareasProgramadas`, `IEventos`; interfaz `IDeclaracionModulo` que cada módulo implementa |
 | Casos de uso | `SolicitarAutorizacion`, `ResolverAutorizacion`, `ConsultarBitacora`, `EditarParametro`, `DefinirSerie`, `HabilitarModulo`, `DeshabilitarModulo`, `GuardarArchivo`, `PublicarAviso` |
 | Infraestructura | Interceptor de bitácora automática en la capa de datos; filtro de idempotencia; ejecutor de tareas; guion de respaldo y verificación |
-| Controladores | `AutorizacionesController`, `BitacoraController`, `ParametrosController`, `CatalogosController`, `SeriesController`, `ModulosController`, `ArchivosController`, `AvisosController`, `SaludController` |
+| Rutas (DEC-067) | grupo `Autorizaciones`, grupo `Bitacora`, grupo `Parametros`, grupo `Catalogos`, grupo `Series`, grupo `Modulos`, grupo `Archivos`, grupo `Avisos`, grupo `Salud` |
 | Migraciones | Las tablas listadas; catálogos generales iniciales |
 | Interfaz | Diálogo de autorización reutilizable por todos los módulos; consulta de bitácora; pantallas de parámetros, series y módulos; bandeja de avisos; indicador de respaldo |
 | Orden | 1) idempotencia y eventos; 2) folios; 3) bitácora; 4) parámetros y catálogos; 5) autorizaciones; 6) módulos; 7) archivos; 8) tareas y respaldo; 9) avisos (E2) |

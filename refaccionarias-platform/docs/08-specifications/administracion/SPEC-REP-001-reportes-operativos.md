@@ -96,7 +96,7 @@ Cada reporte contra el conjunto de datos de demostración con resultado conocido
 | Contratos que REP consume | Una interfaz de consulta por módulo: `Ventas.Contratos.IConsultasVentas`, `Inventarios.Contratos.IConsultasInventario`, `Pos.Contratos.IConsultasCaja`, `Finanzas.Contratos.IConsultasCartera`, `Taller.Contratos.IConsultasTaller`, `Core.Contratos.IConsultasAutorizaciones` |
 | Entidades | `Exportacion`; definición declarativa de cada reporte (nombre, filtros, columnas, permiso, módulo requerido) |
 | Casos de uso | `ConsultarReporte`, `ExportarReporte`, `GenerarExportacionEnSegundoPlano` |
-| Controladores | `ReportesController`, `ExportacionesController` |
+| Rutas (DEC-067) | grupo `Reportes`, grupo `Exportaciones` |
 | Migraciones | `rep_exportacion`; permisos |
 | Interfaz | Lista de reportes; pantalla común de filtros, tabla y exportación; panel de indicadores del taller |
 | Orden | 1) infraestructura común y exportación; 2) ventas; 3) inventario; 4) caja y cartera; 5) márgenes y excepciones; 6) indicadores de taller (E2) |

@@ -79,7 +79,7 @@ Integración: conteo con diferencia positiva y negativa; conteo con movimientos 
 | Entidades | `Conteo`, `ConteoLinea`, `Ajuste`, `AjusteLinea`, `Traspaso` (con máquina de estados), `TraspasoLinea`, `ProductoAlmacen` |
 | Casos de uso | `AbrirConteo`, `CapturarConteo`, `CerrarConteo`, `AutorizarConteo`, `SolicitarAjuste`, `AutorizarAjuste`, `SolicitarTraspaso`, `AutorizarTraspaso`, `EnviarTraspaso`, `RecibirTraspaso`, `CerrarTraspaso`, `SugerirResurtido` |
 | Contratos usados | Los de SPEC-INV-001 §5 y `Core.Contratos.IAutorizaciones` |
-| Controladores | `ConteosController`, `AjustesController`, `TraspasosController`, `ResurtidoController` |
+| Rutas (DEC-067) | grupo `Conteos`, grupo `Ajustes`, grupo `Traspasos`, grupo `Resurtido` |
 | Migraciones | Las siete tablas; series de folios; permisos |
 | Interfaz | Captura de conteo apta para tableta; comparación y autorización; solicitud de ajuste; seguimiento de traspasos; lista de resurtido |
 | Orden | 1) ajustes; 2) conteo; 3) mínimos y máximos; 4) resurtido; 5) traspasos |

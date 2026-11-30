@@ -117,7 +117,7 @@ Rutas relativas a `src/backend/Modulos/Inventarios/`.
 | Contratos | `Inventarios.Contratos`: `IExistencias`, `IMovimientosPorDocumento`, `IReservas`; tipo `OrigenDocumento` (tipo, documento, línea) |
 | Casos de uso | `RegistrarEntrada`, `RegistrarSalida`, `Reservar`, `ConsumirReserva`, `LiberarReserva`, `CompensarMovimiento`, `CargarApertura`, `VerificarSaldos`, `LiberarReservasVencidas` |
 | Acceso a datos | Repositorio de saldo con lectura bloqueante; repositorio de movimientos de solo inserción |
-| Controladores | `AlmacenesController`, `SaldosController`, `MovimientosController`, `ReservasController`, `ValuacionController` |
+| Rutas (DEC-067) | grupo `Almacenes`, grupo `Saldos`, grupo `Movimientos`, grupo `Reservas`, grupo `Valuacion` |
 | Tareas programadas | Verificación diaria de saldos; liberación de reservas vencidas |
 | Eventos | `inv.movimiento.registrado`, `inv.reserva.creada`, `.consumida`, `.liberada`, `inv.saldo.bajo_minimo` |
 | Migraciones | Las ocho tablas; llaves únicas del modelo físico §4; restricciones de verificación; permisos; parámetro de negativo |

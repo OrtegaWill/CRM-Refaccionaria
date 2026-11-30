@@ -84,7 +84,7 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 | Entidades | `Caja`, `Turno`, `Pago`, `MovimientoCaja`, `Corte` |
 | Contratos | Ofrece `Pos.Contratos.ITurnos` (consulta). Usa `Ventas.Contratos.IConfirmacionVentas`, `IPagosDeDocumento`; `Finanzas.Contratos` para abonos (opcional) |
 | Casos de uso | `AbrirTurno`, `ConfirmarVentaConCobro`, `RegistrarCobro`, `RegistrarMovimientoCaja`, `HacerArqueo`, `CerrarTurno`, `ReabrirTurno`, `ConsultarPendientesDeCobro`, `GenerarComprobante` |
-| Controladores | `CajasController`, `TurnosController`, `CobrosController`, `ComprobantesController` |
+| Rutas (DEC-067) | grupo `Cajas`, grupo `Turnos`, grupo `Cobros`, grupo `Comprobantes` |
 | Eventos | `pos.turno.abierto`, `.cerrado`; `pos.pago.registrado`, `.devuelto` |
 | Migraciones | Cinco tablas; llave de un turno abierto por caja; formas de pago; parámetro de tolerancia |
 | Interfaz | Apertura; diálogo de cobro con atajos; lista de pendientes; movimientos; corte; plantilla de comprobante de 58 y 80 milímetros |

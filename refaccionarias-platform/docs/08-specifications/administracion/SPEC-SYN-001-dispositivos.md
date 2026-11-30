@@ -78,7 +78,7 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 | Contratos | `Sincronizacion.Contratos.IDispositivos`; implementa el almacén de eventos que usa `Core.Contratos.IEventos` |
 | Casos de uso | `RegistrarDispositivo`, `GenerarCodigo`, `EnrolarDispositivo`, `BloquearDispositivo`, `ReactivarDispositivo`, `ConsultarEstadoConexion`, `PurgarEventos` |
 | Infraestructura | Paso de dispositivo en el canal de peticiones |
-| Controladores | `DispositivosController`, `EnrolamientoController`, `EstadoController` |
+| Rutas (DEC-067) | grupo `Dispositivos`, grupo `Enrolamiento`, grupo `Estado` |
 | Migraciones | Tres tablas; tipos de terminal y módulos admitidos |
 | Interfaz | Administración de terminales; pantalla de enrolamiento; indicadores de conexión en la barra superior |
 | Orden | 1) dispositivos; 2) enrolamiento; 3) validación en el canal; 4) tipos de terminal; 5) bandeja de salida; 6) indicadores |

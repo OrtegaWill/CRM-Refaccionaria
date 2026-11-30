@@ -30,9 +30,9 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | # | Iteración | Especificación | Historias | Puede ir en paralelo con |
 |---|---|---|---|---|
 | 2 | IT-002 Estructura de la aplicación web (por planear) | SPEC-CORE-001, parte del paso 7 | — | 2b |
-| 2a | ADR-014 "Acceso a datos y migraciones" (documento; lo redacta el coordinador, lo acepta el responsable técnico) | — | — | Cualquiera |
+| 2a | ADR-014 "Acceso a datos y migraciones": **aceptado** (DEC-066). Su trabajo (cambio a Entity Framework Core 10 y proveedor de Microting, identificador `BINARY(16)`, migrar todos los módulos, modo «solo verificar», transacción compartida, versión de MySQL en un solo lugar) entra en la iteración 3 o antes; también la doble declaración de rutas (DEC-067) | — | — | Cualquiera |
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída (por planear; DEC-063, SC-002) | SPEC-CORE-001, paso 1 | — | Por definir |
-| 3 | Organización, empresa, sucursal; usuarios y sesión (por planear). **Requiere antes:** ADR-014, formato del identificador en la base y forma de las rutas | SPEC-CORE-001, pasos 2 y 3 | US-CORE-001 (parte), US-CORE-002, US-CORE-003 | Por definir |
+| 3 | Organización, empresa, sucursal; usuarios y sesión (por planear). **Requisitos previos resueltos:** ADR-014 (DEC-066) y forma de las rutas (DEC-067). Incluye el trabajo del ADR-014 | SPEC-CORE-001, pasos 2 y 3 | US-CORE-001 (parte), US-CORE-002, US-CORE-003 | Por definir |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405 | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |
@@ -43,10 +43,7 @@ El detalle de cada pendiente está en `docs/iteraciones/IT-001.md`, sección "Pe
 
 ## Bloqueos y pendientes para Ortega
 
-1. **Decidir antes de la iteración 3:**
-   - la forma de las rutas: rutas mínimas, como están hoy, o controladores, como dicen las especificaciones;
-   - si la opción de arrancar sin migrar puede existir en producción;
-   - el ADR-014, incluido qué hacer si Pomelo 10 no llega a tiempo.
+1. **Resuelto el 2026-11-30:** ADR-014 aceptado (DEC-066): Entity Framework Core 10 con el proveedor de Microting, porque la versión 9 quedó sin soporte el 10 de noviembre de 2026; arrancar sin migrar es «solo verificar» en producción; identificador en `BINARY(16)`. Rutas mínimas por módulo (DEC-067, SC-004). Siguiente paso: planear la iteración 3.
 2. Para la aplicación web (IT-002): el servidor de trabajo tiene Node 12, que no sirve para Angular actual.
 3. Datos del negocio que no bloquean la Etapa 1 pero sí etapas siguientes: PAC, política de devoluciones, descuentos y márgenes, datos reales del cliente, sistema operativo del servidor de sucursal.
 

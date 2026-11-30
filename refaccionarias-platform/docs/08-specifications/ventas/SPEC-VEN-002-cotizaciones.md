@@ -77,7 +77,7 @@ Integración: conversión total y parcial; precio firme tras cambio de lista; ve
 |---|---|
 | Entidades | `Cotizacion`, `CotizacionLinea` |
 | Casos de uso | `CrearCotizacion`, `EditarCotizacion`, `ConvertirCotizacion`, `PerderCotizacion`, `VencerCotizaciones` |
-| Controladores | `CotizacionesController` |
+| Rutas (DEC-067) | grupo `Cotizaciones` |
 | Eventos | `ven.cotizacion.creada`, `.convertida`, `.vencida`, `.perdida` |
 | Migraciones | Dos tablas; serie; parámetro de vigencia; motivos de pérdida |
 | Interfaz | Reutiliza la pantalla de venta en modo cotización; lista de cotizaciones; impresión |

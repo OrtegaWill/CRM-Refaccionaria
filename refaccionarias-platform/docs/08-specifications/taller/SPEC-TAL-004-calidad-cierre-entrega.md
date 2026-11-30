@@ -176,7 +176,7 @@ Los permisos de la sección 5.1. La autorización de entrega con saldo y la clas
 | Casos de uso | `RegistrarControlCalidad`, `ConsultarCondicionesCierre`, `CerrarOrden`, `EntregarOrden`, `AlPagarseDocumento` (manejador de evento) |
 | Contratos usados | `Ventas.Contratos.IDocumentosPorOrigen`, `IAnticipos`; `Inventarios.Contratos.IReservas`; `Finanzas.Contratos.ICredito` (opcional) |
 | Modifica en VEN | Operación de creación por origen, líneas surtidas por origen, clase de documento, evento `ven.documento.pagado` (SPEC-VEN-003) |
-| Controladores | `CalidadController`; acciones `cerrar` y `entregar` en `OrdenesController`; `GarantiasController` |
+| Rutas (DEC-067) | grupo `Calidad`; acciones `cerrar` y `entregar` en grupo `Ordenes`; grupo `Garantias` |
 | Eventos | `tal.orden.terminada`, `tal.orden.entregada`, `tal.garantia.otorgada` |
 | Migraciones | Las cuatro tablas; lista de verificación de calidad semilla; parámetros (revisión independiente, garantías por defecto) |
 | Interfaz | Pantalla de control de calidad; panel "listo para cerrar" con condiciones en verde o rojo; clasificación de consumos no cobrados; pantalla de entrega con firma; sección de garantías en el expediente; en caja, las órdenes aparecen en pendientes de cobro |

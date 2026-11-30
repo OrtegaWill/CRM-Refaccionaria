@@ -79,7 +79,7 @@ Integración: recepción total; parcial con pendiente; de más con y sin autoriz
 | Entidades | `ProductoProveedor`, `Compra`, `CompraLinea`, `Recepcion`, `RecepcionLinea`, `DevolucionProveedor`, `CostoHistorial` |
 | Casos de uso | `RegistrarCompra`, `RecibirCompra`, `DevolverAProveedor`, `CancelarCompra`, `ConsultarPendientesDeRecibir` |
 | Contratos usados | `Inventarios.Contratos.IMovimientosPorDocumento`; `Terceros.Contratos.ITerceros`; `Core.Contratos.IFolios`, `IAutorizaciones` |
-| Controladores | `ProductosProveedorController`, `ComprasController`, `RecepcionesController`, `DevolucionesProveedorController` |
+| Rutas (DEC-067) | grupo `ProductosProveedor`, grupo `Compras`, grupo `Recepciones`, grupo `DevolucionesProveedor` |
 | Eventos | `com.compra.registrada`, `com.recepcion.registrada`, `com.devolucion.registrada` |
 | Migraciones | Las ocho tablas; series; permisos; parámetro de tolerancia |
 | Interfaz | Captura de compra; recepción contra compra apta para tableta; devolución; pendientes de recibir |

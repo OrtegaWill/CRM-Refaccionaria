@@ -129,7 +129,7 @@ Permisos de la sección 5. El expediente respeta el aislamiento por empresa: una
 | Contratos de entrada y salida | `AbrirOrdenPeticion`, `OrdenResumen`, `OrdenDetalle`, `RecepcionDatos`, `AceptacionPeticion`, `CancelarOrdenPeticion`, `ExpedienteUnidad`, `TableroRespuesta`, `CitaPeticion` |
 | Casos de uso | `AgendarCita`, `ReprogramarCita`, `CancelarCita`, `AbrirOrden`, `GuardarBorradorRecepcion`, `RegistrarAceptacion`, `CancelarOrden`, `ConsultarExpediente`, `ConsultarTablero` |
 | Acceso a datos | Repositorio de órdenes; consultas de lectura para tablero y expediente |
-| Controladores | `CitasController`, `OrdenesController`, `RecepcionController`, `TableroController`, `ExpedienteController`, `ListasVerificacionController` |
+| Rutas (DEC-067) | grupo `Citas`, grupo `Ordenes`, grupo `Recepcion`, grupo `Tablero`, grupo `Expediente`, grupo `ListasVerificacion` |
 | Eventos | `tal.orden.abierta`, `tal.orden.cancelada` |
 | Migraciones | Las ocho tablas de la sección 4; serie de folios para órdenes; permisos; parámetros del taller |
 | Semilla | Listas de verificación base por tipo de unidad |

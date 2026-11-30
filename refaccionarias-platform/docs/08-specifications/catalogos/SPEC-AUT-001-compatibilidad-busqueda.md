@@ -83,7 +83,7 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 | Entidades | `MarcaVehiculo`, `ModeloVehiculo`, `ConfiguracionVehicular`, `TipoParte`, `ParteReferencia`, `Aplicacion`, `VinculoConcepto`, `NumeroAlterno`, `ReferenciaCruzada`, `VersionCatalogo`, `VehiculoUnidad`; servicio de dominio `NormalizadorNumeroParte` |
 | Contratos | Implementa `Catalogo.Contratos.IFuenteBusqueda` y la sección de vehículo para `Terceros.Contratos`; publica `Automotriz.Contratos.ICompatibilidad` |
 | Casos de uso | `ImportarVersion`, `ActivarVersion`, `BuscarPartes`, `NavegarPorVehiculo`, `ConsultarFicha`, `RegistrarAplicacion`, `RevisarAplicacion`, `RegistrarReferenciaCruzada`, `AsignarVehiculoAUnidad` |
-| Controladores | `VehiculosController`, `BusquedaController`, `PartesController`, `AplicacionesController`, `VersionesController`, `VehiculoUnidadController` |
+| Rutas (DEC-067) | grupo `Vehiculos`, grupo `Busqueda`, grupo `Partes`, grupo `Aplicaciones`, grupo `Versiones`, grupo `VehiculoUnidad` |
 | Migraciones | Las trece tablas; índices sobre números normalizados; reglas de normalización y sinónimos semilla |
 | Interfaz | Barra de búsqueda única; selector de vehículo en cascada con vehículo en contexto; ficha de parte; pantalla de revisión de aplicaciones; asistente de importación |
 | Orden | 1) normalizador y sus pruebas; 2) taxonomía; 3) partes y aplicaciones; 4) vínculos y números alternos; 5) importación por versiones; 6) búsqueda; 7) navegación; 8) ficha; 9) vehículo de la unidad |

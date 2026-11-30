@@ -150,7 +150,7 @@ Rechazo total: la orden pasa a Rechazada sin reservas. Si el parámetro "cobrar 
 | Contratos de entrada y salida | `HallazgoPeticion`, `LineaOrdenPeticion`, `PresupuestoRespuesta`, `RegistrarAutorizacionPeticion`, `AutorizacionRespuesta` (con reservado y pendiente por línea) |
 | Casos de uso | `RegistrarHallazgo`, `AgregarLinea`, `CrearVersionPresupuesto`, `EnviarPresupuesto`, `RegistrarAutorizacion`, `AbrirPresupuestoComplementario` |
 | Contratos usados | `Ventas.Contratos.ICalculoPrecios`, `Inventarios.Contratos.IReservas`, `Catalogo.Contratos.IConceptos`, `Core.Contratos.IAutorizaciones` |
-| Controladores | `HallazgosController`, `LineasOrdenController`, `PresupuestosController`, `AutorizacionesClienteController` |
+| Rutas (DEC-067) | grupo `Hallazgos`, grupo `LineasOrden`, grupo `Presupuestos`, grupo `AutorizacionesCliente` |
 | Eventos | `tal.orden.presupuestada`, `tal.orden.autorizada`, `tal.orden.rechazada`, `tal.recomendacion.registrada` |
 | Migraciones | Las seis tablas; restricciones `autorizada <= presupuestada`; parámetros (vigencia, exigir firma, cobrar diagnóstico) |
 | Interfaz | Captura de hallazgos con fotografías (tableta); editor de presupuesto con existencia por línea; vista imprimible; diálogo de autorización línea por línea con captura de firma; indicador de complementario pendiente |
