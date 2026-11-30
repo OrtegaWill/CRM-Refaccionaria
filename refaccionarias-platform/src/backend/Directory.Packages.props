@@ -4,10 +4,10 @@
     <CentralPackageTransitivePinningEnabled>true</CentralPackageTransitivePinningEnabled>
   </PropertyGroup>
   <ItemGroup>
-    <!-- Acceso a datos (D3 cambiado por DEC-062): Pomelo (MIT) con EF Core 9 sobre .NET 10 -->
-    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="9.0.23" />
-    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="9.0.23" />
-    <PackageVersion Include="Pomelo.EntityFrameworkCore.MySql" Version="9.0.0" />
+    <!-- Acceso a datos (ADR-014 D1, DEC-066): EF Core 10 con el proveedor de Microting (MIT) -->
+    <PackageVersion Include="Microsoft.EntityFrameworkCore" Version="10.0.15" />
+    <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
+    <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
     <PackageVersion Include="MySqlConnector" Version="2.6.2" />
     <!-- Pruebas (D5) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
