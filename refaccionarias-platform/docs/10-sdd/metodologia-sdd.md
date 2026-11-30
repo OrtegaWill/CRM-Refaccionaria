@@ -52,21 +52,35 @@ stateDiagram-v2
 
 Las veintiuna especificaciones de `08-specifications` están hoy en **Borrador**.
 
-## 4. Integración con la estrategia de cuatro agentes
+## 4. Integración con la estrategia de agentes
 
-La estrategia existente [D-03] se conserva para construir. El SDD le da la entrada formal que le faltaba y fija qué puede decidir cada uno.
+La estrategia existente [D-03] se conserva para construir, ampliada a cinco agentes: se agrega un segundo programador (DEC-057, SC-001). El SDD le da la entrada formal que le faltaba y fija qué puede decidir cada uno.
 
 | Rol [D-03] | En SDD | No puede |
 |---|---|---|
-| Coordinador | Toma una especificación aprobada, verifica la Definition of Ready, elabora el plan técnico de la iteración y lo divide en tareas | Cambiar alcance, reglas o contratos |
-| Programador | Implementa las tareas y sus pruebas siguiendo la especificación | Resolver ambigüedades de negocio; tocar otros módulos fuera del plan |
-| Revisor | Comprueba la Definition of Done contra la especificación y devuelve la lista exacta de fallos | Corregir código |
+| Coordinador | Toma una especificación aprobada, verifica la Definition of Ready, elabora el plan técnico de la iteración, lo divide en tareas, lo reparte entre los dos programadores y reserva los archivos de cada iteración | Cambiar alcance, reglas o contratos; asignar a los dos programadores la misma tarea o archivos que coincidan |
+| Programador 1 y Programador 2 | Cada uno implementa las tareas y las pruebas de su iteración, en su propia rama, siguiendo la especificación | Resolver ambigüedades de negocio; tocar archivos fuera de su reserva; trabajar en lo mismo que el otro programador |
+| Revisor | Comprueba la Definition of Done contra la especificación, y que el cambio no salió de los archivos reservados; devuelve la lista exacta de fallos | Corregir código |
 | Aprobador | Decide si la iteración se aprueba, verifica trazabilidad y que la especificación esté al día | Aceptar en nombre del cliente |
 | Humanos | El dueño del producto aprueba especificaciones y cambios; el responsable técnico aprueba planes técnicos y ADR; el cliente acepta entregas | — |
 
-La ficha de iteración existente [D-12] se mantiene; su campo de entrada pasa de "historia del backlog" a "especificación y tareas" (`plantillas.md` §3).
+### Regla de exclusividad entre programadores
 
-Las reglas del archivo de instrucciones del repositorio de arranque [D-04] y las tres guías de reglas [D-05 a D-07] siguen vigentes como apoyo para los agentes, con dos ajustes necesarios antes de usarlas: actualizar los nombres de módulos (de M-nn a los catorce módulos) y corregir lo que este expediente cambió (un solo motor de base de datos, sin Laravel, el taller en la segunda entrega y no excluido). Ese ajuste es una tarea de la Etapa 0 y **no se ha hecho**: las fuentes no se modificaron.
+**Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo.**
+
+1. Una tarea, una historia y una iteración tienen un solo programador.
+2. La ficha de iteración declara los archivos reservados: los que crea y los que modifica. Mientras la iteración está abierta, solo su programador los toca.
+3. El coordinador no lanza una iteración cuyos archivos reservados coincidan con los de otra iteración abierta. Las reservas vigentes se llevan en el archivo de estado de la construcción.
+4. Cada programador trabaja en su propia rama y su propia copia de trabajo.
+5. El programador que necesita un archivo no reservado se detiene y avisa al coordinador; no lo edita.
+6. Los archivos compartidos por naturaleza (migraciones, registro de módulos, arranque de la aplicación, rutas, contratos entre módulos, dependencias del proyecto) los tiene una sola iteración a la vez. Una iteración que consume un contrato no corre en paralelo con la que lo crea o lo cambia.
+7. Si no hay una segunda iteración con archivos disjuntos, el segundo programador espera.
+8. Las ramas se integran de una en una; la que sigue abierta se actualiza con la rama principal antes de su revisión.
+9. El revisor rechaza la iteración cuyo cambio toque archivos fuera de su reserva.
+
+La ficha de iteración existente [D-12] se mantiene; su campo de entrada pasa de "historia del backlog" a "especificación y tareas", y se le agregan el programador asignado y los archivos reservados (`plantillas.md` §3).
+
+Las reglas del archivo de instrucciones del repositorio de arranque [D-04], las definiciones de los agentes [D-08 a D-11], la estrategia [D-03], la plantilla de iteración [D-12] y las tres guías de reglas [D-05 a D-07] se actualizaron el 2026-11-30 (SC-001): cinco agentes, regla de exclusividad, los catorce módulos en lugar de M-nn, un solo motor de base de datos, sin Laravel, el taller en la segunda entrega y las especificaciones aprobadas como entrada. Las guías de reglas conservan su texto de origen con una nota de vigencia que remite a este expediente; no se reescribieron regla por regla.
 
 ## 5. Reglas del método
 

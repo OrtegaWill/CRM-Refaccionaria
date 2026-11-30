@@ -92,6 +92,8 @@ Amplía la plantilla existente de las fuentes [D-12]. Archivo: `docs/iteraciones
 # IT-{nnn} — {nombre corto}
 
 ## Entrada
+- Programador asignado: {programador-1 o programador-2; uno solo}
+- Rama: {iter/IT-nnn-nombre-corto}
 - Especificación: {SPEC-…} en estado Aprobada (fecha de aprobación)
 - Historias: {US-…}
 - Definition of Ready verificada por: {quién} el {fecha}
@@ -104,6 +106,11 @@ Amplía la plantilla existente de las fuentes [D-12]. Archivo: `docs/iteraciones
 Orden de implementación: {…}
 Riesgos: {…}
 
+## Archivos reservados
+{Todo archivo o carpeta que la iteración crea o modifica. Exclusivos de su programador mientras la iteración esté abierta.}
+Comprobado contra las reservas de la otra iteración abierta: {sí; quién y cuándo}
+Ampliaciones de la reserva: {archivo, fecha, autorizó}
+
 ## Aprobación del plan
 | Responsable técnico | Fecha | Decisión |
 
@@ -111,6 +118,7 @@ Riesgos: {…}
 | Tarea | Estado | Cambio de código | Pruebas |
 Criterios de aceptación: {cumplidos / pendientes}
 Lista de verificación del revisor: {sin fallos / lista de fallos}
+El cambio toca solo archivos reservados: {sí / no, lista}
 Desviaciones respecto de la especificación: {ninguna / solicitud de cambio SC-…}
 Documentos actualizados: {…}
 

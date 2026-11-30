@@ -61,6 +61,8 @@ Estos faltantes son el hallazgo documental más importante: las fuentes disponib
 | D-05, D-06, D-08 | Dicen MariaDB; D-01, D-04 y D-15 dicen MySQL | Ver C-02 |
 | Repositorio | `__MACOSX/` y `.DS_Store` versionados | Ruido; se recomienda eliminarlos y agregarlos a `.gitignore` |
 
+> **Nota del 2026-11-30 (SC-001).** Después de este inventario se actualizaron en el repositorio de arranque D-03 (ahora `docs/estrategia-agentes.md`), D-04, D-05 a D-07, D-08 a D-11 (el programador pasó a ser `programador-1.md` y se agregó `programador-2.md`) y D-12. Las citas de este expediente a esos documentos se refieren a la versión inventariada aquí, que se conserva en el historial del repositorio (commit `ccb942c`). Los hallazgos de esta sección sobre D-04, D-05, D-06 y D-08 quedaron atendidos por esa actualización, salvo `__MACOSX/` y `.DS_Store`.
+
 ## 4. Evaluación de vigencia
 
 No se asumió que el documento más reciente sea el correcto. Criterio aplicado:

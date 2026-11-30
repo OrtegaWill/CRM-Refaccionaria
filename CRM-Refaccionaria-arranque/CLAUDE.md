@@ -1,88 +1,167 @@
-# Sistema Integral para Refaccionarias — CLAUDE.md
+# Plataforma ERP + CRM modular — CLAUDE.md
 
-> Versión actualizada el 25 nov 2026 para la estrategia de 4 agentes
-> (coordinador / programador / revisor / aprobador). Es el mismo
-> CLAUDE.md del arranque anterior, con solo la sección de roles
-> actualizada: el original decía planner / developer / reviewer /
-> explorer, que ya no es el reparto decidido. Copiar este archivo a la
-> raíz del repo, no el del paquete anterior.
-> Fuente: FRD Nexus Autoparts v1.0 (23 nov 2026).
+> Versión del 30 nov 2026. Sustituye a la del 25 nov 2026 (cuatro
+> agentes, módulos M-01–M-26, portal Laravel, taller excluido).
+> Cambios: cinco agentes con dos programadores, regla de exclusividad,
+> catorce módulos del expediente, un solo stack y taller en la segunda
+> entrega. Motivo y alcance: DEC-057 del registro de decisiones.
 
 ## Qué es
-Sistema local-first multi-sucursal para refaccionarias en México.
-Referencia funcional: Nexus Autoparts (FRD v1.0, 24 págs., 23 nov 2026).
-Arquitectura: Angular + ASP.NET Core + MySQL por sucursal, portal
-Laravel, sincronización central futura. On-premise: sin nube como
-solución principal. Trabajo con datos reales de mostrador: no inventar
-precios, existencias ni compatibilidades.
+Plataforma empresarial modular (ERP + CRM) con núcleo independiente
+del giro. Primer escenario: refaccionaria con taller automotriz;
+cliente de validación: Muelles y Tracto-Refacciones Juquilita.
+Local-first y on-premise: cada sucursal opera con su propio servidor
+aunque no haya internet. Se trabaja con datos reales de mostrador: no
+inventar precios, existencias, compatibilidades ni políticas.
 
-## Stack y comandos
-- Frontend: Angular (POS de mostrador, PWA; debe funcionar sin internet).
-- Backend: ASP.NET Core, API por sucursal.
-- Base de datos: MySQL por sucursal.
-- Antes de tocar código: leer el FRD (`docs/nexus-autoparts-analisis-frd.pdf`)
-  y el backlog (`docs/backlog-mvp-claude-code.md`).
-- Comandos de build/test/lint: [completar al crear el repo].
-- Nunca commitear secretos, credenciales ni datos fiscales reales.
+## Fuente de verdad
+El expediente de ingeniería está en `refaccionarias-platform/docs/`
+(en adelante `EXP/`). Manda sobre este archivo: si algo aquí lo
+contradice, vale el expediente y se avisa al coordinador.
 
-## Reglas duras (del FRD, RN-01–RN-28)
-1. Compatibilidad SOLO por tabla de aplicaciones
-   marca-modelo-año-motor (RN-01). Nunca afirmar compatibilidad por
-   similitud de nombre. Sin aplicación confirmada: "verificar" y
-   derivar a cotización, nunca precio cerrado.
-2. El paso Motor es obligatorio antes de listar partes dependientes
-   de versión (RN-02). No rellenar con partes de otro motor.
-3. Números de parte siempre normalizados: mayúsculas, sin guiones,
-   espacios ni ceros decorativos (RN-03).
-4. Parte OEM ≠ Parte Comercial. La OEM identifica y cruza; la
-   comercial se vende. Referencia cruzada bidireccional en búsqueda,
-   sustitución direccional (RN-04).
-5. Inventario append-only (RN-13): ningún movimiento se edita ni se
-   borra; se compensa con movimiento contrario referenciado. La
-   existencia es saldo calculado por parte-sucursal-bodega, nunca un
-   campo editable (RN-14).
-6. Venta en negativo prohibida por defecto (RN-16). Faltante: parcial,
-   traspaso o anticipo — decidir antes de cobrar (RN-11).
-7. Descuento o precio fuera de política exige autorización con
-   registro de autorizador (RN-12). Acciones sensibles (cancelar,
-   ajustar, autorizar) exigen rol y quedan en bitácora (RN-28).
-8. Precios: cambios aplican a ventas nuevas; cotizaciones vigentes y
-   ventas históricas no cambian (RN-25). Cada venta guarda el precio
-   aplicado y la descripción/número con los que se vendió.
-9. CFDI 4.0: un folio se factura una sola vez (RN-18); sin datos
-   fiscales válidos no hay factura individual, la venta va a factura
-   global (RN-17). Devolución facturada genera nota de crédito
-   relacionada, nunca edición del CFDI.
-10. Venta offline usa folio provisional reconciliable; prohibido
-    duplicar folio o timbrado al sincronizar (RN-23).
-11. Una sola fuente de existencia para mostrador, web, WhatsApp. Sin existencia en red, la ficha pública no
-    promete precio ni entrega: deriva a cotización (RN-05, RN-06).
+| Necesito… | Leer |
+|---|---|
+| Qué se construye y en qué orden | `EXP/07-backlog/roadmap.md` |
+| La funcionalidad a construir | `EXP/08-specifications/<área>/SPEC-…md` |
+| Requisitos y reglas de negocio (BR) | `EXP/02-requirements/` |
+| Fronteras y dependencias entre módulos | `EXP/04-architecture/arquitectura-modular.md` |
+| Decisiones de arquitectura | `EXP/04-architecture/adr/` |
+| Tablas y convenciones de datos | `EXP/05-data-model/` |
+| Contratos de la API | `EXP/04-architecture/catalogo-api.md` |
+| Método, flujo de 12 pasos y plantillas | `EXP/10-sdd/` |
+| Listo para programar / terminado | `EXP/07-backlog/definition-of-ready.md`, `definition-of-done.md` |
+| Decisiones y supuestos | `EXP/00-governance/registro-decisiones.md` |
 
-## Qué NO construir en el MVP
-Tienda en línea con carrito y pago público, IA por foto/voz,
-contabilidad completa, app nativa, Mini Rack. MVP = 1 sucursal:
-catálogo + POS + inventario + CFDI, con criterio de salida de 2
-semanas vendiendo, facturando y cuadrando inventario solo con el
-sistema.
+El FRD Nexus Autoparts y el backlog E0–E7 que citaba la versión
+anterior no están en el repositorio. No se usan como entrada: sus
+reglas RN-01–RN-28 están trasladadas a reglas BR
+(`EXP/02-requirements/reglas-negocio.md`, tabla final RN → BR).
 
-## Flujo de trabajo con Claude Code
-- Plan mode antes de tocar código en cada épica; plan técnico
-  aprobado antes de programar.
-- Un cambio = una épica o una historia del backlog, con su criterio
-  de aceptación verificado (no solo "compila").
-- Agentes por rol (ver `.claude/agents/`): el coordinador es la
-  sesión principal y lanza a los otros tres como subagentes con la
-  herramienta Task. Context7 para la documentación de ASP.NET Core /
-  MySQL / Angular.
-- Probar con volumen realista desde la Fase 0: el catálogo de
-  aplicaciones y cruzadas es la tabla cara, no el inventario.
-- Roles por modelo: coordinador (Opus, sesión principal, planifica
-  y nunca escribe código); programador (Sonnet) ejecuta una iteración
-  por sesión; revisor (Sonnet) verifica contra el criterio de
-  aceptación en sesión distinta a la del programador; aprobador
-  (Opus) verifica la aceptación de negocio solo en puertas de
-  aceptación y prepara el paquete para la firma humana.
-  El explorer del paquete anterior queda fuera del sprint: sus
-  lecturas rápidas las hace el coordinador con sesiones cortas.
-- La aceptación final es humana (Ortega / Eliseo). Ningún agente
-  firma por el cliente ni activa un pago.
+Archivos de operación de la construcción (los mantiene el coordinador):
+`docs/estado.md` (cola y reservas), `docs/iteraciones/IT-nnn.md`
+(fichas), `docs/aceptacion/` (actas). Las decisiones nuevas no van en
+un archivo aparte: se registran en `EXP/00-governance/registro-decisiones.md`.
+
+## Stack
+- Sucursal: Angular (PWA) + ASP.NET Core Web API + MySQL 8. Una sola
+  base por sucursal, tablas con prefijo de módulo.
+- Servicios centrales: el mismo código en modo central. Sin Laravel
+  (supuesto vigente DEC-037).
+- Monolito modular: los módulos se hablan por contratos en proceso y
+  por eventos; ninguno lee las tablas de otro. Sin dependencias
+  circulares.
+- Comandos de build, pruebas y lint: [completar al crear la solución].
+- Nunca commitear secretos, credenciales ni datos fiscales o
+  personales reales.
+
+## Módulos y entregas
+CORE núcleo · SYN sincronización y dispositivos · TER terceros ·
+CAT catálogo comercial · INV inventarios · COM compras · VEN ventas ·
+POS caja · FIN finanzas operativas · CRM · REP reportes ·
+FIS fiscal México · AUT extensión automotriz · TAL taller.
+
+- **E1:** flujo comercial en una sucursal (vender, cobrar, facturar,
+  cuadrar inventario).
+- **E2:** taller. No está excluido: es la segunda entrega.
+- **V1, V2:** multisucursal con sincronización, compras completas,
+  CRM comercial y lo demás del roadmap.
+
+Los nombres M-01 a M-26 son obsoletos. Equivalencias:
+`EXP/01-discovery/propuesta-modularizacion.md` §5.
+
+## Reglas duras
+1. **Nada se programa sin especificación Aprobada** y plan técnico de
+   la iteración aprobado (DEC-032). Una duda de negocio no la resuelve
+   quien programa: regresa al coordinador.
+2. **El núcleo no conoce el giro.** Nada automotriz, de taller ni
+   fiscal mexicano en CORE, SYN, TER, CAT, INV, COM, VEN, POS, FIN,
+   CRM ni REP.
+3. **Dependencias en un solo sentido:** POS → VEN; COM → INV;
+   TAL → VEN e INV; CRM solo → TER. VEN nunca llama a POS; INV nunca
+   consulta a COM.
+4. **Aislamiento:** todo dato de operación pertenece a una empresa y a
+   una sucursal, que se toman de la sesión y no de lo que envía el
+   cliente (BR-CORE-001, BR-CORE-002).
+5. **Inventario:** los movimientos no se editan ni se borran, se
+   compensan (BR-INV-001). La existencia es un saldo derivado, no un
+   campo editable (BR-INV-002). Una reserva no es una salida
+   (BR-INV-004). Sin existencia no se vende ni se surte, salvo
+   excepción parametrizada, con permiso y registro (BR-INV-006).
+6. **Autorizaciones y bitácora:** lo que sale de política exige
+   autorización registrada (BR-CORE-004); las acciones sensibles
+   exigen permiso y quedan en bitácora (BR-CORE-003).
+7. **Precios y ventas:** un cambio de precio solo afecta ventas
+   nuevas (BR-CAT-002); cada línea guarda copia de lo vendido
+   (BR-VEN-007). Un descuento por línea, el mayor; nunca se suman.
+8. **Compatibilidad** solo por tabla de aplicaciones (BR-AUT-001),
+   motor obligatorio (BR-AUT-002), números normalizados (BR-AUT-003),
+   cruzada bidireccional y sustitución direccional (BR-AUT-004).
+9. **Fiscal:** sin datos fiscales válidos la venta va a la factura
+   global y no se bloquea (BR-FIS-001); un documento se factura una
+   sola vez (BR-FIS-002); la devolución facturada genera nota de
+   crédito (BR-FIS-003). El PAC no está elegido: no inventarlo.
+10. **Taller:** orden de servicio (TAL), consumo de inventario (INV) y
+    documento comercial (VEN) son tres objetos distintos. Se reserva
+    al autorizar, la salida ocurre al entregar la pieza al técnico, el
+    documento comercial nace en el cierre técnico y el cobro no mueve
+    inventario (BR-TAL-006 a BR-TAL-012; supuestos DEC-050 y DEC-051).
+11. **Idempotencia y eventos:** toda operación que crea o cambia un
+    documento acepta clave de idempotencia y publica su evento en la
+    misma transacción.
+
+## Qué NO construir
+Tienda en línea con carrito y pago público, IA por foto o voz,
+contabilidad completa, nómina, aplicación nativa, Mini Rack, modo
+emergencia sin servidor de sucursal (DEC-038). Nada que no esté en una
+especificación aprobada.
+
+## Agentes
+Cinco agentes (ver `.claude/agents/` y `docs/estrategia-agentes.md`):
+
+| Agente | Modelo | Hace | No hace |
+|---|---|---|---|
+| coordinador | Opus | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
+| programador-1 | Sonnet | Implementa su iteración en su rama y worktree | Decidir negocio o arquitectura |
+| programador-2 | Sonnet | Lo mismo, en otra iteración, otra rama y otro worktree | Lo mismo |
+| revisor | Sonnet | Verifica contra la especificación y la Definition of Done | Corregir código |
+| aprobador | Opus | Verifica trazabilidad y aceptación de negocio | Aceptar por el cliente |
+
+### Regla de exclusividad (obligatoria)
+**Los dos programadores nunca trabajan en lo mismo ni en los mismos
+archivos al mismo tiempo.**
+
+1. Una tarea, una historia y una iteración tienen un solo programador.
+   Nunca se asigna el mismo trabajo a los dos.
+2. Cada ficha de iteración declara sus **archivos reservados**: los
+   que crea y los que modifica. Mientras la iteración esté abierta,
+   esos archivos son solo de su programador.
+3. El coordinador no lanza una iteración cuyos archivos reservados
+   coincidan en algo con los de otra iteración abierta. Las reservas
+   vigentes están en `docs/estado.md`.
+4. Cada programador trabaja en su propia rama y su propio worktree.
+5. Si un programador necesita un archivo que no reservó, **se detiene
+   y avisa al coordinador**. No lo edita, aunque el cambio sea de una
+   línea. El coordinador amplía la reserva si el archivo está libre o
+   deja el cambio en cola.
+6. Los archivos compartidos por naturaleza (migraciones, registro de
+   módulos, arranque de la aplicación, rutas, contratos entre módulos,
+   archivos de dependencias del proyecto) los tiene un solo
+   programador a la vez.
+7. Si no hay una segunda tarea con archivos disjuntos, el segundo
+   programador espera. No se fuerza el paralelismo.
+8. Las ramas se integran de una en una. La segunda se actualiza con la
+   rama principal antes de pasar a revisión.
+9. El revisor rechaza toda iteración cuyo cambio toque archivos fuera
+   de su reserva.
+
+## Flujo de trabajo
+- Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
+- Una iteración = una especificación aprobada (o parte de ella) con
+  sus historias; se termina con su criterio de aceptación verificado
+  por una comprobación que devuelve pasa o falla, no con "compila".
+- El revisor trabaja en sesión distinta a la del programador que
+  escribió el código.
+- Probar con volumen realista desde el principio: las aplicaciones y
+  las referencias cruzadas son las tablas caras.
+- La aceptación final es humana (Ortega; Eliseo por el cliente).
+  Ningún agente firma por el cliente ni activa un pago.

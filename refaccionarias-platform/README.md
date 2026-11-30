@@ -72,9 +72,9 @@ Ajustes respecto de la estructura pedida, con su motivo:
 
 ## Fuentes
 
-Los documentos fuente están en `../CRM-Refaccionaria-arranque/` y no se modificaron. Su inventario y evaluación están en `docs/01-discovery/inventario-documental.md`. La directriz que originó este expediente está archivada sin cambios en `docs/00-governance/prompt-maestro.md`.
+Los documentos fuente están en `../CRM-Refaccionaria-arranque/`. Los de producto no se modificaron; las reglas e instrucciones para agentes se actualizaron el 2026-11-30 (ver abajo). Su inventario y evaluación están en `docs/01-discovery/inventario-documental.md`. La directriz que originó este expediente está archivada sin cambios en `docs/00-governance/prompt-maestro.md`.
 
-Antes de usar con agentes de construcción las reglas e instrucciones de `CRM-Refaccionaria-arranque/` hay que actualizarlas: nombran los módulos antiguos y contienen decisiones que este expediente cambió (`docs/10-sdd/metodologia-sdd.md` §4). Ese ajuste no se ha hecho.
+Las reglas e instrucciones para agentes de `CRM-Refaccionaria-arranque/` (`CLAUDE.md`, `.claude/agents/`, `.claude/skills/`, estrategia y plantilla de iteración) están alineadas con este expediente desde el 2026-11-30 (DEC-057, `docs/00-governance/cambios/SC-001.md`). Son cinco agentes: coordinador, dos programadores, revisor y aprobador. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo (`docs/10-sdd/metodologia-sdd.md` §4).
 
 ## Convenciones
 

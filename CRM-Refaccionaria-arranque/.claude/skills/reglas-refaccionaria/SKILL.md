@@ -1,17 +1,33 @@
 ---
 name: reglas-refaccionaria
-description: Reglas de negocio duras del Sistema Integral para Refaccionarias (Juquilita). Usar cuando se programe o revise POS, inventario, descuentos, precios, folios, traspasos, clientes, usuarios o multi-sucursal. Contiene RN-01 a RN-28, descuentos no acumulables, inventario append-only y la regla EmpresaId/SucursalId. No usar para CFDI detallado (ver cfdi-40) ni para catálogo y compatibilidad (ver catalogo-partes).
+description: Reglas de negocio duras de la plataforma ERP + CRM en su escenario de refaccionaria (Juquilita). Usar cuando se programe o revise POS, inventario, descuentos, precios, folios, traspasos, clientes, usuarios o multi-sucursal. Contiene RN-01 a RN-28, descuentos no acumulables, inventario append-only y la regla EmpresaId/SucursalId. No usar para CFDI detallado (ver cfdi-40) ni para catálogo y compatibilidad (ver catalogo-partes).
 ---
 
 # Reglas de refaccionaria — lo que nunca se puede romper
 
+> **Vigencia (30 nov 2026).** Esta guía resume reglas de las fuentes
+> originales y se conserva como apoyo y lista de revisión. La fuente de
+> verdad es el expediente (`refaccionarias-platform/docs/`): si algo
+> aquí lo contradice, vale el expediente y se avisa al coordinador.
+> - Reglas: cada RN tiene su regla BR equivalente en
+>   `02-requirements/reglas-negocio.md` (tabla final RN → BR). En
+>   pruebas y mensajes de error se usa el identificador BR.
+> - Módulos: los M-nn son nombres antiguos. M-10 = VEN y POS; M-11 = INV, COM y TER; M-17 = CORE, CAT y REP; M-18 = TER, CORE, FIN y AUT; M-19 a M-21 = TAL. Tabla completa en `01-discovery/propuesta-modularizacion.md` §5.
+> - Datos: los nombres de entidad de esta guía (`EmpresaId`,
+>   `VentaLinea`…) son los de las fuentes. Los vigentes van en
+>   minúsculas con guion bajo y prefijo de módulo: ver
+>   `05-data-model/modelo-fisico.md` y `catalogo-tablas.md`.
+> - Motor de base de datos: MySQL 8.
+> - Frontera: las reglas de compatibilidad, vehículo y parte OEM son de AUT; las fiscales, de FIS. No se programan dentro de los módulos generales.
+> - Sentido de las dependencias: POS → VEN, COM → INV, TAL → VEN e INV. El taller ya no está fuera del alcance: es la segunda entrega.
+
 Fuente: FRD Nexus Autoparts v1.0 (RN-01–RN-28), funcionalidad mínima v2.2, especificación `02-reglas-transversales.md` y `01-modelo-datos.md`.
-Stack: Angular + ASP.NET Core + MariaDB por sucursal. MVP = 1 empresa, 1 sucursal (Juquilita), pero el modelo es multi-empresa y multi-sucursal desde el día 1.
+Stack: Angular + ASP.NET Core + MySQL 8 por sucursal. Primera entrega (E1) = 1 empresa, 1 sucursal (Juquilita), pero el modelo es multi-empresa y multi-sucursal desde el día 1.
 Si una regla de esta skill contradice una intuición o un ejemplo de otro sistema, manda esta skill. Si contradice el FRD, avisar al coordinador y no decidir solo.
 
 ## 1. Regla de oro multi-empresa / multi-sucursal
 
-- Jerarquía: Empresa → Sucursal → todo lo demás. Juquilita es la Empresa 1.
+- Jerarquía: Organización → Empresa (razón social) → Sucursal → todo lo demás (supuesto DEC-040). Juquilita es la Empresa 1.
 - `EmpresaId` y `SucursalId` en TODAS las tablas de operación: ventas, detalle de venta, movimientos de inventario, compras, traspasos, cortes de caja, órdenes de taller, clientes, proveedores, usuarios, folios y CFDI. También en maestras por empresa/sucursal: listas de precios, parámetros, series de folios, cajas, dispositivos y almacenes.
 - Ninguna consulta de operación sin filtro por `EmpresaId` y `SucursalId`.
 - El token del usuario lleva `EmpresaId` y `SucursalId`; el API toma la sucursal del token, no de lo que manda el front.
@@ -60,8 +76,8 @@ Si una regla de esta skill contradice una intuición o un ejemplo de otro sistem
 
 ## 4. Descuentos — regla completa (decidido 2026-11-25)
 
-- M-18 asigna % de descuento por cliente para POS, con vigencia y tope máximo (`descuento_porcentaje`, `descuento_vigencia_desde/hasta`, `descuento_tope`).
-- M-10 aplica en automático ese % sobre el precio de lista por tipo de cliente.
+- Terceros (TER; antes M-18) asigna % de descuento por cliente, con vigencia y tope máximo (`descuento_porcentaje`, `descuento_vigencia_desde/hasta`, `descuento_tope`).
+- Ventas (VEN; antes M-10) aplica en automático ese % sobre el precio de lista por tipo de cliente.
 - NO acumulables: por línea solo 1 descuento. Evaluar los aplicables (por cliente, por producto, por categoría, por volumen, promoción vigente, manual) y aplicar solo el mayor porcentaje. Nunca se suman.
 - Bloquear un segundo descuento en la misma línea una vez aplicado el primero.
 - Descuento manual dentro del límite del rol; excederlo pide autorización registrada.
@@ -91,14 +107,14 @@ Si una regla de esta skill contradice una intuición o un ejemplo de otro sistem
 
 - Validar existencia antes de cobrar. Faltante: decidir parcial, traspaso o anticipo antes de cobrar (RN-11).
 - Cobro en efectivo, tarjeta o mixto (varios `Pago` por venta). Un pago electrónico no se considera aprobado solo porque se haya iniciado la solicitud.
-- Descontar inventario al momento del cobro, en la bodega correcta.
+- En la venta de mostrador, el inventario sale al confirmar la venta con su pago, en una sola transacción y en el almacén correcto. En el taller no: la salida ocurre al entregar la pieza al técnico y el cobro no mueve inventario (BR-TAL-006 a BR-TAL-010).
 - Devolución por folio de venta, con regreso a inventario cuando aplique. Las ventas confirmadas no se borran físicamente.
 - Corte de caja por usuario y turno, con diferencias registradas. Reapertura de turno solo con autorización y auditoría.
-- Mano de obra en taller (M-19, posterior Fase 2): por servicio de catálogo con precio de catálogo por defecto, o libre con descripción, cantidad, mecánico, tiempo y precio al momento. Si el precio manual queda por debajo del precio de catálogo o del precio mínimo del servicio (M-17), pedir autorización registrada con motivo y autorizador. Mismo servicio dos veces = dos líneas separadas.
+- Mano de obra en taller (módulo TAL, entrega E2): por servicio de catálogo con precio de catálogo por defecto, o libre con descripción, cantidad, mecánico, tiempo y precio al momento. Si el precio manual queda por debajo del precio de catálogo o del precio mínimo del servicio (catálogo comercial, CAT), pedir autorización registrada con motivo y autorizador. Mismo servicio dos veces = dos líneas separadas.
 
 ## 8. Seguridad y bitácora
 
-- Roles iniciales: cajero, vendedor, almacenista, administrador. Permisos por acción sensible: descuento, precio, cancelación, ajuste de inventario.
+- Roles: configurables, con una semilla de trece (`02-requirements/permisos.md`); cajero, vendedor, almacenista y administrador están entre ellos. Permisos por acción sensible: descuento, precio, cancelación, ajuste de inventario.
 - Acciones sensibles exigen rol y quedan en bitácora (`Auditoria`) con usuario, fecha, entidad, acción y valores anterior/nuevo (RN-28).
 - Contraseñas con hash seguro, nunca texto plano. HTTPS para comunicaciones remotas. Secretos fuera del código. No commitear secretos ni datos fiscales reales.
 

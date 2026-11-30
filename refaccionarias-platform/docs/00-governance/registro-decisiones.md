@@ -90,10 +90,11 @@ El dueño del producto aprobó la Fase 1 e instruyó continuar con las Fases 2 a
 
 Siguen PENDIENTES porque no admiten supuesto razonable y requieren dato del negocio: PAC (DP-15), política detallada de devoluciones (DP-20), RPO y RTO definitivos (DP-23; se usa la propuesta inicial como meta provisional), porcentajes de descuento y márgenes (DP-26), modelo de licenciamiento (DP-27), nombre del producto (DP-28), reglas de comisión (DP-29) y el módulo M-14 (DP-31).
 
-## 6. Aprobación de las Fases 2 a 5
+## 6. Decisiones posteriores a la entrega del expediente
 
 | ID | Decisión | Origen | Estado | Afecta |
 |---|---|---|---|---|
 | DEC-056 | Las Fases 2 a 5 quedan aprobadas como línea base del expediente | Dueño del producto, 2026-11-30 | CONFIRMADO | Todo el expediente |
+| DEC-057 | La construcción usa cinco agentes: coordinador, dos programadores, revisor y aprobador. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo. Las reglas de agentes del repositorio de arranque se actualizan para reflejarlo y para alinearse con el expediente. Amplía DEC-021 | Dueño del producto, 2026-11-30 | CONFIRMADO | `10-sdd/metodologia-sdd.md` §4, `flujo-implementacion.md`, `plantillas.md` §3, Definition of Done; SC-001 |
 
 Alcance de DEC-056: aprueba los documentos como línea base; desde hoy todo cambio sigue `10-sdd/control-cambios.md`. La aprobación se dio sobre el conjunto, sin revisar uno por uno los supuestos DEC-035 a DEC-055, que por eso conservan el estado PROPUESTO hasta que el dueño del producto los confirme expresamente. Tampoco cierra los datos PENDIENTES del párrafo anterior ni aprueba cada especificación para construirse: una especificación pasa a Aprobada cuando no tiene preguntas abiertas que la bloqueen (`10-sdd/metodologia-sdd.md` §3).

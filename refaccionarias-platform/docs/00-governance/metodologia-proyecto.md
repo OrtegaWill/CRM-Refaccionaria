@@ -4,7 +4,7 @@ Versión 1.0 — 2026-11-29 — Estado: PROPUESTO
 
 ## 1. Propósito
 
-Describe cómo se organiza el trabajo desde el análisis hasta la liberación. Une tres piezas que ya existían por separado: las cinco fases de ingeniería [D-15 §5], la estrategia de cuatro agentes para construir [D-03] y la aceptación humana por fase pactada con el cliente de validación [D-13].
+Describe cómo se organiza el trabajo desde el análisis hasta la liberación. Une tres piezas que ya existían por separado: las cinco fases de ingeniería [D-15 §5], la estrategia de agentes para construir [D-03] (cinco desde DEC-057) y la aceptación humana por fase pactada con el cliente de validación [D-13].
 
 ## 2. Las cinco fases y su estado
 
@@ -25,7 +25,7 @@ Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del product
 | Dueño del producto | Decide alcance, prioridades y reglas de negocio; aprueba fases y especificaciones | Humano |
 | Cliente de validación | Aporta datos reales y acepta cada entrega | Humano (Juquilita) |
 | Equipo de análisis y arquitectura | Mantiene este expediente | Humano con apoyo de agentes |
-| Coordinador, programador, revisor, aprobador | Construcción por iteraciones [D-03] | Agentes, con supervisión humana |
+| Coordinador, dos programadores, revisor, aprobador | Construcción por iteraciones [D-03]. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo (`10-sdd/metodologia-sdd.md` §4) | Agentes, con supervisión humana |
 | Contador o asesor fiscal | Valida lo fiscal antes de liberar el módulo FIS | Humano externo |
 
 ## 4. Ciclo de trabajo por entrega

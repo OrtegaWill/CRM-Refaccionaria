@@ -1,9 +1,24 @@
 ---
 name: cfdi-40
-description: Facturación CFDI 4.0 del Sistema Integral para Refaccionarias (M-12). Usar cuando se programe o revise facturación, timbrado, factura global, nota de crédito, cancelación, cola de timbrado pendiente o autofacturación. Contiene RN-17, RN-18, datos fiscales, claves SAT y la regla de un folio, una factura. No inventar el PAC ni las claves SAT.
+description: Facturación CFDI 4.0 de la plataforma ERP + CRM (módulo FIS, fiscal México; antes M-12). Usar cuando se programe o revise facturación, timbrado, factura global, nota de crédito, cancelación, cola de timbrado pendiente o autofacturación. Contiene RN-17, RN-18, datos fiscales, claves SAT y la regla de un folio, una factura. No inventar el PAC ni las claves SAT.
 ---
 
-# CFDI 4.0 — M-12
+# CFDI 4.0 — módulo FIS
+
+> **Vigencia (30 nov 2026).** Esta guía resume reglas de las fuentes
+> originales y se conserva como apoyo y lista de revisión. La fuente de
+> verdad es el expediente (`refaccionarias-platform/docs/`): si algo
+> aquí lo contradice, vale el expediente y se avisa al coordinador.
+> - Reglas: cada RN tiene su regla BR equivalente en
+>   `02-requirements/reglas-negocio.md` (tabla final RN → BR). En
+>   pruebas y mensajes de error se usa el identificador BR.
+> - Módulos: los M-nn son nombres antiguos. M-12 es el módulo FIS, un módulo de localización: ningún otro módulo contiene reglas fiscales mexicanas.
+> - Datos: los nombres de entidad de esta guía (`EmpresaId`,
+>   `VentaLinea`…) son los de las fuentes. Los vigentes van en
+>   minúsculas con guion bajo y prefijo de módulo: ver
+>   `05-data-model/modelo-fisico.md` y `catalogo-tablas.md`.
+> - Motor de base de datos: MySQL 8.
+> - El PAC sigue sin elegirse (DP-15): la especificación `08-specifications/administracion/SPEC-FIS-001` no puede aprobarse ni construirse hasta tenerlo. El PAC se integra por adaptador.
 
 Fuente: funcionalidad mínima v2.2 §3.8, especificación `02-reglas-transversales.md` §6 y `06-integraciones.md` §1, modelo `01-modelo-datos.md` §9.
 Alcance MVP: factura individual, factura global, nota de crédito y cancelación. El resto (complementos de pago, QR de autofacturación) va en el mismo módulo, no en otro.
@@ -75,9 +90,9 @@ Flujo:
 
 - Emitir ticket con código QR para autofacturación del cliente. El QR apunta al flujo de autofacturación, no contiene el XML.
 - Emitir complementos de pago cuando el cobro lo requiera (pago en parcialidades o diferido, según configuración fiscal).
-- Facturar una orden de servicio cerrada con un clic, incluyendo mano de obra y piezas (M-19, posterior Fase 2 taller; la estructura de líneas ya debe soportar refacción + mano de obra).
+- Facturar una orden de servicio cerrada con un clic, incluyendo mano de obra y piezas (módulo TAL, entrega E2). La factura se emite sobre el documento de venta que el taller genera en el cierre técnico, no sobre la orden: FIS no depende de TAL. La estructura de líneas ya debe soportar refacción y mano de obra.
 
-## 10. Checklist para el revisor (M-12)
+## 10. Checklist para el revisor (FIS)
 
 Verificar pasa/falla:
 1. ¿Un folio se factura una sola vez, incluso reintentando el timbrado?

@@ -2,7 +2,7 @@
 
 Fase 4 — 2026-11-29 — Estado: PROPUESTO
 
-Condiciones para que una historia pueda entrar a una iteración. Si falta una, la historia no se programa: regresa al análisis. Esta lista es la entrada formal que le faltaba a la estrategia de cuatro agentes [D-03]: el coordinador solo toma historias que la cumplen.
+Condiciones para que una historia pueda entrar a una iteración. Si falta una, la historia no se programa: regresa al análisis. Esta lista es la entrada formal que le faltaba a la estrategia de agentes [D-03]: el coordinador solo toma historias que la cumplen.
 
 ## 1. Lista de verificación
 

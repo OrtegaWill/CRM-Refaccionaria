@@ -1,12 +1,27 @@
 ---
 name: catalogo-partes
-description: Catálogo de partes del Sistema Integral para Refaccionarias (M-02 a M-06). Usar cuando se programe o revise catálogo OEM, catálogo local/aftermarket, buscador, navegación vehicular o ficha de parte. Contiene compatibilidad solo por tabla de aplicaciones, normalización de números, referencias cruzadas, VIN/placa y la importación versionada sin duplicados. El catálogo es lo que más puede retrasar la apertura (v2.2 §14.8).
+description: Catálogo de partes de la plataforma ERP + CRM (módulos AUT y CAT; antes M-02 a M-06). Usar cuando se programe o revise catálogo OEM, catálogo local/aftermarket, buscador, navegación vehicular o ficha de parte. Contiene compatibilidad solo por tabla de aplicaciones, normalización de números, referencias cruzadas, VIN/placa y la importación versionada sin duplicados. El catálogo es lo que más puede retrasar la apertura (v2.2 §14.8).
 ---
 
-# Catálogo de partes — M-02 a M-06
+# Catálogo de partes — módulos AUT y CAT
+
+> **Vigencia (30 nov 2026).** Esta guía resume reglas de las fuentes
+> originales y se conserva como apoyo y lista de revisión. La fuente de
+> verdad es el expediente (`refaccionarias-platform/docs/`): si algo
+> aquí lo contradice, vale el expediente y se avisa al coordinador.
+> - Reglas: cada RN tiene su regla BR equivalente en
+>   `02-requirements/reglas-negocio.md` (tabla final RN → BR). En
+>   pruebas y mensajes de error se usa el identificador BR.
+> - Módulos: los M-nn son nombres antiguos. M-02, M-04, M-05 y M-06 son la extensión automotriz (AUT); M-03 es el catálogo comercial (CAT) más su vínculo con la parte OEM (AUT). El catálogo comercial no conoce vehículos: lo automotriz vive solo en AUT.
+> - Datos: los nombres de entidad de esta guía (`EmpresaId`,
+>   `VentaLinea`…) son los de las fuentes. Los vigentes van en
+>   minúsculas con guion bajo y prefijo de módulo: ver
+>   `05-data-model/modelo-fisico.md` y `catalogo-tablas.md`.
+> - Motor de base de datos: MySQL 8.
+> - Especificaciones: `08-specifications/catalogos/SPEC-CAT-001` y `SPEC-AUT-001`.
 
 Fuente: funcionalidad mínima v2.2 §3.1–§3.5 y §14, especificación `02-reglas-transversales.md` §11 y `06-integraciones.md` §5, modelo `01-modelo-datos.md` §4.
-El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta ni inventario que controlar. Es también el riesgo de calendario mayor: resolver la fuente del catálogo en Fase 0.
+El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta ni inventario que controlar. Es también el riesgo de calendario mayor: resolver la fuente del catálogo antes de construir (Etapa 0 del roadmap).
 
 ## 1. Dos catálogos distintos, no mezclarlos
 
@@ -71,7 +86,7 @@ El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta n
 - Actualizar el catálogo por paquetes versionados en horas de baja operación.
 - Índices obligatorios desde el día 1: número normalizado en `ParteOEM`, `ParteComercial` y `ReferenciaCruzada.numero_alterno`; compatibilidad por `vehiculo_config_id` y por `parte_oem_id` (ambas direcciones); texto completo sobre nombre + sinónimos, con el vehículo en contexto como filtro, no como texto.
 
-## 8. Checklist para el revisor (M-02–M-06)
+## 8. Checklist para el revisor (AUT y CAT)
 
 Verificar pasa/falla:
 1. ¿La compatibilidad se consulta solo por tabla de aplicaciones, nunca por nombre?

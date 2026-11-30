@@ -2,7 +2,7 @@
 
 Fase 4 — 2026-11-29 — Estado: PROPUESTO
 
-Condiciones para dar por terminada una historia. Complementa el reparto de la estrategia de cuatro agentes [D-03]: el programador entrega, el revisor comprueba esta lista, el aprobador decide, y la aceptación final es humana.
+Condiciones para dar por terminada una historia. Complementa el reparto de la estrategia de agentes [D-03]: el programador asignado entrega, el revisor comprueba esta lista, el aprobador decide, y la aceptación final es humana.
 
 ## 1. Historia terminada
 
@@ -27,6 +27,7 @@ Condiciones para dar por terminada una historia. Complementa el reparto de la es
 | 17 | La matriz de trazabilidad tiene la historia enlazada a su código y a sus pruebas | Aprobador |
 | 18 | El revisor emitió su lista de verificación sin fallos | Revisor |
 | 19 | El aprobador la marcó como aprobada | Aprobador |
+| 20 | El cambio solo toca los archivos reservados de su iteración; la reserva queda liberada al integrar la rama (`10-sdd/metodologia-sdd.md` §4) | Revisor y coordinador |
 
 El revisor no corrige: devuelve la lista exacta de fallos [D-05 §9].
 
