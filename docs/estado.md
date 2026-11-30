@@ -31,7 +31,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Solo 
 
 ## Bloqueos y pendientes para Ortega
 
-1. **Para cerrar IT-001:** rama `iter/IT-001-estructura-backend` publicada en GitHub y `docker compose` instalado (2026-11-30). El revisor está verificando el criterio 12; el 11 depende del pull request.
+1. **Para cerrar IT-001:** rama `iter/IT-001-estructura-backend` publicada en GitHub y `docker compose` instalado (2026-11-30). El criterio 12 ya pasa; solo falta el 11, que depende del pull request.
 1. Hecho: decididos los reintentos al arrancar, la salud degradada y el tipo del error interno (DEC-063, SC-002).
 1. **Abrir un pull request** de `iter/IT-001-estructura-backend` hacia `main` en GitHub: la integración continua solo corre con un pull request, y este servidor no tiene acceso a la API de GitHub para abrirlo ni para leer el resultado.
 2. Hecho: SDK de .NET 10 instalado en `/opt/dotnet`.
