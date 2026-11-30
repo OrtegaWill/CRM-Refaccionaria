@@ -64,7 +64,10 @@ export class InactividadServicio {
       this.temporizador = null;
       const falta = this.limiteMs - (Date.now() - this.ultimaActividad);
       if (falta > 0) this.esperar(falta);
-      else this.sesion.bloquear();
+      else {
+        this.sesion.bloquear();
+        this.desarmar();
+      }
     }, ms);
   }
 }

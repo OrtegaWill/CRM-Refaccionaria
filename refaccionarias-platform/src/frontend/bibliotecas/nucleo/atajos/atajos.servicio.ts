@@ -38,7 +38,7 @@ export function normalizarTecla(tecla: string): string {
   const partes = tecla.split('+').map((p) => p.trim());
   const principal = partes.pop() ?? '';
   const mods = new Set(partes.map((m) => m.toLowerCase()));
-  const nombre = principal.length === 1 ? principal.toUpperCase() : principal;
+  const nombre = nombreDeTecla(principal);
   return [
     mods.has('ctrl') ? 'Ctrl' : '',
     mods.has('alt') ? 'Alt' : '',
@@ -49,8 +49,14 @@ export function normalizarTecla(tecla: string): string {
     .join('+');
 }
 
+function nombreDeTecla(tecla: string): string {
+  if (tecla.length === 1) return tecla.toUpperCase();
+  if (/^f\d{1,2}$/i.test(tecla)) return tecla.toUpperCase();
+  return /^esc(ape)?$/i.test(tecla) ? 'Escape' : tecla;
+}
+
 function teclaDelEvento(e: KeyboardEvent): string {
-  const nombre = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+  const nombre = nombreDeTecla(e.key);
   return [e.ctrlKey ? 'Ctrl' : '', e.altKey ? 'Alt' : '', e.shiftKey ? 'Shift' : '', nombre]
     .filter(Boolean)
     .join('+');
@@ -117,7 +123,11 @@ export class AtajosServicio {
     if (TECLAS_RESERVADAS.includes(tecla)) return;
     const conDialogo = this.dialogo.openDialogs.length > 0;
     const candidatos = this.registros()
-      .filter((r) => r.normalizada === tecla && (!conDialogo || r.alcance === 'dialogo'))
+      .filter(
+        (r) =>
+          r.normalizada === tecla &&
+          (conDialogo ? r.alcance === 'dialogo' : r.alcance !== 'dialogo'),
+      )
       .sort((a, b) => ORDEN_ALCANCE[a.alcance] - ORDEN_ALCANCE[b.alcance] || b.id - a.id);
     for (const r of candidatos) {
       if (e.repeat) {
