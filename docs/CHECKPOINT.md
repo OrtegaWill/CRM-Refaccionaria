@@ -1,15 +1,27 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), y el cierre de IT-003, cambio del ORM (DEC-069).
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `fd43581`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado, la construcción empezó, IT-001 (cimientos del servidor) e IT-003 (cambio del ORM) están aceptadas e integradas, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. El prototipo y el Design System están aprobados (DEC-065) y en el expediente (SC-003). El ADR-014 de acceso a datos y la forma de las rutas están decididos (DEC-066, DEC-067). IT-003 cambió el ORM a Entity Framework Core 10 y está integrada (DEC-069). El siguiente paso es planear la iteración de las primeras tablas de CORE.
+El expediente de ingeniería está completo y aprobado y la construcción avanza con **dos programadores en paralelo**. Cuatro iteraciones están aceptadas e integradas:
+
+- **IT-001**, cimientos del servidor;
+- **IT-003**, Entity Framework Core 10;
+- **IT-004**, primeras tablas: organización, empresa y sucursal;
+- **IT-002**, la aplicación web Angular con la base del Design System.
+
+**Dos iteraciones están en curso:**
+
+- **IT-005**, usuarios y sesión, con programador-1;
+- **IT-006**, componentes de interfaz, con programador-2.
+
+Desde DEC-071, los planes de iteración que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación. Ortega sigue aceptando cada iteración y respondiendo las decisiones de negocio.
 
 ---
 
@@ -21,11 +33,16 @@ El expediente de ingeniería está completo y aprobado, la construcción empezó
 
 **Fase.** Las cinco fases de ingeniería (descubrimiento, requisitos, arquitectura, backlog, especificaciones) están aprobadas. El proyecto está en **construcción, Etapa 1 del roadmap (cimientos de E1)**.
 
-**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y Ortega lo aprobó (DEC-065): bajo esa línea se diseña todo el sistema. Después se llevó el Design System al expediente y se redactó y aceptó el ADR-014 (DEC-066), junto con la forma de las rutas (DEC-067).
+**Actividad que se desarrollaba.** Construcción de la Etapa 1, con SPEC-CORE-001 pasos 2 y 3, y de la interfaz base:
+
+- **Servidor:** IT-004 dejó organización, empresa y sucursal; IT-005 construye usuarios y sesión.
+- **Interfaz:** IT-002 dejó la aplicación Angular; IT-006 construye búsqueda, tabla, panel lateral y diálogo.
+
+Antes de esto se aprobó el prototipo (DEC-065), se llevó el Design System al expediente (SC-003), se aceptó el ADR-014 (DEC-066) y se cambió el ORM (IT-003).
 
 **Relación del prototipo con el resto.** No cambia la arquitectura ni el código. Aprobado, es la referencia visual oficial y entra a la construcción por la iteración de la aplicación web (IT-002), a través de especificaciones aprobadas.
 
-**Relación con las demás fases.** La construcción sigue el método de desarrollo guiado por especificaciones (`EXP/10-sdd/metodologia-sdd.md`): solo se programa lo que tiene especificación Aprobada y plan técnico aprobado. IT-001 cubrió el paso 1 de los ocho del orden de implementación de SPEC-CORE-001. La Etapa 1 completa son las especificaciones SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001.
+**Relación con las demás fases.** La construcción sigue el método de desarrollo guiado por especificaciones (`EXP/10-sdd/metodologia-sdd.md`): solo se programa lo que tiene especificación Aprobada y plan técnico aprobado. IT-001 cubrió el paso 1 de los ocho del orden de implementación de SPEC-CORE-001, IT-004 el paso 2 e IT-005 cubre el paso 3. IT-002 e IT-006 construyen la parte visual del paso 7. La Etapa 1 completa son las especificaciones SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001.
 
 ---
 
@@ -90,7 +107,7 @@ NO VERIFICADO: la batería de pruebas no se volvió a ejecutar en local sobre `m
 | SDK de .NET | 10.0.404 en `/opt/dotnet` | El `dotnet` del sistema es 8.0 y no sirve. Usar `export PATH=/opt/dotnet:$PATH; export DOTNET_ROOT=/opt/dotnet` |
 | Docker Compose | 2.40.3 | — |
 | GitHub CLI (`gh`) | 2.4.0 | Sesión iniciada como OrtegaWill. Versión antigua: no tiene `gh pr checks --watch` ni `gh run list --branch`; usar `gh run watch <id>` |
-| Node | 12.22.9 | **No sirve para Angular actual.** Hay que actualizarlo antes de IT-002 |
+| Node | **26.13.1 LTS** en `/opt/node`, con enlaces en `/usr/local/bin`; npm 11.20.0 | Instalado el 2026-11-30 con autorización de Ortega y suma de comprobación verificada. El Node 12 de `/usr/bin` queda sin uso |
 
 Modelo del coordinador: fijado en Claude Opus 5.5 (`claude-opus-5-5`) en `.claude/agents/coordinador.md` y como modelo por omisión del repositorio en `.claude/settings.json` (commit `b7114a7`). Ortega también lo eligió con `/model` como su modelo por omisión.
 
@@ -144,6 +161,20 @@ Verificación del prototipo:
   - no hubo prueba con usuarios, ni con lector de pantalla, ni con escáner real.
 - Todos los datos del prototipo son ficticios y no registra ninguna operación.
 
+### B.6 Iteraciones IT-002, IT-003 e IT-004
+
+Cada una tiene su ficha completa, con plan, reportes de los tres agentes y pendientes, en `docs/iteraciones/IT-00n.md`.
+
+| Iteración | Qué dejó | Pruebas al cierre | Aceptación |
+|---|---|---|---|
+| IT-003 Cambio del ORM | Entity Framework Core 10.0.15 con `Microting.EntityFrameworkCore.MySql` 10.0.14 (MIT); `GuidFormat=Binary16` impuesto desde el código; versión de MySQL en una constante | 47 unitarias, 141 de arquitectura y 38 de integración | DEC-069, pull request 2 |
+| IT-004 Organización, empresa y sucursal | Migración `core/0001`; casos de uso de crear, editar, suspender y reactivar sucursal; contratos `ISucursales` e `IImpedimentoSuspension`; transacción compartida entre módulos; migración de todos los módulos del producto; rutas declaradas una sola vez; el arranque falla si la carpeta de migraciones no existe | 92 unitarias, 141 de arquitectura y 97 de integración | DEC-072, pull request 4 |
+| IT-002 Aplicación web | Angular 22.3 en `src/frontend/`, con bibliotecas `ui` y `nucleo`; tokens como fuente de valores; tema claro y oscuro; fuentes incluidas; botón, campo, insignia, aviso y tecla; marco del cascarón; pruebas de contraste, licencias, valores sueltos y frontera; flujo `frontend.yml` | 45 de la aplicación y 154 de herramientas | DEC-074, pull request 3, con SC-005 opción B (DEC-073) |
+
+En cada una, el revisor alteró el código a propósito y todas las pruebas clave detectaron el cambio, con una excepción en IT-002: la regla de hover del botón primario no tiene prueba (menor M-8). Ese menor entra en IT-006. El aprobador corrió una demo propia en cada una.
+
+En IT-004, la condición del aprobador fue que la demo de la guía no creaba las tablas y el servidor se declaraba sano. Se corrigió antes de integrar.
+
 ---
 
 ## C. Actividades terminadas
@@ -166,6 +197,11 @@ Terminadas y aprobadas por Ortega:
 | Plan de IT-003 y su aceptación e integración (pull request 2) | DEC-068, DEC-069 |
 | Prototipo de interfaz del POS y Design System, línea de diseño de toda la plataforma | DEC-065 |
 | Design System llevado al expediente: `EXP/04-architecture/diseno-interfaz.md` | SC-003 |
+| Plan de IT-004 y su aceptación (pull request 4) | DEC-070, DEC-072 |
+| Plan de IT-002, delegación de planes al coordinador y aceptación de IT-002 (pull request 3) | DEC-071, DEC-074 |
+| Token `--on-primary` y hover oscuro `#2F5BDB` del Design System | DEC-073, SC-005 |
+| Respuestas de negocio: baja de sucursal definitiva, código de sucursal inmutable, organización activa o inactiva, ejemplos neutros en el núcleo | DEC-075 |
+| Instalación de Node 26 LTS en el servidor de trabajo | Autorización de Ortega, 2026-11-30 |
 
 Terminado pero **no** aprobado ni verificado por completo:
 
@@ -180,52 +216,58 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** IT-003, cambio del ORM a Entity Framework Core 10.0.15 con Microting 10.0.14. Programador, revisor y aprobador; aceptada por Ortega (DEC-069); pull request 2 fusionado (`14d63c2`). Antes: ADR-014 y rutas (DEC-066, DEC-067, `9c3f101`).
-- **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
-  - `b7114a7`: modelo del coordinador;
-  - `be3e961`: prototipo;
-  - `34ef304`: punto de control;
-  - `075df6c`: punto de control con el prototipo;
-  - `95d5741`, `4c2ff9b`, `3cf94ad`: Ortega sube la imagen de referencia `Prototipo/referencias/estilo-tarjetas.jpg` desde GitHub;
-  - `e60f605`: elevación de tarjetas del prototipo;
-  - `7118618`: punto de control con ese ajuste;
-  - `6f5fc08`: aprobación del prototipo (DEC-065);
-  - `3d03c55`: Design System en el expediente (SC-003);
-  - `9c3f101`: ADR-014 y rutas mínimas (DEC-066, DEC-067, SC-004);
-  - `5773993`: plan de IT-003 (DEC-068);
-  - `db46612`, `ea505a0` y la fusión `14d63c2`: IT-003 (pull request 2);
+- **Última actividad ejecutada:**
+  - se registraron las respuestas de negocio de IT-004 (DEC-075, `fd43581`);
+  - antes, se cerraron IT-004 (`48fca16`) e IT-002 (`b91bd0b`) y se lanzaron IT-005 (`a70ae91`) e IT-006 (`a67518d`).
+- **Commits en `main` desde el punto de control anterior** (`4ab7d09`):
+  - `e221b6f`: plan de IT-004;
+  - `6c293ed`: plan de IT-002 y DEC-071;
+  - `48fca16`: fusión de IT-004;
+  - `a70ae91`: cierre de IT-004, SC-005 y plan de IT-005;
+  - `b91bd0b`: fusión de IT-002;
+  - `a67518d`: cierre de IT-002 y plan de IT-006;
+  - `fd43581`: DEC-075;
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo, `docs/estado.md`, `docs/iteraciones/IT-003.md`, DEC-069, `EXP/09-testing/matriz-trazabilidad.md` y `EXP/05-data-model/estrategia-migraciones.md` §3.1. En código (IT-003): 12 archivos de `refaccionarias-platform/src/backend/` (paquetes, `Compartido/Configuracion/`, `CoreModulo.cs`, `VerificadorArranque.cs`, pruebas y `LEEME.md`).
-- **Últimos entregables:**
-  - el prototipo (`Prototipo/` y el enlace de la sección B.5);
-  - en código, el servidor de sucursal de IT-001 sobre Entity Framework Core 10 (IT-003), en `refaccionarias-platform/src/backend/`.
-- **Iteraciones abiertas:** ninguna. **Reservas de archivos vigentes:** ninguna. **Agentes trabajando:** ninguno.
-- **Pull requests abiertos:** ninguno. El 1 y el 2 están fusionados.
+- **Iteraciones abiertas y reservas** (detalle en `docs/estado.md`):
+
+  | Iteración | Programador | Rama y worktree | Reserva |
+  |---|---|---|---|
+  | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion`, `/root/wt/IT-005` | `src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `AnfitrionSucursal.cs`, pruebas de Core, `Datos/`, `Base/` y `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; `database/migrations/core/` |
+  | IT-006 Componentes de interfaz | programador-2 | `iter/IT-006-componentes-ui`, `/root/wt/IT-006` | `src/frontend/` y `.github/workflows/frontend.yml` |
+- **Agentes trabajando** al guardar: programador-1 (IT-005) y programador-2 (IT-006), en segundo plano. Si la sesión se cierra, su trabajo queda en sus worktrees y ramas locales (sin push). El coordinador debe revisar el estado de cada rama al retomar.
+- **Pull requests:** del 1 al 4, todos fusionados. Ninguno abierto.
 
 Cabos sueltos al guardar:
 
-1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: los worktrees `/root/wt/IT-001` y `/root/wt/IT-003`, las ramas locales y remotas `iter/IT-001-estructura-backend` e `iter/IT-003-orm-ef10`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
-2. **Pregunta sin responder:** si se planean IT-002 (aplicación web) y la iteración de reintentos al arrancar.
-3. **ADR-003 sin tocar:** la serie 8.4 de MySQL quedó fijada en ADR-014 (D6), como debía.
-4. **Corrección del coordinador:** al proponer la forma de las rutas dijo que las tres especificaciones aprobadas no mencionaban controladores; sí los mencionaban. Por eso su cambio pasó por SC-004.
-
-No hay ningún proceso a medias ni nada sin commit.
+1. **Limpieza pendiente.** Hay worktrees y ramas que ya no se usan. No se borran sin autorización expresa de Ortega:
+   - worktrees `/root/wt/IT-001` a `/root/wt/IT-004`;
+   - ramas `iter/IT-001` a `iter/IT-004`, locales y remotas;
+   - la rama local `expediente-ingenieria`.
+2. **Push de ramas de iteración.** El sistema de permisos bloquea el push a los programadores, así que lo hace el coordinador. Es el flujo vigente.
+3. **Dato pendiente del cliente:** el sistema operativo del servidor de sucursal (DEC-075, pregunta 5).
 
 ---
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (69 decisiones, DEC-001 a DEC-069).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (75 decisiones, DEC-001 a DEC-075).
 
 ### CONFIRMADO o APROBADO
 
-- **Método:** nada se programa sin especificación Aprobada y plan técnico aprobado (DEC-032). Cinco agentes con regla de exclusividad (DEC-057). La aceptación final es humana.
+- **Método:**
+  - nada se programa sin especificación Aprobada y plan técnico aprobado (DEC-032);
+  - cinco agentes con regla de exclusividad (DEC-057);
+  - **delegación (DEC-071):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación;
+  - siguen siendo de Ortega la aceptación final de cada iteración, las decisiones de negocio y los ADR nuevos;
+  - los dos programadores trabajan en paralelo siempre que haya trabajo con archivos separados.
 - **Entregas:** E1 flujo comercial, E2 taller, con un solo diseño (DEC-036).
 - **Arquitectura** (14 ADR aceptados: DEC-059 y, el ADR-014, DEC-066): monolito modular; Angular, ASP.NET Core y MySQL 8 por sucursal; mismo código en modo central, sin Laravel (DEC-037); identificador global; contratos y eventos entre módulos; inventario como libro de movimientos; orden de servicio, consumo y documento comercial como tres objetos separados (DEC-050, DEC-051).
 - **Organización:** tres niveles: organización, empresa, sucursal (DEC-040).
 - **Técnicas de la construcción** (DEC-061, DEC-062, DEC-066, DEC-069): .NET 10; MySQL 8.4; **Entity Framework Core 10.0.15 con `Microting.EntityFrameworkCore.MySql` 10.0.14 (MIT), construido en IT-003**, que reemplaza a Pomelo 9 porque la versión 9 del ORM quedó sin soporte el 10 de noviembre de 2026 (verificado) y Pomelo no ha publicado la 10 (verificado en NuGet); un contexto de datos por módulo con transacción compartida; identificador `BINARY(16)`; arrancar sin migrar = «solo verificar» en producción; migrar todos los módulos; migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
+- **Sucursal y organización** (DEC-075): la baja de sucursal es definitiva y se conserva en solo lectura; el código de sucursal es inmutable y no distingue mayúsculas; la organización solo está activa o inactiva.
 - **API** (DEC-063, DEC-067): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`; las rutas son rutas mínimas por módulo, declaradas una sola vez con su permiso.
-- **Diseño de interfaz** (DEC-065, SC-003): el Design System, hoy en `EXP/04-architecture/diseno-interfaz.md`, y la referencia visual de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
+- **Aplicación web** (DEC-071, DEC-074): Angular 22.3, CDK, `@lucide/angular`, Vitest y fuentes OFL incluidas; `tokens.css` del código es la fuente de valores.
+- **Diseño de interfaz** (DEC-065, SC-003, SC-005): el Design System, hoy en `EXP/04-architecture/diseno-interfaz.md`, y la referencia visual de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
 
 ### DESCARTADO
 
@@ -251,7 +293,7 @@ Datos del negocio (no bloquean la Etapa 1; sí etapas siguientes):
 - Porcentajes de descuento, límites por rol y márgenes (DP-26).
 - Datos reales del cliente y las diez preguntas sobre su taller (DP-08; `EXP/01-discovery/analisis-taller.md` §9).
 - Metas de respaldo y recuperación (DP-23).
-- Sistema operativo del servidor de sucursal (NFR-COM-02).
+- Sistema operativo del servidor de sucursal (NFR-COM-02; DEC-075, pregunta 5). Se necesita antes del instalador. Mientras falte, la validación de zona horaria sigue NO VERIFICADA en Windows.
 - Licenciamiento (DP-27), nombre del producto (DP-28), comisiones (DP-29), módulo M-14 (DP-31).
 - Documentos de origen que nunca estuvieron en el repositorio: FRD, backlog previo, propuesta comercial (DEC-039).
 - Conciliar con el cliente el taller y el calendario: la propuesta comercial vigente no incluye el taller y su sprint del 26 nov al 9 dic ya no es alcanzable.
@@ -266,37 +308,34 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
-| 0 | Recomendado, sin bloqueo: cronometrar una venta en el prototipo con dos o tres cajeros del cliente y validar los atajos en las cajas reales (`EXP/04-architecture/diseno-interfaz.md` §7 y §10) | — | Acceso a cajeros y cajas del cliente |
-| 1 | Planear la iteración de las primeras tablas (fila 5), con el resto del ADR-014: migrar todos los módulos (D4), transacción compartida y prueba de modelo contra esquema (D2), doble declaración de rutas (DEC-067) y, como criterio obligatorio, probar que cada contexto usa la cadena normalizada | — | Ninguno |
-| 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b). Incluye el modo «solo verificar» (ADR-014, D5) y los menores de IT-003: mensaje agrupado para la cadena mal escrita, salida limpia en lugar del código 134, comentario largo | — | Ninguno |
-| 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Incluye tokens y componentes base del Design System aprobado (`Prototipo/GUIA-ANGULAR.md` §2.1; DEC-065) | Actualizar Node en el servidor | Node 12 no sirve |
-| 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 | — |
-| 6 | Iteración 4: permisos, canal de peticiones, aislamiento, roles semilla (US-CORE-004); formato de error en 404 y 405 | 5 | — |
-| 7 | Iteración 5: cascarón y asistente inicial (cierra US-CORE-001) | 4 y 6 | — |
-| 8 | SPEC-SYN-001 y SPEC-CORE-002 | 6 | — |
-| 9 | Mantenimiento de la integración continua: licencias declaradas en archivo, paso de vulnerabilidades, acciones obsoletas | — | Ninguno |
-| 10 | Aprobar las especificaciones de la Etapa 2 (terceros, catálogo, automotriz) | Datos del negocio | DP-26, DP-08 |
-| 11 | Instalador de sucursal | Sistema operativo del servidor | NFR-COM-02 |
-| 12 | Limpieza del worktree y de las ramas que ya no se usan | — | Autorización de Ortega |
-
-Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archivos no coinciden.
+| 1 | Llevar IT-005 (usuarios y sesión) por revisor, aprobador y aceptación de Ortega | Que programador-1 termine | — |
+| 2 | Llevar IT-006 (componentes de interfaz) por revisor, aprobador y aceptación de Ortega | Que programador-2 termine | — |
+| 3 | Iteración del canal y permisos (paso 4): permisos, canal de peticiones, aislamiento, rutas de administración, operación de baja definitiva (DEC-075), formato de error 404 y 405 | IT-005 | — |
+| 4 | Iteración de reintentos al arrancar (2b): modo «solo verificar» (ADR-014, D5) y menores de IT-003 | Que IT-005 libere `Arranque/` | — |
+| 5 | Siguiente iteración de interfaz: cascarón (sesión, menú, atajos, indicador de conexión), servido desde el servidor de sucursal | IT-005 e IT-006 | — |
+| 6 | Roles semilla (paso 6) y asistente inicial (paso 8; cierra US-CORE-001) | 3 y 5 | — |
+| 7 | SPEC-SYN-001 (terminales) y SPEC-CORE-002 (autorizaciones, bitácora, parámetros) | 3 | — |
+| 8 | Mantenimiento de la integración continua | — | Ninguno |
+| 9 | Aprobar las especificaciones de la Etapa 2 (terceros, catálogo, automotriz) | Datos del negocio | DP-26, DP-08 |
+| 10 | Instalador de sucursal | Sistema operativo del servidor | NFR-COM-02 |
+| 11 | Limpieza de los worktrees y ramas que ya no se usan | — | Autorización de Ortega |
+| — | Recomendado: cronometrar una venta en el prototipo con cajeros del cliente y validar los atajos en las cajas reales | — | Acceso al cliente |
 
 ---
 
 ## G. Continuación del trabajo
 
-0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). El Design System ya está en el expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); falta usarlo como base de IT-002. Todo cambio visual posterior se pide con solicitud de cambio y actualiza en el mismo cambio el documento, `tokens.css` y la referencia visual de `Prototipo/project/`, que se publica en el mismo enlace.
-1. **Qué sigue.** Planear la iteración de las primeras tablas de CORE: organización, empresa, sucursal, usuarios y sesión (SPEC-CORE-001, pasos 2 y 3). Toma el siguiente número libre, IT-004. Incluye el resto del trabajo del ADR-014 (D2 y D4), la doble declaración de rutas y la prueba de que el contexto usa la cadena normalizada.
-2. **Por qué a continuación.** Es la primera iteración con valor para el negocio. Los bloqueos técnicos ya están resueltos: ORM con soporte (IT-003), formato del identificador y forma de las rutas.
-3. **Qué se necesita.**
-   - `EXP/08-specifications/core/SPEC-CORE-001-organizacion-acceso.md`, pasos 2 y 3.
-   - `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md`, D2 y D4.
-   - `docs/iteraciones/IT-003.md`, «Reporte del aprobador» (pendientes), y `docs/iteraciones/IT-001.md`, «Pendientes y deuda».
-   - `docs/iteraciones/PLANTILLA-IT.md`.
-4. **Resultado esperado.** Ficha `docs/iteraciones/IT-004.md` con plan técnico, decisiones, archivos reservados y criterios de aceptación, presentada a Ortega.
-5. **Cuándo está terminada.** Ortega aprueba el plan técnico y se lanza al programador.
-
-En paralelo, si Ortega lo autoriza: planear IT-002 y la iteración de reintentos, cada una con su ficha y sus archivos reservados.
+1. **Qué sigue.**
+   - Recibir los reportes de programador-1 (IT-005) y programador-2 (IT-006).
+   - Comprobar que cada diff queda dentro de su reserva.
+   - Publicar la rama y abrir su pull request.
+   - Lanzar al revisor y después al aprobador, en sesiones distintas.
+   - Presentar cada una a Ortega para aceptación y fusionarla. La segunda se actualiza antes con la principal.
+2. **En cuanto se acepte cada una, planear y lanzar la siguiente** del mismo programador, sin pedir aprobación del plan (DEC-071):
+   - **programador-1:** la iteración del canal y permisos;
+   - **programador-2:** el cascarón.
+3. **Qué se necesita:** `docs/estado.md`, las fichas `docs/iteraciones/IT-005.md` e IT-006, SPEC-CORE-001 (pasos 4 a 8) y `EXP/04-architecture/diseno-interfaz.md`.
+4. **Resultado esperado:** IT-005 e IT-006 integradas, y las dos iteraciones siguientes en curso en paralelo.
 
 ---
 
@@ -311,31 +350,19 @@ Antes de hacer nada, lee en este orden:
 1. docs/CHECKPOINT.md
 2. docs/estado.md
 3. CLAUDE.md
-4. docs/iteraciones/IT-001.md, secciones "Reporte del aprobador" y "Pendientes y deuda"; y docs/iteraciones/IT-003.md, "Reporte del aprobador"
-5. Prototipo/README.md
+4. docs/iteraciones/IT-005.md e IT-006.md (iteraciones en curso)
+5. refaccionarias-platform/docs/04-architecture/diseno-interfaz.md
 
 Después comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list, git branch -a
+- en /root/wt/IT-005 y /root/wt/IT-006: git log --oneline main..HEAD y
+  git status (qué alcanzaron a hacer los programadores)
 - gh pr list --state all
-- que no haya iteraciones abiertas ni reservas vigentes en docs/estado.md
 
-Dime en 10 líneas: en qué estamos, qué quedó pendiente, qué decisiones
-esperan mi respuesta y cuál es el siguiente paso. No programes ni lances
-agentes hasta que yo te lo indique.
-
-El prototipo de interfaz y el Design System (Prototipo/) están
-aprobados (DEC-065): son la línea de diseño de toda la plataforma.
-
-El Design System normativo está en el expediente:
-refaccionarias-platform/docs/04-architecture/diseno-interfaz.md (SC-003).
-
-El ADR-014 (acceso a datos y migraciones) y la forma de las rutas están
-aceptados (DEC-066, DEC-067). IT-003 cambió el ORM a Entity Framework
-Core 10 y está integrada (DEC-069).
-
-Frente abierto:
-Planear la iteración de las primeras tablas de CORE (IT-004), con el resto
-del trabajo del ADR-014 y los pendientes de IT-003.
+Dime en 10 líneas: en qué estamos, qué quedó pendiente y qué espera mi
+respuesta. Los planes de iteración están delegados en ti (DEC-071):
+retoma IT-005 e IT-006 donde quedaron. La aceptación final de cada
+iteración y las decisiones de negocio siguen siendo mías.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
@@ -347,9 +374,9 @@ Reglas y criterios que deben conservarse al retomar:
 - El núcleo no conoce el giro. Las dependencias van en un solo sentido: POS → VEN, COM → INV, TAL → VEN e INV, CRM → TER.
 - No inventar precios, existencias, compatibilidades, políticas, PAC ni claves SAT.
 - Nunca commitear secretos, credenciales ni datos fiscales o personales reales.
-- Commit y push solo cuando Ortega lo pide. Lo aprobado del expediente solo cambia por solicitud de cambio (`EXP/10-sdd/control-cambios.md`).
+- Commit y push de documentos del coordinador y de planes delegados, sí. La fusión de una iteración solo se hace después de que Ortega la acepte. Lo aprobado del expediente solo cambia por solicitud de cambio (`EXP/10-sdd/control-cambios.md`).
 - Ningún paquete con licencia GPL: el producto se licencia e instala en servidores de clientes.
-- Usar el SDK de `/opt/dotnet`, no el del sistema.
+- Usar el SDK de `/opt/dotnet` y el Node de `/opt/node` (26 LTS), no los del sistema.
 
 ---
 
@@ -358,14 +385,15 @@ Reglas y criterios que deben conservarse al retomar:
 | Para saber… | Leer |
 |---|---|
 | Estado y cola de la construcción | `docs/estado.md` |
-| Todo sobre IT-001 | `docs/iteraciones/IT-001.md` |
+| Cada iteración | `docs/iteraciones/IT-001.md` a `IT-006.md` |
 | El Design System (reglas) | `EXP/04-architecture/diseno-interfaz.md` |
 | El prototipo de interfaz (referencia visual) | `Prototipo/README.md` |
 | Reglas de los agentes | `CLAUDE.md`, `.claude/agents/`, `docs/estrategia-agentes.md` |
 | Decisiones | `EXP/00-governance/registro-decisiones.md` |
-| Solicitudes de cambio | `EXP/00-governance/cambios/SC-001.md`, `SC-002.md` |
+| Solicitudes de cambio | `EXP/00-governance/cambios/SC-001.md` a `SC-005.md` |
 | Qué se construye y en qué orden | `EXP/07-backlog/roadmap.md` |
 | Estado de cada especificación | `EXP/08-specifications/README.md` |
 | Método y flujo de doce pasos | `EXP/10-sdd/metodologia-sdd.md`, `EXP/10-sdd/flujo-implementacion.md` |
 | Cómo levantar el servidor | `refaccionarias-platform/src/backend/LEEME.md` |
+| Cómo levantar la aplicación web | `refaccionarias-platform/src/frontend/LEEME.md` |
 | Plantillas | `docs/iteraciones/PLANTILLA-IT.md`, `docs/aceptacion/PLANTILLA-ACEPTACION-FASE.md`, `EXP/10-sdd/plantillas.md` |
