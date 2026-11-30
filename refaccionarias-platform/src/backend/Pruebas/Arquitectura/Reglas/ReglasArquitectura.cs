@@ -78,9 +78,19 @@ public static partial class ReglasArquitectura
     /// <summary>Palabras del giro que no pueden aparecer en CORE (NFR-MAN-02, CLAUDE.md regla 2). Se comparan palabras completas, sin acentos.</summary>
     public static IReadOnlySet<string> PalabrasProhibidas { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
-        "producto", "productos", "vehiculo", "vehiculos", "parte", "partes", "autoparte", "autopartes",
-        "refaccion", "refacciones", "taller", "automotriz", "automotor", "mecanico", "llanta", "llantas",
-        "cfdi", "sat", "rfc", "pac", "factura", "facturas", "facturacion", "timbrado",
+        // Producto, parte y refacción
+        "producto", "productos", "parte", "partes", "autoparte", "autopartes", "refaccion", "refacciones",
+        "refaccionaria", "refaccionarias", "oem", "aftermarket", "llanta", "llantas", "balata", "balatas",
+        "amortiguador", "amortiguadores", "carroceria", "chasis", "kilometraje", "odometro",
+        // Vehículo
+        "vehiculo", "vehiculos", "vehicular", "vehiculares", "automovil", "automoviles", "automotriz", "automotrices",
+        "automotor", "automotores", "camioneta", "camionetas", "vin", "placa", "placas",
+        // Taller
+        "taller", "talleres", "mecanico", "mecanicos", "mecanica",
+        // Fiscal de México
+        "cfdi", "sat", "rfc", "pac", "timbre", "timbres", "timbrado", "timbrar", "timbrada", "timbrados",
+        "factura", "facturas", "facturar", "facturado", "facturada", "facturados", "facturadas", "facturando",
+        "facturan", "facture", "facturacion", "facturaciones", "autofactura", "autofacturas", "autofacturacion",
     };
 
     private const string ConAcento = "áéíóúüñÁÉÍÓÚÜÑ";

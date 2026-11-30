@@ -12,19 +12,57 @@ public sealed class ReglasDeModulosPruebas
 {
     private const string RaizCasos = "Plataforma.Pruebas.Arquitectura.Casos";
 
-    private static readonly Assembly[] CodigoReal =
-    [
-        Plataforma.Compartido.ReferenciaCompartido.Ensamblado,
-        Plataforma.Core.Contratos.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Dominio.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Aplicacion.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Infraestructura.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Api.ReferenciaEnsamblado.Ensamblado,
-    ];
+    private static readonly IReadOnlyList<Assembly> CodigoReal = CodigoDescubierto.Ensamblados;
 
     private static readonly Assembly[] Casos = [typeof(ReglasDeModulosPruebas).Assembly];
 
     private static ModuloDef Modulo(string nombre) => TablaDeModulos.PorNombre(nombre);
+
+    // ---- descubrimiento: ningún módulo queda sin vigilar ----
+
+    [Fact]
+    public void Todo_proyecto_de_modulo_esta_siendo_vigilado()
+    {
+        var cargados = CodigoDescubierto.Ensamblados.Select(a => a.GetName().Name!);
+        var noVigilados = CodigoDescubierto.NoVigilados(CodigoDescubierto.ProyectosDeModulo(), cargados);
+        Assert.True(
+            noVigilados.Count == 0,
+            "Proyectos de módulo que las pruebas de arquitectura no ven (agréguelos como referencia de Plataforma.Pruebas.Arquitectura): "
+            + string.Join(", ", noVigilados));
+        Assert.NotEmpty(CodigoDescubierto.ProyectosDeModulo());
+    }
+
+    [Fact]
+    public void Un_proyecto_de_modulo_que_no_llega_a_las_pruebas_se_detecta_como_no_vigilado()
+    {
+        var noVigilados = CodigoDescubierto.NoVigilados(
+            ["Plataforma.Core.Api", "Plataforma.Terceros.Api"],
+            ["Plataforma.Core.Api"]);
+        Assert.Equal(["Plataforma.Terceros.Api"], noVigilados);
+    }
+
+    [Fact]
+    public void Todo_proyecto_de_modulo_sigue_la_convencion_de_nombre_de_la_tabla()
+    {
+        Assert.Empty(CodigoDescubierto.FueraDeConvencion(CodigoDescubierto.ProyectosDeModulo()));
+    }
+
+    [Fact]
+    public void Un_proyecto_con_nombre_fuera_de_convencion_se_detecta()
+    {
+        Assert.Equal(
+            ["Plataforma.Inventado.Api", "Plataforma.Terceros.Cosas"],
+            CodigoDescubierto.FueraDeConvencion(["Plataforma.Terceros.Api", "Plataforma.Inventado.Api", "Plataforma.Terceros.Cosas"]));
+    }
+
+    [Fact]
+    public void Los_ensamblados_descubiertos_incluyen_el_nucleo_y_lo_compartido()
+    {
+        var nombres = CodigoDescubierto.Ensamblados.Select(a => a.GetName().Name).ToList();
+        Assert.Contains("Plataforma.Compartido", nombres);
+        Assert.Contains("Plataforma.Core.Api", nombres);
+        Assert.DoesNotContain(nombres, n => n!.StartsWith("Plataforma.Pruebas", StringComparison.Ordinal));
+    }
 
     // ---- la tabla ----
 
@@ -110,8 +148,11 @@ public sealed class ReglasDeModulosPruebas
     [Fact]
     public void Regla_d_el_codigo_real_cumple()
     {
-        var resultado = ReglasArquitectura.CapasLimpias(CodigoReal, "Plataforma", Modulo("Core"));
-        Assert.True(resultado.Cumple, resultado.ToString());
+        foreach (var modulo in TablaDeModulos.Todos)
+        {
+            var resultado = ReglasArquitectura.CapasLimpias(CodigoReal, "Plataforma", modulo);
+            Assert.True(resultado.Cumple, resultado.ToString());
+        }
     }
 
     [Fact]

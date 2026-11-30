@@ -6,18 +6,18 @@ namespace Plataforma.Pruebas.Arquitectura;
 /// <summary>Regla (c): el núcleo no menciona el giro (NFR-MAN-02). Criterio 8 de IT-001.</summary>
 public sealed class ReglaDelGiroPruebas : IDisposable
 {
-    private static readonly System.Reflection.Assembly[] CodigoCore =
-    [
-        Plataforma.Core.Contratos.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Dominio.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Aplicacion.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Infraestructura.ReferenciaEnsamblado.Ensamblado,
-        Plataforma.Core.Api.ReferenciaEnsamblado.Ensamblado,
-    ];
+    private static readonly IReadOnlyList<System.Reflection.Assembly> CodigoCore =
+        [.. CodigoDescubierto.Ensamblados.Where(a => a.GetName().Name!.StartsWith("Plataforma.Core.", StringComparison.Ordinal))];
 
     private readonly string _carpeta = Directory.CreateTempSubdirectory("giro-").FullName;
 
     public void Dispose() => Directory.Delete(_carpeta, recursive: true);
+
+    [Fact]
+    public void Se_vigilan_las_cinco_capas_de_core()
+    {
+        Assert.Equal(5, CodigoCore.Count);
+    }
 
     [Fact]
     public void Los_nombres_compilados_de_core_no_mencionan_el_giro()
@@ -69,6 +69,41 @@ public sealed class ReglaDelGiroPruebas : IDisposable
         Assert.False(resultado.Cumple);
         Assert.Contains(resultado.Violaciones, v => v.Contains("'taller'", StringComparison.Ordinal));
         Assert.Contains(resultado.Violaciones, v => v.Contains("'automotriz'", StringComparison.Ordinal));
+    }
+
+    public static TheoryData<string> TodasLasPalabras() => [.. ReglasArquitectura.PalabrasProhibidas.Order(StringComparer.Ordinal)];
+
+    [Theory]
+    [MemberData(nameof(TodasLasPalabras))]
+    public void Cada_palabra_de_la_lista_se_detecta_en_un_identificador_y_en_un_guion(string palabra)
+    {
+        var identificador = "Core" + char.ToUpperInvariant(palabra[0]) + palabra[1..] + "Servicio";
+        Assert.Contains(palabra, ReglasArquitectura.BuscarGiro(identificador));
+        Assert.Contains(palabra, ReglasArquitectura.BuscarGiro($"CREATE TABLE core_{palabra} (id INT);"));
+    }
+
+    [Theory]
+    [InlineData("FacturarVenta", "facturar")]
+    [InlineData("YaFacturado", "facturado")]
+    [InlineData("se_facturan_los_folios", "facturan")]
+    [InlineData("BuscarPorVIN", "vin")]
+    [InlineData("PlacaDelCliente", "placa")]
+    [InlineData("CodigoOEM", "oem")]
+    [InlineData("AftermarketEquivalente", "aftermarket")]
+    [InlineData("ÓrdenDeServicio", "orden de servicio")]
+    public void Las_formas_que_el_revisor_comprobo_se_detectan(string texto, string esperada)
+    {
+        Assert.Contains(esperada, ReglasArquitectura.BuscarGiro(texto));
+    }
+
+    [Theory]
+    [InlineData("AUTO_INCREMENT")]
+    [InlineData("RegistroTecnico")]
+    [InlineData("Vinculo")]
+    [InlineData("Empresa")]
+    public void Palabras_legitimas_del_nucleo_no_se_marcan(string texto)
+    {
+        Assert.Empty(ReglasArquitectura.BuscarGiro(texto));
     }
 
     [Theory]
