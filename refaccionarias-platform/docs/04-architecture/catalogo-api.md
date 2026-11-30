@@ -53,6 +53,16 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Los contratos detallados de cada op
 
 `codigo` es el identificador de la regla de negocio cuando aplica; así la respuesta es trazable a `reglas-negocio.md`.
 
+Valores de `tipo` (SC-002):
+
+| `tipo` | Cuándo | `codigo` |
+|---|---|---|
+| `regla-negocio` | 422 por una regla incumplida | El de la regla (`BR-…`) |
+| `requiere-autorizacion` | 428 | Ver la sección siguiente |
+| `error-interno` | 500: falla no controlada del servidor | `ERR-INTERNO` |
+
+Un `error-interno` lleva un mensaje genérico y la correlación; nunca trazas, consultas, cadenas de conexión ni versiones. El detalle queda en el registro técnico, localizable por la correlación.
+
 ### Respuesta que exige autorización (428)
 
 ```json
@@ -84,7 +94,7 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/modulos` | `GET`; `POST /{codigo}/habilitar`, `/deshabilitar` | `core.modulo.habilitar` |
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
 | `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
-| `/core/salud` | `GET` | Sin sesión; sin datos de negocio |
+| `/core/salud` | `GET` | Sin sesión; sin datos de negocio. Responde 200 siempre que el servidor atiende, con `estado` (`ok` o `degradado`), `servidor` y `baseDatos` (`ok` o `no-disponible`). Con la base caída el código sigue siendo 200 y `estado` es `degradado`: quien consulta debe leer el cuerpo (SC-002) |
 | `/syn/dispositivos` | `GET`, `POST`; `POST /{id}/codigo`, `/bloquear`, `/reactivar` | `syn.dispositivo.administrar` |
 | `/syn/enrolamiento` | `POST` (código) | Sin sesión |
 
