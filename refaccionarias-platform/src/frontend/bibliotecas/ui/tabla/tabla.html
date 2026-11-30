@@ -16,36 +16,39 @@
     (click)="alHacerClic($event)"
     (dblclick)="alHacerDobleClic($event)"
   >
-    <div class="fila encabezado" role="row" aria-rowindex="1">
-      @if (multiple()) {
-        <div class="celda casilla" role="columnheader">
-          <input
-            type="checkbox"
-            aria-label="Seleccionar todas las filas"
-            [checked]="estadoTodas() === 'todas'"
-            [indeterminate]="estadoTodas() === 'algunas'"
-            [disabled]="!hayFilas()"
-            (change)="alAlternarTodas($any($event.target).checked)"
-          />
-        </div>
-      }
-      @for (c of columnas(); track c.clave) {
-        <div
-          class="celda"
-          role="columnheader"
-          [attr.data-tipo]="c.tipo ?? 'texto'"
-          [attr.aria-sort]="ariaOrden(c)"
-        >
-          @if (c.ordenable) {
-            <button type="button" class="orden" (click)="alOrdenar(c)">
+    <!-- Mismo ancho útil que el visor: ambos reservan el hueco de la barra de desplazamiento (H-1) -->
+    <div class="envoltura-encabezado" role="rowgroup">
+      <div class="fila encabezado" role="row" aria-rowindex="1">
+        @if (multiple()) {
+          <div class="celda casilla" role="columnheader">
+            <input
+              type="checkbox"
+              aria-label="Seleccionar todas las filas"
+              [checked]="estadoTodas() === 'todas'"
+              [indeterminate]="estadoTodas() === 'algunas'"
+              [disabled]="!hayFilas()"
+              (change)="alAlternarTodas($any($event.target).checked)"
+            />
+          </div>
+        }
+        @for (c of columnas(); track c.clave) {
+          <div
+            class="celda"
+            role="columnheader"
+            [attr.data-tipo]="c.tipo ?? 'texto'"
+            [attr.aria-sort]="ariaOrden(c)"
+          >
+            @if (c.ordenable) {
+              <button type="button" class="orden" (click)="alOrdenar(c)">
+                <span>{{ c.encabezado }}</span>
+                <svg [lucideIcon]="iconoOrden(c)" size="1.1em" aria-hidden="true"></svg>
+              </button>
+            } @else {
               <span>{{ c.encabezado }}</span>
-              <svg [lucideIcon]="iconoOrden(c)" size="1.1em" aria-hidden="true"></svg>
-            </button>
-          } @else {
-            <span>{{ c.encabezado }}</span>
-          }
-        </div>
-      }
+            }
+          </div>
+        }
+      </div>
     </div>
 
     @if (mostrarFilas()) {
@@ -67,6 +70,7 @@
               <input
                 type="checkbox"
                 aria-label="Seleccionar fila"
+                tabindex="-1"
                 [checked]="estaSeleccionada(fila)"
                 (change)="alAlternarFila(fila, $any($event.target).checked)"
               />

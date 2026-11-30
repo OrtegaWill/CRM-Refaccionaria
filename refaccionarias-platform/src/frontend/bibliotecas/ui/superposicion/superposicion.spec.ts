@@ -156,7 +156,7 @@ describe('Panel lateral y diálogo (IT-006 T4, criterio 4; diseno-interfaz.md §
       );
       const panel = contenedor().querySelector('.ui-panel-lateral') as HTMLElement;
       expect(panel).not.toBeNull();
-      expect(panel.style.width).toBe('var(--ticket-width)');
+      expect(panel.style.width).toBe('var(--panel-width)');
       expect((panel.parentElement as HTMLElement).style.justifyContent).toBe('flex-end');
       expect(await violacionesAxe(contenedor())).toEqual([]);
     });
@@ -176,7 +176,7 @@ describe('Panel lateral y diálogo (IT-006 T4, criterio 4; diseno-interfaz.md §
       servicio.abrirPanel(Formulario, { titulo: 'Ancho', ancho: 'amplio' });
       await estable();
       const panel = contenedor().querySelector('.ui-panel-lateral') as HTMLElement;
-      expect(panel.style.width).toContain('var(--ticket-width) * 1.5');
+      expect(panel.style.width).toContain('var(--panel-width) * 1.5');
     });
   });
 

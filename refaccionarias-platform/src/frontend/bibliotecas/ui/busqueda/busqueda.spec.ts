@@ -66,11 +66,11 @@ describe('Busqueda (IT-006 T3, criterio 6; diseno-interfaz.md §4 y §5)', () =>
     });
   }
 
-  it('los alto de 52 y 34 px salen de los tokens, sin números sueltos', () => {
+  it('los altos de 52 y 34 px salen de --control-search y --control-search-sm', () => {
     montar();
     const css = textoDeEstilos();
-    expect(css).toMatch(/height:\s*calc\(var\(--space-8\)\s*\+\s*2px\)/);
-    expect(css).toMatch(/height:\s*calc\(var\(--space-12\)\s*\+\s*var\(--space-1\)\)/);
+    expect(css).toMatch(/height:\s*var\(--control-search-sm\)/);
+    expect(css).toMatch(/height:\s*var\(--control-search\)/);
   });
 
   it('rótulo de tecla: muestra el atajo y lo declara con aria-keyshortcuts', async () => {

@@ -54,7 +54,7 @@ export class SuperposicionServicio {
     const idTitulo = `ui-superposicion-titulo-${siguiente++}`;
     const cerrarConFondo = opciones.cerrarConFondo ?? tipo === 'panel';
     const ancho =
-      opciones.ancho === 'amplio' ? 'calc(var(--ticket-width) * 1.5)' : 'var(--ticket-width)';
+      opciones.ancho === 'amplio' ? 'calc(var(--panel-width) * 1.5)' : 'var(--panel-width)';
     let ref!: RefSuperposicion<R>;
 
     const dialogRef = this.dialogo.open(ContenidoSuperposicion, {

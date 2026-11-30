@@ -185,6 +185,15 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(await violacionesAxe(el())).toEqual([]);
     });
 
+    it('H-1: encabezado y visor reservan el mismo hueco de barra de desplazamiento', () => {
+      const css = textoDeEstilos();
+      expect(css).toMatch(/\.envoltura-encabezado[^{}]*\{[^}]*scrollbar-gutter:\s*stable/);
+      expect(css).toMatch(/\.cuerpo[^{}]*\{[^}]*scrollbar-gutter:\s*stable/);
+      const envoltura = el().querySelector('.envoltura-encabezado') as HTMLElement;
+      expect(envoltura.querySelector('.encabezado')).not.toBeNull();
+      expect(el().querySelector('cdk-virtual-scroll-viewport')!.classList).toContain('cuerpo');
+    });
+
     it('en pantallas angostas se desplaza en horizontal', () => {
       const css = textoDeEstilos();
       expect(css).toMatch(/\.contenedor[^{}]*\{[^}]*overflow-x:\s*auto/);
@@ -259,6 +268,23 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       await estable();
       expect(a.seleccion).toEqual([3]);
       expect(await violacionesAxe(el())).toEqual([]);
+    });
+
+    it('H-2: en múltiple el cuerpo es una sola parada con Tab (casillas de fila fuera del orden)', async () => {
+      a.modo.set('multiple');
+      await estable();
+      const paradas = Array.from(
+        el().querySelectorAll<HTMLElement>(
+          '.cuerpo input, .cuerpo button, .cuerpo a[href], .cuerpo [tabindex]',
+        ),
+      ).filter((x) => x.getAttribute('tabindex') !== '-1');
+      expect(paradas).toEqual([]);
+      expect(rejilla().getAttribute('tabindex')).toBe('0');
+      // La casilla de «todas» sí es parada, y las de fila siguen siendo clicables.
+      expect(el().querySelector('.encabezado input')!.hasAttribute('tabindex')).toBe(false);
+      (el().querySelector('.cuerpo input') as HTMLInputElement).click();
+      await estable();
+      expect(a.seleccion).toEqual([1]);
     });
 
     it('múltiple: la casilla del encabezado marca y desmarca todas, y queda mixta con algunas', async () => {

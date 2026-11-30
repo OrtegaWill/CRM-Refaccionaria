@@ -3,7 +3,7 @@ import { ComponentType } from '@angular/cdk/overlay';
 import { InjectionToken, TemplateRef } from '@angular/core';
 import { Observable } from 'rxjs';
 
-/** Anchos de panel y de diálogo, ambos a partir de `--ticket-width`. */
+/** Anchos de panel y de diálogo, ambos a partir de `--panel-width`. */
 export type AnchoSuperposicion = 'normal' | 'amplio';
 
 /** Datos que el panel o el diálogo le pasa al componente que muestra. */
