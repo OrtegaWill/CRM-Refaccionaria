@@ -1,0 +1,358 @@
+# Matriz de trazabilidad
+
+Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos de requisitos, las historias, las especificaciones y los criterios; se regenera en cada iteración y antes de cada liberación.
+
+Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
+
+Las columnas Tarea y Código están vacías en todo el expediente porque no hay construcción: se llenan desde las fichas de iteración y las etiquetas de las pruebas. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+
+Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
+
+## CORE
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-CORE-001 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
+| FR-CORE-002 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
+| FR-CORE-003 | E1 | BR-CORE-005 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
+| FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | | |
+| FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
+| FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
+| FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
+| FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
+| FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | | |
+| FR-CORE-010 | E1 | BR-CORE-003, BR-CORE-012 | US-CORE-006 | SPEC-CORE-002 | CP-CORE-05 | | |
+| FR-CORE-011 | E1 | BR-CORE-013 | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | | |
+| FR-CORE-012 | E1 | — | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | | |
+| FR-CORE-013 | E1 | BR-CORE-006 | US-CORE-008 | SPEC-CORE-002 | CP-CORE-06 | | |
+| FR-CORE-014 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | | |
+| FR-CORE-015 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | | |
+| FR-CORE-016 | E1 | BR-CORE-005 | US-CORE-010 | SPEC-CORE-002 | CP-CORE-55 | | |
+| FR-CORE-017 | E2 | — | US-CORE-013 | SPEC-CORE-002 | CP-CORE-58 | | |
+| FR-CORE-018 | E1 | BR-CORE-001, BR-CORE-002 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
+| FR-CORE-019 | V1 | — | US-SYN-014 | — | — | | |
+| FR-CORE-020 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
+| FR-CORE-021 | E1 | BR-CORE-007 | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | | |
+| FR-CORE-022 | E1 | — | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | | |
+| FR-CORE-023 | E1 | — | US-CORE-012 | SPEC-CORE-002 | CP-CORE-57 | | |
+
+## SYN
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | | |
+| FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | | |
+| FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
+| FR-SYN-004 | E1 | BR-CORE-007 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
+| FR-SYN-005 | E1 | — | US-SYN-003 | SPEC-SYN-001 | CP-SYN-51 | | |
+| FR-SYN-006 | E1 | BR-SYN-004 | US-SYN-004 | SPEC-SYN-001 | CP-SYN-52 | | |
+| FR-SYN-007 | V1 | BR-SYN-004 | US-SYN-010 | — | — | | |
+| FR-SYN-008 | V1 | BR-SYN-004 | US-SYN-010 | — | — | | |
+| FR-SYN-009 | V1 | BR-SYN-005 | US-SYN-011 | — | — | | |
+| FR-SYN-010 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
+| FR-SYN-011 | V1 | — | US-SYN-012 | — | — | | |
+| FR-SYN-012 | V1 | — | US-SYN-013 | — | — | | |
+| FR-SYN-013 | V2 | BR-SYN-006 | US-SYN-020 | — | — | | |
+| FR-SYN-014 | FUT | — | — | — | — | | |
+| FR-SYN-015 | V1 | BR-REP-001 | US-SYN-014 | — | — | | |
+
+## TER
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-TER-001 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
+| FR-TER-002 | E1 | — | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
+| FR-TER-003 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | | |
+| FR-TER-004 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | | |
+| FR-TER-005 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
+| FR-TER-006 | E1 | BR-VEN-005 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
+| FR-TER-007 | E1 | — | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
+| FR-TER-008 | E1 | BR-TER-001 | US-TER-001, US-TER-010 | SPEC-TER-001 | CP-TER-01 | | |
+| FR-TER-009 | E1 | BR-CRM-004 | US-TER-004, US-TAL-022 | SPEC-TER-001 | CP-TER-52, CP-TAL-72 | | |
+| FR-TER-010 | E1 | — | US-CORE-010 | SPEC-TER-001 | CP-CORE-55 | | |
+| FR-TER-011 | E1 | BR-TER-002 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
+| FR-TER-012 | E1 | BR-TER-004 | US-TER-005, US-TER-006, US-TAL-001 | SPEC-TER-001 | CP-TER-02, CP-TER-53, CP-TAL-50 | | |
+| FR-TER-013 | E1 | BR-TER-005 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
+
+## CAT
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-CAT-001 | E1 | BR-CAT-001, BR-CAT-004 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-002 | E1 | — | US-CAT-001, US-CAT-010 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-003 | E1 | BR-CAT-001 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-004 | E1 | BR-CAT-005 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-005 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-006 | V1 | — | US-CAT-010 | — | — | | |
+| FR-CAT-007 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
+| FR-CAT-008 | E1 | BR-CAT-006, BR-CAT-007 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
+| FR-CAT-009 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
+| FR-CAT-010 | V2 | BR-CAT-003 | US-CAT-011 | — | — | | |
+| FR-CAT-011 | E1 | BR-VEN-006 | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | | |
+| FR-CAT-012 | V1 | BR-VEN-004 | US-VEN-022 | — | — | | |
+| FR-CAT-013 | E1 | BR-CAT-001 | US-CAT-002, US-INV-003 | SPEC-CAT-001 | CP-CAT-02, CP-INV-51 | | |
+| FR-CAT-014 | E1 | — | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | | |
+| FR-CAT-015 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-016 | E1 | — | US-CAT-003 | SPEC-CAT-001 | CP-CAT-52 | | |
+| FR-CAT-017 | E2 | BR-CAT-005 | US-CAT-006 | SPEC-CAT-001 | CP-CAT-53 | | |
+
+## AUT
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-AUT-001 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
+| FR-AUT-002 | E1 | BR-AUT-001 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
+| FR-AUT-003 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
+| FR-AUT-004 | E1 | — | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
+| FR-AUT-005 | E1 | BR-AUT-004 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
+| FR-AUT-006 | E1 | BR-AUT-001, BR-AUT-007 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
+| FR-AUT-007 | E1 | BR-AUT-003 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | | |
+| FR-AUT-008 | E1 | BR-AUT-003, BR-AUT-004 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | | |
+| FR-AUT-009 | E1 | BR-AUT-002 | US-AUT-004 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-03 | | |
+| FR-AUT-010 | E1 | BR-AUT-006 | US-AUT-005 | SPEC-AUT-001 | CP-AUT-52 | | |
+| FR-AUT-011 | E1 | BR-TER-004 | US-TER-005, US-TAL-001 | SPEC-AUT-001 | CP-TER-53, CP-TAL-50 | | |
+| FR-AUT-012 | E2 | — | US-AUT-006 | SPEC-AUT-001 | CP-AUT-53 | | |
+| FR-AUT-013 | FUT | — | — | — | — | | |
+| FR-AUT-014 | FUT | BR-AUT-009 | — | — | — | | |
+
+## INV
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-INV-001 | E1 | — | US-INV-001 | SPEC-INV-001 | CP-INV-50 | | |
+| FR-INV-002 | E1 | BR-INV-001, BR-INV-003 | US-INV-002, US-INV-003 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05, CP-INV-51 | | |
+| FR-INV-003 | E1 | BR-INV-003 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
+| FR-INV-004 | E1 | BR-INV-002, BR-INV-004 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
+| FR-INV-005 | E1 | BR-INV-002 | US-INV-005 | SPEC-INV-001 | CP-INV-02 | | |
+| FR-INV-006 | E1 | BR-INV-004, BR-INV-010 | US-INV-004 | SPEC-INV-001, SPEC-TAL-003 | CP-INV-03, CP-INV-52 | | |
+| FR-INV-007 | E1 | BR-INV-012 | US-INV-004 | SPEC-INV-001 | CP-INV-03, CP-INV-52 | | |
+| FR-INV-008 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
+| FR-INV-009 | E1 | BR-INV-005 | US-INV-007 | SPEC-INV-002 | CP-INV-07 | | |
+| FR-INV-010 | E1 | BR-INV-001, BR-INV-005 | US-INV-008 | SPEC-INV-002 | CP-INV-01 | | |
+| FR-INV-011 | E1 | — | US-INV-005 | SPEC-INV-001 | CP-INV-02 | | |
+| FR-INV-012 | E1 | BR-INV-008 | US-INV-006 | SPEC-INV-001 | CP-INV-09 | | |
+| FR-INV-013 | E1 | BR-INV-007 | US-INV-009, US-INV-020 | SPEC-INV-002 | CP-INV-08 | | |
+| FR-INV-014 | E1 | BR-INV-006 | US-INV-011 | SPEC-INV-001 | CP-INV-06, CP-INV-54 | | |
+| FR-INV-015 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
+| FR-INV-016 | V1 | BR-AUT-006 | US-INV-021 | — | — | | |
+| FR-INV-017 | E1 | BR-INV-009 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
+| FR-INV-018 | V2 | — | US-INV-030 | — | — | | |
+| FR-INV-019 | E2 | BR-INV-003, BR-INV-009 | US-TAL-013 | SPEC-INV-001, SPEC-TAL-003 | CP-TAL-07, CP-TAL-08, CP-TAL-64 | | |
+| FR-INV-020 | FUT | — | — | — | — | | |
+
+## COM
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-COM-001 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | | |
+| FR-COM-002 | E1 | BR-COM-005, BR-INV-003 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | | |
+| FR-COM-003 | E1 | BR-COM-002 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | | |
+| FR-COM-004 | E1 | BR-COM-003 | US-COM-003 | SPEC-COM-001 | CP-COM-51 | | |
+| FR-COM-005 | V1 | BR-COM-005 | US-COM-013 | — | — | | |
+| FR-COM-006 | V1 | — | US-COM-010 | — | — | | |
+| FR-COM-007 | V1 | — | US-COM-011 | — | — | | |
+| FR-COM-008 | V1 | BR-COM-004 | US-COM-012 | — | — | | |
+| FR-COM-009 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
+| FR-COM-010 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | | |
+| FR-COM-011 | V1 | BR-COM-001 | US-COM-013 | — | — | | |
+| FR-COM-012 | V2 | — | US-COM-020 | — | — | | |
+| FR-COM-013 | V1 | BR-INV-004 | US-COM-014 | — | — | | |
+
+## VEN
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-VEN-001 | E1 | BR-VEN-001 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | | |
+| FR-VEN-002 | E1 | BR-VEN-002 | US-VEN-008 | SPEC-VEN-002 | CP-VEN-06 | | |
+| FR-VEN-003 | E1 | BR-CRM-003 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | | |
+| FR-VEN-004 | E1 | BR-VEN-007 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
+| FR-VEN-005 | E1 | BR-VEN-008, BR-INV-009 | US-VEN-003 | SPEC-VEN-001 | CP-INV-04, CP-INV-05, CP-VEN-04 | | |
+| FR-VEN-006 | E1 | BR-VEN-003 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
+| FR-VEN-007 | E1 | BR-VEN-004, BR-VEN-005 | US-VEN-001 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | | |
+| FR-VEN-008 | E1 | BR-VEN-005, BR-VEN-006 | US-VEN-004 | SPEC-VEN-001 | CP-CORE-03, CP-VEN-03 | | |
+| FR-VEN-009 | E1 | BR-VEN-009 | US-VEN-009 | SPEC-VEN-003 | CP-VEN-08 | | |
+| FR-VEN-010 | E1 | BR-VEN-010, BR-VEN-013 | US-VEN-010 | SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | | |
+| FR-VEN-011 | V1 | BR-INV-010 | US-VEN-020 | — | — | | |
+| FR-VEN-012 | V1 | BR-INV-010, BR-INV-012 | US-VEN-021 | — | — | | |
+| FR-VEN-013 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-VEN-003 | CP-VEN-53 | | |
+| FR-VEN-014 | E1 | BR-VEN-011 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | | |
+| FR-VEN-015 | E1 | BR-TAL-012 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | | |
+| FR-VEN-016 | E1 | BR-FIN-002 | US-VEN-006 | SPEC-VEN-001 | CP-FIN-01 | | |
+| FR-VEN-017 | V2 | BR-VEN-014 | US-VEN-030 | — | — | | |
+| FR-VEN-019 | E1 | BR-VEN-004 | US-VEN-001, US-VEN-022 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | | |
+
+## POS
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-POS-001 | E1 | BR-POS-001, BR-POS-005 | US-POS-001 | SPEC-POS-001 | CP-POS-01, CP-POS-50 | | |
+| FR-POS-002 | E1 | — | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
+| FR-POS-003 | E1 | — | US-VEN-005 | SPEC-VEN-001 | CP-VEN-50 | | |
+| FR-POS-004 | E1 | BR-POS-002 | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | | |
+| FR-POS-005 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | | |
+| FR-POS-006 | E1 | — | US-POS-004 | SPEC-POS-001 | CP-POS-53 | | |
+| FR-POS-007 | E1 | BR-POS-003 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | | |
+| FR-POS-008 | E1 | BR-POS-004 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | | |
+| FR-POS-009 | E1 | — | US-POS-006 | SPEC-POS-001 | CP-POS-55 | | |
+| FR-POS-010 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | | |
+| FR-POS-011 | E1 | BR-TAL-010 | US-POS-007, US-FIN-002 | SPEC-POS-001, SPEC-TAL-004 | CP-FIN-03, CP-TAL-10 | | |
+| FR-POS-012 | E1 | — | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | | |
+| FR-POS-013 | FUT | — | — | — | — | | |
+
+## FIN
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-FIN-001 | E1 | BR-FIN-001 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | | |
+| FR-FIN-002 | E1 | BR-FIN-002 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | | |
+| FR-FIN-003 | E1 | BR-FIN-004 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | | |
+| FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | | |
+| FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | | |
+| FR-FIN-006 | V1 | BR-CRM-002 | US-FIN-010 | — | — | | |
+| FR-FIN-007 | V1 | BR-FIN-004 | US-FIN-011 | — | — | | |
+| FR-FIN-008 | V1 | BR-FIN-003 | US-FIN-011 | — | — | | |
+| FR-FIN-009 | V1 | — | US-FIN-012 | — | — | | |
+| FR-FIN-010 | V1 | — | US-FIN-012 | — | — | | |
+| FR-FIN-011 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-53 | | |
+| FR-FIN-012 | E1 | BR-FIN-004 | US-VEN-010 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | | |
+
+## FIS
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-FIS-001 | E1 | BR-FIS-001 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
+| FR-FIS-002 | E1 | BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | | |
+| FR-FIS-003 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
+| FR-FIS-004 | E1 | BR-FIS-002 | US-FIS-002 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-51 | | |
+| FR-FIS-005 | E1 | BR-FIS-001 | US-FIS-004 | SPEC-FIS-001 | CP-FIS-02, CP-FIS-52 | | |
+| FR-FIS-006 | E1 | BR-FIS-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | | |
+| FR-FIS-007 | E1 | BR-CORE-003 | US-FIS-005 | SPEC-FIS-001 | CP-FIS-53 | | |
+| FR-FIS-008 | E1 | BR-FIS-004 | US-FIS-003 | SPEC-FIS-001 | CP-FIS-03 | | |
+| FR-FIS-009 | V1 | BR-FIS-002 | US-FIS-010 | — | — | | |
+| FR-FIS-010 | V1 | — | US-FIS-011 | — | — | | |
+| FR-FIS-011 | E2 | BR-FIS-002 | US-FIS-006 | SPEC-FIS-001 | CP-FIS-01, CP-FIS-54 | | |
+| FR-FIS-012 | V2 | — | US-VEN-030 | — | — | | |
+| FR-FIS-013 | E1 | BR-CORE-010, BR-FIS-005 | US-FIS-001 | SPEC-FIS-001 | CP-FIS-50 | | |
+
+## CRM
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-CRM-001 | E1 | BR-CRM-002 | US-CRM-001 | SPEC-CRM-001 | CP-CRM-03 | | |
+| FR-CRM-002 | E1 | BR-CRM-002 | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | | |
+| FR-CRM-003 | E1 | — | US-CRM-002 | SPEC-CRM-001 | CP-CRM-01, CP-CRM-50 | | |
+| FR-CRM-004 | E1 | BR-CRM-004 | US-TER-004 | SPEC-CRM-001 | CP-TER-52 | | |
+| FR-CRM-005 | E1 | BR-CRM-003 | US-CRM-003 | SPEC-CRM-001 | CP-CRM-02 | | |
+| FR-CRM-006 | E2 | — | US-CRM-004 | SPEC-CRM-001 | CP-CRM-51 | | |
+| FR-CRM-007 | V1 | — | US-CRM-013 | — | — | | |
+| FR-CRM-008 | V1 | BR-CRM-001 | US-CRM-010 | — | — | | |
+| FR-CRM-009 | V1 | BR-CRM-001 | US-CRM-010 | — | — | | |
+| FR-CRM-010 | V1 | BR-CRM-003 | US-CRM-011 | — | — | | |
+| FR-CRM-011 | V1 | — | US-CRM-011 | — | — | | |
+| FR-CRM-012 | V1 | — | US-CRM-012 | — | — | | |
+| FR-CRM-013 | V2 | — | — | — | — | | |
+| FR-CRM-014 | E1 | BR-REP-001 | US-CRM-003, US-CRM-012 | SPEC-CRM-001 | CP-CRM-02 | | |
+
+## REP
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-REP-001 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
+| FR-REP-002 | E1 | BR-REP-001 | US-REP-002 | SPEC-REP-001 | CP-REP-51 | | |
+| FR-REP-003 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | | |
+| FR-REP-004 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | | |
+| FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | | |
+| FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
+| FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001 | CP-REP-54 | | |
+| FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | — | — | | |
+| FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
+| FR-REP-010 | FUT | — | — | — | — | | |
+| FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
+| FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
+
+## TAL
+
+| Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
+|---|---|---|---|---|---|---|---|
+| FR-TAL-001 | E2 | — | US-TAL-024 | SPEC-TAL-001 | CP-TAL-52 | | |
+| FR-TAL-002 | V1 | BR-TAL-016 | US-TAL-040 | — | — | | |
+| FR-TAL-003 | E2 | — | US-TAL-024 | SPEC-TAL-001 | CP-TAL-52 | | |
+| FR-TAL-004 | E2 | BR-TAL-001, BR-TAL-020 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
+| FR-TAL-005 | E2 | BR-TAL-020 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
+| FR-TAL-006 | E2 | — | US-TAL-003, US-TAL-027 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51, CP-TAL-53 | | |
+| FR-TAL-007 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
+| FR-TAL-008 | E2 | — | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
+| FR-TAL-009 | E2 | BR-TAL-004 | US-TAL-003 | SPEC-TAL-001 | CP-TAL-02, CP-TAL-51 | | |
+| FR-TAL-010 | E2 | BR-TER-004 | US-TAL-002, US-TAL-022 | SPEC-TAL-001 | CP-TER-02, CP-TAL-22, CP-TAL-72 | | |
+| FR-TAL-011 | E2 | BR-TAL-002 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
+| FR-TAL-012 | E2 | BR-CORE-003 | US-TAL-004 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
+| FR-TAL-013 | E2 | BR-TAL-015 | US-TAL-004, US-TAL-042 | SPEC-TAL-001 | CP-TAL-01, CP-TAL-03 | | |
+| FR-TAL-014 | E2 | BR-TAL-017 | US-TAL-026 | SPEC-TAL-001 | CP-TAL-19, CP-TAL-71 | | |
+| FR-TAL-015 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-55 | | |
+| FR-TAL-016 | E2 | — | US-TAL-005 | SPEC-TAL-002 | CP-TAL-22, CP-TAL-55 | | |
+| FR-TAL-017 | V2 | — | US-TAL-048 | — | — | | |
+| FR-TAL-018 | E2 | BR-VEN-004, BR-TAL-014 | US-TAL-006, US-TAL-007 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56, CP-TAL-57 | | |
+| FR-TAL-019 | E2 | BR-TAL-004 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | | |
+| FR-TAL-020 | E2 | BR-TAL-003, BR-TAL-004 | US-TAL-007, US-TAL-008, US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-05, CP-TAL-57, CP-TAL-58 | | |
+| FR-TAL-021 | V1 | BR-TAL-004 | US-TAL-041 | — | — | | |
+| FR-TAL-022 | E2 | BR-TAL-005 | US-TAL-017 | SPEC-TAL-002 | CP-TAL-17, CP-TAL-59 | | |
+| FR-TAL-023 | E2 | — | US-TAL-009 | SPEC-TAL-002 | CP-TAL-04, CP-TAL-58 | | |
+| FR-TAL-024 | E2 | BR-VEN-012 | US-TAL-030 | SPEC-TAL-004 | CP-TAL-60 | | |
+| FR-TAL-025 | E2 | — | US-TAL-010, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-61 | | |
+| FR-TAL-026 | E2 | — | US-TAL-011, US-TAL-027 | SPEC-TAL-003 | CP-TAL-53, CP-TAL-62 | | |
+| FR-TAL-027 | E2 | BR-TAL-016 | US-TAL-010, US-TAL-011 | SPEC-TAL-003 | CP-TAL-61, CP-TAL-62 | | |
+| FR-TAL-028 | V1 | BR-TAL-016 | US-TAL-040 | — | — | | |
+| FR-TAL-029 | E2 | BR-TAL-014 | US-TAL-006 | SPEC-TAL-002 | CP-TAL-15, CP-TAL-16, CP-TAL-56 | | |
+| FR-TAL-037 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | | |
+| FR-TAL-038 | E2 | — | US-TAL-016 | SPEC-TAL-003 | CP-TAL-66 | | |
+| FR-TAL-030 | E2 | BR-TAL-003 | US-TAL-012 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-63 | | |
+| FR-TAL-031 | E2 | BR-TAL-006 | US-TAL-008 | SPEC-TAL-002, SPEC-TAL-003 | CP-TAL-04, CP-TAL-05 | | |
+| FR-TAL-032 | E2 | BR-TAL-007, BR-TAL-008 | US-TAL-013, US-TAL-014 | SPEC-TAL-003 | CP-TAL-06, CP-TAL-07, CP-TAL-08, CP-TAL-13, CP-TAL-64 | | |
+| FR-TAL-033 | E2 | BR-TAL-009 | US-TAL-015 | SPEC-TAL-003 | CP-TAL-09, CP-TAL-65 | | |
+| FR-TAL-034 | E2 | BR-TAL-005 | US-TAL-028 | SPEC-TAL-003 | CP-TAL-67 | | |
+| FR-TAL-035 | E2 | — | US-TAL-029 | SPEC-TAL-003 | CP-TAL-68 | | |
+| FR-TAL-036 | E2 | BR-TAL-021 | — | — | — | | |
+| FR-TAL-039 | E2 | BR-TAL-018 | US-TAL-018, US-TAL-019 | SPEC-TAL-004 | CP-TAL-18, CP-TAL-69, CP-TAL-70 | | |
+| FR-TAL-040 | E2 | BR-TAL-011 | US-TAL-020 | SPEC-TAL-004 | CP-TAL-11, CP-TAL-12, CP-TAL-13 | | |
+| FR-TAL-041 | E2 | BR-TAL-012, BR-TAL-010, BR-VEN-011 | US-TAL-014, US-TAL-020 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-11, CP-TAL-12, CP-TAL-13 | | |
+| FR-TAL-042 | E2 | BR-TAL-013 | US-TAL-021 | SPEC-TAL-004 | CP-TAL-10, CP-TAL-14 | | |
+| FR-TAL-043 | E2 | BR-TAL-015 | US-TAL-023 | SPEC-TAL-004 | CP-TAL-20 | | |
+| FR-TAL-044 | V1 | BR-TAL-015, BR-TAL-021 | US-TAL-042 | — | — | | |
+| FR-TAL-045 | E2 | BR-REP-001 | US-TAL-025 | SPEC-TAL-001 | CP-TAL-21 | | |
+| FR-TAL-046 | V1 | — | US-TAL-043 | — | — | | |
+| FR-TAL-047 | V1 | — | US-TAL-046 | — | — | | |
+| FR-TAL-048 | E2 | — | US-TAL-031 | SPEC-TAL-001 | CP-TAL-54 | | |
+| FR-TAL-049 | V1 | — | US-TAL-044 | — | — | | |
+| FR-TAL-050 | E2 | BR-REP-001 | US-REP-005, US-TAL-047 | SPEC-REP-001 | CP-REP-54 | | |
+| FR-TAL-051 | E2 | — | US-TAL-027 | SPEC-TAL-001 | CP-TAL-53 | | |
+| FR-TAL-052 | V1 | — | US-TAL-045 | — | — | | |
+
+## Módulos futuros
+
+FR-FUT-001 a FR-FUT-010 no tienen historia ni especificación: se conservan en el mapa del producto (`02-requirements/requisitos-funcionales-giro.md` §4).
+
+## Resultado de la verificación
+
+| Verificación | Resultado |
+|---|---|
+| Requisitos funcionales | 259: 191 de E1 y E2, 52 de V1 y V2, 16 futuros |
+| Requisitos de E1 y E2 con historia | 190 de 191 |
+| Requisitos de E1 y E2 con especificación | 190 de 191 |
+| Requisitos de E1 y E2 con al menos un caso de prueba | 190 de 191 |
+| Requisitos de V1 y V2 con historia enunciada | 51 de 52 |
+| Historias de E1 y E2 con especificación | 116 de 116 |
+| Historias de E1 y E2 con criterio de aceptación o caso propio | 116 de 116 |
+| Criterios de aceptación enlazados a una historia y a una especificación | 73 de 73 |
+
+### Huecos
+
+- **Requisitos de E1 y E2 sin historia**: FR-TAL-036.
+- **Requisitos de E1 y E2 sin especificación**: FR-TAL-036.
+- **Requisitos de E1 y E2 sin caso de prueba**: FR-TAL-036.
+- **Requisitos de V1 y V2 sin historia enunciada**: FR-CRM-013.
+
+Lectura de los huecos:
+
+- Un requisito sin historia por estar PENDIENTE de una decisión del negocio (por ejemplo FR-TAL-036) es un hueco esperado: no puede tener historia hasta que se decida.
+- Un requisito de E1 o E2 sin caso de prueba significa que su verificación se definirá en la especificación correspondiente antes de construir (Definition of Ready, condición 6). No puede liberarse así (`10-sdd/checklist-liberacion.md`, punto 2.7).
+- Los requisitos transversales sin interfaz propia (identidad global, tareas programadas, registro del dispositivo) se verifican con las plantillas de `estrategia-pruebas.md` §5.

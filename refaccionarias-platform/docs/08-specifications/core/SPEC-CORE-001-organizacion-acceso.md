@@ -1,0 +1,99 @@
+# SPEC-CORE-001 — Organización, usuarios, acceso y permisos
+
+| | |
+|---|---|
+| Módulo | CORE |
+| Entrega | E1 |
+| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Depende de | Ninguna. Es la primera especificación a construir |
+| Decisiones | ADR-001, ADR-004, ADR-010; supuestos DEC-040, DEC-052, DEC-053 |
+
+## 1. Objetivo
+
+Que cada persona entre solo a lo que le corresponde, en su sucursal, y que el resto de los módulos tenga un contexto confiable de quién opera y dónde.
+
+## 2. Alcance
+
+Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos y por inactividad; roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración.
+
+No incluye: Terminales (SPEC-SYN-001); autorizaciones, bitácora y parámetros (SPEC-CORE-002); licenciamiento y consola central (V1).
+
+## 3. Requisitos, reglas e historias
+
+| Tipo | Identificadores |
+|---|---|
+| Requisitos | FR-CORE-001 a 008, 018 |
+| Reglas | BR-CORE-001, 002, 010, 013 |
+| Historias | US-CORE-001 a 004 |
+| Casos de uso | UC-CORE-01, 02, 03 |
+| Criterios de aceptación | AC-CORE-01, 02; CP-CORE-50 a 53 |
+
+## 4. Entidades y modelo de datos
+
+`core_organizacion`, `core_empresa`, `core_sucursal`, `core_usuario`, `core_rol`, `core_permiso`, `core_rol_permiso`, `core_asignacion_rol`, `core_sesion`. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
+
+## 5. Contratos de API
+
+Convenciones en `04-architecture/catalogo-api.md` §1.
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Sesión | `POST /core/sesiones`, `POST /core/sesiones/renovar`, `DELETE /core/sesiones` | — |
+| Organización, empresas, sucursales | `GET`, `POST`, `PUT`; `POST /{id}/suspender`, `/reactivar` | `core.sucursal.administrar` |
+| Usuarios | `GET`, `POST`, `PUT /core/usuarios`; `POST /{id}/bloquear`, `/asignaciones` | `core.usuario.administrar` |
+| Roles y permisos | `GET`, `POST`, `PUT /core/roles`; `GET /core/permisos` | `core.rol.administrar` |
+| Mis permisos | `GET /core/sesiones/permisos` | Sesión |
+
+## 6. Flujos
+
+1. Inicio de sesión: la terminal envía usuario, contraseña y token de dispositivo; el servidor valida dispositivo, credenciales, estado del usuario y que tenga alguna asignación que cubra la sucursal de la terminal; emite token de acceso y de renovación.
+2. Cada petición recorre el canal de `04-architecture/arquitectura-core.md` §3.
+3. Evaluación de permiso: unión de los permisos de las asignaciones del usuario cuyo alcance cubre la sucursal de la sesión; para un límite, rige el mayor.
+4. Suspender una sucursal: se impide si hay turnos abiertos u órdenes en proceso; después no se aceptan operaciones nuevas.
+
+## 7. Validaciones
+
+- Nombre de acceso único en la organización.
+- Contraseña conforme a la política configurada.
+- No se puede quitar el último administrador de la empresa.
+- Un rol semilla se copia para modificarse; el original no se edita.
+- Acceso a un recurso de otra empresa o sucursal: 404.
+
+## 8. Excepciones y recuperación
+
+- Cinco intentos fallidos: bloqueo temporal (parámetro) y registro.
+- Token de acceso vencido: la terminal renueva sin intervención del usuario; token de renovación vencido o revocado: nuevo inicio de sesión.
+- Cambio de rol: efecto inmediato, porque los permisos se consultan en cada petición.
+- Usuario bloqueado con sesión activa: la siguiente petición se rechaza.
+
+## 9. Seguridad
+
+Contraseñas con derivación resistente y sal. Tokens de renovación guardados solo como resumen. Los permisos no viajan en el token. Toda ruta declara su permiso; una ruta sin permiso declarado hace fallar el arranque.
+
+## 10. Pruebas
+
+Unitarias: evaluación de permisos con varias asignaciones y límites. Integración: aislamiento por cada recurso (plantilla reutilizable para todos los módulos); bloqueo por intentos; suspensión de sucursal. Seguridad: `09-testing/pruebas-seguridad.md` PS-01 a PS-08. Arquitectura: el núcleo no menciona el giro.
+
+## 11. Plan técnico
+
+| Elemento | Detalle |
+|---|---|
+| Entidades | `Organizacion`, `Empresa`, `Sucursal`, `Usuario`, `Rol`, `Permiso`, `AsignacionRol`, `Sesion` |
+| Contratos | `Core.Contratos.IContextoOperacion`, `IPermisos` |
+| Casos de uso | `IniciarSesion`, `RenovarSesion`, `CerrarSesion`, `CrearEmpresa`, `CrearSucursal`, `SuspenderSucursal`, `CrearUsuario`, `BloquearUsuario`, `AsignarRol`, `DefinirRol`, `ConfigurarPrimeraVez` |
+| Infraestructura | Canal de peticiones; filtro de aislamiento en la capa de datos; registro de permisos declarados por los módulos |
+| Controladores | `SesionesController`, `EmpresasController`, `SucursalesController`, `UsuariosController`, `RolesController` |
+| Migraciones | Las nueve tablas; permisos y roles semilla |
+| Interfaz | Cascarón de la aplicación: inicio de sesión, menú por módulos habilitados y permisos, bloqueo de pantalla; administración de usuarios, roles y sucursales; asistente inicial |
+| Orden | 1) estructura de la solución y pruebas de arquitectura; 2) organización, empresa, sucursal; 3) usuarios y sesión; 4) permisos y canal; 5) aislamiento; 6) roles semilla; 7) cascarón; 8) asistente inicial |
+
+## 12. Preguntas abiertas
+
+1. Política de contraseña y minutos de inactividad del cliente.
+2. ¿Se requiere un segundo factor para administradores? No está en las fuentes; se propone evaluarlo para la consola central.
+
+## 13. Aprobación
+
+| Aprobador | Fecha | Decisión |
+|---|---|---|
+| Dueño del producto | Pendiente | Pendiente |

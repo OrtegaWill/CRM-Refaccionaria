@@ -1,0 +1,48 @@
+# Especificaciones
+
+Fase 5 — 2026-11-29
+
+21 especificaciones, todas en estado **Borrador — pendiente de aprobación**. Cubren las entregas E1 y E2. Las de V1 se escriben al acercarse esa etapa, con la plantilla de `10-sdd/plantillas.md` §1.
+
+Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo comercial y extensión automotriz). `clientes` contiene terceros (clientes y proveedores son una sola entidad). `administracion` reúne dispositivos, finanzas, fiscal y reportes.
+
+| Especificación | Funcionalidad | Módulo | Entrega | Historias | Puntos | Depende de |
+|---|---|---|---|---|---|---|
+| [SPEC-CORE-001](core/SPEC-CORE-001-organizacion-acceso.md) | Organización, usuarios, acceso y permisos | CORE | E1 | 4 | 21 | — |
+| [SPEC-CORE-002](core/SPEC-CORE-002-autorizaciones-bitacora-configuracion.md) | Autorizaciones, bitácora, parámetros, folios, módulos y servicios transversales | CORE | E1 (avisos en E2) | 9 | 42 | SPEC-CORE-001 |
+| [SPEC-SYN-001](administracion/SPEC-SYN-001-dispositivos.md) | Terminales autorizadas y bandeja de salida | SYN | E1 | 4 | 15 | SPEC-CORE-001 |
+| [SPEC-TER-001](clientes/SPEC-TER-001-terceros-unidades.md) | Terceros y unidades del cliente | TER | E1 (cambio de propietario en E2) | 6 | 20 | SPEC-CORE-001, SPEC-CORE-002 |
+| [SPEC-CAT-001](catalogos/SPEC-CAT-001-conceptos-precios.md) | Conceptos, clasificaciones y precios | CAT | E1 | 6 | 28 | SPEC-CORE-001, SPEC-CORE-002 |
+| [SPEC-AUT-001](catalogos/SPEC-AUT-001-compatibilidad-busqueda.md) | Catálogo automotriz, compatibilidad y búsqueda | AUT | E1 (unidades pesadas en E2) | 6 | 36 | SPEC-CAT-001, SPEC-TER-001 |
+| [SPEC-INV-001](inventarios/SPEC-INV-001-movimientos-saldos-reservas.md) | Almacenes, movimientos, saldos, reservas y costo | INV | E1 | 7 | 32 | SPEC-CAT-001, SPEC-CORE-001, SPEC-CORE-002 |
+| [SPEC-INV-002](inventarios/SPEC-INV-002-conteos-ajustes-traspasos.md) | Conteos, ajustes, traspasos y resurtido | INV | E1 (traspaso entre sucursales en V1) | 4 | 21 | SPEC-CORE-002, SPEC-INV-001 |
+| [SPEC-COM-001](compras/SPEC-COM-001-compra-directa.md) | Compra directa, recepción y devolución a proveedor | COM | E1 | 3 | 16 | SPEC-CAT-001, SPEC-INV-001, SPEC-TER-001 |
+| [SPEC-VEN-001](ventas/SPEC-VEN-001-venta-mostrador.md) | Precio, descuento y venta de mostrador | VEN (usa INV y FIN por contrato; POS la orquesta para el cobro) | E1 | 6 | 26 | SPEC-CAT-001, SPEC-CORE-002, SPEC-FIN-001, SPEC-INV-001, SPEC-POS-001, SPEC-TER-001 |
+| [SPEC-POS-001](pos/SPEC-POS-001-turno-cobro-corte.md) | Cajas, turnos, cobro y corte | POS | E1 | 7 | 25 | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
+| [SPEC-FIN-001](administracion/SPEC-FIN-001-credito-abonos.md) | Crédito a clientes, documentos por cobrar, abonos y saldos a favor | FIN | E1 | 2 | 10 | SPEC-POS-001, SPEC-TER-001 |
+| [SPEC-VEN-002](ventas/SPEC-VEN-002-cotizaciones.md) | Cotizaciones | VEN | E1 | 2 | 8 | SPEC-VEN-001 |
+| [SPEC-VEN-003](ventas/SPEC-VEN-003-cancelaciones-devoluciones-anticipos.md) | Cancelaciones, devoluciones, anticipos y documentos de otros orígenes | VEN | E1 (cancelación y devolución); E2 (anticipos y documentos de otro origen) | 4 | 23 | SPEC-FIN-001, SPEC-POS-001, SPEC-VEN-001 |
+| [SPEC-FIS-001](administracion/SPEC-FIS-001-facturacion.md) | Facturación CFDI 4.0 | FIS | E1 (factura de orden de servicio en E2) | 6 | 31 | SPEC-CAT-001, SPEC-TER-001, SPEC-VEN-001, SPEC-VEN-003 |
+| [SPEC-CRM-001](crm/SPEC-CRM-001-seguimiento.md) | Interacciones, tareas y seguimiento | CRM | E1 (seguimiento de presupuestos de taller en E2) | 4 | 11 | SPEC-TAL-002, SPEC-TER-001, SPEC-VEN-002 |
+| [SPEC-REP-001](administracion/SPEC-REP-001-reportes-operativos.md) | Reportes operativos e indicadores básicos | REP | E1 (indicadores de taller en E2) | 5 | 21 | SPEC-FIN-001, SPEC-INV-001, SPEC-POS-001, SPEC-TAL-001, SPEC-TAL-004, SPEC-VEN-001 |
+| [SPEC-TAL-001](taller/SPEC-TAL-001-recepcion-orden.md) | Citas, recepción, orden de servicio y expediente | TAL | E2 | 10 | 52 | SPEC-CORE-001, SPEC-CORE-002, SPEC-TER-001 |
+| [SPEC-TAL-002](taller/SPEC-TAL-002-diagnostico-presupuesto-autorizacion.md) | Diagnóstico, presupuesto y autorización | TAL (usa VEN e INV por contrato) | E2 | 6 | 34 | SPEC-CAT-001, SPEC-INV-001, SPEC-TAL-001, SPEC-VEN-001 |
+| [SPEC-TAL-003](taller/SPEC-TAL-003-refacciones-ejecucion.md) | Refacciones y ejecución del trabajo | TAL (usa INV por contrato) | E2 | 9 | 40 | SPEC-INV-001, SPEC-TAL-002 |
+| [SPEC-TAL-004](taller/SPEC-TAL-004-calidad-cierre-entrega.md) | Control de calidad, cierre técnico, documento comercial, entrega y garantía | TAL (usa VEN por contrato; escucha a POS) | E2 | 8 | 35 | SPEC-POS-001, SPEC-TAL-003, SPEC-VEN-001, SPEC-VEN-003 |
+
+El orden de la tabla es el orden recomendado de aprobación y de construcción: cada especificación aparece después de aquellas de las que depende de forma obligatoria. Las dependencias opcionales pueden apuntar hacia adelante: SPEC-VEN-001 usa SPEC-FIN-001 solo para la venta a crédito; SPEC-CRM-001 y SPEC-REP-001 usan las del taller solo en E2.
+
+Historias asignadas a más de una especificación (se construyen en la primera y se completan en la segunda): US-POS-007, US-VEN-012.
+
+## Qué impide aprobar hoy cada grupo
+
+| Especificaciones | Falta |
+|---|---|
+| Todas | Aprobación del SRS, de los ADR y del modelo de datos; confirmación de los supuestos DEC-035 a DEC-055 |
+| SPEC-FIS-001 | PAC (DP-15) y validación del contador |
+| SPEC-VEN-001, SPEC-CAT-001 | Porcentajes de descuento, límites por rol y márgenes (DP-26) |
+| SPEC-VEN-003 | Política de devoluciones (DP-20) |
+| SPEC-POS-001 | Si vendedor y cajero están separados; formas de pago (DP-08, DP-24) |
+| SPEC-AUT-001 | Validación de la taxonomía para vehículo pesado (DP-08) |
+| SPEC-TAL-001 a 004 | Las diez preguntas al negocio de `01-discovery/analisis-taller.md` §9 |
+| SPEC-CORE-002 | Metas de respaldo y recuperación (DP-23) |

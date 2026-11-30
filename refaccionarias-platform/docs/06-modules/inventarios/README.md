@@ -1,0 +1,53 @@
+# Módulo INV — Inventarios
+
+Ficha de módulo — 2026-11-29 — Estado: PROPUESTO
+
+| | |
+|---|---|
+| Clase | General |
+| Primera entrega | E1 |
+| Ruta base de la API | `/api/v1/inv` |
+| Prefijo de permisos | `inv.*` |
+
+## 1. Responsabilidad
+
+Saber cuánto hay, dónde y a qué costo, con movimientos que nunca se pierden, se editan ni se duplican.
+
+## 2. Alcance
+
+**Incluye:** Almacenes y ubicaciones; movimientos; saldos; reservas por documento; mínimos y máximos; conteos; ajustes y mermas; kardex; costo promedio y valuación; traspasos; existencia negativa controlada; rotación.
+
+**No incluye:** Compras (COM). Decidir cuándo reservar o surtir: lo decide el módulo que llama. Lotes y series (V2).
+
+## 3. Requisitos y reglas
+
+- Requisitos funcionales: FR-INV-001 a FR-INV-020 (`02-requirements`).
+- Reglas de negocio: BR-INV-001 a BR-INV-012 (`02-requirements/reglas-negocio.md`).
+
+## 4. Entidades
+
+`inv_*` (14 tablas en E1 y E2). Lista y responsabilidad de cada una en `05-data-model/catalogo-tablas.md`.
+
+## 5. Servicios que ofrece a otros módulos
+
+Consultar disponible; reservar, consumir reserva y liberar; registrar entrada o salida referida a un documento y línea; compensar un movimiento.
+
+## 6. Dependencias
+
+CORE, CAT. Detalle y consecuencias de deshabilitar en `04-architecture/arquitectura-modular.md` §4.
+
+## 7. Eventos
+
+Publica `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`.
+
+## 8. Configuración
+
+Permitir existencia negativa (por sucursal, apagado); almacén por defecto de venta; tolerancia de conteo.
+
+## 9. Pruebas clave
+
+Movimiento inmutable; saldo igual a suma de movimientos; última pieza en concurrencia; idempotencia por línea; reserva y disponible; costo promedio; conteo con autorización de otra persona.
+
+## 10. Referencias
+
+`08-specifications/inventarios/`; ADR-006.

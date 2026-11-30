@@ -1,0 +1,99 @@
+# Registro de decisiones
+
+Versión 0.1 — 2026-11-29
+
+Este registro contiene las decisiones **recuperadas de las fuentes** durante la Fase 1. Ninguna fue tomada por el equipo de análisis. Las decisiones nuevas se agregarán aquí cuando el dueño del producto resuelva las DP de `01-discovery/decisiones-pendientes.md`.
+
+Estados: ver `estandares-documentacion.md`.
+
+## 1. Producto y alcance
+
+| ID | Decisión | Fuente | Estado | Nota |
+|---|---|---|---|---|
+| DEC-030 | El producto es una plataforma ERP + CRM modular con núcleo independiente del giro; la refaccionaria con taller es el primer escenario | D-15 §2 | CONFIRMADO (directriz del dueño, 2026-11-29) | Reemplaza la definición anterior "sistema integral para refaccionarias" como producto principal. No reemplaza sus funcionalidades |
+| DEC-015 | MVP = 1 sucursal: catálogo + POS + inventario + CFDI; criterio de salida: 2 semanas vendiendo, facturando y cuadrando inventario solo con el sistema | D-02 §10, D-04, D-03 §2 | CONTRADICTORIO con D-15 §8 | Ver C-06, DP-02 |
+| DEC-016 | El taller (M-19 a M-21) es "Posterior — Fase 2 taller", ola P4, "central para el cliente" | D-02 §2, §14.5 | CONTRADICTORIO con D-15 §3.3 | Ver C-06, DP-02 |
+| DEC-026 | Nómina y recursos humanos se incluyen en el producto, fuera de la primera versión (ola P6) | D-01 §1, D-02 §6, §9, §10 | CONFIRMADO en fuentes previas; ausente en D-15 | Ver DP-17 |
+| DEC-025 | Venta a bordo / reparto (punto 1 de la comparación SIRE) queda fuera | D-02 §6 | DESCARTADO | |
+| DEC-031 | Fuera del MVP: tienda en línea, IA por foto o voz, contabilidad completa, app nativa, Mini Rack | D-04 | CONFIRMADO | |
+| DEC-022 | El proyecto con Juquilita se paga por fase contra aceptación humana: 50 % anticipo, 20 % Fase 1, 20 % Fase 2, 10 % Fase 3; total $173,884 con IVA | D-03 §6, D-13 | CONFIRMADO (fuente indirecta; la propuesta X-04 no está en el repositorio) | Condiciona DP-01 |
+
+## 2. Arquitectura
+
+| ID | Decisión | Fuente | Estado | Nota |
+|---|---|---|---|---|
+| DEC-001 | Local-first: API y base de datos por sucursal; las cajas solo hablan con la API local | D-01 §3, D-04, D-15 §4 | CONFIRMADO | |
+| DEC-002 | Sucursal: Angular (PWA) + ASP.NET Core Web API + base relacional local | D-01 §4.1, D-04, D-15 §4 | CONFIRMADO el stack; motor de base de datos CONTRADICTORIO | Ver C-02 |
+| DEC-003 | Portal administrativo central en Laravel (+ Inertia + Vue 3) en hosting compartido | D-01 §4 ("acordada"), D-02 §7 | CONTRADICTORIO / PENDIENTE | D-15 no menciona Laravel. Ver C-01, DP-03 |
+| DEC-004 | Sincronización por eventos con Outbox/Inbox, idempotente; prohibida la replicación bidireccional de tablas como mecanismo principal | D-01 §10, D-02 §7.8 | CONFIRMADO | |
+| DEC-006 | Modelo multi-empresa y multi-sucursal desde el día 1; `EmpresaId` y `SucursalId` en tablas de operación; el API toma la sucursal del token | D-02 §12, D-05 §1 | CONFIRMADO, con inconsistencia interna | Ver C-28, DP-07, DP-22 |
+| DEC-029 | Global: catálogo OEM y taxonomía vehicular. Por empresa: catálogo comercial, precios, clientes, proveedores, razón social. Por sucursal: stock, ventas, cajas, parámetros, folios | D-02 §12.3 | CONFIRMADO | |
+| DEC-007 | Terminales autorizadas: token por dispositivo además del JWT del usuario; enrolamiento con código de 8 dígitos y 15 minutos | D-02 §13 | CONFIRMADO, con dependencia no resuelta | Ver C-17 |
+| DEC-027 | Modo emergencia: terminales operan contra el servidor central si cae el servidor local | D-01 §4.2, D-02 §13.5 | CONTRADICTORIO | Ver C-05, DP-05 |
+| DEC-024 | Monolito modular como primera alternativa; sin microservicios innecesarios | D-15 §4 | PROPUESTO (a evaluar en Fase 3) | Compatible con D-01 §3 principio 10 |
+
+## 3. Reglas de negocio ya decididas
+
+| ID | Decisión | Fuente | Estado |
+|---|---|---|---|
+| DEC-005 | Inventario append-only; la existencia es saldo calculado, nunca campo editable (RN-13, RN-14) | D-01 §7.5, D-02 §3.7, D-04 | CONFIRMADO |
+| DEC-020 | Las operaciones comerciales confirmadas no se borran; se corrigen con cancelación, devolución o movimiento compensatorio | D-01 §3 | CONFIRMADO |
+| DEC-017 | Parte OEM ≠ parte comercial; compatibilidad solo por tabla de aplicaciones (RN-01, RN-04) | D-04, D-06 | CONFIRMADO |
+| DEC-008 | Descuentos no acumulables: un descuento por línea, se aplica el mayor porcentaje (decidido 2026-11-25) | D-02 §3.6, D-05 §4 | CONFIRMADO |
+| DEC-019 | Listas de precios por tipo de cliente; cambios solo afectan ventas nuevas; cada venta guarda snapshot (RN-25) | D-02 §3.9, D-05 §5 | CONFIRMADO |
+| DEC-018 | CFDI: un folio se factura una sola vez; sin datos fiscales válidos la venta va a factura global; devolución facturada genera nota de crédito (RN-17, RN-18) | D-07 | CONFIRMADO |
+| DEC-028 | Mano de obra de taller: de catálogo o libre; precio bajo el mínimo exige autorización; el mismo servicio dos veces son dos líneas | D-02 §5.1, D-05 §7 | CONFIRMADO |
+| DEC-009 | Las compras entran a la bodega central; las sucursales reciben por traspaso; el POS vende solo de su stock local (decidido 2026-11-25/26, posterior al MVP) | D-05 §6 | CONFIRMADO (fuente única) |
+| DEC-011 | Política de crédito: compartido por empresa | D-01 §16 | CONFIRMADO (fuente única, anotación en línea sin fecha) |
+| DEC-012 | Política de devoluciones y garantías: 2 semanas | D-01 §16 | CONFIRMADO (fuente única; alcance impreciso, ver DP-20) |
+| DEC-010 | Método de costeo: promedio ponderado | D-01 §16 | CONTRADICTORIO (ver C-09) |
+| DEC-013 | Venta en negativo permitida mediante parámetro de configuración cuando se confirma la existencia física | D-01 §16 | CONTRADICTORIO (ver C-03) |
+| DEC-014 | Fuente inicial del catálogo y compatibilidad: inventario local | D-01 §16 | CONTRADICTORIO parcial (ver C-19) |
+
+## 4. Método de trabajo
+
+| ID | Decisión | Fuente | Estado | Nota |
+|---|---|---|---|---|
+| DEC-021 | Estrategia de 4 agentes (coordinador, programador, revisor, aprobador); la aceptación final es humana | D-03, D-04, D-08–D-11 | CONFIRMADO | Debe integrarse con el flujo SDD en la Fase 5 (DP-32) |
+| DEC-023 | Reparto anterior planner / developer / reviewer / explorer | D-04 encabezado | OBSOLETO | Reemplazado el 2026-11-25 |
+| DEC-032 | No se programa antes de aprobar el plan y las especificaciones | D-03 §2, D-15 §7 | CONFIRMADO | |
+
+## 5. Aprobación de la Fase 1 y supuestos de trabajo (2026-11-29)
+
+El dueño del producto aprobó la Fase 1 e instruyó continuar con las Fases 2 a 5 hasta completar el expediente. **No respondió las decisiones pendientes una por una.** Para no detener el trabajo, cada recomendación de `01-discovery/decisiones-pendientes.md` se adopta como **supuesto de trabajo**: su estado es PROPUESTO, no CONFIRMADO, y todo lo que dependa de él hereda ese estado. Si el dueño corrige un supuesto, el cambio se tramita con el proceso de `10-sdd/control-cambios.md` y la columna "Qué se revisa" indica el alcance del ajuste.
+
+| ID | Decisión o supuesto | Origen | Estado | Qué se revisa si cambia |
+|---|---|---|---|---|
+| DEC-033 | La Fase 1 queda aprobada | Dueño del producto, 2026-11-29 | CONFIRMADO | — |
+| DEC-034 | Las Fases 2 a 5 se elaboran de corrido, sin detenerse a pedir aprobación entre fases; la aprobación se pide al final sobre el expediente completo | Dueño del producto, 2026-11-29 | CONFIRMADO | — |
+| DEC-035 | La ingeniería se hace por módulos y por entregas, conservando el alcance pactado con el cliente de validación; arquitectura y modelo conceptual se aprueban completos antes del primer código | DP-01, opción (b) | PROPUESTO | Roadmap y plan de pruebas |
+| DEC-036 | Dos entregas con un solo diseño: Entrega 1 (E1) flujo comercial en una sucursal; Entrega 2 (E2) taller. Después, primera versión comercial (V1) | DP-02, opción (b) | PROPUESTO | Prioridades de todos los requisitos TAL y de sus dependencias |
+| DEC-037 | Un solo stack: ASP.NET Core y Angular también en los servicios centrales; no se usa Laravel | DP-03, opción (b) | PROPUESTO | ADR-002, arquitectura de sincronización y consola central |
+| DEC-038 | Operación sin conexión comprometida: nivel 1 (sin internet, con red local y servidor de sucursal) desde E1. Nivel 2 en V2. Modo emergencia fuera del producto comprometido | DP-05 | PROPUESTO | NFR de operación offline, FR-SYN-013 y FR-SYN-014 |
+| DEC-039 | Los documentos faltantes (X-01 a X-07) no fueron aportados. Se trabaja con sus resúmenes; el texto literal de las reglas RN-01 a RN-28 queda sin verificar contra el FRD | DP-06 | PENDIENTE | Reglas de negocio con referencia RN |
+| DEC-040 | Tres niveles de organización: organización licenciataria → empresa (razón social) → sucursal | DP-07, opción (b) | PROPUESTO | Modelo de datos, permisos, licenciamiento |
+| DEC-041 | Sin datos reales del primer escenario (DP-08), el diseño se parametriza: la unidad atendida es genérica (vehículo, maquinaria o equipo); vendedor y cajero pueden ser la misma persona o dos; bahías y técnicos son catálogos | DP-08 | PENDIENTE | Datos semilla, campos obligatorios de recepción, flujo de cobro |
+| DEC-042 | Motor de base de datos: MySQL 8 | DP-04 | PROPUESTO | ADR-003, modelo físico |
+| DEC-043 | Profundidad del CRM por entregas: notas, actividades, recordatorios, seguimiento de cotizaciones y presupuestos y vista única en E1 y E2; prospectos, oportunidades, embudo, segmentación e indicadores en V1 | DP-09 | PROPUESTO | Prioridades FR-CRM |
+| DEC-044 | Venta en negativo: parámetro por sucursal, apagado por defecto, con permiso y registro; regularización al registrar la entrada | DP-10 | PROPUESTO | FR-INV-014, BR-INV-006 |
+| DEC-045 | Costeo: promedio ponderado por empresa y sucursal | DP-11 | PROPUESTO | FR-INV-012, BR-INV-008 |
+| DEC-046 | E1 incluye venta a crédito con límite y saldo, y abonos | DP-12 | PROPUESTO | FR-FIN-001 a FR-FIN-004 |
+| DEC-047 | E1 incluye cotización con folio, vigencia y conversión a venta | DP-13 | PROPUESTO | FR-VEN-001 a FR-VEN-003 |
+| DEC-048 | E1 incluye compra directa con recepción total o parcial y devolución a proveedor | DP-14 | PROPUESTO | FR-COM-001 a FR-COM-004 |
+| DEC-049 | Catálogo inicial: el propio del cliente de validación, región MX; catálogo licenciado como integración futura | DP-16 | PROPUESTO | FR-AUT-003, FR-AUT-013 |
+| DEC-050 | Taller: reserva al autorizar, salida al entregar la pieza al técnico, sin movimiento de inventario al cobrar | DP-18 | PROPUESTO | BR-TAL-006 a BR-TAL-010 |
+| DEC-051 | Taller: el documento comercial nace en el cierre técnico; los anticipos son documentos previos que se aplican después | DP-19 | PROPUESTO | BR-TAL-012, FR-VEN-013 |
+| DEC-052 | Clientes, proveedores, catálogo comercial y listas de precios a nivel empresa; existencias, cajas, folios y documentos a nivel sucursal; los usuarios pertenecen a la organización y se asignan a empresas y sucursales | DP-22 | PROPUESTO | Modelo lógico |
+| DEC-053 | Bloque C adoptado en conjunto: nómina y contabilidad siguen en el mapa como módulos futuros (DP-17); roles configurables con semilla unificada (DP-21); formas de pago configurables y terminal bancaria sin integración en E1 (DP-24); vigencias de apartado y cotización como parámetros (DP-25); los cuatro agentes consumen especificaciones aprobadas (DP-32); limpieza del repositorio recomendada y no ejecutada (DP-33) | DP-17, 21, 24, 25, 32, 33 | PROPUESTO | Según el caso |
+| DEC-054 | La unidad del cliente (bien atendible) es una entidad general de terceros; la extensión automotriz le agrega los datos de vehículo. Así el taller no depende obligatoriamente de la extensión automotriz | Análisis, Fase 2; resuelve el punto 4 de `propuesta-modularizacion.md` §2 | PROPUESTO | ADR-008 |
+| DEC-055 | Almacenes pertenecen a inventarios y cajas a punto de venta; el núcleo solo conoce organización, empresa y sucursal | Análisis, Fase 3; ajusta `propuesta-modularizacion.md` §1 | PROPUESTO | Arquitectura modular |
+
+Siguen PENDIENTES porque no admiten supuesto razonable y requieren dato del negocio: PAC (DP-15), política detallada de devoluciones (DP-20), RPO y RTO definitivos (DP-23; se usa la propuesta inicial como meta provisional), porcentajes de descuento y márgenes (DP-26), modelo de licenciamiento (DP-27), nombre del producto (DP-28), reglas de comisión (DP-29) y el módulo M-14 (DP-31).
+
+## 6. Aprobación de las Fases 2 a 5
+
+| ID | Decisión | Origen | Estado | Afecta |
+|---|---|---|---|---|
+| DEC-056 | Las Fases 2 a 5 quedan aprobadas como línea base del expediente | Dueño del producto, 2026-11-30 | CONFIRMADO | Todo el expediente |
+
+Alcance de DEC-056: aprueba los documentos como línea base; desde hoy todo cambio sigue `10-sdd/control-cambios.md`. La aprobación se dio sobre el conjunto, sin revisar uno por uno los supuestos DEC-035 a DEC-055, que por eso conservan el estado PROPUESTO hasta que el dueño del producto los confirme expresamente. Tampoco cierra los datos PENDIENTES del párrafo anterior ni aprueba cada especificación para construirse: una especificación pasa a Aprobada cuando no tiene preguntas abiertas que la bloqueen (`10-sdd/metodologia-sdd.md` §3).

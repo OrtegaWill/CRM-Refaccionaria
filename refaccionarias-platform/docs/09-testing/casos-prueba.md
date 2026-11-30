@@ -1,0 +1,294 @@
+# Catálogo de casos de prueba
+
+Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generado a partir de `02-requirements/criterios-aceptacion.md` y de las historias de `07-backlog`; se regenera cuando cambian.
+
+Todos los casos están **por automatizar**: no existe código. Durante la construcción, la columna Estado se actualiza desde las etiquetas de las pruebas.
+
+- Sección 1: un caso por cada criterio de aceptación `AC-X-nn`, con el mismo número (`CP-X-nn`). Los pasos son los del escenario Gherkin.
+- Sección 2: casos adicionales definidos en las historias (`CP-X-50` en adelante).
+- Sección 3: cobertura de las reglas de negocio.
+- Los escenarios entre módulos (`PI-…`) están en `pruebas-integracion.md` y los de seguridad (`PS-…`) en `pruebas-seguridad.md`.
+
+## 1. Casos que automatizan criterios de aceptación
+
+| Caso | Título | Verifica | Historias | Nivel |
+|---|---|---|---|---|
+| CP-CORE-01 | Un usuario no ve datos de otra sucursal | AC-CORE-01; FR-CORE-018, BR-CORE-001, BR-CORE-002 | US-CORE-004 | Integración y aceptación |
+| CP-CORE-02 | La sucursal se toma de la sesión | AC-CORE-02; FR-CORE-018, BR-CORE-002 | US-CORE-004 | Integración y aceptación |
+| CP-CORE-03 | Autorización de una excepción por otro usuario | AC-CORE-03; FR-CORE-009, BR-CORE-004, BR-CORE-011 | US-CORE-005, US-VEN-004 | Integración y aceptación |
+| CP-CORE-04 | Nadie autoriza su propia excepción | AC-CORE-04; BR-CORE-011 | US-CORE-005 | Integración y aceptación |
+| CP-CORE-05 | La acción sensible queda en bitácora | AC-CORE-05; FR-CORE-010, BR-CORE-003, BR-CORE-012 | US-CORE-006 | Integración y aceptación |
+| CP-CORE-06 | Folios consecutivos con ventas simultáneas | AC-CORE-06; FR-CORE-013, BR-CORE-006 | US-CORE-008 | Integración y aceptación |
+| CP-CORE-07 | No se habilita un módulo sin sus dependencias | AC-CORE-07; FR-CORE-014, BR-CORE-008 | US-CORE-009 | Integración y aceptación |
+| CP-CORE-08 | Deshabilitar un módulo no borra datos | AC-CORE-08; FR-CORE-015, BR-CORE-008 | US-CORE-009 | Integración y aceptación |
+| CP-SYN-01 | Terminal no autorizada | AC-SYN-01; FR-SYN-003, BR-SYN-001 | US-SYN-002 | Integración y aceptación |
+| CP-SYN-02 | El código de enrolamiento vence y es de un solo uso | AC-SYN-02; FR-SYN-002, BR-SYN-002 | US-SYN-001 | Integración y aceptación |
+| CP-SYN-03 | Enrolar sin internet | AC-SYN-03; FR-SYN-002 | US-SYN-001 | Integración y aceptación |
+| CP-TER-01 | Un proveedor que también es cliente no se duplica | AC-TER-01; FR-TER-001, FR-TER-008, BR-TER-001 | US-TER-001 | Integración y aceptación |
+| CP-TER-02 | La unidad conserva su historial al cambiar de propietario | AC-TER-02; FR-TER-012, BR-TER-004 | US-TER-006, US-TAL-002 | Integración y aceptación |
+| CP-CAT-01 | El cambio de precio no altera lo ya emitido | AC-CAT-01; FR-CAT-009, BR-CAT-002 | US-CAT-004, US-VEN-007 | Integración y aceptación |
+| CP-CAT-02 | La importación con errores no aplica nada | AC-CAT-02; FR-CAT-013, BR-CAT-001 | US-CAT-002 | Integración y aceptación |
+| CP-AUT-01 | Búsqueda por número normalizado | AC-AUT-01; FR-AUT-007, BR-AUT-003 | US-AUT-003 | Integración y aceptación |
+| CP-AUT-02 | La compatibilidad no se infiere del nombre | AC-AUT-02; FR-AUT-006, BR-AUT-001 | US-AUT-002, US-AUT-004 | Integración y aceptación |
+| CP-AUT-03 | Motor obligatorio | AC-AUT-03; FR-AUT-009, BR-AUT-002 | US-AUT-004 | Integración y aceptación |
+| CP-AUT-04 | Una versión parcial del catálogo no se activa | AC-AUT-04; FR-AUT-003, BR-AUT-005 | US-AUT-001 | Integración y aceptación |
+| CP-INV-01 | Un movimiento no se edita | AC-INV-01; FR-INV-002, BR-INV-001 | US-INV-002, US-INV-008 | Integración y aceptación |
+| CP-INV-02 | El saldo coincide con los movimientos | AC-INV-02; FR-INV-004, BR-INV-002 | US-INV-002, US-INV-005 | Integración y aceptación |
+| CP-INV-03 | La reserva reduce el disponible, no la existencia | AC-INV-03; FR-INV-006, BR-INV-004 | US-INV-004 | Integración y aceptación |
+| CP-INV-04 | Dos terminales venden la última pieza | AC-INV-04; FR-VEN-005 | US-VEN-003 | Integración y aceptación |
+| CP-INV-05 | La misma solicitud no descuenta dos veces | AC-INV-05; FR-INV-017, BR-INV-009 | US-CORE-011, US-INV-002, US-VEN-003 | Integración y aceptación |
+| CP-INV-06 | Venta en negativo apagada por defecto | AC-INV-06; FR-INV-014, BR-INV-006 | US-INV-011 | Integración y aceptación |
+| CP-INV-07 | Diferencia de conteo con autorización | AC-INV-07; FR-INV-009, BR-INV-005 | US-INV-007 | Integración y aceptación |
+| CP-INV-08 | Mercancía en tránsito | AC-INV-08; FR-INV-013, BR-INV-007 | US-INV-009 | Integración y aceptación |
+| CP-INV-09 | Costo promedio ponderado | AC-INV-09; FR-INV-012, BR-INV-008 | US-INV-006, US-COM-002 | Integración y aceptación |
+| CP-COM-01 | Recepción parcial | AC-COM-01; FR-COM-003, BR-COM-002 | US-COM-002 | Integración y aceptación |
+| CP-VEN-01 | Solo se aplica el mayor descuento | AC-VEN-01; FR-VEN-007, BR-VEN-004 | US-VEN-001 | Integración y aceptación |
+| CP-VEN-02 | Descuento de cliente fuera de vigencia | AC-VEN-02; FR-VEN-007, BR-VEN-005 | US-TER-003, US-VEN-001 | Integración y aceptación |
+| CP-VEN-03 | Precio bajo el margen mínimo | AC-VEN-03; FR-VEN-008, BR-VEN-006 | US-CAT-005, US-VEN-004 | Integración y aceptación |
+| CP-VEN-04 | La venta se confirma completa o no se confirma | AC-VEN-04; FR-VEN-005, BR-VEN-008 | US-VEN-003 | Integración y aceptación |
+| CP-VEN-05 | La venta guarda copia de los datos | AC-VEN-05; FR-VEN-004, BR-VEN-007 | US-VEN-002, US-POS-003 | Integración y aceptación |
+| CP-VEN-06 | Cotización convertida sin recaptura | AC-VEN-06; FR-VEN-002, BR-VEN-002 | US-VEN-008 | Integración y aceptación |
+| CP-VEN-07 | Faltante sin decidir | AC-VEN-07; FR-VEN-006, BR-VEN-003 | US-VEN-002 | Integración y aceptación |
+| CP-VEN-08 | Cancelación con reversa | AC-VEN-08; FR-VEN-009, BR-VEN-009 | US-VEN-009 | Integración y aceptación |
+| CP-VEN-09 | No se devuelve más de lo vendido | AC-VEN-09; FR-VEN-010, BR-VEN-013 | US-VEN-010 | Integración y aceptación |
+| CP-VEN-10 | Línea surtida por su origen | AC-VEN-10; FR-VEN-014, BR-VEN-011 | US-VEN-012 | Integración y aceptación |
+| CP-POS-01 | Sin turno no se cobra | AC-POS-01; FR-POS-001, BR-POS-001 | US-POS-001 | Integración y aceptación |
+| CP-POS-02 | Corte con diferencia | AC-POS-02; FR-POS-007, BR-POS-003 | US-POS-005 | Integración y aceptación |
+| CP-POS-03 | Pago con tarjeta sin referencia | AC-POS-03; FR-POS-004, BR-POS-002 | US-POS-002 | Integración y aceptación |
+| CP-FIN-01 | Crédito excedido | AC-FIN-01; FR-FIN-002, BR-FIN-002 | US-VEN-006, US-FIN-001 | Integración y aceptación |
+| CP-FIN-02 | Crédito compartido en la empresa | AC-FIN-02; FR-FIN-001, BR-FIN-001 | US-FIN-001 | Integración y aceptación |
+| CP-FIN-03 | Abono aplicado a documentos | AC-FIN-03; FR-FIN-004, BR-FIN-003 | US-FIN-002 | Integración y aceptación |
+| CP-FIS-01 | Un documento se factura una sola vez | AC-FIS-01; FR-FIS-004, BR-FIS-002 | US-FIS-002, US-FIS-006 | Integración y aceptación |
+| CP-FIS-02 | Sin datos fiscales la venta no se detiene | AC-FIS-02; FR-FIS-005, BR-FIS-001 | US-FIS-004 | Integración y aceptación |
+| CP-FIS-03 | Timbrado sin conexión | AC-FIS-03; FR-FIS-008, BR-FIS-004 | US-FIS-003 | Integración y aceptación |
+| CP-CRM-01 | Una tarea necesita responsable y fecha | AC-CRM-01; FR-CRM-002, BR-CRM-002 | US-CRM-002 | Integración y aceptación |
+| CP-CRM-02 | Cotizaciones por vencer | AC-CRM-02; FR-CRM-005 | US-CRM-003 | Integración y aceptación |
+| CP-CRM-03 | El CRM funciona sin inventarios | AC-CRM-03; FR-CRM-001 | US-CRM-001 | Integración y aceptación |
+| CP-TAL-01 | Recepción con datos mínimos | AC-TAL-01; FR-TAL-004, BR-TAL-020 | US-TAL-004 | Integración y aceptación |
+| CP-TAL-02 | Campo obligatorio configurado | AC-TAL-02; FR-TAL-005, BR-TAL-020 | US-TAL-003 | Integración y aceptación |
+| CP-TAL-03 | Transición no permitida | AC-TAL-03; FR-TAL-011, BR-TAL-002 | US-TAL-004 | Integración y aceptación |
+| CP-TAL-04 | Evidencia de la autorización | AC-TAL-04; FR-TAL-020, BR-TAL-004 | US-TAL-008, US-TAL-009 | Integración y aceptación |
+| CP-TAL-05 | Reserva al autorizar | AC-TAL-05; FR-TAL-031, BR-TAL-006 | US-TAL-008 | Integración y aceptación |
+| CP-TAL-06 | No se surte lo no autorizado | AC-TAL-06; FR-TAL-032, BR-TAL-003 | US-TAL-012 | Integración y aceptación |
+| CP-TAL-07 | La salida ocurre al entregar al técnico | AC-TAL-07; FR-TAL-032, BR-TAL-007 | US-TAL-013 | Integración y aceptación |
+| CP-TAL-08 | No se entrega más de lo autorizado | AC-TAL-08; FR-TAL-032, BR-TAL-008 | US-TAL-013 | Integración y aceptación |
+| CP-TAL-09 | Devolución de sobrante | AC-TAL-09; FR-TAL-033, BR-TAL-009 | US-TAL-015 | Integración y aceptación |
+| CP-TAL-10 | El cobro de la orden no descuenta inventario | AC-TAL-10; FR-TAL-041, FR-POS-011, BR-TAL-010 | US-POS-007, US-TAL-021 | Integración y aceptación |
+| CP-TAL-11 | No se cierra con pendientes | AC-TAL-11; FR-TAL-040, BR-TAL-011 | US-TAL-020 | Integración y aceptación |
+| CP-TAL-12 | El documento comercial no se duplica | AC-TAL-12; FR-TAL-041, BR-TAL-012 | US-TAL-020 | Integración y aceptación |
+| CP-TAL-13 | Se cobra lo consumido neto y la mano de obra realizada | AC-TAL-13; FR-TAL-041, BR-TAL-019 | US-TAL-014, US-TAL-020 | Integración y aceptación |
+| CP-TAL-14 | Entrega sin pago | AC-TAL-14; FR-TAL-042, BR-TAL-013 | US-TAL-021 | Integración y aceptación |
+| CP-TAL-15 | Mano de obra bajo el precio mínimo | AC-TAL-15; FR-TAL-029, BR-TAL-014 | US-TAL-006 | Integración y aceptación |
+| CP-TAL-16 | El mismo servicio dos veces | AC-TAL-16; FR-TAL-029, BR-TAL-014 | US-TAL-006 | Integración y aceptación |
+| CP-TAL-17 | Trabajo adicional | AC-TAL-17; FR-TAL-022, BR-TAL-005 | US-TAL-017 | Integración y aceptación |
+| CP-TAL-18 | Control de calidad independiente | AC-TAL-18; FR-TAL-039, BR-TAL-018 | US-TAL-019 | Integración y aceptación |
+| CP-TAL-19 | Cancelación con reservas | AC-TAL-19; FR-TAL-014, BR-TAL-017 | US-TAL-026 | Integración y aceptación |
+| CP-TAL-20 | La garantía nace en la entrega | AC-TAL-20; FR-TAL-043, BR-TAL-015 | US-TAL-023 | Integración y aceptación |
+| CP-TAL-21 | Tablero del taller | AC-TAL-21; FR-TAL-045 | US-TAL-025 | Integración y aceptación |
+| CP-TAL-22 | El expediente incluye lo recomendado y no autorizado | AC-TAL-22; FR-TAL-010, FR-TAL-016 | US-TAL-002 | Integración y aceptación |
+
+## 2. Casos adicionales definidos en las historias
+
+| Caso | Qué verifica | Historia | Requisitos | Nivel |
+|---|---|---|---|---|
+| CP-CORE-50 | Dado un sistema recién instalado, cuando completo el asistente inicial, entonces existen organización, empresa, sucursal y un usuario administrador, y una sucursal suspendida rechaza operaciones nuevas | US-CORE-001 | FR-CORE-001, FR-CORE-002, FR-CORE-003 | Integración |
+| CP-CORE-51 | Dado un usuario bloqueado, cuando intenta iniciar sesión, entonces se rechaza y queda en bitácora | US-CORE-002 | FR-CORE-004 | Integración |
+| CP-CORE-52 | Dados 5 intentos fallidos, cuando intento de nuevo, entonces la cuenta está bloqueada temporalmente | US-CORE-003 | FR-CORE-005, FR-CORE-006 | Integración |
+| CP-CORE-53 | Dada la inactividad configurada, cuando vuelvo, entonces se pide mi contraseña y conservo lo capturado | US-CORE-003 | FR-CORE-005, FR-CORE-006 | Integración |
+| CP-CORE-54 | Dado un parámetro con valor en empresa y otro en sucursal, cuando se consulta desde esa sucursal, entonces rige el de la sucursal | US-CORE-007 | FR-CORE-011, FR-CORE-012 | Integración |
+| CP-CORE-55 | Dado un archivo de tipo no permitido, cuando lo adjunto, entonces se rechaza. Dado un archivo adjunto, entonces no puede sobrescribirse | US-CORE-010 | FR-CORE-016, FR-TER-010 | Integración |
+| CP-CORE-56 | Dada una tarea programada que falla, entonces queda registrada y se avisa al administrador | US-CORE-011 | FR-CORE-021, FR-CORE-022 | Integración |
+| CP-CORE-57 | Dado un respaldo de ayer, cuando se restaura en un equipo limpio, entonces los saldos coinciden con sus movimientos y no hay folios duplicados | US-CORE-012 | FR-CORE-023 | Integración |
+| CP-CORE-58 | Dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal | US-CORE-013 | FR-CORE-017 | Integración |
+| CP-SYN-50 | Dada una terminal de tipo bodega, cuando abre la caja, entonces se rechaza | US-SYN-002 | FR-SYN-003, FR-SYN-004 | Integración |
+| CP-SYN-51 | Dado el corte de internet, cuando pasan 10 segundos, entonces la terminal lo indica y la venta sigue disponible | US-SYN-003 | FR-SYN-005 | Integración |
+| CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
+| CP-TER-50 | Dado un tercero con dos contactos, cuando marco uno como principal, entonces solo uno queda como principal | US-TER-002 | FR-TER-003, FR-TER-004 | Integración |
+| CP-TER-51 | Dado un tercero con ventas, cuando intento eliminarlo, entonces solo puedo inactivarlo | US-TER-003 | FR-TER-006, FR-TER-007, FR-TER-011 | Integración |
+| CP-TER-52 | Dado un cliente con cotizaciones, ventas y devoluciones, cuando abro su ficha, entonces las veo en orden cronológico; con un módulo deshabilitado su sección queda solo de lectura | US-TER-004 | FR-TER-009, FR-CRM-004 | Integración |
+| CP-TER-53 | Dada una unidad con un identificador ya registrado, cuando la capturo de nuevo, entonces se me muestra la existente | US-TER-005 | FR-TER-012, FR-AUT-011 | Integración |
+| CP-CAT-50 | Dado un código interno existente, cuando lo repito, entonces se rechaza | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
+| CP-CAT-51 | Dado un servicio, entonces no admite existencias | US-CAT-001 | FR-CAT-001, FR-CAT-002, FR-CAT-003, FR-CAT-004, FR-CAT-005, FR-CAT-015 | Integración |
+| CP-CAT-52 | Dado un catálogo de 50 000 productos, cuando busco, entonces obtengo resultados en 1 segundo o menos | US-CAT-003 | FR-CAT-016 | Rendimiento |
+| CP-CAT-53 | Dado un concepto comercial, entonces puede venderse y no genera movimiento de inventario | US-CAT-006 | FR-CAT-017 | Integración |
+| CP-AUT-50 | Dada una aplicación sin revisar, entonces se muestra con la marca "verificar" | US-AUT-002 | FR-AUT-004, FR-AUT-005, FR-AUT-006 | Integración |
+| CP-AUT-51 | Dado un número con referencia cruzada, cuando lo busco, entonces aparecen sus equivalentes | US-AUT-003 | FR-AUT-007, FR-AUT-008 | Integración |
+| CP-AUT-52 | Dada una parte sin existencia, cuando abro su ficha, entonces veo alternativas con existencia y la opción de cotizar | US-AUT-005 | FR-AUT-010 | Integración |
+| CP-AUT-53 | Dada una unidad sin placa ni serie, entonces se registra con identificador interno | US-AUT-006 | FR-AUT-012 | Integración |
+| CP-INV-50 | Dado un almacén con existencia, cuando intento inactivarlo, entonces se impide | US-INV-001 | FR-INV-001 | Integración |
+| CP-INV-51 | Dada una carga de apertura, entonces cada producto tiene un movimiento de entrada de apertura con costo y el saldo coincide | US-INV-003 | FR-INV-002, FR-CAT-013 | Integración |
+| CP-INV-52 | Dada una reserva vencida, cuando corre la tarea, entonces queda liberada y registrada | US-INV-004 | FR-INV-006, FR-INV-007 | Integración |
+| CP-INV-53 | Dado un producto cuyo disponible cruza el mínimo, entonces aparece en la sugerencia con la cantidad para llegar al máximo | US-INV-010 | FR-INV-008, FR-INV-015, FR-COM-009 | Integración |
+| CP-INV-54 | Dado el parámetro encendido y una salida autorizada, cuando se registra la entrada, entonces el negativo desaparece de la lista | US-INV-011 | FR-INV-014 | Integración |
+| CP-COM-50 | Dada una recepción, entonces el historial de costo del proveedor tiene un registro nuevo | US-COM-001 | FR-COM-001, FR-COM-010 | Integración |
+| CP-COM-51 | Dada una recepción de 10 con 4 ya devueltas, cuando devuelvo 7, entonces se rechaza | US-COM-003 | FR-COM-004 | Integración |
+| CP-VEN-50 | Dada una venta en espera, entonces no tiene folio ni afecta existencias; al recuperarla conserva sus líneas | US-VEN-005 | FR-POS-003 | Integración |
+| CP-VEN-51 | Dada una cotización cuya vigencia terminó, cuando corre la tarea, entonces queda vencida | US-VEN-007 | FR-VEN-001, FR-VEN-003 | Integración |
+| CP-VEN-52 | Dada una devolución con saldo a favor, cuando el cliente compra de nuevo, entonces puede aplicarlo | US-VEN-010 | FR-VEN-010, FR-FIN-012 | Integración |
+| CP-VEN-53 | Dado un anticipo de 500.00 aplicado a un documento de 1,200.00, entonces queda por cobrar 700.00 y el saldo del anticipo es 0.00. Aplicar más que el saldo se rechaza | US-VEN-011 | FR-VEN-013, FR-FIN-011 | Integración |
+| CP-POS-50 | Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide | US-POS-001 | FR-POS-001 | Integración |
+| CP-POS-51 | Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76 | US-POS-002 | FR-POS-004, FR-POS-012 | Integración |
+| CP-POS-52 | Dada una reimpresión, entonces lleva la marca de copia | US-POS-003 | FR-POS-005, FR-POS-010 | Integración |
+| CP-POS-53 | Dado un retiro de 1,000.00, entonces el efectivo esperado del turno baja 1,000.00 | US-POS-004 | FR-POS-006 | Integración |
+| CP-POS-54 | Dado un turno cerrado, cuando se reabre, entonces exige autorización y queda en bitácora | US-POS-005 | FR-POS-007, FR-POS-008 | Integración |
+| CP-POS-55 | Dada una venta de contado de tres líneas, entonces se completa sin ratón | US-POS-006 | FR-POS-009 | Interfaz |
+| CP-FIS-50 | Dado un certificado cargado, entonces no puede leerse desde ninguna pantalla ni aparece en respaldos sin cifrar | US-FIS-001 | FR-FIS-013, FR-FIS-002 | Integración |
+| CP-FIS-51 | Dado un rechazo del PAC por datos, entonces veo el motivo y la venta no cambia | US-FIS-002 | FR-FIS-001, FR-FIS-003, FR-FIS-004 | Integración |
+| CP-FIS-52 | Dada una venta incluida en una global, cuando se pide su factura individual, entonces se impide | US-FIS-004 | FR-FIS-005 | Integración |
+| CP-FIS-53 | Dada la devolución de una venta facturada, entonces existe un comprobante de egreso relacionado con la factura | US-FIS-005 | FR-FIS-006, FR-FIS-007 | Integración |
+| CP-FIS-54 | aplicado a un documento con origen en una orden | US-FIS-006 | FR-FIS-011 | Integración |
+| CP-CRM-50 | Dada una tarea que vence hoy, cuando abro la aplicación, entonces la veo en mis pendientes | US-CRM-002 | FR-CRM-002, FR-CRM-003 | Integración |
+| CP-CRM-51 | Dado un presupuesto rechazado, entonces aparece en mi lista de seguimiento y puedo crear una tarea | US-CRM-004 | FR-CRM-006 | Integración |
+| CP-REP-50 | Dado un conjunto de ventas conocido, entonces los totales del reporte coinciden con la suma de los documentos confirmados menos devoluciones | US-REP-001 | FR-REP-001, FR-REP-006, FR-REP-012 | Integración |
+| CP-REP-51 | Dado el inventario de prueba, entonces la valuación es la suma de existencia por costo promedio | US-REP-002 | FR-REP-002 | Integración |
+| CP-REP-52 | Dado un turno con diferencia, entonces aparece en el reporte con su autorizador | US-REP-003 | FR-REP-003, FR-REP-004 | Integración |
+| CP-REP-53 | Dado un usuario sin permiso de costos, cuando abre el reporte, entonces no ve costo ni margen | US-REP-004 | FR-REP-005 | Integración |
+| CP-REP-54 | Dado un conjunto de órdenes conocido, entonces los indicadores 1, 2, 10 y 12 de la ficha del taller dan los valores esperados | US-REP-005 | FR-REP-007, FR-TAL-050 | Integración |
+| CP-TAL-50 | Dada una recepción en curso con cliente nuevo, cuando registro la unidad, entonces queda ligada al cliente y seleccionada en la recepción | US-TAL-001 | FR-TER-012, FR-AUT-011 | Integración |
+| CP-TAL-51 | Dado que el cliente no firma, cuando registro el motivo, entonces la orden se abre con la marca "sin aceptación" | US-TAL-003 | FR-TAL-005, FR-TAL-006, FR-TAL-007, FR-TAL-008, FR-TAL-009 | Integración |
+| CP-TAL-52 | Dada una cita para hoy, cuando llega el cliente, entonces la recepción se abre con los datos de la cita y la cita queda cumplida. Dada una cita cancelada, entonces exige motivo | US-TAL-024 | FR-TAL-001, FR-TAL-003 | Integración |
+| CP-TAL-53 | Dado un técnico inactivo, entonces no aparece para asignar. Dada una lista de verificación por tipo de unidad, entonces la recepción de ese tipo la presenta | US-TAL-027 | FR-TAL-025, FR-TAL-026, FR-TAL-006, FR-TAL-051 | Integración |
+| CP-TAL-54 | Dada una tableta de 768 de ancho, entonces las pantallas de recepción, diagnóstico y actividades son utilizables y permiten tomar fotografías | US-TAL-031 | FR-TAL-048 | Interfaz |
+| CP-TAL-55 | Dado un hallazgo marcado como recomendación, entonces no entra al presupuesto obligatorio y queda en el expediente. Dado un mecánico no asignado, entonces no puede registrar | US-TAL-005 | FR-TAL-015, FR-TAL-016 | Integración |
+| CP-TAL-56 | Dado un presupuesto enviado, cuando lo modifico, entonces se crea la versión siguiente y la anterior queda reemplazada | US-TAL-006 | FR-TAL-018, FR-TAL-019, FR-TAL-029 | Integración |
+| CP-TAL-57 | Dado un presupuesto presentado, entonces la orden está Presupuestada, aparece en el tablero como pendiente de autorización y no admite surtido | US-TAL-007 | FR-TAL-018, FR-TAL-020 | Integración |
+| CP-TAL-58 | Dado un rechazo total, entonces la orden pasa a Rechazada y no hay reservas | US-TAL-009 | FR-TAL-020, FR-TAL-023 | Integración |
+| CP-TAL-59 | Dado un complementario rechazado, entonces sus líneas quedan como recomendación y el trabajo original continúa | US-TAL-017 | FR-TAL-022 | Integración |
+| CP-TAL-60 | Dado un anticipo recibido para la orden, cuando se genera el documento comercial, entonces se aplica y reduce lo que queda por cobrar | US-TAL-030 | FR-TAL-024 | Integración |
+| CP-TAL-61 | Dada una reasignación, entonces queda registrada con motivo y el mecánico anterior deja de ver la orden | US-TAL-010 | FR-TAL-025, FR-TAL-027 | Integración |
+| CP-TAL-62 | Dada una bahía con otra orden en proceso, cuando la asigno, entonces el sistema avisa. Dada una fecha prometida, entonces el tablero alerta al vencer | US-TAL-011 | FR-TAL-026, FR-TAL-027 | Integración |
+| CP-TAL-63 | Dada una solicitud, entonces el almacenista la ve con las cantidades reservadas por línea | US-TAL-012 | FR-TAL-030 | Integración |
+| CP-TAL-64 | Dada la misma entrega enviada dos veces, entonces existe una sola salida | US-TAL-013 | FR-TAL-032, FR-INV-019 | Integración |
+| CP-TAL-65 | Dada una devolución mayor a lo entregado, entonces se rechaza | US-TAL-015 | FR-TAL-033 | Integración |
+| CP-TAL-66 | Dada una actividad iniciada a las 10:00 y terminada a las 11:30, entonces su tiempo real es 90 minutos y se compara con el estimado. Dada una incidencia, entonces se avisa al jefe de taller | US-TAL-016 | FR-TAL-037, FR-TAL-038 | Integración |
+| CP-TAL-67 | Dada una sustitución por un equivalente registrado y del mismo precio, entonces no requiere nueva autorización del cliente; con otro precio, sí | US-TAL-028 | FR-TAL-034 | Integración |
+| CP-TAL-68 | Dada una línea autorizada sin existencia, entonces la orden está En espera de refacción; cuando se registra la entrada, entonces la pieza queda reservada y la orden vuelve a En proceso | US-TAL-029 | FR-TAL-035 | Integración |
+| CP-TAL-69 | Dada una orden en control de calidad, cuando registro una prueba con resultado, entonces queda en la revisión con quién la hizo y cuándo | US-TAL-018 | FR-TAL-039 | Integración |
+| CP-TAL-70 | Dado un resultado "no pasa", entonces la orden regresa a En proceso con motivo | US-TAL-019 | FR-TAL-039 | Integración |
+| CP-TAL-71 | Dada una orden con piezas entregadas y no devueltas, entonces no se cancela hasta devolverlas o clasificarlas | US-TAL-026 | FR-TAL-014 | Integración |
+| CP-TAL-72 | Dado un cliente con dos unidades y cinco órdenes, cuando abro su ficha, entonces veo las órdenes agrupadas por unidad con fecha, trabajos y total | US-TAL-022 | FR-TAL-010, FR-TER-009 | Integración |
+
+## 3. Cobertura de las reglas de negocio
+
+Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" = la cita una historia de E1 o E2 con casos propios. "Unitaria" = regla de E1 o E2 sin escenario ni caso propio: se cubre con una prueba unitaria de regla que debe definirse en la especificación antes de construir. "Posterior" = solo aplica a V1, V2 o módulos futuros.
+
+| Regla | Cobertura | Casos o historias |
+|---|---|---|
+| BR-CORE-001 | Escenario | CP-CORE-01 |
+| BR-CORE-002 | Escenario | CP-CORE-01, CP-CORE-02 |
+| BR-CORE-003 | Escenario | CP-CORE-05 |
+| BR-CORE-004 | Escenario | CP-CORE-03 |
+| BR-CORE-005 | Historia | US-CORE-010, US-VEN-009 |
+| BR-CORE-006 | Escenario | CP-CORE-06 |
+| BR-CORE-007 | Historia | US-CORE-011 |
+| BR-CORE-008 | Escenario | CP-CORE-07, CP-CORE-08 |
+| BR-CORE-009 | Posterior | — |
+| BR-CORE-010 | Historia | US-CORE-002, US-CORE-003, US-FIS-001 |
+| BR-CORE-011 | Escenario | CP-CORE-03, CP-CORE-04 |
+| BR-CORE-012 | Escenario | CP-CORE-05 |
+| BR-CORE-013 | Historia | US-CORE-007 |
+| BR-SYN-001 | Escenario | CP-SYN-01 |
+| BR-SYN-002 | Escenario | CP-SYN-02 |
+| BR-SYN-003 | Historia | US-SYN-002 |
+| BR-SYN-004 | Historia | US-SYN-004 |
+| BR-SYN-005 | Posterior | — |
+| BR-SYN-006 | Posterior | — |
+| BR-SYN-007 | Posterior | — |
+| BR-TER-001 | Escenario | CP-TER-01 |
+| BR-TER-002 | Historia | US-TER-003 |
+| BR-TER-003 | Historia | US-TER-001 |
+| BR-TER-004 | Escenario | CP-TER-02 |
+| BR-TER-005 | Historia | US-TER-001 |
+| BR-CAT-001 | Escenario | CP-CAT-02 |
+| BR-CAT-002 | Escenario | CP-CAT-01 |
+| BR-CAT-003 | Posterior | — |
+| BR-CAT-004 | Historia | US-CAT-001 |
+| BR-CAT-005 | Historia | US-CAT-001, US-CAT-006 |
+| BR-CAT-006 | Historia | US-CAT-004 |
+| BR-CAT-007 | Historia | US-CAT-004 |
+| BR-AUT-001 | Escenario | CP-AUT-02 |
+| BR-AUT-002 | Escenario | CP-AUT-03 |
+| BR-AUT-003 | Escenario | CP-AUT-01 |
+| BR-AUT-004 | Historia | US-AUT-002, US-AUT-003 |
+| BR-AUT-005 | Escenario | CP-AUT-04 |
+| BR-AUT-006 | Historia | US-AUT-005 |
+| BR-AUT-007 | Historia | US-AUT-002 |
+| BR-AUT-008 | Historia | US-VEN-007 |
+| BR-AUT-009 | Posterior | — |
+| BR-INV-001 | Escenario | CP-INV-01 |
+| BR-INV-002 | Escenario | CP-INV-02 |
+| BR-INV-003 | Historia | US-INV-002, US-INV-003, US-COM-002 |
+| BR-INV-004 | Escenario | CP-INV-03 |
+| BR-INV-005 | Escenario | CP-INV-07 |
+| BR-INV-006 | Escenario | CP-INV-06 |
+| BR-INV-007 | Escenario | CP-INV-08 |
+| BR-INV-008 | Escenario | CP-INV-09 |
+| BR-INV-009 | Escenario | CP-INV-05 |
+| BR-INV-010 | Historia | US-INV-004 |
+| BR-INV-011 | Historia | US-INV-002 |
+| BR-INV-012 | Historia | US-INV-004 |
+| BR-COM-001 | Posterior | — |
+| BR-COM-002 | Escenario | CP-COM-01 |
+| BR-COM-003 | Historia | US-COM-003 |
+| BR-COM-004 | Posterior | — |
+| BR-COM-005 | Historia | US-COM-001, US-COM-002 |
+| BR-VEN-001 | Historia | US-VEN-007 |
+| BR-VEN-002 | Escenario | CP-VEN-06 |
+| BR-VEN-003 | Escenario | CP-VEN-07 |
+| BR-VEN-004 | Escenario | CP-VEN-01 |
+| BR-VEN-005 | Escenario | CP-VEN-02 |
+| BR-VEN-006 | Escenario | CP-VEN-03 |
+| BR-VEN-007 | Escenario | CP-VEN-05 |
+| BR-VEN-008 | Escenario | CP-VEN-04 |
+| BR-VEN-009 | Escenario | CP-VEN-08 |
+| BR-VEN-010 | Historia | US-VEN-010 |
+| BR-VEN-011 | Escenario | CP-VEN-10 |
+| BR-VEN-012 | Historia | US-VEN-011, US-TAL-030 |
+| BR-VEN-013 | Escenario | CP-VEN-09 |
+| BR-VEN-014 | Posterior | — |
+| BR-POS-001 | Escenario | CP-POS-01 |
+| BR-POS-002 | Escenario | CP-POS-03 |
+| BR-POS-003 | Escenario | CP-POS-02 |
+| BR-POS-004 | Historia | US-POS-005 |
+| BR-POS-005 | Historia | US-POS-001 |
+| BR-FIN-001 | Escenario | CP-FIN-02 |
+| BR-FIN-002 | Escenario | CP-FIN-01 |
+| BR-FIN-003 | Escenario | CP-FIN-03 |
+| BR-FIN-004 | Historia | US-FIN-002 |
+| BR-FIS-001 | Escenario | CP-FIS-02 |
+| BR-FIS-002 | Escenario | CP-FIS-01 |
+| BR-FIS-003 | Historia | US-FIS-005 |
+| BR-FIS-004 | Escenario | CP-FIS-03 |
+| BR-FIS-005 | Historia | US-FIS-001 |
+| BR-CRM-001 | Posterior | — |
+| BR-CRM-002 | Escenario | CP-CRM-01 |
+| BR-CRM-003 | Historia | US-CRM-003 |
+| BR-CRM-004 | Historia | US-TER-004, US-TAL-022 |
+| BR-REP-001 | Historia | US-REP-001, US-REP-002, US-REP-003, US-REP-004, US-REP-005, US-TAL-025 |
+| BR-TAL-001 | Historia | US-TAL-004 |
+| BR-TAL-002 | Escenario | CP-TAL-03 |
+| BR-TAL-003 | Escenario | CP-TAL-06 |
+| BR-TAL-004 | Escenario | CP-TAL-04 |
+| BR-TAL-005 | Escenario | CP-TAL-17 |
+| BR-TAL-006 | Escenario | CP-TAL-05 |
+| BR-TAL-007 | Escenario | CP-TAL-07 |
+| BR-TAL-008 | Escenario | CP-TAL-08 |
+| BR-TAL-009 | Escenario | CP-TAL-09 |
+| BR-TAL-010 | Escenario | CP-TAL-10 |
+| BR-TAL-011 | Escenario | CP-TAL-11 |
+| BR-TAL-012 | Escenario | CP-TAL-12 |
+| BR-TAL-013 | Escenario | CP-TAL-14 |
+| BR-TAL-014 | Escenario | CP-TAL-15, CP-TAL-16 |
+| BR-TAL-015 | Escenario | CP-TAL-20 |
+| BR-TAL-016 | Historia | US-TAL-010, US-TAL-011 |
+| BR-TAL-017 | Escenario | CP-TAL-19 |
+| BR-TAL-018 | Escenario | CP-TAL-18 |
+| BR-TAL-019 | Escenario | CP-TAL-13 |
+| BR-TAL-020 | Escenario | CP-TAL-01, CP-TAL-02 |
+| BR-TAL-021 | Historia | US-TAL-020 |
+
+## 4. Resumen
+
+- Casos que automatizan criterios: 73. Casos adicionales: 76. Total: 149.
+- Escenarios entre módulos: ver `pruebas-integracion.md`. Pruebas de seguridad: ver `pruebas-seguridad.md`.
+- Reglas de negocio (112): escenario: 65; historia: 37; posterior: 10.

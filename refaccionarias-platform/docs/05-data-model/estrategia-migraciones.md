@@ -1,0 +1,74 @@
+# Estrategia de migraciones
+
+Fase 3 — 2026-11-29 — Estado: PROPUESTO
+
+## 1. Objetivo
+
+Que cualquier base —la de una sucursal nueva, la de una sucursal en operación y la central— llegue al mismo esquema por el mismo camino, de forma repetible y sin intervención manual (NFR-MAN-04).
+
+## 2. Reglas
+
+1. **Solo migraciones cambian el esquema.** Nadie ejecuta cambios a mano en una base.
+2. **Una serie de migraciones por módulo**, con su propia tabla de control. Cada migración tiene un número de orden y un nombre que dice qué hace.
+3. **El orden entre módulos sigue el grafo de dependencias** (`04-architecture/arquitectura-modular.md` §3): primero CORE, después las bases, después los que dependen de ellas.
+4. **Las tablas de todos los módulos se crean siempre**, esté o no habilitado el módulo. Habilitar es permitir, no instalar. Así todas las sucursales tienen el mismo esquema y no hay migraciones condicionales.
+5. **Una migración aplicada no se edita.** Un error se corrige con otra migración.
+6. **Solo hacia adelante.** La vuelta atrás de una actualización fallida es restaurar el respaldo tomado justo antes; no se mantienen migraciones inversas.
+7. **Compatibles con la versión anterior del código** cuando la actualización puede ser gradual: los cambios que rompen se hacen en dos pasos (sección 4).
+8. **Los datos de referencia viajan como migraciones de datos** (permisos, definiciones de parámetros, módulos, catálogos de plataforma). Los datos de configuración de cada empresa, no: esos son semillas o carga inicial.
+
+## 3. Tipos de contenido
+
+| Tipo | Ejemplo | Cómo viaja | Carpeta prevista |
+|---|---|---|---|
+| Esquema | Crear `inv_movimiento` | Migración del módulo | `database/migrations/{modulo}` |
+| Datos de referencia de plataforma | Permisos, definiciones de parámetros, tipos de movimiento | Migración de datos del módulo | `database/migrations/{modulo}` |
+| Semilla de instalación | Roles semilla, formas de pago comunes, tipos de unidad, listas de verificación base | Semilla idempotente, aplicada al crear una empresa | `database/seeds` |
+| Datos de demostración y de prueba | Productos y clientes ficticios | Semilla separada; nunca en producción | `database/seeds/demo` |
+| Carga inicial del cliente | Productos, precios, clientes, existencias de apertura | Importaciones de la aplicación, con validación y registro | No es migración |
+| Guiones de operación | Verificación de saldos, reporte de huérfanos | Guiones de solo lectura | `database/scripts` |
+
+Las carpetas `database/` se crean al iniciar la construcción; hoy no existen porque no hay contenido que poner en ellas.
+
+## 4. Cambios que rompen compatibilidad
+
+| Cambio | Procedimiento |
+|---|---|
+| Renombrar una columna | Agregar la nueva, copiar, usar ambas una versión, quitar la anterior en la versión siguiente |
+| Hacer obligatoria una columna | Agregar opcional, rellenar, volver obligatoria |
+| Dividir una tabla | Crear la nueva, copiar, cambiar lecturas, cambiar escrituras, retirar |
+| Cambiar el significado de un valor | No se cambia: se agrega un valor nuevo |
+| Cambiar el cuerpo de un evento | Nueva versión del tipo de evento; el central acepta la actual y la anterior (NFR-ACT-02) |
+
+## 5. Ejecución
+
+| Momento | Qué ocurre |
+|---|---|
+| Instalación | Base vacía → todas las migraciones → semillas → asistente de primera configuración |
+| Actualización | Respaldo automático → detener servicio → migraciones pendientes → arrancar → verificación de salud y de saldos |
+| Integración continua | Dos pruebas: base vacía hasta la última versión; y copia del esquema de la versión anterior hasta la última |
+| Central | Mismo procedimiento. Se actualiza **antes** que las sucursales, porque acepta eventos de la versión anterior |
+
+Las migraciones que pueden tardar (índices en tablas grandes, rellenos masivos) se marcan como largas; la actualización avisa la duración estimada y se programa fuera del horario de operación.
+
+## 6. Migraciones de datos de negocio
+
+Cuando una versión cambia cómo se guarda un dato de negocio (por ejemplo, introducir una clasificación obligatoria):
+
+- La migración es idempotente y reanudable.
+- Registra cuántas filas tocó.
+- No altera tablas de solo inserción (`inv_movimiento`, `core_bitacora`, eventos): esas nunca se reescriben. Si su estructura cambia, las filas anteriores conservan su forma y el código lee ambas.
+
+## 7. Verificación después de migrar
+
+1. Todas las tablas de control de migraciones están en la versión esperada.
+2. Saldo de inventario igual a la suma de movimientos.
+3. Sin folios duplicados.
+4. Sin referencias genéricas huérfanas.
+5. Punto de salud en verde.
+
+Si alguna falla, la actualización se declara fallida y se restaura el respaldo.
+
+## 8. Relación con la aprobación del modelo
+
+No se escribe ninguna migración hasta aprobar el modelo de datos. Después, cada especificación aprobada indica en su plan técnico qué migraciones agrega (`10-sdd/plantillas.md`). La primera migración de cada módulo incluye desde el inicio las columnas de aislamiento, origen e identificador global (recomendación 5 de la Fase 1).

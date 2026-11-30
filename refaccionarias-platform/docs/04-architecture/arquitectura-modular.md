@@ -1,0 +1,168 @@
+# Arquitectura modular
+
+Fase 3 — 2026-11-29 — Estado: PROPUESTO (ADR-001, ADR-005)
+
+## 1. Módulos
+
+Se confirman los 14 módulos de la propuesta de la Fase 1, con dos ajustes: los almacenes pertenecen a INV y las cajas a POS (DEC-055), y la unidad del cliente pertenece a TER (DEC-054).
+
+| Código | Módulo | Clase | Entrega inicial | Carpeta de ficha |
+|---|---|---|---|---|
+| CORE | Núcleo empresarial | Transversal, siempre activo | E1 | `06-modules/core` |
+| SYN | Dispositivos y sincronización | Transversal, siempre activo (dispositivos); sincronización opcional | E1 / V1 | `06-modules/sincronizacion` |
+| TER | Terceros | General, base | E1 | `06-modules/terceros` |
+| CAT | Catálogo comercial | General, base | E1 | `06-modules/catalogos` |
+| INV | Inventarios | General | E1 | `06-modules/inventarios` |
+| COM | Compras | General | E1 | `06-modules/compras` |
+| VEN | Ventas | General | E1 | `06-modules/ventas` |
+| POS | Punto de venta y caja | General | E1 | `06-modules/pos` |
+| FIN | Finanzas operativas | General | E1 | `06-modules/finanzas` |
+| CRM | Relación con clientes | General, opcional | E1 | `06-modules/crm` |
+| REP | Reportes | Transversal de lectura | E1 | `06-modules/reportes` |
+| FIS | Fiscal México | Localización | E1 | `06-modules/fiscal-mx` |
+| AUT | Extensión automotriz | Extensión de giro | E1 | `06-modules/automotriz` |
+| TAL | Taller y servicio | Operativo de giro | E2 | `06-modules/taller` |
+
+La estructura de carpetas del prompt tenía `clientes` y `proveedores` separados; aquí son un solo módulo (`terceros`) porque son una sola entidad con roles (BR-TER-001). Se agregan `sincronizacion`, `fiscal-mx` y `automotriz`, que no estaban en la lista original.
+
+## 2. Reglas de dependencia
+
+1. Un módulo solo usa de otro sus **contratos**: interfaces de servicio, eventos y datos de intercambio. Nunca sus entidades, sus tablas ni sus clases internas.
+2. Las dependencias obligatorias forman un grafo sin ciclos (sección 3).
+3. Una **integración opcional** se hace por evento o por un contrato cuya implementación puede estar ausente. El módulo que publica no conoce a quien escucha.
+4. El núcleo no depende de ningún módulo. Los módulos generales no dependen de localizaciones ni de extensiones de giro.
+5. En la base de datos, una llave foránea entre módulos solo se permite en el sentido de una dependencia obligatoria. Las referencias a "documento de origen" son genéricas (tipo e identificador) y se validan en la aplicación.
+6. Dentro de una operación que debe ser atómica (una venta), los módulos participantes comparten la misma transacción de base de datos (ADR-005).
+7. Estas reglas se verifican con pruebas automáticas de arquitectura (NFR-MAN-01).
+
+## 3. Grafo de dependencias obligatorias
+
+```mermaid
+flowchart BT
+    CORE
+    SYN --> CORE
+    TER --> CORE
+    CAT --> CORE
+    INV --> CAT
+    COM --> TER
+    COM --> INV
+    VEN --> TER
+    VEN --> CAT
+    POS --> VEN
+    FIN --> TER
+    CRM --> TER
+    FIS --> VEN
+    AUT --> CAT
+    AUT --> TER
+    TAL --> TER
+    TAL --> CAT
+    TAL --> VEN
+    REP --> CORE
+```
+
+Orden de construcción que resulta: CORE → SYN, TER, CAT → INV, AUT, FIN, CRM → COM, VEN → POS, FIS → TAL. REP crece con cada módulo.
+
+Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad genérica está en TER) y `TAL → INV` pasa a ser opcional por empresa (un taller que solo vende mano de obra). `VEN → INV` y `VEN → FIN` siguen siendo opcionales.
+
+## 4. Matriz de dependencias
+
+| Origen | Depende de | Tipo | Motivo | Datos intercambiados | Si el módulo del que depende está deshabilitado |
+|---|---|---|---|---|---|
+| CRM | TER | Obligatoria | Toda interacción es sobre un tercero | Tercero, contactos | No aplica: TER es base |
+| CRM | VEN | Opcional (eventos) | Seguimiento de cotizaciones | Cotización creada, convertida, vencida, perdida | El CRM funciona sin lista de cotizaciones |
+| CRM | TAL | Opcional (eventos) | Seguimiento de presupuestos y recomendaciones | Presupuesto rechazado, recomendación registrada, orden entregada | Sin esos disparadores |
+| CRM | INV | Ninguna | D-15 exige que el CRM funcione sin inventarios | — | — |
+| VEN | TER | Obligatoria | Todo documento tiene cliente | Cliente, condiciones comerciales | No aplica |
+| VEN | CAT | Obligatoria | Las líneas son conceptos del catálogo | Concepto, precio, impuestos | No aplica |
+| VEN | INV | Opcional por empresa | Validar existencia y dar salida | Disponible; solicitud de salida y de entrada por devolución | Ventas no valida ni mueve existencias (empresa de servicios) |
+| VEN | FIN | Opcional | Venta a crédito, saldos a favor | Crédito disponible; documento por cobrar | Solo ventas de contado; devoluciones solo con reembolso |
+| POS | VEN | Obligatoria | La caja cobra documentos de venta | Documento, importe por cobrar | No aplica |
+| POS | FIN | Opcional | Cobro de abonos | Documento por cobrar, abono | La caja no cobra abonos |
+| FIS | VEN | Obligatoria | Se factura un documento de venta | Documento, líneas, impuestos, cliente | No aplica |
+| FIS | TER | Obligatoria (transitiva) | Datos fiscales del receptor | Identificador fiscal | No aplica |
+| INV | CAT | Obligatoria | Los movimientos son de productos | Producto, unidad | No aplica |
+| COM | TER | Obligatoria | Toda compra tiene proveedor | Proveedor, condiciones | No aplica |
+| COM | INV | Obligatoria para productos | La recepción genera entradas | Solicitud de entrada, costo | Compras solo de servicios y gastos |
+| COM | FIN | Opcional | Cuentas por pagar | Documento por pagar | La compra no genera adeudo en el sistema |
+| AUT | CAT | Obligatoria | Agrega datos al producto | Producto | No aplica |
+| AUT | TER | Obligatoria | Agrega datos de vehículo a la unidad | Unidad | No aplica |
+| AUT | INV | Opcional | Mostrar existencia en la ficha | Disponible | La ficha no muestra existencia |
+| TAL | TER | Obligatoria | Toda orden tiene cliente y unidad | Cliente, unidad | No aplica |
+| TAL | CAT | Obligatoria | Mano de obra y refacciones son conceptos | Servicio, producto, precio | No aplica |
+| TAL | VEN | Obligatoria | Presupuesto con reglas de precio; documento comercial; anticipos | Cálculo de precio y descuento; creación del documento | No aplica: sin ventas no se habilita el taller |
+| TAL | INV | Opcional por empresa | Reserva, consumo y devolución | Reservas y movimientos referidos a la línea de la orden | El taller no controla refacciones del almacén |
+| TAL | AUT | Opcional | Datos de vehículo y búsqueda por compatibilidad | Configuración vehicular de la unidad | La unidad se describe con datos generales |
+| TAL | CRM | Opcional (eventos) | Seguimiento | Eventos de la orden | Sin tareas automáticas |
+| TAL | FIS | Ninguna directa | La factura se emite sobre el documento de venta | — | — |
+| REP | Todos | Opcional (lectura) | Consultas publicadas por cada módulo | Vistas de lectura | El reporte de ese módulo no está disponible |
+| SYN | Todos | Opcional (eventos) | Lee la bandeja de salida común | Eventos | Sin sincronización |
+
+Las diez dependencias que D-15 §3.3 pide analizar están en la matriz: CRM → clientes, ventas → inventarios, ventas → finanzas, taller → clientes, taller → vehículos (TER para la unidad, AUT opcional), taller → inventarios, taller → ventas, taller → CRM, compras → inventarios y compras → proveedores.
+
+## 5. Cómo se evita la dependencia circular entre ventas, inventarios y taller
+
+- **Ventas no conoce al taller.** El documento de venta tiene dos datos genéricos: `origen_tipo` y `origen_id`, y cada línea tiene la marca `surtida_por_origen`. Ventas no interpreta el origen; solo lo guarda (FR-VEN-014, FR-VEN-015).
+- **Inventarios no conoce al taller ni a ventas.** El movimiento y la reserva tienen `documento_tipo`, `documento_id` y `linea_id` genéricos. INV ofrece operaciones; quien las llama es dueño del significado.
+- **El taller llama a ambos** a través de sus contratos: reserva y consumo en INV; creación del documento en VEN.
+- **Ventas tampoco conoce a la caja.** La venta de mostrador con cobro la orquesta POS, que depende de VEN: confirma el documento por el contrato de VEN y registra el pago en la misma transacción.
+- **El aviso de regreso es un evento.** Cuando VEN registra el pago, publica "documento pagado". TAL lo escucha para permitir la entrega. VEN no sabe quién escucha.
+
+## 6. Habilitación de módulos
+
+| Regla | Detalle |
+|---|---|
+| Registro | Cada módulo declara: código, dependencias obligatorias, permisos, parámetros, eventos que publica y que escucha, opciones de menú |
+| Habilitar | Solo si las dependencias obligatorias están habilitadas en el mismo alcance (BR-CORE-008) |
+| Deshabilitar | Solo si ningún módulo habilitado lo requiere y no hay procesos abiertos (turnos, órdenes, traspasos). Los datos se conservan y siguen consultables |
+| Efecto | El módulo deshabilitado no expone rutas de escritura ni opciones de menú; sus rutas de lectura histórica permanecen |
+| Datos | Las tablas de todos los módulos existen siempre. Habilitar no es instalar: es permitir. Así no hay migraciones condicionales |
+| Alcance | Por empresa y por sucursal |
+
+La habilitación no esconde dependencias: una función que necesita otro módulo declara esa dependencia como obligatoria o tiene un comportamiento definido cuando falta (columna final de la matriz).
+
+## 7. Eventos entre módulos
+
+Un evento describe un hecho ocurrido. Se publica dentro de la transacción que lo produce; se entrega a los módulos locales que lo escuchan después de confirmarla, y queda en la bandeja de salida para la sincronización (ADR-009).
+
+| Evento | Publica | Escuchan (opcional) |
+|---|---|---|
+| Tercero creado, actualizado, fusionado | TER | CRM, FIS |
+| Precio cambiado | CAT | — (sincronización) |
+| Movimiento registrado; saldo bajo mínimo; reserva liberada | INV | COM (resurtido), TAL (línea en espera) |
+| Recepción registrada | COM | FIN (por pagar), TAL (compra dirigida, V1) |
+| Cotización creada, convertida, vencida, perdida | VEN | CRM |
+| Documento de venta confirmado, cancelado, devuelto | VEN | FIN, FIS, REP |
+| Documento pagado | VEN (al recibir de POS el importe aplicado) | TAL, FIN |
+| Turno cerrado | POS | FIN (tesorería, V1) |
+| Comprobante timbrado, cancelado | FIS | — |
+| Orden abierta, presupuestada, autorizada, rechazada, terminada, entregada, cancelada | TAL | CRM, REP |
+| Recomendación registrada | TAL | CRM |
+
+Regla: un evento nunca es el único medio para un efecto que debe ser atómico. La salida de inventario de una venta se hace por llamada directa dentro de la transacción, no por evento.
+
+## 8. Estructura del código (referencia para la Fase 5)
+
+```text
+src/backend/
+  Anfitrion.Sucursal/           arranque en modo sucursal
+  Anfitrion.Central/            arranque en modo central (V1)
+  Compartido/                   tipos básicos, resultado, reloj, identificadores
+  Modulos/
+    Core/
+      Core.Contratos/           lo único visible para otros módulos
+      Core.Aplicacion/
+      Core.Dominio/
+      Core.Infraestructura/
+      Core.Api/
+    Terceros/ … (misma forma)
+    Taller/ …
+  Pruebas/
+    Arquitectura/               verifica las reglas de la sección 2
+src/frontend/
+  aplicacion/                   cascarón: sesión, menú, permisos
+  bibliotecas/
+    nucleo/                     componentes y servicios comunes
+    terceros/ … taller/         una biblioteca de carga diferida por módulo
+```
+
+El menú y las rutas de la aplicación web se arman con los módulos habilitados y los permisos del usuario.

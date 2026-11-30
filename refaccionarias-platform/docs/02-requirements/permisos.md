@@ -1,0 +1,166 @@
+# Modelo de permisos (RBAC)
+
+Fase 2 — 2026-11-29 — Estado: PROPUESTO
+
+## 1. Modelo
+
+- **Permiso**: una operación sobre un recurso de un módulo, con código `modulo.recurso.operacion` (ejemplo: `ven.venta.cancelar`).
+- **Rol**: conjunto de permisos con nombre. Los roles son configurables por empresa; la plataforma entrega una semilla.
+- **Asignación**: usuario + rol + **alcance**. El alcance es una organización, una empresa o una sucursal. Un usuario puede tener asignaciones distintas en sucursales distintas.
+- **Límite**: algunos permisos llevan un valor (porcentaje máximo de descuento, monto máximo de autorización de compra). El límite se define en el rol.
+- **Permiso de autorizar**: los permisos `*.autorizar` permiten aprobar la excepción que otro usuario solicitó (FR-CORE-009).
+- **Módulo desactivado**: sus permisos de escritura dejan de tener efecto; los de consulta se conservan (BR-CORE-008).
+- **Terminal**: además del permiso del usuario, el tipo de terminal debe admitir el módulo (BR-SYN-003).
+
+Evaluación de una petición: módulo activo en la empresa y sucursal → terminal autorizada para el módulo → el usuario tiene el permiso en el alcance de la sucursal del token → se respeta el límite, o existe una autorización registrada.
+
+Fuentes: D-01 §6.3, D-02 §3.10 y §13, D-05 §8, D-15 §2.4. La granularidad por operación está CONFIRMADA; la semilla de roles es PROPUESTA (DEC-053).
+
+## 2. Roles semilla
+
+| Rol semilla | Actor | Alcance por defecto |
+|---|---|---|
+| Administrador de plataforma | ACT-01 | Organización |
+| Administrador de empresa | ACT-02 | Empresa |
+| Gerente de sucursal | ACT-03 | Sucursal |
+| Supervisor | ACT-04 | Sucursal |
+| Vendedor | ACT-05 | Sucursal |
+| Cajero | ACT-06 | Sucursal |
+| Almacenista | ACT-07 | Sucursal |
+| Comprador | ACT-08 | Empresa |
+| Administrativo | ACT-09 | Empresa |
+| Asesor de servicio | ACT-10 | Sucursal |
+| Jefe de taller | ACT-11 | Sucursal |
+| Mecánico | ACT-12 | Sucursal, limitado a sus órdenes |
+| Dirección (consulta) | ACT-13 | Empresa |
+
+## 3. Matriz de permisos por operación
+
+Claves: **S** = permitido; **L** = permitido con límite; **A** = puede autorizar la excepción de otro; **C** = solo consulta; **P** = solo lo propio (sus documentos, su turno, sus órdenes); vacío = sin acceso.
+
+Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, CA cajero, AL almacenista, CO comprador, AD administrativo, AS asesor de servicio, JT jefe de taller, ME mecánico, DI dirección.
+
+### 3.1 Núcleo y terceros
+
+| Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `core.sucursal.administrar` | S | | | | | | | | | | | |
+| `core.usuario.administrar` | S | | | | | | | | | | | |
+| `core.rol.administrar` | S | | | | | | | | | | | |
+| `core.parametro.editar` | S | L | | | | | | | | | | |
+| `core.folio.administrar` | S | | | | | | | | | | | |
+| `core.modulo.habilitar` | (ACT-01) | | | | | | | | | | | |
+| `core.bitacora.consultar` | S | C | | | | | | | | | | C |
+| `syn.dispositivo.administrar` | S | S | | | | | | | | | | |
+| `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
+| `ter.tercero.editar` | S | S | S | L | | | L | S | L | | | |
+| `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
+| `ter.tercero.fusionar` | S | | | | | | | S | | | | |
+| `ter.unidad.administrar` | S | S | S | S | | | | | S | S | | |
+
+`L` en editar tercero: datos de contacto, no condiciones comerciales ni crédito.
+
+### 3.2 Catálogo e inventarios
+
+| Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `cat.producto.administrar` | S | | | | | | S | | | | | |
+| `cat.precio.administrar` | S | L | | | | | | | | | | |
+| `cat.producto.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
+| `cat.costo.consultar` | S | S | | | | | S | S | | | | C |
+| `aut.catalogo.importar` | S | | | | | | | | | | | |
+| `aut.compatibilidad.revisar` | S | | | | | | S | | | | | |
+| `inv.existencia.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
+| `inv.movimiento.registrar` (entradas y salidas manuales) | | S | | | | S | | | | | | |
+| `inv.ajuste.solicitar` | | S | S | | | S | | | | | | |
+| `inv.ajuste.autorizar` | A | A | L | | | | | | | | | |
+| `inv.conteo.ejecutar` | | S | S | | | S | | | | | | |
+| `inv.traspaso.solicitar` | | S | S | S | | S | | | | | | |
+| `inv.traspaso.autorizar` | | A | A | | | | | | | | | |
+| `inv.traspaso.recibir` | | S | | | | S | | | | | | |
+| `inv.negativo.autorizar` | A | A | | | | | | | | | | |
+| `inv.reserva.liberar` | | S | S | | | S | | | | | | |
+
+### 3.3 Compras, ventas, caja y finanzas
+
+| Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `com.compra.registrar` | | S | | | | | S | | | | | |
+| `com.compra.autorizar` | A | L | | | | | | | | | | |
+| `com.recepcion.registrar` | | S | | | | S | S | | | | | |
+| `com.devolucion.registrar` | | S | | | | | S | | | | | |
+| `ven.cotizacion.crear` | | S | S | S | | | | | S | | | |
+| `ven.venta.crear` | | S | S | S | S | | | | | | | |
+| `ven.descuento.manual` | | L | L | L | L | | | | L | | | |
+| `ven.descuento.autorizar` | A | A | L | | | | | | | | | |
+| `ven.precio.modificar` | | L | L | | | | | | | | | |
+| `ven.precio.autorizar` | A | A | L | | | | | | | | | |
+| `ven.venta.cancelar` (solicitar) | | S | S | S | S | | | | | | | |
+| `ven.cancelacion.autorizar` | A | A | A | | | | | | | | | |
+| `ven.devolucion.registrar` | | S | S | | S | | | | | | | |
+| `ven.devolucion.autorizar` | A | A | A | | | | | | | | | |
+| `ven.anticipo.recibir` | | S | S | | S | | | | | | | |
+| `pos.turno.abrir` | | S | S | | S | | | | | | | |
+| `pos.cobro.registrar` | | S | S | | P | | | | | | | |
+| `pos.movimiento.registrar` (retiros, entradas) | | S | S | | P | | | | | | | |
+| `pos.corte.realizar` | | S | S | | P | | | | | | | |
+| `pos.corte.autorizar_diferencia` | A | A | A | | | | | | | | | |
+| `pos.turno.reabrir` | A | A | | | | | | | | | | |
+| `fin.credito.administrar` | S | | | | | | | S | | | | |
+| `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
+| `fin.abono.registrar` | | S | S | | S | | | S | | | | |
+| `fin.cxp.administrar` | S | | | | | | | S | | | | |
+| `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
+| `fis.factura.cancelar` | A | L | | | | | | S | | | | |
+| `fis.global.emitir` | | | | | | | | S | | | | |
+
+### 3.4 CRM y taller
+
+| Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `crm.actividad.registrar` | | S | S | P | | | | P | P | P | | |
+| `crm.actividad.consultar_todas` | S | S | S | | | | | | | S | | C |
+| `crm.oportunidad.administrar` | | S | S | P | | | | | P | | | |
+| `tal.cita.administrar` | | S | | | | | | | S | S | | |
+| `tal.orden.abrir` | | S | | | | | | | S | S | | |
+| `tal.orden.consultar` | S | S | S | C | C | C | | C | S | S | P | C |
+| `tal.diagnostico.registrar` | | | | | | | | | | S | P | |
+| `tal.presupuesto.elaborar` | | S | | | | | | | S | S | | |
+| `tal.presupuesto.registrar_autorizacion` | | S | | | | | | | S | S | | |
+| `tal.asignacion.administrar` | | S | | | | | | | | S | | |
+| `tal.refaccion.solicitar` | | | | | | | | | S | S | P | |
+| `tal.refaccion.entregar` | | S | | | | S | | | | | | |
+| `tal.refaccion.devolver` | | | | | | S | | | | S | P | |
+| `tal.actividad.registrar` | | | | | | | | | | S | P | |
+| `tal.mano_obra.precio_bajo_minimo.autorizar` | A | A | | | | | | | | L | | |
+| `tal.calidad.liberar` | | S | | | | | | | | S | | |
+| `tal.orden.cerrar` | | S | | | | | | | S | S | | |
+| `tal.orden.entregar` | | S | | | | | | | S | S | | |
+| `tal.entrega.sin_pago.autorizar` | A | A | | | | | | | | | | |
+| `tal.orden.cancelar` | | A | | | | | | | L | S | | |
+| `tal.garantia.registrar` | | S | | | | | | | S | S | | |
+
+### 3.5 Reportes
+
+| Permiso | AE | GS | SU | VE | CA | AL | CO | AD | AS | JT | ME | DI |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| `rep.ventas.consultar` | S | S | S | P | | | | S | | | | S |
+| `rep.inventario.consultar` | S | S | S | | | S | S | | | | | S |
+| `rep.margen.consultar` | S | S | | | | | | | | | | S |
+| `rep.caja.consultar` | S | S | S | | P | | | S | | | | S |
+| `rep.taller.consultar` | S | S | | | | | | | S | S | P | S |
+| `rep.consolidado.consultar` | S | | | | | | | | | | | S |
+
+## 4. Reglas que la matriz debe cumplir
+
+1. Quien solicita una excepción no la autoriza (BR-CORE-011).
+2. Ver costos y márgenes es un permiso aparte de ver precios.
+3. El mecánico solo ve las órdenes donde está asignado y no ve precios de venta ni datos de crédito del cliente.
+4. El cajero no modifica precios ni cancela sin autorización.
+5. Quien ejecuta un conteo no autoriza sus diferencias.
+6. Quien libera calidad no es el técnico que ejecutó, salvo parámetro en contrario (BR-TAL-018).
+7. Ningún rol semilla da acceso a todos los módulos; el administrador de empresa configura, no opera caja ni taller.
+
+## 5. Pendiente
+
+Los límites concretos (porcentaje de descuento por rol, monto de autorización de compras, tolerancia de diferencias de caja) son datos de configuración que debe dar el negocio (DP-26).
