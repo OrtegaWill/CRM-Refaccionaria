@@ -78,6 +78,8 @@ public static partial class ReglasArquitectura
     /// <summary>Palabras del giro que no pueden aparecer en CORE (NFR-MAN-02, CLAUDE.md regla 2). Se comparan palabras completas, sin acentos.</summary>
     public static IReadOnlySet<string> PalabrasProhibidas { get; } = new HashSet<string>(StringComparer.Ordinal)
     {
+        // Venta (arquitectura-core.md §1: producto, venta, vehículo, parte, orden de servicio, factura)
+        "venta", "ventas",
         // Producto, parte y refacción
         "producto", "productos", "parte", "partes", "autoparte", "autopartes", "refaccion", "refacciones",
         "refaccionaria", "refaccionarias", "oem", "aftermarket", "llanta", "llantas", "balata", "balatas",

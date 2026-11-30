@@ -83,6 +83,26 @@ public sealed class ReglaDelGiroPruebas : IDisposable
     }
 
     [Theory]
+    [InlineData("Producto", "producto")]
+    [InlineData("class Venta", "venta")]
+    [InlineData("TotalVentas", "ventas")]
+    [InlineData("Vehículo", "vehiculo")]
+    [InlineData("ParteDelCuerpo", "parte")]
+    [InlineData("OrdenDeServicio", "orden de servicio")]
+    [InlineData("Factura", "factura")]
+    public void La_lista_cubre_cada_palabra_de_arquitectura_core_seccion_1(string texto, string esperada)
+    {
+        Assert.Contains(esperada, ReglasArquitectura.BuscarGiro(texto));
+    }
+
+    [Fact]
+    public void AC_IT001_8_una_clase_Venta_en_core_hace_fallar_la_prueba()
+    {
+        File.WriteAllText(Path.Combine(_carpeta, "Venta.cs"), "namespace Plataforma.Core.Dominio; public sealed class Venta;");
+        Assert.False(ReglasArquitectura.ArchivosSinGiro(_carpeta).Cumple);
+    }
+
+    [Theory]
     [InlineData("FacturarVenta", "facturar")]
     [InlineData("YaFacturado", "facturado")]
     [InlineData("se_facturan_los_folios", "facturan")]
