@@ -2,11 +2,11 @@ using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Xunit;
 
-namespace Plataforma.Pruebas.Integracion.Core.Dominio;
+namespace Plataforma.Pruebas.Unitarias.Core;
 
 /// <summary>
 /// Reglas puras de organización, empresa y sucursal (SPEC-CORE-001 §6 y §7; IT-004 P5 y P6). No tocan la base.
-/// Están en este proyecto porque el de pruebas unitarias aún no referencia el dominio de CORE (ver el reporte de IT-004).
+/// No tocan la base.
 /// </summary>
 public sealed class ReglasDeDominioPruebas
 {
