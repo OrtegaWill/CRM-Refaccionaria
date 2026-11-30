@@ -7,23 +7,28 @@
 
 <section aria-labelledby="m-botones">
   <h2 id="m-botones" class="seccion">Botones</h2>
-  <div class="fila">
+  <p class="nota">Un solo primario por zona: cada fila de abajo es una zona.</p>
+  <div class="fila" data-zona role="group" aria-label="Variantes">
     <button uiBoton variante="primario">Primario</button>
     <button uiBoton variante="secundario">Secundario</button>
     <button uiBoton variante="fantasma">Fantasma</button>
     <button uiBoton variante="destructivo">Destructivo</button>
-    <button uiBoton variante="primario" disabled>Deshabilitado</button>
-    <button uiBoton variante="secundario" disabled>Deshabilitado</button>
   </div>
-  <div class="fila">
+  <div class="fila" data-zona role="group" aria-label="Deshabilitados">
+    <button uiBoton variante="primario" disabled>Primario deshabilitado</button>
+    <button uiBoton variante="secundario" disabled>Secundario deshabilitado</button>
+  </div>
+  <div class="fila" data-zona role="group" aria-label="Tamaños">
     <button uiBoton tamano="compacto">Compacto</button>
     <button uiBoton tamano="normal">Normal</button>
     <button uiBoton tamano="tactil">Táctil</button>
+  </div>
+  <div class="fila" data-zona role="group" aria-label="Acción principal">
     <button uiBoton variante="primario" tamano="principal">
       Acción principal <kbd uiTecla>F9</kbd>
     </button>
   </div>
-  <div class="fila">
+  <div class="fila" data-zona role="group" aria-label="Con icono">
     <button uiBoton variante="primario" [icono]="iconos.agregar">Con icono</button>
     <button uiBoton [soloIcono]="true" [icono]="iconos.buscar" aria-label="Buscar"></button>
     <button
@@ -87,3 +92,135 @@
     <kbd uiTecla>Ctrl K</kbd>
   </div>
 </section>
+
+<section aria-labelledby="m-busqueda">
+  <h2 id="m-busqueda" class="seccion">Búsqueda</h2>
+  <ui-busqueda
+    etiqueta="Búsqueda principal"
+    tamano="principal"
+    atajo="F2"
+    marcador="Escribe un código o una descripción"
+    [(valor)]="textoBusqueda"
+    (buscar)="ultimaBusqueda.set($event)"
+    (accion)="ultimaAccion.set($event)"
+  />
+  <ui-busqueda
+    etiqueta="Búsqueda de lista"
+    marcador="Filtrar la lista"
+    [(valor)]="textoLista"
+    (buscar)="ultimaBusqueda.set($event)"
+    (accion)="ultimaAccion.set($event)"
+  />
+  <p class="nota" aria-live="polite">
+    Emitido con retardo: «{{ ultimaBusqueda() }}». Con Enter: «{{ ultimaAccion() }}».
+  </p>
+</section>
+
+<section aria-labelledby="m-tabla">
+  <h2 id="m-tabla" class="seccion">Tabla de datos</h2>
+  <div class="fila" data-zona role="group" aria-label="Estados de la tabla">
+    <button uiBoton tamano="compacto" (click)="modo.set('ninguna')">Sin selección</button>
+    <button uiBoton tamano="compacto" (click)="modo.set('simple')">Selección simple</button>
+    <button uiBoton tamano="compacto" (click)="modo.set('multiple')">Selección múltiple</button>
+    <button uiBoton tamano="compacto" (click)="cargando.set(!cargando())">Cargando</button>
+    <button uiBoton tamano="compacto" (click)="cantidad.set(0)">Vacía</button>
+    <button uiBoton tamano="compacto" (click)="cantidad.set(25)">25 filas</button>
+    <button uiBoton tamano="compacto" (click)="cantidad.set(10000)">10 000 filas</button>
+  </div>
+  <div class="marco-tabla">
+    <ui-tabla
+      etiqueta="Tabla de ejemplo"
+      [columnas]="columnas"
+      [filas]="filas()"
+      [claveFila]="claveFila"
+      [seleccionable]="modo()"
+      [(seleccion)]="seleccion"
+      [(orden)]="orden"
+      [cargando]="cargando()"
+      tituloVacio="No hay filas"
+      descripcionVacio="Agrega la primera para empezar."
+      accionVacio="Agregar filas de ejemplo"
+      (accionVacioElegida)="cantidad.set(25)"
+      (activar)="activada.set($event.codigo)"
+    />
+  </div>
+  <p class="nota" aria-live="polite">
+    Seleccionadas: {{ seleccion().length }}. Fila activada: {{ activada() }}. Orden:
+    {{ orden()?.clave ?? 'ninguno' }}.
+  </p>
+</section>
+
+<section aria-labelledby="m-superposiciones">
+  <h2 id="m-superposiciones" class="seccion">Panel lateral y diálogo</h2>
+  <div class="fila" data-zona role="group" aria-label="Abrir">
+    <button uiBoton (click)="abrirPanel()">Abrir panel lateral</button>
+    <button uiBoton (click)="abrirDialogo()">Abrir diálogo</button>
+    <button uiBoton variante="destructivo" (click)="abrirConfirmacion()">Abrir confirmación</button>
+  </div>
+  <p class="nota" aria-live="polite">Último resultado: {{ resultado() }}.</p>
+</section>
+
+<section aria-labelledby="m-vacios">
+  <h2 id="m-vacios" class="seccion">Estado vacío y esqueleto</h2>
+  <div class="rejilla">
+    <ui-estado-vacio
+      variante="sin-datos"
+      titulo="Aún no hay nada"
+      descripcion="Cuando agregues algo aparecerá aquí."
+    >
+      <button uiBoton accion>Agregar el primero</button>
+    </ui-estado-vacio>
+    <ui-estado-vacio
+      variante="sin-resultados"
+      titulo="Sin resultados"
+      descripcion="Prueba con otro código o quita los filtros."
+    >
+      <button uiBoton accion>Quitar filtros</button>
+    </ui-estado-vacio>
+    <ui-estado-vacio
+      variante="error"
+      titulo="No se pudo cargar"
+      descripcion="Revisa tu conexión y vuelve a intentarlo."
+    >
+      <button uiBoton accion>Reintentar</button>
+    </ui-estado-vacio>
+  </div>
+  <div class="rejilla">
+    <ui-esqueleto tipo="lineas" [cantidad]="4" />
+    <ui-esqueleto tipo="filas" [cantidad]="3" />
+  </div>
+</section>
+
+<ng-template #contenidoPanel let-ref="ref">
+  <div class="columna">
+    <p class="nota">
+      La pantalla de fondo se conserva. Prueba Tab, Mayús+Tab y Esc: el foco no sale de aquí y
+      vuelve al botón que abrió el panel.
+    </p>
+    <ui-campo etiqueta="Nota" marcador="Escribe algo" [(valor)]="notaPanel" />
+    <div class="fila" data-zona role="group" aria-label="Acciones del panel">
+      <button uiBoton variante="primario" (click)="ref.cerrar('Panel guardado')">Guardar</button>
+      <button uiBoton (click)="ref.cerrar()">Cancelar</button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #contenidoDialogo let-ref="ref">
+  <div class="columna">
+    <ui-campo etiqueta="Motivo" marcador="Escribe el motivo" [(valor)]="notaDialogo" />
+    <div class="fila" data-zona role="group" aria-label="Acciones del diálogo">
+      <button uiBoton variante="primario" (click)="ref.cerrar('Diálogo aceptado')">Aceptar</button>
+      <button uiBoton (click)="ref.cerrar()">Cancelar</button>
+    </div>
+  </div>
+</ng-template>
+
+<ng-template #contenidoConfirmacion let-ref="ref">
+  <div class="columna">
+    <p class="nota">Esta acción no se puede deshacer.</p>
+    <div class="fila" data-zona role="group" aria-label="Acciones de la confirmación">
+      <button uiBoton variante="primario" (click)="ref.cerrar('Confirmado')">Confirmar</button>
+      <button uiBoton (click)="ref.cerrar()">Volver</button>
+    </div>
+  </div>
+</ng-template>
