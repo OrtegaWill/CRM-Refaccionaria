@@ -5,7 +5,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 ## Dónde estamos
 
 - Etapa 0 del roadmap: supuestos confirmados (DEC-058), ADR aceptados (DEC-059), especificaciones de la Etapa 1 aprobadas (DEC-060).
-- Etapa 1 (cimientos): IT-001 **aceptada con condiciones por el aprobador**. Revisada sin fallos, doce criterios verificados, pull request 1 con integración continua en verde. El programador-1 está aplicando las correcciones C7 y C8; después, nueva revisión e integración continua, y aceptación de Ortega.
+- Etapa 1 (cimientos): IT-001 **lista para la aceptación de Ortega**. Condiciones del aprobador cumplidas (C7, C8 y registro de pendientes), cuarta revisión aprobada, doce criterios verificados, integración continua en verde sobre `9ae1fda` (pull request 1).
 
 ## Iteraciones abiertas y reservas vigentes
 
@@ -13,7 +13,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-001 Estructura de la solución y cimientos del servidor — **En curso (correcciones C7 y C8 tras la aprobación con condiciones)** | programador-1 | `iter/IT-001-estructura-backend` | `/root/wt/IT-001` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CLAUDE.md` (línea de comandos); `docs/iteraciones/IT-001.md` (solo la sección "Reporte del programador") | 2026-11-30 |
+| IT-001 Estructura de la solución y cimientos del servidor — **En aprobación: espera la aceptación de Ortega** | programador-1 | `iter/IT-001-estructura-backend` | `/root/wt/IT-001` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CLAUDE.md` (línea de comandos); `docs/iteraciones/IT-001.md` (solo la sección "Reporte del programador") | 2026-11-30 |
 
 ## Cola
 
@@ -36,7 +36,7 @@ El detalle de cada pendiente está en `docs/iteraciones/IT-001.md`, sección "Pe
 
 ## Bloqueos y pendientes para Ortega
 
-1. **Aceptar IT-001** cuando terminen C7 y C8 y vuelva a pasar la revisión y la integración continua.
+1. **Aceptar IT-001**: todo lo demás está cumplido. Con la aceptación se integra el pull request 1.
 2. **Decidir antes de la iteración 3:**
    - la forma de las rutas: rutas mínimas, como están hoy, o controladores, como dicen las especificaciones;
    - si la opción de arrancar sin migrar puede existir en producción;
