@@ -31,14 +31,14 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
 
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer token-que-no-debe-aparecer");
         var respuesta = await cliente.SendAsync(peticion);
-        return (respuesta, LineasDeLaPeticion(fabrica.Registro.Lineas));
+        return (respuesta, [.. fabrica.Registro.Lineas.Where(l => l.Categoria != CategoriaArranque)]);
     }
 
     /// <summary>
     /// El anfitrión escribe su línea de arranque («Application started…») de forma asíncrona respecto de CreateClient:
     /// si llega después de limpiar, cae dentro de las líneas de la petición. Se espera a que el anfitrión dé el arranque
-    /// por hecho y, si su nivel de registro la admite, a que la línea ya esté registrada. La garantía de fondo es el
-    /// filtro de <see cref="LineasDeLaPeticion"/>; esta espera solo evita el ruido.
+    /// por hecho; la garantía de fondo es que <see cref="Pedir"/> descarta la categoría de arranque. Las pruebas de
+    /// datos sensibles examinan todo lo demás; las de correlación, solo las líneas de la petición.
     /// </summary>
     private static async Task EsperarArranque(FabricaAnfitrion fabrica)
     {
@@ -47,13 +47,6 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
         while (!arrancado.IsCancellationRequested)
         {
             Assert.True(DateTime.UtcNow < limite, "El anfitrión no terminó de arrancar en 10 s.");
-            await Task.Delay(5);
-        }
-
-        var gracia = DateTime.UtcNow.AddSeconds(1);
-        while (DateTime.UtcNow < gracia
-            && !fabrica.Registro.Lineas.Any(l => l.Categoria == CategoriaArranque && l.Mensaje.StartsWith("Application started", StringComparison.Ordinal)))
-        {
             await Task.Delay(5);
         }
     }
@@ -67,6 +60,7 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
 
     private static void TodasLlevanCorrelacion(IReadOnlyList<LineaRegistro> lineas, string esperada)
     {
+        lineas = LineasDeLaPeticion(lineas);
         Assert.NotEmpty(lineas);
         foreach (var linea in lineas)
         {
@@ -132,7 +126,7 @@ public sealed class RegistroDeAccesoPruebas : IDisposable
         Assert.NotEqual("malo\"{}<script>", devuelta);
         Assert.Equal(devuelta, Acceso(lineas).Correlacion);
         TodasLlevanCorrelacion(lineas, devuelta);
-        Assert.DoesNotContain(lineas, l => l.Correlacion!.Contains('<', StringComparison.Ordinal));
+        Assert.DoesNotContain(LineasDeLaPeticion(lineas), l => l.Correlacion!.Contains('<', StringComparison.Ordinal));
     }
 
     [Fact]
