@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Anfitrion.Sucursal</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
+  </ItemGroup>
+</Project>
