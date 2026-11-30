@@ -107,7 +107,7 @@
   --text-2: #B9BFC8;      /* 9.6:1 */
   --text-3: #9AA1AB;      /* 6.8:1 */
   --primary: #3D6BF0;     /* texto blanco encima: 4.6:1 */
-  --primary-hover: #5A80F5;
+  --primary-hover: #2F5BDB;  /* SC-005 opción B: 5.8:1 con --on-primary; 3.1:1 sobre --surface */
   --on-primary: #FFFFFF;  /* 4.6:1 sobre --primary */
   --primary-soft: #1A2648;
   --primary-text: #9DB9FF; /* 7.7:1 sobre primary-soft */

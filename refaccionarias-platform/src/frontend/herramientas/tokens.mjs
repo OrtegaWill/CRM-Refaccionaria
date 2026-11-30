@@ -68,5 +68,5 @@ export const PARES_TEXTO = [
 /** Texto sobre el color de acción (botón primario, en reposo y en hover). */
 export const PARES_SOBRE_PRIMARIO = [['on-primary', 'primary']];
 
-// Hallazgo de IT-002: en oscuro, --on-primary sobre --primary-hover queda en 3.6:1, bajo el mínimo.
-// Por eso el botón primario no usa --primary-hover como fondo.
+/** Texto sobre el fondo del hover del botón primario (SC-005, opción B). */
+export const PARES_HOVER = [['on-primary', 'primary-hover']];
