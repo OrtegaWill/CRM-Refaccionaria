@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compartido.Configuracion;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Infraestructura;
+using Plataforma.Core.Infraestructura.Datos;
 
 namespace Plataforma.Core.Api;
 
@@ -18,11 +18,10 @@ public sealed class CoreModulo : IModulo
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
-        // La cadena se lee al crear el contexto, no aquí, para tomar la configuración ya completa.
+        // El contexto se monta sobre la conexión y la transacción de la operación (ADR-014 D2), que el anfitrión registra
+        // con la cadena ya normalizada. El módulo no lee la cadena ni conoce la versión de MySQL.
         servicios.AddDbContext<CoreContexto>((proveedor, opciones) =>
-            opciones.UseMySql(
-                CadenaConexionPlataforma.Normalizar(proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion]),
-                new MySqlServerVersion(VersionMySql.Servidor)));
+            opciones.UsarLaOperacion(proveedor.GetRequiredService<IConexionOperacion>()));
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
     }
 

@@ -4,6 +4,7 @@ using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
 using Plataforma.Anfitrion.Sucursal.Registro;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Anfitrion.Sucursal;
@@ -26,6 +27,7 @@ public static class AnfitrionSucursal
         constructor.Services.Configure<OpcionesPlataforma>(constructor.Configuration.GetSection(OpcionesPlataforma.Seccion));
         constructor.Services.AddSingleton<IReloj, RelojSistema>();
         constructor.Services.AddSingleton<IGeneradorIdentificador, GeneradorIdentificador>();
+        constructor.Services.AgregarConexionDeOperacion();
 
         var fuente = new FuenteDeRutas();
         constructor.Services.AddSingleton(fuente);
