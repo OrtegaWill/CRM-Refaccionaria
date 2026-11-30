@@ -15,6 +15,8 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
+| IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | `iter/IT-011-canal-permisos` | `/root/wt/IT-011` | En `src/backend/`: `Compartido/`, `Anfitrion.Sucursal/`, `Modulos/Core/`, `Pruebas/`, `desarrollo/`, `LEEME.md`, `Plataforma.sln` y los `.csproj` nuevos; `database/migrations/core/` | 2026-11-30 |
+| IT-012 Cascarón de la aplicación web | programador-2 | `iter/IT-012-cascaron` | `/root/wt/IT-012` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/notificacion/`, `bibliotecas/ui/tokens/tokens.css`, `bibliotecas/ui/index.ts`, `herramientas/`, `angular.json`, `package.json` (solo guiones), `LEEME.md`; `.github/workflows/frontend.yml` si hace falta | 2026-11-30 |
 
 ## Iteraciones cerradas
 
