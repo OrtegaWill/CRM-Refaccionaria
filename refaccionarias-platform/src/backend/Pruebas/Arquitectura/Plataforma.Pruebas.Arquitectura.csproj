@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <AssemblyName>Plataforma.Pruebas.Arquitectura</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio" />
+    <PackageReference Include="NetArchTest.Rules" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
+    <ProjectReference Include="../../Modulos/Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Core/Core.Dominio/Plataforma.Core.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Core/Core.Aplicacion/Plataforma.Core.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Core/Core.Infraestructura/Plataforma.Core.Infraestructura.csproj" />
+    <ProjectReference Include="../../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
+  </ItemGroup>
+</Project>

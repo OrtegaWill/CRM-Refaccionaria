@@ -5,3 +5,10 @@ obj/
 *.log
 .vs/
 dist/
+TestResults/
+*.user
+.idea/
+.vscode/
+*.pfx
+*.pem
+*.key

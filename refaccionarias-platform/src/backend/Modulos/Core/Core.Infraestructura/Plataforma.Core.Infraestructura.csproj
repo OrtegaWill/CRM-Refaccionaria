@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Core.Infraestructura</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Pomelo.EntityFrameworkCore.MySql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Core.Dominio/Plataforma.Core.Dominio.csproj" />
+    <ProjectReference Include="../Core.Aplicacion/Plataforma.Core.Aplicacion.csproj" />
+    <ProjectReference Include="../Core.Contratos/Plataforma.Core.Contratos.csproj" />
+  </ItemGroup>
+</Project>

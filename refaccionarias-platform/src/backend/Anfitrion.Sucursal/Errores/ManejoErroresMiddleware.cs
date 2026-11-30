@@ -1,0 +1,59 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using Plataforma.Anfitrion.Sucursal.Correlacion;
+using Plataforma.Compartido;
+
+namespace Plataforma.Anfitrion.Sucursal.Errores;
+
+/// <summary>Cuerpo de error de catalogo-api §1.</summary>
+public sealed record ErrorApi(
+    string Tipo,
+    string Codigo,
+    string Mensaje,
+    IReadOnlyList<DetalleError> Detalle,
+    string Correlacion);
+
+/// <summary>
+/// Convierte cualquier excepción no controlada en un 500 con el formato de error, sin detalles
+/// internos; el detalle va solo al registro técnico, con la correlación.
+/// </summary>
+public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<ManejoErroresMiddleware> registro)
+{
+    private static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public async Task InvokeAsync(HttpContext contexto)
+    {
+        try
+        {
+            await siguiente(contexto);
+        }
+        catch (OperationCanceledException) when (contexto.RequestAborted.IsCancellationRequested)
+        {
+            // El cliente cerró la conexión: no es un error del servidor.
+        }
+        catch (Exception excepcion)
+        {
+            registro.LogError(excepcion, "Error no controlado en {Metodo} {Ruta}", contexto.Request.Method, contexto.Request.Path);
+
+            if (contexto.Response.HasStarted)
+            {
+                throw;
+            }
+
+            contexto.Response.Clear();
+            contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
+            contexto.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            contexto.Response.ContentType = "application/json";
+            var cuerpo = new ErrorApi(
+                "error-interno",
+                "ERR-INTERNO",
+                "Ocurrió un error inesperado. Informe la correlación a soporte.",
+                [],
+                contexto.Obtener());
+            await JsonSerializer.SerializeAsync(contexto.Response.Body, cuerpo, OpcionesJson);
+        }
+    }
+}

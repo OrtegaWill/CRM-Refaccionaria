@@ -1,0 +1,56 @@
+using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Anfitrion.Sucursal.Configuracion;
+using Plataforma.Anfitrion.Sucursal.Correlacion;
+using Plataforma.Anfitrion.Sucursal.Errores;
+using Plataforma.Anfitrion.Sucursal.Registro;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Modulos;
+
+namespace Plataforma.Anfitrion.Sucursal;
+
+/// <summary>Arranque del servidor de sucursal: configuración, módulos, canal de peticiones y rutas.</summary>
+public static class AnfitrionSucursal
+{
+    public static WebApplication Construir(WebApplicationBuilder constructor, IReadOnlyList<IModulo> modulos)
+    {
+        ArgumentNullException.ThrowIfNull(constructor);
+        ArgumentNullException.ThrowIfNull(modulos);
+
+        constructor.Logging.ClearProviders();
+        constructor.Logging.AddJsonConsole(o => o.IncludeScopes = true);
+        // El registro de acceso propio sustituye al de inicio y fin de petición de ASP.NET, que se emite antes de que
+        // exista la correlación. Y el de la plataforma no depende de los niveles configurados para Microsoft.*.
+        constructor.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+        constructor.Logging.AddFilter(RegistroDeAccesoMiddleware.Categoria, LogLevel.Information);
+
+        constructor.Services.Configure<OpcionesPlataforma>(constructor.Configuration.GetSection(OpcionesPlataforma.Seccion));
+        constructor.Services.AddSingleton<IReloj, RelojSistema>();
+        constructor.Services.AddSingleton<IGeneradorIdentificador, GeneradorIdentificador>();
+
+        var fuente = new FuenteDeRutas();
+        constructor.Services.AddSingleton(fuente);
+        constructor.Services.AddHostedService<VerificadorArranque>();
+        constructor.Services.AddHostedService<MigracionesAlArrancar>();
+
+        foreach (var modulo in modulos)
+        {
+            constructor.Services.AddSingleton(modulo);
+            modulo.RegistrarServicios(constructor.Services, constructor.Configuration);
+        }
+
+        var aplicacion = constructor.Build();
+
+        aplicacion.UseMiddleware<CorrelacionMiddleware>();
+        aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
+        aplicacion.UseMiddleware<ManejoErroresMiddleware>();
+
+        // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
+        foreach (var modulo in aplicacion.Services.GetServices<IModulo>())
+        {
+            modulo.MapearRutas(aplicacion.MapGroup($"/api/v1/{modulo.Declaracion.Codigo}"));
+        }
+
+        fuente.Asignar(aplicacion);
+        return aplicacion;
+    }
+}

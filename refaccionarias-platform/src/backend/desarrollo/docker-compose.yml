@@ -1,0 +1,21 @@
+# MySQL de desarrollo (ADR-003, D2: serie 8.4). Solo para el equipo del desarrollador.
+# Las contraseñas vienen del archivo .env (copia de .env.ejemplo, que no se versiona). Nada de esto es de producción.
+services:
+  mysql:
+    image: mysql:8.4
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copie .env.ejemplo a .env y defina MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-plataforma_dev}
+    ports:
+      - "127.0.0.1:${MYSQL_PUERTO:-3307}:3306"
+    volumes:
+      - datos-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysql -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" -e \"SELECT 1\" >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  datos-mysql:

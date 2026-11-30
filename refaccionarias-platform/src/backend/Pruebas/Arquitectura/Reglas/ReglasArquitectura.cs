@@ -1,0 +1,190 @@
+using System.Reflection;
+using System.Text;
+using System.Text.RegularExpressions;
+using NetArchTest.Rules;
+
+namespace Plataforma.Pruebas.Arquitectura.Reglas;
+
+/// <summary>Resultado de una regla: cumple, o la lista de lo que la viola.</summary>
+public sealed record ResultadoRegla(string Regla, IReadOnlyList<string> Violaciones)
+{
+    public bool Cumple => Violaciones.Count == 0;
+
+    public override string ToString() => Cumple ? $"{Regla}: cumple" : $"{Regla}: {string.Join("; ", Violaciones)}";
+}
+
+/// <summary>
+/// Reglas de arquitectura de arquitectura-modular §2 (NFR-MAN-01, NFR-MAN-02). Cada regla recibe el prefijo raíz
+/// de los espacios de nombres (<c>Plataforma</c> en el código real) para poder correrse también sobre casos
+/// deliberadamente incorrectos y demostrar que la prueba falla.
+/// </summary>
+public static partial class ReglasArquitectura
+{
+    private static readonly string[] CapasInternas = ["Dominio", "Aplicacion", "Infraestructura", "Api"];
+
+    /// <summary>Espacio de nombres raíz del módulo. NetArchTest compara espacios de nombres completos, sin punto final.</summary>
+    private static string Ns(string raiz, ModuloDef modulo) => $"{raiz}.{modulo.Nombre}";
+
+    private static List<string> Violan(IEnumerable<Assembly> ensamblados, string origen, string[] prohibidos)
+    {
+        if (prohibidos.Length == 0)
+        {
+            return [];
+        }
+
+        var resultado = Types.InAssemblies(ensamblados)
+            .That().ResideInNamespaceStartingWith(origen)
+            .ShouldNot().HaveDependencyOnAny(prohibidos)
+            .GetResult();
+        return [.. resultado.FailingTypeNames ?? []];
+    }
+
+    /// <summary>(a) Un módulo solo referencia de otro su proyecto de contratos.</summary>
+    public static ResultadoRegla SoloContratosAjenos(IEnumerable<Assembly> ensamblados, string raiz, ModuloDef modulo)
+    {
+        var ajenos = TablaDeModulos.Todos.Where(m => m != modulo)
+            .SelectMany(m => CapasInternas.Select(capa => $"{raiz}.{m.Nombre}.{capa}"))
+            .ToArray();
+        return new ResultadoRegla($"(a) {modulo.Nombre} solo usa contratos ajenos", Violan(ensamblados, Ns(raiz, modulo), ajenos));
+    }
+
+    /// <summary>(b) Un módulo solo depende de los módulos del grafo permitido (directos o transitivos).</summary>
+    public static ResultadoRegla SoloGrafoPermitido(IEnumerable<Assembly> ensamblados, string raiz, ModuloDef modulo)
+    {
+        var permitidos = TablaDeModulos.Permitidos(modulo);
+        var prohibidos = TablaDeModulos.Todos
+            .Where(m => m != modulo && !permitidos.Contains(m.Codigo))
+            .Select(m => Ns(raiz, m))
+            .ToArray();
+        return new ResultadoRegla($"(b) {modulo.Nombre} solo depende del grafo permitido", Violan(ensamblados, Ns(raiz, modulo), prohibidos));
+    }
+
+    /// <summary>(d) Dominio y aplicación no dependen de infraestructura ni de la API.</summary>
+    public static ResultadoRegla CapasLimpias(IEnumerable<Assembly> ensamblados, string raiz, ModuloDef modulo)
+    {
+        var ns = Ns(raiz, modulo);
+        string[] prohibidos = [ns + ".Infraestructura", ns + ".Api"];
+        var lista = ensamblados.ToList();
+        var violaciones = Violan(lista, ns + ".Dominio", prohibidos);
+        violaciones.AddRange(Violan(lista, ns + ".Aplicacion", prohibidos));
+        return new ResultadoRegla($"(d) {modulo.Nombre}: dominio y aplicación no dependen de infraestructura ni de la API", violaciones);
+    }
+
+    public static IReadOnlyList<Type> TiposDe(IEnumerable<Assembly> ensamblados, string prefijoEspacio) =>
+        [.. ensamblados.SelectMany(a => a.GetTypes()).Where(t => t.Namespace?.StartsWith(prefijoEspacio, StringComparison.Ordinal) == true)];
+
+    // ---- (c) el núcleo no conoce el giro ----
+
+    /// <summary>Palabras del giro que no pueden aparecer en CORE (NFR-MAN-02, CLAUDE.md regla 2). Se comparan palabras completas, sin acentos.</summary>
+    public static IReadOnlySet<string> PalabrasProhibidas { get; } = new HashSet<string>(StringComparer.Ordinal)
+    {
+        // Venta (arquitectura-core.md §1: producto, venta, vehículo, parte, orden de servicio, factura)
+        "venta", "ventas",
+        // Producto, parte y refacción
+        "producto", "productos", "parte", "partes", "autoparte", "autopartes", "refaccion", "refacciones",
+        "refaccionaria", "refaccionarias", "oem", "aftermarket", "llanta", "llantas", "balata", "balatas",
+        "amortiguador", "amortiguadores", "carroceria", "chasis", "kilometraje", "odometro",
+        // Vehículo
+        "vehiculo", "vehiculos", "vehicular", "vehiculares", "automovil", "automoviles", "automotriz", "automotrices",
+        "automotor", "automotores", "camioneta", "camionetas", "vin", "placa", "placas",
+        // Taller
+        "taller", "talleres", "mecanico", "mecanicos", "mecanica",
+        // Fiscal de México
+        "cfdi", "sat", "rfc", "pac", "timbre", "timbres", "timbrado", "timbrar", "timbrada", "timbrados",
+        "factura", "facturas", "facturar", "facturado", "facturada", "facturados", "facturadas", "facturando",
+        "facturan", "facture", "facturacion", "facturaciones", "autofactura", "autofacturas", "autofacturacion",
+    };
+
+    private const string ConAcento = "áéíóúüñÁÉÍÓÚÜÑ";
+    private const string SinAcento = "aeiouunAEIOUUN";
+
+    [GeneratedRegex("[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+")]
+    private static partial Regex Palabra();
+
+    public static IReadOnlyList<string> Palabras(string texto)
+    {
+        // Sin Normalize: con InvariantGlobalization no descompone los acentos.
+        var sinAcentos = new StringBuilder(texto.Length);
+        foreach (var c in texto)
+        {
+            var i = ConAcento.IndexOf(c, StringComparison.Ordinal);
+            sinAcentos.Append(i < 0 ? c : SinAcento[i]);
+        }
+
+        return [.. Palabra().Matches(sinAcentos.ToString()).Select(m => m.Value.ToLowerInvariant())];
+    }
+
+    /// <summary>Palabras prohibidas que aparecen en <paramref name="texto"/> (un identificador, una línea, un archivo).</summary>
+    public static IReadOnlyList<string> BuscarGiro(string texto)
+    {
+        var palabras = Palabras(texto);
+        var halladas = palabras.Where(PalabrasProhibidas.Contains).ToList();
+        for (var i = 0; i + 2 < palabras.Count; i++)
+        {
+            if (palabras[i] is "orden" or "ordenes" && palabras[i + 1] == "de" && palabras[i + 2] == "servicio")
+            {
+                halladas.Add("orden de servicio");
+            }
+        }
+
+        for (var i = 0; i + 1 < palabras.Count; i++)
+        {
+            if (palabras[i] is "orden" or "ordenes" && palabras[i + 1] == "servicio")
+            {
+                halladas.Add("orden servicio");
+            }
+        }
+
+        return halladas;
+    }
+
+    /// <summary>Nombres de espacios, tipos y miembros de los tipos bajo <paramref name="prefijoEspacio"/>.</summary>
+    public static ResultadoRegla NombresSinGiro(IEnumerable<Assembly> ensamblados, string prefijoEspacio)
+    {
+        const BindingFlags Todo = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly;
+        var violaciones = new List<string>();
+        foreach (var tipo in TiposDe(ensamblados, prefijoEspacio))
+        {
+            var nombres = new List<string> { tipo.FullName ?? tipo.Name };
+            nombres.AddRange(tipo.GetMembers(Todo).Select(m => $"{tipo.FullName}.{m.Name}"));
+            foreach (var nombre in nombres)
+            {
+                violaciones.AddRange(BuscarGiro(nombre).Select(p => $"'{p}' en {nombre}"));
+            }
+        }
+
+        return new ResultadoRegla("(c) nombres del núcleo sin giro", violaciones);
+    }
+
+    /// <summary>Código fuente y guiones SQL de una carpeta: ni el nombre de los archivos ni su texto mencionan el giro.</summary>
+    public static ResultadoRegla ArchivosSinGiro(string carpeta)
+    {
+        var violaciones = new List<string>();
+        if (Directory.Exists(carpeta))
+        {
+            var archivos = Directory.EnumerateFiles(carpeta, "*.*", SearchOption.AllDirectories)
+                .Where(a => a.EndsWith(".cs", StringComparison.Ordinal) || a.EndsWith(".sql", StringComparison.Ordinal))
+                .Where(a => !a.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}", StringComparison.Ordinal)
+                         && !a.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}", StringComparison.Ordinal));
+            foreach (var archivo in archivos)
+            {
+                violaciones.AddRange(BuscarGiro(Path.GetFileName(archivo)).Select(p => $"'{p}' en el nombre de {archivo}"));
+                violaciones.AddRange(BuscarGiro(File.ReadAllText(archivo)).Distinct().Select(p => $"'{p}' en {archivo}"));
+            }
+        }
+
+        return new ResultadoRegla("(c) archivos del núcleo sin giro", violaciones);
+    }
+
+    /// <summary>Carpeta <c>refaccionarias-platform</c>, la que contiene <c>src</c> y <c>database</c>.</summary>
+    public static string RaizDePlataforma()
+    {
+        var directorio = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directorio is not null && !File.Exists(Path.Combine(directorio.FullName, "Plataforma.sln")))
+        {
+            directorio = directorio.Parent;
+        }
+
+        return directorio?.Parent?.Parent?.FullName ?? throw new InvalidOperationException("No se encontró Plataforma.sln hacia arriba.");
+    }
+}
