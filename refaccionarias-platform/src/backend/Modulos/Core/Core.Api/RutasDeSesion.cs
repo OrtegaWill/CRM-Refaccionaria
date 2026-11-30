@@ -106,6 +106,7 @@ internal static class RutasDeSesion
         }
 
         var cierre = await cerrar.EjecutarAsync(valida.Valor, cancelacion);
+        // Cualquier fallo del cierre (la sesión ya no existe o cambió a la vez) responde lo mismo que una sesión no válida: ni 409 ni 500.
         return cierre.EsCorrecto
             ? Results.NoContent()
             : Error(http, StatusCodes.Status401Unauthorized, TipoAutenticacion, ErroresCore.SesionNoValida());

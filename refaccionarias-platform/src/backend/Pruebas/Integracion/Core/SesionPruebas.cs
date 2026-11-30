@@ -682,4 +682,79 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.True((await renovar).EsCorrecto);
         Assert.True((await cerrar).EsCorrecto || (await cerrar).Error!.Codigo == ErroresCore.CodigoVersionObsoleta);
     }
+
+    // ---- m-b: el choque de versiones, provocado de forma controlada (no depende de la carrera) ----
+
+    [Fact]
+    public async Task AC_IT005_8_cerrar_con_un_choque_de_version_devuelve_version_obsoleta_y_no_deja_la_sesion_cerrada()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var sesion = await e.IniciarCorrectamenteAsync("ana");
+        var actual = (await e.ValidarAsync(sesion.Tokens.TokenAcceso)).Valor;
+
+        e.Choque.Activo = true;
+        var cierre = await e.EnOperacionAsync(s => s.GetRequiredService<CerrarSesion>().EjecutarAsync(actual, CancellationToken.None));
+        e.Choque.Activo = false;
+
+        Assert.Equal(ErroresCore.CodigoVersionObsoleta, cierre.Error!.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.True((await e.ValidarAsync(sesion.Tokens.TokenAcceso)).EsCorrecto);
+    }
+
+    [Fact]
+    public async Task AC_IT005_8_PS_01_cerrar_por_http_con_un_choque_de_version_responde_401_uniforme_y_no_409_ni_500()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var inicio = await EscenarioDeSesion.LeerJsonAsync(await e.PostAsync("/api/v1/core/sesiones", new { nombreAcceso = "ana", contrasena = EscenarioDeSesion.Contrasena }));
+        var acceso = inicio.GetProperty("tokens").GetProperty("tokenAcceso").GetString()!;
+
+        e.Choque.Activo = true;
+        var respuesta = await e.CerrarPorHttpAsync(acceso);
+        e.Choque.Activo = false;
+
+        Assert.Equal(System.Net.HttpStatusCode.Unauthorized, respuesta.StatusCode);
+        var cuerpo = await EscenarioDeSesion.LeerJsonAsync(respuesta);
+        Assert.Equal("autenticacion", cuerpo.GetProperty("tipo").GetString());
+        Assert.Equal(ErroresCore.CodigoSesionNoValida, cuerpo.GetProperty("codigo").GetString());
+    }
+
+    [Fact]
+    public async Task AC_IT005_8_renovar_con_un_choque_de_version_se_rechaza_como_sesion_y_no_como_error_del_servidor()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var sesion = await e.IniciarCorrectamenteAsync("ana");
+
+        e.Choque.Activo = true;
+        var rotacion = await e.RenovarAsync(sesion.Tokens.TokenRenovacion);
+        e.Choque.Activo = false;
+
+        Assert.Equal(RechazoDeRenovacion.Sesion, rotacion.Valor.Rechazo);
+        Assert.Equal(RechazoDeRenovacion.Ninguno, (await e.RenovarAsync(sesion.Tokens.TokenRenovacion)).Valor.Rechazo);
+    }
+
+    // ---- m-a: renovar con la sucursal suspendida ----
+
+    [Fact]
+    public async Task SPEC_CORE_001_6_renovar_con_la_sucursal_suspendida_se_rechaza_y_cierra_la_sesion_y_tras_reactivar_hay_que_iniciar_de_nuevo()
+    {
+        using var e = await NuevoEscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var sesion = await e.IniciarCorrectamenteAsync("ana");
+
+        await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>()
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, OrigenDelCambio.Anonimo, CancellationToken.None));
+        var rechazada = await e.RenovarAsync(sesion.Tokens.TokenRenovacion);
+
+        Assert.Equal(RechazoDeRenovacion.Sesion, rechazada.Valor.Rechazo);
+        Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'cerrada' AND motivo = 'sucursal_no_activa' AND token_acceso_resumen IS NULL"));
+
+        await e.EnOperacionAsync(s => s.GetRequiredService<ReactivarSucursal>()
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.Equal(RechazoDeRenovacion.Sesion, (await e.RenovarAsync(sesion.Tokens.TokenRenovacion)).Valor.Rechazo);
+        Assert.False((await e.ValidarAsync(sesion.Tokens.TokenAcceso)).EsCorrecto);
+        Assert.NotNull(await e.IniciarCorrectamenteAsync("ana"));
+    }
 }

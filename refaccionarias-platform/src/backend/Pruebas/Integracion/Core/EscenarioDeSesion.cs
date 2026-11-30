@@ -19,6 +19,52 @@ public sealed class RelojAjustable(DateTimeOffset inicio) : IReloj
     public void Avanzar(TimeSpan tiempo) => Ahora += tiempo;
 }
 
+/// <summary>
+/// Interruptor del choque de versiones: con <see cref="Activo"/>, la siguiente escritura de una sesión encuentra la fila ya
+/// cambiada por "otra operación", como en una carrera real pero de forma controlada y sin depender del reloj ni de los hilos.
+/// </summary>
+public sealed class ChoqueDeVersion
+{
+    public bool Activo { get; set; }
+}
+
+/// <summary>
+/// Decora el repositorio real de sesiones: antes de guardar, si el interruptor está activo, sube la versión de las sesiones
+/// seguidas con otra conexión. El guardado del contexto exige la versión leída y falla como en una escritura simultánea.
+/// </summary>
+internal sealed class RepositorioDeSesionesConChoque(IRepositorioSesiones interno, ChoqueDeVersion choque, string cadena) : IRepositorioSesiones
+{
+    public Task AgregarAsync(Sesion sesion, CancellationToken cancelacion) => interno.AgregarAsync(sesion, cancelacion);
+
+    public Task<Sesion?> BuscarPorAccesoAsync(byte[] resumen, CancellationToken cancelacion) => interno.BuscarPorAccesoAsync(resumen, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarAsync(Guid id, CancellationToken cancelacion) => interno.BuscarParaModificarAsync(id, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarPorRenovacionAsync(byte[] resumen, CancellationToken cancelacion) =>
+        interno.BuscarParaModificarPorRenovacionAsync(resumen, cancelacion);
+
+    public Task<Sesion?> BuscarParaModificarPorRenovacionAnteriorAsync(byte[] resumen, CancellationToken cancelacion) =>
+        interno.BuscarParaModificarPorRenovacionAnteriorAsync(resumen, cancelacion);
+
+    public Task<IReadOnlyList<Sesion>> ListarActivasParaModificarAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        interno.ListarActivasParaModificarAsync(usuarioId, cancelacion);
+
+    public Task<IReadOnlyList<Sesion>> ListarDeUsuarioAsync(Guid usuarioId, int limite, CancellationToken cancelacion) =>
+        interno.ListarDeUsuarioAsync(usuarioId, limite, cancelacion);
+
+    public async Task GuardarAsync(CancellationToken cancelacion)
+    {
+        if (choque.Activo)
+        {
+            await using var conexion = new MySqlConnection(cadena);
+            await conexion.OpenAsync(cancelacion);
+            await new MySqlCommand("UPDATE core_sesion SET version = version + 1 WHERE estado = 'activa'", conexion).ExecuteNonQueryAsync(cancelacion);
+        }
+
+        await interno.GuardarAsync(cancelacion);
+    }
+}
+
 /// <summary>Verificador de terminal de pruebas: reconoce los tokens que se le den, con el estado que se le dé.</summary>
 public sealed class VerificadorDePrueba : IVerificadorDispositivo
 {
@@ -57,8 +103,10 @@ public sealed class EscenarioDeSesion : IDisposable
 
     private readonly FabricaAnfitrion _fabrica;
 
-    private EscenarioDeSesion(FabricaAnfitrion fabrica, string cadena, RelojAjustable reloj, VerificadorDePrueba verificador, ProveedorRegistroCapturado registro)
+    private EscenarioDeSesion(
+        FabricaAnfitrion fabrica, string cadena, RelojAjustable reloj, VerificadorDePrueba verificador, ProveedorRegistroCapturado registro, ChoqueDeVersion choque)
     {
+        Choque = choque;
         _fabrica = fabrica;
         Cadena = cadena;
         Reloj = reloj;
@@ -68,6 +116,8 @@ public sealed class EscenarioDeSesion : IDisposable
     }
 
     public string Cadena { get; }
+
+    public ChoqueDeVersion Choque { get; }
 
     public RelojAjustable Reloj { get; }
 
@@ -85,6 +135,7 @@ public sealed class EscenarioDeSesion : IDisposable
         var cadena = await mysql.CrearBaseVaciaAsync();
         var reloj = new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
         var verificador = new VerificadorDePrueba();
+        var choque = new ChoqueDeVersion();
         var configuracion = new Dictionary<string, string?>
         {
             ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
@@ -107,9 +158,15 @@ public sealed class EscenarioDeSesion : IDisposable
             {
                 s.AddSingleton<IReloj>(reloj);
                 s.AddSingleton<IVerificadorDispositivo>(verificador);
+                s.AddSingleton(choque);
+
+                // El repositorio real de sesiones es interno de la infraestructura: se crea por su nombre y se decora.
+                var real = Type.GetType("Plataforma.Core.Infraestructura.Repositorios.RepositorioSesiones, Plataforma.Core.Infraestructura", throwOnError: true)!;
+                s.AddScoped<IRepositorioSesiones>(proveedor => new RepositorioDeSesionesConChoque(
+                    (IRepositorioSesiones)ActivatorUtilities.CreateInstance(proveedor, real), choque, cadena));
             });
         var registro = fabrica.Registro;
-        var escenario = new EscenarioDeSesion(fabrica, cadena, reloj, verificador, registro); // arranca el anfitrión y migra
+        var escenario = new EscenarioDeSesion(fabrica, cadena, reloj, verificador, registro, choque); // arranca el anfitrión y migra
         await escenario.SembrarJerarquiaAsync();
         return escenario;
     }

@@ -213,6 +213,7 @@ public sealed class RenovarSesion(
     IEnumerable<IVerificadorDispositivo> verificadores,
     IRepositorioSesiones sesiones,
     IRepositorioUsuarios usuarios,
+    IRepositorioSucursales sucursales,
     IReloj reloj,
     IOptions<OpcionesDeSesion> opciones)
 {
@@ -292,6 +293,15 @@ public sealed class RenovarSesion(
             return Rechazo(RechazoDeRenovacion.Sesion);
         }
 
+        // Una sucursal suspendida no acepta operaciones nuevas: la sesión no sigue rotando tokens, igual que el inicio y la validación.
+        var ubicacion = sesion.SucursalId is { } sucursalId ? await sucursales.BuscarUbicacionAsync(sucursalId, ct) : null;
+        if (ubicacion is not { Estado: EstadoSucursal.Activa })
+        {
+            sesion.Cerrar(MotivosDeSesion.SucursalNoActiva, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
         var (tokenAcceso, resumenAcceso) = TokenOpaco.Generar();
         var (nuevoRenovacion, resumenRenovacion) = TokenOpaco.Generar();
         sesion.Renovar(resumenAcceso, resumenRenovacion, configuracion.VidaAcceso, configuracion.VidaRenovacion, ahora, origen);
@@ -305,7 +315,10 @@ public sealed class RenovarSesion(
         Resultado.Correcto(ResultadoDeRenovacion.Rechazado(rechazo));
 }
 
-/// <summary>Cierra la sesión de la petición (FR-CORE-006). Cerrar una sesión que ya está cerrada no es un error.</summary>
+/// <summary>
+/// Cierra la sesión de la petición (FR-CORE-006). Cerrar una sesión que ya está cerrada no es un error. Si otra operación
+/// cambió la sesión entre la lectura y el guardado, devuelve <c>VersionObsoleta</c> y la ruta responde el mismo 401 uniforme.
+/// </summary>
 public sealed class CerrarSesion(
     IConexionOperacion operacion,
     IRepositorioSesiones sesiones,
