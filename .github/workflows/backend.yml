@@ -46,6 +46,15 @@ jobs:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Restaurar paquetes
         run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - name: Paquetes con vulnerabilidades conocidas (directos y transitivos)
+        # "dotnet list package --vulnerable" siempre termina en 0; por eso se busca el aviso en su salida.
+        run: |
+          salida=$(dotnet list ${{ env.RAIZ }}/Plataforma.sln package --vulnerable --include-transitive 2>&1)
+          echo "$salida"
+          if echo "$salida" | grep -q "has the following vulnerable packages"; then
+            echo "::error::Hay paquetes con vulnerabilidades conocidas."
+            exit 1
+          fi
       - name: Análisis estático (estilo y formato)
         run: dotnet format ${{ env.RAIZ }}/Plataforma.sln --verify-no-changes --no-restore
       - name: Compilar sin advertencias

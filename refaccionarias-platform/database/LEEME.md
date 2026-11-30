@@ -15,7 +15,7 @@ database/
 - Un guion aplicado no se edita; un error se corrige con otro guion. Solo hacia adelante: no hay guiones inversos.
 - El ejecutor (`Compartido/Migraciones`) aplica en orden, módulo por módulo siguiendo el grafo de dependencias (CORE primero), y anota cada guion en la tabla `{modulo}_migracion` con la huella SHA-256 de su contenido (los saltos de línea se normalizan, así que el sistema operativo no cambia la huella).
 - Si un guion aplicado cambió o desapareció, o un guion nuevo tiene un número menor que uno ya aplicado, el servidor no arranca.
-- Las tablas de todos los módulos se crean siempre, esté o no habilitado el módulo.
+- Regla del expediente (`estrategia-migraciones.md` §2, regla 4): las tablas de todos los módulos se crean siempre, esté o no habilitado el módulo; habilitar es permitir, no instalar. Hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados (por ahora solo CORE); cada iteración que agrega un módulo lo carga en el anfitrión, y desde entonces sus tablas se crean en toda sucursal. La habilitación por sucursal es de SPEC-CORE-002 y no cambia esto.
 - Un guion con error no queda registrado y detiene el arranque. MySQL no revierte el DDL: la vuelta atrás es restaurar el respaldo tomado antes de actualizar.
 
 ## Cómo se aplican
