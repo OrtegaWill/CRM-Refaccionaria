@@ -5,7 +5,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 ## Dónde estamos
 
 - Etapa 0 del roadmap: supuestos confirmados (DEC-058), ADR aceptados (DEC-059), especificaciones de la Etapa 1 aprobadas (DEC-060).
-- Etapa 1 (cimientos): IT-001 **en revisión**: implementada y corregida por programador-1; el revisor no encontró fallos pero su veredicto es "no verificado" porque faltan los criterios 11 y 12.
+- Etapa 1 (cimientos): IT-001 **en aprobación**: implementada y corregida por programador-1; revisada sin fallos, con los doce criterios verificados. Pull request 1 abierto, integración continua en verde.
 
 ## Iteraciones abiertas y reservas vigentes
 
@@ -13,7 +13,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-001 Estructura de la solución y cimientos del servidor — **En revisión** | programador-1 | `iter/IT-001-estructura-backend` | `/root/wt/IT-001` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CLAUDE.md` (línea de comandos); `docs/iteraciones/IT-001.md` (solo la sección "Reporte del programador") | 2026-11-30 |
+| IT-001 Estructura de la solución y cimientos del servidor — **En aprobación** | programador-1 | `iter/IT-001-estructura-backend` | `/root/wt/IT-001` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CLAUDE.md` (línea de comandos); `docs/iteraciones/IT-001.md` (solo la sección "Reporte del programador") | 2026-11-30 |
 
 ## Cola
 
