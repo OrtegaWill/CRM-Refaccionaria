@@ -12,6 +12,7 @@
     "licencias": "node herramientas/licencias.mjs",
     "verificar": "npm run lint && npm run test && npm run test:herramientas && npm run licencias && npm run formato && npm run build && npm run salida",
     "salida": "node herramientas/salida.mjs",
+    "auditoria": "node herramientas/auditoria.mjs",
     "formato": "prettier --check ."
   },
   "private": true,
