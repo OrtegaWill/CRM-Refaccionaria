@@ -2,6 +2,7 @@ using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
+using Plataforma.Anfitrion.Sucursal.Registro;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 
@@ -17,6 +18,10 @@ public static class AnfitrionSucursal
 
         constructor.Logging.ClearProviders();
         constructor.Logging.AddJsonConsole(o => o.IncludeScopes = true);
+        // El registro de acceso propio sustituye al de inicio y fin de petición de ASP.NET, que se emite antes de que
+        // exista la correlación. Y el de la plataforma no depende de los niveles configurados para Microsoft.*.
+        constructor.Logging.AddFilter("Microsoft.AspNetCore.Hosting.Diagnostics", LogLevel.Warning);
+        constructor.Logging.AddFilter(RegistroDeAccesoMiddleware.Categoria, LogLevel.Information);
 
         constructor.Services.Configure<OpcionesPlataforma>(constructor.Configuration.GetSection(OpcionesPlataforma.Seccion));
         constructor.Services.AddSingleton<IReloj, RelojSistema>();
@@ -36,6 +41,7 @@ public static class AnfitrionSucursal
         var aplicacion = constructor.Build();
 
         aplicacion.UseMiddleware<CorrelacionMiddleware>();
+        aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
         aplicacion.UseMiddleware<ManejoErroresMiddleware>();
 
         // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
