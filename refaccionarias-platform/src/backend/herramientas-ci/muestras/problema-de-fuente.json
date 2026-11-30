@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "parameters": "--vulnerable --include-transitive",
+  "sources": [
+    "https://api.nuget.org/v3/index.json"
+  ],
+  "projects": [
+    {
+      "path": "/ruta/Proyecto.csproj"
+    }
+  ],
+  "problems": [
+    {
+      "level": "error",
+      "text": "No se pudo cargar la fuente https://api.nuget.org/v3/index.json"
+    }
+  ]
+}

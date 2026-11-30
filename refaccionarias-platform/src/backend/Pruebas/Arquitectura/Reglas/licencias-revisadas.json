@@ -1,0 +1,26 @@
+{
+  "descripcion": "Paquetes cuya licencia no viene como expresion SPDX en su nuspec y que se revisaron a mano (IT-007, P3). Una excepcion solo vale para la version exacta; al actualizar el paquete hay que revisar de nuevo. Nunca se acepta una licencia de la familia GPL.",
+  "revisadas": [
+    {
+      "paquete": "Mono.Cecil",
+      "version": "0.11.3",
+      "licencia": "MIT",
+      "fuente": "https://github.com/jbevain/cecil/blob/0.11.3/LICENSE.txt",
+      "revisado": "2026-11-30"
+    },
+    {
+      "paquete": "NetArchTest.Rules",
+      "version": "1.3.2",
+      "licencia": "MIT",
+      "fuente": "https://github.com/BenMorris/NetArchTest/blob/master/LICENSE",
+      "revisado": "2026-11-30"
+    },
+    {
+      "paquete": "xunit.abstractions",
+      "version": "2.0.3",
+      "licencia": "Apache-2.0",
+      "fuente": "https://github.com/xunit/abstractions.xunit/blob/main/license.txt",
+      "revisado": "2026-11-30"
+    }
+  ]
+}
