@@ -28,7 +28,7 @@ env:
 
 jobs:
   construir-y-probar:
-    name: Compilar, analizar y probar
+    name: "Frontend: compilar, analizar y probar"
     runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:

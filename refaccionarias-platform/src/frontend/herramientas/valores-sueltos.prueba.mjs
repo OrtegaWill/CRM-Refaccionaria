@@ -39,6 +39,13 @@ describe('Sin valores visuales sueltos fuera de tokens.css (IT-002, criterio 7)'
       ['<div style="color: #112233">x</div>', 'html', 'hexadecimal'],
       ['<div style="margin: 10px">x</div>', 'html', 'tamaño'],
       ["const c = '#AABBCC';", 'ts', 'hexadecimal'],
+      ['<div style="color: #fff">x</div>', 'html', 'hexadecimal'],
+      ['<div style="border: 1px solid #abc">x</div>', 'html', 'hexadecimal'],
+      ['<div [style.color]="\'#fff\'">x</div>', 'html', 'hexadecimal'],
+      ['<div [ngStyle]="{ color: \'#f0a\' }">x</div>', 'html', 'hexadecimal'],
+      ["const c = '#fff';", 'ts', 'hexadecimal'],
+      ['const c = "#abcd";', 'ts', 'hexadecimal'],
+      ['const e = { color: `#f00` };', 'ts', 'hexadecimal'],
     ];
     for (const [texto, tipo, esperado] of casos) {
       it(`marca ${tipo}: ${texto}`, () => {
@@ -56,6 +63,9 @@ describe('Sin valores visuales sueltos fuera de tokens.css (IT-002, criterio 7)'
       ['@media (min-width: 768px) { a { display: block; } }', 'css'],
       ['/* color: #fff en un comentario */ a { color: var(--text); }', 'css'],
       ['<input #entrada />', 'html'],
+      ['<input #abc />', 'html'],
+      ['<button #add (click)="x()">a</button>', 'html'],
+      ['class A { #fab = 1; f() { return this.#fab; } }', 'ts'],
       ['<svg size="1.15em"></svg>', 'html'],
     ];
     for (const [texto, tipo] of permitidos) {

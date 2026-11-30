@@ -47,5 +47,11 @@
   "engines": {
     "node": ">=26.13.0",
     "npm": ">=11"
+  },
+  "allowScripts": {
+    "esbuild@0.28.2": true,
+    "lmdb": false,
+    "msgpackr-extract": false,
+    "@parcel/watcher": false
   }
 }
