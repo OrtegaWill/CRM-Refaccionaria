@@ -120,7 +120,7 @@ Cinco agentes (ver `.claude/agents/` y `docs/estrategia-agentes.md`):
 
 | Agente | Modelo | Hace | No hace |
 |---|---|---|---|
-| coordinador | Opus | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
+| coordinador | Opus 5.5 (`claude-opus-5-5`), siempre | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
 | programador-1 | Sonnet | Implementa su iteración en su rama y worktree | Decidir negocio o arquitectura |
 | programador-2 | Sonnet | Lo mismo, en otra iteración, otra rama y otro worktree | Lo mismo |
 | revisor | Sonnet | Verifica contra la especificación y la Definition of Done | Corregir código |

@@ -18,7 +18,7 @@ nada se da por hecho sin una comprobación que devuelva pasa o falla.**
 
 | Agente | Modelo | Es… | No es… |
 |---|---|---|---|
-| **Coordinador** | Opus | La **sesión principal** con la que hablas tú. Elige la especificación, arma el plan técnico, reparte y reserva, recibe reportes y cierra. | No escribe código, no revisa en lugar del revisor. |
+| **Coordinador** | Opus 5.5, siempre | La **sesión principal** con la que hablas tú. Elige la especificación, arma el plan técnico, reparte y reserva, recibe reportes y cierra. | No escribe código, no revisa en lugar del revisor. |
 | **Programador 1** | Sonnet | Subagente que ejecuta **una iteración** en su rama y su worktree, sobre sus archivos reservados. | No se auto-revisa, no decide negocio ni arquitectura. |
 | **Programador 2** | Sonnet | Igual que el 1, en **otra** iteración, otra rama, otro worktree y otros archivos. | Lo mismo. No es respaldo del 1 ni termina lo que el 1 dejó a medias. |
 | **Revisor** | Sonnet | Subagente en **sesión distinta** a la del programador. Verifica contra la especificación y la Definition of Done. | No corrige el código, aunque sepa cómo. |
@@ -27,6 +27,10 @@ nada se da por hecho sin una comprobación que devuelva pasa o falla.**
 **Regla de oro:** el coordinador es la sesión principal. Si lo lanzas
 como subagente, pierdes el control. Tú le hablas al coordinador; él
 lanza a los otros cuatro.
+
+El coordinador usa siempre Claude Opus 5.5 (`claude-opus-5-5`): está fijado en
+`.claude/agents/coordinador.md` y, como el coordinador es la sesión principal,
+también como modelo por omisión del repositorio en `.claude/settings.json`.
 
 Modelos: Opus para pensar y decidir (pocas veces, caro), Sonnet para
 construir y verificar (muchas veces, rápido y barato).
