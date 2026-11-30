@@ -61,19 +61,24 @@ La integración continua (`.github/workflows/backend.yml`) corre lo mismo más l
 ## Estructura
 
 ```text
-Compartido/             resultado y error, reloj, identificador v7, declaración de módulo, ejecutor de migraciones
-Anfitrion.Sucursal/     arranque, correlación, formato de error, verificación de rutas, migraciones al arrancar
+Compartido/             resultado y error, reloj, identificador v7, declaración de módulo, conexión y transacción por operación (Datos), ejecutor de migraciones
+Anfitrion.Sucursal/     arranque, correlación, formato de error, verificación de rutas, migraciones al arrancar, lista de módulos
 Modulos/Core/           Core.Contratos · Core.Dominio · Core.Aplicacion · Core.Infraestructura · Core.Api
 Pruebas/Unitarias/      reglas puras
 Pruebas/Arquitectura/   fronteras entre módulos y núcleo sin giro (con casos de violación deliberada)
-Pruebas/Integracion/    anfitrión en memoria + MySQL desechable; salud, correlación, permisos, migraciones
+Pruebas/Integracion/    anfitrión en memoria + MySQL desechable; salud, correlación, permisos, migraciones,
+                        conexión compartida, modelo contra esquema, casos de uso de CORE
 desarrollo/             MySQL de desarrollo y variables de ejemplo
 ```
 
 ## Reglas que el código hace cumplir
 
-- Una ruta se mapea con `.RequierePermiso("modulo.recurso.accion")` o `.SinSesion()` y debe estar en la declaración de su módulo; si no, el servidor no arranca. Hoy solo se declara; la evaluación llega con la sesión.
+- **Rutas declaradas una vez (DEC-067).** Una ruta se mapea con `.ConPermiso("modulo.recurso.accion")` o `.SinSesion()`; ese metadato es su única declaración. `ModuloDeclaracion` conserva código, dependencias y permisos, y ya no lista rutas. El verificador de arranque lee las rutas reales y falla si una no lleva el metadato, si queda fuera de `/api/v1/{modulo}`, si no pertenece a un módulo cargado o si usa un permiso que su módulo no declara. Hoy solo se declara; la evaluación llega con la sesión.
 - Las pruebas de arquitectura vigilan que un módulo use de otro solo su `Contratos`, que solo dependa de lo que permite el grafo de `arquitectura-modular.md` §3 (tabla en `Pruebas/Arquitectura/Reglas/TablaDeModulos.cs`), que dominio y aplicación no usen infraestructura ni API, y que CORE no mencione el giro.
 - La versión de MySQL (8.4) se escribe solo en `Compartido/Configuracion/VersionMySql.cs`; una prueba de arquitectura vigila que nadie más la escriba con números.
 - Las migraciones son guiones numerados en `database/migrations/{modulo}` (ver `database/LEEME.md`).
-- Para pruebas de integración de un módulo nuevo: herede de `PruebaDeIntegracion` (`Pruebas/Integracion/Base`).
+- **El ejecutor migra todos los módulos del producto**, no solo los cargados (ADR-014 D4). El anfitrión tiene dos listas en `ModulosDeSucursal`: `DelProducto` (se migran siempre) y `Todos` (los cargados, que registran servicios y rutas). Un módulo nuevo se agrega a las dos. El ejecutor usa la misma cadena normalizada que los contextos.
+- **Una conexión y una transacción por operación (ADR-014 D2).** `IConexionOperacion` (en `Compartido/Datos`, sin dependencia del ORM) da la conexión de la operación, creada con la cadena normalizada, y `EjecutarAsync` que abre la transacción, la confirma si el resultado es correcto y la revierte si es un fallo o una excepción. Cada módulo monta su contexto sobre esa conexión con `UsarLaOperacion(...)` (en `Core.Infraestructura/Datos`): el contexto no abre su propia transacción, ejecuta sus comandos dentro de la de la operación y no puede guardar fuera de ella. Dos contextos de dos módulos en la misma operación confirman juntos o no dejan nada. La cadena se normaliza (`GuidFormat=Binary16`) en un solo lugar para los contextos: `AgregarConexionDeOperacion`; ningún módulo lee la cadena.
+- **Un contexto por módulo y una prueba de modelo contra esquema** (`Pruebas/Integracion/Datos/ComparadorModeloEsquema.cs`): compara tablas, columnas, tipos, nulabilidad, llaves, índices y restricciones del modelo con lo que dejan los guiones. Un módulo nuevo agrega su prueba con su prefijo.
+- Las tablas de CORE llegan con el código que las usa. Hoy: `core_organizacion`, `core_empresa` y `core_sucursal` (`core/0001`). Los casos de uso (`RegistrarOrganizacion`, `CrearEmpresa`, `EditarEmpresa`, `CrearSucursal`, `EditarSucursal`, `SuspenderSucursal`, `ReactivarSucursal`) y las consultas están en `Core.Aplicacion`, sin rutas HTTP hasta que existan la sesión y los permisos. Otros módulos consultan una sucursal por `ISucursales` e impiden su suspensión implementando `IImpedimentoSuspension`.
+- Para pruebas de integración de un módulo nuevo: herede de `PruebaDeIntegracion` (`Pruebas/Integracion/Base`). `FabricaAnfitrion` admite módulos de prueba (`new FabricaAnfitrion(modulo)`), módulos del producto sin cargar (`ConModulosDelProducto`) y servicios de prueba (`ConServicios`). Para probar casos de uso de CORE con los guiones reales, use `EscenarioCore` (`Pruebas/Integracion/Core`).
