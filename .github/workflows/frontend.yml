@@ -1,0 +1,66 @@
+name: frontend
+
+# Integración continua de la aplicación web (IT-002 T7, P7): instalación limpia, lint (incluye la
+# frontera de la biblioteca ui), pruebas de componentes, pruebas de herramientas (contraste, valores
+# sueltos, palabras del giro, frontera), licencias de npm y compilación de producción sin
+# advertencias. Corre solo si cambia src/frontend/ o este flujo; el flujo del servidor no se toca.
+
+on:
+  pull_request:
+    paths:
+      - 'refaccionarias-platform/src/frontend/**'
+      - '.github/workflows/frontend.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'refaccionarias-platform/src/frontend/**'
+      - '.github/workflows/frontend.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: frontend-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  RAIZ: refaccionarias-platform/src/frontend
+
+jobs:
+  construir-y-probar:
+    name: Compilar, analizar y probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: ${{ env.RAIZ }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: ${{ env.RAIZ }}/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.RAIZ }}/package-lock.json
+      - name: Instalar dependencias (instalación limpia)
+        run: npm ci
+      - name: Paquetes con vulnerabilidades conocidas (producción)
+        run: npm audit --omit=dev --audit-level=high
+      - name: Licencias de los paquetes (sin GPL, AGPL ni LGPL)
+        run: npm run licencias
+      - name: Formato
+        run: npm run formato
+      - name: Análisis estático (lint y frontera de ui)
+        run: npm run lint
+      - name: Pruebas de componentes (con axe-core)
+        run: npm test
+      - name: Pruebas de herramientas (contraste, valores sueltos, palabras del giro, frontera, licencias)
+        run: npm run test:herramientas
+      - name: Compilar para producción sin advertencias
+        run: |
+          npm run build 2>&1 | tee salida-compilacion.txt
+          if grep -qiE "warning|advertencia" salida-compilacion.txt; then
+            echo "::error::La compilación produjo advertencias."
+            exit 1
+          fi
+      - name: Revisar la salida (fuentes propias, sin dominios externos, sin página de muestra)
+        run: npm run salida

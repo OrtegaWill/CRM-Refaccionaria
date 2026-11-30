@@ -1,0 +1,53 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-6);
+}
+
+.titulo {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.nota {
+  margin: 0;
+  color: var(--text-2);
+}
+
+section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-5);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.seccion {
+  margin: 0;
+  color: var(--text-3);
+  font: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(var(--ticket-width), 1fr));
+  gap: var(--space-4);
+}

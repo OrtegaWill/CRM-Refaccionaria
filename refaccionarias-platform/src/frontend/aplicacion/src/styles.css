@@ -1,0 +1,36 @@
+/* Estilos globales: solo reinicio mínimo. Todo valor visual sale de los tokens. */
+@import '../../bibliotecas/ui/tokens/tokens.css';
+@import '../../bibliotecas/ui/tokens/fuentes.css';
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font: var(--text-body);
+  -webkit-font-smoothing: antialiased;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

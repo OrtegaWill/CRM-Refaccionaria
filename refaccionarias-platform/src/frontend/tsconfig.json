@@ -1,0 +1,33 @@
+{
+  "compileOnSave": false,
+  "compilerOptions": {
+    "strict": true,
+    "noImplicitOverride": true,
+    "noPropertyAccessFromIndexSignature": true,
+    "noImplicitReturns": true,
+    "noFallthroughCasesInSwitch": true,
+    "skipLibCheck": true,
+    "isolatedModules": true,
+    "experimentalDecorators": true,
+    "importHelpers": true,
+    "target": "ES2022",
+    "module": "preserve",
+    "paths": {
+      "@ui": ["./bibliotecas/ui/index.ts"],
+      "@ui/*": ["./bibliotecas/ui/*"],
+      "@nucleo": ["./bibliotecas/nucleo/index.ts"],
+      "@nucleo/*": ["./bibliotecas/nucleo/*"]
+    }
+  },
+  "angularCompilerOptions": {
+    "enableI18nLegacyMessageIdFormat": false,
+    "strictInjectionParameters": true,
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
+  },
+  "files": [],
+  "references": [
+    { "path": "./aplicacion/tsconfig.app.json" },
+    { "path": "./aplicacion/tsconfig.spec.json" }
+  ]
+}
