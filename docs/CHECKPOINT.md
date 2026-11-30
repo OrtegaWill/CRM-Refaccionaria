@@ -3,32 +3,29 @@
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `85b2fdc`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `8aa146e`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-11-30 22:50 UTC. main igual a `origin/main`. IT-005: m-a y m-b confirmados en local (`6f4e35e`), árbol de trabajo limpio, rama todavía sin publicar (en GitHub sigue en `7e7f45c`). programador-1 seguía con su verificación final.
+- Última comprobación del estado real: 2026-11-30 23:44 UTC. IT-005 integrada (DEC-083, `6978762`). IT-010 aceptada por Ortega (DEC-084), con el aprobador; se fusiona con su visto bueno sin condiciones y todo en verde.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado y la construcción avanza con **dos programadores en paralelo**. **Ocho iteraciones están integradas**, de IT-001 a IT-004 y de IT-006 a IT-009:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Nueve iteraciones están integradas**, de IT-001 a IT-009:
 
-- servidor con organización, empresa y sucursal sobre Entity Framework Core 10;
-- aplicación web Angular con la base del Design System y los componentes de búsqueda, tabla, panel y diálogo;
+- servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
+- aplicación web Angular con el Design System y sus componentes;
 - integración continua endurecida.
 
-**Iteraciones:**
+**IT-010** (selector, segmentado, pestañas, contador y notificación) está aceptada por Ortega y con el aprobador.
 
-- **IT-005** (usuarios y sesión): rechazada en la primera revisión y **aprobada en la segunda** (sin bloqueantes). programador-1 corrige dos menores antes del aprobador (pull request 7);
-- **IT-009** (segunda parte del mantenimiento de la integración continua): **integrada** (DEC-082, pull request 9, `72ed4fd`).
+**Lo siguiente:**
 
-La delegación vigente (DEC-071 y DEC-076):
+- programador-1: la iteración del canal y permisos (paso 4);
+- programador-2: el cascarón, cuando IT-010 se integre.
 
-- los planes los aprueba el coordinador;
-- lo técnico menor lo decide el coordinador;
-- las recomendaciones de negocio sin respuesta se adoptan por omisión;
-- las aceptaciones se agrupan.
+**SPEC-SYN-001 (terminales) es condición para cualquier piloto en Juquilita:** sin ella el servidor no arranca en producción.
 
-Para fusionar hace falta la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
+Delegación vigente (DEC-071, DEC-076 y DEC-081): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
 
 ---
 
@@ -285,7 +282,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (82 decisiones, DEC-001 a DEC-082).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (84 decisiones, DEC-001 a DEC-084).
 
 ### CONFIRMADO o APROBADO
 
