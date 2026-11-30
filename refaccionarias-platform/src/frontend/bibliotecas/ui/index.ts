@@ -19,3 +19,13 @@ export type {
   ContextoSuperposicion,
   OpcionesSuperposicion,
 } from './superposicion/superposicion.tipos';
+export { Tabla } from './tabla/tabla';
+export type {
+  ClaveFila,
+  ColumnaTabla,
+  DireccionOrden,
+  ModoSeleccion,
+  OrdenTabla,
+  VarianteVacioTabla,
+  TipoColumna,
+} from './tabla/tabla';
