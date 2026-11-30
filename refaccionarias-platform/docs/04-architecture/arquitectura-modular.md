@@ -140,13 +140,22 @@ Un evento describe un hecho ocurrido. Se publica dentro de la transacción que l
 
 Regla: un evento nunca es el único medio para un efecto que debe ser atómico. La salida de inventario de una venta se hace por llamada directa dentro de la transacción, no por evento.
 
-## 8. Estructura del código (referencia para la Fase 5)
+## 8. Estructura del código
+
+Estructura real desde la iteración IT-001 (2026-11-30). Lo marcado "previsto" aún no existe.
 
 ```text
 src/backend/
-  Anfitrion.Sucursal/           arranque en modo sucursal
-  Anfitrion.Central/            arranque en modo central (V1)
-  Compartido/                   tipos básicos, resultado, reloj, identificadores
+  Plataforma.sln                solución única
+  global.json                   versión del SDK
+  Directory.Build.props         convenciones de compilación; advertencias como errores
+  Directory.Packages.props      versiones de paquetes centralizadas
+  LEEME.md                      guía de arranque local
+  desarrollo/                   base de datos de desarrollo en contenedor y variables de ejemplo
+  Anfitrion.Sucursal/           arranque en modo sucursal: carga de módulos, correlación, registro de acceso, errores
+  Anfitrion.Central/            previsto: arranque en modo central (V1)
+  Compartido/                   tipos básicos, resultado, reloj, identificadores,
+                                declaración de módulo y ejecutor de migraciones
   Modulos/
     Core/
       Core.Contratos/           lo único visible para otros módulos
@@ -154,15 +163,21 @@ src/backend/
       Core.Dominio/
       Core.Infraestructura/
       Core.Api/
-    Terceros/ … (misma forma)
-    Taller/ …
+    Terceros/ … Taller/         previsto: misma forma
   Pruebas/
-    Arquitectura/               verifica las reglas de la sección 2
-src/frontend/
+    Unitarias/
+    Arquitectura/               verifica las reglas de la sección 2, que el núcleo no mencione el giro
+                                y que no haya paquetes con licencia GPL
+    Integracion/                contra MySQL desechable; incluye las de migración
+database/
+  migrations/{modulo}/          guiones SQL numerados por módulo
+src/frontend/                   previsto
   aplicacion/                   cascarón: sesión, menú, permisos
   bibliotecas/
     nucleo/                     componentes y servicios comunes
     terceros/ … taller/         una biblioteca de carga diferida por módulo
 ```
+
+Las pruebas de arquitectura descubren solas los proyectos bajo `Modulos/`: un módulo nuevo queda vigilado sin registrarlo en ninguna lista, y su nombre debe seguir la forma `Plataforma.{Modulo}.{Capa}`.
 
 El menú y las rutas de la aplicación web se arman con los módulos habilitados y los permisos del usuario.

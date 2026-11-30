@@ -28,7 +28,16 @@ Que cualquier base —la de una sucursal nueva, la de una sucursal en operación
 | Carga inicial del cliente | Productos, precios, clientes, existencias de apertura | Importaciones de la aplicación, con validación y registro | No es migración |
 | Guiones de operación | Verificación de saldos, reporte de huérfanos | Guiones de solo lectura | `database/scripts` |
 
-Las carpetas `database/` se crean al iniciar la construcción; hoy no existen porque no hay contenido que poner en ellas.
+`database/migrations/` existe desde la iteración IT-001. Las demás carpetas se crean cuando tengan contenido.
+
+### 3.1 Mecanismo construido (IT-001, DEC-061)
+
+- Las migraciones son guiones SQL numerados en `database/migrations/{modulo}`. No se usan las migraciones generadas por el ORM.
+- Un ejecutor propio las aplica al arrancar el servidor, en el orden del grafo de dependencias, con una tabla de control por módulo (`{modulo}_migracion`) y un candado para que dos arranques no migren a la vez.
+- De cada guion aplicado se guarda una huella. Si un guion ya aplicado se modifica, el arranque se detiene (regla 5).
+- Un guion que falla detiene el arranque.
+- Los guiones no admiten rutinas almacenadas (no hay soporte de `DELIMITER`). El expediente no las pide.
+- **Diferencia con la regla 4:** hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados, que por ahora es solo CORE. La regla pide crear siempre las tablas de todos los módulos. Se resuelve en el ADR-014, pendiente.
 
 ## 4. Cambios que rompen compatibilidad
 

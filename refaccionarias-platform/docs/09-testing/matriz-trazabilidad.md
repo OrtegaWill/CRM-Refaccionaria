@@ -356,3 +356,18 @@ Lectura de los huecos:
 - Un requisito sin historia por estar PENDIENTE de una decisión del negocio (por ejemplo FR-TAL-036) es un hueco esperado: no puede tener historia hasta que se decida.
 - Un requisito de E1 o E2 sin caso de prueba significa que su verificación se definirá en la especificación correspondiente antes de construir (Definition of Ready, condición 6). No puede liberarse así (`10-sdd/checklist-liberacion.md`, punto 2.7).
 - Los requisitos transversales sin interfaz propia (identidad global, tareas programadas, registro del dispositivo) se verifican con las plantillas de `estrategia-pruebas.md` §5.
+
+## Requisitos no funcionales verificados por iteraciones
+
+Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan por historia. Rutas de prueba relativas a `src/backend/Pruebas/`.
+
+| Requisito | Iteración | Código | Prueba | Estado |
+|---|---|---|---|---|
+| NFR-MAN-01 Fronteras de módulo | IT-001 | `Arquitectura/Reglas/` | `Arquitectura`: `AC_IT001_7_*`, `Regla_a/b/d_el_codigo_real_cumple`, `Todo_proyecto_de_modulo_esta_siendo_vigilado` | Cubierto. Solo dependencias obligatorias; las opcionales se agregan al aparecer |
+| NFR-MAN-02 El núcleo no conoce el giro | IT-001 | `Arquitectura/Reglas/ReglasArquitectura.cs` | `Arquitectura`: `AC_IT001_8_*`, `ReglaDelGiroPruebas` | Cubierto para las seis palabras de `arquitectura-core.md` §1 y sus formas |
+| NFR-MAN-04 Migraciones repetibles | IT-001 | `Compartido/Migraciones/` | `Integracion/Migraciones`: `AC_IT001_9_*`, `AC_IT001_10_*` | Cubierto con guiones de prueba; aún no hay guiones de negocio |
+| NFR-OBS-01 Correlación en el registro | IT-001 | `Anfitrion.Sucursal/Correlacion/` | `Integracion/Anfitrion`: `AC_IT001_4_*`, `RegistroDeAccesoPruebas` | Cubierto. Un error anterior al canal de peticiones no lleva correlación |
+| NFR-OBS-02 Salud | IT-001 | `Modulos/Core/Core.Api` | `Integracion/Core`: `AC_IT001_2_*`, `AC_IT001_3_*` | Cubierto |
+| NFR-OBS-04 Registro sin datos sensibles | IT-001 | `Anfitrion.Sucursal/Correlacion/RegistroDeAccesoMiddleware.cs` | `RegistroDeAccesoPruebas` (`NFR_OBS_04_*`) | Cubierto para el registro de acceso |
+| NFR-SEG-05 Secretos fuera del repositorio | IT-001 | `.github/workflows/backend.yml` | Trabajo "Detección de secretos" de la integración continua | Cubierto para el repositorio |
+

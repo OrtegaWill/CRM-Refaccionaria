@@ -2,7 +2,7 @@
 
 Primer escenario de implementación: **refaccionaria con taller automotriz** (cliente de validación: Muelles y Tracto-Refacciones Juquilita).
 
-Este directorio contiene el expediente de ingeniería del producto: las cinco fases, de descubrimiento a especificaciones. **No contiene código ni DDL: no se programa antes de aprobar las especificaciones.**
+Este directorio contiene el expediente de ingeniería del producto (las cinco fases, de descubrimiento a especificaciones) y, desde el 2026-11-30, el código que se construye a partir de él. **Nada se programa sin especificación aprobada.** El estado de la construcción está en `../docs/estado.md`.
 
 ## Estado del expediente (2026-11-30)
 
@@ -68,7 +68,7 @@ Ajustes respecto de la estructura pedida, con su motivo:
 - `08-specifications`: se agrega `catalogos`.
 - `02-requirements`: los requisitos funcionales están en dos archivos para mantener visible la frontera entre plataforma y giro.
 - `07-backlog`: las historias del taller tienen archivo propio.
-- `src/` y `database/` se crean con la primera iteración de construcción (IT-001, `../docs/iteraciones/IT-001.md`). No se crea `tests/`: las pruebas viven junto al código. Su organización prevista está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
+- `src/backend/` y `database/` existen desde la primera iteración de construcción (IT-001, aceptada el 2026-11-30; `../docs/iteraciones/IT-001.md`). Guía de arranque: `src/backend/LEEME.md`. No se crea `tests/`: las pruebas viven junto al código, en `src/backend/Pruebas/`. `src/frontend/` aún no existe. Su organización prevista está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
 
 ## Fuentes
 
