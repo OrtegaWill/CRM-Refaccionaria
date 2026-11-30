@@ -1,0 +1,6 @@
+<svg [lucideIcon]="icono()" size="2.5em" aria-hidden="true"></svg>
+<p class="titulo">{{ titulo() }}</p>
+@if (descripcion(); as d) {
+  <p class="descripcion">{{ d }}</p>
+}
+<div class="acciones"><ng-content select="[accion]" /></div>

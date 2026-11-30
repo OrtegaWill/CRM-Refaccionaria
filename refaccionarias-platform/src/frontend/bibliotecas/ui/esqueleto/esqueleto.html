@@ -1,0 +1,8 @@
+<span class="solo-lector">{{ texto() }}</span>
+@for (n of elementos(); track n) {
+  <div
+    class="barra"
+    aria-hidden="true"
+    [style.height.px]="tipo() === 'filas' ? alto() : null"
+  ></div>
+}

@@ -131,6 +131,8 @@ describe('Boton (IT-002, criterio 6; diseno-interfaz.md §4)', () => {
     expect(regla![1]).toMatch(/border-color:\s*var\(--primary-hover\)/);
     // El texto no cambia en hover: sigue el --on-primary de la regla base del primario.
     expect(regla![1]).not.toMatch(/(?<!-)color:/);
-    expect(css).toMatch(/data-variante=["']?primario["']?[^{}]*\{[^}]*color:\s*var\(--on-primary\)/);
+    expect(css).toMatch(
+      /data-variante=["']?primario["']?[^{}]*\{[^}]*color:\s*var\(--on-primary\)/,
+    );
   });
 });
