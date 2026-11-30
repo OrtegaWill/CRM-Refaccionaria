@@ -1,0 +1,56 @@
+/* Medidas de estructura: solo tokens (--topbar-height, --rail-width, --statusbar-height). */
+:host {
+  display: grid;
+  grid-template-columns: var(--rail-width) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-height) minmax(0, 1fr) var(--statusbar-height);
+  grid-template-areas:
+    'superior superior'
+    'riel trabajo'
+    'estado estado';
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+}
+
+.barra-superior {
+  grid-area: superior;
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: var(--topbar-height);
+  padding: 0 var(--space-4);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.marca {
+  font: var(--text-heading);
+}
+
+.relleno {
+  flex: 1;
+}
+
+.riel {
+  grid-area: riel;
+  width: var(--rail-width);
+  border-right: 1px solid var(--border);
+  background: var(--surface);
+}
+
+.area-trabajo {
+  grid-area: trabajo;
+  min-width: 0;
+  overflow: auto;
+  padding: var(--space-6);
+}
+
+.barra-estado {
+  grid-area: estado;
+  height: var(--statusbar-height);
+  padding: 0 var(--space-4);
+  border-top: 1px solid var(--border);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font: var(--text-small);
+}

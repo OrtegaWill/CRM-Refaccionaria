@@ -44,3 +44,14 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
     expect(contraste(alterado.claro['text-3'], alterado.claro['surface'])).toBeLessThan(MINIMO);
   });
 });
+
+describe('Medidas de estructura de tokens.css (IT-002, criterio 9)', () => {
+  it('barra superior 52 px, riel 76 px y barra de estado 30 px (diseno-interfaz.md §3.3)', async () => {
+    const { readFileSync } = await import('node:fs');
+    const { RUTA_TOKENS } = await import('./tokens.mjs');
+    const css = readFileSync(RUTA_TOKENS, 'utf8');
+    expect(css).toMatch(/--topbar-height:\s*52px;/);
+    expect(css).toMatch(/--rail-width:\s*76px;/);
+    expect(css).toMatch(/--statusbar-height:\s*30px;/);
+  });
+});
