@@ -10,8 +10,8 @@ namespace Plataforma.Pruebas.Integracion.Migraciones;
 /// <summary>NFR-MAN-04, estrategia-migraciones §2. Criterios 9 y 10 de IT-001. Los guiones son de prueba.</summary>
 public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql), IDisposable
 {
-    private static readonly ModuloDeclaracion Core = new("core", [], [], []);
-    private static readonly ModuloDeclaracion Alfa = new("alfa", ["core"], [], []);
+    private static readonly ModuloDeclaracion Core = new("core", [], []);
+    private static readonly ModuloDeclaracion Alfa = new("alfa", ["core"], []);
 
     private readonly List<string> _carpetas = [];
 

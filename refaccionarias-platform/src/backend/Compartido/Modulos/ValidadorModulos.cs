@@ -20,7 +20,7 @@ public static partial class ValidadorModulos
     /// <summary>
     /// Devuelve los módulos ordenados (dependencias antes que dependientes; empates por código).
     /// Lanza <see cref="DeclaracionModuloInvalidaException"/> si hay códigos mal formados o repetidos,
-    /// dependencias ausentes o ciclos, o rutas y permisos mal declarados.
+    /// dependencias ausentes, ciclos o permisos mal declarados.
     /// </summary>
     public static IReadOnlyList<ModuloDeclaracion> Validar(IEnumerable<ModuloDeclaracion> modulos)
     {
@@ -74,18 +74,6 @@ public static partial class ValidadorModulos
             if (!FormatoPermiso().IsMatch(permiso) || !permiso.StartsWith(m.Codigo + ".", StringComparison.Ordinal))
             {
                 errores.Add($"El permiso '{permiso}' del módulo '{m.Codigo}' debe tener la forma '{m.Codigo}.recurso.accion'.");
-            }
-        }
-
-        foreach (var ruta in m.Rutas)
-        {
-            if (!ruta.Acceso.EsValido)
-            {
-                errores.Add($"La ruta {ruta.Metodo} {ruta.Patron} del módulo '{m.Codigo}' no declara permiso ni se marca sin sesión.");
-            }
-            else if (ruta.Acceso.Permiso is { } permiso && !m.Permisos.Contains(permiso))
-            {
-                errores.Add($"La ruta {ruta.Metodo} {ruta.Patron} usa el permiso '{permiso}', que el módulo '{m.Codigo}' no declara.");
             }
         }
     }

@@ -8,7 +8,7 @@ public sealed record MetadatoAcceso(AccesoRuta Acceso);
 /// <summary>Forma de declarar el acceso de una ruta al mapearla. Sin una de las dos, el servidor no arranca.</summary>
 public static class AccesoPorRutaExtensiones
 {
-    public static TBuilder RequierePermiso<TBuilder>(this TBuilder ruta, string permiso)
+    public static TBuilder ConPermiso<TBuilder>(this TBuilder ruta, string permiso)
         where TBuilder : IEndpointConventionBuilder
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(permiso);

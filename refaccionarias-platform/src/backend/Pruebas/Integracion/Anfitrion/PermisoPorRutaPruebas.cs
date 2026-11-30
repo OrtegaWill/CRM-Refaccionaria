@@ -34,7 +34,7 @@ public sealed class PermisoPorRutaPruebas
     public void AC_IT001_6_una_ruta_sin_permiso_declarado_impide_el_arranque()
     {
         var modulo = new ModuloAjustable(
-            new ModuloDeclaracion("prueba", [], [], []),
+            new ModuloDeclaracion("prueba", [], []),
             grupo => grupo.MapGet("/sin-declarar", () => "x"));
 
         var ex = Assert.ThrowsAny<Exception>(() => Arrancar(modulo));
@@ -47,12 +47,8 @@ public sealed class PermisoPorRutaPruebas
     public void Una_ruta_con_permiso_declarado_arranca()
     {
         var modulo = new ModuloAjustable(
-            new ModuloDeclaracion(
-                "prueba",
-                [],
-                ["prueba.cosa.leer"],
-                [new RutaDeclarada("GET", "/cosa", AccesoRuta.ConPermiso("prueba.cosa.leer"))]),
-            grupo => grupo.MapGet("/cosa", () => "x").RequierePermiso("prueba.cosa.leer"));
+            new ModuloDeclaracion("prueba", [], ["prueba.cosa.leer"]),
+            grupo => grupo.MapGet("/cosa", () => "x").ConPermiso("prueba.cosa.leer"));
 
         Arrancar(modulo);
     }
@@ -61,7 +57,7 @@ public sealed class PermisoPorRutaPruebas
     public void Una_ruta_marcada_expresamente_sin_sesion_arranca()
     {
         var modulo = new ModuloAjustable(
-            new ModuloDeclaracion("prueba", [], [], [new RutaDeclarada("GET", "/abierta", AccesoRuta.SinSesionExpresa)]),
+            new ModuloDeclaracion("prueba", [], []),
             grupo => grupo.MapGet("/abierta", () => "x").SinSesion());
 
         Arrancar(modulo);
@@ -71,22 +67,28 @@ public sealed class PermisoPorRutaPruebas
     public void Una_ruta_que_usa_un_permiso_que_el_modulo_no_declara_impide_el_arranque()
     {
         var modulo = new ModuloAjustable(
-            new ModuloDeclaracion("prueba", [], ["prueba.cosa.leer"], []),
-            grupo => grupo.MapGet("/cosa", () => "x").RequierePermiso("prueba.otra.cosa"));
+            new ModuloDeclaracion("prueba", [], ["prueba.cosa.leer"]),
+            grupo => grupo.MapGet("/cosa", () => "x").ConPermiso("prueba.otra.cosa"));
 
         Assert.ThrowsAny<Exception>(() => Arrancar(modulo));
     }
 
     [Fact]
-    public void Una_ruta_cuyo_acceso_no_coincide_con_la_declaracion_del_modulo_impide_el_arranque()
+    public void AC_IT004_3_ya_no_existe_una_segunda_lista_de_rutas_en_la_declaracion_del_modulo()
+    {
+        // DEC-067. Sustituye a "una ruta cuyo acceso no coincide con la declaración del módulo", caso que solo existía
+        // por la doble declaración: ahora el acceso de la ruta es el único.
+        Assert.DoesNotContain(
+            typeof(ModuloDeclaracion).GetProperties(),
+            p => p.Name.Contains("Ruta", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void Una_ruta_con_acceso_invalido_impide_el_arranque()
     {
         var modulo = new ModuloAjustable(
-            new ModuloDeclaracion(
-                "prueba",
-                [],
-                ["prueba.cosa.leer"],
-                [new RutaDeclarada("GET", "/cosa", AccesoRuta.ConPermiso("prueba.cosa.leer"))]),
-            grupo => grupo.MapGet("/cosa", () => "x").SinSesion());
+            new ModuloDeclaracion("prueba", [], []),
+            grupo => grupo.MapGet("/cosa", () => "x").WithMetadata(new MetadatoAcceso(new AccesoRuta(null, false))));
 
         Assert.ThrowsAny<Exception>(() => Arrancar(modulo));
     }
@@ -94,8 +96,8 @@ public sealed class PermisoPorRutaPruebas
     [Fact]
     public void Una_declaracion_de_modulos_con_dependencia_circular_impide_el_arranque()
     {
-        var a = new ModuloAjustable(new ModuloDeclaracion("alfa", ["beta"], [], []), _ => { });
-        var b = new ModuloAjustable(new ModuloDeclaracion("beta", ["alfa"], [], []), _ => { });
+        var a = new ModuloAjustable(new ModuloDeclaracion("alfa", ["beta"], []), _ => { });
+        var b = new ModuloAjustable(new ModuloDeclaracion("beta", ["alfa"], []), _ => { });
         using var fabrica = new FabricaAnfitrion(a, b);
 
         Assert.ThrowsAny<Exception>(() => fabrica.CreateClient());

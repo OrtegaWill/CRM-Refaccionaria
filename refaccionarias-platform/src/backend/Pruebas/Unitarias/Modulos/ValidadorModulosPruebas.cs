@@ -7,7 +7,7 @@ namespace Plataforma.Pruebas.Unitarias.Modulos;
 public class ValidadorModulosPruebas
 {
     private static ModuloDeclaracion Mod(string codigo, params string[] dependencias) =>
-        new(codigo, dependencias, [], []);
+        new(codigo, dependencias, []);
 
     [Fact]
     public void Una_declaracion_con_dependencia_circular_se_rechaza()
@@ -56,24 +56,25 @@ public class ValidadorModulosPruebas
     [Fact]
     public void Un_permiso_ajeno_al_modulo_se_rechaza()
     {
-        var modulo = new ModuloDeclaracion("core", [], ["ter.tercero.editar"], []);
+        var modulo = new ModuloDeclaracion("core", [], ["ter.tercero.editar"]);
         Assert.Throws<DeclaracionModuloInvalidaException>(() => ValidadorModulos.Validar([modulo]));
     }
 
+    // DEC-067: la declaración del módulo ya no lista rutas. Los dos casos que aquí verificaban la lista de rutas
+    // pasan a vigilar el acceso de la ruta (unitaria) y al verificador de arranque (integración, PermisoPorRutaPruebas).
     [Fact]
-    public void Una_ruta_sin_permiso_ni_marca_de_sin_sesion_se_rechaza()
+    public void Un_acceso_sin_permiso_ni_marca_de_sin_sesion_no_es_valido()
     {
-        var ruta = new RutaDeclarada("GET", "/x", new AccesoRuta(null, false));
-        var modulo = new ModuloDeclaracion("core", [], [], [ruta]);
-        Assert.Throws<DeclaracionModuloInvalidaException>(() => ValidadorModulos.Validar([modulo]));
+        Assert.False(new AccesoRuta(null, false).EsValido);
+        Assert.False(new AccesoRuta("  ", false).EsValido);
     }
 
     [Fact]
-    public void Una_ruta_con_permiso_no_declarado_por_el_modulo_se_rechaza()
+    public void Un_acceso_con_permiso_o_marcado_sin_sesion_es_valido_pero_no_ambos()
     {
-        var ruta = new RutaDeclarada("GET", "/x", AccesoRuta.ConPermiso("core.x.leer"));
-        var modulo = new ModuloDeclaracion("core", [], [], [ruta]);
-        Assert.Throws<DeclaracionModuloInvalidaException>(() => ValidadorModulos.Validar([modulo]));
+        Assert.True(AccesoRuta.ConPermiso("core.x.leer").EsValido);
+        Assert.True(AccesoRuta.SinSesionExpresa.EsValido);
+        Assert.False(new AccesoRuta("core.x.leer", true).EsValido);
     }
 
     [Fact]

@@ -2,7 +2,8 @@ namespace Plataforma.Compartido.Modulos;
 
 /// <summary>
 /// Cómo se exige el acceso a una ruta. Toda ruta declara un permiso o se marca de forma expresa
-/// como sin sesión. En IT-001 solo se declara; la evaluación llega con la sesión.
+/// como sin sesión, al mapearla (<c>.ConPermiso(...)</c> o <c>.SinSesion()</c>; DEC-067). Hoy solo se declara;
+/// la evaluación llega con la sesión.
 /// </summary>
 public sealed record AccesoRuta(string? Permiso, bool SinSesion)
 {
@@ -14,15 +15,12 @@ public sealed record AccesoRuta(string? Permiso, bool SinSesion)
     public bool EsValido => SinSesion ? Permiso is null : !string.IsNullOrWhiteSpace(Permiso);
 }
 
-/// <summary>Una ruta del módulo: método HTTP, patrón relativo a <c>/api/v1/{modulo}</c> y su acceso.</summary>
-public sealed record RutaDeclarada(string Metodo, string Patron, AccesoRuta Acceso);
-
 /// <summary>
-/// Lo que un módulo declara de sí mismo: código, dependencias obligatorias, permisos que
-/// introduce y rutas que expone. La habilitación por sucursal es de SPEC-CORE-002.
+/// Lo que un módulo declara de sí mismo: código, dependencias obligatorias y permisos que introduce.
+/// Las rutas no se declaran aquí: cada ruta lleva su permiso como metadato donde se mapea (DEC-067), y el
+/// verificador de arranque lee las rutas reales. La habilitación por sucursal es de SPEC-CORE-002.
 /// </summary>
 public sealed record ModuloDeclaracion(
     string Codigo,
     IReadOnlyList<string> Dependencias,
-    IReadOnlyList<string> Permisos,
-    IReadOnlyList<RutaDeclarada> Rutas);
+    IReadOnlyList<string> Permisos);
