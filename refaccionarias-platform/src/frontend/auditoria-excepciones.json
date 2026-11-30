@@ -1,0 +1,4 @@
+{
+  "descripcion": "Excepciones a la auditoría de vulnerabilidades de producción (IT-009, P4). Cada una lleva el identificador del aviso (GHSA-…), el motivo, la fecha de caducidad (AAAA-MM-DD, inclusive) y el responsable. Una excepción vencida hace fallar la integración, haya o no aviso. Sin excepciones vigentes, toda vulnerabilidad alta o crítica falla.",
+  "excepciones": []
+}
