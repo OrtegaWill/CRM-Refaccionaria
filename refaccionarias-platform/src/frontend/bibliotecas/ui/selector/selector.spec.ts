@@ -6,7 +6,7 @@ import { OpcionSelector, Selector } from './selector';
 @Component({
   imports: [Selector],
   template: `
-    <div (keydown)="teclasEnPadre.push($event.key)">
+    <div tabindex="-1" (keydown)="teclasEnPadre.push($event.key)">
       <ui-selector
         etiqueta="Almacén"
         [opciones]="opciones"
