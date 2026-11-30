@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CORE |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
 | Depende de | Ninguna. Es la primera especificación a construir |
 | Decisiones | ADR-001, ADR-004, ADR-010; DEC-040, DEC-052, DEC-053 |
 
@@ -89,6 +89,8 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 
 ## 12. Preguntas abiertas
 
+Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
+
 1. Política de contraseña y minutos de inactividad del cliente.
 2. ¿Se requiere un segundo factor para administradores? No está en las fuentes; se propone evaluarlo para la consola central.
 
@@ -96,4 +98,4 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |

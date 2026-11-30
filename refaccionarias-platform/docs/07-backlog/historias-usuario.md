@@ -1,6 +1,6 @@
 # Historias de usuario — núcleo y módulos generales
 
-Fase 4 — 2026-11-29 — Estado de aprobación de todas las historias: **pendiente** (dependen de la aprobación del SRS)
+Fase 4 — 2026-11-29 — Estado de aprobación: **aprobadas** las historias de la Etapa 1 (épicas EP-CORE-01, EP-CORE-02, EP-CORE-03 y EP-SYN-01), junto con sus especificaciones, el 2026-11-30 (DEC-060); **pendientes** las demás, hasta que se apruebe su especificación
 
 Las historias del taller están en `historias-taller.md`.
 

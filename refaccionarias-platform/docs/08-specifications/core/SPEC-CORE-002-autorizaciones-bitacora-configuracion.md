@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CORE |
 | Entrega | E1 (avisos en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
 | Depende de | SPEC-CORE-001 |
 | Decisiones | ADR-005, ADR-011 |
 
@@ -92,6 +92,8 @@ Integración: autorización por tercero, rechazo, autoautorización impedida, l�
 
 ## 12. Preguntas abiertas
 
+Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
+
 1. ¿Se permite la autoautorización en sucursales con un solo responsable? Parámetro apagado por defecto.
 2. Metas de respaldo y recuperación (DP-23).
 3. Plazo de conservación de la bitácora.
@@ -100,4 +102,4 @@ Integración: autorización por tercero, rechazo, autoautorización impedida, l�
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |

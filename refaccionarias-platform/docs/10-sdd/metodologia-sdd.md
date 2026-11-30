@@ -50,7 +50,7 @@ stateDiagram-v2
     Implementada --> Borrador: cambio aprobado que la reabre
 ```
 
-Las veintiuna especificaciones de `08-specifications` están hoy en **Borrador**.
+De las veintiuna especificaciones de `08-specifications`, las tres de la Etapa 1 están **Aprobadas** (DEC-060) y las otras dieciocho en **Borrador**.
 
 ## 4. Integración con la estrategia de agentes
 

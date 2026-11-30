@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | SYN |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
 | Depende de | SPEC-CORE-001 |
 | Decisiones | ADR-009, ADR-010; DEC-038 |
 
@@ -85,6 +85,8 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 
 ## 12. Preguntas abiertas
 
+Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
+
 1. Tipos de terminal del cliente y qué módulos abre cada uno.
 2. Retención de eventos mientras no exista el central.
 
@@ -92,4 +94,4 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |

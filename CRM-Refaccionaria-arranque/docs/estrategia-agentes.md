@@ -150,9 +150,10 @@ No es "el código está en GitHub": es "el negocio lo usa".
 ## 4. Antes de la primera iteración
 
 Etapa 0 del roadmap, sin construcción. Ya está hecho: supuestos
-confirmados (DEC-058) y ADR aceptados (DEC-059). Falta: elegir PAC,
-obtener los datos reales del cliente y aprobar las especificaciones de
-la Etapa 1. Hoy las veintiuna especificaciones están en Borrador.
+confirmados (DEC-058), ADR aceptados (DEC-059) y especificaciones de
+la Etapa 1 aprobadas (DEC-060): SPEC-CORE-001, SPEC-CORE-002 y
+SPEC-SYN-001. Las otras dieciocho siguen en Borrador. Falta: elegir
+PAC y obtener los datos reales del cliente.
 
 Primera instrucción al coordinador:
 

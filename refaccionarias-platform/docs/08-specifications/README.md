@@ -2,7 +2,7 @@
 
 Fase 5 — 2026-11-29
 
-21 especificaciones, todas en estado **Borrador — pendiente de aprobación**. Cubren las entregas E1 y E2. Las de V1 se escriben al acercarse esa etapa, con la plantilla de `10-sdd/plantillas.md` §1.
+21 especificaciones. Las tres de la Etapa 1 (SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001) están **Aprobadas** desde el 2026-11-30 (DEC-060); las otras dieciocho siguen en **Borrador — pendiente de aprobación**. Cubren las entregas E1 y E2. Las de V1 se escriben al acercarse esa etapa, con la plantilla de `10-sdd/plantillas.md` §1.
 
 Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo comercial y extensión automotriz). `clientes` contiene terceros (clientes y proveedores son una sola entidad). `administracion` reúne dispositivos, finanzas, fiscal y reportes.
 
@@ -36,13 +36,15 @@ Historias asignadas a más de una especificación (se construyen en la primera y
 
 ## Qué impide aprobar hoy cada grupo
 
+SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas abiertas son valores de parámetros que no cambian el diseño; deben definirse antes de liberar.
+
 | Especificaciones | Falta |
 |---|---|
-| Todas | Ya cumplido: SRS y modelo de datos aprobados como línea base (DEC-056), supuestos confirmados (DEC-058) y ADR aceptados (DEC-059). Falta la aprobación de cada especificación |
+| Todas | Ya cumplido: SRS y modelo de datos aprobados como línea base (DEC-056), supuestos confirmados (DEC-058) y ADR aceptados (DEC-059). Falta la aprobación de cada una de las dieciocho restantes |
 | SPEC-FIS-001 | PAC (DP-15) y validación del contador |
 | SPEC-VEN-001, SPEC-CAT-001 | Porcentajes de descuento, límites por rol y márgenes (DP-26) |
 | SPEC-VEN-003 | Política de devoluciones (DP-20) |
 | SPEC-POS-001 | Si vendedor y cajero están separados; formas de pago (DP-08, DP-24) |
 | SPEC-AUT-001 | Validación de la taxonomía para vehículo pesado (DP-08) |
 | SPEC-TAL-001 a 004 | Las diez preguntas al negocio de `01-discovery/analisis-taller.md` §9 |
-| SPEC-CORE-002 | Metas de respaldo y recuperación (DP-23) |
+| SPEC-CORE-002 (aprobada) | Metas de respaldo y recuperación (DP-23): no bloquean la construcción; se necesitan antes de liberar |
