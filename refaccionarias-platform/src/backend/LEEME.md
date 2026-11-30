@@ -39,11 +39,11 @@ Para apagar: `Ctrl+C` en el servidor y `docker compose --env-file desarrollo/.en
 | Variable | Qué es |
 |---|---|
 | `Plataforma__BaseDatos__CadenaConexion` | Cadena de conexión a MySQL. Obligatoria. No lleve `GuidFormat`: el código agrega `GuidFormat=Binary16` (identificador en `BINARY(16)`, orden de tiempo). Con otro formato u `OldGuids=true` el servidor no arranca. |
-| `Plataforma__Migraciones__Ruta` | Carpeta con una subcarpeta por módulo (`database/migrations`). Obligatoria. |
+| `Plataforma__Migraciones__Ruta` | Carpeta con una subcarpeta por módulo (`database/migrations`). Obligatoria y debe existir. Una ruta relativa se toma desde la raíz de contenido del anfitrión (con `dotnet run --project Anfitrion.Sucursal`, la carpeta `Anfitrion.Sucursal`; por eso el ejemplo usa `../../../database/migrations`), no desde el directorio de trabajo. También admite una ruta absoluta. |
 | `Plataforma__Migraciones__EjecutarAlArrancar` | `true` por omisión. |
 | `ASPNETCORE_URLS` | Dirección y puerto de escucha. |
 
-El servidor **no arranca** si: falta alguna de las dos obligatorias; una ruta no declara su permiso (o su marca "sin sesión"); la declaración de módulos tiene un ciclo; la cadena de conexión pide un formato de identificador distinto de `Binary16`; o una migración ya aplicada fue modificada. El motivo sale en el registro.
+El servidor **no arranca** si: falta alguna de las dos obligatorias; una ruta no declara su permiso (o su marca "sin sesión"); la declaración de módulos tiene un ciclo; la cadena de conexión pide un formato de identificador distinto de `Binary16`; la carpeta de migraciones no existe; o una migración ya aplicada fue modificada. El motivo sale en el registro.
 
 ## Compilar, probar y revisar
 

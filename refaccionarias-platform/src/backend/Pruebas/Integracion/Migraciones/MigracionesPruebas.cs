@@ -265,4 +265,36 @@ public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Assert.Equal(MySqlGuidFormat.Binary16, Ejecutor(cadena, CopiarGuiones()).FormatoDeIdentificador);
         Assert.Throws<CadenaConexionInvalidaException>(() => Ejecutor(cadena + ";GuidFormat=Char36", CopiarGuiones()));
     }
+
+    [Fact]
+    public async Task AC_IT004_arranque_falla_con_mensaje_claro_si_la_carpeta_raiz_de_migraciones_no_existe()
+    {
+        var configuracion = await ConfiguracionDeAnfitrionAsync(Path.Combine(Path.GetTempPath(), "migraciones-que-no-existen-" + Guid.NewGuid().ToString("N")));
+        configuracion["Plataforma:BaseDatos:CadenaConexion"] += ";Password=secreto-ficticio-1";
+
+        using var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion);
+        var ex = Assert.ThrowsAny<Exception>(() => fabrica.CreateClient());
+
+        Assert.Contains("carpeta de migraciones", ex.ToString(), StringComparison.Ordinal);
+        Assert.Contains("Plataforma:Migraciones:Ruta", ex.ToString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("secreto-ficticio-1", ex.ToString(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task AC_IT004_una_ruta_relativa_se_toma_desde_la_raiz_de_contenido_y_no_desde_el_directorio_de_trabajo()
+    {
+        // La ruta del .env.ejemplo, tal como se documenta: tres niveles arriba de src/backend/Anfitrion.Sucursal.
+        var configuracion = await ConfiguracionDeAnfitrionAsync("../../../database/migrations");
+        var cadena = configuracion["Plataforma:BaseDatos:CadenaConexion"]!;
+
+        using (var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion))
+        using (fabrica.CreateClient())
+        {
+            Assert.Equal(["1"], await Leer(cadena, "SELECT orden FROM core_migracion"));
+        }
+
+        Assert.Equal(
+            ["core_empresa", "core_organizacion", "core_sucursal"],
+            await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
+    }
 }

@@ -23,7 +23,7 @@ public abstract class PruebaDeIntegracion(MySqlDesechable mysql)
             new Dictionary<string, string?>
             {
                 ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
-                ["Plataforma:Migraciones:Ruta"] = rutaMigraciones ?? Path.Combine(Path.GetTempPath(), "plataforma-sin-migraciones"),
+                ["Plataforma:Migraciones:Ruta"] = rutaMigraciones ?? Directory.CreateTempSubdirectory("plataforma-sin-migraciones-").FullName,
                 ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
             });
     }
