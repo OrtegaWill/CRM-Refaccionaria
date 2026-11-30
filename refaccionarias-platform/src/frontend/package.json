@@ -10,7 +10,9 @@
     "test": "ng test --no-watch",
     "test:herramientas": "vitest run --config herramientas/vitest.config.mjs",
     "licencias": "node herramientas/licencias.mjs",
-    "verificar": "npm run lint && npm run test && npm run test:herramientas && npm run licencias && npm run build"
+    "verificar": "npm run lint && npm run test && npm run test:herramientas && npm run licencias && npm run formato && npm run build && npm run salida",
+    "salida": "node herramientas/salida.mjs",
+    "formato": "prettier --check ."
   },
   "private": true,
   "packageManager": "npm@11.20.0",
