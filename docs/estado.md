@@ -15,7 +15,6 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-010 Componentes de interfaz (segunda parte) | programador-2 | `iter/IT-010-componentes-ui-2` | `/root/wt/IT-010` | En `src/frontend/`: `bibliotecas/ui/` (carpetas nuevas y `index.ts`), `aplicacion/src/app/muestra/`, `LEEME.md` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -30,6 +29,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-008 Prueba intermitente del registro de acceso | programador-2 | Aceptada (DEC-078); pull request 8 | 2026-11-30 |
 | IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | Aceptada (DEC-082); gitleaks por rango, digest, acciones por SHA, auditoría npm; pull request 9 | 2026-11-30 |
 | IT-005 Usuarios y sesión | programador-1 | Aceptada (DEC-083); tras rechazo, 2.ª revisión y aprobador; pull request 7 | 2026-11-30 |
+| IT-010 Componentes de interfaz (segunda parte) | programador-2 | Aceptada (DEC-084); selector, segmentado, pestañas, contador, notificación; pull request 10 | 2026-11-30 |
 
 ## Cola
 

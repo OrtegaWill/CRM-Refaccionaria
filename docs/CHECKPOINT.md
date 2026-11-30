@@ -5,23 +5,23 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `8aa146e`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-11-30 23:44 UTC. IT-005 integrada (DEC-083, `6978762`). IT-010 aceptada por Ortega (DEC-084), con el aprobador; se fusiona con su visto bueno sin condiciones y todo en verde.
+- Última comprobación del estado real: IT-005 e IT-010 integradas (`6978762`, `06874c5`). Ninguna iteración abierta al guardar.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Nueve iteraciones están integradas**, de IT-001 a IT-009:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Diez iteraciones están integradas**, de IT-001 a IT-010:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
 - integración continua endurecida.
 
-**IT-010** (selector, segmentado, pestañas, contador y notificación) está aceptada por Ortega y con el aprobador.
+**IT-010** (selector, segmentado, pestañas, contador y notificación) también está integrada (DEC-084, `06874c5`).
 
 **Lo siguiente:**
 
 - programador-1: la iteración del canal y permisos (paso 4);
-- programador-2: el cascarón, cuando IT-010 se integre.
+- programador-2: el cascarón (ya sin dependencias pendientes).
 
 **SPEC-SYN-001 (terminales) es condición para cualquier piloto en Juquilita:** sin ella el servidor no arranca en producción.
 
