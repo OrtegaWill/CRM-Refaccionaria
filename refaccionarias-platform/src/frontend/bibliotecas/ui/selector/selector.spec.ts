@@ -6,17 +6,20 @@ import { OpcionSelector, Selector } from './selector';
 @Component({
   imports: [Selector],
   template: `
-    <ui-selector
-      etiqueta="Almacén"
-      [opciones]="opciones"
-      [buscable]="buscable"
-      [error]="error"
-      [deshabilitado]="deshabilitado"
-      [(valor)]="valor"
-    />
+    <div (keydown)="teclasEnPadre.push($event.key)">
+      <ui-selector
+        etiqueta="Almacén"
+        [opciones]="opciones"
+        [buscable]="buscable"
+        [error]="error"
+        [deshabilitado]="deshabilitado"
+        [(valor)]="valor"
+      />
+    </div>
   `,
 })
 class Anfitrion {
+  teclasEnPadre: string[] = [];
   opciones: OpcionSelector[] = [
     { valor: 'a', etiqueta: 'Almacén central' },
     { valor: 'b', etiqueta: 'Bodega norte' },
@@ -216,6 +219,27 @@ describe('Selector (IT-010, criterios 3 y 4; diseno-interfaz.md §4 y §9)', () 
         tecla('Escape');
         expect(lista()).toBeNull();
         expect(a.valor).toBe('a');
+      });
+
+      it('Esc con la lista abierta la cierra y no sube al contenedor (un diálogo no se cierra)', () => {
+        const { tecla, lista, a } = montar((x) => (x.buscable = buscable));
+        tecla('ArrowDown');
+        a.teclasEnPadre.length = 0;
+        const e = tecla('Escape');
+        expect(lista()).toBeNull();
+        expect(e.defaultPrevented).toBe(true);
+        expect(a.teclasEnPadre).toEqual([]);
+      });
+
+      it('Alt+Flecha arriba elige la opción activa y cierra; Alt+Flecha abajo abierta no mueve', () => {
+        const { tecla, lista, activa, a } = montar((x) => (x.buscable = buscable));
+        tecla('ArrowDown');
+        tecla('ArrowDown');
+        tecla('ArrowDown', { altKey: true });
+        expect(activa()).toBe('Bodega norte');
+        tecla('ArrowUp', { altKey: true });
+        expect(a.valor).toBe('b');
+        expect(lista()).toBeNull();
       });
 
       it('Esc con la lista cerrada no detiene el evento (lo atiende quien esté detrás)', () => {

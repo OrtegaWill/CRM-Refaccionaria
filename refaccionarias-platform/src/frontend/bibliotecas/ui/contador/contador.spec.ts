@@ -94,6 +94,26 @@ describe('Contador (IT-010 T-contador, criterios 3 y 5; diseno-interfaz.md §4)'
     expect(f).toBeTruthy();
   });
 
+  it('− también respeta un paso distinto de 1', () => {
+    const { f, menos, a } = montar((x) => {
+      x.paso = 5;
+      x.valor = 12;
+    });
+    menos.click();
+    f.detectChanges();
+    expect(a.valor).toBe(7);
+  });
+
+  it('un paso que rebasaría el mínimo se queda en el mínimo', () => {
+    const { f, menos, a } = montar((x) => {
+      x.paso = 2;
+      x.valor = 1;
+    });
+    menos.click();
+    f.detectChanges();
+    expect(a.valor).toBe(0);
+  });
+
   it('respeta el mínimo: − se deshabilita en el límite y no baja de ahí', () => {
     const { f, menos, a } = montar((x) => {
       x.minimo = 1;

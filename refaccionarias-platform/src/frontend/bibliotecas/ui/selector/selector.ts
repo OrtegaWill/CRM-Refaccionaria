@@ -178,6 +178,7 @@ export class Selector<T = string> {
       case 'ArrowUp':
         evento.preventDefault();
         if (!abierto) this.abrir();
+        else if (evento.altKey) this.elegir(this.indiceActivo());
         else this.mover(-1);
         return;
       case 'Home':

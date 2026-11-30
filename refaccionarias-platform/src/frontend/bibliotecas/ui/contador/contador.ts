@@ -14,7 +14,8 @@ let siguiente = 0;
  * - El valor escrito se valida al confirmar (Enter o al salir del campo): un número fuera de rango
  *   se corrige al límite más cercano y un texto que no es número vuelve al valor anterior; en
  *   ambos casos se muestra un mensaje que dice qué pasó.
- * - Quien lo usa ve el valor en `[(valor)]`; siempre está dentro del rango.
+ * - Los cambios que hace el propio contador siempre quedan dentro del rango; un valor puesto desde
+ *   fuera con `[(valor)]` no se corrige hasta que el usuario lo cambie.
  *
  * Ejemplo: `<ui-contador etiqueta="Cantidad" [(valor)]="cantidad" [minimo]="1" [maximo]="99" />`
  */
