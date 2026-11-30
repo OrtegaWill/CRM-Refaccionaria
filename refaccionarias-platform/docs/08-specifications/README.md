@@ -38,7 +38,7 @@ Historias asignadas a más de una especificación (se construyen en la primera y
 
 | Especificaciones | Falta |
 |---|---|
-| Todas | Aprobación del SRS, de los ADR y del modelo de datos; los supuestos DEC-035 a DEC-055 ya están confirmados (DEC-058) |
+| Todas | Ya cumplido: SRS y modelo de datos aprobados como línea base (DEC-056), supuestos confirmados (DEC-058) y ADR aceptados (DEC-059). Falta la aprobación de cada especificación |
 | SPEC-FIS-001 | PAC (DP-15) y validación del contador |
 | SPEC-VEN-001, SPEC-CAT-001 | Porcentajes de descuento, límites por rol y márgenes (DP-26) |
 | SPEC-VEN-003 | Política de devoluciones (DP-20) |

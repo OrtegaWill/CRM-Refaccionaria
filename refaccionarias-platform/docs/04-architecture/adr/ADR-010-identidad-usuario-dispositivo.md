@@ -1,6 +1,6 @@
 # ADR-010: Doble identidad por petición: usuario y dispositivo, con enrolamiento local
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: DEC-007; BR-SYN-001, BR-SYN-002; C-17
 

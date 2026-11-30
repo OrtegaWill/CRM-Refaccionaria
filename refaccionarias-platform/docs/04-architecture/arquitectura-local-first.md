@@ -1,6 +1,6 @@
 # Arquitectura local-first y operación sin conexión
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO (DEC-001 confirmado; niveles según DEC-038; ADR-012)
+Fase 3 — 2026-11-29 — Estado: línea base (DEC-056); DEC-001 y DEC-038 confirmados; ADR-012 aceptado (DEC-059)
 
 ## 1. Principio
 

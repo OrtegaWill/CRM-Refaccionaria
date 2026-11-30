@@ -40,7 +40,7 @@ Recomendación sobre los dos flujos del MVP: **dividirlos en dos entregas con un
 | Aportar los documentos faltantes o declararlos sin vigencia | Dueño del producto | Verificación de reglas RN |
 | Elegir PAC | Dueño del producto y contador | EP-FIS-01 |
 | Datos reales del cliente (DP-08) y sus diez respuestas sobre el taller | Cliente de validación | Semillas, FR-POS-012, E2 |
-| Aceptar los ADR y el modelo de datos | Dueño del producto y responsable técnico | Primera migración |
+| Aceptar los ADR — **hecho el 2026-11-30 (DEC-059)** — y el modelo de datos — aprobado como línea base con la Fase 3 (DEC-056) | Dueño del producto y responsable técnico | Primera migración |
 | Aprobar las especificaciones de la Etapa 1 | Dueño del producto | Construcción |
 
 ### Etapa 1 — Cimientos (E1, parte A) — 75 puntos

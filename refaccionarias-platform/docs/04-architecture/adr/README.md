@@ -2,9 +2,9 @@
 
 Fase 3 — 2026-11-29
 
-Todos los ADR están en estado **Propuesto**. Pasan a Aceptado con la aprobación de la Fase 3. Un ADR aceptado no se edita: se reemplaza con uno nuevo que lo cita (`10-sdd/control-cambios.md`).
+Los trece ADR están en estado **Aceptado** desde el 2026-11-30 (DEC-059). Un ADR aceptado no se edita: se reemplaza con uno nuevo que lo cita (`10-sdd/control-cambios.md`).
 
-| ADR | Decisión | Depende del supuesto |
+| ADR | Decisión | Depende de la decisión |
 |---|---|---|
 | [ADR-001](ADR-001-monolito-modular.md) | Monolito modular como arquitectura de aplicación | — |
 | [ADR-002](ADR-002-stack-unico.md) | Un solo stack y un solo código para sucursal y central | DEC-037 |

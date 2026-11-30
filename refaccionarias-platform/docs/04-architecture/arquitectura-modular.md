@@ -1,6 +1,6 @@
 # Arquitectura modular
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO (ADR-001, ADR-005)
+Fase 3 — 2026-11-29 — Estado: línea base (DEC-056); ADR-001 y ADR-005 aceptados (DEC-059)
 
 ## 1. Módulos
 

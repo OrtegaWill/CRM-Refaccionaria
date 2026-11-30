@@ -1,6 +1,6 @@
 # ADR-007: Orden de servicio, consumo de inventario y documento comercial como objetos separados
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: DEC-050, DEC-051 (confirmado, DEC-058); C-22, C-23; D-15 §11
 

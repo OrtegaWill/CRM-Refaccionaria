@@ -1,6 +1,6 @@
 # Arquitectura de seguridad y operación
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO (ADR-010, ADR-011)
+Fase 3 — 2026-11-29 — Estado: línea base (DEC-056); ADR-010 y ADR-011 aceptados (DEC-059)
 
 ## 1. Identidad: quién y desde dónde
 

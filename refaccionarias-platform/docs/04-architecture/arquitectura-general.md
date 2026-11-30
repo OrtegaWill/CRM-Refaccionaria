@@ -1,6 +1,6 @@
 # Arquitectura general
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO. Ninguna decisión de este documento es definitiva hasta que su ADR pase a "Aceptado".
+Fase 3 — 2026-11-29 — Estado: aprobado como línea base (DEC-056); los trece ADR que lo sustentan están Aceptados desde el 2026-11-30 (DEC-059).
 
 ## 1. Resumen
 

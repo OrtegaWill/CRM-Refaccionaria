@@ -1,6 +1,6 @@
 # ADR-011: Idempotencia y control de concurrencia
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: NFR-INT-01, NFR-INT-02, NFR-INT-05; D-15 §7 (15)
 

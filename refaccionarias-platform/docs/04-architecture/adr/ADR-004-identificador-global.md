@@ -1,6 +1,6 @@
 # ADR-004: Identificador global como llave primaria
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: BR-CORE-007; DEC-006
 

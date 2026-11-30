@@ -1,6 +1,6 @@
 # ADR-009: Sincronización por bandeja de salida y eventos, con dueño único del dato
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: DEC-004; BR-SYN-004, BR-SYN-005, BR-SYN-007
 

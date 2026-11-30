@@ -1,6 +1,6 @@
 # Arquitectura de sincronización
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO (DEC-004 confirmado; ADR-009). Se construye en V1; lo marcado "desde E1" se incluye en la primera entrega para no migrar datos después.
+Fase 3 — 2026-11-29 — Estado: línea base (DEC-056); DEC-004 confirmado; ADR-009 aceptado (DEC-059). Se construye en V1; lo marcado "desde E1" se incluye en la primera entrega para no migrar datos después.
 
 ## 1. Principios (de las fuentes)
 

@@ -1,6 +1,6 @@
 # ADR-013: Lo fiscal como módulo de localización con adaptador de PAC
 
-- **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: DEC-018; BR-FIS-001 a BR-FIS-005; DP-15
 
