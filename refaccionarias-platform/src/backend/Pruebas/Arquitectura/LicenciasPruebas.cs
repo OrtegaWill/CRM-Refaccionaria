@@ -37,8 +37,8 @@ public sealed class LicenciasPruebas
     {
         var backend = Path.Combine(ReglasArquitectura.RaizDePlataforma(), "src", "backend");
         var paquetes = LicenciasDePaquetes.Listar(backend);
-        Assert.Equal("MIT", paquetes.Single(p => p.Nombre == "Pomelo.EntityFrameworkCore.MySql").Licencia);
+        Assert.Equal("MIT", paquetes.Single(p => p.Nombre == "Microting.EntityFrameworkCore.MySql").Licencia);
         Assert.Equal("MIT", paquetes.Single(p => p.Nombre == "MySqlConnector").Licencia);
-        Assert.DoesNotContain(paquetes, p => p.Nombre is "MySql.Data" or "MySql.EntityFrameworkCore");
+        Assert.DoesNotContain(paquetes, p => p.Nombre is "MySql.Data" or "MySql.EntityFrameworkCore" or "Pomelo.EntityFrameworkCore.MySql");
     }
 }
