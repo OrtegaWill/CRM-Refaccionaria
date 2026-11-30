@@ -1,0 +1,288 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Design System</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace;font-size:.92em}
+.num{font-variant-numeric:tabular-nums}
+button,input{font:inherit;color:inherit}
+</style>
+</helmet>
+<div style="background: #F4F5F7; color: #111418; font-family: 'Inter', system-ui, sans-serif; font-size: 13px; padding: 48px 32px 64px">
+<div style="max-width: 1360px; margin: 0 auto; display: flex; flex-direction: column; gap: 40px">
+
+<header style="display: flex; flex-wrap: wrap; gap: 32px; align-items: flex-end">
+<div style="flex: 1 1 520px">
+<div style="font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: #1B44B8">Design System · propuesta v0.1</div>
+<h1 style="margin: 8px 0 10px; font-size: 40px; letter-spacing: -.025em; line-height: 1.1">Un solo lenguaje para el POS y todos los módulos</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.6; color: #4B5563; max-width: 720px">Neutros grafito, un solo acento azul eléctrico y color semántico solo para estados. Densidad de escritorio por defecto, objetivos táctiles de 44 px o más donde se toca. Todo está expresado en tokens para implementarse en Angular sin valores sueltos.</p>
+</div>
+<div style="flex: 1 1 420px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 12px; padding: 14px"><div style="font-size: 22px; font-weight: 700">1</div><div style="font-weight: 600; margin-top: 4px">Velocidad antes que información</div><div style="font-size: 12px; color: #5F6672; margin-top: 4px; line-height: 1.45">El POS muestra lo necesario para vender; el detalle se abre a un clic.</div></div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 12px; padding: 14px"><div style="font-size: 22px; font-weight: 700">2</div><div style="font-weight: 600; margin-top: 4px">Mismo lenguaje, otra distribución</div><div style="font-size: 12px; color: #5F6672; margin-top: 4px; line-height: 1.45">CRM y catálogos reutilizan tokens y componentes, no el layout del POS.</div></div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 12px; padding: 14px"><div style="font-size: 22px; font-weight: 700">3</div><div style="font-weight: 600; margin-top: 4px">Mouse, teclado y tacto</div><div style="font-size: 12px; color: #5F6672; margin-top: 4px; line-height: 1.45">Toda acción frecuente tiene atajo y un objetivo táctil suficiente.</div></div>
+</div>
+</header>
+
+<section aria-labelledby="h-color" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-color" style="margin: 0; font-size: 22px; letter-spacing: -.01em">Color</h2>
+<div style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 560px; background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px">
+<div style="font-weight: 600; margin-bottom: 12px">Modo claro</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div><div style="height: 56px; border-radius: 10px; background: #F4F5F7; border: 1px solid #E2E5EA"></div><div style="font-weight: 600; margin-top: 6px">bg</div><div class="mono" style="color: #5F6672">#F4F5F7</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #FFFFFF; border: 1px solid #E2E5EA"></div><div style="font-weight: 600; margin-top: 6px">surface</div><div class="mono" style="color: #5F6672">#FFFFFF</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #EEF0F3"></div><div style="font-weight: 600; margin-top: 6px">surface-3</div><div class="mono" style="color: #5F6672">#EEF0F3</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #E2E5EA"></div><div style="font-weight: 600; margin-top: 6px">border</div><div class="mono" style="color: #5F6672">#E2E5EA</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #111418"></div><div style="font-weight: 600; margin-top: 6px">text</div><div class="mono" style="color: #5F6672">#111418 · 18.5:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #4B5563"></div><div style="font-weight: 600; margin-top: 6px">text-2</div><div class="mono" style="color: #5F6672">#4B5563 · 7.6:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #5F6672"></div><div style="font-weight: 600; margin-top: 6px">text-3</div><div class="mono" style="color: #5F6672">#5F6672 · 5.8:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #1F4FD1"></div><div style="font-weight: 600; margin-top: 6px">primary</div><div class="mono" style="color: #5F6672">#1F4FD1 · 6.8:1</div></div>
+</div>
+</div>
+<div style="flex: 1 1 560px; background: #15181D; color: #ECEEF1; border: 1px solid #2A3038; border-radius: 14px; padding: 18px">
+<div style="font-weight: 600; margin-bottom: 12px">Modo oscuro</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px">
+<div><div style="height: 56px; border-radius: 10px; background: #0D0F12; border: 1px solid #2A3038"></div><div style="font-weight: 600; margin-top: 6px">bg</div><div class="mono" style="color: #9AA1AB">#0D0F12</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #15181D; border: 1px solid #2A3038"></div><div style="font-weight: 600; margin-top: 6px">surface</div><div class="mono" style="color: #9AA1AB">#15181D</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #222730"></div><div style="font-weight: 600; margin-top: 6px">surface-3</div><div class="mono" style="color: #9AA1AB">#222730</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #2A3038"></div><div style="font-weight: 600; margin-top: 6px">border</div><div class="mono" style="color: #9AA1AB">#2A3038</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #ECEEF1"></div><div style="font-weight: 600; margin-top: 6px">text</div><div class="mono" style="color: #9AA1AB">#ECEEF1 · 15.3:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #B9BFC8"></div><div style="font-weight: 600; margin-top: 6px">text-2</div><div class="mono" style="color: #9AA1AB">#B9BFC8 · 9.6:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #9AA1AB"></div><div style="font-weight: 600; margin-top: 6px">text-3</div><div class="mono" style="color: #9AA1AB">#9AA1AB · 6.8:1</div></div>
+<div><div style="height: 56px; border-radius: 10px; background: #3D6BF0"></div><div style="font-weight: 600; margin-top: 6px">primary</div><div class="mono" style="color: #9AA1AB">#3D6BF0 · 4.6:1</div></div>
+</div>
+</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px">
+<div style="font-weight: 600; margin-bottom: 12px">Semánticos · solo para estados, nunca decorativos</div>
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px">
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 26px; padding: 0 10px; border-radius: 999px; background: #E6F4EC; color: #13703A; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; width: fit-content">Disponible</span><span class="mono" style="color: #5F6672">ok #13703A / #E6F4EC</span><span style="color: #4B5563">Existencia suficiente, enviado a central, confirmación.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 26px; padding: 0 10px; border-radius: 999px; background: #FFF1DE; color: #8F4C00; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; width: fit-content">Pocas · 2</span><span class="mono" style="color: #5F6672">warn #8F4C00 / #FFF1DE</span><span style="color: #4B5563">Existencia baja, pendiente de enviar, decisión requerida.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 26px; padding: 0 10px; border-radius: 999px; background: #FDECEA; color: #B42318; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; width: fit-content">Sin existencia</span><span class="mono" style="color: #5F6672">danger #B42318 / #FDECEA</span><span style="color: #4B5563">Bloqueo, error, saldo vencido, acción destructiva.</span></div>
+<div style="display: flex; flex-direction: column; gap: 8px"><span style="height: 26px; padding: 0 10px; border-radius: 999px; background: #EAF0FF; color: #1B44B8; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center; width: fit-content">Coincide por OEM</span><span class="mono" style="color: #5F6672">info #1B44B8 / #EAF0FF</span><span style="color: #4B5563">Información, selección, descuento aplicado.</span></div>
+</div>
+<div style="margin-top: 12px; font-size: 12px; color: #5F6672">Los tres estados de existencia también difieren en claridad, no solo en tono, para quien no distingue rojo de verde. Las cifras de contraste son del texto sobre surface; el primario, de texto blanco sobre él. Los cuatro pares semánticos superan 5.4:1 en claro y 7.4:1 en oscuro.</div>
+</div>
+</section>
+
+<section aria-labelledby="h-tipo" style="display: flex; flex-wrap: wrap; gap: 16px">
+<div style="flex: 1 1 640px; background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px">
+<h2 id="h-tipo" style="margin: 0 0 14px; font-size: 22px">Tipografía</h2>
+<div style="display: grid; grid-template-columns: 150px 1fr 160px; gap: 10px 16px; align-items: baseline">
+<span class="mono" style="color: #5F6672">display · 30/700</span><span class="num" style="font-size: 30px; font-weight: 700; letter-spacing: -.02em">$14,015.49</span><span style="color: #5F6672">Totales y montos clave</span>
+<span class="mono" style="color: #5F6672">title · 20/700</span><span style="font-size: 20px; font-weight: 700; letter-spacing: -.01em">Ventas del turno</span><span style="color: #5F6672">Título de pantalla</span>
+<span class="mono" style="color: #5F6672">heading · 15/600</span><span style="font-size: 15px; font-weight: 600">Venta en curso</span><span style="color: #5F6672">Paneles y diálogos</span>
+<span class="mono" style="color: #5F6672">body · 13/400</span><span style="font-size: 13px">Muelle delantero 9 hojas para Kenworth T800</span><span style="color: #5F6672">Texto y tablas</span>
+<span class="mono" style="color: #5F6672">small · 11.5/400</span><span style="font-size: 11.5px; color: #5F6672">Ubicación A-03-2 · Ferromax</span><span style="color: #5F6672">Metadatos</span>
+<span class="mono" style="color: #5F6672">label · 11/600 caps</span><span style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Existencia</span><span style="color: #5F6672">Encabezados de columna</span>
+<span class="mono" style="color: #5F6672">code · mono 12</span><span class="mono" style="font-size: 12px">FMX-MD9-1042 · OEM 3171-AB-905</span><span style="color: #5F6672">SKU, número de parte, folios</span>
+</div>
+<div style="margin-top: 14px; font-size: 12px; color: #5F6672">Inter para la interfaz, con cifras tabulares en todo importe. JetBrains Mono para códigos: distingue 0 de O y 1 de I, crítico al dictar un número de parte.</div>
+</div>
+<div style="flex: 1 1 520px; background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 16px">
+<h2 style="margin: 0; font-size: 22px">Espaciado, radios y elevación</h2>
+<div style="display: flex; align-items: flex-end; gap: 10px">
+<div style="text-align: center"><div style="width: 4px; height: 4px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">4</div></div>
+<div style="text-align: center"><div style="width: 8px; height: 8px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">8</div></div>
+<div style="text-align: center"><div style="width: 12px; height: 12px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">12</div></div>
+<div style="text-align: center"><div style="width: 16px; height: 16px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">16</div></div>
+<div style="text-align: center"><div style="width: 20px; height: 20px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">20</div></div>
+<div style="text-align: center"><div style="width: 24px; height: 24px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">24</div></div>
+<div style="text-align: center"><div style="width: 32px; height: 32px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">32</div></div>
+<div style="text-align: center"><div style="width: 48px; height: 48px; background: #1F4FD1; margin: 0 auto"></div><div class="mono" style="margin-top: 6px; color: #5F6672">48</div></div>
+</div>
+<div style="display: flex; gap: 12px; flex-wrap: wrap">
+<div style="width: 72px; height: 52px; border: 1px solid #CDD2D9; border-radius: 7px; display: grid; place-items: center" class="mono">sm 7</div>
+<div style="width: 72px; height: 52px; border: 1px solid #CDD2D9; border-radius: 8px; display: grid; place-items: center" class="mono">md 8</div>
+<div style="width: 72px; height: 52px; border: 1px solid #CDD2D9; border-radius: 12px; display: grid; place-items: center" class="mono">lg 12</div>
+<div style="width: 72px; height: 52px; border: 1px solid #CDD2D9; border-radius: 16px; display: grid; place-items: center" class="mono">xl 16</div>
+<div style="width: 72px; height: 52px; border: 1px solid #CDD2D9; border-radius: 999px; display: grid; place-items: center" class="mono">pill</div>
+</div>
+<div style="display: flex; gap: 14px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 140px; height: 64px; border-radius: 12px; background: #fff; border: 1px solid #E2E5EA; display: grid; place-items: center; color: #5F6672">0 · borde</div>
+<div style="flex: 1; min-width: 140px; height: 64px; border-radius: 12px; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07); display: grid; place-items: center; color: #5F6672">1 · hover</div>
+<div style="flex: 1; min-width: 140px; height: 64px; border-radius: 12px; background: #fff; box-shadow: 0 16px 40px rgba(16,24,40,.18),0 2px 8px rgba(16,24,40,.08); display: grid; place-items: center; color: #5F6672">pop · modal, drawer</div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 16px; font-size: 12.5px">
+<div><strong>Controles:</strong> 28 sm · 36 md · 44 táctil · 54 acción principal</div>
+<div><strong>Breakpoints:</strong> ≥1366 escritorio · 1024 compacto · 768 tablet · &lt;768 móvil</div>
+</div>
+</div>
+</section>
+
+<section aria-labelledby="h-comp" style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 22px; display: flex; flex-direction: column; gap: 22px">
+<h2 id="h-comp" style="margin: 0; font-size: 22px">Componentes</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px">
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Botones</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #1F4FD1; background: #1F4FD1; color: #fff; font-weight: 500">Primario</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #E2E5EA; background: #fff; font-weight: 500">Secundario</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent; background: transparent; color: #4B5563; font-weight: 500">Fantasma</button>
+<button style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #E2E5EA; background: #fff; color: #B42318; font-weight: 500">Destructivo</button>
+<button disabled style="height: 36px; padding: 0 14px; border-radius: 8px; border: 1px solid #1F4FD1; background: #1F4FD1; color: #fff; font-weight: 500; opacity: .45">Deshabilitado</button>
+</div>
+<button style="height: 54px; border-radius: 11px; border: 0; background: #1F4FD1; color: #fff; font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 10px">Cobrar <span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid rgba(255,255,255,.35); border-radius: 5px">F9</span></button>
+<div style="font-size: 12px; color: #5F6672">Un solo primario por zona. La acción principal del POS tiene 54 px.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Campos</div>
+<label for="ds1" style="font-size: 12px; font-weight: 600; color: #4B5563">Normal</label>
+<input id="ds1" placeholder="Nombre o razón social" style="height: 36px; border: 1px solid #E2E5EA; border-radius: 8px; padding: 0 12px; background: #fff">
+<label for="ds2" style="font-size: 12px; font-weight: 600; color: #4B5563">Con foco</label>
+<input id="ds2" value="Transportes del" style="height: 36px; border: 1px solid #1F4FD1; border-radius: 8px; padding: 0 12px; background: #fff; box-shadow: 0 0 0 3px rgba(59,130,246,.22); outline: none">
+<label for="ds3" style="font-size: 12px; font-weight: 600; color: #4B5563">Con error</label>
+<input id="ds3" aria-invalid="true" style="height: 36px; border: 1px solid #B42318; border-radius: 8px; padding: 0 12px; background: #fff">
+<div style="color: #B42318; font-size: 12px">Escribe el nombre para registrar al cliente.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Búsqueda principal</div>
+<div style="position: relative">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#5F6672" stroke-width="1.75" stroke-linecap="round" aria-hidden="true" style="position: absolute; left: 15px; top: 16px"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<label for="ds4" style="position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0)">Buscar</label>
+<input id="ds4" value="mu1042" class="mono" style="width: 100%; height: 52px; border: 1px solid #E2E5EA; border-radius: 12px; padding: 0 56px 0 46px; background: #fff; font-size: 15px; box-shadow: 0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07)">
+<span class="mono" style="position: absolute; right: 14px; top: 16px; font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; color: #4B5563">F2</span>
+</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">Normaliza mayúsculas, guiones y espacios: «mu1042» encuentra MU-1042. Tolera una letra de más o de menos en palabras de 4 letras o más.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Pestañas y segmentado</div>
+<div style="display: flex; border-bottom: 1px solid #E2E5EA">
+<span style="height: 36px; display: inline-flex; align-items: center; margin-right: 18px; border-bottom: 2px solid #1F4FD1; font-weight: 500">Todos</span>
+<span style="height: 36px; display: inline-flex; align-items: center; margin-right: 18px; color: #5F6672">Activos</span>
+<span style="height: 36px; display: inline-flex; align-items: center; color: #5F6672">Inactivos</span>
+</div>
+<div style="display: inline-flex; padding: 3px; border-radius: 9px; background: #EEF0F3; gap: 2px; width: fit-content">
+<span style="height: 28px; padding: 0 10px; border-radius: 7px; background: #fff; box-shadow: 0 1px 2px rgba(16,24,40,.08); display: inline-flex; align-items: center; font-weight: 500">Lista</span>
+<span style="height: 28px; padding: 0 10px; display: inline-flex; align-items: center; color: #4B5563">Tarjetas</span>
+</div>
+<div style="display: inline-flex; align-items: center; height: 30px; border: 1px solid #E2E5EA; border-radius: 8px; overflow: hidden; width: fit-content"><span style="width: 30px; text-align: center; color: #4B5563">−</span><span class="num" style="min-width: 34px; text-align: center; font-weight: 600">4</span><span style="width: 30px; text-align: center; color: #4B5563">+</span></div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Estado de conexión</div>
+<div style="display: flex; flex-direction: column; gap: 6px">
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #E2E5EA; width: fit-content; color: #4B5563"><span style="width: 8px; height: 8px; border-radius: 50%; background: #22A55A"></span>En línea</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #E2E5EA; width: fit-content; color: #4B5563"><span style="width: 8px; height: 8px; border-radius: 50%; background: #E58A00"></span>Sin internet · 3 pendientes</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #E2E5EA; width: fit-content; color: #4B5563"><span style="width: 8px; height: 8px; border-radius: 50%; background: #1F4FD1"></span>Sincronizando</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #B42318; width: fit-content; color: #B42318"><span style="width: 8px; height: 8px; border-radius: 50%; background: #D92D20"></span>Error de sincronización</span>
+<span style="display: inline-flex; align-items: center; gap: 8px; height: 30px; padding: 0 12px; border-radius: 999px; border: 1px solid #B42318; width: fit-content; color: #B42318"><span style="width: 8px; height: 8px; border-radius: 50%; background: #D92D20"></span>Sin servidor de sucursal</span>
+</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">«Sin internet» no detiene la venta: se confirma en el servidor de la sucursal. Solo «Sin servidor de sucursal» bloquea el cobro.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Avisos en línea</div>
+<div style="display: flex; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #FFF1DE; color: #8F4C00; font-size: 12px; line-height: 1.4">Pides 4 y hay 2 disponibles aquí. Decide antes de cobrar.</div>
+<div style="display: flex; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #EAF0FF; color: #1B44B8; font-size: 12px; line-height: 1.4">No acumulable: se aplica el mayor entre el descuento del cliente y el manual.</div>
+<div style="display: flex; gap: 8px; padding: 8px 10px; border-radius: 8px; background: #E6F4EC; color: #13703A; font-size: 12px; line-height: 1.4">Cobrar esta orden no genera movimientos de inventario.</div>
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: #15181D; color: #ECEEF1; font-size: 12.5px; width: fit-content">Agregado: Filtro de aceite · Filtrac</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Fila de tabla de datos</div>
+<div style="border: 1px solid #E2E5EA; border-radius: 12px; overflow: hidden">
+<div style="display: grid; grid-template-columns: 1fr 90px 84px; gap: 10px; height: 32px; align-items: center; padding: 0 12px; background: #F7F8FA; border-bottom: 1px solid #E2E5EA; font-size: 11px; font-weight: 600; text-transform: uppercase; color: #5F6672"><span>Producto</span><span>Existencia</span><span style="text-align: right">Precio</span></div>
+<div style="display: grid; grid-template-columns: 1fr 90px 84px; gap: 10px; min-height: 50px; align-items: center; padding: 0 12px; border-bottom: 1px solid #E2E5EA"><span><span style="display: block; font-weight: 500">Balata delantera</span><span class="mono" style="font-size: 11px; color: #5F6672">BLC-4709</span></span><span style="height: 22px; padding: 0 8px; border-radius: 999px; background: #E6F4EC; color: #13703A; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; width: fit-content">20</span><span class="num" style="text-align: right; font-weight: 600">$689.00</span></div>
+<div style="display: grid; grid-template-columns: 1fr 90px 84px; gap: 10px; min-height: 50px; align-items: center; padding: 0 12px; background: #EAF0FF"><span><span style="display: block; font-weight: 500">Perno central 1/2"</span><span class="mono" style="font-size: 11px; color: #5F6672">TP-PC12</span></span><span style="height: 22px; padding: 0 8px; border-radius: 999px; background: #FDECEA; color: #B42318; font-size: 11.5px; font-weight: 600; display: inline-flex; align-items: center; width: fit-content">0</span><span class="num" style="text-align: right; font-weight: 600">$58.00</span></div>
+</div>
+<div style="font-size: 12px; color: #5F6672">Filas de 50–62 px, cifras alineadas a la derecha, códigos en mono, fila seleccionada en azul suave.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Estado vacío y carga</div>
+<div style="border: 1px solid #E2E5EA; border-radius: 12px; padding: 20px; text-align: center; display: flex; flex-direction: column; gap: 6px; align-items: center">
+<div style="font-weight: 600">Sin resultados para «xyz»</div>
+<div style="color: #5F6672; font-size: 12px">Prueba por OEM o vehículo, o crea una cotización.</div>
+</div>
+<div aria-hidden="true" style="border: 1px solid #E2E5EA; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px">
+<div style="height: 12px; width: 70%; border-radius: 6px; background: #EEF0F3"></div>
+<div style="height: 12px; width: 45%; border-radius: 6px; background: #EEF0F3"></div>
+<div style="height: 12px; width: 85%; border-radius: 6px; background: #EEF0F3"></div>
+</div>
+<div style="font-size: 12px; color: #5F6672">Un estado vacío siempre ofrece la siguiente acción. La carga usa esqueletos, nunca bloquea la pantalla entera.</div>
+</div>
+
+<div style="display: flex; flex-direction: column; gap: 10px">
+<div style="font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: #5F6672">Atajos</div>
+<div style="display: grid; grid-template-columns: auto 1fr; gap: 8px 12px; align-items: center">
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">F2</span><span>Buscar producto</span>
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">F3</span><span>Cliente</span>
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">F4</span><span>Consulta de precio</span>
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">F8</span><span>Suspender</span>
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">F9</span><span>Cobrar (abre formas de pago)</span>
+<span class="mono" style="font-size: 10.5px; padding: 3px 5px; border: 1px solid #CDD2D9; border-bottom-width: 2px; border-radius: 5px; width: fit-content">Ctrl K</span><span>Paleta de comandos</span>
+</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">F6 se descarta: en el navegador mueve el foco a la barra de direcciones. Pendiente validar en la aplicación instalada.</div>
+</div>
+
+</div>
+</section>
+
+<section aria-labelledby="h-pat" style="display: flex; flex-direction: column; gap: 16px">
+<h2 id="h-pat" style="margin: 0; font-size: 22px">Patrones</h2>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px">
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Lista con panel de detalle</div>
+<div aria-hidden="true" style="display: flex; gap: 6px; height: 120px">
+<div style="flex: 1.4; border: 1px solid #E2E5EA; border-radius: 8px; display: flex; flex-direction: column"><div style="height: 18px; background: #F7F8FA; border-bottom: 1px solid #E2E5EA"></div><div style="height: 22px; border-bottom: 1px solid #E2E5EA"></div><div style="height: 22px; border-bottom: 1px solid #E2E5EA; background: #EAF0FF"></div><div style="height: 22px"></div></div>
+<div style="flex: 1; border: 1px solid #E2E5EA; border-radius: 8px; box-shadow: 0 16px 40px rgba(16,24,40,.12)"></div>
+</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">El detalle se abre al lado sin perder la lista ni la búsqueda. Se usa en productos, clientes, órdenes, compras y proveedores.</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Filtros y acciones masivas</div>
+<div style="display: flex; gap: 6px; flex-wrap: wrap">
+<span style="height: 28px; padding: 0 10px; border-radius: 999px; background: #EAF0FF; color: #1B44B8; font-weight: 600; font-size: 12px; display: inline-flex; align-items: center">Categoría: Suspensión ×</span>
+<span style="height: 28px; padding: 0 10px; border-radius: 999px; border: 1px dashed #CDD2D9; color: #4B5563; font-size: 12px; display: inline-flex; align-items: center">+ Marca</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 10px; background: #111418; color: #F4F5F7; font-size: 12px"><strong style="flex: 1">3 seleccionados</strong><span>Ajustar precios</span><span>Inactivar</span></div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">Los filtros activos se ven como fichas que se quitan con un clic. La barra de selección aparece solo cuando hay selección.</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Acciones sensibles</div>
+<div style="border: 1px solid #8F4C00; border-radius: 10px; padding: 10px; font-size: 12px; color: #8F4C00; font-weight: 600">Supera tu límite de 5 %: requiere autorización</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">La autorización se pide dentro del mismo diálogo, sin perder la venta: supervisor, PIN y motivo. Cancelar, devolver y cerrar turno usan el mismo patrón. Todo queda en bitácora.</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Navegación</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">POS: riel de iconos de 76 px para no restar espacio a la venta. Módulos administrativos: barra lateral de 232 px agrupada por área (Comercial, Operación, Taller, Administración). Ambos comparten la paleta de comandos.</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Diálogos y paneles</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">Panel lateral para consultar o editar algo relacionado sin perder el contexto (producto, cliente). Diálogo centrado para decidir y confirmar (descuento, cobro). Nunca dos diálogos apilados.</div>
+</div>
+<div style="background: #fff; border: 1px solid #E2E5EA; border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-weight: 600">Formularios cortos</div>
+<div style="font-size: 12px; color: #5F6672; line-height: 1.5">Solo lo necesario para la operación en curso; lo demás se pide cuando haga falta (los datos fiscales al facturar). Etiqueta arriba, error debajo, con la acción para corregirlo.</div>
+</div>
+</div>
+</section>
+
+<footer style="font-size: 12px; color: #5F6672">Propuesta de exploración. Contrastes calculados con la fórmula WCAG 2.x; todos los pares de texto superan 4.5:1. Tokens en código: Prototipo/design-system/tokens.css.</footer>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":3200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return {};
+  }
+}
+</script>
+</body>
+</html>

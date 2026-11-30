@@ -1,0 +1,23 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-11-30T14:00:00Z" },
+  "title": "Prototipo POS — Plataforma ERP + CRM",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 1440, "h": 900, "title": "POS — escritorio (interactivo)", "expand": "fill", "is_interactive": true },
+    "Tablet.dc.html": { "x": 1520, "y": 0, "w": 1180, "h": 820, "title": "POS — tablet táctil" },
+    "Movil.dc.html": { "x": 2780, "y": 0, "w": 390, "h": 844, "title": "Móvil — precio y existencias" },
+    "Catalogo.dc.html": { "x": 0, "y": 1300, "w": 1440, "h": 900, "title": "Catálogo de productos (interactivo)", "expand": "fill", "is_interactive": true },
+    "Clientes.dc.html": { "x": 1520, "y": 1300, "w": 1440, "h": 900, "title": "Clientes — CRM (interactivo)", "expand": "fill", "is_interactive": true },
+    "DesignSystem.dc.html": { "x": 0, "y": 2600, "w": 1440, "h": 3200, "title": "Design System", "expand": "fill" }
+  },
+  "order": ["Main.dc.html", "Tablet.dc.html", "Movil.dc.html", "Catalogo.dc.html", "Clientes.dc.html", "DesignSystem.dc.html"],
+  "notes": {
+    "t1": { "x": 0, "y": -300, "text": "Punto de venta", "kind": "title1", "maxW": 3170 },
+    "t2": { "x": 0, "y": 1000, "text": "Catálogos: mismo lenguaje, otra distribución", "kind": "title1", "maxW": 2960 },
+    "t3": { "x": 0, "y": 2300, "text": "Design System", "kind": "title1", "maxW": 1440 },
+    "s1": { "x": 3250, "y": 0, "w": 340, "fill": "blue", "size": "m", "text": "Prototipo de exploración visual.\n\nTodos los datos son simulados: productos, marcas, números de parte, precios, clientes y folios son ficticios. No se registra ninguna venta, cobro ni sincronización.\n\nPulsa Play en «POS — escritorio» para recorrer el flujo: buscar, agregar, cliente, descuento, cobro mixto y confirmación. La píldora de conexión de la barra superior cambia el estado de red." }
+  },
+  "designSystems": []
+}

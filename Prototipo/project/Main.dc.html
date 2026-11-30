@@ -1,0 +1,1475 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>POS — escritorio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@400;500&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+.app{font-family:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;-webkit-font-smoothing:antialiased;font-feature-settings:'cv11','ss01'}
+.theme-light{--bg:#F4F5F7;--surface:#FFFFFF;--surface-2:#F7F8FA;--surface-3:#EEF0F3;--border:#E2E5EA;--border-strong:#CDD2D9;--text:#111418;--text-2:#4B5563;--text-3:#5F6672;--primary:#1F4FD1;--primary-hover:#1A43B3;--primary-soft:#EAF0FF;--primary-text:#1B44B8;--ok:#13703A;--ok-soft:#E6F4EC;--warn:#8F4C00;--warn-soft:#FFF1DE;--danger:#B42318;--danger-soft:#FDECEA;--focus:#3B82F6;--focus-soft:rgba(59,130,246,.22);--scrim:rgba(15,18,24,.38);--shadow-1:0 1px 2px rgba(16,24,40,.05),0 1px 3px rgba(16,24,40,.07);--shadow-pop:0 16px 40px rgba(16,24,40,.18),0 2px 8px rgba(16,24,40,.08)}
+.theme-dark{--bg:#0D0F12;--surface:#15181D;--surface-2:#1A1E24;--surface-3:#222730;--border:#2A3038;--border-strong:#3B424C;--text:#ECEEF1;--text-2:#B9BFC8;--text-3:#9AA1AB;--primary:#3D6BF0;--primary-hover:#5A80F5;--primary-soft:#1A2648;--primary-text:#9DB9FF;--ok:#63D493;--ok-soft:#11291B;--warn:#F5B451;--warn-soft:#2E2210;--danger:#FF8F85;--danger-soft:#351715;--focus:#6E9BFF;--focus-soft:rgba(110,155,255,.28);--scrim:rgba(0,0,0,.58);--shadow-1:0 1px 2px rgba(0,0,0,.4);--shadow-pop:0 18px 48px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4)}
+.mono{font-family:'JetBrains Mono',ui-monospace,'SFMono-Regular',monospace;font-size:.92em;letter-spacing:-.01em}
+.num{font-variant-numeric:tabular-nums}
+button,input,textarea{font:inherit;color:inherit}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text);font-size:13px;font-weight:500;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background .12s,border-color .12s}
+.btn:hover{background:var(--surface-2);border-color:var(--border-strong)}
+.btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+.btn-primary:hover{background:var(--primary-hover);border-color:var(--primary-hover)}
+.btn-ghost{background:transparent;border-color:transparent;color:var(--text-2)}
+.btn-ghost:hover{background:var(--surface-3);border-color:transparent;color:var(--text)}
+.btn-danger{color:var(--danger)}
+.btn-sm{height:28px;padding:0 10px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.icon-btn{width:36px;padding:0}
+.btn:focus-visible,.nav-item:focus-visible,.tile:focus-visible,.row-btn:focus-visible,.method:focus-visible,.pill:focus-visible,.cmd:focus-visible,.seg-btn:focus-visible,.client-card:focus-visible,.link:focus-visible{outline:2px solid var(--focus);outline-offset:2px}
+.field{height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);padding:0 12px;font-size:13px;width:100%}
+.field::placeholder{color:var(--text-3)}
+.field:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px var(--focus-soft)}
+.field.err{border-color:var(--danger)}
+.search-big{height:52px;font-size:15px;padding-left:46px;padding-right:56px;border-radius:12px;box-shadow:var(--shadow-1)}
+.badge{display:inline-flex;align-items:center;gap:6px;height:22px;padding:0 8px;border-radius:999px;font-size:11.5px;font-weight:600;white-space:nowrap}
+.b-ok{background:var(--ok-soft);color:var(--ok)}
+.b-warn{background:var(--warn-soft);color:var(--warn)}
+.b-danger{background:var(--danger-soft);color:var(--danger)}
+.b-info{background:var(--primary-soft);color:var(--primary-text)}
+.b-neutral{background:var(--surface-3);color:var(--text-2)}
+.kbd{display:inline-flex;align-items:center;font-family:'JetBrains Mono',ui-monospace,monospace;font-size:10.5px;line-height:1;padding:3px 5px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;color:var(--text-2);background:var(--surface)}
+.kbd-on{border-color:rgba(255,255,255,.35);color:#fff;background:rgba(255,255,255,.12)}
+.nav-item{display:flex;flex-direction:column;align-items:center;gap:4px;width:60px;padding:8px 0 7px;border-radius:10px;border:0;background:transparent;color:var(--text-3);font-size:10.5px;font-weight:500;cursor:pointer;text-decoration:none}
+.nav-item:hover{background:var(--surface-3);color:var(--text)}
+.nav-item.active{background:var(--primary-soft);color:var(--primary-text)}
+.pill{display:inline-flex;align-items:center;gap:8px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-size:12px;font-weight:500;cursor:pointer;color:var(--text-2)}
+.pill .dot{width:8px;height:8px;border-radius:50%}
+.tone-ok .dot{background:#22A55A}
+.tone-warn .dot{background:#E58A00}
+.tone-info .dot{background:var(--primary)}
+.tone-danger .dot{background:#D92D20}
+.tone-danger{color:var(--danger);border-color:var(--danger)}
+.cmd{display:flex;align-items:center;gap:10px;height:34px;width:300px;padding:0 10px;border-radius:9px;border:1px solid var(--border);background:var(--surface-2);color:var(--text-3);cursor:pointer;font-size:12.5px}
+.cmd:hover{border-color:var(--border-strong)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px}
+.pop{box-shadow:var(--shadow-pop)}
+.tile{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:14px;border-radius:12px;border:1px solid var(--border);background:var(--surface);cursor:pointer;text-align:left;min-height:96px}
+.tile:hover{border-color:var(--border-strong);box-shadow:var(--shadow-1)}
+.tile-icon{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;background:var(--surface-3);color:var(--text-2)}
+.row-btn{display:grid;align-items:center;width:100%;border:0;border-bottom:1px solid var(--border);background:transparent;text-align:left;cursor:pointer;padding:0 14px}
+.row-btn:hover{background:var(--surface-2)}
+.row-btn.sel{background:var(--primary-soft)}
+.add-btn{width:32px;height:32px;border-radius:8px;border:1px solid var(--border);background:var(--surface);display:grid;place-items:center;cursor:pointer;color:var(--primary-text)}
+.add-btn:hover{background:var(--primary);border-color:var(--primary);color:#fff}
+.seg{display:inline-flex;padding:3px;border-radius:9px;background:var(--surface-3);gap:2px}
+.seg-btn{height:28px;padding:0 10px;border:0;border-radius:7px;background:transparent;color:var(--text-2);font-size:12px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.seg-btn.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-1)}
+.stepper{display:inline-flex;align-items:center;height:30px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
+.stepper button{width:30px;height:28px;border:0;background:var(--surface);cursor:pointer;font-size:15px;color:var(--text-2)}
+.stepper button:hover{background:var(--surface-3)}
+.stepper span{min-width:34px;text-align:center;font-weight:600;font-size:13px}
+.callout{display:flex;align-items:flex-start;gap:8px;padding:8px 10px;border-radius:8px;font-size:12px;line-height:1.4}
+.c-warn{background:var(--warn-soft);color:var(--warn)}
+.c-danger{background:var(--danger-soft);color:var(--danger)}
+.c-info{background:var(--primary-soft);color:var(--primary-text)}
+.c-ok{background:var(--ok-soft);color:var(--ok)}
+.link{border:0;background:transparent;padding:0;color:var(--primary-text);font-weight:600;font-size:12px;cursor:pointer;text-decoration:underline;text-underline-offset:2px}
+.client-card{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;border-radius:10px;border:1px dashed var(--border-strong);background:var(--surface-2);cursor:pointer;text-align:left}
+.client-card:hover{border-color:var(--primary)}
+.client-card.set{border-style:solid;border-color:var(--border);background:var(--surface)}
+.method{display:flex;align-items:center;gap:10px;width:100%;height:48px;padding:0 12px;border-radius:10px;border:1px solid var(--border);background:var(--surface);cursor:pointer;font-weight:500;text-align:left}
+.method:hover{border-color:var(--border-strong)}
+.method.on{border-color:var(--primary);box-shadow:0 0 0 3px var(--focus-soft);color:var(--primary-text)}
+.method:disabled{opacity:.45;cursor:not-allowed}
+.avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11.5px;font-weight:700;background:var(--primary-soft);color:var(--primary-text);flex-shrink:0}
+.thumb{width:40px;height:40px;border-radius:8px;background:var(--surface-3);display:grid;place-items:center;color:var(--text-3);flex-shrink:0}
+.th{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--text-3)}
+.scroll{overflow:auto;min-height:0}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+</style>
+</helmet>
+<div class="app {{ themeClass }}" style="position: relative; display: flex; flex-direction: column; height: 100vh; min-height: 640px; background: var(--bg); color: var(--text); font-size: 13px; overflow: hidden">
+
+<header style="display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 12px 0 14px; border-bottom: 1px solid var(--border); background: var(--surface); flex-shrink: 0; flex-wrap: nowrap">
+<div style="display: flex; align-items: center; gap: 10px; width: 210px; min-width: 0">
+<div aria-hidden="true" style="width: 30px; height: 30px; border-radius: 9px; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 14px; letter-spacing: -.02em">P</div>
+<div style="display: flex; flex-direction: column; line-height: 1.2; min-width: 0">
+<span style="font-weight: 600; font-size: 13px">Punto de venta</span>
+<span style="font-size: 11.5px; color: var(--text-3); white-space: nowrap">Sucursal Centro · Caja 2</span>
+</div>
+</div>
+<button class="cmd" onClick="{{ openPalette }}">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<span style="flex: 1; text-align: left">Buscar acciones, clientes, ventas…</span>
+<span class="kbd">Ctrl K</span>
+</button>
+<div style="flex: 1"></div>
+<button class="pill {{ connPillCls }}" onClick="{{ cycleConn }}" title="Prototipo: cada clic simula otro estado de conexión">
+<span class="dot"></span><span>{{ connLabel }}</span>
+<sc-if value="{{ connPending }}" hint-placeholder-val="{{ false }}"><span class="badge b-neutral" style="height: 18px; padding: 0 6px">3 pendientes</span></sc-if>
+</button>
+<button class="btn btn-ghost icon-btn" aria-label="Notificaciones, 3 nuevas" onClick="{{ toggleNotifs }}" style="position: relative">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"></path><path d="M10 21h4"></path></svg>
+<span aria-hidden="true" style="position: absolute; top: 6px; right: 7px; width: 8px; height: 8px; border-radius: 50%; background: #D92D20; border: 2px solid var(--surface)"></span>
+</button>
+<button class="btn btn-ghost icon-btn" aria-label="{{ themeLabel }}" onClick="{{ toggleDark }}">
+<sc-if value="{{ isDark }}" hint-placeholder-val="{{ false }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M5 19l1.5-1.5M17.5 6.5L19 5"></path></svg>
+</sc-if>
+<sc-if value="{{ isLight }}" hint-placeholder-val="{{ true }}">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>
+</sc-if>
+</button>
+<div style="display: flex; align-items: center; gap: 8px; padding-left: 10px; margin-left: 2px; border-left: 1px solid var(--border)">
+<div class="avatar">AL</div>
+<div style="display: flex; flex-direction: column; line-height: 1.2">
+<span style="font-weight: 600; font-size: 12.5px">Andrea Luna</span>
+<span style="font-size: 11px; color: var(--text-3)">Cajera · turno 08:02</span>
+</div>
+</div>
+</header>
+
+<div style="display: flex; flex: 1; min-height: 0">
+
+<nav aria-label="Módulos" style="width: 76px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 10px 0; border-right: 1px solid var(--border); background: var(--surface)">
+<button class="{{ navVenta }}" onClick="{{ goVenta }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"></path><path d="M9 8h6M9 12h6"></path></svg>
+<span>Venta</span>
+</button>
+<button class="{{ navVentas }}" onClick="{{ goVentas }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"></path></svg>
+<span>Ventas</span>
+</button>
+<button class="{{ navExist }}" onClick="{{ goExist }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"></path><path d="M3 7v10l9 4 9-4V7"></path><path d="M12 11v10"></path></svg>
+<span>Existencias</span>
+</button>
+<button class="{{ navTaller }}" onClick="{{ goTaller }}" style="position: relative">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"></path></svg>
+<span>Taller</span>
+<span class="badge b-info" style="position: absolute; top: 2px; right: 4px; height: 16px; padding: 0 5px; font-size: 10px">{{ ordersReady }}</span>
+</button>
+<button class="{{ navCaja }}" onClick="{{ goCaja }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg>
+<span>Caja</span>
+</button>
+<div aria-hidden="true" style="width: 32px; height: 1px; background: var(--border); margin: 6px 0"></div>
+<a class="nav-item" href="Catalogo.dc.html">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"></path><circle cx="7.5" cy="7.5" r="1.5"></circle></svg>
+<span>Catálogo</span>
+</a>
+<a class="nav-item" href="Clientes.dc.html">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"></circle><path d="M2.5 20a6.5 6.5 0 0 1 13 0"></path><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"></path></svg>
+<span>Clientes</span>
+</a>
+<div style="flex: 1"></div>
+<button class="nav-item" onClick="{{ notAvailable }}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"></path><circle cx="15" cy="6" r="2"></circle><circle cx="9" cy="12" r="2"></circle><circle cx="17" cy="18" r="2"></circle></svg>
+<span>Ajustes</span>
+</button>
+</nav>
+
+<main style="flex: 1; min-width: 0; display: flex; flex-direction: column; min-height: 0">
+
+<sc-if value="{{ bannerSinInternet }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="callout c-warn" style="border-radius: 0; padding: 9px 20px; font-size: 12.5px; align-items: center; flex-shrink: 0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a15 15 0 0 1 20 0M5 12.5a10 10 0 0 1 14 0M8.5 16a5 5 0 0 1 7 0"></path><path d="M3 3l18 18"></path></svg>
+<span style="flex: 1"><strong>Sin internet.</strong> La sucursal sigue operando: cada venta se confirma en el servidor de esta sucursal y se enviará a central al volver la conexión. 3 operaciones pendientes de enviar.</span>
+</div>
+</sc-if>
+<sc-if value="{{ bannerSync }}" hint-placeholder-val="{{ false }}">
+<div role="status" class="callout c-info" style="border-radius: 0; padding: 9px 20px; font-size: 12.5px; align-items: center; flex-shrink: 0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14-5L4 8"></path><path d="M4 3v5h5"></path><path d="M4 13a8 8 0 0 0 14 5l2-2"></path><path d="M20 21v-5h-5"></path></svg>
+<span style="flex: 1"><strong>Sincronizando con central.</strong> Enviando 3 operaciones. Puedes seguir vendiendo.</span>
+</div>
+</sc-if>
+<sc-if value="{{ bannerError }}" hint-placeholder-val="{{ false }}">
+<div role="alert" class="callout c-danger" style="border-radius: 0; padding: 9px 20px; font-size: 12.5px; align-items: center; flex-shrink: 0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+<span style="flex: 1"><strong>Error al enviar a central.</strong> Las ventas siguen confirmadas en la sucursal; el envío se reintentará en 2 min. Si persiste, avisa al administrador.</span>
+<button class="btn btn-sm" onClick="{{ retrySync }}">Reintentar ahora</button>
+</div>
+</sc-if>
+<sc-if value="{{ bannerSinServidor }}" hint-placeholder-val="{{ false }}">
+<div role="alert" class="callout c-danger" style="border-radius: 0; padding: 9px 20px; font-size: 12.5px; align-items: center; flex-shrink: 0">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="7" rx="1.5"></rect><rect x="3" y="13" width="18" height="7" rx="1.5"></rect><path d="M3 3l18 18"></path></svg>
+<span style="flex: 1"><strong>Sin conexión con el servidor de la sucursal.</strong> No se pueden registrar ventas hasta recuperarla. Lo capturado en esta pantalla se conserva. Revisa el cable de red o avisa al administrador.</span>
+</div>
+</sc-if>
+
+<sc-if value="{{ isVenta }}" hint-placeholder-val="{{ true }}">
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; overflow: auto">
+
+<section aria-label="Búsqueda de productos" style="flex: 999 1 520px; min-width: 0; min-height: 0; display: flex; flex-direction: column; padding: 20px 20px 0">
+<div style="position: relative">
+<label for="busqueda" class="sr">Buscar producto</label>
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="position: absolute; left: 15px; top: 16px; color: var(--text-3)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<input id="busqueda" class="field search-big" type="search" autocomplete="off" placeholder="Escanea o escribe código, número de parte, OEM, descripción o vehículo" value="{{ query }}" onChange="{{ onQuery }}" onKeyDown="{{ onSearchKey }}" ref="{{ setSearchEl }}">
+<span class="kbd" style="position: absolute; right: 14px; top: 17px">F2</span>
+</div>
+<div style="display: flex; align-items: center; gap: 8px; margin: 12px 0 14px; flex-wrap: wrap">
+<span class="badge b-neutral" style="height: 26px; padding: 0 10px">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 6h12v10H2zM14 10h4l4 3v3h-8"></path><circle cx="6" cy="18" r="2"></circle><circle cx="18" cy="18" r="2"></circle></svg>
+Vehículo en contexto: Kenworth T800 2019 · Cummins ISX
+</span>
+<button class="link" onClick="{{ notAvailable }}">Cambiar</button>
+<div style="flex: 1"></div>
+<sc-if value="{{ hasQuery }}" hint-placeholder-val="{{ false }}">
+<span style="color: var(--text-3); font-size: 12px">{{ resultCount }}</span>
+</sc-if>
+<div class="seg" role="group" aria-label="Vista de resultados">
+<button class="seg-btn {{ segLista }}" onClick="{{ setLista }}" aria-label="Lista compacta">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"></path></svg>Lista
+</button>
+<button class="seg-btn {{ segTarjetas }}" onClick="{{ setTarjetas }}" aria-label="Tarjetas">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1"></rect><rect x="13" y="4" width="7" height="7" rx="1"></rect><rect x="4" y="13" width="7" height="7" rx="1"></rect><rect x="13" y="13" width="7" height="7" rx="1"></rect></svg>Tarjetas
+</button>
+</div>
+</div>
+
+<div class="scroll" style="flex: 1; padding-bottom: 20px">
+
+<sc-if value="{{ showHome }}" hint-placeholder-val="{{ true }}">
+<div class="th" style="margin: 4px 0 10px">Operaciones rápidas</div>
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 10px">
+<button class="tile" onClick="{{ qCotizacion }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v14H6z"></path><path d="M9 11h7M9 15h7"></path></svg></span>
+<span style="font-weight: 600">Cotización</span><span style="font-size: 12px; color: var(--text-3)">Precio firme con vigencia</span>
+</button>
+<button class="tile" onClick="{{ qSuspendidas }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5v14M15 5v14"></path></svg></span>
+<span style="font-weight: 600">Ventas suspendidas</span><span style="font-size: 12px; color: var(--text-3)">{{ suspendedLabel }}</span>
+</button>
+<button class="tile" onClick="{{ goTaller }}">
+<span class="tile-icon" style="background: var(--primary-soft); color: var(--primary-text)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"></path></svg></span>
+<span style="font-weight: 600">Órdenes por cobrar</span><span style="font-size: 12px; color: var(--text-3)">{{ ordersReadyLabel }}</span>
+</button>
+<button class="tile" onClick="{{ qPrecio }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg></span>
+<span style="font-weight: 600">Consulta de precio</span><span style="font-size: 12px; color: var(--text-3)">Sin agregar a la venta · F4</span>
+</button>
+<button class="tile" onClick="{{ goExist }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7l9-4 9 4-9 4-9-4z"></path><path d="M3 7v10l9 4 9-4V7"></path></svg></span>
+<span style="font-weight: 600">Existencias</span><span style="font-size: 12px; color: var(--text-3)">Por sucursal y almacén</span>
+</button>
+<button class="tile" onClick="{{ goVentas }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"></path><path d="M4 9h11a5 5 0 0 1 0 10h-3"></path></svg></span>
+<span style="font-weight: 600">Devoluciones</span><span style="font-size: 12px; color: var(--text-3)">Por folio de venta</span>
+</button>
+<button class="tile" onClick="{{ goCaja }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"></rect><circle cx="12" cy="12" r="2.5"></circle></svg></span>
+<span style="font-weight: 600">Corte de caja</span><span style="font-size: 12px; color: var(--text-3)">Turno abierto 08:02</span>
+</button>
+<button class="tile" onClick="{{ openClient }}">
+<span class="tile-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg></span>
+<span style="font-weight: 600">Buscar cliente</span><span style="font-size: 12px; color: var(--text-3)">Crédito e historial · F3</span>
+</button>
+</div>
+<div class="th" style="margin: 22px 0 10px">Más vendidos hoy en esta caja</div>
+<div class="card" style="overflow: hidden">
+<sc-for list="{{ recientes }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--border)">
+<div class="thumb"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg></div>
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 500">{{ r.nombre }}</div>
+<div style="font-size: 11.5px; color: var(--text-3)"><span class="mono">{{ r.np }}</span> · {{ r.marca }}</div>
+</div>
+<span class="{{ r.stockCls }}">{{ r.stockLabel }}</span>
+<span class="num" style="width: 96px; text-align: right; font-weight: 600">{{ r.precio }}</span>
+<button class="add-btn" aria-label="Agregar {{ r.nombre }}" onClick="{{ r.add }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showNoResults }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 40px 24px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px">
+<div class="tile-icon" style="width: 44px; height: 44px; border-radius: 12px"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5M8.5 11h5"></path></svg></div>
+<div style="font-weight: 600; font-size: 15px">Sin resultados para «{{ query }}»</div>
+<div style="color: var(--text-3); max-width: 420px; line-height: 1.5">Revisa el número de parte o prueba por OEM, marca o vehículo. Si el cliente necesita la pieza, regístrala como cotización o pedido para no perder la venta.</div>
+<div style="display: flex; gap: 8px; margin-top: 6px">
+<button class="btn" onClick="{{ clearQuery }}">Limpiar búsqueda</button>
+<button class="btn btn-primary" onClick="{{ qCotizacion }}">Crear cotización</button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showList }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: 52px minmax(200px, 2.4fr) minmax(120px, 1.1fr) minmax(120px, 1.2fr) 116px 92px 44px; gap: 12px; align-items: center; height: 34px; padding: 0 14px; border-bottom: 1px solid var(--border); background: var(--surface-2)">
+<span></span><span class="th">Producto</span><span class="th">N.º de parte</span><span class="th">Aplicación</span><span class="th">Existencia</span><span class="th" style="text-align: right">Precio</span><span></span>
+</div>
+<sc-for list="{{ results }}" as="p" hint-placeholder-count="4">
+<div class="row-btn" style="grid-template-columns: 52px minmax(200px, 2.4fr) minmax(120px, 1.1fr) minmax(120px, 1.2fr) 116px 92px 44px; gap: 12px; min-height: 62px; cursor: default">
+<div class="thumb"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg></div>
+<div style="min-width: 0; padding: 8px 0">
+<button class="link" style="color: var(--text); text-decoration: none; font-size: 13px; font-weight: 500; text-align: left" onClick="{{ p.open }}">{{ p.nombre }}</button>
+<div style="display: flex; gap: 6px; align-items: center; margin-top: 4px; font-size: 11.5px; color: var(--text-3); flex-wrap: wrap">
+<span>{{ p.marca }}</span><span>·</span><span>Ubic. {{ p.ubic }}</span>
+<sc-if value="{{ p.hasMatch }}" hint-placeholder-val="{{ false }}"><span class="badge b-info" style="height: 18px; font-size: 10.5px">Coincide por {{ p.match }}</span></sc-if>
+<sc-if value="{{ p.hasEq }}" hint-placeholder-val="{{ false }}"><span class="badge b-neutral" style="height: 18px; font-size: 10.5px">{{ p.eqLabel }}</span></sc-if>
+</div>
+</div>
+<div style="display: flex; flex-direction: column; gap: 3px; min-width: 0"><span class="mono" style="font-weight: 500">{{ p.np }}</span><span class="mono" style="font-size: 11px; color: var(--text-3)">OEM {{ p.oem }}</span></div>
+<div style="font-size: 12px; color: var(--text-2); line-height: 1.35">{{ p.apl }}</div>
+<div><span class="{{ p.stockCls }}">{{ p.stockLabel }}</span></div>
+<div class="num" style="text-align: right; font-weight: 600; font-size: 14px">{{ p.precio }}</div>
+<button class="add-btn" aria-label="Agregar {{ p.nombre }} a la venta" onClick="{{ p.add }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-for>
+<div style="padding: 9px 14px; font-size: 11.5px; color: var(--text-3); background: var(--surface-2)">Enter agrega el primer resultado · F4 abre su detalle · clic en el nombre abre el detalle · los equivalentes comparten número OEM</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ showCards }}" hint-placeholder-val="{{ false }}">
+<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px">
+<sc-for list="{{ results }}" as="p" hint-placeholder-count="4">
+<div class="card" style="padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="height: 108px; border-radius: 8px; background: var(--surface-3); display: grid; place-items: center; color: var(--text-3)"><svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg></div>
+<div style="display: flex; flex-direction: column; gap: 3px">
+<button class="link" style="color: var(--text); text-decoration: none; font-size: 13px; font-weight: 600; text-align: left" onClick="{{ p.open }}">{{ p.nombre }}</button>
+<span class="mono" style="font-size: 11.5px; color: var(--text-3)">{{ p.np }} · {{ p.marca }}</span>
+</div>
+<div style="display: flex; align-items: center; justify-content: space-between"><span class="{{ p.stockCls }}">{{ p.stockLabel }}</span><span class="num" style="font-weight: 700; font-size: 15px">{{ p.precio }}</span></div>
+<button class="btn btn-primary" style="width: 100%" onClick="{{ p.add }}">Agregar</button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+
+</div>
+</section>
+
+<aside aria-label="Venta en curso" style="flex: 1 1 400px; max-width: 440px; min-width: 340px; min-height: 0; display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border)">
+<div style="padding: 14px 14px 12px 16px; display: flex; align-items: center; gap: 6px">
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 600; font-size: 15px">{{ ticketTitle }}</div>
+<div style="font-size: 11.5px; color: var(--text-3)">{{ ticketSub }}</div>
+</div>
+<button class="btn btn-ghost icon-btn" aria-label="Agregar nota a la venta" onClick="{{ toggleNote }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h10l4 4v14H5z"></path><path d="M9 12h6M9 16h4"></path></svg></button>
+<button class="btn btn-ghost btn-sm" onClick="{{ suspend }}" disabled="{{ cantSuspend }}">Suspender <span class="kbd">F8</span></button>
+</div>
+<div style="padding: 0 16px 12px">
+<button class="client-card {{ clientCardCls }}" onClick="{{ openClient }}">
+<div class="avatar" style="{{ clientAvatarStyle }}">{{ clientInitials }}</div>
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{ clientName }}</div>
+<div style="font-size: 11.5px; color: var(--text-3)">{{ clientSub }}</div>
+</div>
+<sc-if value="{{ hasClient }}" hint-placeholder-val="{{ false }}"><span class="{{ creditBadgeCls }}">{{ creditBadge }}</span></sc-if>
+<sc-if value="{{ noClient }}" hint-placeholder-val="{{ true }}"><span style="font-size: 12px; color: var(--primary-text); font-weight: 600">Cliente</span><span class="kbd">F3</span></sc-if>
+</button>
+</div>
+<sc-if value="{{ orderMode }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-info" style="margin: 0 16px 12px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3 18l3 3 6.2-6.2a4 4 0 0 0 5.3-5.3l-2.5 2.5-2.5-.5-.5-2.5z"></path></svg>
+<span style="flex: 1">Documento generado por la orden <strong>{{ orderId }}</strong> al cierre técnico. Las líneas no se editan aquí y el cobro no mueve inventario: las refacciones salieron al entregarse al técnico.</span>
+</div>
+</sc-if>
+<div style="border-top: 1px solid var(--border); flex: 1; min-height: 120px; overflow: auto">
+<sc-if value="{{ cartEmpty }}" hint-placeholder-val="{{ false }}">
+<div style="height: 100%; min-height: 220px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; padding: 24px; text-align: center; color: var(--text-3)">
+<svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5v14M7 5v14M11 5v14M14 5v14M17 5v14M20 5v14"></path></svg>
+<div style="font-weight: 600; color: var(--text); font-size: 14px">Venta vacía</div>
+<div style="line-height: 1.5">Escanea un código o busca un producto con <span class="kbd">F2</span></div>
+<button class="link" onClick="{{ loadDemo }}">Cargar venta de ejemplo</button>
+</div>
+</sc-if>
+<sc-for list="{{ lines }}" as="ln" hint-placeholder-count="3">
+<div style="padding: 12px 16px; border-bottom: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px">
+<div style="display: flex; gap: 10px; align-items: flex-start">
+<div style="flex: 1; min-width: 0">
+<div style="font-weight: 500; line-height: 1.3">{{ ln.nombre }}</div>
+<div style="display: flex; gap: 8px; align-items: center; margin-top: 3px; font-size: 11.5px; color: var(--text-3)"><span class="mono">{{ ln.code }}</span><span class="num">{{ ln.unit }} c/u</span></div>
+</div>
+<div style="text-align: right">
+<div class="num" style="font-weight: 600">{{ ln.importe }}</div>
+<sc-if value="{{ ln.hasDisc }}" hint-placeholder-val="{{ false }}"><div class="num" style="font-size: 11px; color: var(--text-3); text-decoration: line-through">{{ ln.bruto }}</div></sc-if>
+</div>
+</div>
+<div style="display: flex; align-items: center; gap: 6px">
+<sc-if value="{{ ln.editable }}" hint-placeholder-val="{{ true }}">
+<div class="stepper"><button aria-label="Quitar una pieza" onClick="{{ ln.dec }}">−</button><span class="num">{{ ln.qty }}</span><button aria-label="Agregar una pieza" onClick="{{ ln.inc }}">+</button></div>
+<button class="btn btn-ghost btn-sm" onClick="{{ ln.openDisc }}">
+<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 5L5 19"></path><circle cx="7" cy="7" r="2"></circle><circle cx="17" cy="17" r="2"></circle></svg>Descuento
+</button>
+</sc-if>
+<sc-if value="{{ ln.locked }}" hint-placeholder-val="{{ false }}">
+<span class="badge b-neutral">{{ ln.tipo }}</span><span class="num" style="font-size: 12px; color: var(--text-3)">× {{ ln.qty }}</span>
+</sc-if>
+<span style="flex: 1"></span>
+<sc-if value="{{ ln.hasDisc }}" hint-placeholder-val="{{ false }}"><span class="badge b-info">{{ ln.discLabel }}</span></sc-if>
+<sc-if value="{{ ln.editable }}" hint-placeholder-val="{{ true }}">
+<button class="btn btn-ghost icon-btn btn-sm" style="width: 28px" aria-label="Eliminar {{ ln.nombre }}" onClick="{{ ln.remove }}"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</sc-if>
+</div>
+<sc-if value="{{ ln.short }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-warn" role="alert">
+<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0; margin-top: 1px"><path d="M12 3l10 18H2z"></path><path d="M12 10v5M12 18v.5"></path></svg>
+<span style="flex: 1">{{ ln.shortMsg }}</span>
+</div>
+<div style="display: flex; gap: 12px; padding-left: 2px">
+<button class="link" onClick="{{ ln.fix }}">Ajustar a {{ ln.disp }}</button>
+<button class="link" onClick="{{ ln.seeStock }}">Ver otras sucursales</button>
+<button class="link" onClick="{{ qPedido }}">Pedido con anticipo</button>
+</div>
+</sc-if>
+</div>
+</sc-for>
+</div>
+<sc-if value="{{ showNote }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 10px 16px; border-top: 1px solid var(--border)">
+<label for="nota" style="display: block; font-size: 11.5px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Nota de la venta (se imprime en el ticket)</label>
+<input id="nota" class="field" value="{{ note }}" onChange="{{ onNote }}" placeholder="Ej. Entregar en mostrador a las 4 p. m.">
+</div>
+</sc-if>
+<div style="border-top: 1px solid var(--border); padding: 12px 16px 16px; display: flex; flex-direction: column; gap: 6px">
+<div style="display: flex; justify-content: space-between; color: var(--text-2)"><span>Subtotal</span><span class="num">{{ subtotal }}</span></div>
+<div style="display: flex; justify-content: space-between; color: var(--text-2)"><span>Descuentos</span><span class="num">{{ descuentos }}</span></div>
+<div style="display: flex; justify-content: space-between; color: var(--text-2)"><span>IVA 16 %</span><span class="num">{{ iva }}</span></div>
+<sc-if value="{{ hasAnticipo }}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; justify-content: space-between; color: var(--text-2)"><span>Anticipo de la orden</span><span class="num">−{{ anticipo }}</span></div>
+</sc-if>
+<div style="display: flex; justify-content: space-between; align-items: baseline; margin-top: 6px; padding-top: 10px; border-top: 1px dashed var(--border-strong)">
+<span style="font-weight: 600; font-size: 14px">{{ totalLabel }}</span>
+<span class="num" style="font-weight: 700; font-size: 30px; letter-spacing: -.02em">{{ totalStr }}</span>
+</div>
+<sc-if value="{{ hasBlock }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-warn" style="margin-top: 4px">{{ blockMsg }}</div>
+</sc-if>
+<button class="btn btn-primary" style="height: 54px; margin-top: 8px; font-size: 15px; font-weight: 600; border-radius: 11px; width: 100%" onClick="{{ openPay }}" disabled="{{ cobrarDisabled }}">
+Cobrar <span class="kbd kbd-on">F9</span>
+</button>
+</div>
+</aside>
+</div>
+</sc-if>
+
+<sc-if value="{{ isVentas }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; padding: 24px 28px">
+<div style="display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 240px">
+<h1 style="margin: 0; font-size: 20px; letter-spacing: -.01em">Ventas</h1>
+<div style="color: var(--text-3); margin-top: 4px">Caja 2 · turno de Andrea Luna · {{ ventasResumen }}</div>
+</div>
+<div class="seg" role="group" aria-label="Periodo">
+<button class="seg-btn on">Turno actual</button>
+<button class="seg-btn" onClick="{{ notAvailable }}">Hoy</button>
+<button class="seg-btn" onClick="{{ notAvailable }}">Esta semana</button>
+</div>
+<div style="width: 260px"><label for="bv" class="sr">Buscar venta</label><input id="bv" class="field" placeholder="Folio, cliente o importe"></div>
+</div>
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: 140px 70px minmax(180px, 2fr) 130px 120px 190px 220px; gap: 12px; align-items: center; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface-2)">
+<span class="th">Folio</span><span class="th">Hora</span><span class="th">Cliente</span><span class="th">Forma de pago</span><span class="th" style="text-align: right">Total</span><span class="th">Estado</span><span class="th" style="text-align: right">Acciones</span>
+</div>
+<sc-for list="{{ ventas }}" as="v" hint-placeholder-count="5">
+<div style="display: grid; grid-template-columns: 140px 70px minmax(180px, 2fr) 130px 120px 190px 220px; gap: 12px; align-items: center; min-height: 50px; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span class="mono" style="font-weight: 500">{{ v.folio }}</span>
+<span class="num" style="color: var(--text-2)">{{ v.hora }}</span>
+<span>{{ v.cliente }}</span>
+<span style="color: var(--text-2)">{{ v.pago }}</span>
+<span class="num" style="text-align: right; font-weight: 600">{{ v.total }}</span>
+<span><span class="{{ v.estadoCls }}">{{ v.estado }}</span></span>
+<span style="display: flex; justify-content: flex-end; gap: 4px">
+<button class="btn btn-ghost btn-sm" onClick="{{ v.reprint }}">Reimprimir</button>
+<button class="btn btn-ghost btn-sm" onClick="{{ v.devolver }}" disabled="{{ v.inactive }}">
+<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Devolver
+</button>
+<button class="btn btn-ghost btn-sm btn-danger" onClick="{{ v.cancelar }}" disabled="{{ v.inactive }}">Cancelar</button>
+</span>
+</div>
+</sc-for>
+</div>
+<div style="display: flex; gap: 16px; margin-top: 12px; color: var(--text-3); font-size: 12px; align-items: center; flex-wrap: wrap">
+<span><span class="badge b-ok">Enviada a central</span> confirmada en sucursal y consolidada</span>
+<span><span class="badge b-warn">Pendiente de enviar</span> confirmada en sucursal; falta enviarla a central</span>
+<span>El candado indica que la acción pide permiso o autorización de un supervisor.</span>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isExist }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; padding: 24px 28px">
+<h1 style="margin: 0 0 4px; font-size: 20px; letter-spacing: -.01em">Existencias por sucursal</h1>
+<div style="color: var(--text-3); margin-bottom: 16px">Disponible = existencia − reservado. Lo que va en tránsito no está disponible hasta recibirse.</div>
+<div style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px">
+<sc-for list="{{ stockPicks }}" as="s" hint-placeholder-count="4">
+<button class="seg-btn {{ s.cls }}" style="border: 1px solid var(--border); height: 32px" onClick="{{ s.pick }}"><span class="mono">{{ s.np }}</span> {{ s.nombre }}</button>
+</sc-for>
+</div>
+<div class="card" style="padding: 18px; display: flex; gap: 18px; align-items: center; margin-bottom: 16px; flex-wrap: wrap">
+<div class="thumb" style="width: 64px; height: 64px; border-radius: 12px"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg></div>
+<div style="flex: 1; min-width: 220px">
+<div style="font-weight: 600; font-size: 16px">{{ sp.nombre }}</div>
+<div style="color: var(--text-3); margin-top: 3px"><span class="mono">{{ sp.np }}</span> · OEM <span class="mono">{{ sp.oem }}</span> · {{ sp.marca }}</div>
+</div>
+<div style="text-align: right"><div class="th">Precio</div><div class="num" style="font-weight: 700; font-size: 20px">{{ sp.precio }}</div></div>
+<div style="text-align: right"><div class="th">Disponible en la red</div><div class="num" style="font-weight: 700; font-size: 20px">{{ sp.total }}</div></div>
+<button class="btn btn-primary" onClick="{{ sp.add }}">Agregar a la venta</button>
+</div>
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(180px, 1.6fr) 1fr 100px 100px 100px 110px 170px; gap: 12px; align-items: center; height: 36px; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface-2)">
+<span class="th">Sucursal</span><span class="th">Almacén · ubicación</span><span class="th" style="text-align: right">Existencia</span><span class="th" style="text-align: right">Reservado</span><span class="th" style="text-align: right">Disponible</span><span class="th" style="text-align: right">En tránsito</span><span></span>
+</div>
+<sc-for list="{{ sp.rows }}" as="r" hint-placeholder-count="3">
+<div style="display: grid; grid-template-columns: minmax(180px, 1.6fr) 1fr 100px 100px 100px 110px 170px; gap: 12px; align-items: center; min-height: 52px; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span style="font-weight: 500">{{ r.suc }} <sc-if value="{{ r.here }}" hint-placeholder-val="{{ false }}"><span class="badge b-info" style="margin-left: 6px">Esta sucursal</span></sc-if></span>
+<span style="color: var(--text-2)">{{ r.alm }}</span>
+<span class="num" style="text-align: right">{{ r.ex }}</span>
+<span class="num" style="text-align: right; color: var(--text-2)">{{ r.res }}</span>
+<span style="text-align: right"><span class="{{ r.dispCls }}">{{ r.disp }}</span></span>
+<span class="num" style="text-align: right; color: var(--text-2)">{{ r.tra }}</span>
+<span style="text-align: right"><sc-if value="{{ r.other }}" hint-placeholder-val="{{ true }}"><button class="btn btn-sm" onClick="{{ notV1 }}">Solicitar traspaso</button></sc-if></span>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: 10px; color: var(--text-3); font-size: 12px">Traspasos entre sucursales: previstos para la primera versión multisucursal (V1). Datos simulados.</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ isTaller }}" hint-placeholder-val="{{ false }}">
+<div style="flex: 1; min-height: 0; display: flex; flex-wrap: wrap; overflow: auto">
+<section aria-label="Órdenes de servicio" style="flex: 1 1 360px; max-width: 460px; min-width: 300px; border-right: 1px solid var(--border); background: var(--surface); display: flex; flex-direction: column; min-height: 0">
+<div style="padding: 20px 18px 12px">
+<h1 style="margin: 0; font-size: 18px">Órdenes de servicio</h1>
+<div style="color: var(--text-3); margin-top: 4px; line-height: 1.45">Solo cobro. Recepción, diagnóstico y ejecución viven en el módulo de Taller.</div>
+</div>
+<div style="padding: 0 18px 12px"><label for="bo" class="sr">Buscar orden</label><input id="bo" class="field" placeholder="Orden, cliente o placas"></div>
+<div class="scroll" style="flex: 1; border-top: 1px solid var(--border)">
+<sc-for list="{{ orders }}" as="o" hint-placeholder-count="3">
+<button class="row-btn {{ o.cls }}" style="grid-template-columns: 1fr auto; gap: 8px; padding: 14px 18px" onClick="{{ o.pick }}">
+<span style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
+<span style="display: flex; gap: 8px; align-items: center"><span class="mono" style="font-weight: 600">{{ o.id }}</span><span class="{{ o.estadoCls }}">{{ o.estado }}</span></span>
+<span style="font-weight: 500">{{ o.cliente }}</span>
+<span style="font-size: 12px; color: var(--text-3)">{{ o.unidad }}</span>
+</span>
+<span class="num" style="font-weight: 600; align-self: start">{{ o.saldo }}</span>
+</button>
+</sc-for>
+</div>
+</section>
+<section aria-label="Detalle de la orden" class="scroll" style="flex: 999 1 520px; min-width: 0; padding: 24px 28px">
+<div style="display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 240px">
+<div style="display: flex; gap: 10px; align-items: center"><span class="mono" style="font-size: 18px; font-weight: 600">{{ so.id }}</span><span class="{{ so.estadoCls }}">{{ so.estado }}</span></div>
+<div style="font-size: 16px; font-weight: 600; margin-top: 8px">{{ so.cliente }}</div>
+<div style="color: var(--text-3); margin-top: 2px">{{ so.unidad }}</div>
+</div>
+<button class="btn" onClick="{{ notTaller }}">Abrir en Taller</button>
+<button class="btn btn-primary" onClick="{{ so.cobrar }}" disabled="{{ so.noCobrable }}">Cobrar en caja</button>
+</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 18px 0">
+<div class="card" style="padding: 12px 14px"><div class="th">Técnico</div><div style="margin-top: 4px; font-weight: 500">{{ so.tecnico }}</div></div>
+<div class="card" style="padding: 12px 14px"><div class="th">Presupuesto</div><div style="margin-top: 4px; font-weight: 500">{{ so.autorizado }}</div></div>
+<div class="card" style="padding: 12px 14px"><div class="th">Anticipo recibido</div><div class="num" style="margin-top: 4px; font-weight: 500">{{ so.anticipo }}</div></div>
+</div>
+<sc-if value="{{ so.noCobrable }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-info" style="margin-bottom: 14px">Esta orden aún no tiene cierre técnico. El documento a cobrar se genera cuando el taller la termina; mientras, aquí solo se consulta.</div>
+</sc-if>
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(220px, 2fr) 170px 60px 110px 110px; gap: 12px; height: 36px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface-2)">
+<span class="th">Concepto</span><span class="th">Tipo</span><span class="th" style="text-align: right">Cant.</span><span class="th" style="text-align: right">Precio</span><span class="th" style="text-align: right">Importe</span>
+</div>
+<sc-for list="{{ so.conceptos }}" as="c" hint-placeholder-count="4">
+<div style="display: grid; grid-template-columns: minmax(220px, 2fr) 170px 60px 110px 110px; gap: 12px; min-height: 46px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span>{{ c.d }}</span><span><span class="{{ c.cls }}">{{ c.t }}</span></span><span class="num" style="text-align: right">{{ c.qty }}</span><span class="num" style="text-align: right">{{ c.precio }}</span><span class="num" style="text-align: right; font-weight: 600">{{ c.importe }}</span>
+</div>
+</sc-for>
+<div style="display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; align-items: flex-end; background: var(--surface-2)">
+<div style="display: flex; gap: 24px"><span style="color: var(--text-2)">Total con IVA</span><span class="num" style="width: 110px; text-align: right">{{ so.total }}</span></div>
+<div style="display: flex; gap: 24px"><span style="color: var(--text-2)">Anticipo aplicado</span><span class="num" style="width: 110px; text-align: right">−{{ so.anticipo }}</span></div>
+<div style="display: flex; gap: 24px; font-weight: 700; font-size: 15px"><span>Saldo por cobrar</span><span class="num" style="width: 110px; text-align: right">{{ so.saldo }}</span></div>
+</div>
+</div>
+<div class="callout c-ok" style="margin-top: 14px">Las refacciones ya salieron del inventario cuando el almacén las entregó al técnico. Cobrar esta orden no genera movimientos de inventario.</div>
+</section>
+</div>
+</sc-if>
+
+<sc-if value="{{ isCaja }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; padding: 24px 28px">
+<div style="display: flex; align-items: flex-end; gap: 16px; margin-bottom: 16px; flex-wrap: wrap">
+<div style="flex: 1; min-width: 240px">
+<h1 style="margin: 0; font-size: 20px">Caja 2</h1>
+<div style="color: var(--text-3); margin-top: 4px">Turno abierto a las 08:02 por Andrea Luna · fondo inicial $1,500.00</div>
+</div>
+<div class="seg" role="group" aria-label="Operación de caja">
+<button class="seg-btn {{ segCorte }}" onClick="{{ setCorte }}">Corte de caja</button>
+<button class="seg-btn {{ segApertura }}" onClick="{{ setApertura }}">Apertura</button>
+</div>
+</div>
+<sc-if value="{{ isCorte }}" hint-placeholder-val="{{ true }}">
+<div style="display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px">
+<div class="card" style="padding: 14px 16px"><div class="th">Ventas del turno</div><div class="num" style="font-size: 22px; font-weight: 700; margin-top: 6px">18</div></div>
+<div class="card" style="padding: 14px 16px"><div class="th">Total vendido</div><div class="num" style="font-size: 22px; font-weight: 700; margin-top: 6px">$27,904.40</div></div>
+<div class="card" style="padding: 14px 16px"><div class="th">Efectivo esperado</div><div class="num" style="font-size: 22px; font-weight: 700; margin-top: 6px">$9,920.00</div></div>
+<div class="card" style="padding: 14px 16px"><div class="th">Diferencia</div><div class="num" style="font-size: 22px; font-weight: 700; margin-top: 6px; color: {{ difColor }}">{{ difStr }}</div></div>
+</div>
+<div class="card" style="overflow: hidden">
+<div style="display: grid; grid-template-columns: minmax(160px, 1.4fr) 120px 150px 160px 130px; gap: 12px; height: 36px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface-2)">
+<span class="th">Forma de pago</span><span class="th" style="text-align: right">Operaciones</span><span class="th" style="text-align: right">Esperado</span><span class="th" style="text-align: right">Contado</span><span class="th" style="text-align: right">Diferencia</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(160px, 1.4fr) 120px 150px 160px 130px; gap: 12px; min-height: 56px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span style="font-weight: 500">Efectivo (incluye fondo)</span><span class="num" style="text-align: right">9</span><span class="num" style="text-align: right">$9,920.00</span>
+<span><label for="contado" class="sr">Efectivo contado</label><input id="contado" class="field num" style="text-align: right" placeholder="0.00" value="{{ contado }}" onChange="{{ onContado }}"></span>
+<span class="num" style="text-align: right; font-weight: 600; color: {{ difColor }}">{{ difStr }}</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(160px, 1.4fr) 120px 150px 160px 130px; gap: 12px; min-height: 48px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span style="font-weight: 500">Tarjeta</span><span class="num" style="text-align: right">6</span><span class="num" style="text-align: right">$9,535.40</span><span style="text-align: right; color: var(--text-3); font-size: 12px">6 referencias capturadas</span><span class="num" style="text-align: right; color: var(--text-3)">—</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(160px, 1.4fr) 120px 150px 160px 130px; gap: 12px; min-height: 48px; align-items: center; padding: 0 16px; border-bottom: 1px solid var(--border)">
+<span style="font-weight: 500">Transferencia</span><span class="num" style="text-align: right">2</span><span class="num" style="text-align: right">$4,138.60</span><span style="text-align: right; color: var(--text-3); font-size: 12px">Por conciliar</span><span class="num" style="text-align: right; color: var(--text-3)">—</span>
+</div>
+<div style="display: grid; grid-template-columns: minmax(160px, 1.4fr) 120px 150px 160px 130px; gap: 12px; min-height: 48px; align-items: center; padding: 0 16px">
+<span style="font-weight: 500">Crédito</span><span class="num" style="text-align: right">1</span><span class="num" style="text-align: right">$2,310.40</span><span style="text-align: right; color: var(--text-3); font-size: 12px">No entra a caja</span><span class="num" style="text-align: right; color: var(--text-3)">—</span>
+</div>
+</div>
+<div style="display: flex; gap: 10px; margin-top: 16px; align-items: center; flex-wrap: wrap">
+<div style="flex: 1; color: var(--text-3); font-size: 12px; min-width: 240px">Una diferencia mayor a la tolerancia de la sucursal requiere autorización de un supervisor. Valores simulados.</div>
+<button class="btn" onClick="{{ preCorte }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9V3h12v6"></path><rect x="3" y="9" width="18" height="8" rx="2"></rect><path d="M7 14h10v7H7z"></path></svg>Imprimir pre-corte</button>
+<button class="btn btn-primary" onClick="{{ cerrarTurno }}">Cerrar turno</button>
+</div>
+</sc-if>
+<sc-if value="{{ isApertura }}" hint-placeholder-val="{{ false }}">
+<div class="card" style="padding: 22px; max-width: 520px; display: flex; flex-direction: column; gap: 14px">
+<div style="font-weight: 600; font-size: 15px">Abrir turno en Caja 2</div>
+<div style="color: var(--text-3); line-height: 1.5">Cada usuario tiene su propio turno. Mientras el turno no esté abierto, la caja no puede cobrar.</div>
+<div><label for="fondo" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Fondo inicial en efectivo</label><input id="fondo" class="field num" value="1,500.00"></div>
+<div><label for="obs" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Observaciones</label><input id="obs" class="field" placeholder="Opcional"></div>
+<div class="callout c-info">Ya hay un turno abierto en esta caja: en el sistema real, esta pantalla aparece solo cuando no lo hay.</div>
+<div style="display: flex; justify-content: flex-end"><button class="btn btn-primary" onClick="{{ abrirTurno }}">Abrir turno</button></div>
+</div>
+</sc-if>
+</div>
+</sc-if>
+
+</main>
+</div>
+
+<footer style="height: 30px; flex-shrink: 0; display: flex; align-items: center; gap: 16px; padding: 0 14px; border-top: 1px solid var(--border); background: var(--surface); font-size: 11.5px; color: var(--text-3); overflow: hidden; white-space: nowrap">
+<span style="display: flex; align-items: center; gap: 6px"><span class="{{ connDotCls }}" style="display: inline-flex"><span class="dot" style="width: 7px; height: 7px; border-radius: 50%"></span></span>{{ connDetail }}</span>
+<span aria-hidden="true">|</span>
+<span style="display: flex; gap: 12px; overflow: hidden">
+<span><span class="kbd">F2</span> Producto</span>
+<span><span class="kbd">F3</span> Cliente</span>
+<span><span class="kbd">F4</span> Precio</span>
+<span><span class="kbd">F8</span> Suspender</span>
+<span><span class="kbd">F9</span> Cobrar</span>
+<span><span class="kbd">Esc</span> Cerrar</span>
+</span>
+<span style="flex: 1"></span>
+<span>Prototipo · datos simulados · no registra operaciones</span>
+</footer>
+
+<sc-if value="{{ ovProducto }}" hint-placeholder-val="{{ false }}">
+<div onKeyDown="{{ escClose }}" style="position: absolute; inset: 0; background: var(--scrim); z-index: 20; display: flex; justify-content: flex-end">
+<button aria-label="Cerrar detalle" onClick="{{ closeOverlay }}" style="flex: 1; border: 0; background: transparent; cursor: default"></button>
+<div role="dialog" aria-modal="true" aria-label="Detalle del producto" class="pop" style="width: 460px; max-width: 100%; height: 100%; background: var(--surface); display: flex; flex-direction: column; border-left: 1px solid var(--border)">
+<div style="padding: 16px 16px 14px 20px; display: flex; gap: 10px; align-items: flex-start; border-bottom: 1px solid var(--border)">
+<div style="flex: 1; min-width: 0">
+<div class="th">{{ pd.cat }} · {{ pd.marca }}</div>
+<div style="font-size: 17px; font-weight: 600; margin-top: 4px; line-height: 1.3">{{ pd.nombre }}</div>
+</div>
+<button class="btn btn-ghost icon-btn" aria-label="Cerrar" onClick="{{ closeOverlay }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div class="scroll" style="flex: 1; padding: 18px 20px; display: flex; flex-direction: column; gap: 18px">
+<div style="height: 170px; border-radius: 12px; background: var(--surface-3); display: grid; place-items: center; color: var(--text-3); font-size: 12px; text-align: center">
+<span><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"></rect><circle cx="9" cy="10" r="2"></circle><path d="M21 17l-5-5-9 8"></path></svg><br>Fotografía del producto</span>
+</div>
+<div style="display: flex; align-items: flex-end; justify-content: space-between">
+<div><div class="th">Precio de lista</div><div class="num" style="font-size: 26px; font-weight: 700; letter-spacing: -.02em">{{ pd.precio }}</div><div style="font-size: 11.5px; color: var(--text-3)">Antes de IVA · lista Mostrador</div></div>
+<span class="{{ pd.stockCls }}" style="height: 26px; font-size: 12.5px">{{ pd.stockLabel }}</span>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1px; background: var(--border); border: 1px solid var(--border); border-radius: 10px; overflow: hidden">
+<div style="background: var(--surface); padding: 10px 12px"><div class="th">SKU</div><div class="mono" style="margin-top: 3px">{{ pd.sku }}</div></div>
+<div style="background: var(--surface); padding: 10px 12px"><div class="th">Número de parte</div><div class="mono" style="margin-top: 3px">{{ pd.np }}</div></div>
+<div style="background: var(--surface); padding: 10px 12px"><div class="th">OEM</div><div class="mono" style="margin-top: 3px">{{ pd.oem }}</div></div>
+<div style="background: var(--surface); padding: 10px 12px"><div class="th">Ubicación</div><div class="mono" style="margin-top: 3px">{{ pd.ubic }}</div></div>
+</div>
+<div>
+<div class="th" style="margin-bottom: 8px">Aplicación vehicular</div>
+<div class="callout c-ok" style="align-items: center"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg><span>{{ pd.apl }} · confirmada en la tabla de aplicaciones</span></div>
+</div>
+<div>
+<div class="th" style="margin-bottom: 8px">Existencia en la red</div>
+<div class="card" style="overflow: hidden">
+<sc-for list="{{ pd.rows }}" as="r" hint-placeholder-count="3">
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 9px 12px; border-bottom: 1px solid var(--border)"><span>{{ r.suc }}</span><span class="{{ r.dispCls }}">{{ r.disp }}</span></div>
+</sc-for>
+</div>
+</div>
+<sc-if value="{{ pd.hasEq }}" hint-placeholder-val="{{ false }}">
+<div>
+<div class="th" style="margin-bottom: 8px">Equivalentes (mismo OEM)</div>
+<sc-for list="{{ pd.eqs }}" as="e" hint-placeholder-count="1">
+<div class="card" style="padding: 10px 12px; display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; min-width: 0"><div style="font-weight: 500">{{ e.marca }} · <span class="mono">{{ e.np }}</span></div><div style="font-size: 11.5px; color: var(--text-3)">{{ e.stockLabel }}</div></div>
+<span class="num" style="font-weight: 600">{{ e.precio }}</span>
+<button class="add-btn" aria-label="Agregar equivalente {{ e.np }}" onClick="{{ e.add }}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg></button>
+</div>
+</sc-for>
+</div>
+</sc-if>
+</div>
+<div style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; gap: 10px">
+<button class="btn" style="flex: 1" onClick="{{ pd.seeStock }}">Existencias por sucursal</button>
+<button class="btn btn-primary" style="flex: 1" onClick="{{ pd.add }}">Agregar a la venta</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovCliente }}" hint-placeholder-val="{{ false }}">
+<div onKeyDown="{{ escClose }}" style="position: absolute; inset: 0; background: var(--scrim); z-index: 20; display: flex; justify-content: flex-end">
+<button aria-label="Cerrar cliente" onClick="{{ closeOverlay }}" style="flex: 1; border: 0; background: transparent; cursor: default"></button>
+<div role="dialog" aria-modal="true" aria-label="Cliente de la venta" class="pop" style="width: 480px; max-width: 100%; height: 100%; background: var(--surface); display: flex; flex-direction: column; border-left: 1px solid var(--border)">
+<div style="padding: 16px 16px 0 20px; display: flex; align-items: center; gap: 10px">
+<div style="flex: 1; font-size: 17px; font-weight: 600">Cliente de la venta</div>
+<button class="btn btn-ghost icon-btn" aria-label="Cerrar" onClick="{{ closeOverlay }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="padding: 12px 20px; border-bottom: 1px solid var(--border)">
+<div class="seg" role="group" aria-label="Buscar o registrar"><button class="seg-btn {{ segBuscarCli }}" onClick="{{ tabBuscarCli }}">Buscar</button><button class="seg-btn {{ segNuevoCli }}" onClick="{{ tabNuevoCli }}">Nuevo cliente</button></div>
+</div>
+<sc-if value="{{ cliBuscar }}" hint-placeholder-val="{{ true }}">
+<div class="scroll" style="flex: 1; display: flex; flex-direction: column">
+<div style="padding: 14px 20px"><label for="bc" class="sr">Buscar cliente</label><input id="bc" class="field" placeholder="Nombre, teléfono, RFC o placas" value="{{ clientQuery }}" onChange="{{ onClientQuery }}"></div>
+<sc-for list="{{ clientList }}" as="c" hint-placeholder-count="4">
+<button class="row-btn {{ c.cls }}" style="grid-template-columns: 34px 1fr auto; gap: 12px; padding: 12px 20px" onClick="{{ c.pick }}">
+<span class="avatar">{{ c.ini }}</span>
+<span style="display: flex; flex-direction: column; gap: 2px; min-width: 0"><span style="font-weight: 600">{{ c.nombre }}</span><span style="font-size: 12px; color: var(--text-3)">{{ c.tipo }}</span></span>
+<span class="{{ c.badgeCls }}">{{ c.badge }}</span>
+</button>
+</sc-for>
+<sc-if value="{{ hasClientDetail }}" hint-placeholder-val="{{ false }}">
+<div style="margin: 16px 20px 20px; display: flex; flex-direction: column; gap: 12px">
+<div class="th">Resumen del cliente seleccionado</div>
+<div class="card" style="padding: 14px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; justify-content: space-between"><span style="color: var(--text-2)">Crédito disponible</span><span class="num" style="font-weight: 700">{{ cd.disponible }}</span></div>
+<div aria-hidden="true" style="height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden"><div style="height: 100%; width: {{ cd.usoPct }}; background: {{ cd.barColor }}"></div></div>
+<div style="display: flex; justify-content: space-between; font-size: 12px; color: var(--text-3)"><span>Usado {{ cd.usado }}</span><span>Límite {{ cd.limite }}</span></div>
+</div>
+<div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+<div class="card" style="padding: 10px 12px"><div class="th">RFC</div><div class="mono" style="margin-top: 3px">{{ cd.rfc }}</div></div>
+<div class="card" style="padding: 10px 12px"><div class="th">Descuento del cliente</div><div style="margin-top: 3px">{{ cd.desc }}</div></div>
+</div>
+<div class="card" style="overflow: hidden">
+<div style="padding: 9px 12px; border-bottom: 1px solid var(--border)" class="th">Últimas compras</div>
+<sc-for list="{{ cd.compras }}" as="h" hint-placeholder-count="2">
+<div style="display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--border)"><span class="mono">{{ h.f }}</span><span style="color: var(--text-3)">{{ h.fecha }}</span><span class="num" style="font-weight: 600">{{ h.total }}</span></div>
+</sc-for>
+</div>
+<button class="btn btn-primary" onClick="{{ closeOverlay }}">Usar en esta venta</button>
+</div>
+</sc-if>
+</div>
+</sc-if>
+<sc-if value="{{ cliNuevo }}" hint-placeholder-val="{{ false }}">
+<div class="scroll" style="flex: 1; padding: 18px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="color: var(--text-3); line-height: 1.5">Solo lo necesario para vender. Los datos fiscales completos se piden cuando el cliente solicite factura.</div>
+<div><label for="nn" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Nombre o razón social *</label><input id="nn" class="field {{ nombreErrCls }}" value="{{ nc.nombre }}" onChange="{{ onNcNombre }}" aria-invalid="{{ nombreInvalid }}"><sc-if value="{{ nombreErr }}" hint-placeholder-val="{{ false }}"><div style="color: var(--danger); font-size: 12px; margin-top: 5px">Escribe el nombre para poder registrar al cliente.</div></sc-if></div>
+<div><label for="nt" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Teléfono</label><input id="nt" class="field" value="{{ nc.tel }}" onChange="{{ onNcTel }}" placeholder="10 dígitos"></div>
+<div><label for="nr" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">RFC (opcional)</label><input id="nr" class="field mono" value="{{ nc.rfc }}" onChange="{{ onNcRfc }}" placeholder="Para facturar"></div>
+<div class="callout c-info">Si ya existe un cliente con el mismo teléfono o RFC, se te avisará antes de guardar para no duplicar la ficha.</div>
+<div style="display: flex; gap: 10px; justify-content: flex-end"><button class="btn" onClick="{{ tabBuscarCli }}">Cancelar</button><button class="btn btn-primary" onClick="{{ saveClient }}">Guardar y usar en la venta</button></div>
+</div>
+</sc-if>
+<sc-if value="{{ hasClient }}" hint-placeholder-val="{{ false }}">
+<div style="padding: 12px 20px; border-top: 1px solid var(--border)"><button class="link" onClick="{{ clearClient }}">Volver a Público en general</button></div>
+</sc-if>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovDescuento }}" hint-placeholder-val="{{ false }}">
+<div onKeyDown="{{ escClose }}" style="position: absolute; inset: 0; background: var(--scrim); z-index: 30; display: grid; place-items: center; padding: 24px">
+<div role="dialog" aria-modal="true" aria-label="Descuento" class="card pop" style="width: 460px; max-width: 100%; display: flex; flex-direction: column">
+<div style="padding: 18px 20px 6px; display: flex; align-items: flex-start; gap: 10px">
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Descuento en la línea</div><div style="color: var(--text-3); margin-top: 3px">{{ dl.nombre }} · {{ dl.bruto }}</div></div>
+<button class="btn btn-ghost icon-btn" aria-label="Cerrar" onClick="{{ closeOverlay }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div style="padding: 14px 20px; display: flex; flex-direction: column; gap: 14px">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ discOpts }}" as="o" hint-placeholder-count="5">
+<button class="seg-btn {{ o.cls }}" style="border: 1px solid var(--border); height: 38px; min-width: 64px; justify-content: center; font-size: 13px" onClick="{{ o.pick }}">{{ o.label }}</button>
+</sc-for>
+</div>
+<div class="callout c-info">No acumulable: por línea se aplica solo el mayor entre el descuento del cliente ({{ dl.clientDesc }}) y el manual. Resultado: <strong>{{ dl.efectivo }}</strong> · importe {{ dl.neto }}</div>
+<sc-if value="{{ needsAuth }}" hint-placeholder-val="{{ false }}">
+<div style="border: 1px solid var(--warn); border-radius: 10px; padding: 12px; display: flex; flex-direction: column; gap: 10px">
+<div style="display: flex; gap: 8px; align-items: center; color: var(--warn); font-weight: 600"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path></svg>Supera tu límite de 5 %: requiere autorización</div>
+<div style="display: grid; grid-template-columns: 1fr 120px; gap: 10px">
+<div><label for="sup" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Supervisor</label><input id="sup" class="field" value="Jorge Ibarra (encargado)"></div>
+<div><label for="pin" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">PIN</label><input id="pin" class="field mono" type="password" inputmode="numeric" placeholder="••••" value="{{ pin }}" onChange="{{ onPin }}"></div>
+</div>
+<div><label for="mot" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Motivo</label><input id="mot" class="field" placeholder="Ej. igualar precio de competencia"></div>
+<div style="font-size: 11.5px; color: var(--text-3)">Queda en bitácora quién solicitó, quién autorizó, el motivo y la hora. Prototipo: cualquier PIN de 4 dígitos.</div>
+</div>
+</sc-if>
+</div>
+<div style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; justify-content: flex-end; gap: 10px">
+<button class="btn" onClick="{{ closeOverlay }}">Cancelar</button>
+<button class="btn btn-primary" onClick="{{ applyDisc }}" disabled="{{ discBlocked }}">{{ applyDiscLabel }}</button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovPago }}" hint-placeholder-val="{{ false }}">
+<div onKeyDown="{{ escClose }}" style="position: absolute; inset: 0; background: var(--scrim); z-index: 30; display: grid; place-items: center; padding: 24px">
+<div role="dialog" aria-modal="true" aria-label="Cobro" class="card pop" style="width: 860px; max-width: 100%; max-height: 100%; display: flex; flex-direction: column; overflow: hidden">
+<div style="padding: 16px 20px; display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--border)">
+<div style="flex: 1"><div style="font-size: 16px; font-weight: 600">Cobrar</div><div style="color: var(--text-3); margin-top: 2px">{{ clientName }} · {{ lineCount }}</div></div>
+<div style="text-align: right"><div class="th">Total</div><div class="num" style="font-size: 24px; font-weight: 700">{{ totalStr }}</div></div>
+<button class="btn btn-ghost icon-btn" aria-label="Cerrar cobro" onClick="{{ closeOverlay }}"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+<div class="scroll" style="display: flex; flex-wrap: wrap; flex: 1">
+<div style="flex: 1 1 240px; padding: 16px; display: flex; flex-direction: column; gap: 8px; border-right: 1px solid var(--border); background: var(--surface-2)">
+<div class="th" style="margin-bottom: 2px">Forma de pago</div>
+<sc-for list="{{ methods }}" as="mt" hint-placeholder-count="5">
+<button class="method {{ mt.cls }}" onClick="{{ mt.pick }}" disabled="{{ mt.disabled }}">
+<span style="flex: 1">{{ mt.label }}</span>
+<span style="font-size: 11.5px; color: var(--text-3)">{{ mt.hint }}</span>
+<span class="kbd">{{ mt.key }}</span>
+</button>
+</sc-for>
+</div>
+<div style="flex: 999 1 380px; padding: 16px 20px; display: flex; flex-direction: column; gap: 14px">
+<div>
+<label for="monto" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">{{ amountLabel }}</label>
+<div style="display: flex; gap: 8px">
+<input id="monto" class="field num" style="height: 46px; font-size: 20px; font-weight: 600" value="{{ payAmount }}" onChange="{{ onPayAmount }}" onKeyDown="{{ onPayKey }}" autoFocus="{{ true }}" inputmode="decimal">
+<button class="btn" style="height: 46px" onClick="{{ addPay }}">Agregar pago</button>
+</div>
+</div>
+<sc-if value="{{ isEfectivo }}" hint-placeholder-val="{{ true }}">
+<div style="display: flex; gap: 8px; flex-wrap: wrap">
+<sc-for list="{{ quick }}" as="q" hint-placeholder-count="4">
+<button class="btn btn-sm" style="height: 34px" onClick="{{ q.pick }}">{{ q.label }}</button>
+</sc-for>
+</div>
+</sc-if>
+<sc-if value="{{ needsRef }}" hint-placeholder-val="{{ false }}">
+<div><label for="ref" style="display: block; font-size: 12px; font-weight: 600; color: var(--text-2); margin-bottom: 6px">Referencia del comprobante</label><input id="ref" class="field mono" placeholder="Autorización de la terminal o rastreo" value="{{ payRef }}" onChange="{{ onPayRef }}"><div style="font-size: 11.5px; color: var(--text-3); margin-top: 5px">Sin integración con la terminal bancaria: se captura la referencia del voucher.</div></div>
+</sc-if>
+<sc-if value="{{ isCredito }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-info">Crédito disponible de {{ clientName }}: <strong>{{ creditAvail }}</strong>. El importe queda como documento por cobrar.</div>
+</sc-if>
+<sc-if value="{{ payError }}" hint-placeholder-val="{{ false }}">
+<div class="callout c-danger" role="alert">{{ payErrorMsg }}</div>
+</sc-if>
+<div>
+<div class="th" style="margin-bottom: 8px">Pagos registrados</div>
+<sc-if value="{{ noPays }}" hint-placeholder-val="{{ true }}">
+<div style="padding: 14px; border: 1px dashed var(--border-strong); border-radius: 10px; color: var(--text-3); text-align: center">Aún no hay pagos. Elige una forma de pago y agrega el importe; puedes combinar varias.</div>
+</sc-if>
+<sc-for list="{{ payLines }}" as="pl" hint-placeholder-count="0">
+<div style="display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border); border-radius: 10px; margin-bottom: 6px">
+<span style="font-weight: 600; flex: 1">{{ pl.label }}<span style="font-weight: 400; color: var(--text-3)"> {{ pl.ref }}</span></span>
+<span class="num" style="font-weight: 600">{{ pl.amount }}</span>
+<button class="btn btn-ghost icon-btn btn-sm" style="width: 28px" aria-label="Quitar pago" onClick="{{ pl.remove }}"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
+</div>
+</sc-for>
+</div>
+<div style="margin-top: auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px">
+<div class="card" style="padding: 10px 12px"><div class="th">Pagado</div><div class="num" style="font-size: 17px; font-weight: 700; margin-top: 3px">{{ paidStr }}</div></div>
+<div class="card" style="padding: 10px 12px; {{ remainingStyle }}"><div class="th">Saldo pendiente</div><div class="num" style="font-size: 17px; font-weight: 700; margin-top: 3px">{{ remainingStr }}</div></div>
+<div class="card" style="padding: 10px 12px; {{ changeStyle }}"><div class="th">Cambio</div><div class="num" style="font-size: 17px; font-weight: 700; margin-top: 3px">{{ changeStr }}</div></div>
+</div>
+</div>
+</div>
+<div style="padding: 14px 20px; border-top: 1px solid var(--border); display: flex; align-items: center; gap: 10px">
+<span style="flex: 1; color: var(--text-3); font-size: 12px">{{ payHint }}</span>
+<button class="btn" onClick="{{ closeOverlay }}">Volver a la venta</button>
+<button class="btn btn-primary" style="height: 44px; padding: 0 20px; font-size: 14px" onClick="{{ confirmSale }}" disabled="{{ cantConfirm }}">Confirmar venta <span class="kbd kbd-on">Enter</span></button>
+</div>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovConfirm }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; background: var(--scrim); z-index: 30; display: grid; place-items: center; padding: 24px">
+<div role="dialog" aria-modal="true" aria-label="Venta registrada" class="card pop" style="width: 480px; max-width: 100%; padding: 26px 24px 20px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px">
+<div style="width: 52px; height: 52px; border-radius: 50%; background: var(--ok-soft); color: var(--ok); display: grid; place-items: center; margin-bottom: 6px"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7"></path></svg></div>
+<div style="font-size: 18px; font-weight: 700">Venta registrada</div>
+<div class="mono" style="color: var(--text-2)">{{ ls.folio }}</div>
+<div class="num" style="font-size: 34px; font-weight: 700; letter-spacing: -.02em; margin-top: 6px">{{ ls.total }}</div>
+<div style="width: 100%; margin-top: 12px; border: 1px solid var(--border); border-radius: 10px; text-align: left">
+<div style="display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--border)"><span style="color: var(--text-3)">Cliente</span><span style="font-weight: 500">{{ ls.cliente }}</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--border)"><span style="color: var(--text-3)">Forma de pago</span><span style="font-weight: 500">{{ ls.pago }}</span></div>
+<div style="display: flex; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid var(--border)"><span style="color: var(--text-3)">Cambio a entregar</span><span class="num" style="font-weight: 700; font-size: 15px">{{ ls.cambio }}</span></div>
+<div style="display: flex; justify-content: space-between; align-items: center; padding: 9px 12px"><span style="color: var(--text-3)">Estado</span><span class="{{ ls.estadoCls }}">{{ ls.estado }}</span></div>
+</div>
+<div style="font-size: 11.5px; color: var(--text-3); margin-top: 4px; line-height: 1.45">{{ ls.nota }}</div>
+<div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; width: 100%; margin-top: 12px">
+<button class="btn" onClick="{{ printTicket }}">Imprimir ticket</button>
+<button class="btn" onClick="{{ sendTicket }}">Enviar ticket</button>
+<button class="btn" onClick="{{ facturar }}">Facturar</button>
+</div>
+<button class="btn btn-primary" style="width: 100%; height: 48px; margin-top: 8px; font-size: 15px" onClick="{{ newSale }}" autoFocus="{{ true }}">Nueva venta <span class="kbd kbd-on">Enter</span></button>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovPalette }}" hint-placeholder-val="{{ false }}">
+<div onKeyDown="{{ escClose }}" style="position: absolute; inset: 0; background: var(--scrim); z-index: 40; display: flex; justify-content: center; padding-top: 90px">
+<div role="dialog" aria-modal="true" aria-label="Paleta de comandos" class="card pop" style="width: 560px; max-width: calc(100% - 32px); height: fit-content; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 10px; padding: 0 14px; border-bottom: 1px solid var(--border)">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="color: var(--text-3)"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.5-3.5"></path></svg>
+<label for="pal" class="sr">Buscar acción</label>
+<input id="pal" style="flex: 1; height: 50px; border: 0; background: transparent; outline: none; font-size: 15px" placeholder="¿Qué quieres hacer?" value="{{ palQuery }}" onChange="{{ onPalQuery }}">
+<span class="kbd">Esc</span>
+</div>
+<div style="padding: 6px">
+<sc-for list="{{ palItems }}" as="a" hint-placeholder-count="6">
+<button class="row-btn" style="grid-template-columns: 1fr auto; border: 0; border-radius: 8px; height: 40px; padding: 0 10px" onClick="{{ a.run }}"><span>{{ a.label }}</span><span style="font-size: 11.5px; color: var(--text-3)">{{ a.hint }}</span></button>
+</sc-for>
+</div>
+<div style="padding: 8px 14px; border-top: 1px solid var(--border); font-size: 11.5px; color: var(--text-3)">El mismo patrón sirve en todos los módulos: buscar y ejecutar sin salir de la pantalla.</div>
+</div>
+<button aria-label="Cerrar paleta" onClick="{{ closeOverlay }}" style="position: absolute; inset: 0; z-index: -1; border: 0; background: transparent"></button>
+</div>
+</sc-if>
+
+<sc-if value="{{ ovNotifs }}" hint-placeholder-val="{{ false }}">
+<div style="position: absolute; inset: 0; z-index: 40">
+<button aria-label="Cerrar notificaciones" onClick="{{ closeOverlay }}" style="position: absolute; inset: 0; border: 0; background: transparent"></button>
+<div role="dialog" aria-label="Notificaciones" class="card pop" style="position: absolute; top: 56px; right: 150px; width: 360px; overflow: hidden">
+<div style="padding: 12px 14px; font-weight: 600; border-bottom: 1px solid var(--border)">Notificaciones</div>
+<sc-for list="{{ notifs }}" as="n" hint-placeholder-count="3">
+<div style="display: flex; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--border)">
+<span class="{{ n.cls }}" style="display: inline-flex; margin-top: 5px"><span class="dot" style="width: 8px; height: 8px; border-radius: 50%"></span></span>
+<span style="flex: 1"><span style="display: block; line-height: 1.4">{{ n.t }}</span><span style="font-size: 11.5px; color: var(--text-3)">{{ n.s }}</span></span>
+</div>
+</sc-for>
+</div>
+</div>
+</sc-if>
+
+<sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+<div role="status" aria-live="polite" class="pop" style="position: absolute; left: 50%; bottom: 46px; transform: translateX(-50%); z-index: 50; display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 10px; background: #15181D; color: #ECEEF1; font-size: 12.5px; max-width: 560px">
+<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#63D493" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink: 0"><path d="M5 12.5l4.5 4.5L19 7"></path></svg>
+<span>{{ toast }}</span>
+</div>
+</sc-if>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":900}}'>
+class Component extends DCLogic {
+  state = {
+    view: 'venta', dark: null, conn: 0, query: '', layout: 'lista',
+    cart: [{ id: 'p1', qty: 2, disc: 0 }, { id: 'p2', qty: 4, disc: 0 }, { id: 'p3', qty: 4, disc: 0 }],
+    note: '', showNote: false, client: null, overlay: null, productId: 'p1',
+    clientTab: 'buscar', clientQuery: '', nc: { nombre: '', tel: '', rfc: '' }, nombreErr: false, extraClients: [],
+    discLine: null, discPct: 5, pin: '',
+    pays: [], payMethod: 'efectivo', payAmount: '', payRef: '', payErr: '',
+    order: null, selOrder: 'OS-0012', paidOrders: [],
+    cajaTab: 'corte', contado: '', stockId: 'p1',
+    toast: null, lastSale: null, folio: 4812, suspended: 2, sales: [], palQuery: ''
+  };
+
+  db() {
+    if (this._db) return this._db;
+    const P = [
+      { id: 'p1', nombre: 'Muelle delantero 9 hojas', marca: 'Ferromax', np: 'FMX-MD9-1042', oem: '3171-AB-905', sku: 'MU-1042', apl: 'Kenworth T800 · W900 2008–2021', cat: 'Suspensión', precio: 4850, ex: { centro: 6, norte: 2, sur: 0 }, res: { centro: 0, norte: 0, sur: 0 }, tra: { centro: 0, norte: 0, sur: 4 }, ubic: 'A-03-2' },
+      { id: 'p8', nombre: 'Muelle delantero 9 hojas', marca: 'TracPro', np: 'TP-MD9-77', oem: '3171-AB-905', sku: 'MU-1077', apl: 'Kenworth T800 · W900 2008–2021', cat: 'Suspensión', precio: 4390, ex: { centro: 1, norte: 5, sur: 2 }, res: { centro: 0, norte: 1, sur: 0 }, tra: { centro: 0, norte: 0, sur: 0 }, ubic: 'A-03-3' },
+      { id: 'p2', nombre: 'Balata delantera cerámica', marca: 'Balcor', np: 'BLC-4709', oem: '4709-Q', sku: 'BA-2210', apl: 'Freightliner Cascadia 2012–2020', cat: 'Frenos', precio: 689, ex: { centro: 24, norte: 10, sur: 8 }, res: { centro: 4, norte: 0, sur: 0 }, tra: { centro: 0, norte: 0, sur: 0 }, ubic: 'C-11-4' },
+      { id: 'p3', nombre: 'Abrazadera de muelle 3/4" × 10"', marca: 'Ferromax', np: 'FMX-AB34-10', oem: '—', sku: 'AB-0341', apl: 'Universal tractocamión', cat: 'Suspensión', precio: 145, ex: { centro: 2, norte: 12, sur: 0 }, res: { centro: 0, norte: 0, sur: 0 }, tra: { centro: 0, norte: 0, sur: 0 }, ubic: 'A-01-1' },
+      { id: 'p4', nombre: 'Perno central de muelle 1/2"', marca: 'TracPro', np: 'TP-PC12', oem: '1124-PC', sku: 'PC-1200', apl: 'Universal tractocamión', cat: 'Suspensión', precio: 58, ex: { centro: 0, norte: 14, sur: 6 }, res: { centro: 0, norte: 2, sur: 0 }, tra: { centro: 10, norte: 0, sur: 0 }, ubic: 'A-01-4' },
+      { id: 'p5', nombre: 'Buje de muelle hule-metal', marca: 'TracPro', np: 'TP-BM220', oem: '5521-B', sku: 'BU-2200', apl: 'International ProStar 2010–2017', cat: 'Suspensión', precio: 96, ex: { centro: 40, norte: 22, sur: 15 }, res: { centro: 0, norte: 0, sur: 0 }, tra: { centro: 0, norte: 0, sur: 0 }, ubic: 'A-02-1' },
+      { id: 'p6', nombre: 'Amortiguador de cabina', marca: 'Dynaflex', np: 'DFX-AC310', oem: '8210-CA', sku: 'AM-3100', apl: 'Freightliner Cascadia 2012–2020', cat: 'Suspensión', precio: 1240, ex: { centro: 3, norte: 0, sur: 1 }, res: { centro: 1, norte: 0, sur: 0 }, tra: { centro: 0, norte: 2, sur: 0 }, ubic: 'B-05-2' },
+      { id: 'p7', nombre: 'Filtro de aceite', marca: 'Filtrac', np: 'FT-0988', oem: '2291-F', sku: 'FI-0988', apl: 'Cummins ISX · Detroit DD15', cat: 'Filtros', precio: 210, ex: { centro: 31, norte: 18, sur: 9 }, res: { centro: 0, norte: 0, sur: 0 }, tra: { centro: 0, norte: 0, sur: 0 }, ubic: 'D-02-6' }
+    ];
+    const C = [
+      { id: 'c1', nombre: 'Transportes del Valle', tipo: 'Flotilla · crédito 30 días', rfc: 'TVA1805•••••', limite: 60000, usado: 21500, desc: 3, compras: [{ f: 'V-C2-004790', fecha: '27 nov', total: 12480 }, { f: 'V-C2-004701', fecha: '21 nov', total: 3260 }] },
+      { id: 'c2', nombre: 'Taller Mecánico Ruiz', tipo: 'Taller · crédito 15 días', rfc: 'TMR0911•••••', limite: 15000, usado: 14200, desc: 5, compras: [{ f: 'V-C2-004811', fecha: 'Hoy', total: 2310.4 }] },
+      { id: 'c3', nombre: 'Ana López Herrera', tipo: 'Mostrador', rfc: 'Sin RFC', limite: 0, usado: 0, desc: 0, compras: [{ f: 'V-C2-004807', fecha: 'Hoy', total: 1438.4 }] },
+      { id: 'c4', nombre: 'Fletes Rápidos del Norte', tipo: 'Flotilla · contado', rfc: 'FRN2002•••••', limite: 0, usado: 0, desc: 2, compras: [] }
+    ];
+    const O = [
+      { id: 'OS-0012', cliente: 'c1', unidad: 'Kenworth T800 2019 · placas •••-45-B', estado: 'Lista para entrega', listo: true, anticipo: 2000, tecnico: 'R. Méndez', autorizado: 'Por teléfono · 28 nov 16:40', conceptos: [
+        { d: 'Mano de obra · cambio de muelle delantero', t: 'Servicio', qty: 1, precio: 1800 },
+        { d: 'Muelle delantero 9 hojas · MU-1042', t: 'Refacción entregada', qty: 1, precio: 4850 },
+        { d: 'Abrazadera de muelle 3/4" · AB-0341', t: 'Refacción entregada', qty: 4, precio: 145 },
+        { d: 'Diagnóstico de suspensión', t: 'Servicio', qty: 1, precio: 450 }
+      ] },
+      { id: 'OS-0015', cliente: 'c2', unidad: 'Freightliner Cascadia 2016', estado: 'En proceso', listo: false, anticipo: 0, tecnico: 'L. Ortiz', autorizado: 'Presencial · 29 nov 09:15', conceptos: [
+        { d: 'Mano de obra · cambio de balatas', t: 'Servicio', qty: 1, precio: 1200 },
+        { d: 'Balata delantera cerámica · BA-2210', t: 'Refacción entregada', qty: 4, precio: 689 }
+      ] },
+      { id: 'OS-0016', cliente: 'c3', unidad: 'Nissan NP300 2020', estado: 'Presupuestada', listo: false, anticipo: 500, tecnico: 'Sin asignar', autorizado: 'Pendiente de autorizar', conceptos: [
+        { d: 'Diagnóstico de suspensión', t: 'Servicio', qty: 1, precio: 450 }
+      ] }
+    ];
+    const V = [
+      { folio: 'V-C2-004811', hora: '11:42', cliente: 'Taller Mecánico Ruiz', pago: 'Crédito', total: 2310.4, estado: 'enviada' },
+      { folio: 'V-C2-004810', hora: '11:18', cliente: 'Público en general', pago: 'Efectivo', total: 487.2, estado: 'enviada' },
+      { folio: 'V-C2-004809', hora: '10:51', cliente: 'Transportes del Valle', pago: 'Mixto', total: 14268, estado: 'pendiente' },
+      { folio: 'V-C2-004808', hora: '10:20', cliente: 'Público en general', pago: 'Tarjeta', total: 801.04, estado: 'enviada' },
+      { folio: 'V-C2-004807', hora: '09:47', cliente: 'Ana López Herrera', pago: 'Transferencia', total: 1438.4, estado: 'cancelada' },
+      { folio: 'V-C2-004806', hora: '09:12', cliente: 'Público en general', pago: 'Efectivo', total: 243.6, estado: 'enviada' }
+    ];
+    const CONN = [
+      { label: 'En línea', detail: 'Servidor de sucursal y central conectados', tone: 'tone-ok' },
+      { label: 'Sin internet', detail: 'Sin internet · la sucursal sigue operando', tone: 'tone-warn' },
+      { label: 'Sincronizando', detail: 'Enviando 3 operaciones a central', tone: 'tone-info' },
+      { label: 'Error de sincronización', detail: 'Error al enviar a central · reintento en 2 min', tone: 'tone-danger' },
+      { label: 'Sin servidor de sucursal', detail: 'Sin servidor de sucursal · no se puede vender', tone: 'tone-danger' }
+    ];
+    const byId = {};
+    P.forEach((p) => { byId[p.id] = p; });
+    this._db = { P, C, O, V, CONN, byId };
+    return this._db;
+  }
+
+  m(n) { return '$' + (Math.round(n * 100) / 100).toLocaleString('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+  norm(s) { return String(s || '').toUpperCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim(); }
+  compact(s) { return this.norm(s).replace(/ /g, ''); }
+  near(a, b) {
+    if (a === b) return true;
+    if (Math.abs(a.length - b.length) > 1) return false;
+    let i = 0, j = 0, diff = 0;
+    while (i < a.length && j < b.length) {
+      if (a[i] === b[j]) { i++; j++; continue; }
+      diff++;
+      if (diff > 1) return false;
+      if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; }
+    }
+    return diff + (a.length - i) + (b.length - j) <= 1;
+  }
+  tokenHit(t, w) {
+    if (w.startsWith(t)) return true;
+    if (t.length < 4) return false;
+    return this.near(t, w) || this.near(t, w.slice(0, t.length)) || this.near(t, w.slice(0, t.length + 1)) || this.near(t, w.slice(0, t.length - 1));
+  }
+  search(q) {
+    const qc = this.compact(q);
+    if (!qc) return [];
+    const tokens = this.norm(q).split(' ').filter(Boolean);
+    const out = [];
+    this.db().P.forEach((p) => {
+      let match = '';
+      if (qc.length >= 3 && (this.compact(p.np).includes(qc) || this.compact(p.sku).includes(qc))) match = 'número de parte';
+      else if (qc.length >= 3 && this.compact(p.oem).includes(qc)) match = 'OEM';
+      else {
+        const nameWords = this.norm(p.nombre + ' ' + p.marca + ' ' + p.cat).split(' ');
+        const aplWords = this.norm(p.apl).split(' ');
+        const all = nameWords.concat(aplWords);
+        const ok = tokens.every((t) => all.some((w) => this.tokenHit(t, w)));
+        if (ok) {
+          const exact = tokens.every((t) => all.some((w) => w.startsWith(t)));
+          const byApl = tokens.some((t) => aplWords.some((w) => this.tokenHit(t, w))) && !tokens.some((t) => nameWords.some((w) => this.tokenHit(t, w)));
+          match = byApl ? 'aplicación' : (exact ? '' : 'aproximación');
+          out.push({ p, match });
+        }
+        return;
+      }
+      out.push({ p, match });
+    });
+    return out;
+  }
+  stock(p) {
+    const d = p.ex.centro - p.res.centro;
+    if (d <= 0) return { label: 'Sin existencia', cls: 'badge b-danger', d };
+    if (d <= 3) return { label: 'Pocas · ' + d, cls: 'badge b-warn', d };
+    return { label: d + ' disponibles', cls: 'badge b-ok', d };
+  }
+  rows(p) {
+    const names = { centro: 'Sucursal Centro', norte: 'Sucursal Norte', sur: 'Sucursal Sur' };
+    const alm = { centro: 'Mostrador · ' + p.ubic, norte: 'General · B-' + p.ubic.slice(2), sur: 'General · S-' + p.ubic.slice(2) };
+    return ['centro', 'norte', 'sur'].map((k) => {
+      const disp = Math.max(0, p.ex[k] - p.res[k]);
+      return { suc: names[k], alm: alm[k], ex: p.ex[k], res: p.res[k], disp: disp, tra: p.tra[k], dispCls: disp === 0 ? 'badge b-danger' : (disp <= 3 ? 'badge b-warn' : 'badge b-ok'), here: k === 'centro', other: k !== 'centro' };
+    });
+  }
+  clients() { return this.db().C.concat(this.state.extraClients); }
+  client() { const id = this.state.client; return id ? this.clients().find((c) => c.id === id) : null; }
+  order() { const id = this.state.order; return id ? this.db().O.find((o) => o.id === id) : null; }
+  orderTotals(o) {
+    const sub = o.conceptos.reduce((s, c) => s + c.precio * c.qty, 0);
+    const total = sub * 1.16;
+    return { sub, total, saldo: total - o.anticipo };
+  }
+  say(text) {
+    clearTimeout(this._tt);
+    this.setState({ toast: text });
+    this._tt = setTimeout(() => this.setState({ toast: null }), 3200);
+  }
+  componentWillUnmount() { clearTimeout(this._tt); }
+  addProduct(id) {
+    const p = this.db().byId[id];
+    if (this.state.order) { this.say('Esta venta es el cobro de una orden: inicia una venta nueva para agregar productos.'); return; }
+    const cart = this.state.cart.slice();
+    const i = cart.findIndex((l) => l.id === id);
+    if (i >= 0) cart[i] = Object.assign({}, cart[i], { qty: cart[i].qty + 1 });
+    else cart.push({ id, qty: 1, disc: 0 });
+    this.setState({ cart, overlay: null, view: 'venta' });
+    this.say('Agregado: ' + p.nombre + ' · ' + p.marca);
+  }
+  calc() {
+    const s = this.state, d = this.db(), cl = this.client(), o = this.order();
+    let lines = [], subtotal = 0, desc = 0, anticipo = 0, anyShort = false;
+    if (o) {
+      o.conceptos.forEach((c, i) => {
+        const bruto = c.precio * c.qty;
+        subtotal += bruto;
+        lines.push({ key: 'o' + i, nombre: c.d, code: o.id, unit: this.m(c.precio), qty: c.qty, importe: this.m(bruto), bruto: this.m(bruto), hasDisc: false, discLabel: '', editable: false, locked: true, tipo: c.t, short: false });
+      });
+      anticipo = o.anticipo;
+    } else {
+      s.cart.forEach((ln) => {
+        const p = d.byId[ln.id];
+        const cd = cl ? cl.desc : 0;
+        const pct = Math.max(cd, ln.disc);
+        const bruto = p.precio * ln.qty;
+        const dsc = bruto * pct / 100;
+        subtotal += bruto; desc += dsc;
+        const st = this.stock(p);
+        const short = ln.qty > st.d;
+        if (short) anyShort = true;
+        const tipo = pct === 0 ? '' : (ln.disc >= cd && ln.disc > 0 ? 'Manual ' : 'Cliente ') + pct + ' %';
+        lines.push({
+          key: ln.id, nombre: p.nombre, code: p.np, unit: this.m(p.precio), qty: ln.qty, importe: this.m(bruto - dsc), bruto: this.m(bruto),
+          hasDisc: pct > 0, discLabel: tipo, editable: true, locked: false, tipo: '', short, disp: Math.max(0, st.d),
+          shortMsg: st.d <= 0 ? 'Sin existencia en esta sucursal. Decide antes de cobrar: quitarla, pedirla con anticipo o surtir de otra sucursal.' : 'Pides ' + ln.qty + ' y hay ' + st.d + ' disponibles aquí. Decide antes de cobrar.',
+          inc: () => this.setQty(ln.id, ln.qty + 1),
+          dec: () => this.setQty(ln.id, ln.qty - 1),
+          remove: () => this.setState({ cart: this.state.cart.filter((x) => x.id !== ln.id) }),
+          openDisc: () => this.setState({ overlay: 'descuento', discLine: ln.id, discPct: Math.max(ln.disc, 5), pin: '' }),
+          fix: () => { if (st.d <= 0) this.setState({ cart: this.state.cart.filter((x) => x.id !== ln.id) }); else this.setQty(ln.id, st.d); },
+          seeStock: () => this.setState({ view: 'existencias', stockId: ln.id })
+        });
+      });
+    }
+    const base = subtotal - desc;
+    const iva = base * 0.16;
+    const total = base + iva - anticipo;
+    return { lines, subtotal, desc, iva, total, anticipo, anyShort };
+  }
+  setQty(id, q) {
+    if (q <= 0) { this.setState({ cart: this.state.cart.filter((x) => x.id !== id) }); return; }
+    this.setState({ cart: this.state.cart.map((x) => (x.id === id ? Object.assign({}, x, { qty: q }) : x)) });
+  }
+  methodLabel(k) { return { efectivo: 'Efectivo', tarjeta: 'Tarjeta', transferencia: 'Transferencia', credito: 'Crédito', anticipo: 'Anticipo' }[k]; }
+
+  renderVals() {
+    const s = this.state, d = this.db();
+    const dark = s.dark === null ? !!this.props.dark : s.dark;
+    const conn = d.CONN[s.conn];
+    const c = this.calc();
+    const cl = this.client();
+    const o = this.order();
+    const nav = (k) => 'nav-item' + (s.view === k ? ' active' : '');
+    const go = (v) => () => this.setState({ view: v, overlay: null });
+    const close = () => this.setState({ overlay: null });
+
+    const hits = this.search(s.query);
+    const results = hits.map(({ p, match }) => {
+      const st = this.stock(p);
+      const eqs = d.P.filter((x) => x.id !== p.id && x.oem === p.oem && p.oem !== '—');
+      return {
+        nombre: p.nombre, marca: p.marca, np: p.np, oem: p.oem, apl: p.apl, ubic: p.ubic, precio: this.m(p.precio),
+        stockLabel: st.label, stockCls: st.cls, hasMatch: !!match, match,
+        hasEq: eqs.length > 0, eqLabel: eqs.length + (eqs.length === 1 ? ' equivalente' : ' equivalentes'),
+        open: () => this.setState({ overlay: 'producto', productId: p.id }),
+        add: () => this.addProduct(p.id)
+      };
+    });
+    const hasQuery = s.query.trim().length > 0;
+
+    const recientes = ['p7', 'p5', 'p2'].map((id) => {
+      const p = d.byId[id];
+      const st = this.stock(p);
+      return { nombre: p.nombre, np: p.np, marca: p.marca, precio: this.m(p.precio), stockLabel: st.label, stockCls: st.cls, add: () => this.addProduct(id) };
+    });
+
+    const pdP = d.byId[s.productId];
+    const pdSt = this.stock(pdP);
+    const pdEqs = d.P.filter((x) => x.id !== pdP.id && x.oem === pdP.oem && pdP.oem !== '—').map((e) => ({ marca: e.marca, np: e.np, precio: this.m(e.precio), stockLabel: this.stock(e).label + ' en esta sucursal', add: () => this.addProduct(e.id) }));
+    const pd = {
+      nombre: pdP.nombre, marca: pdP.marca, cat: pdP.cat, np: pdP.np, oem: pdP.oem, sku: pdP.sku, ubic: pdP.ubic, apl: pdP.apl,
+      precio: this.m(pdP.precio), stockLabel: pdSt.label, stockCls: pdSt.cls, rows: this.rows(pdP),
+      hasEq: pdEqs.length > 0, eqs: pdEqs,
+      add: () => this.addProduct(pdP.id),
+      seeStock: () => this.setState({ overlay: null, view: 'existencias', stockId: pdP.id })
+    };
+
+    const spP = d.byId[s.stockId];
+    const spRows = this.rows(spP);
+    const sp = { nombre: spP.nombre, np: spP.np, oem: spP.oem, marca: spP.marca, precio: this.m(spP.precio), total: spRows.reduce((a, r) => a + r.disp, 0) + ' pzas', rows: spRows, add: () => this.addProduct(spP.id) };
+    const stockPicks = ['p1', 'p8', 'p3', 'p4', 'p6'].map((id) => ({ np: d.byId[id].np, nombre: d.byId[id].nombre, cls: s.stockId === id ? 'on' : '', pick: () => this.setState({ stockId: id }) }));
+
+    const qClient = this.norm(s.clientQuery);
+    const clientList = this.clients().filter((x) => !qClient || this.norm(x.nombre + ' ' + x.rfc).includes(qClient)).map((x) => {
+      const disp = x.limite - x.usado;
+      const ini = x.nombre.split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('');
+      return {
+        nombre: x.nombre, tipo: x.tipo, ini, cls: s.client === x.id ? 'sel' : '',
+        badge: x.limite > 0 ? 'Crédito ' + this.m(disp) : (x.desc > 0 ? 'Desc. ' + x.desc + ' %' : 'Contado'),
+        badgeCls: x.limite > 0 ? (disp / x.limite < 0.1 ? 'badge b-warn' : 'badge b-ok') : 'badge b-neutral',
+        pick: () => this.setState({ client: x.id })
+      };
+    });
+    let cd = { disponible: '', usoPct: '0%', barColor: 'var(--primary)', usado: '', limite: '', rfc: '', desc: '', compras: [] };
+    if (cl) {
+      const disp = cl.limite - cl.usado;
+      cd = {
+        disponible: cl.limite > 0 ? this.m(disp) : 'Sin crédito',
+        usoPct: cl.limite > 0 ? Math.round(cl.usado / cl.limite * 100) + '%' : '0%',
+        barColor: cl.limite > 0 && disp / cl.limite < 0.1 ? '#D97706' : 'var(--primary)',
+        usado: this.m(cl.usado), limite: this.m(cl.limite), rfc: cl.rfc, desc: cl.desc > 0 ? cl.desc + ' % en todas las líneas' : 'Ninguno',
+        compras: cl.compras.map((h) => ({ f: h.f, fecha: h.fecha, total: this.m(h.total) }))
+      };
+    }
+
+    const dlLn = s.cart.find((x) => x.id === s.discLine);
+    const dlP = dlLn ? d.byId[dlLn.id] : d.byId.p1;
+    const dlQty = dlLn ? dlLn.qty : 1;
+    const clientDesc = cl ? cl.desc : 0;
+    const efectivoPct = Math.max(clientDesc, s.discPct);
+    const dl = { nombre: dlP.nombre, bruto: this.m(dlP.precio * dlQty), clientDesc: clientDesc + ' %', efectivo: efectivoPct + ' %', neto: this.m(dlP.precio * dlQty * (1 - efectivoPct / 100)) };
+    const needsAuth = s.discPct > 5;
+    const discOpts = [0, 3, 5, 10, 15].map((v) => ({ label: v === 0 ? 'Sin descuento' : v + ' %', cls: s.discPct === v ? 'on' : '', pick: () => this.setState({ discPct: v }) }));
+
+    const total = Math.max(0, c.total);
+    const creditAvail = cl && cl.limite > 0 ? cl.limite - cl.usado : 0;
+    const registered = s.pays.reduce((a, p) => a + p.amount, 0);
+    const pendingAmt = parseFloat(String(s.payAmount).replace(/[^0-9.]/g, '')) || 0;
+    const implicitOk = s.pays.length === 0 && pendingAmt > 0 && (s.payMethod === 'efectivo' || pendingAmt <= total + 0.005) && !(s.payMethod === 'credito' && pendingAmt > creditAvail);
+    const effPays = implicitOk ? [{ m: s.payMethod, amount: pendingAmt, ref: s.payRef }] : s.pays;
+    const paid = effPays.reduce((a, p) => a + p.amount, 0);
+    const remaining = total - paid;
+    const hasCash = effPays.some((p) => p.m === 'efectivo');
+    const change = paid > total && hasCash ? paid - total : 0;
+    const methods = ['efectivo', 'tarjeta', 'transferencia', 'credito', 'anticipo'].map((k, i) => {
+      let disabled = false, hint = '';
+      if (k === 'credito') { disabled = !(cl && cl.limite > 0); hint = disabled ? 'Elige un cliente con crédito' : 'Disponible ' + this.m(creditAvail); }
+      if (k === 'anticipo') { disabled = true; hint = o ? 'Ya aplicado' : 'Sin anticipos'; }
+      if (k === 'tarjeta') hint = 'Débito o crédito';
+      if (k === 'efectivo') hint = 'Calcula el cambio';
+      return { label: this.methodLabel(k), hint, key: String(i + 1), disabled, cls: s.payMethod === k ? 'on' : '', pick: () => this.setState({ payMethod: k, payErr: '', payAmount: (Math.max(0, total - registered)).toFixed(2), payRef: '' }) };
+    });
+    const quickVals = [];
+    const r = Math.max(0, total - registered);
+    [r, Math.ceil(r / 100) * 100, Math.ceil(r / 500) * 500, Math.ceil(r / 1000) * 1000].forEach((v) => { if (v > 0 && quickVals.indexOf(v) < 0) quickVals.push(v); });
+    const quick = quickVals.map((v, i) => ({ label: i === 0 ? 'Exacto ' + this.m(v) : this.m(v), pick: () => this.setState({ payAmount: v.toFixed(2) }) }));
+    const payLines = effPays.map((p, i) => ({ label: this.methodLabel(p.m) + (implicitOk ? ' · se registra al confirmar' : ''), ref: p.ref ? '· ' + p.ref : '', amount: this.m(p.amount), remove: () => (implicitOk ? this.setState({ payAmount: '' }) : this.setState({ pays: this.state.pays.filter((_, j) => j !== i) })) }));
+    const cantConfirm = remaining > 0.005 || s.conn === 4;
+    let payHint = 'Agrega pagos hasta cubrir el total. Puedes combinar formas de pago.';
+    if (!cantConfirm) payHint = change > 0 ? 'Entrega ' + this.m(change) + ' de cambio al cliente.' : 'Pagos completos. Confirma para registrar la venta.';
+    if (s.conn === 4) payHint = 'Sin servidor de sucursal: no se puede confirmar la venta.';
+
+    const orders = d.O.filter((x) => s.paidOrders.indexOf(x.id) < 0).map((x) => {
+      const t = this.orderTotals(x);
+      return { id: x.id, cliente: d.C.find((cc) => cc.id === x.cliente).nombre, unidad: x.unidad, estado: x.estado, estadoCls: x.listo ? 'badge b-ok' : (x.estado === 'En proceso' ? 'badge b-info' : 'badge b-neutral'), saldo: this.m(t.saldo), cls: s.selOrder === x.id ? 'sel' : '', pick: () => this.setState({ selOrder: x.id }) };
+    });
+    const soO = d.O.find((x) => x.id === s.selOrder) || d.O[0];
+    const soT = this.orderTotals(soO);
+    const so = {
+      id: soO.id, cliente: d.C.find((cc) => cc.id === soO.cliente).nombre, unidad: soO.unidad, estado: soO.estado,
+      estadoCls: soO.listo ? 'badge b-ok' : (soO.estado === 'En proceso' ? 'badge b-info' : 'badge b-neutral'),
+      tecnico: soO.tecnico, autorizado: soO.autorizado, anticipo: this.m(soO.anticipo), total: this.m(soT.total), saldo: this.m(soT.saldo),
+      noCobrable: !soO.listo || s.paidOrders.indexOf(soO.id) >= 0,
+      conceptos: soO.conceptos.map((cc) => ({ d: cc.d, t: cc.t, cls: cc.t === 'Servicio' ? 'badge b-info' : 'badge b-neutral', qty: cc.qty, precio: this.m(cc.precio), importe: this.m(cc.precio * cc.qty) })),
+      cobrar: () => this.setState({ order: soO.id, client: soO.cliente, view: 'venta', overlay: null, pays: [] })
+    };
+    const ordersReady = d.O.filter((x) => x.listo && s.paidOrders.indexOf(x.id) < 0).length;
+
+    const ventasAll = s.sales.concat(d.V);
+    const ventas = ventasAll.map((v) => {
+      const est = v.estado === 'enviada' ? ['Enviada a central', 'badge b-ok'] : (v.estado === 'pendiente' ? ['Pendiente de enviar', 'badge b-warn'] : (v.estado === 'error' ? ['Error al enviar', 'badge b-danger'] : ['Cancelada', 'badge b-neutral']));
+      return {
+        folio: v.folio, hora: v.hora, cliente: v.cliente, pago: v.pago, total: this.m(v.total), estado: est[0], estadoCls: est[1], inactive: v.estado === 'cancelada',
+        reprint: () => this.say('Ticket ' + v.folio + ' enviado a la impresora (simulado).'),
+        devolver: () => this.say('Devolución de ' + v.folio + ': requiere permiso ven.devolucion. Flujo fuera del prototipo.'),
+        cancelar: () => this.say('Cancelar ' + v.folio + ' pide autorización de un supervisor y motivo. Flujo fuera del prototipo.')
+      };
+    });
+
+    const contadoN = parseFloat(String(s.contado).replace(/[^0-9.]/g, ''));
+    const dif = isNaN(contadoN) ? null : contadoN - 9920;
+    const difStr = dif === null ? '—' : (dif === 0 ? '$0.00' : (dif > 0 ? '+' : '−') + this.m(Math.abs(dif)));
+    const difColor = dif === null || Math.abs(dif) < 0.005 ? 'var(--text)' : (Math.abs(dif) <= 50 ? 'var(--warn)' : 'var(--danger)');
+
+    const ls = s.lastSale || { folio: '', total: '', cliente: '', pago: '', cambio: '', estado: '', estadoCls: '', nota: '' };
+
+    const palAll = [
+      { label: 'Nueva venta', hint: 'Venta', run: () => this.setState({ cart: [], client: null, order: null, query: '', overlay: null, view: 'venta' }) },
+      { label: 'Buscar producto', hint: 'F2', run: () => { this.setState({ overlay: null, view: 'venta' }); setTimeout(() => this.searchEl && this.searchEl.focus(), 30); } },
+      { label: 'Buscar cliente', hint: 'F3', run: () => this.setState({ overlay: 'cliente', view: 'venta', clientTab: 'buscar' }) },
+      { label: 'Consultar existencias', hint: 'Existencias', run: go('existencias') },
+      { label: 'Cobrar orden de taller', hint: 'Taller', run: go('taller') },
+      { label: 'Ventas del turno', hint: 'Ventas', run: go('ventas') },
+      { label: 'Corte de caja', hint: 'Caja', run: () => this.setState({ view: 'caja', cajaTab: 'corte', overlay: null }) },
+      { label: dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro', hint: 'Apariencia', run: () => this.setState({ dark: !dark, overlay: null }) }
+    ];
+    const pq = this.norm(s.palQuery);
+    const palItems = palAll.filter((a) => !pq || this.norm(a.label).includes(pq));
+
+    const blockMsg = s.conn === 4 ? 'Sin servidor de sucursal: no se puede cobrar.' : (c.anyShort ? 'Hay líneas con existencia insuficiente. Resuélvelas antes de cobrar.' : '');
+
+    const out = {
+      themeClass: dark ? 'theme-dark' : 'theme-light', isDark: dark, isLight: !dark, themeLabel: dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro',
+      toggleDark: () => this.setState({ dark: !dark }),
+      connLabel: conn.label, connDetail: conn.detail, connPillCls: conn.tone, connDotCls: conn.tone, connPending: s.conn === 1 || s.conn === 3,
+      cycleConn: () => { const n = (s.conn + 1) % 5; this.setState({ conn: n }); },
+      retrySync: () => { this.setState({ conn: 2 }); this.say('Reintentando el envío a central (simulado).'); },
+      bannerSinInternet: s.conn === 1, bannerSync: s.conn === 2, bannerError: s.conn === 3, bannerSinServidor: s.conn === 4,
+      navVenta: nav('venta'), navVentas: nav('ventas'), navExist: nav('existencias'), navTaller: nav('taller'), navCaja: nav('caja'),
+      goVenta: go('venta'), goVentas: go('ventas'), goExist: go('existencias'), goTaller: go('taller'), goCaja: go('caja'),
+      isVenta: s.view === 'venta', isVentas: s.view === 'ventas', isExist: s.view === 'existencias', isTaller: s.view === 'taller', isCaja: s.view === 'caja',
+      ordersReady, ordersReadyLabel: ordersReady === 1 ? '1 lista para entrega' : ordersReady + ' listas para entrega',
+      notAvailable: () => this.say('Fuera del alcance de este prototipo.'),
+      notV1: () => this.say('Los traspasos entre sucursales llegan con la versión multisucursal (V1).'),
+      notTaller: () => this.say('Se abriría la orden en el módulo de Taller.'),
+      openPalette: () => this.setState({ overlay: 'paleta', palQuery: '' }),
+      toggleNotifs: () => this.setState({ overlay: s.overlay === 'notifs' ? null : 'notifs' }),
+      closeOverlay: close,
+
+      query: s.query, hasQuery, resultCount: results.length + (results.length === 1 ? ' resultado' : ' resultados'),
+      onQuery: (e) => this.setState({ query: e.target.value }),
+      onSearchKey: (e) => {
+        if (e.key === 'Enter' && hits.length > 0) { this.addProduct(hits[0].p.id); this.setState({ query: '' }); }
+        if (e.key === 'Escape') this.setState({ query: '' });
+        if (e.key === 'F3') { e.preventDefault(); this.setState({ overlay: 'cliente', clientTab: 'buscar' }); }
+        if (e.key === 'F4' && hits.length > 0) { e.preventDefault(); this.setState({ overlay: 'producto', productId: hits[0].p.id }); }
+        if (e.key === 'F8' && this._actions && !this._actions.cantSuspend) { e.preventDefault(); this._actions.suspend(); }
+        if (e.key === 'F9' && this._actions && !this._actions.cobrarDisabled) { e.preventDefault(); this._actions.openPay(); }
+      },
+      setSearchEl: (el) => { this.searchEl = el; },
+      clearQuery: () => this.setState({ query: '' }),
+      segLista: s.layout === 'lista' ? 'on' : '', segTarjetas: s.layout === 'tarjetas' ? 'on' : '',
+      setLista: () => this.setState({ layout: 'lista' }), setTarjetas: () => this.setState({ layout: 'tarjetas' }),
+      showHome: !hasQuery, showNoResults: hasQuery && results.length === 0,
+      showList: hasQuery && results.length > 0 && s.layout === 'lista', showCards: hasQuery && results.length > 0 && s.layout === 'tarjetas',
+      results, recientes,
+      suspendedLabel: s.suspended === 1 ? '1 en espera' : s.suspended + ' en espera',
+      qCotizacion: () => this.say('Cotización: mismo panel, con folio y vigencia. Flujo fuera del prototipo.'),
+      qSuspendidas: () => this.say('Se listarían las ventas suspendidas para retomarlas.'),
+      qPrecio: () => this.setState({ overlay: 'producto', productId: 'p2' }),
+      qPedido: () => this.say('Pedido con anticipo: el faltante se cobra como anticipo y se reserva al llegar. Fuera del prototipo.'),
+
+      ticketTitle: o ? 'Cobro de orden' : 'Venta en curso',
+      ticketSub: o ? o.id + ' · ' + o.unidad : 'Nueva · el folio se asigna al confirmar',
+      toggleNote: () => this.setState({ showNote: !s.showNote }), showNote: s.showNote, note: s.note, onNote: (e) => this.setState({ note: e.target.value }),
+      suspend: () => { this.setState({ cart: [], client: null, suspended: s.suspended + 1 }); this.say('Venta suspendida. La retomas desde «Ventas suspendidas».'); },
+      cantSuspend: c.lines.length === 0 || !!o,
+      clientName: cl ? cl.nombre : 'Público en general', clientSub: cl ? cl.tipo : 'Sin cliente · toca para identificarlo',
+      clientInitials: cl ? cl.nombre.split(' ').filter((w) => w.length > 2).slice(0, 2).map((w) => w[0]).join('') : 'PG',
+      clientAvatarStyle: cl ? '' : 'background: var(--surface-3); color: var(--text-3)',
+      clientCardCls: cl ? 'set' : '', hasClient: !!cl, noClient: !cl,
+      creditBadge: cl ? (cl.limite > 0 ? 'Crédito ' + this.m(cl.limite - cl.usado) : (cl.desc > 0 ? 'Desc. ' + cl.desc + ' %' : 'Contado')) : '',
+      creditBadgeCls: cl && cl.limite > 0 && (cl.limite - cl.usado) / cl.limite < 0.1 ? 'badge b-warn' : 'badge b-ok',
+      openClient: () => this.setState({ overlay: 'cliente', clientTab: 'buscar', view: 'venta' }),
+      orderMode: !!o, orderId: o ? o.id : '',
+      lines: c.lines, cartEmpty: c.lines.length === 0,
+      loadDemo: () => this.setState({ cart: [{ id: 'p1', qty: 2, disc: 0 }, { id: 'p2', qty: 4, disc: 0 }, { id: 'p5', qty: 4, disc: 0 }] }),
+      subtotal: this.m(c.subtotal), descuentos: c.desc > 0 ? '−' + this.m(c.desc) : this.m(0), iva: this.m(c.iva),
+      hasAnticipo: c.anticipo > 0, anticipo: this.m(c.anticipo),
+      totalLabel: c.anticipo > 0 ? 'Saldo a cobrar' : 'Total', totalStr: this.m(total), lineCount: c.lines.length + (c.lines.length === 1 ? ' línea' : ' líneas'),
+      hasBlock: !!blockMsg && c.lines.length > 0, blockMsg,
+      cobrarDisabled: c.lines.length === 0 || c.anyShort || s.conn === 4,
+      openPay: () => this.setState({ overlay: 'pago', pays: [], payMethod: 'efectivo', payAmount: total.toFixed(2), payRef: '', payErr: '' }),
+
+      ovProducto: s.overlay === 'producto', pd,
+      ovCliente: s.overlay === 'cliente', cliBuscar: s.clientTab === 'buscar', cliNuevo: s.clientTab === 'nuevo',
+      segBuscarCli: s.clientTab === 'buscar' ? 'on' : '', segNuevoCli: s.clientTab === 'nuevo' ? 'on' : '',
+      tabBuscarCli: () => this.setState({ clientTab: 'buscar' }), tabNuevoCli: () => this.setState({ clientTab: 'nuevo', nombreErr: false }),
+      clientQuery: s.clientQuery, onClientQuery: (e) => this.setState({ clientQuery: e.target.value }), clientList,
+      hasClientDetail: !!cl, cd,
+      clearClient: () => this.setState({ client: null }),
+      nc: s.nc, nombreErr: s.nombreErr, nombreErrCls: s.nombreErr ? 'err' : '', nombreInvalid: s.nombreErr ? 'true' : 'false',
+      onNcNombre: (e) => this.setState({ nc: Object.assign({}, this.state.nc, { nombre: e.target.value }), nombreErr: false }),
+      onNcTel: (e) => this.setState({ nc: Object.assign({}, this.state.nc, { tel: e.target.value }) }),
+      onNcRfc: (e) => this.setState({ nc: Object.assign({}, this.state.nc, { rfc: e.target.value.toUpperCase() }) }),
+      saveClient: () => {
+        const n = this.state.nc.nombre.trim();
+        if (!n) { this.setState({ nombreErr: true }); return; }
+        const id = 'n' + (this.state.extraClients.length + 1);
+        const nuevo = { id, nombre: n, tipo: 'Mostrador · registrado hoy', rfc: this.state.nc.rfc || 'Sin RFC', limite: 0, usado: 0, desc: 0, compras: [] };
+        this.setState({ extraClients: this.state.extraClients.concat([nuevo]), client: id, overlay: null, clientTab: 'buscar', nc: { nombre: '', tel: '', rfc: '' } });
+        this.say('Cliente registrado y asignado a la venta (simulado).');
+      },
+
+      ovDescuento: s.overlay === 'descuento', dl, discOpts, needsAuth, pin: s.pin, onPin: (e) => this.setState({ pin: e.target.value.replace(/[^0-9]/g, '').slice(0, 4) }),
+      discBlocked: needsAuth && s.pin.length < 4,
+      applyDiscLabel: needsAuth ? 'Autorizar y aplicar' : 'Aplicar',
+      applyDisc: () => { this.setState({ cart: this.state.cart.map((x) => (x.id === s.discLine ? Object.assign({}, x, { disc: s.discPct }) : x)), overlay: null }); this.say(needsAuth ? 'Descuento autorizado y registrado en bitácora (simulado).' : 'Descuento aplicado.'); },
+
+      ovPago: s.overlay === 'pago', methods,
+      isEfectivo: s.payMethod === 'efectivo', needsRef: s.payMethod === 'tarjeta' || s.payMethod === 'transferencia', isCredito: s.payMethod === 'credito',
+      amountLabel: 'Importe en ' + this.methodLabel(s.payMethod).toLowerCase(),
+      payAmount: s.payAmount, onPayAmount: (e) => this.setState({ payAmount: e.target.value, payErr: '' }),
+      payRef: s.payRef, onPayRef: (e) => this.setState({ payRef: e.target.value }),
+      quick, creditAvail: this.m(creditAvail),
+      payError: !!s.payErr, payErrorMsg: s.payErr,
+      addPay: () => {
+        const amt = parseFloat(String(this.state.payAmount).replace(/[^0-9.]/g, ''));
+        if (!amt || amt <= 0) { this.setState({ payErr: 'Escribe un importe mayor a cero.' }); return; }
+        if (this.state.payMethod !== 'efectivo' && amt > total - registered + 0.005) { this.setState({ payErr: 'Solo el efectivo puede exceder el saldo pendiente (para dar cambio).' }); return; }
+        if (this.state.payMethod === 'credito' && amt > creditAvail) { this.setState({ payErr: 'El importe supera el crédito disponible del cliente.' }); return; }
+        const pays = this.state.pays.concat([{ m: this.state.payMethod, amount: amt, ref: this.state.payRef }]);
+        const left = total - pays.reduce((a, p) => a + p.amount, 0);
+        this.setState({ pays, payAmount: Math.max(0, left).toFixed(2), payRef: '', payErr: '' });
+      },
+      noPays: effPays.length === 0, payLines,
+      paidStr: this.m(paid), remainingStr: this.m(Math.max(0, remaining)), changeStr: this.m(change),
+      remainingStyle: remaining > 0.005 ? 'border-color: var(--warn)' : '',
+      changeStyle: change > 0 ? 'border-color: var(--ok); background: var(--ok-soft)' : '',
+      payHint, cantConfirm,
+      confirmSale: () => {
+        const ms = effPays.map((p) => p.m).filter((v, i, a) => a.indexOf(v) === i);
+        const pago = ms.length > 1 ? 'Mixto · ' + ms.map((k) => this.methodLabel(k)).join(' + ') : this.methodLabel(ms[0]);
+        const st = this.state.conn === 0 ? ['Confirmada · enviada a central', 'badge b-ok', 'enviada'] : (this.state.conn === 3 ? ['Confirmada en sucursal · error al enviar', 'badge b-danger', 'error'] : ['Confirmada en sucursal · pendiente de enviar', 'badge b-warn', 'pendiente']);
+        const nota = this.state.conn === 0 ? 'La venta quedó registrada en el servidor de la sucursal y ya se consolidó en central.' : 'La venta es válida: quedó registrada en el servidor de la sucursal. Solo falta enviarla a central; se hará sola al volver la conexión.';
+        const folio = 'V-C2-00' + this.state.folio;
+        const now = new Date();
+        const hora = String(now.getHours()).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0');
+        const clienteN = cl ? cl.nombre : 'Público en general';
+        this.setState({
+          overlay: 'confirmacion', folio: this.state.folio + 1,
+          lastSale: { folio, total: this.m(total), cliente: clienteN, pago, cambio: this.m(change), estado: st[0], estadoCls: st[1], nota },
+          sales: [{ folio, hora, cliente: clienteN, pago: ms.length > 1 ? 'Mixto' : this.methodLabel(ms[0]), total, estado: st[2] }].concat(this.state.sales),
+          paidOrders: o ? this.state.paidOrders.concat([o.id]) : this.state.paidOrders
+        });
+      },
+      ovConfirm: s.overlay === 'confirmacion', ls,
+      printTicket: () => this.say('Ticket enviado a la impresora de la caja (simulado).'),
+      sendTicket: () => this.say('Envío digital del ticket: solo si la empresa lo habilita. Simulado.'),
+      facturar: () => this.say('Facturación: pendiente de elegir PAC. Se abriría la captura de datos fiscales.'),
+      newSale: () => { this.setState({ overlay: null, cart: [], client: null, order: null, pays: [], query: '', note: '', showNote: false, view: 'venta' }); setTimeout(() => this.searchEl && this.searchEl.focus(), 40); },
+
+      isCorte: s.cajaTab === 'corte', isApertura: s.cajaTab === 'apertura',
+      segCorte: s.cajaTab === 'corte' ? 'on' : '', segApertura: s.cajaTab === 'apertura' ? 'on' : '',
+      setCorte: () => this.setState({ cajaTab: 'corte' }), setApertura: () => this.setState({ cajaTab: 'apertura' }),
+      contado: s.contado, onContado: (e) => this.setState({ contado: e.target.value }), difStr, difColor,
+      preCorte: () => this.say('Pre-corte enviado a la impresora (simulado).'),
+      cerrarTurno: () => this.say(dif !== null && Math.abs(dif) > 50 ? 'La diferencia supera la tolerancia: se pedirá autorización del supervisor.' : 'Se pediría confirmar el cierre del turno. Simulado.'),
+      abrirTurno: () => this.say('Turno abierto (simulado).'),
+
+      ventas, ventasResumen: ventasAll.length + ' operaciones',
+      orders, so,
+      stockPicks, sp,
+
+      ovPalette: s.overlay === 'paleta', palQuery: s.palQuery, onPalQuery: (e) => this.setState({ palQuery: e.target.value }), palItems,
+      ovNotifs: s.overlay === 'notifs',
+      notifs: [
+        { t: '3 operaciones pendientes de enviar a central', s: 'Hace 2 min', cls: 'tone-warn' },
+        { t: 'OS-0012 lista para entrega · saldo por cobrar', s: 'Hace 18 min', cls: 'tone-info' },
+        { t: 'Perno central de muelle 1/2" sin existencia en Centro', s: 'Hoy 09:10', cls: 'tone-danger' }
+      ],
+      hasToast: !!s.toast, toast: s.toast,
+      escClose: (e) => { if (e.key === 'Escape') { e.stopPropagation(); this.setState({ overlay: null }); } },
+      onPayKey: (e) => { if (e.key === 'Enter') { e.preventDefault(); if (this._actions) { if (cantConfirm) this._actions.addPay(); else this._actions.confirmSale(); } } }
+    };
+    this._actions = out;
+    return out;
+  }
+}
+</script>
+</body>
+</html>
