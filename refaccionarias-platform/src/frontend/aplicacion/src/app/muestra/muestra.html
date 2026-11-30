@@ -1,0 +1,89 @@
+<h1 class="titulo">Muestra del Design System</h1>
+<p class="nota">
+  Página solo de desarrollo. Cambia el tema con el botón de la barra superior y recorre los
+  controles con la tecla
+  <kbd uiTecla>Tab</kbd> para ver el foco.
+</p>
+
+<section aria-labelledby="m-botones">
+  <h2 id="m-botones" class="seccion">Botones</h2>
+  <div class="fila">
+    <button uiBoton variante="primario">Primario</button>
+    <button uiBoton variante="secundario">Secundario</button>
+    <button uiBoton variante="fantasma">Fantasma</button>
+    <button uiBoton variante="destructivo">Destructivo</button>
+    <button uiBoton variante="primario" disabled>Deshabilitado</button>
+    <button uiBoton variante="secundario" disabled>Deshabilitado</button>
+  </div>
+  <div class="fila">
+    <button uiBoton tamano="compacto">Compacto</button>
+    <button uiBoton tamano="normal">Normal</button>
+    <button uiBoton tamano="tactil">Táctil</button>
+    <button uiBoton variante="primario" tamano="principal">
+      Acción principal <kbd uiTecla>F9</kbd>
+    </button>
+  </div>
+  <div class="fila">
+    <button uiBoton variante="primario" [icono]="iconos.agregar">Con icono</button>
+    <button uiBoton [soloIcono]="true" [icono]="iconos.buscar" aria-label="Buscar"></button>
+    <button
+      uiBoton
+      variante="destructivo"
+      [soloIcono]="true"
+      [icono]="iconos.eliminar"
+      aria-label="Eliminar"
+    ></button>
+  </div>
+</section>
+
+<section aria-labelledby="m-campos">
+  <h2 id="m-campos" class="seccion">Campos</h2>
+  <div class="rejilla">
+    <ui-campo etiqueta="Normal" marcador="Nombre o razón social" [(valor)]="vacio" />
+    <ui-campo etiqueta="Con valor" [(valor)]="texto" />
+    <ui-campo etiqueta="Con icono" marcador="Buscar" [icono]="iconos.buscar" [(valor)]="vacio" />
+    <ui-campo
+      etiqueta="Con error"
+      [(valor)]="vacio"
+      error="Escribe el nombre para registrar al cliente."
+    />
+    <ui-campo etiqueta="Deshabilitado" [deshabilitado]="true" [(valor)]="texto" />
+  </div>
+</section>
+
+<section aria-labelledby="m-insignias">
+  <h2 id="m-insignias" class="seccion">Insignias</h2>
+  <div class="fila">
+    <ui-insignia tono="correcto" texto="Disponible" />
+    <ui-insignia tono="advertencia" texto="Poca existencia" />
+    <ui-insignia tono="peligro" texto="Sin existencia" />
+    <ui-insignia tono="informacion" texto="Descuento aplicado" />
+    <ui-insignia tono="neutra" texto="Borrador" />
+  </div>
+</section>
+
+<section aria-labelledby="m-avisos">
+  <h2 id="m-avisos" class="seccion">Avisos en línea</h2>
+  <div class="columna">
+    <ui-aviso tono="correcto" titulo="Guardado"
+      >Los cambios ya están guardados. No necesitas hacer nada más.</ui-aviso
+    >
+    <ui-aviso tono="advertencia" titulo="Revisa antes de seguir"
+      >Faltan datos opcionales. Puedes completarlos después.</ui-aviso
+    >
+    <ui-aviso tono="peligro" titulo="No se pudo guardar"
+      >Revisa tu conexión y vuelve a intentarlo.</ui-aviso
+    >
+    <ui-aviso tono="informacion">Este mensaje es informativo y no pide ninguna acción.</ui-aviso>
+  </div>
+</section>
+
+<section aria-labelledby="m-teclas">
+  <h2 id="m-teclas" class="seccion">Teclas</h2>
+  <div class="fila">
+    <kbd uiTecla>F2</kbd>
+    <kbd uiTecla>F9</kbd>
+    <kbd uiTecla>Esc</kbd>
+    <kbd uiTecla>Ctrl K</kbd>
+  </div>
+</section>

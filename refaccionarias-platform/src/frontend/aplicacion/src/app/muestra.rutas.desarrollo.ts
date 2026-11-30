@@ -1,8 +1,14 @@
 import { Routes } from '@angular/router';
 
 /**
- * Rutas de la página de muestra del Design System. En la compilación de producción esta lista va
- * vacía: la configuración «development» de angular.json sustituye este archivo por
- * muestra.rutas.desarrollo.ts, y solo así la muestra entra en el paquete (IT-002, criterio 11).
+ * Versión de desarrollo: registra la página de muestra del Design System en /muestra.
+ * Solo la usa la configuración «development» (fileReplacements en angular.json); la compilación
+ * de producción usa muestra.rutas.ts, que no la referencia, y por eso no entra en el paquete.
  */
-export const rutasMuestra: Routes = [];
+export const rutasMuestra: Routes = [
+  {
+    path: 'muestra',
+    title: 'Muestra del Design System',
+    loadComponent: () => import('./muestra/muestra').then((m) => m.Muestra),
+  },
+];
