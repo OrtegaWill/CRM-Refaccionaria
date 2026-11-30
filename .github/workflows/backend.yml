@@ -3,6 +3,9 @@ name: backend
 # Integración continua del servidor (IT-001 T11): compilación sin advertencias, análisis estático,
 # pruebas unitarias, de arquitectura, de integración (MySQL en contenedor) y detección de secretos.
 # Si cualquier paso falla, falla la integración.
+# Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (IT-007 P1).
+# Para actualizar una: consultar el SHA de la etiqueta con `gh api repos/<acción>/git/ref/tags/<versión>` (si el
+# objeto es de tipo "tag", resolverlo con git/tags/<sha>), comprobar que la acción corre con node24 y cambiar ambos.
 
 on:
   pull_request:
@@ -27,7 +30,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
       - name: Buscar secretos en el historial y en el árbol de trabajo
@@ -36,25 +39,24 @@ jobs:
           detect --source /repo --no-banner --redact --verbose
 
   construir-y-probar:
-    name: Compilar, analizar y probar
+    name: "Servidor: compilar, analizar y probar"
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: ${{ env.RAIZ }}/global.json
       - name: Restaurar paquetes
         run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - name: Probar el guion de vulnerabilidades con salidas simuladas
+        run: ${{ env.RAIZ }}/herramientas-ci/probar-vulnerabilidades.sh
       - name: Paquetes con vulnerabilidades conocidas (directos y transitivos)
-        # "dotnet list package --vulnerable" siempre termina en 0; por eso se busca el aviso en su salida.
+        # "dotnet list package --vulnerable" siempre termina en 0; el guion lee su salida JSON y falla si hay
+        # una vulnerabilidad, un problema reportado o una salida que no puede interpretar (IT-007 T2).
         run: |
-          salida=$(dotnet list ${{ env.RAIZ }}/Plataforma.sln package --vulnerable --include-transitive 2>&1)
-          echo "$salida"
-          if echo "$salida" | grep -q "has the following vulnerable packages"; then
-            echo "::error::Hay paquetes con vulnerabilidades conocidas."
-            exit 1
-          fi
+          dotnet list ${{ env.RAIZ }}/Plataforma.sln package --vulnerable --include-transitive --format json > "$RUNNER_TEMP/vulnerabilidades.json"
+          python3 ${{ env.RAIZ }}/herramientas-ci/revisar-vulnerabilidades.py "$RUNNER_TEMP/vulnerabilidades.json"
       - name: Análisis estático (estilo y formato)
         run: dotnet format ${{ env.RAIZ }}/Plataforma.sln --verify-no-changes --no-restore
       - name: Compilar sin advertencias

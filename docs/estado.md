@@ -15,9 +15,8 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`. Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
+| IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; ampliación del 2026-11-30: `.gitleaksignore` en la raíz del repositorio (falso positivo de la detección de secretos). Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
 | IT-006 Componentes de interfaz: búsqueda, tabla, panel lateral y diálogo | programador-2 | `iter/IT-006-componentes-ui` | `/root/wt/IT-006` | `refaccionarias-platform/src/frontend/` (completa); `.github/workflows/frontend.yml` | 2026-11-30 (en revisión, pull request 5) |
-| IT-007 Mantenimiento de la integración continua del servidor | programador-2 | `iter/IT-007-ci-servidor` | `/root/wt/IT-007` | `.github/workflows/backend.yml`; en `src/backend/`: `Pruebas/Arquitectura/LicenciasPruebas.cs`, `Pruebas/Arquitectura/Reglas/LicenciasDePaquetes.cs`, `Pruebas/Arquitectura/Reglas/licencias-revisadas.json` (nuevo), `herramientas-ci/` (nueva) | 2026-11-30 (en revisión, pull request 6) |
 | IT-008 Prueba intermitente del registro de acceso | programador-2 | `iter/IT-008-prueba-intermitente` | `/root/wt/IT-008` | `src/backend/Pruebas/Integracion/Anfitrion/` | 2026-11-30 |
 
 ## Iteraciones cerradas
@@ -28,6 +27,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-003 Cambio del ORM a Entity Framework Core 10 | programador-1 | Aceptada (DEC-069); 11 criterios verificados; EF Core 10.0.15 y Microting 10.0.14; pull request 2 | 2026-11-30 |
 | IT-004 Primeras tablas: organización, empresa y sucursal | programador-1 | Aceptada (DEC-072); 13 criterios; `core/0001`; transacción compartida; rutas declaradas una vez; pull request 4 | 2026-11-30 |
 | IT-002 Estructura de la aplicación web y base del Design System | programador-2 | Aceptada (DEC-074); 13 criterios; SC-005 opción B; pull request 3 | 2026-11-30 |
+| IT-007 Mantenimiento de la integración continua del servidor | programador-2 | Aceptada (DEC-077); pendientes 13–15 de IT-001 resueltos; pull request 6 | 2026-11-30 |
 
 ## Cola
 
@@ -41,7 +41,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405, las rutas de administración y la operación de baja definitiva de sucursal (DEC-075) | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |
-| — | **IT-007 Mantenimiento de la integración continua del servidor** (ficha `docs/iteraciones/IT-007.md`; delegación DEC-071; **en curso**, programador-2). Pendientes 13 a 15 de IT-001 | — | — | IT-005, IT-006 |
+| — | **IT-007 Mantenimiento de la integración continua del servidor** (ficha `docs/iteraciones/IT-007.md`; **aceptada e integrada**, DEC-077). Pendientes 13 a 15 de IT-001 | — | — | IT-005, IT-006 |
 | — | Instalador de sucursal: ruta de migraciones, TLS, servicio del sistema (por planear; depende del sistema operativo, NFR-COM-02) | — | — | Por definir |
 
 El detalle de cada pendiente está en `docs/iteraciones/IT-001.md`, sección "Pendientes y deuda".
