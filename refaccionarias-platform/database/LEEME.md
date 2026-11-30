@@ -1,0 +1,23 @@
+# Base de datos
+
+Todo cambio de esquema viaja como migración (`EXP/05-data-model/estrategia-migraciones.md` §2). Nadie ejecuta cambios a mano en una base.
+
+```text
+database/
+  migrations/{modulo}/NNNN_nombre.sql   esquema y datos de referencia, una carpeta por módulo
+  seeds/                                 (aún no existe) semillas de instalación
+  scripts/                               (aún no existe) guiones de operación de solo lectura
+```
+
+## Convención de los guiones
+
+- Nombre `NNNN_nombre_en_minusculas.sql`: cuatro dígitos de orden, guion bajo, palabras con guion bajo. Otro `.sql` se rechaza.
+- Un guion aplicado no se edita; un error se corrige con otro guion. Solo hacia adelante: no hay guiones inversos.
+- El ejecutor (`Compartido/Migraciones`) aplica en orden, módulo por módulo siguiendo el grafo de dependencias (CORE primero), y anota cada guion en la tabla `{modulo}_migracion` con la huella SHA-256 de su contenido (los saltos de línea se normalizan, así que el sistema operativo no cambia la huella).
+- Si un guion aplicado cambió o desapareció, o un guion nuevo tiene un número menor que uno ya aplicado, el servidor no arranca.
+- Las tablas de todos los módulos se crean siempre, esté o no habilitado el módulo.
+- Un guion con error no queda registrado y detiene el arranque. MySQL no revierte el DDL: la vuelta atrás es restaurar el respaldo tomado antes de actualizar.
+
+## Cómo se aplican
+
+El anfitrión de sucursal las aplica al arrancar, desde la carpeta de `Plataforma__Migraciones__Ruta` (en desarrollo, `database/migrations`). Ver `src/backend/LEEME.md`.

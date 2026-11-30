@@ -3,6 +3,7 @@
     <AssemblyName>Plataforma.Compartido</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="MySql.Data" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
   </ItemGroup>
 </Project>

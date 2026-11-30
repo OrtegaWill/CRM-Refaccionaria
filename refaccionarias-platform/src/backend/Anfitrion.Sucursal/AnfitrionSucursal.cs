@@ -25,6 +25,7 @@ public static class AnfitrionSucursal
         var fuente = new FuenteDeRutas();
         constructor.Services.AddSingleton(fuente);
         constructor.Services.AddHostedService<VerificadorArranque>();
+        constructor.Services.AddHostedService<MigracionesAlArrancar>();
 
         foreach (var modulo in modulos)
         {

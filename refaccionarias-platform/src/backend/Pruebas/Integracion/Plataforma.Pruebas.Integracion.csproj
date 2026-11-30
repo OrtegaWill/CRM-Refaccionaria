@@ -13,6 +13,9 @@
     <PackageReference Include="MySql.Data" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="Migraciones/Guiones/**" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
   </ItemGroup>
 </Project>

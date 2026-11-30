@@ -10,7 +10,11 @@ namespace Plataforma.Pruebas.Integracion.Base;
 public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
 {
     private readonly IModulo[] _modulosExtra;
-    private IReadOnlyDictionary<string, string?> _configuracion = new Dictionary<string, string?>();
+    // Por omisión no toca ninguna base: las pruebas que la necesitan la configuran con ConConfiguracion.
+    private IReadOnlyDictionary<string, string?> _configuracion = new Dictionary<string, string?>
+    {
+        ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+    };
 
     public FabricaAnfitrion(params IModulo[] modulosExtra)
     {
