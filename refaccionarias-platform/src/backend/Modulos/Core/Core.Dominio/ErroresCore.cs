@@ -16,6 +16,15 @@ public static class ErroresCore
     public const string CodigoCodigoSucursalRepetido = "core.sucursal.codigo_repetido";
     public const string CodigoTransicionInvalida = "core.sucursal.transicion_invalida";
     public const string CodigoSuspensionImpedida = "core.sucursal.suspension_impedida";
+    public const string CodigoNombreAccesoRepetido = "core.usuario.nombre_acceso_repetido";
+    public const string CodigoTransicionDeUsuarioInvalida = "core.usuario.transicion_invalida";
+    public const string CodigoNombreDeRolRepetido = "core.rol.nombre_repetido";
+    public const string CodigoAsignacionRepetida = "core.asignacion.repetida";
+
+    // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
+    public const string CodigoCredencialesOAccesoNoValidos = "core.sesion.credenciales_o_acceso_no_validos";
+    public const string CodigoDispositivoNoAutorizado = "core.sesion.dispositivo_no_autorizado";
+    public const string CodigoSesionNoValida = "core.sesion.no_valida";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-CORE-001 §7).", detalle);
@@ -43,4 +52,26 @@ public static class ErroresCore
             CodigoSuspensionImpedida,
             "La sucursal no se puede suspender mientras haya motivos que lo impidan (SPEC-CORE-001 §6, punto 4).",
             [.. motivos.Select(m => new DetalleError("motivo", m))]);
+
+    public static ErrorRegla NombreAccesoRepetido() =>
+        new(CodigoNombreAccesoRepetido, "Ya existe un usuario con ese nombre de acceso en la organización (SPEC-CORE-001 §7).");
+
+    public static ErrorRegla TransicionDeUsuarioInvalida(string accion, string estadoActual) =>
+        new(CodigoTransicionDeUsuarioInvalida, $"No se puede {accion} un usuario en estado '{estadoActual}' (FR-CORE-004).");
+
+    public static ErrorRegla NombreDeRolRepetido() =>
+        new(CodigoNombreDeRolRepetido, "Ya existe un rol con ese nombre en la empresa (modelo-logico §2).");
+
+    public static ErrorRegla AsignacionRepetida() =>
+        new(CodigoAsignacionRepetida, "El usuario ya tiene ese rol con ese alcance (modelo-logico §2).");
+
+    /// <summary>Respuesta única a todo rechazo de inicio de sesión que no es del dispositivo (IT-005 P5).</summary>
+    public static ErrorRegla CredencialesOAccesoNoValidos() =>
+        new(CodigoCredencialesOAccesoNoValidos, "Credenciales o acceso no válidos.");
+
+    public static ErrorRegla DispositivoNoAutorizado() =>
+        new(CodigoDispositivoNoAutorizado, "La terminal no está autorizada para operar en esta sucursal (ADR-010).");
+
+    public static ErrorRegla SesionNoValida() =>
+        new(CodigoSesionNoValida, "La sesión no es válida o venció. Inicie sesión de nuevo (SPEC-CORE-001 §8).");
 }

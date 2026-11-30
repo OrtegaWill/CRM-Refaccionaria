@@ -16,6 +16,14 @@ public sealed class CoreContexto(DbContextOptions<CoreContexto> opciones) : DbCo
 
     public DbSet<Sucursal> Sucursales => Set<Sucursal>();
 
+    public DbSet<Usuario> Usuarios => Set<Usuario>();
+
+    public DbSet<Rol> Roles => Set<Rol>();
+
+    public DbSet<AsignacionRol> Asignaciones => Set<AsignacionRol>();
+
+    public DbSet<Sesion> Sesiones => Set<Sesion>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         ArgumentNullException.ThrowIfNull(modelBuilder);

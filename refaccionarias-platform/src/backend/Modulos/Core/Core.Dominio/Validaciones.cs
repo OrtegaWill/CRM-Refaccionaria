@@ -53,19 +53,19 @@ public static partial class Validaciones
         var normalizada = (valor ?? string.Empty).Trim().ToUpperInvariant();
         if (!FormatoMoneda().IsMatch(normalizada))
         {
-            errores.Add(new DetalleError("moneda", "Debe ser un código ISO 4217 de tres letras, por ejemplo MXN."));
+            errores.Add(new DetalleError("moneda", "Debe ser un código ISO 4217 de tres letras."));
         }
 
         return normalizada;
     }
 
-    /// <summary>Identificador de zona horaria IANA (por ejemplo America/Mexico_City) que el sistema reconoce.</summary>
+    /// <summary>Identificador de zona horaria IANA que el sistema reconoce.</summary>
     public static string ZonaHoraria(string? valor, List<DetalleError> errores)
     {
         var limpia = (valor ?? string.Empty).Trim();
         if (!EsZonaIanaConocida(limpia))
         {
-            errores.Add(new DetalleError("zonaHoraria", "Debe ser un identificador de zona horaria IANA válido, por ejemplo America/Mexico_City."));
+            errores.Add(new DetalleError("zonaHoraria", "Debe ser un identificador de zona horaria IANA válido."));
         }
 
         return limpia;

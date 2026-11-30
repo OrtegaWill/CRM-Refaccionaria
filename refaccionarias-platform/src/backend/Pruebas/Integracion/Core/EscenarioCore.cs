@@ -52,7 +52,37 @@ public sealed class EscenarioCore : IDisposable
             })
             .ConServicios(s => s.AddSingleton<IImpedimentoSuspension>(impedimento));
         using var cliente = fabrica.CreateClient(); // arranca el anfitrión: aplica las migraciones
-        return new EscenarioCore(fabrica, cadena, impedimento);
+        var escenario = new EscenarioCore(fabrica, cadena, impedimento);
+        await escenario.SembrarUsuarioDeOrigenAsync();
+        return escenario;
+    }
+
+    /// <summary>
+    /// Usuario que firma como origen de los cambios de las pruebas de organización, empresa y sucursal. Desde core/0002
+    /// <c>creado_por</c> tiene llave foránea a <c>core_usuario</c>, así que ese usuario debe existir. Como la organización
+    /// la crea la propia prueba, se inserta con la verificación de llaves apagada en esa conexión y con un resumen de
+    /// contraseña que no corresponde a ninguna contraseña: no sirve para iniciar sesión.
+    /// </summary>
+    public static readonly Guid UsuarioDeOrigen = Guid.Parse("00000000-0000-7000-8000-0000000000a1");
+
+    /// <summary>Segundo usuario de origen, para las pruebas que distinguen quién creó de quién cambió. Se siembra igual.</summary>
+    public static readonly Guid OtroUsuarioDeOrigen = Guid.Parse("00000000-0000-7000-8000-0000000000b2");
+
+    private async Task SembrarUsuarioDeOrigenAsync()
+    {
+        await using var conexion = new MySqlConnector.MySqlConnection(Cadena);
+        await conexion.OpenAsync();
+        foreach (var sql in new[]
+        {
+            "SET FOREIGN_KEY_CHECKS = 0",
+            "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, creado_en) "
+                + $"VALUES (UUID_TO_BIN('{UsuarioDeOrigen}'), UUID_TO_BIN(UUID()), 'origen-de-pruebas', 'Origen de pruebas', 'sin-contrasena', UTC_TIMESTAMP(3)), "
+                + $"(UUID_TO_BIN('{OtroUsuarioDeOrigen}'), UUID_TO_BIN(UUID()), 'otro-origen-de-pruebas', 'Otro origen de pruebas', 'sin-contrasena', UTC_TIMESTAMP(3))",
+            "SET FOREIGN_KEY_CHECKS = 1",
+        })
+        {
+            await new MySqlConnector.MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+        }
     }
 
     public async Task<T> EnOperacionAsync<T>(Func<IServiceProvider, Task<T>> trabajo)

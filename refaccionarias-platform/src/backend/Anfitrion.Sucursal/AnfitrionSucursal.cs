@@ -6,6 +6,7 @@ using Plataforma.Anfitrion.Sucursal.Registro;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Api;
 
 namespace Plataforma.Anfitrion.Sucursal;
 
@@ -38,6 +39,14 @@ public static class AnfitrionSucursal
         var fuente = new FuenteDeRutas();
         constructor.Services.AddSingleton(fuente);
         constructor.Services.AddHostedService<VerificadorArranque>();
+        constructor.Services.AddHostedService<VerificadorDeDispositivoAlArrancar>();
+
+        // La terminal de desarrollo solo existe mientras no haya SYN, y solo en desarrollo y pruebas (IT-005 P1).
+        if (VerificadorDeDispositivoAlArrancar.EsEntornoDeDesarrollo(constructor.Environment))
+        {
+            CoreModulo.AgregarDispositivoDeDesarrolloDeCore(constructor.Services);
+        }
+
         constructor.Services.AddHostedService<MigracionesAlArrancar>();
 
         foreach (var modulo in delProducto ?? ModulosDeSucursal.DelProducto)

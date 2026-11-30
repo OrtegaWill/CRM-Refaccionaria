@@ -60,4 +60,7 @@ public interface IRepositorioSucursales
 
     /// <summary>La empresa existe y pertenece a la organización: las sucursales cuelgan de una empresa que existe.</summary>
     Task<bool> ExisteEmpresaAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <summary>Dónde está una sucursal en la jerarquía, sin acotar: la usan el inicio de sesión y la asignación de roles.</summary>
+    Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion);
 }
