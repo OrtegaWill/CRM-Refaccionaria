@@ -1,6 +1,6 @@
 # Design System de la plataforma ERP + CRM
 
-Propuesta v0.1 — 2026-11-30 — Estado: **PROPUESTO**, pendiente de aprobación.
+Versión 1.0 — 2026-11-30 — Estado: **APROBADO** (DEC-065). Es la línea de diseño de toda la plataforma.
 
 Fuente visual: artboard «Design System» del prototipo (`../project/DesignSystem.dc.html`). Tokens en código: `tokens.css`.
 

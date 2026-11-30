@@ -1,6 +1,6 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, y después el ajuste de elevación de tarjetas del prototipo.
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, y al final la aprobación del prototipo (DEC-065).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
@@ -9,7 +9,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. Además hay un prototipo de interfaz del POS con propuesta de Design System, **pendiente de aprobación**. Los siguientes pasos son decidir sobre el prototipo y redactar el ADR-014 con tres decisiones técnicas antes de planear la iteración de las primeras tablas.
+El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. Además el prototipo de interfaz del POS y su Design System están **aprobados** como línea de diseño de toda la plataforma (DEC-065). El siguiente paso es redactar el ADR-014 con tres decisiones técnicas antes de planear la iteración de las primeras tablas.
 
 ---
 
@@ -21,9 +21,9 @@ El expediente de ingeniería está completo y aprobado, la construcción empezó
 
 **Fase.** Las cinco fases de ingeniería (descubrimiento, requisitos, arquitectura, backlog, especificaciones) están aprobadas. El proyecto está en **construcción, Etapa 1 del roadmap (cimientos de E1)**.
 
-**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y espera su aprobación. Sigue sin respuesta la pregunta anterior: si se redacta el ADR-014 y se planean las dos iteraciones siguientes.
+**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y Ortega lo aprobó (DEC-065): bajo esa línea se diseña todo el sistema. Sigue sin respuesta la pregunta anterior: si se redacta el ADR-014 y se planean las dos iteraciones siguientes.
 
-**Relación del prototipo con el resto.** Es una exploración de diseño: no cambia la arquitectura, el expediente ni el código. Si se aprueba, se vuelve la referencia visual oficial y entra a la construcción por la iteración de la aplicación web (IT-002), a través de especificaciones aprobadas.
+**Relación del prototipo con el resto.** No cambia la arquitectura ni el código. Aprobado, es la referencia visual oficial y entra a la construcción por la iteración de la aplicación web (IT-002), a través de especificaciones aprobadas.
 
 **Relación con las demás fases.** La construcción sigue el método de desarrollo guiado por especificaciones (`EXP/10-sdd/metodologia-sdd.md`): solo se programa lo que tiene especificación Aprobada y plan técnico aprobado. IT-001 cubrió el paso 1 de los ocho del orden de implementación de SPEC-CORE-001. La Etapa 1 completa son las especificaciones SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001.
 
@@ -117,7 +117,7 @@ Pedido por Ortega con un prompt de diseño UX/UI completo: POS moderno de escrit
 | `Prototipo/design-system/tokens.css` | Tokens en CSS, modo claro y oscuro |
 | `Prototipo/GUIA-ANGULAR.md` | Librerías, estructura, atajos, accesibilidad y operación sin conexión en Angular |
 
-Principales decisiones de diseño (todas PROPUESTAS):
+Principales decisiones de diseño (APROBADAS con DEC-065):
 
 - Grafito con un solo acento azul; color semántico solo para estados y siempre con texto.
 - Contrastes calculados con la fórmula WCAG: todos los pares de texto superan 4.5:1.
@@ -162,10 +162,9 @@ Terminadas y aprobadas por Ortega:
 | Cambio de proveedor de MySQL a Pomelo | DEC-062 |
 | Salud degradada, error interno y reintentos al arrancar | DEC-063, `EXP/00-governance/cambios/SC-002.md` |
 | Iteración IT-001, aceptada e integrada (pull request 1) | DEC-064 |
+| Prototipo de interfaz del POS y Design System, línea de diseño de toda la plataforma | DEC-065 |
 
 Terminado pero **no** aprobado ni verificado por completo:
-
-- El prototipo de interfaz del POS y la propuesta de Design System (`Prototipo/`): espera la aprobación de Ortega.
 
 - Las otras dieciocho especificaciones están escritas y siguen en **Borrador**.
 - Las tres guías de reglas de `.claude/skills/` solo tienen una nota de vigencia.
@@ -178,7 +177,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** ajuste de elevación de tarjetas y paneles del prototipo (`e60f605`, publicado en el mismo enlace); después, esta actualización del punto de control.
+- **Última actividad ejecutada:** aprobación del prototipo (DEC-065) y su registro; antes, el ajuste de elevación de tarjetas (`e60f605`).
 - **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
   - `b7114a7`: modelo del coordinador;
   - `be3e961`: prototipo;
@@ -186,8 +185,9 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `075df6c`: punto de control con el prototipo;
   - `95d5741`, `4c2ff9b`, `3cf94ad`: Ortega sube la imagen de referencia `Prototipo/referencias/estilo-tarjetas.jpg` desde GitHub;
   - `e60f605`: elevación de tarjetas del prototipo;
+  - `7118618`: punto de control con ese ajuste;
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
+- **Últimos archivos modificados:** este archivo, el registro de decisiones (DEC-065), `docs/estado.md` y el estado de los documentos de `Prototipo/`. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
 - **Últimos entregables:**
   - el prototipo (`Prototipo/` y el enlace de la sección B.5);
   - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
@@ -199,7 +199,6 @@ Cabos sueltos al guardar:
 1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: el worktree `/root/wt/IT-001`, la rama local y remota `iter/IT-001-estructura-backend`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
 2. **Preguntas sin responder:**
    - "¿Redacto el ADR-014 y planeo esas dos iteraciones?" (IT-002 y la de reintentos al arrancar).
-   - ¿Se aprueba el prototipo como referencia visual oficial, o requiere cambios?
 3. **ADR-003 sin tocar:** no dice la serie 8.4 de MySQL porque un ADR aceptado no se edita. Va en el ADR-014.
 
 No hay ningún proceso a medias ni nada sin commit.
@@ -208,7 +207,7 @@ No hay ningún proceso a medias ni nada sin commit.
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (64 decisiones, DEC-001 a DEC-064).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (65 decisiones, DEC-001 a DEC-065).
 
 ### CONFIRMADO o APROBADO
 
@@ -218,6 +217,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (64 deci
 - **Organización:** tres niveles: organización, empresa, sucursal (DEC-040).
 - **Técnicas de la construcción** (DEC-061, DEC-062): .NET 10; MySQL 8.4; Entity Framework Core 9 con Pomelo 9 (licencia MIT); migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
 - **API** (DEC-063): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`.
+- **Diseño de interfaz** (DEC-065): el prototipo y el Design System de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
 
 ### DESCARTADO
 
@@ -232,7 +232,6 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (64 deci
 - 45 requisitos funcionales, 29 reglas de negocio y 39 requisitos no funcionales que propuso el análisis sin una decisión detrás, sobre todo cifras de rendimiento y respaldo y funciones de CRM. Conteo en `EXP/02-requirements/SRS.md` §7.
 - Las dieciocho especificaciones en Borrador.
 - ADR-014 "Acceso a datos y migraciones": recomendado por el aprobador, sin redactar.
-- Prototipo de interfaz del POS y Design System (`Prototipo/`): identidad visual, componentes, patrones, atajos (`F2`, `F3`, `F4`, `F8`, `F9`, `Ctrl K`) y recomendación de librerías para Angular. Ninguna de esas decisiones está registrada en el registro de decisiones hasta que Ortega apruebe el prototipo.
 
 ### PENDIENTE
 
@@ -265,11 +264,11 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
-| 0 | Revisar el prototipo y decidir: aprobar como referencia visual oficial o pedir cambios. Recomendado antes: cronometrar una venta con dos o tres cajeros del cliente | — | Decisión de Ortega |
+| 0 | Llevar el Design System aprobado al expediente como documento de UX/UI (`Prototipo/README.md` §12, punto 2). Recomendado: cronometrar una venta en el prototipo con dos o tres cajeros del cliente | DEC-065 | Ninguno |
 | 1 | Redactar el ADR-014 "Acceso a datos y migraciones" y que Ortega lo acepte | Decisiones técnicas 2, 3 y 4 de la sección E | Ninguno para redactarlo |
 | 2 | Decidir la forma de las rutas | — | Decisión de Ortega |
 | 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b) | — | Ninguno |
-| 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Si el prototipo se aprueba, incluye tokens y componentes base del Design System (`Prototipo/GUIA-ANGULAR.md` §2.1) | Actualizar Node en el servidor; decisión sobre el prototipo | Node 12 no sirve |
+| 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Incluye tokens y componentes base del Design System aprobado (`Prototipo/GUIA-ANGULAR.md` §2.1; DEC-065) | Actualizar Node en el servidor | Node 12 no sirve |
 | 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 y 2 | Sin ellos no se debe crear la primera tabla |
 | 6 | Iteración 4: permisos, canal de peticiones, aislamiento, roles semilla (US-CORE-004); formato de error en 404 y 405 | 5 | — |
 | 7 | Iteración 5: cascarón y asistente inicial (cierra US-CORE-001) | 4 y 6 | — |
@@ -285,12 +284,7 @@ Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archiv
 
 ## G. Continuación del trabajo
 
-0. **Antes, o en paralelo:** que Ortega revise el prototipo (https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o) y decida. Si lo aprueba:
-   - registrar la decisión en el registro de decisiones;
-   - llevar el Design System al expediente como documento de UX/UI;
-   - usarlo como base de IT-002.
-
-   Si pide cambios, se ajustan los archivos de `Prototipo/project/` y se vuelve a publicar en el mismo enlace.
+0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). Falta llevar el Design System al expediente como documento de UX/UI y usarlo como base de IT-002. Todo cambio visual posterior se hace sobre `Prototipo/project/`, se publica en el mismo enlace y sigue el control de cambios.
 1. **Qué sigue.** Redactar el ADR-014 "Acceso a datos y migraciones" y presentar a Ortega las tres decisiones técnicas abiertas (forma de las rutas, formato del identificador, arrancar sin migrar).
 2. **Por qué a continuación.** La siguiente iteración con valor para el negocio crea las primeras tablas. Si se crean con el formato de identificador por omisión o con una forma de rutas no decidida, corregirlo después obliga a migrar datos y a reescribir cada módulo. Es barato decidirlo ahora y caro después.
 3. **Qué se necesita.**
@@ -330,9 +324,11 @@ Dime en 10 líneas: en qué estamos, qué quedó pendiente, qué decisiones
 esperan mi respuesta y cuál es el siguiente paso. No programes ni lances
 agentes hasta que yo te lo indique.
 
-Hay dos frentes abiertos:
-1. El prototipo de interfaz del POS (Prototipo/), pendiente de mi
-   aprobación o de cambios.
+El prototipo de interfaz y el Design System (Prototipo/) están
+aprobados (DEC-065): son la línea de diseño de toda la plataforma.
+
+Frentes abiertos:
+1. Llevar el Design System al expediente como documento de UX/UI.
 2. Redactar el ADR-014 "Acceso a datos y migraciones" y presentarme tres
    decisiones: forma de las rutas, formato del identificador en la base y
    si puede existir en producción la opción de arrancar sin migrar.

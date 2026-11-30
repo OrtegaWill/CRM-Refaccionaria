@@ -1,6 +1,6 @@
 # Guía de implementación en Angular
 
-Propuesta — 2026-11-30 — Estado: **PROPUESTO**. Se aplica solo si se aprueba el diseño, dentro de la iteración de la aplicación web (IT-002) y siguiendo el método SDD del expediente. No es un plan técnico aprobado.
+2026-11-30 — Estado: **línea aprobada** con el diseño (DEC-065). Se aplica dentro de la iteración de la aplicación web (IT-002) y siguiendo el método SDD del expediente. No es un plan técnico aprobado: los detalles se fijan en el plan de cada iteración.
 
 ## 1. Librerías
 

@@ -2,7 +2,7 @@
 
 Exploración de diseño UX/UI del punto de venta de la plataforma ERP + CRM, hecha con Claude Design el 2026-11-30.
 
-**Estado: PROPUESTO, pendiente de aprobación del dueño del producto.** No es la implementación del POS, no cambia la arquitectura funcional ni el expediente. Si se aprueba, se convierte en la referencia visual oficial y se documenta en el expediente (ver "Si se aprueba", al final).
+**Estado: APROBADO** por el dueño del producto el 2026-11-30 (DEC-065) como referencia visual oficial: bajo esta línea se diseña todo el sistema. No es la implementación del POS ni cambia la arquitectura funcional: entra a la construcción por especificaciones aprobadas y la iteración de la aplicación web (ver §12).
 
 ## Cómo verlo
 
@@ -219,9 +219,11 @@ Se evaluó la primera versión con los diez criterios pedidos y se corrigió ant
 4. **No mostrar más columnas en la lista de resultados** sin quitar otra; la densidad actual es el límite para 1366 px.
 5. **Decidir con el negocio** el límite de descuento por rol, la tolerancia del corte y si vendedor y cajero son la misma persona. El prototipo usa 5 % y $50 como valores de ejemplo (DP-26, DP-08).
 
-## 12. Si se aprueba
+## 12. Aprobación y siguientes pasos
 
-1. Registrar la decisión en `refaccionarias-platform/docs/00-governance/registro-decisiones.md`.
+Aprobado el 2026-11-30 (DEC-065).
+
+1. Registrar la decisión en `refaccionarias-platform/docs/00-governance/registro-decisiones.md`. Hecho: DEC-065.
 2. Llevar el Design System al expediente como documento de UX/UI.
 3. Definir los componentes base en la biblioteca de Angular (`GUIA-ANGULAR.md`) dentro de la iteración de la aplicación web (IT-002 en `docs/estado.md`).
 4. Usarlo como base visual de CRM, inventarios, compras, taller y demás módulos, siempre a través de especificaciones aprobadas.
