@@ -1,6 +1,7 @@
 /*
  * Design System — tokens (versión 1.0, 2026-11-30)
- * Estado: APROBADO (DEC-065). Fuente visual: Prototipo/project/DesignSystem.dc.html
+ * Estado: APROBADO (DEC-065). Reglas: refaccionarias-platform/docs/04-architecture/diseno-interfaz.md
+ * Fuente visual: Prototipo/project/DesignSystem.dc.html
  *
  * Uso: aplicar la clase .theme-light o .theme-dark en el elemento raíz
  * (o data-theme). Los componentes solo leen variables, nunca hex sueltos.

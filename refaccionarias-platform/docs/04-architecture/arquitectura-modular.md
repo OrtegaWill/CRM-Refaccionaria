@@ -174,9 +174,12 @@ database/
 src/frontend/                   previsto
   aplicacion/                   cascarón: sesión, menú, permisos
   bibliotecas/
+    ui/                         Design System: tokens, componentes y patrones, sin lógica de negocio
     nucleo/                     componentes y servicios comunes
     terceros/ … taller/         una biblioteca de carga diferida por módulo
 ```
+
+La biblioteca `ui` implementa `diseno-interfaz.md` (DEC-065, SC-003): ningún módulo define estilos propios fuera de ella, salvo la distribución de su pantalla, y `ui` no importa nada de negocio.
 
 Las pruebas de arquitectura descubren solas los proyectos bajo `Modulos/`: un módulo nuevo queda vigilado sin registrarlo en ninguna lista, y su nombre debe seguir la forma `Plataforma.{Modulo}.{Capa}`.
 

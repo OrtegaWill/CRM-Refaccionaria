@@ -27,7 +27,7 @@ Documentos:
 | Documento | Contenido |
 |---|---|
 | Este archivo | Concepto, justificación, vistas, flujos, navegación, responsive, funciones simuladas, evaluación y segunda iteración, recomendaciones |
-| `design-system/DESIGN-SYSTEM.md` | Tokens, componentes, patrones y cómo reutilizarlos en cada módulo |
+| `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md` | Design System normativo, en el expediente (SC-003): tokens, componentes, patrones y cómo reutilizarlos en cada módulo. `design-system/DESIGN-SYSTEM.md` remite a él |
 | `design-system/tokens.css` | Los tokens como variables CSS, modo claro y oscuro |
 | `GUIA-ANGULAR.md` | Cómo implementarlo en Angular: estructura, librerías, atajos, accesibilidad, operación sin conexión |
 
@@ -61,7 +61,7 @@ Tres reglas gobiernan todo:
 
 ## 3. Identidad: color y tipografía
 
-Resumen; el detalle está en `design-system/DESIGN-SYSTEM.md`.
+Resumen; el detalle está en `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md`.
 
 - **Neutros grafito** para fondo, superficies, bordes y texto.
 - **Acento:** azul eléctrico, `#1F4FD1` en claro y `#3D6BF0` en oscuro.
@@ -224,6 +224,6 @@ Se evaluó la primera versión con los diez criterios pedidos y se corrigió ant
 Aprobado el 2026-11-30 (DEC-065).
 
 1. Registrar la decisión en `refaccionarias-platform/docs/00-governance/registro-decisiones.md`. Hecho: DEC-065.
-2. Llevar el Design System al expediente como documento de UX/UI.
+2. Llevar el Design System al expediente como documento de UX/UI. Hecho: `refaccionarias-platform/docs/04-architecture/diseno-interfaz.md` (SC-003).
 3. Definir los componentes base en la biblioteca de Angular (`GUIA-ANGULAR.md`) dentro de la iteración de la aplicación web (IT-002 en `docs/estado.md`).
 4. Usarlo como base visual de CRM, inventarios, compras, taller y demás módulos, siempre a través de especificaciones aprobadas.

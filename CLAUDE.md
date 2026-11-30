@@ -28,6 +28,7 @@ contradice, vale el expediente y se avisa al coordinador.
 | Decisiones de arquitectura | `EXP/04-architecture/adr/` |
 | Tablas y convenciones de datos | `EXP/05-data-model/` |
 | Contratos de la API | `EXP/04-architecture/catalogo-api.md` |
+| Cómo se ve y se opera una pantalla (Design System) | `EXP/04-architecture/diseno-interfaz.md` |
 | Método, flujo de 12 pasos y plantillas | `EXP/10-sdd/` |
 | Listo para programar / terminado | `EXP/07-backlog/definition-of-ready.md`, `definition-of-done.md` |
 | Decisiones y supuestos | `EXP/00-governance/registro-decisiones.md` |

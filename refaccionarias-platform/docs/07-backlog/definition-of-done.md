@@ -19,7 +19,7 @@ Condiciones para dar por terminada una historia. Complementa el reparto de la es
 | 9 | Si hay cambios de esquema: van como migración; la base vacía llega al esquema; la versión anterior migra | Integración continua |
 | 10 | Las operaciones sincronizables publican su evento en la misma transacción | Revisor |
 | 11 | El contrato de la API coincide con la especificación; la descripción generada está actualizada | Revisor |
-| 12 | La interfaz funciona en los dispositivos objetivo y con teclado donde la historia lo exige | Revisor |
+| 12 | La interfaz funciona en los dispositivos objetivo y con teclado donde la historia lo exige, y sigue `04-architecture/diseno-interfaz.md` (tokens y componentes de la biblioteca `ui`, sin valores sueltos) | Revisor |
 | 13 | Los mensajes de error dicen qué pasó y qué hacer; no hay textos técnicos sin traducir | Revisor |
 | 14 | Sin secretos, datos fiscales reales ni datos personales reales en el código, las pruebas o los registros | Análisis automático y revisor |
 | 15 | Sin hallazgos altos o críticos del análisis estático y de dependencias | Integración continua |

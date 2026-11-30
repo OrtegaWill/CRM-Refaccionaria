@@ -39,6 +39,7 @@ Además siguen abiertos datos que solo el negocio puede dar: PAC, política de d
 | Ver el alcance y el estado de los requisitos | `docs/02-requirements/SRS.md` |
 | Entender el taller | `docs/03-business-processes/procesos-taller.md` y `docs/06-modules/taller/README.md` |
 | Revisar la arquitectura | `docs/04-architecture/arquitectura-general.md`, `arquitectura-modular.md` y `adr/README.md` |
+| Diseñar o revisar una pantalla | `docs/04-architecture/diseno-interfaz.md` (Design System aprobado, DEC-065) |
 | Revisar el modelo de datos | `docs/05-data-model/modelo-conceptual.md` |
 | Ver qué se construiría primero y qué lo bloquea | `docs/08-specifications/README.md` |
 | Comprobar que nada se perdió ni quedó sin prueba | `docs/02-requirements/matriz-trazabilidad.md` y `docs/09-testing/matriz-trazabilidad.md` |
@@ -53,7 +54,7 @@ docs/
   01-discovery/          Fase 1
   02-requirements/       SRS, requisitos, reglas, actores, permisos, casos de uso, criterios, trazabilidad de la línea base
   03-business-processes/ mapa general y procesos por área
-  04-architecture/       arquitectura por vista, integraciones, catálogo de API, adr/
+  04-architecture/       arquitectura por vista, integraciones, catálogo de API, diseño de interfaz, adr/
   05-data-model/         modelos conceptual, lógico y físico, diccionario, catálogo de tablas, migraciones
   06-modules/            una ficha por módulo
   07-backlog/            épicas, historias, prioridades, roadmap, DoR, DoD

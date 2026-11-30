@@ -1,6 +1,6 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, y al final la aprobación del prototipo (DEC-065).
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) y su incorporación al expediente (SC-003).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
@@ -113,7 +113,7 @@ Pedido por Ortega con un prompt de diseño UX/UI completo: POS moderno de escrit
 | Documento | Contenido |
 |---|---|
 | `Prototipo/README.md` | Concepto, justificación, vistas, flujos, navegación, responsive, atajos, funciones simuladas, evaluación y segunda iteración, recomendaciones |
-| `Prototipo/design-system/DESIGN-SYSTEM.md` | Tokens, componentes, patrones y reutilización por módulo |
+| `EXP/04-architecture/diseno-interfaz.md` | Design System normativo, llevado al expediente con SC-003. `Prototipo/design-system/DESIGN-SYSTEM.md` remite a él |
 | `Prototipo/design-system/tokens.css` | Tokens en CSS, modo claro y oscuro |
 | `Prototipo/GUIA-ANGULAR.md` | Librerías, estructura, atajos, accesibilidad y operación sin conexión en Angular |
 
@@ -130,7 +130,7 @@ Principales decisiones de diseño (APROBADAS con DEC-065):
 Ajuste posterior, pedido por Ortega (commit `e60f605`, versión 12 del enlace):
 
 - Tarjetas y paneles elevados con sombra en dos capas, tomando solo el estilo de tarjeta de `Prototipo/referencias/estilo-tarjetas.jpg` (imagen subida por Ortega desde GitHub).
-- Nuevos tokens `--shadow-card`, `--shadow-card-hover`, `--shadow-panel` y `--shadow-panel-r`, en claro y oscuro, registrados en `tokens.css` y `DESIGN-SYSTEM.md` §2.3.
+- Nuevos tokens `--shadow-card`, `--shadow-card-hover`, `--shadow-panel` y `--shadow-panel-r`, en claro y oscuro, registrados en `tokens.css` y en el Design System (hoy `EXP/04-architecture/diseno-interfaz.md` §3.3).
 - Se aplica a las tarjetas de operaciones rápidas, de la orden, de caja, de cliente y de cobro; a los contenedores de tablas; a la barra de pestañas (selector segmentado); y a las tarjetas de tablet, móvil, catálogo y clientes. Las tarjetas interactivas suben 2 px al pasar el cursor, sin movimiento con «reducir movimiento».
 - El panel de venta en curso y la lista de órdenes de taller llevan solo una sombra lateral, sin esquinas redondeadas ni cambio de posición, para no alterar el layout.
 - Sin cambios de colores, bordes, textos, datos, botones ni flujos. NO VERIFICADO visualmente: el coordinador no vio el resultado renderizado.
@@ -163,6 +163,7 @@ Terminadas y aprobadas por Ortega:
 | Salud degradada, error interno y reintentos al arrancar | DEC-063, `EXP/00-governance/cambios/SC-002.md` |
 | Iteración IT-001, aceptada e integrada (pull request 1) | DEC-064 |
 | Prototipo de interfaz del POS y Design System, línea de diseño de toda la plataforma | DEC-065 |
+| Design System llevado al expediente: `EXP/04-architecture/diseno-interfaz.md` | SC-003 |
 
 Terminado pero **no** aprobado ni verificado por completo:
 
@@ -177,7 +178,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** aprobación del prototipo (DEC-065) y su registro; antes, el ajuste de elevación de tarjetas (`e60f605`).
+- **Última actividad ejecutada:** Design System llevado al expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); antes, la aprobación del prototipo (DEC-065, `6f5fc08`).
 - **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
   - `b7114a7`: modelo del coordinador;
   - `be3e961`: prototipo;
@@ -187,7 +188,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `e60f605`: elevación de tarjetas del prototipo;
   - `7118618`: punto de control con ese ajuste;
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo, el registro de decisiones (DEC-065), `docs/estado.md` y el estado de los documentos de `Prototipo/`. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
+- **Últimos archivos modificados:** este archivo; `EXP/04-architecture/diseno-interfaz.md` y `EXP/00-governance/cambios/SC-003.md` (nuevos); `EXP/README.md`, `arquitectura-modular.md` §8, Definition of Done punto 12, DEC-065 (columna «Afecta»), `CLAUDE.md`, `docs/estado.md` y `Prototipo/` (README, `tokens.css`, y `DESIGN-SYSTEM.md` convertido en remisión). Antes, en `6f5fc08`: aprobación del prototipo. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
 - **Últimos entregables:**
   - el prototipo (`Prototipo/` y el enlace de la sección B.5);
   - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
@@ -217,7 +218,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (65 deci
 - **Organización:** tres niveles: organización, empresa, sucursal (DEC-040).
 - **Técnicas de la construcción** (DEC-061, DEC-062): .NET 10; MySQL 8.4; Entity Framework Core 9 con Pomelo 9 (licencia MIT); migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
 - **API** (DEC-063): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`.
-- **Diseño de interfaz** (DEC-065): el prototipo y el Design System de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
+- **Diseño de interfaz** (DEC-065, SC-003): el Design System, hoy en `EXP/04-architecture/diseno-interfaz.md`, y la referencia visual de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
 
 ### DESCARTADO
 
@@ -264,7 +265,7 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
-| 0 | Llevar el Design System aprobado al expediente como documento de UX/UI (`Prototipo/README.md` §12, punto 2). Recomendado: cronometrar una venta en el prototipo con dos o tres cajeros del cliente | DEC-065 | Ninguno |
+| 0 | Recomendado, sin bloqueo: cronometrar una venta en el prototipo con dos o tres cajeros del cliente y validar los atajos en las cajas reales (`EXP/04-architecture/diseno-interfaz.md` §7 y §10) | — | Acceso a cajeros y cajas del cliente |
 | 1 | Redactar el ADR-014 "Acceso a datos y migraciones" y que Ortega lo acepte | Decisiones técnicas 2, 3 y 4 de la sección E | Ninguno para redactarlo |
 | 2 | Decidir la forma de las rutas | — | Decisión de Ortega |
 | 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b) | — | Ninguno |
@@ -284,7 +285,7 @@ Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archiv
 
 ## G. Continuación del trabajo
 
-0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). Falta llevar el Design System al expediente como documento de UX/UI y usarlo como base de IT-002. Todo cambio visual posterior se hace sobre `Prototipo/project/`, se publica en el mismo enlace y sigue el control de cambios.
+0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). El Design System ya está en el expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); falta usarlo como base de IT-002. Todo cambio visual posterior se pide con solicitud de cambio y actualiza en el mismo cambio el documento, `tokens.css` y la referencia visual de `Prototipo/project/`, que se publica en el mismo enlace.
 1. **Qué sigue.** Redactar el ADR-014 "Acceso a datos y migraciones" y presentar a Ortega las tres decisiones técnicas abiertas (forma de las rutas, formato del identificador, arrancar sin migrar).
 2. **Por qué a continuación.** La siguiente iteración con valor para el negocio crea las primeras tablas. Si se crean con el formato de identificador por omisión o con una forma de rutas no decidida, corregirlo después obliga a migrar datos y a reescribir cada módulo. Es barato decidirlo ahora y caro después.
 3. **Qué se necesita.**
@@ -327,11 +328,13 @@ agentes hasta que yo te lo indique.
 El prototipo de interfaz y el Design System (Prototipo/) están
 aprobados (DEC-065): son la línea de diseño de toda la plataforma.
 
-Frentes abiertos:
-1. Llevar el Design System al expediente como documento de UX/UI.
-2. Redactar el ADR-014 "Acceso a datos y migraciones" y presentarme tres
-   decisiones: forma de las rutas, formato del identificador en la base y
-   si puede existir en producción la opción de arrancar sin migrar.
+El Design System normativo está en el expediente:
+refaccionarias-platform/docs/04-architecture/diseno-interfaz.md (SC-003).
+
+Frente abierto:
+Redactar el ADR-014 "Acceso a datos y migraciones" y presentarme tres
+decisiones: forma de las rutas, formato del identificador en la base y
+si puede existir en producción la opción de arrancar sin migrar.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
@@ -355,7 +358,8 @@ Reglas y criterios que deben conservarse al retomar:
 |---|---|
 | Estado y cola de la construcción | `docs/estado.md` |
 | Todo sobre IT-001 | `docs/iteraciones/IT-001.md` |
-| El prototipo de interfaz y el Design System | `Prototipo/README.md` |
+| El Design System (reglas) | `EXP/04-architecture/diseno-interfaz.md` |
+| El prototipo de interfaz (referencia visual) | `Prototipo/README.md` |
 | Reglas de los agentes | `CLAUDE.md`, `.claude/agents/`, `docs/estrategia-agentes.md` |
 | Decisiones | `EXP/00-governance/registro-decisiones.md` |
 | Solicitudes de cambio | `EXP/00-governance/cambios/SC-001.md`, `SC-002.md` |
