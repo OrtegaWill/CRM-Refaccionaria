@@ -11,11 +11,11 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-Ninguna. Un programador solo toca archivos de una reserva vigente a su nombre.
+Un programador solo toca archivos de una reserva vigente a su nombre.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| IT-004 Primeras tablas: organización, empresa y sucursal | programador-1 | `iter/IT-004-organizacion` | `/root/wt/IT-004` | Bajo `refaccionarias-platform/src/backend/`: `Compartido/Modulos/`, `Compartido/Migraciones/`, `Compartido/Datos/`, `Anfitrion.Sucursal/ModulosDeSucursal.cs`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Anfitrion.Sucursal/Arranque/`, `Modulos/Core/`, archivos nuevos de `Pruebas/Unitarias/`, `Pruebas/Arquitectura/` (solo si cambia una regla por P4), `Pruebas/Integracion/Anfitrion/`, `Base/`, `Datos/`, `Migraciones/`, `Core/`, `LEEME.md`. Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -32,7 +32,8 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 |---|---|---|---|---|
 | 2 | IT-002 Estructura de la aplicación web (por planear) | SPEC-CORE-001, parte del paso 7 | — | 2b |
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5); de IT-003: cadena mal escrita dentro del mensaje agrupado, salida limpia en lugar del código 134 y comentario largo en `VerificadorArranque.cs` (por planear; DEC-063, SC-002, DEC-066) | SPEC-CORE-001, paso 1 | — | Por definir |
-| 3 | Organización, empresa, sucursal; usuarios y sesión (por planear). **Requisitos previos resueltos:** ADR-014 (DEC-066) y forma de las rutas (DEC-067). Incluye el resto del trabajo del ADR-014: migrar todos los módulos (D4), transacción compartida y prueba de modelo contra esquema (D2), y la doble declaración de rutas (DEC-067). **Criterio obligatorio** (IT-003): probar que el contexto real de cada módulo usa la cadena normalizada; decidir si el ejecutor de migraciones la usa | SPEC-CORE-001, pasos 2 y 3 | US-CORE-001 (parte), US-CORE-002, US-CORE-003 | Por definir |
+| 3 | **IT-004 Primeras tablas: organización, empresa y sucursal** (ficha `docs/iteraciones/IT-004.md`; plan aprobado, DEC-070; **en curso**). Incluye el resto del ADR-014 (D2, D4), rutas declaradas una vez (DEC-067) y la cadena normalizada en el contexto real (pendiente de IT-003). Sin rutas de administración hasta que haya sesión y permisos | SPEC-CORE-001, paso 2 | US-CORE-001 (parte) | IT-002 (no 2b) |
+| 3b | IT-005 Usuarios y sesión (por planear). Decisiones previas: token de terminal sin SYN-001, formato de tokens, derivación de contraseñas | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 | Por definir |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405 | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |
