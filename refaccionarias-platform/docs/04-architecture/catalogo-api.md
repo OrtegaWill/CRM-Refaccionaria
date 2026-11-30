@@ -53,13 +53,16 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Los contratos detallados de cada op
 
 `codigo` es el identificador de la regla de negocio cuando aplica; así la respuesta es trazable a `reglas-negocio.md`.
 
-Valores de `tipo` (SC-002):
+Valores de `tipo` (SC-002; los tres últimos, IT-005 y DEC-083):
 
 | `tipo` | Cuándo | `codigo` |
 |---|---|---|
 | `regla-negocio` | 422 por una regla incumplida | El de la regla (`BR-…`) |
 | `requiere-autorizacion` | 428 | Ver la sección siguiente |
 | `error-interno` | 500: falla no controlada del servidor | `ERR-INTERNO` |
+| `autenticacion` | 401: credenciales o acceso no válidos, o sesión no válida. Es la misma respuesta para un usuario inexistente, una contraseña mala, una cuenta bloqueada o sin asignación, para no revelar quién existe | `core.sesion.credenciales_o_acceso_no_validos`, `core.sesion.no_valida` |
+| `acceso-denegado` | 403: terminal ausente, no reconocida o no activa | `core.sesion.dispositivo_no_autorizado` |
+| `peticion-mal-formada` | 400: cuerpo o parámetros ilegibles | `core.peticion_mal_formada` |
 
 Un `error-interno` lleva un mensaje genérico y la correlación; nunca trazas, consultas, cadenas de conexión ni versiones. El detalle queda en el registro técnico, localizable por la correlación.
 
@@ -82,7 +85,7 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/core/sesiones` | `POST` iniciar; `POST /renovar`; `DELETE` cerrar | — |
+| `/core/sesiones` | `POST` iniciar; `POST /renovar`; `DELETE` cerrar. Encabezados: `X-Dispositivo` (token de la terminal) y `Authorization: Bearer` (token de acceso, en `DELETE`). Las respuestas con tokens llevan `Cache-Control: no-store`. Los tokens son opacos y se guardan solo como resumen (IT-005) | — |
 | `/core/organizacion`, `/core/empresas`, `/core/sucursales` | `GET`, `POST`, `PUT`; `POST /{id}/suspender`, `/reactivar` | `core.sucursal.administrar` |
 | `/core/usuarios` | `GET`, `POST`, `PUT`; `POST /{id}/bloquear`, `/asignaciones` | `core.usuario.administrar` |
 | `/core/roles`, `/core/permisos` | `GET`, `POST`, `PUT` | `core.rol.administrar` |

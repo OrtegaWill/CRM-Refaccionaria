@@ -377,6 +377,8 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | ADR-014 D4: migrar todos los módulos del producto | IT-004 | `Anfitrion.Sucursal/ModulosDeSucursal.cs`, `Arranque/MigracionesAlArrancar.cs` | `AC_IT004_6_*`; carpeta inexistente y ruta relativa en `MigracionesPruebas` | Cubierto |
 | DEC-067: rutas declaradas una vez | IT-004 | `Compartido/Modulos/` | `AC_IT001_6_*`, `AC_IT004_3_*` | Cubierto |
 | FR-CORE-001 a 003 (parcial), BR-CORE-005 | IT-004 | `Modulos/Core/` | `AC_IT004_8_*`, `AC_IT004_9_*`, `AC_IT004_10_*`; `Unitarias/Core/ReglasDeDominioPruebas` | Parcial: sin rutas, historial ni baja |
+| FR-CORE-004, 005 y 006 (parcial), BR-CORE-010, BR-CORE-002 | IT-005 | `Modulos/Core/` (`CasosDeUsoDeSesion.cs`, `CasosDeUsoDeUsuario.cs`, `RutasDeSesion.cs`), `database/migrations/core/0002` | `Integracion/Core/SesionPruebas`, `RutasDeSesionPruebas`, `UsuariosYRolesPruebas`; `Unitarias/Core/ContrasenasYTokensPruebas` | Cubierto en el servidor; sin rutas de administración ni bitácora |
+| PS-01, 02, 05, 06, 07 y 08; CP-CORE-51 y 52 | IT-005 | Ídem | `AC_IT005_*`, `PS_08_*` | Cubiertas; PS-03 parcial y PS-04 con SPEC-SYN-001; la bitácora de PS-05 y CP-CORE-51 con SPEC-CORE-002 |
 | NFR-USA-05 Contraste | IT-002 | `src/frontend/bibliotecas/ui/tokens/tokens.css` | `herramientas/contraste.prueba.mjs`: 20 pares por tema más el hover (SC-005) | Cubierto de origen; el requisito sigue para V1 |
 | NFR-USA-01 Teclado | IT-002 | `bibliotecas/ui/` | Pruebas por estado, foco visible y axe | Parcial: falta el servicio de atajos (cascarón) |
 | NFR-USA-03 Escritorio | IT-002 | `aplicacion/src/app/cascaron/` | `cascaron.spec`: medidas de estructura | Base lista; puntos de quiebre en las pantallas |

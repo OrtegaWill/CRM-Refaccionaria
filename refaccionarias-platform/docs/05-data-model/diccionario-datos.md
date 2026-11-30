@@ -276,7 +276,7 @@ Solo inserción. Una corrección es una autorización nueva.
 ## 17b. `core_organizacion`, `core_empresa` y `core_sucursal` (IT-004, migración `core/0001`)
 
 Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actualizado_en`, `actualizado_por` y `version`) siguen `modelo-logico.md` §1:
-- `creado_por` y `actualizado_por` aceptan nulos; reciben su llave foránea a `core_usuario` cuando exista esa tabla.
+- `creado_por` y `actualizado_por` aceptan nulos; desde `core/0002` (IT-005) tienen llave foránea a `core_usuario`.
 - `dispositivo_id` nunca tiene llave foránea, porque la tabla de dispositivos es de SYN (DEC-070, P7).
 
 **`core_organizacion`**
@@ -306,6 +306,47 @@ Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actual
 | `codigo` | Texto 50 | Sí | Único por empresa. No distingue mayúsculas ni acentos. Inmutable una vez creada (DEC-075) |
 | `nombre` | Texto 200 | Sí | Único campo editable |
 | `estado` | Texto 20 | Sí | `activa`, `suspendida` o `baja`. La baja es definitiva: conserva la historia en solo lectura y no se reactiva (DEC-075). Su operación se construye con el canal y los permisos |
+
+## 17c. `core_usuario`, `core_sesion`, `core_rol` y `core_asignacion_rol` (IT-005, migración `core/0002`)
+
+Las columnas comunes son las de §17b. Desde `core/0002`, `creado_por` y `actualizado_por` tienen llave foránea a `core_usuario` en las tablas de CORE.
+
+**`core_usuario`** (organización)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `organizacion_id` | Identificador | Sí | |
+| `nombre_acceso` | Texto 100, sin distinguir mayúsculas | Sí | Único por organización |
+| `nombre` | Texto 200 | Sí | DP |
+| `resumen_contrasena` | Texto 255 | Sí | `PBKDF2-SHA256$iteraciones$sal$derivación`. Nunca la contraseña |
+| `estado` | Texto 20 | Sí | `activo`, `bloqueado` o `desactivado` |
+| `intentos_fallidos` | Entero | Sí | Se reinicia con un acceso correcto |
+| `bloqueado_hasta` | Fecha y hora | No | Bloqueo temporal tras 5 fallos |
+| `debe_cambiar_contrasena` | Lógico | Sí | Verdadero al crear el usuario |
+
+**`core_rol`** (empresa): `empresa_id`, `nombre` (único por empresa) y `es_semilla`. Los permisos se agregan en el paso 4.
+
+**`core_asignacion_rol`** (organización)
+
+| Columna | Descripción |
+|---|---|
+| `usuario_id`, `rol_id` | |
+| `tipo_alcance` | `organizacion`, `empresa` o `sucursal` |
+| `alcance_id` | Sin llave foránea, porque es polimórfico |
+
+La combinación de usuario, rol y alcance es única. Según DEC-080, el alcance debe estar dentro de la empresa del rol; se aplica en la iteración del canal.
+
+**`core_sesion`** (sucursal): una fila por sesión o por intento rechazado, que forman el historial de accesos.
+
+| Columna | Descripción |
+|---|---|
+| `usuario_id`, `sucursal_id` | Aceptan nulos en un rechazo |
+| `estado` | `activa`, `cerrada` o `rechazada` |
+| `motivo` | Por ejemplo `credenciales`, `bloqueo_temporal`, `usuario_bloqueado`, `dispositivo_ausente`, `renovacion_reutilizada`, `otro_dispositivo`, `sucursal_no_activa`, `contrasena_cambiada` o `cierre_del_usuario` |
+| `token_acceso_resumen`, `token_renovacion_resumen`, `token_renovacion_anterior_resumen` | SHA-256 de 32 bytes; nunca el token |
+| `acceso_vence_en`, `renovacion_vence_en`, `cerrada_en` | |
+
+Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y sucursal, y que una cerrada o rechazada no conserve ningún resumen y tenga motivo.
 
 ## 18. Inventario de datos personales
 

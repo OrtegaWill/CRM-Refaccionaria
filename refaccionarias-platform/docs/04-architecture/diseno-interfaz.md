@@ -1,6 +1,6 @@
 # Diseño de interfaz y Design System
 
-Versión 1.2, del 2026-11-30 (SC-006: tokens de búsqueda, panel y fila, sin cambio visible). Versión 1.1, del mismo día (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
+Versión 1.3, del 2026-11-30 (SC-007: pausa de la notificación). Versión 1.2, del mismo día (SC-006: tokens de búsqueda, panel y fila, sin cambio visible). Versión 1.1, del mismo día (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
 
 Este documento es la línea de diseño de toda la plataforma: POS, CRM, inventarios, compras, taller, finanzas, reportes y administración. Fija la identidad visual, los tokens, los componentes, los patrones y las reglas de interacción que comparte toda pantalla.
 
@@ -120,7 +120,7 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 | Contador | Táctil y compacto | Cantidades del ticket |
 | Insignia | Correcto, advertencia, peligro, información, neutra | Siempre con texto; nunca solo un punto de color |
 | Aviso en línea | Correcto, advertencia, peligro, información | Dice qué hacer |
-| Notificación breve | Neutra | Confirmaciones no críticas: 3 segundos, en una región `aria-live` |
+| Notificación breve | Neutra | Confirmaciones no críticas: 3 segundos, en una región `aria-live`. Se pausa mientras el cursor o el foco están sobre ella (SC-007, DEC-084) |
 | Diálogo | Centrado | Para decidir o confirmar, como un descuento o un cobro. Atrapa el foco y se cierra con `Esc` |
 | Panel lateral | Derecho | Para consultar o editar algo relacionado, como un producto o un cliente. Conserva la pantalla de fondo |
 | Tabla de datos | Encabezado, fila, fila seleccionada, selección múltiple, vacía, cargando | Filas de 50 a 62 px. Cifras a la derecha, códigos en monoespaciada. Lista virtual para catálogos grandes. Desplazamiento horizontal en pantallas angostas |
