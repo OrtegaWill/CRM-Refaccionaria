@@ -13,7 +13,7 @@ namespace Plataforma.Pruebas.Integracion.Core;
 /// </summary>
 public sealed class DispositivoYConfiguracionDeArranquePruebas
 {
-    private const string Token = "dispositivo-ficticio-de-desarrollo-0001";
+    private static readonly string Token = EscenarioDeSesion.TokenDeDispositivo;
 
     private static readonly Dictionary<string, string?> ConToken = new()
     {

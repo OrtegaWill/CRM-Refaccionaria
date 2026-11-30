@@ -45,7 +45,11 @@ public sealed class EscenarioDeSesion : IDisposable
     public static readonly Guid SucursalDeOtraEmpresaId = Guid.Parse("00000000-0000-7000-8000-00000000f006");
     public static readonly Guid DispositivoId = Guid.Parse("00000000-0000-7000-8000-00000000f0d1");
 
-    public const string TokenDeDispositivo = "dispositivo-ficticio-de-desarrollo-0001";
+    /// <summary>Terminal de desarrollo de las pruebas. Se genera al azar en cada ejecución: ningún literal con forma de llave en el repositorio.</summary>
+    public static readonly string TokenDeDispositivo = "terminal-" + Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(24));
+
+    /// <summary>Valor por omisión de los parámetros de terminal: significa "la terminal de desarrollo configurada".</summary>
+    public const string LaDeDesarrollo = "@terminal-de-desarrollo";
     public const string Contrasena = "contrasena-ficticia-123";
     public const int BloqueoMinutos = 7;
 
@@ -125,6 +129,8 @@ public sealed class EscenarioDeSesion : IDisposable
         }
     }
 
+    private static string? Terminal(string? dispositivo) => dispositivo == LaDeDesarrollo ? TokenDeDispositivo : dispositivo;
+
     // ---- operaciones de CORE, cada una en su propio alcance, como una petición ----
 
     public async Task<T> EnOperacionAsync<T>(Func<IServiceProvider, Task<T>> trabajo)
@@ -157,9 +163,9 @@ public sealed class EscenarioDeSesion : IDisposable
         return usuario;
     }
 
-    public Task<Resultado<ResultadoDeInicio>> IniciarAsync(string nombreAcceso, string contrasena = Contrasena, string? dispositivo = TokenDeDispositivo) =>
+    public Task<Resultado<ResultadoDeInicio>> IniciarAsync(string nombreAcceso, string contrasena = Contrasena, string? dispositivo = LaDeDesarrollo) =>
         EnOperacionAsync(s => s.GetRequiredService<IniciarSesion>()
-            .EjecutarAsync(new ComandoDeInicio(nombreAcceso, contrasena, dispositivo), CancellationToken.None));
+            .EjecutarAsync(new ComandoDeInicio(nombreAcceso, contrasena, Terminal(dispositivo)), CancellationToken.None));
 
     public async Task<SesionIniciada> IniciarCorrectamenteAsync(string nombreAcceso, string contrasena = Contrasena)
     {
@@ -171,17 +177,17 @@ public sealed class EscenarioDeSesion : IDisposable
     public Task<Resultado<SesionActual>> ValidarAsync(string? tokenAcceso) =>
         EnOperacionAsync(s => s.GetRequiredService<ValidarSesion>().EjecutarAsync(tokenAcceso, CancellationToken.None));
 
-    public Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? dispositivo = TokenDeDispositivo) =>
-        EnOperacionAsync(s => s.GetRequiredService<RenovarSesion>().EjecutarAsync(tokenRenovacion, dispositivo, CancellationToken.None));
+    public Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? dispositivo = LaDeDesarrollo) =>
+        EnOperacionAsync(s => s.GetRequiredService<RenovarSesion>().EjecutarAsync(tokenRenovacion, Terminal(dispositivo), CancellationToken.None));
 
     // ---- por HTTP ----
 
-    public Task<HttpResponseMessage> PostAsync(string ruta, object cuerpo, string? dispositivo = TokenDeDispositivo)
+    public Task<HttpResponseMessage> PostAsync(string ruta, object cuerpo, string? dispositivo = LaDeDesarrollo)
     {
         var peticion = new HttpRequestMessage(HttpMethod.Post, ruta) { Content = JsonContent.Create(cuerpo, options: Json) };
-        if (dispositivo is not null)
+        if (Terminal(dispositivo) is { } terminal)
         {
-            peticion.Headers.Add("X-Dispositivo", dispositivo);
+            peticion.Headers.Add("X-Dispositivo", terminal);
         }
 
         return Cliente.SendAsync(peticion);
