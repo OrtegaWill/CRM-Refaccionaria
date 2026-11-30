@@ -3,7 +3,7 @@
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `397fe75`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `c8d9898`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
@@ -257,12 +257,13 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `f8c70ac`: punto de control;
   - `72ed4fd`: fusión de IT-009;
   - `397fe75`: cierre de IT-009 (DEC-082);
+  - `c8d9898`: punto de control;
   - el commit de esta actualización.
 - **Iteraciones abiertas** (reservas en `docs/estado.md`):
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-005 Usuarios y sesión | programador-1 | Correcciones tras el rechazo. Al guardar, programador-1 seguía corriendo en bucle `SesionPruebas` para demostrar que la concurrencia de la renovación es determinista | `iter/IT-005-usuarios-sesion`; commits locales sin push (`0665096`, `01e0d9f`, `b68b57f`) |
+  | IT-005 Usuarios y sesión | programador-1 | Correcciones tras el rechazo. programador-1 terminó las corridas en bucle de `SesionPruebas` y, al guardar, corría la batería completa (`dotnet test Plataforma.sln`) antes de reportar | `iter/IT-005-usuarios-sesion`; commits locales sin push (`0665096`, `01e0d9f`, `b68b57f`) |
 - **Si la sesión se cierra:**
   - **IT-005:** revisar `/root/wt/IT-005` (`git log`, `git status`) y completar la verificación (30 corridas de `SesionPruebas` sin fallo; build Release con `-warnaserror`; gitleaks local en 0). Después, publicar la rama y lanzar la segunda revisión.
 - **Pull requests:** del 1 al 6, el 8 y el 9, fusionados; abierto solo el 7 (IT-005), desactualizado respecto de la rama local.
