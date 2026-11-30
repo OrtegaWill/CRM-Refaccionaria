@@ -1,0 +1,58 @@
+name: backend
+
+# Integración continua del servidor (IT-001 T11): compilación sin advertencias, análisis estático,
+# pruebas unitarias, de arquitectura, de integración (MySQL en contenedor) y detección de secretos.
+# Si cualquier paso falla, falla la integración.
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backend-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  RAIZ: refaccionarias-platform/src/backend
+
+jobs:
+  secretos:
+    name: Detección de secretos
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Buscar secretos en el historial y en el árbol de trabajo
+        run: >
+          docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:v8.21.2
+          detect --source /repo --no-banner --redact --verbose
+
+  construir-y-probar:
+    name: Compilar, analizar y probar
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Restaurar paquetes
+        run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - name: Análisis estático (estilo y formato)
+        run: dotnet format ${{ env.RAIZ }}/Plataforma.sln --verify-no-changes --no-restore
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release --no-restore -warnaserror
+      - name: Pruebas unitarias
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Unitarias --configuration Release --no-build
+      - name: Pruebas de arquitectura
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
+      - name: Pruebas de integración y de migración (MySQL 8.4 en contenedor)
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build
