@@ -12,3 +12,10 @@ export { Esqueleto } from './esqueleto/esqueleto';
 export type { TipoEsqueleto } from './esqueleto/esqueleto';
 export { Busqueda } from './busqueda/busqueda';
 export type { TamanoBusqueda } from './busqueda/busqueda';
+export { SuperposicionServicio } from './superposicion/superposicion.servicio';
+export { DATOS_SUPERPOSICION, RefSuperposicion } from './superposicion/superposicion.tipos';
+export type {
+  AnchoSuperposicion,
+  ContextoSuperposicion,
+  OpcionesSuperposicion,
+} from './superposicion/superposicion.tipos';
