@@ -1,5 +1,5 @@
 using System.Globalization;
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Compartido.Migraciones;
@@ -43,9 +43,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         }
         finally
         {
-            await using var liberar = new MySqlCommand("SELECT RELEASE_LOCK(@nombre)", conexion);
-            liberar.Parameters.AddWithValue("@nombre", NombreCandado);
-            await liberar.ExecuteScalarAsync(CancellationToken.None);
+            await LiberarCandadoAsync(conexion);
         }
 
         return aplicadas;
@@ -59,6 +57,24 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         if (Convert.ToInt32(await comando.ExecuteScalarAsync(cancelacion), CultureInfo.InvariantCulture) != 1)
         {
             throw new MigracionInvalidaException("Otra instancia está aplicando migraciones; no se pudo obtener el candado.");
+        }
+    }
+
+    /// <summary>
+    /// Libera el candado sin lanzar nunca: si la conexión murió, el candado ya se perdió con ella, y una excepción
+    /// aquí taparía la que realmente detuvo las migraciones.
+    /// </summary>
+    private static async Task LiberarCandadoAsync(MySqlConnection conexion)
+    {
+        try
+        {
+            await using var liberar = new MySqlCommand("SELECT RELEASE_LOCK(@nombre)", conexion);
+            liberar.Parameters.AddWithValue("@nombre", NombreCandado);
+            await liberar.ExecuteScalarAsync(CancellationToken.None);
+        }
+        catch (Exception ex) when (ex is MySqlException or InvalidOperationException or IOException or ObjectDisposedException)
+        {
+            // Se ignora a propósito (ver el resumen del método).
         }
     }
 
@@ -122,8 +138,10 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
     {
         try
         {
-            var guionSql = new MySqlScript(conexion, guion.Contenido);
-            await guionSql.ExecuteAsync(cancelacion);
+            // MySqlConnector envía varias sentencias separadas por ';' en un mismo comando.
+            // No se admiten guiones con DELIMITER (rutinas almacenadas): el expediente no los pide.
+            await using var guionSql = new MySqlCommand(guion.Contenido, conexion);
+            await guionSql.ExecuteNonQueryAsync(cancelacion);
         }
         catch (MySqlException ex)
         {

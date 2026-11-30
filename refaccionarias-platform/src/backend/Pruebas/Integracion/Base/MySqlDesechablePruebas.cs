@@ -1,4 +1,4 @@
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Base;

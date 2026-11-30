@@ -10,7 +10,7 @@
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="Microsoft.AspNetCore.Mvc.Testing" />
     <PackageReference Include="Testcontainers.MySql" />
-    <PackageReference Include="MySql.Data" />
+    <PackageReference Include="MySqlConnector" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Migraciones/Guiones/**" CopyToOutputDirectory="PreserveNewest" />

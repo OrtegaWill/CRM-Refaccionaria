@@ -1,4 +1,4 @@
-using MySql.Data.MySqlClient;
+using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
@@ -170,6 +170,20 @@ public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         await Assert.ThrowsAnyAsync<Exception>(() => Ejecutor(cadena, raiz).EjecutarAsync([Core]));
 
         Assert.Equal(["1", "2"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+    }
+
+    [Fact]
+    public async Task Si_la_conexion_muere_a_media_migracion_la_excepcion_original_no_se_pierde()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var raiz = CopiarGuiones();
+        // El guion mata su propia conexión: al liberar el candado, la conexión ya no existe.
+        await File.WriteAllTextAsync(Path.Combine(raiz, "core", "0003_mata_la_conexion.sql"), "KILL CONNECTION_ID();");
+
+        var ex = await Assert.ThrowsAnyAsync<Exception>(() => Ejecutor(cadena, raiz).EjecutarAsync([Core]));
+
+        Assert.IsType<MigracionInvalidaException>(ex);
+        Assert.Contains("0003_mata_la_conexion.sql", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

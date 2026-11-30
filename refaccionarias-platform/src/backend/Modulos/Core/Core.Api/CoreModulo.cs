@@ -20,7 +20,9 @@ public sealed class CoreModulo : IModulo
     {
         // La cadena se lee al crear el contexto, no aquí, para tomar la configuración ya completa.
         servicios.AddDbContext<CoreContexto>((proveedor, opciones) =>
-            opciones.UseMySQL(proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion] ?? string.Empty));
+            opciones.UseMySql(
+                proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion] ?? string.Empty,
+                new MySqlServerVersion(new Version(8, 4, 0))));
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
     }
 
