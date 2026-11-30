@@ -11,6 +11,10 @@ public abstract class PruebaDeIntegracion(MySqlDesechable mysql)
 {
     protected MySqlDesechable MySql { get; } = mysql;
 
+    /// <summary>Carpeta <c>database/migrations</c> real del producto: los guiones que se instalan, no los de prueba.</summary>
+    protected static string RutaDeMigracionesDelProducto { get; } =
+        Path.Combine(RaizDelRepositorio.Raiz(), "database", "migrations");
+
     /// <summary>Anfitrión contra una base nueva y vacía; las migraciones se corren al arrancar desde <paramref name="rutaMigraciones"/>.</summary>
     protected async Task<FabricaAnfitrion> CrearAnfitrionAsync(string? rutaMigraciones = null, params Plataforma.Compartido.Modulos.IModulo[] modulosExtra)
     {
@@ -19,8 +23,23 @@ public abstract class PruebaDeIntegracion(MySqlDesechable mysql)
             new Dictionary<string, string?>
             {
                 ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
-                ["Plataforma:Migraciones:Ruta"] = rutaMigraciones ?? Path.Combine(Path.GetTempPath(), "plataforma-sin-migraciones"),
+                ["Plataforma:Migraciones:Ruta"] = rutaMigraciones ?? Directory.CreateTempSubdirectory("plataforma-sin-migraciones-").FullName,
                 ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
             });
+    }
+}
+
+/// <summary>Ubica la carpeta <c>refaccionarias-platform</c>, la que contiene <c>src</c> y <c>database</c>.</summary>
+internal static class RaizDelRepositorio
+{
+    public static string Raiz()
+    {
+        var directorio = new DirectoryInfo(AppContext.BaseDirectory);
+        while (directorio is not null && !File.Exists(Path.Combine(directorio.FullName, "Plataforma.sln")))
+        {
+            directorio = directorio.Parent;
+        }
+
+        return directorio?.Parent?.Parent?.FullName ?? throw new InvalidOperationException("No se encontró Plataforma.sln hacia arriba.");
     }
 }

@@ -2,5 +2,8 @@
   <PropertyGroup>
     <AssemblyName>Plataforma.Core.Dominio</AssemblyName>
   </PropertyGroup>
-
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Core.Contratos/Plataforma.Core.Contratos.csproj" />
+  </ItemGroup>
 </Project>

@@ -1,5 +1,6 @@
 using System.Globalization;
 using MySqlConnector;
+using Plataforma.Compartido.Configuracion;
 using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Compartido.Migraciones;
@@ -13,6 +14,12 @@ namespace Plataforma.Compartido.Migraciones;
 /// </summary>
 public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigraciones, IReloj reloj)
 {
+    // La misma cadena normalizada que usan los contextos (ADR-014 D3): GuidFormat=Binary16, o excepción si pide otro formato.
+    private readonly string _cadena = CadenaConexionPlataforma.Normalizar(cadenaConexion);
+
+    /// <summary>Formato de identificador con el que el ejecutor se conecta; siempre <c>Binary16</c> (ADR-014 D3).</summary>
+    public MySqlGuidFormat FormatoDeIdentificador => new MySqlConnectionStringBuilder(_cadena).GuidFormat;
+
     private const string NombreCandado = "plataforma_migraciones";
     private const int EsperaCandadoSegundos = 60;
 
@@ -22,7 +29,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         var orden = ValidadorModulos.Validar(modulos);
         var aplicadas = new List<string>();
 
-        await using var conexion = new MySqlConnection(cadenaConexion);
+        await using var conexion = new MySqlConnection(_cadena);
         await conexion.OpenAsync(cancelacion);
         await TomarCandadoAsync(conexion, cancelacion);
         try

@@ -1,0 +1,63 @@
+using Plataforma.Core.Dominio;
+
+namespace Plataforma.Core.Aplicacion;
+
+/// <summary>La base rechazó una escritura porque repetiría una llave única de negocio.</summary>
+public sealed class ConflictoDeUnicidadException(Exception? interna = null)
+    : Exception("La escritura repetiría una llave única de negocio.", interna);
+
+/// <summary>La base rechazó una escritura porque el registro cambió desde que se leyó (concurrencia por versión).</summary>
+public sealed class ConflictoDeVersionException(Exception? interna = null)
+    : Exception("El registro cambió desde que se leyó.", interna);
+
+/// <summary>
+/// Persistencia de organizaciones. La implementa la infraestructura. Las escrituras suceden dentro de la transacción de
+/// la operación y traducen los rechazos de la base a <see cref="ConflictoDeUnicidadException"/> y <see cref="ConflictoDeVersionException"/>.
+/// </summary>
+public interface IRepositorioOrganizaciones
+{
+    Task<bool> ExisteNombreAsync(string nombre, CancellationToken cancelacion);
+
+    Task AgregarAsync(Organizacion organizacion, CancellationToken cancelacion);
+
+    Task<Organizacion?> BuscarAsync(Guid id, CancellationToken cancelacion);
+
+    Task<IReadOnlyList<Organizacion>> ListarAsync(CancellationToken cancelacion);
+}
+
+/// <summary>Persistencia de empresas. Toda búsqueda va acotada por la organización (BR-CORE-001).</summary>
+public interface IRepositorioEmpresas
+{
+    Task<bool> ExisteIdentificadorFiscalAsync(Guid organizacionId, string identificadorFiscal, Guid? exceptoEmpresaId, CancellationToken cancelacion);
+
+    Task AgregarAsync(Empresa empresa, CancellationToken cancelacion);
+
+    /// <summary>Busca para modificar: la entidad queda seguida y <see cref="GuardarAsync"/> guarda sus cambios.</summary>
+    Task<Empresa?> BuscarParaModificarAsync(Guid organizacionId, Guid id, CancellationToken cancelacion);
+
+    Task GuardarAsync(CancellationToken cancelacion);
+
+    Task<Empresa?> BuscarAsync(Guid organizacionId, Guid id, CancellationToken cancelacion);
+
+    Task<IReadOnlyList<Empresa>> ListarAsync(Guid organizacionId, CancellationToken cancelacion);
+}
+
+/// <summary>Persistencia de sucursales. Toda búsqueda va acotada por la empresa (BR-CORE-001).</summary>
+public interface IRepositorioSucursales
+{
+    Task<bool> ExisteCodigoAsync(Guid empresaId, string codigo, CancellationToken cancelacion);
+
+    Task AgregarAsync(Sucursal sucursal, CancellationToken cancelacion);
+
+    /// <summary>Busca para modificar: la entidad queda seguida y <see cref="GuardarAsync"/> guarda sus cambios.</summary>
+    Task<Sucursal?> BuscarParaModificarAsync(Guid empresaId, Guid id, CancellationToken cancelacion);
+
+    Task GuardarAsync(CancellationToken cancelacion);
+
+    Task<Sucursal?> BuscarAsync(Guid empresaId, Guid id, CancellationToken cancelacion);
+
+    Task<IReadOnlyList<Sucursal>> ListarAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <summary>La empresa existe y pertenece a la organización: las sucursales cuelgan de una empresa que existe.</summary>
+    Task<bool> ExisteEmpresaAsync(Guid empresaId, CancellationToken cancelacion);
+}

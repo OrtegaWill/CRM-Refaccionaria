@@ -9,14 +9,7 @@ namespace Plataforma.Pruebas.Integracion.Anfitrion;
 /// <summary>Módulo que solo existe en pruebas: rutas para provocar errores y rutas sin declaración.</summary>
 internal sealed class ModuloPrueba : IModulo
 {
-    public ModuloDeclaracion Declaracion { get; } = new(
-        "prueba",
-        [],
-        [],
-        [
-            new RutaDeclarada("GET", "/error", AccesoRuta.SinSesionExpresa),
-            new RutaDeclarada("GET", "/eco", AccesoRuta.SinSesionExpresa),
-        ]);
+    public ModuloDeclaracion Declaracion { get; } = new("prueba", [], []);
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {

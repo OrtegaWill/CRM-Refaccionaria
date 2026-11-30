@@ -1,0 +1,123 @@
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Migraciones;
+using Plataforma.Core.Contratos;
+using Plataforma.Pruebas.Integracion.Base;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Migraciones;
+
+/// <summary>El guion real <c>core/0001</c>: una base vacía llega a él y deja tres tablas con las convenciones del modelo físico. Criterio 7 de IT-004.</summary>
+public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private static readonly string[] Tablas = ["core_empresa", "core_organizacion", "core_sucursal"];
+
+    private async Task<string> BaseMigradaAsync()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+        Assert.Equal(["core:0001"], aplicadas);
+        return cadena;
+    }
+
+    private static async Task<List<string>> Leer(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(sql, conexion).ExecuteReaderAsync();
+        var filas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            filas.Add(string.Join("|", Enumerable.Range(0, lector.FieldCount).Select(i => Convert.ToString(lector.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
+        return filas;
+    }
+
+    private static async Task EjecutarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+    }
+
+    [Fact]
+    public async Task AC_IT004_7_una_base_vacia_llega_a_core_0001_y_repetir_no_cambia_nada()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        Assert.Equal(
+            Tablas,
+            await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
+        Assert.Equal(["1|organizacion_empresa_sucursal"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion"));
+        Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]));
+    }
+
+    [Fact]
+    public async Task AC_IT004_7_los_identificadores_son_binary16_y_las_fechas_datetime3_en_las_tres_tablas()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        var columnas = await Leer(cadena, "SELECT table_name, column_name, column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name IN ('core_organizacion', 'core_empresa', 'core_sucursal')");
+
+        foreach (var tabla in Tablas)
+        {
+            Assert.Contains($"{tabla}|id|binary(16)", columnas);
+            Assert.Contains($"{tabla}|creado_en|datetime(3)", columnas);
+            Assert.Contains($"{tabla}|actualizado_en|datetime(3)", columnas);
+            Assert.Contains($"{tabla}|creado_por|binary(16)", columnas);
+            Assert.Contains($"{tabla}|actualizado_por|binary(16)", columnas);
+            Assert.Contains($"{tabla}|dispositivo_id|binary(16)", columnas);
+            Assert.Contains($"{tabla}|version|int", columnas);
+        }
+
+        Assert.Contains("core_empresa|organizacion_id|binary(16)", columnas);
+        Assert.Contains("core_sucursal|empresa_id|binary(16)", columnas);
+        Assert.DoesNotContain(columnas, c => c.Contains("char(36)", StringComparison.OrdinalIgnoreCase));
+    }
+
+    [Fact]
+    public async Task AC_IT004_7_las_llaves_unicas_de_negocio_existen_con_sus_columnas()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        var unicos = await Leer(cadena, "SELECT table_name, index_name, GROUP_CONCAT(column_name ORDER BY seq_in_index) FROM information_schema.statistics WHERE table_schema = DATABASE() AND non_unique = 0 AND index_name <> 'PRIMARY' GROUP BY table_name, index_name");
+
+        Assert.Contains("core_empresa|uq_core_empresa_organizacion_id_identificador_fiscal|organizacion_id,identificador_fiscal", unicos);
+        Assert.Contains("core_sucursal|uq_core_sucursal_empresa_id_codigo|empresa_id,codigo", unicos);
+        Assert.Contains("core_organizacion|uq_core_organizacion_nombre|nombre", unicos);
+    }
+
+    [Fact]
+    public async Task AC_IT004_7_la_restriccion_de_estado_solo_admite_activa_suspendida_y_baja()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarAsync(cadena, "INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Org', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Emp', 'X1', 'MXN', 'America/Mexico_City', 1, UTC_TIMESTAMP(3))");
+
+        foreach (var estado in new[] { "activa", "suspendida", "baja" })
+        {
+            await EjecutarAsync(cadena, $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, estado, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), '{estado}', 'S', '{estado}', UTC_TIMESTAMP(3))");
+        }
+
+        var ex = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, estado, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('00000000-0000-7000-8000-000000000002'), 'x', 'S', 'cerrada', UTC_TIMESTAMP(3))"));
+        Assert.Contains("ck_core_sucursal_estado", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM core_sucursal"));
+    }
+
+    [Fact]
+    public async Task AC_IT004_7_la_base_rechaza_moneda_en_minusculas_version_cero_y_empresa_sin_organizacion()
+    {
+        var cadena = await BaseMigradaAsync();
+        await EjecutarAsync(cadena, "INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-000000000001'), 'Org', UTC_TIMESTAMP(3))");
+        const string Insertar = "INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, version, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{0}'), 'Emp', 'X1', '{1}', 'America/Mexico_City', 1, {2}, UTC_TIMESTAMP(3))";
+
+        var moneda = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, string.Format(System.Globalization.CultureInfo.InvariantCulture, Insertar, "00000000-0000-7000-8000-000000000001", "mxn", 1)));
+        var version = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, string.Format(System.Globalization.CultureInfo.InvariantCulture, Insertar, "00000000-0000-7000-8000-000000000001", "MXN", 0)));
+        var huerfana = await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, string.Format(System.Globalization.CultureInfo.InvariantCulture, Insertar, "00000000-0000-7000-8000-0000000000ff", "MXN", 1)));
+
+        Assert.Contains("ck_core_empresa_moneda", moneda.Message, StringComparison.Ordinal);
+        Assert.Contains("ck_core_empresa_version", version.Message, StringComparison.Ordinal);
+        Assert.Contains("fk_core_empresa_organizacion_id", huerfana.Message, StringComparison.Ordinal);
+    }
+}

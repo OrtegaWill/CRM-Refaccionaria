@@ -3,6 +3,7 @@
     <AssemblyName>Plataforma.Core.Aplicacion</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
     <ProjectReference Include="../Core.Dominio/Plataforma.Core.Dominio.csproj" />
     <ProjectReference Include="../Core.Contratos/Plataforma.Core.Contratos.csproj" />
   </ItemGroup>
