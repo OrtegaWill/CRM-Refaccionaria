@@ -1,15 +1,15 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después.
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador.
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main` en el commit `bb3c0c0`, igual a `origin/main` al guardar este punto de control.
+- Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. El siguiente paso es redactar el ADR-014 y tomar tres decisiones técnicas antes de planear la iteración de las primeras tablas.
+El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. Además hay un prototipo de interfaz del POS con propuesta de Design System, **pendiente de aprobación**. Los siguientes pasos son decidir sobre el prototipo y redactar el ADR-014 con tres decisiones técnicas antes de planear la iteración de las primeras tablas.
 
 ---
 
@@ -21,7 +21,9 @@ El expediente de ingeniería está completo y aprobado, la construcción empezó
 
 **Fase.** Las cinco fases de ingeniería (descubrimiento, requisitos, arquitectura, backlog, especificaciones) están aprobadas. El proyecto está en **construcción, Etapa 1 del roadmap (cimientos de E1)**.
 
-**Actividad que se desarrollaba.** Cierre de la iteración IT-001. Quedó cerrada. Al pausar, el coordinador había preguntado a Ortega si redactaba el ADR-014 y planeaba las dos iteraciones siguientes; **esa pregunta quedó sin respuesta**.
+**Actividad que se desarrollaba.** Después de cerrar IT-001, Ortega pidió un prototipo de interfaz del POS hecho con Claude Design. Quedó terminado, publicado y en el repositorio (sección B.5), y espera su aprobación. Sigue sin respuesta la pregunta anterior: si se redacta el ADR-014 y se planean las dos iteraciones siguientes.
+
+**Relación del prototipo con el resto.** Es una exploración de diseño: no cambia la arquitectura, el expediente ni el código. Si se aprueba, se vuelve la referencia visual oficial y entra a la construcción por la iteración de la aplicación web (IT-002), a través de especificaciones aprobadas.
 
 **Relación con las demás fases.** La construcción sigue el método de desarrollo guiado por especificaciones (`EXP/10-sdd/metodologia-sdd.md`): solo se programa lo que tiene especificación Aprobada y plan técnico aprobado. IT-001 cubrió el paso 1 de los ocho del orden de implementación de SPEC-CORE-001. La Etapa 1 completa son las especificaciones SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001.
 
@@ -90,6 +92,50 @@ NO VERIFICADO: la batería de pruebas no se volvió a ejecutar en local sobre `m
 | GitHub CLI (`gh`) | 2.4.0 | Sesión iniciada como OrtegaWill. Versión antigua: no tiene `gh pr checks --watch` ni `gh run list --branch`; usar `gh run watch <id>` |
 | Node | 12.22.9 | **No sirve para Angular actual.** Hay que actualizarlo antes de IT-002 |
 
+Modelo del coordinador: fijado en Claude Opus 5.5 (`claude-opus-5-5`) en `.claude/agents/coordinador.md` y como modelo por omisión del repositorio en `.claude/settings.json` (commit `b7114a7`). Ortega también lo eligió con `/model` como su modelo por omisión.
+
+### B.5 Prototipo de interfaz del POS y Design System
+
+Pedido por Ortega con un prompt de diseño UX/UI completo: POS moderno de escritorio, reutilizable como lenguaje visual de toda la plataforma. Hecho con Claude Design.
+
+- **Prototipo en línea:** https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o (privado: solo lo abre Ortega hasta que lo comparta desde el menú *Share*).
+- **En el repositorio:** carpeta `Prototipo/` (commit `be3e961`). Guía de todo el contenido en `Prototipo/README.md`.
+
+| Pantalla | Archivo | Tipo |
+|---|---|---|
+| POS — escritorio, con las 18 vistas pedidas | `Prototipo/project/Main.dc.html` | Interactivo, claro y oscuro |
+| POS — tablet táctil | `Prototipo/project/Tablet.dc.html` | Estático |
+| Móvil — precio y existencias | `Prototipo/project/Movil.dc.html` | Estático, oscuro |
+| Catálogo de productos | `Prototipo/project/Catalogo.dc.html` | Interactivo |
+| Clientes (CRM) | `Prototipo/project/Clientes.dc.html` | Interactivo |
+| Design System | `Prototipo/project/DesignSystem.dc.html` | Estático |
+
+| Documento | Contenido |
+|---|---|
+| `Prototipo/README.md` | Concepto, justificación, vistas, flujos, navegación, responsive, atajos, funciones simuladas, evaluación y segunda iteración, recomendaciones |
+| `Prototipo/design-system/DESIGN-SYSTEM.md` | Tokens, componentes, patrones y reutilización por módulo |
+| `Prototipo/design-system/tokens.css` | Tokens en CSS, modo claro y oscuro |
+| `Prototipo/GUIA-ANGULAR.md` | Librerías, estructura, atajos, accesibilidad y operación sin conexión en Angular |
+
+Principales decisiones de diseño (todas PROPUESTAS):
+
+- Grafito con un solo acento azul; color semántico solo para estados y siempre con texto.
+- Contrastes calculados con la fórmula WCAG: todos los pares de texto superan 4.5:1.
+- Búsqueda única de 52 px con el ticket fijo a la derecha.
+- Venta en efectivo: `F9` y luego Enter.
+- `F6` descartado por chocar con el navegador; cobrar pasa a `F9`.
+- «Sin internet» no detiene la venta; solo «Sin servidor de sucursal» bloquea el cobro.
+- Recomendación técnica: Angular CDK con componentes propios, sin Material, PrimeNG ni Tailwind.
+
+Verificación del prototipo:
+
+- Hecho: autoevaluación con los diez criterios del prompt y una segunda iteración con cambios. Están documentadas en `Prototipo/README.md` §10.
+- NO VERIFICADO:
+  - el coordinador nunca vio el prototipo renderizado;
+  - no se comprobó visualmente a 1366 × 768;
+  - no hubo prueba con usuarios, ni con lector de pantalla, ni con escáner real.
+- Todos los datos del prototipo son ficticios y no registra ninguna operación.
+
 ---
 
 ## C. Actividades terminadas
@@ -111,6 +157,8 @@ Terminadas y aprobadas por Ortega:
 
 Terminado pero **no** aprobado ni verificado por completo:
 
+- El prototipo de interfaz del POS y la propuesta de Design System (`Prototipo/`): espera la aprobación de Ortega.
+
 - Las otras dieciocho especificaciones están escritas y siguen en **Borrador**.
 - Las tres guías de reglas de `.claude/skills/` solo tienen una nota de vigencia.
 - Los diagramas Mermaid del expediente nunca se renderizaron: NO VERIFICADO que se dibujen bien.
@@ -122,20 +170,28 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** cierre de IT-001: fusión del pull request 1, liberación de reservas y actualización de los documentos de cierre.
-- **Último commit:** `bb3c0c0` "Cierra IT-001: aceptada e integrada (DEC-064)", publicado en `origin/main`.
-- **Últimos archivos modificados:** `docs/iteraciones/IT-001.md`, `docs/estado.md`, `EXP/00-governance/registro-decisiones.md`, `refaccionarias-platform/README.md`, `EXP/04-architecture/arquitectura-modular.md`, `EXP/05-data-model/estrategia-migraciones.md`, `EXP/09-testing/matriz-trazabilidad.md`. Después de ese commit, solo este archivo y la referencia a él en `docs/estado.md`.
-- **Último entregable:** el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
+- **Última actividad ejecutada:** prototipo de interfaz del POS con Claude Design, publicado y subido a `Prototipo/`; después, esta actualización del punto de control.
+- **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
+  - `b7114a7`: modelo del coordinador;
+  - `be3e961`: prototipo;
+  - `34ef304`: punto de control;
+  - el commit de esta actualización.
+- **Últimos archivos modificados:** este archivo. Antes, todo lo de `Prototipo/`.
+- **Últimos entregables:**
+  - el prototipo (`Prototipo/` y el enlace de la sección B.5);
+  - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
 - **Iteraciones abiertas:** ninguna. **Reservas de archivos vigentes:** ninguna. **Agentes trabajando:** ninguno.
 - **Pull requests abiertos:** ninguno. El 1 está fusionado.
 
 Cabos sueltos al guardar:
 
 1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: el worktree `/root/wt/IT-001`, la rama local y remota `iter/IT-001-estructura-backend`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
-2. **Pregunta sin responder:** "¿Redacto el ADR-014 y planeo esas dos iteraciones?" (IT-002 y la de reintentos al arrancar).
+2. **Preguntas sin responder:**
+   - "¿Redacto el ADR-014 y planeo esas dos iteraciones?" (IT-002 y la de reintentos al arrancar).
+   - ¿Se aprueba el prototipo como referencia visual oficial, o requiere cambios?
 3. **ADR-003 sin tocar:** no dice la serie 8.4 de MySQL porque un ADR aceptado no se edita. Va en el ADR-014.
 
-No hay ningún proceso a medias: nada quedó sin commit salvo este punto de control.
+No hay ningún proceso a medias ni nada sin commit.
 
 ---
 
@@ -165,6 +221,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (64 deci
 - 45 requisitos funcionales, 29 reglas de negocio y 39 requisitos no funcionales que propuso el análisis sin una decisión detrás, sobre todo cifras de rendimiento y respaldo y funciones de CRM. Conteo en `EXP/02-requirements/SRS.md` §7.
 - Las dieciocho especificaciones en Borrador.
 - ADR-014 "Acceso a datos y migraciones": recomendado por el aprobador, sin redactar.
+- Prototipo de interfaz del POS y Design System (`Prototipo/`): identidad visual, componentes, patrones, atajos (`F2`, `F3`, `F4`, `F8`, `F9`, `Ctrl K`) y recomendación de librerías para Angular. Ninguna de esas decisiones está registrada en el registro de decisiones hasta que Ortega apruebe el prototipo.
 
 ### PENDIENTE
 
@@ -197,10 +254,11 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
+| 0 | Revisar el prototipo y decidir: aprobar como referencia visual oficial o pedir cambios. Recomendado antes: cronometrar una venta con dos o tres cajeros del cliente | — | Decisión de Ortega |
 | 1 | Redactar el ADR-014 "Acceso a datos y migraciones" y que Ortega lo acepte | Decisiones técnicas 2, 3 y 4 de la sección E | Ninguno para redactarlo |
 | 2 | Decidir la forma de las rutas | — | Decisión de Ortega |
 | 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b) | — | Ninguno |
-| 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2 | Actualizar Node en el servidor | Node 12 no sirve |
+| 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Si el prototipo se aprueba, incluye tokens y componentes base del Design System (`Prototipo/GUIA-ANGULAR.md` §2.1) | Actualizar Node en el servidor; decisión sobre el prototipo | Node 12 no sirve |
 | 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 y 2 | Sin ellos no se debe crear la primera tabla |
 | 6 | Iteración 4: permisos, canal de peticiones, aislamiento, roles semilla (US-CORE-004); formato de error en 404 y 405 | 5 | — |
 | 7 | Iteración 5: cascarón y asistente inicial (cierra US-CORE-001) | 4 y 6 | — |
@@ -216,6 +274,12 @@ Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archiv
 
 ## G. Continuación del trabajo
 
+0. **Antes, o en paralelo:** que Ortega revise el prototipo (https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o) y decida. Si lo aprueba:
+   - registrar la decisión en el registro de decisiones;
+   - llevar el Design System al expediente como documento de UX/UI;
+   - usarlo como base de IT-002.
+
+   Si pide cambios, se ajustan los archivos de `Prototipo/project/` y se vuelve a publicar en el mismo enlace.
 1. **Qué sigue.** Redactar el ADR-014 "Acceso a datos y migraciones" y presentar a Ortega las tres decisiones técnicas abiertas (forma de las rutas, formato del identificador, arrancar sin migrar).
 2. **Por qué a continuación.** La siguiente iteración con valor para el negocio crea las primeras tablas. Si se crean con el formato de identificador por omisión o con una forma de rutas no decidida, corregirlo después obliga a migrar datos y a reescribir cada módulo. Es barato decidirlo ahora y caro después.
 3. **Qué se necesita.**
@@ -244,6 +308,7 @@ Antes de hacer nada, lee en este orden:
 2. docs/estado.md
 3. CLAUDE.md
 4. docs/iteraciones/IT-001.md, secciones "Reporte del aprobador" y "Pendientes y deuda"
+5. Prototipo/README.md
 
 Después comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list, git branch -a
@@ -254,10 +319,12 @@ Dime en 10 líneas: en qué estamos, qué quedó pendiente, qué decisiones
 esperan mi respuesta y cuál es el siguiente paso. No programes ni lances
 agentes hasta que yo te lo indique.
 
-El siguiente paso previsto es redactar el ADR-014 "Acceso a datos y
-migraciones" y presentarme tres decisiones: forma de las rutas, formato
-del identificador en la base y si puede existir en producción la opción
-de arrancar sin migrar.
+Hay dos frentes abiertos:
+1. El prototipo de interfaz del POS (Prototipo/), pendiente de mi
+   aprobación o de cambios.
+2. Redactar el ADR-014 "Acceso a datos y migraciones" y presentarme tres
+   decisiones: forma de las rutas, formato del identificador en la base y
+   si puede existir en producción la opción de arrancar sin migrar.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
@@ -281,6 +348,7 @@ Reglas y criterios que deben conservarse al retomar:
 |---|---|
 | Estado y cola de la construcción | `docs/estado.md` |
 | Todo sobre IT-001 | `docs/iteraciones/IT-001.md` |
+| El prototipo de interfaz y el Design System | `Prototipo/README.md` |
 | Reglas de los agentes | `CLAUDE.md`, `.claude/agents/`, `docs/estrategia-agentes.md` |
 | Decisiones | `EXP/00-governance/registro-decisiones.md` |
 | Solicitudes de cambio | `EXP/00-governance/cambios/SC-001.md`, `SC-002.md` |
