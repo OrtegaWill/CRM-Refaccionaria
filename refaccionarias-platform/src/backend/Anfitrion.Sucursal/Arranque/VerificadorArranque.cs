@@ -27,8 +27,9 @@ public sealed class FuenteDeRutas
 
 /// <summary>
 /// Primera verificación del arranque (SPEC-CORE-001 §9): valida el grafo de módulos, el formato del identificador en la cadena de conexión (ADR-014 D3) y exige que toda ruta
-/// real declare su permiso o se marque sin sesión, y que coincida con lo que su módulo declaró.
-/// En esta iteración solo se declara; la evaluación del permiso llega con la sesión.
+/// real declare su permiso o se marque sin sesión (DEC-067: la ruta se declara una sola vez, al mapearla, con
+/// <c>.ConPermiso(...)</c> o <c>.SinSesion()</c>) y que el permiso exista en la declaración de su módulo.
+/// Por ahora solo se declara; la evaluación del permiso llega con la sesión.
 /// </summary>
 public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRutas fuente, IConfiguration configuracion) : IHostedService
 {
@@ -84,7 +85,6 @@ public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRu
         var resto = patron[Prefijo.Length..];
         var corte = resto.IndexOf('/', StringComparison.Ordinal);
         var codigo = corte < 0 ? resto : resto[..corte];
-        var relativa = corte < 0 ? "/" : resto[corte..];
 
         var modulo = modulos.FirstOrDefault(m => m.Declaracion.Codigo == codigo);
         if (modulo is null)
@@ -96,21 +96,6 @@ public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRu
         if (metadato.Acceso.Permiso is { } permiso && !modulo.Declaracion.Permisos.Contains(permiso))
         {
             problemas.Add($"La ruta {patron} usa el permiso '{permiso}', que el módulo '{codigo}' no declara.");
-        }
-
-        var metodos = ruta.Metadata.GetMetadata<HttpMethodMetadata>()?.HttpMethods ?? [];
-        foreach (var metodo in metodos)
-        {
-            var declarada = modulo.Declaracion.Rutas.FirstOrDefault(r =>
-                string.Equals(r.Metodo, metodo, StringComparison.OrdinalIgnoreCase) && r.Patron == relativa);
-            if (declarada is null)
-            {
-                problemas.Add($"La ruta {metodo} {patron} no está en la declaración del módulo '{codigo}'.");
-            }
-            else if (declarada.Acceso != metadato.Acceso)
-            {
-                problemas.Add($"La ruta {metodo} {patron} tiene un acceso distinto al declarado por el módulo '{codigo}'.");
-            }
         }
     }
 }

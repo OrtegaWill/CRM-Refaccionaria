@@ -77,7 +77,7 @@ public sealed class ReglasDeModulosPruebas
     [Fact]
     public void La_tabla_es_un_grafo_valido_sin_ciclos()
     {
-        var declaraciones = TablaDeModulos.Todos.Select(m => new Plataforma.Compartido.Modulos.ModuloDeclaracion(m.Codigo, m.Dependencias, [], []));
+        var declaraciones = TablaDeModulos.Todos.Select(m => new Plataforma.Compartido.Modulos.ModuloDeclaracion(m.Codigo, m.Dependencias, []));
         Plataforma.Compartido.Modulos.ValidadorModulos.Validar(declaraciones);
     }
 

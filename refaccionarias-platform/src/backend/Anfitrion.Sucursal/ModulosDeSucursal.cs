@@ -1,10 +1,24 @@
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Api;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Anfitrion.Sucursal;
 
-/// <summary>Módulos que el anfitrión de sucursal carga. Cada iteración que agrega un módulo lo agrega aquí.</summary>
+/// <summary>
+/// Un módulo que el producto contiene. Se migra siempre, lo use o no la empresa (estrategia-migraciones §2, regla 4; ADR-014 D4).
+/// </summary>
+public sealed record ModuloDelProducto(ModuloDeclaracion Declaracion);
+
+/// <summary>
+/// Las dos listas del anfitrión (ADR-014 D4): los módulos que el producto contiene, que se migran siempre, y los módulos
+/// cargados para atender peticiones. Habilitar un módulo para una empresa es un permiso en tiempo de ejecución y no instala
+/// nada (SPEC-CORE-002). Cada iteración que agrega un módulo lo agrega en las dos listas.
+/// </summary>
 public static class ModulosDeSucursal
 {
+    /// <summary>Módulos cargados: los que registran servicios y rutas.</summary>
     public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo()];
+
+    /// <summary>Módulos del producto: los que se migran siempre. Incluye al menos todo lo cargado.</summary>
+    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion)];
 }
