@@ -1,0 +1,108 @@
+<label class="etiqueta" [id]="idEtiqueta" [attr.for]="buscable() ? idControl : null">{{
+  etiqueta()
+}}</label>
+<div
+  class="control"
+  cdkOverlayOrigin
+  #origen
+  #disparador="cdkOverlayOrigin"
+  [class.abierto]="abierto()"
+  [class.deshabilitado]="deshabilitado()"
+  [class.con-error]="hayError()"
+>
+  @if (buscable()) {
+    <input
+      #control
+      class="entrada"
+      role="combobox"
+      type="text"
+      autocomplete="off"
+      aria-autocomplete="list"
+      [id]="idControl"
+      [value]="textoControl()"
+      [placeholder]="marcador()"
+      [disabled]="deshabilitado()"
+      [attr.aria-expanded]="abierto()"
+      [attr.aria-controls]="abierto() ? idLista : null"
+      [attr.aria-activedescendant]="idActivo()"
+      [attr.aria-invalid]="hayError() ? 'true' : null"
+      [attr.aria-describedby]="hayError() ? idError : null"
+      (input)="alEscribir($event)"
+      (click)="alternar()"
+      (keydown)="alPulsar($event)"
+      (blur)="cerrar()"
+    />
+  } @else {
+    <div
+      #control
+      class="entrada"
+      role="combobox"
+      [id]="idControl"
+      [attr.tabindex]="deshabilitado() ? null : 0"
+      [attr.aria-labelledby]="idEtiqueta"
+      [attr.aria-expanded]="abierto()"
+      [attr.aria-controls]="abierto() ? idLista : null"
+      [attr.aria-activedescendant]="idActivo()"
+      [attr.aria-disabled]="deshabilitado() ? 'true' : null"
+      [attr.aria-invalid]="hayError() ? 'true' : null"
+      [attr.aria-describedby]="hayError() ? idError : null"
+      (click)="alternar()"
+      (keydown)="alPulsar($event)"
+      (blur)="cerrar()"
+    >
+      @if (opcionElegida(); as e) {
+        {{ e.etiqueta }}
+      } @else {
+        <span class="marcador">{{ marcador() }}</span>
+      }
+    </div>
+  }
+  <svg class="chevron" [lucideIcon]="icono" size="1.15em" aria-hidden="true"></svg>
+</div>
+@if (error(); as e) {
+  <p class="error" [id]="idError" role="alert">{{ e }}</p>
+}
+
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="disparador"
+  [cdkConnectedOverlayOpen]="abierto()"
+  [cdkConnectedOverlayPositions]="posiciones"
+  [cdkConnectedOverlayMinWidth]="ancho()"
+  (overlayOutsideClick)="alClicFuera($event)"
+  (detach)="cerrar()"
+>
+  <ul
+    class="ui-selector-lista"
+    role="listbox"
+    [id]="idLista"
+    [attr.aria-labelledby]="idEtiqueta"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (o of visibles(); track $index) {
+      <li
+        class="ui-selector-opcion"
+        role="option"
+        [id]="idOpcion($index)"
+        [class.activa]="$index === indiceActivo()"
+        [attr.aria-selected]="esElegida(o)"
+        [attr.aria-disabled]="o.deshabilitada ? 'true' : null"
+        tabindex="-1"
+        (click)="elegir($index)"
+        (keydown)="alPulsar($event)"
+        (mousemove)="o.deshabilitada ? null : indiceActivo.set($index)"
+      >
+        {{ o.etiqueta }}
+      </li>
+    } @empty {
+      <li
+        class="ui-selector-opcion ui-selector-vacia"
+        role="option"
+        aria-selected="false"
+        aria-disabled="true"
+      >
+        {{ textoSinResultados() }}
+      </li>
+    }
+  </ul>
+</ng-template>

@@ -1,0 +1,35 @@
+<div class="grupo" role="group" [attr.aria-label]="etiqueta()">
+  <button
+    type="button"
+    class="paso"
+    [disabled]="deshabilitado() || enMinimo()"
+    [attr.aria-label]="'Disminuir ' + etiqueta().toLowerCase()"
+    (click)="disminuir()"
+  >
+    <svg [lucideIcon]="iconoMenos" size="1.15em" aria-hidden="true"></svg>
+  </button>
+  <input
+    class="campo"
+    type="number"
+    inputmode="decimal"
+    [attr.aria-label]="etiqueta()"
+    [value]="valor()"
+    [min]="minimo()"
+    [attr.max]="maximo()"
+    [step]="paso()"
+    [disabled]="deshabilitado()"
+    [attr.aria-describedby]="mensaje() ? idMensaje : null"
+    (change)="confirmar($event)"
+    (keydown.enter)="alPulsarEnter($event)"
+  />
+  <button
+    type="button"
+    class="paso"
+    [disabled]="deshabilitado() || enMaximo()"
+    [attr.aria-label]="'Aumentar ' + etiqueta().toLowerCase()"
+    (click)="aumentar()"
+  >
+    <svg [lucideIcon]="iconoMas" size="1.15em" aria-hidden="true"></svg>
+  </button>
+</div>
+<p class="mensaje" [id]="idMensaje" role="status" aria-live="polite">{{ mensaje() }}</p>

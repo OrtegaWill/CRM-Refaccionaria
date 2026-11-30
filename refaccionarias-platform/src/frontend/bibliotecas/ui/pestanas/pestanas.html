@@ -1,0 +1,27 @@
+<div class="lista" role="tablist" [attr.aria-label]="etiqueta()" (focusout)="alSalir($event)">
+  @for (p of pestanas(); track p.clave; let i = $index) {
+    <button
+      type="button"
+      role="tab"
+      class="pestana"
+      [id]="idPestana(i)"
+      [attr.aria-selected]="i === indiceActivo()"
+      [attr.aria-controls]="i === indiceActivo() ? idPanel : null"
+      [disabled]="p.deshabilitada"
+      [tabIndex]="i === indiceTab() ? 0 : -1"
+      (click)="elegir(i)"
+      (keydown)="alPulsar($event, i)"
+    >
+      {{ p.etiqueta }}
+    </button>
+  }
+</div>
+<div
+  class="panel"
+  role="tabpanel"
+  tabindex="0"
+  [id]="idPanel"
+  [attr.aria-labelledby]="indiceActivo() >= 0 ? idPestana(indiceActivo()) : null"
+>
+  <ng-content />
+</div>

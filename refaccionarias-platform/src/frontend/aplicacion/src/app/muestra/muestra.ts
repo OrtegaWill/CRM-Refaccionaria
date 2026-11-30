@@ -15,6 +15,15 @@ import {
   Campo,
   ClaveFila,
   ColumnaTabla,
+  Contador,
+  NotificacionServicio,
+  Notificaciones,
+  OpcionSegmentada,
+  OpcionSelector,
+  Pestana,
+  Pestanas,
+  Segmentado,
+  Selector,
   EstadoVacio,
   Esqueleto,
   Insignia,
@@ -39,7 +48,22 @@ interface FilaMuestra {
  */
 @Component({
   selector: 'app-muestra',
-  imports: [Aviso, Boton, Busqueda, Campo, EstadoVacio, Esqueleto, Insignia, Tabla, Tecla],
+  imports: [
+    Aviso,
+    Boton,
+    Busqueda,
+    Campo,
+    Contador,
+    EstadoVacio,
+    Esqueleto,
+    Insignia,
+    Notificaciones,
+    Pestanas,
+    Segmentado,
+    Selector,
+    Tabla,
+    Tecla,
+  ],
   templateUrl: './muestra.html',
   styleUrl: './muestra.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -87,6 +111,58 @@ export class Muestra {
       a[clave] < b[clave] ? -signo : a[clave] > b[clave] ? signo : 0,
     );
   });
+
+  protected readonly almacenes: OpcionSelector[] = [
+    { valor: 'central', etiqueta: 'Almacén central' },
+    { valor: 'norte', etiqueta: 'Bodega norte' },
+    { valor: 'sur', etiqueta: 'Bodega sur', deshabilitada: true },
+    { valor: 'arbol', etiqueta: 'Sucursal Árbol' },
+    { valor: 'centro', etiqueta: 'Sucursal centro' },
+  ];
+  protected readonly almacenSimple = signal<string | null>(null);
+  protected readonly almacenBuscable = signal<string | null>('norte');
+  protected readonly almacenConError = signal<string | null>(null);
+
+  protected readonly vistas: OpcionSegmentada[] = [
+    { valor: 'lista', etiqueta: 'Lista' },
+    { valor: 'tarjetas', etiqueta: 'Tarjetas' },
+  ];
+  protected readonly periodos: OpcionSegmentada[] = [
+    { valor: 'dia', etiqueta: 'Día' },
+    { valor: 'semana', etiqueta: 'Semana' },
+    { valor: 'mes', etiqueta: 'Mes' },
+    { valor: 'anio', etiqueta: 'Año', deshabilitada: true },
+  ];
+  protected readonly vista = signal<string | null>('lista');
+  protected readonly periodo = signal<string | null>('semana');
+
+  protected readonly secciones: Pestana[] = [
+    { clave: 'datos', etiqueta: 'Datos' },
+    { clave: 'historial', etiqueta: 'Historial' },
+    { clave: 'notas', etiqueta: 'Notas' },
+    { clave: 'archivo', etiqueta: 'Archivo', deshabilitada: true },
+  ];
+  protected readonly seccionAutomatica = signal<string | null>('datos');
+  protected readonly seccionManual = signal<string | null>('datos');
+
+  protected readonly cantidadTactil = signal(3);
+  protected readonly cantidadCompacta = signal(1);
+  protected readonly cantidadAcotada = signal(5);
+
+  private readonly notificaciones = inject(NotificacionServicio);
+
+  protected notificar(): void {
+    this.notificaciones.mostrar('Cambios guardados');
+  }
+
+  protected notificarEnCola(): void {
+    this.notificaciones.mostrar('Primera notificación');
+    this.notificaciones.mostrar('Segunda notificación');
+  }
+
+  protected notificarReemplazando(): void {
+    this.notificaciones.mostrar('Esta sustituye a las demás', { reemplazar: true });
+  }
 
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly contenidoPanel = viewChild.required<TemplateRef<never>>('contenidoPanel');
