@@ -85,6 +85,11 @@
   --scrim: rgba(15, 18, 24, .38);
   --shadow-1: 0 1px 2px rgba(16, 24, 40, .05), 0 1px 3px rgba(16, 24, 40, .07);
   --shadow-pop: 0 16px 40px rgba(16, 24, 40, .18), 0 2px 8px rgba(16, 24, 40, .08);
+  /* Elevación de tarjetas y paneles: dos capas (contacto + difusa) */
+  --shadow-card: 0 1px 3px rgba(16, 24, 40, .08), 0 8px 20px -4px rgba(16, 24, 40, .10);
+  --shadow-card-hover: 0 2px 6px rgba(16, 24, 40, .10), 0 16px 32px -6px rgba(16, 24, 40, .16);
+  --shadow-panel: -1px 0 3px rgba(16, 24, 40, .06), -10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la derecha */
+  --shadow-panel-r: 1px 0 3px rgba(16, 24, 40, .06), 10px 0 28px -8px rgba(16, 24, 40, .12);   /* panel fijo a la izquierda */
 }
 
 .theme-dark {
@@ -112,6 +117,10 @@
   --scrim: rgba(0, 0, 0, .58);
   --shadow-1: 0 1px 2px rgba(0, 0, 0, .4);
   --shadow-pop: 0 18px 48px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4);
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, .45), 0 8px 22px -4px rgba(0, 0, 0, .50);
+  --shadow-card-hover: 0 2px 6px rgba(0, 0, 0, .50), 0 16px 34px -6px rgba(0, 0, 0, .60);
+  --shadow-panel: -1px 0 3px rgba(0, 0, 0, .40), -10px 0 30px -8px rgba(0, 0, 0, .55);
+  --shadow-panel-r: 1px 0 3px rgba(0, 0, 0, .40), 10px 0 30px -8px rgba(0, 0, 0, .55);
 }
 
 /* Cifras tabulares en todo importe */

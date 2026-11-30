@@ -55,7 +55,7 @@ Todo importe usa cifras tabulares (`.num`). Las dos familias tienen licencia SIL
 
 - Espaciado en escala de 4: 4, 8, 12, 16, 20, 24, 32, 48.
 - Radios: 7 (controles pequeños), 8 (controles), 12 (tarjetas, tablas), 16 (tarjetas táctiles), píldora.
-- Elevación: 0 = borde; 1 = hover; pop = paneles y diálogos.
+- Elevación (dos capas: sombra de contacto + sombra difusa): `--shadow-card` en toda tarjeta, contenedor de tabla, barra de pestañas y tarjeta de operación; `--shadow-card-hover` en tarjetas interactivas al pasar el cursor (suben 2 px; sin movimiento con «reducir movimiento»); `--shadow-panel` / `--shadow-panel-r` en paneles fijos (venta en curso, lista de órdenes); `--shadow-pop` en diálogos y paneles laterales. Ajuste del 30 nov 2026 con la referencia `../referencias/estilo-tarjetas.jpg` (solo el estilo de tarjeta).
 - Controles: 28 (compacto), 36 (normal), 44 (táctil), 54 (acción principal del POS).
 - Estructura: riel del POS 76 px; barra lateral administrativa 232 px; barra superior 52 px; barra de estado 30 px; ticket 400 px.
 - Breakpoints: escritorio ≥ 1366, compacto 1024–1365, tablet 768–1023, móvil < 768.
@@ -78,7 +78,7 @@ Todo importe usa cifras tabulares (`.num`). Las dos familias tienen licencia SIL
 | Modal | centrado | Decidir o confirmar: descuento, cobro. Atrapa el foco; `Esc` cierra |
 | Drawer | lateral derecho | Consultar o editar algo relacionado: producto, cliente. Conserva la pantalla de fondo |
 | Data grid | encabezado, fila, fila seleccionada, selección múltiple, vacío, cargando | Filas de 50–62 px; cifras a la derecha; códigos en mono; desplazamiento horizontal en pantallas angostas |
-| Card y tile | tarjeta de dato, tarjeta de producto, acceso rápido | Sin sombras en reposo |
+| Card y tile | tarjeta de dato, tarjeta de producto, acceso rápido | Elevadas en reposo con `--shadow-card`; el tile interactivo sube con `--shadow-card-hover` |
 | Navigation | riel (POS), barra lateral (módulos), paleta de comandos | La paleta es común a toda la plataforma |
 | Connection pill | en línea, sin internet, sincronizando, error, sin servidor | Clic para ver el detalle y los pendientes |
 | Kbd | — | Rótulo de atajo |
