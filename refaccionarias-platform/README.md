@@ -68,13 +68,13 @@ Ajustes respecto de la estructura pedida, con su motivo:
 - `08-specifications`: se agrega `catalogos`.
 - `02-requirements`: los requisitos funcionales están en dos archivos para mantener visible la frontera entre plataforma y giro.
 - `07-backlog`: las historias del taller tienen archivo propio.
-- No se crearon `src/`, `database/` ni `tests/`: no hay contenido que poner en ellas y la regla es no generar archivos vacíos. Su organización prevista está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
+- `src/` y `database/` se crean con la primera iteración de construcción (IT-001, `../docs/iteraciones/IT-001.md`). No se crea `tests/`: las pruebas viven junto al código. Su organización prevista está en `docs/04-architecture/arquitectura-modular.md` §8 y `docs/05-data-model/estrategia-migraciones.md` §3.
 
 ## Fuentes
 
-Los documentos fuente están en `../CRM-Refaccionaria-arranque/`. Los de producto no se modificaron; las reglas e instrucciones para agentes se actualizaron el 2026-11-30 (ver abajo). Su inventario y evaluación están en `docs/01-discovery/inventario-documental.md`. La directriz que originó este expediente está archivada sin cambios en `docs/00-governance/prompt-maestro.md`.
+Los documentos fuente de producto están en `../CRM-Refaccionaria-arranque/` y no se modificaron. Las reglas e instrucciones para agentes que estaban ahí se actualizaron y se movieron a la raíz del repositorio el 2026-11-30 (ver abajo). Su inventario y evaluación están en `docs/01-discovery/inventario-documental.md`. La directriz que originó este expediente está archivada sin cambios en `docs/00-governance/prompt-maestro.md`.
 
-Las reglas e instrucciones para agentes de `CRM-Refaccionaria-arranque/` (`CLAUDE.md`, `.claude/agents/`, `.claude/skills/`, estrategia y plantilla de iteración) están alineadas con este expediente desde el 2026-11-30 (DEC-057, `docs/00-governance/cambios/SC-001.md`). Son cinco agentes: coordinador, dos programadores, revisor y aprobador. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo (`docs/10-sdd/metodologia-sdd.md` §4).
+Las reglas e instrucciones para agentes están en la raíz del repositorio (`../CLAUDE.md`, `../.claude/agents/`, `../.claude/skills/`, `../docs/estrategia-agentes.md` y las plantillas de `../docs/`). Están alineadas con este expediente desde el 2026-11-30 (DEC-057, `docs/00-governance/cambios/SC-001.md`). Son cinco agentes: coordinador, dos programadores, revisor y aprobador. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo (`docs/10-sdd/metodologia-sdd.md` §4).
 
 ## Convenciones
 

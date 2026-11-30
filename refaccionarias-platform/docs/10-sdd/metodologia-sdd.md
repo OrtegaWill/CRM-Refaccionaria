@@ -80,7 +80,7 @@ La estrategia existente [D-03] se conserva para construir, ampliada a cinco agen
 
 La ficha de iteración existente [D-12] se mantiene; su campo de entrada pasa de "historia del backlog" a "especificación y tareas", y se le agregan el programador asignado y los archivos reservados (`plantillas.md` §3).
 
-Las reglas del archivo de instrucciones del repositorio de arranque [D-04], las definiciones de los agentes [D-08 a D-11], la estrategia [D-03], la plantilla de iteración [D-12] y las tres guías de reglas [D-05 a D-07] se actualizaron el 2026-11-30 (SC-001): cinco agentes, regla de exclusividad, los catorce módulos en lugar de M-nn, un solo motor de base de datos, sin Laravel, el taller en la segunda entrega y las especificaciones aprobadas como entrada. Las guías de reglas conservan su texto de origen con una nota de vigencia que remite a este expediente; no se reescribieron regla por regla.
+Las reglas del archivo de instrucciones del repositorio de arranque [D-04], las definiciones de los agentes [D-08 a D-11], la estrategia [D-03], la plantilla de iteración [D-12] y las tres guías de reglas [D-05 a D-07] se actualizaron el 2026-11-30 (SC-001): cinco agentes, regla de exclusividad, los catorce módulos en lugar de M-nn, un solo motor de base de datos, sin Laravel, el taller en la segunda entrega y las especificaciones aprobadas como entrada. Las guías de reglas conservan su texto de origen con una nota de vigencia que remite a este expediente; no se reescribieron regla por regla. Desde el 2026-11-30 esos archivos están en la raíz del repositorio (`CLAUDE.md`, `.claude/`, `docs/`), donde también se llevan el estado de la construcción (`docs/estado.md`) y las fichas de iteración (`docs/iteraciones/`).
 
 ## 5. Reglas del método
 

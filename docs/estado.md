@@ -5,21 +5,15 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 ## Dónde estamos
 
 - Etapa 0 del roadmap: supuestos confirmados (DEC-058), ADR aceptados (DEC-059), especificaciones de la Etapa 1 aprobadas (DEC-060).
-- Etapa 1 (cimientos): plan técnico de IT-001 **aprobado el 2026-11-30** (DEC-061). Falta preparar el entorno para lanzarla. No hay código.
+- Etapa 1 (cimientos): IT-001 **en curso** desde el 2026-11-30, con programador-1 (plan aprobado, DEC-061).
 
 ## Iteraciones abiertas y reservas vigentes
 
-Ninguna. Un programador solo toca archivos de una reserva vigente a su nombre.
+Un programador solo toca archivos de una reserva vigente a su nombre.
 
-| Iteración | Programador | Rama | Archivos o carpetas reservadas | Desde |
-|---|---|---|---|---|
-| — | — | — | — | — |
-
-## Reservas previstas (se activan al lanzarse la iteración)
-
-| Iteración | Programador | Rama | Archivos o carpetas | Estado |
-|---|---|---|---|---|
-| IT-001 Estructura de la solución y cimientos del servidor | programador-1 | `iter/IT-001-estructura-backend` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CRM-Refaccionaria-arranque/CLAUDE.md` (línea de comandos) | Plan aprobado; pendiente de lanzar |
+| Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
+|---|---|---|---|---|---|
+| IT-001 Estructura de la solución y cimientos del servidor — **En curso** | programador-1 | `iter/IT-001-estructura-backend` | `/root/wt/IT-001` | `refaccionarias-platform/src/backend/**`; `refaccionarias-platform/database/**`; `.github/workflows/backend.yml`; `.gitignore`; `CLAUDE.md` (línea de comandos); `docs/iteraciones/IT-001.md` (solo la sección "Reporte del programador") | 2026-11-30 |
 
 ## Cola
 
@@ -37,7 +31,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Solo 
 ## Bloqueos y pendientes para Ortega
 
 1. Hecho: plan de IT-001 y decisiones D1 a D8 aprobados.
-2. Instalar en el servidor de trabajo el SDK de .NET 10; hoy solo está el 8.0.
-3. Instalar `CLAUDE.md` y `.claude/` en la raíz del repositorio para que los agentes se carguen.
+2. Hecho: SDK de .NET 10 instalado en `/opt/dotnet`.
+3. Hecho: `CLAUDE.md`, `.claude/` y plantillas en la raíz del repositorio.
 4. Para la aplicación web (IT-002): el servidor de trabajo tiene Node 12, que no sirve para Angular actual.
 5. Datos del negocio que no bloquean la Etapa 1 pero sí etapas siguientes: PAC, política de devoluciones, descuentos y márgenes, datos reales del cliente, sistema operativo del servidor de sucursal.

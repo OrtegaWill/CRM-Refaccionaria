@@ -44,7 +44,7 @@ Mientras se construye una entrega, el análisis prepara y somete a aprobación l
 - Las decisiones solo viven en `registro-decisiones.md`; los demás documentos las citan.
 - Todo cambio a un documento aprobado pasa por `10-sdd/control-cambios.md`.
 - La trazabilidad se mantiene en `09-testing/matriz-trazabilidad.md` y se revisa en cada liberación.
-- Las fuentes originales en `CRM-Refaccionaria-arranque/` no se editan; son archivo histórico.
+- Las fuentes originales de producto en `CRM-Refaccionaria-arranque/` no se editan; son archivo histórico. Las reglas de agentes que estaban ahí se movieron a la raíz del repositorio el 2026-11-30.
 
 ## 6. Qué se aprueba y quién
 
