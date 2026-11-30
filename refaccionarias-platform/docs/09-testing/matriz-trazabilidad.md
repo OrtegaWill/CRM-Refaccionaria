@@ -373,4 +373,8 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | ADR-014 D1: ORM con soporte y sin GPL | IT-003 | `Directory.Packages.props` | `Arquitectura/LicenciasPruebas` | Cubierto: Entity Framework Core 10.0.15 y Microting 10.0.14 (MIT); Pomelo y los paquetes de Oracle prohibidos |
 | ADR-014 D3 y ADR-004: identificador `BINARY(16)` ordenado por tiempo | IT-003 | `Compartido/Configuracion/CadenaConexionPlataforma.cs` | `Integracion/Datos/IdentificadorEnBasePruebas` (`AC_IT003_5`, `AC_IT003_6`, `AC_IT003_7`); `Unitarias/Configuracion/CadenaConexionPlataformaPruebas` | Cubierto. Falta probar que el contexto real de cada módulo usa la cadena normalizada: criterio obligatorio de la iteración 3 |
 | ADR-014 D6: versión de MySQL en un solo lugar | IT-003 | `Compartido/Configuracion/VersionMySql.cs` | `Arquitectura/VersionMySqlPruebas` (`AC_IT003_8`) | Cubierto |
+| ADR-014 D2: contexto por módulo y transacción compartida | IT-004 | `Compartido/Datos/`, `Core.Infraestructura/Datos/` | `Integracion/Datos/OperacionCompartidaPruebas` (`AC_IT004_4_*`), `ModeloContraEsquemaPruebas` | Cubierto |
+| ADR-014 D4: migrar todos los módulos del producto | IT-004 | `Anfitrion.Sucursal/ModulosDeSucursal.cs`, `Arranque/MigracionesAlArrancar.cs` | `AC_IT004_6_*`; carpeta inexistente y ruta relativa en `MigracionesPruebas` | Cubierto |
+| DEC-067: rutas declaradas una vez | IT-004 | `Compartido/Modulos/` | `AC_IT001_6_*`, `AC_IT004_3_*` | Cubierto |
+| FR-CORE-001 a 003 (parcial), BR-CORE-005 | IT-004 | `Modulos/Core/` | `AC_IT004_8_*`, `AC_IT004_9_*`, `AC_IT004_10_*`; `Unitarias/Core/ReglasDeDominioPruebas` | Parcial: sin rutas, historial ni baja |
 

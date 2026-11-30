@@ -7,7 +7,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 ## Dónde estamos
 
 - Etapa 0 del roadmap: supuestos confirmados (DEC-058), ADR aceptados (DEC-059), especificaciones de la Etapa 1 aprobadas (DEC-060).
-- Etapa 1 (cimientos): **IT-001 aceptada e integrada** el 2026-11-30 (DEC-064, pull request 1). **IT-003 aceptada e integrada** el mismo día (DEC-069, pull request 2): el servidor corre sobre Entity Framework Core 10. El servidor de sucursal arranca, responde su salud y queda vigilado por pruebas de arquitectura, migraciones repetibles e integración continua. Todavía no hay ninguna historia de usuario construida.
+- Etapa 1 (cimientos), todas el 2026-11-30: **IT-001** (DEC-064, pull request 1), **IT-003** (DEC-069, pull request 2: Entity Framework Core 10) e **IT-004** (DEC-072, pull request 4: primeras tablas `core_organizacion`, `core_empresa`, `core_sucursal`) aceptadas e integradas. El servidor de sucursal arranca, responde su salud y queda vigilado por pruebas de arquitectura, migraciones repetibles e integración continua. Todavía no hay ninguna historia de usuario construida.
 
 ## Iteraciones abiertas y reservas vigentes
 
@@ -15,8 +15,8 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-004 Primeras tablas: organización, empresa y sucursal | programador-1 | `iter/IT-004-organizacion` | `/root/wt/IT-004` | Bajo `refaccionarias-platform/src/backend/`: `Compartido/Modulos/`, `Compartido/Migraciones/`, `Compartido/Datos/`, `Anfitrion.Sucursal/ModulosDeSucursal.cs`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Anfitrion.Sucursal/Arranque/`, `Modulos/Core/`, archivos nuevos de `Pruebas/Unitarias/`, `Pruebas/Arquitectura/` (solo si cambia una regla por P4), `Pruebas/Integracion/Anfitrion/`, `Base/`, `Datos/`, `Migraciones/`, `Core/`, `LEEME.md`. Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
 | IT-002 Estructura de la aplicación web y base del Design System | programador-2 | `iter/IT-002-aplicacion-web` | `/root/wt/IT-002` | `refaccionarias-platform/src/frontend/` (completa, nueva); `.github/workflows/frontend.yml` (nuevo) | 2026-11-30 |
+| IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`. Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -24,6 +24,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 |---|---|---|---|
 | IT-001 Estructura de la solución y cimientos del servidor | programador-1 | Aceptada; 12 criterios verificados; 21 pendientes registrados en su ficha | 2026-11-30 |
 | IT-003 Cambio del ORM a Entity Framework Core 10 | programador-1 | Aceptada (DEC-069); 11 criterios verificados; EF Core 10.0.15 y Microting 10.0.14; pull request 2 | 2026-11-30 |
+| IT-004 Primeras tablas: organización, empresa y sucursal | programador-1 | Aceptada (DEC-072); 13 criterios; `core/0001`; transacción compartida; rutas declaradas una vez; pull request 4 | 2026-11-30 |
 
 ## Cola
 
@@ -33,8 +34,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 |---|---|---|---|---|
 | 2 | **IT-002 Estructura de la aplicación web y base del Design System** (ficha `docs/iteraciones/IT-002.md`; plan aprobado, DEC-071; **en curso**). Angular 22, tokens, tema, fuentes, cinco componentes base y marco del cascarón. programador-2 | SPEC-CORE-001, parte del paso 7; DEC-065 | — | IT-004 (sin archivos en común) |
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5); de IT-003: cadena mal escrita dentro del mensaje agrupado, salida limpia en lugar del código 134 y comentario largo en `VerificadorArranque.cs` (por planear; DEC-063, SC-002, DEC-066) | SPEC-CORE-001, paso 1 | — | Por definir |
-| 3 | **IT-004 Primeras tablas: organización, empresa y sucursal** (ficha `docs/iteraciones/IT-004.md`; plan aprobado, DEC-070; **en curso**). Incluye el resto del ADR-014 (D2, D4), rutas declaradas una vez (DEC-067) y la cadena normalizada en el contexto real (pendiente de IT-003). Sin rutas de administración hasta que haya sesión y permisos | SPEC-CORE-001, paso 2 | US-CORE-001 (parte) | IT-002 (no 2b) |
-| 3b | IT-005 Usuarios y sesión (por planear). Decisiones previas: token de terminal sin SYN-001, formato de tokens, derivación de contraseñas | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 | Por definir |
+| 3b | **IT-005 Usuarios y sesión** (ficha `docs/iteraciones/IT-005.md`; plan aprobado por delegación, DEC-071; **en curso**). Tokens opacos con resumen, PBKDF2, bloqueo por intentos, puerto de dispositivo con implementación solo de desarrollo | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 (servidor) | Iteración de interfaz |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405 | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |

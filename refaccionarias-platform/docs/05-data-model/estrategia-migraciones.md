@@ -37,7 +37,9 @@ Que cualquier base —la de una sucursal nueva, la de una sucursal en operación
 - De cada guion aplicado se guarda una huella. Si un guion ya aplicado se modifica, el arranque se detiene (regla 5).
 - Un guion que falla detiene el arranque.
 - Los guiones no admiten rutinas almacenadas (no hay soporte de `DELIMITER`). El expediente no las pide.
-- **Diferencia con la regla 4:** hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados, que por ahora es solo CORE. ADR-014 (D4) la resuelve: el ejecutor migra todos los módulos del producto; habilitar un módulo es un permiso, no una instalación. Se corrige en la iteración 3.
+- **Diferencia con la regla 4:** hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados, que por ahora es solo CORE. ADR-014 (D4) la resolvió en IT-004: el ejecutor migra todos los módulos del producto (`ModulosDeSucursal.DelProducto`), estén o no cargados; habilitar un módulo es un permiso, no una instalación.
+- **Ruta de migraciones** (IT-004): una ruta relativa en `Plataforma:Migraciones:Ruta` se resuelve contra la raíz de contenido del anfitrión, no contra el directorio de trabajo. Si la carpeta raíz no existe, el arranque se detiene. Una carpeta de módulo sin guiones es válida.
+- **Primera migración de negocio:** `core/0001` (organización, empresa y sucursal).
 - **Sin lógica en la base** (ADR-014, D4): los guiones no crean procedimientos almacenados, funciones, disparadores ni eventos programados.
 - **Arrancar sin migrar** (ADR-014, D5): en producción, `EjecutarAlArrancar = false` significa «solo verificar». Si falta un guion o alguno cambió, el servidor no arranca.
 - **Identificadores** (ADR-014, D3): columnas `BINARY(16)` en orden RFC 9562; en los guiones, `UUID_TO_BIN(x)` y `BIN_TO_UUID(x)`, sin intercambio. Desde IT-003, `GuidFormat=Binary16` lo impone el código (`CadenaConexionPlataforma`) y una cadena con otro formato detiene el arranque. El ejecutor de migraciones aún usa la cadena sin normalizar; se decide en la iteración 3.

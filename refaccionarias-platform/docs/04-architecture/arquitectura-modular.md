@@ -185,6 +185,11 @@ Acceso a datos (ADR-014, DEC-066): Entity Framework Core 10 con el proveedor `Mi
 
 Rutas (DEC-067): rutas mínimas de ASP.NET Core, agrupadas por módulo bajo `/api/v1/{modulo}`; cada ruta se declara una sola vez, con su permiso. No se usan controladores.
 
+Desde IT-004:
+- **Rutas:** cada ruta lleva su acceso como metadato (`.ConPermiso("…")` o `.SinSesion()`). El permiso debe estar en `ModuloDeclaracion.Permisos`, y el arranque falla si falta el metadato.
+- **Operación de base:** `Compartido/Datos/IConexionOperacion` abre una conexión y una transacción por operación con la cadena normalizada. Los contextos de cada módulo se montan sobre esa conexión y se unen a la transacción mediante un interceptor (hoy `Core.Infraestructura/Datos/InterceptorDeOperacion`; se extraerá a un ensamblado compartido cuando otro módulo tenga contexto propio). Escribir fuera de una operación se rechaza. Una operación no se usa desde tareas paralelas.
+- **Módulos del producto:** `ModulosDeSucursal.DelProducto` lista los que se migran siempre; `Todos`, los que el anfitrión carga.
+
 Las pruebas de arquitectura descubren solas los proyectos bajo `Modulos/`: un módulo nuevo queda vigilado sin registrarlo en ninguna lista, y su nombre debe seguir la forma `Plataforma.{Modulo}.{Capa}`.
 
 El menú y las rutas de la aplicación web se arman con los módulos habilitados y los permisos del usuario.

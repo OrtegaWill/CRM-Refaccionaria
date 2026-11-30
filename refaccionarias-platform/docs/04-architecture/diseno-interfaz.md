@@ -1,6 +1,6 @@
 # Diseño de interfaz y Design System
 
-Versión 1.0, del 2026-11-30. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
+Versión 1.1, del 2026-11-30 (SC-005: `--on-primary` y hover oscuro). Versión 1.0, del mismo día. Estado: **APROBADO** (DEC-065). Lo incorporó al expediente la solicitud SC-003.
 
 Este documento es la línea de diseño de toda la plataforma: POS, CRM, inventarios, compras, taller, finanzas, reportes y administración. Fija la identidad visual, los tokens, los componentes, los patrones y las reglas de interacción que comparte toda pantalla.
 
@@ -11,7 +11,7 @@ No sustituye a las especificaciones. Una especificación dice qué hace una pant
 | Pieza | Dónde está | Qué manda |
 |---|---|---|
 | Este documento | `04-architecture/diseno-interfaz.md` | Las reglas: principios, tokens, componentes, patrones, interacción, accesibilidad |
-| Valores de los tokens en código | `Prototipo/design-system/tokens.css`, en la raíz del repositorio | Los valores exactos. Desde IT-002 viven en `src/frontend/bibliotecas/ui/tokens/tokens.css`, y ese archivo pasa a ser la fuente |
+| Valores de los tokens en código | `refaccionarias-platform/src/frontend/bibliotecas/ui/tokens/tokens.css` (desde IT-002) | Los valores exactos. `Prototipo/design-system/tokens.css` queda como referencia histórica |
 | Referencia visual | `Prototipo/project/` y el enlace del prototipo (`Prototipo/README.md`) | Cómo se ve cada componente y cada pantalla de ejemplo |
 | Guía de implementación en Angular | `Prototipo/GUIA-ANGULAR.md` | Librerías, estructura de la biblioteca `ui`, servicio de atajos y pruebas de la interfaz. Es línea aprobada, no plan técnico |
 
@@ -51,7 +51,8 @@ El tema se aplica con la clase `theme-light` o `theme-dark` en el elemento raíz
 | `--text` | `#111418` | `#ECEEF1` | Texto principal |
 | `--text-2` | `#4B5563` | `#B9BFC8` | Texto secundario |
 | `--text-3` | `#5F6672` | `#9AA1AB` | Metadatos, encabezados de columna |
-| `--primary` / `--primary-hover` | `#1F4FD1` / `#1A43B3` | `#3D6BF0` / `#5A80F5` | Acción principal, selección |
+| `--primary` / `--primary-hover` | `#1F4FD1` / `#1A43B3` | `#3D6BF0` / `#2F5BDB` | Acción principal, selección. El hover oscurece en los dos modos (SC-005) |
+| `--on-primary` | `#FFFFFF` | `#FFFFFF` | Texto e iconos sobre `--primary` y `--primary-hover`: 6.78:1 y 8.41:1 en claro, 4.61:1 y 5.77:1 en oscuro (SC-005) |
 | `--primary-text` / `--primary-soft` | `#1B44B8` / `#EAF0FF` | `#9DB9FF` / `#1A2648` | Información, descuento aplicado, fila seleccionada |
 | `--ok` / `--ok-soft` | `#13703A` / `#E6F4EC` | `#63D493` / `#11291B` | Disponible, enviado, confirmado |
 | `--warn` / `--warn-soft` | `#8F4C00` / `#FFF1DE` | `#F5B451` / `#2E2210` | Poca existencia, pendiente, decisión requerida |
@@ -110,7 +111,7 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 
 | Componente | Variantes y estados | Reglas |
 |---|---|---|
-| Botón | Primario, secundario, fantasma, destructivo. Tamaños compacto, normal, táctil y principal. Estados deshabilitado y foco | Un solo primario por zona. Icono con texto; si solo lleva icono, exige `aria-label` |
+| Botón | Primario, secundario, fantasma, destructivo. Tamaños compacto, normal, táctil y principal. Estados deshabilitado y foco | Un solo primario por zona. Icono con texto; si solo lleva icono, exige `aria-label`. En hover, el primario cambia a `--primary-hover` con texto `--on-primary` (SC-005) |
 | Campo | Normal, foco, error, deshabilitado; con icono al inicio | Etiqueta arriba. El error va debajo y dice cómo corregirlo |
 | Búsqueda | Principal (52 px) y de lista (34 px) | La principal normaliza códigos y tolera un error de captura en el servidor, no solo en el cliente. Muestra su atajo |
 | Selector | Simple y con búsqueda | Sobre el overlay del CDK, con teclado completo |

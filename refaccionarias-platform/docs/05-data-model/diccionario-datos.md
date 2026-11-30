@@ -273,6 +273,40 @@ Solo inserción. Una corrección es una autorización nueva.
 | `movimiento_id` | Identificador | Sí | Movimiento de inventario generado; único |
 | `entrega_original_id` | Identificador | En devolución | Entrega que se devuelve |
 
+## 17b. `core_organizacion`, `core_empresa` y `core_sucursal` (IT-004, migración `core/0001`)
+
+Las columnas comunes (`id`, `creado_en`, `creado_por`, `dispositivo_id`, `actualizado_en`, `actualizado_por` y `version`) siguen `modelo-logico.md` §1:
+- `creado_por` y `actualizado_por` aceptan nulos; reciben su llave foránea a `core_usuario` cuando exista esa tabla.
+- `dispositivo_id` nunca tiene llave foránea, porque la tabla de dispositivos es de SYN (DEC-070, P7).
+
+**`core_organizacion`**
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `nombre` | Texto 200 | Sí | Único |
+| `activo` | Lógico | Sí | Se usa `activo` en lugar de `estado` (DEC-072). Hoy no hay operación para desactivarla |
+
+**`core_empresa`**
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `organizacion_id` | Identificador | Sí | Llave foránea a la organización |
+| `razon_social` | Texto 200 | Sí | |
+| `identificador_fiscal` | Texto 50, comparación binaria | Sí | Sin espacios y en mayúsculas. Único por organización. CORE no valida su formato, eso es fiscal (DEC-070, P6) |
+| `moneda` | Texto 3, comparación binaria | Sí | Código ISO 4217, validado por forma. Llave foránea a `core_moneda` cuando exista (SPEC-CORE-002) |
+| `zona_horaria` | Texto 64 | Sí | Identificador IANA |
+| `precios_con_impuesto` | Lógico | Sí | |
+| `activo` | Lógico | Sí | |
+
+**`core_sucursal`**
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `empresa_id` | Identificador | Sí | Llave foránea a la empresa |
+| `codigo` | Texto 50 | Sí | Único por empresa. No distingue mayúsculas ni acentos. No se edita después de crearla (pendiente de confirmar con el negocio) |
+| `nombre` | Texto 200 | Sí | Único campo editable |
+| `estado` | Texto 20 | Sí | `activa`, `suspendida` o `baja`. La baja no tiene operación hasta que el negocio la defina (DEC-070, P5) |
+
 ## 18. Inventario de datos personales
 
 | Módulo | Datos personales | Finalidad |
