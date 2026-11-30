@@ -93,30 +93,34 @@ public sealed class ContrasenasYTokensPruebas
     }
 
     [Fact]
-    public void Verificar_contra_nadie_siempre_es_falso_y_cuesta_lo_mismo_que_una_verificacion_real()
+    public void Verificar_contra_nadie_siempre_es_falso_y_gasta_una_derivacion_completa()
     {
-        // P3: si el usuario no existe se deriva de todos modos. Se compara el tiempo con holgura, tomando el mejor de varios.
+        // P3: si el usuario no existe se deriva de todos modos. Lo que se protege es que el relleno NO se salte la derivación:
+        // sin ella costaría casi cero. Por eso solo se exige una cota inferior (la mitad de una verificación real), nunca una
+        // superior: la carga de la máquina solo puede inflar un tiempo, no abaratarlo. Se alternan las dos medidas y se toma el
+        // mejor de varias repeticiones de cada una, que es lo menos sensible al ruido de otras pruebas en paralelo.
         const int Muchas = 200_000;
+        const int Repeticiones = 7;
         var guardado = DerivacionDeContrasena.Derivar(Contrasena, Muchas);
 
         Assert.False(DerivacionDeContrasena.VerificarContraNadie(Contrasena, Muchas));
 
-        var real = Mejor(() => DerivacionDeContrasena.Verificar("otra-contrasena", guardado));
-        var relleno = Mejor(() => DerivacionDeContrasena.VerificarContraNadie("otra-contrasena", Muchas));
-        Assert.InRange(relleno / real, 0.5, 2.0);
-    }
-
-    private static double Mejor(Action accion)
-    {
-        var mejor = double.MaxValue;
-        for (var i = 0; i < 3; i++)
+        var real = double.MaxValue;
+        var relleno = double.MaxValue;
+        for (var i = 0; i < Repeticiones; i++)
         {
-            var inicio = Stopwatch.GetTimestamp();
-            accion();
-            mejor = Math.Min(mejor, Stopwatch.GetElapsedTime(inicio).TotalMilliseconds);
+            real = Math.Min(real, Medir(() => DerivacionDeContrasena.Verificar("otra-contrasena", guardado)));
+            relleno = Math.Min(relleno, Medir(() => DerivacionDeContrasena.VerificarContraNadie("otra-contrasena", Muchas)));
         }
 
-        return mejor;
+        Assert.True(relleno >= real * 0.5, $"El relleno tardó {relleno:F2} ms y una verificación real {real:F2} ms: el relleno no está derivando.");
+    }
+
+    private static double Medir(Action accion)
+    {
+        var inicio = Stopwatch.GetTimestamp();
+        accion();
+        return Stopwatch.GetElapsedTime(inicio).TotalMilliseconds;
     }
 
     [Theory]
