@@ -30,6 +30,29 @@ export function buscarValoresSueltos(texto, tipo) {
   const hex = tipo === 'css' ? /#[0-9a-fA-F]{3,8}\b/g : /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/g;
   for (const m of limpio.matchAll(hex)) agregar(m.index, `color hexadecimal ${m[0]}`);
 
+  // Hexadecimales cortos (#abc, #abcd) en html y ts (IT-006, M-4). Una referencia de plantilla
+  // (`<input #abc>`) o un campo privado (`this.#abc`) tiene la misma forma, así que solo se marcan
+  // donde solo puede ser un color: después de comillas, dos puntos, paréntesis o coma, o dentro de
+  // un atributo style.
+  if (tipo !== 'css') {
+    const corto = /#[0-9a-fA-F]{3,4}(?![0-9a-zA-Z_-])/g;
+    const vistos = new Set();
+    const marcar = (indice, texto) => {
+      if (vistos.has(indice)) return;
+      vistos.add(indice);
+      agregar(indice, `color hexadecimal ${texto}`);
+    };
+    for (const m of limpio.matchAll(/(?<=['"`:(,]\s*)#[0-9a-fA-F]{3,4}(?![0-9a-zA-Z_-])/g)) {
+      marcar(m.index, m[0]);
+    }
+    if (tipo === 'html') {
+      for (const est of limpio.matchAll(/\bstyle\s*=\s*(["'])(.*?)\1/gs)) {
+        const desde = est.index + est[0].indexOf(est[2]);
+        for (const m of est[2].matchAll(corto)) marcar(desde + m.index, m[0]);
+      }
+    }
+  }
+
   // Funciones de color.
   for (const m of limpio.matchAll(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\s*\(/g)) {
     agregar(m.index, `función de color ${m[0]}`);

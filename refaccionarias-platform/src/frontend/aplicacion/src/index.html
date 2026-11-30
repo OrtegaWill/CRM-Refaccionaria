@@ -6,6 +6,28 @@
     <base href="/" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <link rel="icon" type="image/x-icon" href="favicon.ico" />
+    <!--
+      Tema antes del primer pintado (IT-006, N-1). Misma regla que TemaServicio: la preferencia
+      guardada en «plataforma.tema» y, sin ella, la del sistema. Sin dependencias, sin asincronía.
+      Si se agrega una política de seguridad de contenido, este guion entra por su hash.
+    -->
+    <script>
+      (function () {
+        var tema = null;
+        try {
+          tema = localStorage.getItem('plataforma.tema');
+        } catch (e) {
+          tema = null;
+        }
+        if (tema !== 'claro' && tema !== 'oscuro') {
+          tema =
+            window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches
+              ? 'oscuro'
+              : 'claro';
+        }
+        document.documentElement.classList.add(tema === 'oscuro' ? 'theme-dark' : 'theme-light');
+      })();
+    </script>
   </head>
   <body>
     <app-root></app-root>

@@ -1,0 +1,106 @@
+<div class="contenedor">
+  <div
+    class="interior"
+    [class.sin-filas]="!mostrarFilas()"
+    role="grid"
+    [attr.aria-label]="etiqueta()"
+    [attr.aria-rowcount]="total() + 1"
+    [attr.aria-colcount]="columnas().length + (multiple() ? 1 : 0)"
+    [attr.aria-multiselectable]="multiple() ? 'true' : null"
+    [attr.aria-busy]="cargando() ? 'true' : null"
+    [attr.aria-activedescendant]="idActivo()"
+    [attr.tabindex]="mostrarFilas() ? 0 : null"
+    [style.--plantilla]="plantilla()"
+    (focus)="alEnfocar()"
+    (keydown)="alPulsarTecla($event)"
+    (click)="alHacerClic($event)"
+    (dblclick)="alHacerDobleClic($event)"
+  >
+    <!-- Mismo ancho útil que el visor: ambos reservan el hueco de la barra de desplazamiento (H-1) -->
+    <div class="envoltura-encabezado" role="rowgroup">
+      <div class="fila encabezado" role="row" aria-rowindex="1">
+        @if (multiple()) {
+          <div class="celda casilla" role="columnheader">
+            <input
+              type="checkbox"
+              aria-label="Seleccionar todas las filas"
+              [checked]="estadoTodas() === 'todas'"
+              [indeterminate]="estadoTodas() === 'algunas'"
+              [disabled]="!hayFilas()"
+              (change)="alAlternarTodas($any($event.target).checked)"
+            />
+          </div>
+        }
+        @for (c of columnas(); track c.clave) {
+          <div
+            class="celda"
+            role="columnheader"
+            [attr.data-tipo]="c.tipo ?? 'texto'"
+            [attr.aria-sort]="ariaOrden(c)"
+          >
+            @if (c.ordenable) {
+              <button type="button" class="orden" (click)="alOrdenar(c)">
+                <span>{{ c.encabezado }}</span>
+                <svg [lucideIcon]="iconoOrden(c)" size="1.1em" aria-hidden="true"></svg>
+              </button>
+            } @else {
+              <span>{{ c.encabezado }}</span>
+            }
+          </div>
+        }
+      </div>
+    </div>
+
+    @if (mostrarFilas()) {
+      <cdk-virtual-scroll-viewport class="cuerpo" role="rowgroup" [itemSize]="alto()">
+        <div
+          *cdkVirtualFor="let fila of filas(); let i = index; trackBy: pista"
+          class="fila"
+          role="row"
+          [id]="idFila(i)"
+          [attr.data-indice]="i"
+          [attr.aria-rowindex]="i + 2"
+          [attr.aria-selected]="conSeleccion() ? estaSeleccionada(fila) : null"
+          [class.seleccionada]="estaSeleccionada(fila)"
+          [class.activa]="i === activa()"
+          [style.height.px]="alto()"
+        >
+          @if (multiple()) {
+            <div class="celda casilla" role="gridcell">
+              <input
+                type="checkbox"
+                aria-label="Seleccionar fila"
+                tabindex="-1"
+                [checked]="estaSeleccionada(fila)"
+                (change)="alAlternarFila(fila, $any($event.target).checked)"
+              />
+            </div>
+          }
+          @for (c of columnas(); track c.clave) {
+            <div class="celda" role="gridcell" [attr.data-tipo]="c.tipo ?? 'texto'">
+              @if (c.plantilla; as p) {
+                <ng-container *ngTemplateOutlet="p; context: contexto(fila)" />
+              } @else {
+                {{ valorDe(fila, c) }}
+              }
+            </div>
+          }
+        </div>
+      </cdk-virtual-scroll-viewport>
+    }
+  </div>
+
+  @if (cargando()) {
+    <ui-esqueleto tipo="filas" [cantidad]="filasCarga()" [altoFila]="alto()" />
+  } @else if (mostrarVacio()) {
+    <ui-estado-vacio
+      [variante]="varianteVacio()"
+      [titulo]="tituloVacio()"
+      [descripcion]="descripcionVacio()"
+    >
+      <button uiBoton accion type="button" (click)="accionVacioElegida.emit()">
+        {{ accionVacio() }}
+      </button>
+    </ui-estado-vacio>
+  }
+</div>
