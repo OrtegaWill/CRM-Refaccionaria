@@ -131,7 +131,7 @@ describe('Selector (IT-010, criterios 3 y 4; diseno-interfaz.md §4 y §9)', () 
         const { control, tecla, opciones } = montar((a) => (a.buscable = buscable));
         expect(control().tabIndex).toBe(0);
         tecla('ArrowDown');
-        expect(opciones().every((o) => !o.hasAttribute('tabindex'))).toBe(true);
+        expect(opciones().every((o) => o.tabIndex === -1)).toBe(true);
       });
 
       it('clic abre y vuelve a cerrar; clic en una opción la elige, cierra y devuelve el foco', () => {

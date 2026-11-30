@@ -9,7 +9,6 @@
   [class.abierto]="abierto()"
   [class.deshabilitado]="deshabilitado()"
   [class.con-error]="hayError()"
-  (click)="alternar()"
 >
   @if (buscable()) {
     <input
@@ -29,6 +28,7 @@
       [attr.aria-invalid]="hayError() ? 'true' : null"
       [attr.aria-describedby]="hayError() ? idError : null"
       (input)="alEscribir($event)"
+      (click)="alternar()"
       (keydown)="alPulsar($event)"
       (blur)="cerrar()"
     />
@@ -46,6 +46,7 @@
       [attr.aria-disabled]="deshabilitado() ? 'true' : null"
       [attr.aria-invalid]="hayError() ? 'true' : null"
       [attr.aria-describedby]="hayError() ? idError : null"
+      (click)="alternar()"
       (keydown)="alPulsar($event)"
       (blur)="cerrar()"
     >
@@ -86,13 +87,20 @@
         [class.activa]="$index === indiceActivo()"
         [attr.aria-selected]="esElegida(o)"
         [attr.aria-disabled]="o.deshabilitada ? 'true' : null"
+        tabindex="-1"
         (click)="elegir($index)"
+        (keydown)="alPulsar($event)"
         (mousemove)="o.deshabilitada ? null : indiceActivo.set($index)"
       >
         {{ o.etiqueta }}
       </li>
     } @empty {
-      <li class="ui-selector-opcion ui-selector-vacia" role="option" aria-disabled="true">
+      <li
+        class="ui-selector-opcion ui-selector-vacia"
+        role="option"
+        aria-selected="false"
+        aria-disabled="true"
+      >
         {{ textoSinResultados() }}
       </li>
     }

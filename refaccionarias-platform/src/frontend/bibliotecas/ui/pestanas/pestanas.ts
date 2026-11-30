@@ -77,7 +77,7 @@ export class Pestanas {
 
   protected alPulsar(evento: KeyboardEvent, indice: number): void {
     const lista = this.pestanas();
-    let destino: number | null = null;
+    let destino: number | null;
     switch (evento.key) {
       case 'ArrowRight':
         destino = this.vecino(indice, 1);

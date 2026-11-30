@@ -150,6 +150,101 @@
   </p>
 </section>
 
+<section aria-labelledby="m-selector">
+  <h2 id="m-selector" class="seccion">Selector</h2>
+  <div class="rejilla">
+    <ui-selector etiqueta="Simple" [opciones]="almacenes" [(valor)]="almacenSimple" />
+    <ui-selector
+      etiqueta="Con búsqueda"
+      [buscable]="true"
+      [opciones]="almacenes"
+      [(valor)]="almacenBuscable"
+    />
+    <ui-selector
+      etiqueta="Con error"
+      [opciones]="almacenes"
+      [(valor)]="almacenConError"
+      error="Elige un almacén para continuar."
+    />
+    <ui-selector
+      etiqueta="Deshabilitado"
+      [opciones]="almacenes"
+      [deshabilitado]="true"
+      [valor]="'central'"
+    />
+  </div>
+  <p class="nota" aria-live="polite">
+    Elegidos: simple «{{ almacenSimple() ?? 'ninguno' }}», con búsqueda «{{
+      almacenBuscable() ?? 'ninguno'
+    }}».
+  </p>
+</section>
+
+<section aria-labelledby="m-segmentado">
+  <h2 id="m-segmentado" class="seccion">Selector segmentado</h2>
+  <div class="fila">
+    <ui-segmentado etiqueta="Vista" [opciones]="vistas" [(valor)]="vista" />
+    <ui-segmentado etiqueta="Periodo" [opciones]="periodos" [(valor)]="periodo" />
+  </div>
+  <p class="nota" aria-live="polite">Vista: {{ vista() }}. Periodo: {{ periodo() }}.</p>
+</section>
+
+<section aria-labelledby="m-pestanas">
+  <h2 id="m-pestanas" class="seccion">Pestañas</h2>
+  <ui-pestanas
+    etiqueta="Secciones, activación automática"
+    [pestanas]="secciones"
+    [(activa)]="seccionAutomatica"
+  >
+    <p class="nota">Sección activa: {{ seccionAutomatica() }}. Las flechas la eligen al moverse.</p>
+  </ui-pestanas>
+  <ui-pestanas
+    etiqueta="Secciones, activación manual"
+    activacion="manual"
+    [pestanas]="secciones"
+    [(activa)]="seccionManual"
+  >
+    <p class="nota">
+      Sección activa: {{ seccionManual() }}. Las flechas mueven; Enter o Espacio eligen.
+    </p>
+  </ui-pestanas>
+</section>
+
+<section aria-labelledby="m-contador">
+  <h2 id="m-contador" class="seccion">Contador</h2>
+  <div class="fila">
+    <ui-contador etiqueta="Cantidad táctil" [(valor)]="cantidadTactil" />
+    <ui-contador
+      etiqueta="Cantidad compacta"
+      tamano="compacto"
+      [minimo]="1"
+      [(valor)]="cantidadCompacta"
+    />
+    <ui-contador
+      etiqueta="Cantidad de 1 a 10"
+      [minimo]="1"
+      [maximo]="10"
+      [paso]="1"
+      [(valor)]="cantidadAcotada"
+    />
+    <ui-contador etiqueta="Cantidad deshabilitada" [deshabilitado]="true" [valor]="2" />
+  </div>
+  <p class="nota" aria-live="polite">
+    Táctil: {{ cantidadTactil() }}. Compacta: {{ cantidadCompacta() }}. De 1 a 10:
+    {{ cantidadAcotada() }}.
+  </p>
+</section>
+
+<section aria-labelledby="m-notificacion">
+  <h2 id="m-notificacion" class="seccion">Notificación breve</h2>
+  <div class="fila" data-zona role="group" aria-label="Mostrar notificaciones">
+    <button uiBoton variante="primario" (click)="notificar()">Mostrar notificación</button>
+    <button uiBoton (click)="notificarEnCola()">Mostrar dos en cola</button>
+    <button uiBoton (click)="notificarReemplazando()">Reemplazar las demás</button>
+  </div>
+  <p class="nota">Dura 3 segundos, no toma el foco y se anuncia a los lectores de pantalla.</p>
+</section>
+
 <section aria-labelledby="m-superposiciones">
   <h2 id="m-superposiciones" class="seccion">Panel lateral y diálogo</h2>
   <div class="fila" data-zona role="group" aria-label="Abrir">
@@ -224,3 +319,5 @@
     </div>
   </div>
 </ng-template>
+
+<ui-notificaciones />

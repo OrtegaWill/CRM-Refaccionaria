@@ -69,7 +69,7 @@ export class Segmentado<T = string> implements AfterViewInit {
 
   protected alPulsar(evento: KeyboardEvent, indice: number): void {
     const opciones = this.opciones();
-    let destino: number | null = null;
+    let destino: number | null;
     switch (evento.key) {
       case 'ArrowRight':
       case 'ArrowDown':

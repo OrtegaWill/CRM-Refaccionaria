@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { SuperposicionServicio } from '@ui';
+import { NotificacionServicio, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { Muestra } from './muestra';
 
@@ -27,7 +27,30 @@ describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
     expect(el.querySelectorAll('ui-tabla')).toHaveLength(1);
     expect(el.querySelectorAll('ui-estado-vacio').length).toBeGreaterThanOrEqual(3);
     expect(el.querySelectorAll('ui-esqueleto')).toHaveLength(2);
+    // IT-010: componentes nuevos
+    expect(el.querySelectorAll('ui-selector')).toHaveLength(4);
+    expect(el.querySelectorAll('ui-selector input[role="combobox"]')).toHaveLength(1);
+    expect(el.querySelectorAll('ui-segmentado[role="radiogroup"]')).toHaveLength(2);
+    expect(el.querySelectorAll('ui-pestanas [role="tablist"]')).toHaveLength(2);
+    expect(el.querySelectorAll('ui-contador')).toHaveLength(4);
+    expect(el.querySelectorAll('ui-contador[data-tamano="compacto"]')).toHaveLength(1);
+    expect(el.querySelectorAll('ui-notificaciones [aria-live="polite"]')).toHaveLength(1);
     expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('el botón de la muestra muestra una notificación breve en la región aria-live (IT-010)', () => {
+    const f = TestBed.createComponent(Muestra);
+    f.detectChanges();
+    const el: HTMLElement = f.nativeElement;
+    const boton = el.querySelector('#m-notificacion ~ .fila button') as HTMLButtonElement;
+    boton.focus();
+    boton.click();
+    f.detectChanges();
+    expect(el.querySelector('ui-notificaciones [aria-live] .texto')?.textContent).toContain(
+      'Cambios guardados',
+    );
+    expect(document.activeElement).toBe(boton);
+    TestBed.inject(NotificacionServicio).limpiar();
   });
 
   it('un solo botón primario por zona, y ningún primario fuera de una zona (M-6, criterio 10)', () => {
@@ -35,7 +58,7 @@ describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
     const porZona = primariosPorZona(el);
-    expect(porZona.length).toBeGreaterThanOrEqual(5);
+    expect(porZona.length).toBeGreaterThanOrEqual(6);
     porZona.forEach((n) => expect(n).toBeLessThanOrEqual(1));
     const primarios = el.querySelectorAll('button[data-variante="primario"]');
     const enZona = el.querySelectorAll('[data-zona] button[data-variante="primario"]');
