@@ -4,7 +4,7 @@ Fase 4 — 2026-11-29 — Estado de aprobación de todas las historias: **pendie
 
 Convenciones de lectura: ver el inicio de `historias-usuario.md`. Aquí se agrega la columna **Precondición**, porque en el taller casi todo depende del estado de la orden. Las 23 historias que D-15 §4.3 exige están marcadas con ◆ y su correspondencia aparece al final.
 
-Todas dependen del supuesto de dos entregas (DEC-036) y del esquema de inventario del taller (DEC-050, DEC-051).
+Todas dependen de la decisión de dos entregas (DEC-036) y del esquema de inventario del taller (DEC-050, DEC-051).
 
 ## Entrega 2
 

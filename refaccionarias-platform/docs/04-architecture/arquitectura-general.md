@@ -20,7 +20,7 @@ D-15 §4 pide evaluar las decisiones previas.
 | Local-first, API y base por sucursal | La sucursal opera sin internet; latencia mínima en mostrador | Cada sucursal es un servidor que respaldar, actualizar y vigilar; la consistencia entre sucursales es eventual | Se mantiene. Es la decisión más cara de operar; se compensa con instalación repetible, respaldo automático y monitoreo (NFR-INS-01, NFR-RES-01, NFR-OBS-03) |
 | Varias cajas contra la misma API local | Una sola fuente de existencia y de folios en la sucursal | El servidor de la sucursal es punto único de falla | Se mantiene; la recuperación se cubre con RPO y RTO, no con modo emergencia (DEC-038) |
 | Servicios centrales opcionales | La primera sucursal no depende de nada externo | Dos despliegues que mantener compatibles | Mismo código, dos modos (ADR-002) |
-| Laravel para el portal (D-01) | Hosting barato | Dos lenguajes, reglas duplicadas | Se descarta como supuesto (DEC-037) |
+| Laravel para el portal (D-01) | Hosting barato | Dos lenguajes, reglas duplicadas | Se descarta (DEC-037) |
 
 ## 3. Contexto (C4 nivel 1)
 

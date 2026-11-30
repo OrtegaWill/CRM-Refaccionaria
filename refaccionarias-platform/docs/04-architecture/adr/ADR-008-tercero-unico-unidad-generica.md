@@ -2,7 +2,7 @@
 
 - **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
 - **Fecha**: 2026-11-29
-- **Origen**: DEC-054 (supuesto); D-15 §3.2 C; BR-TER-001
+- **Origen**: DEC-054 (confirmado, DEC-058); D-15 §3.2 C; BR-TER-001
 
 ## Contexto
 

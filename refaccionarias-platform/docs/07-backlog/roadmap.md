@@ -35,7 +35,7 @@ Recomendación sobre los dos flujos del MVP: **dividirlos en dos entregas con un
 
 | Actividad | Responsable | Desbloquea |
 |---|---|---|
-| Aprobar o corregir los supuestos DEC-035 a DEC-055 | Dueño del producto | Todo |
+| Aprobar o corregir los supuestos DEC-035 a DEC-055 — **hecho el 2026-11-30 (DEC-058)** | Dueño del producto | Todo |
 | Acordar con el cliente de validación el alcance y el calendario de E1 | Dueño del producto | Etapa 1 |
 | Aportar los documentos faltantes o declararlos sin vigencia | Dueño del producto | Verificación de reglas RN |
 | Elegir PAC | Dueño del producto y contador | EP-FIS-01 |

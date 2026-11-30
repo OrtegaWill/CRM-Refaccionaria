@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002 |
-| Decisiones | Supuesto DEC-052 |
+| Decisiones | DEC-052 |
 
 ## 1. Objetivo
 

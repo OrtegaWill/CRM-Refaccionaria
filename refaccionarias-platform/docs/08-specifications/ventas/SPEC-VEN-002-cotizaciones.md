@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-VEN-001 |
-| Decisiones | Supuesto DEC-047 |
+| Decisiones | DEC-047 |
 
 ## 1. Objetivo
 

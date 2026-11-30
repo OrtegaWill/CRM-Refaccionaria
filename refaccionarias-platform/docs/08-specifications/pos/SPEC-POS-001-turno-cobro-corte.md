@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
-| Decisiones | ADR-011; supuesto DEC-053 |
+| Decisiones | ADR-011; DEC-053 |
 
 ## 1. Objetivo
 

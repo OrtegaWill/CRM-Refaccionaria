@@ -149,8 +149,8 @@ No es "el código está en GitHub": es "el negocio lo usa".
 
 ## 4. Antes de la primera iteración
 
-Etapa 0 del roadmap, sin construcción: confirmar los supuestos
-DEC-035 a DEC-055, elegir PAC, obtener los datos reales del cliente,
+Etapa 0 del roadmap, sin construcción (los supuestos DEC-035 a
+DEC-055 ya están confirmados, DEC-058): elegir PAC, obtener los datos reales del cliente,
 aceptar los ADR y el modelo de datos y aprobar las especificaciones de
 la Etapa 1. Hoy las veintiuna especificaciones están en Borrador.
 

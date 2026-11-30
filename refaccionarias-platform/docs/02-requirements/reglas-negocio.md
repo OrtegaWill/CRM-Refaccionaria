@@ -42,7 +42,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 |---|---|---|---|---|
 | BR-TER-001 | Una persona o empresa existe una sola vez por empresa, aunque sea cliente, proveedor y prospecto a la vez. Dos terceros con el mismo identificador fiscal no genérico se tratan como duplicado | G | D-15 §3.2 C | PROPUESTO |
 | BR-TER-002 | Un tercero con operaciones no se elimina; se inactiva | G | DEC-020 | CONFIRMADO |
-| BR-TER-003 | Terceros, condiciones comerciales y crédito se administran a nivel empresa | G | DEC-029, DEC-052 | PROPUESTO |
+| BR-TER-003 | Terceros, condiciones comerciales y crédito se administran a nivel empresa | G | DEC-029, DEC-052 | CONFIRMADO |
 | BR-TER-004 | Una unidad conserva su historial cuando cambia de propietario; el propietario anterior deja de verla en su lista activa | G | D-15 §3.2 H.2 | PROPUESTO |
 | BR-TER-005 | Cada empresa tiene un tercero "público en general" para ventas sin cliente identificado | G | D-07 (factura global) | CONFIRMADO |
 
@@ -67,9 +67,9 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-INV-003 | Todo movimiento nace de un documento identificable (compra, venta, traspaso, ajuste, conteo, orden de servicio) | G | D-05 §6 | CONFIRMADO |
 | BR-INV-004 | Una reserva no es una salida. Disponible = existencia − reservado | G | D-05 §6 | CONFIRMADO |
 | BR-INV-005 | Las diferencias de conteo solo se aplican con autorización y folio | G | RN-15 | CONFIRMADO |
-| BR-INV-006 | Vender o surtir sin existencia está prohibido por defecto. La excepción requiere parámetro de sucursal encendido, permiso y registro | G | RN-16, DEC-044 | PROPUESTO en su forma parametrizada |
+| BR-INV-006 | Vender o surtir sin existencia está prohibido por defecto. La excepción requiere parámetro de sucursal encendido, permiso y registro | G | RN-16, DEC-044 | CONFIRMADO |
 | BR-INV-007 | La mercancía en tránsito no está disponible en el destino hasta su recepción. La salida del origen y la entrada del destino pertenecen al mismo traspaso | G | D-05 §6 | CONFIRMADO |
-| BR-INV-008 | El costo es promedio ponderado por empresa y sucursal. Un cambio de costo no revalúa operaciones pasadas | G | DEC-045 | PROPUESTO |
+| BR-INV-008 | El costo es promedio ponderado por empresa y sucursal. Un cambio de costo no revalúa operaciones pasadas | G | DEC-045 | CONFIRMADO |
 | BR-INV-009 | Una línea de un documento de origen produce como máximo un movimiento por cada tipo de efecto. Repetir la solicitud devuelve el movimiento ya existente | G | D-15 §7 (15), análisis | PROPUESTO |
 | BR-INV-010 | Mostrar existencia a un cliente no reserva. La reserva nace de una cotización aceptada, un pedido, un apartado o una orden autorizada, y tiene vigencia | G | RN-06 | CONFIRMADO |
 | BR-INV-011 | Hay una sola fuente de existencia para todos los canales | G | RN-19 | CONFIRMADO |
@@ -160,13 +160,13 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-TAL-003 | No se ejecuta ni se surte ningún concepto que no esté autorizado por el cliente | T | D-02 §5.3 ("trabajos autorizados") | CONFIRMADO |
 | BR-TAL-004 | Cada autorización guarda quién autorizó, cuándo, por qué medio, qué versión del presupuesto y qué líneas | T | D-15 §3.2 H.5 | PROPUESTO |
 | BR-TAL-005 | Un trabajo adicional requiere un presupuesto complementario autorizado antes de ejecutarse | T | D-02 §5.3 | CONFIRMADO |
-| BR-TAL-006 | Al autorizarse una línea de refacción se reserva la cantidad a nombre de esa línea | T | DEC-050 | PROPUESTO |
-| BR-TAL-007 | La refacción sale del inventario únicamente cuando el almacén la entrega al técnico, con referencia a la línea de la orden | T | DEC-050 | PROPUESTO |
-| BR-TAL-008 | La salida neta de una línea (entregado − devuelto) no supera la cantidad autorizada | T | DEC-050 | PROPUESTO |
-| BR-TAL-009 | La devolución de un sobrante es una entrada que referencia la salida original | T | DEC-050, RN-13 | PROPUESTO |
-| BR-TAL-010 | El cobro de una orden no genera movimientos de inventario | T | DEC-050 | PROPUESTO |
+| BR-TAL-006 | Al autorizarse una línea de refacción se reserva la cantidad a nombre de esa línea | T | DEC-050 | CONFIRMADO |
+| BR-TAL-007 | La refacción sale del inventario únicamente cuando el almacén la entrega al técnico, con referencia a la línea de la orden | T | DEC-050 | CONFIRMADO |
+| BR-TAL-008 | La salida neta de una línea (entregado − devuelto) no supera la cantidad autorizada | T | DEC-050 | CONFIRMADO |
+| BR-TAL-009 | La devolución de un sobrante es una entrada que referencia la salida original | T | DEC-050, RN-13 | CONFIRMADO |
+| BR-TAL-010 | El cobro de una orden no genera movimientos de inventario | T | DEC-050 | CONFIRMADO |
 | BR-TAL-011 | Cierre técnico: todas las líneas autorizadas están realizadas o canceladas con motivo; no hay reservas vivas; el consumo está conciliado; el control de calidad está aprobado | T | D-15 §3.2 H.3 | PROPUESTO |
-| BR-TAL-012 | Cada línea a cobrar de una orden pasa una sola vez a un documento comercial | T | DEC-051 | PROPUESTO |
+| BR-TAL-012 | Cada línea a cobrar de una orden pasa una sola vez a un documento comercial | T | DEC-051 | CONFIRMADO |
 | BR-TAL-013 | La unidad se entrega solo con el documento pagado, con crédito aprobado o con autorización expresa de entrega con saldo | T | Análisis | PROPUESTO |
 | BR-TAL-014 | Mano de obra: de catálogo con su precio, o libre con descripción y precio. Por debajo del precio mínimo requiere autorización. El mismo servicio dos veces son dos líneas | T | DEC-028 | CONFIRMADO |
 | BR-TAL-015 | La garantía nace en la entrega. Una reclamación abre una orden nueva de tipo garantía ligada a la original | T | Análisis | PROPUESTO |

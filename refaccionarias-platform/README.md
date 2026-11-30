@@ -16,11 +16,11 @@ Este directorio contiene el expediente de ingeniería del producto: las cinco fa
 
 ## Lo primero que debe saber quien apruebe
 
-Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del producto y se aprobaron en conjunto como línea base (DEC-056). Los supuestos siguen en estado PROPUESTO hasta que se confirmen uno por uno. Las decisiones críticas de la Fase 1 no se respondieron una por una, así que **cada recomendación se adoptó como supuesto de trabajo**, no como decisión confirmada. Están en `docs/00-governance/registro-decisiones.md` §5 (DEC-035 a DEC-055), cada una con lo que habría que revisar si cambia.
+Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del producto y se aprobaron en conjunto como línea base (DEC-056). Las decisiones críticas de la Fase 1 no se respondieron una por una, así que cada recomendación se adoptó primero como supuesto de trabajo. **El dueño del producto confirmó esos supuestos el 2026-11-30 (DEC-058).** Están en `docs/00-governance/registro-decisiones.md` §5 (DEC-035 a DEC-055), cada una con lo que habría que revisar si cambia.
 
-Los supuestos que más condicionan el resultado:
+Las decisiones confirmadas que más condicionan el resultado:
 
-| Supuesto | Qué se asumió |
+| Decisión | Qué se decidió |
 |---|---|
 | DEC-036 | Dos entregas con un solo diseño: primero el flujo comercial (E1), después el taller (E2) |
 | DEC-037 | Un solo stack: ASP.NET Core y Angular también en los servicios centrales; sin Laravel |

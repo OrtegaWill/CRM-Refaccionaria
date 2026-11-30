@@ -15,7 +15,7 @@ Define qué debe hacer la plataforma empresarial modular ERP + CRM y su primer e
 - **Giro**: extensión automotriz (AUT) y taller (TAL).
 - **Fuera de este SRS**: contabilidad, nómina, canales en línea, mensajería con asistentes y aplicación móvil nativa. Se conservan en el mapa como `FR-FUT` (`requisitos-funcionales-giro.md` §4).
 
-Entregas (DEC-036, supuesto de trabajo):
+Entregas (DEC-036):
 
 | Entrega | Qué valida | Módulos |
 |---|---|---|
@@ -57,17 +57,17 @@ Entregas (DEC-036, supuesto de trabajo):
 
 ## 6. Supuestos y dependencias
 
-Los supuestos de trabajo son las decisiones DEC-035 a DEC-055 del registro. Los requisitos que dependen de ellos están marcados PROPUESTO. Si un supuesto cambia, el alcance del ajuste está en la columna "Qué se revisa" del registro.
+Las decisiones DEC-035 a DEC-055 nacieron como supuestos de trabajo y el dueño del producto las confirmó el 2026-11-30 (DEC-058). Los requisitos que las citan quedaron CONFIRMADOS; los que el análisis propuso sin una decisión del registro siguen PROPUESTOS. Si un supuesto cambia, el alcance del ajuste está en la columna "Qué se revisa" del registro.
 
 Dependencias externas: PAC (por elegir), contador del cliente, datos del cliente de validación (catálogo, precios, clientes, saldos iniciales), equipo e instalación eléctrica y de red de la sucursal.
 
 ## 7. Estado de los requisitos
 
-| Catálogo | Total | Confirmados por las fuentes | Propuestos | Pendientes o contradictorios |
+| Catálogo | Total | Confirmados (por las fuentes o por decisión del dueño, DEC-058) | Propuestos | Pendientes o contradictorios |
 |---|---|---|---|---|
-| Requisitos funcionales | 259 | 197 | 55 | 7 |
-| Reglas de negocio | 112 | 73 | 38 | 1 |
-| Requisitos no funcionales | 67 | 21 | 42 | 4 |
+| Requisitos funcionales | 259 | 207 | 45 | 7 |
+| Reglas de negocio | 112 | 82 | 29 | 1 |
+| Requisitos no funcionales | 67 | 24 | 39 | 4 |
 
 "Confirmado por las fuentes" no significa aprobado: significa que el requisito ya estaba escrito y no tiene contradicción. La aprobación del SRS por el dueño del producto es un acto aparte.
 
@@ -95,12 +95,12 @@ Ninguno bloquea el diseño: todos están parametrizados o aislados en su módulo
 |---|---|---|
 | C-06 Taller en el MVP | Dos entregas con un diseño; el taller es E2 y sus necesidades sobre inventario y ventas (FR-INV-006, FR-INV-019, FR-VEN-014, FR-VEN-015) entran en el modelo desde E1 | Supuesto DEC-036 |
 | C-32 Calendario | El expediente no fija fechas; el roadmap ordena por dependencia | Abierto: requiere acuerdo con el cliente |
-| C-01 Laravel | Un solo stack | Supuesto DEC-037 |
-| C-05 Modo emergencia | Fuera del producto comprometido (FR-SYN-014) | Supuesto DEC-038 |
-| C-22 Salida de inventario en taller | Reserva al autorizar, salida al entregar al técnico, sin movimiento al cobrar | Supuesto DEC-050 |
+| C-01 Laravel | Un solo stack | DEC-037 |
+| C-05 Modo emergencia | Fuera del producto comprometido (FR-SYN-014) | DEC-038 |
+| C-22 Salida de inventario en taller | Reserva al autorizar, salida al entregar al técnico, sin movimiento al cobrar | DEC-050 |
 | C-17 Enrolamiento dependiente del central | Enrolamiento en el servidor de la sucursal (FR-SYN-002) | Propuesto |
 | C-08 Estados de traspaso | Una sola lista en FR-INV-013 | Propuesto |
-| C-10 Roles | Roles configurables con semilla unificada | Supuesto DEC-053 |
+| C-10 Roles | Roles configurables con semilla unificada | DEC-053 |
 
 ## 10. Aprobación
 

@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TER-001, SPEC-CAT-001, SPEC-INV-001 |
-| Decisiones | Supuesto DEC-048 |
+| Decisiones | DEC-048 |
 
 ## 1. Objetivo
 

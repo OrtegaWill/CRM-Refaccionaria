@@ -14,7 +14,7 @@ Fase 2 — 2026-11-29 — Estado: PROPUESTO
 
 Evaluación de una petición: módulo activo en la empresa y sucursal → terminal autorizada para el módulo → el usuario tiene el permiso en el alcance de la sucursal del token → se respeta el límite, o existe una autorización registrada.
 
-Fuentes: D-01 §6.3, D-02 §3.10 y §13, D-05 §8, D-15 §2.4. La granularidad por operación está CONFIRMADA; la semilla de roles es PROPUESTA (DEC-053).
+Fuentes: D-01 §6.3, D-02 §3.10 y §13, D-05 §8, D-15 §2.4. La granularidad por operación está CONFIRMADA; que los roles sean configurables con semilla unificada está CONFIRMADO (DEC-053); el contenido de la semilla es PROPUESTO.
 
 ## 2. Roles semilla
 

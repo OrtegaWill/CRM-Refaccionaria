@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TER-001, SPEC-POS-001 |
-| Decisiones | Supuesto DEC-046; DEC-011 |
+| Decisiones | DEC-046; DEC-011 |
 
 ## 1. Objetivo
 

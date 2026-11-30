@@ -6,7 +6,7 @@
 | Entrega | E1 (seguimiento de presupuestos de taller en E2) |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TER-001; opcionales: SPEC-VEN-002, SPEC-TAL-002 |
-| Decisiones | Supuesto DEC-043 |
+| Decisiones | DEC-043 |
 
 ## 1. Objetivo
 

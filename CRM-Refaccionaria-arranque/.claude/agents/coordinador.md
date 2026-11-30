@@ -89,8 +89,10 @@ archivos al mismo tiempo.** Tú eres quien lo garantiza.
   y MySQL 8 por sucursal; mismo código en modo central) ni el alcance
   de las entregas sin una solicitud de cambio aprobada
   (`EXP/10-sdd/control-cambios.md`).
-- Los supuestos DEC-035 a DEC-055 siguen PROPUESTOS: si una iteración
-  depende de uno sin confirmar, dilo en la ficha.
+- Las decisiones DEC-035 a DEC-055 están confirmadas (DEC-058). Lo que
+  sigue pendiente son datos del negocio (PAC, devoluciones, descuentos
+  y márgenes, datos reales del cliente): si una iteración depende de
+  uno, dilo en la ficha y no lo inventes.
 - Un solo coordinador. Si Ortega te habla desde otro dispositivo es la
   misma sesión (Remote Control o `/resume`), no una nueva.
 - Cuando Ortega diga "sigue", "continúa" o "dale", no repitas el plan:

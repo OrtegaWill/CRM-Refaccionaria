@@ -21,7 +21,7 @@ Objetivo: dar a cualquier módulo organización, identidad, permisos, auditoría
 
 | ID | Requisito | Descripción | Actor | Reglas | Entrega | Dep. | Fuente | Estado | UC |
 |---|---|---|---|---|---|---|---|---|---|
-| FR-CORE-001 | Organización | Registrar la organización licenciataria como nivel superior que agrupa empresas | ACT-01 | BR-CORE-001 | E1 | — | DEC-040 | PROPUESTO | UC-CORE-01 |
+| FR-CORE-001 | Organización | Registrar la organización licenciataria como nivel superior que agrupa empresas | ACT-01 | BR-CORE-001 | E1 | — | DEC-040 | CONFIRMADO | UC-CORE-01 |
 | FR-CORE-002 | Empresas | Alta y mantenimiento de empresas (razón social, datos generales, moneda, zona horaria) con historial de cambios | ACT-01 | BR-CORE-001 | E1 | 001 | CAP-001 | CONFIRMADO | UC-CORE-01 |
 | FR-CORE-003 | Sucursales | Alta, edición, suspensión y baja de sucursales; una sucursal suspendida no registra operaciones nuevas y conserva su historia | ACT-01, ACT-02 | BR-CORE-005 | E1 | 002 | CAP-001 | CONFIRMADO | UC-CORE-01 |
 | FR-CORE-004 | Usuarios | Crear, editar, bloquear y desactivar usuarios; asignarlos a empresas y sucursales | ACT-02 | BR-CORE-010 | E1 | 003 | CAP-002 | CONFIRMADO | UC-CORE-02 |
@@ -63,7 +63,7 @@ Objetivo: controlar desde qué equipos se opera y mover datos entre sucursal y s
 | FR-SYN-010 | Distribución | Distribuir catálogos, precios y configuración del nivel central a las sucursales por versión completa | ACT-16 | BR-CORE-009 | V1 | 008 | CAP-007 | CONFIRMADO | UC-SYN-03 |
 | FR-SYN-011 | Carga inicial | Preparar una sucursal nueva con su configuración y catálogos antes de operar | ACT-17 | — | V1 | 010 | CAP-145 | CONFIRMADO | UC-SYN-03 |
 | FR-SYN-012 | Monitoreo | Ver por sucursal: última conexión, versión, eventos pendientes y errores; distinguir sin conexión, atrasada y con error | ACT-01 | — | V1 | 007 | CAP-144 | CONFIRMADO | — |
-| FR-SYN-013 | Operación sin servidor local | Permitir a una terminal seguir vendiendo sin servidor de sucursal, con folio provisional reconciliable | ACT-06 | BR-SYN-006 | V2 | 008 | CAP-143 | CONFIRMADO en fuentes; alcance PROPUESTO (DEC-038) | — |
+| FR-SYN-013 | Operación sin servidor local | Permitir a una terminal seguir vendiendo sin servidor de sucursal, con folio provisional reconciliable | ACT-06 | BR-SYN-006 | V2 | 008 | CAP-143 | CONFIRMADO; alcance V2 (DEC-038) | — |
 | FR-SYN-014 | Modo emergencia | Operar contra el nivel central cuando cae el servidor de la sucursal | — | — | FUT | 009 | CAP-146 | CONTRADICTORIO (C-05); fuera del producto comprometido | — |
 | FR-SYN-015 | Consola central | Aplicación central para administrar organización, empresas, sucursales, catálogos y configuración, y consultar información consolidada | ACT-01, ACT-13 | BR-REP-001 | V1 | 008 | CAP-148, D-01 §6 | CONFIRMADO; tecnología PROPUESTA (DEC-037) | — |
 
@@ -84,7 +84,7 @@ Objetivo: una sola ficha por persona o empresa con la que se tiene relación, us
 | FR-TER-009 | Vista única del tercero | Consultar en una pantalla sus operaciones de todos los módulos activos: cotizaciones, ventas, devoluciones, facturas, saldo, órdenes de servicio, actividades | ACT-05, ACT-09, ACT-10 | BR-CRM-004 | E1; crece con cada módulo | 001 | CAP-081 | CONFIRMADO | UC-TER-04 |
 | FR-TER-010 | Documentos del tercero | Adjuntar documentos (constancia fiscal, contrato, identificación) | ACT-09 | — | E1 | FR-CORE-016 | D-15 §3.2 C | PROPUESTO | — |
 | FR-TER-011 | Inactivar y bloquear | Inactivar un tercero o bloquearlo para ventas o para compras, con motivo | ACT-09 | BR-TER-002 | E1 | 001 | D-01 §7.7 | CONFIRMADO | UC-TER-02 |
-| FR-TER-012 | Unidades del cliente | Registrar los bienes del cliente que la empresa atiende (vehículo, maquinaria, equipo): identificador, tipo, descripción, propietario actual; cambio de propietario con historial | ACT-05, ACT-10 | BR-TER-004 | E1 básico; E2 completo | 001 | CAP-082, DEC-054 | PROPUESTO (la entidad genérica) | UC-TER-05 |
+| FR-TER-012 | Unidades del cliente | Registrar los bienes del cliente que la empresa atiende (vehículo, maquinaria, equipo): identificador, tipo, descripción, propietario actual; cambio de propietario con historial | ACT-05, ACT-10 | BR-TER-004 | E1 básico; E2 completo | 001 | CAP-082, DEC-054 | CONFIRMADO | UC-TER-05 |
 | FR-TER-013 | Público en general | Disponer de un cliente genérico por empresa para ventas sin identificar | ACT-16 | BR-TER-005 | E1 | 001 | D-07 | CONFIRMADO | — |
 
 ## 4. CAT — Catálogo comercial
@@ -128,14 +128,14 @@ Objetivo: saber cuánto hay, dónde y a qué costo, con movimientos que nunca se
 | FR-INV-009 | Conteo físico | Conteo ciego por zona, completo o cíclico; captura, comparación y diferencias | ACT-07, ACT-04 | BR-INV-005 | E1 | 004 | CAP-055 | CONFIRMADO | UC-INV-04 |
 | FR-INV-010 | Ajustes y mermas | Registrar ajuste o merma con motivo y autorización; genera movimiento compensatorio | ACT-07, ACT-03 | BR-INV-001, BR-INV-005 | E1 | 002, FR-CORE-009 | CAP-050, CAP-051 | CONFIRMADO | UC-INV-04 |
 | FR-INV-011 | Kardex | Consultar los movimientos de un producto por almacén y periodo, con saldo acumulado | ACT-07, ACT-02 | — | E1 | 002 | CAP-056 | CONFIRMADO | — |
-| FR-INV-012 | Costo y valuación | Calcular costo promedio ponderado en cada entrada; valuar el inventario a una fecha | ACT-16, ACT-09 | BR-INV-008 | E1 | 002 | CAP-057, DEC-045 | PROPUESTO (método) | — |
+| FR-INV-012 | Costo y valuación | Calcular costo promedio ponderado en cada entrada; valuar el inventario a una fecha | ACT-16, ACT-09 | BR-INV-008 | E1 | 002 | CAP-057, DEC-045 | CONFIRMADO | — |
 | FR-INV-013 | Traspasos | Traspaso entre almacenes o sucursales con folio y estados: solicitado, autorizado, enviado, recibido parcial o total, cerrado; registrar faltantes y daños | ACT-07, ACT-03 | BR-INV-007 | E1 entre almacenes de la sucursal; V1 entre sucursales | 002 | CAP-058 | CONFIRMADO; estados unificados PROPUESTOS (C-08) | UC-INV-05 |
-| FR-INV-014 | Existencia negativa | Si el parámetro de la sucursal lo permite, autorizar una salida sin existencia; listar negativos pendientes; regularizar al registrar la entrada | ACT-03 | BR-INV-006 | E1 | 002 | CAP-061, DEC-044 | PROPUESTO | UC-INV-06 |
+| FR-INV-014 | Existencia negativa | Si el parámetro de la sucursal lo permite, autorizar una salida sin existencia; listar negativos pendientes; regularizar al registrar la entrada | ACT-03 | BR-INV-006 | E1 | 002 | CAP-061, DEC-044 | CONFIRMADO | UC-INV-06 |
 | FR-INV-015 | Rotación | Listar productos sin movimiento y de baja rotación en un periodo | ACT-08, ACT-03 | — | E1 | 002 | CAP-060 | CONFIRMADO | — |
 | FR-INV-016 | Existencia en red | Consultar existencia en otras sucursales y ofrecer traspaso con tiempo estimado | ACT-05 | BR-AUT-006 | V1 | FR-SYN-008 | CAP-063 | CONFIRMADO | — |
 | FR-INV-017 | No duplicar movimientos | Rechazar un segundo movimiento del mismo tipo para la misma línea de documento y devolver el existente | ACT-16 | BR-INV-009 | E1 | 002 | D-15 §7 (15) | PROPUESTO | UC-INV-02 |
 | FR-INV-018 | Lotes y series | Controlar lote o número de serie por producto cuando el giro lo requiera | ACT-07 | — | V2 | 002 | D-15 §3.2 F | PROPUESTO; no hay evidencia de necesidad en el primer escenario | — |
-| FR-INV-019 | Movimientos para órdenes de servicio | Ofrecer a otros módulos las operaciones de salida por consumo y entrada por devolución referidas a la línea de un documento de origen | ACT-16 | BR-INV-003, BR-INV-009 | E2 | 006, 017 | CAP-062 | PROPUESTO (DEC-050) | UC-TAL-06 |
+| FR-INV-019 | Movimientos para órdenes de servicio | Ofrecer a otros módulos las operaciones de salida por consumo y entrada por devolución referidas a la línea de un documento de origen | ACT-16 | BR-INV-003, BR-INV-009 | E2 | 006, 017 | CAP-062 | CONFIRMADO (DEC-050) | UC-TAL-06 |
 | FR-INV-020 | Pronóstico | Sugerir compras con base en la demanda histórica | ACT-08 | — | FUT | 015 | CAP-060 | CONFIRMADO | — |
 
 ## 6. COM — Compras
@@ -176,10 +176,10 @@ Objetivo: convertir una solicitud en un documento comercial correcto, con precio
 | FR-VEN-010 | Devolución y cambio | Devolución total o parcial por folio, con reingreso a inventario cuando procede, reembolso o saldo a favor; cambio por otro producto | ACT-06, ACT-04 | BR-VEN-010, BR-VEN-013 | E1 | 005 | CAP-099 | CONFIRMADO; política PENDIENTE (DP-20) | UC-VEN-05 |
 | FR-VEN-011 | Pedidos | Pedido de cliente con fecha prometida, surtido parcial, piezas por conseguir y aviso de disponibilidad | ACT-05 | BR-INV-010 | V1 | 004, FR-INV-006 | CAP-104 | CONFIRMADO | UC-VEN-06 |
 | FR-VEN-012 | Apartados | Apartar mercancía con vigencia y anticipo opcional; entregar o liberar | ACT-05 | BR-INV-010, BR-INV-012 | V1 | 013, FR-INV-006 | CAP-059 | CONFIRMADO | UC-VEN-06 |
-| FR-VEN-013 | Anticipos | Recibir un anticipo ligado a un cliente y a un documento de origen; aplicarlo a una venta; devolverlo con autorización | ACT-06, ACT-04 | BR-VEN-012 | E2 | 004, FR-POS-004 | G-ERP-05, DEC-051 | PROPUESTO | UC-VEN-07 |
-| FR-VEN-014 | Líneas surtidas por origen | Admitir documentos de venta generados por otro módulo cuyas líneas ya fueron surtidas y no deben mover inventario | ACT-16 | BR-VEN-011 | E1 en el modelo; E2 en uso | 004 | DEC-050 | PROPUESTO | UC-TAL-09 |
+| FR-VEN-013 | Anticipos | Recibir un anticipo ligado a un cliente y a un documento de origen; aplicarlo a una venta; devolverlo con autorización | ACT-06, ACT-04 | BR-VEN-012 | E2 | 004, FR-POS-004 | G-ERP-05, DEC-051 | CONFIRMADO | UC-VEN-07 |
+| FR-VEN-014 | Líneas surtidas por origen | Admitir documentos de venta generados por otro módulo cuyas líneas ya fueron surtidas y no deben mover inventario | ACT-16 | BR-VEN-011 | E1 en el modelo; E2 en uso | 004 | DEC-050 | CONFIRMADO | UC-TAL-09 |
 | FR-VEN-015 | Documento de origen | Guardar en el documento de venta una referencia genérica al documento que lo originó (cotización, pedido, orden de servicio) | ACT-16 | BR-TAL-012 | E1 | 004 | Análisis | PROPUESTO | — |
-| FR-VEN-016 | Venta a crédito | Vender a crédito a un cliente con línea disponible; genera el documento por cobrar | ACT-05, ACT-06 | BR-FIN-002 | E1 | 005, FR-FIN-001 | CAP-094, DEC-046 | PROPUESTO (entrega) | UC-VEN-01 |
+| FR-VEN-016 | Venta a crédito | Vender a crédito a un cliente con línea disponible; genera el documento por cobrar | ACT-05, ACT-06 | BR-FIN-002 | E1 | 005, FR-FIN-001 | CAP-094, DEC-046 | CONFIRMADO | UC-VEN-01 |
 | FR-VEN-017 | Flotillas | Registrar la unidad en cada consumo de un cliente de flotilla | ACT-05 | BR-VEN-014 | V2 | 016, FR-TER-012 | CAP-086 | CONFIRMADO | — |
 | FR-VEN-019 | Reglas de descuento | Definir descuentos por cliente, producto, categoría, volumen y promoción, con vigencia y tope | ACT-02 | BR-VEN-004 | E1 cliente y manual; V1 resto | FR-CAT-007 | CAP-045 | CONFIRMADO | UC-CAT-02 |
 
@@ -200,7 +200,7 @@ Objetivo: cobrar rápido y cuadrar el dinero de cada turno.
 | FR-POS-007 | Arqueo y corte | Arqueo en cualquier momento; corte de turno con conteo declarado, comparación y registro de diferencias | ACT-06, ACT-04 | BR-POS-003 | E1 | 006 | CAP-100 | CONFIRMADO | UC-POS-03 |
 | FR-POS-008 | Reapertura | Reabrir un turno cerrado con autorización y auditoría | ACT-03 | BR-POS-004 | E1 | 007 | CAP-100 | CONFIRMADO | UC-POS-03 |
 | FR-POS-009 | Atajos de teclado | Atajos para buscar, cotizar, cobrar y facturar | ACT-05, ACT-06 | — | E1 | 002 | CAP-102 | CONFIRMADO | — |
-| FR-POS-010 | Periféricos | Impresora de comprobantes, lector de códigos y cajón; terminal bancaria sin integración (se captura la referencia) | ACT-06 | — | E1 | 004 | CAP-106, DEC-053 | CONFIRMADO; alcance de la terminal bancaria PROPUESTO | — |
+| FR-POS-010 | Periféricos | Impresora de comprobantes, lector de códigos y cajón; terminal bancaria sin integración (se captura la referencia) | ACT-06 | — | E1 | 004 | CAP-106, DEC-053 | CONFIRMADO | — |
 | FR-POS-011 | Cobro de documentos de otros orígenes | Cobrar en caja un documento generado por una orden de servicio, un abono a cuenta o un anticipo, sin recapturar | ACT-06 | BR-TAL-010 | E1 abonos; E2 órdenes y anticipos | 004, FR-VEN-014 | CAP-105 | CONFIRMADO | UC-POS-02 |
 | FR-POS-012 | Vendedor y cajero separados | Permitir que un vendedor deje el documento listo y un cajero lo cobre desde una lista de pendientes | ACT-05, ACT-06 | — | E1 | 002 | D-01 §8.3 | PENDIENTE (DP-08): depende de cómo opera el cliente | UC-POS-02 |
 | FR-POS-013 | Equipo dedicado | Operar en equipo dedicado en modo quiosco | ACT-06 | — | FUT | — | CAP-172 | CONFIRMADO | — |

@@ -6,7 +6,7 @@
 | Entrega | E1 (cambio de propietario en E2) |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002 |
-| Decisiones | ADR-008; supuestos DEC-052, DEC-054 |
+| Decisiones | ADR-008; DEC-052, DEC-054 |
 
 ## 1. Objetivo
 

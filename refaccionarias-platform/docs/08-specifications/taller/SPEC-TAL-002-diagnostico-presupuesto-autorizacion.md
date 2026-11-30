@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TAL-001, SPEC-VEN-001 (cálculo de precio), SPEC-INV-001 (reservas), SPEC-CAT-001 (servicios) |
-| Supuestos | DEC-050 |
+| Decisiones | DEC-050 |
 
 ## 1. Objetivo
 

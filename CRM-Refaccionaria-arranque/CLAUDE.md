@@ -46,7 +46,7 @@ un archivo aparte: se registran en `EXP/00-governance/registro-decisiones.md`.
 - Sucursal: Angular (PWA) + ASP.NET Core Web API + MySQL 8. Una sola
   base por sucursal, tablas con prefijo de módulo.
 - Servicios centrales: el mismo código en modo central. Sin Laravel
-  (supuesto vigente DEC-037).
+  (DEC-037).
 - Monolito modular: los módulos se hablan por contratos en proceso y
   por eventos; ninguno lee las tablas de otro. Sin dependencias
   circulares.
@@ -104,7 +104,7 @@ Los nombres M-01 a M-26 son obsoletos. Equivalencias:
     documento comercial (VEN) son tres objetos distintos. Se reserva
     al autorizar, la salida ocurre al entregar la pieza al técnico, el
     documento comercial nace en el cierre técnico y el cobro no mueve
-    inventario (BR-TAL-006 a BR-TAL-012; supuestos DEC-050 y DEC-051).
+    inventario (BR-TAL-006 a BR-TAL-012; DEC-050 y DEC-051).
 11. **Idempotencia y eventos:** toda operación que crea o cambia un
     documento acepta clave de idempotencia y publica su evento en la
     misma transacción.

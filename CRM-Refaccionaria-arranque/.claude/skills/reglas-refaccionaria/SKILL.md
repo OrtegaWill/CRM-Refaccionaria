@@ -27,7 +27,7 @@ Si una regla de esta skill contradice una intuición o un ejemplo de otro sistem
 
 ## 1. Regla de oro multi-empresa / multi-sucursal
 
-- Jerarquía: Organización → Empresa (razón social) → Sucursal → todo lo demás (supuesto DEC-040). Juquilita es la Empresa 1.
+- Jerarquía: Organización → Empresa (razón social) → Sucursal → todo lo demás (DEC-040). Juquilita es la Empresa 1.
 - `EmpresaId` y `SucursalId` en TODAS las tablas de operación: ventas, detalle de venta, movimientos de inventario, compras, traspasos, cortes de caja, órdenes de taller, clientes, proveedores, usuarios, folios y CFDI. También en maestras por empresa/sucursal: listas de precios, parámetros, series de folios, cajas, dispositivos y almacenes.
 - Ninguna consulta de operación sin filtro por `EmpresaId` y `SucursalId`.
 - El token del usuario lleva `EmpresaId` y `SucursalId`; el API toma la sucursal del token, no de lo que manda el front.

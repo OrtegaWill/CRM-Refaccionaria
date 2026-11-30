@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TAL-002, SPEC-INV-001 |
-| Supuestos | DEC-050 (reserva al autorizar, salida al entregar, sin movimiento al cobrar) |
+| Decisiones | DEC-050 (reserva al autorizar, salida al entregar, sin movimiento al cobrar) |
 
 ## 1. Objetivo
 

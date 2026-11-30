@@ -16,7 +16,7 @@ Describe cómo se organiza el trabajo desde el análisis hasta la liberación. U
 | 4. Backlog | Épicas, historias, prioridades, roadmap | `07-backlog` | Entregada, pendiente de aprobación |
 | 5. SDD | Especificaciones, pruebas, método de implementación | `08-specifications`, `09-testing`, `10-sdd` | Entregada, pendiente de aprobación |
 
-Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del producto (DEC-034), sobre supuestos de trabajo registrados (DEC-035 a DEC-055). La aprobación de cada fase sigue siendo necesaria antes de programar.
+Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del producto (DEC-034), sobre supuestos de trabajo registrados (DEC-035 a DEC-055). Las fases se aprobaron el 2026-11-30 (DEC-056) y los supuestos se confirmaron ese mismo día (DEC-058).
 
 ## 3. Roles
 

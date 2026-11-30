@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002, SPEC-CAT-001 |
-| Decisiones | ADR-006, ADR-011; supuestos DEC-044, DEC-045 |
+| Decisiones | ADR-006, ADR-011; DEC-044, DEC-045 |
 
 ## 1. Objetivo
 

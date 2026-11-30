@@ -6,7 +6,7 @@
 | Entrega | E1 (cancelación y devolución); E2 (anticipos y documentos de otro origen) |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-VEN-001, SPEC-POS-001, SPEC-FIN-001 |
-| Decisiones | ADR-007; supuestos DEC-050, DEC-051 |
+| Decisiones | ADR-007; DEC-050, DEC-051 |
 
 ## 1. Objetivo
 

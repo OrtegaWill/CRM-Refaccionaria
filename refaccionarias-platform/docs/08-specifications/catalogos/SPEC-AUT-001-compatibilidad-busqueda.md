@@ -6,7 +6,7 @@
 | Entrega | E1 (unidades pesadas en E2) |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-CAT-001, SPEC-TER-001 |
-| Decisiones | ADR-008; supuesto DEC-049 |
+| Decisiones | ADR-008; DEC-049 |
 
 ## 1. Objetivo
 

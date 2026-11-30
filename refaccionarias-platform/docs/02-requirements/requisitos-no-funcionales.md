@@ -63,10 +63,10 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 
 | ID | Requisito | Indicador | Entrega | Fuente | Estado |
 |---|---|---|---|---|---|
-| NFR-OFF-01 | Nivel 1: sin internet, con red local y servidor de sucursal | Operación completa por tiempo indefinido | E1 | DEC-038 | PROPUESTO |
+| NFR-OFF-01 | Nivel 1: sin internet, con red local y servidor de sucursal | Operación completa por tiempo indefinido | E1 | DEC-038 | CONFIRMADO |
 | NFR-OFF-02 | Aviso de estado | La terminal muestra el cambio de estado de conexión en 10 segundos o menos | E1 | CAP-140 | PROPUESTO (cifra) |
 | NFR-OFF-03 | Tolerancia de la terminal a microcortes de red local | Una petición en curso se reintenta con la misma clave sin duplicar | E1 | NFR-INT-02 | PROPUESTO |
-| NFR-OFF-04 | Nivel 2: terminal sin servidor de sucursal | Venta de contado con folio provisional | V2 | DEC-038, RN-23 | PROPUESTO |
+| NFR-OFF-04 | Nivel 2: terminal sin servidor de sucursal | Venta de contado con folio provisional | V2 | DEC-038, RN-23 | CONFIRMADO |
 | NFR-SIN-01 | Atraso de sincronización con conexión estable | Eventos entregados al nivel central en 5 minutos o menos | V1 | D-01 §10 | PROPUESTO (cifra) |
 | NFR-SIN-02 | Sin pérdida ni duplicado | Cero operaciones perdidas o duplicadas tras una prueba de 72 horas sin conexión y reconexión | V1 | DEC-004 | CONFIRMADO |
 | NFR-SIN-03 | Frescura visible | Todo dato consolidado muestra la fecha y hora de la última sincronización de su sucursal | V1 | CAP-144 | CONFIRMADO |
@@ -78,7 +78,7 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 | NFR-ESC-01 | Terminales por sucursal | 20 simultáneas sin degradar los indicadores de rendimiento | E1 | PROPUESTO |
 | NFR-ESC-02 | Volumen por sucursal | 100 000 productos, 5 millones de movimientos, 1 millón de documentos | V1 | PROPUESTO |
 | NFR-ESC-03 | Sucursales por organización | 50 sin cambios de arquitectura | V1 | PROPUESTO |
-| NFR-ESC-04 | Organizaciones en los servicios centrales | Varias, con aislamiento de datos verificado | V1 | PROPUESTO (DEC-040) |
+| NFR-ESC-04 | Organizaciones en los servicios centrales | Varias, con aislamiento de datos verificado | V1 | CONFIRMADO (DEC-040) |
 
 ## 7. Mantenibilidad
 

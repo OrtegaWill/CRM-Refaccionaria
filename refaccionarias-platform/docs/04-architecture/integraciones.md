@@ -24,7 +24,7 @@ Reglas:
 | Correo electrónico: envío de facturas, cotizaciones y presupuestos | CORE (avisos) | Saliente | E1 facturas; V1 resto | CONFIRMADO [D-02 §3.8] | Servidor de correo configurable por empresa |
 | Respaldo externo | Operación | Saliente | E1 | CONFIRMADO | Destino configurable |
 | Impresora de comprobantes, lector, cajón | POS | Local | E1 | CONFIRMADO | Impresión por el navegador; el lector actúa como teclado; cajón por la impresora. Agente local si las pruebas lo exigen |
-| Terminal bancaria | POS | Ninguna en E1 | E1 | PROPUESTO (DEC-053) | Se captura la referencia. Integración directa: evaluación futura |
+| Terminal bancaria | POS | Ninguna en E1 | E1 | CONFIRMADO (DEC-053) | Se captura la referencia. Integración directa: evaluación futura |
 | Importación de hojas de cálculo: productos, precios, terceros, existencias iniciales, catálogo automotriz | CAT, TER, INV, AUT | Entrante | E1 | CONFIRMADO | Plantillas propias; las de las fuentes (X-08) no están |
 | Servicios centrales | SYN | Saliente | V1 | CONFIRMADO | `arquitectura-sincronizacion.md` |
 | Liga pública para autorizar presupuestos y para autofacturación | TAL, FIS (a través del central) | Entrante al central | V1 | CONFIRMADO [CAP-134, CAP-116] | El cliente final nunca se conecta a la sucursal |

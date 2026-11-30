@@ -2,7 +2,7 @@
 
 - **Estado**: Propuesto (pendiente de aceptación por el dueño del producto y el responsable técnico)
 - **Fecha**: 2026-11-29
-- **Origen**: DEC-037 (supuesto); C-01
+- **Origen**: DEC-037 (confirmado, DEC-058); C-01
 
 ## Contexto
 

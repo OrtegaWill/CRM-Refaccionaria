@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TAL-003, SPEC-VEN-001, SPEC-VEN-003 (anticipos y documentos de otro origen), SPEC-POS-001 |
-| Supuestos | DEC-050, DEC-051 |
+| Decisiones | DEC-050, DEC-051 |
 
 ## 1. Objetivo
 

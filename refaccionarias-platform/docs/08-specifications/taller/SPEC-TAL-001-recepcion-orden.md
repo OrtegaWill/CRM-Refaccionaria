@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TER-001 (terceros y unidades), SPEC-CORE-001, SPEC-CORE-002 (folios, archivos) |
-| Supuestos | DEC-036, DEC-041, DEC-054 |
+| Decisiones | DEC-036, DEC-041, DEC-054 |
 
 ## 1. Objetivo
 

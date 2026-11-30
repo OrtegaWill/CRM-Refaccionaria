@@ -6,7 +6,7 @@
 | Entrega | E1 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | Ninguna. Es la primera especificación a construir |
-| Decisiones | ADR-001, ADR-004, ADR-010; supuestos DEC-040, DEC-052, DEC-053 |
+| Decisiones | ADR-001, ADR-004, ADR-010; DEC-040, DEC-052, DEC-053 |
 
 ## 1. Objetivo
 

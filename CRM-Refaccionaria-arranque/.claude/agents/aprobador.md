@@ -38,8 +38,8 @@ puede aceptar.
 6. **Criterio de la entrega:** en E1, ¿acerca a "vender, facturar y
    cuadrar inventario solo con el sistema"? En E2, ¿acerca al flujo
    completo del taller, de la recepción a la entrega?
-7. **Riesgos:** PAC sin elegir, fuente del catálogo, datos reales,
-   supuestos DEC-035 a DEC-055 sin confirmar. Si uno bloquea la
+7. **Riesgos:** PAC sin elegir, fuente del catálogo, datos reales del
+   cliente y demás datos pendientes del negocio. Si uno bloquea la
    entrega, dilo antes de aprobar.
 
 ## Resultado
