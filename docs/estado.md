@@ -17,7 +17,8 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 |---|---|---|---|---|---|
 | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion` | `/root/wt/IT-005` | Bajo `refaccionarias-platform/src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `Anfitrion.Sucursal/AnfitrionSucursal.cs`, `Pruebas/Unitarias/Core/`, `Pruebas/Integracion/Core/`, `Datos/`, `Base/`, `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`. Bajo `refaccionarias-platform/`: `database/migrations/core/` | 2026-11-30 |
 | IT-006 Componentes de interfaz: búsqueda, tabla, panel lateral y diálogo | programador-2 | `iter/IT-006-componentes-ui` | `/root/wt/IT-006` | `refaccionarias-platform/src/frontend/` (completa); `.github/workflows/frontend.yml` | 2026-11-30 (en revisión, pull request 5) |
-| IT-007 Mantenimiento de la integración continua del servidor | programador-2 | `iter/IT-007-ci-servidor` | `/root/wt/IT-007` | `.github/workflows/backend.yml`; en `src/backend/`: `Pruebas/Arquitectura/LicenciasPruebas.cs`, `Pruebas/Arquitectura/Reglas/LicenciasDePaquetes.cs`, `Pruebas/Arquitectura/Reglas/licencias-revisadas.json` (nuevo), `herramientas-ci/` (nueva) | 2026-11-30 |
+| IT-007 Mantenimiento de la integración continua del servidor | programador-2 | `iter/IT-007-ci-servidor` | `/root/wt/IT-007` | `.github/workflows/backend.yml`; en `src/backend/`: `Pruebas/Arquitectura/LicenciasPruebas.cs`, `Pruebas/Arquitectura/Reglas/LicenciasDePaquetes.cs`, `Pruebas/Arquitectura/Reglas/licencias-revisadas.json` (nuevo), `herramientas-ci/` (nueva) | 2026-11-30 (en revisión, pull request 6) |
+| IT-008 Prueba intermitente del registro de acceso | programador-2 | `iter/IT-008-prueba-intermitente` | `/root/wt/IT-008` | `src/backend/Pruebas/Integracion/Anfitrion/` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
