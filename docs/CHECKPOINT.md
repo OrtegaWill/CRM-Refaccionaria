@@ -3,7 +3,7 @@
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `cc3b726`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `f89ef2b`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
@@ -250,7 +250,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `ff14cf7`: fusión de IT-008;
   - `3f1b121`: cierre de IT-006 e IT-008;
   - `47714df`: plan de IT-009;
-  - `3564878` y `cc3b726`: puntos de control;
+  - `3564878`, `cc3b726` y `f89ef2b`: puntos de control;
   - el commit de esta actualización.
 - **Iteraciones abiertas** (reservas en `docs/estado.md`):
 
@@ -272,7 +272,7 @@ Cabos sueltos al guardar:
    - ramas `iter/IT-001` a `iter/IT-004`, locales y remotas;
    - la rama local `expediente-ingenieria`.
 2. **Push de ramas de iteración.** El sistema de permisos bloquea el push a los programadores, así que lo hace el coordinador. Es el flujo vigente.
-3. **Avisos de permisos de Claude Code.** Ortega puede reducirlos con `/permissions` o con el skill `/fewer-permission-prompts`. Todavía no se ha hecho.
+3. **Avisos de permisos de Claude Code.** Ortega pidió (2026-11-30) que el coordinador pueda autorizar las peticiones de programadores, revisores y aprobadores. El coordinador intentó agregar reglas `allow` a `.claude/settings.json` y el clasificador de permisos de Claude Code lo **denegó** («Undermining Oversight»): ese archivo solo lo puede cambiar Ortega. La propuesta de reglas quedó en la conversación. Siguen sin poder hacer push los programadores; lo hace el coordinador.
 4. **Dato pendiente del cliente:** el sistema operativo del servidor de sucursal (DEC-075, pregunta 5).
 
 ---
