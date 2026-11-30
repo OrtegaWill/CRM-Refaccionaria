@@ -1,9 +1,9 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075).
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Última actualización: IT-006 terminada y en revisión, IT-007 (integración continua del servidor) terminada y en revisión, y la ampliación de la delegación (DEC-076).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `fd43581`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `db3e63e`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
@@ -16,12 +16,20 @@ El expediente de ingeniería está completo y aprobado y la construcción avanza
 - **IT-004**, primeras tablas: organización, empresa y sucursal;
 - **IT-002**, la aplicación web Angular con la base del Design System.
 
-**Dos iteraciones están en curso:**
+**Tres iteraciones están abiertas:**
 
-- **IT-005**, usuarios y sesión, con programador-1;
-- **IT-006**, componentes de interfaz, con programador-2.
+- **IT-005**, usuarios y sesión: en programación, con programador-1;
+- **IT-006**, componentes de interfaz: terminada, en revisión (pull request 5);
+- **IT-007**, integración continua del servidor: terminada, en revisión (pull request 6).
 
-Desde DEC-071, los planes de iteración que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación. Ortega sigue aceptando cada iteración y respondiendo las decisiones de negocio.
+La delegación vigente (DEC-071 y DEC-076):
+
+- los planes de iteración que genera el coordinador quedan aprobados;
+- lo técnico menor lo decide el coordinador y lo informa;
+- las recomendaciones de negocio sin respuesta se adoptan por omisión, salvo dinero, datos reales, lo fiscal o lo que ve el cliente;
+- las aceptaciones se presentan agrupadas.
+
+Ortega sigue aceptando cada iteración de forma expresa antes de fusionarla.
 
 ---
 
@@ -217,8 +225,8 @@ Solo planeado, sin hacer: todo lo de la sección F.
 ## D. Estado actual
 
 - **Última actividad ejecutada:**
-  - se registraron las respuestas de negocio de IT-004 (DEC-075, `fd43581`);
-  - antes, se cerraron IT-004 (`48fca16`) e IT-002 (`b91bd0b`) y se lanzaron IT-005 (`a70ae91`) e IT-006 (`a67518d`).
+  - Ortega activó las opciones A, B y D de delegación (DEC-076, `db3e63e`);
+  - antes, IT-006 e IT-007 terminaron y pasaron a revisión (pull requests 5 y 6), e IT-007 se planeó y lanzó (`5c35094`).
 - **Commits en `main` desde el punto de control anterior** (`4ab7d09`):
   - `e221b6f`: plan de IT-004;
   - `6c293ed`: plan de IT-002 y DEC-071;
@@ -227,15 +235,25 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `b91bd0b`: fusión de IT-002;
   - `a67518d`: cierre de IT-002 y plan de IT-006;
   - `fd43581`: DEC-075;
+  - `30651a0`: punto de control;
+  - `5c35094`: plan de IT-007;
+  - `db3e63e`: DEC-076;
   - el commit de esta actualización.
 - **Iteraciones abiertas y reservas** (detalle en `docs/estado.md`):
 
-  | Iteración | Programador | Rama y worktree | Reserva |
-  |---|---|---|---|
-  | IT-005 Usuarios y sesión | programador-1 | `iter/IT-005-usuarios-sesion`, `/root/wt/IT-005` | `src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `AnfitrionSucursal.cs`, pruebas de Core, `Datos/`, `Base/` y `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; `database/migrations/core/` |
-  | IT-006 Componentes de interfaz | programador-2 | `iter/IT-006-componentes-ui`, `/root/wt/IT-006` | `src/frontend/` y `.github/workflows/frontend.yml` |
-- **Agentes trabajando** al guardar: programador-1 (IT-005) y programador-2 (IT-006), en segundo plano. Si la sesión se cierra, su trabajo queda en sus worktrees y ramas locales (sin push). El coordinador debe revisar el estado de cada rama al retomar.
-- **Pull requests:** del 1 al 4, todos fusionados. Ninguno abierto.
+  | Iteración | Programador | Estado | Rama y worktree | Reserva |
+  |---|---|---|---|---|
+  | IT-005 Usuarios y sesión | programador-1 | Programando | `iter/IT-005-usuarios-sesion`, `/root/wt/IT-005` | `src/backend/`: `Modulos/Core/`, `Anfitrion.Sucursal/Arranque/`, `AnfitrionSucursal.cs`, pruebas de Core, `Datos/`, `Base/` y `Migraciones/`, `desarrollo/.env.ejemplo`, `LEEME.md`; `database/migrations/core/` |
+  | IT-006 Componentes de interfaz | programador-2 | En revisión, pull request 5 | `iter/IT-006-componentes-ui`, `/root/wt/IT-006` | `src/frontend/` y `.github/workflows/frontend.yml` |
+  | IT-007 Integración continua del servidor | programador-2 | En revisión, pull request 6 | `iter/IT-007-ci-servidor`, `/root/wt/IT-007` | `.github/workflows/backend.yml`; la prueba de licencias y `licencias-revisadas.json`; `src/backend/herramientas-ci/` |
+- **Agentes trabajando** al guardar: programador-1 (IT-005) y dos revisores (IT-006 e IT-007), en segundo plano. Si la sesión se cierra, al retomar:
+  - el trabajo de programador-1 está en `/root/wt/IT-005`, sin push;
+  - las ramas de IT-006 e IT-007 ya están en GitHub con su pull request, y sus revisiones se lanzan de nuevo.
+- **Datos de IT-006 e IT-007:**
+  - **IT-006:** 122 pruebas de componentes y 154→222 de herramientas. NO VERIFICADO visualmente, porque no hay navegador en el servidor. El revisor prepara una lista de comprobaciones para que Ortega la haga en `/muestra`.
+  - **IT-007:** licencias solo en archivo o sin declarar fallan, salvo tres revisadas a mano; el guion de vulnerabilidades lee JSON y falla cerrado; acciones fijadas por SHA (checkout v7.0.1, setup-dotnet v6.1.0, Node 24); 92/159/97 pruebas.
+- **Pull requests:** del 1 al 4, fusionados; el 5 y el 6, abiertos y en revisión.
+- **programador-2 libre** desde que terminó IT-007. No hay otro trabajo con archivos separados hasta que se integren IT-005 o IT-006.
 
 Cabos sueltos al guardar:
 
@@ -244,20 +262,26 @@ Cabos sueltos al guardar:
    - ramas `iter/IT-001` a `iter/IT-004`, locales y remotas;
    - la rama local `expediente-ingenieria`.
 2. **Push de ramas de iteración.** El sistema de permisos bloquea el push a los programadores, así que lo hace el coordinador. Es el flujo vigente.
-3. **Dato pendiente del cliente:** el sistema operativo del servidor de sucursal (DEC-075, pregunta 5).
+3. **Avisos de permisos de Claude Code.** Ortega puede reducirlos con `/permissions` o con el skill `/fewer-permission-prompts`. Todavía no se ha hecho.
+4. **Dato pendiente del cliente:** el sistema operativo del servidor de sucursal (DEC-075, pregunta 5).
 
 ---
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (75 decisiones, DEC-001 a DEC-075).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (76 decisiones, DEC-001 a DEC-076).
 
 ### CONFIRMADO o APROBADO
 
 - **Método:**
   - nada se programa sin especificación Aprobada y plan técnico aprobado (DEC-032);
   - cinco agentes con regla de exclusividad (DEC-057);
-  - **delegación (DEC-071):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación;
+  - **delegación (DEC-071 y DEC-076):**
+    - los planes técnicos del coordinador quedan aprobados y se lanzan;
+    - lo técnico menor lo decide el coordinador y lo informa (A);
+    - una recomendación de negocio sin respuesta en el siguiente mensaje se adopta por omisión, marcada y revisable, salvo dinero, datos reales, lo fiscal o lo que ve el cliente (B);
+    - aceptaciones y preguntas agrupadas por tanda (D);
+    - no se activó la fusión sin aceptación previa (opción C);
   - siguen siendo de Ortega la aceptación final de cada iteración, las decisiones de negocio y los ADR nuevos;
   - los dos programadores trabajan en paralelo siempre que haya trabajo con archivos separados.
 - **Entregas:** E1 flujo comercial, E2 taller, con un solo diseño (DEC-036).
@@ -309,13 +333,13 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
 | 1 | Llevar IT-005 (usuarios y sesión) por revisor, aprobador y aceptación de Ortega | Que programador-1 termine | — |
-| 2 | Llevar IT-006 (componentes de interfaz) por revisor, aprobador y aceptación de Ortega | Que programador-2 termine | — |
+| 2 | Llevar IT-006 e IT-007 por aprobador y presentarlas juntas a Ortega (D). IT-006 necesita la revisión visual de Ortega en `/muestra` | Revisores en curso | — |
 | 3 | Iteración del canal y permisos (paso 4): permisos, canal de peticiones, aislamiento, rutas de administración, operación de baja definitiva (DEC-075), formato de error 404 y 405 | IT-005 | — |
 | 4 | Iteración de reintentos al arrancar (2b): modo «solo verificar» (ADR-014, D5) y menores de IT-003 | Que IT-005 libere `Arranque/` | — |
 | 5 | Siguiente iteración de interfaz: cascarón (sesión, menú, atajos, indicador de conexión), servido desde el servidor de sucursal | IT-005 e IT-006 | — |
 | 6 | Roles semilla (paso 6) y asistente inicial (paso 8; cierra US-CORE-001) | 3 y 5 | — |
 | 7 | SPEC-SYN-001 (terminales) y SPEC-CORE-002 (autorizaciones, bitácora, parámetros) | 3 | — |
-| 8 | Mantenimiento de la integración continua | — | Ninguno |
+| 8 | Mantenimiento de la integración continua del servidor | — | En revisión como IT-007. Queda pendiente la política de `npm audit` del frontend (M-7 de IT-002) |
 | 9 | Aprobar las especificaciones de la Etapa 2 (terceros, catálogo, automotriz) | Datos del negocio | DP-26, DP-08 |
 | 10 | Instalador de sucursal | Sistema operativo del servidor | NFR-COM-02 |
 | 11 | Limpieza de los worktrees y ramas que ya no se usan | — | Autorización de Ortega |
@@ -350,19 +374,21 @@ Antes de hacer nada, lee en este orden:
 1. docs/CHECKPOINT.md
 2. docs/estado.md
 3. CLAUDE.md
-4. docs/iteraciones/IT-005.md e IT-006.md (iteraciones en curso)
+4. docs/iteraciones/IT-005.md, IT-006.md e IT-007.md (iteraciones abiertas)
 5. refaccionarias-platform/docs/04-architecture/diseno-interfaz.md
 
 Después comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list, git branch -a
-- en /root/wt/IT-005 y /root/wt/IT-006: git log --oneline main..HEAD y
-  git status (qué alcanzaron a hacer los programadores)
+- en /root/wt/IT-005: git log --oneline main..HEAD y git status (qué
+  alcanzó a hacer programador-1)
+- gh pr checks 5 y gh pr checks 6 (IT-006 e IT-007 en revisión)
 - gh pr list --state all
 
 Dime en 10 líneas: en qué estamos, qué quedó pendiente y qué espera mi
-respuesta. Los planes de iteración están delegados en ti (DEC-071):
-retoma IT-005 e IT-006 donde quedaron. La aceptación final de cada
-iteración y las decisiones de negocio siguen siendo mías.
+respuesta. Aplica la delegación de DEC-071 y DEC-076 (planes, técnico menor,
+recomendaciones por omisión, aceptaciones agrupadas). Retoma IT-005, IT-006
+e IT-007 donde quedaron. La aceptación final de cada iteración sigue
+siendo mía.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
@@ -385,7 +411,7 @@ Reglas y criterios que deben conservarse al retomar:
 | Para saber… | Leer |
 |---|---|
 | Estado y cola de la construcción | `docs/estado.md` |
-| Cada iteración | `docs/iteraciones/IT-001.md` a `IT-006.md` |
+| Cada iteración | `docs/iteraciones/IT-001.md` a `IT-007.md` |
 | El Design System (reglas) | `EXP/04-architecture/diseno-interfaz.md` |
 | El prototipo de interfaz (referencia visual) | `Prototipo/README.md` |
 | Reglas de los agentes | `CLAUDE.md`, `.claude/agents/`, `docs/estrategia-agentes.md` |

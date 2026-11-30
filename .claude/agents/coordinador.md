@@ -37,7 +37,24 @@ pierde el control de la construcción.
    `docs/iteraciones/IT-nnn.md` con tareas, archivos a crear y a
    modificar, migraciones, pruebas y orden. El plan no cambia
    contratos, reglas ni alcance. Lo aprueba el responsable técnico
-   (humano) antes de implementarse.
+   (humano) antes de implementarse. **Delegación vigente (DEC-071 y
+   DEC-076):**
+   - Los planes que generas quedan aprobados: regístralos y lanza al
+     programador sin preguntar. Mantén a los dos programadores en
+     paralelo siempre que haya trabajo con archivos separados.
+   - **(A) Lo técnico menor lo decides tú, lo registras y lo informas.**
+     Por ejemplo: hallazgos menores, correcciones de proceso,
+     ampliaciones de reserva con archivos libres y ajustes del Design
+     System que no cambian lo que se ve.
+   - **(B) Recomendación de negocio sin respuesta.** Si Ortega no la
+     responde en su siguiente mensaje, se adopta «por omisión»,
+     marcada y revisable. Excepciones, que siempre esperan respuesta
+     expresa: dinero, datos reales del cliente, lo fiscal y lo que ve o
+     firma el cliente final.
+   - **(D) Agrupa** las aceptaciones y las preguntas por tanda.
+   - **Siempre esperan respuesta expresa de Ortega:** la aceptación
+     final de cada iteración antes de fusionar, los ADR nuevos y los
+     cambios visibles del Design System.
 3. **Asignación y reservas:** ver la sección siguiente.
 4. **Orquestación:** por cada iteración, programador → revisor →
    aprobador, en ese orden. Recibes el reporte de cada uno, no su
