@@ -3,7 +3,7 @@
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `c8d9898`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre `6b91ed0`. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
@@ -17,7 +17,7 @@ El expediente de ingeniería está completo y aprobado y la construcción avanza
 
 **Iteraciones:**
 
-- **IT-005** (usuarios y sesión), rechazada por el revisor y en corrección con programador-1;
+- **IT-005** (usuarios y sesión): rechazada por el revisor en la primera revisión, **corregida por programador-1 y en segunda revisión** (pull request 7);
 - **IT-009** (segunda parte del mantenimiento de la integración continua): **integrada** (DEC-082, pull request 9, `72ed4fd`).
 
 La delegación vigente (DEC-071 y DEC-076):
@@ -242,9 +242,9 @@ Solo planeado, sin hacer: todo lo de la sección F.
 ## D. Estado actual
 
 - **Última actividad ejecutada:**
-  - IT-009 aceptada (DEC-082) e integrada (`72ed4fd`), con las tres verificaciones en verde;
-  - cierre de su ficha (`397fe75`);
-  - antes, los permisos de herramientas (DEC-081, `2f08b94`).
+  - programador-1 entregó las correcciones de IT-005;
+  - el coordinador actualizó la rama con main (`7e7f45c`), la publicó y lanzó la segunda revisión;
+  - antes, IT-009 quedó integrada (`72ed4fd`, DEC-082).
 - **Commits en `main` desde el punto de control anterior** (`f01e37b`):
   - `cfbd3bc`: fusión de IT-006;
   - `ff14cf7`: fusión de IT-008;
@@ -257,17 +257,17 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `f8c70ac`: punto de control;
   - `72ed4fd`: fusión de IT-009;
   - `397fe75`: cierre de IT-009 (DEC-082);
-  - `c8d9898`: punto de control;
+  - `c8d9898` y `6b91ed0`: puntos de control;
   - el commit de esta actualización.
 - **Iteraciones abiertas** (reservas en `docs/estado.md`):
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-005 Usuarios y sesión | programador-1 | Correcciones tras el rechazo. programador-1 terminó las corridas en bucle de `SesionPruebas` y, al guardar, corría la batería completa (`dotnet test Plataforma.sln`) antes de reportar | `iter/IT-005-usuarios-sesion`; commits locales sin push (`0665096`, `01e0d9f`, `b68b57f`) |
+  | IT-005 Usuarios y sesión | programador-1 (libre) | **Segunda revisión.** Corregidos B1a (CA2026), B1b (gitleaks: `.gitleaksignore` y token de prueba generado al azar; escaneo completo en local: «no leaks found») y B2 (conflicto de versión capturado en todas las ramas, 401 y no 500; `SesionPruebas` 30 de 30), además de D1 a D4. Pruebas: 148 unitarias, 159 de arquitectura y 201 de integración | `iter/IT-005-usuarios-sesion` en `7e7f45c`, actualizada con main y publicada en el pull request 7 |
 - **Si la sesión se cierra:**
-  - **IT-005:** revisar `/root/wt/IT-005` (`git log`, `git status`) y completar la verificación (30 corridas de `SesionPruebas` sin fallo; build Release con `-warnaserror`; gitleaks local en 0). Después, publicar la rama y lanzar la segunda revisión.
-- **Pull requests:** del 1 al 6, el 8 y el 9, fusionados; abierto solo el 7 (IT-005), desactualizado respecto de la rama local.
-- **programador-2 está libre.** El cascarón espera a IT-005; no hay otro trabajo con archivos separados.
+  - **IT-005:** si la segunda revisión no terminó, volver a lanzar al revisor sobre `7e7f45c`. Después, aprobador y aceptación de Ortega. Se fusiona con un commit de fusión, nunca con rebase.
+- **Pull requests:** del 1 al 6, el 8 y el 9, fusionados; abierto solo el 7 (IT-005), al día y en segunda revisión.
+- **Los dos programadores están libres.** El cascarón (programador-2) y el canal y permisos (programador-1) esperan a IT-005.
 - **La interfaz está libre** desde que se integró IT-006. El cascarón espera a IT-005.
 
 Cabos sueltos al guardar:
@@ -364,7 +364,7 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 ## G. Continuación del trabajo
 
 1. **Qué sigue:**
-   - recibir las correcciones de IT-005, publicar la rama y lanzar la segunda revisión, luego al aprobador, y presentarla a Ortega;
+   - recibir la segunda revisión de IT-005, pasarla al aprobador y presentarla a Ortega;
    - **IT-005 se integra siempre con un commit de fusión, nunca con rebase:** las huellas de `.gitleaksignore` dependen del SHA `b94facb`.
 2. **Después, en paralelo** (los planes están delegados):
    - **programador-1:** la iteración del canal y permisos;
