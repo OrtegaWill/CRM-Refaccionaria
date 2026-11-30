@@ -363,11 +363,14 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 
 | Requisito | Iteración | Código | Prueba | Estado |
 |---|---|---|---|---|
-| NFR-MAN-01 Fronteras de módulo | IT-001 | `Arquitectura/Reglas/` | `Arquitectura`: `AC_IT001_7_*`, `Regla_a/b/d_el_codigo_real_cumple`, `Todo_proyecto_de_modulo_esta_siendo_vigilado` | Cubierto. Solo dependencias obligatorias; las opcionales se agregan al aparecer |
-| NFR-MAN-02 El núcleo no conoce el giro | IT-001 | `Arquitectura/Reglas/ReglasArquitectura.cs` | `Arquitectura`: `AC_IT001_8_*`, `ReglaDelGiroPruebas` | Cubierto para las seis palabras de `arquitectura-core.md` §1 y sus formas |
-| NFR-MAN-04 Migraciones repetibles | IT-001 | `Compartido/Migraciones/` | `Integracion/Migraciones`: `AC_IT001_9_*`, `AC_IT001_10_*` | Cubierto con guiones de prueba; aún no hay guiones de negocio |
-| NFR-OBS-01 Correlación en el registro | IT-001 | `Anfitrion.Sucursal/Correlacion/` | `Integracion/Anfitrion`: `AC_IT001_4_*`, `RegistroDeAccesoPruebas` | Cubierto. Un error anterior al canal de peticiones no lleva correlación |
-| NFR-OBS-02 Salud | IT-001 | `Modulos/Core/Core.Api` | `Integracion/Core`: `AC_IT001_2_*`, `AC_IT001_3_*` | Cubierto |
+| NFR-MAN-01 Fronteras de módulo | IT-001; IT-003 sigue en verde | `Arquitectura/Reglas/` | `Arquitectura`: `AC_IT001_7_*`, `Regla_a/b/d_el_codigo_real_cumple`, `Todo_proyecto_de_modulo_esta_siendo_vigilado` | Cubierto. Solo dependencias obligatorias; las opcionales se agregan al aparecer |
+| NFR-MAN-02 El núcleo no conoce el giro | IT-001; IT-003 sigue en verde | `Arquitectura/Reglas/ReglasArquitectura.cs` | `Arquitectura`: `AC_IT001_8_*`, `ReglaDelGiroPruebas` | Cubierto para las seis palabras de `arquitectura-core.md` §1 y sus formas |
+| NFR-MAN-04 Migraciones repetibles | IT-001; IT-003 sigue en verde | `Compartido/Migraciones/` | `Integracion/Migraciones`: `AC_IT001_9_*`, `AC_IT001_10_*` | Cubierto con guiones de prueba; aún no hay guiones de negocio |
+| NFR-OBS-01 Correlación en el registro | IT-001; IT-003 sigue en verde | `Anfitrion.Sucursal/Correlacion/` | `Integracion/Anfitrion`: `AC_IT001_4_*`, `RegistroDeAccesoPruebas` | Cubierto. Un error anterior al canal de peticiones no lleva correlación |
+| NFR-OBS-02 Salud | IT-001; IT-003 sigue en verde | `Modulos/Core/Core.Api` | `Integracion/Core`: `AC_IT001_2_*`, `AC_IT001_3_*` | Cubierto |
 | NFR-OBS-04 Registro sin datos sensibles | IT-001 | `Anfitrion.Sucursal/Correlacion/RegistroDeAccesoMiddleware.cs` | `RegistroDeAccesoPruebas` (`NFR_OBS_04_*`) | Cubierto para el registro de acceso |
 | NFR-SEG-05 Secretos fuera del repositorio | IT-001 | `.github/workflows/backend.yml` | Trabajo "Detección de secretos" de la integración continua | Cubierto para el repositorio |
+| ADR-014 D1: ORM con soporte y sin GPL | IT-003 | `Directory.Packages.props` | `Arquitectura/LicenciasPruebas` | Cubierto: Entity Framework Core 10.0.15 y Microting 10.0.14 (MIT); Pomelo y los paquetes de Oracle prohibidos |
+| ADR-014 D3 y ADR-004: identificador `BINARY(16)` ordenado por tiempo | IT-003 | `Compartido/Configuracion/CadenaConexionPlataforma.cs` | `Integracion/Datos/IdentificadorEnBasePruebas` (`AC_IT003_5`, `AC_IT003_6`, `AC_IT003_7`); `Unitarias/Configuracion/CadenaConexionPlataformaPruebas` | Cubierto. Falta probar que el contexto real de cada módulo usa la cadena normalizada: criterio obligatorio de la iteración 3 |
+| ADR-014 D6: versión de MySQL en un solo lugar | IT-003 | `Compartido/Configuracion/VersionMySql.cs` | `Arquitectura/VersionMySqlPruebas` (`AC_IT003_8`) | Cubierto |
 

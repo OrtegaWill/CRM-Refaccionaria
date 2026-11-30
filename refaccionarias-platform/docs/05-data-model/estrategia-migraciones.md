@@ -40,7 +40,7 @@ Que cualquier base —la de una sucursal nueva, la de una sucursal en operación
 - **Diferencia con la regla 4:** hoy el ejecutor aplica los guiones de los módulos que el anfitrión tiene cargados, que por ahora es solo CORE. ADR-014 (D4) la resuelve: el ejecutor migra todos los módulos del producto; habilitar un módulo es un permiso, no una instalación. Se corrige en la iteración 3.
 - **Sin lógica en la base** (ADR-014, D4): los guiones no crean procedimientos almacenados, funciones, disparadores ni eventos programados.
 - **Arrancar sin migrar** (ADR-014, D5): en producción, `EjecutarAlArrancar = false` significa «solo verificar». Si falta un guion o alguno cambió, el servidor no arranca.
-- **Identificadores** (ADR-014, D3): columnas `BINARY(16)` en orden RFC 9562; en los guiones, `UUID_TO_BIN(x)` y `BIN_TO_UUID(x)`, sin intercambio.
+- **Identificadores** (ADR-014, D3): columnas `BINARY(16)` en orden RFC 9562; en los guiones, `UUID_TO_BIN(x)` y `BIN_TO_UUID(x)`, sin intercambio. Desde IT-003, `GuidFormat=Binary16` lo impone el código (`CadenaConexionPlataforma`) y una cadena con otro formato detiene el arranque. El ejecutor de migraciones aún usa la cadena sin normalizar; se decide en la iteración 3.
 - **Esquema y ORM** (ADR-014, D2): el esquema lo definen los guiones; una prueba compara el modelo de cada contexto de datos con el esquema.
 
 ## 4. Cambios que rompen compatibilidad

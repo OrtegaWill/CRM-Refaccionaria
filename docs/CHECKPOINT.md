@@ -1,6 +1,6 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), y la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067).
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), y el cierre de IT-003, cambio del ORM (DEC-069).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
@@ -9,7 +9,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 
 ## Dónde estamos, en una frase
 
-El expediente de ingeniería está completo y aprobado, la construcción empezó, la primera iteración (IT-001, cimientos del servidor) está aceptada e integrada, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. El prototipo y el Design System están aprobados (DEC-065) y en el expediente (SC-003). El ADR-014 de acceso a datos y la forma de las rutas están decididos (DEC-066, DEC-067). El siguiente paso es planear la iteración 3, la de las primeras tablas, que incluye el cambio a Entity Framework Core 10.
+El expediente de ingeniería está completo y aprobado, la construcción empezó, IT-001 (cimientos del servidor) e IT-003 (cambio del ORM) están aceptadas e integradas, y **no hay ninguna iteración abierta ni ninguna historia de usuario construida todavía**. El prototipo y el Design System están aprobados (DEC-065) y en el expediente (SC-003). El ADR-014 de acceso a datos y la forma de las rutas están decididos (DEC-066, DEC-067). IT-003 cambió el ORM a Entity Framework Core 10 y está integrada (DEC-069). El siguiente paso es planear la iteración de las primeras tablas de CORE.
 
 ---
 
@@ -159,9 +159,11 @@ Terminadas y aprobadas por Ortega:
 | Aceptación de los trece ADR | DEC-059 |
 | Aprobación de SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 | DEC-060 |
 | Plan técnico de IT-001 y decisiones técnicas D1 a D8 | DEC-061 |
-| Cambio de proveedor de MySQL a Pomelo | DEC-062 |
+| Cambio de proveedor de MySQL a Pomelo (reemplazado por DEC-066) | DEC-062 |
 | Salud degradada, error interno y reintentos al arrancar | DEC-063, `EXP/00-governance/cambios/SC-002.md` |
 | Iteración IT-001, aceptada e integrada (pull request 1) | DEC-064 |
+| ADR-014 y rutas mínimas por módulo | DEC-066, DEC-067, SC-004 |
+| Plan de IT-003 y su aceptación e integración (pull request 2) | DEC-068, DEC-069 |
 | Prototipo de interfaz del POS y Design System, línea de diseño de toda la plataforma | DEC-065 |
 | Design System llevado al expediente: `EXP/04-architecture/diseno-interfaz.md` | SC-003 |
 
@@ -178,7 +180,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** ADR-014 redactado y aceptado (DEC-066); rutas mínimas por módulo (DEC-067, SC-004). Antes: Design System en el expediente (SC-003, `3d03c55`) y aprobación del prototipo (DEC-065, `6f5fc08`).
+- **Última actividad ejecutada:** IT-003, cambio del ORM a Entity Framework Core 10.0.15 con Microting 10.0.14. Programador, revisor y aprobador; aceptada por Ortega (DEC-069); pull request 2 fusionado (`14d63c2`). Antes: ADR-014 y rutas (DEC-066, DEC-067, `9c3f101`).
 - **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
   - `b7114a7`: modelo del coordinador;
   - `be3e961`: prototipo;
@@ -189,17 +191,20 @@ Solo planeado, sin hacer: todo lo de la sección F.
   - `7118618`: punto de control con ese ajuste;
   - `6f5fc08`: aprobación del prototipo (DEC-065);
   - `3d03c55`: Design System en el expediente (SC-003);
+  - `9c3f101`: ADR-014 y rutas mínimas (DEC-066, DEC-067, SC-004);
+  - `5773993`: plan de IT-003 (DEC-068);
+  - `db46612`, `ea505a0` y la fusión `14d63c2`: IT-003 (pull request 2);
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo; `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md` y `EXP/00-governance/cambios/SC-004.md` (nuevos); índice de ADR; DEC-066 y DEC-067; `estrategia-migraciones.md` §3.1; `arquitectura-modular.md` §8; las 21 especificaciones (fila «Controladores» → «Rutas»); `10-sdd/plantillas.md`; `docs/estado.md`.
+- **Últimos archivos modificados:** este archivo, `docs/estado.md`, `docs/iteraciones/IT-003.md`, DEC-069, `EXP/09-testing/matriz-trazabilidad.md` y `EXP/05-data-model/estrategia-migraciones.md` §3.1. En código (IT-003): 12 archivos de `refaccionarias-platform/src/backend/` (paquetes, `Compartido/Configuracion/`, `CoreModulo.cs`, `VerificadorArranque.cs`, pruebas y `LEEME.md`).
 - **Últimos entregables:**
   - el prototipo (`Prototipo/` y el enlace de la sección B.5);
-  - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
+  - en código, el servidor de sucursal de IT-001 sobre Entity Framework Core 10 (IT-003), en `refaccionarias-platform/src/backend/`.
 - **Iteraciones abiertas:** ninguna. **Reservas de archivos vigentes:** ninguna. **Agentes trabajando:** ninguno.
-- **Pull requests abiertos:** ninguno. El 1 está fusionado.
+- **Pull requests abiertos:** ninguno. El 1 y el 2 están fusionados.
 
 Cabos sueltos al guardar:
 
-1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: el worktree `/root/wt/IT-001`, la rama local y remota `iter/IT-001-estructura-backend`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
+1. **Limpieza pendiente.** Siguen existiendo y ya no se usan: los worktrees `/root/wt/IT-001` y `/root/wt/IT-003`, las ramas locales y remotas `iter/IT-001-estructura-backend` e `iter/IT-003-orm-ef10`, y la rama local `expediente-ingenieria` (ya fusionada a `main`). El coordinador intentó borrar el worktree y la rama de la iteración y el sistema de permisos lo bloqueó; requiere que Ortega lo haga o lo autorice expresamente.
 2. **Pregunta sin responder:** si se planean IT-002 (aplicación web) y la iteración de reintentos al arrancar.
 3. **ADR-003 sin tocar:** la serie 8.4 de MySQL quedó fijada en ADR-014 (D6), como debía.
 4. **Corrección del coordinador:** al proponer la forma de las rutas dijo que las tres especificaciones aprobadas no mencionaban controladores; sí los mencionaban. Por eso su cambio pasó por SC-004.
@@ -210,7 +215,7 @@ No hay ningún proceso a medias ni nada sin commit.
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (67 decisiones, DEC-001 a DEC-067).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (69 decisiones, DEC-001 a DEC-069).
 
 ### CONFIRMADO o APROBADO
 
@@ -218,7 +223,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (67 deci
 - **Entregas:** E1 flujo comercial, E2 taller, con un solo diseño (DEC-036).
 - **Arquitectura** (14 ADR aceptados: DEC-059 y, el ADR-014, DEC-066): monolito modular; Angular, ASP.NET Core y MySQL 8 por sucursal; mismo código en modo central, sin Laravel (DEC-037); identificador global; contratos y eventos entre módulos; inventario como libro de movimientos; orden de servicio, consumo y documento comercial como tres objetos separados (DEC-050, DEC-051).
 - **Organización:** tres niveles: organización, empresa, sucursal (DEC-040).
-- **Técnicas de la construcción** (DEC-061, DEC-062, DEC-066): .NET 10; MySQL 8.4; **Entity Framework Core 10 con `Microting.EntityFrameworkCore.MySql` 10.0.x (MIT)**, que reemplaza a Pomelo 9 porque la versión 9 del ORM quedó sin soporte el 10 de noviembre de 2026 (verificado) y Pomelo no ha publicado la 10 (verificado en NuGet); un contexto de datos por módulo con transacción compartida; identificador `BINARY(16)`; arrancar sin migrar = «solo verificar» en producción; migrar todos los módulos; migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
+- **Técnicas de la construcción** (DEC-061, DEC-062, DEC-066, DEC-069): .NET 10; MySQL 8.4; **Entity Framework Core 10.0.15 con `Microting.EntityFrameworkCore.MySql` 10.0.14 (MIT), construido en IT-003**, que reemplaza a Pomelo 9 porque la versión 9 del ORM quedó sin soporte el 10 de noviembre de 2026 (verificado) y Pomelo no ha publicado la 10 (verificado en NuGet); un contexto de datos por módulo con transacción compartida; identificador `BINARY(16)`; arrancar sin migrar = «solo verificar» en producción; migrar todos los módulos; migraciones como guiones SQL por módulo con ejecutor propio; xUnit, pruebas de arquitectura y MySQL desechable; GitHub Actions; detección de secretos; solución `Plataforma.sln` con código en español.
 - **API** (DEC-063, DEC-067): la salud responde 200 con estado `ok` o `degradado`; el error no controlado usa el tipo `error-interno`; las rutas son rutas mínimas por módulo, declaradas una sola vez con su permiso.
 - **Diseño de interfaz** (DEC-065, SC-003): el Design System, hoy en `EXP/04-architecture/diseno-interfaz.md`, y la referencia visual de `Prototipo/` son la línea de diseño de toda la plataforma: tokens, componentes, patrones, atajos y Angular CDK con componentes propios.
 
@@ -262,8 +267,8 @@ La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de
 | # | Actividad | Depende de | Bloqueo |
 |---|---|---|---|
 | 0 | Recomendado, sin bloqueo: cronometrar una venta en el prototipo con dos o tres cajeros del cliente y validar los atajos en las cajas reales (`EXP/04-architecture/diseno-interfaz.md` §7 y §10) | — | Acceso a cajeros y cajas del cliente |
-| 1 | Planear la iteración 3 (ver fila 5), incluido el trabajo del ADR-014: Entity Framework Core 10 con el proveedor de Microting, `BINARY(16)` con su prueba de orden, migrar todos los módulos, modo «solo verificar», transacción compartida, versión de MySQL en un solo lugar; y la doble declaración de rutas (DEC-067) | — | Ninguno. **Urgente:** la versión 9 del ORM ya no recibe correcciones de seguridad |
-| 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b) | — | Ninguno |
+| 1 | Planear la iteración de las primeras tablas (fila 5), con el resto del ADR-014: migrar todos los módulos (D4), transacción compartida y prueba de modelo contra esquema (D2), doble declaración de rutas (DEC-067) y, como criterio obligatorio, probar que cada contexto usa la cadena normalizada | — | Ninguno |
+| 3 | Planear y ejecutar la iteración de reintentos al arrancar con la base caída (cola 2b). Incluye el modo «solo verificar» (ADR-014, D5) y los menores de IT-003: mensaje agrupado para la cadena mal escrita, salida limpia en lugar del código 134, comentario largo | — | Ninguno |
 | 4 | Planear y ejecutar IT-002, estructura de la aplicación web, con programador-2. Incluye tokens y componentes base del Design System aprobado (`Prototipo/GUIA-ANGULAR.md` §2.1; DEC-065) | Actualizar Node en el servidor | Node 12 no sirve |
 | 5 | Iteración 3: organización, empresa, sucursal, usuarios y sesión (primeras tablas; US-CORE-001 en parte, US-CORE-002, US-CORE-003) | 1 | — |
 | 6 | Iteración 4: permisos, canal de peticiones, aislamiento, roles semilla (US-CORE-004); formato de error en 404 y 405 | 5 | — |
@@ -281,14 +286,14 @@ Las actividades 3 y 4 pueden correr en paralelo, una por programador: sus archiv
 ## G. Continuación del trabajo
 
 0. **En paralelo:** el prototipo está aprobado (DEC-065, https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o). El Design System ya está en el expediente (`EXP/04-architecture/diseno-interfaz.md`, SC-003); falta usarlo como base de IT-002. Todo cambio visual posterior se pide con solicitud de cambio y actualiza en el mismo cambio el documento, `tokens.css` y la referencia visual de `Prototipo/project/`, que se publica en el mismo enlace.
-1. **Qué sigue.** Planear la iteración 3: primeras tablas de CORE (organización, empresa, sucursal, usuarios y sesión; SPEC-CORE-001, pasos 2 y 3), con el trabajo del ADR-014 al principio de la iteración o como iteración previa corta.
-2. **Por qué a continuación.** Es la primera iteración con valor para el negocio, y lo construido en IT-001 está sobre una versión del ORM sin soporte desde el 10 de noviembre de 2026. Cambiarla antes de la primera tabla es barato; después, no.
+1. **Qué sigue.** Planear la iteración de las primeras tablas de CORE: organización, empresa, sucursal, usuarios y sesión (SPEC-CORE-001, pasos 2 y 3). Toma el siguiente número libre, IT-004. Incluye el resto del trabajo del ADR-014 (D2 y D4), la doble declaración de rutas y la prueba de que el contexto usa la cadena normalizada.
+2. **Por qué a continuación.** Es la primera iteración con valor para el negocio. Los bloqueos técnicos ya están resueltos: ORM con soporte (IT-003), formato del identificador y forma de las rutas.
 3. **Qué se necesita.**
-   - `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md`, sección «Consecuencias», con los seis trabajos.
-   - `EXP/08-specifications/core/SPEC-CORE-001-organizacion-acceso.md`, pasos 2 y 3 de su orden de implementación.
-   - `docs/iteraciones/PLANTILLA-IT.md` y los pendientes 4 a 12 y 20 de `docs/iteraciones/IT-001.md`.
-   - Decidir con Ortega si el cambio de ORM va como iteración previa corta o dentro de la iteración 3.
-4. **Resultado esperado.** Ficha `docs/iteraciones/IT-003.md` (o dos fichas, si el ORM va aparte) con plan técnico, archivos reservados y criterios de aceptación; presentada a Ortega para aprobación.
+   - `EXP/08-specifications/core/SPEC-CORE-001-organizacion-acceso.md`, pasos 2 y 3.
+   - `EXP/04-architecture/adr/ADR-014-acceso-datos-migraciones.md`, D2 y D4.
+   - `docs/iteraciones/IT-003.md`, «Reporte del aprobador» (pendientes), y `docs/iteraciones/IT-001.md`, «Pendientes y deuda».
+   - `docs/iteraciones/PLANTILLA-IT.md`.
+4. **Resultado esperado.** Ficha `docs/iteraciones/IT-004.md` con plan técnico, decisiones, archivos reservados y criterios de aceptación, presentada a Ortega.
 5. **Cuándo está terminada.** Ortega aprueba el plan técnico y se lanza al programador.
 
 En paralelo, si Ortega lo autoriza: planear IT-002 y la iteración de reintentos, cada una con su ficha y sus archivos reservados.
@@ -306,7 +311,7 @@ Antes de hacer nada, lee en este orden:
 1. docs/CHECKPOINT.md
 2. docs/estado.md
 3. CLAUDE.md
-4. docs/iteraciones/IT-001.md, secciones "Reporte del aprobador" y "Pendientes y deuda"
+4. docs/iteraciones/IT-001.md, secciones "Reporte del aprobador" y "Pendientes y deuda"; y docs/iteraciones/IT-003.md, "Reporte del aprobador"
 5. Prototipo/README.md
 
 Después comprueba el estado real y dime si coincide con el punto de control:
@@ -325,11 +330,12 @@ El Design System normativo está en el expediente:
 refaccionarias-platform/docs/04-architecture/diseno-interfaz.md (SC-003).
 
 El ADR-014 (acceso a datos y migraciones) y la forma de las rutas están
-aceptados (DEC-066, DEC-067).
+aceptados (DEC-066, DEC-067). IT-003 cambió el ORM a Entity Framework
+Core 10 y está integrada (DEC-069).
 
 Frente abierto:
-Planear la iteración 3 (primeras tablas de CORE), con el cambio a Entity
-Framework Core 10 y el proveedor de Microting que pide el ADR-014.
+Planear la iteración de las primeras tablas de CORE (IT-004), con el resto
+del trabajo del ADR-014 y los pendientes de IT-003.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
