@@ -38,5 +38,5 @@ export type { ActivacionPestanas, Pestana } from './pestanas/pestanas';
 export { Contador } from './contador/contador';
 export type { TamanoContador } from './contador/contador';
 export { DURACION_NOTIFICACION, NotificacionServicio } from './notificacion/notificacion.servicio';
-export type { Notificacion, OpcionesNotificacion } from './notificacion/notificacion.servicio';
+export type { MotivoPausa, Notificacion, OpcionesNotificacion } from './notificacion/notificacion.servicio';
 export { Notificaciones } from './notificacion/notificaciones';

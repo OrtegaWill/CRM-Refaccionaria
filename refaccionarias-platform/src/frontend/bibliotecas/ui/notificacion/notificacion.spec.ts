@@ -163,4 +163,106 @@ describe('Notificación breve (IT-010, criterios 3 y 6; diseno-interfaz.md §4 y
       /prefers-reduced-motion:\s*reduce\)\s*\{[^}]*\.nota[^{]*\{[^}]*animation:\s*none/,
     );
   });
+
+  describe('SC-007: pausa con el cursor o el foco (IT-012, criterio 8)', () => {
+    const nota = (el: HTMLElement) => el.querySelector('.nota') as HTMLElement;
+
+    it('el cursor encima detiene el tiempo y al salir corre lo que quedaba', () => {
+      const { f, el, servicio, textos, avanzar } = montar();
+      servicio.mostrar('Guardado');
+      f.detectChanges();
+      avanzar(1000);
+      nota(el).dispatchEvent(new Event('pointerenter'));
+      avanzar(60_000);
+      expect(textos()).toEqual(['Guardado']);
+      expect(servicio.pausada()).toBe(true);
+      nota(el).dispatchEvent(new Event('pointerleave'));
+      expect(servicio.pausada()).toBe(false);
+      avanzar(1999);
+      expect(textos()).toEqual(['Guardado']);
+      avanzar(1);
+      expect(textos()).toEqual([]);
+    });
+
+    it('el foco dentro detiene el tiempo y al salir se reanuda', () => {
+      const { f, el, servicio, textos, avanzar } = montar();
+      servicio.mostrar('Guardado');
+      f.detectChanges();
+      avanzar(2000);
+      const boton = nota(el).querySelector('button') as HTMLButtonElement;
+      boton.focus();
+      avanzar(10_000);
+      expect(textos()).toEqual(['Guardado']);
+      boton.blur();
+      avanzar(999);
+      expect(textos()).toEqual(['Guardado']);
+      avanzar(1);
+      expect(textos()).toEqual([]);
+    });
+
+    it('con cursor y foco a la vez solo corre cuando ya no queda ninguno', () => {
+      const { f, el, servicio, textos, avanzar } = montar();
+      servicio.mostrar('Guardado');
+      f.detectChanges();
+      servicio.pausar('cursor');
+      servicio.pausar('foco');
+      servicio.reanudar('cursor');
+      avanzar(10_000);
+      expect(textos()).toEqual(['Guardado']);
+      servicio.reanudar('foco');
+      avanzar(3000);
+      expect(textos()).toEqual([]);
+      expect(nota(el)).toBeNull();
+    });
+
+    it('si nadie la toca conserva sus 3 segundos', () => {
+      const { f, servicio, textos, avanzar } = montar();
+      servicio.mostrar('Guardado');
+      f.detectChanges();
+      avanzar(2999);
+      expect(textos()).toEqual(['Guardado']);
+      avanzar(1);
+      expect(textos()).toEqual([]);
+    });
+
+    it('pausar sin notificación no hace nada y la siguiente empieza sin pausa', () => {
+      const { f, servicio, textos, avanzar } = montar();
+      servicio.pausar('cursor');
+      expect(servicio.pausada()).toBe(false);
+      servicio.mostrar('Primera');
+      servicio.mostrar('Segunda');
+      f.detectChanges();
+      servicio.pausar('cursor');
+      servicio.cerrar();
+      f.detectChanges();
+      expect(servicio.pausada()).toBe(false);
+      avanzar(3000);
+      expect(textos()).toEqual([]);
+    });
+  });
+
+  it('el «+N» lleva texto accesible y el símbolo se oculta al lector (SC-007, criterio 8)', async () => {
+    const { f, el, servicio } = montar();
+    servicio.mostrar('Primera');
+    servicio.mostrar('Segunda');
+    f.detectChanges();
+    expect(el.querySelector('.espera')?.getAttribute('aria-hidden')).toBe('true');
+    expect(el.querySelector('.solo-lector')?.textContent).toBe(
+      'Hay 1 notificación más en espera',
+    );
+    servicio.mostrar('Tercera');
+    f.detectChanges();
+    expect(el.querySelector('.solo-lector')?.textContent).toBe(
+      'Hay 2 notificaciones más en espera',
+    );
+    vi.useRealTimers();
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('la capa sale del token --z-notificacion y no de un número suelto (DEC-076)', () => {
+    montar();
+    const css = textoDeEstilos();
+    expect(css).toMatch(/z-index:\s*var\(--z-notificacion\)/);
+    expect(css).not.toMatch(/z-index:\s*\d/);
+  });
 });

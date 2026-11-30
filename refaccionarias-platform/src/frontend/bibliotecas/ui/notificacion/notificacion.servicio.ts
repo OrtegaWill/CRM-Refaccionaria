@@ -3,6 +3,9 @@ import { Injectable, computed, signal } from '@angular/core';
 /** Duración por omisión de una notificación breve (diseno-interfaz.md §4): 3 segundos. */
 export const DURACION_NOTIFICACION = 3000;
 
+/** Por qué se detiene el tiempo de una notificación (SC-007). */
+export type MotivoPausa = 'cursor' | 'foco';
+
 export interface OpcionesNotificacion {
   /** Milisegundos en pantalla; 3000 por omisión. */
   duracion?: number;
@@ -36,6 +39,9 @@ export class NotificacionServicio {
   readonly actual = computed(() => this.cola()[0] ?? null);
   /** Cuántas esperan su turno. */
   readonly enEspera = computed(() => Math.max(0, this.cola().length - 1));
+  private readonly enPausa = signal(false);
+  /** `true` mientras el cursor o el foco detienen el tiempo de la que se ve (SC-007). */
+  readonly pausada = this.enPausa.asReadonly();
 
   mostrar(texto: string, opciones: OpcionesNotificacion = {}): number {
     const duracion =
@@ -62,21 +68,55 @@ export class NotificacionServicio {
     this.programar();
   }
 
+  /**
+   * Detiene el tiempo de la que se ve mientras el usuario la señala con el cursor o tiene el foco
+   * dentro (SC-007, WCAG 2.2.1). Cada motivo es independiente: el tiempo corre de nuevo solo
+   * cuando ya no queda ninguno.
+   */
+  pausar(motivo: MotivoPausa): void {
+    if (this.actual() === null) return;
+    this.pausas.add(motivo);
+    if (this.temporizador !== null) {
+      clearTimeout(this.temporizador);
+      this.temporizador = null;
+      this.restante = Math.max(0, this.venceEn - Date.now());
+    }
+    this.enPausa.set(true);
+  }
+
+  /** Quita un motivo de pausa; sin motivos, la notificación sigue con el tiempo que le quedaba. */
+  reanudar(motivo: MotivoPausa): void {
+    if (!this.pausas.delete(motivo) || this.pausas.size > 0) return;
+    this.enPausa.set(false);
+    const cabeza = this.cola()[0];
+    if (cabeza && this.temporizador === null) this.arrancar(cabeza, this.restante);
+  }
+
   /** Arranca el tiempo de la que se ve; solo reinicia si cambió la cabeza de la cola. */
   private programar(): void {
     const cabeza = this.cola()[0] ?? null;
     if (this.temporizador !== null && this.idProgramado === cabeza?.id) return;
+    if (this.temporizador === null && this.idProgramado === cabeza?.id && cabeza) return;
     if (this.temporizador !== null) clearTimeout(this.temporizador);
     this.temporizador = null;
     this.idProgramado = cabeza?.id ?? null;
-    if (cabeza) {
-      this.temporizador = setTimeout(() => {
-        this.temporizador = null;
-        this.idProgramado = null;
-        this.cerrar(cabeza.id);
-      }, cabeza.duracion);
-    }
+    // Otra notificación: empieza sin pausa; las pausas eran de la anterior (su nodo ya no existe).
+    this.pausas.clear();
+    this.enPausa.set(false);
+    if (cabeza) this.arrancar(cabeza, cabeza.duracion);
+  }
+
+  private arrancar(cabeza: Notificacion, ms: number): void {
+    this.venceEn = Date.now() + ms;
+    this.temporizador = setTimeout(() => {
+      this.temporizador = null;
+      this.idProgramado = null;
+      this.cerrar(cabeza.id);
+    }, ms);
   }
 
   private idProgramado: number | null = null;
+  private venceEn = 0;
+  private restante = 0;
+  private readonly pausas = new Set<MotivoPausa>();
 }

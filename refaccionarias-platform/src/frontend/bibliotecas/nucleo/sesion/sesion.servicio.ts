@@ -1,0 +1,259 @@
+import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { Injectable, computed, inject, signal } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { ENTORNO } from '../configuracion/entorno';
+import {
+  MENSAJE_CREDENCIALES,
+  MENSAJE_SERVIDOR,
+  MENSAJE_SIN_RED,
+  MENSAJE_TERMINAL,
+} from './mensajes';
+import type {
+  CuerpoError,
+  EstadoSesion,
+  FalloInicio,
+  MotivoCierre,
+  RespuestaInicio,
+  RespuestaTokens,
+  ResultadoInicio,
+  ResultadoRenovacion,
+} from './sesion.tipos';
+
+/** Código de error de una terminal no autorizada (catalogo-api §1, tipo `acceso-denegado`). */
+export const CODIGO_TERMINAL_NO_AUTORIZADA = 'core.sesion.dispositivo_no_autorizado';
+
+/** Espera antes de reintentar una renovación que falló por la red, mientras el acceso siga vigente. */
+export const REINTENTO_RENOVACION_MS = 10_000;
+/** La renovación se adelanta lo menor entre este margen y la quinta parte de la vida del acceso. */
+export const MARGEN_RENOVACION_MS = 60_000;
+/** Un servidor que diera tokens casi vencidos no debe provocar renovaciones sin pausa. */
+const ESPERA_MINIMA_MS = 1_000;
+/** `setTimeout` desborda con más de 2^31 - 1 ms. */
+const ESPERA_MAXIMA_MS = 2_147_483_000;
+
+interface Tokens {
+  readonly acceso: string;
+  readonly accesoVenceEn: number;
+  readonly renovacion: string;
+}
+
+/** Ruta de sesión: no lleva `Authorization` ni se reintenta con renovación (catalogo-api §2). */
+export function esRutaDeSesion(url: string, urlApi: string): boolean {
+  const ruta = url.split('?')[0];
+  return ruta === `${urlApi}/core/sesiones` || ruta === `${urlApi}/core/sesiones/renovar`;
+}
+
+/**
+ * Sesión de la aplicación (IT-012; SPEC-CORE-001, paso 7). Los tokens viven SOLO en memoria, en
+ * campos privados: no se guardan en `localStorage`, `sessionStorage` ni cookies, ni se exponen
+ * como señales (herramientas/almacenamiento.mjs lo vigila). Un refresco de la página pide
+ * iniciar sesión de nuevo, a propósito.
+ *
+ * - Inicia, renueva (antes de vencer; una sola renovación a la vez, porque el token de renovación
+ *   rota en cada uso), cierra y bloquea.
+ * - Desbloquear vuelve a pedir la contraseña con un inicio de sesión nuevo: el servidor no tiene
+ *   una ruta que solo verifique contraseñas.
+ * - El estado `bloqueada` conserva la pantalla y lo capturado: nada se destruye.
+ */
+@Injectable({ providedIn: 'root' })
+export class SesionServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private readonly _estado = signal<EstadoSesion>('sin-sesion');
+  private readonly _usuario = signal<string | null>(null);
+  private readonly _debeCambiarContrasena = signal(false);
+  private readonly _motivoCierre = signal<MotivoCierre | null>(null);
+
+  private tokens: Tokens | null = null;
+  private temporizador: ReturnType<typeof setTimeout> | null = null;
+  private renovando: Promise<ResultadoRenovacion> | null = null;
+
+  readonly estado = this._estado.asReadonly();
+  /** Nombre de acceso con el que se abrió la sesión (no es un dato secreto). */
+  readonly usuario = this._usuario.asReadonly();
+  readonly debeCambiarContrasena = this._debeCambiarContrasena.asReadonly();
+  /** Por qué se cerró la última sesión; `null` si nunca hubo o se inició otra. */
+  readonly motivoCierre = this._motivoCierre.asReadonly();
+  /** El cascarón se muestra con sesión activa o bloqueada. */
+  readonly conAcceso = computed(() => this._estado() !== 'sin-sesion');
+
+  private get urlSesiones(): string {
+    return `${this.entorno.urlApi}/core/sesiones`;
+  }
+
+  /** Token de acceso vigente, para el interceptor. `null` sin sesión. */
+  tokenDeAcceso(): string | null {
+    return this.tokens?.acceso ?? null;
+  }
+
+  async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
+    try {
+      const r = await firstValueFrom(
+        this.http.post<RespuestaInicio>(this.urlSesiones, { nombreAcceso, contrasena }),
+      );
+      this.guardar(r.tokens);
+      this._usuario.set(nombreAcceso);
+      this._debeCambiarContrasena.set(r.debeCambiarContrasena);
+      this._motivoCierre.set(null);
+      this._estado.set('activa');
+      return { correcto: true, debeCambiarContrasena: r.debeCambiarContrasena };
+    } catch (e) {
+      const fallo = clasificar(e);
+      return { correcto: false, fallo, mensaje: mensajeDe(fallo) };
+    }
+  }
+
+  /** Pasa a `bloqueada`; no toca nada de lo que hay en pantalla. */
+  bloquear(): void {
+    if (this._estado() === 'activa') this._estado.set('bloqueada');
+  }
+
+  /**
+   * Pide la contraseña de nuevo. Con éxito abre una sesión nueva del mismo usuario y cierra la
+   * anterior en el servidor; con error, sigue bloqueada y el mensaje es el mismo para cualquier causa.
+   */
+  async desbloquear(contrasena: string): Promise<ResultadoInicio> {
+    const usuario = this._usuario();
+    if (this._estado() !== 'bloqueada' || usuario === null) {
+      return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_CREDENCIALES };
+    }
+    const anterior = this.tokens;
+    const r = await this.iniciar(usuario, contrasena);
+    if (r.correcto && anterior) void this.cerrarEnServidor(anterior.acceso);
+    return r;
+  }
+
+  /** Cierra la sesión: la pantalla de inicio aparece de inmediato; el servidor se avisa después. */
+  async cerrar(): Promise<void> {
+    const acceso = this.tokens?.acceso ?? null;
+    this.cerrarLocal('usuario');
+    if (acceso) await this.cerrarEnServidor(acceso);
+  }
+
+  /** Cierra solo en este equipo (sesión vencida, terminal rechazada): no hay con qué avisar al servidor. */
+  cerrarLocal(motivo: MotivoCierre): void {
+    this.detenerTemporizador();
+    this.tokens = null;
+    this._usuario.set(null);
+    this._debeCambiarContrasena.set(false);
+    this._motivoCierre.set(motivo);
+    this._estado.set('sin-sesion');
+  }
+
+  /**
+   * Renueva los tokens. Las llamadas que coinciden comparten una sola petición. Si `tokenUsado`
+   * ya no es el vigente, otra renovación se adelantó y no hace falta repetirla.
+   */
+  renovar(tokenUsado?: string): Promise<ResultadoRenovacion> {
+    if (!this.tokens) return Promise.resolve('rechazada');
+    if (this.renovando) return this.renovando;
+    if (tokenUsado !== undefined && tokenUsado !== this.tokens.acceso) {
+      return Promise.resolve('renovada');
+    }
+    this.renovando = this.hacerRenovacion().finally(() => (this.renovando = null));
+    return this.renovando;
+  }
+
+  private async hacerRenovacion(): Promise<ResultadoRenovacion> {
+    const actual = this.tokens;
+    if (!actual) return 'rechazada';
+    try {
+      const t = await firstValueFrom(
+        this.http.post<RespuestaTokens>(`${this.urlSesiones}/renovar`, {
+          tokenRenovacion: actual.renovacion,
+        }),
+      );
+      if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
+      this.guardar(t);
+      return 'renovada';
+    } catch (e) {
+      if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
+        if (this.tokens === actual) {
+          this.cerrarLocal(e.status === 403 ? 'terminal' : 'vencida');
+        }
+        return 'rechazada';
+      }
+      // Sin red o falla del servidor: la sesión sigue; se reintenta mientras el acceso valga.
+      if (this.tokens === actual) this.programarReintento();
+      return 'sin-red';
+    }
+  }
+
+  private guardar(r: RespuestaTokens): void {
+    this.tokens = {
+      acceso: r.tokenAcceso,
+      accesoVenceEn: Date.parse(r.accesoVenceEn),
+      renovacion: r.tokenRenovacion,
+    };
+    this.programarRenovacion();
+  }
+
+  private programarRenovacion(): void {
+    this.detenerTemporizador();
+    if (!this.tokens) return;
+    const vida = this.tokens.accesoVenceEn - Date.now();
+    const margen = Math.min(MARGEN_RENOVACION_MS, vida * 0.2);
+    this.esperar(vida - margen);
+  }
+
+  private programarReintento(): void {
+    this.detenerTemporizador();
+    if (!this.tokens || Date.now() >= this.tokens.accesoVenceEn) return;
+    this.esperar(REINTENTO_RENOVACION_MS);
+  }
+
+  private esperar(ms: number): void {
+    const espera = Math.min(Math.max(ms, ESPERA_MINIMA_MS), ESPERA_MAXIMA_MS);
+    this.temporizador = setTimeout(() => {
+      this.temporizador = null;
+      void this.renovar();
+    }, espera);
+  }
+
+  private detenerTemporizador(): void {
+    if (this.temporizador !== null) clearTimeout(this.temporizador);
+    this.temporizador = null;
+  }
+
+  /** El token se manda a mano: el interceptor ya no tiene el de esta sesión. */
+  private async cerrarEnServidor(acceso: string): Promise<void> {
+    try {
+      await firstValueFrom(
+        this.http.delete(this.urlSesiones, {
+          headers: new HttpHeaders({ Authorization: `Bearer ${acceso}` }),
+        }),
+      );
+    } catch {
+      // Ya no hay nada que hacer aquí: el token vence solo en el servidor.
+    }
+  }
+}
+
+/** Qué falló al iniciar o desbloquear, sin distinguir la causa de un 401 (catalogo-api §1). */
+export function clasificar(e: unknown): FalloInicio {
+  if (!(e instanceof HttpErrorResponse)) return 'servidor';
+  if (e.status === 0) return 'sin-red';
+  if (e.status === 401) return 'credenciales';
+  if (e.status === 403) return 'terminal';
+  return 'servidor';
+}
+
+export function mensajeDe(fallo: FalloInicio): string {
+  switch (fallo) {
+    case 'credenciales':
+      return MENSAJE_CREDENCIALES;
+    case 'terminal':
+      return MENSAJE_TERMINAL;
+    case 'sin-red':
+      return MENSAJE_SIN_RED;
+    default:
+      return MENSAJE_SERVIDOR;
+  }
+}
+
+/** Código de un cuerpo de error del servidor, si lo trae. */
+export function codigoDeError(e: HttpErrorResponse): string | undefined {
+  const cuerpo = e.error as CuerpoError | null;
+  return typeof cuerpo?.codigo === 'string' ? cuerpo.codigo : undefined;
+}
