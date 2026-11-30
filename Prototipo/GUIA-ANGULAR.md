@@ -9,7 +9,7 @@
 | Comportamiento de componentes (overlays, foco, teclado, listas virtuales) | Angular CDK | Da accesibilidad y teclado sin imponer apariencia. Licencia MIT |
 | Apariencia | Componentes propios sobre `tokens.css` | La identidad visual es propia; adaptar un tema de Angular Material o PrimeNG costaría más que construir sobre el CDK |
 | Utilidades CSS tipo Tailwind | No usar | Mezclarlas con tokens y componentes propios duplica la fuente de verdad |
-| Iconos | Lucide (paquete de Angular) | Trazo uniforme, como el del prototipo. Licencia ISC |
+| Iconos | Lucide, paquete `@lucide/angular` (el paquete `lucide-angular` solo admite hasta Angular 21; DEC-071) | Trazo uniforme, como el del prototipo. Licencia ISC |
 | Fuentes | Inter y JetBrains Mono incluidas en la aplicación | Licencia SIL Open Font License; la sucursal debe funcionar sin internet |
 
 No mezclar bibliotecas visuales. Toda dependencia nueva pasa por la prueba de licencias del servidor (sin GPL) y su equivalente en el cliente.

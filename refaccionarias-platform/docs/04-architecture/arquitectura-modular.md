@@ -171,12 +171,13 @@ src/backend/
     Integracion/                contra MySQL desechable; incluye las de migración
 database/
   migrations/{modulo}/          guiones SQL numerados por módulo
-src/frontend/                   previsto
-  aplicacion/                   cascarón: sesión, menú, permisos
+src/frontend/                   desde IT-002 (Angular 22.3; guía en src/frontend/LEEME.md)
+  aplicacion/src/app/           cascarón (marco visual) y muestra del Design System, solo en desarrollo
   bibliotecas/
-    ui/                         Design System: tokens, componentes y patrones, sin lógica de negocio
-    nucleo/                     componentes y servicios comunes
-    terceros/ … taller/         una biblioteca de carga diferida por módulo
+    ui/                         Design System: tokens (fuente de valores), componentes base; no importa negocio ni nucleo
+    nucleo/                     servicios comunes (tema)
+    terceros/ … taller/         previsto: una biblioteca de carga diferida por módulo
+  herramientas/                 pruebas de contraste, licencias, valores sueltos, frontera de ui y palabras del giro
 ```
 
 La biblioteca `ui` implementa `diseno-interfaz.md` (DEC-065, SC-003): ningún módulo define estilos propios fuera de ella, salvo la distribución de su pantalla, y `ui` no importa nada de negocio.

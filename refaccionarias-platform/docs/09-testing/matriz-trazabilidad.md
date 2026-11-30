@@ -377,4 +377,8 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | ADR-014 D4: migrar todos los módulos del producto | IT-004 | `Anfitrion.Sucursal/ModulosDeSucursal.cs`, `Arranque/MigracionesAlArrancar.cs` | `AC_IT004_6_*`; carpeta inexistente y ruta relativa en `MigracionesPruebas` | Cubierto |
 | DEC-067: rutas declaradas una vez | IT-004 | `Compartido/Modulos/` | `AC_IT001_6_*`, `AC_IT004_3_*` | Cubierto |
 | FR-CORE-001 a 003 (parcial), BR-CORE-005 | IT-004 | `Modulos/Core/` | `AC_IT004_8_*`, `AC_IT004_9_*`, `AC_IT004_10_*`; `Unitarias/Core/ReglasDeDominioPruebas` | Parcial: sin rutas, historial ni baja |
+| NFR-USA-05 Contraste | IT-002 | `src/frontend/bibliotecas/ui/tokens/tokens.css` | `herramientas/contraste.prueba.mjs`: 20 pares por tema más el hover (SC-005) | Cubierto de origen; el requisito sigue para V1 |
+| NFR-USA-01 Teclado | IT-002 | `bibliotecas/ui/` | Pruebas por estado, foco visible y axe | Parcial: falta el servicio de atajos (cascarón) |
+| NFR-USA-03 Escritorio | IT-002 | `aplicacion/src/app/cascaron/` | `cascaron.spec`: medidas de estructura | Base lista; puntos de quiebre en las pantallas |
+| NFR-USA-06 Español de México | IT-002 | `index.html` con `lang="es-MX"` | Revisión | Parcial: falta `LOCALE_ID` y textos traducibles |
 
