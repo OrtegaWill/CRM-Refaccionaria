@@ -1,0 +1,69 @@
+/**
+ * Detecta valores visuales escritos a mano (diseno-interfaz.md §3, IT-002 criterio 7): colores,
+ * tamaños y sombras que no salen de un token. tokens.css es el único archivo que puede tenerlos.
+ */
+
+const COLORES_NOMBRADOS =
+  'white|black|red|green|blue|gray|grey|orange|yellow|purple|pink|brown|cyan|magenta|navy|teal|silver|maroon|olive|lime|aqua|fuchsia';
+
+function quitarComentarios(texto) {
+  return texto.replace(/\/\*[\s\S]*?\*\//g, (m) => m.replace(/[^\n]/g, ' '));
+}
+
+function lineaDe(texto, indice) {
+  return texto.slice(0, indice).split('\n').length;
+}
+
+/**
+ * @param {string} texto contenido del archivo
+ * @param {'css'|'html'|'ts'} tipo
+ * @returns {{linea:number, problema:string}[]}
+ */
+export function buscarValoresSueltos(texto, tipo) {
+  const limpio = tipo === 'css' ? quitarComentarios(texto) : texto;
+  const hallazgos = [];
+  const agregar = (indice, problema) =>
+    hallazgos.push({ linea: lineaDe(limpio, indice), problema });
+
+  // Colores hexadecimales: en CSS cualquiera; en html/ts solo los de 6 u 8 dígitos (#abc podría ser
+  // una referencia de plantilla).
+  const hex = tipo === 'css' ? /#[0-9a-fA-F]{3,8}\b/g : /#[0-9a-fA-F]{6}(?:[0-9a-fA-F]{2})?\b/g;
+  for (const m of limpio.matchAll(hex)) agregar(m.index, `color hexadecimal ${m[0]}`);
+
+  // Funciones de color.
+  for (const m of limpio.matchAll(/\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch|color-mix)\s*\(/g)) {
+    agregar(m.index, `función de color ${m[0]}`);
+  }
+
+  if (tipo === 'css' || tipo === 'html') {
+    // Color con nombre como valor de una propiedad de color.
+    const nombrado = new RegExp(
+      `(?:^|[;{\\s"'])(?:color|background|background-color|border|border-color|border-top|border-bottom|border-left|border-right|outline|fill|stroke)\\s*:\\s*[^;}"']*\\b(?:${COLORES_NOMBRADOS})\\b`,
+      'gi',
+    );
+    for (const m of limpio.matchAll(nombrado))
+      agregar(m.index, `color con nombre en «${m[0].trim()}»`);
+
+    // Tamaños: solo 0, 1px y 2px (grosor de borde y de contorno); lo demás sale de un token.
+    for (const m of limpio.matchAll(/(?<![\w.#-])(\d*\.?\d+)(px|rem|pt)\b/g)) {
+      const valor = `${m[1]}${m[2]}`;
+      if (valor === '1px' || valor === '2px') continue;
+      if (/^0+(\.0+)?$/.test(m[1])) continue;
+      // Condiciones de medios (puntos de quiebre) no son valores visuales.
+      const antes = limpio.slice(Math.max(0, m.index - 40), m.index);
+      if (/\(\s*(?:min|max)-(?:width|height)\s*:\s*$/.test(antes)) continue;
+      agregar(m.index, `tamaño escrito a mano ${valor}`);
+    }
+
+    // Sombras: el valor solo puede ser none o combinar var(...) con ceros.
+    for (const m of limpio.matchAll(/box-shadow\s*:\s*([^;}]*)/g)) {
+      const resto = m[1]
+        .replace(/var\([^)]*\)/g, '')
+        .replace(/\b0\b/g, '')
+        .replace(/\bnone\b|inherit|initial|unset/g, '')
+        .replace(/[\s,]/g, '');
+      if (resto !== '') agregar(m.index, `sombra escrita a mano «${m[1].trim()}»`);
+    }
+  }
+  return hallazgos;
+}

@@ -3,9 +3,7 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "schematicCollections": [
-      "angular-eslint"
-    ]
+    "schematicCollections": ["angular-eslint"]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -27,9 +25,7 @@
                 "input": "aplicacion/public"
               }
             ],
-            "styles": [
-              "aplicacion/src/styles.css"
-            ],
+            "styles": ["aplicacion/src/styles.css"],
             "polyfills": []
           },
           "configurations": {
@@ -80,10 +76,7 @@
             "tsConfig": "aplicacion/tsconfig.spec.json",
             "buildTarget": "aplicacion:build:development",
             "runner": "vitest",
-            "include": [
-              "**/*.spec.ts",
-              "../../bibliotecas/**/*.spec.ts"
-            ]
+            "include": ["**/*.spec.ts", "../../bibliotecas/**/*.spec.ts"]
           }
         },
         "lint": {

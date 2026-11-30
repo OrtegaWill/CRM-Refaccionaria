@@ -75,6 +75,7 @@
   --text-3: #5F6672;      /* 5.8:1 */
   --primary: #1F4FD1;     /* texto blanco encima: 6.8:1 */
   --primary-hover: #1A43B3;
+  --on-primary: #FFFFFF;  /* texto sobre --primary: 6.8:1 (token agregado en IT-002) */
   --primary-soft: #EAF0FF;
   --primary-text: #1B44B8; /* 7.2:1 sobre primary-soft */
   --ok: #13703A;          /* 5.4:1 sobre ok-soft */
@@ -107,6 +108,7 @@
   --text-3: #9AA1AB;      /* 6.8:1 */
   --primary: #3D6BF0;     /* texto blanco encima: 4.6:1 */
   --primary-hover: #5A80F5;
+  --on-primary: #FFFFFF;  /* 4.6:1 sobre --primary */
   --primary-soft: #1A2648;
   --primary-text: #9DB9FF; /* 7.7:1 sobre primary-soft */
   --ok: #63D493;          /* 8.4:1 sobre ok-soft */

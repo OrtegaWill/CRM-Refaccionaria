@@ -54,7 +54,8 @@ export const patronesProhibidosEnUi = [
       '**/bibliotecas/fiscal/**',
       '**/bibliotecas/taller/**',
     ],
-    message: 'La biblioteca ui no puede importar de la aplicación ni de módulos de negocio (regla dura 2).',
+    message:
+      'La biblioteca ui no puede importar de la aplicación ni de módulos de negocio (regla dura 2).',
   },
 ];
 
@@ -87,9 +88,22 @@ export default defineConfig([
     },
   },
   {
+    // Componentes que mejoran un elemento nativo (button, kbd): selector de atributo.
+    files: ['bibliotecas/ui/boton/boton.ts', 'bibliotecas/ui/tecla/tecla.ts'],
+    rules: {
+      '@angular-eslint/component-selector': [
+        'error',
+        { type: 'attribute', prefix: 'ui', style: 'camelCase' },
+      ],
+    },
+  },
+  {
     files: ['bibliotecas/ui/**/*.ts'],
     rules: {
-      'no-restricted-imports': ['error', { patterns: [...patronesProhibidosEnUi, patronSalirDeUi] }],
+      'no-restricted-imports': [
+        'error',
+        { patterns: [...patronesProhibidosEnUi, patronSalirDeUi] },
+      ],
     },
   },
   {

@@ -43,6 +43,11 @@ describe('Frontera de la biblioteca ui (IT-002, criterio 3)', () => {
   });
 
   it('la regla no aplica fuera de ui: nucleo sí puede importar de ui y la aplicación de nucleo', async () => {
-    expect(await violaciones("import { x } from '@nucleo';\nexport const a = 1;\n", 'aplicacion/src/app/app.ts')).toHaveLength(0);
+    expect(
+      await violaciones(
+        "import { x } from '@nucleo';\nexport const a = 1;\n",
+        'aplicacion/src/app/app.ts',
+      ),
+    ).toHaveLength(0);
   });
 });

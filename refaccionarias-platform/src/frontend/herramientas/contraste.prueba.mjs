@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BLANCO, PARES_SOBRE_BLANCO, PARES_TEXTO, contraste, leerTokens } from './tokens.mjs';
+import { PARES_SOBRE_PRIMARIO, PARES_TEXTO, contraste, leerTokens } from './tokens.mjs';
 
 const MINIMO = 4.5; // WCAG 2.x AA, texto normal (NFR-USA-05)
 const temas = leerTokens();
@@ -16,9 +16,9 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
           expect(contraste(t, f)).toBeGreaterThanOrEqual(MINIMO);
         });
       }
-      for (const fondo of PARES_SOBRE_BLANCO) {
-        it(`texto blanco sobre ${fondo} supera ${MINIMO}:1`, () => {
-          expect(contraste(BLANCO, temas[modo][fondo])).toBeGreaterThanOrEqual(MINIMO);
+      for (const [texto, fondo] of PARES_SOBRE_PRIMARIO) {
+        it(`${texto} sobre ${fondo} supera ${MINIMO}:1`, () => {
+          expect(contraste(temas[modo][texto], temas[modo][fondo])).toBeGreaterThanOrEqual(MINIMO);
         });
       }
       it('el anillo de foco supera 3:1 sobre la superficie (componente de interfaz, WCAG 1.4.11)', () => {
@@ -36,7 +36,10 @@ describe('Contraste de tokens.css (IT-002, criterio 4; NFR-USA-05)', () => {
   it('un cambio en el archivo hace fallar el par: se altera el texto del css y se vuelve a leer', async () => {
     const { readFileSync } = await import('node:fs');
     const { RUTA_TOKENS } = await import('./tokens.mjs');
-    const css = readFileSync(RUTA_TOKENS, 'utf8').replace('--text-3: #5F6672;', '--text-3: #B0B5BD;');
+    const css = readFileSync(RUTA_TOKENS, 'utf8').replace(
+      '--text-3: #5F6672;',
+      '--text-3: #B0B5BD;',
+    );
     const alterado = leerTokens(css);
     expect(contraste(alterado.claro['text-3'], alterado.claro['surface'])).toBeLessThan(MINIMO);
   });

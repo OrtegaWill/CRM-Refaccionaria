@@ -9,7 +9,10 @@ export const RUTA_TOKENS = new URL('../bibliotecas/ui/tokens/tokens.css', import
 export function leerTokens(css = readFileSync(RUTA_TOKENS, 'utf8')) {
   const sinComentarios = css.replace(/\/\*[\s\S]*?\*\//g, '');
   const temas = {};
-  for (const [clase, nombre] of [['theme-light', 'claro'], ['theme-dark', 'oscuro']]) {
+  for (const [clase, nombre] of [
+    ['theme-light', 'claro'],
+    ['theme-dark', 'oscuro'],
+  ]) {
     const bloque = new RegExp(`\\.${clase}\\s*\\{([\\s\\S]*?)\\n\\}`).exec(sinComentarios);
     if (!bloque) throw new Error(`No se encontró el bloque .${clase} en tokens.css`);
     const colores = {};
@@ -37,21 +40,33 @@ export function contraste(a, b) {
   return (x + 0.05) / (y + 0.05);
 }
 
-export const BLANCO = '#FFFFFF';
-
 /**
  * Pares de texto sobre fondo que usa el Design System (diseno-interfaz.md §3.1). Cada uno debe
  * superar 4.5:1 en los dos modos. Si se agrega un uso de color de texto, se agrega aquí.
  */
 export const PARES_TEXTO = [
-  ['text', 'surface'], ['text', 'bg'], ['text', 'surface-2'], ['text', 'surface-3'],
-  ['text-2', 'surface'], ['text-2', 'bg'], ['text-2', 'surface-2'],
-  ['text-3', 'surface'], ['text-3', 'bg'], ['text-3', 'surface-2'],
+  ['text', 'surface'],
+  ['text', 'bg'],
+  ['text', 'surface-2'],
+  ['text', 'surface-3'],
+  ['text-2', 'surface'],
+  ['text-2', 'bg'],
+  ['text-2', 'surface-2'],
+  ['text-3', 'surface'],
+  ['text-3', 'bg'],
+  ['text-3', 'surface-2'],
   ['primary-text', 'primary-soft'],
-  ['ok', 'ok-soft'], ['warn', 'warn-soft'], ['danger', 'danger-soft'],
-  ['ok', 'surface'], ['warn', 'surface'], ['danger', 'surface'],
+  ['ok', 'ok-soft'],
+  ['warn', 'warn-soft'],
+  ['danger', 'danger-soft'],
+  ['ok', 'surface'],
+  ['warn', 'surface'],
+  ['danger', 'surface'],
   ['primary-text', 'surface'],
 ];
 
-/** Pares «texto blanco sobre fondo de color» (botón primario y destructivo). */
-export const PARES_SOBRE_BLANCO = ['primary'];
+/** Texto sobre el color de acción (botón primario, en reposo y en hover). */
+export const PARES_SOBRE_PRIMARIO = [['on-primary', 'primary']];
+
+// Hallazgo de IT-002: en oscuro, --on-primary sobre --primary-hover queda en 3.6:1, bajo el mínimo.
+// Por eso el botón primario no usa --primary-hover como fondo.

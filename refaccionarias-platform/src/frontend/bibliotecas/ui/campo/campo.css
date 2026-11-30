@@ -1,0 +1,80 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.etiqueta {
+  color: var(--text-2);
+  font: var(--text-small);
+  font-weight: 600;
+}
+
+.control {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.control svg {
+  position: absolute;
+  left: var(--space-3);
+  color: var(--text-3);
+  pointer-events: none;
+}
+
+input {
+  width: 100%;
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.con-icono input {
+  padding-left: var(--space-8);
+}
+
+input::placeholder {
+  color: var(--text-3);
+}
+
+input:hover:not(:disabled) {
+  border-color: var(--border-strong);
+}
+
+input:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 var(--space-1) var(--focus-soft);
+  outline: none;
+}
+
+input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 0;
+}
+
+input[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+input:disabled {
+  background: var(--surface-3);
+  color: var(--text-3);
+  cursor: not-allowed;
+}
+
+.error {
+  margin: 0;
+  color: var(--danger);
+  font: var(--text-small);
+}
+
+@media (pointer: coarse) {
+  input {
+    height: var(--control-touch);
+  }
+}

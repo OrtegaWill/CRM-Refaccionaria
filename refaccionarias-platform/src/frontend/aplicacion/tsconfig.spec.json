@@ -3,5 +3,10 @@
   "compilerOptions": {
     "types": ["vitest/globals"]
   },
-  "include": ["src/**/*.d.ts", "src/**/*.spec.ts", "../bibliotecas/**/*.spec.ts", "../bibliotecas/**/*.d.ts"]
+  "include": [
+    "src/**/*.d.ts",
+    "src/**/*.spec.ts",
+    "../bibliotecas/**/*.spec.ts",
+    "../bibliotecas/**/*.d.ts"
+  ]
 }

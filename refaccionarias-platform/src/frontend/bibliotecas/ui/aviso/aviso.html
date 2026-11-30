@@ -1,0 +1,7 @@
+<svg [lucideIcon]="icono()" size="1.25em" aria-hidden="true"></svg>
+<div class="cuerpo">
+  @if (titulo(); as t) {
+    <strong class="titulo">{{ t }}</strong>
+  }
+  <div class="mensaje"><ng-content /></div>
+</div>
