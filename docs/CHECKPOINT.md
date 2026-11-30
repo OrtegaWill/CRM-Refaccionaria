@@ -1,6 +1,6 @@
 # Punto de control del proyecto
 
-Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador.
+Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, y después el ajuste de elevación de tarjetas del prototipo.
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre `34ef304`. Igual a `origin/main` al guardarla.
@@ -99,7 +99,7 @@ Modelo del coordinador: fijado en Claude Opus 5.5 (`claude-opus-5-5`) en `.claud
 Pedido por Ortega con un prompt de diseño UX/UI completo: POS moderno de escritorio, reutilizable como lenguaje visual de toda la plataforma. Hecho con Claude Design.
 
 - **Prototipo en línea:** https://claude.ai/artifact/Qg9RPA24nNeu3JZafQqd6o (privado: solo lo abre Ortega hasta que lo comparta desde el menú *Share*).
-- **En el repositorio:** carpeta `Prototipo/` (commit `be3e961`). Guía de todo el contenido en `Prototipo/README.md`.
+- **En el repositorio:** carpeta `Prototipo/` (commit `be3e961`; ajuste de tarjetas en `e60f605`). Guía de todo el contenido en `Prototipo/README.md`.
 
 | Pantalla | Archivo | Tipo |
 |---|---|---|
@@ -126,6 +126,14 @@ Principales decisiones de diseño (todas PROPUESTAS):
 - `F6` descartado por chocar con el navegador; cobrar pasa a `F9`.
 - «Sin internet» no detiene la venta; solo «Sin servidor de sucursal» bloquea el cobro.
 - Recomendación técnica: Angular CDK con componentes propios, sin Material, PrimeNG ni Tailwind.
+
+Ajuste posterior, pedido por Ortega (commit `e60f605`, versión 12 del enlace):
+
+- Tarjetas y paneles elevados con sombra en dos capas, tomando solo el estilo de tarjeta de `Prototipo/referencias/estilo-tarjetas.jpg` (imagen subida por Ortega desde GitHub).
+- Nuevos tokens `--shadow-card`, `--shadow-card-hover`, `--shadow-panel` y `--shadow-panel-r`, en claro y oscuro, registrados en `tokens.css` y `DESIGN-SYSTEM.md` §2.3.
+- Se aplica a las tarjetas de operaciones rápidas, de la orden, de caja, de cliente y de cobro; a los contenedores de tablas; a la barra de pestañas (selector segmentado); y a las tarjetas de tablet, móvil, catálogo y clientes. Las tarjetas interactivas suben 2 px al pasar el cursor, sin movimiento con «reducir movimiento».
+- El panel de venta en curso y la lista de órdenes de taller llevan solo una sombra lateral, sin esquinas redondeadas ni cambio de posición, para no alterar el layout.
+- Sin cambios de colores, bordes, textos, datos, botones ni flujos. NO VERIFICADO visualmente: el coordinador no vio el resultado renderizado.
 
 Verificación del prototipo:
 
@@ -170,13 +178,16 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 ## D. Estado actual
 
-- **Última actividad ejecutada:** prototipo de interfaz del POS con Claude Design, publicado y subido a `Prototipo/`; después, esta actualización del punto de control.
+- **Última actividad ejecutada:** ajuste de elevación de tarjetas y paneles del prototipo (`e60f605`, publicado en el mismo enlace); después, esta actualización del punto de control.
 - **Commits desde el cierre de IT-001** (`bb3c0c0`), todos en `origin/main`:
   - `b7114a7`: modelo del coordinador;
   - `be3e961`: prototipo;
   - `34ef304`: punto de control;
+  - `075df6c`: punto de control con el prototipo;
+  - `95d5741`, `4c2ff9b`, `3cf94ad`: Ortega sube la imagen de referencia `Prototipo/referencias/estilo-tarjetas.jpg` desde GitHub;
+  - `e60f605`: elevación de tarjetas del prototipo;
   - el commit de esta actualización.
-- **Últimos archivos modificados:** este archivo. Antes, todo lo de `Prototipo/`.
+- **Últimos archivos modificados:** este archivo. Antes, en `e60f605`: los cinco tableros de `Prototipo/project/` (Main, Tablet, Movil, Catalogo, Clientes), `Prototipo/design-system/tokens.css` y `DESIGN-SYSTEM.md`.
 - **Últimos entregables:**
   - el prototipo (`Prototipo/` y el enlace de la sección B.5);
   - en código, el servidor de sucursal de IT-001, en `refaccionarias-platform/src/backend/`.
