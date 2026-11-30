@@ -11,11 +11,11 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-Ninguna. Un programador solo toca archivos de una reserva vigente a su nombre.
+Un programador solo toca archivos de una reserva vigente a su nombre.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| — | — | — | — | — | — |
+| IT-003 Cambio del ORM a Entity Framework Core 10 | programador-1 | `iter/IT-003-orm-ef10` | `/root/wt/IT-003` | Bajo `refaccionarias-platform/src/backend/`: `Directory.Packages.props`; `Modulos/Core/Core.Infraestructura/`; `Modulos/Core/Core.Api/CoreModulo.cs`; `Compartido/Configuracion/`; `Anfitrion.Sucursal/Arranque/VerificadorArranque.cs`; `Pruebas/Arquitectura/LicenciasPruebas.cs` y un archivo nuevo de prueba en `Pruebas/Arquitectura/`; archivos nuevos de prueba en `Pruebas/Unitarias/`; `Pruebas/Integracion/Datos/`; `Pruebas/Integracion/Plataforma.Pruebas.Integracion.csproj`; `LEEME.md` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -30,9 +30,9 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | # | Iteración | Especificación | Historias | Puede ir en paralelo con |
 |---|---|---|---|---|
 | 2 | IT-002 Estructura de la aplicación web (por planear) | SPEC-CORE-001, parte del paso 7 | — | 2b |
-| 2a | ADR-014 "Acceso a datos y migraciones": **aceptado** (DEC-066). Su trabajo (cambio a Entity Framework Core 10 y proveedor de Microting, identificador `BINARY(16)`, migrar todos los módulos, modo «solo verificar», transacción compartida, versión de MySQL en un solo lugar) entra en la iteración 3 o antes; también la doble declaración de rutas (DEC-067) | — | — | Cualquiera |
-| 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída (por planear; DEC-063, SC-002) | SPEC-CORE-001, paso 1 | — | Por definir |
-| 3 | Organización, empresa, sucursal; usuarios y sesión (por planear). **Requisitos previos resueltos:** ADR-014 (DEC-066) y forma de las rutas (DEC-067). Incluye el trabajo del ADR-014 | SPEC-CORE-001, pasos 2 y 3 | US-CORE-001 (parte), US-CORE-002, US-CORE-003 | Por definir |
+| 2a | **IT-003 Cambio del ORM a Entity Framework Core 10** (ficha `docs/iteraciones/IT-003.md`; plan aprobado, DEC-068; **en curso**). Trabajos 1 a 3 del ADR-014: proveedor de Microting 10.0.14, identificador `BINARY(16)` con su prueba, versión de MySQL en un solo lugar. programador-1. Urgente: la versión 9 del ORM está sin soporte desde el 10 nov 2026 | SPEC-CORE-001, paso 1; ADR-014 (DEC-066) | — | IT-002 (no 2b: comparten el arranque) |
+| 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5) (por planear; DEC-063, SC-002, DEC-066). Después de IT-003 | SPEC-CORE-001, paso 1 | — | Por definir |
+| 3 | Organización, empresa, sucursal; usuarios y sesión (por planear). **Requisitos previos resueltos:** ADR-014 (DEC-066) y forma de las rutas (DEC-067). Incluye el resto del trabajo del ADR-014: migrar todos los módulos (D4), transacción compartida y prueba de modelo contra esquema (D2), y la doble declaración de rutas (DEC-067) | SPEC-CORE-001, pasos 2 y 3 | US-CORE-001 (parte), US-CORE-002, US-CORE-003 | Por definir |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405 | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |
