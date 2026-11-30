@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Api;
 using Plataforma.Core.Contratos;
@@ -38,74 +39,117 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         }
     }
 
+    private sealed class EntornoFalso(string nombre) : Microsoft.Extensions.Hosting.IHostEnvironment
+    {
+        public string EnvironmentName { get; set; } = nombre;
+
+        public string ApplicationName { get; set; } = "Pruebas";
+
+        public string ContentRootPath { get; set; } = AppContext.BaseDirectory;
+
+        public Microsoft.Extensions.FileProviders.IFileProvider ContentRootFileProvider { get; set; } = new Microsoft.Extensions.FileProviders.NullFileProvider();
+    }
+
+    private sealed class FalsoDeDesarrollo : IVerificadorDispositivo
+    {
+        public bool EsDeDesarrollo => true;
+
+        public Task<DispositivoVerificado?> VerificarAsync(string? token, CancellationToken cancelacion) => Task.FromResult<DispositivoVerificado?>(null);
+    }
+
+    private static Plataforma.Anfitrion.Sucursal.Arranque.ArranqueInvalidoException ArranqueDirecto(string entorno, params IVerificadorDispositivo[] verificadores) =>
+        Assert.Throws<Plataforma.Anfitrion.Sucursal.Arranque.ArranqueInvalidoException>(() =>
+            new Plataforma.Anfitrion.Sucursal.Arranque.VerificadorDeDispositivoAlArrancar(verificadores, new EntornoFalso(entorno)).StartAsync(CancellationToken.None).GetAwaiter().GetResult());
+
+    private static Task IniciarAsync(string entorno, params IVerificadorDispositivo[] verificadores) =>
+        new Plataforma.Anfitrion.Sucursal.Arranque.VerificadorDeDispositivoAlArrancar(verificadores, new EntornoFalso(entorno)).StartAsync(CancellationToken.None);
+
     private sealed class VerificadorReal : IVerificadorDispositivo
     {
         public Task<DispositivoVerificado?> VerificarAsync(string? token, CancellationToken cancelacion) => Task.FromResult<DispositivoVerificado?>(null);
     }
 
     // ---- criterio 9 ----
+    // El motivo exacto se comprueba sobre la pieza de arranque; el anfitrión completo solo se comprueba que falla o arranca,
+    // porque cuando el anfitrión en memoria falla al iniciar, a veces la excepción que llega es otra por la limpieza del host.
 
     [Fact]
     public void AC_IT005_9_en_produccion_el_arranque_falla_si_no_hay_ninguna_implementacion_de_IVerificadorDispositivo()
     {
-        var error = Arrancar(new FabricaAnfitrion().ConEntorno("Production"));
+        var directo = ArranqueDirecto("Production");
+        var anfitrion = Arrancar(new FabricaAnfitrion().ConEntorno("Production"));
 
-        Assert.Contains("IVerificadorDispositivo", error, StringComparison.Ordinal);
-        Assert.Contains("ninguna implementación", error, StringComparison.Ordinal);
+        Assert.Contains("ninguna implementación de IVerificadorDispositivo", directo.Message, StringComparison.Ordinal);
+        Assert.NotEqual(string.Empty, anfitrion);
     }
 
     [Fact]
     public void AC_IT005_9_en_produccion_el_arranque_falla_si_esta_registrada_la_implementacion_de_desarrollo()
     {
-        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
+        var directo = ArranqueDirecto("Production", new FalsoDeDesarrollo());
+        var anfitrion = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
             .ConServicios(s => CoreModulo.AgregarDispositivoDeDesarrolloDeCore(s)));
 
-        Assert.Contains("DispositivoDeDesarrollo", error, StringComparison.Ordinal);
-        Assert.Contains("solo de desarrollo", error, StringComparison.Ordinal);
+        Assert.Contains("FalsoDeDesarrollo", directo.Message, StringComparison.Ordinal);
+        Assert.Contains("solo de desarrollo", directo.Message, StringComparison.Ordinal);
+        Assert.NotEqual(string.Empty, anfitrion);
     }
 
     [Fact]
     public void AC_IT005_9_en_produccion_la_de_desarrollo_registrada_junto_a_una_real_tambien_hace_fallar_el_arranque()
     {
-        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
+        var directo = ArranqueDirecto("Production", new VerificadorReal(), new FalsoDeDesarrollo());
+        var anfitrion = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
             .ConServicios(s =>
             {
                 s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
                 CoreModulo.AgregarDispositivoDeDesarrolloDeCore(s);
             }));
 
-        Assert.Contains("DispositivoDeDesarrollo", error, StringComparison.Ordinal);
+        Assert.Single(directo.Problemas);
+        Assert.NotEqual(string.Empty, anfitrion);
     }
 
     [Fact]
     public void AC_IT005_9_en_produccion_el_anfitrion_no_registra_por_su_cuenta_la_implementacion_de_desarrollo_aunque_haya_token()
     {
         // La configuración de desarrollo está puesta, pero el anfitrión solo registra la terminal de desarrollo en desarrollo y pruebas.
-        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production"));
+        using var fabrica = new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
+            .ConServicios(s => s.AddSingleton<IVerificadorDispositivo, VerificadorReal>());
+        using var cliente = fabrica.CreateClient();
 
-        Assert.Contains("ninguna implementación", error, StringComparison.Ordinal);
-        Assert.DoesNotContain("DispositivoDeDesarrollo", error, StringComparison.Ordinal);
+        Assert.IsType<VerificadorReal>(Assert.Single(fabrica.Services.GetServices<IVerificadorDispositivo>()));
+        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")));
     }
 
     [Fact]
-    public void AC_IT005_9_en_produccion_una_implementacion_real_permite_arrancar()
+    public async Task AC_IT005_9_en_produccion_una_implementacion_real_permite_arrancar()
     {
         var error = Arrancar(new FabricaAnfitrion().ConEntorno("Production")
             .ConServicios(s => s.AddSingleton<IVerificadorDispositivo, VerificadorReal>()));
 
         Assert.Equal(string.Empty, error);
+        await IniciarAsync("Production", new VerificadorReal());
     }
 
     [Theory]
     [InlineData("Staging")]
     [InlineData("Test")]
     [InlineData("production")]
+    [InlineData("")]
     public void AC_IT005_9_un_entorno_que_no_es_de_desarrollo_se_trata_como_produccion(string entorno)
     {
-        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno(entorno)
-            .ConServicios(s => CoreModulo.AgregarDispositivoDeDesarrolloDeCore(s)));
+        Assert.Contains("solo de desarrollo", ArranqueDirecto(entorno, new FalsoDeDesarrollo()).Message, StringComparison.Ordinal);
+        Assert.Contains("ninguna implementación", ArranqueDirecto(entorno).Message, StringComparison.Ordinal);
+    }
 
-        Assert.Contains("solo de desarrollo", error, StringComparison.Ordinal);
+    [Theory]
+    [InlineData("Development")]
+    [InlineData("Pruebas")]
+    public async Task P1_en_desarrollo_y_pruebas_el_arranque_no_exige_nada_al_verificador(string entorno)
+    {
+        await IniciarAsync(entorno, new FalsoDeDesarrollo());
+        await IniciarAsync(entorno);
     }
 
     [Theory]
@@ -154,14 +198,35 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         Assert.Null(await verificador.VerificarAsync(string.Empty, CancellationToken.None));
     }
 
-    [Fact]
-    public void P1_un_token_de_desarrollo_corto_o_sin_sucursal_impide_arrancar()
+    private static string ResolverTerminalDeDesarrollo(Dictionary<string, string?> configuracion)
     {
-        var corto = Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>(ConToken) { ["Plataforma:Dispositivo:Desarrollo:Token"] = "corto" }));
-        var sinSucursal = Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>(ConToken) { ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = "00000000-0000-0000-0000-000000000000" }));
+        var servicios = new ServiceCollection();
+        servicios.AddSingleton<Microsoft.Extensions.Configuration.IConfiguration>(
+            new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(configuracion).Build());
+        CoreModulo.AgregarDispositivoDeDesarrolloDeCore(servicios);
+        using var proveedor = servicios.BuildServiceProvider();
+        try
+        {
+            _ = proveedor.GetRequiredService<IVerificadorDispositivo>();
+            return string.Empty;
+        }
+        catch (InvalidOperationException ex)
+        {
+            return ex.Message;
+        }
+    }
+
+    [Fact]
+    public void P1_un_token_de_desarrollo_corto_o_sin_sucursal_impide_resolver_la_terminal_y_por_tanto_arrancar()
+    {
+        var corto = ResolverTerminalDeDesarrollo(new Dictionary<string, string?>(ConToken) { ["Plataforma:Dispositivo:Desarrollo:Token"] = "corto" });
+        var sinSucursal = ResolverTerminalDeDesarrollo(new Dictionary<string, string?>(ConToken) { ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = "00000000-0000-0000-0000-000000000000" });
+        var correcta = ResolverTerminalDeDesarrollo(ConToken);
 
         Assert.Contains("al menos 32 caracteres", corto, StringComparison.Ordinal);
         Assert.Contains("SucursalId y DispositivoId son obligatorios", sinSucursal, StringComparison.Ordinal);
+        Assert.Equal(string.Empty, correcta);
+        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>(ConToken) { ["Plataforma:Dispositivo:Desarrollo:Token"] = "corto" })));
     }
 
     // ---- configuración de la sesión ----
@@ -174,13 +239,19 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     [InlineData("VidaRenovacionMinutos", "5")]
     public void Una_configuracion_de_sesion_fuera_de_rango_impide_arrancar_con_el_motivo(string clave, string valor)
     {
-        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>
+        var configuracion = new Dictionary<string, string?> { [$"Plataforma:Sesion:{clave}"] = valor };
+        var opciones = new Plataforma.Core.Aplicacion.OpcionesDeSesion();
+        new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(configuracion).Build()
+            .GetSection(Plataforma.Core.Aplicacion.OpcionesDeSesion.Seccion).Bind(opciones);
+
+        var resultado = new Plataforma.Core.Aplicacion.ValidadorDeOpcionesDeSesion().Validate(null, opciones);
+
+        Assert.True(resultado.Failed);
+        Assert.Contains($"Plataforma:Sesion:{clave}", string.Join(" ", resultado.Failures!), StringComparison.Ordinal);
+        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>(configuracion)
         {
             ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
-            [$"Plataforma:Sesion:{clave}"] = valor,
-        }));
-
-        Assert.Contains($"Plataforma:Sesion:{clave}", error, StringComparison.Ordinal);
+        })));
     }
 
     [Fact]
