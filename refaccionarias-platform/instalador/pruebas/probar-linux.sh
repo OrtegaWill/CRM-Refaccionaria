@@ -120,7 +120,7 @@ cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
 echo "== Secretos (AC3)"
 if tar -tzf "$PAQUETE_TGZ" | grep -Eqi '\.(pfx|key|pem|env)$|appsettings\.'; then falla "el paquete lleva archivos de secretos"; fi
 for s in mysql-aplicacion.clave certificado.clave autoridad-local.key; do
-  [ "$(stat -c %a "$CARPETA/secretos/$s")" = 600 ] || falla "$s no tiene permisos 600"
+  [ "$(stat -c %a "$CARPETA/secretos/$s")" = 600 ] || falla "$s no tiene permisos 600 (tiene $(stat -c %a "$CARPETA/secretos/$s"))"
   if grep -rqF "$(head -c 40 "$CARPETA/secretos/$s" | tr -d '\n')" "$V1" 2> /dev/null; then falla "el secreto $s aparece en el paquete"; fi
 done
 [ "$(stat -c %a "$CARPETA/configuracion/servidor.env")" = 600 ] || falla "servidor.env no tiene permisos 600"

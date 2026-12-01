@@ -141,6 +141,7 @@ chown root:"$SERVICIO" "$PKI"; chmod 750 "$PKI"
 # ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
 secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
   if [ ! -s "$SEC/$1" ]; then ( umask 077; aleatorio "$2" > "$SEC/$1" ); fi
+  chmod 600 "$SEC/$1"
   cat "$SEC/$1"
 }
 APP_CLAVE="$(secreto mysql-aplicacion.clave 32)"
@@ -238,7 +239,7 @@ preparar_base() {
       || die "Para preparar la base en un MySQL existente use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA."
     ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$MY_ADMIN" )
   fi
-  mysql_admin -e "SELECT 1" > /dev/null 2>&1 || die "No se pudo conectar a MySQL como administrador."
+  mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
   local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
   [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
   info "Creando la base '$BASE' y el usuario '$APP_USUARIO'"
