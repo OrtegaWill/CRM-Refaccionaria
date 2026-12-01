@@ -6,13 +6,18 @@ import { CapturaServicio } from '../captura/captura.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
 import {
-  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+  MENSAJE_ACCESO_NO_DISPONIBLE,
+  MENSAJE_BLOQUEO_TEMPORAL,
+  MENSAJE_CONTRASENA_ACTUAL,
+  MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CREDENCIALES,
+  MENSAJE_SERVIDOR,
   MENSAJE_SIN_PERMISO,
   MENSAJE_TERMINAL,
 } from './mensajes';
 import { interceptorSesion } from './sesion.interceptor';
 import {
+  ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS,
   INTERVALO_MINIMO_RENOVACION_MS,
   MARGEN_RENOVACION_MS,
   REINTENTO_RENOVACION_MS,
@@ -48,7 +53,7 @@ function preparar(entorno: Partial<Entorno> = {}) {
     providers: [
       {
         provide: ENTORNO,
-        useValue: { urlApi: API, tokenTerminal: TERMINAL, minutosInactividad: 15, ...entorno },
+        useValue: { urlApi: API, tokenTerminal: TERMINAL, ...entorno },
       },
       provideHttpClient(withInterceptors([interceptorSesion])),
       provideHttpClientTesting(),
@@ -69,6 +74,7 @@ async function iniciada(n = 1) {
   const p = c.sesion.iniciar('ana', 'secreta-123');
   c.ctl.expectOne(`${API}/core/sesiones`).flush(inicio(n));
   await p;
+  c.ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
   return c;
 }
 
@@ -421,7 +427,7 @@ describe('SesionServicio (IT-012)', () => {
   });
 
   describe('403 y cierre', () => {
-    it('403 de terminal en una petición cierra la sesión local con motivo «terminal»', async () => {
+    it('403 de terminal en una petición no cierra: pasa a terminal-no-autorizada y conserva el usuario (DEC-090)', async () => {
       const { http, sesion, ctl } = await iniciada();
       http.get(`${API}/x`).subscribe({ error: () => undefined });
       ctl
@@ -430,8 +436,11 @@ describe('SesionServicio (IT-012)', () => {
           { codigo: 'core.sesion.dispositivo_no_autorizado' },
           { status: 403, statusText: 'x' },
         );
-      expect(sesion.estado()).toBe('sin-sesion');
-      expect(sesion.motivoCierre()).toBe('terminal');
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      expect(sesion.conAcceso()).toBe(true);
+      expect(sesion.usuario()).toBe('ana');
+      expect(sesion.motivoCierre()).toBeNull();
+      expect(sesion.tokenDeAcceso()).toBeNull();
     });
 
     it('403 por permiso no cierra la sesión: avisa que no tiene permiso', async () => {
@@ -542,13 +551,14 @@ describe('SesionServicio (IT-012)', () => {
       expect(c.sesion.tokenDeAcceso()).toBeNull();
     });
 
-    it('la renovación rechazada con 403 de terminal sí cierra: no hay con qué reautenticar', async () => {
+    it('la renovación rechazada con 403 de terminal pasa a terminal-no-autorizada: no hay con qué reautenticar', async () => {
       const { sesion, ctl } = await iniciada();
       await vi.advanceTimersByTimeAsync(VIDA_ACCESO_MS - MARGEN_RENOVACION_MS);
       ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 403, statusText: 'x' });
       await microtareas();
-      expect(sesion.estado()).toBe('sin-sesion');
-      expect(sesion.motivoCierre()).toBe('terminal');
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      expect(sesion.motivoCierre()).toBeNull();
+      expect(sesion.usuario()).toBe('ana');
     });
 
     it('la contraseña correcta del mismo usuario devuelve al trabajo con tokens nuevos (criterio 3)', async () => {
@@ -570,7 +580,9 @@ describe('SesionServicio (IT-012)', () => {
       const p = sesion.reautenticar('mala');
       ctl.expectOne(`${API}/core/sesiones`).flush({}, { status: 401, statusText: 'x' });
       const r = await p;
-      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_CREDENCIALES);
+      // Un 401 al reautenticar puede ser una sucursal suspendida: no se culpa solo a la contraseña.
+      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_ACCESO_NO_DISPONIBLE);
+      expect(MENSAJE_ACCESO_NO_DISPONIBLE).not.toBe(MENSAJE_CREDENCIALES);
       expect(sesion.estado()).toBe('reautenticacion');
       expect(sesion.tokenDeAcceso()).toBeNull();
     });
@@ -670,12 +682,393 @@ describe('SesionServicio (IT-012)', () => {
     });
   });
 
-  describe('cambio de contraseña obligatorio (IT-013, criterio 5)', () => {
-    it('sin ruta en el servidor no llama a nada y dice que el administrador debe cambiarla', async () => {
+  describe('carrera de cierre (IT-014, criterio 2)', () => {
+    it('cerrar con el desbloqueo en vuelo: la respuesta se ignora, la sesión no revive y la que abrió el servidor se cierra', async () => {
+      const { sesion, ctl } = await iniciada(1);
+      sesion.bloquear();
+      const p = sesion.desbloquear('secreta-123');
+      const inicioEnVuelo = ctl.expectOne(`${API}/core/sesiones`);
+      const cierre = sesion.cerrar();
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+      await cierre;
+      inicioEnVuelo.flush(inicio(2));
+      const r = await p;
+      expect(r).toMatchObject({ correcto: false, fallo: 'cancelado' });
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+      expect(sesion.usuario()).toBeNull();
+      // La sesión nueva que el servidor ya había abierto no queda huérfana.
+      const huerfana = ctl.expectOne((q) => q.method === 'DELETE');
+      expect(huerfana.request.headers.get('Authorization')).toBe('Bearer acceso-2');
+      huerfana.flush(null, { status: 204, statusText: 'x' });
+      ctl.expectNone(`${API}/core/sesiones/permisos`);
+    });
+
+    it('cerrar con la reautenticación en vuelo: la respuesta se ignora y no se piden permisos', async () => {
+      const { sesion, ctl } = await iniciada(1);
+      sesion.vencer();
+      const p = sesion.reautenticar('secreta-123');
+      const inicioEnVuelo = ctl.expectOne(`${API}/core/sesiones`);
+      sesion.solicitarCierre();
+      expect(sesion.estado()).toBe('sin-sesion');
+      inicioEnVuelo.flush(inicio(2));
+      expect((await p).correcto).toBe(false);
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+      ctl.expectNone(`${API}/core/sesiones/permisos`);
+    });
+
+    it('un rechazo que llega después del cierre tampoco se muestra: es «cancelado», no «credenciales»', async () => {
+      const { sesion, ctl } = await iniciada(1);
+      sesion.vencer();
+      const p = sesion.reautenticar('mala');
+      const inicioEnVuelo = ctl.expectOne(`${API}/core/sesiones`);
+      sesion.cerrarLocal('usuario');
+      inicioEnVuelo.flush({}, { status: 401, statusText: 'x' });
+      expect(await p).toEqual({ correcto: false, fallo: 'cancelado', mensaje: '' });
+    });
+  });
+
+  describe('terminal revocada (IT-014, criterio 3; DEC-090)', () => {
+    const rechazoDeTerminal = () => ({
+      cuerpo: { tipo: 'acceso-denegado', codigo: 'core.sesion.dispositivo_no_autorizado' },
+      opciones: { status: 403, statusText: 'Prohibido' },
+    });
+
+    it('un 403 al desbloquear lleva a terminal-no-autorizada sin descartar nada', async () => {
       const { sesion, ctl } = await iniciada();
-      const r = await sesion.cambiarContrasena('abcd');
-      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_CAMBIO_POR_ADMINISTRADOR);
+      sesion.bloquear();
+      const p = sesion.desbloquear('secreta-123');
+      const r403 = rechazoDeTerminal();
+      ctl.expectOne(`${API}/core/sesiones`).flush(r403.cuerpo, r403.opciones);
+      const r = await p;
+      expect(r).toMatchObject({ correcto: false, fallo: 'terminal' });
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      expect(sesion.usuario()).toBe('ana');
+    });
+
+    it('un 403 al reautenticar lleva a terminal-no-autorizada', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.vencer();
+      const p = sesion.reautenticar('secreta-123');
+      const r403 = rechazoDeTerminal();
+      ctl.expectOne(`${API}/core/sesiones`).flush(r403.cuerpo, r403.opciones);
+      await p;
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+    });
+
+    it('un 403 al iniciar sesión sin pantalla abierta solo avisa: sigue sin sesión', async () => {
+      const { sesion, ctl } = preparar();
+      const p = sesion.iniciar('ana', 'x');
+      const r403 = rechazoDeTerminal();
+      ctl.expectOne(`${API}/core/sesiones`).flush(r403.cuerpo, r403.opciones);
+      await p;
+      expect(sesion.estado()).toBe('sin-sesion');
+    });
+
+    it('no se puede reautenticar ni desbloquear desde ahí: no se envía nada', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.revocarTerminal();
+      expect((await sesion.reautenticar('secreta-123')).correcto).toBe(false);
+      expect((await sesion.desbloquear('secreta-123')).correcto).toBe(false);
+      sesion.bloquear();
+      sesion.vencer();
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
       ctl.expectNone(() => true);
+    });
+
+    it('con el vencimiento y las renovaciones detenidos: pasan las horas y nada cambia', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.revocarTerminal();
+      await vi.advanceTimersByTimeAsync(13 * 3_600_000);
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      ctl.expectNone(() => true);
+    });
+
+    it('solo el cierre explícito sale: no avisa al servidor (no hay token) y deja el motivo «usuario»', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.revocarTerminal();
+      await sesion.cerrar();
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.motivoCierre()).toBe('usuario');
+      ctl.expectNone(() => true);
+    });
+
+    it('con captura, solicitarCierre pregunta primero; sin revocación en curso no hay estado', async () => {
+      const { sesion } = await iniciada();
+      const captura = TestBed.inject(CapturaServicio);
+      const baja = captura.registrar(() => true);
+      sesion.revocarTerminal();
+      sesion.solicitarCierre();
+      expect(sesion.cierrePendiente()).toBe(true);
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      baja();
+    });
+
+    it('revocarTerminal sin sesión no hace nada', async () => {
+      const { sesion } = preparar();
+      sesion.revocarTerminal();
+      expect(sesion.estado()).toBe('sin-sesion');
+    });
+
+    it('una respuesta de desbloqueo que llega después de la revocación se ignora', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.bloquear();
+      const p = sesion.desbloquear('secreta-123');
+      const enVuelo = ctl.expectOne(`${API}/core/sesiones`);
+      sesion.revocarTerminal();
+      enVuelo.flush(inicio(2));
+      expect(await p).toMatchObject({ fallo: 'cancelado' });
+      expect(sesion.estado()).toBe('terminal-no-autorizada');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+    });
+  });
+
+  describe('permisos de la sesión (IT-014, criterio 5)', () => {
+    it('al iniciar los pide con el token de la sesión y los guarda solo en memoria', async () => {
+      const c = preparar();
+      const p = c.sesion.iniciar('ana', 'x');
+      c.ctl.expectOne(`${API}/core/sesiones`).flush(inicio());
+      await p;
+      expect(c.sesion.permisosListos()).toBe(false);
+      const q = c.ctl.expectOne(`${API}/core/sesiones/permisos`);
+      expect(q.request.method).toBe('GET');
+      expect(q.request.headers.get('Authorization')).toBe('Bearer acceso-1');
+      q.flush({ permisos: [{ permiso: 'core.usuario.administrar', limite: null }] });
+      await microtareas();
+      expect(c.sesion.permisos()).toEqual([{ permiso: 'core.usuario.administrar', limite: null }]);
+      expect(c.sesion.permisosListos()).toBe(true);
+      expect(JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie).not.toMatch(
+        /core\.usuario/,
+      );
+    });
+
+    it('al reautenticar y al desbloquear vuelve a pedirlos', async () => {
+      const { sesion, ctl } = await iniciada(1);
+      sesion.vencer();
+      let p = sesion.reautenticar('secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio(2));
+      await p;
+      ctl
+        .expectOne(`${API}/core/sesiones/permisos`)
+        .flush({ permisos: [{ permiso: 'ven.venta.crear', limite: null }] });
+      await microtareas();
+      expect(sesion.permisos().map((x) => x.permiso)).toEqual(['ven.venta.crear']);
+      sesion.bloquear();
+      p = sesion.desbloquear('secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio(3));
+      await p;
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+      await microtareas();
+      expect(sesion.permisos()).toEqual([]);
+    });
+
+    it('con la sesión vencida los permisos se conservan; al cerrar se borran', async () => {
+      const { sesion, ctl } = preparar();
+      const p = sesion.iniciar('ana', 'x');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio());
+      await p;
+      ctl
+        .expectOne(`${API}/core/sesiones/permisos`)
+        .flush({ permisos: [{ permiso: 'inv.existencia.consultar', limite: null }] });
+      await microtareas();
+      sesion.vencer();
+      expect(sesion.permisos()).toHaveLength(1);
+      sesion.cerrarLocal('usuario');
+      expect(sesion.permisos()).toEqual([]);
+      expect(sesion.permisosListos()).toBe(false);
+    });
+
+    it('si la consulta falla, quedan vacíos, se registra el error sin cuerpo y se marca como lista', async () => {
+      const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const { sesion, ctl } = preparar();
+      const p = sesion.iniciar('ana', 'x');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio());
+      await p;
+      ctl
+        .expectOne(`${API}/core/sesiones/permisos`)
+        .flush({ mensaje: 'Traza: System.Exception' }, { status: 500, statusText: 'x' });
+      await microtareas();
+      expect(sesion.permisos()).toEqual([]);
+      expect(sesion.permisosListos()).toBe(true);
+      expect(sesion.estado()).toBe('activa');
+      expect(registro).toHaveBeenCalledTimes(1);
+      expect(JSON.stringify(registro.mock.calls)).not.toMatch(/Traza|System/);
+      registro.mockRestore();
+    });
+
+    it('una respuesta de permisos que llega después del cierre se ignora', async () => {
+      const { sesion, ctl } = preparar();
+      const p = sesion.iniciar('ana', 'x');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio());
+      await p;
+      const q = ctl.expectOne(`${API}/core/sesiones/permisos`);
+      sesion.cerrarLocal('usuario');
+      q.flush({ permisos: [{ permiso: 'core.usuario.administrar', limite: null }] });
+      await microtareas();
+      expect(sesion.permisos()).toEqual([]);
+      expect(sesion.permisosListos()).toBe(false);
+    });
+  });
+
+  describe('vencimiento por reloj (IT-014, criterio 7; menores de IT-013)', () => {
+    const conRenovacion = (venceEn: number) => ({
+      ...inicio(),
+      tokens: { ...tokens(1), renovacionVenceEn: new Date(venceEn).toISOString() },
+    });
+
+    it('M23: con la hora del servidor ya pasada vence casi al instante: no antes de un segundo, sí después', async () => {
+      const c = preparar();
+      const p = c.sesion.iniciar('ana', 'x');
+      c.ctl.expectOne(`${API}/core/sesiones`).flush(conRenovacion(Date.now() - 3_600_000), {
+        headers: { Date: new Date().toUTCString() },
+      });
+      await p;
+      await vi.advanceTimersByTimeAsync(900);
+      expect(c.sesion.estado()).toBe('activa');
+      await vi.advanceTimersByTimeAsync(300);
+      expect(c.sesion.estado()).toBe('reautenticacion');
+    });
+
+    it('M24: con el reloj de la terminal 2 h adelantado y la cabecera Date, vence con la hora del servidor, no la local', async () => {
+      const c = preparar();
+      const adelanto = 2 * 3_600_000;
+      const p = c.sesion.iniciar('ana', 'x');
+      // Servidor: una hora de renovación por delante; la terminal cree que ya pasó hace una hora.
+      c.ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush(conRenovacion(Date.now() - adelanto + 3_600_000), {
+          headers: { Date: new Date(Date.now() - adelanto).toUTCString() },
+        });
+      await p;
+      await vi.advanceTimersByTimeAsync(3_600_000 - 5_000);
+      expect(c.sesion.estado()).toBe('activa');
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(c.sesion.estado()).toBe('reautenticacion');
+    });
+
+    it('sin cabecera Date y con un vencimiento que parece pasado no vence de inmediato: espera el mínimo documentado', async () => {
+      const c = preparar();
+      const p = c.sesion.iniciar('ana', 'x');
+      c.ctl.expectOne(`${API}/core/sesiones`).flush(conRenovacion(Date.now() - 3_600_000));
+      await p;
+      await vi.advanceTimersByTimeAsync(ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS - 1_000);
+      expect(c.sesion.estado()).toBe('activa');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(c.sesion.estado()).toBe('reautenticacion');
+    });
+  });
+
+  describe('cambio de contraseña obligatorio (IT-014, criterio 6)', () => {
+    async function pendiente() {
+      const c = preparar();
+      const p = c.sesion.iniciar('ana', 'x');
+      c.ctl.expectOne(`${API}/core/sesiones`).flush({ ...inicio(), debeCambiarContrasena: true });
+      await p;
+      c.ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+      return c;
+    }
+
+    it('un 422 datos_invalidos muestra los motivos del servidor, sin contradecir su política de largo', async () => {
+      const { sesion, ctl } = await pendiente();
+      const p = sesion.cambiarContrasena('actual1', 'corta');
+      ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(
+        {
+          codigo: 'core.datos_invalidos',
+          detalle: [
+            { campo: 'contrasenaNueva', mensaje: 'Debe tener al menos 10 caracteres.' },
+            { campo: 'x', mensaje: 'y'.repeat(500) },
+            { campo: 'a', mensaje: 'Uno.' },
+            { campo: 'b', mensaje: 'Dos.' },
+            { campo: 'c', mensaje: 'Tres.' },
+          ],
+        },
+        { status: 422, statusText: 'x' },
+      );
+      const r = await p;
+      expect(r.correcto === false && r.mensaje).toBe(
+        `${MENSAJE_CONTRASENA_NUEVA} Debe tener al menos 10 caracteres. Uno. Dos.`,
+      );
+    });
+
+    it('exigirCambioDeContrasena solo cuenta con la sesión activa', async () => {
+      const { sesion } = await iniciada();
+      sesion.vencer();
+      sesion.exigirCambioDeContrasena();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+      sesion.cerrarLocal('usuario');
+      sesion.exigirCambioDeContrasena();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+    });
+
+    it('403 debe_cambiar_contrasena en una petición abre la pantalla de cambio y no avisa «sin permiso»', async () => {
+      const { http, sesion, ctl } = await iniciada();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+      http.get(`${API}/x`).subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/x`)
+        .flush({ codigo: 'core.sesion.debe_cambiar_contrasena' }, { status: 403, statusText: 'x' });
+      expect(sesion.estado()).toBe('activa');
+      expect(sesion.debeCambiarContrasena()).toBe(true);
+      expect(TestBed.inject(NotificacionServicio).actual()).toBeNull();
+    });
+
+    it('con 204 apaga la bandera, conserva los tokens de la sesión y envía los dos campos del contrato', async () => {
+      const { sesion, ctl } = await pendiente();
+      expect(sesion.debeCambiarContrasena()).toBe(true);
+      const p = sesion.cambiarContrasena('actual1', 'nueva2');
+      const q = ctl.expectOne(`${API}/core/sesiones/contrasena`);
+      expect(q.request.method).toBe('POST');
+      expect(q.request.body).toEqual({ contrasenaActual: 'actual1', contrasenaNueva: 'nueva2' });
+      expect(q.request.headers.get('Authorization')).toBe('Bearer acceso-1');
+      q.flush(null, { status: 204, statusText: 'No Content' });
+      expect(await p).toEqual({ correcto: true });
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+      expect(sesion.estado()).toBe('activa');
+      expect(sesion.tokenDeAcceso()).toBe('acceso-1');
+    });
+
+    const casos422 = [
+      ['core.usuario.contrasena_actual_incorrecta', 'contrasena-actual', MENSAJE_CONTRASENA_ACTUAL],
+      ['core.usuario.bloqueo_temporal', 'bloqueo', MENSAJE_BLOQUEO_TEMPORAL],
+      ['core.datos_invalidos', 'datos', MENSAJE_CONTRASENA_NUEVA],
+    ] as const;
+    for (const [codigo, fallo, mensaje] of casos422) {
+      it(`un 422 «${codigo}» muestra su mensaje y no libera el cascarón`, async () => {
+        const { sesion, ctl } = await pendiente();
+        const p = sesion.cambiarContrasena('actual1', 'nueva2');
+        ctl
+          .expectOne(`${API}/core/sesiones/contrasena`)
+          .flush(
+            { tipo: 'regla-de-negocio', codigo, mensaje: 'Detalle interno: tabla core_usuario' },
+            { status: 422, statusText: 'x' },
+          );
+        const r = await p;
+        expect(r).toEqual({ correcto: false, fallo, mensaje });
+        expect(mensaje).not.toMatch(/tabla|core_|interno/i);
+        expect(sesion.debeCambiarContrasena()).toBe(true);
+      });
+    }
+
+    it('sin red y 500 tienen sus mensajes; un 422 con otro código no inventa el motivo', async () => {
+      const { sesion, ctl } = await pendiente();
+      let p = sesion.cambiarContrasena('a', 'b');
+      ctl.expectOne(`${API}/core/sesiones/contrasena`).error(new ProgressEvent('error'));
+      expect(await p).toMatchObject({ fallo: 'sin-red' });
+      p = sesion.cambiarContrasena('a', 'b');
+      ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush({ mensaje: 'Traza' }, { status: 500, statusText: 'x' });
+      expect(await p).toEqual({ correcto: false, fallo: 'servidor', mensaje: MENSAJE_SERVIDOR });
+      p = sesion.cambiarContrasena('a', 'b');
+      ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush({ codigo: 'core.otro' }, { status: 422, statusText: 'x' });
+      expect(await p).toMatchObject({ fallo: 'servidor' });
+      expect(sesion.debeCambiarContrasena()).toBe(true);
     });
   });
 });

@@ -6,13 +6,7 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import {
-  ENTORNO,
-  InactividadServicio,
-  TemaServicio,
-  interceptorSesion,
-  provideFormatoMexico,
-} from '@nucleo';
+import { ENTORNO, TemaServicio, interceptorSesion, provideFormatoMexico } from '@nucleo';
 import { routes } from './app.routes';
 import { entorno } from './entorno';
 
@@ -24,10 +18,9 @@ export const appConfig: ApplicationConfig = {
     provideHttpClient(withInterceptors([interceptorSesion])),
     // LOCALE_ID es-MX y datos regionales (IT-002, N-2).
     provideFormatoMexico(),
-    // Aplica el tema guardado antes del primer dibujo y deja armado el bloqueo por inactividad.
+    // Aplica el tema guardado antes del primer dibujo. No hay bloqueo por inactividad (DEC-092).
     provideAppInitializer(() => {
       inject(TemaServicio);
-      inject(InactividadServicio);
     }),
   ],
 };

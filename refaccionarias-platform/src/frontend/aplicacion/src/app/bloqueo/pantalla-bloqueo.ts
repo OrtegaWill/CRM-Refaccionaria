@@ -15,7 +15,7 @@ import { Aviso, Boton } from '@ui';
 
 /**
  * Bloqueo de pantalla (CP-CORE-53) y reautenticación (IT-013; DEC-088 a): la misma pantalla y el mismo
- * mecanismo para los dos. El bloqueo es voluntario o por inactividad; la reautenticación llega cuando
+ * mecanismo para los dos. El bloqueo es solo manual (DEC-092: no hay bloqueo por inactividad); la reautenticación llega cuando
  * la sesión venció (10 horas o renovación rechazada) y ya no hay tokens: con la contraseña del mismo
  * usuario se abre una sesión nueva y todo sigue donde estaba. Quien no es el dueño de la sesión debe
  * cerrarla de forma explícita, y eso (tras confirmar) descarta lo capturado. Cubre la aplicación sin destruirla: la pantalla de fondo, lo

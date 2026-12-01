@@ -2,13 +2,19 @@
  * `reautenticacion`: la sesión venció (las 10 horas o una renovación rechazada, DEC-085) pero la
  * aplicación sigue en pantalla con lo capturado; pide la contraseña del mismo usuario (DEC-088 a).
  * No hay tokens en ese estado.
+ *
+ * `terminal-no-autorizada`: el servidor rechazó la terminal (403, DEC-090). Tampoco hay tokens; la
+ * pantalla y lo capturado se conservan, pero no se puede reautenticar: solo se sale con el cierre
+ * explícito.
  */
-export type EstadoSesion = 'sin-sesion' | 'activa' | 'bloqueada' | 'reautenticacion';
+export type EstadoSesion =
+  'sin-sesion' | 'activa' | 'bloqueada' | 'reautenticacion' | 'terminal-no-autorizada';
 
 /** Por qué no hay sesión: lo usa la pantalla de inicio para explicarlo. */
 export type MotivoCierre = 'usuario' | 'vencida' | 'terminal';
 
-export type FalloInicio = 'credenciales' | 'terminal' | 'sin-red' | 'servidor';
+/** `cancelado`: la sesión se cerró mientras la respuesta venía en camino; se ignora y no hay nada que mostrar. */
+export type FalloInicio = 'credenciales' | 'terminal' | 'sin-red' | 'servidor' | 'cancelado';
 
 export type ResultadoInicio =
   | { readonly correcto: true; readonly debeCambiarContrasena: boolean }
@@ -40,9 +46,22 @@ export interface CuerpoError {
   readonly codigo?: string;
   readonly mensaje?: string;
   readonly correlacion?: string;
+  readonly detalle?: readonly { readonly campo?: string; readonly mensaje?: string }[];
 }
 
-/** Resultado de cambiar la contraseña obligatoria. `sin-ruta`: el servidor aún no la ofrece. */
+/** Un permiso de la sesión (`GET /core/sesiones/permisos`); `limite` es el tope del permiso, si lo tiene. */
+export interface PermisoConcedido {
+  readonly permiso: string;
+  readonly limite: unknown;
+}
+
+export interface RespuestaPermisos {
+  readonly permisos: readonly PermisoConcedido[];
+}
+
+/** Por qué no se pudo cambiar la contraseña (`POST /core/sesiones/contrasena`). */
+export type FalloCambio = 'contrasena-actual' | 'bloqueo' | 'datos' | 'sin-red' | 'servidor';
+
 export type ResultadoCambio =
   | { readonly correcto: true }
-  | { readonly correcto: false; readonly fallo: 'sin-ruta'; readonly mensaje: string };
+  | { readonly correcto: false; readonly fallo: FalloCambio; readonly mensaje: string };

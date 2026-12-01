@@ -22,7 +22,6 @@ export function configurar(rutas: Routes = [], entorno: Partial<Entorno> = {}) {
         useValue: {
           urlApi: API,
           tokenTerminal: TERMINAL_DE_PRUEBA,
-          minutosInactividad: 15,
           ...entorno,
         },
       },
@@ -53,11 +52,35 @@ export function respuestaDeInicio(n = 1) {
   };
 }
 
-/** Abre una sesión como `ana`, con el servidor simulado. */
-export async function conSesion(ctl: HttpTestingController): Promise<void> {
+/** Un permiso por módulo: con ellos el riel muestra todas las secciones (solo datos de prueba). */
+export const PERMISOS_DE_TODOS_LOS_MODULOS = [
+  'ven.venta.crear',
+  'pos.caja.abrir',
+  'inv.existencia.consultar',
+  'tal.orden.crear',
+  'cat.parte.consultar',
+  'ter.cliente.consultar',
+  'core.usuario.administrar',
+].map((permiso) => ({ permiso, limite: null }));
+
+/** Responde la consulta de permisos que sigue a todo inicio de sesión. */
+export function responderPermisos(
+  ctl: HttpTestingController,
+  permisos: readonly { permiso: string; limite: unknown }[] = PERMISOS_DE_TODOS_LOS_MODULOS,
+): void {
+  ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos });
+}
+
+/** Abre una sesión como `ana`, con el servidor simulado, y responde sus permisos. */
+export async function conSesion(
+  ctl: HttpTestingController,
+  permisos: readonly { permiso: string; limite: unknown }[] = PERMISOS_DE_TODOS_LOS_MODULOS,
+): Promise<void> {
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
   await p;
+  responderPermisos(ctl, permisos);
+  await Promise.resolve();
 }
 
 /** Limpieza común: cierra paneles y diálogos, y la sesión. */

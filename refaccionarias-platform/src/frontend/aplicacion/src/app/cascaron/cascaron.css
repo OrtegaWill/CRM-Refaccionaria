@@ -80,6 +80,14 @@
   outline-offset: 1px;
 }
 
+.sin-secciones {
+  margin: 0;
+  padding: var(--space-3) var(--space-2);
+  color: var(--text-2);
+  font: var(--text-small);
+  text-align: center;
+}
+
 .area-trabajo {
   grid-area: trabajo;
   min-width: 0;

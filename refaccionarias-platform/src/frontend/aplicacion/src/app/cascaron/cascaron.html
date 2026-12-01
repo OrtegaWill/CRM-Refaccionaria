@@ -41,10 +41,15 @@
   class="riel"
   aria-label="Navegación principal"
   [attr.inert]="cubierto() ? '' : null"
-  [attr.data-menu]="menuPendiente ? 'estatico-pendiente-de-permisos' : 'por-permisos'"
+  data-menu="por-permisos"
 >
+  @if (sinSecciones()) {
+    <p class="sin-secciones" data-sin-secciones>
+      Todavía no hay secciones disponibles para tu usuario
+    </p>
+  }
   <ul class="secciones">
-    @for (s of secciones; track s.id) {
+    @for (s of secciones(); track s.id) {
       <li>
         <a
           class="seccion"
@@ -77,6 +82,8 @@
 <ui-notificaciones />
 @if (bloqueada()) {
   <app-pantalla-bloqueo [attr.inert]="sesion.cierrePendiente() ? '' : null" />
+} @else if (terminalNoAutorizada()) {
+  <app-terminal-no-autorizada [attr.inert]="sesion.cierrePendiente() ? '' : null" />
 } @else if (cambioObligatorio()) {
   <app-cambio-contrasena [attr.inert]="sesion.cierrePendiente() ? '' : null" />
 }
