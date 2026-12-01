@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: DEC-091 registrada; IT-011 en corrección con programador-1. **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
+- Última comprobación del estado real: 2026-12-01 02:43 UTC. IT-011 en corrección por DEC-091 (programador-1): 10 archivos en curso sobre `69dd3e9`, todavía sin commits. **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
