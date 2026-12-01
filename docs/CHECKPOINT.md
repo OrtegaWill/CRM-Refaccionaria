@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-013 aceptada por el aprobador; espera a Ortega. IT-011 terminada y en revisión (pull request 13). **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
+- Última comprobación del estado real: IT-013 integrada (DEC-090, `5d3fd98`). Abierta solo IT-011, en revisión (pull request 13). **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Once iteraciones están integradas**, de IT-001 a IT-010 e IT-012:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Doce iteraciones están integradas**, de IT-001 a IT-010, IT-012 e IT-013:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,9 +248,8 @@ Solo planeado, sin hacer: todo lo de la sección F.
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
   | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Terminada; en revisión (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
-  | IT-013 Cascarón, segunda parte (reautenticación) | programador-2 (libre; no se le asigna nada por la pausa) | **Aceptada por el aprobador**; espera la aceptación de Ortega (pull request 12) | `iter/IT-013-reautenticacion` (`3852074`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
-- **Pull requests:** del 1 al 11, fusionados; ninguno abierto.
+- **Pull requests:** del 1 al 12, fusionados; abierto el 13 (IT-011).
 
 Cabos sueltos al guardar:
 
@@ -266,7 +265,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (89 decisiones, DEC-001 a DEC-089).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (90 decisiones, DEC-001 a DEC-090).
 
 ### CONFIRMADO o APROBADO
 
