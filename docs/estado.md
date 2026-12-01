@@ -16,7 +16,6 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | `iter/IT-011-canal-permisos` | `/root/wt/IT-011` | En `src/backend/`: `Compartido/`, `Anfitrion.Sucursal/`, `Modulos/Core/`, `Pruebas/`, `desarrollo/`, `LEEME.md`, `Plataforma.sln` y los `.csproj` nuevos; `database/migrations/core/` | 2026-11-30 |
-| IT-012 Cascarón de la aplicación web | programador-2 | `iter/IT-012-cascaron` | `/root/wt/IT-012` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/notificacion/`, `bibliotecas/ui/tokens/tokens.css`, `bibliotecas/ui/index.ts`, `herramientas/`, `angular.json`, `package.json` (solo guiones), `LEEME.md`; `.github/workflows/frontend.yml` si hace falta | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -32,6 +31,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | Aceptada (DEC-082); gitleaks por rango, digest, acciones por SHA, auditoría npm; pull request 9 | 2026-11-30 |
 | IT-005 Usuarios y sesión | programador-1 | Aceptada (DEC-083); tras rechazo, 2.ª revisión y aprobador; pull request 7 | 2026-11-30 |
 | IT-010 Componentes de interfaz (segunda parte) | programador-2 | Aceptada (DEC-084); selector, segmentado, pestañas, contador, notificación; pull request 10 | 2026-11-30 |
+| IT-012 Cascarón de la aplicación web | programador-2 | Aceptada (DEC-089); sesión en memoria, atajos, conexión, inactividad, paleta, SC-007; pull request 11 | 2026-11-30 |
 
 ## Cola
 
