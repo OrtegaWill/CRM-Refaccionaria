@@ -3,39 +3,37 @@
     <h2 id="titulo-cambio" class="titulo">Cambia tu contraseña</h2>
     <p class="texto">
       Es tu primer acceso o un administrador pidió el cambio. Antes de trabajar, elige una
-      contraseña nueva de {{ minimo }} a {{ maximo }} caracteres.
+      contraseña nueva.
     </p>
 
     @if (error(); as texto) {
       <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
     }
 
-    @if (!habilitado) {
-      <ui-aviso tono="advertencia" titulo="Cambio no disponible aquí" data-sin-ruta>
-        {{ mensajeAdministrador }}
-      </ui-aviso>
-    } @else {
-      <ui-campo
-        etiqueta="Contraseña nueva"
-        tipo="password"
-        [(valor)]="nueva"
-        [error]="errorNueva()"
-      />
-      <ui-campo
-        etiqueta="Repite la contraseña nueva"
-        tipo="password"
-        [(valor)]="repetida"
-        [error]="errorRepetida()"
-      />
-    }
+    <ui-campo
+      etiqueta="Contraseña actual"
+      tipo="password"
+      [(valor)]="actual"
+      [error]="errorActual()"
+    />
+    <ui-campo
+      etiqueta="Contraseña nueva"
+      tipo="password"
+      [(valor)]="nueva"
+      [error]="errorNueva()"
+    />
+    <ui-campo
+      etiqueta="Repite la contraseña nueva"
+      tipo="password"
+      [(valor)]="repetida"
+      [error]="errorRepetida()"
+    />
 
     <div class="acciones">
-      @if (habilitado) {
-        <button uiBoton type="submit" variante="primario" [disabled]="enviando()">
-          Cambiar contraseña
-        </button>
-      }
-      <button #salir uiBoton type="button" variante="fantasma" (click)="sesion.solicitarCierre()">
+      <button uiBoton type="submit" variante="primario" [disabled]="enviando()">
+        Cambiar contraseña
+      </button>
+      <button uiBoton type="button" variante="fantasma" (click)="sesion.solicitarCierre()">
         Cerrar sesión
       </button>
     </div>

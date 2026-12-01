@@ -12,5 +12,14 @@ export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.';
 export const MENSAJE_SESION_VENCIDA = 'Tu sesión terminó. Inicia sesión de nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
-export const MENSAJE_CAMBIO_POR_ADMINISTRADOR =
-  'Tu contraseña debe cambiarse antes de trabajar, pero este cambio todavía no se puede hacer desde aquí. Pide al administrador que la cambie y vuelve a iniciar sesión.';
+export const MENSAJE_CONTRASENA_ACTUAL = 'La contraseña actual no es correcta.';
+export const MENSAJE_BLOQUEO_TEMPORAL =
+  'Tu cuenta está bloqueada de forma temporal. Inténtalo más tarde.';
+/** Base del 422 `datos_invalidos`: el motivo concreto lo pone el servidor (no se contradice su política de largo). */
+export const MENSAJE_CONTRASENA_NUEVA = 'La contraseña nueva no es válida.';
+/** Reautenticación rechazada con 401: puede ser la contraseña o un acceso que ya no está disponible (sucursal suspendida o de baja); el servidor no lo distingue. */
+export const MENSAJE_ACCESO_NO_DISPONIBLE =
+  'No se pudo reanudar la sesión. Revisa tu contraseña; si es correcta, tu acceso puede no estar disponible por ahora. Avisa al administrador.';
+/** Terminal revocada con la sesión abierta (DEC-090): lo capturado se conserva. */
+export const MENSAJE_TERMINAL_REVOCADA =
+  'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';

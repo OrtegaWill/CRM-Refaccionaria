@@ -13,6 +13,7 @@ import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJE_SIN_PERMISO } from './mensajes';
 import {
+  CODIGO_DEBE_CAMBIAR_CONTRASENA,
   CODIGO_TERMINAL_NO_AUTORIZADA,
   SesionServicio,
   codigoDeError,
@@ -36,7 +37,8 @@ function idDeCorrelacion(): string {
  *   y `Authorization: Bearer` (salvo en iniciar y renovar sesión, o si la petición ya lo trae).
  * - 401 fuera de las rutas de sesión: renueva una sola vez y reintenta una sola vez; si la
  *   renovación se rechaza, la sesión se cierra y la aplicación muestra el inicio de sesión.
- * - 403 de terminal no autorizada: cierra la sesión local; otro 403 es falta de permiso y se avisa.
+ * - 403 de terminal no autorizada: la sesión pasa a `terminal-no-autorizada` sin descartar lo capturado
+ *   (DEC-090); 403 `debe_cambiar_contrasena`: abre la pantalla de cambio, sin aviso; otro 403 es falta de permiso y se avisa.
  */
 export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
   const entorno = inject(ENTORNO);
@@ -82,7 +84,9 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           );
         }
         if (e.status === 403 && !propia) {
-          if (codigoDeError(e) === CODIGO_TERMINAL_NO_AUTORIZADA) sesion.cerrarLocal('terminal');
+          if (codigoDeError(e) === CODIGO_TERMINAL_NO_AUTORIZADA) sesion.revocarTerminal();
+          else if (codigoDeError(e) === CODIGO_DEBE_CAMBIAR_CONTRASENA)
+            sesion.exigirCambioDeContrasena();
           else notificaciones.mostrar(MENSAJE_SIN_PERMISO);
         }
         return throwError(() => e);

@@ -6,7 +6,8 @@
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
 | Depende de | SPEC-CORE-001 |
-| Decisiones | ADR-009, ADR-010; DEC-038 |
+| Decisiones | ADR-009, ADR-010, ADR-016; DEC-038, DEC-094 a DEC-096 |
+| Cambios | SC-010 (terminal por par de claves), incorporado el 2026-11-30 |
 
 ## 1. Objetivo
 
@@ -14,7 +15,7 @@ Que solo los equipos autorizados operen y que cada operación deje listo su even
 
 ## 2. Alcance
 
-Incluye: Registro de terminales y tipos; enrolamiento local por código; validación por petición; bloqueo y reactivación; registro del dispositivo en cada operación; indicador de conexión; escritura de la bandeja de salida.
+Incluye: Registro de terminales y tipos; activación local por código con par de claves generado en la PC (ADR-016); prueba de posesión con desafío firmado al iniciar y al renovar la sesión; validación del estado de la PC en cada petición; suspensión, reactivación y revocación; comando del servidor para activar la primera PC; registro del dispositivo en cada operación; indicador de conexión; escritura de la bandeja de salida.
 
 No incluye: Envío, recepción, cola de revisión, distribución, monitoreo y consola central (V1); operación sin servidor de sucursal (V2).
 
@@ -38,33 +39,60 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 
 | Operación | Ruta | Permiso |
 |---|---|---|
-| Terminales | `GET`, `POST /syn/dispositivos`; `POST /{id}/codigo`, `/bloquear`, `/reactivar` | `syn.dispositivo.administrar` |
-| Enrolamiento | `POST /syn/enrolamiento` (código y huella del equipo) | Sin sesión |
-| Estado | `GET /syn/estado` (conexión de la sucursal con internet y con el central) | Sesión |
+| Terminales | `GET /syn/dispositivos` (paginado; `estado`, `tipo`); `POST /syn/dispositivos` `{ nombre, tipo }` → 201 con la PC en estado `pendiente`; `GET /syn/dispositivos/{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) | `syn.dispositivo.administrar` |
+| Activación | `POST /syn/activacion` `{ codigo, clavePublica (JWK EC P-256: kty, crv, x, y), descripcion: { nombre?, navegador, sistema } }` → 201 `{ dispositivoId, sucursal: { id, codigo, nombre }, tipo }`. Código inválido, vencido, usado o con demasiados intentos: el mismo 422 `syn.activacion.no_valida` | Sin sesión |
+| Desafío | `POST /syn/desafios` `{ dispositivoId }` → 200 `{ desafio, venceEn }`. El desafío son 32 bytes aleatorios en base64url, de un solo uso, con vida de 60 segundos. PC desconocida, suspendida o revocada: 403 `core.sesion.dispositivo_no_autorizado` | Sin sesión |
+| Sesión con prueba de posesión | `POST /core/sesiones` y `POST /core/sesiones/renovar` agregan al cuerpo `dispositivo: { id, desafio, firma }`. La firma es ECDSA P-256 con SHA-256 sobre los bytes UTF-8 del texto `desafio`, en formato IEEE P1363 (r‖s, el de WebCrypto) y codificada en base64url. Firma inválida, desafío vencido o usado: 403 `core.sesion.dispositivo_no_autorizado` | Sin sesión |
+| Identificación en cada petición | Encabezado `X-Dispositivo: <dispositivoId>`. El identificador no es secreto. El canal comprueba que la PC de la sesión sea esa y que siga activa | — |
+| Estado | `GET /syn/estado` → `{ internet, central }`; `central` vale `no-configurado` mientras no exista el central | Sesión |
+
+Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero para IT-017 y el servidor de SYN-001a):
+
+- **Una PC en listas y consultas:** `{ id, nombre, tipo, estado, sucursalId, descripcion: { navegador, sistema }, activadaEn, ultimaActividadEn, version }`.
+  - `estado` vale `pendiente`, `activa`, `suspendida` o `revocada`.
+  - Las fechas siguen ISO 8601 y valen null si no aplican.
+  - La lista es paginada `{ datos, pagina, tamano, total }`, como en CORE.
+- **El 403 de una PC no autorizada** (`core.sesion.dispositivo_no_autorizado`), cuando la petición identifica a una PC registrada, agrega el campo `motivo`: `suspendida`, `revocada` o `no-reconocida`. Así la aplicación puede ofrecer «Activar de nuevo» solo si la PC está revocada o no se reconoce.
+- **Códigos de error:**
+  - 422 `syn.dispositivo.es_el_de_la_sesion`: suspender o revocar la PC propia;
+  - 422 `syn.dispositivo.nombre_repetido`;
+  - 422 `syn.dispositivo.tipo_no_valido`;
+  - 409 `syn.dispositivo.transicion_invalida`;
+  - 409 `core.version_obsoleta`;
+  - 404 `core.no_existe`, también para la PC de otra sucursal;
+  - 422 `syn.activacion.no_valida`, uniforme.
 
 ## 6. Flujos
 
-1. Enrolamiento: diagrama de `04-architecture/arquitectura-seguridad.md` §1.
-2. Validación: el canal de peticiones busca el token de dispositivo por su resumen; exige estado activo y sucursal coincidente; registra la última actividad con baja frecuencia.
+1. **Activación (ADR-016).**
+   1. Un administrador registra la PC y genera su código.
+   2. En la PC, la aplicación genera con WebCrypto un par ECDSA P-256 con la clave privada **no extraíble**, y la guarda en IndexedDB junto con el `dispositivoId`.
+   3. La PC envía el código y la clave pública.
+   4. El servidor valida el código y guarda la clave pública. La PC queda `activa`.
+   5. **Primera PC:** el comando del servidor `codigo-primera-pc --nombre <n> --tipo <t>` registra la PC y escribe su código en la consola. Queda en el historial y funciona en Windows y en Linux sin red. Si ya hay una PC activa, sirve también para recuperarse, con confirmación en la consola.
+2. **Prueba de posesión.** Antes de iniciar o renovar la sesión, la aplicación pide un desafío, lo firma y lo envía con las credenciales. El servidor verifica la firma con la clave pública y ata la sesión a la PC.
+3. **Validación en cada petición.** El canal comprueba que la PC de la sesión siga activa. Una PC suspendida o revocada recibe 403 en la petición siguiente, y la aplicación conserva lo capturado (DEC-090). La última actividad se registra a lo más cada 5 minutos por PC (DEC-094).
 3. Tipo de terminal: una tabla de configuración indica qué módulos admite cada tipo.
 4. Bandeja de salida: el servicio de eventos del núcleo inserta el evento en la misma transacción, con secuencia consecutiva por sucursal.
 
 ## 7. Validaciones
 
 - Código de 8 dígitos, un solo uso, 15 minutos.
-- Límite de intentos de enrolamiento por origen.
+- Activación: 5 intentos fallidos por origen en 15 minutos; después, 15 minutos de espera. La respuesta es la misma 422 en todos los casos (DEC-094).
 - Nombre de terminal único por sucursal.
-- No se puede bloquear la terminal desde la que se está operando sin confirmación.
+- No se puede suspender ni revocar la PC desde la que se opera (DEC-091, DEC-094).
+- Tipos de terminal (DEC-095): `caja`, `mostrador`, `almacen`, `administracion` y `taller` (este último en E2).
+- Estados: `pendiente` (registrada, sin activar), `activa`, `suspendida` (reversible) y `revocada` (definitiva; se activa de nuevo como otra PC).
 
 ## 8. Excepciones y recuperación
 
-- Token de terminal borrado del navegador: nuevo enrolamiento.
-- Terminal bloqueada con sesión abierta: la siguiente petición se rechaza.
+- Claves borradas del navegador (datos del sitio, otro navegador o perfil, ventana privada): nueva activación.
+- PC suspendida o revocada con la sesión abierta: la siguiente petición se rechaza y la aplicación conserva lo capturado (DEC-090).
 - Bandeja de salida sin central configurado: purga por antigüedad según parámetro.
 
 ## 9. Seguridad
 
-El token de terminal se guarda en el servidor solo como resumen. El enrolamiento queda en bitácora. La ruta de enrolamiento es la única, junto con el inicio de sesión y la consulta de salud, que no exige sesión.
+El servidor guarda solo la clave pública de cada PC, nunca un secreto. La clave privada es no extraíble y vive en IndexedDB: es la única excepción declarada a la regla de no guardar credenciales en el navegador. Requiere HTTPS en la red local (ADR-016, punto 10); en desarrollo, `localhost` cuenta como contexto seguro. Las rutas sin sesión son salud, activación, desafío, inicio y renovación. La activación queda en el historial y, con SPEC-CORE-002, en bitácora.
 
 ## 10. Pruebas
 

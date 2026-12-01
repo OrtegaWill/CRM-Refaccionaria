@@ -42,7 +42,7 @@ Publica: ninguno de negocio. Ofrece el mecanismo de eventos a los demás.
 
 ## 8. Configuración
 
-Política de contraseña; intentos antes de bloqueo; minutos de inactividad; permitir autoautorización; vigencia de una autorización; retención de bitácora.
+Política de contraseña; intentos antes de bloqueo; (sin minutos de inactividad, DEC-092); permitir autoautorización; vigencia de una autorización; retención de bitácora.
 
 ## 9. Pruebas clave
 

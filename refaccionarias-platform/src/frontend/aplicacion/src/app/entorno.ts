@@ -9,8 +9,4 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: null,
-  // VALOR DE PRUEBA: los minutos de inactividad son un dato del negocio pendiente (SPEC-CORE-001).
-  minutosInactividad: 15,
-  // Apagada hasta que 4p publique la ruta de cambio de contraseña (IT-013).
-  cambioContrasenaHabilitado: false,
 };

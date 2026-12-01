@@ -23,13 +23,15 @@ import {
   EstadoConexion,
   SesionServicio,
   TemaServicio,
+  seccionVisible,
 } from '@nucleo';
 import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
 import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
 import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
 import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
-import { MENU_ESTATICO_PENDIENTE_DE_PERMISOS, SECCIONES } from './menu';
+import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
+import { SECCIONES } from './menu';
 
 interface PresentacionConexion {
   readonly tono: TonoInsignia;
@@ -77,8 +79,8 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
  * Cascarón de la aplicación (IT-012; SPEC-CORE-001, paso 7; diseno-interfaz.md §6, §7 y §8):
  * barra superior con la conexión y el usuario, riel de secciones, área de trabajo, barra de estado
  * con los atajos vigentes, paleta de comandos (Ctrl K), notificaciones (una sola región) y el
- * bloqueo de pantalla. Con la pantalla bloqueada, la sesión vencida (reautenticación), el cambio de contraseña obligatorio o
- * una confirmación de cierre, todo lo demás queda `inert`, sin destruirse.
+ * bloqueo de pantalla. Con la pantalla bloqueada, la sesión vencida (reautenticación), la terminal
+ * revocada, el cambio de contraseña obligatorio o una confirmación de cierre, todo lo demás queda `inert`, sin destruirse.
  */
 @Component({
   selector: 'app-cascaron',
@@ -95,6 +97,7 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
     PantallaBloqueo,
     CambioContrasena,
     ConfirmarCierre,
+    TerminalNoAutorizada,
   ],
   templateUrl: './cascaron.html',
   styleUrl: './cascaron.css',
@@ -110,8 +113,14 @@ export class Cascaron {
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
 
-  protected readonly secciones = SECCIONES;
-  protected readonly menuPendiente = MENU_ESTATICO_PENDIENTE_DE_PERMISOS;
+  /** Solo las secciones cuyo módulo tiene algún permiso de la sesión (IT-014). */
+  protected readonly secciones = computed(() =>
+    SECCIONES.filter((s) => seccionVisible(this.sesion.permisos(), s.prefijo)),
+  );
+  /** La consulta de permisos terminó y no hay nada que mostrar: se dice, no se deja el riel mudo. */
+  protected readonly sinSecciones = computed(
+    () => this.sesion.permisosListos() && this.secciones().length === 0,
+  );
   protected readonly iconoBloqueo = LucideLock;
   protected readonly iconoSalir = LucideLogOut;
 
@@ -122,9 +131,17 @@ export class Cascaron {
   protected readonly cambioObligatorio = computed(
     () => this.sesion.estado() === 'activa' && this.sesion.debeCambiarContrasena(),
   );
+  /** Terminal revocada (DEC-090): pantalla propia, sin contraseña. */
+  protected readonly terminalNoAutorizada = computed(
+    () => this.sesion.estado() === 'terminal-no-autorizada',
+  );
   /** Algo cubre el cascarón: nada de lo de abajo recibe foco, atajos ni lector de pantalla. */
   protected readonly cubierto = computed(
-    () => this.bloqueada() || this.cambioObligatorio() || this.sesion.cierrePendiente(),
+    () =>
+      this.bloqueada() ||
+      this.terminalNoAutorizada() ||
+      this.cambioObligatorio() ||
+      this.sesion.cierrePendiente(),
   );
   protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
   protected readonly avisoConexion = computed(() => {
@@ -153,13 +170,7 @@ export class Cascaron {
       }),
     );
 
-    const comandos: Comando[] = [
-      ...SECCIONES.map((s) => ({
-        id: `ir.${s.id}`,
-        grupo: 'Ir a',
-        titulo: s.titulo,
-        ejecutar: () => void this.router.navigateByUrl(s.ruta),
-      })),
+    const fijos: Comando[] = [
       {
         id: 'tema.alternar',
         grupo: 'Apariencia',
@@ -179,7 +190,16 @@ export class Cascaron {
         ejecutar: () => this.sesion.solicitarCierre(),
       },
     ];
-    destino.onDestroy(this.comandos.registrar(...comandos));
+    // «Ir a» sigue al menú: solo las secciones que el usuario puede ver, antes de los fijos.
+    effect((alLimpiar) => {
+      const ir: Comando[] = this.secciones().map((s) => ({
+        id: `ir.${s.id}`,
+        grupo: 'Ir a',
+        titulo: s.titulo,
+        ejecutar: () => void this.router.navigateByUrl(s.ruta),
+      }));
+      alLimpiar(this.comandos.registrar(...ir, ...fijos));
+    });
 
     // Con la pantalla cubierta no corre ningún atajo, y nada de lo que hay abajo (paneles y
     // diálogos incluidos) recibe foco ni lector de pantalla.
