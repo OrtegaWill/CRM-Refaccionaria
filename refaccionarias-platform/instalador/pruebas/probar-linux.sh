@@ -4,7 +4,8 @@
 #
 # Uso: sudo probar-linux.sh --paquete P.tar.gz [--mysql instalar|existente] [--puerto 8443] [--carpeta /opt/prueba-plataforma]
 #                           [--servicio prueba-plataforma] [--paquete-mysql ARCHIVO] [--mysql-puerto 3399]
-#      Con --mysql existente: PRUEBA_MYSQL_ADMIN_USUARIO y PLATAFORMA_MYSQL_ADMIN_CONTRASENA en el entorno, y --mysql-anfitrion/--mysql-puerto.
+#      Con --mysql existente: PRUEBA_MYSQL_ADMIN_USUARIO y PLATAFORMA_MYSQL_ADMIN_CONTRASENA en el entorno (y, si el MySQL está en un
+#      contenedor, PRUEBA_MYSQL_HOST_USUARIO='%'), y --mysql-anfitrion/--mysql-puerto.
 set -euo pipefail
 PAQUETE_TGZ=""; MODO=instalar; PUERTO=8443; CARPETA=/opt/prueba-plataforma; SERVICIO=prueba-plataforma; PQ_MYSQL=""; MYSQL_PUERTO=3399; MYSQL_ANF=127.0.0.1
 while [ $# -gt 0 ]; do
@@ -24,14 +25,19 @@ NOMBRE_PRUEBA="servidor-prueba.local"
 CA="$CARPETA/pki/autoridad-local.crt"
 
 pasa() { echo "PASA   $*"; }
-falla() { echo "FALLA  $*" >&2; exit 1; }
+falla() {
+  echo "FALLA  $*" >&2
+  [ -f "$T/salida4.txt" ] && { echo "--- salida del instalador (última actualización)"; tail -40 "$T/salida4.txt"; }
+  journalctl -u "$SERVICIO.service" -n 25 --no-pager 2> /dev/null || true
+  exit 1
+}
 limpiar() {
   set +e
   d="$(ls -d "$T"/v1/*/ 2> /dev/null | head -1)"
   [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
   if [ "$MODO" = existente ]; then
     c="$(mktemp)"; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$c"
-    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1';" 2> /dev/null; rm -f "$c"
+    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
   fi
   command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
@@ -61,6 +67,8 @@ ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$
       --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
 [ "$MODO" = instalar ] && [ -n "$PQ_MYSQL" ] && ARGS+=(--paquete-mysql "$PQ_MYSQL")
 [ "$MODO" = existente ] && ARGS+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
+# Un MySQL en contenedor ve las conexiones con la IP del puente de Docker, no con 127.0.0.1: el usuario se crea para cualquier origen.
+[ "$MODO" = existente ] && [ -n "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] && ARGS+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" ); }
 
 consulta() {
@@ -150,6 +158,7 @@ grep -q "restaur" "$T/salida4.txt" || falla "no dijo que restauró"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la versión no volvió a la anterior"
 [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_antes'")" = 0 ] || falla "la base conserva lo que la migración fallida alcanzó a hacer"
 [ "$(consulta "SELECT id FROM core_prueba_instalador")" = 7 ] || falla "la base restaurada perdió datos"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras restaurar el servicio no responde"
 pasa "AC5: la migración falló, se restauró el respaldo y el servicio sigue con la versión anterior"
 

@@ -30,7 +30,7 @@ Otras opciones:
   --mysql-admin-usuario U                        (existente, solo la primera vez) y la contraseña en la variable de entorno
                                                   PLATAFORMA_MYSQL_ADMIN_CONTRASENA (nunca como argumento)
   --paquete-mysql ARCHIVO   archivo de MySQL ya descargado (sin internet)
-  --mysql-host-usuario H    desde dónde se conecta el usuario de la aplicación (existente remoto)
+  --mysql-host-usuario H    (o "H1 H2") desde dónde se conecta el usuario de la aplicación (existente remoto)
 AYUDA
 }
 

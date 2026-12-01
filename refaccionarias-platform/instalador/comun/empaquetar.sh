@@ -2,18 +2,19 @@
 # Arma el paquete de una versión (SPEC-INS-001 §2): el servidor publicado de forma autocontenida, la aplicación web compilada,
 # los guiones de migración y los guiones de instalación. No lleva secretos: ni contraseñas, ni certificados, ni llaves.
 #
-# Uso: empaquetar.sh --rid linux-x64|win-x64 --version <versión> --salida <carpeta> [--web <carpeta ya compilada>]
+# Uso: empaquetar.sh --rid linux-x64|win-x64 --version <versión> --salida <carpeta> [--web <carpeta ya compilada>] [--fuente <refaccionarias-platform>]
 # Sale: <salida>/plataforma-<versión>-<rid>.tar.gz (Linux) o .zip (Windows), con su suma SHA-256 al lado.
 # Requiere el SDK de .NET (global.json), Node (.nvmrc, solo si no se da --web), tar y zip.
 set -euo pipefail
 
-rid=""; version=""; salida=""; web=""
+rid=""; version=""; salida=""; web=""; fuente=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --rid) rid="$2"; shift 2;;
     --version) version="$2"; shift 2;;
     --salida) salida="$2"; shift 2;;
     --web) web="$2"; shift 2;;
+    --fuente) fuente="$2"; shift 2;;
     *) echo "Opción desconocida: $1" >&2; exit 2;;
   esac
 done
@@ -24,8 +25,10 @@ case "$rid" in linux-x64|win-x64) ;; *) echo "--rid debe ser linux-x64 o win-x64
 aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 instalador="$(dirname "$aqui")"
 plataforma="$(dirname "$instalador")"
-backend="$plataforma/src/backend"
-frontend="$plataforma/src/frontend"
+# --fuente: otra copia de refaccionarias-platform de donde tomar servidor, migraciones y aplicación web (por omisión, esta).
+fuente="${fuente:-$plataforma}"
+backend="$fuente/src/backend"
+frontend="$fuente/src/frontend"
 mkdir -p "$salida"; salida="$(cd "$salida" && pwd)"
 trabajo="$(mktemp -d)"
 trap 'rm -rf "$trabajo"' EXIT
@@ -46,7 +49,7 @@ fi
 cp -a "$web" "$raiz/wwwroot"
 
 echo "== Migraciones"
-cp -a "$plataforma/database/migrations" "$raiz/migraciones"
+cp -a "$fuente/database/migrations" "$raiz/migraciones"
 
 echo "== Guiones"
 echo "$version" > "$raiz/VERSION"
