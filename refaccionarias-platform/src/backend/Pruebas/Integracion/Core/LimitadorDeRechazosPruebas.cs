@@ -1,4 +1,5 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
@@ -141,14 +142,27 @@ public sealed class LimitadorDeRechazosPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(Tope, await e.ContarAsync("core_sesion", "estado = 'rechazada'"));
     }
 
-    [Fact]
-    public async Task AC_IT011_9_el_limite_de_la_configuracion_invalido_impide_arrancar()
+    [Theory]
+    [InlineData("RechazosPorVentana", "0")]
+    [InlineData("VentanaDeRechazosSegundos", "0")]
+    public async Task AC_IT011_9_un_limite_o_una_ventana_fuera_de_rango_impiden_arrancar_con_el_motivo(string clave, string valor)
     {
-        var ex = await Assert.ThrowsAnyAsync<Exception>(async () =>
+        // El motivo se comprueba en el validador, que es determinista. Del arranque solo se comprueba que se detiene: el texto de una
+        // excepción de arranque no es fiable cuando otras pruebas crean anfitriones al mismo tiempo (igual que en
+        // DispositivoYConfiguracionDeArranquePruebas).
+        var opciones = new Plataforma.Core.Aplicacion.OpcionesDeSesion();
+        new ConfigurationBuilder()
+            .AddInMemoryCollection(new Dictionary<string, string?> { [$"Plataforma:Sesion:{clave}"] = valor }).Build()
+            .GetSection(Plataforma.Core.Aplicacion.OpcionesDeSesion.Seccion).Bind(opciones);
+
+        var resultado = new Plataforma.Core.Aplicacion.ValidadorDeOpcionesDeSesion().Validate(null, opciones);
+        var arranque = await Record.ExceptionAsync(async () =>
         {
-            using var e = await NuevoAsync(tope: 0);
+            using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { [$"Plataforma:Sesion:{clave}"] = valor });
         });
 
-        Assert.Contains("RechazosPorVentana", ex.ToString(), StringComparison.Ordinal);
+        Assert.True(resultado.Failed);
+        Assert.Contains($"Plataforma:Sesion:{clave}", string.Join(" ", resultado.Failures!), StringComparison.Ordinal);
+        Assert.NotNull(arranque);
     }
 }
