@@ -981,14 +981,27 @@ describe('SesionServicio (IT-012)', () => {
           detalle: [
             { campo: 'contrasenaNueva', mensaje: 'Debe tener al menos 10 caracteres.' },
             { campo: 'x', mensaje: 'y'.repeat(500) },
+            { campo: 'a', mensaje: 'Uno.' },
+            { campo: 'b', mensaje: 'Dos.' },
+            { campo: 'c', mensaje: 'Tres.' },
           ],
         },
         { status: 422, statusText: 'x' },
       );
       const r = await p;
       expect(r.correcto === false && r.mensaje).toBe(
-        `${MENSAJE_CONTRASENA_NUEVA} Debe tener al menos 10 caracteres.`,
+        `${MENSAJE_CONTRASENA_NUEVA} Debe tener al menos 10 caracteres. Uno. Dos.`,
       );
+    });
+
+    it('exigirCambioDeContrasena solo cuenta con la sesión activa', async () => {
+      const { sesion } = await iniciada();
+      sesion.vencer();
+      sesion.exigirCambioDeContrasena();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+      sesion.cerrarLocal('usuario');
+      sesion.exigirCambioDeContrasena();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
     });
 
     it('403 debe_cambiar_contrasena en una petición abre la pantalla de cambio y no avisa «sin permiso»', async () => {
