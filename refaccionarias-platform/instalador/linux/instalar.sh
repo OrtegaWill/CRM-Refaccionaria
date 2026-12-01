@@ -239,6 +239,8 @@ preparar_base() {
       || die "Para preparar la base en un MySQL existente use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA."
     ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$MY_ADMIN" )
   fi
+  local intento
+  for intento in 1 2 3 4 5 6 7 8 9 10; do mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 && break; sleep 3; done
   mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
   local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
   [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
