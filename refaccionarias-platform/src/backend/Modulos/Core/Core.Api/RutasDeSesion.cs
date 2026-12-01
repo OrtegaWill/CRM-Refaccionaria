@@ -16,6 +16,12 @@ internal sealed record PeticionDeRenovacion(string? TokenRenovacion);
 
 internal sealed record PeticionDeContrasena(string? ContrasenaActual, string? ContrasenaNueva);
 
+internal sealed record PeticionDeVerificacion(string? Contrasena);
+
+/// <summary>El error de catalogo-api §1 con el campo adicional <c>intentosRestantes</c> (DEC-088, b).</summary>
+internal sealed record CuerpoDeErrorConIntentos(
+    string Tipo, string Codigo, string Mensaje, IReadOnlyList<DetalleError> Detalle, string Correlacion, int IntentosRestantes);
+
 internal sealed record RespuestaDeTokens(
     string TipoToken, string TokenAcceso, DateTimeOffset AccesoVenceEn, string TokenRenovacion, DateTimeOffset RenovacionVenceEn)
 {
@@ -30,8 +36,8 @@ internal sealed record RespuestaDePermisos(IReadOnlyList<PermisoConcedido> Permi
 /// <summary>
 /// Rutas de sesión (catalogo-api: /core/sesiones). Iniciar y renovar van <c>.SinSesion()</c>: verifican ellas mismas la terminal,
 /// porque dejan el rechazo en el historial de accesos. Cerrar sesión, consultar los permisos propios y cambiar la contraseña
-/// exigen sesión válida y pasan por el canal de peticiones; las tres siguen disponibles mientras el usuario deba cambiar su
-/// contraseña (FR-CORE-005). Ninguna respuesta lleva contraseñas, resúmenes ni motivos internos.
+/// exigen sesión válida y pasan por el canal de peticiones; verificar la contraseña (sin abrir sesión nueva) también. Las cuatro
+/// siguen disponibles mientras el usuario deba cambiar su contraseña (FR-CORE-005). Ninguna respuesta lleva contraseñas, resúmenes ni motivos internos.
 /// </summary>
 internal static class RutasDeSesion
 {
@@ -50,6 +56,8 @@ internal static class RutasDeSesion
         grupo.MapPost("/sesiones/renovar", RenovarAsync).SinSesion().WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
         grupo.MapDelete("/sesiones", CerrarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
         grupo.MapGet("/sesiones/permisos", PermisosAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true);
+        grupo.MapPost("/sesiones/verificar", VerificarAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)
+            .WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
         grupo.MapPost("/sesiones/contrasena", CambiarContrasenaAsync).ConSesion(permiteConCambioDeContrasenaPendiente: true)
             .WithMetadata(new RequestSizeLimitAttribute(LimiteDeCuerpo));
     }
@@ -119,15 +127,7 @@ internal static class RutasDeSesion
             return RutasComunes.PeticionMalFormada(http);
         }
 
-        var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(
-            sesion.OrganizacionId,
-            sesion.UsuarioId,
-            sesion.SesionId,
-            peticion.ContrasenaActual,
-            peticion.ContrasenaNueva,
-            RutasComunes.Origen(sesion),
-            cancelacion);
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, peticion.ContrasenaActual, peticion.ContrasenaNueva, cancelacion);
         if (!resultado.EsCorrecto)
         {
             return RutasComunes.ErrorDeRegla(http, resultado.Error!);
@@ -147,6 +147,39 @@ internal static class RutasDeSesion
                 RutasComunes.TipoRegla,
                 new ErrorRegla("core.usuario.bloqueo_temporal", "La cuenta está bloqueada de forma temporal; intente más tarde (SPEC-CORE-001 §8).")),
         };
+    }
+
+    /// <summary>
+    /// Verifica la contraseña del usuario de la sesión sin abrir otra (DEC-088, b): 204 si es correcta; si no, el 401 de siempre
+    /// con los intentos que quedan. Cuenta para el bloqueo igual que el inicio de sesión.
+    /// </summary>
+    private static async Task<IResult> VerificarAsync(
+        HttpContext http, IContextoOperacion contexto, VerificarContrasena caso, CancellationToken cancelacion)
+    {
+        var peticion = await RutasComunes.LeerAsync<PeticionDeVerificacion>(http, cancelacion);
+        if (peticion is null)
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, peticion.Contrasena, cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.Error(http, StatusCodes.Status401Unauthorized, TipoAutenticacion, ErroresCore.SesionNoValida());
+        }
+
+        if (resultado.Valor.Correcta)
+        {
+            return Results.NoContent();
+        }
+
+        var error = ErroresCore.CredencialesOAccesoNoValidos();
+        http.Response.Headers.CacheControl = "no-store";
+        return Results.Json(
+            new CuerpoDeErrorConIntentos(
+                TipoAutenticacion, error.Codigo, error.Mensaje, error.Detalle, http.Response.Headers["X-Correlacion"].ToString(), resultado.Valor.IntentosRestantes),
+            RutasComunes.OpcionesJson,
+            statusCode: StatusCodes.Status401Unauthorized);
     }
 
     private static string? Dispositivo(HttpContext http) =>

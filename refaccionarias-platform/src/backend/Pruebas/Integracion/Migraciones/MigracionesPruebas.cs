@@ -290,7 +290,7 @@ public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         using (var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion))
         using (fabrica.CreateClient())
         {
-            Assert.Equal(["1", "2", "3"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+            Assert.Equal(["1", "2", "3", "4"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
         }
 
         Assert.Equal(

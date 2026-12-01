@@ -41,13 +41,19 @@ Para apagar: `Ctrl+C` en el servidor y `docker compose --env-file desarrollo/.en
 |---|---|
 | `Plataforma__BaseDatos__CadenaConexion` | Cadena de conexión a MySQL. Obligatoria. No lleve `GuidFormat`: el código agrega `GuidFormat=Binary16` (identificador en `BINARY(16)`, orden de tiempo). Con otro formato u `OldGuids=true` el servidor no arranca. |
 | `Plataforma__Migraciones__Ruta` | Carpeta con una subcarpeta por módulo (`database/migrations`). Obligatoria y debe existir. Una ruta relativa se toma desde la raíz de contenido del anfitrión (con `dotnet run --project Anfitrion.Sucursal`, la carpeta `Anfitrion.Sucursal`; por eso el ejemplo usa `../../../database/migrations`), no desde el directorio de trabajo. También admite una ruta absoluta. |
-| `Plataforma__Migraciones__EjecutarAlArrancar` | `true` por omisión. |
+| `Plataforma__Migraciones__EjecutarAlArrancar` | `true` por omisión. Con `false`, en desarrollo y pruebas el servidor no toca la base; **en producción solo verifica** que todas las migraciones estén aplicadas y con la misma huella, y no arranca si falta alguna o si una cambió (ADR-014 D5). |
+| `Plataforma__Migraciones__ReintentosDeConexion` | Intentos totales de conexión con MySQL al arrancar, para esperar a que la base responda en lugar de abortar (DEC-063). Por omisión 10. Solo se reintentan los fallos de conexión transitorios; una contraseña mala falla al instante. |
+| `Plataforma__Migraciones__EsperaEntreReintentosSegundos` | Segundos entre un intento y el siguiente. Por omisión 3. |
 | `ASPNETCORE_URLS` | Dirección y puerto de escucha. |
 | `ASPNETCORE_ENVIRONMENT` | Entorno. `Development` y `Pruebas` habilitan la terminal de desarrollo (ver abajo) y **jamás deben usarse en un servidor real**: quien conozca el token fijo abre sesión como terminal reconocida. Cualquier otro valor, o ninguno, se trata como producción. |
-| `Plataforma__Sesion__VidaAccesoMinutos` | Vida del token de acceso. Valor de prueba: 15. |
-| `Plataforma__Sesion__VidaRenovacionMinutos` | Vida del token de renovación. Valor de prueba: 720 (12 horas). No puede ser menor que la de acceso. |
-| `Plataforma__Sesion__BloqueoMinutos` | Minutos de bloqueo temporal tras cinco fallos de contraseña seguidos. Valor de prueba: 15. |
-| `Plataforma__Sesion__LongitudMinimaContrasena` | Largo mínimo de una contraseña nueva. Valor de prueba: 10. |
+| `Plataforma__Sesion__VidaAccesoMinutos` | Vida de cada token de acceso. Por omisión 15: un token copiado sirve poco tiempo (IT-015, opción B). Se renueva hasta el tope de la sesión. |
+| `Plataforma__Sesion__VidaRenovacionMinutos` | Tope de la sesión completa, contado desde que se abre (el `renovacionVenceEn` que ve el cliente). Por omisión 600: diez horas (DEC-085). Ninguna renovación lo extiende. No puede ser menor que la vida del acceso. |
+| `Plataforma__Sesion__BloqueoMinutos` | Minutos de bloqueo temporal tras los fallos seguidos. Por omisión 15 (DEC-085). |
+| `Plataforma__Sesion__IntentosMaximos` | Fallos de contraseña seguidos que producen un bloqueo. Por omisión 5. Un acceso correcto reinicia el contador. |
+| `Plataforma__Sesion__BloqueosPorDia` | Bloqueos en un mismo día (de la zona horaria de la empresa) que dejan la cuenta bloqueada hasta que un administrador la libere. Por omisión 3. |
+| `Plataforma__Sesion__VigenciaTemporalHoras` | Horas que dura una contraseña temporal, la del alta y la del restablecimiento. Por omisión 48. |
+| `Plataforma__Sesion__LongitudMinimaContrasena` | Largo mínimo de una contraseña nueva. Por omisión 4 (DEC-085). |
+| `Plataforma__Sesion__LongitudMaximaContrasena` | Largo máximo de una contraseña nueva. Por omisión 8 (DEC-085); nunca más de 200. La contraseña temporal generada tiene 8 caracteres, así que el máximo no debe ser menor que 8. |
 | `Plataforma__Sesion__IteracionesContrasena` | Iteraciones de PBKDF2-HMAC-SHA256 con las que se derivan las contraseñas nuevas. Por omisión 600000; entre 1000 y 10000000. Las pruebas la bajan a 1000. Las contraseñas ya guardadas conservan las suyas. |
 | `Plataforma__Sesion__RechazosPorVentana` | Intentos de acceso rechazados que una terminal puede dejar escritos en cada ventana de tiempo (IT-005, m1). Pasado el tope el intento se responde igual y no se escribe. Valor de prueba: 20. Las terminales que no se reconocen comparten un solo cupo. |
 | `Plataforma__Sesion__VentanaDeRechazosSegundos` | Largo de esa ventana, en segundos. Valor de prueba: 60. |
@@ -56,6 +62,27 @@ Para apagar: `Ctrl+C` en el servidor y `docker compose --env-file desarrollo/.en
 | `Plataforma__Dispositivo__Desarrollo__DispositivoId` | Identificador con el que esa terminal queda en las columnas de origen. Obligatorio si hay token. |
 
 El servidor **no arranca** si: falta alguna de las dos obligatorias; una ruta no declara su permiso (o su marca "sin sesión"); la declaración de módulos tiene un ciclo; la cadena de conexión pide un formato de identificador distinto de `Binary16`; la carpeta de migraciones no existe; una migración ya aplicada fue modificada; algún valor de `Plataforma__Sesion__*` está fuera de rango; la terminal de desarrollo tiene token pero le falta sucursal o dispositivo; o, **fuera de `Development` y `Pruebas`**, hay registrada una implementación de `IVerificadorDispositivo` que se declara de desarrollo o no hay ninguna. El motivo sale en el registro.
+
+## Política de acceso (IT-015)
+
+Contraseña: de 4 a 8 caracteres, sin exigir caracteres especiales, sin contener el nombre de acceso (sin distinguir mayúsculas), fuera de la lista de contraseñas comunes y distinta de la actual y de la anterior (la comparación usa la derivación guardada, nunca la contraseña en claro). El error es `422 core.usuario.contrasena_no_cumple_politica`, con un detalle por regla incumplida (`largo`, `contiene-usuario`, `comun`, `repetida`).
+
+**Lista de contraseñas comunes** (`Modulos/Core/Core.Dominio/contrasenas-comunes.txt`, recurso incrustado, unas 1,050 entradas de 4 a 8 caracteres):
+
+| Parte | Fuente | Licencia |
+|---|---|---|
+| Primeras 158 entradas (español y términos del negocio) | Lista propia del proyecto, armada a mano | Sin material de terceros |
+| El resto (inglés) | SecLists, `Passwords/Common-Credentials/10k-most-common.txt`, de Daniel Miessler (https://github.com/danielmiessler/SecLists), tomadas en su orden las de 4 a 8 caracteres | MIT |
+
+El texto completo de la licencia MIT de SecLists, con su aviso de copyright, está en `AVISOS-DE-TERCEROS.md`. Ninguna fuente es GPL. Para ampliarla basta agregar líneas (una por línea, en minúsculas; `#` abre un comentario) y anotar aquí su fuente y su licencia.
+
+Bloqueos: cinco fallos seguidos bloquean 15 minutos; el tercer bloqueo del mismo día (en la zona horaria de la empresa) deja la cuenta en estado `bloqueado` hasta que un administrador use `POST /core/usuarios/{id}/desbloquear` o restablezca la contraseña. Cada bloqueo deja una fila propia en el historial de accesos (`core_sesion`, estado `rechazada`, motivo `bloqueo_temporal_aplicado` o `bloqueo_exige_administrador`), con el usuario, la hora y la terminal.
+
+Contraseña temporal: la del alta y la del restablecimiento (`POST /core/usuarios/{id}/restablecer-contrasena`) obligan a cambiarla y vencen a las 48 horas; vencida, el inicio de sesión responde el 401 de siempre y solo el administrador puede restablecerla otra vez.
+
+Alcance de las asignaciones: quien asigna no concede un alcance mayor que el suyo (`422 core.asignacion.alcance_excede_el_propio`). Por la API ese error no se alcanza —administrar usuarios exige alcance de toda la empresa (DEC-099, punto 8), que cubre cualquier alcance de la empresa, y un alcance de organización responde antes `core.asignacion.fuera_de_la_empresa`—; queda como defensa interna del caso de uso, que prueba `AC_IT015_5` llamándolo directo.
+
+Sesión: el acceso dura 15 minutos y se renueva hasta un tope de 10 horas contadas desde el inicio de sesión; la renovación no extiende el tope.
 
 ## Compilar, probar y revisar
 
@@ -69,6 +96,8 @@ dotnet test Plataforma.sln                           # todo junto
 ```
 
 La integración continua (`.github/workflows/backend.yml`) corre lo mismo más la detección de secretos con gitleaks.
+
+**Windows (NFR-COM-02).** El servidor se compila y se prueba también en Windows, pero allí corren solo las pruebas unitarias y de arquitectura: las de integración y de migración necesitan Docker con contenedores Linux (MySQL), que los ejecutores de Windows no traen, y corren solo en Ubuntu (ver el comentario del trabajo `construir-y-probar-windows` en `backend.yml`). El servidor corre con globalización invariante (sin ICU); las zonas horarias IANA de las empresas (`America/Mexico_City`) las resuelve `Plataforma.Compartido.ZonasHorarias`, que recurre a la tabla incorporada de TimeZoneConverter (MIT) cuando el sistema no las conoce, de modo que la zona real de la sucursal funciona igual en Windows y en Linux.
 
 ## Estructura
 

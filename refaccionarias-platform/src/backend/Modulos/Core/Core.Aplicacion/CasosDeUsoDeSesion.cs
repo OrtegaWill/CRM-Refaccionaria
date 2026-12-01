@@ -39,7 +39,7 @@ internal static class VerificacionDeDispositivo
 
 /// <summary>
 /// Inicia sesión (SPEC-CORE-001 §6.1, IT-005 P5). Valida, en este orden: la terminal, las credenciales, el estado del
-/// usuario y que alguna asignación de rol cubra la sucursal de la terminal. Todo rechazo distinto del de la terminal
+/// usuario, que la contraseña temporal no haya vencido y que alguna asignación de rol cubra la sucursal de la terminal. Todo rechazo distinto del de la terminal
 /// responde lo mismo, y el motivo real queda en <c>core_sesion</c>. Un rechazo es un resultado, no un fallo: el intento y
 /// el contador de fallos se guardan.
 /// </summary>
@@ -99,8 +99,10 @@ public sealed class IniciarSesion(
             // Solo una cuenta que puede intentar entrar cuenta el fallo. Mientras dura un bloqueo no se cuenta nada.
             if (usuario is { Estado: EstadoDeUsuario.Activo } && !usuario.TieneBloqueoTemporal(ahora))
             {
-                usuario.RegistrarFalloDeAcceso(ahora, configuracion.Bloqueo, origen);
+                var fallo = usuario.RegistrarFalloDeAcceso(
+                    ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
                 await usuarios.GuardarAsync(ct);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
             }
 
             await RegistrarRechazoAsync(MotivosDeSesion.Credenciales, usuario?.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
@@ -108,6 +110,12 @@ public sealed class IniciarSesion(
         }
 
         var motivo = MotivoDeEstado(usuario!, ahora);
+        if (motivo is null && usuario!.ContrasenaTemporalVencida(ahora))
+        {
+            // La temporal venció: la respuesta es la de siempre y solo el administrador puede restablecerla (DEC-085).
+            motivo = MotivosDeSesion.ContrasenaTemporalVencida;
+        }
+
         if (motivo is null && ubicacion.Estado != EstadoSucursal.Activa)
         {
             // Una sucursal suspendida no acepta operaciones nuevas (SPEC-CORE-001 §6, punto 4): tampoco sesiones nuevas.
@@ -201,7 +209,8 @@ public sealed class ValidarSesion(
 
         var usuario = await usuarios.BuscarPorIdAsync(usuarioId, cancelacion);
         var ubicacion = await sucursales.BuscarUbicacionAsync(sucursalId, cancelacion);
-        if (usuario is not { Estado: EstadoDeUsuario.Activo } || ubicacion is not { Estado: EstadoSucursal.Activa } || ubicacion.OrganizacionId != usuario.OrganizacionId)
+        if (usuario is not { Estado: EstadoDeUsuario.Activo } || ubicacion is not { Estado: EstadoSucursal.Activa } || ubicacion.OrganizacionId != usuario.OrganizacionId
+            || usuario.ContrasenaTemporalVencida(reloj.Ahora))
         {
             return Resultado.Fallo<SesionActual>(ErroresCore.SesionNoValida());
         }
@@ -221,7 +230,8 @@ public sealed class ValidarSesion(
 
 /// <summary>
 /// Renueva los tokens (PS-07, IT-005 P2). Rota el de renovación. Usar uno ya rotado, o usar el actual desde otra terminal,
-/// cierra la sesión: es señal de que el token se copió.
+/// cierra la sesión: es señal de que el token se copió. No extiende la sesión: el tope de 10 horas contado desde el inicio no
+/// se mueve (DEC-085); pasado el tope, la renovación cierra la sesión.
 /// </summary>
 public sealed class RenovarSesion(
     IConexionOperacion operacion,
@@ -301,6 +311,13 @@ public sealed class RenovarSesion(
         }
 
         var usuario = sesion.UsuarioId is { } id ? await usuarios.BuscarPorIdAsync(id, ct) : null;
+        if (usuario is { Estado: EstadoDeUsuario.Activo } && usuario.ContrasenaTemporalVencida(ahora))
+        {
+            sesion.Cerrar(MotivosDeSesion.ContrasenaTemporalVencida, ahora, origen);
+            await sesiones.GuardarAsync(ct);
+            return Rechazo(RechazoDeRenovacion.Sesion);
+        }
+
         if (usuario is not { Estado: EstadoDeUsuario.Activo })
         {
             sesion.Cerrar(MotivosDeSesion.UsuarioNoActivo, ahora, origen);
@@ -319,7 +336,7 @@ public sealed class RenovarSesion(
 
         var (tokenAcceso, resumenAcceso) = TokenOpaco.Generar();
         var (nuevoRenovacion, resumenRenovacion) = TokenOpaco.Generar();
-        sesion.Renovar(resumenAcceso, resumenRenovacion, configuracion.VidaAcceso, configuracion.VidaRenovacion, ahora, origen);
+        sesion.Renovar(resumenAcceso, resumenRenovacion, configuracion.VidaAcceso, ahora, origen);
         await sesiones.GuardarAsync(ct);
 
         return Resultado.Correcto(ResultadoDeRenovacion.Renovado(
@@ -380,5 +397,70 @@ public sealed class ConsultarHistorialDeAccesos(IRepositorioUsuarios usuarios, I
 
         var accesos = await sesiones.ListarDeUsuarioAsync(usuarioId, Math.Clamp(limite, 1, 200), cancelacion);
         return Resultado.Correcto<IReadOnlyList<AccesoDto>>([.. accesos.Select(AccesoDto.De)]);
+    }
+}
+
+/// <summary>Resultado de verificar la contraseña de la sesión: si fue correcta y cuántos intentos quedan antes del siguiente bloqueo.</summary>
+public sealed record ResultadoDeVerificacion(bool Correcta, int IntentosRestantes);
+
+/// <summary>
+/// Verifica la contraseña del usuario de la sesión sin abrir una sesión nueva (DEC-088, b): lo usa la pantalla de desbloqueo.
+/// Cuenta para el bloqueo igual que el inicio de sesión: un fallo suma, el quinto bloquea y un acierto reinicia el contador.
+/// Con la cuenta bloqueada no verifica nada y responde cero intentos. Un rechazo no es un fallo de la operación: el contador se guarda.
+/// </summary>
+public sealed class VerificarContrasena(
+    IConexionOperacion operacion,
+    IRepositorioUsuarios usuarios,
+    IRepositorioSucursales sucursales,
+    IRepositorioSesiones sesiones,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    IOptions<OpcionesDeSesion> opciones)
+{
+    public Task<Resultado<ResultadoDeVerificacion>> EjecutarAsync(SesionActual sesion, string? contrasena, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var configuracion = opciones.Value;
+                var politica = configuracion.PoliticaDeBloqueo;
+                var ahora = reloj.Ahora;
+                var usuario = await usuarios.BuscarParaAutenticarPorIdAsync(sesion.OrganizacionId, sesion.UsuarioId, ct);
+                if (usuario is null)
+                {
+                    return Resultado.Fallo<ResultadoDeVerificacion>(ErroresCore.SesionNoValida());
+                }
+
+                if (usuario.IntentosRestantes(ahora, politica) == 0)
+                {
+                    return Resultado.Correcto(new ResultadoDeVerificacion(false, 0));
+                }
+
+                var origen = new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId);
+                var texto = contrasena ?? string.Empty;
+                var correcta = texto.Length <= PoliticaDeContrasena.LongitudMaxima
+                    && DerivacionDeContrasena.Verificar(texto, usuario.ResumenContrasena);
+                try
+                {
+                    if (correcta)
+                    {
+                        usuario.RegistrarAccesoCorrecto(ahora, origen);
+                        await usuarios.GuardarAsync(ct);
+                        return Resultado.Correcto(new ResultadoDeVerificacion(true, usuario.IntentosRestantes(ahora, politica)));
+                    }
+
+                    var ubicacion = await sucursales.BuscarUbicacionAsync(sesion.SucursalId, ct);
+                    var fallo = usuario.RegistrarFalloDeAcceso(ahora, politica, ZonaDelNegocio.DiaLocal(ahora, ubicacion?.ZonaHoraria), origen);
+                    await usuarios.GuardarAsync(ct);
+                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
+                    return Resultado.Correcto(new ResultadoDeVerificacion(false, usuario.IntentosRestantes(ahora, politica)));
+                }
+                catch (ConflictoDeVersionException)
+                {
+                    return Resultado.Fallo<ResultadoDeVerificacion>(ErroresCore.VersionObsoleta("Usuario"));
+                }
+            },
+            cancelacion);
     }
 }

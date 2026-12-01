@@ -71,7 +71,7 @@ public sealed record AsignacionRolDto(Guid Id, Guid UsuarioId, Guid RolId, TipoD
 
 /// <summary>Una línea del historial de accesos (FR-CORE-006). Lleva el motivo real; es para quien administra, no para el cliente.</summary>
 public sealed record AccesoDto(
-    Guid Id, Guid? UsuarioId, Guid? SucursalId, EstadoDeSesion Estado, string? Motivo, DateTimeOffset Fecha, DateTimeOffset? CerradaEn)
+    Guid Id, Guid? UsuarioId, Guid? SucursalId, EstadoDeSesion Estado, string? Motivo, DateTimeOffset Fecha, DateTimeOffset? CerradaEn, Guid? DispositivoId)
 {
-    public static AccesoDto De(Sesion s) => new(s.Id, s.UsuarioId, s.SucursalId, s.Estado, s.Motivo, s.CreadoEn, s.CerradaEn);
+    public static AccesoDto De(Sesion s) => new(s.Id, s.UsuarioId, s.SucursalId, s.Estado, s.Motivo, s.CreadoEn, s.CerradaEn, s.DispositivoId);
 }

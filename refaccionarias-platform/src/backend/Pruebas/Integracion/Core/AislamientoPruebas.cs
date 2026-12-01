@@ -53,7 +53,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         var sucursalO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(
             o2.Id, empresaO2.Id, "AJ", "Sucursal Ajena", OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var usuarioO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
-            o2.Id, "ajeno", "Persona Ajena", EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            o2.Id, empresaO2.Id, "ajeno", "Persona Ajena", EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rolO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
             o2.Id, empresaO2.Id, new DatosDeRol("Rol Ajeno", null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
@@ -305,7 +305,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
 
         var sucursal = await m.E.PublicarAsync($"{Base}/sucursales", m.TokenA, new { codigo = "X1", nombre = "X", empresaId = m.EmpresaO2 });
         var rol = await m.E.PublicarAsync($"{Base}/roles", m.TokenA, new { nombre = "Y", empresaId = m.EmpresaO2 });
-        var usuario = await m.E.PublicarAsync($"{Base}/usuarios", m.TokenA, new { nombreAcceso = "z", nombre = "Z", contrasena = EscenarioDeSesion.Contrasena, organizacionId = Guid.NewGuid() });
+        var usuario = await m.E.PublicarAsync($"{Base}/usuarios", m.TokenA, new { nombreAcceso = "z", nombre = "Z", organizacionId = Guid.NewGuid() });
 
         Assert.Equal(EscenarioDeSesion.EmpresaId, sucursal.Cuerpo.GetProperty("empresaId").GetGuid());
         Assert.Equal(EscenarioDeSesion.EmpresaId, rol.Cuerpo.GetProperty("empresaId").GetGuid());

@@ -21,6 +21,8 @@ public static class ErroresCore
     public const string CodigoTransicionDeUsuarioInvalida = "core.usuario.transicion_invalida";
     public const string CodigoNombreDeRolRepetido = "core.rol.nombre_repetido";
     public const string CodigoAsignacionRepetida = "core.asignacion.repetida";
+    public const string CodigoContrasenaNoCumplePolitica = "core.usuario.contrasena_no_cumple_politica";
+    public const string CodigoAlcanceExcedeElPropio = "core.asignacion.alcance_excede_el_propio";
 
     public const string CodigoRolSemillaNoEditable = "core.rol.semilla_no_editable";
     public const string CodigoPermisoDesconocido = "core.rol.permiso_desconocido";
@@ -63,6 +65,20 @@ public static class ErroresCore
 
     public static ErrorRegla NombreAccesoRepetido() =>
         new(CodigoNombreAccesoRepetido, "Ya existe un usuario con ese nombre de acceso en la organización (SPEC-CORE-001 §7).");
+
+    /// <summary>422 de la política de contraseña. El detalle lleva una entrada por regla incumplida; su mensaje es el código de la regla.</summary>
+    public static ErrorRegla ContrasenaNoCumplePolitica(IReadOnlyList<DetalleError> detalle, int longitudMinima, int longitudMaxima) =>
+        new(CodigoContrasenaNoCumplePolitica, PoliticaDeContrasena.Explicar(detalle, longitudMinima, longitudMaxima), detalle);
+
+    public static ErrorRegla AlcanceExcedeElPropio() =>
+        new(CodigoAlcanceExcedeElPropio, "No se puede asignar un alcance mayor que el suyo (DEC-099, punto 8).");
+
+    /// <summary>
+    /// Alta con un nombre de acceso que existe en otra empresa: responde como cualquier dato inválido, sin decir que el nombre
+    /// existe (IT-015, pendiente D).
+    /// </summary>
+    public static ErrorRegla NombreAccesoNoDisponible() =>
+        DatosInvalidos([new DetalleError("nombreAcceso", "No se puede usar este nombre de acceso.")]);
 
     public static ErrorRegla TransicionDeUsuarioInvalida(string accion, string estadoActual) =>
         new(CodigoTransicionDeUsuarioInvalida, $"No se puede {accion} un usuario en estado '{estadoActual}' (FR-CORE-004).");

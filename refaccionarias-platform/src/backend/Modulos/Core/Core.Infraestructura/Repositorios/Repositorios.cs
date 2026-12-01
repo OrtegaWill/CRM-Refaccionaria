@@ -118,7 +118,7 @@ internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositori
         (from s in contexto.Sucursales.AsNoTracking()
          join e in contexto.Empresas.AsNoTracking() on s.EmpresaId equals e.Id
          where s.Id == sucursalId
-         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado))
+         select new UbicacionDeSucursal(s.Id, s.EmpresaId, e.OrganizacionId, s.Estado, e.ZonaHoraria))
         .SingleOrDefaultAsync(cancelacion);
 }
 
@@ -163,13 +163,25 @@ internal sealed class RepositorioUsuarios(CoreContexto contexto) : IRepositorioU
             pagina,
             cancelacion);
 
-    /// <summary>Usuarios de la organización visibles para la empresa (DEC-091, punto 1).</summary>
+    /// <summary>
+    /// Usuarios de la organización visibles para la empresa (DEC-091, punto 1; IT-015): los que tienen alguna asignación de un rol
+    /// de la empresa y, mientras no tienen ninguna asignación, los que se crearon en ella (empresa de origen).
+    /// </summary>
     private IQueryable<Usuario> VisiblesPara(Guid organizacionId, Guid empresaId) =>
         contexto.Usuarios.Where(u => u.OrganizacionId == organizacionId
             && (contexto.Asignaciones.Any(a => a.UsuarioId == u.Id && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))
-                || (!contexto.Asignaciones.Any(a => a.UsuarioId == u.Id)
-                    && (u.CreadoPor == null
-                        || contexto.Asignaciones.Any(a => a.UsuarioId == u.CreadoPor && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))))));
+                || (u.EmpresaOrigenId == empresaId && !contexto.Asignaciones.Any(a => a.UsuarioId == u.Id))));
+
+    public Task<bool> ExisteNombreAccesoEnEmpresaAsync(Guid organizacionId, Guid empresaId, string nombreAcceso, CancellationToken cancelacion) =>
+        VisiblesPara(organizacionId, empresaId).AsNoTracking().AnyAsync(u => u.NombreAcceso == nombreAcceso, cancelacion);
+
+    public async Task<Usuario?> BuscarParaAutenticarPorIdAsync(Guid organizacionId, Guid id, CancellationToken cancelacion)
+    {
+        var encontrados = await contexto.Usuarios
+            .FromSqlInterpolated($"SELECT * FROM core_usuario WHERE organizacion_id = {organizacionId} AND id = {id} FOR UPDATE")
+            .ToListAsync(cancelacion);
+        return encontrados.SingleOrDefault();
+    }
 
     public Task<Usuario?> BuscarDeEmpresaAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion) =>
         VisiblesPara(organizacionId, empresaId).AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancelacion);

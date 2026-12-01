@@ -24,8 +24,8 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
 
     private static string DeUsuario(Guid id, string accion = "") => $"{Usuarios}/{id}{accion}";
 
-    private static object Alta(string acceso, string nombre = "Persona Ficticia", string contrasena = "contrasena-ficticia-123") =>
-        new { nombreAcceso = acceso, nombre, contrasena };
+    private static object Alta(string acceso, string nombre = "Persona Ficticia") =>
+        new { nombreAcceso = acceso, nombre };
 
     // ---- crear, consultar y editar ----
 
@@ -35,7 +35,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         var (e, _, _, token) = await NuevoAsync();
         using var _ = e;
 
-        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = " ana ", nombre = "Ana Ficticia", contrasena = "contrasena-ficticia-123", organizacionId = Guid.NewGuid(), estado = "desactivado" });
+        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = " ana ", nombre = "Ana Ficticia", organizacionId = Guid.NewGuid(), estado = "desactivado" });
 
         Assert.Equal(HttpStatusCode.Created, r.Estado);
         Assert.Equal($"/api/v1/core/usuarios/{r.Cuerpo.GetProperty("id").GetGuid()}", r.Original.Headers.Location?.OriginalString);
@@ -43,8 +43,13 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal("activo", r.Cuerpo.GetProperty("estado").GetString());
         Assert.True(r.Cuerpo.GetProperty("debeCambiarContrasena").GetBoolean());
         Assert.Equal(EscenarioDeSesion.OrganizacionId, r.Cuerpo.GetProperty("organizacionId").GetGuid());
+        // La temporal la genera el servidor, sale una sola vez y vence a las 48 horas (DEC-085).
+        Assert.Equal(8, r.Cuerpo.GetProperty("contrasenaTemporal").GetString()!.Length);
+        Assert.Equal(e.Reloj.Ahora.AddHours(48), r.Cuerpo.GetProperty("venceEn").GetDateTimeOffset());
+        Assert.Equal("no-store", r.Original.Headers.CacheControl?.ToString());
+        Assert.DoesNotContain(r.Cuerpo.GetProperty("contrasenaTemporal").GetString()!, await e.VolcarAsync("core_usuario"), StringComparison.Ordinal);
         Assert.Equal(
-            ["debeCambiarContrasena", "estado", "id", "nombre", "nombreAcceso", "organizacionId", "version"],
+            ["contrasenaTemporal", "debeCambiarContrasena", "estado", "id", "nombre", "nombreAcceso", "organizacionId", "venceEn", "version"],
             r.Cuerpo.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
     }
 
@@ -56,13 +61,15 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         await e.PublicarAsync(Usuarios, token, Alta("ana"));
 
         var repetido = await e.PublicarAsync(Usuarios, token, Alta("ANA"));
-        var debil = await e.PublicarAsync(Usuarios, token, Alta("beto", contrasena: "corta"));
-        var vacio = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "con espacio", nombre = " ", contrasena = "contrasena-ficticia-123" });
+        var conContrasena = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "beto", nombre = "Beto", contrasena = "corta" });
+        var vacio = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "con espacio", nombre = " " });
 
         Assert.Equal("core.usuario.nombre_acceso_repetido", repetido.Codigo);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, repetido.Estado);
-        Assert.Equal("core.datos_invalidos", debil.Codigo);
-        Assert.Contains(debil.Cuerpo.GetProperty("detalle").EnumerateArray(), d => d.GetProperty("campo").GetString() == "contrasena");
+        // La contraseña la genera el servidor (DEC-085): enviar una es un dato inválido, no se ignora en silencio.
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, conContrasena.Estado);
+        Assert.Equal("core.datos_invalidos", conContrasena.Codigo);
+        Assert.Contains(conContrasena.Cuerpo.GetProperty("detalle").EnumerateArray(), d => d.GetProperty("campo").GetString() == "contrasena");
         Assert.Equal(["nombre", "nombreAcceso"], vacio.Cuerpo.GetProperty("detalle").EnumerateArray().Select(d => d.GetProperty("campo").GetString()).Order(StringComparer.Ordinal));
     }
 

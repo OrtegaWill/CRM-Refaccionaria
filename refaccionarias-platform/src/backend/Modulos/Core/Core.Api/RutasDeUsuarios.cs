@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
@@ -11,13 +12,18 @@ namespace Plataforma.Core.Api;
 
 internal sealed record PeticionDeUsuario(string? NombreAcceso, string? Nombre, string? Contrasena, int? Version);
 
+/// <summary>Respuesta 201 del alta: el usuario y, una sola vez, su contraseña temporal con su vencimiento (DEC-085).</summary>
+internal sealed record RespuestaDeAlta(
+    Guid Id, Guid OrganizacionId, string NombreAcceso, string Nombre, EstadoDeUsuario Estado, bool DebeCambiarContrasena, int Version,
+    string? ContrasenaTemporal, DateTimeOffset VenceEn);
+
 internal sealed record PeticionDeAsignacion(Guid? RolId, TipoDeAlcance? TipoAlcance, Guid? AlcanceId);
 
 /// <summary>
 /// Rutas de usuarios y de sus asignaciones de rol (catalogo-api: /core/usuarios), con el permiso <c>core.usuario.administrar</c>.
 /// Un administrador solo ve y administra a los usuarios con alguna asignación en la empresa de su sesión (DEC-091); uno de otra
 /// empresa u organización responde 404, igual que uno inexistente. Ninguna respuesta lleva la
-/// contraseña ni su resumen.
+/// contraseña ni su resumen; la única que muestra una contraseña es la temporal del restablecimiento, una sola vez.
 /// </summary>
 internal static class RutasDeUsuarios
 {
@@ -34,6 +40,7 @@ internal static class RutasDeUsuarios
         grupo.MapPost("/usuarios/{id:guid}/bloquear", (Guid id, HttpContext http, IContextoOperacion c, BloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/desbloquear", (Guid id, HttpContext http, IContextoOperacion c, DesbloquearUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/desactivar", (Guid id, HttpContext http, IContextoOperacion c, DesactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
+        grupo.MapPost("/usuarios/{id:guid}/restablecer-contrasena", RestablecerContrasenaAsync).ConPermiso(Permiso);
         grupo.MapPost("/usuarios/{id:guid}/reactivar", (Guid id, HttpContext http, IContextoOperacion c, ReactivarUsuario caso, CancellationToken ct) => CambiarEstadoAsync(id, http, c, caso, ct)).ConPermiso(Permiso);
 
         grupo.MapGet("/usuarios/{id:guid}/asignaciones", ListarAsignacionesAsync).ConPermiso(Permiso);
@@ -75,12 +82,26 @@ internal static class RutasDeUsuarios
             return RutasComunes.PeticionMalFormada(http);
         }
 
+        // La contraseña la genera el servidor: enviarla es un error, no se ignora en silencio.
+        if (peticion.Contrasena is not null)
+        {
+            return RutasComunes.ErrorDeRegla(
+                http, ErroresCore.DatosInvalidos([new DetalleError("contrasena", "No se envía: la contraseña temporal la genera el servidor.")]));
+        }
+
         var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(
-            sesion.OrganizacionId, peticion.NombreAcceso, peticion.Nombre, peticion.Contrasena, RutasComunes.Origen(sesion), cancelacion);
-        return resultado.EsCorrecto
-            ? RutasComunes.Creado($"/api/v1/core/usuarios/{resultado.Valor.Id}", resultado.Valor)
-            : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        var resultado = await caso.EjecutarConTemporalAsync(
+            sesion.OrganizacionId, sesion.EmpresaId, peticion.NombreAcceso, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        var u = resultado.Valor.Usuario;
+        return RutasComunes.Creado(
+            $"/api/v1/core/usuarios/{u.Id}",
+            new RespuestaDeAlta(u.Id, u.OrganizacionId, u.NombreAcceso, u.Nombre, u.Estado, u.DebeCambiarContrasena, u.Version, resultado.Valor.ContrasenaTemporal, resultado.Valor.VenceEn));
     }
 
     private static async Task<IResult> EditarAsync(
@@ -101,6 +122,20 @@ internal static class RutasDeUsuarios
     {
         var sesion = contexto.SesionRequerida;
         return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion));
+    }
+
+    /// <summary>La contraseña temporal sale una sola vez, en esta respuesta; no se guarda en claro y la respuesta no se almacena.</summary>
+    private static async Task<IResult> RestablecerContrasenaAsync(
+        Guid id, HttpContext http, IContextoOperacion contexto, RestablecerContrasena caso, CancellationToken cancelacion)
+    {
+        var sesion = contexto.SesionRequerida;
+        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion);
+        if (resultado.EsCorrecto)
+        {
+            http.Response.Headers.CacheControl = "no-store";
+        }
+
+        return RutasComunes.Respuesta(http, resultado);
     }
 
     private static async Task<IResult> ListarAsignacionesAsync(

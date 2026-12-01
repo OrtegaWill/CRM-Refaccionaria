@@ -7,8 +7,10 @@ using Plataforma.Core.Dominio;
 namespace Plataforma.Core.Aplicacion;
 
 /// <summary>
-/// Crea un usuario en una organización que existe (FR-CORE-004, UC-CORE-02). La contraseña se valida contra la política
-/// y se guarda derivada; la cuenta nace con la obligación de cambiarla en el primer acceso (FR-CORE-005).
+/// Crea un usuario en una organización que existe (FR-CORE-004, UC-CORE-02). La contraseña se valida contra la política de
+/// DEC-085 y se guarda derivada; es una contraseña temporal: la cuenta nace con la obligación de cambiarla en el primer acceso
+/// (FR-CORE-005) y la temporal vence a las 48 horas. La empresa de la sesión queda como empresa de origen del usuario (DEC-091).
+/// Un nombre de acceso que ya existe en otra empresa responde como un dato inválido, sin decir que existe (IT-015, pendiente D).
 /// </summary>
 public sealed class CrearUsuario(
     IConexionOperacion operacion,
@@ -16,13 +18,39 @@ public sealed class CrearUsuario(
     IRepositorioUsuarios usuarios,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
+    IGeneradorDeContrasenaTemporal generador,
     IOptions<OpcionesDeSesion> opciones)
 {
-    public Task<Resultado<UsuarioDto>> EjecutarAsync(
+    private const int IntentosDeGeneracion = 20;
+
+    /// <summary>Alta con una contraseña elegida por quien llama (la política se valida). La usan las pruebas y las cargas de datos.</summary>
+    public async Task<Resultado<UsuarioDto>> EjecutarAsync(
         Guid organizacionId,
+        Guid empresaId,
         string? nombreAcceso,
         string? nombre,
         string? contrasena,
+        OrigenDelCambio origen,
+        CancellationToken cancelacion)
+    {
+        var r = await CrearAsync(organizacionId, empresaId, nombreAcceso, nombre, contrasena, origen, cancelacion);
+        return r.EsCorrecto ? Resultado.Correcto(r.Valor.Usuario) : Resultado.Fallo<UsuarioDto>(r.Error!);
+    }
+
+    /// <summary>
+    /// Alta con la contraseña temporal generada por el servidor (DEC-085): cumple la política, vence a las 48 horas y se entrega una
+    /// sola vez en el resultado. Es la que usa la ruta <c>POST /core/usuarios</c>.
+    /// </summary>
+    public Task<Resultado<UsuarioConTemporal>> EjecutarConTemporalAsync(
+        Guid organizacionId, Guid empresaId, string? nombreAcceso, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        CrearAsync(organizacionId, empresaId, nombreAcceso, nombre, null, origen, cancelacion);
+
+    private Task<Resultado<UsuarioConTemporal>> CrearAsync(
+        Guid organizacionId,
+        Guid empresaId,
+        string? nombreAcceso,
+        string? nombre,
+        string? contrasenaElegida,
         OrigenDelCambio origen,
         CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
@@ -30,31 +58,51 @@ public sealed class CrearUsuario(
             {
                 if (await organizaciones.BuscarAsync(organizacionId, ct) is null)
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Organización"));
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.NoExiste("Organización"));
                 }
 
                 var configuracion = opciones.Value;
                 // Se acumulan los errores de todos los campos para contestar todo de una vez.
                 var errores = new List<DetalleError>();
                 Usuario.ValidarDatos(nombreAcceso, nombre, errores);
-                PoliticaDeContrasena.Validar("contrasena", contrasena, configuracion.LongitudMinimaContrasena, errores);
                 if (errores.Count > 0)
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.DatosInvalidos(errores));
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.DatosInvalidos(errores));
                 }
 
-                // Se deriva solo cuando todo lo demás es válido: derivar cuesta decenas de milisegundos.
-                var resumen = DerivacionDeContrasena.Derivar(contrasena!, configuracion.IteracionesContrasena);
-                var creado = Usuario.Crear(identificadores.Nuevo(), organizacionId, nombreAcceso, nombre, resumen, reloj.Ahora, origen);
+                var contrasena = contrasenaElegida;
+                if (contrasena is null)
+                {
+                    contrasena = GenerarQueCumpla(nombreAcceso, configuracion);
+                }
+
+                var politica = new List<DetalleError>();
+                PoliticaDeContrasena.Validar(
+                    "contrasena", contrasena, nombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, politica);
+                if (politica.Count > 0)
+                {
+                    return Resultado.Fallo<UsuarioConTemporal>(
+                        ErroresCore.ContrasenaNoCumplePolitica(politica, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena));
+                }
+
+                // Se deriva solo cuando todo lo demás es válido: derivar cuesta decenas de milisegundos. Se deriva antes de buscar el
+                // nombre repetido para que el tiempo de la respuesta no distinga si el nombre existe.
+                var resumen = DerivacionDeContrasena.Derivar(contrasena, configuracion.IteracionesContrasena);
+                var ahora = reloj.Ahora;
+                var venceEn = ahora + configuracion.VigenciaTemporal;
+                var creado = Usuario.Crear(identificadores.Nuevo(), organizacionId, empresaId, nombreAcceso, nombre, resumen, venceEn, ahora, origen);
                 if (!creado.EsCorrecto)
                 {
-                    return Resultado.Fallo<UsuarioDto>(creado.Error!);
+                    return Resultado.Fallo<UsuarioConTemporal>(creado.Error!);
                 }
 
                 var usuario = creado.Valor;
                 if (await usuarios.ExisteNombreAccesoAsync(organizacionId, usuario.NombreAcceso, ct))
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.NombreAccesoRepetido());
+                    return Resultado.Fallo<UsuarioConTemporal>(
+                        await usuarios.ExisteNombreAccesoEnEmpresaAsync(organizacionId, empresaId, usuario.NombreAcceso, ct)
+                            ? ErroresCore.NombreAccesoRepetido()
+                            : ErroresCore.NombreAccesoNoDisponible());
                 }
 
                 try
@@ -63,13 +111,33 @@ public sealed class CrearUsuario(
                 }
                 catch (ConflictoDeUnicidadException)
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.NombreAccesoRepetido());
+                    // Una carrera: ya no se sabe de qué empresa es el otro. Se responde sin decir que el nombre existe.
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.NombreAccesoNoDisponible());
                 }
 
-                return Resultado.Correcto(UsuarioDto.De(usuario));
+                return Resultado.Correcto(new UsuarioConTemporal(UsuarioDto.De(usuario), contrasenaElegida is null ? contrasena : null, venceEn));
             },
             cancelacion);
+
+    private string GenerarQueCumpla(string? nombreAcceso, OpcionesDeSesion configuracion)
+    {
+        for (var intento = 0; intento < IntentosDeGeneracion; intento++)
+        {
+            var candidata = generador.Generar();
+            var errores = new List<DetalleError>();
+            PoliticaDeContrasena.Validar("contrasena", candidata, nombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, errores);
+            if (errores.Count == 0)
+            {
+                return candidata;
+            }
+        }
+
+        throw new InvalidOperationException("El generador de contraseñas temporales no produjo ninguna que cumpla la política.");
+    }
 }
+
+/// <summary>El alta con temporal generada: el usuario, la contraseña temporal (una sola vez) y su vencimiento. La temporal es nula si la eligió quien llama.</summary>
+public sealed record UsuarioConTemporal(UsuarioDto Usuario, string? ContrasenaTemporal, DateTimeOffset VenceEn);
 
 /// <summary>
 /// Cambio de estado de un usuario: bloquear, desbloquear, desactivar o reactivar (FR-CORE-004, DEC-080). Efecto desde la
@@ -251,6 +319,15 @@ public sealed class AsignarRol(
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionFueraDeLaEmpresa());
                 }
 
+                // Defensa interna (IT-015, DEC-091): por la API no se llega aquí. Administrar usuarios exige alcance de toda la empresa
+                // (DEC-099, punto 8), y con él cualquier alcance de la empresa o de una de sus sucursales se alcanza; un alcance de organización
+                // responde antes «fuera de la empresa». Solo se llega con un llamador interno cuyo origen tenga un alcance menor (la prueba
+                // AC_IT015_5 llama a este caso de uso directo). Se conserva para que una futura ruta o proceso que asigne no escale alcance.
+                if (origen.UsuarioId is { } solicitanteId && !await AlcanceAlcanzaAsync(solicitanteId, empresaDelRol, tipoAlcance, alcanceId, ct))
+                {
+                    return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AlcanceExcedeElPropio());
+                }
+
                 var concedidos = await roles.PermisosDelRolAsync(rolId, ct);
                 if (ControlDeEscalada.Excede(solicitante, concedidos.Select(c => (c.Permiso, c.Limite))))
                 {
@@ -275,6 +352,24 @@ public sealed class AsignarRol(
                 return Resultado.Correcto(AsignacionRolDto.De(asignacion));
             },
             cancelacion);
+
+    /// <summary>
+    /// El alcance que se pide no es mayor que el de quien asigna (DEC-099, punto 8). El alcance de quien asigna es el de sus
+    /// asignaciones de roles de la empresa que conceden <c>core.usuario.administrar</c>: toda la empresa cubre la empresa y
+    /// cualquiera de sus sucursales; una sola sucursal solo cubre esa sucursal.
+    /// </summary>
+    private async Task<bool> AlcanceAlcanzaAsync(Guid solicitanteId, Guid empresaDelRol, TipoDeAlcance tipo, Guid alcanceId, CancellationToken cancelacion)
+    {
+        var propias = (await asignaciones.EvaluablesDelUsuarioAsync(solicitanteId, cancelacion))
+            .Where(a => a.RolEmpresaId == empresaDelRol && a.Concesiones.Any(c => c.Permiso == PermisosDeCore.UsuarioAdministrar))
+            .ToList();
+        return tipo switch
+        {
+            TipoDeAlcance.Organizacion => propias.Any(a => a.Tipo == TipoDeAlcance.Organizacion),
+            TipoDeAlcance.Empresa => propias.Any(a => a.Tipo is TipoDeAlcance.Empresa or TipoDeAlcance.Organizacion),
+            _ => propias.Any(a => a.Tipo is TipoDeAlcance.Empresa or TipoDeAlcance.Organizacion || (a.Tipo == TipoDeAlcance.Sucursal && a.AlcanceId == alcanceId)),
+        };
+    }
 
     /// <returns>Nulo si el alcance no existe para quien asigna (inexistente o de otra empresa); verdadero si está dentro de la empresa del rol; falso si es la organización.</returns>
     private async Task<bool?> AlcanceDeLaEmpresaAsync(Guid organizacionId, Guid empresaDelRol, TipoDeAlcance tipo, Guid alcanceId, CancellationToken cancelacion)
@@ -404,39 +499,45 @@ public sealed class GuardiaDeAdministradores(IRepositorioEmpresas empresas, IRep
 
 /// <summary>
 /// Cambio de la propia contraseña (FR-CORE-005). Pide la actual: una equivocada cuenta como fallo de acceso, para que un
-/// token robado no sirva para adivinarla. La nueva cumple la política y levanta la obligación de cambiarla. Las demás
-/// sesiones activas del usuario se cierran: quien tuviera la contraseña vieja no conserva el acceso; la actual sigue.
+/// token robado no sirva para adivinarla. La nueva cumple la política de DEC-085 (largo, sin el nombre de acceso, no común y no
+/// igual a la actual ni a la anterior) y levanta la obligación de cambiarla. La regla «repetida» se revisa después de verificar la
+/// actual: antes, un token robado podría usarla para comprobar candidatos sin que contara como fallo. Las demás sesiones activas
+/// del usuario se cierran: quien tuviera la contraseña vieja no conserva el acceso; la actual sigue.
 /// </summary>
 public sealed class CambiarContrasena(
     IConexionOperacion operacion,
     IRepositorioUsuarios usuarios,
     IRepositorioSesiones sesiones,
+    IRepositorioSucursales sucursales,
     IReloj reloj,
+    IGeneradorIdentificador identificadores,
     IOptions<OpcionesDeSesion> opciones)
 {
     public Task<Resultado<ResultadoDeCambioDeContrasena>> EjecutarAsync(
-        Guid organizacionId,
-        Guid usuarioId,
-        Guid? sesionActualId,
+        SesionActual sesion,
         string? contrasenaActual,
         string? contrasenaNueva,
-        OrigenDelCambio origen,
-        CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(
+        CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var origen = new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId);
+        return operacion.EjecutarAsync(
             async ct =>
             {
                 var configuracion = opciones.Value;
-                var errores = new List<DetalleError>();
-                PoliticaDeContrasena.Validar("contrasenaNueva", contrasenaNueva, configuracion.LongitudMinimaContrasena, errores);
-                if (errores.Count > 0)
-                {
-                    return Resultado.Fallo<ResultadoDeCambioDeContrasena>(ErroresCore.DatosInvalidos(errores));
-                }
-
-                var usuario = await usuarios.BuscarParaModificarAsync(organizacionId, usuarioId, ct);
+                var usuario = await usuarios.BuscarParaAutenticarPorIdAsync(sesion.OrganizacionId, sesion.UsuarioId, ct);
                 if (usuario is null)
                 {
                     return Resultado.Fallo<ResultadoDeCambioDeContrasena>(ErroresCore.NoExiste("Usuario"));
+                }
+
+                var errores = new List<DetalleError>();
+                PoliticaDeContrasena.Validar(
+                    "contrasenaNueva", contrasenaNueva, usuario.NombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, errores);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioDeContrasena>(
+                        ErroresCore.ContrasenaNoCumplePolitica(errores, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena));
                 }
 
                 var ahora = reloj.Ahora;
@@ -445,15 +546,27 @@ public sealed class CambiarContrasena(
                     return Resultado.Correcto(ResultadoDeCambioDeContrasena.BloqueoTemporal);
                 }
 
-                if (!DerivacionDeContrasena.Verificar(contrasenaActual ?? string.Empty, usuario.ResumenContrasena))
+                var actual = contrasenaActual ?? string.Empty;
+                if (actual.Length > PoliticaDeContrasena.LongitudMaxima || !DerivacionDeContrasena.Verificar(actual, usuario.ResumenContrasena))
                 {
-                    usuario.RegistrarFalloDeAcceso(ahora, configuracion.Bloqueo, origen);
+                    var ubicacion = await sucursales.BuscarUbicacionAsync(sesion.SucursalId, ct);
+                    var fallo = usuario.RegistrarFalloDeAcceso(
+                        ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion?.ZonaHoraria), origen);
                     await usuarios.GuardarAsync(ct);
+                    await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
                     return Resultado.Correcto(ResultadoDeCambioDeContrasena.ContrasenaActualIncorrecta);
                 }
 
+                if (PoliticaDeContrasena.EsRepetida(contrasenaNueva!, usuario.ResumenContrasena, usuario.ResumenContrasenaAnterior))
+                {
+                    return Resultado.Fallo<ResultadoDeCambioDeContrasena>(ErroresCore.ContrasenaNoCumplePolitica(
+                        [new DetalleError("contrasenaNueva", PoliticaDeContrasena.ReglaRepetida)],
+                        configuracion.LongitudMinimaContrasena,
+                        configuracion.LongitudMaximaContrasena));
+                }
+
                 usuario.CambiarContrasena(DerivacionDeContrasena.Derivar(contrasenaNueva!, configuracion.IteracionesContrasena), ahora, origen);
-                foreach (var otra in (await sesiones.ListarActivasParaModificarAsync(usuarioId, ct)).Where(x => x.Id != sesionActualId))
+                foreach (var otra in (await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct)).Where(x => x.Id != sesion.SesionId))
                 {
                     otra.Cerrar(MotivosDeSesion.ContrasenaCambiada, ahora, origen);
                 }
@@ -470,4 +583,83 @@ public sealed class CambiarContrasena(
                 return Resultado.Correcto(ResultadoDeCambioDeContrasena.Cambiada);
             },
             cancelacion);
+    }
+}
+
+/// <summary>La contraseña temporal que recibe el administrador, con su vencimiento. Se muestra una sola vez.</summary>
+public sealed record ContrasenaTemporalEmitida(string ContrasenaTemporal, DateTimeOffset VenceEn);
+
+/// <summary>
+/// Un administrador restablece la contraseña de un usuario de su empresa con una temporal (DEC-085; DEC-099, punto 11). La
+/// temporal es aleatoria, de 8 caracteres, cumple la política y no repite la actual ni la anterior; se muestra una sola vez y en
+/// la base queda derivada. La cuenta debe cambiarla antes de seguir y la temporal vence en 48 horas. Se cierran todas las sesiones
+/// del usuario y se reinician los contadores. El usuario se busca con la visibilidad de DEC-091: otra empresa recibe 404.
+/// </summary>
+public sealed class RestablecerContrasena(
+    IConexionOperacion operacion,
+    IRepositorioUsuarios usuarios,
+    IRepositorioSesiones sesiones,
+    IGeneradorDeContrasenaTemporal generador,
+    IReloj reloj,
+    IOptions<OpcionesDeSesion> opciones)
+{
+    private const int IntentosDeGeneracion = 20;
+
+    public Task<Resultado<ContrasenaTemporalEmitida>> EjecutarAsync(
+        Guid organizacionId, Guid empresaId, Guid usuarioId, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(
+            async ct =>
+            {
+                var usuario = await usuarios.BuscarDeEmpresaParaModificarAsync(organizacionId, empresaId, usuarioId, ct);
+                if (usuario is null)
+                {
+                    return Resultado.Fallo<ContrasenaTemporalEmitida>(ErroresCore.NoExiste("Usuario"));
+                }
+
+                var configuracion = opciones.Value;
+                var temporal = GenerarQueCumpla(usuario, configuracion);
+                var ahora = reloj.Ahora;
+                var venceEn = ahora + configuracion.VigenciaTemporal;
+                var restablecida = usuario.RestablecerContrasena(
+                    DerivacionDeContrasena.Derivar(temporal, configuracion.IteracionesContrasena), venceEn, ahora, origen);
+                if (!restablecida.EsCorrecto)
+                {
+                    return Resultado.Fallo<ContrasenaTemporalEmitida>(restablecida.Error!);
+                }
+
+                foreach (var sesion in await sesiones.ListarActivasParaModificarAsync(usuario.Id, ct))
+                {
+                    sesion.Cerrar(MotivosDeSesion.ContrasenaRestablecida, ahora, origen);
+                }
+
+                try
+                {
+                    await usuarios.GuardarAsync(ct);
+                }
+                catch (ConflictoDeVersionException)
+                {
+                    return Resultado.Fallo<ContrasenaTemporalEmitida>(ErroresCore.VersionObsoleta("Usuario"));
+                }
+
+                return Resultado.Correcto(new ContrasenaTemporalEmitida(temporal, venceEn));
+            },
+            cancelacion);
+
+    /// <summary>Genera hasta que una cumpla las cuatro reglas; con un generador sano la primera casi siempre sirve.</summary>
+    private string GenerarQueCumpla(Usuario usuario, OpcionesDeSesion configuracion)
+    {
+        for (var intento = 0; intento < IntentosDeGeneracion; intento++)
+        {
+            var candidata = generador.Generar();
+            var errores = new List<DetalleError>();
+            PoliticaDeContrasena.Validar(
+                "contrasenaTemporal", candidata, usuario.NombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, errores);
+            if (errores.Count == 0 && !PoliticaDeContrasena.EsRepetida(candidata, usuario.ResumenContrasena, usuario.ResumenContrasenaAnterior))
+            {
+                return candidata;
+            }
+        }
+
+        throw new InvalidOperationException("El generador de contraseñas temporales no produjo ninguna que cumpla la política.");
+    }
 }

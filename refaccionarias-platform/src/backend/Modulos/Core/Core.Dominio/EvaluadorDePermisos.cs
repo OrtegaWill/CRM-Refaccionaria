@@ -20,7 +20,8 @@ public sealed record UbicacionEvaluable(Guid SucursalId, Guid EmpresaId, Guid Or
 /// Evaluación de permisos (SPEC-CORE-001 §6, punto 3): la unión de los permisos de las asignaciones cuyo alcance cubre la
 /// sucursal de la sesión. Para un permiso con límite rige el mayor; un permiso concedido sin límite por cualquier rol no tiene
 /// tope. Un rol solo vale dentro de su empresa (DEC-080): una asignación de un rol de otra empresa no aporta nada, aunque su
-/// alcance parezca cubrir la sucursal. Función pura: sin base de datos ni reloj.
+/// alcance parezca cubrir la sucursal. Los permisos de administración de CORE solo los concede una asignación con alcance de toda
+/// la empresa (DEC-099, punto 8). Función pura: sin base de datos ni reloj.
 /// </summary>
 public static class EvaluadorDePermisos
 {
@@ -34,6 +35,11 @@ public static class EvaluadorDePermisos
         {
             foreach (var concesion in asignacion.Concesiones)
             {
+                if (asignacion.Tipo == TipoDeAlcance.Sucursal && PermisosDeCore.ExigeAlcanceDeEmpresa(concesion.Permiso))
+                {
+                    continue;
+                }
+
                 porPermiso[concesion.Permiso] = porPermiso.TryGetValue(concesion.Permiso, out var actual)
                     ? Mayor(actual, concesion.Limite)
                     : concesion.Limite;
