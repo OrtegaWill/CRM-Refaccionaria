@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-016 integrada. IT-015 e IT-017 en revisión (pull requests 16 y 17). IT-018 e IT-019 lanzadas, encadenadas. Pregunta a Ortega: el único administrador con 3 bloqueos (20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-016 integrada. IT-015 e IT-017 en revisión (pull requests 16 y 17). IT-018 e IT-019 lanzadas, encadenadas. DEC-101: comando de desbloqueo en el servidor (va en IT-018). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -270,7 +270,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (100 decisiones, DEC-001 a DEC-100).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (101 decisiones, DEC-001 a DEC-101).
 
 ### CONFIRMADO o APROBADO
 
