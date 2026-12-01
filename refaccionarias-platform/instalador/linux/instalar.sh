@@ -173,7 +173,7 @@ instalar_mysql_local() {
     info "Instalando MySQL en $mdir"
     rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
   fi
-  if "$mdir/bin/mysqld" --version > /dev/null 2>&1 && ldd "$mdir/bin/mysqld" 2>/dev/null | grep -q 'not found'; then
+  if ldd "$mdir/bin/mysqld" 2>/dev/null | grep -q 'not found'; then
     die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes."
   fi
   getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"

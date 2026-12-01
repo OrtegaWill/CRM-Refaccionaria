@@ -46,9 +46,8 @@ if ($PaqueteMysql) { $args1['PaqueteMysql'] = $PaqueteMysql }
 
 function Instalar([string]$Dir, [hashtable]$Extra = @{}) {
     $p = $args1.Clone(); foreach ($k in $Extra.Keys) { $p[$k] = $Extra[$k] }
-    $salida = & (Join-Path $Dir 'instalar.ps1') @p *>&1 | ForEach-Object { "$_" }
+    $salida = & (Join-Path $Dir 'instalar.ps1') @p *>&1 | ForEach-Object { Write-Host "$_"; "$_" }
     $script:UltimaSalida = ($salida | Out-String)
-    Write-Host $script:UltimaSalida
 }
 function Consulta([string]$Sql) {
     $cnf = Join-Path $T 'q.cnf'

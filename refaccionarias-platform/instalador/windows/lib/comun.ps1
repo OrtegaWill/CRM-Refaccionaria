@@ -141,8 +141,7 @@ using System.Security.Cryptography.X509Certificates;
 using System.Text;
 namespace Plataforma {
     public static class VerificadorHttps {
-        public static string Obtener(string nombre, int puerto, string ruta, byte[] autoridad) {
-            X509Certificate2 ca = new X509Certificate2(autoridad);
+        public static string Obtener(string nombre, int puerto, string ruta, X509Certificate2 ca) {
             using (TcpClient tcp = new TcpClient("127.0.0.1", puerto)) {
                 tcp.ReceiveTimeout = 15000; tcp.SendTimeout = 15000;
                 RemoteCertificateValidationCallback validar = delegate(object s, X509Certificate cert, X509Chain cadena, SslPolicyErrors errores) {
@@ -151,7 +150,7 @@ namespace Plataforma {
                     propia.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
                     propia.ChainPolicy.VerificationFlags = X509VerificationFlags.AllowUnknownCertificateAuthority;
                     propia.ChainPolicy.ExtraStore.Add(ca);
-                    propia.Build(new X509Certificate2(cert));
+                    propia.Build(cadena.ChainElements[0].Certificate);
                     X509ChainElement ultimo = propia.ChainElements[propia.ChainElements.Count - 1];
                     return ultimo.Certificate.Thumbprint == ca.Thumbprint;
                 };
@@ -168,6 +167,6 @@ namespace Plataforma {
 "@
 }
 function Obtener-Https([string]$Nombre, [int]$Puerto, [string]$Ruta, [string]$ArchivoAutoridad) {
-    $ca = (Certificado-DePem $ArchivoAutoridad).RawData
+    $ca = Certificado-DePem $ArchivoAutoridad
     return [Plataforma.VerificadorHttps]::Obtener($Nombre, $Puerto, $Ruta, $ca)
 }

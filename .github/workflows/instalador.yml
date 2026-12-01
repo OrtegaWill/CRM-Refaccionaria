@@ -105,7 +105,10 @@ jobs:
           path: ${{ runner.temp }}/paquetes
       - name: Bibliotecas que MySQL pide al sistema
         if: matrix.mysql == 'instalar'
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
+          # MySQL busca libaio.so.1; en Ubuntu 24.04 el paquete la trae como libaio.so.1t64.
+          [ -e /usr/lib/x86_64-linux-gnu/libaio.so.1 ] || sudo ln -s libaio.so.1t64 /usr/lib/x86_64-linux-gnu/libaio.so.1
       - name: MySQL 8.4 que ya existe (contenedor de la prueba)
         if: matrix.mysql == 'existente'
         run: |
@@ -122,7 +125,7 @@ jobs:
         run: |
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
-          sudo -E "$INSTALADOR/pruebas/probar-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8443 "${adicional[@]}"
+          sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO "$INSTALADOR/pruebas/probar-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8443 "${adicional[@]}"
       - name: Limpieza
         if: always()
         run: docker rm -f mysql-existente 2> /dev/null || true
