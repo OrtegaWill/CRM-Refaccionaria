@@ -1,6 +1,9 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL, SesionServicio } from '@nucleo';
-import { Aviso, Boton, Campo } from '@ui';
+import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL } from '@nucleo/sesion/mensajes';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import { Aviso } from '@ui/aviso/aviso';
+import { Boton } from '@ui/boton/boton';
+import { Campo } from '@ui/campo/campo';
 
 /**
  * Pantalla de inicio de sesión (IT-012; SPEC-CORE-001, paso 7). Pide usuario y contraseña, sin

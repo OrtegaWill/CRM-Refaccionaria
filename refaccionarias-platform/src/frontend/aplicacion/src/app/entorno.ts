@@ -9,4 +9,6 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: null,
+  // Apagadas hasta que IT-015 (servidor) esté integrada.
+  banderas: { contrasenaInicialGeneradaPorServidor: false, verificarParaDesbloquear: false },
 };

@@ -7,11 +7,14 @@ import {
   MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
   MENSAJE_CONTRASENA_ACTUAL,
+  MENSAJE_CUENTA_BLOQUEADA,
   MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
+  MENSAJE_SESION_VENCIDA,
   MENSAJE_SIN_RED,
   MENSAJE_TERMINAL,
+  mensajeIntentosRestantes,
 } from './mensajes';
 import type {
   CuerpoError,
@@ -63,6 +66,11 @@ interface Tokens {
   readonly renovacion: string;
   /** Hora del servidor en que vence la renovación: pasada, la sesión ya no se puede extender. */
   readonly renovacionVenceEn: number;
+}
+
+/** `POST /core/sesiones/verificar` (IT-015): lleva `Authorization`, pero un 401 es contraseña mala, no token vencido. */
+export function esRutaDeVerificacion(url: string, urlApi: string): boolean {
+  return url.split('?')[0] === `${urlApi}/core/sesiones/verificar`;
 }
 
 /** Ruta de sesión: no lleva `Authorization` ni se reintenta con renovación (catalogo-api §2). */
@@ -119,6 +127,8 @@ export class SesionServicio {
   /** Cuándo corrió la última renovación programada (para el piso). */
   private ultimaProgramada = -INTERVALO_MINIMO_RENOVACION_MS;
   private renovando: Promise<ResultadoRenovacion> | null = null;
+  /** El servidor exigió el cambio de contraseña con la pantalla bloqueada o por reautenticar. */
+  private cambioPendiente = false;
 
   readonly estado = this._estado.asReadonly();
   /** Nombre de acceso con el que se abrió la sesión (no es un dato secreto). */
@@ -163,7 +173,8 @@ export class SesionServicio {
       }
       this.guardar(r.tokens, respuesta);
       this._usuario.set(nombreAcceso);
-      this._debeCambiarContrasena.set(r.debeCambiarContrasena);
+      this._debeCambiarContrasena.set(r.debeCambiarContrasena || this.cambioPendiente);
+      this.cambioPendiente = false;
       this._motivoCierre.set(null);
       this._estado.set('activa');
       void this.cargarPermisos();
@@ -191,10 +202,57 @@ export class SesionServicio {
     if (this._estado() !== 'bloqueada' || usuario === null) {
       return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_CREDENCIALES };
     }
+    // Con la bandera encendida (IT-015) solo se verifica la contraseña: no se abre otra sesión.
+    if (this.entorno.banderas?.verificarParaDesbloquear === true) {
+      return this.verificarParaDesbloquear(contrasena);
+    }
     const anterior = this.tokens;
     const r = await this.iniciar(usuario, contrasena);
     if (r.correcto && anterior) void this.cerrarEnServidor(anterior.acceso);
     return r;
+  }
+
+  /**
+   * `POST /core/sesiones/verificar` (IT-015): 204 devuelve la pantalla sin tocar los tokens; un 401 con
+   * `intentosRestantes` dice cuántos intentos quedan (con 0, la cuenta quedó bloqueada y la salida es el
+   * administrador); un 401 sin ese campo es un token que ya no vale: la sesión pasa a reautenticación.
+   */
+  private async verificarParaDesbloquear(contrasena: string): Promise<ResultadoInicio> {
+    const epoca = this.epoca;
+    try {
+      await firstValueFrom(this.http.post<void>(`${this.urlSesiones}/verificar`, { contrasena }));
+      if (epoca !== this.epoca) return CANCELADO;
+      if (this.cambioPendiente) this._debeCambiarContrasena.set(true);
+      this.cambioPendiente = false;
+      this._estado.set('activa');
+      return { correcto: true, debeCambiarContrasena: this._debeCambiarContrasena() };
+    } catch (e) {
+      if (epoca !== this.epoca) return CANCELADO;
+      if (e instanceof HttpErrorResponse && e.status === 401) {
+        const restantes = (e.error as CuerpoError | null)?.intentosRestantes;
+        if (typeof restantes === 'number' && Number.isInteger(restantes) && restantes >= 0) {
+          return restantes === 0
+            ? {
+                correcto: false,
+                fallo: 'cuenta-bloqueada',
+                mensaje: MENSAJE_CUENTA_BLOQUEADA,
+                intentosRestantes: 0,
+              }
+            : {
+                correcto: false,
+                fallo: 'credenciales',
+                mensaje: mensajeIntentosRestantes(restantes),
+                intentosRestantes: restantes,
+              };
+        }
+        // Sin `intentosRestantes` no fue la contraseña: el token venció. Se pide la contraseña con un inicio nuevo.
+        this.vencer();
+        return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_SESION_VENCIDA };
+      }
+      const fallo = clasificar(e);
+      if (fallo === 'terminal') this.revocarTerminal();
+      return { correcto: false, fallo, mensaje: mensajeDe(fallo) };
+    }
   }
 
   /**
@@ -247,7 +305,10 @@ export class SesionServicio {
 
   /** El servidor exige el cambio de contraseña (403): la pantalla de cambio aparece. Solo con la sesión activa. */
   exigirCambioDeContrasena(): void {
-    if (this._estado() === 'activa') this._debeCambiarContrasena.set(true);
+    const estado = this._estado();
+    if (estado === 'activa') this._debeCambiarContrasena.set(true);
+    // Con la pantalla bloqueada o por reautenticar se recuerda, y aparece al volver a la sesión activa.
+    else if (estado === 'bloqueada' || estado === 'reautenticacion') this.cambioPendiente = true;
   }
 
   /**
@@ -273,6 +334,7 @@ export class SesionServicio {
     contrasenaActual: string,
     contrasenaNueva: string,
   ): Promise<ResultadoCambio> {
+    const epoca = this.epoca;
     try {
       await firstValueFrom(
         this.http.post<void>(`${this.urlSesiones}/contrasena`, {
@@ -280,7 +342,11 @@ export class SesionServicio {
           contrasenaNueva,
         }),
       );
-      this._debeCambiarContrasena.set(false);
+      // Un 204 tardío, de una sesión que ya se cerró, no apaga la bandera de la sesión de otro usuario.
+      if (epoca === this.epoca) {
+        this._debeCambiarContrasena.set(false);
+        this.cambioPendiente = false;
+      }
       return { correcto: true };
     } catch (e) {
       const fallo = falloDeCambio(e);
@@ -325,6 +391,7 @@ export class SesionServicio {
     this._cierrePendiente.set(false);
     this._usuario.set(null);
     this._debeCambiarContrasena.set(false);
+    this.cambioPendiente = false;
     this._permisos.set([]);
     this._permisosListos.set(false);
     this._motivoCierre.set(motivo);

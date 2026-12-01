@@ -12,3 +12,8 @@ export function seccionVisible(
   if (!prefijo) return false;
   return permisos.some((p) => p.permiso.startsWith(prefijo));
 }
+
+/** El usuario tiene exactamente ese permiso (por ejemplo `core.usuario.administrar`). El servidor sigue siendo la autoridad. */
+export function tienePermiso(permisos: readonly PermisoConcedido[], permiso: string): boolean {
+  return permisos.some((p) => p.permiso === permiso);
+}

@@ -1,4 +1,4 @@
-<header class="ui-superposicion__encabezado">
+<div class="ui-superposicion__encabezado">
   <h2 class="ui-superposicion__titulo" [id]="config.idTitulo">{{ config.titulo }}</h2>
   <button
     #btnCerrar
@@ -11,7 +11,7 @@
     aria-label="Cerrar"
     (click)="cerrar()"
   ></button>
-</header>
+</div>
 <div #cuerpo class="ui-superposicion__cuerpo">
   @if (esPlantilla) {
     <ng-container *ngTemplateOutlet="plantilla; context: contexto" />

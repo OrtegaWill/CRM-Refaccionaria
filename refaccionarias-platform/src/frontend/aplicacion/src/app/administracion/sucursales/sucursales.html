@@ -1,0 +1,84 @@
+<section class="pagina" aria-labelledby="titulo-sucursales">
+  <header class="encabezado">
+    <h2 id="titulo-sucursales">Sucursales y empresa</h2>
+    @if (pestana() === 'sucursales') {
+      <button uiBoton type="button" variante="primario" (click)="abrir(null)">
+        Nueva sucursal <kbd uiTecla>Alt N</kbd>
+      </button>
+    }
+  </header>
+
+  @if (sinPermiso()) {
+    <ui-estado-vacio
+      variante="error"
+      titulo="No tienes permiso para administrar sucursales ni la empresa"
+    >
+      <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+    </ui-estado-vacio>
+  } @else {
+    <ui-pestanas
+      etiqueta="Secciones de sucursales y empresa"
+      [pestanas]="pestanas"
+      [(activa)]="pestana"
+    >
+      @if (pestana() === 'sucursales') {
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>
+            {{ e.mensaje }}
+            <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+          </ui-aviso>
+        }
+        <div class="contenedor-tabla">
+          <ui-tabla
+            etiqueta="Sucursales"
+            [columnas]="columnas()"
+            [filas]="datos()"
+            [claveFila]="claveFila"
+            [cargando]="cargando()"
+            tituloVacio="Todavía no hay sucursales"
+            descripcionVacio="Crea la primera para empezar a operar."
+            accionVacio="Nueva sucursal"
+            (accionVacioElegida)="abrir(null)"
+            (activar)="abrir($event)"
+          />
+        </div>
+        <footer class="pie">
+          <span data-resumen
+            >Página {{ pagina() }} de {{ paginas() }} · {{ total() }} sucursales</span
+          >
+          <span class="botones">
+            <button
+              uiBoton
+              type="button"
+              [disabled]="pagina() <= 1 || cargando()"
+              (click)="irA(pagina() - 1)"
+            >
+              Anterior
+            </button>
+            <button
+              uiBoton
+              type="button"
+              [disabled]="pagina() >= paginas() || cargando()"
+              (click)="irA(pagina() + 1)"
+            >
+              Siguiente
+            </button>
+          </span>
+        </footer>
+      } @else {
+        <app-empresa />
+      }
+    </ui-pestanas>
+  }
+  <ng-template #celdaAbrir let-sucursal>
+    <button
+      uiBoton
+      type="button"
+      variante="fantasma"
+      [attr.aria-label]="'Abrir la sucursal ' + sucursal.codigo"
+      (click)="abrir(sucursal)"
+    >
+      Abrir
+    </button>
+  </ng-template>
+</section>

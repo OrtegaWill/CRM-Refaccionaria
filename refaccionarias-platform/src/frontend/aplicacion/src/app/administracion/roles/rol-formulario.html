@@ -1,0 +1,88 @@
+<div class="formulario">
+  @if (error(); as e) {
+    <ui-aviso tono="peligro" data-error>
+      {{ e.mensaje }}
+      @if (e.recargar) {
+        <button uiBoton type="button" data-recargar [disabled]="ocupado()" (click)="recargar()">
+          Recargar
+        </button>
+      }
+    </ui-aviso>
+  }
+  @if (soloLectura()) {
+    <ui-aviso tono="informacion" data-solo-lectura>
+      Este rol viene con la plataforma y no se edita. Cópialo para ajustarlo a tu empresa.
+    </ui-aviso>
+  }
+
+  <form class="formulario" novalidate (submit)="guardar($event)">
+    <ui-campo
+      etiqueta="Nombre del rol"
+      [(valor)]="nombre"
+      [error]="errorNombre()"
+      [deshabilitado]="soloLectura()"
+    />
+
+    <div class="permisos" role="group" aria-label="Permisos del rol" data-permisos>
+      @if (cargando()) {
+        <p class="texto">Cargando permisos…</p>
+      }
+      @for (g of grupos(); track g.modulo) {
+        <fieldset>
+          <legend>{{ g.modulo }}</legend>
+          @for (p of g.permisos; track p.codigo) {
+            <div class="permiso">
+              <label class="casilla-fila">
+                <input
+                  type="checkbox"
+                  class="casilla"
+                  [checked]="elegido(p.codigo)"
+                  [disabled]="soloLectura()"
+                  [attr.data-permiso]="p.codigo"
+                  (change)="alternar(p.codigo, $any($event.target).checked)"
+                />
+                <span
+                  >{{ p.descripcion }} <small class="texto">({{ p.codigo }})</small></span
+                >
+              </label>
+              @if (p.admiteLimite && elegido(p.codigo)) {
+                <input
+                  type="number"
+                  min="0"
+                  class="limite"
+                  [attr.aria-label]="'Límite de ' + p.descripcion + ' (vacío: sin límite)'"
+                  [attr.data-limite]="p.codigo"
+                  [value]="limiteDe(p.codigo)"
+                  [disabled]="soloLectura()"
+                  (input)="escribirLimite(p.codigo, $any($event.target).value)"
+                />
+              }
+            </div>
+          }
+        </fieldset>
+      }
+    </div>
+    @if (errorLimites(); as texto) {
+      <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
+    }
+
+    @if (!soloLectura()) {
+      <div class="acciones">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="submit" variante="primario" [disabled]="ocupado() || cargando()">
+          {{ nuevo ? 'Crear rol' : 'Guardar cambios' }}
+        </button>
+      </div>
+    }
+  </form>
+
+  @if (rol()) {
+    <form class="seccion" novalidate (submit)="copiar($event)" aria-labelledby="rol-copia">
+      <h3 id="rol-copia">Copiar este rol</h3>
+      <ui-campo etiqueta="Nombre de la copia" [(valor)]="nombreCopia" [error]="errorCopia()" />
+      <div class="acciones">
+        <button uiBoton type="submit" [disabled]="ocupado()">Crear copia</button>
+      </div>
+    </form>
+  }
+</div>

@@ -1,0 +1,134 @@
+<div class="formulario">
+  @if (error(); as e) {
+    <ui-aviso tono="peligro" data-error>
+      {{ e.mensaje }}
+      @if (e.recargar) {
+        <button uiBoton type="button" data-recargar [disabled]="ocupado()" (click)="recargar()">
+          Recargar
+        </button>
+      }
+    </ui-aviso>
+  }
+
+  <section class="seccion" aria-labelledby="usuario-datos">
+    <h3 id="usuario-datos">Datos</h3>
+    <div class="fila-datos">
+      <span class="texto"
+        >Acceso: <strong>{{ usuario().nombreAcceso }}</strong></span
+      >
+      <ui-insignia [tono]="tonoEstado()" [texto]="etiquetaEstado()" />
+      @if (usuario().debeCambiarContrasena) {
+        <ui-insignia tono="advertencia" texto="Debe cambiar su contraseña" />
+      }
+    </div>
+    <form class="formulario" novalidate (submit)="guardarNombre($event)">
+      <ui-campo etiqueta="Nombre" [(valor)]="nombre" />
+      <div class="acciones">
+        <button
+          uiBoton
+          type="submit"
+          variante="primario"
+          [disabled]="ocupado() || !nombreCambiado()"
+        >
+          Guardar nombre
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <section class="seccion" aria-labelledby="usuario-estado">
+    <h3 id="usuario-estado">Estado y acceso</h3>
+    <div class="acciones">
+      @for (a of acciones(); track a.clave) {
+        <button
+          uiBoton
+          type="button"
+          [variante]="a.destructiva ? 'destructivo' : 'secundario'"
+          [attr.data-accion]="a.clave"
+          [disabled]="ocupado()"
+          (click)="cambiarEstado(a.clave)"
+        >
+          {{ a.etiqueta }}
+        </button>
+      }
+      @if (puedeRestablecer) {
+        <button
+          uiBoton
+          type="button"
+          data-accion="restablecer"
+          [disabled]="ocupado()"
+          (click)="restablecer()"
+        >
+          Restablecer contraseña
+        </button>
+      }
+    </div>
+  </section>
+
+  <section class="seccion" aria-labelledby="usuario-asignaciones">
+    <h3 id="usuario-asignaciones">Asignaciones de rol</h3>
+    @if (asignaciones(); as lista) {
+      @if (lista.length === 0) {
+        <p class="texto" data-sin-asignaciones>
+          Sin asignaciones: la persona no puede entrar hasta que tenga una.
+        </p>
+      } @else {
+        <ul class="lista" aria-label="Asignaciones del usuario">
+          @for (a of lista; track a.id) {
+            <li>
+              <span
+                ><strong>{{ rolDe(a) }}</strong> · {{ alcanceDe(a) }}</span
+              >
+              <button
+                uiBoton
+                type="button"
+                variante="fantasma"
+                [attr.aria-label]="'Quitar la asignación ' + rolDe(a) + ' (' + alcanceDe(a) + ')'"
+                [disabled]="ocupado()"
+                (click)="quitarAsignacion(a)"
+              >
+                Quitar
+              </button>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="texto">Cargando asignaciones…</p>
+    }
+
+    @if (puedeAsignar()) {
+      <form class="formulario" novalidate (submit)="agregarAsignacion($event)">
+        <ui-selector
+          etiqueta="Rol"
+          [opciones]="opcionesRol()"
+          [(valor)]="rolElegido"
+          [error]="errorRol()"
+          [buscable]="true"
+        />
+        <ui-segmentado
+          etiqueta="Alcance de la asignación"
+          [opciones]="opcionesAlcance"
+          [(valor)]="alcance"
+        />
+        @if (alcance() === 'sucursal') {
+          <ui-selector
+            etiqueta="Sucursal"
+            [opciones]="opcionesSucursal()"
+            [(valor)]="sucursalElegida"
+            [error]="errorSucursal()"
+          />
+        }
+        <div class="acciones">
+          <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">
+            Agregar asignación
+          </button>
+        </div>
+      </form>
+    } @else {
+      <p class="texto" data-sin-permiso-asignar>
+        Para agregar asignaciones necesitas también los permisos de Roles y de Sucursales.
+      </p>
+    }
+  </section>
+</div>

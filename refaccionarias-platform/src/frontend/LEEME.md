@@ -52,6 +52,14 @@ src/frontend/
 ```
 
 Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*` (carpetas, no paquetes publicados).
+
+**Paquete inicial (presupuesto de 500 kB).** Un barril (`@ui`, `@nucleo`) deja en el paquete inicial todo lo que
+re-exporta, aunque solo lo use una pantalla de carga diferida. Por eso: el código del arranque y del inicio de
+sesión importa por ruta directa (`@ui/boton/boton`, `@nucleo/sesion/sesion.servicio`); los componentes pesados
+(tabla, selector, búsqueda, segmentado, pestañas, contador) se importan de `@ui/pesados` y la administración de CORE
+de `@nucleo/administracion`, solo desde código diferido; el cascarón se carga con `@defer` al abrir la sesión; y los
+datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramientas/bundle-inicial.prueba.mjs` vigila
+estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
 ## Componentes de `ui` (IT-006)
@@ -202,3 +210,20 @@ Las versiones exactas están fijadas en `package-lock.json`.
 Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas de
 Administración (hoy una página provisional), activación de la PC con par de claves (SYN-001a), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
 punta.
+
+## Administración de CORE (IT-016)
+
+Sección `/administracion` (SPEC-CORE-001 §11): usuarios, roles, sucursales y empresa, según los permisos de la sesión
+(`core.usuario.administrar`, `core.rol.administrar`, `core.sucursal.administrar`). Una subsección sin permiso no se muestra; el
+servidor sigue siendo la autoridad.
+
+- **Cliente de la API:** `AdministracionServicio` (`bibliotecas/nucleo/administracion/`). Una llamada por método, con el contrato de
+  `Core.Api/Rutas*.cs`; devuelve `{ ok, valor | error }` y nunca lanza. `errorUi` traduce 404, 409 (versión obsoleta u otra
+  transición), 422 por código y 403 a textos fijos; nunca muestra detalles internos.
+- **Banderas** (`Entorno.banderas`, apagadas por omisión en `entorno.ts` y `entorno.desarrollo.ts`) para lo que depende de IT-015:
+  - `contrasenaInicialGeneradaPorServidor`: el alta no manda contraseña y se muestra la temporal una sola vez; también habilita
+    «Restablecer contraseña» en la ficha del usuario.
+  - `verificarParaDesbloquear`: el desbloqueo usa `POST /core/sesiones/verificar` y muestra los intentos que quedan.
+- **La temporal** vive solo en una señal del diálogo y se vacía al cerrarlo (Listo, Esc o fondo); no se guarda en ningún almacenamiento.
+- **Límites conocidos:** la búsqueda de usuarios filtra la página que se ve (la ruta no tiene `q`); `Idempotency-Key` llega con
+  SPEC-CORE-002.

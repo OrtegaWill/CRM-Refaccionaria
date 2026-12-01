@@ -23,3 +23,12 @@ export const MENSAJE_ACCESO_NO_DISPONIBLE =
 /** Terminal revocada con la sesión abierta (DEC-090): lo capturado se conserva. */
 export const MENSAJE_TERMINAL_REVOCADA =
   'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';
+/** Intentos que quedan al desbloquear (IT-015, `intentosRestantes`). */
+export function mensajeIntentosRestantes(restantes: number): string {
+  return restantes === 1
+    ? 'La contraseña no es correcta. Te queda 1 intento antes de que se bloquee tu cuenta.'
+    : `La contraseña no es correcta. Te quedan ${restantes} intentos antes de que se bloquee tu cuenta.`;
+}
+/** Con 0 intentos la cuenta queda bloqueada: la salida es el administrador (IT-016, criterio 6). */
+export const MENSAJE_CUENTA_BLOQUEADA =
+  'Tu cuenta quedó bloqueada por demasiados intentos. Avisa al administrador para que te ayude a seguir.';

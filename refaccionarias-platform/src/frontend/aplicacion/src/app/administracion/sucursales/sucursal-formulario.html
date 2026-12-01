@@ -1,0 +1,95 @@
+<div class="formulario">
+  @if (error(); as e) {
+    <ui-aviso tono="peligro" data-error>
+      {{ e.mensaje }}
+      @if (e.recargar) {
+        <button uiBoton type="button" data-recargar [disabled]="ocupado()" (click)="recargar()">
+          Recargar
+        </button>
+      }
+    </ui-aviso>
+  }
+  @if (deBaja()) {
+    <ui-aviso tono="informacion" data-solo-lectura>
+      Esta sucursal está de baja: se conserva su historia solo para consulta.
+    </ui-aviso>
+  }
+
+  @if (sucursal()) {
+    <div class="fila-datos">
+      <ui-insignia [tono]="tonoEstado()" [texto]="etiquetaEstado()" />
+    </div>
+  }
+
+  <form class="formulario" novalidate (submit)="guardar($event)">
+    <ui-campo
+      etiqueta="Código"
+      [(valor)]="codigo"
+      [error]="errorCodigo()"
+      [deshabilitado]="!nueva"
+    />
+    <ui-campo
+      etiqueta="Nombre"
+      [(valor)]="nombre"
+      [error]="errorNombre()"
+      [deshabilitado]="deBaja()"
+    />
+    <div class="acciones">
+      <button uiBoton type="button" variante="fantasma" (click)="cerrar()">
+        {{ deBaja() ? 'Cerrar' : 'Cancelar' }}
+      </button>
+      @if (!deBaja()) {
+        <button
+          uiBoton
+          type="submit"
+          variante="primario"
+          [disabled]="ocupado() || (!nueva && !nombreCambiado())"
+        >
+          {{ nueva ? 'Crear sucursal' : 'Guardar nombre' }}
+        </button>
+      }
+    </div>
+  </form>
+
+  @if (sucursal(); as s) {
+    @if (!deBaja()) {
+      <section class="seccion" aria-labelledby="sucursal-estado">
+        <h3 id="sucursal-estado">Estado</h3>
+        <div class="acciones">
+          @if (s.estado === 'activa') {
+            <button
+              uiBoton
+              type="button"
+              data-accion="suspender"
+              [disabled]="ocupado()"
+              (click)="cambiarEstado('suspender')"
+            >
+              Suspender
+            </button>
+          }
+          @if (s.estado === 'suspendida') {
+            <button
+              uiBoton
+              type="button"
+              data-accion="reactivar"
+              [disabled]="ocupado()"
+              (click)="cambiarEstado('reactivar')"
+            >
+              Reactivar
+            </button>
+          }
+          <button
+            uiBoton
+            type="button"
+            variante="destructivo"
+            data-accion="baja"
+            [disabled]="ocupado()"
+            (click)="cambiarEstado('baja')"
+          >
+            Dar de baja
+          </button>
+        </div>
+      </section>
+    }
+  }
+</div>
