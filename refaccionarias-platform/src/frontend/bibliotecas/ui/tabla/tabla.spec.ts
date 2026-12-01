@@ -225,7 +225,10 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
         await estable();
         const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
         expect(indices.length).toBeLessThan(40);
-        expect(Math.min(...indices)).toBeGreaterThan(4000);
+        expect(
+          Math.min(...indices),
+          `DIAG so=${process.platform} scrollTop=${visor.scrollTop} ch=${visor.clientHeight} n=${indices.length} min=${indices[0]} max=${indices.at(-1)}`,
+        ).toBeGreaterThan(4000);
       });
     });
   });
