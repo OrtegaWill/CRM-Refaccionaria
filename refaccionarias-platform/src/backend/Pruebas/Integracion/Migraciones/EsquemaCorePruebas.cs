@@ -22,7 +22,7 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
-        Assert.Equal(["core:0001", "core:0002", "core:0003"], aplicadas);
+        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004"], aplicadas);
         return cadena;
     }
 
@@ -55,7 +55,7 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Assert.Equal(
             TodasLasTablas,
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
-        Assert.Equal(["1|organizacion_empresa_sucursal", "2|usuario_sesion_rol_asignacion", "3|permisos_y_roles_semilla"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion ORDER BY orden"));
+        Assert.Equal(["1|organizacion_empresa_sucursal", "2|usuario_sesion_rol_asignacion", "3|permisos_y_roles_semilla", "4|politica_de_acceso"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion ORDER BY orden"));
         Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]));
     }
 

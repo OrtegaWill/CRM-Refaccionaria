@@ -17,9 +17,9 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     private Task<EscenarioDeSesion> NuevoEscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
 
-    private static Task<Resultado<UsuarioDto>> CrearAsync(EscenarioDeSesion e, string? acceso, string? nombre = "Persona Ficticia", string? contrasena = EscenarioDeSesion.Contrasena, Guid? organizacion = null) =>
+    private static Task<Resultado<UsuarioDto>> CrearAsync(EscenarioDeSesion e, string? acceso, string? nombre = "Persona Ficticia", string? contrasena = EscenarioDeSesion.Contrasena, Guid? organizacion = null, Guid? empresa = null) =>
         e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
-            .EjecutarAsync(organizacion ?? Organizacion, acceso, nombre, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
+            .EjecutarAsync(organizacion ?? Organizacion, empresa ?? EscenarioDeSesion.EmpresaId, acceso, nombre, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
 
     private static Task<Resultado<RolDetalleDto>> CrearRolAsync(EscenarioDeSesion e, string? nombre, Guid? empresa = null) =>
         e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
@@ -113,7 +113,13 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var resultado = await CrearAsync(e, " ", " ", "corta");
 
         Assert.Equal(ErroresCore.CodigoDatosInvalidos, resultado.Error!.Codigo);
-        Assert.Equal(["nombreAcceso", "nombre", "contrasena"], resultado.Error.Detalle.Select(d => d.Campo));
+        Assert.Equal(["nombreAcceso", "nombre"], resultado.Error.Detalle.Select(d => d.Campo));
+        Assert.Equal(0, await e.ContarAsync("core_usuario"));
+
+        var corta = await CrearAsync(e, "ana", "Ana", "corta");
+
+        Assert.Equal(ErroresCore.CodigoContrasenaNoCumplePolitica, corta.Error!.Codigo);
+        Assert.Equal(["contrasena"], corta.Error.Detalle.Select(d => d.Campo));
         Assert.Equal(0, await e.ContarAsync("core_usuario"));
     }
 
@@ -123,7 +129,9 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         using var e = await EscenarioDeSesion.CrearAsync(
             MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:LongitudMinimaContrasena"] = "16" });
 
-        Assert.Equal(["contrasena"], (await CrearAsync(e, "ana", contrasena: "contrasena-1234")).Error!.Detalle.Select(d => d.Campo));
+        var corta = (await CrearAsync(e, "ana", contrasena: "contrasena-1234")).Error!;
+        Assert.Equal(ErroresCore.CodigoContrasenaNoCumplePolitica, corta.Codigo);
+        Assert.Equal(["contrasena"], corta.Detalle.Select(d => d.Campo));
         Assert.True((await CrearAsync(e, "ana", contrasena: "contrasena-12345")).EsCorrecto);
     }
 

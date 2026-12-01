@@ -61,7 +61,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
 
         Assert.Equal("core.usuario.nombre_acceso_repetido", repetido.Codigo);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, repetido.Estado);
-        Assert.Equal("core.datos_invalidos", debil.Codigo);
+        Assert.Equal("core.usuario.contrasena_no_cumple_politica", debil.Codigo);
         Assert.Contains(debil.Cuerpo.GetProperty("detalle").EnumerateArray(), d => d.GetProperty("campo").GetString() == "contrasena");
         Assert.Equal(["nombre", "nombreAcceso"], vacio.Cuerpo.GetProperty("detalle").EnumerateArray().Select(d => d.GetProperty("campo").GetString()).Order(StringComparer.Ordinal));
     }

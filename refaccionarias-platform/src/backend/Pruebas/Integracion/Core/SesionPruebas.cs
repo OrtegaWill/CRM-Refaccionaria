@@ -35,7 +35,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal(EscenarioDeSesion.SucursalId, sesion.SucursalId);
         Assert.True(sesion.DebeCambiarContrasena);
         Assert.Equal(e.Reloj.Ahora.AddMinutes(15), sesion.Tokens.AccesoVenceEn);
-        Assert.Equal(e.Reloj.Ahora.AddHours(12), sesion.Tokens.RenovacionVenceEn);
+        Assert.Equal(e.Reloj.Ahora.AddHours(10), sesion.Tokens.RenovacionVenceEn);
         Assert.NotEqual(sesion.Tokens.TokenAcceso, sesion.Tokens.TokenRenovacion);
         Assert.Equal(1, await e.ContarAsync("core_sesion", $"estado = 'activa' AND HEX(token_acceso_resumen) = '{Hex(sesion.Tokens.TokenAcceso)}' AND HEX(token_renovacion_resumen) = '{Hex(sesion.Tokens.TokenRenovacion)}'"));
 
@@ -549,8 +549,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var usuario = await e.CrearUsuarioAsync("ana");
         const string Nueva = "contrasena-nueva-ficticia-456";
 
-        var cambio = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, EscenarioDeSesion.Contrasena, Nueva, new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+        var cambio = await e.CambiarContrasenaAsync(usuario.Id, null, EscenarioDeSesion.Contrasena, Nueva);
 
         Assert.Equal(ResultadoDeCambioDeContrasena.Cambiada, cambio.Valor);
         Assert.Equal(RechazoDeInicio.Credenciales, (await e.IniciarAsync("ana")).Valor.Rechazo);
@@ -564,16 +563,13 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
     {
         using var e = await NuevoEscenarioAsync();
         var usuario = await e.CrearUsuarioAsync("ana");
-        var origen = new OrigenDelCambio(usuario.Id, null);
 
-        var equivocada = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456", origen, CancellationToken.None));
-        var corta = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, null, EscenarioDeSesion.Contrasena, "corta", origen, CancellationToken.None));
+        var equivocada = await e.CambiarContrasenaAsync(usuario.Id, null, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456");
+        var corta = await e.CambiarContrasenaAsync(usuario.Id, null, EscenarioDeSesion.Contrasena, "corta");
 
         Assert.Equal(ResultadoDeCambioDeContrasena.ContrasenaActualIncorrecta, equivocada.Valor);
         Assert.Equal(1, await e.ConsultarEscalarAsync<long>("SELECT intentos_fallidos FROM core_usuario"));
-        Assert.Equal(ErroresCore.CodigoDatosInvalidos, corta.Error!.Codigo);
+        Assert.Equal(ErroresCore.CodigoContrasenaNoCumplePolitica, corta.Error!.Codigo);
         Assert.Contains(corta.Error.Detalle, d => d.Campo == "contrasenaNueva");
         Assert.NotNull(await e.IniciarCorrectamenteAsync("ana"));
     }
@@ -621,8 +617,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var vieja2 = await e.IniciarCorrectamenteAsync("ana");
         var ajena = await e.IniciarCorrectamenteAsync("beto");
 
-        var cambio = await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, usuario.Id, actual.SesionId, EscenarioDeSesion.Contrasena, "contrasena-nueva-ficticia-456", new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+        var cambio = await e.CambiarContrasenaAsync(usuario.Id, actual.SesionId, EscenarioDeSesion.Contrasena, "contrasena-nueva-ficticia-456");
 
         Assert.Equal(ResultadoDeCambioDeContrasena.Cambiada, cambio.Valor);
         Assert.True((await e.ValidarAsync(actual.Tokens.TokenAcceso)).EsCorrecto);
@@ -643,8 +638,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var actual = await e.IniciarCorrectamenteAsync("ana");
         var otra = await e.IniciarCorrectamenteAsync("ana");
 
-        await e.EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, usuario.Id, actual.SesionId, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456", new OrigenDelCambio(usuario.Id, null), CancellationToken.None));
+        await e.CambiarContrasenaAsync(usuario.Id, actual.SesionId, "contrasena-incorrecta-999", "contrasena-nueva-ficticia-456");
 
         Assert.True((await e.ValidarAsync(otra.Tokens.TokenAcceso)).EsCorrecto);
     }

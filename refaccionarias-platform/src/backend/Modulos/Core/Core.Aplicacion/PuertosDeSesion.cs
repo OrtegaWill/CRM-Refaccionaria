@@ -3,8 +3,8 @@ using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
 
-/// <summary>Dónde está una sucursal en la jerarquía: la empresa y la organización a las que pertenece.</summary>
-public sealed record UbicacionDeSucursal(Guid SucursalId, Guid EmpresaId, Guid OrganizacionId, EstadoSucursal Estado);
+/// <summary>Dónde está una sucursal en la jerarquía: la empresa y la organización a las que pertenece, y la zona horaria de la empresa.</summary>
+public sealed record UbicacionDeSucursal(Guid SucursalId, Guid EmpresaId, Guid OrganizacionId, EstadoSucursal Estado, string ZonaHoraria);
 
 /// <summary>Persistencia de usuarios. Toda búsqueda va acotada por la organización (BR-CORE-001), salvo la de la sesión.</summary>
 public interface IRepositorioUsuarios
@@ -22,6 +22,12 @@ public interface IRepositorioUsuarios
     /// </summary>
     Task<Usuario?> BuscarParaAutenticarAsync(Guid organizacionId, string nombreAcceso, CancellationToken cancelacion);
 
+    /// <summary>Como <see cref="BuscarParaAutenticarAsync"/>, por identificador: lo usan quienes verifican o cambian la contraseña de la sesión.</summary>
+    Task<Usuario?> BuscarParaAutenticarPorIdAsync(Guid organizacionId, Guid id, CancellationToken cancelacion);
+
+    /// <summary>Solo lectura. Existe un usuario con ese nombre de acceso que la empresa ve (con asignación en ella, o sin ninguna y creado en ella).</summary>
+    Task<bool> ExisteNombreAccesoEnEmpresaAsync(Guid organizacionId, Guid empresaId, string nombreAcceso, CancellationToken cancelacion);
+
     Task<Usuario?> BuscarAsync(Guid organizacionId, Guid id, CancellationToken cancelacion);
 
     /// <summary>Por identificador, sin acotar: lo usa la validación de una sesión, que ya conoce al usuario por su sesión.</summary>
@@ -31,11 +37,10 @@ public interface IRepositorioUsuarios
 
     Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
 
-    // Administración de usuarios por empresa (DEC-091, punto 1). Un usuario es visible para una empresa si tiene alguna asignación
-    // de un rol de esa empresa o, mientras no tiene ninguna asignación, si lo creó alguien con una asignación en esa empresa
-    // (así crear un usuario y darle su primera asignación se puede hacer desde la misma empresa, sin cambio de esquema). Un
-    // usuario sin asignaciones y sin creador (sembrado por el sistema, no por una sesión) no es de nadie: lo ve cualquier
-    // administrador de la organización, que lo reclama al asignarle su primer rol.
+    // Administración de usuarios por empresa (DEC-091, punto 1; IT-015). Un usuario es visible para una empresa si tiene alguna
+    // asignación de un rol de esa empresa o, mientras no tiene ninguna asignación, si la empresa en que se creó (empresa de origen,
+    // tomada de la sesión del creador) es esa. Un usuario sin asignaciones y sin empresa de origen (anterior a IT-015 y sin dato
+    // para rellenarlo) no lo ve nadie.
 
     /// <summary>Solo lectura. El usuario si es visible para la empresa; nulo si no existe, es de otra organización o no es visible.</summary>
     Task<Usuario?> BuscarDeEmpresaAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion);

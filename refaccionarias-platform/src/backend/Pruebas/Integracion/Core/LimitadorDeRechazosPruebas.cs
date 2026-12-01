@@ -106,7 +106,9 @@ public sealed class LimitadorDeRechazosPruebas(MySqlDesechable mysql) : PruebaDe
         }
 
         // Se escribieron tres rechazos, pero la cuenta contó los cinco fallos y quedó bloqueada.
-        Assert.Equal(Tope, await e.ContarAsync("core_sesion", "estado = 'rechazada'"));
+        // El bloqueo deja además su propia fila en el historial (IT-015), que no pasa por el tope.
+        Assert.Equal(Tope, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo <> 'bloqueo_temporal_aplicado'"));
+        Assert.Equal(1, await e.ContarAsync("core_sesion", "motivo = 'bloqueo_temporal_aplicado'"));
         Assert.Equal(1, await e.ContarAsync("core_usuario", "bloqueado_hasta IS NOT NULL"));
         Assert.Equal(HttpStatusCode.Unauthorized, (await Intentar(e, "ana", EscenarioDeSesion.Contrasena)).StatusCode);
 

@@ -147,9 +147,9 @@ public sealed class SuspenderSucursal(
 
 /// <summary>
 /// Da de baja una sucursal (DEC-075): es definitiva, la sucursal queda en solo lectura con toda su historia, no se reactiva, no se
-/// edita y no recibe operaciones. Como al suspender, pregunta antes a cada módulo que implemente <see cref="IImpedimentoSuspension"/>
-/// (un turno abierto o una orden en proceso no se pueden dejar en una sucursal que ya no opera). Una sucursal ya suspendida
-/// pasó esa revisión al suspenderse y no se vuelve a preguntar.
+/// edita y no recibe operaciones. Como al suspender, pregunta siempre a cada módulo que implemente <see cref="IImpedimentoSuspension"/>
+/// (un turno abierto o una orden en proceso no se pueden dejar en una sucursal que ya no opera), también si la sucursal ya
+/// estaba suspendida: pudo recibir trabajo después de suspenderse (DEC-099, punto 9).
 /// </summary>
 public sealed class DarDeBajaSucursal(
     IConexionOperacion operacion,
@@ -178,18 +178,15 @@ public sealed class DarDeBajaSucursal(
                     return Resultado.Fallo<SucursalDto>(ErroresCore.TransicionInvalida("dar de baja", Sucursal.NombreDeEstado(sucursal.Estado)));
                 }
 
-                if (sucursal.Estado == EstadoSucursal.Activa)
+                var motivos = new List<string>();
+                foreach (var impedimento in impedimentos)
                 {
-                    var motivos = new List<string>();
-                    foreach (var impedimento in impedimentos)
-                    {
-                        motivos.AddRange(await impedimento.MotivosAsync(empresaId, sucursalId, ct));
-                    }
+                    motivos.AddRange(await impedimento.MotivosAsync(empresaId, sucursalId, ct));
+                }
 
-                    if (motivos.Count > 0)
-                    {
-                        return Resultado.Fallo<SucursalDto>(ErroresCore.SuspensionImpedida(motivos));
-                    }
+                if (motivos.Count > 0)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.SuspensionImpedida(motivos));
                 }
 
                 var dada = sucursal.DarDeBaja(reloj.Ahora, origen);

@@ -9,9 +9,11 @@ public sealed class UsuarioYSesionPruebas
     private static readonly DateTimeOffset Ahora = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
     private static readonly TimeSpan Bloqueo = TimeSpan.FromMinutes(15);
     private static readonly OrigenDelCambio Origen = new(null, Guid.Parse("00000000-0000-7000-8000-0000000000d1"));
+    private static readonly PoliticaDeBloqueo Politica = new(5, Bloqueo, 3);
+    private static readonly DateOnly Hoy = new(2026, 11, 30);
 
     private static Usuario UsuarioValido(string acceso = "ana.ficticia") =>
-        Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), acceso, "Ana Ficticia", "resumen-ficticio", Ahora, OrigenDelCambio.Anonimo).Valor;
+        Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), acceso, "Ana Ficticia", "resumen-ficticio", Ahora.AddHours(48), Ahora, OrigenDelCambio.Anonimo).Valor;
 
     // ---- usuario ----
 
@@ -44,7 +46,7 @@ public sealed class UsuarioYSesionPruebas
     [InlineData("ana\tficticia")]
     public void SPEC_CORE_001_7_un_nombre_de_acceso_vacio_o_con_espacios_se_rechaza(string? acceso)
     {
-        var resultado = Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), acceso, "Ana", "resumen", Ahora, Origen);
+        var resultado = Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), null, acceso, "Ana", "resumen", Ahora.AddHours(48), Ahora, Origen);
 
         Assert.False(resultado.EsCorrecto);
         Assert.Equal(ErroresCore.CodigoDatosInvalidos, resultado.Error!.Codigo);
@@ -54,7 +56,7 @@ public sealed class UsuarioYSesionPruebas
     [Fact]
     public void Un_usuario_con_varios_datos_invalidos_los_reporta_todos_a_la_vez()
     {
-        var resultado = Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), new string('a', 101), " ", "resumen", Ahora, Origen);
+        var resultado = Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), null, new string('a', 101), " ", "resumen", Ahora.AddHours(48), Ahora, Origen);
 
         Assert.Equal(["nombreAcceso", "nombre"], resultado.Error!.Detalle.Select(d => d.Campo));
     }
@@ -66,12 +68,12 @@ public sealed class UsuarioYSesionPruebas
 
         for (var i = 1; i <= 4; i++)
         {
-            Assert.False(usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen));
+            Assert.Equal(ResultadoDeFallo.Contado, usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen));
             Assert.Equal(i, usuario.IntentosFallidos);
             Assert.False(usuario.TieneBloqueoTemporal(Ahora));
         }
 
-        Assert.True(usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen));
+        Assert.Equal(ResultadoDeFallo.BloqueoTemporal, usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen));
 
         Assert.True(usuario.TieneBloqueoTemporal(Ahora));
         Assert.True(usuario.TieneBloqueoTemporal(Ahora + Bloqueo - TimeSpan.FromSeconds(1)));
@@ -84,8 +86,8 @@ public sealed class UsuarioYSesionPruebas
     public void P4_un_acceso_correcto_reinicia_el_contador_y_sin_nada_que_reiniciar_no_sube_la_version()
     {
         var usuario = UsuarioValido();
-        usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen);
-        usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen);
+        usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen);
+        usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen);
         var version = usuario.Version;
 
         usuario.RegistrarAccesoCorrecto(Ahora, Origen);
@@ -119,7 +121,7 @@ public sealed class UsuarioYSesionPruebas
     public void P4_desbloquear_a_un_usuario_bloqueado_por_un_administrador_limpia_el_contador_y_el_bloqueo_temporal()
     {
         var usuario = UsuarioValido();
-        usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen);
+        usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen);
         usuario.Bloquear(Ahora, Origen);
 
         usuario.Desbloquear(Ahora, Origen);
@@ -132,7 +134,7 @@ public sealed class UsuarioYSesionPruebas
     public void FR_CORE_005_cambiar_la_contrasena_levanta_la_obligacion_y_limpia_los_fallos()
     {
         var usuario = UsuarioValido();
-        usuario.RegistrarFalloDeAcceso(Ahora, Bloqueo, Origen);
+        usuario.RegistrarFalloDeAcceso(Ahora, Politica, Hoy, Origen);
 
         usuario.CambiarContrasena("otro-resumen", Ahora, Origen);
 
@@ -215,7 +217,7 @@ public sealed class UsuarioYSesionPruebas
         var nuevoAcceso = TokenOpaco.Generar().Resumen;
         var nuevoRenovacion = TokenOpaco.Generar().Resumen;
 
-        sesion.Renovar(nuevoAcceso, nuevoRenovacion, TimeSpan.FromMinutes(15), TimeSpan.FromHours(12), Ahora.AddMinutes(10), Origen);
+        sesion.Renovar(nuevoAcceso, nuevoRenovacion, TimeSpan.FromMinutes(15), Ahora.AddMinutes(10), Origen);
 
         Assert.Equal(nuevoAcceso, sesion.TokenAccesoResumen);
         Assert.Equal(nuevoRenovacion, sesion.TokenRenovacionResumen);
@@ -243,7 +245,7 @@ public sealed class UsuarioYSesionPruebas
         Assert.False(sesion.AccesoVigente(Ahora));
         Assert.False(sesion.RenovacionVigente(Ahora));
         Assert.Throws<InvalidOperationException>(() =>
-            sesion.Renovar(TokenOpaco.Generar().Resumen, TokenOpaco.Generar().Resumen, TimeSpan.FromMinutes(1), TimeSpan.FromMinutes(2), Ahora, Origen));
+            sesion.Renovar(TokenOpaco.Generar().Resumen, TokenOpaco.Generar().Resumen, TimeSpan.FromMinutes(1), Ahora, Origen));
     }
 
     [Fact]

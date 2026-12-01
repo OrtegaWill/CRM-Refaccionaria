@@ -53,7 +53,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         var sucursalO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(
             o2.Id, empresaO2.Id, "AJ", "Sucursal Ajena", OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var usuarioO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
-            o2.Id, "ajeno", "Persona Ajena", EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            o2.Id, empresaO2.Id, "ajeno", "Persona Ajena", EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rolO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
             o2.Id, empresaO2.Id, new DatosDeRol("Rol Ajeno", null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(

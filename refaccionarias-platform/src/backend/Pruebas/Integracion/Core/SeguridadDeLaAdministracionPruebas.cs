@@ -222,16 +222,30 @@ public sealed class SeguridadDeLaAdministracionPruebas(MySqlDesechable mysql) : 
     }
 
     [Fact]
-    public async Task DEC_091_1_un_usuario_sembrado_por_el_sistema_sin_creador_ni_asignaciones_lo_ve_cualquier_administrador_de_la_organizacion()
+    public async Task AC_IT015_6_un_usuario_sin_asignaciones_ni_empresa_de_origen_no_lo_ve_ninguna_empresa_ni_se_lo_apropia_otra()
     {
         using var e = await NuevoAsync();
         e.Verificador.Conocer(TerminalDeB, new(Guid.NewGuid(), EscenarioDeSesion.SucursalDeOtraEmpresaId, EstadoDeDispositivo.Activo));
-        var (_, _, tokenA) = await e.AdministradorConSesionAsync("admin-a");
-        await e.CrearAdministradorAsync("admin-b", EscenarioDeSesion.OtraEmpresaId);
+        var (_, rolA, tokenA) = await e.AdministradorConSesionAsync("admin-a");
+        var (_, rolB) = await e.CrearAdministradorAsync("admin-b", EscenarioDeSesion.OtraEmpresaId);
         var tokenB = (await e.IniciarAsync("admin-b", dispositivo: TerminalDeB)).Valor.Sesion!.Tokens.TokenAcceso;
+        // Un usuario anterior a IT-015 que la migración no pudo rellenar: sin asignaciones y sin empresa de origen.
         var huerfano = await e.CrearUsuarioAsync("huerfano", alcance: null);
+        await e.EjecutarAsync($"UPDATE core_usuario SET empresa_origen_id = NULL WHERE id = UUID_TO_BIN('{huerfano.Id}')");
 
-        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"{Usuarios}/{huerfano.Id}", tokenA)).Estado);
-        Assert.Equal(HttpStatusCode.OK, (await e.EnviarAsync(HttpMethod.Get, $"{Usuarios}/{huerfano.Id}", tokenB, dispositivo: TerminalDeB)).Estado);
+        foreach (var (token, terminal, rol, empresa) in new[]
+        {
+            (tokenA, EscenarioDeSesion.LaDeDesarrollo, rolA.Id, EscenarioDeSesion.EmpresaId),
+            (tokenB, TerminalDeB, rolB.Id, EscenarioDeSesion.OtraEmpresaId),
+        })
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await e.EnviarAsync(HttpMethod.Get, $"{Usuarios}/{huerfano.Id}", token, dispositivo: terminal)).Estado);
+            Assert.Equal(HttpStatusCode.NotFound, (await e.EnviarAsync(HttpMethod.Post, $"{Usuarios}/{huerfano.Id}/restablecer-contrasena", token, new { }, terminal)).Estado);
+            Assert.Equal(
+                HttpStatusCode.NotFound,
+                (await e.EnviarAsync(HttpMethod.Post, $"{Usuarios}/{huerfano.Id}/asignaciones", token, new { rolId = rol, tipoAlcance = "empresa", alcanceId = empresa }, terminal)).Estado);
+        }
+
+        Assert.Equal(0, await e.ContarAsync("core_asignacion_rol", $"usuario_id = UUID_TO_BIN('{huerfano.Id}')"));
     }
 }

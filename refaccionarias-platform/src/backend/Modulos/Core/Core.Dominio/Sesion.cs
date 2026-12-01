@@ -32,6 +32,12 @@ public static class MotivosDeSesion
     public const string RenovacionVencida = "renovacion_vencida";
     public const string UsuarioNoActivo = "usuario_no_activo";
     public const string ContrasenaCambiada = "contrasena_cambiada";
+    public const string ContrasenaRestablecida = "contrasena_restablecida";
+
+    // Historial de accesos (IT-015): cada bloqueo de cuenta deja su propia fila, con usuario, hora y terminal.
+    public const string ContrasenaTemporalVencida = "contrasena_temporal_vencida";
+    public const string BloqueoTemporalAplicado = "bloqueo_temporal_aplicado";
+    public const string BloqueoExigeAdministrador = "bloqueo_exige_administrador";
 }
 
 /// <summary>
@@ -59,8 +65,13 @@ public sealed class Sesion : EntidadDeCore
     /// <summary>El resumen del token de renovación anterior a la última rotación: usarlo es una reutilización (PS-07).</summary>
     public byte[]? TokenRenovacionAnteriorResumen { get; private set; }
 
+    /// <summary>Vencimiento del token de acceso actual. Nunca pasa de <see cref="RenovacionVenceEn"/>.</summary>
     public DateTimeOffset? AccesoVenceEn { get; private set; }
 
+    /// <summary>
+    /// Tope de la sesión: 10 horas desde que se abrió (DEC-085). Se fija al abrir y ninguna renovación lo mueve; pasado el tope,
+    /// ni el acceso ni la renovación sirven.
+    /// </summary>
     public DateTimeOffset? RenovacionVenceEn { get; private set; }
 
     public DateTimeOffset? CerradaEn { get; private set; }
@@ -73,7 +84,7 @@ public sealed class Sesion : EntidadDeCore
         byte[] accesoResumen,
         byte[] renovacionResumen,
         TimeSpan vidaAcceso,
-        TimeSpan vidaRenovacion,
+        TimeSpan vidaSesion,
         DateTimeOffset ahora)
     {
         ArgumentNullException.ThrowIfNull(accesoResumen);
@@ -85,8 +96,8 @@ public sealed class Sesion : EntidadDeCore
             Estado = EstadoDeSesion.Activa,
             TokenAccesoResumen = accesoResumen,
             TokenRenovacionResumen = renovacionResumen,
-            AccesoVenceEn = ahora + vidaAcceso,
-            RenovacionVenceEn = ahora + vidaRenovacion,
+            AccesoVenceEn = ahora + (vidaAcceso < vidaSesion ? vidaAcceso : vidaSesion),
+            RenovacionVenceEn = ahora + vidaSesion,
         };
         sesion.MarcarCreada(id, ahora, new OrigenDelCambio(usuarioId, dispositivoId));
         return sesion;
@@ -113,10 +124,11 @@ public sealed class Sesion : EntidadDeCore
 
     /// <summary>
     /// Cambia los dos tokens. El de renovación vigente pasa a ser el anterior, que desde ese momento solo sirve para
-    /// detectar su reutilización.
+    /// detectar su reutilización. El tope de la sesión no se mueve: el nuevo acceso vence a los <paramref name="vidaAcceso"/>
+    /// o en el tope, lo que ocurra primero.
     /// </summary>
     public void Renovar(
-        byte[] accesoResumen, byte[] renovacionResumen, TimeSpan vidaAcceso, TimeSpan vidaRenovacion, DateTimeOffset ahora, OrigenDelCambio origen)
+        byte[] accesoResumen, byte[] renovacionResumen, TimeSpan vidaAcceso, DateTimeOffset ahora, OrigenDelCambio origen)
     {
         ArgumentNullException.ThrowIfNull(accesoResumen);
         ArgumentNullException.ThrowIfNull(renovacionResumen);
@@ -128,8 +140,8 @@ public sealed class Sesion : EntidadDeCore
         TokenRenovacionAnteriorResumen = TokenRenovacionResumen;
         TokenAccesoResumen = accesoResumen;
         TokenRenovacionResumen = renovacionResumen;
-        AccesoVenceEn = ahora + vidaAcceso;
-        RenovacionVenceEn = ahora + vidaRenovacion;
+        var tope = RenovacionVenceEn!.Value;
+        AccesoVenceEn = ahora + vidaAcceso < tope ? ahora + vidaAcceso : tope;
         MarcarCambiada(ahora, origen);
     }
 

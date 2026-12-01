@@ -13,14 +13,30 @@ public enum EstadoDeUsuario
     Desactivado,
 }
 
+/// <summary>
+/// Valores del bloqueo por fallos (DEC-085): cuántos fallos seguidos bloquean, por cuánto tiempo y cuántos bloqueos en un mismo
+/// día exigen al administrador. Vienen de <c>OpcionesDeSesion</c>.
+/// </summary>
+public sealed record PoliticaDeBloqueo(int Intentos, TimeSpan Duracion, int BloqueosPorDia);
+
+/// <summary>Lo que produjo un fallo de contraseña.</summary>
+public enum ResultadoDeFallo
+{
+    /// <summary>Se contó el fallo y la cuenta sigue abierta.</summary>
+    Contado,
+
+    /// <summary>Era el último intento: la cuenta queda bloqueada por un tiempo.</summary>
+    BloqueoTemporal,
+
+    /// <summary>Era el último bloqueo permitido en el día: solo un administrador la libera.</summary>
+    ExigeAdministrador,
+}
+
 /// <summary>Persona que inicia sesión (FR-CORE-004). Pertenece a una organización; su nombre de acceso es único en ella.</summary>
 public sealed class Usuario : EntidadDeCore
 {
     public const int LongitudNombreAcceso = 100;
     public const int LongitudNombre = 200;
-
-    /// <summary>Fallos consecutivos que bloquean la cuenta de forma temporal (SPEC-CORE-001 §8).</summary>
-    public const int IntentosFallidosMaximos = 5;
 
     private Usuario()
     {
@@ -45,16 +61,39 @@ public sealed class Usuario : EntidadDeCore
     /// <summary>FR-CORE-005: toda cuenta nueva debe cambiar su contraseña en el primer acceso.</summary>
     public bool DebeCambiarContrasena { get; private set; } = true;
 
+    /// <summary>La contraseña que había antes de la actual: la nueva no puede repetirla (DEC-085). Texto de <see cref="DerivacionDeContrasena"/>.</summary>
+    public string? ResumenContrasenaAnterior { get; private set; }
+
+    /// <summary>Si la contraseña es temporal (alta o restablecimiento), cuándo vence. Vencida, solo un administrador la restablece.</summary>
+    public DateTimeOffset? ContrasenaTemporalVenceEn { get; private set; }
+
+    /// <summary>Bloqueos por fallos que la cuenta lleva en el día <see cref="DiaDeBloqueos"/>.</summary>
+    public int BloqueosDelDia { get; private set; }
+
+    /// <summary>Día, en la zona horaria de la empresa, al que se refiere <see cref="BloqueosDelDia"/>.</summary>
+    public DateOnly? DiaDeBloqueos { get; private set; }
+
+    /// <summary>El estado bloqueado lo puso el límite diario de bloqueos, no un administrador (el restablecimiento solo levanta ese).</summary>
+    public bool BloqueadoPorIntentos { get; private set; }
+
     /// <summary>
-    /// Crea un usuario con una contraseña ya derivada. La política de la contraseña la valida quien la deriva
+    /// Empresa en la que se creó el usuario, tomada de la sesión de quien lo creó (IT-015). Mientras el usuario no tenga
+    /// asignaciones solo es visible para esa empresa (DEC-091). Nula en usuarios anteriores que no se pudieron rellenar: nadie los ve.
+    /// </summary>
+    public Guid? EmpresaOrigenId { get; private set; }
+
+    /// <summary>
+    /// Crea un usuario con una contraseña temporal ya derivada, que vence en <paramref name="temporalVenceEn"/> (DEC-085). La política de la contraseña la valida quien la deriva
     /// (<see cref="PoliticaDeContrasena"/>), porque derivar es caro y no se hace con datos inválidos.
     /// </summary>
     public static Resultado<Usuario> Crear(
         Guid id,
         Guid organizacionId,
+        Guid? empresaOrigenId,
         string? nombreAcceso,
         string? nombre,
         string resumenContrasena,
+        DateTimeOffset temporalVenceEn,
         DateTimeOffset ahora,
         OrigenDelCambio origen)
     {
@@ -66,6 +105,8 @@ public sealed class Usuario : EntidadDeCore
             NombreAcceso = NormalizarNombreAcceso(nombreAcceso, errores),
             Nombre = Validaciones.Texto("nombre", nombre, LongitudNombre, errores),
             ResumenContrasena = resumenContrasena,
+            EmpresaOrigenId = empresaOrigenId,
+            ContrasenaTemporalVenceEn = temporalVenceEn,
         };
         if (errores.Count > 0)
         {
@@ -105,11 +146,12 @@ public sealed class Usuario : EntidadDeCore
         }
 
         Estado = EstadoDeUsuario.Bloqueado;
+        BloqueadoPorIntentos = false;
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }
 
-    /// <summary>Un usuario bloqueado por un administrador vuelve a estar activo y el contador de fallos empieza de cero.</summary>
+    /// <summary>Un usuario bloqueado vuelve a estar activo y los contadores de fallos y de bloqueos empiezan de cero.</summary>
     public Resultado Desbloquear(DateTimeOffset ahora, OrigenDelCambio origen)
     {
         if (Estado != EstadoDeUsuario.Bloqueado)
@@ -118,8 +160,7 @@ public sealed class Usuario : EntidadDeCore
         }
 
         Estado = EstadoDeUsuario.Activo;
-        IntentosFallidos = 0;
-        BloqueadoHasta = null;
+        ReiniciarContadores();
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }
@@ -136,7 +177,10 @@ public sealed class Usuario : EntidadDeCore
         return Resultado.Correcto();
     }
 
-    /// <summary>Un administrador reactiva a un usuario desactivado (DEC-080). Nada se borra: conserva su historia y sus asignaciones.</summary>
+    /// <summary>
+    /// Un administrador reactiva a un usuario desactivado (DEC-080). Nada se borra: conserva su historia y sus asignaciones. Los
+    /// contadores de fallos y de bloqueos empiezan de cero (DEC-099, punto 10).
+    /// </summary>
     public Resultado Reactivar(DateTimeOffset ahora, OrigenDelCambio origen)
     {
         if (Estado != EstadoDeUsuario.Desactivado)
@@ -145,6 +189,7 @@ public sealed class Usuario : EntidadDeCore
         }
 
         Estado = EstadoDeUsuario.Activo;
+        ReiniciarContadores();
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }
@@ -174,25 +219,54 @@ public sealed class Usuario : EntidadDeCore
     }
 
     /// <summary>
-    /// Cuenta un fallo de contraseña. Al quinto consecutivo el acceso queda bloqueado por <paramref name="duracion"/> y el
-    /// contador vuelve a cero, de modo que al terminar el bloqueo hay cinco intentos nuevos (IT-005 P4).
+    /// Cuenta un fallo de contraseña. Al llegar al máximo de fallos seguidos el acceso queda bloqueado por
+    /// <see cref="PoliticaDeBloqueo.Duracion"/> y el contador de fallos vuelve a cero, de modo que al terminar el bloqueo hay
+    /// intentos nuevos. El bloqueo se cuenta en el día local de <paramref name="hoy"/>; el último permitido del día deja la cuenta
+    /// bloqueada hasta que un administrador la libere (DEC-085).
     /// </summary>
-    /// <returns>Verdadero si este fallo produjo el bloqueo.</returns>
-    public bool RegistrarFalloDeAcceso(DateTimeOffset ahora, TimeSpan duracion, OrigenDelCambio origen)
+    public ResultadoDeFallo RegistrarFalloDeAcceso(DateTimeOffset ahora, PoliticaDeBloqueo politica, DateOnly hoy, OrigenDelCambio origen)
     {
+        ArgumentNullException.ThrowIfNull(politica);
         IntentosFallidos++;
-        var bloquea = IntentosFallidos >= IntentosFallidosMaximos;
-        if (bloquea)
+        var resultado = ResultadoDeFallo.Contado;
+        if (IntentosFallidos >= politica.Intentos)
         {
-            BloqueadoHasta = ahora + duracion;
             IntentosFallidos = 0;
+            if (DiaDeBloqueos != hoy)
+            {
+                DiaDeBloqueos = hoy;
+                BloqueosDelDia = 0;
+            }
+
+            BloqueosDelDia++;
+            if (BloqueosDelDia >= politica.BloqueosPorDia)
+            {
+                Estado = EstadoDeUsuario.Bloqueado;
+                BloqueadoPorIntentos = true;
+                BloqueadoHasta = null;
+                resultado = ResultadoDeFallo.ExigeAdministrador;
+            }
+            else
+            {
+                BloqueadoHasta = ahora + politica.Duracion;
+                resultado = ResultadoDeFallo.BloqueoTemporal;
+            }
         }
 
         MarcarCambiada(ahora, origen);
-        return bloquea;
+        return resultado;
     }
 
-    /// <summary>Un acceso correcto reinicia el contador. Si no había nada que reiniciar, no toca la versión.</summary>
+    /// <summary>Intentos que le quedan antes del siguiente bloqueo; cero si la cuenta ya está bloqueada (DEC-088, b).</summary>
+    public int IntentosRestantes(DateTimeOffset ahora, PoliticaDeBloqueo politica)
+    {
+        ArgumentNullException.ThrowIfNull(politica);
+        return Estado != EstadoDeUsuario.Activo || TieneBloqueoTemporal(ahora)
+            ? 0
+            : Math.Max(0, politica.Intentos - IntentosFallidos);
+    }
+
+    /// <summary>Un acceso correcto reinicia el contador de fallos seguidos. Si no había nada que reiniciar, no toca la versión.</summary>
     public void RegistrarAccesoCorrecto(DateTimeOffset ahora, OrigenDelCambio origen)
     {
         if (IntentosFallidos == 0 && BloqueadoHasta is null)
@@ -205,15 +279,61 @@ public sealed class Usuario : EntidadDeCore
         MarcarCambiada(ahora, origen);
     }
 
-    /// <summary>Guarda la contraseña nueva ya derivada y levanta la obligación de cambiarla.</summary>
+    /// <summary>La contraseña es temporal y ya venció: solo un administrador puede restablecerla (DEC-085).</summary>
+    public bool ContrasenaTemporalVencida(DateTimeOffset ahora) =>
+        ContrasenaTemporalVenceEn is { } vence && vence <= ahora;
+
+    /// <summary>
+    /// Guarda la contraseña nueva ya derivada, conserva la que había como «anterior» y levanta la obligación de cambiarla y el
+    /// vencimiento de la temporal.
+    /// </summary>
     public void CambiarContrasena(string resumenContrasena, DateTimeOffset ahora, OrigenDelCambio origen)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(resumenContrasena);
+        ResumenContrasenaAnterior = ResumenContrasena;
         ResumenContrasena = resumenContrasena;
         DebeCambiarContrasena = false;
+        ContrasenaTemporalVenceEn = null;
         IntentosFallidos = 0;
         BloqueadoHasta = null;
         MarcarCambiada(ahora, origen);
+    }
+
+    /// <summary>
+    /// Un administrador restablece la contraseña con una temporal ya derivada (DEC-085, DEC-099 punto 11): la cuenta debe
+    /// cambiarla antes de seguir y la temporal vence en <paramref name="venceEn"/>. Se reinician los contadores y se levanta
+    /// el bloqueo por fallos; un bloqueo que puso un administrador no se toca.
+    /// </summary>
+    public Resultado RestablecerContrasena(string resumenTemporal, DateTimeOffset venceEn, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(resumenTemporal);
+        if (Estado == EstadoDeUsuario.Desactivado)
+        {
+            return Resultado.Fallo(ErroresCore.TransicionDeUsuarioInvalida("restablecer la contraseña de", NombreDeEstado(Estado)));
+        }
+
+        ResumenContrasenaAnterior = ResumenContrasena;
+        ResumenContrasena = resumenTemporal;
+        DebeCambiarContrasena = true;
+        ContrasenaTemporalVenceEn = venceEn;
+        if (Estado == EstadoDeUsuario.Bloqueado && BloqueadoPorIntentos)
+        {
+            Estado = EstadoDeUsuario.Activo;
+            BloqueadoPorIntentos = false;
+        }
+
+        ReiniciarContadores();
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    private void ReiniciarContadores()
+    {
+        IntentosFallidos = 0;
+        BloqueadoHasta = null;
+        BloqueosDelDia = 0;
+        DiaDeBloqueos = null;
+        BloqueadoPorIntentos = false;
     }
 
     public static string NombreDeEstado(EstadoDeUsuario estado) => estado switch

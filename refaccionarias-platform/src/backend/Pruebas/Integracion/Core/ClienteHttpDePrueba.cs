@@ -95,9 +95,12 @@ public static class ClienteHttpDePrueba
 
     // ---- usuarios listos para operar ----
 
-    /// <summary>Quita la obligación de cambiar la contraseña, para las pruebas que no son de ese tema.</summary>
+    /// <summary>
+    /// Deja la contraseña como si el usuario ya la hubiera cambiado: sin obligación de cambiarla y sin el vencimiento de la temporal
+    /// (DEC-085). Para las pruebas que no son de ese tema.
+    /// </summary>
     public static Task LiberarDelCambioDeContrasenaAsync(this EscenarioDeSesion e, Guid usuarioId) =>
-        e.EjecutarAsync($"UPDATE core_usuario SET debe_cambiar_contrasena = 0 WHERE id = UUID_TO_BIN('{usuarioId}')");
+        e.EjecutarAsync($"UPDATE core_usuario SET debe_cambiar_contrasena = 0, contrasena_temporal_vence_en = NULL WHERE id = UUID_TO_BIN('{usuarioId}')");
 
     /// <summary>
     /// Crea un usuario con un rol propio (de la empresa indicada) que concede los permisos dados, asignado con el alcance dado (por
@@ -115,7 +118,7 @@ public static class ClienteHttpDePrueba
         var empresa = empresaDelRol ?? EscenarioDeSesion.EmpresaId;
         var concedidos = permisos.Select(p => new ConcesionSolicitada(p, null)).ToList();
         var usuario = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            EscenarioDeSesion.OrganizacionId, empresa, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var destino = alcanceId ?? (alcance == TipoDeAlcance.Empresa ? empresa : EscenarioDeSesion.SucursalId);

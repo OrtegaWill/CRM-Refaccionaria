@@ -1,5 +1,8 @@
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Compartido.Migraciones;
+using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
@@ -15,9 +18,27 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
 {
     private static readonly string Token = EscenarioDeSesion.TokenDeDispositivo;
 
+    /// <summary>
+    /// En producción, con las migraciones al arrancar apagadas, el servidor solo verifica el esquema (ADR-014 D5) y exige cadena y
+    /// carpeta. Estas pruebas no usan base: sustituyen la verificación por <see cref="EsquemaAlDia"/>.
+    /// </summary>
+    private static readonly Dictionary<string, string?> ParaVerificar = new()
+    {
+        ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+        ["Plataforma:BaseDatos:CadenaConexion"] = "Server=127.0.0.1;Port=1;Database=no_se_usa;User=nadie;Password=nada",
+        ["Plataforma:Migraciones:Ruta"] = AppContext.BaseDirectory,
+    };
+
+    private sealed class EsquemaAlDia : IVerificadorDeEsquema
+    {
+        public Task VerificarAsync(EjecutorMigraciones ejecutor, IEnumerable<ModuloDeclaracion> modulos, CancellationToken cancelacion) => Task.CompletedTask;
+    }
+
     private static readonly Dictionary<string, string?> ConToken = new()
     {
         ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+        ["Plataforma:BaseDatos:CadenaConexion"] = ParaVerificar["Plataforma:BaseDatos:CadenaConexion"],
+        ["Plataforma:Migraciones:Ruta"] = AppContext.BaseDirectory,
         ["Plataforma:Dispositivo:Desarrollo:Token"] = Token,
         ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = "00000000-0000-7000-8000-00000000f003",
         ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = "00000000-0000-7000-8000-00000000f0d1",
@@ -115,18 +136,27 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     {
         // La configuración de desarrollo está puesta, pero el anfitrión solo registra la terminal de desarrollo en desarrollo y pruebas.
         using var fabrica = new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
-            .ConServicios(s => s.AddSingleton<IVerificadorDispositivo, VerificadorReal>());
+            .ConServicios(s =>
+            {
+                s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
+                s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+            });
         using var cliente = fabrica.CreateClient();
 
         Assert.IsType<VerificadorReal>(Assert.Single(fabrica.Services.GetServices<IVerificadorDispositivo>()));
-        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")));
+        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
+            .ConServicios(s => s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>())));
     }
 
     [Fact]
     public async Task AC_IT005_9_en_produccion_una_implementacion_real_permite_arrancar()
     {
-        var error = Arrancar(new FabricaAnfitrion().ConEntorno("Production")
-            .ConServicios(s => s.AddSingleton<IVerificadorDispositivo, VerificadorReal>()));
+        var error = Arrancar(new FabricaAnfitrion().ConConfiguracion(ParaVerificar).ConEntorno("Production")
+            .ConServicios(s =>
+            {
+                s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
+                s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+            }));
 
         Assert.Equal(string.Empty, error);
         await IniciarAsync("Production", new VerificadorReal());
@@ -255,7 +285,7 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     }
 
     [Fact]
-    public void Los_valores_de_prueba_por_omision_son_los_de_la_ficha()
+    public void Los_valores_por_omision_son_los_de_DEC_085()
     {
         using var fabrica = new FabricaAnfitrion();
         using var cliente = fabrica.CreateClient();
@@ -263,9 +293,10 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         var opciones = fabrica.Services.GetRequiredService<Microsoft.Extensions.Options.IOptions<Plataforma.Core.Aplicacion.OpcionesDeSesion>>().Value;
 
         Assert.Equal(TimeSpan.FromMinutes(15), opciones.VidaAcceso);
-        Assert.Equal(TimeSpan.FromHours(12), opciones.VidaRenovacion);
+        Assert.Equal(TimeSpan.FromHours(10), opciones.VidaRenovacion);
         Assert.Equal(TimeSpan.FromMinutes(15), opciones.Bloqueo);
         Assert.Equal(600_000, opciones.IteracionesContrasena);
-        Assert.Equal(10, opciones.LongitudMinimaContrasena);
+        Assert.Equal(4, opciones.LongitudMinimaContrasena);
+        Assert.Equal(8, opciones.LongitudMaximaContrasena);
     }
 }
