@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-015 integrada (`8708c8d`). IT-019 actualizada con main (`6441ff5`); su CI con Windows está en curso. IT-020 aprobada por el revisor; se integra después de IT-019. IT-018 en revisión acotada. Aprobador al cierre de la ola (DEC-105). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-019 integrada (`321dc93`), con la CI de Windows en verde. IT-018 aprobada por el revisor y actualizada con main (`a38b50f`). IT-020 aprobada por el revisor y actualizada con main (`33e9322`). Las dos se integran cuando su CI quede en verde; después entra el aprobador de la ola (IT-015 a IT-020). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Diecisiete iteraciones están integradas**, de IT-001 a IT-017:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Dieciocho iteraciones están integradas**, de IT-001 a IT-017 e IT-019:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
