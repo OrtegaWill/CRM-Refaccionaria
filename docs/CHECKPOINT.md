@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-12-01 02:37 UTC. IT-013 integrada (DEC-090). IT-011 en revisión (pull request 13; las verificaciones de secretos y del servidor, en verde; la del frontend no corre porque no hay cambios de frontend). **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
+- Última comprobación del estado real: IT-011 aprobada por el revisor, con dos riesgos de seguridad que esperan la decisión de Ortega. **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -247,7 +247,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Terminada; en revisión (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
+  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Aprobada por el revisor; **espera decisiones de seguridad de Ortega** (usuarios por empresa, escalada, autobloqueo) antes de corregir (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
 - **Pull requests:** del 1 al 12, fusionados; abierto el 13 (IT-011).
 
