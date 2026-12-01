@@ -307,6 +307,12 @@ internal sealed class RepositorioAsignaciones(CoreContexto contexto) : IReposito
         await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
     }
 
+    public async Task<IReadOnlyList<Guid>> EmpresasConAsignacionesAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        await (from a in contexto.Asignaciones.AsNoTracking()
+               join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+               where a.UsuarioId == usuarioId && r.EmpresaId != null
+               select r.EmpresaId!.Value).Distinct().ToListAsync(cancelacion);
+
     public async Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion)
     {
         // Una sola consulta: asignaciones del usuario, rol y permisos que concede. Se agrupa en memoria.

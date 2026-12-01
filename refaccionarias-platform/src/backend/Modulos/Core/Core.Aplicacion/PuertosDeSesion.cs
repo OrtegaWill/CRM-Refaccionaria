@@ -121,6 +121,9 @@ public interface IRepositorioAsignaciones
     /// <summary>Quita la asignación. La entidad debe estar seguida. Es configuración, no una operación confirmada (BR-CORE-005).</summary>
     Task QuitarAsync(AsignacionRol asignacion, CancellationToken cancelacion);
 
+    /// <summary>Las empresas de los roles de todas las asignaciones del usuario, también las de roles sin permisos (DEC-102).</summary>
+    Task<IReadOnlyList<Guid>> EmpresasConAsignacionesAsync(Guid usuarioId, CancellationToken cancelacion);
+
     /// <summary>Todas las asignaciones del usuario con lo que concede cada rol, listas para <see cref="EvaluadorDePermisos"/>.</summary>
     Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion);
 
