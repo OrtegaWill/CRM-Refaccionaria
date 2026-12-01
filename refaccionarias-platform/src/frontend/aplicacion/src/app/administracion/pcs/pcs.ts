@@ -85,7 +85,7 @@ const ACCIONES: Readonly<Record<AccionDeDispositivo, Textos>> = {
  */
 @Component({
   selector: 'app-pcs',
-  imports: [Aviso, Boton, EstadoVacio, Segmentado, Selector, Tabla, Tecla],
+  imports: [Aviso, Boton, EstadoVacio, Selector, Tabla, Tecla],
   templateUrl: './pcs.html',
   styleUrl: '../compartido/estilos.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -109,22 +109,22 @@ export class Pcs {
   protected readonly ocupada = signal(false);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
-  protected readonly estado = signal<FiltroDeEstado>('todos');
+  protected readonly estado = signal<FiltroDeEstado | null>('todos');
   protected readonly tipo = signal<FiltroDeTipo | null>('todos');
 
   protected readonly paginas = computed(() =>
     Math.max(1, Math.ceil(this.total() / TAMANO_DE_PAGINA)),
   );
   protected readonly hayFiltro = computed(
-    () => this.estado() !== 'todos' || (this.tipo() ?? 'todos') !== 'todos',
+    () => (this.estado() ?? 'todos') !== 'todos' || (this.tipo() ?? 'todos') !== 'todos',
   );
 
-  protected readonly opcionesEstado = [
-    { valor: 'todos' as FiltroDeEstado, etiqueta: 'Todas' },
-    { valor: 'pendiente' as FiltroDeEstado, etiqueta: 'Pendientes' },
-    { valor: 'activa' as FiltroDeEstado, etiqueta: 'Activas' },
-    { valor: 'suspendida' as FiltroDeEstado, etiqueta: 'Suspendidas' },
-    { valor: 'revocada' as FiltroDeEstado, etiqueta: 'Revocadas' },
+  protected readonly opcionesEstado: readonly OpcionSelector<FiltroDeEstado>[] = [
+    { valor: 'todos', etiqueta: 'Todos los estados' },
+    { valor: 'pendiente', etiqueta: 'Pendientes' },
+    { valor: 'activa', etiqueta: 'Activas' },
+    { valor: 'suspendida', etiqueta: 'Suspendidas' },
+    { valor: 'revocada', etiqueta: 'Revocadas' },
   ];
   protected readonly opcionesTipo: readonly OpcionSelector<FiltroDeTipo>[] = [
     { valor: 'todos', etiqueta: 'Todos los tipos' },
@@ -182,7 +182,7 @@ export class Pcs {
     const mia = ++this.consulta;
     this.cargando.set(true);
     this.error.set(null);
-    const estado = this.estado();
+    const estado = this.estado() ?? 'todos';
     const tipo = this.tipo() ?? 'todos';
     const r = await this.api.listar({
       pagina: this.pagina(),

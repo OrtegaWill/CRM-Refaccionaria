@@ -12,8 +12,8 @@
     </ui-estado-vacio>
   } @else {
     <div class="herramientas">
-      <ui-segmentado
-        etiqueta="Filtrar por estado"
+      <ui-selector
+        etiqueta="Estado de la PC"
         [opciones]="opcionesEstado"
         [valor]="estado()"
         (valorChange)="cambiarEstado($event)"
