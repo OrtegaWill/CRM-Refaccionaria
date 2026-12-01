@@ -146,3 +146,35 @@ Si algo de esta lista falla, devolver la lista exacta de fallos al programador. 
    - **Compleja:** programador → revisor → aprobador → el coordinador fusiona.
 
 Motivo: evitar otra saturación como la de IT-015, cuya corrida de pruebas pasó más de un día al 151 % de CPU. Esta regla prevalece sobre DEC-098 (E) y ajusta DEC-103 (el tope de la batería del servidor baja a 10 minutos).
+
+## Optimización de revisiones, pruebas y tokens (DEC-105, regla fija)
+
+Ajusta DEC-098 y DEC-104. Si se contradicen, vale esta.
+
+1. **El aprobador entra solo al cierre de cada ola o módulo.** Revisa en conjunto todo lo integrado de la ola, con una sola demo contra el servidor real. No interviene por iteración.
+2. **El revisor trabaja acotado.**
+   - Solo lee el diff, la ficha IT-nnn y los archivos tocados.
+   - Corre solo `dotnet test --filter` del módulo afectado, o las pruebas del frontend de los archivos tocados.
+   - No hace sondas ni demos.
+   - Hace como máximo 3 mutaciones dirigidas.
+   - Su reporte tiene 20 líneas como máximo: PASA o FALLA, con `archivo:línea`.
+   - **Hay como máximo 2 ciclos.** Al segundo fallo, escala al coordinador y no hay un tercero.
+3. **Pruebas acotadas.**
+   - Solo en tareas complejas, con un tope de 10 minutos.
+   - **Una sola corrida de integración .NET a la vez en todo el servidor**, con el candado `flock /tmp/claude-0/pruebas.lock`.
+   - **Un MySQL reutilizable compartido:** el contenedor `plataforma-mysql-pruebas` lo levanta el coordinador. Cada corrida usa una base propia y la borra al terminar. Se baja al cerrar la ola.
+   - **La batería completa la corre solo la CI de GitHub.** En local, solo lo filtrado.
+   - Mutaciones: el programador hace una por criterio y el revisor, como máximo 3.
+4. **Modelos.**
+   - **Haiku** para checklists, revisión de tareas simples y pasadas cortas.
+   - **Sonnet** para la primera revisión de una tarea compleja.
+   - **Opus** para el aprobador y el coordinador.
+5. **Simple:** el coordinador aprueba y fusiona, sin revisor ni aprobador. **Compleja:** revisor por iteración y aprobador al cierre de la ola.
+6. **Tokens.**
+   - **Encargos cortos,** que remiten a la ficha y a secciones exactas sin copiar el contexto.
+   - **Reportes de 40 líneas como máximo** para programadores y de 20 para revisores.
+   - **Los agentes se continúan con SendMessage** en lugar de relanzarlos.
+   - **Fichas breves:** alcance, criterios y reserva.
+   - **Un checkpoint por cambio de estado real,** agrupado.
+   - **Respuestas cortas a Ortega:** una tabla de estado y solo las decisiones que le tocan.
+7. **Integración por lote.** Las iteraciones de una ola se integran juntas cuando es posible, y la CI corre una vez por lote.

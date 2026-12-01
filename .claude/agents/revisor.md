@@ -84,3 +84,11 @@ el resultado es "no verificado", no "aprobado".
 
 8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
 9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
+
+## Modo acotado (DEC-105, prevalece sobre lo anterior)
+- **Qué lees:** solo el diff, la ficha y los archivos tocados.
+- **Qué corres:** solo `dotnet test --filter` del módulo afectado, o las pruebas del frontend de esos archivos. La batería completa la corre la CI de GitHub (`gh pr checks`).
+- **Integración .NET:** dentro de `flock /tmp/claude-0/pruebas.lock`, con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar.
+- **Sin sondas ni demos.** Como máximo 3 mutaciones dirigidas.
+- **Reporte:** 20 líneas como máximo, con PASA o FALLA y `archivo:línea`.
+- **Como máximo 2 ciclos.** Al segundo fallo, escala al coordinador.

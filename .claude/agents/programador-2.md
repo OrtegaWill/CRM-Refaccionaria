@@ -95,3 +95,9 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 
 8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
 9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
+
+## Pruebas y reportes (DEC-105, prevalece sobre lo anterior)
+- **En local** corre solo las pruebas filtradas de tu módulo o de los archivos tocados. La batería completa la corre la CI de GitHub: abre o actualiza el pull request y revisa `gh pr checks`.
+- **Integración .NET** (solo en tareas complejas): dentro de `flock /tmp/claude-0/pruebas.lock`, con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
+- **Mutaciones:** una por criterio.
+- **Reporte:** 40 líneas como máximo.
