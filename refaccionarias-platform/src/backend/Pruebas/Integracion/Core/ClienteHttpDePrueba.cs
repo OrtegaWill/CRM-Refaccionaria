@@ -117,10 +117,10 @@ public static class ClienteHttpDePrueba
         var usuario = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var destino = alcanceId ?? (alcance == TipoDeAlcance.Empresa ? empresa : EscenarioDeSesion.SucursalId);
         var asignada = await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, usuario.Id, rol.Id, alcance, destino, OrigenDelCambio.Anonimo, CancellationToken.None));
+            EscenarioDeSesion.OrganizacionId, empresa, usuario.Id, rol.Id, alcance, destino, SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
         Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
         if (liberarDelCambioDeContrasena)
         {
@@ -147,9 +147,12 @@ public static class ClienteHttpDePrueba
 
     /// <summary>Un administrador con sesión abierta: devuelve su usuario, su rol y su token.</summary>
     public static async Task<(UsuarioDto Usuario, RolDetalleDto Rol, string Token)> AdministradorConSesionAsync(
-        this EscenarioDeSesion e, string nombre = "admin", Guid? empresaId = null)
+        this EscenarioDeSesion e, string nombre = "admin", Guid? empresaId = null, params string[] permisosAdicionales)
     {
-        var (usuario, rol) = await e.CrearAdministradorAsync(nombre, empresaId);
+        // Quien administra roles solo concede lo que tiene (DEC-091): para crear roles con permisos de otros módulos, los necesita.
+        var (usuario, rol) = permisosAdicionales.Length == 0
+            ? await e.CrearAdministradorAsync(nombre, empresaId)
+            : await e.CrearAdministradorAsync(nombre, empresaId, [.. PermisosDeAdministrador, .. permisosAdicionales]);
         return (usuario, rol, await e.TokenDeAsync(nombre));
     }
 

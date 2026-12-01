@@ -210,10 +210,10 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         // Ana entra por un rol sin permisos aquí; el rol que da el permiso lo tiene en otra sucursal, luego aquí, luego en toda la empresa.
         var (ana, _) = await e.CrearUsuarioConRolAsync("ana", [], TipoDeAlcance.Sucursal);
         var rolConPermiso = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, new DatosDeRol("lee", [new ConcesionSolicitada(ModuloDeCanalPrueba.Leer, null)]), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, new DatosDeRol("lee", [new ConcesionSolicitada(ModuloDeCanalPrueba.Leer, null)]), SolicitanteDePrueba.Con([ModuloDeCanalPrueba.Leer]), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         Task<Plataforma.Compartido.Resultado<AsignacionRolDto>> Asignar(TipoDeAlcance tipo, Guid alcance) =>
             e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-                EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, ana.Id, rolConPermiso.Id, tipo, alcance, OrigenDelCambio.Anonimo, CancellationToken.None));
+                EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, ana.Id, rolConPermiso.Id, tipo, alcance, SolicitanteDePrueba.Con([ModuloDeCanalPrueba.Leer]), OrigenDelCambio.Anonimo, CancellationToken.None));
         var token = await e.TokenDeAsync("ana");
 
         Assert.True((await Asignar(TipoDeAlcance.Sucursal, EscenarioDeSesion.OtraSucursalId)).EsCorrecto);
@@ -284,7 +284,7 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         var token = await e.TokenDeAsync("ana");
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync(Cosa, token)).Estado);
 
-        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         AssertError(await e.ObtenerAsync(Cosa, token), HttpStatusCode.Unauthorized, "autenticacion", "core.sesion.no_valida");
     }
@@ -298,10 +298,13 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         var token = await e.TokenDeAsync("ana");
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync(Cosa, token)).Estado);
 
-        // El administrador suspende la sucursal en la que opera Ana, que es también la suya: su propia sesión también cae.
-        var suspension = await e.PublicarAsync($"/api/v1/core/sucursales/{EscenarioDeSesion.SucursalId}/suspender", admin);
+        // Se suspende la sucursal en la que opera Ana, que es también la del administrador: su propia sesión también cae. Por la ruta
+        // no se puede (DEC-091, punto 3: no se suspende la sucursal de la propia sesión), así que lo hace el caso de uso, como lo haría
+        // un administrador desde otra sucursal.
+        var suspension = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(
+            EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.Empty, OrigenDelCambio.Anonimo, CancellationToken.None));
 
-        Assert.Equal(HttpStatusCode.OK, suspension.Estado);
+        Assert.True(suspension.EsCorrecto);
         foreach (var ruta in new[] { Cosa, "/api/v1/prueba/solo-sesion", "/api/v1/core/sesiones/permisos", "/api/v1/core/sucursales" })
         {
             AssertError(await e.ObtenerAsync(ruta, token), HttpStatusCode.Unauthorized, "autenticacion", "core.sesion.no_valida");
@@ -447,7 +450,7 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         var (_, rol) = await e.CrearUsuarioConRolAsync("ana", [ModuloDeCanalPrueba.Leer]);
         await e.CrearUsuarioConRolAsync("beto", [ModuloDeCanalPrueba.Escribir]);
         var (_, rolConLimite) = await e.CrearUsuarioConRolAsync("con-limite", []);
-        var admin = await e.AdministradorConSesionAsync();
+        var admin = await e.AdministradorConSesionAsync("admin", null, "prueba.descuento.manual");
         var edicion = await e.ReemplazarAsync($"/api/v1/core/roles/{rolConLimite.Id}", admin.Token, new
         {
             version = rolConLimite.Version,

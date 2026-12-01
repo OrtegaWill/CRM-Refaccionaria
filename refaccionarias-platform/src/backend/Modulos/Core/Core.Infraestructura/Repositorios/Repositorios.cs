@@ -162,6 +162,27 @@ internal sealed class RepositorioUsuarios(CoreContexto contexto) : IRepositorioU
                 .OrderBy(u => u.NombreAcceso),
             pagina,
             cancelacion);
+
+    /// <summary>Usuarios de la organización visibles para la empresa (DEC-091, punto 1).</summary>
+    private IQueryable<Usuario> VisiblesPara(Guid organizacionId, Guid empresaId) =>
+        contexto.Usuarios.Where(u => u.OrganizacionId == organizacionId
+            && (contexto.Asignaciones.Any(a => a.UsuarioId == u.Id && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))
+                || (!contexto.Asignaciones.Any(a => a.UsuarioId == u.Id)
+                    && (u.CreadoPor == null
+                        || contexto.Asignaciones.Any(a => a.UsuarioId == u.CreadoPor && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))))));
+
+    public Task<Usuario?> BuscarDeEmpresaAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion) =>
+        VisiblesPara(organizacionId, empresaId).AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancelacion);
+
+    public Task<Usuario?> BuscarDeEmpresaParaModificarAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion) =>
+        VisiblesPara(organizacionId, empresaId).SingleOrDefaultAsync(u => u.Id == id, cancelacion);
+
+    public Task<PaginaDeDatos<Usuario>> ListarDeEmpresaPaginaAsync(
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Paginacion.PaginarAsync(
+            VisiblesPara(organizacionId, empresaId).AsNoTracking().Where(u => estado == null || u.Estado == estado).OrderBy(u => u.NombreAcceso),
+            pagina,
+            cancelacion);
 }
 
 internal sealed class RepositorioRoles(CoreContexto contexto) : IRepositorioRoles
@@ -248,6 +269,14 @@ internal sealed class RepositorioAsignaciones(CoreContexto contexto) : IReposito
 
     public async Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioAsync(Guid usuarioId, CancellationToken cancelacion) =>
         await contexto.Asignaciones.AsNoTracking().Where(a => a.UsuarioId == usuarioId).OrderBy(a => a.CreadoEn).ThenBy(a => a.Id).ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioEnEmpresaAsync(Guid usuarioId, Guid empresaId, CancellationToken cancelacion) =>
+        await (from a in contexto.Asignaciones.AsNoTracking()
+               join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+               where a.UsuarioId == usuarioId && r.EmpresaId == empresaId
+               orderby a.CreadoEn, a.Id
+               select a)
+        .ToListAsync(cancelacion);
 
     public Task<AsignacionRol?> BuscarParaModificarAsync(Guid usuarioId, Guid asignacionId, CancellationToken cancelacion) =>
         contexto.Asignaciones.SingleOrDefaultAsync(a => a.UsuarioId == usuarioId && a.Id == asignacionId, cancelacion);

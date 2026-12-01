@@ -177,7 +177,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
     }
 
     [Fact]
-    public async Task AC_IT011_7_DEC_080_una_asignacion_con_alcance_fuera_de_la_empresa_del_rol_se_rechaza_con_422_y_no_se_guarda()
+    public async Task AC_IT011_7_DEC_080_una_asignacion_con_alcance_de_la_organizacion_se_rechaza_con_422_y_no_se_guarda()
     {
         var (e, _, _, token) = await NuevoAsync();
         using var _ = e;
@@ -185,20 +185,32 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         var rol = (await e.PublicarAsync("/api/v1/core/roles", token, new { nombre = "Rol de Ana", permisos = Array.Empty<object>() })).Cuerpo.GetProperty("id").GetGuid();
         var antes = await e.VolcarAsync("core_asignacion_rol");
 
-        var fuera = new[]
-        {
-            Asignacion(rol, "empresa", EscenarioDeSesion.OtraEmpresaId),
-            Asignacion(rol, "sucursal", EscenarioDeSesion.SucursalDeOtraEmpresaId),
-            Asignacion(rol, "organizacion", EscenarioDeSesion.OrganizacionId),
-        };
-        foreach (var cuerpo in fuera)
-        {
-            var r = await e.PublicarAsync(DeUsuario(id, "/asignaciones"), token, cuerpo);
-            Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
-            Assert.Equal("regla-negocio", r.Tipo);
-            Assert.Equal("core.asignacion.fuera_de_la_empresa", r.Codigo);
-        }
+        var r = await e.PublicarAsync(DeUsuario(id, "/asignaciones"), token, Asignacion(rol, "organizacion", EscenarioDeSesion.OrganizacionId));
 
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+        Assert.Equal("regla-negocio", r.Tipo);
+        Assert.Equal("core.asignacion.fuera_de_la_empresa", r.Codigo);
+        Assert.Equal(antes, await e.VolcarAsync("core_asignacion_rol"));
+    }
+
+    [Fact]
+    public async Task AC_IT011_7_DEC_091_DEC_076_una_empresa_o_sucursal_de_otra_empresa_de_la_organizacion_responde_404_y_no_se_guarda()
+    {
+        var (e, _, _, token) = await NuevoAsync();
+        using var _ = e;
+        var id = (await e.PublicarAsync(Usuarios, token, Alta("ana"))).Cuerpo.GetProperty("id").GetGuid();
+        var rol = (await e.PublicarAsync("/api/v1/core/roles", token, new { nombre = "Rol de Ana", permisos = Array.Empty<object>() })).Cuerpo.GetProperty("id").GetGuid();
+        var antes = await e.VolcarAsync("core_asignacion_rol");
+
+        var otraEmpresa = await e.PublicarAsync(DeUsuario(id, "/asignaciones"), token, Asignacion(rol, "empresa", EscenarioDeSesion.OtraEmpresaId));
+        var otraSucursal = await e.PublicarAsync(DeUsuario(id, "/asignaciones"), token, Asignacion(rol, "sucursal", EscenarioDeSesion.SucursalDeOtraEmpresaId));
+        var inexistente = await e.PublicarAsync(DeUsuario(id, "/asignaciones"), token, Asignacion(rol, "empresa", Guid.NewGuid()));
+
+        Assert.Equal(HttpStatusCode.NotFound, otraEmpresa.Estado);
+        Assert.Equal(HttpStatusCode.NotFound, otraSucursal.Estado);
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.Estado);
+        Assert.Equal(inexistente.Codigo, otraEmpresa.Codigo);
+        Assert.Equal(inexistente.Codigo, otraSucursal.Codigo);
         Assert.Equal(antes, await e.VolcarAsync("core_asignacion_rol"));
     }
 

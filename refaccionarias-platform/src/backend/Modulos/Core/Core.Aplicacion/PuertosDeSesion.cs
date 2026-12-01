@@ -30,6 +30,21 @@ public interface IRepositorioUsuarios
     Task GuardarAsync(CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
+
+    // Administración de usuarios por empresa (DEC-091, punto 1). Un usuario es visible para una empresa si tiene alguna asignación
+    // de un rol de esa empresa o, mientras no tiene ninguna asignación, si lo creó alguien con una asignación en esa empresa
+    // (así crear un usuario y darle su primera asignación se puede hacer desde la misma empresa, sin cambio de esquema). Un
+    // usuario sin asignaciones y sin creador (sembrado por el sistema, no por una sesión) no es de nadie: lo ve cualquier
+    // administrador de la organización, que lo reclama al asignarle su primer rol.
+
+    /// <summary>Solo lectura. El usuario si es visible para la empresa; nulo si no existe, es de otra organización o no es visible.</summary>
+    Task<Usuario?> BuscarDeEmpresaAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion);
+
+    /// <summary>Como <see cref="BuscarDeEmpresaAsync"/>, pero la entidad queda seguida para modificarla.</summary>
+    Task<Usuario?> BuscarDeEmpresaParaModificarAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion);
+
+    Task<PaginaDeDatos<Usuario>> ListarDeEmpresaPaginaAsync(
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
 }
 
 /// <summary>
@@ -86,6 +101,9 @@ public interface IRepositorioAsignaciones
     Task<bool> CubreSucursalAsync(Guid usuarioId, UbicacionDeSucursal sucursal, CancellationToken cancelacion);
 
     Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioAsync(Guid usuarioId, CancellationToken cancelacion);
+
+    /// <summary>Las asignaciones del usuario cuyo rol es de la empresa: lo único que un administrador de esa empresa ve (DEC-091).</summary>
+    Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioEnEmpresaAsync(Guid usuarioId, Guid empresaId, CancellationToken cancelacion);
 
     /// <summary>Busca para modificar una asignación del usuario; nula si no es de ese usuario.</summary>
     Task<AsignacionRol?> BuscarParaModificarAsync(Guid usuarioId, Guid asignacionId, CancellationToken cancelacion);

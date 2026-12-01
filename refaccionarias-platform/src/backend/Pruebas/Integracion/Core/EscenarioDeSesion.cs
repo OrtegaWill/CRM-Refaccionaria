@@ -218,7 +218,7 @@ public sealed class EscenarioDeSesion : IDisposable
         if (alcance is { } tipo)
         {
             var rol = (await EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
-                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, new DatosDeRol("rol-" + nombreAcceso, null), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, new DatosDeRol("rol-" + nombreAcceso, null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
             var id = alcanceId ?? tipo switch
             {
                 TipoDeAlcance.Organizacion => OrganizacionId,
@@ -236,7 +236,7 @@ public sealed class EscenarioDeSesion : IDisposable
             }
 
             var asignada = await EnOperacionAsync(s => s.GetRequiredService<AsignarRol>()
-                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, usuario.Id, rol.Id, tipo, id, OrigenDelCambio.Anonimo, CancellationToken.None));
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, usuario.Id, rol.Id, tipo, id, SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None));
             Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
         }
 

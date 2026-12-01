@@ -25,6 +25,8 @@ public static class ErroresCore
     public const string CodigoRolSemillaNoEditable = "core.rol.semilla_no_editable";
     public const string CodigoPermisoDesconocido = "core.rol.permiso_desconocido";
     public const string CodigoAsignacionFueraDeLaEmpresa = "core.asignacion.fuera_de_la_empresa";
+    public const string CodigoEscaladaDePermisos = "core.rol.escalada_de_permisos";
+    public const string CodigoSucursalDeLaSesion = "core.sucursal.es_la_de_la_sesion";
     public const string CodigoUltimoAdministrador = "core.empresa.ultimo_administrador";
 
     // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
@@ -82,6 +84,13 @@ public static class ErroresCore
 
     public static ErrorRegla AsignacionFueraDeLaEmpresa() =>
         new(CodigoAsignacionFueraDeLaEmpresa, "Un rol solo se asigna con alcance dentro de su empresa: la empresa o una de sus sucursales (DEC-080).");
+
+    /// <summary>No nombra el permiso: quien no lo tiene no debe aprender cuáles existen ni cuáles se le niegan (DEC-091, punto 2).</summary>
+    public static ErrorRegla EscaladaDePermisos() =>
+        new(CodigoEscaladaDePermisos, "No se puede conceder ni asignar un permiso que usted no tiene, ni con un límite mayor que el suyo (DEC-091).");
+
+    public static ErrorRegla SucursalDeLaSesion(string accion) =>
+        new(CodigoSucursalDeLaSesion, $"No se puede {accion} la sucursal de la propia sesión; hágalo desde otra sucursal (DEC-091).");
 
     public static ErrorRegla UltimoAdministrador() =>
         new(CodigoUltimoAdministrador, "No se puede quitar al último administrador de la empresa (SPEC-CORE-001 §7).");

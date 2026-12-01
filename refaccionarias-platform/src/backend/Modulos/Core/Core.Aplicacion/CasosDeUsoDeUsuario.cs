@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
@@ -87,11 +88,11 @@ public abstract class CambiarEstadoDeUsuario(
     protected abstract Resultado Aplicar(Usuario usuario, DateTimeOffset ahora, OrigenDelCambio origen);
 
     public Task<Resultado<UsuarioDto>> EjecutarAsync(
-        Guid organizacionId, Guid usuarioId, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid organizacionId, Guid empresaId, Guid usuarioId, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
-                var usuario = await usuarios.BuscarParaModificarAsync(organizacionId, usuarioId, ct);
+                var usuario = await usuarios.BuscarDeEmpresaParaModificarAsync(organizacionId, empresaId, usuarioId, ct);
                 if (usuario is null)
                 {
                     return Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Usuario"));
@@ -163,11 +164,11 @@ public sealed class ReactivarUsuario(IConexionOperacion operacion, IRepositorioU
 public sealed class EditarUsuario(IConexionOperacion operacion, IRepositorioUsuarios usuarios, IReloj reloj)
 {
     public Task<Resultado<UsuarioDto>> EjecutarAsync(
-        Guid organizacionId, Guid usuarioId, int versionEsperada, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid organizacionId, Guid empresaId, Guid usuarioId, int versionEsperada, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
-                var usuario = await usuarios.BuscarParaModificarAsync(organizacionId, usuarioId, ct);
+                var usuario = await usuarios.BuscarDeEmpresaParaModificarAsync(organizacionId, empresaId, usuarioId, ct);
                 if (usuario is null)
                 {
                     return Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Usuario"));
@@ -196,7 +197,8 @@ public sealed class EditarUsuario(IConexionOperacion operacion, IRepositorioUsua
 /// <summary>
 /// Asigna un rol a un usuario con un alcance (FR-CORE-004). El usuario es de la organización; el rol, de la empresa de la sesión
 /// (un rol de otra empresa, o uno semilla, se trata como inexistente para quien administra: SPEC-CORE-001 §7). El alcance debe
-/// estar dentro de la empresa del rol: la empresa o una de sus sucursales, nunca la organización ni otra empresa (DEC-080).
+/// estar dentro de la empresa del rol: la empresa o una de sus sucursales; la organización se rechaza con 422 y otra empresa o
+/// una sucursal de otra empresa responde como inexistente (DEC-080, DEC-091).
 /// </summary>
 public sealed class AsignarRol(
     IConexionOperacion operacion,
@@ -207,6 +209,7 @@ public sealed class AsignarRol(
     IReloj reloj,
     IGeneradorIdentificador identificadores)
 {
+    // solicitante: los permisos de quien asigna; el rol no puede contener nada que él no tenga (DEC-091, punto 2).
     public Task<Resultado<AsignacionRolDto>> EjecutarAsync(
         Guid organizacionId,
         Guid empresaId,
@@ -214,12 +217,13 @@ public sealed class AsignarRol(
         Guid rolId,
         TipoDeAlcance tipoAlcance,
         Guid alcanceId,
+        ConjuntoDePermisos solicitante,
         OrigenDelCambio origen,
         CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
-                if (await usuarios.BuscarAsync(organizacionId, usuarioId, ct) is null)
+                if (await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, ct) is null)
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.NoExiste("Usuario"));
                 }
@@ -247,6 +251,12 @@ public sealed class AsignarRol(
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionFueraDeLaEmpresa());
                 }
 
+                var concedidos = await roles.PermisosDelRolAsync(rolId, ct);
+                if (ControlDeEscalada.Excede(solicitante, concedidos.Select(c => (c.Permiso, c.Limite))))
+                {
+                    return Resultado.Fallo<AsignacionRolDto>(ErroresCore.EscaladaDePermisos());
+                }
+
                 if (await asignaciones.ExisteAsync(usuarioId, rolId, tipoAlcance, alcanceId, ct))
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionRepetida());
@@ -266,7 +276,7 @@ public sealed class AsignarRol(
             },
             cancelacion);
 
-    /// <returns>Nulo si el alcance no existe en la organización; verdadero si está dentro de la empresa del rol.</returns>
+    /// <returns>Nulo si el alcance no existe para quien asigna (inexistente o de otra empresa); verdadero si está dentro de la empresa del rol; falso si es la organización.</returns>
     private async Task<bool?> AlcanceDeLaEmpresaAsync(Guid organizacionId, Guid empresaDelRol, TipoDeAlcance tipo, Guid alcanceId, CancellationToken cancelacion)
     {
         switch (tipo)
@@ -274,12 +284,12 @@ public sealed class AsignarRol(
             case TipoDeAlcance.Organizacion:
                 return alcanceId == organizacionId ? false : null;
             case TipoDeAlcance.Empresa:
-                // Una empresa de otra organización no existe para quien pregunta; una de la misma organización, pero
-                // distinta de la del rol, existe y queda fuera.
-                return await sucursales.ExisteEmpresaAsync(organizacionId, alcanceId, cancelacion) ? alcanceId == empresaDelRol : null;
+                // Otra empresa, aunque sea de la misma organización, no existe para quien asigna (DEC-091 y DEC-076 A): la
+                // respuesta no distingue una empresa ajena de una inexistente.
+                return alcanceId == empresaDelRol && await sucursales.ExisteEmpresaAsync(organizacionId, alcanceId, cancelacion) ? true : null;
             case TipoDeAlcance.Sucursal:
                 var ubicacion = await sucursales.BuscarUbicacionAsync(alcanceId, cancelacion);
-                return ubicacion?.OrganizacionId == organizacionId ? ubicacion.EmpresaId == empresaDelRol : null;
+                return ubicacion?.OrganizacionId == organizacionId && ubicacion.EmpresaId == empresaDelRol ? true : null;
             default:
                 return null;
         }
@@ -302,7 +312,7 @@ public sealed class QuitarAsignacion(
         operacion.EjecutarAsync(
             async ct =>
             {
-                if (await usuarios.BuscarAsync(organizacionId, usuarioId, ct) is null)
+                if (await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, ct) is null)
                 {
                     return Resultado.Fallo(ErroresCore.NoExiste("Usuario"));
                 }

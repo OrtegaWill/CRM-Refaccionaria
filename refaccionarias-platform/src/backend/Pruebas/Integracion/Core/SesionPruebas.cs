@@ -284,7 +284,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
     {
         using var e = await NuevoEscenarioAsync();
         var usuario = await e.CrearUsuarioAsync("ana");
-        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         var resultado = await e.IniciarAsync("ana");
 
@@ -293,7 +293,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal(0, await e.ContarAsync("core_sesion", "estado = 'activa'"));
 
         // Un administrador lo desbloquea y puede entrar.
-        await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
         Assert.NotNull(await e.IniciarCorrectamenteAsync("ana"));
     }
 
@@ -302,7 +302,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
     {
         using var e = await NuevoEscenarioAsync();
         var usuario = await e.CrearUsuarioAsync("ana");
-        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         e.Reloj.Avanzar(TimeSpan.FromDays(30));
 
@@ -317,7 +317,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var sesion = await e.IniciarCorrectamenteAsync("ana");
         Assert.True((await e.ValidarAsync(sesion.Tokens.TokenAcceso)).EsCorrecto);
 
-        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         var validada = await e.ValidarAsync(sesion.Tokens.TokenAcceso);
         Assert.False(validada.EsCorrecto);
@@ -336,7 +336,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var usuario = await e.CrearUsuarioAsync("ana");
         var sesion = await e.IniciarCorrectamenteAsync("ana");
 
-        await e.EnOperacionAsync(s => s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         Assert.False((await e.ValidarAsync(sesion.Tokens.TokenAcceso)).EsCorrecto);
         Assert.Equal(RechazoDeInicio.Credenciales, (await e.IniciarAsync("ana")).Valor.Rechazo);
@@ -589,7 +589,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var admin = OrigenDelCambio.Anonimo;
 
         var suspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>()
-            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, admin, CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.Empty, admin, CancellationToken.None));
         Assert.True(suspendida.EsCorrecto);
 
         var nueva = await e.IniciarAsync("ana");
@@ -745,7 +745,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var sesion = await e.IniciarCorrectamenteAsync("ana");
 
         await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>()
-            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, OrigenDelCambio.Anonimo, CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.Empty, OrigenDelCambio.Anonimo, CancellationToken.None));
         var rechazada = await e.RenovarAsync(sesion.Tokens.TokenRenovacion);
 
         Assert.Equal(RechazoDeRenovacion.Sesion, rechazada.Valor.Rechazo);

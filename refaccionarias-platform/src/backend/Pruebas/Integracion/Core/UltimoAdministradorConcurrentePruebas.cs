@@ -73,15 +73,15 @@ public sealed class UltimoAdministradorConcurrentePruebas(MySqlDesechable mysql)
 
     private static readonly Dictionary<string, Quitar> Operaciones = new()
     {
-        ["desactivar"] = (e, a) => e.EnOperacionAsync(async s => (Resultado)await s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(Organizacion, a.Usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None)),
-        ["bloquear"] = (e, a) => e.EnOperacionAsync(async s => (Resultado)await s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, a.Usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None)),
+        ["desactivar"] = (e, a) => e.EnOperacionAsync(async s => (Resultado)await s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, a.Usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None)),
+        ["bloquear"] = (e, a) => e.EnOperacionAsync(async s => (Resultado)await s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, a.Usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None)),
         ["quitar-asignacion"] = async (e, a) =>
         {
             var asignacion = Guid.Parse(await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM core_asignacion_rol WHERE usuario_id = UUID_TO_BIN('{a.Usuario.Id}')"));
             return await e.EnOperacionAsync(s => s.GetRequiredService<QuitarAsignacion>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, a.Usuario.Id, asignacion, CancellationToken.None));
         },
         ["editar-rol"] = (e, a) => e.EnOperacionAsync(async s => (Resultado)await s.GetRequiredService<EditarRol>().EjecutarAsync(
-            EscenarioDeSesion.EmpresaId, a.Rol.Id, a.Rol.Version, new DatosDeRol(a.Rol.Nombre, []), OrigenDelCambio.Anonimo, CancellationToken.None)),
+            EscenarioDeSesion.EmpresaId, a.Rol.Id, a.Rol.Version, new DatosDeRol(a.Rol.Nombre, []), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None)),
     };
 
     [Theory]

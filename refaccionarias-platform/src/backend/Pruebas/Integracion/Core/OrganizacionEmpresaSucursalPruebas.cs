@@ -331,7 +331,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
         var (_, empresa) = await OrganizacionConEmpresaAsync(e);
         var sucursal = (await CrearSucursalAsync(e, empresa.Id, "MATRIZ")).Valor;
 
-        var suspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
+        var suspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
         Assert.True(suspendida.EsCorrecto);
         Assert.Equal(EstadoSucursal.Suspendida, suspendida.Valor.Estado);
         Assert.Equal(2, suspendida.Valor.Version);
@@ -352,8 +352,8 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
         var sucursal = (await CrearSucursalAsync(e, empresa.Id, "MATRIZ")).Valor;
 
         var reactivarActiva = await e.EnOperacionAsync(s => s.GetRequiredService<ReactivarSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
-        await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
-        var suspenderSuspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
+        var suspenderSuspendida = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
 
         Assert.Equal(ErroresCore.CodigoTransicionInvalida, reactivarActiva.Error!.Codigo);
         Assert.Equal(ErroresCore.CodigoTransicionInvalida, suspenderSuspendida.Error!.Codigo);
@@ -368,7 +368,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
         var sucursal = (await CrearSucursalAsync(e, empresa.Id, "MATRIZ")).Valor;
         e.Impedimento.Motivos = ["Hay turnos abiertos.", "Hay órdenes en proceso."];
 
-        var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
+        var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
 
         Assert.False(resultado.EsCorrecto);
         Assert.Equal(ErroresCore.CodigoSuspensionImpedida, resultado.Error!.Codigo);
@@ -379,7 +379,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
 
         // Cuando el impedimento desaparece, la misma suspensión procede.
         e.Impedimento.Motivos = [];
-        var despues = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
+        var despues = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
         Assert.True(despues.EsCorrecto);
     }
 
@@ -463,7 +463,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
         var segunda = (await CrearEmpresaAsync(e, organizacion.Id, DatosValidos with { IdentificadorFiscal = "ZZZ999999AA9" })).Valor;
         var sucursal = (await CrearSucursalAsync(e, primera.Id, "MATRIZ")).Valor;
 
-        var suspension = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(segunda.Id, sucursal.Id, Origen, CancellationToken.None));
+        var suspension = await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(segunda.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
         var edicion = await e.EnOperacionAsync(s => s.GetRequiredService<EditarSucursal>().EjecutarAsync(segunda.Id, sucursal.Id, 1, "Intrusa", Origen, CancellationToken.None));
 
         Assert.Equal(ErroresCore.CodigoNoExiste, suspension.Error!.Codigo);
@@ -481,7 +481,7 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
         var sucursal = (await CrearSucursalAsync(e, empresa.Id, "MATRIZ", "Matriz Ficticia")).Valor;
 
         var activa = await e.EnOperacionAsync(s => s.GetRequiredService<ISucursales>().ConsultarAsync(empresa.Id, sucursal.Id, CancellationToken.None));
-        await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Origen, CancellationToken.None));
+        await e.EnOperacionAsync(s => s.GetRequiredService<SuspenderSucursal>().EjecutarAsync(empresa.Id, sucursal.Id, Guid.Empty, Origen, CancellationToken.None));
         var suspendida = await e.EnOperacionAsync(s => s.GetRequiredService<ISucursales>().ConsultarAsync(empresa.Id, sucursal.Id, CancellationToken.None));
 
         Assert.Equal(new SucursalConsultada(sucursal.Id, empresa.Id, "MATRIZ", "Matriz Ficticia", EstadoSucursal.Activa), activa);

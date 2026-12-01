@@ -15,7 +15,8 @@ internal sealed record PeticionDeAsignacion(Guid? RolId, TipoDeAlcance? TipoAlca
 
 /// <summary>
 /// Rutas de usuarios y de sus asignaciones de rol (catalogo-api: /core/usuarios), con el permiso <c>core.usuario.administrar</c>.
-/// Los usuarios son de la organización de la sesión; un usuario de otra organización responde 404. Ninguna respuesta lleva la
+/// Un administrador solo ve y administra a los usuarios con alguna asignación en la empresa de su sesión (DEC-091); uno de otra
+/// empresa u organización responde 404, igual que uno inexistente. Ninguna respuesta lleva la
 /// contraseña ni su resumen.
 /// </summary>
 internal static class RutasDeUsuarios
@@ -57,13 +58,13 @@ internal static class RutasDeUsuarios
         }
 
         return RutasComunes.TryLeerPagina(http, out var pagina)
-            ? RutasComunes.Json(await consultas.ListarAsync(contexto.SesionRequerida.OrganizacionId, estado, pagina, cancelacion))
+            ? RutasComunes.Json(await consultas.ListarAsync(contexto.SesionRequerida.OrganizacionId, contexto.SesionRequerida.EmpresaId, estado, pagina, cancelacion))
             : RutasComunes.PeticionMalFormada(http);
     }
 
     private static async Task<IResult> ObtenerAsync(
         Guid id, HttpContext http, IContextoOperacion contexto, ConsultasDeUsuarios consultas, CancellationToken cancelacion) =>
-        RutasComunes.Respuesta(http, await consultas.ObtenerAsync(contexto.SesionRequerida.OrganizacionId, id, cancelacion));
+        RutasComunes.Respuesta(http, await consultas.ObtenerAsync(contexto.SesionRequerida.OrganizacionId, contexto.SesionRequerida.EmpresaId, id, cancelacion));
 
     private static async Task<IResult> CrearAsync(
         HttpContext http, IContextoOperacion contexto, CrearUsuario caso, CancellationToken cancelacion)
@@ -92,22 +93,22 @@ internal static class RutasDeUsuarios
         }
 
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, id, version, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, version, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion));
     }
 
     private static async Task<IResult> CambiarEstadoAsync(
         Guid id, HttpContext http, IContextoOperacion contexto, CambiarEstadoDeUsuario caso, CancellationToken cancelacion)
     {
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, id, RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion));
     }
 
     private static async Task<IResult> ListarAsignacionesAsync(
         Guid id, HttpContext http, IContextoOperacion contexto, ConsultasDeUsuarios consultas, CancellationToken cancelacion) =>
-        RutasComunes.Respuesta(http, await consultas.ListarAsignacionesAsync(contexto.SesionRequerida.OrganizacionId, id, cancelacion));
+        RutasComunes.Respuesta(http, await consultas.ListarAsignacionesAsync(contexto.SesionRequerida.OrganizacionId, contexto.SesionRequerida.EmpresaId, id, cancelacion));
 
     private static async Task<IResult> AsignarAsync(
-        Guid id, HttpContext http, IContextoOperacion contexto, AsignarRol caso, CancellationToken cancelacion)
+        Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, AsignarRol caso, CancellationToken cancelacion)
     {
         var peticion = await RutasComunes.LeerAsync<PeticionDeAsignacion>(http, cancelacion);
         if (peticion is not { RolId: { } rolId, TipoAlcance: { } tipo, AlcanceId: { } alcanceId })
@@ -117,7 +118,8 @@ internal static class RutasDeUsuarios
 
         var sesion = contexto.SesionRequerida;
         var resultado = await caso.EjecutarAsync(
-            sesion.OrganizacionId, sesion.EmpresaId, id, rolId, tipo, alcanceId, RutasComunes.Origen(sesion), cancelacion);
+            sesion.OrganizacionId, sesion.EmpresaId, id, rolId, tipo, alcanceId, await permisos.DeLaSesionAsync(cancelacion),
+            RutasComunes.Origen(sesion), cancelacion);
         return resultado.EsCorrecto
             ? RutasComunes.Creado($"/api/v1/core/usuarios/{id}/asignaciones", resultado.Valor)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);

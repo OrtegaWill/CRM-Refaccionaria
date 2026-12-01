@@ -30,6 +30,8 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Guid SucursalO2,
         Guid UsuarioO2,
         Guid UsuarioMultiple,
+        Guid UsuarioDeA,
+        Guid UsuarioDeB,
         Guid AsignacionEnA,
         Guid AsignacionEnB) : IDisposable
     {
@@ -40,8 +42,8 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         e.Verificador.Conocer(TerminalDeB, new(Guid.NewGuid(), EscenarioDeSesion.SucursalDeOtraEmpresaId, EstadoDeDispositivo.Activo));
-        var (_, rolA, tokenA) = await e.AdministradorConSesionAsync("admin-a");
-        var (_, rolB) = await e.CrearAdministradorAsync("admin-b", EscenarioDeSesion.OtraEmpresaId);
+        var (usuarioA, rolA, tokenA) = await e.AdministradorConSesionAsync("admin-a");
+        var (usuarioB, rolB) = await e.CrearAdministradorAsync("admin-b", EscenarioDeSesion.OtraEmpresaId);
         var tokenB = (await e.IniciarAsync("admin-b", dispositivo: TerminalDeB)).Valor.Sesion!.Tokens.TokenAcceso;
 
         // Otra organización con su empresa, sucursal, usuario y rol.
@@ -53,21 +55,25 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         var usuarioO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
             o2.Id, "ajeno", "Persona Ajena", EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rolO2 = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            o2.Id, empresaO2.Id, new DatosDeRol("Rol Ajeno", null), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            o2.Id, empresaO2.Id, new DatosDeRol("Rol Ajeno", null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            o2.Id, empresaO2.Id, usuarioO2.Id, rolO2.Id, TipoDeAlcance.Empresa, empresaO2.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+            o2.Id, empresaO2.Id, usuarioO2.Id, rolO2.Id, TipoDeAlcance.Empresa, empresaO2.Id, SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         // Un usuario de la organización con una asignación en la empresa uno y otra en la dos.
         var multiple = await e.CrearUsuarioAsync("multiple", alcance: null);
         var rolEnA = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, new DatosDeRol("Rol de múltiple en A", null), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, new DatosDeRol("Rol de múltiple en A", null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var rolEnB = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.OtraEmpresaId, new DatosDeRol("Rol de múltiple en B", null), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.OtraEmpresaId, new DatosDeRol("Rol de múltiple en B", null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var enA = (await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, multiple.Id, rolEnA.Id, TipoDeAlcance.Empresa, EscenarioDeSesion.EmpresaId, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
-        var enB = (await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.OtraEmpresaId, multiple.Id, rolEnB.Id, TipoDeAlcance.Empresa, EscenarioDeSesion.OtraEmpresaId, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
-        return new Mundo(e, tokenA, tokenB, multiple.Id, rolA.Id, rolB.Id, rolO2.Id, empresaO2.Id, sucursalO2.Id, usuarioO2.Id, multiple.Id, enA.Id, enB.Id);
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, multiple.Id, rolEnA.Id, TipoDeAlcance.Empresa, EscenarioDeSesion.EmpresaId, SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+        // La segunda asignación, en la empresa dos, se siembra a mano: el administrador de la dos no ve a un usuario que solo tiene
+        // asignaciones en la uno, así que por la API no podría asignarle su primer rol (DEC-091, punto 1).
+        var asignacionEnB = Guid.NewGuid();
+        await e.EjecutarAsync(
+            "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{asignacionEnB}'), UUID_TO_BIN('{multiple.Id}'), UUID_TO_BIN('{rolEnB.Id}'), 'empresa', UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UTC_TIMESTAMP(3))");
+        return new Mundo(e, tokenA, tokenB, multiple.Id, rolA.Id, rolB.Id, rolO2.Id, empresaO2.Id, sucursalO2.Id, usuarioO2.Id, multiple.Id, usuarioA.Id, usuarioB.Id, enA.Id, asignacionEnB);
     }
 
     private static Func<HttpMethod, string, object?, Task<RespuestaDeAislamiento>> Enviador(Mundo m, string token, string? terminal = EscenarioDeSesion.LaDeDesarrollo) =>
@@ -99,7 +105,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         new("POST /sucursales/{id}/baja", HttpMethod.Post, id => $"{Base}/sucursales/{id}/baja", _ => new { }),
     ];
 
-    private static OperacionSobreRecurso[] OperacionesDeUsuarios(Mundo m) =>
+    private static OperacionSobreRecurso[] OperacionesDeUsuarios(Guid rolPropio, Guid empresaPropia) =>
     [
         new("GET /usuarios/{id}", HttpMethod.Get, id => $"{Base}/usuarios/{id}"),
         new("PUT /usuarios/{id}", HttpMethod.Put, id => $"{Base}/usuarios/{id}", _ => new { version = 1, nombre = "Cambiado" }),
@@ -108,7 +114,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         new("POST /usuarios/{id}/desactivar", HttpMethod.Post, id => $"{Base}/usuarios/{id}/desactivar", _ => new { }),
         new("POST /usuarios/{id}/reactivar", HttpMethod.Post, id => $"{Base}/usuarios/{id}/reactivar", _ => new { }),
         new("GET /usuarios/{id}/asignaciones", HttpMethod.Get, id => $"{Base}/usuarios/{id}/asignaciones"),
-        new("POST /usuarios/{id}/asignaciones", HttpMethod.Post, id => $"{Base}/usuarios/{id}/asignaciones", _ => new { rolId = m.RolA, tipoAlcance = "empresa", alcanceId = EscenarioDeSesion.EmpresaId }),
+        new("POST /usuarios/{id}/asignaciones", HttpMethod.Post, id => $"{Base}/usuarios/{id}/asignaciones", _ => new { rolId = rolPropio, tipoAlcance = "empresa", alcanceId = empresaPropia }),
     ];
 
     private static OperacionSobreRecurso[] OperacionesDeRoles() =>
@@ -143,14 +149,39 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     }
 
     [Fact]
-    public async Task AC_IT011_5_BR_CORE_001_un_usuario_de_otra_organizacion_responde_404_en_cada_ruta_de_usuarios()
+    public async Task AC_IT011_5_BR_CORE_001_DEC_091_un_usuario_de_otra_empresa_u_otra_organizacion_responde_404_en_cada_ruta_de_usuarios()
     {
         using var m = await NuevoMundoAsync();
         var enviar = Enviador(m, m.TokenA);
-        string[] ajenos = [m.UsuarioO2.ToString()];
+        string[] ajenos = [m.UsuarioDeB.ToString(), m.UsuarioO2.ToString()];
+        var operaciones = OperacionesDeUsuarios(m.RolA, EscenarioDeSesion.EmpresaId);
 
-        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, OperacionesDeUsuarios(m), ajenos, m.UsuarioPropio.ToString());
-        await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, OperacionesDeUsuarios(m), ajenos, Fotografia(m));
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioPropio.ToString());
+        await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, operaciones, ajenos, Fotografia(m));
+    }
+
+    [Fact]
+    public async Task AC_IT011_5_BR_CORE_001_DEC_091_el_administrador_de_la_otra_empresa_tampoco_ve_ni_toca_a_los_usuarios_de_la_primera()
+    {
+        using var m = await NuevoMundoAsync();
+        var enviar = Enviador(m, m.TokenB, TerminalDeB);
+        string[] ajenos = [m.UsuarioDeA.ToString(), m.UsuarioO2.ToString()];
+        var operaciones = OperacionesDeUsuarios(m.RolB, EscenarioDeSesion.OtraEmpresaId);
+
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioMultiple.ToString());
+        await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, operaciones, ajenos, Fotografia(m));
+    }
+
+    [Fact]
+    public async Task AC_IT011_5_DEC_091_de_un_usuario_de_las_dos_empresas_cada_administrador_ve_solo_sus_asignaciones()
+    {
+        using var m = await NuevoMundoAsync();
+
+        var deA = await m.E.ObtenerAsync($"{Base}/usuarios/{m.UsuarioMultiple}/asignaciones", m.TokenA);
+        var deB = await m.E.EnviarAsync(HttpMethod.Get, $"{Base}/usuarios/{m.UsuarioMultiple}/asignaciones", m.TokenB, dispositivo: TerminalDeB);
+
+        Assert.Equal([m.AsignacionEnA], deA.Cuerpo.EnumerateArray().Select(a => a.GetProperty("id").GetGuid()));
+        Assert.Equal([m.AsignacionEnB], deB.Cuerpo.EnumerateArray().Select(a => a.GetProperty("id").GetGuid()));
     }
 
     [Fact]
@@ -210,8 +241,8 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
 
         // Un rol con identificador propio no repite una asignación existente: el control usa un rol que el usuario aún no tiene.
         await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, conRol, [m.RolB.ToString(), m.RolO2.ToString()], m.RolA.ToString());
-        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, conSucursal, [m.SucursalO2.ToString()], EscenarioDeSesion.OtraSucursalId.ToString());
-        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, conEmpresa, [m.EmpresaO2.ToString()], EscenarioDeSesion.EmpresaId.ToString());
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, conSucursal, [m.SucursalO2.ToString(), EscenarioDeSesion.SucursalDeOtraEmpresaId.ToString()], EscenarioDeSesion.OtraSucursalId.ToString());
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, conEmpresa, [m.EmpresaO2.ToString(), EscenarioDeSesion.OtraEmpresaId.ToString()], EscenarioDeSesion.EmpresaId.ToString());
         await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, conRol, [m.RolB.ToString(), m.RolO2.ToString()], Fotografia(m));
     }
 
@@ -256,7 +287,15 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Assert.Contains("Administrador de empresa", nombresDeRoles);
         var accesos = usuarios.Cuerpo.GetProperty("datos").EnumerateArray().Select(u => u.GetProperty("nombreAcceso").GetString()).ToList();
         Assert.DoesNotContain("ajeno", accesos);
+        Assert.DoesNotContain("admin-b", accesos);
         Assert.Contains("multiple", accesos);
+        Assert.Contains("admin-a", accesos);
+        var accesosDeB = (await m.E.EnviarAsync(HttpMethod.Get, $"{Base}/usuarios?tamano=200", m.TokenB, dispositivo: TerminalDeB))
+            .Cuerpo.GetProperty("datos").EnumerateArray().Select(u => u.GetProperty("nombreAcceso").GetString()).ToList();
+        Assert.DoesNotContain("admin-a", accesosDeB);
+        Assert.DoesNotContain("ajeno", accesosDeB);
+        Assert.Contains("admin-b", accesosDeB);
+        Assert.Contains("multiple", accesosDeB);
     }
 
     [Fact]

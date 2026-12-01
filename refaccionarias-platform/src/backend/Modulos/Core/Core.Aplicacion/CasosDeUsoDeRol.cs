@@ -1,5 +1,6 @@
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
@@ -53,6 +54,45 @@ internal static class PermisosDeRol
     }
 }
 
+/// <summary>
+/// Sin escalada (DEC-091, punto 2): nadie concede un permiso que no tiene ni con un límite mayor que el suyo. Un permiso sin
+/// límite (nulo) es el mayor posible: quien lo tiene con tope no lo puede conceder sin tope.
+/// </summary>
+internal static class ControlDeEscalada
+{
+    /// <returns>Verdadero si alguna concesión pedida supera lo que tiene quien la pide.</returns>
+    public static bool Excede(ConjuntoDePermisos solicitante, IEnumerable<(string Permiso, decimal? Limite)> pedidas) =>
+        Excede(solicitante, pedidas, []);
+
+    // yaConcedidas: lo que el rol ya concede antes del cambio; conservarlo, o bajarle el límite, no es conceder nada nuevo.
+    public static bool Excede(
+        ConjuntoDePermisos solicitante, IEnumerable<(string Permiso, decimal? Limite)> pedidas, IEnumerable<(string Permiso, decimal? Limite)> yaConcedidas)
+    {
+        ArgumentNullException.ThrowIfNull(solicitante);
+        var previas = yaConcedidas.ToDictionary(c => c.Permiso, c => c.Limite, StringComparer.Ordinal);
+        foreach (var (permiso, limite) in pedidas)
+        {
+            var propio = solicitante.De(permiso);
+            if (propio is not null && Cubre(propio.Limite, limite))
+            {
+                continue;
+            }
+
+            if (previas.TryGetValue(permiso, out var previo) && Cubre(previo, limite))
+            {
+                continue;
+            }
+
+            return true;
+        }
+
+        return false;
+    }
+
+    /// <summary>El tope <paramref name="tengo"/> alcanza para conceder <paramref name="pido"/> (nulo: sin tope).</summary>
+    private static bool Cubre(decimal? tengo, decimal? pido) => tengo is null || (pido is not null && pido <= tengo);
+}
+
 /// <summary>Crea un rol de una empresa de la organización, con su conjunto de permisos (FR-CORE-007).</summary>
 public sealed class CrearRol(
     IConexionOperacion operacion,
@@ -63,7 +103,7 @@ public sealed class CrearRol(
     IGeneradorIdentificador identificadores)
 {
     public Task<Resultado<RolDetalleDto>> EjecutarAsync(
-        Guid organizacionId, Guid empresaId, DatosDeRol datos, OrigenDelCambio origen, CancellationToken cancelacion)
+        Guid organizacionId, Guid empresaId, DatosDeRol datos, ConjuntoDePermisos solicitante, OrigenDelCambio origen, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(datos);
         return operacion.EjecutarAsync(
@@ -79,6 +119,11 @@ public sealed class CrearRol(
                 if (!creado.EsCorrecto || !resueltos.EsCorrecto)
                 {
                     return Resultado.Fallo<RolDetalleDto>(JuntarErrores(creado.Error, resueltos.Error));
+                }
+
+                if (ControlDeEscalada.Excede(solicitante, resueltos.Valor.Select(r => (r.Permiso.Codigo, r.Limite))))
+                {
+                    return Resultado.Fallo<RolDetalleDto>(ErroresCore.EscaladaDePermisos());
                 }
 
                 var rol = creado.Valor;
@@ -144,7 +189,7 @@ public sealed class EditarRol(
     IGeneradorIdentificador identificadores)
 {
     public Task<Resultado<RolDetalleDto>> EjecutarAsync(
-        Guid empresaId, Guid rolId, int versionEsperada, DatosDeRol datos, OrigenDelCambio origen, CancellationToken cancelacion)
+        Guid empresaId, Guid rolId, int versionEsperada, DatosDeRol datos, ConjuntoDePermisos solicitante, OrigenDelCambio origen, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(datos);
         return operacion.EjecutarAsync(
@@ -167,6 +212,13 @@ public sealed class EditarRol(
                 if (!editado.EsCorrecto || !resueltos.EsCorrecto)
                 {
                     return Resultado.Fallo<RolDetalleDto>(CrearRol.JuntarErrores(editado.Error, resueltos.Error));
+                }
+
+                var previas = await roles.PermisosDelRolAsync(rol.Id, ct);
+                if (ControlDeEscalada.Excede(
+                        solicitante, resueltos.Valor.Select(r => (r.Permiso.Codigo, r.Limite)), previas.Select(c => (c.Permiso, c.Limite))))
+                {
+                    return Resultado.Fallo<RolDetalleDto>(ErroresCore.EscaladaDePermisos());
                 }
 
                 try
@@ -207,7 +259,7 @@ public sealed class CopiarRol(
     IGeneradorIdentificador identificadores)
 {
     public Task<Resultado<RolDetalleDto>> EjecutarAsync(
-        Guid empresaId, Guid rolOrigenId, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid empresaId, Guid rolOrigenId, string? nombre, ConjuntoDePermisos solicitante, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
@@ -225,6 +277,11 @@ public sealed class CopiarRol(
 
                 var rol = creado.Valor;
                 var concedidos = await roles.PermisosDelRolAsync(rolOrigenId, ct);
+                if (ControlDeEscalada.Excede(solicitante, concedidos.Select(c => (c.Permiso, c.Limite))))
+                {
+                    return Resultado.Fallo<RolDetalleDto>(ErroresCore.EscaladaDePermisos());
+                }
+
                 if (await roles.ExisteNombreAsync(empresaId, rol.Nombre, ct))
                 {
                     return Resultado.Fallo<RolDetalleDto>(ErroresCore.NombreDeRolRepetido());

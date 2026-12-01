@@ -145,7 +145,7 @@ internal static class RutasDeEmpresasYSucursales
         Guid id, HttpContext http, IContextoOperacion contexto, SuspenderSucursal caso, CancellationToken cancelacion)
     {
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, sesion.SucursalId, RutasComunes.Origen(sesion), cancelacion));
     }
 
     private static async Task<IResult> ReactivarAsync(
@@ -159,6 +159,6 @@ internal static class RutasDeEmpresasYSucursales
         Guid id, HttpContext http, IContextoOperacion contexto, DarDeBajaSucursal caso, CancellationToken cancelacion)
     {
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, sesion.SucursalId, RutasComunes.Origen(sesion), cancelacion));
     }
 }

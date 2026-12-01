@@ -106,7 +106,7 @@ public sealed class SuspenderSucursal(
     IReloj reloj)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid empresaId, Guid sucursalId, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid empresaId, Guid sucursalId, Guid sucursalDeLaSesion, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
@@ -114,6 +114,11 @@ public sealed class SuspenderSucursal(
                 if (sucursal is null)
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
+                }
+
+                if (sucursalId == sucursalDeLaSesion)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.SucursalDeLaSesion("suspender"));
                 }
 
                 if (sucursal.Estado != EstadoSucursal.Activa)
@@ -153,7 +158,7 @@ public sealed class DarDeBajaSucursal(
     IReloj reloj)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid empresaId, Guid sucursalId, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid empresaId, Guid sucursalId, Guid sucursalDeLaSesion, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
@@ -161,6 +166,11 @@ public sealed class DarDeBajaSucursal(
                 if (sucursal is null)
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
+                }
+
+                if (sucursalId == sucursalDeLaSesion)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.SucursalDeLaSesion("dar de baja"));
                 }
 
                 if (sucursal.Estado == EstadoSucursal.Baja)

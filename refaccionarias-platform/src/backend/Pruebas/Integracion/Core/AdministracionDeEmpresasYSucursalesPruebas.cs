@@ -327,9 +327,12 @@ public sealed class AdministracionDeEmpresasYSucursalesPruebas(MySqlDesechable m
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/core/sesiones/permisos", token)).Estado);
         var sesionesAntes = await e.ContarAsync("core_sesion");
 
-        var baja = await e.PublicarAsync(Ruta(EscenarioDeSesion.SucursalId, "/baja"), admin);
+        // Por la ruta, la sucursal de la propia sesión no se da de baja (DEC-091, punto 3): lo hace el caso de uso, como lo haría un
+        // administrador desde otra sucursal.
+        var baja = await e.EnOperacionAsync(s => s.GetRequiredService<Plataforma.Core.Aplicacion.DarDeBajaSucursal>().EjecutarAsync(
+            EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.Empty, Plataforma.Core.Dominio.OrigenDelCambio.Anonimo, CancellationToken.None));
 
-        Assert.Equal(HttpStatusCode.OK, baja.Estado);
+        Assert.True(baja.EsCorrecto);
         Assert.Equal(HttpStatusCode.Unauthorized, (await e.ObtenerAsync("/api/v1/core/sesiones/permisos", token)).Estado);
         Assert.Equal(Plataforma.Core.Aplicacion.RechazoDeInicio.Credenciales, (await e.IniciarAsync("ana")).Valor.Rechazo);
         Assert.True(await e.ContarAsync("core_sesion") >= sesionesAntes);

@@ -48,7 +48,7 @@ internal static class RutasDeRoles
         Guid id, HttpContext http, IContextoOperacion contexto, ConsultasDeRoles consultas, CancellationToken cancelacion) =>
         RutasComunes.Respuesta(http, await consultas.ObtenerAsync(contexto.SesionRequerida.EmpresaId, id, cancelacion));
 
-    private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion contexto, CrearRol caso, CancellationToken cancelacion)
+    private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion contexto, IPermisos permisos, CrearRol caso, CancellationToken cancelacion)
     {
         var peticion = await RutasComunes.LeerAsync<PeticionDeRol>(http, cancelacion);
         if (peticion is null)
@@ -57,14 +57,14 @@ internal static class RutasDeRoles
         }
 
         var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, Datos(peticion), RutasComunes.Origen(sesion), cancelacion);
+        var resultado = await caso.EjecutarAsync(sesion.OrganizacionId, sesion.EmpresaId, Datos(peticion), await permisos.DeLaSesionAsync(cancelacion), RutasComunes.Origen(sesion), cancelacion);
         return resultado.EsCorrecto
             ? RutasComunes.Creado($"/api/v1/core/roles/{resultado.Valor.Id}", resultado.Valor)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);
     }
 
     private static async Task<IResult> EditarAsync(
-        Guid id, HttpContext http, IContextoOperacion contexto, EditarRol caso, CancellationToken cancelacion)
+        Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, EditarRol caso, CancellationToken cancelacion)
     {
         var peticion = await RutasComunes.LeerAsync<PeticionDeRol>(http, cancelacion);
         if (peticion?.Version is not { } version)
@@ -73,11 +73,12 @@ internal static class RutasDeRoles
         }
 
         var sesion = contexto.SesionRequerida;
-        return RutasComunes.Respuesta(http, await caso.EjecutarAsync(sesion.EmpresaId, id, version, Datos(peticion), RutasComunes.Origen(sesion), cancelacion));
+        return RutasComunes.Respuesta(
+            http, await caso.EjecutarAsync(sesion.EmpresaId, id, version, Datos(peticion), await permisos.DeLaSesionAsync(cancelacion), RutasComunes.Origen(sesion), cancelacion));
     }
 
     private static async Task<IResult> CopiarAsync(
-        Guid id, HttpContext http, IContextoOperacion contexto, CopiarRol caso, CancellationToken cancelacion)
+        Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, CopiarRol caso, CancellationToken cancelacion)
     {
         var peticion = await RutasComunes.LeerAsync<PeticionDeCopia>(http, cancelacion);
         if (peticion is null)
@@ -86,7 +87,7 @@ internal static class RutasDeRoles
         }
 
         var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(sesion.EmpresaId, id, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion);
+        var resultado = await caso.EjecutarAsync(sesion.EmpresaId, id, peticion.Nombre, await permisos.DeLaSesionAsync(cancelacion), RutasComunes.Origen(sesion), cancelacion);
         return resultado.EsCorrecto
             ? RutasComunes.Creado($"/api/v1/core/roles/{resultado.Valor.Id}", resultado.Valor)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);

@@ -18,7 +18,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await e.SembrarPermisoDePruebaAsync("prueba.descuento.manual", admiteLimite: true);
         await e.SembrarPermisoDePruebaAsync("prueba.cosa.leer");
-        var (_, _, token) = await e.AdministradorConSesionAsync();
+        var (_, _, token) = await e.AdministradorConSesionAsync("admin", null, "prueba.descuento.manual", "prueba.cosa.leer");
         return (e, token);
     }
 
