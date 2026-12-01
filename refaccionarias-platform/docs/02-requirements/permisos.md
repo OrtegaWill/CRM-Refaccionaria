@@ -20,7 +20,6 @@ Fuentes: D-01 §6.3, D-02 §3.10 y §13, D-05 §8, D-15 §2.4. La granularidad p
 
 | Rol semilla | Actor | Alcance por defecto |
 |---|---|---|
-| Administrador de plataforma | ACT-01 | Organización |
 | Administrador de empresa | ACT-02 | Empresa |
 | Gerente de sucursal | ACT-03 | Sucursal |
 | Supervisor | ACT-04 | Sucursal |
@@ -164,3 +163,5 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 ## 5. Pendiente
 
 Los límites concretos (porcentaje de descuento por rol, monto de autorización de compras, tolerancia de diferencias de caja) son datos de configuración que debe dar el negocio (DP-26).
+
+Nota (DEC-099): se retiró el rol semilla «Administrador de plataforma», cuyo alcance de organización contradice DEC-080. Los demás roles semilla se crean cuando existan sus módulos.
