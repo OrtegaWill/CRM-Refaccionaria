@@ -11,7 +11,7 @@ import {
   seccionVisible,
   tienePermiso,
 } from '@nucleo';
-import { SECCIONES, SeccionMenu, prefijosDe } from '../cascaron/menu';
+import { DATOS_SECCIONES, DatosSeccion, prefijosDe } from '../cascaron/secciones';
 
 /**
  * Guardias de rutas por permiso (IT-017, alcance 7; pendiente del aprobador de IT-014). Ocultar un
@@ -40,13 +40,13 @@ export function destinoAlternativo(
   rutaRechazada: string,
   entorno: Pick<Entorno, 'banderas'>,
 ): UrlTree {
-  const otra = SECCIONES.find(
+  const otra = DATOS_SECCIONES.find(
     (s) => s.ruta !== rutaRechazada && seccionVisible(permisos, prefijosDe(s, entorno)),
   );
   return router.parseUrl(otra?.ruta ?? '/');
 }
 
-export function guardiaDeSeccion(seccion: SeccionMenu): CanActivateFn {
+export function guardiaDeSeccion(seccion: DatosSeccion): CanActivateFn {
   return async () => {
     const sesion = inject(SesionServicio);
     const router = inject(Router);

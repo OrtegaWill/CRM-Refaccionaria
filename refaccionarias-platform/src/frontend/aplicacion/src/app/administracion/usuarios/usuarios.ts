@@ -12,28 +12,11 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import {
-  AdministracionServicio,
-  AtajosServicio,
-  ENTORNO,
-  ErrorUi,
-  EstadoUsuario,
-  SesionServicio,
-  Usuario,
-  tienePermiso,
-} from '@nucleo';
-import {
-  Aviso,
-  Boton,
-  Busqueda,
-  ColumnaTabla,
-  Tabla,
-  EstadoVacio,
-  NotificacionServicio,
-  Segmentado,
-  SuperposicionServicio,
-  Tecla,
-} from '@ui';
+import { AtajosServicio, ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
+import { EstadoUsuario, Usuario } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
+import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
+import { Busqueda, ColumnaTabla, Tabla, Segmentado } from '@ui/pesados';
 import { ContrasenaTemporal, DatosDeTemporal } from '../compartido/contrasena-temporal';
 import { ETIQUETA_ESTADO_USUARIO, simplificarTexto } from '../compartido/etiquetas';
 import { UsuarioDetalle } from './usuario-detalle';

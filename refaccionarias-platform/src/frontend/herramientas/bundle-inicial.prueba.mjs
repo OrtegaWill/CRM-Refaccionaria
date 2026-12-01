@@ -1,0 +1,59 @@
+import { describe, expect, it } from 'vitest';
+import { archivosDe } from './archivos.mjs';
+
+/**
+ * El paquete inicial no debe cargar lo que solo usan las pantallas de carga diferida (IT-016, bundle).
+ * Un barril (`@ui`, `@nucleo`) re-exporta módulos con efectos (los componentes y servicios de Angular),
+ * y el empaquetador los deja en el paquete inicial aunque nadie los use ahí. Por eso:
+ * - el código del arranque y del inicio de sesión importa por ruta directa, no por el barril;
+ * - los componentes pesados (`@ui/pesados`) y la administración de CORE (`@nucleo/administracion`)
+ *   solo se importan desde código de carga diferida.
+ * La medida real es la advertencia de presupuesto de `npm run build` (500 kB).
+ */
+const ARRANQUE = [
+  'aplicacion/src/app/app.ts',
+  'aplicacion/src/app/app.config.ts',
+  'aplicacion/src/app/app.routes.ts',
+  'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
+  'aplicacion/src/main.ts',
+  'bibliotecas/nucleo/sesion/sesion.interceptor.ts',
+  'bibliotecas/nucleo/sesion/sesion.servicio.ts',
+];
+const DIFERIDO = [/^aplicacion\/src\/app\/administracion\//, /^aplicacion\/src\/app\/muestra\//];
+const importaDe = (texto, origen) =>
+  new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
+
+describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
+  const archivos = archivosDe(['aplicacion/src', 'bibliotecas'], ['.ts']);
+
+  for (const ruta of ARRANQUE) {
+    it(`${ruta} no importa los barriles @ui ni @nucleo`, () => {
+      const a = archivos.find((x) => x.ruta === ruta);
+      expect(a, `existe ${ruta}`).toBeDefined();
+      expect(importaDe(a.texto, '@ui')).toBe(false);
+      expect(importaDe(a.texto, '@nucleo')).toBe(false);
+    });
+  }
+
+  for (const origen of ['@ui/pesados', '@nucleo/administracion']) {
+    it(`${origen} solo se importa desde código diferido`, () => {
+      const fuera = archivos
+        .filter((a) => importaDe(a.texto, origen))
+        .map((a) => a.ruta)
+        .filter((r) => !DIFERIDO.some((d) => d.test(r)));
+      expect(fuera).toEqual([]);
+    });
+  }
+
+  it('el barril @ui no re-exporta los componentes pesados', () => {
+    const indice = archivos.find((a) => a.ruta === 'bibliotecas/ui/index.ts').texto;
+    for (const p of ['tabla', 'selector', 'busqueda', 'segmentado', 'pestanas', 'contador']) {
+      expect(indice).not.toContain(`./${p}/${p}`);
+    }
+  });
+
+  it('el barril @nucleo no re-exporta la administración de CORE', () => {
+    const indice = archivos.find((a) => a.ruta === 'bibliotecas/nucleo/index.ts').texto;
+    expect(indice).not.toContain('./administracion/');
+  });
+});

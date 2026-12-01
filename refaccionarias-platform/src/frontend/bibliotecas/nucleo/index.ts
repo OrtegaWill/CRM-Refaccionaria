@@ -62,22 +62,6 @@ export {
 } from './formato/formato';
 export { CapturaServicio } from './captura/captura.servicio';
 export type { FuenteDeCaptura } from './captura/captura.servicio';
-export { AdministracionServicio } from './administracion/administracion.servicio';
-export type {
-  ConsultaDeLista,
-  ConsultaDeUsuarios,
-  Resultado,
-} from './administracion/administracion.servicio';
-export {
-  CODIGO_CONTRASENA_NO_CUMPLE_POLITICA,
-  CODIGO_VERSION_OBSOLETA,
-  MENSAJE_NO_EXISTE,
-  MENSAJE_VERSION_OBSOLETA,
-  errorUi,
-  motivosDePolitica,
-} from './administracion/administracion.errores';
-export type { ClaseDeError, ErrorUi } from './administracion/administracion.errores';
-export type * from './administracion/administracion.tipos';
 export { AlmacenIndexedDb, ALMACEN_IDENTIDAD } from './dispositivo/almacen-identidad';
 export type {
   AlmacenIdentidad,
@@ -101,22 +85,3 @@ export type {
   ResultadoActivacion,
   ResultadoPosesion,
 } from './dispositivo/dispositivo.servicio';
-export {
-  CentralServicio,
-  DispositivosServicio,
-  MENSAJE_PC_PROPIA,
-} from './dispositivo/dispositivos.servicio';
-export type { ConsultaDeDispositivos } from './dispositivo/dispositivos.servicio';
-export {
-  ETIQUETA_ESTADO_DISPOSITIVO,
-  ETIQUETA_TIPO_DISPOSITIVO,
-  TIPOS_DE_DISPOSITIVO,
-} from './dispositivo/dispositivos.tipos';
-export type {
-  AccionDeDispositivo,
-  CodigoDeEnrolamiento,
-  DatosDeDispositivoNuevo,
-  Dispositivo,
-  EstadoDeSincronizacion,
-  EstadoDispositivo,
-} from './dispositivo/dispositivos.tipos';

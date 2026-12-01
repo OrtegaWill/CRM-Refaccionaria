@@ -6,7 +6,9 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { AdministracionServicio, Empresa as EmpresaDto, ErrorUi, Organizacion } from '@nucleo';
+import { Empresa as EmpresaDto } from '@nucleo/administracion';
+import { Organizacion } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, Campo, NotificacionServicio } from '@ui';
 
 /**

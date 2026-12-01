@@ -6,14 +6,8 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import {
-  AdministracionServicio,
-  ErrorUi,
-  PermisoDelCatalogo,
-  PermisoDeRol,
-  Rol,
-  RolDetalle,
-} from '@nucleo';
+import { PermisoDelCatalogo, PermisoDeRol, Rol, RolDetalle } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import {
   Aviso,
   Boton,

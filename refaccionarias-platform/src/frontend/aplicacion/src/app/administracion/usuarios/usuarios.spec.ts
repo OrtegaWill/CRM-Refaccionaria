@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Banderas, Usuario } from '@nucleo';
+import { Banderas } from '@nucleo';
+import { Usuario } from '@nucleo/administracion';
 import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -818,6 +819,90 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       await asentar(m.f);
       expect(await violacionesAxe(dialogo() as HTMLElement)).toEqual([]);
       void capa;
+    });
+  });
+
+  describe('catálogos de la ficha con más de 200 registros (IT-016, revisión)', () => {
+    const rol = (n: number) => ({
+      id: `r-${n}`,
+      empresaId: 'e-1',
+      nombre: `Rol ${n}`,
+      esSemilla: false,
+      version: 1,
+    });
+    const suc = (n: number) => ({
+      id: `s-${n}`,
+      empresaId: 'e-1',
+      codigo: `S${n}`,
+      nombre: `Sucursal ${n}`,
+      estado: 'activa',
+      version: 1,
+    });
+    const pag = (datos: object[], numero: number, total: number) => ({
+      datos,
+      pagina: numero,
+      tamano: 200,
+      total,
+    });
+
+    async function abrir() {
+      const m = await conLista();
+      boton(m.el, `Abrir a ${ANA.nombre}`)?.click();
+      await asentar(m.f);
+      m.ctl.expectOne(`${LISTA}/${ANA.id}/asignaciones`).flush([]);
+      await asentar(m.f);
+      return m;
+    }
+
+    it('con 250 roles y 201 sucursales recorre las páginas hasta completar el catálogo', async () => {
+      const m = await abrir();
+      m.ctl.expectOne(`${API}/core/roles?pagina=1&tamano=200`).flush(
+        pag(
+          Array.from({ length: 200 }, (_, n) => rol(n)),
+          1,
+          250,
+        ),
+      );
+      m.ctl.expectOne(`${API}/core/sucursales?pagina=1&tamano=200`).flush(
+        pag(
+          Array.from({ length: 200 }, (_, n) => suc(n)),
+          1,
+          201,
+        ),
+      );
+      m.ctl.expectOne(`${API}/core/empresas`).flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+      await asentar(m.f);
+      m.ctl.expectOne(`${API}/core/roles?pagina=2&tamano=200`).flush(
+        pag(
+          Array.from({ length: 50 }, (_, n) => rol(200 + n)),
+          2,
+          250,
+        ),
+      );
+      m.ctl.expectOne(`${API}/core/sucursales?pagina=2&tamano=200`).flush(pag([suc(200)], 2, 201));
+      await asentar(m.f);
+      m.ctl.expectNone((r) => r.url.includes('pagina=3'));
+      const texto = ficha().textContent ?? '';
+      expect(texto).not.toContain('No se pudo');
+    });
+
+    it('si falla una página del catálogo lo avisa en vez de dejarlo incompleto sin decirlo', async () => {
+      const m = await abrir();
+      m.ctl.expectOne(`${API}/core/roles?pagina=1&tamano=200`).flush(
+        pag(
+          Array.from({ length: 200 }, (_, n) => rol(n)),
+          1,
+          250,
+        ),
+      );
+      m.ctl.expectOne(`${API}/core/sucursales?pagina=1&tamano=200`).flush(pag([suc(1)], 1, 1));
+      m.ctl.expectOne(`${API}/core/empresas`).flush({ datos: [], pagina: 1, tamano: 50, total: 0 });
+      await asentar(m.f);
+      m.ctl
+        .expectOne(`${API}/core/roles?pagina=2&tamano=200`)
+        .flush({}, { status: 500, statusText: 'Error' });
+      await asentar(m.f);
+      expect(ficha().querySelector('[data-error], ui-aviso')?.textContent).toContain('problema');
     });
   });
 });

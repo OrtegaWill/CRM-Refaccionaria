@@ -13,34 +13,25 @@ import {
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
-  AccionDeDispositivo,
   AtajosServicio,
-  Dispositivo,
   DispositivoServicio,
-  DispositivosServicio,
-  ErrorUi,
-  ETIQUETA_ESTADO_DISPOSITIVO,
-  ETIQUETA_TIPO_DISPOSITIVO,
-  EstadoDispositivo,
   SesionServicio,
-  TIPOS_DE_DISPOSITIVO,
   TipoDispositivo,
   formatearFechaHora,
   tienePermiso,
 } from '@nucleo';
 import {
-  Aviso,
-  Boton,
-  ColumnaTabla,
-  EstadoVacio,
-  NotificacionServicio,
-  OpcionSelector,
-  Segmentado,
-  Selector,
-  SuperposicionServicio,
-  Tabla,
-  Tecla,
-} from '@ui';
+  AccionDeDispositivo,
+  Dispositivo,
+  DispositivosServicio,
+  ETIQUETA_ESTADO_DISPOSITIVO,
+  ETIQUETA_TIPO_DISPOSITIVO,
+  EstadoDispositivo,
+  TIPOS_DE_DISPOSITIVO,
+} from '@nucleo/dispositivo';
+import { ErrorUi } from '@nucleo/administracion';
+import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
+import { ColumnaTabla, OpcionSelector, Segmentado, Selector, Tabla } from '@ui/pesados';
 import { confirmar } from '../compartido/confirmacion';
 import { CodigoPc, DatosDeCodigo } from './codigo-pc';
 import { PcNueva } from './pc-nueva';

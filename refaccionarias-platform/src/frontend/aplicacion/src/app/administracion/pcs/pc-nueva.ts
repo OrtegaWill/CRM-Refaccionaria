@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { TipoDispositivo } from '@nucleo';
 import {
   Dispositivo,
   DispositivosServicio,
   ETIQUETA_TIPO_DISPOSITIVO,
   TIPOS_DE_DISPOSITIVO,
-  TipoDispositivo,
-} from '@nucleo';
-import { Aviso, Boton, Campo, OpcionSelector, RefSuperposicion, Selector } from '@ui';
+} from '@nucleo/dispositivo';
+import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
+import { OpcionSelector, Selector } from '@ui/pesados';
 
 /**
  * Registrar PC (IT-017, alcance 4; `POST /syn/dispositivos`): nombre y tipo. La PC queda `pendiente`

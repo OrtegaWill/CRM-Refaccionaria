@@ -6,20 +6,17 @@ import {
   inject,
   signal,
 } from '@angular/core';
+import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import {
   AccionDeUsuario,
-  AdministracionServicio,
   Asignacion,
-  ENTORNO,
-  ErrorUi,
   Empresa,
   Rol,
-  SesionServicio,
   Sucursal,
   TipoAlcance,
   Usuario,
-  tienePermiso,
-} from '@nucleo';
+} from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi, Pagina, Resultado } from '@nucleo/administracion';
 import {
   Aviso,
   Boton,
@@ -27,11 +24,9 @@ import {
   DATOS_SUPERPOSICION,
   Insignia,
   NotificacionServicio,
-  OpcionSelector,
-  Segmentado,
-  Selector,
   SuperposicionServicio,
 } from '@ui';
+import { OpcionSelector, Segmentado, Selector } from '@ui/pesados';
 import { confirmar } from '../compartido/confirmacion';
 import { ContrasenaTemporal, DatosDeTemporal } from '../compartido/contrasena-temporal';
 import {
@@ -91,6 +86,9 @@ const ACCIONES_POR_ESTADO: Readonly<Record<Usuario['estado'], readonly AccionDeU
   bloqueado: ['desbloquear', 'desactivar'],
   desactivado: ['reactivar'],
 };
+
+/** Tope de páginas de 200 al traer un catálogo: un seguro contra un servidor que nunca termina. */
+const MAXIMO_DE_PAGINAS_DE_CATALOGO = 25;
 
 /**
  * Ficha de un usuario en un panel lateral (IT-016, alcance 2): edición del nombre con la versión,
@@ -182,15 +180,35 @@ export class UsuarioDetalle implements OnInit {
     else this.error.set(r.error);
   }
 
+  /**
+   * Trae los catálogos que la asignación necesita. El servidor admite hasta 200 por página: si hay más
+   * roles o sucursales, se recorren todas las páginas; si alguna falla, se avisa en vez de dejar un
+   * catálogo incompleto sin decirlo.
+   */
   private async cargarCatalogosDeAsignacion(): Promise<void> {
     const [roles, sucursales, empresa] = await Promise.all([
-      this.api.listarRoles({ pagina: 1, tamano: 200 }),
-      this.api.listarSucursales({ pagina: 1, tamano: 200 }),
+      this.todasLasPaginas((pagina) => this.api.listarRoles({ pagina, tamano: 200 })),
+      this.todasLasPaginas((pagina) => this.api.listarSucursales({ pagina, tamano: 200 })),
       this.api.obtenerEmpresaPropia(),
     ]);
-    if (roles.ok) this.roles.set(roles.valor.datos);
-    if (sucursales.ok) this.sucursales.set(sucursales.valor.datos);
+    if (roles.datos) this.roles.set(roles.datos);
+    if (sucursales.datos) this.sucursales.set(sucursales.datos);
     if (empresa.ok) this.empresa.set(empresa.valor);
+    const incompleto = roles.error ?? sucursales.error;
+    if (incompleto && !this.error()) this.error.set(incompleto);
+  }
+
+  private async todasLasPaginas<T>(
+    pedir: (pagina: number) => Promise<Resultado<Pagina<T>>>,
+  ): Promise<{ datos: readonly T[] | null; error: ErrorUi | null }> {
+    let datos: readonly T[] = [];
+    for (let pagina = 1; pagina <= MAXIMO_DE_PAGINAS_DE_CATALOGO; pagina++) {
+      const r = await pedir(pagina);
+      if (!r.ok) return { datos: pagina === 1 ? null : datos, error: r.error };
+      datos = [...datos, ...r.valor.datos];
+      if (datos.length >= r.valor.total || r.valor.datos.length === 0) break;
+    }
+    return { datos, error: null };
   }
 
   /** Vuelve a leer el usuario y sus asignaciones: tras un 409 es la única vía, y descarta lo escrito. */

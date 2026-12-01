@@ -8,7 +8,7 @@ import {
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
-import { NotificacionServicio } from '@ui';
+import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
 import { DispositivoServicio } from '../dispositivo/dispositivo.servicio';

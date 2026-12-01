@@ -19,7 +19,6 @@ import {
   AtajosServicio,
   Comando,
   ComandosServicio,
-  CentralServicio,
   ConexionServicio,
   DispositivoServicio,
   ENTORNO,
@@ -28,13 +27,15 @@ import {
   TemaServicio,
   seccionVisible,
 } from '@nucleo';
+import { CentralServicio } from '@nucleo/dispositivo';
 import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
 import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
 import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
 import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
-import { SECCIONES, prefijosDe } from './menu';
+import { SECCIONES } from './menu';
+import { prefijosDe } from './secciones';
 
 interface PresentacionConexion {
   readonly tono: TonoInsignia;

@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { Sucursal } from '@nucleo';
+import { Sucursal } from '@nucleo/administracion';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,

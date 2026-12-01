@@ -1,11 +1,11 @@
 import { Router, Routes } from '@angular/router';
-import { SECCIONES, SeccionMenu } from './cascaron/menu';
+import { DATOS_SECCIONES, DatosSeccion } from './cascaron/secciones';
 import { guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
-import { Administracion } from './administracion/administracion';
-import { PantallaPendiente } from './pantalla-pendiente/pantalla-pendiente';
 
-const SECCION_ADMINISTRACION = SECCIONES.find((s) => s.id === 'administracion') as SeccionMenu;
+const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
+  (s) => s.id === 'administracion',
+) as DatosSeccion;
 /** Sin permiso para una subsección, `/administracion` elige otra o muestra el estado vacío. */
 const aAdministracion = (router: Router) => router.parseUrl('/administracion');
 
@@ -18,13 +18,14 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Inicio',
-    component: PantallaPendiente,
+    loadComponent: () =>
+      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
     data: { titulo: 'Inicio' },
   },
   {
     path: 'administracion',
     title: 'Administración',
-    component: Administracion,
+    loadComponent: () => import('./administracion/administracion').then((m) => m.Administracion),
     canActivate: [guardiaDeSeccion(SECCION_ADMINISTRACION)],
     children: [
       {
@@ -56,10 +57,11 @@ export const routes: Routes = [
       },
     ],
   },
-  ...SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
+  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),
     title: s.titulo,
-    component: PantallaPendiente,
+    loadComponent: () =>
+      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
     data: { titulo: s.titulo },
     // Cada sección nueva se cierra con los permisos de su módulo (IT-017).
     canActivate: [guardiaDeSeccion(s)],
