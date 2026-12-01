@@ -3,7 +3,7 @@
 - **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-059)
 - **Fecha**: 2026-11-29
 - **Origen**: DEC-007; BR-SYN-001, BR-SYN-002; C-17
-- **Nota (2026-11-30):** la credencial del dispositivo (token de terminal) se sustituye por el par de claves de ADR-016 (propuesto, DEC-094). El resto de esta decisión se mantiene.
+- **Nota (2026-11-30):** la credencial del dispositivo (token de terminal) se sustituye por el par de claves de ADR-016 (aceptado, DEC-095). El resto de esta decisión se mantiene.
 
 ## Contexto
 

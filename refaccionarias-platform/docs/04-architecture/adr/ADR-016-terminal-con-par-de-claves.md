@@ -1,6 +1,6 @@
 # ADR-016: Terminal autorizada por par de claves, con validación continua
 
-- **Estado**: **Propuesto.** Ortega aceptó la dirección y los ajustes el 2026-11-30 (DEC-094); falta su firma de este texto.
+- **Estado**: Aceptado el 2026-11-30 por el dueño del producto, que también actúa como responsable técnico (DEC-094 y DEC-095)
 - **Fecha**: 2026-11-30
 - **Origen**: proceso de autorización de una PC descrito por el dueño del producto (DEC-094); DEC-085 (la terminal no caduca, se revoca y se reenrola por código); DEC-090 (una terminal revocada no descarta lo capturado); DEC-091 (sin autobloqueo); DEC-093 (modo emergencia).
 

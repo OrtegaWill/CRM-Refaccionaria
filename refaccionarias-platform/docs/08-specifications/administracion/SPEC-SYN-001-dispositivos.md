@@ -87,8 +87,10 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 
 Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
 
-1. Tipos de terminal del cliente y qué módulos abre cada uno.
-2. Retención de eventos mientras no exista el central.
+1. ~~Tipos de terminal del cliente y qué módulos abre cada uno~~ **Resuelta (DEC-095):** Caja, Mostrador, Almacén, Administración y Taller (E2).
+2. ~~Retención de eventos mientras no exista el central~~ **Resuelta por omisión (DEC-096, revisable):** 90 días.
+
+**Cambio pendiente de incorporar (SC-010, ADR-016):** la credencial de la terminal pasa a ser un par de claves con prueba de posesión; se reescriben §2, §5, §6, §7, §9 y §11 al planear SYN-001a.
 
 ## 13. Aprobación
 
