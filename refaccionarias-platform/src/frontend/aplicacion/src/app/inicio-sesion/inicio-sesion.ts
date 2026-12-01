@@ -1,0 +1,56 @@
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL, SesionServicio } from '@nucleo';
+import { Aviso, Boton, Campo } from '@ui';
+
+/**
+ * Pantalla de inicio de sesión (IT-012; SPEC-CORE-001, paso 7). Pide usuario y contraseña, sin
+ * recordar nada: nada se guarda en el navegador. El mensaje de rechazo es el del catálogo y es el
+ * mismo para cualquier causa: no revela si el usuario existe. Una terminal no autorizada
+ * (403) tiene un mensaje distinto, porque ahí no hay nada que adivinar.
+ */
+@Component({
+  selector: 'app-inicio-sesion',
+  imports: [Aviso, Boton, Campo],
+  templateUrl: './inicio-sesion.html',
+  styleUrl: './inicio-sesion.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class InicioSesion {
+  private readonly sesion = inject(SesionServicio);
+
+  protected readonly usuario = signal('');
+  protected readonly contrasena = signal('');
+  protected readonly enviando = signal(false);
+  /** Error que bloquea el envío. */
+  protected readonly error = signal<string | null>(null);
+  protected readonly errorUsuario = signal<string | null>(null);
+  protected readonly errorContrasena = signal<string | null>(null);
+
+  /** Aviso de por qué se volvió aquí (sesión vencida o terminal rechazada), si fue ese el caso. */
+  protected readonly motivo = () => {
+    switch (this.sesion.motivoCierre()) {
+      case 'vencida':
+        return MENSAJE_SESION_VENCIDA;
+      case 'terminal':
+        return MENSAJE_TERMINAL;
+      default:
+        return null;
+    }
+  };
+
+  protected async enviar(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.enviando()) return;
+    this.error.set(null);
+    this.errorUsuario.set(this.usuario().trim() ? null : 'Escribe tu usuario.');
+    this.errorContrasena.set(this.contrasena() ? null : 'Escribe tu contraseña.');
+    if (this.errorUsuario() || this.errorContrasena()) return;
+
+    this.enviando.set(true);
+    const resultado = await this.sesion.iniciar(this.usuario().trim(), this.contrasena());
+    this.enviando.set(false);
+    // Con éxito la aplicación cambia de pantalla; con error, la contraseña no se conserva.
+    this.contrasena.set('');
+    if (!resultado.correcto) this.error.set(resultado.mensaje);
+  }
+}

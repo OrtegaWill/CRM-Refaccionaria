@@ -1,4 +1,4 @@
-import { Injectable, computed, signal } from '@angular/core';
+import { Injectable, signal } from '@angular/core';
 
 /** Un comando de la paleta (Ctrl K). */
 export interface Comando {
@@ -39,5 +39,10 @@ export class ComandosServicio {
     });
   }
 
-  readonly total = computed(() => this._comandos().length);
+  /** Ejecuta el comando con ese `id`; devuelve `false` si ya no existe. */
+  ejecutar(id: string): boolean {
+    const comando = this._comandos().find((c) => c.id === id);
+    comando?.ejecutar();
+    return comando !== undefined;
+  }
 }

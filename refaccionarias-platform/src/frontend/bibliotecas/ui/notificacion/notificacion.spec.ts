@@ -247,9 +247,7 @@ describe('Notificación breve (IT-010, criterios 3 y 6; diseno-interfaz.md §4 y
     servicio.mostrar('Segunda');
     f.detectChanges();
     expect(el.querySelector('.espera')?.getAttribute('aria-hidden')).toBe('true');
-    expect(el.querySelector('.solo-lector')?.textContent).toBe(
-      'Hay 1 notificación más en espera',
-    );
+    expect(el.querySelector('.solo-lector')?.textContent).toBe('Hay 1 notificación más en espera');
     servicio.mostrar('Tercera');
     f.detectChanges();
     expect(el.querySelector('.solo-lector')?.textContent).toBe(

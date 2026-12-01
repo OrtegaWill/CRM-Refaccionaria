@@ -62,7 +62,11 @@ async function iniciada(n = 1) {
 }
 
 describe('SesionServicio (IT-012)', () => {
-  beforeEach(() => vi.useFakeTimers());
+  beforeEach(() => {
+    vi.useFakeTimers();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
   afterEach(() => {
     TestBed.inject(SesionServicio).cerrarLocal('usuario');
     vi.useRealTimers();

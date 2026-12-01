@@ -1,12 +1,74 @@
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { MARGEN_RENOVACION_MS, SesionServicio } from '@nucleo';
+import { API, conSesion, configurar, limpiar, tokensDePrueba } from '../pruebas/aplicacion';
 import { App } from './app';
 
-describe('App', () => {
-  it('muestra el cascarón', () => {
-    TestBed.configureTestingModule({ providers: [provideRouter([])] });
-    const fixture = TestBed.createComponent(App);
-    fixture.detectChanges();
-    expect(fixture.nativeElement.querySelector('app-cascaron')).not.toBeNull();
+const tick = () => new Promise((r) => setTimeout(r));
+
+describe('App (IT-012)', () => {
+  afterEach(limpiar);
+
+  function montar() {
+    const ctl = configurar();
+    const f = TestBed.createComponent(App);
+    f.detectChanges();
+    ctl.expectOne(`${API}/core/salud`); // la conexión empieza sola
+    return { f, ctl, el: f.nativeElement as HTMLElement };
+  }
+
+  it('sin sesión muestra el inicio de sesión y no el cascarón', () => {
+    const { el } = montar();
+    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
+    expect(el.querySelector('app-cascaron')).toBeNull();
+  });
+
+  it('con sesión muestra el cascarón, con una sola región de notificaciones en toda la aplicación', async () => {
+    const { f, ctl, el } = montar();
+    await conSesion(ctl);
+    f.detectChanges();
+    expect(el.querySelector('app-cascaron')).not.toBeNull();
+    expect(el.querySelector('app-inicio-sesion')).toBeNull();
+    expect(el.querySelectorAll('ui-notificaciones')).toHaveLength(1);
+  });
+
+  it('bloqueada sigue siendo el mismo cascarón (no se destruye)', async () => {
+    const { f, ctl, el } = montar();
+    await conSesion(ctl);
+    f.detectChanges();
+    const antes = el.querySelector('app-cascaron');
+    TestBed.inject(SesionServicio).bloquear();
+    f.detectChanges();
+    expect(el.querySelector('app-cascaron')).toBe(antes);
+  });
+
+  it('criterio 4: un 401 cuya renovación se rechaza lleva al inicio de sesión, con el aviso de sesión vencida', async () => {
+    const { f, ctl, el } = montar();
+    await conSesion(ctl);
+    f.detectChanges();
+    // Una petición cualquiera de la aplicación recibe 401 y la renovación se rechaza.
+    const http = TestBed.inject((await import('@angular/common/http')).HttpClient);
+    http.get(`${API}/core/avisos`).subscribe({ error: () => undefined });
+    ctl.expectOne(`${API}/core/avisos`).flush(null, { status: 401, statusText: 'x' });
+    await tick();
+    ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
+    await tick();
+    f.detectChanges();
+    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
+    expect(el.querySelector('app-cascaron')).toBeNull();
+    expect(el.querySelector('ui-aviso')?.textContent).toContain('Tu sesión venció');
+  });
+
+  it('criterio 4: la renovación programada llega antes de que venza el token', async () => {
+    vi.useFakeTimers();
+    try {
+      const { ctl } = montar();
+      await conSesion(ctl);
+      const vida = 15 * 60_000;
+      await vi.advanceTimersByTimeAsync(vida - MARGEN_RENOVACION_MS);
+      ctl.expectOne(`${API}/core/sesiones/renovar`).flush(tokensDePrueba(2));
+    } finally {
+      limpiar();
+      vi.useRealTimers();
+    }
   });
 });
