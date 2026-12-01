@@ -217,11 +217,12 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       a.filas.set(filasDe(10000));
       await estable();
       const visor = el().querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
-      visor.scrollTop = 56 * 5000;
-      visor.dispatchEvent(new Event('scroll'));
-      await estable();
       // La lista virtual dibuja en el siguiente cuadro: en un ejecutor lento tarda más de 25 ms (IT-019, CI).
-      await vi.waitFor(() => {
+      await vi.waitFor(async () => {
+        // Se repite el desplazamiento: si el CDK aún no había medido el visor, ignora el primero.
+        visor.scrollTop = 56 * 5000;
+        visor.dispatchEvent(new Event('scroll'));
+        await estable();
         const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
         expect(indices.length).toBeLessThan(40);
         expect(Math.min(...indices)).toBeGreaterThan(4000);
@@ -341,19 +342,18 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       rejilla().focus();
       await estable();
       // Cada salto espera a que la lista virtual dibuje la fila activa (cuadro siguiente; más lento en la CI).
-      const activa = (i: string) =>
-        vi.waitFor(() => {
+      const activa = (i: string, tecleo?: string) =>
+        vi.waitFor(async () => {
+          if (tecleo) await tecla(tecleo);
           const fila = filasPintadas().find((r) => r.dataset['indice'] === i);
           expect(fila?.classList).toContain('activa');
           return fila;
         });
-      await tecla('End');
-      const ultima = await activa('9999');
+      const ultima = await activa('9999', 'End');
       await vi.waitFor(() =>
         expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id),
       );
-      await tecla('Home');
-      await activa('0');
+      await activa('0', 'Home');
       await tecla('PageDown');
       await activa('9');
       await tecla('PageUp');
