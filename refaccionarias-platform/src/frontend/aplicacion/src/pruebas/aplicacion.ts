@@ -11,6 +11,7 @@ import {
   Entorno,
   IdentidadPc,
   SesionServicio,
+  interceptorAutorizacion,
   interceptorSesion,
 } from '@nucleo';
 import { SuperposicionServicio } from '@ui';
@@ -40,7 +41,7 @@ export function configurar(
           ...entorno,
         },
       },
-      provideHttpClient(withInterceptors([interceptorSesion])),
+      provideHttpClient(withInterceptors([interceptorAutorizacion, interceptorSesion])),
       provideHttpClientTesting(),
     ],
   });
