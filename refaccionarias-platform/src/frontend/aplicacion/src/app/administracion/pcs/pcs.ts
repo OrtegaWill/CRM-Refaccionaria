@@ -31,7 +31,7 @@ import {
 } from '@nucleo/dispositivo';
 import { ErrorUi } from '@nucleo/administracion';
 import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
-import { ColumnaTabla, OpcionSelector, Segmentado, Selector, Tabla } from '@ui/pesados';
+import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
 import { confirmar } from '../compartido/confirmacion';
 import { CodigoPc, DatosDeCodigo } from './codigo-pc';
 import { PcNueva } from './pc-nueva';
