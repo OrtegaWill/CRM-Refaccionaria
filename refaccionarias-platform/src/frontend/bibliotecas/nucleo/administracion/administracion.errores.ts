@@ -145,7 +145,8 @@ function elementosDeDetalle(cuerpo: CuerpoError | null): DetalleDeModulo[] {
   const lista: DetalleDeModulo[] = [];
   for (const d of detalle) {
     const campo = typeof d === 'string' ? d : (d as { campo?: unknown } | null)?.campo;
-    const mensaje = typeof d === 'string' ? undefined : (d as { mensaje?: unknown } | null)?.mensaje;
+    const mensaje =
+      typeof d === 'string' ? undefined : (d as { mensaje?: unknown } | null)?.mensaje;
     if (typeof campo !== 'string' || campo.length === 0 || campo.length > MAXIMO_DE_CARACTERES) {
       continue;
     }

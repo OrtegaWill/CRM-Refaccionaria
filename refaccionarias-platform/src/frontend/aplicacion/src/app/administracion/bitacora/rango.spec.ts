@@ -10,7 +10,9 @@ describe('Rango de bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1)', () => {
   it('el rango es obligatorio', () => {
     expect(validarRango('', '2026-12-01T10:00')).toEqual({ error: MENSAJE_RANGO_OBLIGATORIO });
     expect(validarRango('2026-12-01T10:00', '')).toEqual({ error: MENSAJE_RANGO_OBLIGATORIO });
-    expect(validarRango('basura', '2026-12-01T10:00')).toEqual({ error: MENSAJE_RANGO_OBLIGATORIO });
+    expect(validarRango('basura', '2026-12-01T10:00')).toEqual({
+      error: MENSAJE_RANGO_OBLIGATORIO,
+    });
     expect(validarRango('2026-12-01', '2026-12-02T10:00')).toEqual({
       error: MENSAJE_RANGO_OBLIGATORIO,
     });
