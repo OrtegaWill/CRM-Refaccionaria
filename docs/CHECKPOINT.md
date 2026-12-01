@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-12-01 01:00:08 UTC. Pull requests abiertos: 11. IT-012 con el aprobador. IT-011: 5 commits locales (último e1296aa), 2 sin confirmar.
+- Última comprobación del estado real: IT-012 aceptada por el aprobador y lista para la aceptación de Ortega; sus dos condiciones de documentación quedaron cumplidas. IT-011 en programación.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -248,7 +248,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
   | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando (T1–T5 confirmados en local) | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
-  | IT-012 Cascarón de la aplicación web | programador-2 (libre) | Rechazada por B1 (bucle de renovación con el reloj adelantado); corregida en `6a86a8c` (hora del servidor por la cabecera `Date` y tope de una renovación por minuto); **aprobada en la segunda revisión**; con el aprobador (demo contra el servidor real); pull request 11 | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
+  | IT-012 Cascarón de la aplicación web | programador-2 (libre) | Rechazada por B1 (bucle de renovación con el reloj adelantado); corregida en `6a86a8c` (hora del servidor por la cabecera `Date` y tope de una renovación por minuto); **aceptada por el aprobador** (demo contra el servidor real por curl); espera la aceptación de Ortega; pull request 11 | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
 - **Pull requests:** del 1 al 10, fusionados; abierto el 11 (IT-012).
 
