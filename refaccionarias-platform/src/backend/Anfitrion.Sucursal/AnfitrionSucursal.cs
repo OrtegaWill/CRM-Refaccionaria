@@ -4,6 +4,7 @@ using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
 using Plataforma.Anfitrion.Sucursal.Registro;
+using Plataforma.Anfitrion.Sucursal.Web;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -25,6 +26,7 @@ public static class AnfitrionSucursal
         ArgumentNullException.ThrowIfNull(constructor);
         ArgumentNullException.ThrowIfNull(modulos);
 
+        ServidorWeb.ConfigurarHttps(constructor);
         constructor.Logging.ClearProviders();
         constructor.Logging.AddJsonConsole(o => o.IncludeScopes = true);
         // El registro de acceso propio sustituye al de inicio y fin de petición de ASP.NET, que se emite antes de que
@@ -68,6 +70,9 @@ public static class AnfitrionSucursal
         aplicacion.UseMiddleware<CorrelacionMiddleware>();
         aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
         aplicacion.UseMiddleware<ManejoErroresMiddleware>();
+
+        // La aplicación web, en el mismo origen que la API (SPEC-INS-001 §8): antes del canal, que solo atiende rutas de la API.
+        ServidorWeb.UsarAplicacionWeb(aplicacion);
 
         // Todo lo que llega a una ruta pasa antes por el canal de peticiones (arquitectura-core §3).
         aplicacion.UseMiddleware<CanalDePeticionesMiddleware>();
