@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-019 integrada (`321dc93`), con la CI de Windows en verde. IT-018 aprobada por el revisor y actualizada con main (`a38b50f`). IT-020 aprobada por el revisor y actualizada con main (`33e9322`). Las dos se integran cuando su CI quede en verde; después entra el aprobador de la ola (IT-015 a IT-020). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: integradas IT-019 (`321dc93`) e IT-020 (`06bed42`), con Windows y Ubuntu en verde. IT-018 aprobada por el revisor; la corrección de Windows (`876de6c`) está actualizada con main (`975fd7c`) y su pull request 20 está marcado listo, con la CI en curso. Al quedar en verde se fusiona y entra **el aprobador de la ola** (IT-015 a IT-020). Reglas nuevas de hoy: DEC-104 a DEC-110. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Dieciocho iteraciones están integradas**, de IT-001 a IT-017 e IT-019:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Diecinueve iteraciones están integradas**, de IT-001 a IT-017, IT-019 e IT-020:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -249,8 +249,6 @@ Solo planeado, sin hacer: todo lo de la sección F.
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
   | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
-  | IT-019 Windows en CI y banderas de IT-015 | programador-2 | Aceptada en lo funcional por el aprobador; se integra **después de IT-015** y con el job de Windows en verde (pull request 18) | `iter/IT-019-windows-banderas` |
-  | IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Terminada y ajustada al contrato (`206cce1`); en revisión (pull request 19) | `iter/IT-020-core002-ui` (`/root/wt/IT-020`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
 - **Pull requests:** del 1 al 15 y el 17, fusionados; abierto el 16 (IT-015).

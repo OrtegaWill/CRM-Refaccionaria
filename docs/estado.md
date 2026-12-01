@@ -16,8 +16,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-018 SYN-001a en el servidor (encadenada sobre IT-015) | programador-1 | `iter/IT-018-syn-servidor` | `/root/wt/IT-018` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
-| IT-019 Windows en CI y banderas de IT-015 (encadenada sobre IT-017) | programador-2 | `iter/IT-019-windows-banderas` | `/root/wt/IT-019` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md`, `package.json`, `angular.json`; `.github/workflows/frontend.yml` y `backend.yml`; `.gitattributes` | 2026-12-01 |
-| IT-020 SPEC-CORE-002 en la interfaz (encadenada sobre IT-019) | programador-2 | `iter/IT-020-core002-ui` | `/root/wt/IT-020` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md`; `package.json` y `angular.json` solo si hace falta | 2026-12-01 |
 
 ## Iteraciones cerradas
 
@@ -39,6 +37,9 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-014 Cascarón, tercera parte | programador-2 | Integrada (DEC-098 F); terminal revocada, menú por permisos, cambio de contraseña, sin inactividad; pull request 14 | 2026-11-30 |
 | IT-016 Administración de CORE en la interfaz | programador-2 | Integrada (DEC-098 F); usuarios, roles, sucursales y empresa; banderas de IT-015 apagadas; pull request 15 | 2026-11-30 |
 | IT-017 SYN-001a en la interfaz (PC con par de claves) | programador-2 | Integrada (DEC-098 F); detrás de `pcConParDeClaves` apagada; pull request 17 | 2026-12-01 |
+| IT-015 Política de acceso completa (servidor) | programador-1 | Integrada (pull request 16) | 2026-12-01 |
+| IT-019 Windows en CI y banderas de IT-015 | programador-2 | Integrada (pull request 18) | 2026-12-01 |
+| IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Integrada (pull request 19); detrás de la bandera `core002` | 2026-12-01 |
 
 ## Cola
 
