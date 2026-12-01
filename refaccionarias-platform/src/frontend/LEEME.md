@@ -32,6 +32,16 @@ visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de imple
 | Revisar la salida de producción                                                                     | `npm run salida` (después de compilar)                                   |
 | Todo lo anterior, en orden                                                                          | `npm run verificar`                                                      |
 
+## Windows y Linux (IT-019; NFR-COM-02, DEC-085)
+
+La plataforma funciona en ambos sistemas y la integración continua corre el frontend en `ubuntu-latest` y `windows-latest` (la batería completa, `npm run verificar`). Reglas para las herramientas de `herramientas/`:
+
+- Rutas de archivo desde `import.meta.url` con `rutaDe` (`rutas.mjs`, que usa `fileURLToPath`), nunca con `new URL(...).pathname`: en Windows da `/C:/...` y rompe `fs`. Las rutas que se comparan o se muestran llevan `/` (`conBarras`).
+- La caducidad de las excepciones de `npm audit` se mide en hora universal (`hoyUtc`), igual en cualquier zona horaria.
+- El repositorio guarda LF (`.gitattributes`): sin él, un clon en Windows con CRLF rompe el formato y las pruebas que cuentan líneas.
+- En los pasos de la integración continua con `bash` (`shell: bash`) funcionan igual en ambos sistemas; en Windows viene Git Bash.
+- Las pruebas de integración del servidor necesitan contenedores Linux (MySQL) y se quedan solo en Ubuntu (ver `backend.yml`); en Windows corren la compilación con `-warnaserror` y las pruebas unitarias y de arquitectura.
+
 ## Estructura
 
 ```text
@@ -52,6 +62,14 @@ src/frontend/
 ```
 
 Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*` (carpetas, no paquetes publicados).
+
+**Paquete inicial (presupuesto de 500 kB).** Un barril (`@ui`, `@nucleo`) deja en el paquete inicial todo lo que
+re-exporta, aunque solo lo use una pantalla de carga diferida. Por eso: el código del arranque y del inicio de
+sesión importa por ruta directa (`@ui/boton/boton`, `@nucleo/sesion/sesion.servicio`); los componentes pesados
+(tabla, selector, búsqueda, segmentado, pestañas, contador) se importan de `@ui/pesados` y la administración de CORE
+de `@nucleo/administracion`, solo desde código diferido; el cascarón se carga con `@defer` al abrir la sesión; y los
+datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramientas/bundle-inicial.prueba.mjs` vigila
+estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
 ## Componentes de `ui` (IT-006)
@@ -197,8 +215,48 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance (hasta IT-014)
+## Fuera de alcance (actualizado en IT-019)
 
-Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas de
-Administración (hoy una página provisional), activación de la PC con par de claves (SYN-001a), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
-punta.
+Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas del POS y de los demás
+módulos, y pruebas de punta a punta. Ya existen: la administración de CORE (IT-016), los intentos restantes al
+desbloquear y la contraseña temporal (IT-015 e IT-019) y la activación de la PC con par de claves (IT-017; la bandera
+`pcConParDeClaves` sigue apagada hasta que el servidor de SYN-001a esté integrado).
+
+## Administración de CORE (IT-016)
+
+Sección `/administracion` (SPEC-CORE-001 §11): usuarios, roles, sucursales y empresa, según los permisos de la sesión
+(`core.usuario.administrar`, `core.rol.administrar`, `core.sucursal.administrar`). Una subsección sin permiso no se muestra; el
+servidor sigue siendo la autoridad.
+
+- **Cliente de la API:** `AdministracionServicio` (`bibliotecas/nucleo/administracion/`). Una llamada por método, con el contrato de
+  `Core.Api/Rutas*.cs`; devuelve `{ ok, valor | error }` y nunca lanza. `errorUi` traduce 404, 409 (versión obsoleta u otra
+  transición), 422 por código y 403 a textos fijos; nunca muestra detalles internos.
+- **Banderas** (`Entorno.banderas`; desde IT-019 las dos de IT-015 están **encendidas** en `entorno.ts` y `entorno.desarrollo.ts`):
+  - `contrasenaInicialGeneradaPorServidor`: el alta no manda contraseña y se muestra la temporal una sola vez; también habilita
+    «Restablecer contraseña» en la ficha del usuario.
+  - `verificarParaDesbloquear`: el desbloqueo usa `POST /core/sesiones/verificar` y muestra los intentos que quedan.
+- **La temporal** vive solo en una señal del diálogo y se vacía al cerrarlo (Listo, Esc o fondo); no se guarda en ningún almacenamiento.
+- **Política de contraseña (IT-019, DEC-085):** el cliente la muestra como **guía** (de 4 a 8 caracteres, sin el nombre de acceso, no común) y valida el largo antes de enviar el cambio obligatorio; el servidor es la autoridad. Un 422 `contrasena_no_cumple_politica` se explica regla por regla (`largo`, `contiene-usuario`, `comun`, `repetida`), en el alta, el cambio y el restablecimiento. El 422 `alcance_excede_el_propio` tiene su texto. El inicio de sesión no trae `intentosRestantes`; solo `verificar`.
+- **Límites conocidos:** la búsqueda de usuarios filtra solo la página que se ve (la ruta no tiene `q`; pedirla al servidor va en la cola del backend); `Idempotency-Key` llega con
+  SPEC-CORE-002.
+
+## PC con par de claves (IT-017; SPEC-SYN-001, ADR-016)
+
+Todo esto vive detrás de la bandera `pcConParDeClaves` (apagada en `entorno.ts` y `entorno.desarrollo.ts`). Con ella
+apagada la aplicación se comporta como antes: `X-Dispositivo` lleva el token de terminal de desarrollo y no se pide
+activación. Para probarla en desarrollo contra el servidor de SYN-001a, cuando exista, se cambia a `true` en
+`aplicacion/src/app/entorno.desarrollo.ts` (sin subir el cambio) y se abre la aplicación por `localhost` o por HTTPS.
+
+| Pieza          | Dónde                                                      | Qué hace                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claves         | `bibliotecas/nucleo/dispositivo/claves.ts`                 | Par ECDSA P-256 con la privada **no extraíble**; exporta la pública como JWK `{ kty, crv, x, y }`; firma el desafío (SHA-256 sobre el UTF-8, P1363, base64url)                |
+| Almacén        | `…/almacen-identidad.ts`                                   | IndexedDB, la **única** excepción de almacenamiento: guarda `CryptoKeyPair`, `dispositivoId`, sucursal y tipo. Nada de la sesión                                              |
+| Identidad      | `…/dispositivo.servicio.ts`                                | Lee la identidad al arrancar, activa con el código (`POST /syn/activacion`), prueba la posesión (`POST /syn/desafios`, un desafío por intento) y olvida la identidad          |
+| Sesión         | `sesion/sesion.servicio.ts`                                | Iniciar y renovar llevan `dispositivo: { id, desafio, firma }`. El 403 trae `motivo` (`suspendida`, `revocada`, `no-reconocida`)                                              |
+| Pantallas      | `activar-pc/`, `terminal-no-autorizada/`, `inicio-sesion/` | «Activar esta computadora»; «Activar de nuevo» solo con motivo `revocada` o `no-reconocida` y tras confirmar; con `suspendida` se explica que el administrador debe reactivar |
+| Administración | `administracion/pcs/` (`@nucleo/dispositivo`)              | Lista con filtros, registrar, código de un solo uso, suspender, reactivar y revocar (reforzada). La PC propia no ofrece suspender ni revocar                                  |
+| Central        | `cascaron/` + `CentralServicio`                            | `GET /syn/estado` cada minuto; «Central no configurado» sin alarma                                                                                                            |
+| Guardias       | `guardias/guardias.ts`                                     | Secciones por prefijo de permiso (`guardiaDeSeccion`) y subsecciones por permiso exacto (`guardiaDePermiso`); esperan a que lleguen los permisos                              |
+
+`herramientas/almacenamiento.mjs` permite `indexedDB` solo en `almacen-identidad.ts` y sigue prohibiendo
+`localStorage`, `sessionStorage`, cookies y caché en todo el código, incluido ese archivo.

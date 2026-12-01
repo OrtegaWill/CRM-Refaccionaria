@@ -4,9 +4,10 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { analizar, esAceptable } from './licencias.mjs';
+import { rutaDe } from './rutas.mjs';
 
 const lockReal = JSON.parse(readFileSync(new URL('../package-lock.json', import.meta.url), 'utf8'));
-const guion = new URL('./licencias.mjs', import.meta.url).pathname;
+const guion = rutaDe('./licencias.mjs', import.meta.url);
 
 const lockCon = (extra) => ({ packages: { '': {}, ...extra } });
 

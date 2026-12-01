@@ -1,0 +1,17 @@
+# Lecciones de la construcción
+
+Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué costó y qué cambió. Al cerrar cada ola, el coordinador revisa este archivo y convierte en regla lo que se repite (DEC-108).
+
+| # | Fecha | Qué pasó | Costo | Qué cambió |
+|---|---|---|---|---|
+| L1 | 2026-11-30 | Se fusionó IT-007 con la detección de secretos en rojo | Incidente y una iteración extra (IT-009) | Antes de fusionar se comprueba `gh pr checks` en verde (DEC-077) |
+| L2 | 2026-12-01 | Una corrida de pruebas colgada pasó más de un día al 151 % de CPU | Servidor saturado y pruebas con fallos falsos | Tope de tiempo, limpieza y una corrida a la vez (DEC-103 y DEC-104) |
+| L3 | 2026-12-01 | Los programadores reportaron «verificar en verde», pero la CI estaba en rojo: el bundle pasaba de 500 kB (IT-016) y faltaba prettier (IT-020) | Un ciclo de revisión cada vez | **Antes de lanzar al revisor, el coordinador comprueba `gh pr checks` en verde sobre el HEAD** |
+| L4 | 2026-12-01 | Algunas pruebas verificaban con la misma constante que el código: SHA-256 en IT-017, y la bandera leída del `entorno.ts` sustituido en las pruebas | Dos ciclos extra en IT-017 | Las pruebas de contrato usan literales propios; las banderas se verifican como texto |
+| L5 | 2026-12-01 | Un contrato de API demasiado general obligó a resolver 11 dudas después de programar (IT-020) | Un ciclo de ajustes | **El contrato detallado se escribe antes de lanzar,** como SPEC-SYN-001 §5 y SPEC-CORE-002 §5.1 |
+| L6 | 2026-12-01 | Un agente se quedó repitiendo su reporte y no recibía mensajes | Tokens perdidos | Si un agente repite su reporte sin avanzar, se detiene y se lanza uno nuevo con un encargo corto |
+| L7 | 2026-12-01 | Ramas encadenadas no actualizadas con main antes de revisión | Hallazgos de proceso repetidos | **El coordinador fusiona main en la rama antes de lanzar al revisor** |
+| L8 | 2026-12-01 | Fallas de Windows que solo se ven en Windows (zona IANA) | Habría roto la instalación en Windows | La CI corre en Windows y en Ubuntu en cada pull request (IT-019) |
+| L9 | 2026-12-01 | Revisiones de más de 100 líneas, demos repetidas y aprobador en cada iteración | Muchos tokens | Revisor acotado, aprobador por ola y revisión por paquete (DEC-105 y DEC-107) |
+| L10 | 2026-12-01 | Comandos encadenados con `cd`, `$(…)` o heredocs pedían aprobación a Ortega | Interrupciones | Comandos simples y guiones en el scratchpad |
+| L11 | 2026-12-01 | Esperas de la CI revisadas varias veces a mano | Tokens | Una sola espera en segundo plano por pull request, que avisa al terminar |

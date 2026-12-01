@@ -31,7 +31,7 @@ describe('ConexionServicio (IT-012, criterio 6; diseno-interfaz.md §8)', () => 
       providers: [
         {
           provide: ENTORNO,
-          useValue: { urlApi: '/api/v1', tokenTerminal: null, minutosInactividad: 15 },
+          useValue: { urlApi: '/api/v1', tokenTerminal: null },
         },
         provideHttpClient(),
         provideHttpClientTesting(),

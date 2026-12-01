@@ -1,0 +1,55 @@
+<div class="formulario">
+  @if (error(); as e) {
+    <ui-aviso tono="peligro" data-error>
+      {{ e.mensaje }}
+      @if (e.recargar) {
+        <button uiBoton type="button" data-recargar [disabled]="ocupado()" (click)="cargar()">
+          Recargar
+        </button>
+      }
+    </ui-aviso>
+  }
+
+  @if (organizacion(); as o) {
+    <p class="texto" data-organizacion>
+      Organización: <strong>{{ o.nombre }}</strong> (solo se consulta)
+    </p>
+  }
+
+  @if (cargando()) {
+    <p class="texto">Cargando la empresa…</p>
+  } @else if (empresa()) {
+    <form class="formulario" novalidate (submit)="guardar($event)" aria-label="Datos de la empresa">
+      <ui-campo
+        etiqueta="Razón social"
+        [(valor)]="razonSocial"
+        [error]="errores()['razonSocial']"
+      />
+      <ui-campo
+        etiqueta="Identificador fiscal"
+        [(valor)]="identificadorFiscal"
+        [error]="errores()['identificadorFiscal']"
+      />
+      <ui-campo etiqueta="Moneda" [(valor)]="moneda" [error]="errores()['moneda']" />
+      <ui-campo
+        etiqueta="Zona horaria"
+        [(valor)]="zonaHoraria"
+        [error]="errores()['zonaHoraria']"
+      />
+      <label class="casilla-fila">
+        <input
+          type="checkbox"
+          class="casilla"
+          [checked]="preciosConImpuesto()"
+          (change)="preciosConImpuesto.set($any($event.target).checked)"
+        />
+        <span>Los precios incluyen impuesto</span>
+      </label>
+      <div class="acciones">
+        <button uiBoton type="submit" variante="primario" [disabled]="ocupado() || !cambiada()">
+          Guardar empresa
+        </button>
+      </div>
+    </form>
+  }
+</div>

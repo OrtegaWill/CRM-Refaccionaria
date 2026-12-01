@@ -3,12 +3,18 @@ import type { PermisoConcedido } from './sesion.tipos';
 /**
  * Una sección del menú se ve si el usuario tiene algún permiso de su módulo: los permisos se
  * nombran `<módulo>.<recurso>.<acción>` (por ejemplo `core.usuario.administrar`), y el prefijo de
- * la sección es `<módulo>.` (IT-014, DEC-098). Sin prefijo no se compara nada: no se ve.
+ * la sección es `<módulo>.` (IT-014, DEC-098); una sección puede tener varios prefijos (IT-017). Sin prefijo no se compara nada: no se ve.
  */
 export function seccionVisible(
   permisos: readonly PermisoConcedido[],
-  prefijo: string | undefined,
+  prefijo: string | readonly string[] | undefined,
 ): boolean {
-  if (!prefijo) return false;
-  return permisos.some((p) => p.permiso.startsWith(prefijo));
+  const prefijos = (typeof prefijo === 'string' ? [prefijo] : (prefijo ?? [])).filter(Boolean);
+  if (prefijos.length === 0) return false;
+  return permisos.some((p) => prefijos.some((x) => p.permiso.startsWith(x)));
+}
+
+/** El usuario tiene exactamente ese permiso (por ejemplo `core.usuario.administrar`). El servidor sigue siendo la autoridad. */
+export function tienePermiso(permisos: readonly PermisoConcedido[], permiso: string): boolean {
+  return permisos.some((p) => p.permiso === permiso);
 }

@@ -72,8 +72,8 @@ Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero p
    5. **Primera PC:** el comando del servidor `codigo-primera-pc --nombre <n> --tipo <t>` registra la PC y escribe su código en la consola. Queda en el historial y funciona en Windows y en Linux sin red. Si ya hay una PC activa, sirve también para recuperarse, con confirmación en la consola.
 2. **Prueba de posesión.** Antes de iniciar o renovar la sesión, la aplicación pide un desafío, lo firma y lo envía con las credenciales. El servidor verifica la firma con la clave pública y ata la sesión a la PC.
 3. **Validación en cada petición.** El canal comprueba que la PC de la sesión siga activa. Una PC suspendida o revocada recibe 403 en la petición siguiente, y la aplicación conserva lo capturado (DEC-090). La última actividad se registra a lo más cada 5 minutos por PC (DEC-094).
-3. Tipo de terminal: una tabla de configuración indica qué módulos admite cada tipo.
-4. Bandeja de salida: el servicio de eventos del núcleo inserta el evento en la misma transacción, con secuencia consecutiva por sucursal.
+4. Tipo de terminal: una tabla de configuración indica qué módulos admite cada tipo.
+5. Bandeja de salida: el servicio de eventos del núcleo inserta el evento en la misma transacción, con secuencia consecutiva por sucursal.
 
 ## 7. Validaciones
 
@@ -104,7 +104,7 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 |---|---|
 | Entidades | `Dispositivo`, `CodigoEnrolamiento`, `EventoSalida` |
 | Contratos | `Sincronizacion.Contratos.IDispositivos`; implementa el almacén de eventos que usa `Core.Contratos.IEventos` |
-| Casos de uso | `RegistrarDispositivo`, `GenerarCodigo`, `EnrolarDispositivo`, `BloquearDispositivo`, `ReactivarDispositivo`, `ConsultarEstadoConexion`, `PurgarEventos` |
+| Casos de uso | `RegistrarDispositivo`, `GenerarCodigo`, `ActivarDispositivo`, `EmitirDesafio`, `VerificarPosesion`, `SuspenderDispositivo`, `ReactivarDispositivo`, `RevocarDispositivo`, `ConsultarEstadoConexion`, `PurgarEventos` |
 | Infraestructura | Paso de dispositivo en el canal de peticiones |
 | Rutas (DEC-067) | grupo `Dispositivos`, grupo `Enrolamiento`, grupo `Estado` |
 | Migraciones | Tres tablas; tipos de terminal y módulos admitidos |
@@ -118,7 +118,7 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 1. ~~Tipos de terminal del cliente y qué módulos abre cada uno~~ **Resuelta (DEC-095):** Caja, Mostrador, Almacén, Administración y Taller (E2).
 2. ~~Retención de eventos mientras no exista el central~~ **Resuelta por omisión (DEC-096, revisable):** 90 días.
 
-**Cambio pendiente de incorporar (SC-010, ADR-016):** la credencial de la terminal pasa a ser un par de claves con prueba de posesión; se reescriben §2, §5, §6, §7, §9 y §11 al planear SYN-001a.
+**Cambio incorporado (SC-010, ADR-016) el 2026-11-30:** la credencial de la terminal es un par de claves con prueba de posesión (§2, §5 a §9 y §11).
 
 ## 13. Aprobación
 

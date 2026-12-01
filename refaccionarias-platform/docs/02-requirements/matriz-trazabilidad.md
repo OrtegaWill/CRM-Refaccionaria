@@ -15,7 +15,7 @@ Demuestra que ninguna capacidad definida en las fuentes se pierde [D-15 §11]. S
 | CAP-007 | Configuración versionada, publicada completa y auditada; una versión parcial nunca se… | FR-CORE-020, FR-SYN-010 | V1 |
 | CAP-008 | Habilitación gradual de módulos por empresa o sucursal, sin activar lo que no tiene… | FR-CORE-014 | E1 |
 | CAP-009 | Series de folios por sucursal, consecutivos y sin colisiones | FR-CORE-013 | E1 |
-| CAP-010 | Dispositivos: registro, enrolamiento por código, token por terminal, bloqueo y… | FR-SYN-001, FR-SYN-002, FR-SYN-003, FR-SYN-004 | E1 |
+| CAP-010 | Dispositivos: registro, activación por código, par de claves por PC (ADR-016), suspensión, revocación y… | FR-SYN-001, FR-SYN-002, FR-SYN-003, FR-SYN-004 | E1 |
 | CAP-011 | Aislamiento multi-empresa y multi-sucursal; sucursal tomada del token | FR-CORE-018 | E1 |
 | CAP-012 | Bloqueo por inactividad; gestión de sesiones | FR-CORE-006 | E1 |
 | CAP-020 | Catálogo OEM de aplicaciones: árbol marca, modelo, año, motor; categorías, grupos y… | FR-AUT-001, FR-AUT-002 | E1 |

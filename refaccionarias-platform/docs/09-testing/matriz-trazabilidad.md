@@ -15,9 +15,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CORE-001 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
 | FR-CORE-002 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
 | FR-CORE-003 | E1 | BR-CORE-005 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
-| FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | | |
-| FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
-| FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
+| FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
 | FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | | |
@@ -40,9 +40,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | | |
-| FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | | |
-| FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
+| FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `bibliotecas/nucleo/dispositivo/`, `administracion/pcs/` |
+| FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `activar-pc/`, `dispositivo.servicio.ts` |
+| FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | IT-017 (cliente); IT-018 (servidor) | `sesion.servicio.ts`, `sesion.interceptor.ts` |
 | FR-SYN-004 | E1 | BR-CORE-007 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
 | FR-SYN-005 | E1 | — | US-SYN-003 | SPEC-SYN-001 | CP-SYN-51 | | |
 | FR-SYN-006 | E1 | BR-SYN-004 | US-SYN-004 | SPEC-SYN-001 | CP-SYN-52 | | |
@@ -383,8 +383,10 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | DEC-075, DEC-080 y DEC-091; SPEC-CORE-001 §7: administración de empresas, sucursales, usuarios y roles | IT-011 | `Core.Aplicacion/CasosDeUso*.cs`, `GuardiaDeAdministradores` | `AdministracionDeEmpresasYSucursalesPruebas`, `AdministracionDeUsuariosPruebas`, `AdministracionDeRolesPruebas`, `SeguridadDeLaAdministracionPruebas`, `UltimoAdministradorConcurrentePruebas`, `ReglasDeAdministracionPruebas` | Cubierto; la política de contraseña de DEC-085 va en 4p |
 | m1 de IT-005 y PS-03 (terminal de la sesión): limitador de rechazos | IT-011 | `LimitadorDeRechazos` | `LimitadorDeRechazosPruebas` | Cubierto, en memoria y de una sola instancia |
 | CP-CORE-53 (FR-CORE-005 y 006): bloqueo manual de pantalla (sin inactividad, DEC-092) y reautenticación al vencer, conservando lo capturado | IT-012, IT-013, IT-014 | `aplicacion/src/app/bloqueo/`, `confirmar-cierre/`, `cambio-contrasena/`, `terminal-no-autorizada/`; `bibliotecas/nucleo/captura/`, `sesion/` | `cascaron.spec.ts`, `sesion.servicio.spec.ts` | Cubierto en el cliente. El servicio de inactividad se retiró en IT-014 (DEC-092). La confirmación del cierre se verá en la aplicación real cuando una pantalla registre captura |
-| DEC-090: terminal revocada sin perder lo capturado | IT-014 | `sesion.servicio.ts` (`revocarTerminal`), `sesion.interceptor.ts`, `aplicacion/src/app/terminal-no-autorizada/` | `sesion.servicio.spec.ts`, `cascaron.spec.ts` (con axe) | Cubierto en el cliente; la revocación real llega con SPEC-SYN-001 |
-| SPEC-CORE-001 §11 Interfaz y FR-CORE-008 en el cliente: menú por permisos | IT-014 | `cascaron/menu.ts`, `sesion/permisos.ts` | `cascaron.spec.ts` | Cubierto en permisos; los módulos habilitados llegan con SPEC-CORE-002; el menú no protege rutas (guardia en IT-016) |
+| SPEC-CORE-001 §11 Interfaz: administración de usuarios, roles, sucursales y empresa; FR-CORE-001 a 008 en el cliente; DEC-091 y DEC-099 (7) | IT-016 | `aplicacion/src/app/administracion/**`, `bibliotecas/nucleo/administracion/` | `usuarios.spec.ts`, `roles.spec.ts`, `sucursales.spec.ts`, `administracion.spec.ts`, `administracion.servicio.spec.ts`, `contrasena-temporal.spec.ts`, `sesion.verificar.spec.ts`, `herramientas/bundle-inicial.prueba.mjs` | Cubierto; restablecer contraseña, la temporal del servidor y el desbloqueo con intentos están detrás de banderas apagadas hasta IT-015 |
+| SPEC-SYN-001 §2 y §5 a §9 en el cliente (SC-010, ADR-016); FR-SYN-001 a 003 en el cliente | IT-017 | `bibliotecas/nucleo/dispositivo/`, `sesion.servicio.ts`, `sesion.interceptor.ts`, `aplicacion/src/app/activar-pc/`, `administracion/pcs/`, `terminal-no-autorizada/`, `inicio-sesion/`, `herramientas/almacenamiento.mjs` | `claves.spec.ts`, `almacen-identidad.spec.ts`, `dispositivo.servicio.spec.ts`, `dispositivos.servicio.spec.ts`, `sesion.dispositivo.spec.ts`, `activar-pc.spec.ts`, `pcs.spec.ts`, `codigo-pc.spec.ts`, `app.pc.spec.ts`, `terminal-no-autorizada.spec.ts`, `bandera-pc.prueba.mjs` | Cubierto en el cliente con HTTP simulado, detrás de `pcConParDeClaves` apagada; servidor en IT-018; la prueba de punta a punta queda pendiente (C1). PS-03 y PS-04, en el servidor (IT-018) |
+| DEC-090: terminal revocada sin perder lo capturado | IT-014 | `sesion.servicio.ts` (`revocarTerminal`), `sesion.interceptor.ts`, `aplicacion/src/app/terminal-no-autorizada/` | `sesion.servicio.spec.ts`, `cascaron.spec.ts` (con axe) | Cubierto en el cliente; IT-017 lo dispara también por PC suspendida o revocada, con `motivo`, y ofrece «Activar de nuevo» con confirmación; la revocación real llega con IT-018 |
+| SPEC-CORE-001 §11 Interfaz y FR-CORE-008 en el cliente: menú por permisos | IT-014 | `cascaron/menu.ts`, `sesion/permisos.ts` | `cascaron.spec.ts` | Cubierto en permisos; los módulos habilitados llegan con SPEC-CORE-002; guardia de rutas cubierta en IT-017 (`guardias/guardias.ts`, `guardias.spec.ts`) |
 | FR-CORE-005 en el cliente: cambio obligatorio de contraseña | IT-014 | `aplicacion/src/app/cambio-contrasena/`, `sesion.servicio.ts` | `sesion.servicio.spec.ts`, `cascaron.spec.ts` | Cubierto; la guía de 4 a 8 en el cliente se decide con IT-015 |
 | NFR-USA-01 Teclado: servicio de atajos global | IT-012 | `bibliotecas/nucleo/atajos/` | `atajos.servicio.spec.ts` (criterio 5) | Cubierto; las teclas de función las asignan las pantallas del POS |
 | NFR-USA-06 Español de México | IT-012 | `LOCALE_ID` es-MX, `bibliotecas/nucleo/formato/` | Pruebas de formato | Cubierto en formatos; los textos traducibles siguen pendientes |

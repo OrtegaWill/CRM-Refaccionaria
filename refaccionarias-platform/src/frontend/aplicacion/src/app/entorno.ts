@@ -9,4 +9,10 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: null,
+  // Las dos primeras están encendidas desde IT-019: el servidor de IT-015 ya cumple su contrato. `pcConParDeClaves` sigue apagada hasta que SYN-001a esté integrado; para probarla en desarrollo, enciéndela aquí (ver LEEME).
+  banderas: {
+    contrasenaInicialGeneradaPorServidor: true,
+    verificarParaDesbloquear: true,
+    pcConParDeClaves: false,
+  },
 };

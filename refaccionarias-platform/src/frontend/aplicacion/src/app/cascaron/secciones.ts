@@ -1,0 +1,47 @@
+import type { Banderas, Entorno } from '@nucleo/configuracion/entorno';
+
+/**
+ * Datos de las secciones del riel SIN iconos: las rutas los usan en el paquete inicial y no deben
+ * arrastrar los iconos del riel (IT-016, bundle). Los iconos viven en `menu.ts`.
+ */
+export interface DatosSeccion {
+  readonly id: string;
+  readonly titulo: string;
+  readonly ruta: string;
+  /** Prefijo de los permisos del módulo: la sección se ve si el usuario tiene alguno (IT-014). */
+  readonly prefijo: string;
+  /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). */
+  readonly prefijosConBandera?: readonly {
+    readonly prefijo: string;
+    readonly bandera: keyof Banderas;
+  }[];
+}
+
+export const DATOS_SECCIONES: readonly DatosSeccion[] = [
+  { id: 'venta', titulo: 'Venta', ruta: '/venta', prefijo: 'ven.' },
+  { id: 'ventas', titulo: 'Ventas', ruta: '/ventas', prefijo: 'ven.' },
+  { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.' },
+  { id: 'taller', titulo: 'Taller', ruta: '/taller', prefijo: 'tal.' },
+  { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },
+  { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.' },
+  { id: 'clientes', titulo: 'Clientes', ruta: '/clientes', prefijo: 'ter.' },
+  {
+    id: 'administracion',
+    titulo: 'Administración',
+    ruta: '/administracion',
+    prefijo: 'core.',
+    // Las PCs (SYN) se administran aquí: con la bandera encendida, quien solo tiene
+    // `syn.dispositivo.administrar` también entra (IT-017).
+    prefijosConBandera: [{ prefijo: 'syn.dispositivo.', bandera: 'pcConParDeClaves' }],
+  },
+];
+
+/** Los prefijos que habilitan la sección con las banderas del entorno: el propio y los de banderas encendidas. */
+export function prefijosDe(seccion: DatosSeccion, entorno: Pick<Entorno, 'banderas'>): string[] {
+  return [
+    seccion.prefijo,
+    ...(seccion.prefijosConBandera ?? [])
+      .filter((p) => entorno.banderas?.[p.bandera] === true)
+      .map((p) => p.prefijo),
+  ];
+}

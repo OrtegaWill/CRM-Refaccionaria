@@ -47,6 +47,149 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Avisos | `GET /core/avisos`; `POST /{id}/leer` | Sesión |
 | Salud y respaldo | `GET /core/salud`; `GET /core/respaldos/estado` | Sin sesión; administrador |
 
+### 5.1 Contrato detallado (coordinador, 2026-12-01, DEC-076 A; contrato primero)
+
+Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa.
+
+**Convenciones comunes**
+- **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200, como en CORE.
+- **`PUT`:** exige `version`. Una versión vieja responde 409 `core.version_obsoleta`.
+- **Idempotencia (§6.3, regla dura 11):** toda escritura que crea o cambia un documento acepta el encabezado `Idempotency-Key`, un texto de 1 a 64 caracteres.
+  - Misma clave y mismo cuerpo: se devuelve la respuesta guardada, con el mismo código y cuerpo.
+  - Misma clave con otro cuerpo: 422 `core.idempotencia.cuerpo_distinto`.
+  - La clave vale por usuario y ruta, durante 24 horas (valor de prueba).
+- **Fechas:** ISO 8601 con zona. Los enumerados viajan en camelCase.
+- **Aislamiento:** un recurso de otra empresa responde 404 `core.no_existe`.
+
+**Autorizaciones (§6.1; 428 en `catalogo-api.md` §1)**
+- **La operación que se sale de la política responde 428 `requiere-autorizacion`:** `{ tipo, solicitudId, accion, motivoRequerido, valorSolicitado, limiteUsuario }`. La solicitud queda `pendiente` con su vencimiento.
+- **`GET /core/autorizaciones?estado=pendiente|aprobada|rechazada|vencida|usada&pagina&tamano`** lista solo las que el usuario puede resolver, porque tiene el permiso de la `accion` con un límite suficiente. Cada elemento lleva:
+  - `{ id, accion, documentoTipo, documentoId, valorSolicitado, motivo, solicitante: { id, nombre }, estado, solicitadaEn, venceEn }`;
+  - y, si ya se resolvió: `resueltaEn`, `autorizador: { id, nombre }` y `autoautorizada`.
+- **`GET /core/autorizaciones/{id}`** devuelve el mismo objeto.
+- **`POST /core/autorizaciones/{id}/aprobar` y `/rechazar`**, con el cuerpo `{ motivo?, credenciales?: { nombreAcceso, contrasena } }`:
+  - **Sin `credenciales`,** autoriza el usuario de la sesión.
+  - **Con `credenciales`,** autoriza esa persona **en la misma terminal**, sin cerrar la sesión del solicitante. Las credenciales se verifican como en el inicio de sesión, pero no abren sesión; un fallo cuenta para el bloqueo de la cuenta (DEC-085) y responde el 401 uniforme `core.sesion.credenciales_o_acceso_no_validos`.
+  - **Responde 200** con la autorización resuelta.
+  - **Errores:**
+    - 403 `core.permiso.denegado`, si el autorizador no tiene el permiso;
+    - 422 `core.autorizacion.limite_insuficiente`;
+    - 422 `core.autorizacion.autoautorizacion_no_permitida`, si es el solicitante y el parámetro no lo permite;
+    - 409 `core.autorizacion.transicion_invalida`, si ya está resuelta, vencida o usada.
+- **La operación original se reenvía con `autorizacionId`** en su cuerpo y con la misma `Idempotency-Key`. Si la autorización no sirve:
+  - 422 `core.autorizacion.no_valida`, cuando está vencida, ya se usó, es de otro documento o de otra acción;
+  - 428 nuevo, si venció y se puede volver a pedir.
+
+**Bitácora**
+- **`GET /core/bitacora?desde&hasta&usuarioId&entidad&entidadId&accion&pagina&tamano`:** el rango de fechas es obligatorio y de 31 días como máximo. Se ordena de lo más reciente a lo más antiguo.
+- **Cada elemento:** `{ id, creadoEn, usuario: { id, nombre }, dispositivoId, entidad, entidadId, accion, valoresAnteriores, valoresNuevos, autorizacionId, correlacion }`. Los valores son objetos JSON solo con los campos que cambiaron, sin secretos.
+- **Solo lectura:** no hay ninguna ruta de cambio ni de borrado. Un `POST`, `PUT` o `DELETE` responde 405.
+
+**Parámetros (CP-CORE-54)**
+- **`GET /core/parametros?modulo&pagina&tamano`** devuelve definiciones con su valor efectivo para la sucursal de la sesión:
+  - `{ codigo, modulo, descripcion, tipo: "entero"|"decimal"|"logico"|"texto"|"lista", opciones?, minimo?, maximo?, nivelesPermitidos: ["organizacion"|"empresa"|"sucursal"], valorPorOmision, valorEfectivo, nivelEfectivo, valores: [ { nivel, nivelId, valor, version } ] }`.
+- **`PUT /core/parametros/{codigo}`,** con el cuerpo `{ nivel, valor, version? }`:
+  - el nivel se aplica sobre la organización, la empresa o la sucursal **de la sesión**, nunca sobre un identificador que envíe el cliente;
+  - `valor: null` quita la excepción de ese nivel;
+  - responde 200 con la definición actualizada.
+- **Errores de parámetros:**
+  - 422 `core.parametro.fuera_de_rango`;
+  - 422 `core.parametro.nivel_no_permitido`;
+  - 422 `core.parametro.tipo_invalido`;
+  - 404 `core.no_existe`.
+
+**Catálogos generales**
+- **`nombre`** puede ser `monedas`, `formas-pago`, `motivos` o `divisiones-territoriales`. Otro nombre responde 404.
+- **`GET /core/catalogos/{nombre}?activo&pagina&tamano`;** cada elemento lleva `{ id, clave, descripcion, activo, version }`, más campos propios del catálogo:
+  - `motivos`: `tipo`;
+  - `divisiones-territoriales`: `nivel` y `padreId`.
+- **`POST /core/catalogos/{nombre}`:** responde 201.
+- **`PUT /core/catalogos/{nombre}/{id}`:** con `version`; se desactiva con `activo: false` y nunca se borra.
+- **Errores de catálogos:**
+  - 422 `core.catalogo.clave_repetida`;
+  - 422 `core.catalogo.en_uso`, al desactivar algo que se usa y la regla lo impide.
+
+**Series de folios (§6.2)**
+- **`GET /core/series?tipoDocumento&pagina&tamano`;** cada elemento lleva `{ id, sucursalId, tipoDocumento, prefijo, siguiente, longitud, activa, version }`.
+- **`POST /core/series`:** `{ tipoDocumento, prefijo, siguiente, longitud }`, para la sucursal de la sesión. Responde 201.
+- **`PUT /core/series/{id}`:** `{ prefijo?, longitud?, activa?, version }`. El campo `siguiente` **no se edita para atrás**.
+- **Errores de series:**
+  - 422 `core.serie.repetida`: ya hay una serie para esa sucursal y ese tipo de documento;
+  - 422 `core.serie.retroceso_no_permitido`;
+  - 409 `core.version_obsoleta`.
+- **Folios:** los asigna el contrato en proceso `IFolios`, dentro de la transacción del documento. No hay ruta HTTP para pedir un folio.
+
+**Módulos (§6.4)**
+- **`GET /core/modulos`:** `[ { codigo, nombre, requiere: [codigo], habilitado, obligatorio } ]`. CORE y SYN son obligatorios.
+- **`POST /core/modulos/{codigo}/habilitar` y `/deshabilitar`:** responden 200 con el módulo.
+- **Errores de módulos:**
+  - 422 `core.modulo.dependencia_faltante`, con `detalle` que lista los códigos;
+  - 422 `core.modulo.requerido_por`, con `detalle`;
+  - 422 `core.modulo.procesos_abiertos`;
+  - 422 `core.modulo.obligatorio`.
+- El canal responde 403 `core.modulo.deshabilitado` a las rutas de un módulo deshabilitado, como desde IT-011.
+
+**Archivos**
+- **`POST /core/archivos`,** en multiparte: `archivo`, `entidad`, `entidadId`. Responde 201 `{ id, nombre, tipo, tamano, creadoEn }`.
+  - Tipos permitidos (valores de prueba): `image/jpeg`, `image/png` y `application/pdf`. Tamaño máximo: 10 MB.
+- **Errores de carga:**
+  - 422 `core.archivo.tipo_no_permitido`;
+  - 422 `core.archivo.demasiado_grande`;
+  - 422 `core.archivo.disco_lleno`, con el disco al 95 % o más (§8).
+- **`GET /core/archivos/{id}`** devuelve el contenido con su `Content-Type`. `GET /core/archivos?entidad&entidadId` lista los metadatos.
+- **Permiso:** el de la entidad vinculada. No hay sobrescritura (CP-CORE-55).
+
+**Avisos (E2)**
+- **`GET /core/avisos?leido&pagina&tamano`;** cada elemento lleva `{ id, tipo, titulo, mensaje, creadoEn, leido }`.
+- **`POST /core/avisos/{id}/leer`:** responde 204.
+
+**Respaldo**
+- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje }`. El semáforo está en rojo si el respaldo falló o tiene más de 24 horas (§8).
+- **Permiso:** `core.respaldo.consultar`, con alcance de empresa.
+
+**Permisos nuevos de CORE** (se declaran por módulo, como en IT-018):
+- `core.bitacora.consultar`;
+- `core.parametro.editar`;
+- `core.folio.administrar`;
+- `core.modulo.habilitar`;
+- `core.respaldo.consultar`.
+
+Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Administrador de empresa». Los permisos de autorizar los declara cada módulo junto con su acción, por ejemplo `ven.descuento.autorizar`.
+
+**Precisiones después de IT-020** (coordinador, 2026-12-01, DEC-076 A):
+
+1. **Idempotencia y 428.**
+   - Un 428 **no se guarda** bajo la `Idempotency-Key`.
+   - El reenvío con `autorizacionId` y la misma clave se evalúa como una petición nueva.
+   - Lo que se guarda bajo la clave es la primera respuesta definitiva: un 2xx, o un 4xx que no sea 428.
+2. **Motivo.**
+   - Cuando `motivoRequerido` es verdadero, el motivo se captura en el diálogo de la terminal y viaja en `aprobar` o `rechazar` como `motivo`.
+   - El servidor lo guarda como motivo de la solicitud si estaba vacío. Si no, lo guarda como nota de quien resuelve.
+3. **«Esperar a otra persona».**
+   - No hay reanudación automática: la operación original termina con el 428.
+   - Cuando la autorización está aprobada, la persona repite la operación con `autorizacionId`. La bandeja muestra el identificador para hacerlo.
+4. **Unidad del valor.**
+   - El 428 y cada autorización llevan `unidad`, que puede ser `porcentaje`, `importe` o `cantidad`.
+   - El diálogo la muestra junto a `valorSolicitado` y `limiteUsuario`.
+5. **Cuerpos de los catálogos.**
+   - El alta y la edición llevan `{ clave, descripcion, activo, version }`.
+   - `motivos` agrega `tipo`.
+   - `divisiones-territoriales` agrega `nivel` y `padreId`.
+   - `tipo` y `nivel` son texto libre hasta que se enumeren con los datos del negocio.
+6. **Edición de series.**
+   - `PUT /core/series/{id}` acepta también `siguiente`, pero solo si es mayor que el actual. Si no, responde 422 `core.serie.retroceso_no_permitido`.
+7. **`detalle` de los errores de módulos.**
+   - `dependencia_faltante` y `requerido_por` llevan `detalle: [ { campo: <codigoModulo>, mensaje } ]`.
+   - `procesos_abiertos` lleva `detalle: [ { campo: <codigoModulo>, mensaje: <descripción del proceso abierto> } ]`.
+8. **Rango de la bitácora.**
+   - `desde` y `hasta` son fechas con hora.
+   - El rango incluye los dos extremos y no puede pasar de 31 días.
+   - Los filtros por `usuarioId` y por `entidadId` son opcionales.
+9. **`nivelEfectivo` de un parámetro:** vale `organizacion`, `empresa`, `sucursal` u `omision`.
+10. **Respaldo:** el `semaforo` lo calcula el servidor, y la interfaz no lo recalcula.
+
+
+
 ## 6. Flujos
 
 1. Autorización: diagrama de `04-architecture/arquitectura-core.md` §4. La aprobación puede hacerse en la misma terminal (el autorizador captura sus credenciales sin cerrar la sesión del solicitante) o desde la sesión del autorizador.

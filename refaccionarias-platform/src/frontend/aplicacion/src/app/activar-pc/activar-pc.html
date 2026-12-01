@@ -1,0 +1,35 @@
+<main class="pantalla">
+  <form class="tarjeta" novalidate (submit)="enviar($event)" aria-labelledby="titulo-activar">
+    <h1 id="titulo-activar" class="titulo">Activar esta computadora</h1>
+
+    @if (!contextoSeguro) {
+      <ui-aviso tono="advertencia" titulo="Falta la dirección segura" data-sin-contexto-seguro>
+        Esta computadora debe abrir la aplicación por la dirección segura del servidor (la que
+        empieza con https://). Pide esa dirección al administrador y ábrela desde aquí; desde esta
+        dirección no se puede activar.
+      </ui-aviso>
+    } @else {
+      <p class="texto">
+        Pide al administrador un código de 8 dígitos para esta computadora. Vale 15 minutos y se usa
+        una sola vez.
+      </p>
+      @if (error(); as texto) {
+        <ui-aviso tono="peligro" data-error>{{ texto }}</ui-aviso>
+      }
+      <ui-campo
+        etiqueta="Código de activación"
+        [(valor)]="codigo"
+        [error]="errorCodigo()"
+        marcador="00000000"
+      />
+      <ui-campo
+        etiqueta="Nombre de esta computadora (opcional)"
+        [(valor)]="nombre"
+        marcador="Por ejemplo, Caja 2"
+      />
+      <button uiBoton type="submit" variante="primario" tamano="tactil" [disabled]="enviando()">
+        {{ enviando() ? 'Activando…' : 'Activar esta computadora' }}
+      </button>
+    }
+  </form>
+</main>

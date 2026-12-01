@@ -20,11 +20,14 @@ import {
   Comando,
   ComandosServicio,
   ConexionServicio,
+  DispositivoServicio,
+  ENTORNO,
   EstadoConexion,
   SesionServicio,
   TemaServicio,
   seccionVisible,
 } from '@nucleo';
+import { CentralServicio } from '@nucleo/dispositivo';
 import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
 import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
 import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
@@ -32,6 +35,7 @@ import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { SECCIONES } from './menu';
+import { prefijosDe } from './secciones';
 
 interface PresentacionConexion {
   readonly tono: TonoInsignia;
@@ -75,6 +79,9 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
   },
 };
 
+/** Cada cuánto se consulta `GET /syn/estado` mientras la sesión está activa (IT-017, alcance 5). */
+export const INTERVALO_CENTRAL_MS = 60_000;
+
 /**
  * Cascarón de la aplicación (IT-012; SPEC-CORE-001, paso 7; diseno-interfaz.md §6, §7 y §8):
  * barra superior con la conexión y el usuario, riel de secciones, área de trabajo, barra de estado
@@ -109,13 +116,16 @@ export class Cascaron {
   protected readonly atajos = inject(AtajosServicio);
   protected readonly paleta = inject(PaletaServicio);
   private readonly conexion = inject(ConexionServicio);
+  private readonly entorno = inject(ENTORNO);
+  private readonly dispositivo = inject(DispositivoServicio);
+  private readonly central = inject(CentralServicio);
   private readonly comandos = inject(ComandosServicio);
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
 
   /** Solo las secciones cuyo módulo tiene algún permiso de la sesión (IT-014). */
   protected readonly secciones = computed(() =>
-    SECCIONES.filter((s) => seccionVisible(this.sesion.permisos(), s.prefijo)),
+    SECCIONES.filter((s) => seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno))),
   );
   /** La consulta de permisos terminó y no hay nada que mostrar: se dice, no se deja el riel mudo. */
   protected readonly sinSecciones = computed(
@@ -142,6 +152,10 @@ export class Cascaron {
       this.terminalNoAutorizada() ||
       this.cambioObligatorio() ||
       this.sesion.cierrePendiente(),
+  );
+  /** «Central no configurado», sin alarma (IT-017). Solo con la bandera `pcConParDeClaves`. */
+  protected readonly centralNoConfigurado = computed(
+    () => this.dispositivo.habilitado && this.central.central() === 'no-configurado',
   );
   protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
   protected readonly avisoConexion = computed(() => {
@@ -200,6 +214,17 @@ export class Cascaron {
       }));
       alLimpiar(this.comandos.registrar(...ir, ...fijos));
     });
+
+    // Con la bandera encendida, la barra superior pregunta por el central mientras la sesión esté activa.
+    if (this.dispositivo.habilitado) {
+      effect((alLimpiar) => {
+        if (this.sesion.estado() !== 'activa') return;
+        void this.central.consultar();
+        const reloj = setInterval(() => void this.central.consultar(), INTERVALO_CENTRAL_MS);
+        alLimpiar(() => clearInterval(reloj));
+      });
+      destino.onDestroy(() => this.central.olvidar());
+    }
 
     // Con la pantalla cubierta no corre ningún atajo, y nada de lo que hay abajo (paneles y
     // diálogos incluidos) recibe foco ni lector de pantalla.

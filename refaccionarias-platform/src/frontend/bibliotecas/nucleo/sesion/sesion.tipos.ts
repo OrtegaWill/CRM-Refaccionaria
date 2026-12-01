@@ -14,11 +14,20 @@ export type EstadoSesion =
 export type MotivoCierre = 'usuario' | 'vencida' | 'terminal';
 
 /** `cancelado`: la sesión se cerró mientras la respuesta venía en camino; se ignora y no hay nada que mostrar. */
-export type FalloInicio = 'credenciales' | 'terminal' | 'sin-red' | 'servidor' | 'cancelado';
+export type FalloInicio =
+  'credenciales' | 'terminal' | 'sin-red' | 'servidor' | 'cancelado' | 'cuenta-bloqueada';
 
 export type ResultadoInicio =
   | { readonly correcto: true; readonly debeCambiarContrasena: boolean }
-  | { readonly correcto: false; readonly fallo: FalloInicio; readonly mensaje: string };
+  | {
+      readonly correcto: false;
+      readonly fallo: FalloInicio;
+      readonly mensaje: string;
+      /** Solo en el desbloqueo con `verificarParaDesbloquear` (IT-015): intentos que quedan antes del bloqueo. */
+      readonly intentosRestantes?: number;
+      /** Solo con `fallo: 'terminal'` y la bandera `pcConParDeClaves`: por qué el servidor no autoriza a la PC. */
+      readonly motivo?: 'suspendida' | 'revocada' | 'no-reconocida';
+    };
 
 /** Resultado de intentar renovar: `sin-red` no cierra la sesión, `rechazada` sí. */
 export type ResultadoRenovacion = 'renovada' | 'rechazada' | 'sin-red';
@@ -47,6 +56,8 @@ export interface CuerpoError {
   readonly mensaje?: string;
   readonly correlacion?: string;
   readonly detalle?: readonly { readonly campo?: string; readonly mensaje?: string }[];
+  /** Solo en el 401 de `POST /core/sesiones/verificar` (IT-015). */
+  readonly intentosRestantes?: number;
 }
 
 /** Un permiso de la sesión (`GET /core/sesiones/permisos`); `limite` es el tope del permiso, si lo tiene. */
@@ -60,7 +71,8 @@ export interface RespuestaPermisos {
 }
 
 /** Por qué no se pudo cambiar la contraseña (`POST /core/sesiones/contrasena`). */
-export type FalloCambio = 'contrasena-actual' | 'bloqueo' | 'datos' | 'sin-red' | 'servidor';
+export type FalloCambio =
+  'contrasena-actual' | 'bloqueo' | 'datos' | 'politica' | 'sin-red' | 'servidor';
 
 export type ResultadoCambio =
   | { readonly correcto: true }

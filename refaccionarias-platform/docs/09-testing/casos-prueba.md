@@ -100,7 +100,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-CORE-56 | Dada una tarea programada que falla, entonces queda registrada y se avisa al administrador | US-CORE-011 | FR-CORE-021, FR-CORE-022 | Integración |
 | CP-CORE-57 | Dado un respaldo de ayer, cuando se restaura en un equipo limpio, entonces los saldos coinciden con sus movimientos y no hay folios duplicados | US-CORE-012 | FR-CORE-023 | Integración |
 | CP-CORE-58 | Dado un aviso dirigido a un rol, entonces lo ven solo los usuarios con ese rol en esa sucursal | US-CORE-013 | FR-CORE-017 | Integración |
-| CP-SYN-50 | Dada una terminal de tipo bodega, cuando abre la caja, entonces se rechaza | US-SYN-002 | FR-SYN-003, FR-SYN-004 | Integración |
+| CP-SYN-50 | Dada una terminal de tipo almacén (DEC-095), cuando abre la caja, entonces se rechaza | US-SYN-002 | FR-SYN-003, FR-SYN-004 | Integración |
 | CP-SYN-51 | Dado el corte de internet, cuando pasan 10 segundos, entonces la terminal lo indica y la venta sigue disponible | US-SYN-003 | FR-SYN-005 | Integración |
 | CP-SYN-52 | Dada una venta que falla al confirmarse, entonces no existe su evento; dada una venta confirmada, entonces existe exactamente uno | US-SYN-004 | FR-SYN-006 | Integración |
 | CP-TER-50 | Dado un tercero con dos contactos, cuando marco uno como principal, entonces solo uno queda como principal | US-TER-002 | FR-TER-003, FR-TER-004 | Integración |

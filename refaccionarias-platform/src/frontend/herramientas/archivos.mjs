@@ -1,7 +1,8 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
+import { conBarras, rutaDe } from './rutas.mjs';
 
-export const RAIZ = new URL('..', import.meta.url).pathname;
+export const RAIZ = rutaDe('..', import.meta.url);
 
 /** Archivos del código propio (no pruebas) bajo las carpetas dadas, con su texto. */
 export function archivosDe(carpetas, extensiones, { incluirPruebas = false } = {}) {
@@ -14,7 +15,7 @@ export function archivosDe(carpetas, extensiones, { incluirPruebas = false } = {
         recorrer(ruta);
       } else if (extensiones.some((e) => nombre.endsWith(e))) {
         if (!incluirPruebas && /\.spec\.ts$/.test(nombre)) continue;
-        salida.push({ ruta: relative(RAIZ, ruta), texto: readFileSync(ruta, 'utf8') });
+        salida.push({ ruta: conBarras(relative(RAIZ, ruta)), texto: readFileSync(ruta, 'utf8') });
       }
     }
   };

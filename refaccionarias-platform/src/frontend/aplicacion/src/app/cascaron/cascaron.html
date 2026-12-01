@@ -6,6 +6,9 @@
     [tono]="presentacionConexion().tono"
     [texto]="presentacionConexion().texto"
   />
+  @if (centralNoConfigurado()) {
+    <ui-insignia data-central tono="neutra" texto="Central no configurado" />
+  }
   <button uiBoton variante="fantasma" type="button" (click)="paleta.abrir()">
     Comandos <kbd uiTecla>Ctrl K</kbd>
   </button>

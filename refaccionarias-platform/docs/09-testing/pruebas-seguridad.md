@@ -10,7 +10,7 @@ Verifican `04-architecture/arquitectura-seguridad.md` y los requisitos NFR-SEG, 
 |---|---|---|---|
 | PS-01 | Petición sin token de usuario | 401 | NFR-SEG-06 |
 | PS-02 | Token de usuario alterado o vencido | 401 | NFR-SEG-06 |
-| PS-03 | Usuario válido sin token de dispositivo, o con dispositivo bloqueado, pendiente o de otra sucursal | 403 | BR-SYN-001 |
+| PS-03 | Usuario válido sin PC autorizada (sin prueba de posesión válida, ADR-016), o con PC suspendida, revocada, pendiente o de otra sucursal | 403 | BR-SYN-001 |
 | PS-04 | Código de enrolamiento vencido, reutilizado o adivinado por fuerza bruta | Rechazo; bloqueo por intentos | BR-SYN-002 |
 | PS-05 | Cinco contraseñas incorrectas | Bloqueo temporal; registro en bitácora | NFR-SEG-03 |
 | PS-06 | Usuario bloqueado con sesión activa | La siguiente petición se rechaza | FR-CORE-004 |
