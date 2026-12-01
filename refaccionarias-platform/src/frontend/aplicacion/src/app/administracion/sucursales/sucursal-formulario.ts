@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { AccionDeSucursal, AdministracionServicio, ErrorUi, Sucursal } from '@nucleo';
+import { AccionDeSucursal, Sucursal } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
 import {
   Aviso,
   Boton,

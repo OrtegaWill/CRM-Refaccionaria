@@ -1,8 +1,6 @@
 import { Routes } from '@angular/router';
-import { SECCIONES } from './cascaron/menu';
+import { DATOS_SECCIONES } from './cascaron/secciones';
 import { rutasMuestra } from './muestra.rutas';
-import { Administracion } from './administracion/administracion';
-import { PantallaPendiente } from './pantalla-pendiente/pantalla-pendiente';
 
 /**
  * Inicio y una ruta por sección del riel, todas con la pantalla «pendiente» hasta que llegue la
@@ -13,13 +11,14 @@ export const routes: Routes = [
     path: '',
     pathMatch: 'full',
     title: 'Inicio',
-    component: PantallaPendiente,
+    loadComponent: () =>
+      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
     data: { titulo: 'Inicio' },
   },
   {
     path: 'administracion',
     title: 'Administración',
-    component: Administracion,
+    loadComponent: () => import('./administracion/administracion').then((m) => m.Administracion),
     children: [
       {
         path: 'usuarios',
@@ -39,10 +38,11 @@ export const routes: Routes = [
       },
     ],
   },
-  ...SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
+  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),
     title: s.titulo,
-    component: PantallaPendiente,
+    loadComponent: () =>
+      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
     data: { titulo: s.titulo },
   })),
   ...rutasMuestra,

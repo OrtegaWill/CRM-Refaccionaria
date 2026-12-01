@@ -26,6 +26,9 @@ describe('App (IT-012)', () => {
     const { f, ctl, el } = montar();
     await conSesion(ctl);
     f.detectChanges();
+    // El cascarón se carga con @defer: se espera a que llegue (IT-016, bundle).
+    await f.whenStable();
+    f.detectChanges();
     expect(el.querySelector('app-cascaron')).not.toBeNull();
     expect(el.querySelector('app-inicio-sesion')).toBeNull();
     expect(el.querySelectorAll('ui-notificaciones')).toHaveLength(1);
@@ -34,6 +37,9 @@ describe('App (IT-012)', () => {
   it('bloqueada sigue siendo el mismo cascarón (no se destruye)', async () => {
     const { f, ctl, el } = montar();
     await conSesion(ctl);
+    f.detectChanges();
+    // El cascarón se carga con @defer: se espera a que llegue (IT-016, bundle).
+    await f.whenStable();
     f.detectChanges();
     const antes = el.querySelector('app-cascaron');
     TestBed.inject(SesionServicio).bloquear();
@@ -44,6 +50,9 @@ describe('App (IT-012)', () => {
   it('IT-013, criterio 2: un 401 cuya renovación se rechaza deja el cascarón y pide la contraseña, no el inicio de sesión', async () => {
     const { f, ctl, el } = montar();
     await conSesion(ctl);
+    f.detectChanges();
+    // El cascarón se carga con @defer: se espera a que llegue (IT-016, bundle).
+    await f.whenStable();
     f.detectChanges();
     // Una petición cualquiera de la aplicación recibe 401 y la renovación se rechaza.
     const http = TestBed.inject((await import('@angular/common/http')).HttpClient);

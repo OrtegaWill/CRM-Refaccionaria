@@ -52,6 +52,14 @@ src/frontend/
 ```
 
 Alias de importación: `@ui` y `@ui/*`, `@nucleo` y `@nucleo/*` (carpetas, no paquetes publicados).
+
+**Paquete inicial (presupuesto de 500 kB).** Un barril (`@ui`, `@nucleo`) deja en el paquete inicial todo lo que
+re-exporta, aunque solo lo use una pantalla de carga diferida. Por eso: el código del arranque y del inicio de
+sesión importa por ruta directa (`@ui/boton/boton`, `@nucleo/sesion/sesion.servicio`); los componentes pesados
+(tabla, selector, búsqueda, segmentado, pestañas, contador) se importan de `@ui/pesados` y la administración de CORE
+de `@nucleo/administracion`, solo desde código diferido; el cascarón se carga con `@defer` al abrir la sesión; y los
+datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramientas/bundle-inicial.prueba.mjs` vigila
+estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
 ## Componentes de `ui` (IT-006)

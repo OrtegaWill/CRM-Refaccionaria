@@ -11,27 +11,29 @@ import { LucidePlus, LucideSearch, LucideTrash } from '@lucide/angular';
 import {
   Aviso,
   Boton,
-  Busqueda,
   Campo,
+  NotificacionServicio,
+  EstadoVacio,
+  Esqueleto,
+  Insignia,
+  SuperposicionServicio,
+  Tecla,
+} from '@ui';
+import {
+  Busqueda,
   ClaveFila,
   ColumnaTabla,
   Contador,
-  NotificacionServicio,
   OpcionSegmentada,
   OpcionSelector,
   Pestana,
   Pestanas,
   Segmentado,
   Selector,
-  EstadoVacio,
-  Esqueleto,
-  Insignia,
   ModoSeleccion,
   OrdenTabla,
-  SuperposicionServicio,
   Tabla,
-  Tecla,
-} from '@ui';
+} from '@ui/pesados';
 
 interface FilaMuestra {
   id: number;

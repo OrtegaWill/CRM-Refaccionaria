@@ -1,10 +1,8 @@
 import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
-import {
-  AdministracionServicio,
-  ContrasenaTemporal as TemporalDelServidor,
-  ENTORNO,
-  Usuario,
-} from '@nucleo';
+import { ENTORNO } from '@nucleo';
+import { ContrasenaTemporal as TemporalDelServidor } from '@nucleo/administracion';
+import { Usuario } from '@nucleo/administracion';
+import { AdministracionServicio } from '@nucleo/administracion';
 import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
 
 /** Lo que el alta devuelve a la lista: el usuario y, si el servidor la generó, su contraseña temporal. */

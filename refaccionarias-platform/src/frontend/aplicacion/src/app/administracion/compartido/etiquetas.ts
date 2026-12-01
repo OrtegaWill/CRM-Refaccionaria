@@ -1,5 +1,5 @@
 import type { TonoInsignia } from '@ui';
-import type { EstadoSucursal, EstadoUsuario, TipoAlcance } from '@nucleo';
+import type { EstadoSucursal, EstadoUsuario, TipoAlcance } from '@nucleo/administracion';
 
 export const ETIQUETA_ESTADO_USUARIO: Readonly<Record<EstadoUsuario, string>> = {
   activo: 'Activo',

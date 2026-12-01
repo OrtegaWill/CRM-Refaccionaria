@@ -12,15 +12,11 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import {
-  AdministracionServicio,
-  AtajosServicio,
-  ErrorUi,
-  Rol,
-  SesionServicio,
-  tienePermiso,
-} from '@nucleo';
-import { Aviso, Boton, ColumnaTabla, EstadoVacio, SuperposicionServicio, Tabla, Tecla } from '@ui';
+import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
+import { Rol } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
+import { Aviso, Boton, EstadoVacio, SuperposicionServicio, Tecla } from '@ui';
+import { ColumnaTabla, Tabla } from '@ui/pesados';
 import { RolFormulario } from './rol-formulario';
 
 export const PERMISO_ROLES = 'core.rol.administrar';

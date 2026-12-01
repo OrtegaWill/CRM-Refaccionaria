@@ -12,25 +12,11 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import {
-  AdministracionServicio,
-  AtajosServicio,
-  ErrorUi,
-  SesionServicio,
-  Sucursal,
-  tienePermiso,
-} from '@nucleo';
-import {
-  Aviso,
-  Boton,
-  ColumnaTabla,
-  Tabla,
-  EstadoVacio,
-  Pestana,
-  Pestanas,
-  SuperposicionServicio,
-  Tecla,
-} from '@ui';
+import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
+import { Sucursal } from '@nucleo/administracion';
+import { AdministracionServicio, ErrorUi } from '@nucleo/administracion';
+import { Aviso, Boton, EstadoVacio, SuperposicionServicio, Tecla } from '@ui';
+import { ColumnaTabla, Tabla, Pestana, Pestanas } from '@ui/pesados';
 import { ETIQUETA_ESTADO_SUCURSAL } from '../compartido/etiquetas';
 import { Empresa } from './empresa';
 import { SucursalFormulario } from './sucursal-formulario';

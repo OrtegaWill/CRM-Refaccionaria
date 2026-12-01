@@ -6,7 +6,10 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { ENTORNO, TemaServicio, interceptorSesion, provideFormatoMexico } from '@nucleo';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
+import { provideFormatoMexico } from '@nucleo/formato/formato';
+import { interceptorSesion } from '@nucleo/sesion/sesion.interceptor';
+import { TemaServicio } from '@nucleo/tema/tema.servicio';
 import { routes } from './app.routes';
 import { entorno } from './entorno';
 

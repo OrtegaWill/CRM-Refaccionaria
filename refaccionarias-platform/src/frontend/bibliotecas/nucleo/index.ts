@@ -61,19 +61,3 @@ export {
 } from './formato/formato';
 export { CapturaServicio } from './captura/captura.servicio';
 export type { FuenteDeCaptura } from './captura/captura.servicio';
-export { AdministracionServicio } from './administracion/administracion.servicio';
-export type {
-  ConsultaDeLista,
-  ConsultaDeUsuarios,
-  Resultado,
-} from './administracion/administracion.servicio';
-export {
-  CODIGO_CONTRASENA_NO_CUMPLE_POLITICA,
-  CODIGO_VERSION_OBSOLETA,
-  MENSAJE_NO_EXISTE,
-  MENSAJE_VERSION_OBSOLETA,
-  errorUi,
-  motivosDePolitica,
-} from './administracion/administracion.errores';
-export type { ClaseDeError, ErrorUi } from './administracion/administracion.errores';
-export type * from './administracion/administracion.tipos';
