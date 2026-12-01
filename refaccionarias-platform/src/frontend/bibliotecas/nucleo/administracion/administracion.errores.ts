@@ -5,7 +5,7 @@ import {
   MENSAJE_SIN_PERMISO,
   MENSAJE_SIN_RED,
 } from '../sesion/mensajes';
-import { POLITICA_CONTRASENA } from '../sesion/politica-contrasena';
+import { motivosDePolitica } from '../sesion/politica-contrasena';
 import type { CuerpoError } from '../sesion/sesion.tipos';
 
 /**
@@ -64,14 +64,6 @@ export const CODIGO_VERSION_OBSOLETA = 'core.version_obsoleta';
 export const CODIGO_CONTRASENA_NO_CUMPLE_POLITICA = 'core.usuario.contrasena_no_cumple_politica';
 export const CODIGO_DATOS_INVALIDOS = 'core.datos_invalidos';
 
-/** Motivo de cada regla de la política de contraseña, por el código que trae `detalle` (IT-015). */
-const MOTIVOS_DE_POLITICA: Readonly<Record<string, string>> = {
-  largo: `no tiene el largo permitido (de ${POLITICA_CONTRASENA.minimo} a ${POLITICA_CONTRASENA.maximo} caracteres)`,
-  'contiene-usuario': 'contiene el nombre de acceso',
-  comun: 'es demasiado común',
-  repetida: 'es igual a la actual o a la anterior',
-};
-
 /** Máximo de motivos y de caracteres por motivo que se muestran de un `detalle` del servidor. */
 const MAXIMO_DE_MOTIVOS = 3;
 const MAXIMO_DE_CARACTERES = 200;
@@ -92,20 +84,7 @@ function motivosDeDatos(cuerpo: CuerpoError | null): string[] {
     .slice(0, MAXIMO_DE_MOTIVOS);
 }
 
-/**
- * Motivos de la política de contraseña: el servidor manda el código de cada regla incumplida en
- * `detalle[].mensaje`; se traducen aquí. Un código que no se conoce se descarta (no se muestra texto ajeno).
- */
-export function motivosDePolitica(cuerpo: CuerpoError | null): string[] {
-  const detalle = cuerpo?.detalle;
-  if (!Array.isArray(detalle)) return [];
-  const vistos = new Set<string>();
-  for (const d of detalle) {
-    const motivo = typeof d?.mensaje === 'string' ? MOTIVOS_DE_POLITICA[d.mensaje] : undefined;
-    if (motivo) vistos.add(motivo);
-  }
-  return [...vistos];
-}
+export { motivosDePolitica };
 
 /** Traduce cualquier fallo de una llamada de administración al error que se le muestra a la persona. */
 export function errorUi(e: unknown): ErrorUi {

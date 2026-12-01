@@ -42,6 +42,16 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     });
   }
 
+  // IT-019: el inicio de sesión importó una pantalla que usa los barriles y el paquete inicial pasó de 431 a 558 kB.
+  for (const ruta of ARRANQUE) {
+    it(`${ruta} no importa pantallas diferibles ni la traducción de errores de administración`, () => {
+      const a = archivos.find((x) => x.ruta === ruta);
+      expect(a.texto).not.toMatch(
+        /from\s+['"][^'"]*(terminal-no-autorizada|administracion\.errores)['"]/,
+      );
+    });
+  }
+
   for (const origen of ['@ui/pesados', '@nucleo/administracion', '@nucleo/dispositivo']) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos

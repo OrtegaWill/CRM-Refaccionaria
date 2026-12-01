@@ -2,7 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angul
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
-import { motivosDePolitica } from '../administracion/administracion.errores';
+import { motivosDePolitica } from './politica-contrasena';
 import { CapturaServicio } from '../captura/captura.servicio';
 import {
   DispositivoServicio,
