@@ -5,7 +5,20 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-019 aceptada en lo funcional; se integra después de IT-015 y con Windows en verde. La corrección de IANA en Windows pasa a la corrección de IT-015. IT-020 en revisión. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: Sesión detenida por el límite de uso; no hay agentes trabajando. **Al retomar, en este orden:**
+  1. **IT-015:** la corrección (`8005a64`) tiene la CI en verde en el pull request 16 e incluye la zona IANA en Windows con TimeZoneConverter (MIT). Falta lanzar la pasada corta del revisor y, después, el aprobador.
+  2. **`.env.ejemplo`** (`src/backend/desarrollo/`, línea 25): tiene `LongitudMinimaContrasena=10` y el servidor no arranca. La regla de bloqueo `Edit(**/.env*)` impide corregirlo. Hay que pedir a Ortega que lo cambie a 4 o que ajuste la regla para excluir `.env.ejemplo`.
+  3. **IT-020** fue rechazada:
+     - **B1:** `modulos.spec.ts` no pasa prettier (CI en rojo);
+     - **M1:** después de un 422 `no_valida` se reutiliza la `Idempotency-Key` con otro cuerpo;
+     - **M2:** falta la prueba de «Esperar» con el diálogo real;
+     - **M3:** «Cancelar» sigue activo durante la aprobación;
+     - **M4:** falta `encodeURIComponent`.
+
+     Hay que lanzar a programador-2 en `/root/wt/IT-020`.
+  4. **IT-018** (`7d77b57`, pull request 20 en borrador) está terminada con 9 dudas en el reporte. Va al revisor después de que IT-015 se integre.
+  5. **IT-019** está aceptada en lo funcional. Se integra después de IT-015, con el job de Windows en verde.
+  6. **Pendiente de Ortega:** el trabajo siguiente de programador-2. La recomendación es aprobar SPEC-TER-001 y SPEC-CAT-001 y redactar la especificación del instalador. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
