@@ -15,5 +15,7 @@ export const entorno: Entorno = {
     contrasenaInicialGeneradaPorServidor: true,
     verificarParaDesbloquear: true,
     pcConParDeClaves: false,
+    // Apagada hasta que el servidor de SPEC-CORE-002 exista (IT-020).
+    core002: false,
   },
 };

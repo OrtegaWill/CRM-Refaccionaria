@@ -1,6 +1,14 @@
 import { Router, Routes } from '@angular/router';
 import { DATOS_SECCIONES, DatosSeccion } from './cascaron/secciones';
-import { guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
+import {
+  PERMISO_BITACORA,
+  PERMISO_CATALOGOS,
+  PERMISO_MODULOS,
+  PERMISO_PARAMETROS,
+  PERMISO_SERIES,
+  puedeAutorizar,
+} from './administracion/compartido/permisos';
+import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
@@ -54,6 +62,46 @@ export const routes: Routes = [
           guardiaDePermiso('syn.dispositivo.administrar', 'pcConParDeClaves', aAdministracion),
         ],
         loadComponent: () => import('./administracion/pcs/pcs').then((m) => m.Pcs),
+      },
+      // SPEC-CORE-002 (IT-020): detrás de la bandera `core002`, apagada hasta que exista su servidor.
+      {
+        path: 'autorizaciones',
+        title: 'Autorizaciones',
+        canActivate: [guardiaDeCondicion(puedeAutorizar, 'core002', aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/autorizaciones/autorizaciones').then((m) => m.Autorizaciones),
+      },
+      {
+        path: 'bitacora',
+        title: 'Bitácora',
+        canActivate: [guardiaDePermiso(PERMISO_BITACORA, 'core002', aAdministracion)],
+        loadComponent: () => import('./administracion/bitacora/bitacora').then((m) => m.Bitacora),
+      },
+      {
+        path: 'parametros',
+        title: 'Parámetros',
+        canActivate: [guardiaDePermiso(PERMISO_PARAMETROS, 'core002', aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/parametros/parametros').then((m) => m.Parametros),
+      },
+      {
+        path: 'catalogos',
+        title: 'Catálogos',
+        canActivate: [guardiaDePermiso(PERMISO_CATALOGOS, 'core002', aAdministracion)],
+        loadComponent: () =>
+          import('./administracion/catalogos/catalogos').then((m) => m.Catalogos),
+      },
+      {
+        path: 'series',
+        title: 'Series de folios',
+        canActivate: [guardiaDePermiso(PERMISO_SERIES, 'core002', aAdministracion)],
+        loadComponent: () => import('./administracion/series/series').then((m) => m.Series),
+      },
+      {
+        path: 'modulos',
+        title: 'Módulos',
+        canActivate: [guardiaDePermiso(PERMISO_MODULOS, 'core002', aAdministracion)],
+        loadComponent: () => import('./administracion/modulos/modulos').then((m) => m.Modulos),
       },
     ],
   },

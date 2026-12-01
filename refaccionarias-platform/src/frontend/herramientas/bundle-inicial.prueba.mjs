@@ -21,9 +21,14 @@ const ARRANQUE = [
   'aplicacion/src/main.ts',
   'bibliotecas/nucleo/sesion/sesion.interceptor.ts',
   'bibliotecas/nucleo/sesion/sesion.servicio.ts',
+  // IT-020: el interceptor del 428 y el presentador van en el paquete inicial; el diálogo se carga al primer 428.
+  'bibliotecas/nucleo/autorizacion/autorizacion.interceptor.ts',
+  'aplicacion/src/app/autorizacion/presentador.ts',
 ];
 const DIFERIDO = [
   /^aplicacion\/src\/app\/cascaron\//,
+  /^aplicacion\/src\/app\/autorizacion\/(?!presentador\.ts$)/,
+  /^aplicacion\/src\/app\/archivos\//,
   /^aplicacion\/src\/app\/administracion\//,
   /^aplicacion\/src\/app\/muestra\//,
 ];
@@ -52,7 +57,12 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     });
   }
 
-  for (const origen of ['@ui/pesados', '@nucleo/administracion', '@nucleo/dispositivo']) {
+  for (const origen of [
+    '@ui/pesados',
+    '@nucleo/administracion',
+    '@nucleo/dispositivo',
+    '@nucleo/control',
+  ]) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos
         .filter((a) => importaDe(a.texto, origen))
@@ -62,6 +72,24 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     });
   }
 
+  // IT-020: el diálogo de autorización se carga solo al primer 428, nunca con el paquete inicial.
+  it('IT-020: presentador.ts no importa el diálogo, la superposición ni el servicio de autorizaciones (solo con import())', () => {
+    const a = archivos.find((x) => x.ruta === 'aplicacion/src/app/autorizacion/presentador.ts');
+    const estaticas = [
+      ...a.texto.matchAll(/^\s*import\s+(?!type\b)[^;]*?from\s+['"]([^'"]+)['"]/gms),
+    ].map((m) => m[1]);
+    expect(estaticas.filter((r) => r !== '@angular/core')).toEqual([]);
+  });
+
+  it('IT-020: el interceptor del 428 no importa el servicio de autorizaciones ni la traducción de errores', () => {
+    const a = archivos.find(
+      (x) => x.ruta === 'bibliotecas/nucleo/autorizacion/autorizacion.interceptor.ts',
+    );
+    expect(a.texto).not.toMatch(
+      /from\s+['"][^'"]*(autorizaciones\.servicio|administracion|control)/,
+    );
+  });
+
   it('el barril @ui no re-exporta los componentes pesados', () => {
     const indice = archivos.find((a) => a.ruta === 'bibliotecas/ui/index.ts').texto;
     for (const p of ['tabla', 'selector', 'busqueda', 'segmentado', 'pestanas', 'contador']) {
@@ -69,8 +97,10 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     }
   });
 
-  it('el barril @nucleo no re-exporta la administración de CORE', () => {
+  it('el barril @nucleo no re-exporta la administración de CORE ni el control (IT-020)', () => {
     const indice = archivos.find((a) => a.ruta === 'bibliotecas/nucleo/index.ts').texto;
     expect(indice).not.toContain('./administracion/');
+    expect(indice).not.toContain('./control/');
+    expect(indice).not.toContain('autorizaciones.servicio');
   });
 });

@@ -12,6 +12,7 @@ import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
 import { DispositivoServicio, motivoDeError } from '../dispositivo/dispositivo.servicio';
+import { CREDENCIALES_DE_TERCERO } from './credenciales-de-tercero';
 import { MENSAJE_SIN_PERMISO } from './mensajes';
 import {
   CODIGO_DEBE_CAMBIAR_CONTRASENA,
@@ -22,6 +23,8 @@ import {
   esRutaDeSesion,
   esRutaDeVerificacion,
 } from './sesion.servicio';
+
+const CODIGO_CREDENCIALES_NO_VALIDAS = 'core.sesion.credenciales_o_acceso_no_validos';
 
 /** Marca la petición que ya se reintentó tras renovar: nunca se reintenta dos veces. */
 const REINTENTADA = new HttpContextToken<boolean>(() => false);
@@ -82,9 +85,14 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           esRutaDeDispositivo(r.url, entorno.urlApi) ||
           (r.method === 'DELETE' && r.url.endsWith('/core/sesiones'));
         // Un 401 de `verificar` es una contraseña mala: renovar y reintentar contaría dos intentos (IT-015).
+        // Lo mismo con las credenciales de un autorizador (IT-020): la sesión del solicitante no se toca.
+        const credencialesDeTercero =
+          r.context.get(CREDENCIALES_DE_TERCERO) &&
+          codigoDeError(e) === CODIGO_CREDENCIALES_NO_VALIDAS;
         if (
           e.status === 401 &&
           !propia &&
+          !credencialesDeTercero &&
           !esRutaDeVerificacion(r.url, entorno.urlApi) &&
           tokenUsado !== undefined
         ) {

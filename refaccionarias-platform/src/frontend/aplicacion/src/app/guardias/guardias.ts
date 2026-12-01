@@ -75,3 +75,27 @@ export function guardiaDePermiso(
       : destinoAlternativo(sesion.permisos(), router, '', entorno);
   };
 }
+
+/**
+ * Como `guardiaDePermiso`, pero la subsección se abre con cualquier permiso que cumpla `condicion` (IT-020:
+ * la bandeja de autorizaciones se abre con cualquier permiso de autorizar de cualquier módulo) y, si se
+ * indica, con su bandera encendida.
+ */
+export function guardiaDeCondicion(
+  condicion: (permisos: readonly PermisoConcedido[]) => boolean,
+  bandera?: keyof Banderas,
+  alternativa?: (router: Router) => UrlTree,
+): CanActivateFn {
+  return async () => {
+    const sesion = inject(SesionServicio);
+    const router = inject(Router);
+    const entorno = inject(ENTORNO);
+    const injector = inject(Injector);
+    await permisosListos(sesion, injector);
+    const habilitada = bandera === undefined || entorno.banderas?.[bandera] === true;
+    if (habilitada && condicion(sesion.permisos())) return true;
+    return alternativa
+      ? alternativa(router)
+      : destinoAlternativo(sesion.permisos(), router, '', entorno);
+  };
+}
