@@ -10,5 +10,5 @@ export const MENSAJE_SIN_RED =
   'No hay conexión con el servidor de la sucursal. Revisa la red e inténtalo de nuevo.';
 export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.';
-export const MENSAJE_SESION_VENCIDA = 'Tu sesión venció. Inicia sesión de nuevo.';
+export const MENSAJE_SESION_VENCIDA = 'Tu sesión terminó. Inicia sesión de nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';

@@ -311,6 +311,24 @@ describe('SesionServicio (IT-012)', () => {
       ctl.expectOne(`${API}/core/sesiones/renovar`).flush(tokens(2));
     });
 
+    it('la renovación sigue el vencimiento que dicta el servidor, sin suponer una duración (DEC-085)', async () => {
+      const c = preparar();
+      void c.sesion.iniciar('ana', 'x');
+      c.ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush({ ...inicio(), tokens: tokens(1, 10 * 3_600_000) });
+      await microtareas();
+      await vi.advanceTimersByTimeAsync(10 * 3_600_000 - MARGEN_RENOVACION_MS - 1);
+      c.ctl.expectNone(`${API}/core/sesiones/renovar`);
+      await vi.advanceTimersByTimeAsync(1);
+      c.ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
+      await microtareas();
+      // Rechazada: va al inicio de sesión y no vuelve a intentar (sin bucle).
+      expect(c.sesion.estado()).toBe('sin-sesion');
+      await vi.advanceTimersByTimeAsync(10 * 3_600_000);
+      c.ctl.expectNone(`${API}/core/sesiones/renovar`);
+    });
+
     it('un 401 de la renovación programada cierra la sesión por vencida', async () => {
       const { sesion, ctl } = await iniciada();
       await vi.advanceTimersByTimeAsync(VIDA_ACCESO_MS - MARGEN_RENOVACION_MS);

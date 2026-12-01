@@ -307,6 +307,15 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(texto()).toBe('Ctrl K Comandos');
     });
 
+    it('la entrada de la paleta tiene una etiqueta enlazada por for/id (no solo marcador)', async () => {
+      const { dialogo, pulsar } = await montar();
+      pulsar('k', { ctrlKey: true });
+      await tick();
+      const entrada = dialogo()!.querySelector('input') as HTMLInputElement;
+      const etiqueta = dialogo()!.querySelector(`label[for="${entrada.id}"]`);
+      expect(etiqueta?.textContent).toContain('Escribe el nombre de un comando');
+    });
+
     it('axe: el cascarón y la paleta abierta, sin violaciones', async () => {
       const { f, el, pulsar } = await montar();
       expect(await violacionesAxe(el)).toEqual([]);
