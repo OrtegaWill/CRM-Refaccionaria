@@ -16,6 +16,9 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 {
     private const string Permisos = "/api/v1/core/sesiones/permisos";
 
+    /// <summary>Las sesiones abiertas desde una PC real: la terminal de desarrollo, con la que se arman las pruebas, queda fuera.</summary>
+    private static readonly string SoloDePc = $"estado = 'activa' AND dispositivo_id <> UUID_TO_BIN('{EscenarioDeSesion.DispositivoId}')";
+
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
 
     private static void AssertDispositivoNoAutorizado(RespuestaHttp r, string? motivo)
@@ -119,7 +122,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var r = await e.IniciarConPcAsync("ana", new { id = pc.Id.ToString(), desafio, firma = intrusa.Firmar(desafio) }, pc.Id.ToString());
 
         AssertDispositivoNoAutorizado(r, "no-reconocida");
-        Assert.Equal(0, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
         Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_posesion_no_valida'"));
     }
 
@@ -136,7 +139,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         Assert.Equal(HttpStatusCode.OK, primera.Estado);
         AssertDispositivoNoAutorizado(repetida, "no-reconocida");
-        Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(1, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
     [Fact]
@@ -175,7 +178,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(noEmitido, "no-reconocida");
         AssertDispositivoNoAutorizado(deOtra, "no-reconocida");
         AssertDispositivoNoAutorizado(sinForma, "no-reconocida");
-        Assert.Equal(0, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
     [Theory]
@@ -218,7 +221,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         AssertDispositivoNoAutorizado(await e.IniciarConPcAsync("ana", pruebaS, suspendida.Id.ToString()), "suspendida");
         AssertDispositivoNoAutorizado(await e.IniciarConPcAsync("ana", pruebaR, revocada.Id.ToString()), "revocada");
-        Assert.Equal(0, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
         Assert.Equal(2, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_no_activo'"));
     }
 
@@ -251,7 +254,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var soloEncabezado = await e.IniciarConPcAsync("ana", null, pc.Id.ToString());
 
         AssertDispositivoNoAutorizado(soloEncabezado, null);
-        Assert.Equal(0, await e.ContarAsync("core_sesion", "estado = 'activa'"));
+        Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
     [Fact]

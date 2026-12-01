@@ -16,7 +16,8 @@ public sealed class MySqlDesechable : IAsyncLifetime
     private readonly MySqlContainer _contenedor = new MySqlBuilder(Imagen)
         .WithUsername("root")
         .WithPassword("pruebas-" + Guid.NewGuid().ToString("N"))
-        .WithCommand("--max-connections=1000")
+        // Poca memoria: el servidor de pruebas comparte máquina con otras ejecuciones y el sistema lo mataba por falta de memoria.
+        .WithCommand("--max-connections=1000", "--performance-schema=OFF", "--innodb-buffer-pool-size=64M", "--skip-log-bin")
         .Build();
 
     public string Servidor => _contenedor.Hostname;

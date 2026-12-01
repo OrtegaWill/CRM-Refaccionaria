@@ -152,7 +152,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
     [InlineData("ALTER TABLE syn_dispositivo MODIFY nombre VARCHAR(80) NOT NULL", "Columna syn_dispositivo.nombre")]
     [InlineData("ALTER TABLE syn_dispositivo DROP FOREIGN KEY fk_syn_dispositivo_sucursal_id", "Llave foránea syn_dispositivo.fk_syn_dispositivo_sucursal_id")]
     [InlineData("ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_estado", "Restricción syn_dispositivo.ck_syn_dispositivo_estado")]
-    [InlineData("ALTER TABLE syn_dispositivo DROP INDEX uq_syn_dispositivo_sucursal_id_nombre", "Índice syn_dispositivo.uq_syn_dispositivo_sucursal_id_nombre")]
+    [InlineData("ALTER TABLE syn_desafio DROP INDEX ix_syn_desafio_vence_en", "Índice syn_desafio.ix_syn_desafio_vence_en")]
     [InlineData("ALTER TABLE syn_desafio ADD COLUMN nota VARCHAR(20) NULL", "Columna syn_desafio.nota")]
     [InlineData("CREATE TABLE syn_suelta (id BINARY(16) NOT NULL PRIMARY KEY)", "Tabla syn_suelta")]
     public async Task AC_IT018_2_control_una_diferencia_entre_la_base_y_el_modelo_hace_fallar_la_comparacion(string cambio, string esperado)
