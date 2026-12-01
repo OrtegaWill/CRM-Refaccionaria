@@ -1,0 +1,106 @@
+using Plataforma.Sincronizacion.Dominio;
+
+namespace Plataforma.Sincronizacion.Aplicacion;
+
+/// <summary>La base rechazó una escritura porque repetiría una llave única de negocio.</summary>
+public sealed class ConflictoDeUnicidadException(Exception? interna = null)
+    : Exception("La escritura repetiría una llave única de negocio.", interna);
+
+/// <summary>La base rechazó una escritura porque el registro cambió desde que se leyó (concurrencia por versión).</summary>
+public sealed class ConflictoDeVersionException(Exception? interna = null)
+    : Exception("El registro cambió desde que se leyó.", interna);
+
+/// <summary>Página pedida: <c>?pagina=1&amp;tamano=50</c>, con tamaño máximo 200 (catalogo-api §1).</summary>
+public sealed record ParametrosDePagina(int Pagina, int Tamano)
+{
+    public const int TamanoPorOmision = 50;
+    public const int TamanoMaximo = 200;
+
+    public static ParametrosDePagina Normalizar(int? pagina, int? tamano) =>
+        new(Math.Max(pagina ?? 1, 1), Math.Clamp(tamano ?? TamanoPorOmision, 1, TamanoMaximo));
+
+    public int Saltar => (Pagina - 1) * Tamano;
+}
+
+/// <summary>Respuesta de una lista: <c>datos</c>, <c>pagina</c>, <c>tamano</c> y <c>total</c> (catalogo-api §1).</summary>
+public sealed record PaginaDeDatos<T>(IReadOnlyList<T> Datos, int Pagina, int Tamano, int Total)
+{
+    public PaginaDeDatos<TSalida> Convertir<TSalida>(Func<T, TSalida> convertir) =>
+        new([.. Datos.Select(convertir)], Pagina, Tamano, Total);
+}
+
+/// <summary>Persistencia de PCs. Toda búsqueda administrativa va acotada por empresa y sucursal (BR-CORE-001, BR-CORE-002).</summary>
+public interface IRepositorioDispositivos
+{
+    /// <summary>Agrega y guarda. Un nombre repetido en la sucursal lanza <see cref="ConflictoDeUnicidadException"/>.</summary>
+    Task AgregarAsync(Dispositivo dispositivo, CancellationToken cancelacion);
+
+    /// <summary>Busca para modificar: la entidad queda seguida y <see cref="GuardarAsync"/> guarda sus cambios.</summary>
+    Task<Dispositivo?> BuscarParaModificarAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion);
+
+    Task<Dispositivo?> BuscarAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion);
+
+    /// <summary>Por identificador, sin acotar: lo usan la identificación en el canal, el desafío y la activación, que no tienen sesión.</summary>
+    Task<Dispositivo?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion);
+
+    /// <summary>Como <see cref="BuscarPorIdAsync"/>, pero la entidad queda seguida y su fila bloqueada hasta el final de la operación.</summary>
+    Task<Dispositivo?> BuscarPorIdParaModificarAsync(Guid id, CancellationToken cancelacion);
+
+    Task GuardarAsync(CancellationToken cancelacion);
+
+    Task<PaginaDeDatos<Dispositivo>> ListarAsync(
+        Guid empresaId, Guid sucursalId, EstadoDePc? estado, string? tipo, ParametrosDePagina pagina, CancellationToken cancelacion);
+
+    Task<bool> ExisteNombreAsync(Guid sucursalId, string nombre, CancellationToken cancelacion);
+
+    Task<bool> HayActivaAsync(Guid sucursalId, CancellationToken cancelacion);
+
+    Task<bool> ExisteTipoAsync(string codigo, CancellationToken cancelacion);
+
+    /// <summary>Los módulos que admite un tipo; <c>*</c> significa todos.</summary>
+    Task<IReadOnlyList<string>> ModulosDelTipoAsync(string tipo, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Registra la última actividad de una PC activa a lo más una vez cada <paramref name="intervalo"/> (DEC-094), sin cambiar su versión.
+    /// </summary>
+    /// <returns>Verdadero si escribió.</returns>
+    Task<bool> RegistrarActividadAsync(Guid id, DateTimeOffset ahora, TimeSpan intervalo, CancellationToken cancelacion);
+}
+
+public interface IRepositorioCodigos
+{
+    Task AgregarAsync(CodigoActivacion codigo, CancellationToken cancelacion);
+
+    Task<bool> ExisteResumenAsync(byte[] resumen, CancellationToken cancelacion);
+
+    /// <summary>El código con ese resumen, para modificar y con su fila bloqueada: dos activaciones con el mismo código se ejecutan una tras otra.</summary>
+    Task<CodigoActivacion?> BuscarPorResumenParaModificarAsync(byte[] resumen, CancellationToken cancelacion);
+
+    /// <summary>Los códigos sin usar y sin vencer de una PC, para anularlos al generar otro.</summary>
+    Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion);
+
+    Task GuardarAsync(CancellationToken cancelacion);
+}
+
+public interface IRepositorioDesafios
+{
+    /// <summary>Guarda el desafío, borra los vencidos de hace más de un día y deja a lo más <paramref name="maximoVivos"/> sin consumir ni vencer por PC.</summary>
+    Task AgregarAsync(Desafio desafio, int maximoVivos, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Consume el desafío de la PC con ese resumen si existe, no se ha consumido y no ha vencido. La escritura es una sola
+    /// sentencia condicionada: de dos intentos simultáneos con el mismo desafío, solo uno lo consume.
+    /// </summary>
+    Task<bool> ConsumirAsync(Guid pcId, byte[] resumen, DateTimeOffset ahora, CancellationToken cancelacion);
+}
+
+public interface IRepositorioIntentosDeActivacion
+{
+    Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion);
+
+    /// <summary>El momento del último intento fallido del origen, o nulo si no hay.</summary>
+    Task<DateTimeOffset?> UltimoAsync(string origen, CancellationToken cancelacion);
+
+    /// <summary>Cuántos intentos fallidos tiene el origen en el intervalo <c>[desde, hasta]</c>.</summary>
+    Task<int> ContarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion);
+}

@@ -35,6 +35,14 @@ public static class MotivosDeDispositivo
     };
 }
 
+/// <summary>Motivos reales (para el historial de accesos) con los que se rechaza una prueba de posesión. Nunca viajan al cliente.</summary>
+public static class MotivosDeRechazoDePosesion
+{
+    public const string Desconocido = "dispositivo_desconocido";
+    public const string NoActivo = "dispositivo_no_activo";
+    public const string PosesionNoValida = "dispositivo_posesion_no_valida";
+}
+
 /// <summary>Lo que se sabe de una terminal reconocida: quién es, a qué sucursal pertenece y en qué estado está.</summary>
 public sealed record DispositivoVerificado(Guid DispositivoId, Guid SucursalId, EstadoDeDispositivo Estado);
 

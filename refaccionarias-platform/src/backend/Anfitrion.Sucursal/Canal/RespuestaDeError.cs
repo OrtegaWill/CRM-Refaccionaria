@@ -22,6 +22,10 @@ internal static class RespuestaDeError
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
+    /// <param name="contexto">La petición.</param>
+    /// <param name="estado">Código HTTP.</param>
+    /// <param name="tipo">Tipo de error del catálogo.</param>
+    /// <param name="error">El error de regla.</param>
     /// <param name="motivo">Solo el 403 de una terminal registrada que no está autorizada (SPEC-SYN-001 §5): <c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>.</param>
     public static async Task EscribirAsync(HttpContext contexto, int estado, string tipo, ErrorRegla error, string? motivo = null)
     {
