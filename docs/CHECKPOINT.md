@@ -250,6 +250,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   |---|---|---|---|
   | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
   | IT-021 SPEC-CORE-002 en el servidor y bandeja de salida | programador-1 | Programando, encadenada sobre IT-018 | `iter/IT-021-core002-servidor` (`/root/wt/IT-021`) |
+  | IT-022 Instalador del servidor de sucursal | programador-2 | Programando | `iter/IT-022-instalador` (`/root/wt/IT-022`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
 - **Pull requests:** del 1 al 15 y el 17, fusionados; abierto el 16 (IT-015).
@@ -268,7 +269,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (110 decisiones, DEC-001 a DEC-110).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (111 decisiones, DEC-001 a DEC-111).
 
 ### CONFIRMADO o APROBADO
 

@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | TER |
 | Entrega | E1 (cambio de propietario en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002 |
 | Decisiones | ADR-008; DEC-052, DEC-054 |
 
