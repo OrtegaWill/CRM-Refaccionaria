@@ -83,6 +83,26 @@ public sealed class SeguridadDeLaAdministracionPruebas(MySqlDesechable mysql) : 
     }
 
     [Fact]
+    public async Task DEC_091_2_conservar_un_permiso_que_no_se_tiene_no_permite_subirle_el_limite()
+    {
+        using var e = await NuevoAsync();
+        var (_, _, tokenAdmin) = await e.AdministradorConSesionAsync("admin", null, Descuento);
+        await e.CrearUsuarioConRolAsync("gestor", [PermisosDeCore.RolAdministrar]);
+        var token = await e.TokenDeAsync("gestor");
+        var rol = (await e.PublicarAsync(Roles, tokenAdmin, CuerpoDeRol("Con tope", null, (Descuento, 5m)))).Cuerpo;
+        var id = rol.GetProperty("id").GetGuid();
+        var version = rol.GetProperty("version").GetInt32();
+
+        var sube = await e.EnviarAsync(HttpMethod.Put, $"{Roles}/{id}", token, CuerpoDeRol("Con tope", version, (Descuento, 10m)));
+        var quitaElTope = await e.EnviarAsync(HttpMethod.Put, $"{Roles}/{id}", token, CuerpoDeRol("Con tope", version, (Descuento, null)));
+
+        AssertEscalada(sube, Descuento);
+        AssertEscalada(quitaElTope, Descuento);
+        var baja = await e.EnviarAsync(HttpMethod.Put, $"{Roles}/{id}", token, CuerpoDeRol("Con tope", version, (Descuento, 3m)));
+        Assert.Equal(HttpStatusCode.OK, baja.Estado);
+    }
+
+    [Fact]
     public async Task DEC_091_2_quien_solo_administra_roles_no_puede_copiar_un_rol_con_permisos_que_no_tiene()
     {
         using var e = await NuevoAsync();
