@@ -13,13 +13,11 @@ import {
 import {
   CapturaServicio,
   DispositivoServicio,
+  MENSAJE_NO_SE_PUDO_BORRAR,
   MENSAJE_TERMINAL_REVOCADA,
   SesionServicio,
 } from '@nucleo';
 import { Aviso, Boton } from '@ui';
-
-export const MENSAJE_NO_SE_PUDO_BORRAR =
-  'No se pudo borrar la identidad de esta computadora en el navegador. Inténtalo de nuevo; si sigue, cierra la sesión y avisa al administrador.';
 
 /**
  * Terminal no autorizada (DEC-090; IT-014). El servidor rechazó la PC con la sesión abierta: la

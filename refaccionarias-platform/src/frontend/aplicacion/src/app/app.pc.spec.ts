@@ -1,5 +1,5 @@
 import { TestBed } from '@angular/core/testing';
-import { DispositivoServicio, SesionServicio } from '@nucleo';
+import { DispositivoServicio, MENSAJE_NO_SE_PUDO_BORRAR, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -16,7 +16,6 @@ import {
 } from '../pruebas/aplicacion';
 import { App } from './app';
 import { INTERVALO_CENTRAL_MS } from './cascaron/cascaron';
-import { MENSAJE_NO_SE_PUDO_BORRAR } from './terminal-no-autorizada/terminal-no-autorizada';
 
 async function montar(conIdentidad: boolean) {
   vi.stubGlobal('isSecureContext', true);
