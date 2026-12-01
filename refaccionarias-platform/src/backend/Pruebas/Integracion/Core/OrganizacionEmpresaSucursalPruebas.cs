@@ -27,8 +27,15 @@ public sealed class OrganizacionEmpresaSucursalPruebas(MySqlDesechable mysql) : 
     private static Task<Resultado<EmpresaDto>> CrearEmpresaAsync(EscenarioCore e, Guid organizacionId, DatosDeEmpresa datos) =>
         e.EnOperacionAsync(s => s.GetRequiredService<CrearEmpresa>().EjecutarAsync(organizacionId, datos, Origen, CancellationToken.None));
 
-    private static Task<Resultado<SucursalDto>> CrearSucursalAsync(EscenarioCore e, Guid empresaId, string codigo, string nombre = "Sucursal Ficticia") =>
-        e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(empresaId, codigo, nombre, Origen, CancellationToken.None));
+    /// <summary>La organización de la empresa; si la empresa no existe, una que tampoco existe (IT-004, menor 4: la empresa se acota a la organización).</summary>
+    private static async Task<Guid> OrganizacionDeAsync(EscenarioCore e, Guid empresaId) =>
+        Guid.Parse(await e.ConsultarEscalarAsync<string>($"SELECT COALESCE((SELECT BIN_TO_UUID(organizacion_id) FROM core_empresa WHERE id = UUID_TO_BIN('{empresaId}')), UUID())"));
+
+    private static async Task<Resultado<SucursalDto>> CrearSucursalAsync(EscenarioCore e, Guid empresaId, string codigo, string nombre = "Sucursal Ficticia")
+    {
+        var organizacionId = await OrganizacionDeAsync(e, empresaId);
+        return await e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(organizacionId, empresaId, codigo, nombre, Origen, CancellationToken.None));
+    }
 
     private static async Task<(OrganizacionDto Organizacion, EmpresaDto Empresa)> OrganizacionConEmpresaAsync(EscenarioCore e, string nombre = "Organización Ficticia")
     {

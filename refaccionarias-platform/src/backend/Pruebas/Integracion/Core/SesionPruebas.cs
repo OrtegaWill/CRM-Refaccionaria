@@ -129,7 +129,7 @@ public sealed class SesionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         using var e = await NuevoEscenarioAsync();
         await e.CrearUsuarioAsync("sin-rol", alcance: null);
         await e.CrearUsuarioAsync("otra-sucursal", alcance: TipoDeAlcance.Sucursal, alcanceId: EscenarioDeSesion.OtraSucursalId);
-        await e.CrearUsuarioAsync("otra-empresa", alcance: TipoDeAlcance.Empresa, alcanceId: EscenarioDeSesion.OtraEmpresaId);
+        await e.CrearUsuarioAsync("otra-empresa", alcance: TipoDeAlcance.Empresa, alcanceId: EscenarioDeSesion.OtraEmpresaId, empresaDelRol: EscenarioDeSesion.OtraEmpresaId);
 
         foreach (var nombre in new[] { "sin-rol", "otra-sucursal", "otra-empresa" })
         {

@@ -28,17 +28,51 @@ public interface IRepositorioUsuarios
     Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion);
 
     Task GuardarAsync(CancellationToken cancelacion);
+
+    Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
 }
 
-/// <summary>Persistencia de roles. Toda búsqueda va acotada por la empresa o la organización (BR-CORE-001).</summary>
+/// <summary>
+/// Persistencia de roles. Un rol de empresa se busca acotado por su empresa (BR-CORE-001); un rol semilla (sin empresa) es de
+/// la plataforma y lo ve cualquier empresa para copiarlo.
+/// </summary>
 public interface IRepositorioRoles
 {
     Task<bool> ExisteNombreAsync(Guid empresaId, string nombre, CancellationToken cancelacion);
 
     Task AgregarAsync(Rol rol, CancellationToken cancelacion);
 
-    /// <returns>La organización a la que pertenece el rol, o nulo si el rol no existe.</returns>
+    /// <returns>La organización a la que pertenece el rol, o nulo si el rol no existe o es semilla (sin empresa).</returns>
     Task<Guid?> BuscarOrganizacionDelRolAsync(Guid rolId, CancellationToken cancelacion);
+
+    /// <summary>Un rol por identificador, sin acotar: lo usa la asignación para conocer la empresa del rol.</summary>
+    Task<Rol?> BuscarPorIdAsync(Guid rolId, CancellationToken cancelacion);
+
+    /// <summary>El rol de la empresa o un rol semilla; nulo si es de otra empresa.</summary>
+    Task<Rol?> BuscarVisibleAsync(Guid empresaId, Guid rolId, CancellationToken cancelacion);
+
+    /// <summary>Busca para modificar un rol de la empresa: la entidad queda seguida.</summary>
+    Task<Rol?> BuscarParaModificarAsync(Guid empresaId, Guid rolId, CancellationToken cancelacion);
+
+    Task<PaginaDeDatos<Rol>> ListarVisiblesPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion);
+
+    /// <summary>Los permisos que concede el rol, con su código y límite, ordenados por código.</summary>
+    Task<IReadOnlyList<ConcesionDeRol>> PermisosDelRolAsync(Guid rolId, CancellationToken cancelacion);
+
+    /// <summary>Sustituye los permisos del rol por <paramref name="concesiones"/>. La entidad del rol debe estar seguida.</summary>
+    Task ReemplazarPermisosAsync(Rol rol, IReadOnlyList<RolPermiso> concesiones, CancellationToken cancelacion);
+
+    /// <summary>Guarda los cambios del rol seguido y de sus permisos.</summary>
+    Task GuardarAsync(CancellationToken cancelacion);
+}
+
+/// <summary>Consulta del catálogo de permisos (datos de referencia de la plataforma).</summary>
+public interface IRepositorioPermisos
+{
+    Task<IReadOnlyList<Permiso>> ListarAsync(CancellationToken cancelacion);
+
+    /// <returns>Los permisos cuyo código está en la lista; los que no existen no aparecen.</returns>
+    Task<IReadOnlyList<Permiso>> BuscarPorCodigosAsync(IReadOnlyCollection<string> codigos, CancellationToken cancelacion);
 }
 
 /// <summary>Persistencia de asignaciones de rol.</summary>
@@ -52,6 +86,24 @@ public interface IRepositorioAsignaciones
     Task<bool> CubreSucursalAsync(Guid usuarioId, UbicacionDeSucursal sucursal, CancellationToken cancelacion);
 
     Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioAsync(Guid usuarioId, CancellationToken cancelacion);
+
+    /// <summary>Busca para modificar una asignación del usuario; nula si no es de ese usuario.</summary>
+    Task<AsignacionRol?> BuscarParaModificarAsync(Guid usuarioId, Guid asignacionId, CancellationToken cancelacion);
+
+    /// <summary>Quita la asignación. La entidad debe estar seguida. Es configuración, no una operación confirmada (BR-CORE-005).</summary>
+    Task QuitarAsync(AsignacionRol asignacion, CancellationToken cancelacion);
+
+    /// <summary>Todas las asignaciones del usuario con lo que concede cada rol, listas para <see cref="EvaluadorDePermisos"/>.</summary>
+    Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Cuántos administradores activos tiene la empresa: usuarios activos con una asignación a un rol de la empresa, con
+    /// alcance de toda la empresa, cuyo rol concede <see cref="PermisosDeCore.UsuarioAdministrar"/> y <see cref="PermisosDeCore.RolAdministrar"/>.
+    /// </summary>
+    Task<int> ContarAdministradoresAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <summary>Las empresas de las que el usuario es hoy administrador (misma definición que <see cref="ContarAdministradoresAsync"/>).</summary>
+    Task<IReadOnlyList<Guid>> EmpresasQueAdministraAsync(Guid usuarioId, CancellationToken cancelacion);
 }
 
 /// <summary>Persistencia de sesiones y del historial de accesos.</summary>

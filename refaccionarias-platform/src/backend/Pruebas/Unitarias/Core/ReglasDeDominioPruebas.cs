@@ -226,13 +226,13 @@ public sealed class ReglasDeDominioPruebas
     }
 
     [Fact]
-    public void La_baja_no_tiene_operacion_hasta_que_el_negocio_la_defina()
+    public void DEC_075_las_operaciones_de_una_sucursal_son_editar_suspender_reactivar_y_dar_de_baja()
     {
-        // P5: solo existen Suspender y Reactivar. Esta prueba falla si alguien agrega una operación de baja sin decisión.
+        // DEC-075: la baja es definitiva y tiene su operación. Esta prueba falla si alguien agrega otra operación sin decisión.
         var operaciones = typeof(Sucursal).GetMethods(System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.DeclaredOnly)
             .Where(m => !m.IsSpecialName).Select(m => m.Name).Order(StringComparer.Ordinal);
 
-        Assert.Equal(["Editar", "Reactivar", "Suspender"], operaciones);
+        Assert.Equal(["DarDeBaja", "Editar", "Reactivar", "Suspender"], operaciones);
     }
 
     [Fact]

@@ -1,4 +1,5 @@
 using Plataforma.Compartido;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Core.Dominio;
 
@@ -21,9 +22,14 @@ public static class ErroresCore
     public const string CodigoNombreDeRolRepetido = "core.rol.nombre_repetido";
     public const string CodigoAsignacionRepetida = "core.asignacion.repetida";
 
+    public const string CodigoRolSemillaNoEditable = "core.rol.semilla_no_editable";
+    public const string CodigoPermisoDesconocido = "core.rol.permiso_desconocido";
+    public const string CodigoAsignacionFueraDeLaEmpresa = "core.asignacion.fuera_de_la_empresa";
+    public const string CodigoUltimoAdministrador = "core.empresa.ultimo_administrador";
+
     // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
     public const string CodigoCredencialesOAccesoNoValidos = "core.sesion.credenciales_o_acceso_no_validos";
-    public const string CodigoDispositivoNoAutorizado = "core.sesion.dispositivo_no_autorizado";
+    public const string CodigoDispositivoNoAutorizado = ErroresDeCanal.CodigoDispositivoNoAutorizado;
     public const string CodigoSesionNoValida = "core.sesion.no_valida";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
@@ -65,12 +71,26 @@ public static class ErroresCore
     public static ErrorRegla AsignacionRepetida() =>
         new(CodigoAsignacionRepetida, "El usuario ya tiene ese rol con ese alcance (modelo-logico §2).");
 
+    public static ErrorRegla RolSemillaNoEditable() =>
+        new(CodigoRolSemillaNoEditable, "Un rol semilla no se edita: se copia y se modifica la copia (SPEC-CORE-001 §7).");
+
+    public static ErrorRegla PermisoDesconocido(string permiso) =>
+        new(
+            CodigoPermisoDesconocido,
+            "El rol incluye un permiso que no existe o un límite que ese permiso no admite (FR-CORE-008).",
+            [new DetalleError("permisos", permiso)]);
+
+    public static ErrorRegla AsignacionFueraDeLaEmpresa() =>
+        new(CodigoAsignacionFueraDeLaEmpresa, "Un rol solo se asigna con alcance dentro de su empresa: la empresa o una de sus sucursales (DEC-080).");
+
+    public static ErrorRegla UltimoAdministrador() =>
+        new(CodigoUltimoAdministrador, "No se puede quitar al último administrador de la empresa (SPEC-CORE-001 §7).");
+
     /// <summary>Respuesta única a todo rechazo de inicio de sesión que no es del dispositivo (IT-005 P5).</summary>
     public static ErrorRegla CredencialesOAccesoNoValidos() =>
         new(CodigoCredencialesOAccesoNoValidos, "Credenciales o acceso no válidos.");
 
-    public static ErrorRegla DispositivoNoAutorizado() =>
-        new(CodigoDispositivoNoAutorizado, "La terminal no está autorizada para operar en esta sucursal (ADR-010).");
+    public static ErrorRegla DispositivoNoAutorizado() => ErroresDeCanal.DispositivoNoAutorizado();
 
     public static ErrorRegla SesionNoValida() =>
         new(CodigoSesionNoValida, "La sesión no es válida o venció. Inicie sesión de nuevo (SPEC-CORE-001 §8).");

@@ -20,6 +20,10 @@ public sealed class CoreContexto(DbContextOptions<CoreContexto> opciones) : DbCo
 
     public DbSet<Rol> Roles => Set<Rol>();
 
+    public DbSet<Permiso> Permisos => Set<Permiso>();
+
+    public DbSet<RolPermiso> RolesPermisos => Set<RolPermiso>();
+
     public DbSet<AsignacionRol> Asignaciones => Set<AsignacionRol>();
 
     public DbSet<Sesion> Sesiones => Set<Sesion>();

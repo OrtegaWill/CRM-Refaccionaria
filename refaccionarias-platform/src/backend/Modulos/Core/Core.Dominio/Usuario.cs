@@ -9,7 +9,7 @@ public enum EstadoDeUsuario
     /// <summary>Bloqueado por un administrador: no se desbloquea solo (IT-005 P4).</summary>
     Bloqueado,
 
-    /// <summary>Ya no se usa. No tiene operación para volver (BR-CORE-005: se desactiva, no se borra).</summary>
+    /// <summary>Ya no se usa. Se desactiva, no se borra (BR-CORE-005); un administrador puede reactivarlo (DEC-080).</summary>
     Desactivado,
 }
 
@@ -133,6 +133,43 @@ public sealed class Usuario : EntidadDeCore
 
         Estado = EstadoDeUsuario.Desactivado;
         MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>Un administrador reactiva a un usuario desactivado (DEC-080). Nada se borra: conserva su historia y sus asignaciones.</summary>
+    public Resultado Reactivar(DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado != EstadoDeUsuario.Desactivado)
+        {
+            return Resultado.Fallo(ErroresCore.TransicionDeUsuarioInvalida("reactivar", NombreDeEstado(Estado)));
+        }
+
+        Estado = EstadoDeUsuario.Activo;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>Cambia el nombre. El nombre de acceso no se edita: otros datos lo usan como referencia. Exige la versión leída.</summary>
+    public Resultado Editar(int versionEsperada, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (versionEsperada != Version)
+        {
+            return Resultado.Fallo(ErroresCore.VersionObsoleta("Usuario"));
+        }
+
+        var errores = new List<DetalleError>();
+        var nuevoNombre = Validaciones.Texto("nombre", nombre, LongitudNombre, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo(ErroresCore.DatosInvalidos(errores));
+        }
+
+        if (nuevoNombre != Nombre)
+        {
+            Nombre = nuevoNombre;
+            MarcarCambiada(ahora, origen);
+        }
+
         return Resultado.Correcto();
     }
 

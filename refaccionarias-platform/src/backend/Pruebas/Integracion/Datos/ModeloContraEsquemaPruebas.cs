@@ -130,7 +130,7 @@ public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDe
         var tablas = contexto.Model.GetEntityTypes().Select(t => t.GetTableName()).Order(StringComparer.Ordinal).ToList();
         var llaves = contexto.Model.GetEntityTypes().SelectMany(t => t.GetForeignKeys()).Select(f => f.GetConstraintName()).ToHashSet();
 
-        Assert.Equal(["core_asignacion_rol", "core_empresa", "core_organizacion", "core_rol", "core_sesion", "core_sucursal", "core_usuario"], tablas);
+        Assert.Equal(["core_asignacion_rol", "core_empresa", "core_organizacion", "core_permiso", "core_rol", "core_rol_permiso", "core_sesion", "core_sucursal", "core_usuario"], tablas);
         foreach (var tabla in new[] { "core_organizacion", "core_empresa", "core_sucursal" })
         {
             Assert.Contains($"fk_{tabla}_creado_por", llaves);

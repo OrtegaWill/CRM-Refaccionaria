@@ -196,24 +196,37 @@ public sealed class EscenarioDeSesion : IDisposable
         return await trabajo(alcance.ServiceProvider);
     }
 
-    /// <summary>Crea un usuario, un rol propio y una asignación del rol con el alcance indicado. Devuelve el usuario.</summary>
+    /// <summary>
+    /// Crea un usuario, un rol propio (de <paramref name="empresaDelRol"/>, por omisión la empresa uno) y una asignación del rol con
+    /// el alcance indicado. Devuelve el usuario. El rol no concede permisos: sirve para iniciar sesión, no para administrar.
+    /// </summary>
     public async Task<UsuarioDto> CrearUsuarioAsync(
-        string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null)
+        string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null, Guid? empresaDelRol = null)
     {
         var usuario = (await EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
             .EjecutarAsync(OrganizacionId, nombreAcceso, "Persona " + nombreAcceso, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         if (alcance is { } tipo)
         {
             var rol = (await EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
-                .EjecutarAsync(OrganizacionId, EmpresaId, "rol-" + nombreAcceso, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, new DatosDeRol("rol-" + nombreAcceso, null), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
             var id = alcanceId ?? tipo switch
             {
                 TipoDeAlcance.Organizacion => OrganizacionId,
                 TipoDeAlcance.Empresa => EmpresaId,
                 _ => SucursalId,
             };
+            if (tipo == TipoDeAlcance.Organizacion)
+            {
+                // DEC-080: ya no se puede asignar un rol de empresa con alcance de organización. La fila se siembra a mano para
+                // seguir probando que la evaluación cubre ese alcance en un dato anterior a la regla.
+                await EjecutarAsync(
+                    "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+                    + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), UUID_TO_BIN('{rol.Id}'), 'organizacion', UUID_TO_BIN('{id}'), UTC_TIMESTAMP(3))");
+                return usuario;
+            }
+
             var asignada = await EnOperacionAsync(s => s.GetRequiredService<AsignarRol>()
-                .EjecutarAsync(OrganizacionId, usuario.Id, rol.Id, tipo, id, OrigenDelCambio.Anonimo, CancellationToken.None));
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, usuario.Id, rol.Id, tipo, id, OrigenDelCambio.Anonimo, CancellationToken.None));
             Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
         }
 
@@ -250,9 +263,14 @@ public sealed class EscenarioDeSesion : IDisposable
         return Cliente.SendAsync(peticion);
     }
 
-    public Task<HttpResponseMessage> CerrarPorHttpAsync(string? tokenAcceso)
+    public Task<HttpResponseMessage> CerrarPorHttpAsync(string? tokenAcceso, string? dispositivo = LaDeDesarrollo)
     {
         var peticion = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/core/sesiones");
+        if (Terminal(dispositivo) is { } terminal)
+        {
+            peticion.Headers.Add("X-Dispositivo", terminal);
+        }
+
         if (tokenAcceso is not null)
         {
             peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tokenAcceso);

@@ -16,6 +16,7 @@ public static class Registro
         servicios.AddScoped<IRepositorioSucursales, RepositorioSucursales>();
         servicios.AddScoped<IRepositorioUsuarios, RepositorioUsuarios>();
         servicios.AddScoped<IRepositorioRoles, RepositorioRoles>();
+        servicios.AddScoped<IRepositorioPermisos, RepositorioPermisos>();
         servicios.AddScoped<IRepositorioAsignaciones, RepositorioAsignaciones>();
         servicios.AddScoped<IRepositorioSesiones, RepositorioSesiones>();
         return servicios;

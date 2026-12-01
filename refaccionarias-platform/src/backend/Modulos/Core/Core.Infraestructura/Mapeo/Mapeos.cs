@@ -153,7 +153,50 @@ internal sealed class MapeoDeRol : IEntityTypeConfiguration<Rol>
         {
             t.HasCheckConstraint("ck_core_rol_nombre", "CHAR_LENGTH(TRIM(nombre)) > 0");
             t.HasCheckConstraint("ck_core_rol_es_semilla", "es_semilla IN (0, 1)");
+            t.HasCheckConstraint("ck_core_rol_semilla_sin_empresa", "(es_semilla = 1) = (empresa_id IS NULL)");
             t.HasCheckConstraint("ck_core_rol_version", "version >= 1");
+        });
+    }
+}
+
+internal sealed class MapeoDePermiso : IEntityTypeConfiguration<Permiso>
+{
+    public void Configure(EntityTypeBuilder<Permiso> e)
+    {
+        ColumnasComunes.Configurar(e, "core_permiso");
+        e.Property(x => x.Codigo).HasColumnName("codigo").HasMaxLength(100).IsRequired().UseCollation("utf8mb4_bin");
+        e.Property(x => x.Modulo).HasColumnName("modulo").HasMaxLength(10).IsRequired();
+        e.Property(x => x.Descripcion).HasColumnName("descripcion").HasMaxLength(200).IsRequired();
+        e.Property(x => x.AdmiteLimite).HasColumnName("admite_limite").HasColumnType("tinyint(1)");
+        e.HasIndex(x => x.Codigo).IsUnique().HasDatabaseName("uq_core_permiso_codigo");
+        e.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_core_permiso_codigo", "CHAR_LENGTH(TRIM(codigo)) > 0 AND codigo LIKE CONCAT(modulo, '.%')");
+            t.HasCheckConstraint("ck_core_permiso_descripcion", "CHAR_LENGTH(TRIM(descripcion)) > 0");
+            t.HasCheckConstraint("ck_core_permiso_admite_limite", "admite_limite IN (0, 1)");
+            t.HasCheckConstraint("ck_core_permiso_version", "version >= 1");
+        });
+    }
+}
+
+internal sealed class MapeoDeRolPermiso : IEntityTypeConfiguration<RolPermiso>
+{
+    public void Configure(EntityTypeBuilder<RolPermiso> e)
+    {
+        ColumnasComunes.Configurar(e, "core_rol_permiso");
+        e.Property(x => x.RolId).HasColumnName("rol_id").HasColumnType("binary(16)");
+        e.Property(x => x.PermisoId).HasColumnName("permiso_id").HasColumnType("binary(16)");
+        e.Property(x => x.Limite).HasColumnName("limite").HasColumnType("decimal(14,4)");
+        e.HasIndex(x => new { x.RolId, x.PermisoId }).IsUnique().HasDatabaseName("uq_core_rol_permiso_rol_id_permiso_id");
+        e.HasIndex(x => x.PermisoId).HasDatabaseName("ix_core_rol_permiso_permiso_id");
+        e.HasOne<Rol>().WithMany().HasForeignKey(x => x.RolId)
+            .HasConstraintName("fk_core_rol_permiso_rol_id").OnDelete(DeleteBehavior.Restrict);
+        e.HasOne<Permiso>().WithMany().HasForeignKey(x => x.PermisoId)
+            .HasConstraintName("fk_core_rol_permiso_permiso_id").OnDelete(DeleteBehavior.Restrict);
+        e.ToTable(t =>
+        {
+            t.HasCheckConstraint("ck_core_rol_permiso_limite", "limite IS NULL OR limite >= 0");
+            t.HasCheckConstraint("ck_core_rol_permiso_version", "version >= 1");
         });
     }
 }
