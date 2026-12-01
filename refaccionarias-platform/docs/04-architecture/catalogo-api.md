@@ -13,7 +13,7 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Los contratos detallados de cada op
 | Identificadores | Identificador global (UUID) en `id`; el folio legible va en `folio` |
 | Fechas | ISO 8601 con zona; las fija el servidor |
 | Importes | Número decimal con dos decimales; moneda en campo aparte |
-| Autenticación | Encabezado `Authorization: Bearer <token de usuario>` y encabezado `X-Dispositivo: <token de terminal>` |
+| Autenticación | Encabezado `Authorization: Bearer <token de usuario>` y encabezado `X-Dispositivo: <dispositivoId>` (identificador de la PC, no secreto). La PC demuestra su identidad con un desafío firmado al iniciar y al renovar la sesión (ADR-016). En Development y Pruebas se admite además el token de terminal de desarrollo |
 | Contexto | Empresa y sucursal salen del token; no se aceptan en el cuerpo ni en la ruta |
 | Idempotencia | Encabezado `Idempotency-Key` obligatorio en toda operación que crea o cambia estado. Misma clave y mismo cuerpo: misma respuesta. Misma clave y cuerpo distinto: 422 |
 | Concurrencia | Cada recurso modificable devuelve `version`; las modificaciones la envían. Versión vieja: 409 |
