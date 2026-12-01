@@ -4,6 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
 import { CapturaServicio } from '../captura/captura.servicio';
 import {
+  MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
   MENSAJE_CONTRASENA_ACTUAL,
   MENSAJE_CONTRASENA_NUEVA,
@@ -29,6 +30,8 @@ import type {
 
 /** Código de error de una terminal no autorizada (catalogo-api §1, tipo `acceso-denegado`). */
 export const CODIGO_TERMINAL_NO_AUTORIZADA = 'core.sesion.dispositivo_no_autorizado';
+/** El servidor exige cambiar la contraseña antes de seguir (403 en cualquier otra ruta, IT-011). */
+export const CODIGO_DEBE_CAMBIAR_CONTRASENA = 'core.sesion.debe_cambiar_contrasena';
 /** Códigos 422 de `POST /core/sesiones/contrasena` (IT-011, RutasDeSesion). */
 export const CODIGO_CONTRASENA_ACTUAL_INCORRECTA = 'core.usuario.contrasena_actual_incorrecta';
 export const CODIGO_BLOQUEO_TEMPORAL = 'core.usuario.bloqueo_temporal';
@@ -216,7 +219,12 @@ export class SesionServicio {
     if (this._estado() !== 'reautenticacion' || usuario === null) {
       return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_CREDENCIALES };
     }
-    return this.iniciar(usuario, contrasena);
+    const r = await this.iniciar(usuario, contrasena);
+    // Un 401 aquí puede ser la contraseña o un acceso que ya no está disponible (sucursal suspendida o de baja):
+    // el servidor no lo distingue, así que el mensaje no culpa solo a las credenciales.
+    return !r.correcto && r.fallo === 'credenciales'
+      ? { ...r, mensaje: MENSAJE_ACCESO_NO_DISPONIBLE }
+      : r;
   }
 
   /**
@@ -235,6 +243,11 @@ export class SesionServicio {
 
   cancelarCierre(): void {
     this._cierrePendiente.set(false);
+  }
+
+  /** El servidor exige el cambio de contraseña (403): la pantalla de cambio aparece. Solo con la sesión activa. */
+  exigirCambioDeContrasena(): void {
+    if (this._estado() === 'activa') this._debeCambiarContrasena.set(true);
   }
 
   /**
@@ -271,7 +284,7 @@ export class SesionServicio {
       return { correcto: true };
     } catch (e) {
       const fallo = falloDeCambio(e);
-      return { correcto: false, fallo, mensaje: mensajeDeCambio(fallo) };
+      return { correcto: false, fallo, mensaje: mensajeDeCambio(fallo, e) };
     }
   }
 
@@ -478,6 +491,17 @@ export function mensajeDe(fallo: FalloInicio): string {
 
 const CANCELADO: ResultadoInicio = { correcto: false, fallo: 'cancelado', mensaje: '' };
 
+/** Los motivos que el servidor da por campo (reglas, no detalles internos); la política de largo es suya. */
+function motivosDelServidor(e: unknown): string {
+  const detalle = e instanceof HttpErrorResponse ? (e.error as CuerpoError | null)?.detalle : null;
+  if (!Array.isArray(detalle)) return '';
+  const textos = detalle
+    .map((d) => d?.mensaje)
+    .filter((m): m is string => typeof m === 'string' && m.length > 0 && m.length <= 200)
+    .slice(0, 3);
+  return textos.length ? ` ${textos.join(' ')}` : '';
+}
+
 function falloDeCambio(e: unknown): FalloCambio {
   if (!(e instanceof HttpErrorResponse)) return 'servidor';
   if (e.status === 0) return 'sin-red';
@@ -494,14 +518,14 @@ function falloDeCambio(e: unknown): FalloCambio {
   return 'servidor';
 }
 
-function mensajeDeCambio(fallo: FalloCambio): string {
+function mensajeDeCambio(fallo: FalloCambio, e: unknown): string {
   switch (fallo) {
     case 'contrasena-actual':
       return MENSAJE_CONTRASENA_ACTUAL;
     case 'bloqueo':
       return MENSAJE_BLOQUEO_TEMPORAL;
     case 'datos':
-      return MENSAJE_CONTRASENA_NUEVA;
+      return `${MENSAJE_CONTRASENA_NUEVA}${motivosDelServidor(e)}`;
     case 'sin-red':
       return MENSAJE_SIN_RED;
     default:

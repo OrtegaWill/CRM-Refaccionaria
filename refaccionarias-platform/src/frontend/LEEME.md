@@ -141,7 +141,7 @@ que pregunta si hay captura. Al iniciar sesión desde cero el 403 sigue siendo u
 `POST /core/sesiones/contrasena`: con 204 la bandera se apaga y el cascarón queda libre (el servidor
 cierra las otras sesiones y conserva la actual); con 422 muestra un mensaje por código
 (`contrasena_actual_incorrecta`, `bloqueo_temporal`, `datos_invalidos`) sin detalles internos. La
-longitud de 4 a 8 se valida en el cliente solo para avisar a tiempo: el servidor decide.
+largo no se valida en el cliente: hoy el servidor exige más de lo que prevé DEC-085 (4 a 8, con 4p), así que se muestra su mensaje del 422 `datos_invalidos` sin contradecirlo. Un 403 `debe_cambiar_contrasena` en cualquier petición abre esta pantalla (sin el aviso de «sin permiso»). En la reautenticación, un 401 muestra un mensaje de acceso no disponible, no solo de credenciales (sucursal suspendida o de baja).
 
 **Menú por permisos (IT-014).** `SECCIONES` (`cascaron/menu.ts`) es el catálogo de rutas e iconos; una
 sección se ve si la sesión tiene algún permiso de su módulo: Venta y Ventas con `ven.`, Caja `pos.`,

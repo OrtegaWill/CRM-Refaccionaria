@@ -6,6 +6,7 @@ import { CapturaServicio } from '../captura/captura.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
 import {
+  MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
   MENSAJE_CONTRASENA_ACTUAL,
   MENSAJE_CONTRASENA_NUEVA,
@@ -579,7 +580,9 @@ describe('SesionServicio (IT-012)', () => {
       const p = sesion.reautenticar('mala');
       ctl.expectOne(`${API}/core/sesiones`).flush({}, { status: 401, statusText: 'x' });
       const r = await p;
-      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_CREDENCIALES);
+      // Un 401 al reautenticar puede ser una sucursal suspendida: no se culpa solo a la contraseña.
+      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_ACCESO_NO_DISPONIBLE);
+      expect(MENSAJE_ACCESO_NO_DISPONIBLE).not.toBe(MENSAJE_CREDENCIALES);
       expect(sesion.estado()).toBe('reautenticacion');
       expect(sesion.tokenDeAcceso()).toBeNull();
     });
@@ -968,6 +971,37 @@ describe('SesionServicio (IT-012)', () => {
       c.ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
       return c;
     }
+
+    it('un 422 datos_invalidos muestra los motivos del servidor, sin contradecir su política de largo', async () => {
+      const { sesion, ctl } = await pendiente();
+      const p = sesion.cambiarContrasena('actual1', 'corta');
+      ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(
+        {
+          codigo: 'core.datos_invalidos',
+          detalle: [
+            { campo: 'contrasenaNueva', mensaje: 'Debe tener al menos 10 caracteres.' },
+            { campo: 'x', mensaje: 'y'.repeat(500) },
+          ],
+        },
+        { status: 422, statusText: 'x' },
+      );
+      const r = await p;
+      expect(r.correcto === false && r.mensaje).toBe(
+        `${MENSAJE_CONTRASENA_NUEVA} Debe tener al menos 10 caracteres.`,
+      );
+    });
+
+    it('403 debe_cambiar_contrasena en una petición abre la pantalla de cambio y no avisa «sin permiso»', async () => {
+      const { http, sesion, ctl } = await iniciada();
+      expect(sesion.debeCambiarContrasena()).toBe(false);
+      http.get(`${API}/x`).subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/x`)
+        .flush({ codigo: 'core.sesion.debe_cambiar_contrasena' }, { status: 403, statusText: 'x' });
+      expect(sesion.estado()).toBe('activa');
+      expect(sesion.debeCambiarContrasena()).toBe(true);
+      expect(TestBed.inject(NotificacionServicio).actual()).toBeNull();
+    });
 
     it('con 204 apaga la bandera, conserva los tokens de la sesión y envía los dos campos del contrato', async () => {
       const { sesion, ctl } = await pendiente();

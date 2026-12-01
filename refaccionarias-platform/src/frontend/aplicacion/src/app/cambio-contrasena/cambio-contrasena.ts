@@ -10,16 +10,12 @@ import {
 import { SesionServicio } from '@nucleo';
 import { Aviso, Boton, Campo } from '@ui';
 
-/** Largo de la contraseña (SPEC-CORE-001). El servidor es la autoridad; aquí solo se avisa a tiempo. */
-export const LARGO_MINIMO = 4;
-export const LARGO_MAXIMO = 8;
-
 /**
  * Cambio de contraseña obligatorio (IT-013, criterio 5; FR-CORE-005). Se muestra cuando la sesión
  * trae `debeCambiarContrasena` y bloquea el resto del cascarón. Llama a
  * `POST /core/sesiones/contrasena` (IT-011; IT-014, criterio 6): con 204 el cascarón queda libre; con
- * 422 muestra el mensaje de su código. La longitud de 4 a 8 se valida aquí solo para avisar a
- * tiempo: el servidor es la autoridad.
+ * 422 muestra el mensaje de su código. El largo no se valida aquí: el servidor es la autoridad y su
+ * mensaje (422 `datos_invalidos`) se muestra tal cual.
  */
 @Component({
   selector: 'app-cambio-contrasena',
@@ -32,9 +28,6 @@ export class CambioContrasena implements AfterViewInit {
   protected readonly sesion = inject(SesionServicio);
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly documento = inject(DOCUMENT);
-
-  protected readonly minimo = LARGO_MINIMO;
-  protected readonly maximo = LARGO_MAXIMO;
 
   protected readonly actual = signal('');
   protected readonly nueva = signal('');
@@ -56,12 +49,8 @@ export class CambioContrasena implements AfterViewInit {
     if (this.enviando()) return;
     this.error.set(null);
     this.errorActual.set(this.actual() ? null : 'Escribe tu contraseña actual.');
-    const largo = this.nueva().length;
-    this.errorNueva.set(
-      largo < LARGO_MINIMO || largo > LARGO_MAXIMO
-        ? `La contraseña debe tener de ${LARGO_MINIMO} a ${LARGO_MAXIMO} caracteres.`
-        : null,
-    );
+    // El largo lo decide el servidor (hoy exige más de lo que prevé DEC-085): aquí no se contradice.
+    this.errorNueva.set(this.nueva() ? null : 'Escribe la contraseña nueva.');
     this.errorRepetida.set(
       this.repetida() === this.nueva() ? null : 'Las dos contraseñas deben ser iguales.',
     );

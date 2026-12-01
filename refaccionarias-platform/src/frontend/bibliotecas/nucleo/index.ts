@@ -3,6 +3,7 @@ export type { Tema } from './tema/tema.servicio';
 export { ENTORNO } from './configuracion/entorno';
 export type { Entorno } from './configuracion/entorno';
 export {
+  MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
   MENSAJE_CONTRASENA_ACTUAL,
   MENSAJE_CONTRASENA_NUEVA,
@@ -15,6 +16,7 @@ export {
   MENSAJE_TERMINAL_REVOCADA,
 } from './sesion/mensajes';
 export {
+  CODIGO_DEBE_CAMBIAR_CONTRASENA,
   CODIGO_TERMINAL_NO_AUTORIZADA,
   INTERVALO_MINIMO_RENOVACION_MS,
   MARGEN_RENOVACION_MS,

@@ -46,6 +46,7 @@ export interface CuerpoError {
   readonly codigo?: string;
   readonly mensaje?: string;
   readonly correlacion?: string;
+  readonly detalle?: readonly { readonly campo?: string; readonly mensaje?: string }[];
 }
 
 /** Un permiso de la sesión (`GET /core/sesiones/permisos`); `limite` es el tope del permiso, si lo tiene. */

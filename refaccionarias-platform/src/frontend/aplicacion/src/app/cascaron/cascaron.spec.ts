@@ -7,6 +7,7 @@ import {
   CapturaServicio,
   ConexionServicio,
   ComandosServicio,
+  MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
   MENSAJE_CONTRASENA_ACTUAL,
   MENSAJE_CONTRASENA_NUEVA,
@@ -15,6 +16,7 @@ import {
   SesionServicio,
   TemaServicio,
 } from '@nucleo';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -605,7 +607,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       await tick();
       f.detectChanges();
       expect(el.querySelector('app-pantalla-bloqueo ui-aviso')?.textContent?.trim()).toBe(
-        MENSAJE_CREDENCIALES,
+        MENSAJE_ACCESO_NO_DISPONIBLE,
       );
       expect(TestBed.inject(SesionServicio).estado()).toBe('reautenticacion');
       expect((el.querySelector('app-pantalla-bloqueo input') as HTMLInputElement).value).toBe('');
@@ -930,27 +932,46 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(el.querySelector('app-cambio-contrasena')).toBeNull();
     });
 
-    it('valida en el cliente, sin llamar al servidor: actual vacía, de 4 a 8 caracteres e iguales', async () => {
+    it('valida en el cliente solo lo evidente, sin llamar al servidor: vacías e iguales; el largo no se toca', async () => {
       const { f, el, ctl } = await conCambio();
+      const texto = () => el.querySelector('app-cambio-contrasena')?.textContent ?? '';
       enviar(el, '', 'abcd');
       await tick();
       f.detectChanges();
-      expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain(
-        'Escribe tu contraseña actual',
-      );
-      for (const mala of ['abc', 'abcdefghi']) {
-        enviar(el, 'provisional', mala);
-        await tick();
-        f.detectChanges();
-        expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain(
-          'de 4 a 8 caracteres',
-        );
-      }
+      expect(texto()).toContain('Escribe tu contraseña actual');
+      enviar(el, 'provisional', '');
+      await tick();
+      f.detectChanges();
+      expect(texto()).toContain('Escribe la contraseña nueva');
       enviar(el, 'provisional', 'abcd', 'abce');
       await tick();
       f.detectChanges();
-      expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain('iguales');
+      expect(texto()).toContain('iguales');
+      expect(texto()).not.toMatch(/4 a 8/);
       ctl.expectNone(() => true);
+    });
+
+    it('una contraseña de 10 caracteres sale al servidor: el cliente no la bloquea', async () => {
+      const { el, ctl } = await conCambio();
+      enviar(el, 'provisional', 'abcdefghij');
+      expect(ctl.expectOne(`${API}/core/sesiones/contrasena`).request.body).toEqual({
+        contrasenaActual: 'provisional',
+        contrasenaNueva: 'abcdefghij',
+      });
+    });
+
+    it('un 403 debe_cambiar_contrasena de cualquier petición abre esta pantalla, sin aviso de permiso', async () => {
+      const { f, el, ctl } = await montar();
+      TestBed.inject(HttpClient)
+        .get(`${API}/core/avisos`)
+        .subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/core/avisos`)
+        .flush({ codigo: 'core.sesion.debe_cambiar_contrasena' }, { status: 403, statusText: 'x' });
+      await tick();
+      f.detectChanges();
+      expect(el.querySelector('app-cambio-contrasena [role="dialog"]')).not.toBeNull();
+      expect(TestBed.inject(NotificacionServicio).actual()).toBeNull();
     });
 
     it('con 204 libera el cascarón: la pantalla se va, nada queda inert y no se pide otra sesión', async () => {
