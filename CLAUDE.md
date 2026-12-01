@@ -112,8 +112,9 @@ Los nombres M-01 a M-26 son obsoletos. Equivalencias:
 
 ## Qué NO construir
 Tienda en línea con carrito y pago público, IA por foto o voz,
-contabilidad completa, nómina, aplicación nativa, Mini Rack, modo
-emergencia sin servidor de sucursal (DEC-038). Nada que no esté en una
+contabilidad completa, nómina, aplicación nativa, Mini Rack. (El modo
+emergencia se reabrió por DEC-093: no se programa hasta que exista su
+ADR-015 aceptado y su especificación.) Nada que no esté en una
 especificación aprobada.
 
 ## Agentes

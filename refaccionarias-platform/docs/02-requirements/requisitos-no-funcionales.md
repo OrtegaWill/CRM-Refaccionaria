@@ -13,7 +13,7 @@ Entorno de referencia para medir: servidor de sucursal de gama de oficina (4 nú
 | NFR-SEG-01 | Contraseñas con derivación resistente y sal por usuario | Ninguna contraseña recuperable en la base; revisión de código y prueba | E1 | D-05 §8 | CONFIRMADO |
 | NFR-SEG-02 | Comunicación cifrada entre terminal y servidor, y entre sucursal y central | 100 % de las peticiones por TLS 1.2 o superior, también en red local | E1 | D-05 §8 (remotas); local PROPUESTO | PROPUESTO |
 | NFR-SEG-03 | Bloqueo por intentos fallidos | 5 fallos consecutivos bloquean la cuenta 15 minutos; 3 bloqueos en un día la dejan bloqueada hasta que el administrador la libere; el bloqueo es por cuenta, no por terminal | E1 | D-01 §11.3; DEC-085 | CONFIRMADO (DEC-085) |
-| NFR-SEG-04 | Sesión con vencimiento y bloqueo por inactividad | Bloqueo de pantalla a los 10 minutos sin uso; parámetro por tipo de terminal | E1 | CAP-012 | PROPUESTO (cifra) |
+| NFR-SEG-04 | Sesión con vencimiento y bloqueo por inactividad | ~~Bloqueo de pantalla a los 10 minutos sin uso; parámetro por tipo de terminal~~ Sin bloqueo por inactividad; vencimiento de la sesión según DEC-085 | E1 | CAP-012 | **DESCARTADO** (DEC-092, SC-009) |
 | NFR-SEG-05 | Secretos fuera del código y del repositorio | Cero secretos detectados por el análisis automático en cada integración | E1 | D-04, D-05 §8 | CONFIRMADO |
 | NFR-SEG-06 | Autorización verificada en el servidor en cada petición | 100 % de los puntos de acceso con prueba de acceso denegado | E1 | D-05 §1 | CONFIRMADO |
 | NFR-SEG-07 | Sin datos fiscales ni personales reales en ambientes de prueba ni en el repositorio | Revisión en cada liberación | E1 | D-04 | CONFIRMADO |

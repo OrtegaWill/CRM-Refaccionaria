@@ -14,7 +14,7 @@ Que cada persona entre solo a lo que le corresponde, en su sucursal, y que el re
 
 ## 2. Alcance
 
-Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos y por inactividad; roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración.
+Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos; bloqueo de pantalla manual (sin bloqueo por inactividad, DEC-092); roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración.
 
 No incluye: Terminales (SPEC-SYN-001); autorizaciones, bitácora y parámetros (SPEC-CORE-002); licenciamiento y consola central (V1).
 
@@ -91,7 +91,7 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 
 Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
 
-1. ~~Política de contraseña~~ **Resuelta en DEC-085:** contraseñas de 4 a 8 caracteres, contraseña temporal de 48 horas, bloqueo de 5 intentos y 15 minutos (3 bloqueos en un día obligan a desbloqueo del administrador), acceso de 10 horas sin renovación más allá. Se incorpora por SC-008. **Siguen pendientes los minutos de inactividad** (NFR-SEG-04).
+1. ~~Política de contraseña~~ **Resuelta en DEC-085:** contraseñas de 4 a 8 caracteres, contraseña temporal de 48 horas, bloqueo de 5 intentos y 15 minutos (3 bloqueos en un día obligan a desbloqueo del administrador), acceso de 10 horas sin renovación más allá. Se incorpora por SC-008. Los minutos de inactividad ya no aplican: no hay bloqueo por inactividad (DEC-092, SC-009).
    **Sesión vencida (DEC-088 a), incorporada con la misma vía que DEC-085:** cuando la sesión vence (por la vida del acceso o porque se rechaza la renovación), el cliente no destruye lo capturado. Pasa a un estado de reautenticación que pide la contraseña del mismo usuario; solo el cierre de sesión explícito, con confirmación cuando hay captura, descarta lo capturado. Los intentos fallidos al desbloquear cuentan para el bloqueo de cuenta (DEC-088 b).
 2. ¿Se requiere un segundo factor para administradores? No está en las fuentes; se propone evaluarlo para la consola central.
 
