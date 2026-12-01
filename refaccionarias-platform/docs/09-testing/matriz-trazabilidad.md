@@ -18,8 +18,8 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | | |
 | FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
 | FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | | |
-| FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
-| FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
+| FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
+| FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | | |
 | FR-CORE-010 | E1 | BR-CORE-003, BR-CORE-012 | US-CORE-006 | SPEC-CORE-002 | CP-CORE-05 | | |
 | FR-CORE-011 | E1 | BR-CORE-013 | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | | |
@@ -29,7 +29,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CORE-015 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | | |
 | FR-CORE-016 | E1 | BR-CORE-005 | US-CORE-010 | SPEC-CORE-002 | CP-CORE-55 | | |
 | FR-CORE-017 | E2 | — | US-CORE-013 | SPEC-CORE-002 | CP-CORE-58 | | |
-| FR-CORE-018 | E1 | BR-CORE-001, BR-CORE-002 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | | |
+| FR-CORE-018 | E1 | BR-CORE-001, BR-CORE-002 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-019 | V1 | — | US-SYN-014 | — | — | | |
 | FR-CORE-020 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
 | FR-CORE-021 | E1 | BR-CORE-007 | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | | |
@@ -379,6 +379,9 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | FR-CORE-001 a 003 (parcial), BR-CORE-005 | IT-004 | `Modulos/Core/` | `AC_IT004_8_*`, `AC_IT004_9_*`, `AC_IT004_10_*`; `Unitarias/Core/ReglasDeDominioPruebas` | Parcial: sin rutas, historial ni baja |
 | FR-CORE-004, 005 y 006 (parcial), BR-CORE-010, BR-CORE-002 | IT-005 | `Modulos/Core/` (`CasosDeUsoDeSesion.cs`, `CasosDeUsoDeUsuario.cs`, `RutasDeSesion.cs`), `database/migrations/core/0002` | `Integracion/Core/SesionPruebas`, `RutasDeSesionPruebas`, `UsuariosYRolesPruebas`; `Unitarias/Core/ContrasenasYTokensPruebas` | Cubierto en el servidor; sin rutas de administración ni bitácora |
 | PS-01, 02, 05, 06, 07 y 08; CP-CORE-51 y 52 | IT-005 | Ídem | `AC_IT005_*`, `PS_08_*` | Cubiertas; PS-03 parcial y PS-04 con SPEC-SYN-001; la bitácora de PS-05 y CP-CORE-51 con SPEC-CORE-002 |
+| FR-CORE-007, 008 y 018; BR-CORE-001, 002 y 003 (permiso); CP-CORE-01 y 02: canal, permisos y aislamiento | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `database/migrations/core/0003` | `CanalDePeticionesPruebas`, `SegundaBarreraDelCanalPruebas`, `AislamientoPruebas` con `PlantillaDeAislamiento`, `Unitarias/Core/PermisosPruebas`, `EsquemaPermisosPruebas` | Cubierto en el servidor; sin bitácora (SPEC-CORE-002) |
+| DEC-075, DEC-080 y DEC-091; SPEC-CORE-001 §7: administración de empresas, sucursales, usuarios y roles | IT-011 | `Core.Aplicacion/CasosDeUso*.cs`, `GuardiaDeAdministradores` | `AdministracionDeEmpresasYSucursalesPruebas`, `AdministracionDeUsuariosPruebas`, `AdministracionDeRolesPruebas`, `SeguridadDeLaAdministracionPruebas`, `UltimoAdministradorConcurrentePruebas`, `ReglasDeAdministracionPruebas` | Cubierto; la política de contraseña de DEC-085 va en 4p |
+| m1 de IT-005 y PS-03 (terminal de la sesión): limitador de rechazos | IT-011 | `LimitadorDeRechazos` | `LimitadorDeRechazosPruebas` | Cubierto, en memoria y de una sola instancia |
 | CP-CORE-53 (FR-CORE-005 y 006): bloqueo manual de pantalla (sin inactividad, DEC-092) y reautenticación al vencer, conservando lo capturado | IT-012, IT-013 | `aplicacion/src/app/bloqueo/`, `confirmar-cierre/`, `cambio-contrasena/`; `bibliotecas/nucleo/inactividad/`, `captura/`, `sesion/` | `cascaron.spec.ts` (bloqueo de pantalla y reautenticación), `inactividad.servicio.spec.ts`, `sesion.servicio.spec.ts` (bloques de reautenticación y de cierre explícito con captura) | Cubierto en el cliente (IT-013, DEC-088 a). La confirmación del cierre no se ve en la aplicación real hasta que una pantalla registre captura; la primera será el POS |
 | NFR-USA-01 Teclado: servicio de atajos global | IT-012 | `bibliotecas/nucleo/atajos/` | `atajos.servicio.spec.ts` (criterio 5) | Cubierto; las teclas de función las asignan las pantallas del POS |
 | NFR-USA-06 Español de México | IT-012 | `LOCALE_ID` es-MX, `bibliotecas/nucleo/formato/` | Pruebas de formato | Cubierto en formatos; los textos traducibles siguen pendientes |

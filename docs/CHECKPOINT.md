@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-011 aprobada por el revisor en la segunda pasada y con el aprobador. IT-014 en programación. Las 12 dudas de IT-011 fueron respondidas por Ortega (DEC-099). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-011 integrada (`c5c2ce1`, DEC-098 F). Abierta solo IT-014 (programador-2). Sesión lista para reiniciar. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Doce iteraciones están integradas**, de IT-001 a IT-010, IT-012 e IT-013:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Trece iteraciones están integradas**, de IT-001 a IT-013:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,12 +248,10 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre) | Corregida (`aadfea9`) y aprobada por el revisor; **con el aprobador**. Si aprueba y `gh pr checks 13` está en verde, el coordinador fusiona (DEC-098) | `iter/IT-011-canal-permisos`, pull request 13 |
   | IT-014 Cascarón, tercera parte | programador-2 | **Programando** | `iter/IT-014-cascaron-permisos` (`/root/wt/IT-014`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
-  - **Aprobador de IT-011:** no deja archivos. Hay que lanzarlo de nuevo con el mismo encargo, descrito en la ficha IT-011, sección «Aprobador».
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
-- **Pull requests:** del 1 al 12, fusionados; abierto el 13 (IT-011).
+- **Pull requests:** del 1 al 13, fusionados.
 
 Cabos sueltos al guardar:
 
@@ -336,7 +334,6 @@ La cola vigente, con sus dependencias, está en `docs/estado.md`, sección «Col
 
 | # | Actividad | Quién | Bloqueo |
 |---|---|---|---|
-| 1 | Aprobador de IT-011; si aprueba con las verificaciones en verde, fusionar el pull request 13 (commit de fusión) y cerrar la ficha | Coordinador | — |
 | 2 | Terminar IT-014, publicarla, revisor, aprobador (es de acceso) y fusión | programador-2 | — |
 | 3 | **4p, política de acceso:** DEC-085 (10 horas, contraseña temporal de 48 horas, 3 bloqueos al día, intentos restantes, ruta que solo verifica la contraseña), DEC-099 (8 a 11) y menores de IT-011 | programador-1, al integrarse IT-011 | — |
 | 4 | **SYN-001a, terminales por par de claves** (ADR-016, SC-010): servidor y, en paralelo, interfaz, con el contrato primero | Los dos | 3 (comparten el canal y la sesión) |
@@ -356,9 +353,8 @@ La cola vigente, con sus dependencias, está en `docs/estado.md`, sección «Col
    - Ortega acepta en bloque al cerrar cada especificación o tanda;
    - toda solicitud de autorización arranca un temporizador de 20 minutos (`sleep 1200` en segundo plano); si vence sin respuesta, se aplican las recomendaciones.
 2. **Al retomar:**
-   1. relanzar al aprobador de IT-011;
-   2. relanzar a programador-2 para que continúe IT-014 desde su worktree;
-   3. al integrarse IT-011, planear y lanzar 4p con programador-1.
+   1. relanzar a programador-2 para que continúe IT-014 desde su worktree (si no terminó);
+   2. planear y lanzar 4p con programador-1 (IT-011 ya está integrada).
 3. **Comandos sin aprobación:**
    - no anteponer `cd`;
    - no usar `$(…)` ni heredocs;
@@ -378,15 +374,15 @@ Antes de hacer nada, lee en este orden:
 1. docs/CHECKPOINT.md (secciones D, F y G)
 2. docs/estado.md
 3. CLAUDE.md y .claude/agents/coordinador.md
-4. docs/iteraciones/IT-011.md e IT-014.md (iteraciones abiertas)
+4. docs/iteraciones/IT-014.md (iteración abierta)
 
 Comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list
-- en /root/wt/IT-011 y /root/wt/IT-014: git log --oneline main..HEAD y git status
-- gh pr list y gh pr checks 13
+- en /root/wt/IT-014: git log --oneline main..HEAD y git status
+- gh pr list
 
-Dime en 10 líneas dónde estamos. Después, sin esperar: relanza al aprobador de
-IT-011 y a programador-2 para que continúe IT-014 desde su worktree. Aplica la
+Dime en 10 líneas dónde estamos. Después, sin esperar: relanza a programador-2
+para que continúe IT-014 desde su worktree y lanza 4p con programador-1. Aplica la
 delegación de DEC-071, DEC-076 y DEC-098.
 ```
 
