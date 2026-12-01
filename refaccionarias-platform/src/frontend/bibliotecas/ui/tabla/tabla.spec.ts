@@ -220,9 +220,12 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       visor.scrollTop = 56 * 5000;
       visor.dispatchEvent(new Event('scroll'));
       await estable();
-      const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
-      expect(indices.length).toBeLessThan(40);
-      expect(Math.min(...indices)).toBeGreaterThan(4000);
+      // La lista virtual dibuja en el siguiente cuadro: en un ejecutor lento tarda más de 25 ms (IT-019, CI).
+      await vi.waitFor(() => {
+        const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
+        expect(indices.length).toBeLessThan(40);
+        expect(Math.min(...indices)).toBeGreaterThan(4000);
+      });
     });
   });
 
@@ -337,22 +340,24 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       await estable();
       rejilla().focus();
       await estable();
+      // Cada salto espera a que la lista virtual dibuje la fila activa (cuadro siguiente; más lento en la CI).
+      const activa = (i: string) =>
+        vi.waitFor(() => {
+          const fila = filasPintadas().find((r) => r.dataset['indice'] === i);
+          expect(fila?.classList).toContain('activa');
+          return fila;
+        });
       await tecla('End');
-      const ultima = filasPintadas().find((r) => r.dataset['indice'] === '9999');
-      expect(ultima?.classList).toContain('activa');
-      expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id);
+      const ultima = await activa('9999');
+      await vi.waitFor(() =>
+        expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id),
+      );
       await tecla('Home');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '0')?.classList).toContain(
-        'activa',
-      );
+      await activa('0');
       await tecla('PageDown');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '9')?.classList).toContain(
-        'activa',
-      );
+      await activa('9');
       await tecla('PageUp');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '0')?.classList).toContain(
-        'activa',
-      );
+      await activa('0');
       expect(await violacionesAxe(el())).toEqual([]);
     });
 
