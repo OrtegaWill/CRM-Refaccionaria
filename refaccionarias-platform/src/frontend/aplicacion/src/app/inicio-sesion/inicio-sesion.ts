@@ -1,5 +1,6 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL } from '@nucleo/sesion/mensajes';
+import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
@@ -20,6 +21,7 @@ import { Campo } from '@ui/campo/campo';
 })
 export class InicioSesion {
   private readonly sesion = inject(SesionServicio);
+  private readonly dispositivo = inject(DispositivoServicio);
 
   protected readonly usuario = signal('');
   protected readonly contrasena = signal('');
@@ -28,6 +30,20 @@ export class InicioSesion {
   protected readonly error = signal<string | null>(null);
   protected readonly errorUsuario = signal<string | null>(null);
   protected readonly errorContrasena = signal<string | null>(null);
+  /**
+   * El servidor dijo que esta PC está revocada o no la reconoce (403 con `motivo`): se ofrece activarla
+   * de nuevo, porque desde aquí no hay otra salida (IT-017). Suspendida: solo el administrador.
+   */
+  protected readonly motivoPc = signal<'suspendida' | 'revocada' | 'no-reconocida' | null>(null);
+  protected readonly puedeActivarDeNuevo = computed(
+    () =>
+      this.dispositivo.habilitado &&
+      (this.motivoPc() === 'revocada' || this.motivoPc() === 'no-reconocida'),
+  );
+  protected readonly suspendidaPc = computed(
+    () => this.dispositivo.habilitado && this.motivoPc() === 'suspendida',
+  );
+  protected readonly confirmandoReactivacion = signal(false);
 
   /** Aviso de por qué se volvió aquí (sesión vencida o terminal rechazada), si fue ese el caso. */
   protected readonly motivo = () => {
@@ -40,6 +56,13 @@ export class InicioSesion {
         return null;
     }
   };
+
+  /** Borra la identidad local (tras la confirmación) y la aplicación vuelve a pedir la activación. */
+  protected async activarDeNuevo(): Promise<void> {
+    await this.dispositivo.olvidar();
+    this.motivoPc.set(null);
+    this.confirmandoReactivacion.set(false);
+  }
 
   protected async enviar(evento: Event): Promise<void> {
     evento.preventDefault();
@@ -54,6 +77,10 @@ export class InicioSesion {
     this.enviando.set(false);
     // Con éxito la aplicación cambia de pantalla; con error, la contraseña no se conserva.
     this.contrasena.set('');
+    this.motivoPc.set(
+      !resultado.correcto && resultado.fallo === 'terminal' ? (resultado.motivo ?? null) : null,
+    );
+    this.confirmandoReactivacion.set(false);
     if (!resultado.correcto) this.error.set(resultado.mensaje);
   }
 }

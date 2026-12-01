@@ -6,6 +6,7 @@ import {
   ElementRef,
   Injector,
   afterNextRender,
+  computed,
   inject,
   signal,
 } from '@angular/core';
@@ -28,8 +29,8 @@ export const MENSAJE_NO_SE_PUDO_BORRAR =
  *
  * Con la bandera `pcConParDeClaves` (IT-017) ofrece además «Activar de nuevo», para una PC revocada:
  * borra la identidad local y vuelve a la pantalla de activación. Solo después de confirmar, y lo
- * capturado se conserva hasta ese momento. El servidor responde el mismo 403 para una PC suspendida
- * y para una revocada, así que el texto pide actuar solo si el administrador confirmó la revocación.
+ * capturado se conserva hasta ese momento. Solo se ofrece si el 403 trae `motivo` `revocada` o
+ * `no-reconocida`; con `suspendida` se explica que el administrador debe reactivar la PC.
  */
 @Component({
   selector: 'app-terminal-no-autorizada',
@@ -46,6 +47,17 @@ export class TerminalNoAutorizada implements AfterViewInit {
   private readonly documento = inject(DOCUMENT);
   private readonly injector = inject(Injector);
   protected readonly mensaje = MENSAJE_TERMINAL_REVOCADA;
+  /** `Activar de nuevo` solo si la PC está revocada o el servidor no la reconoce (SPEC-SYN-001 §5). */
+  protected readonly puedeActivarDeNuevo = computed(
+    () =>
+      this.dispositivo.habilitado &&
+      (this.sesion.motivoTerminal() === 'revocada' ||
+        this.sesion.motivoTerminal() === 'no-reconocida'),
+  );
+  /** Suspendida: la sale el administrador reactivándola; no hay que activar otra vez. */
+  protected readonly suspendida = computed(
+    () => this.dispositivo.habilitado && this.sesion.motivoTerminal() === 'suspendida',
+  );
 
   protected readonly confirmando = signal(false);
   protected readonly borrando = signal(false);

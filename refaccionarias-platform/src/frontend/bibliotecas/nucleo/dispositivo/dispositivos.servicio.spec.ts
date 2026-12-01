@@ -5,7 +5,14 @@ import { NotificacionServicio } from '@ui';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJE_SIN_RED } from '../sesion/mensajes';
 import { interceptorSesion } from '../sesion/sesion.interceptor';
-import { CentralServicio, DispositivosServicio, MENSAJE_PC_PROPIA } from './dispositivos.servicio';
+import {
+  CentralServicio,
+  DispositivosServicio,
+  MENSAJE_NOMBRE_REPETIDO,
+  MENSAJE_PC_PROPIA,
+  MENSAJE_TIPO_NO_VALIDO,
+  MENSAJE_TRANSICION_DE_PC,
+} from './dispositivos.servicio';
 
 const API = '/api/v1';
 
@@ -94,7 +101,7 @@ describe('DispositivosServicio (IT-017, SPEC-SYN-001 §5)', () => {
       ctl
         .expectOne(`${API}/syn/dispositivos/p1/${accion}`)
         .flush(
-          { codigo: 'syn.dispositivo.pc_propia' },
+          { codigo: 'syn.dispositivo.es_el_de_la_sesion' },
           { status: 422, statusText: 'Unprocessable Entity' },
         );
       const r = await p;
@@ -121,6 +128,29 @@ describe('DispositivosServicio (IT-017, SPEC-SYN-001 §5)', () => {
       .error(new ProgressEvent('error'), { status: 0 });
     r = await p;
     if (!r.ok) expect(r.error.mensaje).toBe(MENSAJE_SIN_RED);
+  });
+
+  it('SPEC-SYN-001 §5: cada código de error de SYN tiene su mensaje y los demás no filtran detalles', async () => {
+    const { api, ctl } = preparar();
+    const casos: [string, number, string][] = [
+      ['syn.dispositivo.nombre_repetido', 422, MENSAJE_NOMBRE_REPETIDO],
+      ['syn.dispositivo.tipo_no_valido', 422, MENSAJE_TIPO_NO_VALIDO],
+      ['syn.dispositivo.transicion_invalida', 409, MENSAJE_TRANSICION_DE_PC],
+    ];
+    for (const [codigo, status, mensaje] of casos) {
+      const p = api.registrar({ nombre: 'x', tipo: 'caja' });
+      ctl
+        .expectOne(`${API}/syn/dispositivos`)
+        .flush({ codigo, detalle: 'traza' }, { status, statusText: 'x' });
+      const r = await p;
+      expect(!r.ok && r.error.mensaje).toBe(mensaje);
+    }
+    const p = api.cambiarEstado('p1', 'revocar');
+    ctl
+      .expectOne(`${API}/syn/dispositivos/p1/revocar`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    const r = await p;
+    expect(!r.ok && r.error.clase).toBe('no-existe');
   });
 
   describe('indicador de central (GET /syn/estado)', () => {

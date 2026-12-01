@@ -56,7 +56,23 @@ export type ResultadoActivacion =
 export type FalloDePosesion = 'terminal' | 'sin-red' | 'servidor';
 export type ResultadoPosesion =
   | { readonly ok: true; readonly dispositivo: PruebaDePosesion }
-  | { readonly ok: false; readonly fallo: FalloDePosesion };
+  | {
+      readonly ok: false;
+      readonly fallo: FalloDePosesion;
+      readonly motivo?: MotivoDePcNoAutorizada;
+    };
+
+/** Por qué el servidor no autoriza a la PC (campo `motivo` del 403, SPEC-SYN-001 §5, precisiones del contrato). */
+export type MotivoDePcNoAutorizada = 'suspendida' | 'revocada' | 'no-reconocida';
+
+/** El `motivo` de un 403 de PC no autorizada, si el servidor lo dio y es uno de los tres conocidos. */
+export function motivoDeError(e: unknown): MotivoDePcNoAutorizada | undefined {
+  if (!(e instanceof HttpErrorResponse)) return undefined;
+  const motivo = (e.error as { motivo?: unknown } | null)?.motivo;
+  return motivo === 'suspendida' || motivo === 'revocada' || motivo === 'no-reconocida'
+    ? motivo
+    : undefined;
+}
 
 /** Estado de la identidad local: `apagado` con la bandera apagada, y no se toca nada. */
 export type EstadoIdentidad = 'apagado' | 'cargando' | 'sin-identidad' | 'activada';
@@ -219,7 +235,7 @@ export class DispositivoServicio {
         this.http.post<RespuestaDesafio>(`${this.urlSyn}/desafios`, { dispositivoId: id }),
       );
     } catch (e) {
-      return { ok: false, fallo: falloDePosesion(e) };
+      return { ok: false, fallo: falloDePosesion(e), motivo: motivoDeError(e) };
     }
     try {
       const firma = await firmarDesafio(par.privateKey, respuesta.desafio);

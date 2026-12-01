@@ -3,7 +3,11 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
 import { CapturaServicio } from '../captura/captura.servicio';
-import { DispositivoServicio } from '../dispositivo/dispositivo.servicio';
+import {
+  DispositivoServicio,
+  MotivoDePcNoAutorizada,
+  motivoDeError,
+} from '../dispositivo/dispositivo.servicio';
 import {
   MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
@@ -122,6 +126,7 @@ export class SesionServicio {
   private readonly _cierrePendiente = signal(false);
   private readonly _permisos = signal<readonly PermisoConcedido[]>([]);
   private readonly _permisosListos = signal(false);
+  private readonly _motivoTerminal = signal<MotivoDePcNoAutorizada | null>(null);
 
   /** Sube con cada cierre o revocación: una respuesta en vuelo de otra época se descarta. */
   private epoca = 0;
@@ -148,6 +153,8 @@ export class SesionServicio {
   readonly cierrePendiente = this._cierrePendiente.asReadonly();
   /** Permisos de la sesión; vacío mientras se consultan o si la consulta falla. Solo en memoria. */
   readonly permisos = this._permisos.asReadonly();
+  /** Motivo del 403 que dejó la PC en `terminal-no-autorizada`; `null` si el servidor no lo dio. */
+  readonly motivoTerminal = this._motivoTerminal.asReadonly();
   /** La consulta de permisos ya terminó (bien o mal): el menú puede decir que no hay secciones. */
   readonly permisosListos = this._permisosListos.asReadonly();
   /** El cascarón se muestra con sesión activa, bloqueada o por reautenticar. */
@@ -169,8 +176,15 @@ export class SesionServicio {
       const prueba = this.dispositivo.habilitado ? await this.dispositivo.probarPosesion() : null;
       if (prueba && !prueba.ok) {
         if (epoca !== this.epoca) return CANCELADO;
-        if (prueba.fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal();
-        return { correcto: false, fallo: prueba.fallo, mensaje: mensajeDe(prueba.fallo) };
+        if (prueba.fallo === 'terminal' && this._estado() !== 'sin-sesion') {
+          this.revocarTerminal(prueba.motivo);
+        }
+        return {
+          correcto: false,
+          fallo: prueba.fallo,
+          mensaje: mensajeDe(prueba.fallo),
+          ...(prueba.motivo ? { motivo: prueba.motivo } : {}),
+        };
       }
       if (epoca !== this.epoca) return CANCELADO;
       const respuesta = await firstValueFrom(
@@ -199,8 +213,9 @@ export class SesionServicio {
       if (epoca !== this.epoca) return CANCELADO;
       const fallo = clasificar(e);
       // Con la pantalla ya abierta (desbloqueo o reautenticación), la terminal revocada no descarta nada.
-      if (fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal();
-      return { correcto: false, fallo, mensaje: mensajeDe(fallo) };
+      const motivo = fallo === 'terminal' ? motivoDeError(e) : undefined;
+      if (fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal(motivo);
+      return { correcto: false, fallo, mensaje: mensajeDe(fallo), ...(motivo ? { motivo } : {}) };
     }
   }
 
@@ -266,7 +281,7 @@ export class SesionServicio {
         return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_SESION_VENCIDA };
       }
       const fallo = clasificar(e);
-      if (fallo === 'terminal') this.revocarTerminal();
+      if (fallo === 'terminal') this.revocarTerminal(motivoDeError(e));
       return { correcto: false, fallo, mensaje: mensajeDe(fallo) };
     }
   }
@@ -329,11 +344,13 @@ export class SesionServicio {
 
   /**
    * Terminal revocada (DEC-090): se descartan los tokens, no la pantalla ni lo capturado. No hay
-   * reautenticación posible; solo el cierre explícito sale de aquí. Sin sesión no hace nada.
+   * reautenticación posible; solo el cierre explícito sale de aquí. Sin sesión no hace nada. `motivo`
+   * es el del 403 (`suspendida`, `revocada` o `no-reconocida`): decide si se ofrece «Activar de nuevo».
    */
-  revocarTerminal(): void {
+  revocarTerminal(motivo?: MotivoDePcNoAutorizada): void {
     const estado = this._estado();
     if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
+    this._motivoTerminal.set(motivo ?? null);
     this.epoca++;
     this.detenerTemporizador();
     this.detenerVencimiento();
@@ -410,6 +427,7 @@ export class SesionServicio {
     this.cambioPendiente = false;
     this._permisos.set([]);
     this._permisosListos.set(false);
+    this._motivoTerminal.set(null);
     this._motivoCierre.set(motivo);
     this._estado.set('sin-sesion');
   }
@@ -436,7 +454,7 @@ export class SesionServicio {
       if (prueba && !prueba.ok) {
         if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
         if (prueba.fallo === 'terminal') {
-          this.revocarTerminal();
+          this.revocarTerminal(prueba.motivo);
           return 'rechazada';
         }
         this.programarReintento();
@@ -459,7 +477,7 @@ export class SesionServicio {
       if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
         if (this.tokens === actual) {
           // 403: terminal revocada, no hay con qué reautenticar (DEC-090). 401: venció la sesión.
-          if (e.status === 403) this.revocarTerminal();
+          if (e.status === 403) this.revocarTerminal(motivoDeError(e));
           else this.vencer();
         }
         return 'rechazada';

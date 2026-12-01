@@ -15,9 +15,21 @@ import type {
   EstadoDispositivo,
 } from './dispositivos.tipos';
 
-/** 422 de suspender o revocar: es la PC desde la que se opera (SPEC-SYN-001 §7, DEC-091 y DEC-094). */
+/** 422 `syn.dispositivo.es_el_de_la_sesion`: es la PC desde la que se opera (SPEC-SYN-001 §7, DEC-091 y DEC-094). */
 export const MENSAJE_PC_PROPIA =
   'No puedes suspender ni revocar la computadora desde la que estás trabajando. Hazlo desde otra PC.';
+
+export const MENSAJE_NOMBRE_REPETIDO = 'Ya existe una PC con ese nombre en esta sucursal.';
+export const MENSAJE_TIPO_NO_VALIDO = 'Ese tipo de PC no es válido.';
+export const MENSAJE_TRANSICION_DE_PC = 'Esta acción no es válida en el estado actual de la PC.';
+
+/** Textos por código de los errores de SYN (SPEC-SYN-001 §5, «Precisiones del contrato»). */
+const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
+  'syn.dispositivo.es_el_de_la_sesion': MENSAJE_PC_PROPIA,
+  'syn.dispositivo.nombre_repetido': MENSAJE_NOMBRE_REPETIDO,
+  'syn.dispositivo.tipo_no_valido': MENSAJE_TIPO_NO_VALIDO,
+  'syn.dispositivo.transicion_invalida': MENSAJE_TRANSICION_DE_PC,
+};
 
 export interface ConsultaDeDispositivos {
   readonly pagina: number;
@@ -41,14 +53,11 @@ export class DispositivosServicio {
     return `${this.entorno.urlApi}/syn`;
   }
 
-  private async llamar<T>(
-    peticion: Promise<T>,
-    traducir: (e: unknown) => ErrorUi = errorUi,
-  ): Promise<Resultado<T>> {
+  private async llamar<T>(peticion: Promise<T>): Promise<Resultado<T>> {
     try {
       return { ok: true, valor: await peticion };
     } catch (e) {
-      return { ok: false, error: traducir(e) };
+      return { ok: false, error: errorDeDispositivos(e) };
     }
   }
 
@@ -77,13 +86,12 @@ export class DispositivosServicio {
     );
   }
 
-  /** `suspender` y `revocar` responden 422 si es la PC propia: se explica. */
+  /** `suspender` y `revocar` responden 422 `es_el_de_la_sesion` si es la PC propia: se explica. */
   cambiarEstado(id: string, accion: AccionDeDispositivo): Promise<Resultado<Dispositivo>> {
     return this.llamar(
       firstValueFrom(
         this.http.post<Dispositivo>(`${this.base}/dispositivos/${id}/${accion}`, null),
       ),
-      accion === 'reactivar' ? errorUi : errorDePcPropia,
     );
   }
 
@@ -98,11 +106,11 @@ export class DispositivosServicio {
   }
 }
 
-function errorDePcPropia(e: unknown): ErrorUi {
-  if (e instanceof HttpErrorResponse && e.status === 422) {
-    return { clase: 'regla', mensaje: MENSAJE_PC_PROPIA, recargar: false };
-  }
-  return errorUi(e);
+/** `errorUi` de CORE más los códigos de SYN: un código que no se conoce cae en el mensaje genérico de su estado. */
+export function errorDeDispositivos(e: unknown): ErrorUi {
+  const base = errorUi(e);
+  const propio = base.codigo ? MENSAJES_POR_CODIGO[base.codigo] : undefined;
+  return propio ? { ...base, mensaje: propio } : base;
 }
 
 /** Estado de la sincronización con central para la barra superior (`GET /syn/estado`). */

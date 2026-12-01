@@ -21,6 +21,10 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
     @if (sesion.conAcceso()) {
       @defer (on immediate) {
         <app-cascaron />
+      } @placeholder {
+        <p class="cargando" role="status">Cargando…</p>
+      } @loading {
+        <p class="cargando" role="status">Cargando…</p>
       }
     } @else if (dispositivo.requiereActivacion()) {
       <app-activar-pc />
@@ -28,7 +32,17 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
       <app-inicio-sesion />
     }
   `,
-  styles: ':host { display: block; height: 100%; }',
+  styles: `
+    :host {
+      display: block;
+      height: 100%;
+    }
+    .cargando {
+      margin: 0;
+      padding: var(--space-4);
+      color: var(--text-2);
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {

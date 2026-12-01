@@ -9,14 +9,17 @@ import {
 import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import {
   AccionDeUsuario,
+  AdministracionServicio,
   Asignacion,
   Empresa,
+  ErrorUi,
+  Pagina,
+  Resultado,
   Rol,
   Sucursal,
   TipoAlcance,
   Usuario,
 } from '@nucleo/administracion';
-import { AdministracionServicio, ErrorUi, Pagina, Resultado } from '@nucleo/administracion';
 import {
   Aviso,
   Boton,

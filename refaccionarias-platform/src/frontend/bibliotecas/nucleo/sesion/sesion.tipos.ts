@@ -25,6 +25,8 @@ export type ResultadoInicio =
       readonly mensaje: string;
       /** Solo en el desbloqueo con `verificarParaDesbloquear` (IT-015): intentos que quedan antes del bloqueo. */
       readonly intentosRestantes?: number;
+      /** Solo con `fallo: 'terminal'` y la bandera `pcConParDeClaves`: por qué el servidor no autoriza a la PC. */
+      readonly motivo?: 'suspendida' | 'revocada' | 'no-reconocida';
     };
 
 /** Resultado de intentar renovar: `sin-red` no cierra la sesión, `rechazada` sí. */

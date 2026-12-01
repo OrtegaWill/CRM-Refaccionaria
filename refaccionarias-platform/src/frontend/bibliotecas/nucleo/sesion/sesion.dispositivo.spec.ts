@@ -298,6 +298,85 @@ describe('Sesión con prueba de posesión (IT-017, SPEC-SYN-001 §5 y §6)', () 
     });
   });
 
+  describe('motivo del 403 (SPEC-SYN-001 §5, precisiones del contrato)', () => {
+    const cuerpo = (motivo: string) => ({
+      codigo: 'core.sesion.dispositivo_no_autorizado',
+      motivo,
+    });
+
+    for (const motivo of ['suspendida', 'revocada', 'no-reconocida'] as const) {
+      it(`DEC-090: un 403 de petición con motivo ${motivo} lo deja en motivoTerminal`, async () => {
+        const { sesion, http, ctl } = await preparar();
+        const p = sesion.iniciar('ana', 'x');
+        (await peticion(ctl, `${API}/syn/desafios`)).flush({
+          desafio: desafioNuevo(),
+          venceEn: 'x',
+        });
+        (await peticion(ctl, `${API}/core/sesiones`)).flush(inicio());
+        await p;
+        ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+        http.get(`${API}/core/usuarios`).subscribe({ error: () => undefined });
+        ctl
+          .expectOne(`${API}/core/usuarios`)
+          .flush(cuerpo(motivo), { status: 403, statusText: 'Forbidden' });
+        expect(sesion.estado()).toBe('terminal-no-autorizada');
+        expect(sesion.motivoTerminal()).toBe(motivo);
+      });
+    }
+
+    it('un motivo desconocido o ausente queda en null', async () => {
+      const { sesion, http, ctl } = await preparar();
+      const p = sesion.iniciar('ana', 'x');
+      (await peticion(ctl, `${API}/syn/desafios`)).flush({ desafio: desafioNuevo(), venceEn: 'x' });
+      (await peticion(ctl, `${API}/core/sesiones`)).flush(inicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+      http.get(`${API}/core/usuarios`).subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/core/usuarios`)
+        .flush(cuerpo('inventado'), { status: 403, statusText: 'Forbidden' });
+      expect(sesion.motivoTerminal()).toBeNull();
+    });
+
+    it('el 403 del desafío al iniciar trae el motivo en el resultado; al renovar, en motivoTerminal', async () => {
+      const { sesion, ctl } = await preparar();
+      const p = sesion.iniciar('ana', 'x');
+      (await peticion(ctl, `${API}/syn/desafios`)).flush(cuerpo('revocada'), {
+        status: 403,
+        statusText: 'x',
+      });
+      expect(await p).toMatchObject({ fallo: 'terminal', motivo: 'revocada' });
+
+      const q = sesion.iniciar('ana', 'x');
+      (await peticion(ctl, `${API}/syn/desafios`)).flush({ desafio: desafioNuevo(), venceEn: 'x' });
+      (await peticion(ctl, `${API}/core/sesiones`)).flush(inicio());
+      await q;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+      const r = sesion.renovar();
+      (await peticion(ctl, `${API}/syn/desafios`)).flush(cuerpo('no-reconocida'), {
+        status: 403,
+        statusText: 'x',
+      });
+      await r;
+      expect(sesion.motivoTerminal()).toBe('no-reconocida');
+    });
+
+    it('cerrar la sesión borra el motivo', async () => {
+      const { sesion, http, ctl } = await preparar();
+      const p = sesion.iniciar('ana', 'x');
+      (await peticion(ctl, `${API}/syn/desafios`)).flush({ desafio: desafioNuevo(), venceEn: 'x' });
+      (await peticion(ctl, `${API}/core/sesiones`)).flush(inicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: [] });
+      http.get(`${API}/core/usuarios`).subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/core/usuarios`)
+        .flush(cuerpo('revocada'), { status: 403, statusText: 'Forbidden' });
+      sesion.cerrarLocal('usuario');
+      expect(sesion.motivoTerminal()).toBeNull();
+    });
+  });
+
   describe('criterio 9: con la bandera apagada todo sigue como antes', () => {
     it('el inicio no pide desafío, no manda `dispositivo` y X-Dispositivo lleva el token de desarrollo', async () => {
       const { sesion, ctl } = await preparar({ banderas: { pcConParDeClaves: false } });

@@ -77,10 +77,12 @@ export {
   MENSAJE_SIN_ALMACEN,
   MENSAJE_SIN_CONTEXTO_SEGURO,
   describirEquipo,
+  motivoDeError,
 } from './dispositivo/dispositivo.servicio';
 export type {
   EstadoIdentidad,
   FalloDeActivacion,
+  MotivoDePcNoAutorizada,
   PruebaDePosesion,
   ResultadoActivacion,
   ResultadoPosesion,

@@ -4,16 +4,19 @@ import type { TipoDispositivo } from './almacen-identidad';
 export type EstadoDispositivo = 'pendiente' | 'activa' | 'suspendida' | 'revocada';
 
 /**
- * Una PC tal como la lista `GET /syn/dispositivos`. SPEC-SYN-001 §5 no enumera los campos de la
- * respuesta: se asumen `id`, `nombre`, `tipo`, `estado` y `ultimaActividadEn` (DEC-094, la última
- * actividad se registra a lo más cada 5 minutos). Pendiente de confirmar con el servidor.
+ * Una PC en listas y consultas (SPEC-SYN-001 §5, «Precisiones del contrato»). Las fechas son ISO 8601
+ * y valen `null` si no aplican; la última actividad se registra a lo más cada 5 minutos (DEC-094).
  */
 export interface Dispositivo {
   readonly id: string;
   readonly nombre: string;
   readonly tipo: TipoDispositivo;
   readonly estado: EstadoDispositivo;
-  readonly ultimaActividadEn?: string | null;
+  readonly sucursalId: string;
+  readonly descripcion: { readonly navegador: string; readonly sistema: string };
+  readonly activadaEn: string | null;
+  readonly ultimaActividadEn: string | null;
+  readonly version: number;
 }
 
 /** `POST /syn/dispositivos/{id}/codigo` → 201. El código se muestra una sola vez. */

@@ -16,7 +16,6 @@
         } @else {
           No hay nada capturado sin guardar.
         }
-        Hazlo solo si el administrador confirmó que la PC fue revocada.
       </p>
       @if (error(); as texto) {
         <ui-aviso tono="peligro" data-error>{{ texto }}</ui-aviso>
@@ -41,15 +40,19 @@
     <div class="tarjeta">
       <h2 id="titulo-terminal" class="titulo">Esta PC no está autorizada</h2>
       <p id="texto-terminal" class="texto">{{ mensaje }}</p>
-      @if (dispositivo.habilitado) {
+      @if (suspendida()) {
+        <p class="texto" data-ayuda-suspendida>
+          Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla
+          otra vez.
+        </p>
+      } @else if (puedeActivarDeNuevo()) {
         <p class="texto" data-ayuda-revocada>
-          Si el administrador te dijo que esta PC fue revocada, puedes activarla de nuevo con un
-          código nuevo. Si solo fue suspendida, pídele que la reactive: no hace falta activarla otra
-          vez.
+          Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo
+          del administrador.
         </p>
       }
       <div class="acciones">
-        @if (dispositivo.habilitado) {
+        @if (puedeActivarDeNuevo()) {
           <button uiBoton data-activar-de-nuevo type="button" (click)="pedirActivarDeNuevo()">
             Activar de nuevo
           </button>

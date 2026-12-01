@@ -11,7 +11,7 @@ import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
 import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
-import { DispositivoServicio } from '../dispositivo/dispositivo.servicio';
+import { DispositivoServicio, motivoDeError } from '../dispositivo/dispositivo.servicio';
 import { MENSAJE_SIN_PERMISO } from './mensajes';
 import {
   CODIGO_DEBE_CAMBIAR_CONTRASENA,
@@ -101,7 +101,8 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           );
         }
         if (e.status === 403 && !propia) {
-          if (codigoDeError(e) === CODIGO_TERMINAL_NO_AUTORIZADA) sesion.revocarTerminal();
+          if (codigoDeError(e) === CODIGO_TERMINAL_NO_AUTORIZADA)
+            sesion.revocarTerminal(motivoDeError(e));
           else if (codigoDeError(e) === CODIGO_DEBE_CAMBIAR_CONTRASENA)
             sesion.exigirCambioDeContrasena();
           else notificaciones.mostrar(MENSAJE_SIN_PERMISO);
