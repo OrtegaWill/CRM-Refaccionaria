@@ -74,6 +74,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
           type="button"
           variante="fantasma"
           data-cancelar
+          [disabled]="ocupado()"
           (click)="cerrar({ decision: 'cancelada' })"
         >
           Cancelar
@@ -95,6 +96,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
       </div>
     </form>
   `,
+  host: { '(keydown.escape)': 'bloquearEscMientrasOcupa($event)' },
   styleUrls: [
     '../administracion/compartido/estilos.css',
     '../administracion/compartido/estilos-control.css',
@@ -118,6 +120,11 @@ export class DialogoDeAutorizacion implements OnDestroy {
   protected readonly ocupado = signal(false);
   /** Ya no se puede autorizar esta solicitud (venció o ya se resolvió): solo queda cerrar. */
   protected readonly terminada = signal(false);
+
+  /** Con la aprobación en vuelo, Esc no cierra: la decisión llegaría antes que la respuesta del servidor. */
+  protected bloquearEscMientrasOcupa(evento: Event): void {
+    if (this.ocupado()) evento.stopPropagation();
+  }
 
   protected valor(n: number): string {
     return textoDeValorConUnidad(n, this.solicitud.unidad);

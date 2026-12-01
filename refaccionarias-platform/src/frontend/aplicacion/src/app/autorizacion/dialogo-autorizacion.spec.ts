@@ -2,7 +2,8 @@ import { HttpClient } from '@angular/common/http';
 import { Injector } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { MENSAJE_SOLICITUD_PENDIENTE, PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -31,7 +32,7 @@ const R428 = { status: 428, statusText: 'Precondition Required' };
 const SECRETO = 'contrasena-del-jefe-777';
 const RESUELTA = { id: 'sol-1', estado: 'aprobada' };
 
-async function montar(solicitud = SOLICITUD) {
+async function montar(solicitud = SOLICITUD, avisos: string[] = []) {
   const ctl = configurar([], { banderas: { core002: true } }, [
     {
       provide: PRESENTADOR_DE_AUTORIZACION,
@@ -39,6 +40,10 @@ async function montar(solicitud = SOLICITUD) {
     },
   ]);
   await conSesion(ctl);
+  vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar').mockImplementation((m: string) => {
+    avisos.push(m);
+    return 0;
+  });
   const http = TestBed.inject(HttpClient);
   const resultado = firstValueFrom(
     http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-1' } }),
@@ -218,12 +223,32 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
   });
 
   it('opción B: «Esperar a otra persona» deja la solicitud pendiente y no reenvía', async () => {
-    const { d, ctl, resultado } = await montar();
+    const avisos: string[] = [];
+    const { d, ctl, resultado } = await montar(SOLICITUD, avisos);
     boton(d, 'Esperar a otra persona')?.click();
     const r = await resultado;
     expect(r.ok).toBe(false);
     ctl.expectNone(APROBAR);
     ctl.expectNone(RUTA);
+    // La decisión es `pendiente` (no `cancelada`): la persona recibe el aviso de que quedó pendiente.
+    expect(avisos).toEqual([MENSAJE_SOLICITUD_PENDIENTE]);
+  });
+
+  it('con la aprobación en vuelo, Cancelar está deshabilitado y Esc no cierra el diálogo', async () => {
+    const { d, ctl, resultado } = await montar();
+    await capturar(d);
+    boton(d, 'Autorizar')?.click();
+    await esperar();
+    expect((d.querySelector('[data-cancelar]') as HTMLButtonElement).disabled).toBe(true);
+    d.querySelector('[data-cancelar]')?.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }),
+    );
+    await esperar();
+    expect(document.querySelector('.ui-dialogo')).not.toBeNull();
+    ctl.expectOne(APROBAR).flush(RESUELTA);
+    await esperar();
+    ctl.expectOne(RUTA).flush({ listo: true });
+    expect((await resultado).ok).toBe(true);
   });
 
   it('Cancelar y Esc cierran sin reenviar y sin credenciales a la vista', async () => {

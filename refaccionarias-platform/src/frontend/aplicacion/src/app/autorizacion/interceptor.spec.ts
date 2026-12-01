@@ -119,19 +119,30 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
       { decision: 'autorizada', autorizacionId: 'a2' },
     ]);
     const { ctl, http } = montar(true, p);
-    const r = firstValueFrom(http.post(RUTA, { x: 1 }));
-    (await siguiente(ctl)).flush(SOLICITUD, R428);
-    (await siguiente(ctl)).flush(
+    const r = firstValueFrom(
+      http.post(RUTA, { x: 1 }, { headers: { 'Idempotency-Key': 'K-ORIGINAL' } }),
+    );
+    const primera = await siguiente(ctl);
+    expect(primera.request.headers.get('Idempotency-Key')).toBe('K-ORIGINAL');
+    primera.flush(SOLICITUD, R428);
+    const reenvio = await siguiente(ctl);
+    expect(reenvio.request.headers.get('Idempotency-Key')).toBe('K-ORIGINAL');
+    reenvio.flush(
       { tipo: 'regla-negocio', codigo: 'core.autorizacion.no_valida' },
       { status: 422, statusText: 'x' },
     );
     const otra = await siguiente(ctl);
     expect(ofrecido()).toBe(1);
+    // Volver a pedir es una operación nueva: clave NUEVA, distinta de la original.
+    const claveNueva = otra.request.headers.get('Idempotency-Key');
+    expect(claveNueva).toBeTruthy();
+    expect(claveNueva).not.toBe('K-ORIGINAL');
     // Vuelve a pedir: la petición es la original, sin autorizacionId.
     expect(otra.request.body).toEqual({ x: 1 });
     otra.flush(SOLICITUD, R428);
     const ultima = await siguiente(ctl);
     expect(ultima.request.body).toEqual({ x: 1, autorizacionId: 'a2' });
+    expect(ultima.request.headers.get('Idempotency-Key')).toBe(claveNueva);
     ultima.flush({ listo: true });
     expect(await r).toEqual({ listo: true });
   });

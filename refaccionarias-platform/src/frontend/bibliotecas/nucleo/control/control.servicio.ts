@@ -88,7 +88,10 @@ export class ControlServicio {
     let params = this.paginar(p);
     if (p.activo !== undefined && p.activo !== null) params = params.set('activo', p.activo);
     return llamar(
-      this.http.get<Pagina<ElementoDeCatalogo>>(`${this.base}/catalogos/${nombre}`, { params }),
+      this.http.get<Pagina<ElementoDeCatalogo>>(
+        `${this.base}/catalogos/${encodeURIComponent(nombre)}`,
+        { params },
+      ),
     );
   }
 
@@ -98,9 +101,13 @@ export class ControlServicio {
     clave: string,
   ): Promise<Resultado<ElementoDeCatalogo>> {
     return llamar(
-      this.http.post<ElementoDeCatalogo>(`${this.base}/catalogos/${nombre}`, datos, {
-        headers: cabeceras(clave),
-      }),
+      this.http.post<ElementoDeCatalogo>(
+        `${this.base}/catalogos/${encodeURIComponent(nombre)}`,
+        datos,
+        {
+          headers: cabeceras(clave),
+        },
+      ),
     );
   }
 
@@ -111,9 +118,13 @@ export class ControlServicio {
     clave: string,
   ): Promise<Resultado<ElementoDeCatalogo>> {
     return llamar(
-      this.http.put<ElementoDeCatalogo>(`${this.base}/catalogos/${nombre}/${id}`, cambio, {
-        headers: cabeceras(clave),
-      }),
+      this.http.put<ElementoDeCatalogo>(
+        `${this.base}/catalogos/${encodeURIComponent(nombre)}/${encodeURIComponent(id)}`,
+        cambio,
+        {
+          headers: cabeceras(clave),
+        },
+      ),
     );
   }
 
@@ -135,7 +146,7 @@ export class ControlServicio {
 
   editarSerie(id: string, cambio: CambioDeSerie, clave: string): Promise<Resultado<SerieDeFolio>> {
     return llamar(
-      this.http.put<SerieDeFolio>(`${this.base}/series/${id}`, cambio, {
+      this.http.put<SerieDeFolio>(`${this.base}/series/${encodeURIComponent(id)}`, cambio, {
         headers: cabeceras(clave),
       }),
     );

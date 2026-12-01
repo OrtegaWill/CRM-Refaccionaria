@@ -64,7 +64,7 @@ export function conAutorizacion(
  * - 428: abre el diálogo de autorización. Si la persona autoriza ahí, la operación original se
  *   reenvía sola con `autorizacionId` y **la misma** `Idempotency-Key`. Si espera o cancela, el 428
  *   original llega a quien llamó (la solicitud queda pendiente en la bandeja de otra persona).
- * - 422 `core.autorizacion.no_valida` en un reenvío: ofrece volver a pedir la autorización.
+ * - 422 `core.autorizacion.no_valida` en un reenvío: ofrece volver a pedir la autorización, con una `Idempotency-Key` nueva.
  * - Un 428 nuevo (venció y se puede volver a pedir) repite el diálogo, hasta {@link MAXIMO_DE_RONDAS}.
  * Con la bandera apagada, o sin presentador registrado, no toca nada. Va por fuera del interceptor de
  * sesión para que el reenvío pase por él completo (renovación de token incluida).
@@ -112,9 +112,14 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
           ronda < MAXIMO_DE_RONDAS
         ) {
           return from(presentador.ofrecerVolverAPedir()).pipe(
-            switchMap((otraVez) =>
-              otraVez ? enviar(original, original, ronda + 1, next) : throwError(() => e),
-            ),
+            switchMap((otraVez) => {
+              if (!otraVez) return throwError(() => e);
+              // Una autorización nueva es una operación nueva: lleva su propia clave de idempotencia.
+              const nueva = original.clone({
+                setHeaders: { [CABECERA_IDEMPOTENCIA]: claveNueva() },
+              });
+              return enviar(nueva, nueva, ronda + 1, next);
+            }),
           );
         }
         return throwError(() => e);
