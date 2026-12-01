@@ -1,0 +1,82 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { EstadoVacio } from '@ui';
+
+interface Subseccion {
+  readonly ruta: string;
+  readonly titulo: string;
+  readonly permiso: string;
+}
+
+/** Subsecciones de Administración y el permiso de CORE que habilita cada una (IT-016, alcance 1). */
+export const SUBSECCIONES: readonly Subseccion[] = [
+  { ruta: 'usuarios', titulo: 'Usuarios', permiso: 'core.usuario.administrar' },
+  { ruta: 'roles', titulo: 'Roles', permiso: 'core.rol.administrar' },
+  { ruta: 'sucursales', titulo: 'Sucursales y empresa', permiso: 'core.sucursal.administrar' },
+];
+
+/**
+ * Sección Administración (`/administracion`, IT-016): un menú de subsecciones según los permisos de la
+ * sesión (una sin permiso no se muestra) y el lugar de la subsección elegida. El servidor sigue siendo
+ * la autoridad: ocultar es comodidad, no seguridad. Al entrar a `/administracion` va a la primera
+ * subsección disponible.
+ */
+@Component({
+  selector: 'app-administracion',
+  imports: [EstadoVacio, RouterLink, RouterLinkActive, RouterOutlet],
+  template: `
+    <h1 class="titulo">Administración</h1>
+    @if (subsecciones().length > 0) {
+      <nav class="subsecciones" aria-label="Subsecciones de administración">
+        <ul>
+          @for (s of subsecciones(); track s.ruta) {
+            <li>
+              <a [routerLink]="s.ruta" routerLinkActive="activa" ariaCurrentWhenActive="page">{{
+                s.titulo
+              }}</a>
+            </li>
+          }
+        </ul>
+      </nav>
+      <router-outlet />
+    } @else if (sesion.permisosListos()) {
+      <ui-estado-vacio
+        variante="sin-datos"
+        titulo="No tienes subsecciones de administración disponibles"
+        descripcion="Pide al administrador los permisos que necesites."
+      />
+    }
+  `,
+  styleUrl: './administracion.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Administracion {
+  protected readonly sesion = inject(SesionServicio);
+  private readonly router = inject(Router);
+
+  protected readonly subsecciones = computed(() =>
+    SUBSECCIONES.filter((s) => tienePermiso(this.sesion.permisos(), s.permiso)),
+  );
+
+  constructor() {
+    // En la raíz de la sección se va a la primera subsección disponible.
+    effect(() => {
+      const primera = this.subsecciones()[0];
+      if (!primera) return;
+      untracked(() => {
+        const ruta = this.router.url.split(/[?#]/)[0].replace(/\/+$/, '');
+        if (ruta === '/administracion') {
+          void this.router.navigate(['/administracion', primera.ruta], { replaceUrl: true });
+        }
+      });
+    });
+  }
+}

@@ -1,0 +1,86 @@
+<section class="pagina" aria-labelledby="titulo-usuarios">
+  <header class="encabezado">
+    <h2 id="titulo-usuarios">Usuarios</h2>
+    <button uiBoton type="button" variante="primario" (click)="nuevo()">
+      Nuevo usuario <kbd uiTecla>Alt N</kbd>
+    </button>
+  </header>
+
+  @if (sinPermiso()) {
+    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar usuarios" />
+  } @else {
+    <div class="herramientas">
+      <ui-busqueda
+        etiqueta="Buscar por nombre o acceso en esta página"
+        marcador="Buscar por nombre o acceso"
+        atajo="Alt B"
+        [retardo]="0"
+        [(valor)]="texto"
+      />
+      <ui-segmentado
+        etiqueta="Filtrar por estado"
+        [opciones]="opcionesEstado"
+        [valor]="estado()"
+        (valorChange)="cambiarEstado($event)"
+      />
+    </div>
+
+    @if (error(); as e) {
+      <ui-aviso tono="peligro" data-error>
+        {{ e.mensaje }}
+        <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+      </ui-aviso>
+    }
+
+    <div class="contenedor-tabla">
+      <ui-tabla
+        etiqueta="Usuarios"
+        [columnas]="columnas()"
+        [filas]="visibles()"
+        [claveFila]="claveFila"
+        [cargando]="cargando()"
+        [tituloVacio]="hayFiltro() ? 'Ningún usuario coincide' : 'Todavía no hay usuarios'"
+        [descripcionVacio]="
+          hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
+        "
+        [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+        [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo usuario'"
+        (accionVacioElegida)="accionVacia()"
+        (activar)="abrir($event)"
+      />
+    </div>
+
+    <footer class="pie">
+      <span data-resumen>Página {{ pagina() }} de {{ paginas() }} · {{ total() }} usuarios</span>
+      <span class="botones">
+        <button
+          uiBoton
+          type="button"
+          [disabled]="pagina() <= 1 || cargando()"
+          (click)="irA(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <button
+          uiBoton
+          type="button"
+          [disabled]="pagina() >= paginas() || cargando()"
+          (click)="irA(pagina() + 1)"
+        >
+          Siguiente
+        </button>
+      </span>
+    </footer>
+  }
+  <ng-template #celdaAbrir let-usuario>
+    <button
+      uiBoton
+      type="button"
+      variante="fantasma"
+      [attr.aria-label]="'Abrir a ' + usuario.nombre"
+      (click)="abrir(usuario)"
+    >
+      Abrir
+    </button>
+  </ng-template>
+</section>

@@ -18,6 +18,7 @@ import {
   SesionServicio,
   codigoDeError,
   esRutaDeSesion,
+  esRutaDeVerificacion,
 } from './sesion.servicio';
 
 /** Marca la petición que ya se reintentó tras renovar: nunca se reintenta dos veces. */
@@ -70,7 +71,13 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
         const propia =
           esRutaDeSesion(r.url, entorno.urlApi) ||
           (r.method === 'DELETE' && r.url.endsWith('/core/sesiones'));
-        if (e.status === 401 && !propia && tokenUsado !== undefined) {
+        // Un 401 de `verificar` es una contraseña mala: renovar y reintentar contaría dos intentos (IT-015).
+        if (
+          e.status === 401 &&
+          !propia &&
+          !esRutaDeVerificacion(r.url, entorno.urlApi) &&
+          tokenUsado !== undefined
+        ) {
           if (r.context.get(REINTENTADA)) {
             sesion.vencer();
             return throwError(() => e);

@@ -39,6 +39,8 @@ export class PantallaBloqueo implements AfterViewInit {
   protected readonly contrasena = signal('');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
+  /** Con 0 intentos (IT-015) la cuenta quedó bloqueada: el aviso dice cómo seguir y deja de ser un error corregible. */
+  protected readonly cuentaBloqueada = signal(false);
 
   /** Quien tenía el foco al bloquear: se le devuelve al desbloquear. */
   private readonly previo = this.documento.activeElement as HTMLElement | null;
@@ -61,6 +63,7 @@ export class PantallaBloqueo implements AfterViewInit {
       return;
     }
     this.error.set(null);
+    this.cuentaBloqueada.set(false);
     this.enviando.set(true);
     const r = this.reautenticando()
       ? await this.sesion.reautenticar(this.contrasena())
@@ -68,6 +71,7 @@ export class PantallaBloqueo implements AfterViewInit {
     this.enviando.set(false);
     this.contrasena.set('');
     if (!r.correcto) {
+      this.cuentaBloqueada.set(r.fallo === 'cuenta-bloqueada');
       this.error.set(r.mensaje);
       this.entrada().nativeElement.focus();
     }

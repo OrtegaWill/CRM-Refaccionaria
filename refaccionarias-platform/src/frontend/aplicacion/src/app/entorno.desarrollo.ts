@@ -10,4 +10,6 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: 'token-ficticio-de-terminal-de-desarrollo-0001',
+  // Apagadas hasta que IT-015 (servidor) esté integrada.
+  banderas: { contrasenaInicialGeneradaPorServidor: false, verificarParaDesbloquear: false },
 };

@@ -16,7 +16,12 @@
     }
 
     @if (error(); as texto) {
-      <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
+      <ui-aviso
+        [tono]="cuentaBloqueada() ? 'advertencia' : 'peligro'"
+        [titulo]="cuentaBloqueada() ? 'Cuenta bloqueada' : null"
+        [attr.data-cuenta-bloqueada]="cuentaBloqueada() ? '' : null"
+        >{{ texto }}</ui-aviso
+      >
     }
 
     <label class="etiqueta" for="contrasena-bloqueo">Contraseña</label>

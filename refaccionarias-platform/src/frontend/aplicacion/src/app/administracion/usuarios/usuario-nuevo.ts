@@ -1,0 +1,106 @@
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  AdministracionServicio,
+  ContrasenaTemporal as TemporalDelServidor,
+  ENTORNO,
+  Usuario,
+} from '@nucleo';
+import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
+
+/** Lo que el alta devuelve a la lista: el usuario y, si el servidor la generó, su contraseña temporal. */
+export interface UsuarioNuevoResultado {
+  readonly usuario: Usuario;
+  readonly temporal: TemporalDelServidor | null;
+}
+
+/**
+ * Alta de usuario (IT-016, alcance 2). Con la bandera `contrasenaInicialGeneradaPorServidor` apagada
+ * (IT-011) el administrador captura la contraseña inicial; con la bandera encendida (IT-015) no se
+ * manda ninguna y el servidor entrega una temporal, que se muestra una sola vez. La contraseña
+ * capturada se vacía al enviar y al cerrar.
+ */
+@Component({
+  selector: 'app-usuario-nuevo',
+  imports: [Aviso, Boton, Campo],
+  template: `
+    <form class="formulario" novalidate (submit)="crear($event)">
+      @if (error(); as texto) {
+        <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
+      }
+      <ui-campo etiqueta="Nombre" [(valor)]="nombre" [error]="errorNombre()" />
+      <ui-campo etiqueta="Nombre de acceso" [(valor)]="nombreAcceso" [error]="errorAcceso()" />
+      @if (capturaContrasena) {
+        <ui-campo
+          etiqueta="Contraseña inicial"
+          tipo="password"
+          [(valor)]="contrasena"
+          [error]="errorContrasena()"
+        />
+        <p class="texto">Tendrá que cambiarla la primera vez que entre.</p>
+      } @else {
+        <p class="texto">
+          El servidor genera una contraseña temporal y te la muestra una sola vez al terminar.
+        </p>
+      }
+      <div class="acciones">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
+        <button uiBoton type="submit" variante="primario" [disabled]="enviando()">
+          Crear usuario
+        </button>
+      </div>
+    </form>
+  `,
+  styleUrl: '../compartido/estilos.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class UsuarioNuevo {
+  private readonly api = inject(AdministracionServicio);
+  protected readonly ref = inject<RefSuperposicion<UsuarioNuevoResultado>>(RefSuperposicion);
+  protected readonly capturaContrasena =
+    inject(ENTORNO).banderas?.contrasenaInicialGeneradaPorServidor !== true;
+
+  protected readonly nombre = signal('');
+  protected readonly nombreAcceso = signal('');
+  protected readonly contrasena = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly errorNombre = signal<string | null>(null);
+  protected readonly errorAcceso = signal<string | null>(null);
+  protected readonly errorContrasena = signal<string | null>(null);
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.contrasena.set(''));
+  }
+
+  protected async crear(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.enviando()) return;
+    this.error.set(null);
+    this.errorNombre.set(this.nombre().trim() ? null : 'Escribe el nombre de la persona.');
+    this.errorAcceso.set(this.nombreAcceso().trim() ? null : 'Escribe el nombre de acceso.');
+    this.errorContrasena.set(
+      !this.capturaContrasena || this.contrasena() ? null : 'Escribe la contraseña inicial.',
+    );
+    if (this.errorNombre() || this.errorAcceso() || this.errorContrasena()) return;
+
+    this.enviando.set(true);
+    const cuerpo = {
+      nombreAcceso: this.nombreAcceso().trim(),
+      nombre: this.nombre().trim(),
+      ...(this.capturaContrasena ? { contrasena: this.contrasena() } : {}),
+    };
+    const r = await this.api.crearUsuario(cuerpo);
+    this.enviando.set(false);
+    // La contraseña capturada no se conserva, haya salido bien o mal.
+    this.contrasena.set('');
+    if (!r.ok) {
+      this.error.set(r.error.mensaje);
+      return;
+    }
+    const { contrasenaTemporal, venceEn, ...usuario } = r.valor;
+    this.ref.cerrar({
+      usuario,
+      temporal: contrasenaTemporal ? { contrasenaTemporal, venceEn: venceEn ?? '' } : null,
+    });
+  }
+}
