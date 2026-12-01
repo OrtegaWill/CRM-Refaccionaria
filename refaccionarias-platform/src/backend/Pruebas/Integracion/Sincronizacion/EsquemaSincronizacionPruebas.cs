@@ -88,7 +88,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
             ["administracion|*", "almacen|com", "almacen|inv", "caja|pos", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ven", "taller|tal"],
             await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
         Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
-        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion"));
+        Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // syn/0001 y syn/0002 (bandeja de salida)
     }
 
     [Fact(Timeout = 120_000)]

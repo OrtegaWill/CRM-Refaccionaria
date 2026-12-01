@@ -13,12 +13,18 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
 {
     private const string Roles = "/api/v1/core/roles";
 
+    /// <summary>Lo que trae el rol semilla: los tres de CORE, el de SYN (IT-018) y los cinco de CORE-002 (IT-021), ordenados.</summary>
+    private static readonly string[] PermisosDelSemilla =
+        [.. new[] { PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar }
+            .Concat(Transversales.EscenarioTransversal.PermisosDeCore002).Order(StringComparer.Ordinal)];
+
     private async Task<(EscenarioDeSesion Escenario, string Token)> NuevoAsync()
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await e.SembrarPermisoDePruebaAsync("prueba.descuento.manual", admiteLimite: true);
         await e.SembrarPermisoDePruebaAsync("prueba.cosa.leer");
-        var (_, _, token) = await e.AdministradorConSesionAsync("admin", null, "prueba.descuento.manual", "prueba.cosa.leer", Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar);
+        var (_, _, token) = await e.AdministradorConSesionAsync(
+            "admin", null, ["prueba.descuento.manual", "prueba.cosa.leer", Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar, .. Transversales.EscenarioTransversal.PermisosDeCore002]);
         return (e, token);
     }
 
@@ -57,8 +63,9 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal("Administrador de empresa", semilla.GetProperty("nombre").GetString());
         Assert.Equal(JsonValueKindNulo, semilla.GetProperty("empresaId").ValueKind);
         Assert.Equal(
-            // Desde IT-018 el rol semilla también trae el permiso de administrar PCs (hueco 5 de SC-010).
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
+            // Desde IT-018 el rol semilla también trae el permiso de administrar PCs (hueco 5 de SC-010), y desde IT-021 los cinco de CORE-002.
+            new[] { PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar }
+                .Concat(Transversales.EscenarioTransversal.PermisosDeCore002).Order(StringComparer.Ordinal),
             detalle.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()).Order(StringComparer.Ordinal));
         Assert.All(detalle.Cuerpo.GetProperty("permisos").EnumerateArray(), p => Assert.Equal(JsonValueKindNulo, p.GetProperty("limite").ValueKind));
         Assert.Contains(lista.Cuerpo.GetProperty("datos").EnumerateArray(), r => r.GetProperty("nombre").GetString() == "Aparte");
@@ -192,15 +199,15 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(EscenarioDeSesion.EmpresaId, copia.Cuerpo.GetProperty("empresaId").GetGuid());
         Assert.False(copia.Cuerpo.GetProperty("esSemilla").GetBoolean());
         Assert.Equal(
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
+            PermisosDelSemilla,
             copia.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()).Order(StringComparer.Ordinal));
         Assert.Equal(versionAntes, await e.ConsultarEscalarAsync<int>($"SELECT version FROM core_rol WHERE id = UUID_TO_BIN('{semilla}')"));
-        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
+        Assert.Equal(PermisosDelSemilla.Length, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
 
         // La copia sí se edita; la semilla sigue igual.
         var edicion = await e.ReemplazarAsync($"{Roles}/{id}", token, new { version = 1, nombre = "Administrador propio", permisos = Permisos(("prueba.cosa.leer", null)) });
         Assert.Equal(HttpStatusCode.OK, edicion.Estado);
-        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
+        Assert.Equal(PermisosDelSemilla.Length, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
     }
 
     [Fact]
@@ -239,7 +246,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
 
         Assert.True(inicio.DebeCambiarContrasena);
         Assert.Equal(
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
+            PermisosDelSemilla,
             permisos.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()));
     }
 
