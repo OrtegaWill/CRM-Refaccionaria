@@ -68,7 +68,7 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 
 **Límites de tiempo**
 1. Toda corrida de pruebas lleva un tope de tiempo total con `timeout`:
-   - 15 minutos para la batería completa del servidor;
+   - 10 minutos para la batería completa del servidor (DEC-104); en tareas simples no hay pruebas de integración .NET;
    - 10 minutos para la batería completa del frontend;
    - 5 minutos para una corrida de una sola mutación.
 
