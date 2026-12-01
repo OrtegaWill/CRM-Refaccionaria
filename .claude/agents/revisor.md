@@ -52,3 +52,35 @@ listas de revisión por área: úsalas cuando la iteración toque esas áreas.
 
 Nunca apruebes por cansancio ni por "casi". Si no pudiste comprobarlo,
 el resultado es "no verificado", no "aprobado".
+
+## Límites de tiempo y limpieza (DEC-103)
+
+**Límites de tiempo**
+1. Toda corrida de pruebas lleva un tope de tiempo total con `timeout`:
+   - 15 minutos para la batería completa del servidor;
+   - 10 minutos para la batería completa del frontend;
+   - 5 minutos para una corrida de una sola mutación.
+
+   Si se agota, la corrida se registra como «colgada» y no se reintenta igual.
+2. Cada prueba de integración del servidor tiene su propio límite de tiempo, con el ajuste de xUnit de tiempo máximo por prueba. Así, una prueba que se cuelga falla por sí misma aunque el tope total no la alcance.
+3. Una mutación que se detecta «porque la prueba se cuelga» no cuenta como detectada. Se agrega una prueba con límite de tiempo que falle de forma limpia y se repite la mutación.
+
+**Limpieza al terminar**
+
+4. Antes de reportar, detén todo lo que levantaste:
+   - procesos de pruebas;
+   - servidores de demo y `ng serve`;
+   - contenedores de Docker Compose con nombre de proyecto propio (`docker compose -p <nombre> down -v`);
+   - contenedores de Testcontainers que hayan quedado huérfanos de tu corrida.
+5. Comprueba que no quedó nada tuyo:
+   - `ps` no muestra procesos de tu worktree ni de tu copia temporal;
+   - `docker ps` no muestra tus contenedores.
+
+   El reporte incluye la línea «Limpieza: sin procesos ni contenedores propios».
+6. Borra tus copias temporales con `rm -rf /tmp/claude-0/<tu-carpeta>`.
+7. Nunca detengas procesos ni contenedores que no levantaste tú, aunque parezcan huérfanos. Menciónalos en el reporte; el coordinador decide.
+
+**Uso del servidor** (tiene 4 núcleos)
+
+8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
+9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
