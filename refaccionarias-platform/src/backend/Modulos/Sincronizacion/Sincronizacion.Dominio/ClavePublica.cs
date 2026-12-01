@@ -47,8 +47,9 @@ public sealed class ClavePublica
             using var ecdsa = ECDsa.Create(parametros);
             _ = ecdsa.ExportParameters(false);
         }
-        catch (CryptographicException)
+        catch (Exception ex) when (ex is CryptographicException or PlatformNotSupportedException)
         {
+            // En Windows (CNG) un punto fuera de la curva lanza PlatformNotSupportedException en vez de CryptographicException.
             return null;
         }
 
