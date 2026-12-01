@@ -111,6 +111,23 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("pendiente", (await e.ObtenerAsync(EscenarioSincronizacion.RutaDe(idVencida), token)).Propiedad("estado"));
     }
 
+    [Fact]
+    public async Task AC_SYN_01_un_codigo_ya_usado_no_sirve_aunque_la_PC_vuelva_a_estar_pendiente()
+    {
+        using var e = await EscenarioAsync();
+        var token = await e.AdministradorAsync();
+        var (id, codigo, pc) = await PendienteConCodigoAsync(e, token, "Caja 1");
+        using var liberarPc = pc;
+        Assert.Equal(HttpStatusCode.Created, (await e.ActivarAsync(codigo, pc)).Estado);
+        // Se devuelve la PC a pendiente a mano para que el único motivo del rechazo sea el código ya usado.
+        await e.EjecutarAsync($"UPDATE syn_dispositivo SET estado = 'pendiente', clave_publica = NULL, activada_en = NULL WHERE id = UUID_TO_BIN('{id}')");
+
+        var r = await e.ActivarAsync(codigo, pc);
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+        Assert.Equal("syn.activacion.no_valida", r.Codigo);
+    }
+
     [Theory]
     [InlineData("1234567")]
     [InlineData("123456789")]
