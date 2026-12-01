@@ -10,8 +10,8 @@ const leer = (nombre) =>
 describe('Bandera pcConParDeClaves apagada en los dos entornos (IT-017)', () => {
   for (const archivo of ['entorno.ts', 'entorno.desarrollo.ts']) {
     it(`${archivo} declara pcConParDeClaves: false`, () => {
-      expect(leer(archivo)).toMatch(/pcConParDeClaves:\s*false\b/);
-      expect(leer(archivo)).not.toMatch(/pcConParDeClaves:\s*true\b/);
+      expect(leer(archivo)).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
+      expect(leer(archivo)).not.toMatch(/^\s*pcConParDeClaves:\s*true\b/m);
     });
   }
 });

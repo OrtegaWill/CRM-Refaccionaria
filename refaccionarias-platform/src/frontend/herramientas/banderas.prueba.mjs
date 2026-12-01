@@ -10,9 +10,9 @@ describe('Banderas de los entornos (IT-019, criterio 3)', () => {
   for (const archivo of ['entorno.ts', 'entorno.desarrollo.ts']) {
     it(`${archivo}: las de IT-015 encendidas y pcConParDeClaves apagada`, () => {
       const t = leer(archivo);
-      expect(t).toMatch(/contrasenaInicialGeneradaPorServidor:\s*true/);
-      expect(t).toMatch(/verificarParaDesbloquear:\s*true/);
-      expect(t).toMatch(/pcConParDeClaves:\s*false/);
+      expect(t).toMatch(/^\s*contrasenaInicialGeneradaPorServidor:\s*true\b/m);
+      expect(t).toMatch(/^\s*verificarParaDesbloquear:\s*true\b/m);
+      expect(t).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
     });
   }
 });
