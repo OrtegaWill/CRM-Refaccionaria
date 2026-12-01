@@ -123,5 +123,5 @@ public sealed class ConsultarBitacora(ComandosSql sql, IContextoOperacion contex
     }
 
     private static System.Text.Json.JsonElement? Json(System.Data.Common.DbDataReader l, int i) =>
-        l.IsDBNull(i) ? null : System.Text.Json.JsonDocument.Parse(l.GetString(i)).RootElement.Clone();
+        l.IsDBNull(i) ? null : System.Text.Json.JsonElement.Parse(l.GetString(i));
 }
