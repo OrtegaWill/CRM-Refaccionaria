@@ -1,4 +1,4 @@
-# Funciones comunes de los guiones de Windows (SPEC-INS-001). Se carga con ". lib\comun.ps1"; no se ejecuta solo.
+﻿# Funciones comunes de los guiones de Windows (SPEC-INS-001). Se carga con ". lib\comun.ps1"; no se ejecuta solo.
 # Compatible con Windows PowerShell 5.1 y PowerShell 7: sin operadores nuevos (?:, ??) y sin clases.
 
 $script:ArchivoRegistro = $null

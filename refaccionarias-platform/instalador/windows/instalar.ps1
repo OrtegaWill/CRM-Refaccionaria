@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Instalador del servidor de sucursal para Windows (SPEC-INS-001). Repetible: con la misma versión no cambia nada; con otra, respalda,
 migra y reinicia, y si la migración falla restaura el respaldo. Corre desde la carpeta del paquete, como administrador.

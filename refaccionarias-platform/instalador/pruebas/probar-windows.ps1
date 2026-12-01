@@ -1,4 +1,4 @@
-<#
+﻿<#
 Prueba de punta a punta del instalador de Windows (SPEC-INS-001 §7; criterios 1 a 5 y 7 de IT-022). Instala de verdad y confía en la
 autoridad en el almacén de la máquina: úsela en un equipo de prueba (la integración continua usa el ejecutor windows-latest).
 Uso (como administrador): .\probar-windows.ps1 -Paquete plataforma-X-win-x64.zip [-Puerto 8443] [-MysqlPuerto 3399]
@@ -153,7 +153,7 @@ try {
     Write-Host 'RESULTADO: todo pasa'
 } finally {
     $ErrorActionPreference = 'Continue'
-    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null
+    try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
     Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like 'CN=Autoridad local - Sucursal de prueba*' } | Remove-Item -ErrorAction SilentlyContinue
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
 }

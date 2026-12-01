@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Hace que esta PC confíe en la autoridad local de la sucursal (SPEC-INS-001 §2), para abrir la aplicación por HTTPS sin advertencias.
 Instala SOLO el certificado público de la autoridad (autoridad-local.crt), nunca una llave. Se corre como administrador.

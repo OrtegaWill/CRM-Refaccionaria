@@ -1,4 +1,4 @@
-<#
+﻿<#
 .SYNOPSIS
 Desinstala el servidor de sucursal (SPEC-INS-001 §2). Por omisión CONSERVA los datos: la base, los respaldos, los secretos y la autoridad local.
 Solo con -BorrarTodo y -ConfirmoBorrarTodo se borra la carpeta entera (incluida la base que instaló este guion).
@@ -30,7 +30,11 @@ $regla = Get-NetFirewallRule -DisplayName "$NombreServicio HTTPS *" -ErrorAction
 if ($regla) { $regla | Remove-NetFirewallRule }
 Start-Sleep -Seconds 2
 if ($BorrarTodo) {
-    Remove-Item -Recurse -Force $Carpeta
+    # MySQL puede tardar en soltar sus archivos: se cierra lo que quede de la carpeta y se reintenta.
+    for ($i = 0; $i -lt 15; $i++) {
+        Get-Process -ErrorAction SilentlyContinue | Where-Object { $_.Path -and $_.Path.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) } | Stop-Process -Force -ErrorAction SilentlyContinue
+        try { Remove-Item -Recurse -Force $Carpeta -ErrorAction Stop; break } catch { if ($i -eq 14) { throw }; Start-Sleep -Seconds 2 }
+    }
     Write-Host "Se borró todo: $Carpeta."
 } else {
     foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
