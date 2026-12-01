@@ -7,13 +7,22 @@ import {
   untracked,
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { Banderas, ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
+import { Banderas, ENTORNO, PermisoConcedido, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
+import {
+  PERMISO_BITACORA,
+  PERMISO_CATALOGOS,
+  PERMISO_MODULOS,
+  PERMISO_PARAMETROS,
+  PERMISO_SERIES,
+  puedeAutorizar,
+} from './compartido/permisos';
 
 interface Subseccion {
   readonly ruta: string;
   readonly titulo: string;
-  readonly permiso: string;
+  /** El permiso exacto que la habilita, o una condición sobre los permisos de la sesión. */
+  readonly permiso: string | ((permisos: readonly PermisoConcedido[]) => boolean);
   /** Solo se muestra con esta bandera encendida (IT-017). */
   readonly bandera?: keyof Banderas;
 }
@@ -29,6 +38,13 @@ export const SUBSECCIONES: readonly Subseccion[] = [
     permiso: 'syn.dispositivo.administrar',
     bandera: 'pcConParDeClaves',
   },
+  // SPEC-CORE-002 (IT-020): todas detrás de la bandera `core002`, apagada hasta que exista su servidor.
+  { ruta: 'autorizaciones', titulo: 'Autorizaciones', permiso: puedeAutorizar, bandera: 'core002' },
+  { ruta: 'bitacora', titulo: 'Bitácora', permiso: PERMISO_BITACORA, bandera: 'core002' },
+  { ruta: 'parametros', titulo: 'Parámetros', permiso: PERMISO_PARAMETROS, bandera: 'core002' },
+  { ruta: 'catalogos', titulo: 'Catálogos', permiso: PERMISO_CATALOGOS, bandera: 'core002' },
+  { ruta: 'series', titulo: 'Series de folios', permiso: PERMISO_SERIES, bandera: 'core002' },
+  { ruta: 'modulos', titulo: 'Módulos', permiso: PERMISO_MODULOS, bandera: 'core002' },
 ];
 
 /**
@@ -77,7 +93,9 @@ export class Administracion {
     SUBSECCIONES.filter(
       (s) =>
         (s.bandera === undefined || this.banderas?.[s.bandera] === true) &&
-        tienePermiso(this.sesion.permisos(), s.permiso),
+        (typeof s.permiso === 'string'
+          ? tienePermiso(this.sesion.permisos(), s.permiso)
+          : s.permiso(this.sesion.permisos())),
     ),
   );
 

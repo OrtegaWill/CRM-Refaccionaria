@@ -1,5 +1,6 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
   MENSAJE_SESION_VENCIDA,
   MENSAJE_SIN_PERMISO,
@@ -14,7 +15,16 @@ import type { CuerpoError } from '../sesion/sesion.tipos';
  *   (transición no válida); `regla`: 422 o 400; `permiso`: 403; `sesion`: 401; `sin-red`; `servidor`.
  */
 export type ClaseDeError =
-  'no-existe' | 'version' | 'conflicto' | 'regla' | 'permiso' | 'sesion' | 'sin-red' | 'servidor';
+  | 'no-existe'
+  | 'version'
+  | 'conflicto'
+  | 'regla'
+  | 'permiso'
+  | 'sesion'
+  | 'sin-red'
+  | 'servidor'
+  | 'credenciales'
+  | 'autorizacion';
 
 export interface ErrorUi {
   readonly clase: ClaseDeError;
@@ -23,6 +33,8 @@ export interface ErrorUi {
   readonly mensaje: string;
   /** El 409 de versión obsoleta pide recargar lo que se ve antes de volver a intentar. */
   readonly recargar: boolean;
+  /** Elementos del `detalle` del servidor que la pantalla lista (por ejemplo, módulos de un 422 `core.modulo.*`; IT-020). */
+  readonly detalle?: readonly string[];
 }
 
 export const MENSAJE_NO_EXISTE = 'No existe o no tienes acceso.';
@@ -31,6 +43,8 @@ export const MENSAJE_VERSION_OBSOLETA =
 export const MENSAJE_TRANSICION = 'Esta acción no es válida en el estado actual del registro.';
 export const MENSAJE_REGLA_GENERICA =
   'No se pudo completar la operación porque no cumple una regla.';
+export const MENSAJE_REQUIERE_AUTORIZACION =
+  'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente.';
 export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
 
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */
@@ -58,6 +72,37 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.usuario.transicion_invalida': MENSAJE_TRANSICION,
   'core.sucursal.transicion_invalida': MENSAJE_TRANSICION,
   'core.rol.semilla_no_editable': 'Un rol semilla no se edita. Cópialo y cambia la copia.',
+  // SPEC-CORE-002 §5.1 (IT-020).
+  'core.autorizacion.limite_insuficiente':
+    'El límite de esa persona no alcanza para autorizar este valor. Pide a alguien con un límite mayor.',
+  'core.autorizacion.autoautorizacion_no_permitida':
+    'No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.',
+  'core.autorizacion.transicion_invalida':
+    'Esta solicitud ya fue resuelta, venció o ya se usó. Actualiza la lista.',
+  'core.autorizacion.no_valida':
+    'La autorización ya no sirve: venció, ya se usó o es de otra operación.',
+  'core.parametro.fuera_de_rango': 'El valor está fuera del rango permitido para este parámetro.',
+  'core.parametro.nivel_no_permitido': 'Este parámetro no admite una excepción en ese nivel.',
+  'core.parametro.tipo_invalido': 'El valor no es del tipo que pide este parámetro.',
+  'core.catalogo.clave_repetida': 'Ya existe un elemento con esa clave en este catálogo.',
+  'core.catalogo.en_uso':
+    'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
+  'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',
+  'core.serie.retroceso_no_permitido':
+    'El siguiente folio no puede ser menor que el actual: los folios no se reutilizan.',
+  'core.modulo.dependencia_faltante':
+    'No se puede habilitar: antes hay que habilitar los módulos de los que depende.',
+  'core.modulo.requerido_por':
+    'No se puede deshabilitar: otros módulos habilitados dependen de este.',
+  'core.modulo.procesos_abiertos':
+    'No se puede deshabilitar: el módulo tiene procesos abiertos. Ciérralos primero.',
+  'core.modulo.obligatorio': 'Este módulo es obligatorio y no se puede deshabilitar.',
+  'core.archivo.tipo_no_permitido': 'Ese tipo de archivo no está permitido.',
+  'core.archivo.demasiado_grande': 'El archivo es demasiado grande.',
+  'core.archivo.disco_lleno':
+    'El disco del servidor está casi lleno y no recibe archivos nuevos. Avisa al administrador.',
+  'core.idempotencia.cuerpo_distinto':
+    'Esta operación ya se había enviado con otros datos. Vuelve a intentarla.',
 };
 
 export const CODIGO_VERSION_OBSOLETA = 'core.version_obsoleta';
@@ -84,6 +129,26 @@ function motivosDeDatos(cuerpo: CuerpoError | null): string[] {
     .slice(0, MAXIMO_DE_MOTIVOS);
 }
 
+/** Elementos del `detalle` como texto: acepta textos o `{ campo, mensaje }` (el contrato de IT-020 no fija la forma). */
+function elementosDeDetalle(cuerpo: CuerpoError | null): string[] {
+  const detalle = cuerpo?.detalle as readonly unknown[] | undefined;
+  if (!Array.isArray(detalle)) return [];
+  return detalle
+    .map((d) =>
+      typeof d === 'string'
+        ? d
+        : ((d as { mensaje?: string; campo?: string } | null)?.mensaje ??
+          (d as { campo?: string } | null)?.campo),
+    )
+    .filter(
+      (m): m is string => typeof m === 'string' && m.length > 0 && m.length <= MAXIMO_DE_CARACTERES,
+    )
+    .slice(0, 20);
+}
+
+/** 401 uniforme de unas credenciales de autorizador que no se pudieron verificar (IT-020, DEC-085). */
+export const CODIGO_CREDENCIALES_NO_VALIDAS = 'core.sesion.credenciales_o_acceso_no_validos';
+
 export { motivosDePolitica };
 
 /** Traduce cualquier fallo de una llamada de administración al error que se le muestra a la persona. */
@@ -97,7 +162,18 @@ export function errorUi(e: unknown): ErrorUi {
   switch (e.status) {
     case 400:
       return { clase: 'regla', codigo, mensaje: MENSAJE_PETICION, recargar: false };
+    case 428:
+      // Lo normal es que el interceptor de autorización lo atienda; esto cubre al que ya se mostró (IT-020).
+      return {
+        clase: 'autorizacion',
+        codigo,
+        mensaje: MENSAJE_REQUIERE_AUTORIZACION,
+        recargar: false,
+      };
     case 401:
+      // Las credenciales de un autorizador mal capturadas no son una sesión vencida (IT-020).
+      if (codigo === CODIGO_CREDENCIALES_NO_VALIDAS)
+        return { clase: 'credenciales', codigo, mensaje: MENSAJE_CREDENCIALES, recargar: false };
       return { clase: 'sesion', codigo, mensaje: MENSAJE_SESION_VENCIDA, recargar: false };
     case 403:
       return { clase: 'permiso', codigo, mensaje: MENSAJE_SIN_PERMISO, recargar: false };
@@ -122,7 +198,14 @@ export function errorUi(e: unknown): ErrorUi {
           ? `${base} La contraseña ${motivos.join('; ')}.`
           : `${base} ${motivos.join(' ')}`
         : base;
-      return { clase: 'regla', codigo, mensaje, recargar: false };
+      const lista = codigo?.startsWith('core.modulo.') ? elementosDeDetalle(cuerpo) : [];
+      return {
+        clase: 'regla',
+        codigo,
+        mensaje,
+        recargar: false,
+        ...(lista.length ? { detalle: lista } : {}),
+      };
     }
     default:
       return { clase: 'servidor', codigo, mensaje: MENSAJE_SERVIDOR, recargar: false };

@@ -8,11 +8,14 @@ const leer = (n) => readFileSync(rutaDe(`../aplicacion/src/app/${n}`, import.met
 
 describe('Banderas de los entornos (IT-019, criterio 3)', () => {
   for (const archivo of ['entorno.ts', 'entorno.desarrollo.ts']) {
-    it(`${archivo}: las de IT-015 encendidas y pcConParDeClaves apagada`, () => {
+    it(`${archivo}: las de IT-015 encendidas; pcConParDeClaves y core002 apagadas`, () => {
       const t = leer(archivo);
       expect(t).toMatch(/^\s*contrasenaInicialGeneradaPorServidor:\s*true\b/m);
       expect(t).toMatch(/^\s*verificarParaDesbloquear:\s*true\b/m);
       expect(t).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
+      // IT-020: la interfaz de SPEC-CORE-002 sigue apagada hasta que exista su servidor.
+      expect(t).toMatch(/^\s*core002:\s*false\b/m);
+      expect(t).not.toMatch(/^\s*core002:\s*true\b/m);
     });
   }
 });
