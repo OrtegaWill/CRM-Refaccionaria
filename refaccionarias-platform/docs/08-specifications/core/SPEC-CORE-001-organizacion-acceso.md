@@ -91,7 +91,7 @@ Unitarias: evaluación de permisos con varias asignaciones y límites. Integraci
 
 Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
 
-1. Política de contraseña y minutos de inactividad del cliente.
+1. ~~Política de contraseña~~ **Resuelta en DEC-085:** contraseñas de 4 a 8 caracteres, contraseña temporal de 48 horas, bloqueo de 5 intentos y 15 minutos (3 bloqueos en un día obligan a desbloqueo del administrador), acceso de 10 horas sin renovación más allá. Se incorpora por SC-008. **Siguen pendientes los minutos de inactividad** (NFR-SEG-04).
 2. ¿Se requiere un segundo factor para administradores? No está en las fuentes; se propone evaluarlo para la consola central.
 
 ## 13. Aprobación
