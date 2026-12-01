@@ -227,3 +227,24 @@ servidor sigue siendo la autoridad.
 - **La temporal** vive solo en una señal del diálogo y se vacía al cerrarlo (Listo, Esc o fondo); no se guarda en ningún almacenamiento.
 - **Límites conocidos:** la búsqueda de usuarios filtra la página que se ve (la ruta no tiene `q`); `Idempotency-Key` llega con
   SPEC-CORE-002.
+
+## PC con par de claves (IT-017; SPEC-SYN-001, ADR-016)
+
+Todo esto vive detrás de la bandera `pcConParDeClaves` (apagada en `entorno.ts` y `entorno.desarrollo.ts`). Con ella
+apagada la aplicación se comporta como antes: `X-Dispositivo` lleva el token de terminal de desarrollo y no se pide
+activación. Para probarla en desarrollo contra el servidor de SYN-001a, cuando exista, se cambia a `true` en
+`aplicacion/src/app/entorno.desarrollo.ts` (sin subir el cambio) y se abre la aplicación por `localhost` o por HTTPS.
+
+| Pieza          | Dónde                                                      | Qué hace                                                                                                                                                                      |
+| -------------- | ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Claves         | `bibliotecas/nucleo/dispositivo/claves.ts`                 | Par ECDSA P-256 con la privada **no extraíble**; exporta la pública como JWK `{ kty, crv, x, y }`; firma el desafío (SHA-256 sobre el UTF-8, P1363, base64url)                |
+| Almacén        | `…/almacen-identidad.ts`                                   | IndexedDB, la **única** excepción de almacenamiento: guarda `CryptoKeyPair`, `dispositivoId`, sucursal y tipo. Nada de la sesión                                              |
+| Identidad      | `…/dispositivo.servicio.ts`                                | Lee la identidad al arrancar, activa con el código (`POST /syn/activacion`), prueba la posesión (`POST /syn/desafios`, un desafío por intento) y olvida la identidad          |
+| Sesión         | `sesion/sesion.servicio.ts`                                | Iniciar y renovar llevan `dispositivo: { id, desafio, firma }`. El 403 trae `motivo` (`suspendida`, `revocada`, `no-reconocida`)                                              |
+| Pantallas      | `activar-pc/`, `terminal-no-autorizada/`, `inicio-sesion/` | «Activar esta computadora»; «Activar de nuevo» solo con motivo `revocada` o `no-reconocida` y tras confirmar; con `suspendida` se explica que el administrador debe reactivar |
+| Administración | `administracion/pcs/` (`@nucleo/dispositivo`)              | Lista con filtros, registrar, código de un solo uso, suspender, reactivar y revocar (reforzada). La PC propia no ofrece suspender ni revocar                                  |
+| Central        | `cascaron/` + `CentralServicio`                            | `GET /syn/estado` cada minuto; «Central no configurado» sin alarma                                                                                                            |
+| Guardias       | `guardias/guardias.ts`                                     | Secciones por prefijo de permiso (`guardiaDeSeccion`) y subsecciones por permiso exacto (`guardiaDePermiso`); esperan a que lleguen los permisos                              |
+
+`herramientas/almacenamiento.mjs` permite `indexedDB` solo en `almacen-identidad.ts` y sigue prohibiendo
+`localStorage`, `sessionStorage`, cookies y caché en todo el código, incluido ese archivo.
