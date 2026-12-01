@@ -7,6 +7,16 @@ import { fileURLToPath } from 'node:url';
 /** Marcas que solo existen en la página de muestra del Design System. */
 export const MARCAS_DE_MUESTRA = ['Muestra del Design System', 'app-muestra'];
 
+/**
+ * Marcas del entorno de desarrollo (IT-012, criterio 9): el token de terminal ficticio de
+ * entorno.desarrollo.ts y el nombre de ese archivo. Si aparecen en la salida, la compilación de
+ * producción se llevó la configuración de desarrollo.
+ */
+export const MARCAS_DE_DESARROLLO = [
+  'token-ficticio-de-terminal-de-desarrollo',
+  'entorno.desarrollo',
+];
+
 const DOMINIOS_DE_FUENTES =
   /fonts\.googleapis\.com|fonts\.gstatic\.com|use\.typekit\.net|fonts\.bunny\.net|cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com/;
 
@@ -37,6 +47,10 @@ export function revisarSalida(carpeta) {
         problemas.push(`${ruta}: carga un recurso externo (${m[0]})`);
       }
     }
+    for (const marca of MARCAS_DE_DESARROLLO) {
+      if (contenido.includes(marca))
+        problemas.push(`${ruta}: contiene la configuración de desarrollo («${marca}»)`);
+    }
     for (const marca of MARCAS_DE_MUESTRA) {
       if (contenido.includes(marca))
         problemas.push(`${ruta}: contiene la página de muestra («${marca}»)`);
@@ -57,6 +71,6 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }
   console.log(
-    'Salida de producción: fuentes propias, sin dominios externos y sin la página de muestra.',
+    'Salida de producción: fuentes propias, sin dominios externos, sin la página de muestra y sin el token de terminal de desarrollo.',
   );
 }

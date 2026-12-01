@@ -15,7 +15,13 @@
     (input)="alEscribir($event)"
     (keydown)="alTeclear($event)"
   />
-  <ul class="lista" role="listbox" aria-label="Comandos" [id]="idLista">
+  <ul
+    class="lista"
+    role="listbox"
+    aria-label="Comandos"
+    [id]="idLista"
+    (mousedown)="$event.preventDefault()"
+  >
     @for (c of resultados(); track c.id; let i = $index) {
       <li
         class="opcion"
@@ -23,7 +29,9 @@
         [id]="idOpcion(i)"
         [attr.aria-selected]="i === activo()"
         [attr.data-activa]="i === activo() ? '' : null"
+        tabindex="-1"
         (click)="elegir(c)"
+        (keydown)="alTeclear($event)"
       >
         <span class="titulo">{{ c.titulo }}</span>
         @if (c.grupo) {

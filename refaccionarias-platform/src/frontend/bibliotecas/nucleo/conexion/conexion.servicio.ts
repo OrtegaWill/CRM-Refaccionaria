@@ -117,7 +117,7 @@ export class ConexionServicio {
   }
 
   private async consultar(): Promise<void> {
-    let falla = false;
+    let falla: boolean;
     try {
       const r = await firstValueFrom(
         this.http
