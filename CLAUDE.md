@@ -240,6 +240,12 @@ Objetivo: acelerar el desarrollo y gastar menos tokens y recursos en cada ola.
    - una sola espera de CI en segundo plano por pull request (L11).
 7. **Medición por ola,** en `docs/lecciones.md`: iteraciones integradas, ciclos de revisión por iteración y rechazos por causa. Así se ve si el ajuste funcionó.
 
+## Optimización de recursos (DEC-110)
+1. **La CI del servidor** solo corre si cambian `src/backend/`, `database/` o su workflow. Los secretos se revisan siempre, en `secretos.yml`.
+2. **El coordinador agrupa sus commits de documentación:** uno por cambio de estado real.
+3. **Las tareas simples las programa un agente con Haiku;** las complejas, Sonnet.
+4. **Mutaciones solo en lo crítico:** seguridad, dinero, inventario, concurrencia y contratos.
+
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
 - Una iteración = una especificación aprobada (o parte de ella) con

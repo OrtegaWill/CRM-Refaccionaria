@@ -1,7 +1,8 @@
 name: backend
 
 # Integración continua del servidor (IT-001 T11): compilación sin advertencias, análisis estático,
-# pruebas unitarias, de arquitectura, de integración (MySQL en contenedor) y detección de secretos.
+# pruebas unitarias, de arquitectura y de integración (MySQL en contenedor). La detección de secretos
+# está en secretos.yml y corre siempre (DEC-110).
 # Si cualquier paso falla, falla la integración.
 # Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (IT-007 P1).
 # Para actualizar una: consultar el SHA de la etiqueta con `gh api repos/<acción>/git/ref/tags/<versión>` (si el
@@ -11,8 +12,17 @@ on:
   pull_request:
     # DEC-109: ready_for_review dispara Windows al marcar el pull request como listo.
     types: [opened, synchronize, reopened, ready_for_review]
+    # DEC-110: no corre por cambios de documentación; la detección de secretos vive en secretos.yml.
+    paths:
+      - 'refaccionarias-platform/src/backend/**'
+      - 'refaccionarias-platform/database/**'
+      - '.github/workflows/backend.yml'
   push:
     branches: [main]
+    paths:
+      - 'refaccionarias-platform/src/backend/**'
+      - 'refaccionarias-platform/database/**'
+      - '.github/workflows/backend.yml'
 
 permissions:
   contents: read
@@ -27,36 +37,6 @@ env:
   RAIZ: refaccionarias-platform/src/backend
 
 jobs:
-  secretos:
-    name: Detección de secretos
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    steps:
-      # fetch-depth 0 trae la historia completa y TAMBIÉN todas las ramas y etiquetas del remoto
-      # (+refs/heads/*:refs/remotes/origin/*; verificado en actions/checkout ref-helper.ts). Por eso
-      # el alcance no depende de lo que haya en el clon, sino de --log-opts (IT-009 P1, DEC-077):
-      #  - pull_request: solo los commits nuevos del pull request, base..head del evento;
-      #  - push a main: la historia alcanzable desde el commit empujado, sin ramas de iteración.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-      - name: Buscar secretos en los commits nuevos (pull request) o en la historia de main (push)
-        env:
-          EVENTO: ${{ github.event_name }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          CABEZA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          if [ "$EVENTO" = "pull_request" ]; then
-            ALCANCE="$BASE..$CABEZA"
-          else
-            ALCANCE="$GITHUB_SHA"
-          fi
-          echo "Alcance de la revisión: $ALCANCE"
-          # Imagen zricethezav/gitleaks v8.21.2 fijada por digest (IT-009 P2); verificado contra Docker Hub.
-          docker run --rm -v "$PWD:/repo" \
-            zricethezav/gitleaks@sha256:0e99e8821643ea5b235718642b93bb32486af9c8162c8b8731f7cbdc951a7f46 \
-            detect --source /repo --no-banner --redact --verbose --log-opts="$ALCANCE"
-
   construir-y-probar:
     name: "Servidor: compilar, analizar y probar"
     runs-on: ubuntu-latest

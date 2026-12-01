@@ -106,3 +106,5 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 Como máximo puedes tener **una** iteración sin revisar debajo de la que programas. Si vas a empezar una tercera encima, avisa al coordinador.
 
 **Pull requests (DEC-109):** ábrelos siempre en borrador (`gh pr create --draft`). Windows corre cuando el coordinador lo marca listo.
+
+**Mutaciones (DEC-110, prevalece):** solo en lo crítico: seguridad y acceso, dinero, inventario, concurrencia y contratos de API. Haz una por punto crítico, sobre las pruebas afectadas. Lo demás se cubre con pruebas normales, sin mutación.
