@@ -107,6 +107,11 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                 async ct =>
                 {
                     var ahora = reloj.Ahora;
+
+                    // Una clave vencida ya no protege nada: se retira para que la misma clave pueda usarse de nuevo.
+                    _ = await sql.EjecutarAsync(
+                        "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
+                        ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
                     try
                     {
                         _ = await sql.EjecutarAsync(
@@ -149,6 +154,9 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                         try
                         {
                             var ahora = reloj.Ahora;
+                            _ = await sql.EjecutarAsync(
+                                "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
+                                ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
                             _ = await sql.EjecutarAsync(
                                 "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, estado_http, tipo_contenido, respuesta, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @e, @t, @b, @ahora, @vence)",
                                 ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@e", e), ("@t", tipo), ("@b", cuerpo),
