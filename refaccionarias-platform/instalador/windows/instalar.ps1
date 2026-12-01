@@ -392,6 +392,7 @@ function Verificar-Instalacion {
 
 # ---------------------------------------------------------------- despliegue de archivos
 function Copiar-Version {
+    Set-Location $Carpeta   # ningún proceso de esta sesión debe tener abierta la carpeta que se va a mover
     $nuevo = Join-Path $Carpeta '.nuevo'; $previa = Join-Path $Carpeta 'previa'
     foreach ($d in @($nuevo, $previa)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
     New-Item -ItemType Directory $nuevo | Out-Null; New-Item -ItemType Directory $previa | Out-Null
@@ -445,10 +446,10 @@ function Escribir-Comando {
 `$ErrorActionPreference = 'Stop'
 `$p = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio' -Name Environment
 foreach (`$linea in `$p.Environment) { `$i = `$linea.IndexOf('='); [Environment]::SetEnvironmentVariable(`$linea.Substring(0, `$i), `$linea.Substring(`$i + 1), 'Process') }
-Set-Location '$Carpeta\servidor'
+Push-Location '$Carpeta\servidor'
 `$ErrorActionPreference = 'Continue'
-& '$servidorExe' @args
-exit `$LASTEXITCODE
+try { & '$servidorExe' @args; `$codigo = `$LASTEXITCODE } finally { Pop-Location }
+exit `$codigo
 "@
     [void](Escribir-SiCambia (Join-Path $Carpeta 'comando.ps1') $c)
     Proteger-Ruta (Join-Path $Carpeta 'comando.ps1') @() 'F'
