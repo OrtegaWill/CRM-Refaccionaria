@@ -5,6 +5,7 @@
 // Uso: node herramientas/auditoria.mjs <salida-audit.json> [auditoria-excepciones.json]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { rutaDe } from './rutas.mjs';
 
 const GRAVES = new Set(['high', 'critical']);
 const FECHA = /^\d{4}-\d{2}-\d{2}$/;
@@ -39,6 +40,14 @@ export function avisosGraves(salida) {
     }
   }
   return [...avisos.values()];
+}
+
+/**
+ * Fecha AAAA-MM-DD en hora universal (UTC), la misma en Windows y Linux y sin importar la zona
+ * horaria del ejecutor (IT-019): la caducidad de una excepción no depende de dónde corre la CI.
+ */
+export function hoyUtc(ahora = new Date()) {
+  return ahora.toISOString().slice(0, 10);
 }
 
 /** Problemas de la lista de excepciones: campos vacíos, fecha inválida, duplicados. */
@@ -88,7 +97,7 @@ export function evaluar(salida, archivo, hoy) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rutaSalida = process.argv[2];
   const rutaExc =
-    process.argv[3] ?? new URL('../auditoria-excepciones.json', import.meta.url).pathname;
+    process.argv[3] ?? rutaDe('../auditoria-excepciones.json', import.meta.url);
   if (!rutaSalida) {
     console.error('Uso: node herramientas/auditoria.mjs <salida-audit.json> [excepciones.json]');
     process.exit(2);
@@ -97,7 +106,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   try {
     const salida = JSON.parse(readFileSync(rutaSalida, 'utf8'));
     const archivo = JSON.parse(readFileSync(rutaExc, 'utf8'));
-    problemas = evaluar(salida, archivo, new Date().toISOString().slice(0, 10));
+    problemas = evaluar(salida, archivo, hoyUtc());
   } catch (e) {
     problemas = [`no se pudo evaluar la auditoría: ${e.message}`];
   }

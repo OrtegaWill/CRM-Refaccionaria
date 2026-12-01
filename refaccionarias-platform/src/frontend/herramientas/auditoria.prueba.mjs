@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { avisosGraves, evaluar } from './auditoria.mjs';
+import { avisosGraves, evaluar, hoyUtc } from './auditoria.mjs';
 
 const HOY = '2026-11-30';
 const aviso = (id, severity = 'high', name = 'paquete-x') => ({
@@ -92,5 +92,19 @@ describe('Política de npm audit de producción (IT-009 P4; M-7 de IT-002)', () 
     expect(
       evaluar({ auditReportVersion: 2, vulnerabilities: {}, metadata: {} }, archivo(), HOY),
     ).toEqual([]);
+  });
+});
+
+describe('Fecha de caducidad en hora universal (IT-019, NFR-COM-02)', () => {
+  it('toma el día en UTC aunque la hora local ya sea el día siguiente o el anterior', () => {
+    // 2026-12-01 23:30 en UTC-6 es 2026-12-02 05:30 UTC; 2026-12-02 01:00 en UTC+8 es 2026-12-01 17:00 UTC.
+    expect(hoyUtc(new Date('2026-12-01T23:30:00-06:00'))).toBe('2026-12-02');
+    expect(hoyUtc(new Date('2026-12-02T01:00:00+08:00'))).toBe('2026-12-01');
+  });
+
+  it('una excepción que caduca hoy sigue vigente y la de ayer está vencida', () => {
+    const hoy = hoyUtc(new Date('2026-12-01T12:00:00Z'));
+    expect(evaluar(conAlta, archivo(exc({ caduca: hoy })), hoy)).toEqual([]);
+    expect(evaluar(conAlta, archivo(exc({ caduca: '2026-11-30' })), hoy).join()).toMatch(/vencida/);
   });
 });

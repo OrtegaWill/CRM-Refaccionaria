@@ -3,6 +3,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { rutaDe } from './rutas.mjs';
 
 /** Marcas que solo existen en la página de muestra del Design System. */
 export const MARCAS_DE_MUESTRA = ['Muestra del Design System', 'app-muestra'];
@@ -64,7 +65,7 @@ export function revisarSalida(carpeta) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const carpeta =
-    process.argv[2] ?? new URL('../dist/aplicacion/browser', import.meta.url).pathname;
+    process.argv[2] ?? rutaDe('../dist/aplicacion/browser', import.meta.url);
   const problemas = revisarSalida(carpeta);
   if (problemas.length > 0) {
     for (const p of problemas) console.error(`::error::${p}`);

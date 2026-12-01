@@ -1,0 +1,12 @@
+# Saltos de línea (IT-019, NFR-COM-02): el repositorio guarda LF y los ejecutores de Windows no lo
+# convierten a CRLF. Las herramientas del frontend y las pruebas de formato (prettier, .editorconfig)
+# esperan LF; los guiones de shell fallan con CRLF.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.woff binary
+*.woff2 binary
+*.pfx binary

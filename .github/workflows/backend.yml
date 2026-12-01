@@ -84,3 +84,24 @@ jobs:
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
       - name: Pruebas de integración y de migración (MySQL 8.4 en contenedor)
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build
+
+  # IT-019 (NFR-COM-02, DEC-085): el servidor también se compila y se prueba en Windows. Corren las pruebas
+  # unitarias y de arquitectura; las de integración y de migración necesitan Docker con contenedores Linux
+  # (MySQL), que los ejecutores de Windows no traen, y se quedan solo en Ubuntu (ver LEEME del servidor).
+  construir-y-probar-windows:
+    name: "Servidor (Windows): compilar sin advertencias, pruebas unitarias y de arquitectura"
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Restaurar paquetes
+        run: dotnet restore ${{ env.RAIZ }}/Plataforma.sln
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release --no-restore -warnaserror
+      - name: Pruebas unitarias
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Unitarias --configuration Release --no-build
+      - name: Pruebas de arquitectura
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
