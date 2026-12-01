@@ -78,12 +78,13 @@ describe('Módulos (IT-020, alcance 8; SPEC-CORE-002 §5.1 y §6.4)', () => {
     ctl
       .expectOne(`${LISTA}/ven/habilitar`)
       .flush(
-        { codigo: 'core.modulo.dependencia_faltante', detalle: [{ mensaje: 'inv' }] },
+        { codigo: 'core.modulo.dependencia_faltante', detalle: [{ campo: 'inv', mensaje: 'Requerido por la venta.' }] },
         { status: 422, statusText: 'x' },
       );
     await asentar(f);
     expect(el.querySelector('[data-error]')?.textContent).toContain('antes hay que habilitar');
     expect(el.querySelector('[data-detalle]')?.textContent).toContain('Inventarios');
+    expect(el.querySelector('[data-detalle]')?.textContent).toContain('Requerido por la venta.');
 
     boton(el, 'Deshabilitar Inventarios')?.click();
     await asentar(f);
@@ -91,7 +92,7 @@ describe('Módulos (IT-020, alcance 8; SPEC-CORE-002 §5.1 y §6.4)', () => {
     ctl
       .expectOne(`${LISTA}/inv/deshabilitar`)
       .flush(
-        { codigo: 'core.modulo.requerido_por', detalle: ['ven'] },
+        { codigo: 'core.modulo.requerido_por', detalle: [{ campo: 'ven', mensaje: 'Ventas lo usa.' }] },
         { status: 422, statusText: 'x' },
       );
     await asentar(f);
@@ -103,9 +104,18 @@ describe('Módulos (IT-020, alcance 8; SPEC-CORE-002 §5.1 y §6.4)', () => {
     await confirmarDialogo(f, 'Deshabilitar');
     ctl
       .expectOne(`${LISTA}/inv/deshabilitar`)
-      .flush({ codigo: 'core.modulo.procesos_abiertos' }, { status: 422, statusText: 'x' });
+      .flush(
+        {
+          codigo: 'core.modulo.procesos_abiertos',
+          detalle: [{ campo: 'inv', mensaje: '2 traspasos sin recibir' }],
+        },
+        { status: 422, statusText: 'x' },
+      );
     await asentar(f);
     expect(el.querySelector('[data-error]')?.textContent).toContain('procesos abiertos');
+    const det = el.querySelector('[data-detalle]')?.textContent ?? '';
+    expect(det).toContain('Inventarios');
+    expect(det).toContain('2 traspasos sin recibir');
   });
 
   it('422 obligatorio se explica', async () => {

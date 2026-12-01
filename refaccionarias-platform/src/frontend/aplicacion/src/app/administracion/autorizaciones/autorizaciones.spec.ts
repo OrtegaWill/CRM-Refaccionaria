@@ -63,6 +63,15 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     );
   });
 
+  it('precisión 4: la bandeja muestra el valor con su unidad', async () => {
+    const m = await montar();
+    m.ctl
+      .expectOne(`${LISTA}?estado=pendiente&pagina=1&tamano=50`)
+      .flush(pagina([{ ...A1, valorSolicitado: 1250, unidad: 'importe' }]));
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('$1,250.00');
+  });
+
   it('el filtro de estado vuelve a pedir ?estado= y regresa a la página 1', async () => {
     const { f, ctl, el } = await conLista();
     componenteDe<{ cambiarEstado(e: string): void }>(el).cambiarEstado('aprobada');

@@ -49,7 +49,7 @@ const DIAS_INICIALES = 7;
             <label for="bitacora-desde">Desde</label>
             <input
               id="bitacora-desde"
-              type="date"
+              type="datetime-local"
               [value]="desde()"
               (input)="desde.set(valorDe($event))"
             />
@@ -58,7 +58,7 @@ const DIAS_INICIALES = 7;
             <label for="bitacora-hasta">Hasta</label>
             <input
               id="bitacora-hasta"
-              type="date"
+              type="datetime-local"
               [value]="hasta()"
               (input)="hasta.set(valorDe($event))"
             />
@@ -136,7 +136,7 @@ export class Bitacora {
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
   protected readonly desde = signal(
-    aTextoDeFecha(new Date(Date.now() - (DIAS_INICIALES - 1) * 86_400_000)),
+    aTextoDeFecha(new Date(Date.now() - DIAS_INICIALES * 86_400_000)),
   );
   protected readonly hasta = signal(aTextoDeFecha(new Date()));
   protected readonly usuarioId = signal('');

@@ -121,6 +121,10 @@ describe('Parámetros (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54)', () 
     expect(ficha().querySelector('[data-valor-nivel="empresa"]')?.textContent).toContain(
       'Sin excepción',
     );
+    // Precisión 9: el nivel efectivo «omision» se muestra con su etiqueta.
+    expect(ficha().querySelector('[data-nivel-efectivo]')?.textContent).toContain(
+      'Valor por omisión',
+    );
   });
 
   it('409 por versión: ofrece recargar y toma la versión vigente', async () => {

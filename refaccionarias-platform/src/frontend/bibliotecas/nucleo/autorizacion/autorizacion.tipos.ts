@@ -3,6 +3,9 @@
  * catalogo-api §1. Los enumerados viajan en camelCase; las fechas, en ISO 8601 con zona.
  */
 
+/** Unidad del valor solicitado y del límite (SPEC-CORE-002 §5.1, precisión 4). */
+export type UnidadDeValor = 'porcentaje' | 'importe' | 'cantidad';
+
 export type EstadoAutorizacion = 'pendiente' | 'aprobada' | 'rechazada' | 'vencida' | 'usada';
 
 export interface PersonaRef {
@@ -17,6 +20,7 @@ export interface Autorizacion {
   readonly documentoTipo: string;
   readonly documentoId: string;
   readonly valorSolicitado: number;
+  readonly unidad?: UnidadDeValor | null;
   readonly motivo?: string | null;
   readonly solicitante: PersonaRef;
   readonly estado: EstadoAutorizacion;
@@ -35,6 +39,7 @@ export interface SolicitudDeAutorizacion {
   readonly accion: string;
   readonly motivoRequerido: boolean;
   readonly valorSolicitado: number;
+  readonly unidad?: UnidadDeValor | null;
   readonly limiteUsuario: number;
 }
 

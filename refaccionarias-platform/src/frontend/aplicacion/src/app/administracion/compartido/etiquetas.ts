@@ -69,3 +69,27 @@ export function textoDeValor(valor: unknown): string {
   if (valor === false) return 'No';
   return String(valor);
 }
+
+const FORMATO_NUMERO = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 4 });
+const FORMATO_IMPORTE = new Intl.NumberFormat('es-MX', {
+  style: 'currency',
+  currency: 'MXN',
+  currencyDisplay: 'narrowSymbol',
+});
+
+/**
+ * Valor de una autorización con su unidad (SPEC-CORE-002 §5.1, precisión 4): «10 %», «$1,250.00»,
+ * «3 unidades». Sin unidad (o con una desconocida) se muestra el número tal cual.
+ */
+export function textoDeValorConUnidad(valor: number, unidad?: string | null): string {
+  switch (unidad) {
+    case 'porcentaje':
+      return `${FORMATO_NUMERO.format(valor)} %`;
+    case 'importe':
+      return FORMATO_IMPORTE.format(valor);
+    case 'cantidad':
+      return `${FORMATO_NUMERO.format(valor)} ${valor === 1 ? 'unidad' : 'unidades'}`;
+    default:
+      return String(valor);
+  }
+}

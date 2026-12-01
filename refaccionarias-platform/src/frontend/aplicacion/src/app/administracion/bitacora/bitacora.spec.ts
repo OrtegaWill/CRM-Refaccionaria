@@ -67,8 +67,8 @@ describe('Bitácora (IT-020, alcance 4; SPEC-CORE-002 §5.1 y §9)', () => {
     const { ctl, f, el } = await montar();
     ctl.expectOne(esBitacora).flush(pag([]));
     await asentar(f);
-    escribir(el.querySelector('#bitacora-desde'), '2026-01-01');
-    escribir(el.querySelector('#bitacora-hasta'), '2026-03-01');
+    escribir(el.querySelector('#bitacora-desde'), '2026-01-01T00:00');
+    escribir(el.querySelector('#bitacora-hasta'), '2026-03-01T00:00');
     (el.querySelector('form button[type="submit"]') as HTMLButtonElement).click();
     await asentar(f);
     ctl.expectNone(esBitacora);

@@ -6,6 +6,7 @@ import type {
 } from '@nucleo/autorizacion/autorizacion.tipos';
 import type { ErrorUi } from '@nucleo/administracion';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
+import { textoDeValorConUnidad } from '../administracion/compartido/etiquetas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 
 /**
@@ -35,11 +36,11 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
         </div>
         <div>
           <dt>Valor solicitado</dt>
-          <dd data-valor>{{ solicitud.valorSolicitado }}</dd>
+          <dd data-valor>{{ valor(solicitud.valorSolicitado) }}</dd>
         </div>
         <div>
           <dt>Tu límite</dt>
-          <dd data-limite>{{ solicitud.limiteUsuario }}</dd>
+          <dd data-limite>{{ valor(solicitud.limiteUsuario) }}</dd>
         </div>
       </dl>
 
@@ -117,6 +118,10 @@ export class DialogoDeAutorizacion implements OnDestroy {
   protected readonly ocupado = signal(false);
   /** Ya no se puede autorizar esta solicitud (venció o ya se resolvió): solo queda cerrar. */
   protected readonly terminada = signal(false);
+
+  protected valor(n: number): string {
+    return textoDeValorConUnidad(n, this.solicitud.unidad);
+  }
 
   protected cerrar(decision: DecisionDeAutorizacion): void {
     this.borrarCredenciales();

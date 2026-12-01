@@ -75,6 +75,16 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     expect(ctl).toBeTruthy();
   });
 
+  it.each([
+    { unidad: 'porcentaje', valor: '10 %', limite: '5 %' },
+    { unidad: 'importe', valor: '$10.00', limite: '$5.00' },
+    { unidad: 'cantidad', valor: '10 unidades', limite: '5 unidades' },
+  ])('precisión 4: el valor y el límite llevan su unidad ($unidad)', async (c) => {
+    const { d } = await montar({ ...SOLICITUD, unidad: c.unidad } as typeof SOLICITUD);
+    expect(d.querySelector('[data-valor]')?.textContent?.trim()).toBe(c.valor);
+    expect(d.querySelector('[data-limite]')?.textContent?.trim()).toBe(c.limite);
+  });
+
   it('criterio 2: autoriza aquí con credenciales, reenvía con autorizacionId y la misma clave', async () => {
     const { d, ctl, resultado } = await montar();
     await capturar(d);

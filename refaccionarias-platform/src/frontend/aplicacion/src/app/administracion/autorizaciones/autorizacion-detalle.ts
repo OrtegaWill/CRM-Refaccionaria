@@ -11,7 +11,11 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
-import { ETIQUETA_ESTADO_AUTORIZACION, TONO_ESTADO_AUTORIZACION } from '../compartido/etiquetas';
+import {
+  ETIQUETA_ESTADO_AUTORIZACION,
+  TONO_ESTADO_AUTORIZACION,
+  textoDeValorConUnidad,
+} from '../compartido/etiquetas';
 
 /**
  * Detalle de una solicitud de autorización (IT-020, alcance 2): sus datos y, si está pendiente,
@@ -53,7 +57,7 @@ import { ETIQUETA_ESTADO_AUTORIZACION, TONO_ESTADO_AUTORIZACION } from '../compa
         </div>
         <div>
           <dt>Valor solicitado</dt>
-          <dd>{{ a().valorSolicitado }}</dd>
+          <dd>{{ valor() }}</dd>
         </div>
         <div>
           <dt>Solicitante</dt>
@@ -140,6 +144,9 @@ export class AutorizacionDetalle {
   protected readonly pendiente = computed(() => this.a().estado === 'pendiente');
   protected readonly etiquetaEstado = computed(() => ETIQUETA_ESTADO_AUTORIZACION[this.a().estado]);
   protected readonly tono = computed(() => TONO_ESTADO_AUTORIZACION[this.a().estado]);
+  protected readonly valor = computed(() =>
+    textoDeValorConUnidad(this.a().valorSolicitado, this.a().unidad),
+  );
   protected readonly solicitada = computed(() => formatearFechaHora(this.a().solicitadaEn));
   protected readonly vence = computed(() => formatearFechaHora(this.a().venceEn));
   protected readonly resuelta = computed(() => {

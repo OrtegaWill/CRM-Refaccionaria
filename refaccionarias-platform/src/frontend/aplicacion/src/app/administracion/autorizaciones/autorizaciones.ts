@@ -16,7 +16,7 @@ import type { ErrorUi } from '@nucleo/administracion';
 import { Autorizacion, AutorizacionesServicio, EstadoAutorizacion } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
 import { ColumnaTabla, Selector, Tabla } from '@ui/pesados';
-import { ETIQUETA_ESTADO_AUTORIZACION } from '../compartido/etiquetas';
+import { ETIQUETA_ESTADO_AUTORIZACION, textoDeValorConUnidad } from '../compartido/etiquetas';
 import { puedeAutorizar } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { AutorizacionDetalle } from './autorizacion-detalle';
@@ -129,7 +129,12 @@ export class Autorizaciones {
       valor: (a) => a.solicitante.nombre,
       peso: 2,
     },
-    { clave: 'valorSolicitado', encabezado: 'Valor', tipo: 'cifra' },
+    {
+      clave: 'valorSolicitado',
+      encabezado: 'Valor',
+      tipo: 'cifra',
+      valor: (a) => textoDeValorConUnidad(a.valorSolicitado, a.unidad),
+    },
     {
       clave: 'solicitadaEn',
       encabezado: 'Solicitada',

@@ -26,6 +26,12 @@ export type ClaseDeError =
   | 'credenciales'
   | 'autorizacion';
 
+/** Un elemento del `detalle` de un error de módulos: el código del módulo y, si viene, qué pasa con él. */
+export interface DetalleDeModulo {
+  readonly modulo: string;
+  readonly mensaje?: string;
+}
+
 export interface ErrorUi {
   readonly clase: ClaseDeError;
   readonly codigo?: string;
@@ -34,7 +40,7 @@ export interface ErrorUi {
   /** El 409 de versión obsoleta pide recargar lo que se ve antes de volver a intentar. */
   readonly recargar: boolean;
   /** Elementos del `detalle` del servidor que la pantalla lista (por ejemplo, módulos de un 422 `core.modulo.*`; IT-020). */
-  readonly detalle?: readonly string[];
+  readonly detalle?: readonly DetalleDeModulo[];
 }
 
 export const MENSAJE_NO_EXISTE = 'No existe o no tienes acceso.';
@@ -129,21 +135,27 @@ function motivosDeDatos(cuerpo: CuerpoError | null): string[] {
     .slice(0, MAXIMO_DE_MOTIVOS);
 }
 
-/** Elementos del `detalle` como texto: acepta textos o `{ campo, mensaje }` (el contrato de IT-020 no fija la forma). */
-function elementosDeDetalle(cuerpo: CuerpoError | null): string[] {
+/**
+ * Elementos del `detalle` de un error de módulos: `[ { campo: <codigoModulo>, mensaje } ]` (SPEC-CORE-002 §5.1,
+ * precisión 7), también en `procesos_abiertos`. Un texto suelto se toma como el código del módulo.
+ */
+function elementosDeDetalle(cuerpo: CuerpoError | null): DetalleDeModulo[] {
   const detalle = cuerpo?.detalle as readonly unknown[] | undefined;
   if (!Array.isArray(detalle)) return [];
-  return detalle
-    .map((d) =>
-      typeof d === 'string'
-        ? d
-        : ((d as { mensaje?: string; campo?: string } | null)?.mensaje ??
-          (d as { campo?: string } | null)?.campo),
-    )
-    .filter(
-      (m): m is string => typeof m === 'string' && m.length > 0 && m.length <= MAXIMO_DE_CARACTERES,
-    )
-    .slice(0, 20);
+  const lista: DetalleDeModulo[] = [];
+  for (const d of detalle) {
+    const campo = typeof d === 'string' ? d : (d as { campo?: unknown } | null)?.campo;
+    const mensaje = typeof d === 'string' ? undefined : (d as { mensaje?: unknown } | null)?.mensaje;
+    if (typeof campo !== 'string' || campo.length === 0 || campo.length > MAXIMO_DE_CARACTERES) {
+      continue;
+    }
+    const texto =
+      typeof mensaje === 'string' && mensaje.length > 0 && mensaje.length <= MAXIMO_DE_CARACTERES
+        ? mensaje
+        : undefined;
+    lista.push({ modulo: campo, ...(texto ? { mensaje: texto } : {}) });
+  }
+  return lista.slice(0, 20);
 }
 
 /** 401 uniforme de unas credenciales de autorizador que no se pudieron verificar (IT-020, DEC-085). */

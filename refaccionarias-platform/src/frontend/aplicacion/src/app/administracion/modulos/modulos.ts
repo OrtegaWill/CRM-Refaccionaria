@@ -49,8 +49,13 @@ type Accion = 'habilitar' | 'deshabilitar';
             {{ e.mensaje }}
             @if (e.detalle?.length) {
               <ul class="lista-detalle" data-detalle>
-                @for (d of e.detalle; track d) {
-                  <li>{{ nombreDe(d) }}</li>
+                @for (d of e.detalle; track d.modulo) {
+                  <li>
+                    <strong>{{ nombreDe(d.modulo) }}</strong>
+                    @if (d.mensaje) {
+                      <span data-detalle-mensaje>: {{ d.mensaje }}</span>
+                    }
+                  </li>
                 }
               </ul>
             }
