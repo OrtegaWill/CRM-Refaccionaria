@@ -37,8 +37,10 @@ internal sealed class ModuloTransversalesPrueba : IModulo
         [],
         [Aplicar, new PermisoDeclarado(Autorizar, "Autorizar descuentos de prueba", AdmiteLimite: true), CrearDocumento, CargarArchivo, LeerArchivo]);
 
-    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion) =>
-        servicios.AddSingleton<IEntidadConArchivos>(new EntidadDePrueba());
+    // Los módulos de prueba se suman por inyección y no registran servicios por sí mismos: EscenarioTransversal registra EntidadDePrueba.
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+    }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
@@ -97,7 +99,7 @@ internal sealed class ModuloTransversalesPrueba : IModulo
             }).ConPermiso(CrearDocumento).Idempotente();
     }
 
-    private sealed class EntidadDePrueba : IEntidadConArchivos
+    internal sealed class EntidadDePrueba : IEntidadConArchivos
     {
         public string Entidad => "pruebat-documento";
 
@@ -130,7 +132,16 @@ internal static class EscenarioTransversal
         string rutaMigraciones,
         IReadOnlyDictionary<string, string?>? ajustes = null,
         Action<IServiceCollection>? servicios = null) =>
-        EscenarioDeSesion.CrearAsync(mysql, rutaMigraciones, ajustes, [new ModuloTransversalesPrueba()], servicios);
+        EscenarioDeSesion.CrearAsync(
+            mysql,
+            rutaMigraciones,
+            ajustes,
+            [new ModuloTransversalesPrueba()],
+            s =>
+            {
+                s.AddSingleton<IEntidadConArchivos>(new ModuloTransversalesPrueba.EntidadDePrueba());
+                servicios?.Invoke(s);
+            });
 
     /// <summary>Un administrador con los permisos de CORE-002 y sesión abierta.</summary>
     public static Task<(UsuarioDto Usuario, RolDetalleDto Rol, string Token)> AdminCore002Async(this EscenarioDeSesion e, string nombre = "admin") =>
