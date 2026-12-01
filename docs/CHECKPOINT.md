@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-019 terminada y en revisión; Windows del backend pasa a IT-018. IT-015 en corrección; IT-018 en pausa. programador-2 libre: falta una especificación para su siguiente tarea. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-019 terminada y en revisión; Windows del backend pasa a IT-018. IT-015 en corrección; IT-018 en pausa. Contrato detallado de SPEC-CORE-002 (§5.1) redactado; IT-020 lanzada con programador-2. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -250,6 +250,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   |---|---|---|---|
   | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
   | IT-019 Windows en CI y banderas de IT-015 | programador-2 | Terminada (`afef7b7`); en revisión (pull request 18). Su job «Servidor (Windows)» espera la corrección de backend en IT-018 | `iter/IT-019-windows-banderas` |
+  | IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Programando, encadenada sobre IT-019; contrato de SPEC-CORE-002 §5.1 | `iter/IT-020-core002-ui` (`/root/wt/IT-020`) |
   | IT-015 Política de acceso completa (servidor) | programador-1 | **Rechazada** por B1 (prueba intermitente; CI en rojo); en corrección (pull request 16) | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.

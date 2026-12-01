@@ -18,6 +18,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-015 Política de acceso completa (servidor) | programador-1 | `iter/IT-015-politica-acceso` | `/root/wt/IT-015` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/core/` | 2026-11-30 |
 | IT-018 SYN-001a en el servidor (encadenada sobre IT-015) | programador-1 | `iter/IT-018-syn-servidor` | `/root/wt/IT-018` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
 | IT-019 Windows en CI y banderas de IT-015 (encadenada sobre IT-017) | programador-2 | `iter/IT-019-windows-banderas` | `/root/wt/IT-019` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md`, `package.json`, `angular.json`; `.github/workflows/frontend.yml` y `backend.yml`; `.gitattributes` | 2026-12-01 |
+| IT-020 SPEC-CORE-002 en la interfaz (encadenada sobre IT-019) | programador-2 | `iter/IT-020-core002-ui` | `/root/wt/IT-020` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md`; `package.json` y `angular.json` solo si hace falta | 2026-12-01 |
 
 ## Iteraciones cerradas
 
