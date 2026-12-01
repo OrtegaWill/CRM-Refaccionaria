@@ -16,6 +16,9 @@ namespace Plataforma.Anfitrion.Sucursal;
 /// <summary>Arranque del servidor de sucursal: configuración, módulos, canal de peticiones y rutas.</summary>
 public static class AnfitrionSucursal
 {
+    /// <summary>Nombre del servicio de Windows. Lo usa el instalador al registrarlo.</summary>
+    public const string NombreDelServicio = "PlataformaSucursal";
+
     /// <param name="constructor">Constructor de la aplicación web.</param>
     /// <param name="modulos">Módulos cargados.</param>
     /// <param name="delProducto">Módulos que el producto contiene y que se migran siempre; por omisión, <see cref="ModulosDeSucursal.DelProducto"/>.</param>
@@ -28,6 +31,10 @@ public static class AnfitrionSucursal
         ArgumentNullException.ThrowIfNull(modulos);
 
         ServidorWeb.ConfigurarHttps(constructor);
+
+        // Como servicio nativo de Windows (SPEC-INS-001 §8): fuera de un servicio de Windows no hace nada, y en uno fija la raíz de contenido
+        // en la carpeta del ejecutable y avisa al administrador de servicios cuando el servidor arranca y se detiene.
+        constructor.Host.UseWindowsService(opciones => opciones.ServiceName = NombreDelServicio);
         constructor.Logging.ClearProviders();
         constructor.Logging.AddJsonConsole(o => o.IncludeScopes = true);
         // El registro de acceso propio sustituye al de inicio y fin de petición de ASP.NET, que se emite antes de que

@@ -3,6 +3,7 @@
     <AssemblyName>Plataforma.Anfitrion.Sucursal</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.Extensions.Hosting.WindowsServices" />
     <ProjectReference Include="../Compartido/Plataforma.Compartido.csproj" />
     <ProjectReference Include="../Modulos/Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
