@@ -176,6 +176,45 @@ public static partial class ReglasArquitectura
         return new ResultadoRegla("(c) archivos del núcleo sin giro", violaciones);
     }
 
+    // ---- (e) los permisos de las rutas están declarados (hueco 5 de SC-010) ----
+
+    /// <summary>
+    /// Todo permiso usado en una ruta de un módulo está declarado en su <see cref="Plataforma.Compartido.Modulos.ModuloDeclaracion"/>, y
+    /// toda ruta declara una de las tres formas de acceso. Mapea las rutas reales de cada módulo sobre un enrutador vacío, sin servidor.
+    /// </summary>
+    public static ResultadoRegla PermisosDeRutasDeclarados(IEnumerable<Plataforma.Compartido.Modulos.IModulo> modulos)
+    {
+        ArgumentNullException.ThrowIfNull(modulos);
+        var violaciones = new List<string>();
+        foreach (var modulo in modulos)
+        {
+            var aplicacion = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder().Build();
+            modulo.MapearRutas(Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGroup(aplicacion, $"/api/v1/{modulo.Declaracion.Codigo}"));
+            var rutas = ((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)aplicacion).DataSources
+                .SelectMany(d => d.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().ToList();
+            if (rutas.Count == 0)
+            {
+                violaciones.Add($"El módulo '{modulo.Declaracion.Codigo}' no mapeó ninguna ruta: la regla no vigilaría nada.");
+            }
+
+            foreach (var ruta in rutas)
+            {
+                var patron = ruta.RoutePattern.RawText;
+                var acceso = ruta.Metadata.GetMetadata<Plataforma.Compartido.Modulos.MetadatoAcceso>()?.Acceso;
+                if (acceso is null || !acceso.EsValido)
+                {
+                    violaciones.Add($"La ruta {patron} del módulo '{modulo.Declaracion.Codigo}' no declara su acceso.");
+                }
+                else if (acceso.Permiso is { } permiso && !modulo.Declaracion.DeclaraPermiso(permiso))
+                {
+                    violaciones.Add($"La ruta {patron} usa el permiso '{permiso}', que el módulo '{modulo.Declaracion.Codigo}' no declara.");
+                }
+            }
+        }
+
+        return new ResultadoRegla("(e) todo permiso usado en una ruta está declarado por su módulo", violaciones);
+    }
+
     /// <summary>Carpeta <c>refaccionarias-platform</c>, la que contiene <c>src</c> y <c>database</c>.</summary>
     public static string RaizDePlataforma()
     {

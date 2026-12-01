@@ -1,0 +1,167 @@
+using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Migraciones;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Datos;
+using Plataforma.Sincronizacion.Contratos;
+using Plataforma.Sincronizacion.Infraestructura;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Sincronizacion;
+
+/// <summary>
+/// El guion <c>syn/0001</c> (criterio 2 de IT-018): funciona sobre una base vacía y sobre una base en <c>core/0004</c> con datos, deja
+/// los tipos de terminal y sus módulos, hace cumplir sus restricciones, y su modelo coincide con el esquema (ADR-014 D2).
+/// </summary>
+public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private static readonly ModuloDeclaracion[] Modulos = [DeclaracionCore.Declaracion, DeclaracionSincronizacion.Declaracion];
+
+    private static async Task<List<string>> Leer(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var lector = await new MySqlCommand(sql, conexion).ExecuteReaderAsync();
+        var filas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            filas.Add(string.Join("|", Enumerable.Range(0, lector.FieldCount).Select(i => lector.IsDBNull(i) ? "NULL" : Convert.ToString(lector.GetValue(i), System.Globalization.CultureInfo.InvariantCulture))));
+        }
+
+        return filas;
+    }
+
+    private static async Task EjecutarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+    }
+
+    private static string RutaSoloCore()
+    {
+        var destino = Directory.CreateTempSubdirectory("plataforma-solo-core-").FullName;
+        Directory.CreateDirectory(Path.Combine(destino, "core"));
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql"))
+        {
+            File.Copy(guion, Path.Combine(destino, "core", Path.GetFileName(guion)));
+        }
+
+        return destino;
+    }
+
+    private async Task<string> BaseMigradaAsync()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        _ = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        return cadena;
+    }
+
+    private const string Org = "UUID_TO_BIN('00000000-0000-7000-8000-000000000001')";
+    private const string Empresa = "UUID_TO_BIN('00000000-0000-7000-8000-000000000002')";
+    private const string Sucursal = "UUID_TO_BIN('00000000-0000-7000-8000-000000000003')";
+
+    private static async Task SembrarCoreAsync(string cadena)
+    {
+        await EjecutarAsync(cadena, $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Org}, 'Org', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES ({Empresa}, {Org}, 'Emp', 'E1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES ({Sucursal}, {Empresa}, 'S1', 'Suc', UTC_TIMESTAMP(3))");
+    }
+
+    private static string Pc(string nombre, string estado = "pendiente", string tipo = "caja", string extra = "") =>
+        $"INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado{(extra.Length > 0 ? ", clave_publica, activada_en" : string.Empty)}, creado_en) "
+        + $"VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, '{nombre}', '{tipo}', '{estado}'{extra}, UTC_TIMESTAMP(3))";
+
+    [Fact]
+    public async Task AC_IT018_2_una_base_vacia_llega_a_syn_0001_con_sus_tablas_y_los_tipos_de_terminal_con_sus_modulos()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        Assert.Equal(
+            ["syn_codigo_activacion", "syn_desafio", "syn_dispositivo", "syn_intento_activacion", "syn_migracion", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo"],
+            await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
+        Assert.Equal(
+            ["administracion|*", "almacen|com", "almacen|inv", "caja|pos", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ven", "taller|tal"],
+            await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
+        Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion"));
+    }
+
+    [Fact]
+    public async Task AC_IT018_2_una_base_en_core_0004_con_datos_llega_a_syn_0001_sin_perder_nada_y_repetir_no_aplica_nada()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        _ = await new EjecutorMigraciones(cadena, RutaSoloCore(), new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+        await SembrarCoreAsync(cadena);
+        var antes = await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_permiso), (SELECT COUNT(*) FROM core_rol_permiso)");
+
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+        var otraVez = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+
+        Assert.Single(aplicadas);
+        Assert.Empty(otraVez);
+        Assert.Equal(antes, await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_permiso), (SELECT COUNT(*) FROM core_rol_permiso)"));
+        await EjecutarAsync(cadena, Pc("Caja 1"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo"));
+    }
+
+    [Fact]
+    public async Task AC_IT018_2_la_base_hace_cumplir_nombre_unico_por_sucursal_estados_y_llaves()
+    {
+        var cadena = await BaseMigradaAsync();
+        await SembrarCoreAsync(cadena);
+        await EjecutarAsync(cadena, Pc("Caja 1"));
+
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Pc("Caja 1", tipo: "mostrador")));
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Pc("Otra", "inventado")));
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Pc("Otra", tipo: "inventado")));
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Pc("Activa sin clave", "activa", extra: ", NULL, NULL")));
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, Pc("Pendiente con clave", "pendiente", extra: ", '{}', UTC_TIMESTAMP(3)")));
+        await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena,
+            "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, creado_en) VALUES (UUID_TO_BIN(UUID()), " + Empresa + ", UUID_TO_BIN(UUID()), 'Sin sucursal', 'caja', UTC_TIMESTAMP(3))"));
+        await EjecutarAsync(cadena, Pc("Activa", "activa", extra: ", '{\"kty\":\"EC\"}', UTC_TIMESTAMP(3)"));
+        Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo"));
+    }
+
+    // ---- modelo contra esquema ----
+
+    private static async Task<IReadOnlyList<string>> CompararAsync(string cadena, IServiceProvider servicios)
+    {
+        await using var alcance = servicios.CreateAsyncScope();
+        var contexto = alcance.ServiceProvider.GetRequiredService<SincronizacionContexto>();
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "syn_", "syn_migracion");
+    }
+
+    [Fact]
+    public async Task AC_IT018_2_el_modelo_de_SYN_coincide_con_el_esquema_de_los_guiones()
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+
+        var diferencias = await CompararAsync(escenario.Cadena, escenario.Servicios);
+
+        Assert.True(diferencias.Count == 0, string.Join(Environment.NewLine, diferencias));
+    }
+
+    [Theory]
+    [InlineData("ALTER TABLE syn_dispositivo MODIFY nombre VARCHAR(80) NOT NULL", "Columna syn_dispositivo.nombre")]
+    [InlineData("ALTER TABLE syn_dispositivo DROP FOREIGN KEY fk_syn_dispositivo_sucursal_id", "Llave foránea syn_dispositivo.fk_syn_dispositivo_sucursal_id")]
+    [InlineData("ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_estado", "Restricción syn_dispositivo.ck_syn_dispositivo_estado")]
+    [InlineData("ALTER TABLE syn_dispositivo DROP INDEX uq_syn_dispositivo_sucursal_id_nombre", "Índice syn_dispositivo.uq_syn_dispositivo_sucursal_id_nombre")]
+    [InlineData("ALTER TABLE syn_desafio ADD COLUMN nota VARCHAR(20) NULL", "Columna syn_desafio.nota")]
+    [InlineData("CREATE TABLE syn_suelta (id BINARY(16) NOT NULL PRIMARY KEY)", "Tabla syn_suelta")]
+    public async Task AC_IT018_2_control_una_diferencia_entre_la_base_y_el_modelo_hace_fallar_la_comparacion(string cambio, string esperado)
+    {
+        using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        await EjecutarAsync(escenario.Cadena, cambio);
+
+        var diferencias = await CompararAsync(escenario.Cadena, escenario.Servicios);
+
+        Assert.Contains(diferencias, d => d.StartsWith(esperado, StringComparison.Ordinal));
+    }
+}

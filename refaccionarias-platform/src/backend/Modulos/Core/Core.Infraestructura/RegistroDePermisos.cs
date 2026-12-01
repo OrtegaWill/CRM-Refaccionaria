@@ -18,7 +18,7 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, CoreConte
 {
     private static readonly Guid EspacioDeNombres = Guid.Parse("6f1c0e5a-3d9b-4c52-9a77-2b8d0c4e91aa");
 
-    /// <summary>Identificador estable de un permiso, derivado de su código (SHA-256, versión 8 de RFC 9562).</summary>
+    /// <summary>Identificador estable de un permiso, derivado de su código (SHA-256, UUID versión 8).</summary>
     public static Guid IdentificadorDe(string codigo)
     {
         var entrada = EspacioDeNombres.ToByteArray(bigEndian: true).Concat(Encoding.UTF8.GetBytes(codigo)).ToArray();
