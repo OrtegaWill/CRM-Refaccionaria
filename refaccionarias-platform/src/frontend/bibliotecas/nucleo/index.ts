@@ -12,6 +12,7 @@ export {
 } from './sesion/mensajes';
 export {
   CODIGO_TERMINAL_NO_AUTORIZADA,
+  INTERVALO_MINIMO_RENOVACION_MS,
   MARGEN_RENOVACION_MS,
   REINTENTO_RENOVACION_MS,
   SesionServicio,

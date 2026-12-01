@@ -6,7 +6,12 @@ import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
 import { MENSAJE_CREDENCIALES, MENSAJE_SIN_PERMISO, MENSAJE_TERMINAL } from './mensajes';
 import { interceptorSesion } from './sesion.interceptor';
-import { MARGEN_RENOVACION_MS, REINTENTO_RENOVACION_MS, SesionServicio } from './sesion.servicio';
+import {
+  INTERVALO_MINIMO_RENOVACION_MS,
+  MARGEN_RENOVACION_MS,
+  REINTENTO_RENOVACION_MS,
+  SesionServicio,
+} from './sesion.servicio';
 
 const API = '/api/v1';
 const TERMINAL = 'token-de-prueba-de-terminal-0000000000';
@@ -108,6 +113,11 @@ describe('SesionServicio (IT-012)', () => {
   });
 
   describe('criterio 3: mensajes de inicio de sesión', () => {
+    it('el texto es el del servidor (ErroresCore): «Credenciales o acceso no válidos.» (m2)', () => {
+      preparar();
+      expect(MENSAJE_CREDENCIALES).toBe('Credenciales o acceso no válidos.');
+    });
+
     const causas = [
       {
         codigo: 'core.sesion.credenciales_o_acceso_no_validos',
@@ -288,6 +298,25 @@ describe('SesionServicio (IT-012)', () => {
       expect(sesion.motivoCierre()).toBe('vencida');
     });
 
+    it('un 401 tardío con un token ya renovado no renueva de nuevo y reintenta con el vigente (m1)', async () => {
+      const { http, sesion, ctl } = await iniciada();
+      let datos: unknown;
+      http.get(`${API}/core/avisos`).subscribe((d) => (datos = d));
+      const vieja = ctl.expectOne(`${API}/core/avisos`);
+      expect(vieja.request.headers.get('Authorization')).toBe('Bearer acceso-1');
+      // Mientras esa petición está en vuelo, otra renovación cambia los tokens.
+      const ren = sesion.renovar();
+      ctl.expectOne(`${API}/core/sesiones/renovar`).flush(tokens(2));
+      await ren;
+      vieja.flush(null, { status: 401, statusText: 'x' });
+      await microtareas();
+      ctl.expectNone(`${API}/core/sesiones/renovar`);
+      const reintento = ctl.expectOne(`${API}/core/avisos`);
+      expect(reintento.request.headers.get('Authorization')).toBe('Bearer acceso-2');
+      reintento.flush(['ok']);
+      expect(datos).toEqual(['ok']);
+    });
+
     it('varias peticiones con 401 a la vez provocan una sola renovación', async () => {
       const { http, ctl } = await iniciada();
       http.get(`${API}/a`).subscribe();
@@ -327,6 +356,51 @@ describe('SesionServicio (IT-012)', () => {
       expect(c.sesion.estado()).toBe('sin-sesion');
       await vi.advanceTimersByTimeAsync(10 * 3_600_000);
       c.ctl.expectNone(`${API}/core/sesiones/renovar`);
+    });
+
+    it('reloj de la terminal adelantado más que la vida del acceso: no hay bucle de renovaciones (B1)', async () => {
+      const c = preparar();
+      // El reloj local va 20 min adelante del servidor; el acceso dura 15 min.
+      const fechaServidor = () => new Date(Date.now() - 20 * 60_000).toUTCString();
+      const tokensServidor = (n: number) => ({
+        ...tokens(n),
+        accesoVenceEn: new Date(Date.now() - 20 * 60_000 + VIDA_ACCESO_MS).toISOString(),
+      });
+      void c.sesion.iniciar('ana', 'x');
+      c.ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush({ ...inicio(), tokens: tokensServidor(1) }, { headers: { Date: fechaServidor() } });
+      await microtareas();
+      let renovaciones = 0;
+      for (let seg = 0; seg < 120; seg++) {
+        await vi.advanceTimersByTimeAsync(1_000);
+        for (const r of c.ctl.match(`${API}/core/sesiones/renovar`)) {
+          renovaciones++;
+          r.flush(tokensServidor(2 + renovaciones), { headers: { Date: fechaServidor() } });
+        }
+      }
+      expect(renovaciones).toBe(0);
+    });
+
+    it('sin cabecera Date y con reloj adelantado, el piso limita a una renovación programada por minuto (B1)', async () => {
+      const c = preparar();
+      const vencido = () => ({
+        ...tokens(1),
+        accesoVenceEn: new Date(Date.now() - 5 * 60_000).toISOString(),
+      });
+      void c.sesion.iniciar('ana', 'x');
+      c.ctl.expectOne(`${API}/core/sesiones`).flush({ ...inicio(), tokens: vencido() });
+      await microtareas();
+      let renovaciones = 0;
+      for (let seg = 0; seg < 180; seg++) {
+        await vi.advanceTimersByTimeAsync(1_000);
+        for (const r of c.ctl.match(`${API}/core/sesiones/renovar`)) {
+          renovaciones++;
+          r.flush(vencido());
+        }
+      }
+      expect(renovaciones).toBeLessThanOrEqual(180 / (INTERVALO_MINIMO_RENOVACION_MS / 1000) + 1);
+      expect(renovaciones).toBeGreaterThan(0);
     });
 
     it('un 401 de la renovación programada cierra la sesión por vencida', async () => {

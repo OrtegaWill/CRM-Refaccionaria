@@ -1,4 +1,4 @@
-import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
@@ -28,6 +28,11 @@ export const REINTENTO_RENOVACION_MS = 10_000;
 export const MARGEN_RENOVACION_MS = 60_000;
 /** Un servidor que diera tokens casi vencidos no debe provocar renovaciones sin pausa. */
 const ESPERA_MINIMA_MS = 1_000;
+/**
+ * Piso entre renovaciones PROGRAMADAS: nunca más de una por minuto, pase lo que pase con los
+ * relojes. El 401 de una petición sigue siendo la vía de recuperación.
+ */
+export const INTERVALO_MINIMO_RENOVACION_MS = 60_000;
 /** `setTimeout` desborda con más de 2^31 - 1 ms. */
 const ESPERA_MAXIMA_MS = 2_147_483_000;
 
@@ -67,6 +72,10 @@ export class SesionServicio {
 
   private tokens: Tokens | null = null;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  /** Servidor menos terminal, en ms, según la cabecera `Date`; 0 si no la hubo. */
+  private desfase = 0;
+  /** Cuándo corrió la última renovación programada (para el piso). */
+  private ultimaProgramada = -INTERVALO_MINIMO_RENOVACION_MS;
   private renovando: Promise<ResultadoRenovacion> | null = null;
 
   readonly estado = this._estado.asReadonly();
@@ -89,10 +98,15 @@ export class SesionServicio {
 
   async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
     try {
-      const r = await firstValueFrom(
-        this.http.post<RespuestaInicio>(this.urlSesiones, { nombreAcceso, contrasena }),
+      const respuesta = await firstValueFrom(
+        this.http.post<RespuestaInicio>(
+          this.urlSesiones,
+          { nombreAcceso, contrasena },
+          { observe: 'response' },
+        ),
       );
-      this.guardar(r.tokens);
+      const r = respuesta.body as RespuestaInicio;
+      this.guardar(r.tokens, respuesta);
       this._usuario.set(nombreAcceso);
       this._debeCambiarContrasena.set(r.debeCambiarContrasena);
       this._motivoCierre.set(null);
@@ -159,13 +173,15 @@ export class SesionServicio {
     const actual = this.tokens;
     if (!actual) return 'rechazada';
     try {
-      const t = await firstValueFrom(
-        this.http.post<RespuestaTokens>(`${this.urlSesiones}/renovar`, {
-          tokenRenovacion: actual.renovacion,
-        }),
+      const respuesta = await firstValueFrom(
+        this.http.post<RespuestaTokens>(
+          `${this.urlSesiones}/renovar`,
+          { tokenRenovacion: actual.renovacion },
+          { observe: 'response' },
+        ),
       );
       if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
-      this.guardar(t);
+      this.guardar(respuesta.body as RespuestaTokens, respuesta);
       return 'renovada';
     } catch (e) {
       if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
@@ -180,7 +196,15 @@ export class SesionServicio {
     }
   }
 
-  private guardar(r: RespuestaTokens): void {
+  /**
+   * Guarda los tokens y mide cuánto se desvía el reloj de esta terminal del del servidor con la
+   * cabecera `Date` de la respuesta. La vida del acceso se calcula con la hora del servidor: con un
+   * reloj local adelantado, `accesoVenceEn - Date.now()` sería negativa y cada token nacería vencido.
+   * Sin cabecera `Date` no se corrige nada, y el piso de una renovación por minuto evita el bucle.
+   */
+  private guardar(r: RespuestaTokens, respuesta: HttpResponse<unknown>): void {
+    const fecha = Date.parse(respuesta.headers.get('Date') ?? '');
+    if (!Number.isNaN(fecha)) this.desfase = fecha - Date.now();
     this.tokens = {
       acceso: r.tokenAcceso,
       accesoVenceEn: Date.parse(r.accesoVenceEn),
@@ -192,21 +216,29 @@ export class SesionServicio {
   private programarRenovacion(): void {
     this.detenerTemporizador();
     if (!this.tokens) return;
-    const vida = this.tokens.accesoVenceEn - Date.now();
+    const vida = this.tokens.accesoVenceEn - this.horaDelServidor();
     const margen = Math.min(MARGEN_RENOVACION_MS, vida * 0.2);
-    this.esperar(vida - margen);
+    // Piso: no más de una renovación programada por minuto.
+    const hasta = this.ultimaProgramada + INTERVALO_MINIMO_RENOVACION_MS - Date.now();
+    this.esperar(Math.max(vida - margen, hasta), true);
+  }
+
+  /** Hora del servidor estimada con el desfase medido en la última respuesta. */
+  private horaDelServidor(): number {
+    return Date.now() + this.desfase;
   }
 
   private programarReintento(): void {
     this.detenerTemporizador();
-    if (!this.tokens || Date.now() >= this.tokens.accesoVenceEn) return;
+    if (!this.tokens || this.horaDelServidor() >= this.tokens.accesoVenceEn) return;
     this.esperar(REINTENTO_RENOVACION_MS);
   }
 
-  private esperar(ms: number): void {
+  private esperar(ms: number, programada = false): void {
     const espera = Math.min(Math.max(ms, ESPERA_MINIMA_MS), ESPERA_MAXIMA_MS);
     this.temporizador = setTimeout(() => {
       this.temporizador = null;
+      if (programada) this.ultimaProgramada = Date.now();
       void this.renovar();
     }, espera);
   }
