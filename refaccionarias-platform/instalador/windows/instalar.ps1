@@ -151,7 +151,12 @@ function Instalar-MysqlLocal {
             $origen = Join-Path $dir $d.Archivo
             if (-not (Test-Path $origen)) {
                 Info "Descargando MySQL ($($d.Archivo))..."
-                try { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri $d.Url -OutFile "$origen.parcial" -UseBasicParsing } catch { Fallar "No se pudo descargar MySQL. Sin internet, use -PaqueteMysql con el archivo $($d.Archivo)." }
+                $bajado = $false
+                for ($intento = 1; $intento -le 4 -and -not $bajado; $intento++) {
+                    try { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri $d.Url -OutFile "$origen.parcial" -UseBasicParsing; $bajado = $true }
+                    catch { Start-Sleep -Seconds (5 * $intento) }
+                }
+                if (-not $bajado) { Fallar "No se pudo descargar MySQL. Sin internet, use -PaqueteMysql con el archivo $($d.Archivo)." }
                 Move-Item "$origen.parcial" $origen
             }
         }
@@ -192,7 +197,7 @@ function Instalar-MysqlLocal {
     $listo = $false
     for ($i = 0; $i -lt 90 -and -not $listo; $i++) {
         $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqladmin.exe') @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', 'ping')
-        if ($r.Salida -match 'alive') { $listo = $true } else { Start-Sleep -Seconds 1 }
+        if ($r.Salida -match 'alive|Access denied') { $listo = $true } else { Start-Sleep -Seconds 1 }
     }
     if (-not $listo) { Fallar 'MySQL no arrancó (ver datos\mysql-error.log).' }
     if ($nuevo) {

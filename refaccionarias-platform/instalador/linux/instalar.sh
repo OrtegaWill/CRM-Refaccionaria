@@ -171,7 +171,7 @@ instalar_mysql_local() {
     if [ -n "$PAQUETE_MYSQL" ]; then origen="$PAQUETE_MYSQL"; [ -f "$origen" ] || die "No existe $PAQUETE_MYSQL"
     else
       origen="$CARPETA/descargas/$archivo"; mkdir -p "$CARPETA/descargas"
-      [ -f "$origen" ] || { info "Descargando MySQL ($archivo)..."; curl -fsSL -o "$origen.parcial" "$url" || die "No se pudo descargar MySQL. Sin internet, use --paquete-mysql con el archivo $archivo."; mv "$origen.parcial" "$origen"; }
+      [ -f "$origen" ] || { info "Descargando MySQL ($archivo)..."; curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$origen.parcial" "$url" || die "No se pudo descargar MySQL. Sin internet, use --paquete-mysql con el archivo $archivo."; mv "$origen.parcial" "$origen"; }
     fi
     verificar_suma "$origen" "$suma"
     info "Instalando MySQL en $mdir"
