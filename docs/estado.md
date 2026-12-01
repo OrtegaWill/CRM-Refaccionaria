@@ -16,6 +16,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-018 SYN-001a en el servidor (encadenada sobre IT-015) | programador-1 | `iter/IT-018-syn-servidor` | `/root/wt/IT-018` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
+| IT-021 SPEC-CORE-002 en el servidor y bandeja de salida (encadenada sobre IT-018) | programador-1 | `iter/IT-021-core002-servidor` | `/root/wt/IT-021` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
 
 ## Iteraciones cerradas
 
