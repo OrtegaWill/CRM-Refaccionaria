@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-011 (programador-1) e IT-012 (programador-2) en curso en paralelo. Datos del negocio de acceso y sistema operativo registrados (DEC-085, SC-008).
+- Última comprobación del estado real: 2026-12-01 00:22 UTC. IT-011 lleva 2 commits locales (`f4afe4b`: core/0003, canal, permisos y rutas de administración; `4598873`: pruebas) y cambios sin confirmar. IT-012 lleva 4 commits locales (`9824b19` a `72c8bce`: sesión en memoria, interceptor, SC-007, atajos, conexión, inactividad, cascarón, inicio de sesión, paleta y herramientas). Ninguna rama publicada todavía.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -247,8 +247,8 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
-  | IT-012 Cascarón de la aplicación web | programador-2 | Programando | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
+  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando (T1–T5 confirmados en local) | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
+  | IT-012 Cascarón de la aplicación web | programador-2 | Programando (T1–T14 confirmados en local; en verificación final) | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
 - **Pull requests:** del 1 al 10, fusionados; ninguno abierto.
 
