@@ -244,7 +244,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
     }
 
     it('bandera apagada (IT-011): el administrador captura la contraseña y viaja en el POST', async () => {
-      const { f, ctl, el } = await abrirAlta({});
+      const { f, ctl } = await abrirAlta({});
       const d = dialogo() as HTMLElement;
       expect(campoPorEtiqueta(d, 'Contraseña inicial')).not.toBeNull();
       escribir(campoPorEtiqueta(d, 'Nombre'), 'Dora Luna');
