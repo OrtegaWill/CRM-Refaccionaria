@@ -21,14 +21,26 @@ internal sealed class DiscoDePrueba : IMedidorDeDisco
 /// SPEC-CORE-002 §5.1, §8 y §10 (IT-021, pasos 7 y 8): archivos con tipo y tamaño permitidos, sin sobrescritura y con el disco vigilado
 /// (85 % y 95 %), y el estado del respaldo con su semáforo (CP-CORE-55 a 58).
 /// </summary>
-public sealed class ArchivosYRespaldoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+public sealed class ArchivosYRespaldoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql), IDisposable
 {
+    private readonly List<string> _carpetas = [];
+
+    /// <summary>Borra las carpetas temporales de archivos que crearon las pruebas.</summary>
+    public void Dispose()
+    {
+        foreach (var carpeta in _carpetas)
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+    }
+
     private static readonly byte[] Png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 4];
 
     private async Task<(EscenarioDeSesion E, string Token, DiscoDePrueba Disco, string Carpeta)> EscenarioAsync()
     {
         var disco = new DiscoDePrueba();
         var carpeta = Directory.CreateTempSubdirectory("plataforma-archivos-").FullName;
+        _carpetas.Add(carpeta);
         var e = await EscenarioTransversal.CrearAsync(
             MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Archivos:Ruta"] = carpeta }, s => s.AddSingleton<IMedidorDeDisco>(disco));
         var (_, _, token) = await e.AdminCore002Async();
