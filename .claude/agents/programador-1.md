@@ -101,3 +101,6 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 - **Integración .NET** (solo en tareas complejas): dentro de `flock /tmp/claude-0/pruebas.lock`, con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
 - **Mutaciones:** una por criterio.
 - **Reporte:** 40 líneas como máximo.
+
+## Encadenamiento (DEC-107)
+Como máximo puedes tener **una** iteración sin revisar debajo de la que programas. Si vas a empezar una tercera encima, avisa al coordinador.

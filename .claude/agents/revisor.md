@@ -92,3 +92,7 @@ el resultado es "no verificado", no "aprobado".
 - **Sin sondas ni demos.** Como máximo 3 mutaciones dirigidas.
 - **Reporte:** 20 líneas como máximo, con PASA o FALLA y `archivo:línea`.
 - **Como máximo 2 ciclos.** Al segundo fallo, escala al coordinador.
+
+## Paquetes (DEC-107)
+- Si el encargo trae varias iteraciones, haz **una sola** pasada: una copia y una corrida filtrada por la unión de los módulos tocados.
+- Entrega **un veredicto PASA o FALLA por iteración.** Una que falla no detiene a las demás.
