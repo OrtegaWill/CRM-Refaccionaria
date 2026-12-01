@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-012 aprobada en la segunda revisión y con el aprobador. IT-011 en programación (5 commits locales).
+- Última comprobación del estado real: IT-012 con el aprobador; IT-011 en programación. DEC-088 registrada.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -266,7 +266,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (87 decisiones, DEC-001 a DEC-087).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (88 decisiones, DEC-001 a DEC-088).
 
 ### CONFIRMADO o APROBADO
 
@@ -309,7 +309,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (87 deci
 
 Decisiones técnicas: ninguna pendiente. Las cuatro que bloqueaban la iteración 3 quedaron resueltas el 2026-11-30 (DEC-066, DEC-067).
 
-**Resueltos el 2026-11-30 (DEC-085, SC-008):** la política de contraseñas, el bloqueo por intentos (5 fallos, 15 minutos; 3 bloqueos en un día exigen al administrador), la vida de los tokens (acceso de 10 horas sin renovación más allá; terminal sin caducidad y revocable) y el sistema operativo (Windows y Linux). Se construyen en la iteración de política de acceso, después de IT-011, y en la integración continua en Windows. **Preguntas abiertas a Ortega (afectan al cajero; no se adoptan por omisión):** (a) si una sesión que vence en plena venta conserva lo capturado (se recomienda que sí, pidiendo la contraseña como en el bloqueo); (b) si los intentos fallidos al desbloquear cuentan para el bloqueo de cuenta de DEC-085 (se recomienda que sí, mostrando los intentos restantes). **Abierto:** el «modo emergencia», mencionado por Ortega, contradice DEC-038; se le preguntó si lo reabre (sin respuesta; no se adopta nada por omisión). **Adoptada por omisión (DEC-086):** ningún acceso remoto dependerá solo de la contraseña corta.
+**Resueltos el 2026-11-30 (DEC-085, SC-008):** la política de contraseñas, el bloqueo por intentos (5 fallos, 15 minutos; 3 bloqueos en un día exigen al administrador), la vida de los tokens (acceso de 10 horas sin renovación más allá; terminal sin caducidad y revocable) y el sistema operativo (Windows y Linux). Se construyen en la iteración de política de acceso, después de IT-011, y en la integración continua en Windows. **Respondidas (DEC-088):** al vencer la sesión no se pierde lo capturado (reautenticación como el bloqueo), y los intentos al desbloquear cuentan para el bloqueo de cuenta, mostrando los que quedan. Se construyen en la segunda parte del cascarón y en la iteración de política de acceso. **Abierto:** el «modo emergencia», mencionado por Ortega, contradice DEC-038; se le preguntó si lo reabre (sin respuesta; no se adopta nada por omisión). **Adoptada por omisión (DEC-086):** ningún acceso remoto dependerá solo de la contraseña corta.
 
 Datos del negocio (no bloquean la Etapa 1; sí etapas siguientes):
 
