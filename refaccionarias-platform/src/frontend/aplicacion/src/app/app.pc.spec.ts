@@ -16,6 +16,7 @@ import {
 } from '../pruebas/aplicacion';
 import { App } from './app';
 import { INTERVALO_CENTRAL_MS } from './cascaron/cascaron';
+import { MENSAJE_NO_SE_PUDO_BORRAR } from './terminal-no-autorizada/terminal-no-autorizada';
 
 async function montar(conIdentidad: boolean) {
   vi.stubGlobal('isSecureContext', true);
@@ -105,6 +106,20 @@ describe('Aplicación con la bandera pcConParDeClaves (IT-017)', () => {
       await asentar(m.f);
       expect(m.almacen.valor).toBeNull();
       expect(m.el.querySelector('app-activar-pc')).not.toBeNull();
+    });
+
+    it('m3: si no se pudo borrar la identidad, lo dice y no finge el borrado', async () => {
+      const m = await rechazada('revocada');
+      m.almacen.borrar = async () => {
+        throw new Error('sin permiso');
+      };
+      boton(m.el, 'Activar de nuevo')?.click();
+      await asentar(m.f);
+      boton(m.el, 'Borrar y activar de nuevo')?.click();
+      await asentar(m.f);
+      expect(m.almacen.valor).not.toBeNull();
+      expect(m.el.querySelector('app-activar-pc')).toBeNull();
+      expect(m.el.textContent).toContain(MENSAJE_NO_SE_PUDO_BORRAR);
     });
 
     it('con motivo suspendida explica que el administrador debe reactivarla y no ofrece borrar nada', async () => {

@@ -5,7 +5,7 @@ import { NotificacionServicio } from '@ui';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
 import { interceptorSesion } from '../sesion/sesion.interceptor';
 import { ALMACEN_IDENTIDAD, AlmacenIdentidad, IdentidadPc } from './almacen-identidad';
-import { ALGORITMO_DE_FIRMA, deBase64Url, exportarPublica, generarPar } from './claves';
+import { deBase64Url, exportarPublica, generarPar } from './claves';
 import {
   DispositivoServicio,
   MENSAJE_ACTIVACION_NO_VALIDA,
@@ -289,7 +289,7 @@ describe('DispositivoServicio (IT-017, SPEC-SYN-001 §5 y §6)', () => {
         ['verify'],
       );
       const valida = await crypto.subtle.verify(
-        ALGORITMO_DE_FIRMA,
+        { name: 'ECDSA', hash: 'SHA-256' },
         publica,
         deBase64Url(prueba.dispositivo.firma),
         new TextEncoder().encode(desafio),

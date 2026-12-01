@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@a
 import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL } from '@nucleo/sesion/mensajes';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import { MENSAJE_NO_SE_PUDO_BORRAR } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';
@@ -59,9 +60,15 @@ export class InicioSesion {
 
   /** Borra la identidad local (tras la confirmación) y la aplicación vuelve a pedir la activación. */
   protected async activarDeNuevo(): Promise<void> {
+    this.error.set(null);
     await this.dispositivo.olvidar();
-    this.motivoPc.set(null);
     this.confirmandoReactivacion.set(false);
+    if (!this.dispositivo.requiereActivacion()) {
+      // Igual que en terminal-no-autorizada: si no se pudo borrar, no se finge un borrado.
+      this.error.set(MENSAJE_NO_SE_PUDO_BORRAR);
+      return;
+    }
+    this.motivoPc.set(null);
   }
 
   protected async enviar(evento: Event): Promise<void> {

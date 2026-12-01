@@ -4,12 +4,7 @@ import { TestBed } from '@angular/core/testing';
 import { NotificacionServicio } from '@ui';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
 import { ALMACEN_IDENTIDAD, AlmacenIdentidad, IdentidadPc } from '../dispositivo/almacen-identidad';
-import {
-  ALGORITMO_DE_FIRMA,
-  deBase64Url,
-  exportarPublica,
-  generarPar,
-} from '../dispositivo/claves';
+import { deBase64Url, exportarPublica, generarPar } from '../dispositivo/claves';
 import { DispositivoServicio } from '../dispositivo/dispositivo.servicio';
 import { MENSAJE_TERMINAL } from './mensajes';
 import { interceptorSesion } from './sesion.interceptor';
@@ -101,7 +96,7 @@ async function verificarFirma(par: CryptoKeyPair, p: { desafio: string; firma: s
     ['verify'],
   );
   return crypto.subtle.verify(
-    ALGORITMO_DE_FIRMA,
+    { name: 'ECDSA', hash: 'SHA-256' },
     publica,
     deBase64Url(p.firma),
     new TextEncoder().encode(p.desafio),

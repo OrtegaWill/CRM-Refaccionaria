@@ -1,4 +1,5 @@
 import {
+  ALGORITMO_DE_CLAVE,
   ALGORITMO_DE_FIRMA,
   aBase64Url,
   deBase64Url,
@@ -50,7 +51,7 @@ describe('Par de claves de la PC (IT-017, SPEC-SYN-001 §5 y §9)', () => {
         ['verify'],
       );
       return crypto.subtle.verify(
-        ALGORITMO_DE_FIRMA,
+        { name: 'ECDSA', hash: 'SHA-256' },
         publica,
         deBase64Url(firma),
         new TextEncoder().encode(desafio),
@@ -87,7 +88,7 @@ describe('Par de claves de la PC (IT-017, SPEC-SYN-001 §5 y §9)', () => {
         ['verify'],
       );
       const sobreBytesDecodificados = await crypto.subtle.verify(
-        ALGORITMO_DE_FIRMA,
+        { name: 'ECDSA', hash: 'SHA-256' },
         publica,
         deBase64Url(firma),
         deBase64Url(desafio),
@@ -103,5 +104,12 @@ describe('Par de claves de la PC (IT-017, SPEC-SYN-001 §5 y §9)', () => {
       expect(texto).not.toMatch(/[+/=]/);
       expect(Array.from(deBase64Url(texto))).toEqual(Array.from(bytes));
     });
+  });
+});
+
+describe('Algoritmos fijados (SPEC-SYN-001 §5; ADR-016)', () => {
+  it('la clave es ECDSA P-256 y la firma ECDSA con SHA-256, con literales propios', () => {
+    expect(ALGORITMO_DE_CLAVE).toEqual({ name: 'ECDSA', namedCurve: 'P-256' });
+    expect(ALGORITMO_DE_FIRMA).toEqual({ name: 'ECDSA', hash: 'SHA-256' });
   });
 });
