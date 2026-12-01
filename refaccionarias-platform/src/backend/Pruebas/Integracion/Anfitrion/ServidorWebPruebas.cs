@@ -91,7 +91,11 @@ public sealed class ServidorWebPruebas : IDisposable
         using var cliente = fabrica.CreateClient();
 
         Assert.Equal(HttpStatusCode.NotFound, (await cliente.GetAsync("/")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await cliente.GetAsync("/api/v1/core/salud")).StatusCode);
+        // La API sigue atendiendo. No se llama a una ruta que toque la base: este anfitrión no tiene cadena de conexión, y un contexto de datos
+        // creado con una cadena vacía fijaría en todo el proceso un formato de identificador distinto de Binary16 (ADR-014 D3).
+        var api = await cliente.GetAsync("/api/v1/core/no-existe");
+        Assert.Equal(HttpStatusCode.NotFound, api.StatusCode);
+        Assert.Contains("core.ruta.no_existe", await api.Content.ReadAsStringAsync(), StringComparison.Ordinal);
     }
 
     [Fact(Timeout = 120_000)]
