@@ -415,7 +415,7 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
         var debil = await e.PublicarAsync("/api/v1/core/sesiones/contrasena", token, new { contrasenaActual = EscenarioDeSesion.Contrasena, contrasenaNueva = "corta" });
 
         AssertError(mala, HttpStatusCode.UnprocessableEntity, "regla-negocio", "core.usuario.contrasena_actual_incorrecta");
-        AssertError(debil, HttpStatusCode.UnprocessableEntity, "regla-negocio", "core.datos_invalidos");
+        AssertError(debil, HttpStatusCode.UnprocessableEntity, "regla-negocio", "core.usuario.contrasena_no_cumple_politica");
         AssertError(await e.ObtenerAsync(Cosa, token), HttpStatusCode.Forbidden, "acceso-denegado", "core.sesion.debe_cambiar_contrasena");
 
         var buena = await e.PublicarAsync("/api/v1/core/sesiones/contrasena", token, new { contrasenaActual = EscenarioDeSesion.Contrasena, contrasenaNueva = Nueva });
@@ -492,8 +492,9 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         var rutas = RutasDeLaApi(e);
 
-        // 35 de CORE y 4 del módulo de prueba. Agregar una ruta obliga a actualizar esta cuenta: es una decisión, no un descuido.
-        Assert.Equal(39, rutas.Count);
+        // 37 de CORE (IT-015 agregó verificar la contraseña y restablecerla) y 4 del módulo de prueba. Agregar una ruta obliga a
+        // actualizar esta cuenta: es una decisión, no un descuido.
+        Assert.Equal(41, rutas.Count);
         var sinSesion = rutas.Where(r => r.Acceso.SinSesion).Select(r => r.ToString()).Where(r => !r.Contains("/api/v1/prueba/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
         Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar"], sinSesion);
         Assert.All(rutas.Where(r => !r.Acceso.SinSesion), r => Assert.True(r.Acceso.SoloSesion || !string.IsNullOrWhiteSpace(r.Acceso.Permiso), r.ToString()));

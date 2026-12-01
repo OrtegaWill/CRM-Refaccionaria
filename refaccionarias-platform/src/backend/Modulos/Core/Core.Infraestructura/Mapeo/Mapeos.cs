@@ -121,6 +121,16 @@ internal sealed class MapeoDeUsuario : IEntityTypeConfiguration<Usuario>
         e.Property(x => x.IntentosFallidos).HasColumnName("intentos_fallidos").HasColumnType("int");
         e.Property(x => x.BloqueadoHasta).HasColumnName("bloqueado_hasta").HasColumnType("datetime(3)").HasConversion(ColumnasComunes.HoraUniversal);
         e.Property(x => x.DebeCambiarContrasena).HasColumnName("debe_cambiar_contrasena").HasColumnType("tinyint(1)");
+        e.Property(x => x.ResumenContrasenaAnterior).HasColumnName("resumen_contrasena_anterior").HasMaxLength(255)
+            .UseCollation("utf8mb4_bin");
+        e.Property(x => x.ContrasenaTemporalVenceEn).HasColumnName("contrasena_temporal_vence_en").HasColumnType("datetime(3)").HasConversion(ColumnasComunes.HoraUniversal);
+        e.Property(x => x.BloqueosDelDia).HasColumnName("bloqueos_del_dia").HasColumnType("int");
+        e.Property(x => x.DiaDeBloqueos).HasColumnName("dia_de_bloqueos").HasColumnType("date");
+        e.Property(x => x.BloqueadoPorIntentos).HasColumnName("bloqueado_por_intentos").HasColumnType("tinyint(1)");
+        e.Property(x => x.EmpresaOrigenId).HasColumnName("empresa_origen_id").HasColumnType("binary(16)");
+        e.HasIndex(x => x.EmpresaOrigenId).HasDatabaseName("ix_core_usuario_empresa_origen_id");
+        e.HasOne<Empresa>().WithMany().HasForeignKey(x => x.EmpresaOrigenId)
+            .HasConstraintName("fk_core_usuario_empresa_origen_id").OnDelete(DeleteBehavior.Restrict);
         e.HasIndex(x => new { x.OrganizacionId, x.NombreAcceso }).IsUnique()
             .HasDatabaseName("uq_core_usuario_organizacion_id_nombre_acceso");
         e.HasOne<Organizacion>().WithMany().HasForeignKey(x => x.OrganizacionId)
@@ -133,6 +143,8 @@ internal sealed class MapeoDeUsuario : IEntityTypeConfiguration<Usuario>
             t.HasCheckConstraint("ck_core_usuario_estado", "estado IN ('activo', 'bloqueado', 'desactivado')");
             t.HasCheckConstraint("ck_core_usuario_intentos_fallidos", "intentos_fallidos >= 0");
             t.HasCheckConstraint("ck_core_usuario_debe_cambiar_contrasena", "debe_cambiar_contrasena IN (0, 1)");
+            t.HasCheckConstraint("ck_core_usuario_bloqueos_del_dia", "bloqueos_del_dia >= 0");
+            t.HasCheckConstraint("ck_core_usuario_bloqueado_por_intentos", "bloqueado_por_intentos IN (0, 1)");
             t.HasCheckConstraint("ck_core_usuario_version", "version >= 1");
         });
     }

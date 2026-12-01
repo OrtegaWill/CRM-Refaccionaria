@@ -17,7 +17,7 @@ public sealed class ReglasDeAdministracionPruebas
 
     private static Sucursal Nueva() => Sucursal.Crear(Guid.NewGuid(), Guid.NewGuid(), "MATRIZ", "Matriz Ficticia", Ahora, Origen).Valor;
 
-    private static Usuario UsuarioNuevo() => Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), "ana", "Ana Ficticia", "resumen-ficticio", Ahora, Origen).Valor;
+    private static Usuario UsuarioNuevo() => Usuario.Crear(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "ana", "Ana Ficticia", "resumen-ficticio", Ahora.AddHours(48), Ahora, Origen).Valor;
 
     // ---- baja definitiva (DEC-075) ----
 
