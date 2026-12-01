@@ -38,7 +38,10 @@ function preparar(banderas: Entorno['banderas'] | null = { pcConParDeClaves: tru
   const almacen = new AlmacenEnMemoria();
   TestBed.configureTestingModule({
     providers: [
-      { provide: ENTORNO, useValue: { urlApi: API, tokenTerminal: null, banderas: banderas ?? undefined } },
+      {
+        provide: ENTORNO,
+        useValue: { urlApi: API, tokenTerminal: null, banderas: banderas ?? undefined },
+      },
       { provide: ALMACEN_IDENTIDAD, useValue: almacen },
       { provide: NotificacionServicio, useValue: { mostrar: () => undefined } },
       provideHttpClient(withInterceptors([interceptorSesion])),

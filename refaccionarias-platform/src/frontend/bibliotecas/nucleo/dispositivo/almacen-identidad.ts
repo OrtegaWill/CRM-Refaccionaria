@@ -33,6 +33,11 @@ export const ALMACEN_IDENTIDAD = new InjectionToken<AlmacenIdentidad>('ALMACEN_I
   factory: () => new AlmacenIndexedDb(),
 });
 
+/** El navegador ofrece IndexedDB (algunos la apagan en ventanas privadas). */
+export function indexedDbDisponible(): boolean {
+  return typeof globalThis.indexedDB === 'object' && globalThis.indexedDB !== null;
+}
+
 const BASE = 'plataforma-pc';
 const TIENDA = 'identidad';
 const CLAVE = 'pc';

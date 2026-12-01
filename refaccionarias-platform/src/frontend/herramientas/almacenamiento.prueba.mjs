@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { archivosDe } from './archivos.mjs';
-import { buscarAlmacenamiento, esExcepcion } from './almacenamiento.mjs';
+import { buscarAlmacenamiento, esExcepcion, EXCEPCIONES_POR_API } from './almacenamiento.mjs';
 
 describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio 2)', () => {
   const archivos = archivosDe(['bibliotecas/nucleo', 'aplicacion/src'], ['.ts', '.html']);
@@ -12,7 +12,7 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
 
   for (const a of archivos.filter((x) => !esExcepcion(x.ruta))) {
     it(`${a.ruta} no usa localStorage, sessionStorage, indexedDB, cookies ni caché`, () => {
-      expect(buscarAlmacenamiento(a.texto)).toEqual([]);
+      expect(buscarAlmacenamiento(a.texto, a.ruta)).toEqual([]);
     });
   }
 
@@ -22,6 +22,54 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
       'aplicacion/src/index.html',
       'bibliotecas/nucleo/tema/tema.servicio.ts',
     ]);
+  });
+
+  describe('IndexedDB, la única excepción de la identidad de la PC (IT-017, criterio 5)', () => {
+    const RUTA = 'bibliotecas/nucleo/dispositivo/almacen-identidad.ts';
+    const almacen = archivos.find((a) => a.ruta === RUTA);
+
+    it('solo un archivo tiene la excepción, y solo para indexedDB', () => {
+      expect(EXCEPCIONES_POR_API).toHaveLength(1);
+      expect(EXCEPCIONES_POR_API[0].apis).toEqual(['indexedDB']);
+      expect(EXCEPCIONES_POR_API[0].ruta.test(RUTA)).toBe(true);
+    });
+
+    it('el almacén de la identidad existe, usa indexedDB y la herramienta lo permite', () => {
+      expect(almacen).toBeDefined();
+      expect(/\bindexedDB\b/.test(almacen.texto)).toBe(true);
+      expect(buscarAlmacenamiento(almacen.texto, RUTA)).toEqual([]);
+    });
+
+    it('en ese mismo archivo siguen prohibidos localStorage, sessionStorage, cookies y caché', () => {
+      for (const api of ['localStorage', 'sessionStorage', 'document.cookie', "caches.open('x')"]) {
+        const texto = `${almacen.texto}\n${api}.x;`;
+        expect(buscarAlmacenamiento(texto, RUTA).length).toBeGreaterThan(0);
+      }
+    });
+
+    it('indexedDB sigue prohibido en cualquier otro archivo', () => {
+      for (const ruta of [
+        'bibliotecas/nucleo/dispositivo/dispositivo.servicio.ts',
+        'bibliotecas/nucleo/sesion/sesion.servicio.ts',
+        'aplicacion/src/app/app.ts',
+      ]) {
+        expect(buscarAlmacenamiento('indexedDB.open("x")', ruta).map((h) => h.api)).toEqual([
+          'indexedDB',
+        ]);
+      }
+      // Con la ruta del almacén no cuenta, pero con otro nombre parecido sí.
+      expect(
+        buscarAlmacenamiento('indexedDB.open("x")', 'bibliotecas/nucleo/dispositivo/otro.ts'),
+      ).toHaveLength(1);
+    });
+
+    it('lo que se guarda no tiene lugar para tokens, permisos ni contraseñas', () => {
+      const interfaz =
+        /export interface IdentidadPc \{([\s\S]*?)\n\}/.exec(almacen.texto)?.[1] ?? '';
+      const campos = [...interfaz.matchAll(/readonly (\w+):/g)].map((m) => m[1]);
+      expect(campos.sort()).toEqual(['dispositivoId', 'par', 'sucursal', 'tipo']);
+      expect(almacen.texto).not.toMatch(/\btoken\b|contrasena|permiso/i);
+    });
   });
 
   describe('el detector', () => {

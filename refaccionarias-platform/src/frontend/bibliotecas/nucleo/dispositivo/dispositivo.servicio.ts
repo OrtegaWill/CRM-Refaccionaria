@@ -8,6 +8,7 @@ import {
   IdentidadPc,
   SucursalDeLaPc,
   TipoDispositivo,
+  indexedDbDisponible,
 } from './almacen-identidad';
 import { exportarPublica, firmarDesafio, generarPar } from './claves';
 
@@ -125,7 +126,7 @@ export class DispositivoServicio {
 
   /** IndexedDB existe (algunos navegadores lo apagan en ventanas privadas). */
   almacenDisponible(): boolean {
-    return typeof globalThis.indexedDB === 'object' && globalThis.indexedDB !== null;
+    return indexedDbDisponible();
   }
 
   /** Lee la identidad guardada. Sin bandera no hace nada. Un fallo del almacén equivale a no tener identidad. */
