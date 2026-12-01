@@ -1,9 +1,16 @@
 <div class="region" aria-live="polite" aria-atomic="true">
   @for (n of visibles(); track n.id) {
-    <div class="nota">
+    <div
+      class="nota"
+      (pointerenter)="servicio.pausar('cursor')"
+      (pointerleave)="servicio.reanudar('cursor')"
+      (focusin)="servicio.pausar('foco')"
+      (focusout)="servicio.reanudar('foco')"
+    >
       <span class="texto">{{ n.texto }}</span>
       @if (servicio.enEspera() > 0) {
-        <span class="espera">+{{ servicio.enEspera() }}</span>
+        <span class="espera" aria-hidden="true">+{{ servicio.enEspera() }}</span>
+        <span class="solo-lector">{{ textoEspera() }}</span>
       }
       <button
         uiBoton

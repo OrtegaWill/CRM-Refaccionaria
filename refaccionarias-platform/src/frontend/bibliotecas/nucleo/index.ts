@@ -1,2 +1,49 @@
 export { CLAVE_TEMA, TemaServicio } from './tema/tema.servicio';
 export type { Tema } from './tema/tema.servicio';
+export { ENTORNO } from './configuracion/entorno';
+export type { Entorno } from './configuracion/entorno';
+export {
+  MENSAJE_CREDENCIALES,
+  MENSAJE_SERVIDOR,
+  MENSAJE_SESION_VENCIDA,
+  MENSAJE_SIN_PERMISO,
+  MENSAJE_SIN_RED,
+  MENSAJE_TERMINAL,
+} from './sesion/mensajes';
+export {
+  CODIGO_TERMINAL_NO_AUTORIZADA,
+  INTERVALO_MINIMO_RENOVACION_MS,
+  MARGEN_RENOVACION_MS,
+  REINTENTO_RENOVACION_MS,
+  SesionServicio,
+  esRutaDeSesion,
+} from './sesion/sesion.servicio';
+export { interceptorSesion } from './sesion/sesion.interceptor';
+export type {
+  EstadoSesion,
+  FalloInicio,
+  MotivoCierre,
+  ResultadoInicio,
+  ResultadoRenovacion,
+} from './sesion/sesion.tipos';
+export { AtajosServicio, TECLAS_RESERVADAS, normalizarTecla } from './atajos/atajos.servicio';
+export type { AlcanceAtajo, AtajoVisible, OpcionesAtajo } from './atajos/atajos.servicio';
+export {
+  ConexionServicio,
+  ESPERA_SALUD_MS,
+  INTERVALO_SALUD_FALLA_MS,
+  INTERVALO_SALUD_MS,
+} from './conexion/conexion.servicio';
+export type { EstadoConexion, RespuestaSalud } from './conexion/conexion.servicio';
+export { EVENTOS_DE_ACTIVIDAD, InactividadServicio } from './inactividad/inactividad.servicio';
+export { ComandosServicio, simplificar } from './comandos/comandos.servicio';
+export type { Comando } from './comandos/comandos.servicio';
+export {
+  LOCALIDAD,
+  MONEDA,
+  formatearFecha,
+  formatearFechaHora,
+  formatearMoneda,
+  formatearNumero,
+  provideFormatoMexico,
+} from './formato/formato';

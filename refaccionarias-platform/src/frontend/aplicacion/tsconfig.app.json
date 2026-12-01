@@ -4,5 +4,5 @@
     "types": []
   },
   "include": ["src/**/*.ts", "../bibliotecas/**/*.ts"],
-  "exclude": ["src/**/*.spec.ts", "../bibliotecas/**/*.spec.ts"]
+  "exclude": ["src/**/*.spec.ts", "src/pruebas/**", "../bibliotecas/**/*.spec.ts"]
 }

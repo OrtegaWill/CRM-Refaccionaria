@@ -2,7 +2,7 @@
   position: fixed;
   right: var(--space-4);
   bottom: calc(var(--statusbar-height) + var(--space-4));
-  z-index: 1100;
+  z-index: var(--z-notificacion);
   pointer-events: none;
 }
 
@@ -32,6 +32,16 @@
   color: var(--text-3);
   font: var(--text-small);
   font-variant-numeric: tabular-nums;
+}
+
+/* Mismo texto oculto que el de busqueda y esqueleto. */
+.solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @keyframes ui-notificacion-entra {

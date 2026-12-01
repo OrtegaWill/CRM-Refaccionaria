@@ -1,0 +1,24 @@
+<main class="pantalla">
+  <form class="tarjeta" novalidate (submit)="enviar($event)" aria-labelledby="titulo-inicio">
+    <h1 id="titulo-inicio" class="titulo">Iniciar sesión</h1>
+
+    @if (motivo(); as texto) {
+      <ui-aviso tono="informacion">{{ texto }}</ui-aviso>
+    }
+    @if (error(); as texto) {
+      <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
+    }
+
+    <ui-campo etiqueta="Usuario" [(valor)]="usuario" [error]="errorUsuario()" />
+    <ui-campo
+      etiqueta="Contraseña"
+      tipo="password"
+      [(valor)]="contrasena"
+      [error]="errorContrasena()"
+    />
+
+    <button uiBoton type="submit" variante="primario" tamano="tactil" [disabled]="enviando()">
+      {{ enviando() ? 'Entrando…' : 'Entrar' }}
+    </button>
+  </form>
+</main>

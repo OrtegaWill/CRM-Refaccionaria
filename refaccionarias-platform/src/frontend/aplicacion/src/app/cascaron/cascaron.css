@@ -31,11 +31,53 @@
   flex: 1;
 }
 
+.usuario-nombre {
+  color: var(--text-2);
+  font: var(--text-body);
+}
+
 .riel {
   grid-area: riel;
   width: var(--rail-width);
+  overflow-y: auto;
   border-right: 1px solid var(--border);
   background: var(--surface);
+}
+
+.secciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: var(--space-2);
+  list-style: none;
+}
+
+.seccion {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-1);
+  border-radius: var(--radius-md);
+  color: var(--text-2);
+  font: var(--text-small);
+  text-decoration: none;
+}
+
+.seccion:hover {
+  background: var(--surface-3);
+}
+
+.seccion.activa {
+  background: var(--surface-3);
+  color: var(--text);
+  font-weight: 600;
+}
+
+.seccion:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
 }
 
 .area-trabajo {
@@ -45,7 +87,18 @@
   padding: var(--space-6);
 }
 
+.area-trabajo > ui-aviso {
+  display: block;
+  margin-bottom: var(--space-4);
+}
+
+.atajo {
+  margin-right: var(--space-4);
+}
+
 .barra-estado {
+  display: flex;
+  align-items: center;
   grid-area: estado;
   height: var(--statusbar-height);
   padding: 0 var(--space-4);

@@ -242,7 +242,10 @@
     <button uiBoton (click)="notificarEnCola()">Mostrar dos en cola</button>
     <button uiBoton (click)="notificarReemplazando()">Reemplazar las demás</button>
   </div>
-  <p class="nota">Dura 3 segundos, no toma el foco y se anuncia a los lectores de pantalla.</p>
+  <p class="nota">
+    Dura 3 segundos, no toma el foco y se anuncia a los lectores de pantalla. Se detiene mientras el
+    cursor o el foco están encima. La región ui-notificaciones está en el cascarón, una sola vez.
+  </p>
 </section>
 
 <section aria-labelledby="m-superposiciones">
@@ -319,5 +322,3 @@
     </div>
   </div>
 </ng-template>
-
-<ui-notificaciones />

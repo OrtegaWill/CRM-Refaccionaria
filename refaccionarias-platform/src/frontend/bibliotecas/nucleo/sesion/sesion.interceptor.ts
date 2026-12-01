@@ -1,0 +1,93 @@
+import {
+  HttpContextToken,
+  HttpErrorResponse,
+  HttpEvent,
+  HttpHandlerFn,
+  HttpInterceptorFn,
+  HttpRequest,
+} from '@angular/common/http';
+import { inject } from '@angular/core';
+import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
+import { NotificacionServicio } from '@ui';
+import { ConexionServicio } from '../conexion/conexion.servicio';
+import { ENTORNO } from '../configuracion/entorno';
+import { MENSAJE_SIN_PERMISO } from './mensajes';
+import {
+  CODIGO_TERMINAL_NO_AUTORIZADA,
+  SesionServicio,
+  codigoDeError,
+  esRutaDeSesion,
+} from './sesion.servicio';
+
+/** Marca la petición que ya se reintentó tras renovar: nunca se reintenta dos veces. */
+const REINTENTADA = new HttpContextToken<boolean>(() => false);
+
+function idDeCorrelacion(): string {
+  return (
+    globalThis.crypto?.randomUUID?.() ??
+    `c-${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
+  );
+}
+
+/**
+ * Interceptor de la API (IT-012). Solo toca las peticiones a `urlApi`: a otro destino jamás
+ * se le manda el token.
+ * - Agrega `X-Correlacion` (si no lo trae), `X-Dispositivo` (si el entorno tiene token de terminal)
+ *   y `Authorization: Bearer` (salvo en iniciar y renovar sesión, o si la petición ya lo trae).
+ * - 401 fuera de las rutas de sesión: renueva una sola vez y reintenta una sola vez; si la
+ *   renovación se rechaza, la sesión se cierra y la aplicación muestra el inicio de sesión.
+ * - 403 de terminal no autorizada: cierra la sesión local; otro 403 es falta de permiso y se avisa.
+ */
+export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
+  const entorno = inject(ENTORNO);
+  if (req.url !== entorno.urlApi && !req.url.startsWith(`${entorno.urlApi}/`))
+    return siguiente(req);
+
+  const sesion = inject(SesionServicio);
+  const conexion = inject(ConexionServicio);
+  const notificaciones = inject(NotificacionServicio);
+
+  const preparar = (r: HttpRequest<unknown>): HttpRequest<unknown> => {
+    const cabeceras: Record<string, string> = {};
+    if (!r.headers.has('X-Correlacion')) cabeceras['X-Correlacion'] = idDeCorrelacion();
+    if (entorno.tokenTerminal) cabeceras['X-Dispositivo'] = entorno.tokenTerminal;
+    const acceso = sesion.tokenDeAcceso();
+    if (acceso && !r.headers.has('Authorization') && !esRutaDeSesion(r.url, entorno.urlApi)) {
+      cabeceras['Authorization'] = `Bearer ${acceso}`;
+    }
+    return r.clone({ setHeaders: cabeceras });
+  };
+
+  const enviar = (r: HttpRequest<unknown>, next: HttpHandlerFn): Observable<HttpEvent<unknown>> => {
+    const preparada = preparar(r);
+    const tokenUsado = preparada.headers.get('Authorization')?.replace(/^Bearer /, '');
+    return next(preparada).pipe(
+      catchError((e: unknown) => {
+        if (!(e instanceof HttpErrorResponse)) return throwError(() => e);
+        if (e.status === 0 && !r.url.endsWith('/core/salud')) conexion.reportarFallaDeRed();
+        const propia =
+          esRutaDeSesion(r.url, entorno.urlApi) ||
+          (r.method === 'DELETE' && r.url.endsWith('/core/sesiones'));
+        if (e.status === 401 && !propia && tokenUsado !== undefined) {
+          if (r.context.get(REINTENTADA)) {
+            sesion.cerrarLocal('vencida');
+            return throwError(() => e);
+          }
+          return from(sesion.renovar(tokenUsado)).pipe(
+            switchMap((resultado) => {
+              if (resultado !== 'renovada') return throwError(() => e);
+              r.context.set(REINTENTADA, true);
+              return enviar(r, next);
+            }),
+          );
+        }
+        if (e.status === 403 && !propia) {
+          if (codigoDeError(e) === CODIGO_TERMINAL_NO_AUTORIZADA) sesion.cerrarLocal('terminal');
+          else notificaciones.mostrar(MENSAJE_SIN_PERMISO);
+        }
+        return throwError(() => e);
+      }),
+    );
+  };
+  return enviar(req, siguiente);
+};

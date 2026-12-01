@@ -1,0 +1,49 @@
+<div class="paleta">
+  <label class="solo-lector" [attr.for]="idEntrada">Escribe el nombre de un comando</label>
+  <input
+    class="entrada"
+    type="text"
+    role="combobox"
+    autocomplete="off"
+    aria-expanded="true"
+    aria-autocomplete="list"
+    placeholder="Escribe un comando…"
+    [id]="idEntrada"
+    [attr.aria-controls]="idLista"
+    [attr.aria-activedescendant]="resultados().length > 0 ? idOpcion(activo()) : null"
+    [value]="texto()"
+    (input)="alEscribir($event)"
+    (keydown)="alTeclear($event)"
+  />
+  <ul
+    class="lista"
+    role="listbox"
+    aria-label="Comandos"
+    [id]="idLista"
+    (mousedown)="$event.preventDefault()"
+  >
+    @for (c of resultados(); track c.id; let i = $index) {
+      <li
+        class="opcion"
+        role="option"
+        [id]="idOpcion(i)"
+        [attr.aria-selected]="i === activo()"
+        [attr.data-activa]="i === activo() ? '' : null"
+        tabindex="-1"
+        (click)="elegir(c)"
+        (keydown)="alTeclear($event)"
+      >
+        <span class="titulo">{{ c.titulo }}</span>
+        @if (c.grupo) {
+          <span class="grupo">{{ c.grupo }}</span>
+        }
+        @if (c.atajo) {
+          <kbd uiTecla>{{ c.atajo }}</kbd>
+        }
+      </li>
+    }
+  </ul>
+  @if (resultados().length === 0) {
+    <p class="vacio" role="status">No hay comandos que coincidan con «{{ texto() }}».</p>
+  }
+</div>

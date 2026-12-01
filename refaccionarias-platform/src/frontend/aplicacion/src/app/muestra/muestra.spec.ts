@@ -1,7 +1,18 @@
+import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { NotificacionServicio, SuperposicionServicio } from '@ui';
+import { NotificacionServicio, Notificaciones, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { Muestra } from './muestra';
+
+/**
+ * La región de notificaciones ya no es de la muestra: la pone el cascarón una sola vez (IT-012).
+ * Aquí se monta junto a la muestra, como en la aplicación.
+ */
+@Component({
+  imports: [Muestra, Notificaciones],
+  template: '<app-muestra /><ui-notificaciones />',
+})
+class Anfitrion {}
 
 /** Cuántos botones primarios hay dentro de cada zona (IT-006, M-6). */
 function primariosPorZona(raiz: ParentNode): number[] {
@@ -12,7 +23,7 @@ function primariosPorZona(raiz: ParentNode): number[] {
 
 describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
   it('muestra cada componente y axe no marca violaciones', async () => {
-    const f = TestBed.createComponent(Muestra);
+    const f = TestBed.createComponent(Anfitrion);
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
     expect(el.querySelectorAll('button[uiBoton]').length).toBeGreaterThanOrEqual(10);
@@ -39,7 +50,7 @@ describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
   });
 
   it('el botón de la muestra muestra una notificación breve en la región aria-live (IT-010)', () => {
-    const f = TestBed.createComponent(Muestra);
+    const f = TestBed.createComponent(Anfitrion);
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
     const boton = el.querySelector('#m-notificacion ~ .fila button') as HTMLButtonElement;
@@ -54,7 +65,7 @@ describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
   });
 
   it('un solo botón primario por zona, y ningún primario fuera de una zona (M-6, criterio 10)', () => {
-    const f = TestBed.createComponent(Muestra);
+    const f = TestBed.createComponent(Anfitrion);
     f.detectChanges();
     const el: HTMLElement = f.nativeElement;
     const porZona = primariosPorZona(el);
@@ -66,7 +77,7 @@ describe('Muestra del Design System (IT-002, T5; IT-006, T6)', () => {
   });
 
   it('el panel, el diálogo y la confirmación de la muestra también tienen un primario por zona', async () => {
-    const f = TestBed.createComponent(Muestra);
+    const f = TestBed.createComponent(Anfitrion);
     f.detectChanges();
     const botones = Array.from(
       f.nativeElement.querySelectorAll('#m-superposiciones ~ .fila button'),

@@ -1,0 +1,31 @@
+<div class="bloqueo" role="dialog" aria-modal="true" aria-labelledby="titulo-bloqueo">
+  <form class="tarjeta" novalidate (submit)="desbloquear($event)">
+    <h2 id="titulo-bloqueo" class="titulo">Pantalla bloqueada</h2>
+    <p class="texto">
+      Se bloqueó por inactividad. Lo que tenías capturado sigue aquí. Escribe la contraseña de
+      <strong>{{ sesion.usuario() }}</strong> para continuar.
+    </p>
+
+    @if (error(); as texto) {
+      <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
+    }
+
+    <label class="etiqueta" for="contrasena-bloqueo">Contraseña</label>
+    <input
+      #campo
+      id="contrasena-bloqueo"
+      class="entrada"
+      type="password"
+      autocomplete="current-password"
+      [value]="contrasena()"
+      (input)="contrasena.set($any($event.target).value)"
+    />
+
+    <div class="acciones">
+      <button uiBoton type="submit" variante="primario" [disabled]="enviando()">Desbloquear</button>
+      <button uiBoton type="button" variante="fantasma" (click)="sesion.cerrar()">
+        Cerrar sesión
+      </button>
+    </div>
+  </form>
+</div>

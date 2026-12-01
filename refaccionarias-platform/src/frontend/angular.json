@@ -52,6 +52,10 @@
                 {
                   "replace": "aplicacion/src/app/muestra.rutas.ts",
                   "with": "aplicacion/src/app/muestra.rutas.desarrollo.ts"
+                },
+                {
+                  "replace": "aplicacion/src/app/entorno.ts",
+                  "with": "aplicacion/src/app/entorno.desarrollo.ts"
                 }
               ]
             }
@@ -60,6 +64,9 @@
         },
         "serve": {
           "builder": "@angular/build:dev-server",
+          "options": {
+            "proxyConfig": "aplicacion/proxy.conf.json"
+          },
           "configurations": {
             "production": {
               "buildTarget": "aplicacion:build:production"
