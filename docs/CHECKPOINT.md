@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: integradas IT-019 (`321dc93`) e IT-020 (`06bed42`), con Windows y Ubuntu en verde. IT-018 aprobada por el revisor; la corrección de Windows (`876de6c`) está actualizada con main (`975fd7c`) y su pull request 20 está marcado listo, con la CI en curso. Al quedar en verde se fusiona y entra **el aprobador de la ola** (IT-015 a IT-020). Reglas nuevas de hoy: DEC-104 a DEC-110. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-018 integrada (`82fcebe`); la ola IT-015 a IT-020 está completa y el **aprobador de la ola** hace una demo de punta a punta. En curso: IT-021 (programador-1, CORE-002 en el servidor y el anfitrión para el instalador) e IT-022 (programador-2, instalador). TER-001, CAT-001 e INS-001 aprobadas (DEC-111). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Diecinueve iteraciones están integradas**, de IT-001 a IT-017, IT-019 e IT-020:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Veinte iteraciones están integradas**, de IT-001 a IT-020:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,7 +248,6 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
   | IT-021 SPEC-CORE-002 en el servidor y bandeja de salida | programador-1 | Programando, encadenada sobre IT-018 | `iter/IT-021-core002-servidor` (`/root/wt/IT-021`) |
   | IT-022 Instalador del servidor de sucursal | programador-2 | Programando | `iter/IT-022-instalador` (`/root/wt/IT-022`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
@@ -269,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (111 decisiones, DEC-001 a DEC-111).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (112 decisiones, DEC-001 a DEC-112).
 
 ### CONFIRMADO o APROBADO
 

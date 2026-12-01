@@ -18,5 +18,10 @@
     <ProjectReference Include="../../Modulos/Core/Core.Aplicacion/Plataforma.Core.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Core/Core.Infraestructura/Plataforma.Core.Infraestructura.csproj" />
     <ProjectReference Include="../../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Sincronizacion/Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Sincronizacion/Sincronizacion.Dominio/Plataforma.Sincronizacion.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Sincronizacion/Sincronizacion.Aplicacion/Plataforma.Sincronizacion.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Sincronizacion/Sincronizacion.Infraestructura/Plataforma.Sincronizacion.Infraestructura.csproj" />
+    <ProjectReference Include="../../Modulos/Sincronizacion/Sincronizacion.Api/Plataforma.Sincronizacion.Api.csproj" />
   </ItemGroup>
 </Project>

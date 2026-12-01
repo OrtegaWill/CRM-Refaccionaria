@@ -25,5 +25,13 @@ public static class DeclaracionCore
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: [],
-        Permisos: [PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, PermisosDeCore.RolAdministrar]);
+        Permisos:
+        [
+            new(PermisosDeCore.SucursalAdministrar, "Administrar empresas y sucursales", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCore.UsuarioAdministrar, "Administrar usuarios y sus asignaciones de rol", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCore.RolAdministrar, "Administrar roles y sus permisos", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
+        ]);
+
+    /// <summary>Nombre del rol semilla que trae los permisos de administración (core/0003).</summary>
+    public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 }

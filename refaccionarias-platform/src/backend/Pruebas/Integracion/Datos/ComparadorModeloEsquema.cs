@@ -28,11 +28,12 @@ public static class ComparadorModeloEsquema
 
         var tablasEnBase = (await Leer(conexion, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'"))
             .Select(f => f[0]).Where(t => t.StartsWith(prefijoModulo, StringComparison.Ordinal) && !tablasDeControl.Contains(t)).ToHashSet();
-        var tablasEnModelo = modelo.Tables.Select(t => t.Name).ToHashSet();
+        // Las tablas de otro módulo que el modelo mapea solo como destino de una llave foránea no se comparan aquí.
+        var tablasEnModelo = modelo.Tables.Select(t => t.Name).Where(t => t.StartsWith(prefijoModulo, StringComparison.Ordinal)).ToHashSet();
         diferencias.AddRange(tablasEnModelo.Except(tablasEnBase).Select(t => $"Tabla {t}: está en el modelo y no en la base."));
         diferencias.AddRange(tablasEnBase.Except(tablasEnModelo).Select(t => $"Tabla {t}: está en la base y no en el modelo."));
 
-        foreach (var tabla in modelo.Tables.Where(t => tablasEnBase.Contains(t.Name)))
+        foreach (var tabla in modelo.Tables.Where(t => tablasEnBase.Contains(t.Name) && tablasEnModelo.Contains(t.Name)))
         {
             await CompararTablaAsync(tabla, conexion, diferencias);
         }

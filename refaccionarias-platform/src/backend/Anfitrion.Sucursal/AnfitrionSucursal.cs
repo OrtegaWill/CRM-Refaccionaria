@@ -42,7 +42,8 @@ public static class AnfitrionSucursal
         constructor.Services.AddHostedService<VerificadorArranque>();
         constructor.Services.AddHostedService<VerificadorDeDispositivoAlArrancar>();
 
-        // La terminal de desarrollo solo existe mientras no haya SYN, y solo en desarrollo y pruebas (IT-005 P1).
+        // La terminal de desarrollo (token fijo) solo existe en desarrollo y pruebas. En producción las PC reales las identifica SYN
+        // por su identificador y las prueba por su par de claves (ADR-016, IT-018): el servidor arranca sin ninguna terminal registrada.
         if (VerificadorDeDispositivoAlArrancar.EsEntornoDeDesarrollo(constructor.Environment))
         {
             CoreModulo.AgregarDispositivoDeDesarrolloDeCore(constructor.Services);

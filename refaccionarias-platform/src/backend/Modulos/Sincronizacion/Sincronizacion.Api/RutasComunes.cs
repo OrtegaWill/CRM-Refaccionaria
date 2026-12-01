@@ -1,0 +1,130 @@
+using System.Text.Encodings.Web;
+using System.Text.Json;
+using System.Text.Json.Serialization;
+using Microsoft.AspNetCore.Http;
+using Plataforma.Compartido;
+using Plataforma.Sincronizacion.Aplicacion;
+using Plataforma.Sincronizacion.Dominio;
+
+namespace Plataforma.Sincronizacion.Api;
+
+/// <summary>Cuerpo de error de catalogo-api §1. <c>motivo</c> solo viaja en el 403 de una PC registrada que no está autorizada.</summary>
+internal sealed record CuerpoDeError(
+    string Tipo,
+    string Codigo,
+    string Mensaje,
+    IReadOnlyList<DetalleError> Detalle,
+    string Correlacion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Motivo = null);
+
+/// <summary>
+/// Piezas comunes de las rutas de SYN: lectura del cuerpo, formato de error del catálogo y paginación. Todo error de regla se traduce
+/// igual que en CORE: 404 si el recurso no existe en la sucursal de la sesión, 409 si cambió o la transición no se permite, 422 si una
+/// regla de negocio o una validación se incumple.
+/// </summary>
+internal static class RutasComunes
+{
+    public const string TipoPeticion = "peticion-mal-formada";
+    public const string TipoAcceso = "acceso-denegado";
+    public const string TipoNoEncontrado = "no-encontrado";
+    public const string TipoConflicto = "conflicto";
+    public const string TipoRegla = "regla-negocio";
+
+    public const int LimiteDeCuerpo = 16 * 1024;
+
+    public static readonly JsonSerializerOptions OpcionesJson = new(JsonSerializerDefaults.Web)
+    {
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    public static async Task<T?> LeerAsync<T>(HttpContext http, CancellationToken cancelacion)
+        where T : class
+    {
+        if (!http.Request.HasJsonContentType())
+        {
+            return null;
+        }
+
+        try
+        {
+            return await http.Request.ReadFromJsonAsync<T>(OpcionesJson, cancelacion);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+        catch (BadHttpRequestException)
+        {
+            return null;
+        }
+    }
+
+    public static IResult Json(object cuerpo, int estado = StatusCodes.Status200OK) => Results.Json(cuerpo, OpcionesJson, statusCode: estado);
+
+    public static IResult Creado(string ubicacion, object cuerpo) => new ResultadoCreado(cuerpo, ubicacion);
+
+    public static IResult PeticionMalFormada(HttpContext http) =>
+        Error(http, StatusCodes.Status400BadRequest, TipoPeticion, ErroresSincronizacion.PeticionMalFormada());
+
+    public static IResult Error(HttpContext http, int estado, string tipo, ErrorRegla error, string? motivo = null)
+    {
+        var correlacion = http.Response.Headers["X-Correlacion"].ToString();
+        return Results.Json(new CuerpoDeError(tipo, error.Codigo, error.Mensaje, error.Detalle, correlacion, motivo), OpcionesJson, statusCode: estado);
+    }
+
+    /// <summary>Traduce el error de un caso de uso a su respuesta: 404, 409 o 422.</summary>
+    public static IResult ErrorDeRegla(HttpContext http, ErrorRegla error) => error.Codigo switch
+    {
+        ErroresSincronizacion.CodigoNoExiste => Error(http, StatusCodes.Status404NotFound, TipoNoEncontrado, error),
+        ErroresSincronizacion.CodigoVersionObsoleta or ErroresSincronizacion.CodigoTransicionInvalida =>
+            Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),
+        ErroresSincronizacion.CodigoPeticionMalFormada => Error(http, StatusCodes.Status400BadRequest, TipoPeticion, error),
+        _ => Error(http, StatusCodes.Status422UnprocessableEntity, TipoRegla, error),
+    };
+
+    public static IResult Respuesta<T>(HttpContext http, Resultado<T> resultado, int estado = StatusCodes.Status200OK)
+        where T : notnull =>
+        resultado.EsCorrecto ? Json(resultado.Valor, estado) : ErrorDeRegla(http, resultado.Error!);
+
+    /// <summary>Lee <c>?pagina=</c> y <c>?tamano=</c>. Un valor que no es entero positivo hace la petición inválida.</summary>
+    public static bool TryLeerPagina(HttpContext http, out ParametrosDePagina pagina)
+    {
+        pagina = ParametrosDePagina.Normalizar(null, null);
+        int? numero = null;
+        int? tamano = null;
+        if (http.Request.Query.TryGetValue("pagina", out var p))
+        {
+            if (!EsEnteroPositivo(p.ToString(), out var n))
+            {
+                return false;
+            }
+
+            numero = n;
+        }
+
+        if (http.Request.Query.TryGetValue("tamano", out var t))
+        {
+            if (!EsEnteroPositivo(t.ToString(), out var m))
+            {
+                return false;
+            }
+
+            tamano = m;
+        }
+
+        pagina = ParametrosDePagina.Normalizar(numero, tamano);
+        return true;
+    }
+
+    private static bool EsEnteroPositivo(string texto, out int valor) =>
+        int.TryParse(texto, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out valor) && valor >= 1;
+
+    private sealed class ResultadoCreado(object cuerpo, string ubicacion) : IResult
+    {
+        public Task ExecuteAsync(HttpContext httpContext)
+        {
+            httpContext.Response.Headers.Location = ubicacion;
+            return Results.Json(cuerpo, OpcionesJson, statusCode: StatusCodes.Status201Created).ExecuteAsync(httpContext);
+        }
+    }
+}

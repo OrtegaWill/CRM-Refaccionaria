@@ -33,7 +33,8 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Guid UsuarioDeA,
         Guid UsuarioDeB,
         Guid AsignacionEnA,
-        Guid AsignacionEnB) : IDisposable
+        Guid AsignacionEnB,
+        Guid UsuarioSoloDeA) : IDisposable
     {
         public void Dispose() => E.Dispose();
     }
@@ -73,7 +74,9 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         await e.EjecutarAsync(
             "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
             + $"(UUID_TO_BIN('{asignacionEnB}'), UUID_TO_BIN('{multiple.Id}'), UUID_TO_BIN('{rolEnB.Id}'), 'empresa', UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UTC_TIMESTAMP(3))");
-        return new Mundo(e, tokenA, tokenB, multiple.Id, rolA.Id, rolB.Id, rolO2.Id, empresaO2.Id, sucursalO2.Id, usuarioO2.Id, multiple.Id, usuarioA.Id, usuarioB.Id, enA.Id, asignacionEnB);
+        // Un usuario que solo tiene roles en la empresa uno: el administrador de la uno sí puede administrarlo (DEC-102); el «múltiple» no.
+        var soloDeA = await e.CrearUsuarioAsync("solo-de-a");
+        return new Mundo(e, tokenA, tokenB, multiple.Id, rolA.Id, rolB.Id, rolO2.Id, empresaO2.Id, sucursalO2.Id, usuarioO2.Id, multiple.Id, usuarioA.Id, usuarioB.Id, enA.Id, asignacionEnB, soloDeA.Id);
     }
 
     private static Func<HttpMethod, string, object?, Task<RespuestaDeAislamiento>> Enviador(Mundo m, string token, string? terminal = EscenarioDeSesion.LaDeDesarrollo) =>
@@ -156,7 +159,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         string[] ajenos = [m.UsuarioDeB.ToString(), m.UsuarioO2.ToString()];
         var operaciones = OperacionesDeUsuarios(m.RolA, EscenarioDeSesion.EmpresaId);
 
-        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioPropio.ToString());
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioSoloDeA.ToString());
         await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, operaciones, ajenos, Fotografia(m));
     }
 
@@ -168,7 +171,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         string[] ajenos = [m.UsuarioDeA.ToString(), m.UsuarioO2.ToString()];
         var operaciones = OperacionesDeUsuarios(m.RolB, EscenarioDeSesion.OtraEmpresaId);
 
-        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioMultiple.ToString());
+        await PlantillaDeAislamiento.ExigirNoEncontradoAsync(enviar, operaciones, ajenos, m.UsuarioDeB.ToString()); // DEC-102: el usuario de las dos empresas ya no es «propio» para quien administra solo B.
         await PlantillaDeAislamiento.ExigirQueNadaCambioAsync(enviar, operaciones, ajenos, Fotografia(m));
     }
 

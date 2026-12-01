@@ -12,12 +12,12 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-CORE-001 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
-| FR-CORE-002 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
-| FR-CORE-003 | E1 | BR-CORE-005 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | | |
-| FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
-| FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
-| FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-016 (cliente) | `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-001 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | IT-004 (servidor); IT-016 (cliente) | `Modulos/Core/`; `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-002 | E1 | BR-CORE-001 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | IT-004 (servidor); IT-016 (cliente) | `Modulos/Core/`; `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-003 | E1 | BR-CORE-005 | US-CORE-001 | SPEC-CORE-001 | CP-CORE-50 | IT-004 (servidor); IT-016 (cliente) | `Modulos/Core/`; `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-004 | E1 | BR-CORE-010 | US-CORE-002 | SPEC-CORE-001 | CP-CORE-51 | IT-015 (servidor); IT-016 (cliente) | `Modulos/Core/Core.Dominio/`, `database/migrations/core/0004`; `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-005 | E1 | BR-CORE-010 | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-015 (servidor); IT-016 (cliente) | `Modulos/Core/Core.Dominio/`, `database/migrations/core/0004`; `aplicacion/src/app/administracion/usuarios/` |
+| FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-015 (servidor); IT-016 (cliente) | `Modulos/Core/Core.Dominio/`, `database/migrations/core/0004`; `aplicacion/src/app/administracion/usuarios/` |
 | FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | | |
@@ -40,9 +40,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `bibliotecas/nucleo/dispositivo/`, `administracion/pcs/` |
-| FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `activar-pc/`, `dispositivo.servicio.ts` |
-| FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | IT-017 (cliente); IT-018 (servidor) | `sesion.servicio.ts`, `sesion.interceptor.ts` |
+| FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `bibliotecas/nucleo/dispositivo/`, `administracion/pcs/`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
+| FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `activar-pc/`, `dispositivo.servicio.ts`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
+| FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | IT-017 (cliente); IT-018 (servidor) | `sesion.servicio.ts`, `sesion.interceptor.ts`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
 | FR-SYN-004 | E1 | BR-CORE-007 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
 | FR-SYN-005 | E1 | — | US-SYN-003 | SPEC-SYN-001 | CP-SYN-51 | | |
 | FR-SYN-006 | E1 | BR-SYN-004 | US-SYN-004 | SPEC-SYN-001 | CP-SYN-52 | | |
@@ -396,4 +396,7 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | NFR-USA-01 Teclado | IT-002 | `bibliotecas/ui/` | Pruebas por estado, foco visible y axe | Parcial: falta el servicio de atajos (cascarón) |
 | NFR-USA-03 Escritorio | IT-002 | `aplicacion/src/app/cascaron/` | `cascaron.spec`: medidas de estructura | Base lista; puntos de quiebre en las pantallas |
 | NFR-USA-06 Español de México | IT-002 | `index.html` con `lang="es-MX"` | Revisión | Parcial: falta `LOCALE_ID` y textos traducibles |
+| DEC-085 y DEC-099 (8 a 11) en el servidor: política de contraseña, temporal y restablecimiento, bloqueos por día, alcance para administrar, usuarios sin asignaciones, verificación para desbloquear, tope de sesión de 10 horas y arranque con reintentos; DEC-101 (único administrador bloqueado) | IT-015 | `Modulos/Core/` (`Core.Dominio`, `Core.Api`), `database/migrations/core/0004` | `AC_IT015_*` (unitarias e integración); 16 de 16 mutaciones detectadas (revisor) | Integrada (PR 16, `8708c8d`); el aprobador la revisa al cierre de la ola |
+| SPEC-SYN-001 §2 y §5 a §9 en el servidor (SYN-001a, ADR-016): activación, prueba de posesión, canal, administración de PC, comandos `codigo-primera-pc` y `desbloquear-usuario` (DEC-101), acciones sobre usuarios con roles en varias empresas (DEC-102) y registro de permisos por módulo (hueco 5 de SC-010) | IT-018 | `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos en el ejecutable del anfitrión | Pruebas de arquitectura (166), unitarias e integración de IT-018; 22 mutaciones detectadas (ficha del programador) | Integrada (PR 20, `82fcebe`, Windows y Ubuntu en verde); el aprobador la revisa al cierre de la ola; la bandeja de salida (SYN-001b) queda fuera |
+| NFR-COM-02 (Windows y Linux, DEC-085): CI en Windows y Ubuntu; banderas de IT-015 encendidas (`contrasenaInicialGeneradaPorServidor`, `verificarParaDesbloquear`) | IT-019 | `.github/workflows/frontend.yml`, `.github/workflows/backend.yml`; `src/frontend/aplicacion/`, `src/frontend/herramientas/` | Matrices de CI de Windows y Ubuntu; 13 de 13 mutaciones aplicables detectadas (revisor); demo contra el servidor de IT-015 (aprobador) | Integrada (PR 18, `321dc93`); el aprobador la revisa al cierre de la ola. En Windows el backend corre solo pruebas unitarias y de arquitectura |
 

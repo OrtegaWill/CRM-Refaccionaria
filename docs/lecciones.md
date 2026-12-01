@@ -18,3 +18,19 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L12 | 2026-12-01 | El reporte del programador no se copió a la ficha (IT-018) y el revisor no lo encontró | Un criterio «no verificado» | El coordinador pasa a la ficha el resumen del reporte en cuanto lo recibe |
 | L13 | 2026-12-01 | Al importar una clave EC inválida, Windows lanza `PlatformNotSupportedException` y Linux `CryptographicException`; solo lo detectó la CI de Windows (IT-018) | Una corrección; habría sido un 500 en servidores Windows | Las pruebas de criptografía corren en los dos sistemas antes de fusionar (DEC-109) |
 | L14 | 2026-12-01 | Se subió la rama antes de marcar el pull request como listo, y Windows quedó omitido (IT-018, DEC-109) | Una corrida extra | **Se marca listo primero y después se sube,** o se pasa a borrador y de vuelta a listo para disparar Windows |
+
+## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
+
+| Iteración | Ciclos de revisión | Rechazos por causa |
+|---|---|---|
+| IT-015 | 2 | Prueba aleatoria intermitente (1) |
+| IT-016 | 2 | El bundle pasaba de 500 kB y la CI estaba en rojo (1); un archivo fuera de la reserva (1) |
+| IT-017 | 3 | Pruebas que no protegían el contrato: SHA-256 y la bandera (2) |
+| IT-018 | 1, más una corrección de Windows | Excepción de criptografía distinta en Windows (CI) |
+| IT-019 | 1 | — |
+| IT-020 | 2 | Formato y CI en rojo (1) |
+
+- **Promedio:** 1.8 ciclos por iteración.
+- **Causas principales:** CI en rojo no detectada antes de revisar (3) y pruebas débiles (2).
+- **Las correcciones ya están en reglas:** lista previa a la revisión (DEC-108, L3) y literales propios en las pruebas (L4).
+- **Meta de la siguiente ola:** como máximo 1.3 ciclos por iteración.

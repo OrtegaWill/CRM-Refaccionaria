@@ -11,7 +11,9 @@ public sealed record ErrorApi(
     string Codigo,
     string Mensaje,
     IReadOnlyList<DetalleError> Detalle,
-    string Correlacion);
+    string Correlacion,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? Motivo = null);
 
 /// <summary>
 /// Convierte cualquier excepción no controlada en un 500 con el formato de error, sin detalles

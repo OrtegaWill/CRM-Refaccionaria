@@ -48,6 +48,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<CrearUsuario>();
         servicios.AddScoped<BloquearUsuario>();
         servicios.AddScoped<DesbloquearUsuario>();
+        servicios.AddScoped<DesbloquearDesdeElServidor>();
         servicios.AddScoped<DesactivarUsuario>();
         servicios.AddScoped<ReactivarUsuario>();
         servicios.AddScoped<EditarUsuario>();
@@ -73,6 +74,8 @@ public sealed class CoreModulo : IModulo
         // habilitado» deja pasar todo hasta SPEC-CORE-002, que registra la suya antes que esta (TryAdd no la pisa).
         servicios.AddScoped<IValidadorDeSesion>(proveedor => proveedor.GetRequiredService<ValidarSesion>());
         servicios.AddScoped<IPermisos, PermisosDeLaSesion>();
+        servicios.AddSingleton<IPermisosDeAdministracion>(proveedor => new PermisosDeAdministracionDeclarados(
+            proveedor.GetServices<IModulo>().SelectMany(m => m.Declaracion.Permisos).Where(p => p.ExigeAlcanceDeEmpresa).Select(p => p.Codigo)));
         servicios.TryAddScoped<IModulosHabilitados, TodosLosModulosHabilitados>();
 
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).

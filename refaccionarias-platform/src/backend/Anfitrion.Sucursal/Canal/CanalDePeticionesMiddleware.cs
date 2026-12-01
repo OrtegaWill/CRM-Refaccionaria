@@ -66,10 +66,10 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         var cancelacion = contexto.RequestAborted;
 
         // 1. Dispositivo.
-        var dispositivo = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
+        var (dispositivo, motivo) = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
         if (dispositivo is null)
         {
-            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado());
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado(), motivo);
         }
 
         // 2. Sesión y contexto.
@@ -109,23 +109,38 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         return true;
     }
 
-    /// <summary>La terminal activa que reconoce el primer verificador que la conoce; nulo si falta, no se conoce o no está activa.</summary>
-    private static async Task<DispositivoVerificado?> VerificarDispositivoAsync(IServiceProvider servicios, string token, CancellationToken cancelacion)
+    /// <summary>
+    /// La terminal activa que reconoce el primer verificador que la conoce; nula si falta, no se conoce o no está activa. Si se conoce y
+    /// no está activa, el motivo (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Una terminal
+    /// activa deja registrada su actividad.
+    /// </summary>
+    private static async Task<(DispositivoVerificado? Dispositivo, string? Motivo)> VerificarDispositivoAsync(
+        IServiceProvider servicios, string token, CancellationToken cancelacion)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
-            return null;
+            return (null, null);
         }
 
         foreach (var verificador in servicios.GetServices<IVerificadorDispositivo>())
         {
             if (await verificador.VerificarAsync(token, cancelacion) is { } dispositivo)
             {
-                return dispositivo.Estado == EstadoDeDispositivo.Activo ? dispositivo : null;
+                if (dispositivo.Estado != EstadoDeDispositivo.Activo)
+                {
+                    return (null, MotivosDeDispositivo.De(dispositivo.Estado));
+                }
+
+                if (servicios.GetService<IActividadDeDispositivos>() is { } actividad)
+                {
+                    await actividad.RegistrarAsync(dispositivo.DispositivoId, cancelacion);
+                }
+
+                return (dispositivo, null);
             }
         }
 
-        return null;
+        return (null, null);
     }
 
     private static string? TokenDeAcceso(HttpContext contexto)
@@ -148,9 +163,9 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         return corte < 0 ? resto : resto[..corte];
     }
 
-    private static async Task<bool> RechazarAsync(HttpContext contexto, int estado, string tipo, Plataforma.Compartido.ErrorRegla error)
+    private static async Task<bool> RechazarAsync(HttpContext contexto, int estado, string tipo, Plataforma.Compartido.ErrorRegla error, string? motivo = null)
     {
-        await RespuestaDeError.EscribirAsync(contexto, estado, tipo, error);
+        await RespuestaDeError.EscribirAsync(contexto, estado, tipo, error, motivo);
         return false;
     }
 

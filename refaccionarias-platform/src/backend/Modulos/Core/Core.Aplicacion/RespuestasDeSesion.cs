@@ -23,11 +23,11 @@ public enum RechazoDeInicio
 /// Resultado de un inicio de sesión. Un rechazo no es un fallo de la operación: el intento se registra y el contador de
 /// fallos se guarda, así que la transacción se confirma.
 /// </summary>
-public sealed record ResultadoDeInicio(SesionIniciada? Sesion, RechazoDeInicio Rechazo)
+public sealed record ResultadoDeInicio(SesionIniciada? Sesion, RechazoDeInicio Rechazo, string? MotivoDeDispositivo = null)
 {
     public static ResultadoDeInicio Aceptado(SesionIniciada sesion) => new(sesion, RechazoDeInicio.Ninguno);
 
-    public static ResultadoDeInicio Rechazado(RechazoDeInicio rechazo) => new(null, rechazo);
+    public static ResultadoDeInicio Rechazado(RechazoDeInicio rechazo, string? motivoDeDispositivo = null) => new(null, rechazo, motivoDeDispositivo);
 }
 
 public enum RechazoDeRenovacion
@@ -41,11 +41,11 @@ public enum RechazoDeRenovacion
     Sesion,
 }
 
-public sealed record ResultadoDeRenovacion(TokensDeSesion? Tokens, RechazoDeRenovacion Rechazo)
+public sealed record ResultadoDeRenovacion(TokensDeSesion? Tokens, RechazoDeRenovacion Rechazo, string? MotivoDeDispositivo = null)
 {
     public static ResultadoDeRenovacion Renovado(TokensDeSesion tokens) => new(tokens, RechazoDeRenovacion.Ninguno);
 
-    public static ResultadoDeRenovacion Rechazado(RechazoDeRenovacion rechazo) => new(null, rechazo);
+    public static ResultadoDeRenovacion Rechazado(RechazoDeRenovacion rechazo, string? motivoDeDispositivo = null) => new(null, rechazo, motivoDeDispositivo);
 }
 
 public enum ResultadoDeCambioDeContrasena

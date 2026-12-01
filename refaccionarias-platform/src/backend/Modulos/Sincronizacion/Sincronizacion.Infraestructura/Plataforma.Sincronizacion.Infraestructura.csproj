@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Sincronizacion.Infraestructura</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore" />
+    <PackageReference Include="Microting.EntityFrameworkCore.MySql" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
+    <ProjectReference Include="../Sincronizacion.Dominio/Plataforma.Sincronizacion.Dominio.csproj" />
+    <ProjectReference Include="../Sincronizacion.Aplicacion/Plataforma.Sincronizacion.Aplicacion.csproj" />
+  </ItemGroup>
+</Project>

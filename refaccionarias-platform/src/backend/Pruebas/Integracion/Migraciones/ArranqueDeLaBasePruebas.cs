@@ -294,7 +294,8 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
     public async Task AC_IT015_10_en_produccion_con_todo_aplicado_arranca_y_no_toca_la_base()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
-        await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+        await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema())
+            .EjecutarAsync([DeclaracionCore.Declaracion, Plataforma.Sincronizacion.Contratos.DeclaracionSincronizacion.Declaracion]);
         var antes = await Leer(cadena, "SELECT orden, nombre, huella, aplicada_en FROM core_migracion ORDER BY orden");
 
         using var fabrica = EnProduccion(cadena, RutaDeMigracionesDelProducto);

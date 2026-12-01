@@ -25,8 +25,17 @@ public sealed record UbicacionEvaluable(Guid SucursalId, Guid EmpresaId, Guid Or
 /// </summary>
 public static class EvaluadorDePermisos
 {
-    public static ConjuntoDePermisos Evaluar(UbicacionEvaluable ubicacion, IEnumerable<AsignacionEvaluable> asignaciones)
+    public static ConjuntoDePermisos Evaluar(UbicacionEvaluable ubicacion, IEnumerable<AsignacionEvaluable> asignaciones) =>
+        Evaluar(ubicacion, asignaciones, PermisosDeCore.ExigeAlcanceDeEmpresa);
+
+    /// <summary>Como la anterior, con la lista de permisos de administración que exigen alcance de toda la empresa (la declaran los módulos).</summary>
+    /// <param name="ubicacion">Dónde está la sucursal de la sesión.</param>
+    /// <param name="asignaciones">Asignaciones del usuario.</param>
+    /// <param name="exigeAlcanceDeEmpresa">Dice qué permisos de administración (de cualquier módulo) exigen alcance de toda la empresa.</param>
+    public static ConjuntoDePermisos Evaluar(
+        UbicacionEvaluable ubicacion, IEnumerable<AsignacionEvaluable> asignaciones, Func<string, bool> exigeAlcanceDeEmpresa)
     {
+        ArgumentNullException.ThrowIfNull(exigeAlcanceDeEmpresa);
         ArgumentNullException.ThrowIfNull(ubicacion);
         ArgumentNullException.ThrowIfNull(asignaciones);
 
@@ -35,7 +44,7 @@ public static class EvaluadorDePermisos
         {
             foreach (var concesion in asignacion.Concesiones)
             {
-                if (asignacion.Tipo == TipoDeAlcance.Sucursal && PermisosDeCore.ExigeAlcanceDeEmpresa(concesion.Permiso))
+                if (asignacion.Tipo == TipoDeAlcance.Sucursal && exigeAlcanceDeEmpresa(concesion.Permiso))
                 {
                     continue;
                 }

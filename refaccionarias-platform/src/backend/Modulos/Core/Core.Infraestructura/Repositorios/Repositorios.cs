@@ -108,6 +108,9 @@ internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositori
     public async Task<IReadOnlyList<Sucursal>> ListarAsync(Guid empresaId, CancellationToken cancelacion) =>
         await contexto.Sucursales.AsNoTracking().Where(s => s.EmpresaId == empresaId).OrderBy(s => s.Codigo).ToListAsync(cancelacion);
 
+    public async Task<IReadOnlyList<Sucursal>> ListarTodasAsync(CancellationToken cancelacion) =>
+        await contexto.Sucursales.AsNoTracking().OrderBy(s => s.Codigo).ThenBy(s => s.Id).ToListAsync(cancelacion);
+
     public Task<bool> ExisteEmpresaAsync(Guid organizacionId, Guid empresaId, CancellationToken cancelacion) =>
         contexto.Empresas.AsNoTracking().AnyAsync(e => e.Id == empresaId && e.OrganizacionId == organizacionId, cancelacion);
 
@@ -145,6 +148,11 @@ internal sealed class RepositorioUsuarios(CoreContexto contexto) : IRepositorioU
             .ToListAsync(cancelacion);
         return encontrados.SingleOrDefault();
     }
+
+    public async Task<IReadOnlyList<Usuario>> BuscarPorNombreAccesoParaModificarAsync(string nombreAcceso, CancellationToken cancelacion) =>
+        await contexto.Usuarios
+            .FromSqlInterpolated($"SELECT * FROM core_usuario WHERE nombre_acceso = {nombreAcceso} FOR UPDATE")
+            .ToListAsync(cancelacion);
 
     public Task<Usuario?> BuscarAsync(Guid organizacionId, Guid id, CancellationToken cancelacion) =>
         contexto.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.OrganizacionId == organizacionId && u.Id == id, cancelacion);
@@ -298,6 +306,12 @@ internal sealed class RepositorioAsignaciones(CoreContexto contexto) : IReposito
         contexto.Asignaciones.Remove(asignacion);
         await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
     }
+
+    public async Task<IReadOnlyList<Guid>> EmpresasConAsignacionesAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        await (from a in contexto.Asignaciones.AsNoTracking()
+               join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+               where a.UsuarioId == usuarioId && r.EmpresaId != null
+               select r.EmpresaId!.Value).Distinct().ToListAsync(cancelacion);
 
     public async Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion)
     {

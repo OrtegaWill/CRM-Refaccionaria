@@ -3,6 +3,7 @@ using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Anfitrion.Sucursal.Arranque;
 
@@ -20,6 +21,7 @@ public sealed class MigracionesAlArrancar(
     IReloj reloj,
     IHostEnvironment entorno,
     IVerificadorDeEsquema verificador,
+    IServiceProvider servicios,
     ILogger<MigracionesAlArrancar> registro) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -59,12 +61,37 @@ public sealed class MigracionesAlArrancar(
         {
             await verificador.VerificarAsync(ejecutor, declaraciones, cancellationToken);
             registro.LogInformation("Migraciones verificadas: todas están aplicadas.");
+            await RegistrarPermisosAsync(declaraciones, cancellationToken);
             return;
         }
 
         var aplicadas = await ejecutor.EjecutarAsync(declaraciones, cancellationToken);
         var cantidad = aplicadas.Count;
         registro.LogInformation("Migraciones aplicadas: {Cantidad}", cantidad);
+        await RegistrarPermisosAsync(declaraciones, cancellationToken);
+    }
+
+    /// <summary>
+    /// Da de alta o actualiza en <c>core_permiso</c> los permisos que declara cada módulo (hueco 5 de SC-010). Nunca borra. Sin la tabla
+    /// de permisos (una base sin las migraciones de CORE, como la de algunas pruebas de arranque) no hay nada que registrar.
+    /// </summary>
+    private async Task RegistrarPermisosAsync(IReadOnlyList<ModuloDeclaracion> declaraciones, CancellationToken cancelacion)
+    {
+        await using var alcance = servicios.CreateAsyncScope();
+        if (alcance.ServiceProvider.GetService<IRegistroDePermisos>() is not { } permisos)
+        {
+            return;
+        }
+
+        try
+        {
+            var (alta, concesiones) = await permisos.RegistrarAsync(declaraciones, cancelacion);
+            registro.LogInformation("Permisos de módulos registrados: {Permisos} nuevos o actualizados, {Concesiones} concesiones a roles semilla", alta, concesiones);
+        }
+        catch (MySqlConnector.MySqlException ex)
+        {
+            registro.LogWarning(ex, "No se registraron los permisos de los módulos (la base no responde o no tiene las tablas de CORE).");
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;

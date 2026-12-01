@@ -33,6 +33,11 @@ public interface IRepositorioUsuarios
     /// <summary>Por identificador, sin acotar: lo usa la validación de una sesión, que ya conoce al usuario por su sesión.</summary>
     Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion);
 
+    /// <summary>
+    /// Los usuarios con ese nombre de acceso en cualquier organización, para modificar: solo lo usa el comando del servidor (DEC-101).
+    /// </summary>
+    Task<IReadOnlyList<Usuario>> BuscarPorNombreAccesoParaModificarAsync(string nombreAcceso, CancellationToken cancelacion);
+
     Task GuardarAsync(CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
@@ -115,6 +120,9 @@ public interface IRepositorioAsignaciones
 
     /// <summary>Quita la asignación. La entidad debe estar seguida. Es configuración, no una operación confirmada (BR-CORE-005).</summary>
     Task QuitarAsync(AsignacionRol asignacion, CancellationToken cancelacion);
+
+    /// <summary>Las empresas de los roles de todas las asignaciones del usuario, también las de roles sin permisos (DEC-102).</summary>
+    Task<IReadOnlyList<Guid>> EmpresasConAsignacionesAsync(Guid usuarioId, CancellationToken cancelacion);
 
     /// <summary>Todas las asignaciones del usuario con lo que concede cada rol, listas para <see cref="EvaluadorDePermisos"/>.</summary>
     Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion);

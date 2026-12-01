@@ -1,0 +1,161 @@
+using Microsoft.EntityFrameworkCore;
+using MySqlConnector;
+using Plataforma.Sincronizacion.Aplicacion;
+using Plataforma.Sincronizacion.Dominio;
+
+namespace Plataforma.Sincronizacion.Infraestructura.Repositorios;
+
+internal static class TraduccionDeErrores
+{
+    /// <summary>Guarda y traduce los rechazos de la base a las excepciones del puerto.</summary>
+    public static async Task GuardarAsync(SincronizacionContexto contexto, CancellationToken cancelacion)
+    {
+        try
+        {
+            await contexto.SaveChangesAsync(cancelacion);
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            throw new ConflictoDeVersionException(ex);
+        }
+        catch (DbUpdateException ex) when (ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.DuplicateKeyEntry })
+        {
+            throw new ConflictoDeUnicidadException(ex);
+        }
+    }
+}
+
+internal sealed class RepositorioDispositivos(SincronizacionContexto contexto) : IRepositorioDispositivos
+{
+    public async Task AgregarAsync(Dispositivo dispositivo, CancellationToken cancelacion)
+    {
+        contexto.Dispositivos.Add(dispositivo);
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+    }
+
+    public Task<Dispositivo?> BuscarParaModificarAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion) =>
+        contexto.Dispositivos.SingleOrDefaultAsync(d => d.EmpresaId == empresaId && d.SucursalId == sucursalId && d.Id == id, cancelacion);
+
+    public Task<Dispositivo?> BuscarAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion) =>
+        contexto.Dispositivos.AsNoTracking().SingleOrDefaultAsync(d => d.EmpresaId == empresaId && d.SucursalId == sucursalId && d.Id == id, cancelacion);
+
+    public Task<Dispositivo?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion) =>
+        contexto.Dispositivos.AsNoTracking().SingleOrDefaultAsync(d => d.Id == id, cancelacion);
+
+    public async Task<Dispositivo?> BuscarPorIdParaModificarAsync(Guid id, CancellationToken cancelacion) =>
+        (await contexto.Dispositivos
+            .FromSqlInterpolated($"SELECT * FROM syn_dispositivo WHERE id = {id} FOR UPDATE")
+            .ToListAsync(cancelacion)).SingleOrDefault();
+
+    public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+
+    public async Task<PaginaDeDatos<Dispositivo>> ListarAsync(
+        Guid empresaId, Guid sucursalId, EstadoDePc? estado, string? tipo, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        var consulta = contexto.Dispositivos.AsNoTracking().Where(d => d.EmpresaId == empresaId && d.SucursalId == sucursalId);
+        if (estado is { } e)
+        {
+            consulta = consulta.Where(d => d.Estado == e);
+        }
+
+        if (tipo is not null)
+        {
+            consulta = consulta.Where(d => d.Tipo == tipo);
+        }
+
+        consulta = consulta.OrderBy(d => d.Nombre).ThenBy(d => d.Id);
+        return new PaginaDeDatos<Dispositivo>(
+            await consulta.Skip(pagina.Saltar).Take(pagina.Tamano).ToListAsync(cancelacion), pagina.Pagina, pagina.Tamano, await consulta.CountAsync(cancelacion));
+    }
+
+    public Task<bool> ExisteNombreAsync(Guid sucursalId, string nombre, CancellationToken cancelacion) =>
+        contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Nombre == nombre, cancelacion);
+
+    public Task<bool> HayActivaAsync(Guid sucursalId, CancellationToken cancelacion) =>
+        contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Estado == EstadoDePc.Activa, cancelacion);
+
+    public Task<bool> ExisteTipoAsync(string codigo, CancellationToken cancelacion) =>
+        contexto.Tipos.AsNoTracking().AnyAsync(t => t.Codigo == codigo, cancelacion);
+
+    public async Task<IReadOnlyList<string>> ModulosDelTipoAsync(string tipo, CancellationToken cancelacion) =>
+        await (from m in contexto.ModulosDeTipos.AsNoTracking()
+               join t in contexto.Tipos.AsNoTracking() on m.TipoId equals t.Id
+               where t.Codigo == tipo
+               orderby m.Modulo
+               select m.Modulo).ToListAsync(cancelacion);
+
+    public async Task<bool> RegistrarActividadAsync(Guid id, DateTimeOffset ahora, TimeSpan intervalo, CancellationToken cancelacion)
+    {
+        var ahoraUtc = ahora.UtcDateTime;
+        var umbral = (ahora - intervalo).UtcDateTime;
+        var filas = await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE syn_dispositivo SET ultima_actividad_en = {ahoraUtc} WHERE id = {id} AND estado = 'activa' AND (ultima_actividad_en IS NULL OR ultima_actividad_en <= {umbral})",
+            cancelacion);
+        return filas > 0;
+    }
+}
+
+internal sealed class RepositorioCodigos(SincronizacionContexto contexto) : IRepositorioCodigos
+{
+    public async Task AgregarAsync(CodigoActivacion codigo, CancellationToken cancelacion)
+    {
+        contexto.Codigos.Add(codigo);
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+    }
+
+    public Task<bool> ExisteResumenAsync(byte[] resumen, CancellationToken cancelacion) =>
+        contexto.Codigos.AsNoTracking().AnyAsync(c => c.Resumen == resumen, cancelacion);
+
+    public async Task<CodigoActivacion?> BuscarPorResumenParaModificarAsync(byte[] resumen, CancellationToken cancelacion) =>
+        (await contexto.Codigos
+            .FromSqlInterpolated($"SELECT * FROM syn_codigo_activacion WHERE resumen = {resumen} FOR UPDATE")
+            .ToListAsync(cancelacion)).SingleOrDefault();
+
+    public async Task<IReadOnlyList<CodigoActivacion>> ListarVigentesDeParaModificarAsync(Guid pcId, DateTimeOffset ahora, CancellationToken cancelacion) =>
+        await contexto.Codigos.Where(c => c.PcId == pcId && c.UsadoEn == null && c.VenceEn > ahora).ToListAsync(cancelacion);
+
+    public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+}
+
+internal sealed class RepositorioDesafios(SincronizacionContexto contexto) : IRepositorioDesafios
+{
+    public async Task AgregarAsync(Desafio desafio, int maximoVivos, CancellationToken cancelacion)
+    {
+        contexto.Desafios.Add(desafio);
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+
+        // La tabla no crece sin tope: se borran los desafíos vencidos hace más de un día y, por PC, los sin consumir que pasan del tope.
+        var haceUnDia = (desafio.CreadoEn - TimeSpan.FromDays(1)).UtcDateTime;
+        _ = await contexto.Database.ExecuteSqlInterpolatedAsync($"DELETE FROM syn_desafio WHERE vence_en < {haceUnDia}", cancelacion);
+        var pc = desafio.PcId;
+        _ = await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $@"DELETE FROM syn_desafio WHERE pc_id = {pc} AND consumido_en IS NULL AND id NOT IN (
+                 SELECT id FROM (SELECT id FROM syn_desafio WHERE pc_id = {pc} AND consumido_en IS NULL ORDER BY creado_en DESC, id DESC LIMIT {maximoVivos}) AS vivos)",
+            cancelacion);
+    }
+
+    public async Task<bool> ConsumirAsync(Guid pcId, byte[] resumen, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        var ahoraUtc = ahora.UtcDateTime;
+        var filas = await contexto.Database.ExecuteSqlInterpolatedAsync(
+            $"UPDATE syn_desafio SET consumido_en = {ahoraUtc} WHERE pc_id = {pcId} AND resumen = {resumen} AND consumido_en IS NULL AND vence_en > {ahoraUtc}",
+            cancelacion);
+        return filas == 1;
+    }
+}
+
+internal sealed class RepositorioIntentosDeActivacion(SincronizacionContexto contexto) : IRepositorioIntentosDeActivacion
+{
+    public async Task AgregarAsync(IntentoDeActivacion intento, CancellationToken cancelacion)
+    {
+        contexto.Intentos.Add(intento);
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+    }
+
+    public async Task<DateTimeOffset?> UltimoAsync(string origen, CancellationToken cancelacion) =>
+        await contexto.Intentos.AsNoTracking().Where(i => i.Origen == origen).OrderByDescending(i => i.OcurridoEn)
+            .Select(i => (DateTimeOffset?)i.OcurridoEn).FirstOrDefaultAsync(cancelacion);
+
+    public Task<int> ContarAsync(string origen, DateTimeOffset desde, DateTimeOffset hasta, CancellationToken cancelacion) =>
+        contexto.Intentos.AsNoTracking().CountAsync(i => i.Origen == origen && i.OcurridoEn >= desde && i.OcurridoEn <= hasta, cancelacion);
+}

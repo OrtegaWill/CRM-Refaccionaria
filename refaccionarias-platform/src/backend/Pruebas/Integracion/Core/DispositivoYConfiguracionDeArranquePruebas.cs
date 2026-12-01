@@ -143,8 +143,11 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
             });
         using var cliente = fabrica.CreateClient();
 
-        Assert.IsType<VerificadorReal>(Assert.Single(fabrica.Services.GetServices<IVerificadorDispositivo>()));
-        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
+        // SYN registra el verificador de las PC reales; la implementación real que el anfitrión recibe convive con él (IT-018).
+        Assert.Single(fabrica.Services.GetServices<IVerificadorDispositivo>().OfType<VerificadorReal>());
+        Assert.DoesNotContain(fabrica.Services.GetServices<IVerificadorDispositivo>(), v => v.EsDeDesarrollo);
+        // Desde IT-018 el anfitrión trae el verificador de SYN: producción arranca sin registrar ninguna terminal de desarrollo (criterio 9).
+        Assert.Equal(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
             .ConServicios(s => s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>())));
     }
 
@@ -193,8 +196,9 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         using var clienteSin = sin.CreateClient();
 
         var verificadores = con.Services.GetServices<IVerificadorDispositivo>().ToList();
-        Assert.True(Assert.Single(verificadores).EsDeDesarrollo);
-        Assert.NotNull(await verificadores[0].VerificarAsync(Token, CancellationToken.None));
+        // Con SYN cargado hay además el verificador de las PC reales, que no se declara de desarrollo.
+        var deDesarrollo = Assert.Single(verificadores, v => v.EsDeDesarrollo);
+        Assert.NotNull(await deDesarrollo.VerificarAsync(Token, CancellationToken.None));
     }
 
     // ---- la terminal de desarrollo ----
@@ -204,7 +208,7 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     {
         using var fabrica = new FabricaAnfitrion().ConConfiguracion(ConToken);
         using var cliente = fabrica.CreateClient();
-        var verificador = fabrica.Services.GetRequiredService<IVerificadorDispositivo>();
+        var verificador = fabrica.Services.GetServices<IVerificadorDispositivo>().Single(v => v.EsDeDesarrollo);
 
         var conocida = await verificador.VerificarAsync(Token, CancellationToken.None);
 
@@ -222,7 +226,7 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     {
         using var fabrica = new FabricaAnfitrion();
         using var cliente = fabrica.CreateClient();
-        var verificador = fabrica.Services.GetRequiredService<IVerificadorDispositivo>();
+        var verificador = fabrica.Services.GetServices<IVerificadorDispositivo>().Single(v => v.EsDeDesarrollo);
 
         Assert.Null(await verificador.VerificarAsync("cualquier-token-ficticio-de-treinta-y-dos-caracteres", CancellationToken.None));
         Assert.Null(await verificador.VerificarAsync(string.Empty, CancellationToken.None));

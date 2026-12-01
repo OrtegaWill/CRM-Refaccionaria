@@ -1,0 +1,305 @@
+using System.Diagnostics;
+using System.Net;
+using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using Plataforma.Anfitrion.Sucursal.Comandos;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Sincronizacion;
+
+/// <summary>
+/// Comandos del servidor (criterio 7 de IT-018; SPEC-SYN-001 §6.1.5, ADR-016 punto 9, DEC-101): <c>codigo-primera-pc</c> y
+/// <c>desbloquear-usuario</c>. Corren el punto de entrada real (<see cref="ComandosDelServidor.EjecutarAsync"/>, el mismo que usa
+/// <c>Program.cs</c>) en el entorno de producción y sin servidor HTTP, y una de las pruebas lanza el ejecutable. Datos ficticios.
+/// </summary>
+public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+
+    private static Action<WebApplicationBuilder> Entorno(string cadena) => constructor =>
+    {
+        constructor.Environment.EnvironmentName = "Production";
+        constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
+            ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+            ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+        });
+    };
+
+    private static async Task<(int Salida, string Texto, string Errores)> CorrerAsync(string cadena, params string[] args)
+    {
+        var salida = new StringWriter();
+        var errores = new StringWriter();
+        var codigo = await ComandosDelServidor.EjecutarAsync(args, salida, errores, Entorno(cadena));
+        return (codigo, salida.ToString(), errores.ToString());
+    }
+
+    private static string? CodigoDe(string texto) => Regex.Match(texto, @"Código de activación: (\d{8})").Groups[1].Value is { Length: > 0 } c ? c : null;
+
+    // ---- codigo-primera-pc ----
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7_el_comando_de_la_primera_PC_registra_la_PC_y_escribe_su_codigo_que_activa_con_el_flujo_normal()
+    {
+        using var e = await EscenarioAsync();
+
+        var (salida, texto, errores) = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        Assert.True(salida == 0, errores + texto);
+        Assert.Equal(string.Empty, errores);
+        var codigo = CodigoDe(texto);
+        Assert.NotNull(codigo);
+        Assert.Contains("Caja 1", texto, StringComparison.Ordinal);
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", "estado = 'pendiente' AND nombre = 'Caja 1' AND tipo = 'caja' AND creado_por IS NULL"));
+        Assert.DoesNotContain(codigo, await e.VolcarAsync("syn_codigo_activacion"), StringComparison.Ordinal);
+        var id = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM syn_dispositivo");
+        using var pc = new PcDePrueba(Guid.Parse(id), EscenarioSincronizacion.NuevaClave());
+        var activada = await e.ActivarAsync(codigo, pc);
+        Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
+        Assert.Equal(id, activada.Propiedad("dispositivoId"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7_si_ya_hay_una_PC_activa_pide_confirmacion_y_con_confirmar_registra_otra()
+    {
+        using var e = await EscenarioAsync();
+        using var existente = await e.NuevaPcActivaAsync(await e.AdministradorAsync(), "Caja 1");
+
+        var sin = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1");
+        var conConfirmar = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
+
+        Assert.Equal(ComandosDelServidor.NecesitaConfirmacion, sin.Salida);
+        Assert.Contains("--confirmar", sin.Errores, StringComparison.Ordinal);
+        Assert.Null(CodigoDe(sin.Texto));
+        Assert.Equal(0, conConfirmar.Salida);
+        Assert.NotNull(CodigoDe(conConfirmar.Texto));
+        Assert.Equal(2, await e.ContarAsync("syn_dispositivo"));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", "nombre = 'Caja 2'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7_con_varias_sucursales_activas_pide_cual_y_acepta_el_codigo_sin_distinguir_mayusculas()
+    {
+        using var e = await EscenarioAsync();
+
+        var ambigua = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
+        var inexistente = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "NOHAY");
+        var buena = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre=Caja 1", "--tipo=caja", "--sucursal=s2");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, ambigua.Salida);
+        Assert.Contains("S1", ambigua.Errores, StringComparison.Ordinal);
+        Assert.Contains("S2", ambigua.Errores, StringComparison.Ordinal);
+        Assert.Equal(ComandosDelServidor.Rechazado, inexistente.Salida);
+        Assert.Equal(0, buena.Salida);
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", $"sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7_sin_ninguna_sucursal_activa_el_comando_se_niega_y_no_deja_nada()
+    {
+        using var e = await EscenarioAsync();
+        await e.EjecutarAsync("UPDATE core_sucursal SET estado = 'suspendida'");
+
+        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Contains("sucursal", r.Errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("syn_dispositivo"));
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("inventado", "Caja 1")]
+    [InlineData("caja", " ")]
+    public async Task SPEC_SYN_001_7_un_tipo_que_no_existe_o_un_nombre_vacio_se_rechazan_y_no_dejan_nada(string tipo, string nombre)
+    {
+        using var e = await EscenarioAsync();
+
+        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", nombre, "--tipo", tipo, "--sucursal", "S1");
+
+        Assert.NotEqual(0, r.Salida);
+        Assert.NotEqual(string.Empty, r.Errores);
+        Assert.Equal(0, await e.ContarAsync("syn_dispositivo"));
+        Assert.Equal(0, await e.ContarAsync("syn_codigo_activacion"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task SPEC_SYN_001_7_un_nombre_repetido_en_la_sucursal_se_rechaza()
+    {
+        using var e = await EscenarioAsync();
+        await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("codigo-primera-pc", "--nombre", "Caja 1")]
+    [InlineData("codigo-primera-pc", "--tipo", "caja")]
+    [InlineData("codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--raro", "x")]
+    [InlineData("codigo-primera-pc", "--nombre")]
+    [InlineData("codigo-primera-pc", "Caja 1")]
+    [InlineData("desbloquear-usuario")]
+    [InlineData("desbloquear-usuario", "--nombre-acceso", "ana", "--otra", "x")]
+    public async Task SPEC_SYN_001_6_un_uso_incorrecto_da_codigo_2_con_el_uso_y_no_toca_la_base(params string[] args)
+    {
+        // Sin base: un uso incorrecto no debe llegar a conectarse.
+        var r = await CorrerAsync(MySqlDesechable.CadenaBaseCaida(), args);
+
+        Assert.Equal(ComandosDelServidor.UsoIncorrecto, r.Salida);
+        Assert.Contains("Uso:", r.Errores, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7_el_ejecutable_corre_el_comando_sin_abrir_el_servidor_y_su_salida_es_el_codigo()
+    {
+        using var e = await EscenarioAsync();
+        var dll = typeof(ComandosDelServidor).Assembly.Location;
+        var inicio = new ProcessStartInfo("dotnet") { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+        inicio.ArgumentList.Add(dll);
+        foreach (var a in new[] { "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1" })
+        {
+            inicio.ArgumentList.Add(a);
+        }
+
+        inicio.Environment["ASPNETCORE_ENVIRONMENT"] = "Production";
+        inicio.Environment["ASPNETCORE_URLS"] = "http://127.0.0.1:1"; // si abriera el servidor, no podría: el comando no debe usarlo
+        inicio.Environment["Plataforma__BaseDatos__CadenaConexion"] = e.Cadena;
+        inicio.Environment["Plataforma__Migraciones__Ruta"] = RutaDeMigracionesDelProducto;
+        inicio.Environment["Plataforma__Migraciones__EjecutarAlArrancar"] = "false";
+
+        using var proceso = Process.Start(inicio)!;
+        var salida = await proceso.StandardOutput.ReadToEndAsync();
+        var errores = await proceso.StandardError.ReadToEndAsync();
+        await proceso.WaitForExitAsync();
+
+        Assert.True(proceso.ExitCode == 0, $"salida: {salida}{Environment.NewLine}errores: {errores}");
+        Assert.NotNull(CodigoDe(salida));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", "estado = 'pendiente'"));
+    }
+
+    // ---- desbloquear-usuario (DEC-101) ----
+
+    private static async Task<string> ResumenAsync(EscenarioDeSesion e, string usuario) =>
+        await e.ConsultarEscalarAsync<string>($"SELECT resumen_contrasena FROM core_usuario WHERE nombre_acceso = '{usuario}'");
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7b_el_comando_libera_a_un_usuario_bloqueado_por_tres_bloqueos_en_un_dia_y_no_toca_su_contrasena()
+    {
+        using var e = await EscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        var resumen = await ResumenAsync(e, "ana");
+        for (var bloqueo = 0; bloqueo < 3; bloqueo++)
+        {
+            for (var intento = 0; intento < 5; intento++)
+            {
+                await e.IniciarAsync("ana", "equivocada");
+            }
+
+            e.Reloj.Avanzar(TimeSpan.FromMinutes(EscenarioDeSesion.BloqueoMinutos + 1));
+        }
+
+        Assert.Equal("bloqueado", await e.ConsultarEscalarAsync<string>("SELECT estado FROM core_usuario WHERE nombre_acceso = 'ana'"));
+        Assert.Equal(1, await e.ConsultarEscalarAsync<long>("SELECT bloqueado_por_intentos FROM core_usuario WHERE nombre_acceso = 'ana'"));
+        Assert.NotEqual(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
+
+        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ANA");
+
+        Assert.True(r.Salida == 0, r.Errores);
+        Assert.Contains("ana", r.Texto, StringComparison.Ordinal);
+        Assert.Equal("activo", await e.ConsultarEscalarAsync<string>("SELECT estado FROM core_usuario WHERE nombre_acceso = 'ana'"));
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT intentos_fallidos + bloqueos_del_dia + bloqueado_por_intentos FROM core_usuario WHERE nombre_acceso = 'ana'"));
+        Assert.Equal(0, await e.ContarAsync("core_usuario", "nombre_acceso = 'ana' AND (bloqueado_hasta IS NOT NULL OR dia_de_bloqueos IS NOT NULL)"));
+        Assert.Equal(resumen, await ResumenAsync(e, "ana"));
+        Assert.Equal(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
+    }
+
+    private enum RechazoDeInicioPrueba
+    {
+        Ninguno,
+        Rechazado,
+    }
+
+    private static async Task<RechazoDeInicioPrueba> IntentarAsync(EscenarioDeSesion e, string usuario) =>
+        (await e.IniciarAsync(usuario)).Valor.Rechazo == Plataforma.Core.Aplicacion.RechazoDeInicio.Ninguno ? RechazoDeInicioPrueba.Ninguno : RechazoDeInicioPrueba.Rechazado;
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7b_el_comando_deja_una_fila_en_el_historial_de_accesos()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.CrearUsuarioAsync("ana");
+        await e.EjecutarAsync("UPDATE core_usuario SET estado = 'bloqueado', bloqueado_por_intentos = 1, intentos_fallidos = 5, bloqueos_del_dia = 3, dia_de_bloqueos = '2026-11-30' WHERE nombre_acceso = 'ana'");
+
+        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+
+        Assert.Equal(0, r.Salida);
+        Assert.Equal(1, await e.ContarAsync("core_sesion", $"estado = 'rechazada' AND motivo = 'desbloqueo_por_comando' AND usuario_id = UUID_TO_BIN('{ana.Id}')"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7b_un_bloqueo_temporal_tambien_se_libera_y_reinicia_los_contadores()
+    {
+        using var e = await EscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        for (var intento = 0; intento < 5; intento++)
+        {
+            await e.IniciarAsync("ana", "equivocada");
+        }
+
+        Assert.NotEqual(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
+        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+
+        Assert.Equal(0, r.Salida);
+        Assert.Equal(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7b_el_comando_no_levanta_un_bloqueo_de_administrador_ni_toca_a_un_desactivado_o_a_uno_sin_bloqueo()
+    {
+        using var e = await EscenarioAsync();
+        await e.CrearUsuarioAsync("manual");
+        await e.CrearUsuarioAsync("desactivado");
+        await e.CrearUsuarioAsync("libre");
+        await e.EjecutarAsync("UPDATE core_usuario SET estado = 'bloqueado', bloqueado_por_intentos = 0 WHERE nombre_acceso = 'manual'");
+        await e.EjecutarAsync("UPDATE core_usuario SET estado = 'desactivado' WHERE nombre_acceso = 'desactivado'");
+        var antes = await e.VolcarAsync("core_usuario");
+
+        var manual = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "manual");
+        var desactivado = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "desactivado");
+        var libre = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "libre");
+        var inexistente = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "nadie");
+
+        foreach (var r in new[] { manual, desactivado, libre, inexistente })
+        {
+            Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+            Assert.NotEqual(string.Empty, r.Errores);
+        }
+
+        Assert.Contains("administrador", manual.Errores, StringComparison.Ordinal);
+        Assert.Equal(antes, await e.VolcarAsync("core_usuario"));
+        Assert.Equal(0, await e.ContarAsync("core_sesion", "motivo = 'desbloqueo_por_comando'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT018_7b_un_nombre_de_acceso_que_existe_en_dos_organizaciones_no_se_desbloquea()
+    {
+        using var e = await EscenarioAsync();
+        await e.CrearUsuarioAsync("ana");
+        await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; "
+            + "INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, estado, bloqueado_por_intentos, creado_en) "
+            + "VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'ana', 'Otra Ana', 'sin-contrasena', 'bloqueado', 1, UTC_TIMESTAMP(3)); "
+            + "SET FOREIGN_KEY_CHECKS = 1");
+        var antes = await e.VolcarAsync("core_usuario");
+
+        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Equal(antes, await e.VolcarAsync("core_usuario"));
+    }
+}

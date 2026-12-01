@@ -6,34 +6,59 @@ using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
 
-/// <summary>Lo que el cliente envía para abrir sesión (catalogo-api: POST /core/sesiones).</summary>
-public sealed record ComandoDeInicio(string? NombreAcceso, string? Contrasena, string? TokenDispositivo);
+/// <summary>
+/// Lo que el cliente envía para abrir sesión (catalogo-api: POST /core/sesiones). <paramref name="Prueba"/> es la prueba de posesión
+/// de la terminal (ADR-016); sin ella solo vale un token de terminal de desarrollo en <c>X-Dispositivo</c>.
+/// </summary>
+public sealed record ComandoDeInicio(string? NombreAcceso, string? Contrasena, string? TokenDispositivo, PruebaDePosesion? Prueba = null);
+
+/// <summary>Cómo salió la verificación de la terminal: la terminal activa, o el motivo real (para el historial) y el que se le dice al cliente.</summary>
+internal sealed record VerificacionDeTerminal(DispositivoVerificado? Dispositivo, string? MotivoInterno, string? MotivoPublico);
 
 internal static class VerificacionDeDispositivo
 {
     /// <summary>
-    /// Pregunta a los verificadores registrados. Devuelve la terminal activa, o el motivo real por el que no sirve
-    /// (PS-03: sin token, desconocida, pendiente o bloqueada).
+    /// Con prueba de posesión, la verifican los verificadores de posesión (ADR-016): firma válida, desafío vigente y de un solo uso,
+    /// terminal activa. Sin prueba, preguntan los verificadores cuyo token basta para abrir sesión (la terminal de desarrollo); el
+    /// identificador de una PC real no es secreto y no basta.
     /// </summary>
-    public static async Task<(DispositivoVerificado? Dispositivo, string? Motivo)> VerificarAsync(
-        IEnumerable<IVerificadorDispositivo> verificadores, string? token, CancellationToken cancelacion)
+    public static async Task<VerificacionDeTerminal> VerificarAsync(
+        IEnumerable<IVerificadorDispositivo> verificadores,
+        IEnumerable<IVerificadorDePosesion> posesion,
+        string? token,
+        PruebaDePosesion? prueba,
+        CancellationToken cancelacion)
     {
-        if (string.IsNullOrWhiteSpace(token))
+        if (prueba is not null)
         {
-            return (null, MotivosDeSesion.DispositivoAusente);
+            var verificador = posesion.FirstOrDefault();
+            if (verificador is null)
+            {
+                return new VerificacionDeTerminal(null, MotivosDeSesion.DispositivoDesconocido, null);
+            }
+
+            var resultado = await verificador.VerificarAsync(prueba, cancelacion);
+            return resultado.Dispositivo is { } d
+                ? new VerificacionDeTerminal(d, null, null)
+                : new VerificacionDeTerminal(null, resultado.MotivoInterno, resultado.Motivo);
         }
 
-        foreach (var verificador in verificadores)
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return new VerificacionDeTerminal(null, MotivosDeSesion.DispositivoAusente, null);
+        }
+
+        foreach (var verificador in verificadores.Where(v => v.BastaParaAbrirSesion))
         {
             if (await verificador.VerificarAsync(token, cancelacion) is { } dispositivo)
             {
                 return dispositivo.Estado == EstadoDeDispositivo.Activo
-                    ? (dispositivo, null)
-                    : (null, MotivosDeSesion.DispositivoNoActivo);
+                    ? new VerificacionDeTerminal(dispositivo, null, null)
+                    : new VerificacionDeTerminal(null, MotivosDeSesion.DispositivoNoActivo, MotivosDeDispositivo.De(dispositivo.Estado));
             }
         }
 
-        return (null, MotivosDeSesion.DispositivoDesconocido);
+        return new VerificacionDeTerminal(null, MotivosDeSesion.DispositivoDesconocido, null);
     }
 }
 
@@ -46,6 +71,7 @@ internal static class VerificacionDeDispositivo
 public sealed class IniciarSesion(
     IConexionOperacion operacion,
     IEnumerable<IVerificadorDispositivo> verificadores,
+    IEnumerable<IVerificadorDePosesion> posesion,
     IRepositorioSucursales sucursales,
     IRepositorioUsuarios usuarios,
     IRepositorioAsignaciones asignaciones,
@@ -66,18 +92,18 @@ public sealed class IniciarSesion(
         var configuracion = opciones.Value;
         var ahora = reloj.Ahora;
 
-        var (dispositivo, motivoDispositivo) = await VerificacionDeDispositivo.VerificarAsync(verificadores, comando.TokenDispositivo, ct);
-        if (dispositivo is null)
+        var terminal = await VerificacionDeDispositivo.VerificarAsync(verificadores, posesion, comando.TokenDispositivo, comando.Prueba, ct);
+        if (terminal.Dispositivo is not { } dispositivo)
         {
-            await RegistrarRechazoAsync(motivoDispositivo!, null, null, null, ahora, ct);
-            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo));
+            await RegistrarRechazoAsync(terminal.MotivoInterno!, null, null, null, ahora, ct);
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo, terminal.MotivoPublico));
         }
 
         var ubicacion = await sucursales.BuscarUbicacionAsync(dispositivo.SucursalId, ct);
         if (ubicacion is null)
         {
             await RegistrarRechazoAsync(MotivosDeSesion.DispositivoSinSucursal, null, null, dispositivo.DispositivoId, ahora, ct);
-            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo));
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Dispositivo, null));
         }
 
         var origen = new OrigenDelCambio(null, dispositivo.DispositivoId);
@@ -106,7 +132,7 @@ public sealed class IniciarSesion(
             }
 
             await RegistrarRechazoAsync(MotivosDeSesion.Credenciales, usuario?.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
-            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales));
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales, null));
         }
 
         var motivo = MotivoDeEstado(usuario!, ahora);
@@ -130,7 +156,7 @@ public sealed class IniciarSesion(
         if (motivo is not null)
         {
             await RegistrarRechazoAsync(motivo, usuario!.Id, ubicacion.SucursalId, dispositivo.DispositivoId, ahora, ct);
-            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales));
+            return Resultado.Correcto(ResultadoDeInicio.Rechazado(RechazoDeInicio.Credenciales, null));
         }
 
         usuario!.RegistrarAccesoCorrecto(ahora, origen);
@@ -236,6 +262,7 @@ public sealed class ValidarSesion(
 public sealed class RenovarSesion(
     IConexionOperacion operacion,
     IEnumerable<IVerificadorDispositivo> verificadores,
+    IEnumerable<IVerificadorDePosesion> posesion,
     IRepositorioSesiones sesiones,
     IRepositorioUsuarios usuarios,
     IRepositorioSucursales sucursales,
@@ -244,18 +271,23 @@ public sealed class RenovarSesion(
 {
     public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
         string? tokenRenovacion, string? tokenDispositivo, CancellationToken cancelacion) =>
-        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, ct), cancelacion);
+        EjecutarAsync(tokenRenovacion, tokenDispositivo, null, cancelacion);
+
+    public Task<Resultado<ResultadoDeRenovacion>> EjecutarAsync(
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(ct => RenovarSinConflictosAsync(tokenRenovacion, tokenDispositivo, prueba, ct), cancelacion);
 
     /// <summary>
     /// Dos peticiones simultáneas sobre la misma sesión (renovar con el mismo token, o renovar y cerrar) chocan en la versión
     /// de la fila: la que pierde no tiene un token vigente ni una sesión que cerrar, así que se rechaza como sesión no válida.
     /// Se captura en toda rama que guarda, no solo en la rotación.
     /// </summary>
-    private async Task<Resultado<ResultadoDeRenovacion>> RenovarSinConflictosAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
+    private async Task<Resultado<ResultadoDeRenovacion>> RenovarSinConflictosAsync(
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken ct)
     {
         try
         {
-            return await RenovarAsync(tokenRenovacion, tokenDispositivo, ct);
+            return await RenovarAsync(tokenRenovacion, tokenDispositivo, prueba, ct);
         }
         catch (ConflictoDeVersionException)
         {
@@ -263,15 +295,16 @@ public sealed class RenovarSesion(
         }
     }
 
-    private async Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(string? tokenRenovacion, string? tokenDispositivo, CancellationToken ct)
+    private async Task<Resultado<ResultadoDeRenovacion>> RenovarAsync(
+        string? tokenRenovacion, string? tokenDispositivo, PruebaDePosesion? prueba, CancellationToken ct)
     {
         var configuracion = opciones.Value;
         var ahora = reloj.Ahora;
 
-        var (dispositivo, _) = await VerificacionDeDispositivo.VerificarAsync(verificadores, tokenDispositivo, ct);
-        if (dispositivo is null)
+        var terminal = await VerificacionDeDispositivo.VerificarAsync(verificadores, posesion, tokenDispositivo, prueba, ct);
+        if (terminal.Dispositivo is not { } dispositivo)
         {
-            return Rechazo(RechazoDeRenovacion.Dispositivo);
+            return Resultado.Correcto(ResultadoDeRenovacion.Rechazado(RechazoDeRenovacion.Dispositivo, terminal.MotivoPublico));
         }
 
         if (!TokenOpaco.TieneForma(tokenRenovacion))
@@ -344,7 +377,7 @@ public sealed class RenovarSesion(
     }
 
     private static Resultado<ResultadoDeRenovacion> Rechazo(RechazoDeRenovacion rechazo) =>
-        Resultado.Correcto(ResultadoDeRenovacion.Rechazado(rechazo));
+        Resultado.Correcto(ResultadoDeRenovacion.Rechazado(rechazo, null));
 }
 
 /// <summary>
