@@ -58,7 +58,10 @@ describe('Idempotencia en el cliente (IT-020, criterio 4; SPEC-CORE-002 §6.3, r
     // Si vuelve a fallar con lo mismo, no hay un segundo reenvío.
     const j = new IntentoLogico();
     let n = 0;
-    const r2 = await j.ejecutar({ a: 1 }, async () => (n++, falla('regla', CODIGO_CUERPO_DISTINTO)));
+    const r2 = await j.ejecutar(
+      { a: 1 },
+      async () => (n++, falla('regla', CODIGO_CUERPO_DISTINTO)),
+    );
     expect(r2.ok).toBe(false);
     expect(n).toBe(2);
   });

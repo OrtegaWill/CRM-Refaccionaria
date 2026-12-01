@@ -18,6 +18,12 @@ const RUTAS = [
       { path: 'usuarios', component: Subseccion },
       { path: 'roles', component: Subseccion },
       { path: 'sucursales', component: Subseccion },
+      { path: 'autorizaciones', component: Subseccion },
+      { path: 'bitacora', component: Subseccion },
+      { path: 'parametros', component: Subseccion },
+      { path: 'catalogos', component: Subseccion },
+      { path: 'series', component: Subseccion },
+      { path: 'modulos', component: Subseccion },
     ],
   },
   { path: '', component: Subseccion },
@@ -30,7 +36,11 @@ const enlaces = (el: HTMLElement) =>
   );
 
 async function montar(...codigos: string[]) {
-  const ctl = configurar(RUTAS);
+  return montarCon({}, ...codigos);
+}
+
+async function montarCon(banderas: { core002?: boolean }, ...codigos: string[]) {
+  const ctl = configurar(RUTAS, { banderas });
   await conSesion(ctl, permisos(...codigos));
   const harness = await RouterTestingHarness.create();
   await harness.navigateByUrl('/administracion');
@@ -86,7 +96,55 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
     const ruta = routes.find((r) => r.path === 'administracion');
     // La sección es de carga diferida (IT-016, bundle): la ruta la resuelve con `loadComponent`.
     expect(await (ruta?.loadComponent as () => Promise<unknown>)()).toBe(Administracion);
-    expect(ruta?.children?.map((c) => c.path)).toEqual(['usuarios', 'roles', 'sucursales', 'pcs']);
+    expect(ruta?.children?.map((c) => c.path)).toEqual([
+      'usuarios',
+      'roles',
+      'sucursales',
+      'pcs',
+      'autorizaciones',
+      'bitacora',
+      'parametros',
+      'catalogos',
+      'series',
+      'modulos',
+    ]);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
+  });
+
+  describe('subsecciones de SPEC-CORE-002 (IT-020, alcance 11)', () => {
+    const TODOS = [
+      'ven.descuento.autorizar',
+      'core.bitacora.consultar',
+      'core.parametro.editar',
+      'core.folio.administrar',
+      'core.modulo.habilitar',
+    ];
+
+    it('criterio 8: con la bandera core002 apagada no aparece ninguna, aunque haya permisos', async () => {
+      const { el } = await montarCon({}, 'core.usuario.administrar', ...TODOS);
+      expect(enlaces(el)).toEqual(['Usuarios']);
+    });
+
+    it('con la bandera encendida, cada una sale por su permiso', async () => {
+      const { el } = await montarCon({ core002: true }, ...TODOS);
+      expect(enlaces(el)).toEqual([
+        'Autorizaciones',
+        'Bitácora',
+        'Parámetros',
+        'Catálogos',
+        'Series de folios',
+        'Módulos',
+      ]);
+    });
+
+    it('la bandeja se abre con el permiso de autorizar de cualquier módulo', async () => {
+      const { el } = await montarCon({ core002: true }, 'inv.ajuste.autorizar');
+      expect(enlaces(el)).toEqual(['Autorizaciones']);
+    });
+
+    it('sin permiso, una subsección no aparece', async () => {
+      const { el } = await montarCon({ core002: true }, 'core.bitacora.consultar');
+      expect(enlaces(el)).toEqual(['Bitácora']);
+    });
   });
 });
