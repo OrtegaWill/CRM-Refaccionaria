@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-12-01 00:24 UTC. Sin cambios: IT-011 (2 commits locales y cambios sin confirmar) siguen en verificación final; IT-012 avanzó a 5 commits locales con el árbol limpio, a punto de reportar; ninguna rama publicada.
+- Última comprobación del estado real: 2026-12-01 00:50 UTC. IT-012: rechazada por B1 (bucle de renovación con el reloj adelantado), corregida en `6a86a8c` y en pasada corta del revisor (pull request 11). IT-011: programador-1 sigue programando.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -248,9 +248,9 @@ Solo planeado, sin hacer: todo lo de la sección F.
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
   | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando (T1–T5 confirmados en local) | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
-  | IT-012 Cascarón de la aplicación web | programador-2 | Programando (T1–T14 confirmados en local; en verificación final) | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
+  | IT-012 Cascarón de la aplicación web | programador-2 (libre) | Rechazada por B1 (bucle de renovación con el reloj adelantado); corregida en `6a86a8c` (hora del servidor por la cabecera `Date` y tope de una renovación por minuto); en pasada corta del revisor; pull request 11 | `iter/IT-012-cascaron` (`/root/wt/IT-012`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
-- **Pull requests:** del 1 al 10, fusionados; ninguno abierto.
+- **Pull requests:** del 1 al 10, fusionados; abierto el 11 (IT-012).
 
 Cabos sueltos al guardar:
 
@@ -309,7 +309,7 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (86 deci
 
 Decisiones técnicas: ninguna pendiente. Las cuatro que bloqueaban la iteración 3 quedaron resueltas el 2026-11-30 (DEC-066, DEC-067).
 
-**Resueltos el 2026-11-30 (DEC-085, SC-008):** la política de contraseñas, el bloqueo por intentos (5 fallos, 15 minutos; 3 bloqueos en un día exigen al administrador), la vida de los tokens (acceso de 10 horas sin renovación más allá; terminal sin caducidad y revocable) y el sistema operativo (Windows y Linux). Se construyen en la iteración de política de acceso, después de IT-011, y en la integración continua en Windows. **Abierto:** el «modo emergencia», mencionado por Ortega, contradice DEC-038; se le preguntó si lo reabre (sin respuesta; no se adopta nada por omisión). **Adoptada por omisión (DEC-086):** ningún acceso remoto dependerá solo de la contraseña corta.
+**Resueltos el 2026-11-30 (DEC-085, SC-008):** la política de contraseñas, el bloqueo por intentos (5 fallos, 15 minutos; 3 bloqueos en un día exigen al administrador), la vida de los tokens (acceso de 10 horas sin renovación más allá; terminal sin caducidad y revocable) y el sistema operativo (Windows y Linux). Se construyen en la iteración de política de acceso, después de IT-011, y en la integración continua en Windows. **Preguntas abiertas a Ortega (afectan al cajero; no se adoptan por omisión):** (a) si una sesión que vence en plena venta conserva lo capturado (se recomienda que sí, pidiendo la contraseña como en el bloqueo); (b) si los intentos fallidos al desbloquear cuentan para el bloqueo de cuenta de DEC-085 (se recomienda que sí, mostrando los intentos restantes). **Abierto:** el «modo emergencia», mencionado por Ortega, contradice DEC-038; se le preguntó si lo reabre (sin respuesta; no se adopta nada por omisión). **Adoptada por omisión (DEC-086):** ningún acceso remoto dependerá solo de la contraseña corta.
 
 Datos del negocio (no bloquean la Etapa 1; sí etapas siguientes):
 
