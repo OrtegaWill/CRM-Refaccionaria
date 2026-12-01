@@ -8,7 +8,7 @@ namespace Plataforma.Core.Aplicacion.Transversales;
 public sealed record ModuloDto(string Codigo, string Nombre, IReadOnlyList<string> Requiere, bool Habilitado, bool Obligatorio);
 
 /// <summary>
-/// El paso «módulo habilitado» del canal (arquitectura-core §3, BR-CORE-008). Un módulo del producto está habilitado salvo que la empresa
+/// El paso «módulo habilitado» del canal (arquitectura-core §3, BR-CORE-008). Un módulo instalado está habilitado salvo que la empresa
 /// de la sesión lo tenga deshabilitado de forma explícita; los módulos que no están en <c>core_modulo</c> (de pruebas) se dejan pasar.
 /// </summary>
 public sealed class ModulosHabilitadosPorEmpresa(ComandosSql sql) : IModulosHabilitados

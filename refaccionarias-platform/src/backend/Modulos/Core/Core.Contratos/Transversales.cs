@@ -21,7 +21,7 @@ public interface IEventos
     Task<long> PublicarAsync(EventoNuevo evento, CancellationToken cancelacion);
 }
 
-/// <summary>Un folio asignado: el texto legible y sus partes.</summary>
+/// <summary>Un folio asignado: el texto legible, el prefijo y el número.</summary>
 public sealed record FolioAsignado(string Prefijo, long Numero, string Texto);
 
 /// <summary>

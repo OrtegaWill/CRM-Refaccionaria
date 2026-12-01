@@ -293,8 +293,8 @@ CREATE TABLE core_serie_folio (
   CONSTRAINT ck_core_serie_folio_version CHECK (version >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Modulos que el producto contiene y sus dependencias obligatorias (arquitectura-modular §3; BR-CORE-008). requiere: codigos
--- separados por comas. obligatorio: CORE y SYN no se deshabilitan. Dato de referencia de la plataforma.
+-- Modulos instalados y sus dependencias obligatorias (arquitectura-modular §3; BR-CORE-008). requiere: codigos
+-- separados por comas. obligatorio: CORE y SYN no se deshabilitan. El nombre es provisional (el codigo en mayusculas): el nombre legible lo aporta la declaracion de cada modulo. Dato de referencia de la plataforma.
 CREATE TABLE core_modulo (
   id BINARY(16) NOT NULL,
   codigo VARCHAR(10) COLLATE utf8mb4_bin NOT NULL,
@@ -310,22 +310,22 @@ CREATE TABLE core_modulo (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 INSERT INTO core_modulo (id, codigo, nombre, requiere, obligatorio, creado_en) VALUES
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10001'), 'core', 'Núcleo', '', 1, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10002'), 'syn', 'Sincronización y dispositivos', 'core', 1, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10003'), 'ter', 'Terceros', 'core', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10004'), 'cat', 'Catálogo comercial', 'core', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10005'), 'inv', 'Inventarios', 'cat', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10006'), 'com', 'Compras', 'ter,inv', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10007'), 'ven', 'Ventas', 'ter,cat', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10008'), 'pos', 'Caja', 'ven', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10009'), 'fin', 'Finanzas operativas', 'ter', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10001'), 'core', 'CORE', '', 1, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10002'), 'syn', 'SYN', 'core', 1, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10003'), 'ter', 'TER', 'core', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10004'), 'cat', 'CAT', 'core', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10005'), 'inv', 'INV', 'cat', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10006'), 'com', 'COM', 'ter,inv', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10007'), 'ven', 'VEN', 'ter,cat', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10008'), 'pos', 'POS', 'ven', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b10009'), 'fin', 'FIN', 'ter', 0, UTC_TIMESTAMP(3)),
   (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000a'), 'crm', 'CRM', 'ter', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000b'), 'rep', 'Reportes', 'core', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000c'), 'fis', 'Fiscal México', 'ven', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000d'), 'aut', 'Extensión automotriz', 'cat,ter', 0, UTC_TIMESTAMP(3)),
-  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000e'), 'tal', 'Taller', 'ter,cat,ven', 0, UTC_TIMESTAMP(3));
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000b'), 'rep', 'REP', 'core', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000c'), 'fis', 'FIS', 'ven', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000d'), 'aut', 'AUT', 'cat,ter', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000b1000e'), 'tal', 'TAL', 'ter,cat,ven', 0, UTC_TIMESTAMP(3));
 
--- Estado explicito de un modulo para una empresa. Sin fila, un modulo del producto esta habilitado (el comportamiento de IT-011:
+-- Estado explicito de un modulo para una empresa. Sin fila, un modulo instalado esta habilitado (el comportamiento de IT-011:
 -- el canal deja pasar todo). Habilitar o deshabilitar escribe o cambia la fila. Cambiar el estado nunca borra datos (BR-CORE-008).
 CREATE TABLE core_modulo_habilitado (
   id BINARY(16) NOT NULL,
