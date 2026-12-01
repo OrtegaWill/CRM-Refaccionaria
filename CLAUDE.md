@@ -218,6 +218,28 @@ Ajusta DEC-098 y DEC-104. Si se contradicen, vale esta.
 7. **Se mantiene** el máximo de 2 ciclos por iteración, y al segundo fallo se escala al coordinador.
 8. **La CI de GitHub corre en cada pull request al momento.** El aprobador entra una vez por ola (DEC-105).
 
+## Mejora continua del equipo (DEC-108, regla fija)
+
+Objetivo: acelerar el desarrollo y gastar menos tokens y recursos en cada ola.
+
+1. **Lecciones.** Cuando algo cuesta un ciclo extra, tokens o recursos, el coordinador lo anota en `docs/lecciones.md` en una línea: qué pasó, cuánto costó y qué cambió.
+2. **Al cerrar cada ola,** el coordinador revisa las lecciones y convierte en regla lo que se repitió.
+   - Lo técnico menor lo aplica él mismo en este archivo o en los archivos de los agentes (DEC-076 A).
+   - Lo que cambia el método se propone a Ortega como DEC nueva, con 3 propuestas como máximo.
+3. **Lista del coordinador antes de lanzar al revisor**, según L3 y L7:
+   - la rama está actualizada con main;
+   - `gh pr checks` está en verde sobre el HEAD;
+   - no quedan procesos ni contenedores del programador.
+
+   Si algo falta, regresa al programador sin gastar una revisión.
+4. **Contrato antes de programar** (L5). La ficha trae el contrato de API detallado o lo referencia. Las dudas del programador se resuelven como precisiones en la especificación.
+5. **Pruebas de contrato con literales propios** (L4). Una prueba nunca verifica con la misma constante que el código, y las banderas se verifican como texto.
+6. **Agentes:**
+   - se continúan con SendMessage;
+   - el que repite su reporte se detiene y se reemplaza por uno con un encargo corto (L6);
+   - una sola espera de CI en segundo plano por pull request (L11).
+7. **Medición por ola,** en `docs/lecciones.md`: iteraciones integradas, ciclos de revisión por iteración y rechazos por causa. Así se ve si el ajuste funcionó.
+
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
 - Una iteración = una especificación aprobada (o parte de ella) con
