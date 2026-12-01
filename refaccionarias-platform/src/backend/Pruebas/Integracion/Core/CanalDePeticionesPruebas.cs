@@ -492,11 +492,12 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         var rutas = RutasDeLaApi(e);
 
-        // 37 de CORE (IT-015 agregó verificar la contraseña y restablecerla) y 4 del módulo de prueba. Agregar una ruta obliga a
+        // 37 de CORE (IT-015 agregó verificar la contraseña y restablecerla), 4 del módulo de prueba y 10 de SYN (IT-018). Agregar una ruta obliga a
         // actualizar esta cuenta: es una decisión, no un descuido.
-        Assert.Equal(41, rutas.Count);
+        Assert.Equal(51, rutas.Count);
         var sinSesion = rutas.Where(r => r.Acceso.SinSesion).Select(r => r.ToString()).Where(r => !r.Contains("/api/v1/prueba/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
-        Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar"], sinSesion);
+        // Las tres de CORE y, desde IT-018, la activación y el desafío de SYN: la PC todavía no tiene sesión (SPEC-SYN-001 §9).
+        Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar", "POST /api/v1/syn/activacion", "POST /api/v1/syn/desafios"], sinSesion);
         Assert.All(rutas.Where(r => !r.Acceso.SinSesion), r => Assert.True(r.Acceso.SoloSesion || !string.IsNullOrWhiteSpace(r.Acceso.Permiso), r.ToString()));
     }
 
