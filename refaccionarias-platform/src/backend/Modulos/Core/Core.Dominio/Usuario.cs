@@ -151,10 +151,14 @@ public sealed class Usuario : EntidadDeCore
         return Resultado.Correcto();
     }
 
-    /// <summary>Un usuario bloqueado vuelve a estar activo y los contadores de fallos y de bloqueos empiezan de cero.</summary>
+    /// <summary>
+    /// Un usuario bloqueado vuelve a estar activo y los contadores de fallos y de bloqueos empiezan de cero. También levanta el bloqueo
+    /// temporal por intentos fallidos de un usuario activo (DEC-113): el administrador no espera los 15 minutos. Un usuario activo sin
+    /// bloqueo temporal no tiene nada que desbloquear.
+    /// </summary>
     public Resultado Desbloquear(DateTimeOffset ahora, OrigenDelCambio origen)
     {
-        if (Estado != EstadoDeUsuario.Bloqueado)
+        if (Estado == EstadoDeUsuario.Desactivado || (Estado == EstadoDeUsuario.Activo && !TieneBloqueoTemporal(ahora)))
         {
             return Resultado.Fallo(ErroresCore.TransicionDeUsuarioInvalida("desbloquear", NombreDeEstado(Estado)));
         }

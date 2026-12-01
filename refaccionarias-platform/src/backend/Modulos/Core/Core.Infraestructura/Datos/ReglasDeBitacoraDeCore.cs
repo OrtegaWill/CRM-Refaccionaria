@@ -58,7 +58,8 @@ internal static class ReglasDeBitacoraDeCore
             return temporal || nuevos.GetValueOrDefault("debeCambiarContrasena") is true ? "restablecer_contrasena" : "cambiar_contrasena";
         }
 
-        return nuevos.ContainsKey("bloqueadoHasta") ? "bloqueo_temporal" : "cambio";
+        // Un bloqueo temporal por intentos pone la fecha; levantarlo (por un administrador, DEC-113) la quita.
+        return nuevos.TryGetValue("bloqueadoHasta", out var hasta) ? (hasta is null ? "desbloquear" : "bloqueo_temporal") : "cambio";
     }
 
     private static string AccionDeSucursal(TipoDeCambio tipo, IReadOnlyDictionary<string, object?> anteriores, IReadOnlyDictionary<string, object?> nuevos)
