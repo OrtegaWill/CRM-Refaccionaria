@@ -431,3 +431,19 @@ INSERT INTO core_forma_pago (id, empresa_id, clave, descripcion, creado_en) VALU
   (UUID_TO_BIN('00000000-0000-7000-8000-000000d20001'), NULL, 'efectivo', 'Efectivo (valor de prueba)', UTC_TIMESTAMP(3)),
   (UUID_TO_BIN('00000000-0000-7000-8000-000000d20002'), NULL, 'tarjeta', 'Tarjeta (valor de prueba)', UTC_TIMESTAMP(3)),
   (UUID_TO_BIN('00000000-0000-7000-8000-000000d20003'), NULL, 'transferencia', 'Transferencia (valor de prueba)', UTC_TIMESTAMP(3));
+
+-- Permisos nuevos de CORE (SPEC-CORE-002 §5.1), con el rol semilla Administrador de empresa. Los mismos codigos que declara el modulo
+-- (DeclaracionCore); el registro de permisos del arranque reconoce los que ya existen y no los duplica.
+INSERT INTO core_permiso (id, codigo, modulo, descripcion, admite_limite, creado_en) VALUES
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000030004'), 'core.bitacora.consultar', 'core', 'Consultar la bitácora', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000030005'), 'core.parametro.editar', 'core', 'Editar parámetros y catálogos generales', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000030006'), 'core.folio.administrar', 'core', 'Administrar series de folios', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000030007'), 'core.modulo.habilitar', 'core', 'Habilitar y deshabilitar módulos', 0, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000030008'), 'core.respaldo.consultar', 'core', 'Consultar el estado del respaldo', 0, UTC_TIMESTAMP(3));
+
+INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000050004'), UUID_TO_BIN('00000000-0000-7000-8000-000000040001'), UUID_TO_BIN('00000000-0000-7000-8000-000000030004'), NULL, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000050005'), UUID_TO_BIN('00000000-0000-7000-8000-000000040001'), UUID_TO_BIN('00000000-0000-7000-8000-000000030005'), NULL, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000050006'), UUID_TO_BIN('00000000-0000-7000-8000-000000040001'), UUID_TO_BIN('00000000-0000-7000-8000-000000030006'), NULL, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000050007'), UUID_TO_BIN('00000000-0000-7000-8000-000000040001'), UUID_TO_BIN('00000000-0000-7000-8000-000000030007'), NULL, UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000050008'), UUID_TO_BIN('00000000-0000-7000-8000-000000040001'), UUID_TO_BIN('00000000-0000-7000-8000-000000030008'), NULL, UTC_TIMESTAMP(3));

@@ -3,6 +3,7 @@ using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
+using Plataforma.Anfitrion.Sucursal.Idempotencia;
 using Plataforma.Anfitrion.Sucursal.Registro;
 using Plataforma.Anfitrion.Sucursal.Web;
 using Plataforma.Compartido;
@@ -76,6 +77,9 @@ public static class AnfitrionSucursal
 
         // Todo lo que llega a una ruta pasa antes por el canal de peticiones (arquitectura-core §3).
         aplicacion.UseMiddleware<CanalDePeticionesMiddleware>();
+
+        // Idempotencia (arquitectura-core §3, paso 8): después del canal, que ya conoce la sesión.
+        aplicacion.UseMiddleware<IdempotenciaMiddleware>();
 
         // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
         foreach (var modulo in aplicacion.Services.GetServices<IModulo>())

@@ -8,6 +8,7 @@ using Microsoft.Extensions.Options;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Infraestructura;
 using Plataforma.Core.Infraestructura.Datos;
@@ -76,7 +77,25 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IPermisos, PermisosDeLaSesion>();
         servicios.AddSingleton<IPermisosDeAdministracion>(proveedor => new PermisosDeAdministracionDeclarados(
             proveedor.GetServices<IModulo>().SelectMany(m => m.Declaracion.Permisos).Where(p => p.ExigeAlcanceDeEmpresa).Select(p => p.Codigo)));
-        servicios.TryAddScoped<IModulosHabilitados, TodosLosModulosHabilitados>();
+        servicios.AddScoped<IModulosHabilitados, ModulosHabilitadosPorEmpresa>();
+
+        // SPEC-CORE-002 (IT-021): bitácora, folios, parámetros, catálogos, autorizaciones, módulos, archivos y tareas.
+        servicios.AddScoped<IBitacora, ServicioDeBitacora>();
+        servicios.AddScoped<ConsultarBitacora>();
+        servicios.AddScoped<IFolios, ServicioDeFolios>();
+        servicios.AddScoped<AdministrarSeries>();
+        servicios.AddScoped<ServicioDeParametros>();
+        servicios.AddScoped<IParametros>(proveedor => proveedor.GetRequiredService<ServicioDeParametros>());
+        servicios.AddScoped<AdministrarCatalogos>();
+        servicios.AddScoped<IAutorizaciones, ServicioDeAutorizaciones>();
+        servicios.AddScoped<ConsultarAutorizaciones>();
+        servicios.AddScoped<ResolverAutorizacion>();
+        servicios.AddScoped<AdministrarModulos>();
+        servicios.AddOptions<OpcionesDeArchivos>().Bind(configuracion.GetSection(OpcionesDeArchivos.Seccion));
+        servicios.TryAddSingleton<IMedidorDeDisco, MedidorDeDisco>();
+        servicios.AddScoped<AdministrarArchivos>();
+        servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
+        servicios.AddScoped<ConsultarEstadoDeRespaldo>();
 
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).
         servicios.AddSingleton<LimitadorDeRechazos>();
@@ -94,6 +113,7 @@ public sealed class CoreModulo : IModulo
         RutasDeEmpresasYSucursales.Mapear(grupo);
         RutasDeUsuarios.Mapear(grupo);
         RutasDeRoles.Mapear(grupo);
+        RutasTransversales.Mapear(grupo);
     }
 
     /// <summary>

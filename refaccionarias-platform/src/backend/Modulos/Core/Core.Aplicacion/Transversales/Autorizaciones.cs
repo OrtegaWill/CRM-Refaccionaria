@@ -1,0 +1,376 @@
+using Microsoft.Extensions.Options;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+
+namespace Plataforma.Core.Aplicacion.Transversales;
+
+public sealed record AutorizacionDto(
+    Guid Id,
+    string Accion,
+    string DocumentoTipo,
+    Guid DocumentoId,
+    decimal? ValorSolicitado,
+    string Unidad,
+    string? Motivo,
+    PersonaDto Solicitante,
+    string Estado,
+    DateTimeOffset SolicitadaEn,
+    DateTimeOffset VenceEn,
+    DateTimeOffset? ResueltaEn,
+    PersonaDto? Autorizador,
+    bool Autoautorizada);
+
+/// <summary>Cuerpo de <c>aprobar</c> y <c>rechazar</c>: un motivo opcional y, si autoriza otra persona en la misma terminal, sus credenciales.</summary>
+public sealed record CuerpoDeResolucion(string? Motivo, CredencialesDeAutorizador? Credenciales);
+
+public sealed record CredencialesDeAutorizador(string? NombreAcceso, string? Contrasena);
+
+/// <summary>Resultado de resolver: la autorización resuelta, o que las credenciales del autorizador no valieron (el fallo ya se contó).</summary>
+public sealed record ResultadoDeResolucion(AutorizacionDto? Autorizacion, bool CredencialesNoValidas)
+{
+    public static ResultadoDeResolucion Resuelta(AutorizacionDto autorizacion) => new(autorizacion, false);
+
+    public static ResultadoDeResolucion Rechazo() => new(null, true);
+}
+
+internal static class FilasDeAutorizacion
+{
+    public const string Seleccion =
+        "SELECT a.id, a.accion, a.documento_tipo, a.documento_id, a.valor_solicitado, a.unidad, a.motivo, a.solicitante_id, s.nombre, "
+        + "CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END, "
+        + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion "
+        + "FROM core_autorizacion a JOIN core_usuario s ON s.id = a.solicitante_id LEFT JOIN core_usuario u ON u.id = a.autorizador_id ";
+
+    public static AutorizacionDto Mapa(System.Data.Common.DbDataReader l) => new(
+        l.GetGuid(0),
+        l.GetString(1),
+        l.GetString(2),
+        l.GetGuid(3),
+        l.IsDBNull(4) ? null : l.GetDecimal(4),
+        l.GetString(5),
+        ComandosSql.TextoONulo(l, 6),
+        new PersonaDto(l.GetGuid(7), l.GetString(8)),
+        l.GetString(9),
+        ComandosSql.Fecha(l, 10),
+        ComandosSql.Fecha(l, 11),
+        ComandosSql.FechaONula(l, 12),
+        l.IsDBNull(13) ? null : new PersonaDto(l.GetGuid(13), l.GetString(14)),
+        l.GetBoolean(15));
+}
+
+/// <summary>
+/// El lado de los módulos (<see cref="IAutorizaciones"/>): pedir una autorización cuando una operación se sale de la política y consumirla
+/// cuando la operación se reenvía con <c>autorizacionId</c> (SPEC-CORE-002 §6.1, BR-CORE-004). La solicitud se guarda en su propia
+/// transacción: la operación original se revierte y la solicitud queda. Consumir bloquea la fila: una autorización sirve una sola vez.
+/// </summary>
+public sealed class ServicioDeAutorizaciones(
+    IConexionOperacion operacion,
+    ComandosSql sql,
+    IContextoOperacion contexto,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    FabricaDeOperaciones fabrica,
+    IParametros parametros,
+    IBitacora bitacora) : IAutorizaciones
+{
+    public async Task<Resultado<Guid>> ExigirAsync(PeticionDeAutorizacion peticion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(peticion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(peticion.Accion);
+        ArgumentException.ThrowIfNullOrWhiteSpace(peticion.DocumentoTipo);
+        var sesion = contexto.SesionRequerida;
+        if (peticion.AutorizacionId is not { } id)
+        {
+            throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
+        }
+
+        if (operacion.Transaccion is null)
+        {
+            throw new InvalidOperationException("Una autorización se consume dentro de la transacción de la operación (SPEC-CORE-002 §6.1).");
+        }
+
+        var ahora = reloj.Ahora;
+        var filas = await sql.ListarAsync(
+            "SELECT estado, solicitante_id, accion, documento_tipo, documento_id, vence_en FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            l => (Estado: l.GetString(0), Solicitante: l.GetGuid(1), Accion: l.GetString(2), Tipo: l.GetString(3), Doc: l.GetGuid(4), Vence: ComandosSql.Fecha(l, 5)),
+            cancelacion,
+            ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        if (filas is not [var a]
+            || a.Solicitante != sesion.UsuarioId || a.Accion != peticion.Accion || a.Tipo != peticion.DocumentoTipo || a.Doc != peticion.DocumentoId
+            || a.Estado is not ("aprobada" or "pendiente"))
+        {
+            return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
+        }
+
+        if (a.Vence <= ahora)
+        {
+            // Venció y se puede volver a pedir: 428 nuevo con otra solicitud.
+            throw new RequiereAutorizacionException(await SolicitarAsync(peticion with { AutorizacionId = null }, sesion, cancelacion));
+        }
+
+        if (a.Estado != "aprobada")
+        {
+            return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
+        }
+
+        var consumidas = await sql.EjecutarAsync(
+            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada'",
+            cancelacion, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", id));
+        if (consumidas != 1)
+        {
+            return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
+        }
+
+        // Todo lo que la operación escriba a partir de aquí lleva esta autorización en la bitácora (BR-CORE-004).
+        operacion.Auditoria.AutorizacionId = id;
+        await bitacora.RegistrarAsync(new EntradaDeBitacora("autorizacion", id, "usar", null, new Dictionary<string, object?> { ["estado"] = "usada" }, id), cancelacion);
+        return Resultado.Correcto(id);
+    }
+
+    private async Task<SolicitudDeAutorizacion> SolicitarAsync(PeticionDeAutorizacion p, SesionActual sesion, CancellationToken cancelacion)
+    {
+        var minutos = (await parametros.ObtenerAsync("core.autorizacion.vigencia_minutos", cancelacion)).Valor.Entero;
+        var id = identificadores.Nuevo();
+        var ahora = reloj.Ahora;
+        await using var propia = fabrica.Nueva();
+        propia.Auditoria.UsuarioId = sesion.UsuarioId;
+        propia.Auditoria.DispositivoId = sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId;
+        propia.Auditoria.EmpresaId = sesion.EmpresaId;
+        propia.Auditoria.SucursalId = sesion.SucursalId;
+        propia.Auditoria.Correlacion = operacion.Auditoria.Correlacion;
+        var propiaSql = new ComandosSql(propia);
+        _ = await propia.EjecutarAsync(
+            async ct =>
+            {
+                _ = await propiaSql.EjecutarAsync(
+                    "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version) "
+                    + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1)",
+                    ct,
+                    ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", p.ValorSolicitado),
+                    ("@un", NombreDeUnidad(p.Unidad)), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
+                    ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                await EscritorDeBitacora.EscribirAsync(
+                    propia, "autorizacion", id, "solicitar", null,
+                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["accion"] = p.Accion, ["documentoTipo"] = p.DocumentoTipo, ["valorSolicitado"] = p.ValorSolicitado }),
+                    null, null, null, ct);
+                return Resultado.Correcto();
+            },
+            cancelacion);
+        return new SolicitudDeAutorizacion(id, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario);
+    }
+
+    public static string NombreDeUnidad(UnidadDeValor unidad) => unidad switch
+    {
+        UnidadDeValor.Porcentaje => "porcentaje",
+        UnidadDeValor.Importe => "importe",
+        _ => "cantidad",
+    };
+}
+
+/// <summary>
+/// Consultas del autorizador (SPEC-CORE-002 §5.1): solo ve las solicitudes de su sucursal que puede resolver, porque tiene el permiso de la
+/// acción con un límite que alcanza el valor pedido.
+/// </summary>
+public sealed class ConsultarAutorizaciones(ComandosSql sql, IContextoOperacion contexto, IPermisos permisos, IReloj reloj)
+{
+    private const int Tope = 1000;
+
+    public async Task<PaginaDeDatos<AutorizacionDto>> ListarAsync(string? estado, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        var sesion = contexto.SesionRequerida;
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var filas = await sql.ListarAsync(
+            FilasDeAutorizacion.Seleccion
+            + "WHERE a.empresa_id = @e AND a.sucursal_id = @s AND (@estado IS NULL OR (CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END) = @estado) "
+            + $"ORDER BY a.solicitada_en DESC, a.id DESC LIMIT {Tope}",
+            FilasDeAutorizacion.Mapa,
+            cancelacion,
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@estado", string.IsNullOrWhiteSpace(estado) ? null : estado), ("@ahora", reloj.Ahora));
+        var visibles = filas.Where(a => PuedeResolver(concedidos, a)).ToList();
+        return new PaginaDeDatos<AutorizacionDto>([.. visibles.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, visibles.Count);
+    }
+
+    public async Task<Resultado<AutorizacionDto>> ObtenerAsync(Guid id, CancellationToken cancelacion)
+    {
+        var sesion = contexto.SesionRequerida;
+        var filas = await sql.ListarAsync(
+            FilasDeAutorizacion.Seleccion + "WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s",
+            FilasDeAutorizacion.Mapa, cancelacion, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ahora", reloj.Ahora));
+        if (filas is not [var a])
+        {
+            return Resultado.Fallo<AutorizacionDto>(ErroresCore.NoExiste("Autorización"));
+        }
+
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        return a.Solicitante.Id == sesion.UsuarioId || concedidos.Tiene(a.Accion)
+            ? Resultado.Correcto(a)
+            : Resultado.Fallo<AutorizacionDto>(ErroresCore.NoExiste("Autorización"));
+    }
+
+    private static bool PuedeResolver(ConjuntoDePermisos concedidos, AutorizacionDto a) =>
+        concedidos.De(a.Accion) is { } p && (p.Limite is null || a.ValorSolicitado is null || a.ValorSolicitado <= p.Limite);
+}
+
+/// <summary>
+/// Aprueba o rechaza una solicitud (SPEC-CORE-002 §6.1, BR-CORE-011). Sin credenciales resuelve el usuario de la sesión; con credenciales,
+/// esa otra persona en la misma terminal, sin abrir sesión: las credenciales se verifican como en el inicio de sesión y un fallo cuenta
+/// para el bloqueo de la cuenta (DEC-085). El autorizador necesita el permiso de la acción con un límite que alcance el valor y no puede ser
+/// el solicitante salvo que el parámetro de la empresa lo permita (queda marcada).
+/// </summary>
+public sealed class ResolverAutorizacion(
+    IConexionOperacion operacion,
+    ComandosSql sql,
+    IContextoOperacion contexto,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    IParametros parametros,
+    IPermisos permisosDeLaSesion,
+    IRepositorioUsuarios usuarios,
+    IRepositorioAsignaciones asignaciones,
+    IRepositorioSucursales sucursales,
+    IRepositorioSesiones sesiones,
+    IPermisosDeAdministracion administracion,
+    IOptions<OpcionesDeSesion> opciones)
+{
+    public Task<Resultado<ResultadoDeResolucion>> EjecutarAsync(Guid id, bool aprobar, CuerpoDeResolucion cuerpo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(cuerpo);
+        return operacion.EjecutarAsync(ct => ResolverAsync(id, aprobar, cuerpo, ct), cancelacion);
+    }
+
+    private async Task<Resultado<ResultadoDeResolucion>> ResolverAsync(Guid id, bool aprobar, CuerpoDeResolucion cuerpo, CancellationToken ct)
+    {
+        var sesion = contexto.SesionRequerida;
+        var ahora = reloj.Ahora;
+        var filas = await sql.ListarAsync(
+            FilasDeAutorizacion.Seleccion + "WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s FOR UPDATE",
+            FilasDeAutorizacion.Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ahora", ahora));
+        if (filas is not [var solicitud])
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresCore.NoExiste("Autorización"));
+        }
+
+        if (cuerpo.Motivo is { Length: > 300 })
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresCore.DatosInvalidos([new DetalleError("motivo", "Máximo 300 caracteres.")]));
+        }
+
+        // Quién autoriza y qué permisos tiene.
+        Guid autorizadorId;
+        ConjuntoDePermisos concedidos;
+        if (cuerpo.Credenciales is { } credenciales)
+        {
+            var verificado = await VerificarCredencialesAsync(credenciales, sesion, ahora, ct);
+            if (verificado is null)
+            {
+                return Resultado.Correcto(ResultadoDeResolucion.Rechazo());
+            }
+
+            (autorizadorId, concedidos) = verificado.Value;
+        }
+        else
+        {
+            autorizadorId = sesion.UsuarioId;
+            concedidos = await permisosDeLaSesion.DeLaSesionAsync(ct);
+        }
+
+        if (concedidos.De(solicitud.Accion) is not { } permiso)
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresDeCanal.PermisoDenegado());
+        }
+
+        if (solicitud.Estado != "pendiente")
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.TransicionDeAutorizacionInvalida(solicitud.Estado));
+        }
+
+        var autoautorizada = false;
+        if (aprobar)
+        {
+            if (autorizadorId == solicitud.Solicitante.Id)
+            {
+                var permitida = await parametros.ObtenerAsync("core.autorizacion.autoautorizacion_permitida", ct);
+                if (!permitida.EsCorrecto || !permitida.Valor.EsVerdadero)
+                {
+                    return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.AutoautorizacionNoPermitida());
+                }
+
+                autoautorizada = true;
+            }
+
+            if (permiso.Limite is { } limite && solicitud.ValorSolicitado is { } valor && valor > limite)
+            {
+                return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.LimiteInsuficiente());
+            }
+        }
+
+        // Precisión 2: el motivo es el de la solicitud si estaba vacío; si no, la nota de quien resuelve.
+        var motivo = string.IsNullOrWhiteSpace(cuerpo.Motivo) ? null : cuerpo.Motivo.Trim();
+        var alMotivo = motivo is not null && string.IsNullOrWhiteSpace(solicitud.Motivo);
+        _ = await sql.EjecutarAsync(
+            "UPDATE core_autorizacion SET estado = @estado, autorizador_id = @a, resuelta_en = @ahora, autoautorizada = @auto, "
+            + "motivo = CASE WHEN @alMotivo = 1 THEN @motivo ELSE motivo END, nota_resolucion = CASE WHEN @alMotivo = 1 THEN nota_resolucion ELSE @motivo END, "
+            + "version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id",
+            ct,
+            ("@estado", aprobar ? "aprobada" : "rechazada"), ("@a", autorizadorId), ("@ahora", ahora), ("@auto", autoautorizada), ("@alMotivo", alMotivo), ("@motivo", motivo),
+            ("@u", sesion.UsuarioId), ("@id", id));
+        await EscritorDeBitacora.EscribirAsync(
+            operacion,
+            "autorizacion",
+            id,
+            aprobar ? "aprobar" : "rechazar",
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "pendiente" }),
+            EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = aprobar ? "aprobada" : "rechazada", ["autoautorizada"] = autoautorizada }),
+            autorizadorId, null, id, ct);
+
+        var resuelta = await sql.ListarAsync(FilasDeAutorizacion.Seleccion + "WHERE a.id = @id", FilasDeAutorizacion.Mapa, ct, ("@id", id), ("@ahora", ahora));
+        return Resultado.Correcto(ResultadoDeResolucion.Resuelta(resuelta[0]));
+    }
+
+    /// <summary>
+    /// Verifica a otra persona en la misma terminal como el inicio de sesión: busca la cuenta de la organización, gasta siempre una derivación
+    /// y cuenta el fallo para el bloqueo. Cualquier rechazo (cuenta inexistente, bloqueada, sin asignación o con contraseña por cambiar) es el
+    /// mismo: nulo.
+    /// </summary>
+    private async Task<(Guid UsuarioId, ConjuntoDePermisos Permisos)?> VerificarCredencialesAsync(
+        CredencialesDeAutorizador credenciales, SesionActual sesion, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var configuracion = opciones.Value;
+        var nombre = (credenciales.NombreAcceso ?? string.Empty).Trim();
+        var contrasena = credenciales.Contrasena ?? string.Empty;
+        var usuario = nombre.Length is > 0 and <= Usuario.LongitudNombreAcceso
+            ? await usuarios.BuscarParaAutenticarAsync(sesion.OrganizacionId, nombre, ct)
+            : null;
+        var cabe = contrasena.Length <= PoliticaDeContrasena.LongitudMaxima;
+        var correcta = usuario is not null && cabe
+            ? DerivacionDeContrasena.Verificar(contrasena, usuario.ResumenContrasena)
+            : DerivacionDeContrasena.VerificarContraNadie(cabe ? contrasena : string.Empty, configuracion.IteracionesContrasena);
+        var origen = new OrigenDelCambio(sesion.UsuarioId, sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId);
+        var ubicacion = await sucursales.BuscarUbicacionAsync(sesion.SucursalId, ct);
+
+        if (!correcta)
+        {
+            if (usuario is { Estado: EstadoDeUsuario.Activo } && !usuario.TieneBloqueoTemporal(ahora) && ubicacion is not null)
+            {
+                var fallo = usuario.RegistrarFalloDeAcceso(ahora, configuracion.PoliticaDeBloqueo, ZonaDelNegocio.DiaLocal(ahora, ubicacion.ZonaHoraria), origen);
+                await usuarios.GuardarAsync(ct);
+                await RegistroDeBloqueos.AnotarAsync(fallo, sesiones, identificadores, usuario.Id, sesion.SucursalId, sesion.DispositivoId, ahora, ct);
+            }
+
+            return null;
+        }
+
+        if (usuario is not { Estado: EstadoDeUsuario.Activo } || usuario.TieneBloqueoTemporal(ahora) || usuario.ContrasenaTemporalVencida(ahora)
+            || usuario.DebeCambiarContrasena || ubicacion is null || !await asignaciones.CubreSucursalAsync(usuario.Id, ubicacion, ct))
+        {
+            return null;
+        }
+
+        usuario.RegistrarAccesoCorrecto(ahora, origen);
+        await usuarios.GuardarAsync(ct);
+        var evaluables = await asignaciones.EvaluablesDelUsuarioAsync(usuario.Id, ct);
+        return (usuario.Id, EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(sesion.SucursalId, sesion.EmpresaId, sesion.OrganizacionId), evaluables, administracion.ExigeAlcanceDeEmpresa));
+    }
+}

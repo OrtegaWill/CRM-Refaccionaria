@@ -1,0 +1,245 @@
+using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+
+namespace Plataforma.Core.Aplicacion.Transversales;
+
+public sealed record ElementoDeCatalogoDto(Guid Id, string Clave, string Descripcion, bool Activo, int Version, string? Tipo, string? Nivel, Guid? PadreId);
+
+/// <summary>Cuerpo del alta y de la edición: <c>{ clave, descripcion, activo, version }</c>, más <c>tipo</c> (motivos) o <c>nivel</c> y <c>padreId</c> (divisiones).</summary>
+public sealed record CuerpoDeCatalogo(string? Clave, string? Descripcion, bool? Activo, int? Version, string? Tipo, string? Nivel, Guid? PadreId);
+
+/// <summary>
+/// Catálogos generales: monedas, formas de pago, motivos y divisiones territoriales (SPEC-CORE-002 §5.1). Un elemento sin empresa es de la
+/// plataforma: toda empresa lo ve y la API no lo edita. Los de la empresa de la sesión se crean y editan aquí; se desactivan, nunca se
+/// borran, y no se desactiva lo que está en uso.
+/// </summary>
+public sealed class AdministrarCatalogos(
+    IConexionOperacion operacion,
+    ComandosSql sql,
+    IContextoOperacion contexto,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    IBitacora bitacora,
+    IEnumerable<IUsoDeCatalogo> usos)
+{
+    private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel);
+
+    private static readonly Catalogo[] Catalogos =
+    [
+        new("monedas", "core_moneda", "moneda", false, false),
+        new("formas-pago", "core_forma_pago", "forma_pago", false, false),
+        new("motivos", "core_motivo", "motivo", true, false),
+        new("divisiones-territoriales", "core_division_territorial", "division_territorial", false, true),
+    ];
+
+    /// <summary>El nombre del catálogo es de la lista; otro nombre responde 404. La tabla sale de la lista, nunca del cliente.</summary>
+    private static Catalogo? Buscar(string nombre) => Catalogos.FirstOrDefault(c => c.Nombre == nombre);
+
+    private static string Columnas(Catalogo c) =>
+        "id, clave, descripcion, activo, version, " + (c.ConTipo ? "tipo" : "NULL") + ", " + (c.ConNivel ? "nivel" : "NULL") + ", " + (c.ConNivel ? "padre_id" : "NULL");
+
+    private static ElementoDeCatalogoDto Mapa(System.Data.Common.DbDataReader l) =>
+        new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), l.GetInt32(4), ComandosSql.TextoONulo(l, 5), ComandosSql.TextoONulo(l, 6), ComandosSql.GuidONulo(l, 7));
+
+    public async Task<Resultado<PaginaDeDatos<ElementoDeCatalogoDto>>> ListarAsync(string nombre, bool? activo, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        if (Buscar(nombre) is not { } c)
+        {
+            return Resultado.Fallo<PaginaDeDatos<ElementoDeCatalogoDto>>(ErroresCore.NoExiste("Catálogo"));
+        }
+
+        var empresa = contexto.SesionRequerida.EmpresaId;
+        const string Donde = " WHERE (empresa_id IS NULL OR empresa_id = @e) AND (@a IS NULL OR activo = @a)";
+        var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM {c.Tabla}{Donde}", cancelacion, ("@e", empresa), ("@a", activo));
+        var filas = await sql.ListarAsync(
+            $"SELECT {Columnas(c)} FROM {c.Tabla}{Donde} ORDER BY clave LIMIT @n OFFSET @o", Mapa, cancelacion, ("@e", empresa), ("@a", activo), ("@n", pagina.Tamano), ("@o", pagina.Saltar));
+        return Resultado.Correcto(new PaginaDeDatos<ElementoDeCatalogoDto>(filas, pagina.Pagina, pagina.Tamano, total));
+    }
+
+    public Task<Resultado<ElementoDeCatalogoDto>> CrearAsync(string nombre, CuerpoDeCatalogo cuerpo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(cuerpo);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (Buscar(nombre) is not { } c)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.NoExiste("Catálogo"));
+                }
+
+                var errores = Validar(c, cuerpo);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                var sesion = contexto.SesionRequerida;
+                if (c.ConNivel && cuerpo.PadreId is { } padre && await sql.ContarAsync(
+                    $"SELECT COUNT(*) FROM {c.Tabla} WHERE id = @p AND (empresa_id IS NULL OR empresa_id = @e)", ct, ("@p", padre), ("@e", sesion.EmpresaId)) == 0)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos([new DetalleError("padreId", "No existe.")]));
+                }
+
+                var clave = cuerpo.Clave!.Trim();
+                if (await ClaveRepetidaAsync(c, clave, null, sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                var id = identificadores.Nuevo();
+                var columnas = "id, empresa_id, clave, descripcion, activo" + (c.ConTipo ? ", tipo" : string.Empty) + (c.ConNivel ? ", nivel, padre_id" : string.Empty);
+                var valores = "@id, @e, @c, @d, @a" + (c.ConTipo ? ", @t" : string.Empty) + (c.ConNivel ? ", @n, @p" : string.Empty);
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        $"INSERT INTO {c.Tabla} ({columnas}, creado_en, creado_por, dispositivo_id, version) VALUES ({valores}, @ahora, @u, @disp, 1)",
+                        ct,
+                        ("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@d", cuerpo.Descripcion!.Trim()), ("@a", cuerpo.Activo ?? true), ("@t", cuerpo.Tipo?.Trim()),
+                        ("@n", cuerpo.Nivel?.Trim()), ("@p", cuerpo.PadreId), ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@disp", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                }
+                catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                var creado = new ElementoDeCatalogoDto(id, clave, cuerpo.Descripcion!.Trim(), cuerpo.Activo ?? true, 1, c.ConTipo ? cuerpo.Tipo?.Trim() : null, c.ConNivel ? cuerpo.Nivel?.Trim() : null, c.ConNivel ? cuerpo.PadreId : null);
+                await bitacora.RegistrarAsync(new EntradaDeBitacora(c.Entidad, id, "alta", null, Valores(creado)), ct);
+                return Resultado.Correcto(creado);
+            },
+            cancelacion);
+    }
+
+    public Task<Resultado<ElementoDeCatalogoDto>> EditarAsync(string nombre, Guid id, CuerpoDeCatalogo cuerpo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(cuerpo);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (Buscar(nombre) is not { } c)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.NoExiste("Catálogo"));
+                }
+
+                var sesion = contexto.SesionRequerida;
+                var actuales = await sql.ListarAsync(
+                    $"SELECT {Columnas(c)} FROM {c.Tabla} WHERE id = @id AND empresa_id = @e FOR UPDATE", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId));
+                if (actuales.Count == 0)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.NoExiste("Elemento del catálogo"));
+                }
+
+                var actual = actuales[0];
+                if (cuerpo.Version != actual.Version)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.VersionObsoleta("Elemento del catálogo"));
+                }
+
+                var errores = Validar(c, cuerpo);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                var clave = cuerpo.Clave!.Trim();
+                if (clave != actual.Clave && await ClaveRepetidaAsync(c, clave, id, sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                var activo = cuerpo.Activo ?? actual.Activo;
+                if (((actual.Activo && !activo) || clave != actual.Clave) && await EstaEnUsoAsync(c, actual, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoEnUso());
+                }
+
+                var nuevo = actual with
+                {
+                    Clave = clave,
+                    Descripcion = cuerpo.Descripcion!.Trim(),
+                    Activo = activo,
+                    Version = actual.Version + 1,
+                    Tipo = c.ConTipo ? cuerpo.Tipo?.Trim() : null,
+                    Nivel = c.ConNivel ? cuerpo.Nivel?.Trim() : null,
+                    PadreId = c.ConNivel ? cuerpo.PadreId : null,
+                };
+                var asignaciones = "clave = @c, descripcion = @d, activo = @a" + (c.ConTipo ? ", tipo = @t" : string.Empty) + (c.ConNivel ? ", nivel = @n, padre_id = @p" : string.Empty);
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        $"UPDATE {c.Tabla} SET {asignaciones}, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id",
+                        ct, ("@c", nuevo.Clave), ("@d", nuevo.Descripcion), ("@a", nuevo.Activo), ("@t", nuevo.Tipo), ("@n", nuevo.Nivel), ("@p", nuevo.PadreId),
+                        ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@id", id));
+                }
+                catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                await bitacora.RegistrarAsync(new EntradaDeBitacora(c.Entidad, id, activo == actual.Activo ? "cambio" : (activo ? "reactivar" : "desactivar"), Valores(actual), Valores(nuevo)), ct);
+                return Resultado.Correcto(nuevo);
+            },
+            cancelacion);
+    }
+
+    private static List<DetalleError> Validar(Catalogo c, CuerpoDeCatalogo cuerpo)
+    {
+        var errores = new List<DetalleError>();
+        if (string.IsNullOrWhiteSpace(cuerpo.Clave) || cuerpo.Clave.Trim().Length > 20)
+        {
+            errores.Add(new DetalleError("clave", "Es obligatoria, de 1 a 20 caracteres."));
+        }
+
+        if (string.IsNullOrWhiteSpace(cuerpo.Descripcion) || cuerpo.Descripcion.Trim().Length > 200)
+        {
+            errores.Add(new DetalleError("descripcion", "Es obligatoria, de 1 a 200 caracteres."));
+        }
+
+        if (c.ConTipo && (string.IsNullOrWhiteSpace(cuerpo.Tipo) || cuerpo.Tipo.Trim().Length > 40))
+        {
+            errores.Add(new DetalleError("tipo", "Es obligatorio, de 1 a 40 caracteres."));
+        }
+
+        if (c.ConNivel && (string.IsNullOrWhiteSpace(cuerpo.Nivel) || cuerpo.Nivel.Trim().Length > 40))
+        {
+            errores.Add(new DetalleError("nivel", "Es obligatorio, de 1 a 40 caracteres."));
+        }
+
+        return errores;
+    }
+
+    private async Task<bool> ClaveRepetidaAsync(Catalogo c, string clave, Guid? excepto, Guid empresaId, CancellationToken ct) =>
+        await sql.ContarAsync(
+            $"SELECT COUNT(*) FROM {c.Tabla} WHERE clave = @c AND (empresa_id IS NULL OR empresa_id = @e) AND (@x IS NULL OR id <> @x)", ct, ("@c", clave), ("@e", empresaId), ("@x", excepto)) > 0;
+
+    /// <summary>En uso: lo declara algún módulo, o (monedas) alguna empresa la usa como su moneda.</summary>
+    private async Task<bool> EstaEnUsoAsync(Catalogo c, ElementoDeCatalogoDto e, CancellationToken ct)
+    {
+        if (c.Nombre == "monedas" && await sql.ContarAsync("SELECT COUNT(*) FROM core_empresa WHERE moneda = @m", ct, ("@m", e.Clave)) > 0)
+        {
+            return true;
+        }
+
+        foreach (var uso in usos)
+        {
+            if (await uso.EstaEnUsoAsync(c.Nombre, e.Id, e.Clave, ct))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private static Dictionary<string, object?> Valores(ElementoDeCatalogoDto e) => new()
+    {
+        ["clave"] = e.Clave,
+        ["descripcion"] = e.Descripcion,
+        ["activo"] = e.Activo,
+        ["tipo"] = e.Tipo,
+        ["nivel"] = e.Nivel,
+        ["padreId"] = e.PadreId,
+    };
+}

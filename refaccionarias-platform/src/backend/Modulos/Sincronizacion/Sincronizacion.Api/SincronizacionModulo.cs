@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Sincronizacion.Infraestructura;
@@ -31,6 +32,12 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<ActivarDispositivo>();
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
+
+        // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga por antigüedad (DEC-096).
+        servicios.AddOptions<OpcionesDeBandeja>().Bind(configuracion.GetSection(OpcionesDeBandeja.Seccion));
+        servicios.AddScoped<IEventos, BandejaDeSalida>();
+        servicios.AddScoped<PurgarBandejaDeSalida>();
+        servicios.AddHostedService<PurgaPeriodicaDeBandeja>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

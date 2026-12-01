@@ -82,7 +82,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var cadena = await BaseMigradaAsync();
 
         Assert.Equal(
-            ["syn_codigo_activacion", "syn_desafio", "syn_dispositivo", "syn_intento_activacion", "syn_migracion", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo"],
+            ["syn_bandeja_contador", "syn_bandeja_salida", "syn_codigo_activacion", "syn_desafio", "syn_dispositivo", "syn_intento_activacion", "syn_migracion", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
         Assert.Equal(
             ["administracion|*", "almacen|com", "almacen|inv", "caja|pos", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ven", "taller|tal"],
@@ -102,7 +102,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
         var otraVez = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
 
-        Assert.Single(aplicadas);
+        Assert.Equal(["syn:0001", "syn:0002"], aplicadas.Select(a => a));
         Assert.Empty(otraVez);
         Assert.Equal(antes, await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_permiso), (SELECT COUNT(*) FROM core_rol_permiso)"));
         await EjecutarAsync(cadena, Pc("Caja 1"));
@@ -135,7 +135,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var contexto = alcance.ServiceProvider.GetRequiredService<SincronizacionContexto>();
         await using var conexion = new MySqlConnection(cadena);
         await conexion.OpenAsync();
-        return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "syn_", "syn_migracion");
+        return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "syn_", "syn_migracion", "syn_bandeja_contador", "syn_bandeja_salida");
     }
 
     [Fact(Timeout = 120_000)]
