@@ -3,6 +3,7 @@ import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
 import { CapturaServicio } from '../captura/captura.servicio';
+import { DispositivoServicio } from '../dispositivo/dispositivo.servicio';
 import {
   MENSAJE_ACCESO_NO_DISPONIBLE,
   MENSAJE_BLOQUEO_TEMPORAL,
@@ -73,6 +74,12 @@ export function esRutaDeVerificacion(url: string, urlApi: string): boolean {
   return url.split('?')[0] === `${urlApi}/core/sesiones/verificar`;
 }
 
+/** Rutas de SYN sin sesión (activación y desafío): no llevan `Authorization` ni se reintentan con renovación. */
+export function esRutaDeDispositivo(url: string, urlApi: string): boolean {
+  const ruta = url.split('?')[0];
+  return ruta === `${urlApi}/syn/activacion` || ruta === `${urlApi}/syn/desafios`;
+}
+
 /** Ruta de sesión: no lleva `Authorization` ni se reintenta con renovación (catalogo-api §2). */
 export function esRutaDeSesion(url: string, urlApi: string): boolean {
   const ruta = url.split('?')[0];
@@ -106,6 +113,7 @@ export class SesionServicio {
   private readonly http = inject(HttpClient);
   private readonly entorno = inject(ENTORNO);
   private readonly captura = inject(CapturaServicio);
+  private readonly dispositivo = inject(DispositivoServicio);
 
   private readonly _estado = signal<EstadoSesion>('sin-sesion');
   private readonly _usuario = signal<string | null>(null);
@@ -157,10 +165,18 @@ export class SesionServicio {
   async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
     const epoca = this.epoca;
     try {
+      // Con la bandera `pcConParDeClaves` el inicio lleva la prueba de posesión (un desafío por intento).
+      const prueba = this.dispositivo.habilitado ? await this.dispositivo.probarPosesion() : null;
+      if (prueba && !prueba.ok) {
+        if (epoca !== this.epoca) return CANCELADO;
+        if (prueba.fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal();
+        return { correcto: false, fallo: prueba.fallo, mensaje: mensajeDe(prueba.fallo) };
+      }
+      if (epoca !== this.epoca) return CANCELADO;
       const respuesta = await firstValueFrom(
         this.http.post<RespuestaInicio>(
           this.urlSesiones,
-          { nombreAcceso, contrasena },
+          { nombreAcceso, contrasena, ...(prueba ? { dispositivo: prueba.dispositivo } : {}) },
           { observe: 'response' },
         ),
       );
@@ -416,10 +432,23 @@ export class SesionServicio {
     const actual = this.tokens;
     if (!actual) return 'rechazada';
     try {
+      const prueba = this.dispositivo.habilitado ? await this.dispositivo.probarPosesion() : null;
+      if (prueba && !prueba.ok) {
+        if (this.tokens !== actual) return 'rechazada'; // se cerró mientras tanto
+        if (prueba.fallo === 'terminal') {
+          this.revocarTerminal();
+          return 'rechazada';
+        }
+        this.programarReintento();
+        return 'sin-red';
+      }
       const respuesta = await firstValueFrom(
         this.http.post<RespuestaTokens>(
           `${this.urlSesiones}/renovar`,
-          { tokenRenovacion: actual.renovacion },
+          {
+            tokenRenovacion: actual.renovacion,
+            ...(prueba ? { dispositivo: prueba.dispositivo } : {}),
+          },
           { observe: 'response' },
         ),
       );

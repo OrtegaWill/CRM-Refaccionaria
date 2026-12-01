@@ -24,6 +24,7 @@ export {
   MARGEN_RENOVACION_MS,
   REINTENTO_RENOVACION_MS,
   SesionServicio,
+  esRutaDeDispositivo,
   esRutaDeSesion,
   esRutaDeVerificacion,
 } from './sesion/sesion.servicio';
@@ -77,3 +78,45 @@ export {
 } from './administracion/administracion.errores';
 export type { ClaseDeError, ErrorUi } from './administracion/administracion.errores';
 export type * from './administracion/administracion.tipos';
+export { AlmacenIndexedDb, ALMACEN_IDENTIDAD } from './dispositivo/almacen-identidad';
+export type {
+  AlmacenIdentidad,
+  IdentidadPc,
+  SucursalDeLaPc,
+  TipoDispositivo,
+} from './dispositivo/almacen-identidad';
+export { aBase64Url, deBase64Url } from './dispositivo/claves';
+export type { ClavePublicaJwk } from './dispositivo/claves';
+export {
+  DispositivoServicio,
+  MENSAJE_ACTIVACION_NO_VALIDA,
+  MENSAJE_SIN_ALMACEN,
+  MENSAJE_SIN_CONTEXTO_SEGURO,
+  describirEquipo,
+} from './dispositivo/dispositivo.servicio';
+export type {
+  EstadoIdentidad,
+  FalloDeActivacion,
+  PruebaDePosesion,
+  ResultadoActivacion,
+  ResultadoPosesion,
+} from './dispositivo/dispositivo.servicio';
+export {
+  CentralServicio,
+  DispositivosServicio,
+  MENSAJE_PC_PROPIA,
+} from './dispositivo/dispositivos.servicio';
+export type { ConsultaDeDispositivos } from './dispositivo/dispositivos.servicio';
+export {
+  ETIQUETA_ESTADO_DISPOSITIVO,
+  ETIQUETA_TIPO_DISPOSITIVO,
+  TIPOS_DE_DISPOSITIVO,
+} from './dispositivo/dispositivos.tipos';
+export type {
+  AccionDeDispositivo,
+  CodigoDeEnrolamiento,
+  DatosDeDispositivoNuevo,
+  Dispositivo,
+  EstadoDeSincronizacion,
+  EstadoDispositivo,
+} from './dispositivo/dispositivos.tipos';
