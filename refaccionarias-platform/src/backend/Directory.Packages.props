@@ -9,6 +9,8 @@
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.15" />
     <PackageVersion Include="Microting.EntityFrameworkCore.MySql" Version="10.0.14" />
     <PackageVersion Include="MySqlConnector" Version="2.6.2" />
+    <!-- Zonas horarias IANA sin depender de ICU (NFR-COM-02): en Windows con globalización invariante el sistema no resuelve «America/Mexico_City». MIT. -->
+    <PackageVersion Include="TimeZoneConverter" Version="6.1.0" />
     <!-- Pruebas (D5) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

@@ -42,7 +42,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
 
     // ---- codigo-primera-pc ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7_el_comando_de_la_primera_PC_registra_la_PC_y_escribe_su_codigo_que_activa_con_el_flujo_normal()
     {
         using var e = await EscenarioAsync();
@@ -63,7 +63,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(id, activada.Propiedad("dispositivoId"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7_si_ya_hay_una_PC_activa_pide_confirmacion_y_con_confirmar_registra_otra()
     {
         using var e = await EscenarioAsync();
@@ -81,7 +81,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo", "nombre = 'Caja 2'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7_con_varias_sucursales_activas_pide_cual_y_acepta_el_codigo_sin_distinguir_mayusculas()
     {
         using var e = await EscenarioAsync();
@@ -98,7 +98,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo", $"sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7_sin_ninguna_sucursal_activa_el_comando_se_niega_y_no_deja_nada()
     {
         using var e = await EscenarioAsync();
@@ -111,7 +111,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(0, await e.ContarAsync("syn_dispositivo"));
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("inventado", "Caja 1")]
     [InlineData("caja", " ")]
     public async Task SPEC_SYN_001_7_un_tipo_que_no_existe_o_un_nombre_vacio_se_rechazan_y_no_dejan_nada(string tipo, string nombre)
@@ -126,7 +126,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(0, await e.ContarAsync("syn_codigo_activacion"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_7_un_nombre_repetido_en_la_sucursal_se_rechaza()
     {
         using var e = await EscenarioAsync();
@@ -138,7 +138,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("codigo-primera-pc", "--nombre", "Caja 1")]
     [InlineData("codigo-primera-pc", "--tipo", "caja")]
     [InlineData("codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--raro", "x")]
@@ -155,7 +155,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Contains("Uso:", r.Errores, StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7_el_ejecutable_corre_el_comando_sin_abrir_el_servidor_y_su_salida_es_el_codigo()
     {
         using var e = await EscenarioAsync();
@@ -188,7 +188,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     private static async Task<string> ResumenAsync(EscenarioDeSesion e, string usuario) =>
         await e.ConsultarEscalarAsync<string>($"SELECT resumen_contrasena FROM core_usuario WHERE nombre_acceso = '{usuario}'");
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7b_el_comando_libera_a_un_usuario_bloqueado_por_tres_bloqueos_en_un_dia_y_no_toca_su_contrasena()
     {
         using var e = await EscenarioAsync();
@@ -228,7 +228,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     private static async Task<RechazoDeInicioPrueba> IntentarAsync(EscenarioDeSesion e, string usuario) =>
         (await e.IniciarAsync(usuario)).Valor.Rechazo == Plataforma.Core.Aplicacion.RechazoDeInicio.Ninguno ? RechazoDeInicioPrueba.Ninguno : RechazoDeInicioPrueba.Rechazado;
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7b_el_comando_deja_una_fila_en_el_historial_de_accesos()
     {
         using var e = await EscenarioAsync();
@@ -241,7 +241,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("core_sesion", $"estado = 'rechazada' AND motivo = 'desbloqueo_por_comando' AND usuario_id = UUID_TO_BIN('{ana.Id}')"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7b_un_bloqueo_temporal_tambien_se_libera_y_reinicia_los_contadores()
     {
         using var e = await EscenarioAsync();
@@ -258,7 +258,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7b_el_comando_no_levanta_un_bloqueo_de_administrador_ni_toca_a_un_desactivado_o_a_uno_sin_bloqueo()
     {
         using var e = await EscenarioAsync();
@@ -285,7 +285,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(0, await e.ContarAsync("core_sesion", "motivo = 'desbloqueo_por_comando'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_7b_un_nombre_de_acceso_que_existe_en_dos_organizaciones_no_se_desbloquea()
     {
         using var e = await EscenarioAsync();

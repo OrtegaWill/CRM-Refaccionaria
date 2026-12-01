@@ -23,7 +23,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
             "INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado, creado_en) VALUES "
             + $"({PcAjena(n)}, UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), '{nombre}', 'caja', 'pendiente', UTC_TIMESTAMP(3))");
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_registrar_responde_201_con_la_PC_pendiente_y_su_forma_exacta()
     {
         using var e = await EscenarioAsync();
@@ -45,7 +45,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal($"/api/v1/syn/dispositivos/{c.GetProperty("id").GetString()}", r.Original.Headers.Location!.OriginalString);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_la_empresa_y_la_sucursal_salen_de_la_sesion_y_no_del_cuerpo()
     {
         using var e = await EscenarioAsync();
@@ -58,7 +58,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo", $"empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}') AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task BR_SYN_nombre_repetido_en_la_sucursal_da_422_con_su_codigo_y_en_otra_sucursal_si_se_puede()
     {
         using var e = await EscenarioAsync();
@@ -76,7 +76,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, yaEnOtra.Estado);
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("inventado")]
     [InlineData("CAJA")]
     public async Task DEC_095_un_tipo_que_no_esta_en_la_tabla_da_422_tipo_no_valido(string tipo)
@@ -91,7 +91,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(0, await e.ContarAsync("syn_dispositivo"));
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("", "caja")]
     [InlineData("Caja", "")]
     public async Task SPEC_SYN_001_7_nombre_o_tipo_vacios_dan_422_con_el_detalle_del_campo(string nombre, string tipo)
@@ -106,7 +106,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Single(r.Cuerpo.GetProperty("detalle").EnumerateArray());
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_un_cuerpo_que_no_es_JSON_da_400()
     {
         using var e = await EscenarioAsync();
@@ -120,7 +120,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.BadRequest, respuesta.StatusCode);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_el_codigo_responde_201_con_8_digitos_y_vence_en_15_minutos_y_en_la_base_solo_queda_su_resumen()
     {
         using var e = await EscenarioAsync();
@@ -139,7 +139,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("syn_codigo_activacion"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_un_codigo_nuevo_anula_el_anterior_sin_usar()
     {
         using var e = await EscenarioAsync();
@@ -156,7 +156,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.Created, conElNuevo.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_listar_es_paginado_y_filtra_por_estado_y_tipo_solo_de_la_sucursal()
     {
         using var e = await EscenarioAsync();
@@ -185,7 +185,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.DoesNotContain("Ajena", todas.Texto, StringComparison.Ordinal);
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("?estado=inventado")]
     public async Task SPEC_SYN_001_5_un_filtro_de_estado_que_no_existe_da_422(string consulta)
     {
@@ -197,7 +197,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("?pagina=0")]
     [InlineData("?tamano=abc")]
     public async Task SPEC_SYN_001_5_una_pagina_que_no_es_entero_positivo_da_400(string consulta)
@@ -210,7 +210,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(HttpStatusCode.BadRequest, r.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_obtener_devuelve_la_PC_y_una_inexistente_da_404()
     {
         using var e = await EscenarioAsync();
@@ -228,7 +228,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
 
     // ---- permiso (DEC-099, punto 8) ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_001_6_cada_ruta_de_administracion_exige_su_permiso_y_sin_sesion_da_401()
     {
         using var e = await EscenarioAsync();
@@ -258,7 +258,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_099_8_el_permiso_de_administrar_PCs_concedido_solo_en_una_sucursal_no_vale()
     {
         using var e = await EscenarioAsync();
@@ -274,7 +274,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
 
     // ---- aislamiento por sucursal y empresa ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task BR_CORE_001_una_PC_de_otra_sucursal_o_de_otra_empresa_responde_404_igual_que_una_inexistente_y_no_cambia_nada()
     {
         using var e = await EscenarioAsync();
@@ -304,7 +304,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
 
     // ---- autobloqueo, transiciones y versión ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_091_nadie_suspende_ni_revoca_la_PC_desde_la_que_opera()
     {
         using var e = await EscenarioAsync();
@@ -324,7 +324,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("activa", despues.Propiedad("estado"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_suspender_reactivar_y_revocar_otra_PC_cambian_su_estado_y_su_version()
     {
         using var e = await EscenarioAsync();
@@ -342,7 +342,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(("revocada", 5), (revocada.Propiedad("estado")!, revocada.Cuerpo.GetProperty("version").GetInt32()));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_7_las_transiciones_que_no_existen_dan_409_transicion_invalida()
     {
         using var e = await EscenarioAsync();
@@ -372,7 +372,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         }
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_7_una_PC_pendiente_se_puede_revocar_y_su_codigo_ya_no_sirve()
     {
         using var e = await EscenarioAsync();
@@ -389,7 +389,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("syn.activacion.no_valida", activacion.Codigo);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_7_la_version_que_el_cliente_envia_debe_ser_la_actual()
     {
         using var e = await EscenarioAsync();
@@ -407,7 +407,7 @@ public sealed class AdministracionDePcPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(version + 1, actual.Cuerpo.GetProperty("version").GetInt32());
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_7_dos_cambios_simultaneos_sobre_la_misma_PC_dejan_uno_solo_y_el_otro_recibe_409()
     {
         using var e = await EscenarioAsync();

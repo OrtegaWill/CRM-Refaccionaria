@@ -35,7 +35,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     // ---- desafío ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_el_desafio_son_32_bytes_en_base64url_de_un_solo_uso_y_vence_en_60_segundos()
     {
         using var e = await EscenarioAsync();
@@ -55,7 +55,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.DoesNotContain(texto, await e.VolcarAsync("syn_desafio"), StringComparison.Ordinal);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_el_desafio_de_una_PC_desconocida_suspendida_revocada_o_pendiente_da_403_con_su_motivo()
     {
         using var e = await EscenarioAsync();
@@ -74,7 +74,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(0, await e.ContarAsync("syn_desafio"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_cada_PC_conserva_a_lo_mas_20_desafios_vivos_y_la_tabla_no_crece_sin_tope()
     {
         using var e = await EscenarioAsync();
@@ -96,7 +96,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     // ---- iniciar sesión ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_firma_correcta_abre_sesion_y_la_ata_a_la_PC()
     {
         using var e = await EscenarioAsync();
@@ -110,7 +110,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1, await e.ContarAsync("syn_desafio", "consumido_en IS NOT NULL"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_firma_de_otra_clave_da_403_con_motivo_no_reconocida_y_queda_en_el_historial_sin_abrir_sesion()
     {
         using var e = await EscenarioAsync();
@@ -126,7 +126,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_posesion_no_valida'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_desafio_reutilizado_da_403_aunque_la_firma_sea_correcta()
     {
         using var e = await EscenarioAsync();
@@ -142,7 +142,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_desafio_vence_a_los_60_segundos()
     {
         using var e = await EscenarioAsync();
@@ -160,7 +160,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(tarde, "no-reconocida");
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_desafio_que_el_servidor_no_emitio_o_emitido_a_otra_PC_da_403()
     {
         using var e = await EscenarioAsync();
@@ -181,7 +181,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("der")]
     [InlineData("vacia")]
     [InlineData("basura")]
@@ -206,7 +206,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(r, "no-reconocida");
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_suspendida_o_revocada_da_403_con_su_motivo_aunque_el_desafio_se_pidio_antes()
     {
         using var e = await EscenarioAsync();
@@ -225,7 +225,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(2, await e.ContarAsync("core_sesion", "estado = 'rechazada' AND motivo = 'dispositivo_no_activo'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_pendiente_o_desconocida_no_abre_sesion()
     {
         using var e = await EscenarioAsync();
@@ -244,7 +244,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(idInvalido, null);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task ADR_016_2_el_identificador_de_la_PC_solo_no_basta_para_abrir_sesion_porque_no_es_secreto()
     {
         using var e = await EscenarioAsync();
@@ -257,7 +257,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(0, await e.ContarAsync("core_sesion", SoloDePc));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_el_mismo_desafio_en_dos_inicios_simultaneos_abre_una_sola_sesion()
     {
         using var e = await EscenarioAsync();
@@ -271,7 +271,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(3, respuestas.Count(r => r.Estado == HttpStatusCode.Forbidden));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_la_terminal_de_desarrollo_sigue_abriendo_sesion_en_desarrollo_sin_prueba_de_posesion()
     {
         using var e = await EscenarioAsync();
@@ -284,7 +284,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     // ---- renovar sesión ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_renovar_exige_la_prueba_de_la_misma_PC_y_una_firma_mala_da_403_sin_cerrar_la_sesion()
     {
         using var e = await EscenarioAsync();
@@ -304,7 +304,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.NotEqual(acceso, buena.Propiedad("tokenAcceso"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_renovar_con_la_prueba_de_otra_PC_cierra_la_sesion_y_da_401()
     {
         using var e = await EscenarioAsync();
@@ -320,7 +320,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(1, await e.ContarAsync("core_sesion", "estado = 'cerrada' AND motivo = 'otro_dispositivo'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_090_renovar_con_la_PC_suspendida_da_403_con_su_motivo()
     {
         using var e = await EscenarioAsync();
@@ -338,7 +338,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
     // ---- canal de peticiones ----
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_suspendida_a_mitad_de_sesion_recibe_403_en_la_peticion_siguiente_y_al_reactivarla_vuelve_a_servir()
     {
         using var e = await EscenarioAsync();
@@ -358,7 +358,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(HttpStatusCode.OK, reactivada.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_revocada_a_mitad_de_sesion_recibe_403_revocada_y_no_vuelve()
     {
         using var e = await EscenarioAsync();
@@ -373,7 +373,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(await e.ConPcAsync(HttpMethod.Get, Permisos, acceso, pc), "revocada");
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_distinta_de_la_de_la_sesion_da_403_aunque_este_activa()
     {
         using var e = await EscenarioAsync();
@@ -390,7 +390,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(HttpStatusCode.OK, desdeA.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_sin_encabezado_con_un_identificador_desconocido_o_con_una_PC_pendiente_da_403()
     {
         using var e = await EscenarioAsync();
@@ -406,7 +406,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         AssertDispositivoNoAutorizado(await e.EnviarAsync(HttpMethod.Get, Permisos, acceso, dispositivo: pendiente), "no-reconocida");
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_la_ultima_actividad_se_registra_a_lo_mas_cada_5_minutos_y_sin_cambiar_la_version()
     {
         using var e = await EscenarioAsync();
@@ -433,7 +433,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(version, (await e.ObtenerAsync(ruta, admin)).Cuerpo.GetProperty("version").GetInt32());
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_una_PC_no_autorizada_no_deja_registrada_actividad()
     {
         using var e = await EscenarioAsync();
@@ -448,7 +448,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(0, await e.ContarAsync("syn_dispositivo", $"id = UUID_TO_BIN('{pc.Id}') AND ultima_actividad_en IS NOT NULL"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_9_las_rutas_sin_sesion_no_exigen_PC_autorizada_salud_activacion_y_desafio()
     {
         using var e = await EscenarioAsync();
@@ -459,7 +459,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal("ok", salud.Propiedad("estado"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_estado_exige_sesion_y_responde_internet_desconocido_y_central_no_configurado()
     {
         using var e = await EscenarioAsync();

@@ -185,19 +185,25 @@ public static partial class ReglasArquitectura
     public static ResultadoRegla PermisosDeRutasDeclarados(IEnumerable<Plataforma.Compartido.Modulos.IModulo> modulos)
     {
         ArgumentNullException.ThrowIfNull(modulos);
+        var lista = modulos.ToList();
         var violaciones = new List<string>();
-        foreach (var modulo in modulos)
+
+        // Se construye el anfitrión real (sin iniciarlo) con los módulos dados, para que el enrutador conozca los tipos de los
+        // manejadores; las rutas que se revisan son las que de verdad se mapearían.
+        var aplicacion = Plataforma.Anfitrion.Sucursal.AnfitrionSucursal.Construir(Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder(), lista);
+        var rutas = Microsoft.Extensions.DependencyInjection.ServiceProviderServiceExtensions
+            .GetRequiredService<Plataforma.Anfitrion.Sucursal.Arranque.FuenteDeRutas>(aplicacion.Services).Endpoints
+            .OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().ToList();
+        foreach (var modulo in lista)
         {
-            var aplicacion = Microsoft.AspNetCore.Builder.WebApplication.CreateBuilder().Build();
-            modulo.MapearRutas(Microsoft.AspNetCore.Builder.EndpointRouteBuilderExtensions.MapGroup(aplicacion, $"/api/v1/{modulo.Declaracion.Codigo}"));
-            var rutas = ((Microsoft.AspNetCore.Routing.IEndpointRouteBuilder)aplicacion).DataSources
-                .SelectMany(d => d.Endpoints).OfType<Microsoft.AspNetCore.Routing.RouteEndpoint>().ToList();
-            if (rutas.Count == 0)
+            var prefijo = $"/api/v1/{modulo.Declaracion.Codigo}/";
+            var delModulo = rutas.Where(r => r.RoutePattern.RawText?.StartsWith(prefijo, StringComparison.Ordinal) == true).ToList();
+            if (delModulo.Count == 0)
             {
                 violaciones.Add($"El módulo '{modulo.Declaracion.Codigo}' no mapeó ninguna ruta: la regla no vigilaría nada.");
             }
 
-            foreach (var ruta in rutas)
+            foreach (var ruta in delModulo)
             {
                 var patron = ruta.RoutePattern.RawText;
                 var acceso = ruta.Metadata.GetMetadata<Plataforma.Compartido.Modulos.MetadatoAcceso>()?.Acceso;

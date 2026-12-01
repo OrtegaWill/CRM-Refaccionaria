@@ -50,6 +50,7 @@ public sealed class PermisosDeclaradosPruebas
         var resultado = ReglasArquitectura.PermisosDeRutasDeclarados(ModulosDeSucursal.Todos);
 
         Assert.True(resultado.Cumple, resultado.ToString());
+        Assert.DoesNotContain(resultado.Violaciones, v => v.Contains("no mapeó", StringComparison.Ordinal));
     }
 
     [Fact]

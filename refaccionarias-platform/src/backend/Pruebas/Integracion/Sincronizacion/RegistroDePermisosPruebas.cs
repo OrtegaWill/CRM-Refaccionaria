@@ -31,7 +31,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         }
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_8_al_arrancar_el_permiso_de_SYN_queda_en_core_permiso_y_en_el_rol_semilla_de_administrador()
     {
         using var e = await EscenarioAsync();
@@ -43,7 +43,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(4, await e.ContarAsync("core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", "r.es_semilla = 1"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_8_arrancar_dos_veces_no_duplica_permisos_ni_concesiones_ni_cambia_sus_identificadores()
     {
         using var e = await EscenarioAsync();
@@ -56,7 +56,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("core_permiso", $"codigo = '{Codigo}'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_8_arrancar_actualiza_la_descripcion_declarada_y_nunca_borra_un_permiso_que_ya_no_se_declara()
     {
         using var e = await EscenarioAsync();
@@ -70,7 +70,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(2, await e.ConsultarEscalarAsync<long>($"SELECT version FROM core_permiso WHERE codigo = '{Codigo}'"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_8_el_identificador_del_permiso_nuevo_sale_de_su_codigo_y_es_el_mismo_en_toda_base()
     {
         using var uno = await EscenarioAsync();
@@ -83,7 +83,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("8", a[14..15]);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_8_los_permisos_de_core_sembrados_por_migracion_conservan_su_identificador_y_su_descripcion()
     {
         using var e = await EscenarioAsync();
@@ -91,7 +91,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync("core_permiso", "codigo = 'core.rol.administrar' AND id = UUID_TO_BIN('00000000-0000-7000-8000-000000030003') AND version = 1"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_099_8_un_administrador_con_el_permiso_de_SYN_asignado_a_una_sucursal_no_lo_tiene_y_con_alcance_de_empresa_si()
     {
         using var e = await EscenarioAsync();

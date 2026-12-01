@@ -76,7 +76,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         $"INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado{(extra.Length > 0 ? ", clave_publica, activada_en" : string.Empty)}, creado_en) "
         + $"VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, '{nombre}', '{tipo}', '{estado}'{extra}, UTC_TIMESTAMP(3))";
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_2_una_base_vacia_llega_a_syn_0001_con_sus_tablas_y_los_tipos_de_terminal_con_sus_modulos()
     {
         var cadena = await BaseMigradaAsync();
@@ -91,7 +91,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_2_una_base_en_core_0004_con_datos_llega_a_syn_0001_sin_perder_nada_y_repetir_no_aplica_nada()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
@@ -109,7 +109,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM syn_dispositivo"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_2_la_base_hace_cumplir_nombre_unico_por_sucursal_estados_y_llaves()
     {
         var cadena = await BaseMigradaAsync();
@@ -138,7 +138,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "syn_", "syn_migracion");
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_2_el_modelo_de_SYN_coincide_con_el_esquema_de_los_guiones()
     {
         using var escenario = await EscenarioCore.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -148,7 +148,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         Assert.True(diferencias.Count == 0, string.Join(Environment.NewLine, diferencias));
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("ALTER TABLE syn_dispositivo MODIFY nombre VARCHAR(80) NOT NULL", "Columna syn_dispositivo.nombre")]
     [InlineData("ALTER TABLE syn_dispositivo DROP FOREIGN KEY fk_syn_dispositivo_sucursal_id", "Llave foránea syn_dispositivo.fk_syn_dispositivo_sucursal_id")]
     [InlineData("ALTER TABLE syn_dispositivo DROP CHECK ck_syn_dispositivo_estado", "Restricción syn_dispositivo.ck_syn_dispositivo_estado")]

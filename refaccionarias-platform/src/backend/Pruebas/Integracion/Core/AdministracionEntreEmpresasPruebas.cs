@@ -55,7 +55,7 @@ public sealed class AdministracionEntreEmpresasPruebas(MySqlDesechable mysql) : 
         return await e.TokenDeAsync(nombre);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_102_quien_administra_solo_una_de_las_empresas_del_usuario_recibe_404_como_si_no_existiera_en_las_cinco_acciones()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -80,7 +80,7 @@ public sealed class AdministracionEntreEmpresasPruebas(MySqlDesechable mysql) : 
         Assert.Equal(antes, await e.VolcarAsync("core_usuario") + await e.VolcarAsync("core_sesion"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_102_quien_administra_todas_las_empresas_del_usuario_puede_las_cinco_acciones()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -100,7 +100,7 @@ public sealed class AdministracionEntreEmpresasPruebas(MySqlDesechable mysql) : 
         Assert.Equal(HttpStatusCode.OK, restablecida.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_102_un_usuario_de_una_sola_empresa_sigue_administrandose_como_antes()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -113,7 +113,7 @@ public sealed class AdministracionEntreEmpresasPruebas(MySqlDesechable mysql) : 
         }
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_102_el_permiso_de_administrar_usuarios_solo_en_una_sucursal_de_la_otra_empresa_no_alcanza_y_ser_administrador_de_otra_empresa_tampoco()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);

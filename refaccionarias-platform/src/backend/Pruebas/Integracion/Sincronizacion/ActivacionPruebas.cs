@@ -28,7 +28,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         return $"{(int)r.Estado}|{string.Join("|", campos)}";
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_codigo_correcto_activa_la_PC_responde_201_y_guarda_solo_la_clave_publica()
     {
         using var e = await EscenarioAsync();
@@ -61,7 +61,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(pc.Y, jwk.RootElement.GetProperty("y").GetString());
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task ADR_016_9_en_la_base_no_hay_secretos_ni_el_codigo_ni_el_desafio_en_claro()
     {
         using var e = await EscenarioAsync();
@@ -79,7 +79,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(0, await e.ContarAsync("information_schema.columns", "table_schema = DATABASE() AND table_name LIKE 'syn\\_%' AND (column_name LIKE '%secreto%' OR column_name LIKE '%token%' OR column_name LIKE '%privada%')"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_codigo_vencido_un_codigo_usado_y_uno_inexistente_dan_el_mismo_422()
     {
         using var e = await EscenarioAsync();
@@ -111,7 +111,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("pendiente", (await e.ObtenerAsync(EscenarioSincronizacion.RutaDe(idVencida), token)).Propiedad("estado"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_un_codigo_ya_usado_no_sirve_aunque_la_PC_vuelva_a_estar_pendiente()
     {
         using var e = await EscenarioAsync();
@@ -128,7 +128,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("syn.activacion.no_valida", r.Codigo);
     }
 
-    [Theory]
+    [Theory(Timeout = 120_000)]
     [InlineData("1234567")]
     [InlineData("123456789")]
     [InlineData("abcdefgh")]
@@ -145,7 +145,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("syn.activacion.no_valida", r.Codigo);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_el_quinto_intento_fallido_da_el_mismo_422_y_mientras_dura_la_espera_ni_el_codigo_correcto_sirve()
     {
         using var e = await EscenarioAsync();
@@ -178,7 +178,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(5, await e.ContarAsync("syn_intento_activacion"));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_cuatro_intentos_fallidos_todavia_dejan_activar_con_el_codigo_correcto()
     {
         using var e = await EscenarioAsync();
@@ -196,7 +196,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(HttpStatusCode.Created, r.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task DEC_094_los_fallos_viejos_no_cuentan_cinco_en_15_minutos_es_un_ritmo_no_un_total()
     {
         using var e = await EscenarioAsync();
@@ -218,7 +218,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(HttpStatusCode.Created, r.Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_una_clave_publica_mal_formada_da_400_y_no_gasta_el_codigo_ni_cuenta_como_intento()
     {
         using var e = await EscenarioAsync();
@@ -246,7 +246,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(HttpStatusCode.Created, (await e.ActivarAsync(codigo, pc)).Estado);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_5_la_descripcion_es_opcional_y_se_recorta()
     {
         using var e = await EscenarioAsync();
@@ -262,7 +262,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(JsonValueKind.Null, descripcion.GetProperty("navegador").ValueKind);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_PC_revocada_despues_de_generar_el_codigo_no_se_activa_con_el_mismo_422()
     {
         using var e = await EscenarioAsync();
@@ -277,7 +277,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("syn.activacion.no_valida", r.Codigo);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_una_sucursal_suspendida_no_activa_PCs_con_el_mismo_422()
     {
         using var e = await EscenarioAsync();
@@ -292,7 +292,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal("syn.activacion.no_valida", r.Codigo);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_SYN_01_dos_activaciones_simultaneas_con_el_mismo_codigo_dejan_una_sola()
     {
         using var e = await EscenarioAsync();
@@ -307,7 +307,7 @@ public sealed class ActivacionPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(1, respuestas.Count(r => r.Estado == HttpStatusCode.UnprocessableEntity));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task SPEC_SYN_001_9_la_activacion_no_exige_sesion_ni_encabezado_de_dispositivo()
     {
         using var e = await EscenarioAsync();

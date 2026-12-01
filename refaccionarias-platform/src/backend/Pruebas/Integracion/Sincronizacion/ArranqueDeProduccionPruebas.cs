@@ -27,7 +27,7 @@ public sealed class ArranqueDeProduccionPruebas(MySqlDesechable mysql) : PruebaD
             ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = EscenarioDeSesion.DispositivoId.ToString(),
         });
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_9_produccion_arranca_con_solo_verificar_sin_ninguna_PC_y_sin_terminal_de_desarrollo()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -44,7 +44,7 @@ public sealed class ArranqueDeProduccionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.All(verificadores, v => Assert.False(v.BastaParaAbrirSesion));
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_9_en_produccion_el_token_de_desarrollo_configurado_no_abre_sesion()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -63,7 +63,7 @@ public sealed class ArranqueDeProduccionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.DoesNotContain(produccion.Services.GetServices<IVerificadorDispositivo>(), v => v.EsDeDesarrollo);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_9_en_produccion_una_PC_real_abre_sesion_con_su_prueba_de_posesion()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
@@ -83,7 +83,7 @@ public sealed class ArranqueDeProduccionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(HttpStatusCode.OK, respuesta.StatusCode);
     }
 
-    [Fact]
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT018_9_en_development_la_terminal_de_desarrollo_sigue_funcionando_y_en_produccion_sin_SYN_registrado_el_arranque_se_detiene()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
