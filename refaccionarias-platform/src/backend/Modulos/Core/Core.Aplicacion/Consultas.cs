@@ -36,6 +36,9 @@ public sealed class ConsultasDeOrganizacion(
 
     public async Task<IReadOnlyList<SucursalDto>> ListarSucursalesAsync(Guid empresaId, CancellationToken cancelacion) =>
         [.. (await sucursales.ListarAsync(empresaId, cancelacion)).Select(SucursalDto.De)];
+
+    public async Task<PaginaDeDatos<SucursalDto>> ListarSucursalesPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        (await sucursales.ListarPaginaAsync(empresaId, pagina, cancelacion)).Convertir(SucursalDto.De);
 }
 
 /// <summary>Implementa el contrato <see cref="ISucursales"/> que otros módulos usan para saber el estado de una sucursal.</summary>
@@ -45,4 +48,33 @@ public sealed class ConsultaDeSucursales(IRepositorioSucursales sucursales) : IS
         await sucursales.BuscarAsync(empresaId, sucursalId, cancelacion) is { } s
             ? new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado)
             : null;
+}
+
+/// <summary>
+/// Consultas de usuarios y de sus asignaciones, acotadas por la organización y por la empresa de la sesión (BR-CORE-001, DEC-091):
+/// un usuario sin ninguna asignación en la empresa no existe para quien pregunta, y de un usuario visible solo se ven las
+/// asignaciones de roles de esa empresa.
+/// </summary>
+public sealed class ConsultasDeUsuarios(IRepositorioUsuarios usuarios, IRepositorioAsignaciones asignaciones)
+{
+    public async Task<PaginaDeDatos<UsuarioDto>> ListarAsync(
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        (await usuarios.ListarDeEmpresaPaginaAsync(organizacionId, empresaId, estado, pagina, cancelacion)).Convertir(UsuarioDto.De);
+
+    public async Task<Resultado<UsuarioDto>> ObtenerAsync(Guid organizacionId, Guid empresaId, Guid usuarioId, CancellationToken cancelacion) =>
+        await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, cancelacion) is { } u
+            ? Resultado.Correcto(UsuarioDto.De(u))
+            : Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Usuario"));
+
+    public async Task<Resultado<IReadOnlyList<AsignacionRolDto>>> ListarAsignacionesAsync(
+        Guid organizacionId, Guid empresaId, Guid usuarioId, CancellationToken cancelacion)
+    {
+        if (await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, cancelacion) is null)
+        {
+            return Resultado.Fallo<IReadOnlyList<AsignacionRolDto>>(ErroresCore.NoExiste("Usuario"));
+        }
+
+        return Resultado.Correcto<IReadOnlyList<AsignacionRolDto>>(
+            [.. (await asignaciones.ListarDeUsuarioEnEmpresaAsync(usuarioId, empresaId, cancelacion)).Select(AsignacionRolDto.De)]);
+    }
 }

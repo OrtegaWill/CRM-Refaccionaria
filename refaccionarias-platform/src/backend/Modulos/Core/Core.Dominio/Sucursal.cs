@@ -44,6 +44,11 @@ public sealed class Sucursal : EntidadDeCore
     /// <summary>Cambia el nombre. Exige la versión que el cliente leyó; si no cambia nada, no se toca la versión.</summary>
     public Resultado Editar(int versionEsperada, string? nombre, DateTimeOffset ahora, OrigenDelCambio origen)
     {
+        if (Estado == EstadoSucursal.Baja)
+        {
+            return Resultado.Fallo(ErroresCore.TransicionInvalida("editar", NombreDeEstado(Estado)));
+        }
+
         if (versionEsperada != Version)
         {
             return Resultado.Fallo(ErroresCore.VersionObsoleta("Sucursal"));
@@ -87,6 +92,22 @@ public sealed class Sucursal : EntidadDeCore
         }
 
         Estado = EstadoSucursal.Activa;
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
+    /// <summary>
+    /// Una sucursal activa o suspendida pasa a baja. Es definitiva (DEC-075): conserva toda su historia en solo lectura, no se
+    /// edita, no se reactiva y no recibe operaciones. Los impedimentos de otros módulos los consulta el caso de uso antes.
+    /// </summary>
+    public Resultado DarDeBaja(DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoSucursal.Baja)
+        {
+            return Resultado.Fallo(ErroresCore.TransicionInvalida("dar de baja", NombreDeEstado(Estado)));
+        }
+
+        Estado = EstadoSucursal.Baja;
         MarcarCambiada(ahora, origen);
         return Resultado.Correcto();
     }

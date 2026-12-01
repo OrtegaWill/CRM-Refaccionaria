@@ -1,0 +1,181 @@
+using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Anfitrion.Sucursal.Canal;
+
+/// <summary>
+/// Canal de peticiones (arquitectura-core §3, SPEC-CORE-001 §6, punto 2). Toda petición pasa por aquí antes de llegar a una ruta, y
+/// el acceso que cada ruta declaró al mapearse (<c>.ConPermiso</c>, <c>.ConSesion</c> o <c>.SinSesion</c>) se evalúa en cada una:
+/// <list type="number">
+/// <item>Dispositivo: el token de la terminal debe ser de una terminal activa. Si no, 403.</item>
+/// <item>Sesión: el token de acceso debe ser válido. Si no, 401. El contexto de la operación se llena con la empresa y la sucursal
+/// de la sesión, nunca con lo que envía el cliente (BR-CORE-002).</item>
+/// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403.</item>
+/// <item>Si el usuario debe cambiar su contraseña, solo pasan las rutas que lo permiten. Si no, 403.</item>
+/// <item>Módulo habilitado: por ahora deja pasar todo (SPEC-CORE-002). Si no está habilitado, 403.</item>
+/// <item>Permiso: el usuario lo tiene en la sucursal de la sesión, consultado en este momento. Si no, 403.</item>
+/// </list>
+/// Una ruta <c>.SinSesion()</c> no pasa por los pasos 1 a 6: inicia y renueva la sesión y verifica ella misma la terminal, porque
+/// necesita dejar el rechazo en el historial de accesos. Lo que no tiene ruta, 404, y lo que la tiene con otro método, 405,
+/// responden con el formato de error del catálogo. Una ruta que llegara aquí sin declarar su acceso no se ejecuta: el arranque
+/// ya lo impide y esto es la segunda barrera.
+/// </summary>
+public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
+{
+    public const string EncabezadoDispositivo = "X-Dispositivo";
+
+    private const string PrefijoDeRutas = "/api/v1/";
+    private const string Esquema = "Bearer ";
+
+    /// <summary>Nombre con el que el enrutador marca la respuesta a un método que la ruta no admite.</summary>
+    private const string NombreDelMetodoNoPermitido = "405 HTTP Method Not Supported";
+
+    public async Task InvokeAsync(HttpContext contexto)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var endpoint = contexto.GetEndpoint();
+        var acceso = endpoint?.Metadata.GetMetadata<MetadatoAcceso>()?.Acceso;
+
+        if (acceso is null)
+        {
+            if (endpoint is not null && endpoint.DisplayName != NombreDelMetodoNoPermitido)
+            {
+                // Una ruta sin acceso declarado no se ejecuta nunca.
+                await RespuestaDeError.EscribirAsync(contexto, StatusCodes.Status404NotFound, RespuestaDeError.TipoNoEncontrado, ErroresDeCanal.RutaNoExiste());
+                return;
+            }
+
+            await siguiente(contexto);
+            await DarFormatoAsync(contexto);
+            return;
+        }
+
+        if (!acceso.SinSesion && !await AutenticarYAutorizarAsync(contexto, endpoint!, acceso))
+        {
+            return;
+        }
+
+        await siguiente(contexto);
+        await DarFormatoAsync(contexto);
+    }
+
+    /// <returns>Verdadero si la petición puede seguir; si no, ya respondió.</returns>
+    private static async Task<bool> AutenticarYAutorizarAsync(HttpContext contexto, Endpoint endpoint, AccesoRuta acceso)
+    {
+        var servicios = contexto.RequestServices;
+        var cancelacion = contexto.RequestAborted;
+
+        // 1. Dispositivo.
+        var dispositivo = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
+        if (dispositivo is null)
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado());
+        }
+
+        // 2. Sesión y contexto.
+        var validada = await servicios.GetRequiredService<IValidadorDeSesion>().ValidarAsync(TokenDeAcceso(contexto), cancelacion);
+        if (!validada.EsCorrecto)
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status401Unauthorized, RespuestaDeError.TipoAutenticacion, validada.Error!);
+        }
+
+        var sesion = validada.Valor;
+
+        // 3. La terminal es la de la sesión y está en su sucursal (PS-03).
+        if (dispositivo.DispositivoId != sesion.DispositivoId || dispositivo.SucursalId != sesion.SucursalId)
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado());
+        }
+
+        // 4. Debe cambiar la contraseña: solo pasa lo que lo permite (FR-CORE-005).
+        if (sesion.DebeCambiarContrasena && !acceso.PermiteConCambioDeContrasenaPendiente)
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DebeCambiarContrasena());
+        }
+
+        // 5. Módulo habilitado.
+        var modulo = CodigoDeModulo(endpoint);
+        if (modulo is null || !await servicios.GetRequiredService<IModulosHabilitados>().EstaHabilitadoAsync(modulo, sesion, cancelacion))
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.ModuloDeshabilitado());
+        }
+
+        // 6. Permiso, consultado en esta petición (los permisos no viajan en el token).
+        if (acceso.Permiso is { } permiso && !await servicios.GetRequiredService<IPermisos>().TieneAsync(permiso, cancelacion))
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.PermisoDenegado());
+        }
+
+        return true;
+    }
+
+    /// <summary>La terminal activa que reconoce el primer verificador que la conoce; nulo si falta, no se conoce o no está activa.</summary>
+    private static async Task<DispositivoVerificado?> VerificarDispositivoAsync(IServiceProvider servicios, string token, CancellationToken cancelacion)
+    {
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return null;
+        }
+
+        foreach (var verificador in servicios.GetServices<IVerificadorDispositivo>())
+        {
+            if (await verificador.VerificarAsync(token, cancelacion) is { } dispositivo)
+            {
+                return dispositivo.Estado == EstadoDeDispositivo.Activo ? dispositivo : null;
+            }
+        }
+
+        return null;
+    }
+
+    private static string? TokenDeAcceso(HttpContext contexto)
+    {
+        var encabezado = contexto.Request.Headers.Authorization.ToString();
+        return encabezado.StartsWith(Esquema, StringComparison.OrdinalIgnoreCase) ? encabezado[Esquema.Length..].Trim() : null;
+    }
+
+    /// <summary>El módulo de la ruta, de <c>/api/v1/{modulo}/…</c>.</summary>
+    private static string? CodigoDeModulo(Endpoint endpoint)
+    {
+        var patron = (endpoint as RouteEndpoint)?.RoutePattern.RawText;
+        if (patron is null || !patron.StartsWith(PrefijoDeRutas, StringComparison.Ordinal))
+        {
+            return null;
+        }
+
+        var resto = patron[PrefijoDeRutas.Length..];
+        var corte = resto.IndexOf('/', StringComparison.Ordinal);
+        return corte < 0 ? resto : resto[..corte];
+    }
+
+    private static async Task<bool> RechazarAsync(HttpContext contexto, int estado, string tipo, Plataforma.Compartido.ErrorRegla error)
+    {
+        await RespuestaDeError.EscribirAsync(contexto, estado, tipo, error);
+        return false;
+    }
+
+    /// <summary>
+    /// Una respuesta 404 o 405 sin cuerpo (una ruta que no existe, o que existe con otro método) sale con el formato de error del
+    /// catálogo. Si la ruta ya contestó algo con cuerpo, se respeta.
+    /// </summary>
+    private static async Task DarFormatoAsync(HttpContext contexto)
+    {
+        var respuesta = contexto.Response;
+        if (respuesta.HasStarted || respuesta.ContentLength is not null || respuesta.ContentType is not null)
+        {
+            return;
+        }
+
+        switch (respuesta.StatusCode)
+        {
+            case StatusCodes.Status404NotFound:
+                await RespuestaDeError.EscribirAsync(contexto, StatusCodes.Status404NotFound, RespuestaDeError.TipoNoEncontrado, ErroresDeCanal.RutaNoExiste());
+                break;
+            case StatusCodes.Status405MethodNotAllowed:
+                await RespuestaDeError.EscribirAsync(contexto, StatusCodes.Status405MethodNotAllowed, RespuestaDeError.TipoMetodoNoPermitido, ErroresDeCanal.MetodoNoPermitido());
+                break;
+            default:
+                break;
+        }
+    }
+}

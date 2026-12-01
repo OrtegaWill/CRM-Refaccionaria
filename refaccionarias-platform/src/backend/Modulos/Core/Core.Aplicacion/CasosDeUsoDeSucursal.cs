@@ -5,7 +5,10 @@ using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
 
-/// <summary>Crea una sucursal dentro de una empresa que existe (FR-CORE-003, UC-CORE-01).</summary>
+/// <summary>
+/// Crea una sucursal dentro de una empresa de la organización indicada (FR-CORE-003, UC-CORE-01). La empresa se acota a la
+/// organización de la sesión: una empresa de otra organización no existe para quien pregunta (IT-004, menor 4).
+/// </summary>
 public sealed class CrearSucursal(
     IConexionOperacion operacion,
     IRepositorioSucursales sucursales,
@@ -13,11 +16,11 @@ public sealed class CrearSucursal(
     IGeneradorIdentificador identificadores)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
-                if (!await sucursales.ExisteEmpresaAsync(empresaId, ct))
+                if (!await sucursales.ExisteEmpresaAsync(organizacionId, empresaId, ct))
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Empresa"));
                 }
@@ -93,7 +96,8 @@ public sealed class EditarSucursal(
 /// <summary>
 /// Suspende una sucursal activa (SPEC-CORE-001 §6, punto 4). Antes pregunta a cada módulo que implemente
 /// <see cref="IImpedimentoSuspension"/>: si alguno da motivos, se rechaza con ellos y no cambia nada.
-/// El rechazo de operaciones nuevas en una sucursal suspendida lo hace el canal de peticiones (paso 4).
+/// El rechazo de operaciones nuevas en una sucursal suspendida lo hace el canal de peticiones: una sesión de una sucursal que
+/// no está activa deja de ser válida.
 /// </summary>
 public sealed class SuspenderSucursal(
     IConexionOperacion operacion,
@@ -102,7 +106,7 @@ public sealed class SuspenderSucursal(
     IReloj reloj)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
-        Guid empresaId, Guid sucursalId, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        Guid empresaId, Guid sucursalId, Guid sucursalDeLaSesion, OrigenDelCambio origen, CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
             async ct =>
             {
@@ -110,6 +114,11 @@ public sealed class SuspenderSucursal(
                 if (sucursal is null)
                 {
                     return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
+                }
+
+                if (sucursalId == sucursalDeLaSesion)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.SucursalDeLaSesion("suspender"));
                 }
 
                 if (sucursal.Estado != EstadoSucursal.Activa)
@@ -136,7 +145,62 @@ public sealed class SuspenderSucursal(
             cancelacion);
 }
 
-/// <summary>Reactiva una sucursal suspendida (SPEC-CORE-001 §5).</summary>
+/// <summary>
+/// Da de baja una sucursal (DEC-075): es definitiva, la sucursal queda en solo lectura con toda su historia, no se reactiva, no se
+/// edita y no recibe operaciones. Como al suspender, pregunta antes a cada módulo que implemente <see cref="IImpedimentoSuspension"/>
+/// (un turno abierto o una orden en proceso no se pueden dejar en una sucursal que ya no opera). Una sucursal ya suspendida
+/// pasó esa revisión al suspenderse y no se vuelve a preguntar.
+/// </summary>
+public sealed class DarDeBajaSucursal(
+    IConexionOperacion operacion,
+    IRepositorioSucursales sucursales,
+    IEnumerable<IImpedimentoSuspension> impedimentos,
+    IReloj reloj)
+{
+    public Task<Resultado<SucursalDto>> EjecutarAsync(
+        Guid empresaId, Guid sucursalId, Guid sucursalDeLaSesion, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sucursal = await sucursales.BuscarParaModificarAsync(empresaId, sucursalId, ct);
+                if (sucursal is null)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.NoExiste("Sucursal"));
+                }
+
+                if (sucursalId == sucursalDeLaSesion)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.SucursalDeLaSesion("dar de baja"));
+                }
+
+                if (sucursal.Estado == EstadoSucursal.Baja)
+                {
+                    return Resultado.Fallo<SucursalDto>(ErroresCore.TransicionInvalida("dar de baja", Sucursal.NombreDeEstado(sucursal.Estado)));
+                }
+
+                if (sucursal.Estado == EstadoSucursal.Activa)
+                {
+                    var motivos = new List<string>();
+                    foreach (var impedimento in impedimentos)
+                    {
+                        motivos.AddRange(await impedimento.MotivosAsync(empresaId, sucursalId, ct));
+                    }
+
+                    if (motivos.Count > 0)
+                    {
+                        return Resultado.Fallo<SucursalDto>(ErroresCore.SuspensionImpedida(motivos));
+                    }
+                }
+
+                var dada = sucursal.DarDeBaja(reloj.Ahora, origen);
+                return dada.EsCorrecto
+                    ? await EditarSucursal.GuardarAsync(sucursales, sucursal, ct)
+                    : Resultado.Fallo<SucursalDto>(dada.Error!);
+            },
+            cancelacion);
+}
+
+/// <summary>Reactiva una sucursal suspendida (SPEC-CORE-001 §5). Una sucursal de baja no se reactiva (DEC-075).</summary>
 public sealed class ReactivarSucursal(
     IConexionOperacion operacion,
     IRepositorioSucursales sucursales,

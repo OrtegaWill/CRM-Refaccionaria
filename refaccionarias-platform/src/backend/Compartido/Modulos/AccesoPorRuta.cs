@@ -15,6 +15,14 @@ public static class AccesoPorRutaExtensiones
         return ruta.WithMetadata(new MetadatoAcceso(AccesoRuta.ConPermiso(permiso)));
     }
 
+    /// <summary>
+    /// La ruta exige una sesión válida y ningún permiso concreto. Con <paramref name="permiteConCambioDeContrasenaPendiente"/>
+    /// sigue disponible mientras el usuario deba cambiar su contraseña (cambiarla, cerrar sesión, ver sus permisos).
+    /// </summary>
+    public static TBuilder ConSesion<TBuilder>(this TBuilder ruta, bool permiteConCambioDeContrasenaPendiente = false)
+        where TBuilder : IEndpointConventionBuilder =>
+        ruta.WithMetadata(new MetadatoAcceso(AccesoRuta.ConSesionSola(permiteConCambioDeContrasenaPendiente)));
+
     public static TBuilder SinSesion<TBuilder>(this TBuilder ruta)
         where TBuilder : IEndpointConventionBuilder =>
         ruta.WithMetadata(new MetadatoAcceso(AccesoRuta.SinSesionExpresa));

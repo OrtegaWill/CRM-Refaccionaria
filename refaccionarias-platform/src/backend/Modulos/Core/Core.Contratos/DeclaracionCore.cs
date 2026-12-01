@@ -2,7 +2,15 @@ using Plataforma.Compartido.Modulos;
 
 namespace Plataforma.Core.Contratos;
 
-/// <summary>Declaración del módulo CORE: sin dependencias, sin permisos propios todavía.</summary>
+/// <summary>Permisos que declara CORE (SPEC-CORE-001 §5). Los mismos códigos viajan en la migración <c>core/0003</c>.</summary>
+public static class PermisosDeCore
+{
+    public const string SucursalAdministrar = "core.sucursal.administrar";
+    public const string UsuarioAdministrar = "core.usuario.administrar";
+    public const string RolAdministrar = "core.rol.administrar";
+}
+
+/// <summary>Declaración del módulo CORE: sin dependencias y con los tres permisos de administración.</summary>
 public static class DeclaracionCore
 {
     public const string Codigo = "core";
@@ -10,5 +18,5 @@ public static class DeclaracionCore
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: [],
-        Permisos: []);
+        Permisos: [PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, PermisosDeCore.RolAdministrar]);
 }

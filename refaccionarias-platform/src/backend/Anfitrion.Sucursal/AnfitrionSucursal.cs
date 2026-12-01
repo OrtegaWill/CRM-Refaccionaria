@@ -1,4 +1,5 @@
 using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
@@ -65,6 +66,9 @@ public static class AnfitrionSucursal
         aplicacion.UseMiddleware<CorrelacionMiddleware>();
         aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
         aplicacion.UseMiddleware<ManejoErroresMiddleware>();
+
+        // Todo lo que llega a una ruta pasa antes por el canal de peticiones (arquitectura-core §3).
+        aplicacion.UseMiddleware<CanalDePeticionesMiddleware>();
 
         // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
         foreach (var modulo in aplicacion.Services.GetServices<IModulo>())

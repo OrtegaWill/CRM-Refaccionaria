@@ -40,6 +40,13 @@ public interface IRepositorioEmpresas
     Task<Empresa?> BuscarAsync(Guid organizacionId, Guid id, CancellationToken cancelacion);
 
     Task<IReadOnlyList<Empresa>> ListarAsync(Guid organizacionId, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Bloquea la fila de la empresa hasta el final de la operación (<c>SELECT … FOR UPDATE</c>). Toda operación que puede quitar
+    /// a un administrador la toma primero, de modo que dos de ellas sobre la misma empresa se ejecutan una tras otra y cada una
+    /// ve lo que dejó la anterior (SPEC-CORE-001 §7).
+    /// </summary>
+    Task BloquearAsync(Guid empresaId, CancellationToken cancelacion);
 }
 
 /// <summary>Persistencia de sucursales. Toda búsqueda va acotada por la empresa (BR-CORE-001).</summary>
@@ -58,8 +65,10 @@ public interface IRepositorioSucursales
 
     Task<IReadOnlyList<Sucursal>> ListarAsync(Guid empresaId, CancellationToken cancelacion);
 
-    /// <summary>La empresa existe y pertenece a la organización: las sucursales cuelgan de una empresa que existe.</summary>
-    Task<bool> ExisteEmpresaAsync(Guid empresaId, CancellationToken cancelacion);
+    /// <summary>La empresa existe y pertenece a la organización: las sucursales cuelgan de una empresa de la organización de la sesión (IT-004, menor 4).</summary>
+    Task<bool> ExisteEmpresaAsync(Guid organizacionId, Guid empresaId, CancellationToken cancelacion);
+
+    Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion);
 
     /// <summary>Dónde está una sucursal en la jerarquía, sin acotar: la usan el inicio de sesión y la asignación de roles.</summary>
     Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion);

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MySqlConnector;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Infraestructura.Repositorios;
@@ -23,6 +24,16 @@ internal static class TraduccionDeErrores
             throw new ConflictoDeUnicidadException(ex);
         }
     }
+}
+
+internal static class Paginacion
+{
+    public static async Task<PaginaDeDatos<T>> PaginarAsync<T>(IQueryable<T> consulta, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        new(
+            await consulta.Skip(pagina.Saltar).Take(pagina.Tamano).ToListAsync(cancelacion),
+            pagina.Pagina,
+            pagina.Tamano,
+            await consulta.CountAsync(cancelacion));
 }
 
 internal sealed class RepositorioOrganizaciones(CoreContexto contexto) : IRepositorioOrganizaciones
@@ -67,6 +78,12 @@ internal sealed class RepositorioEmpresas(CoreContexto contexto) : IRepositorioE
 
     public async Task<IReadOnlyList<Empresa>> ListarAsync(Guid organizacionId, CancellationToken cancelacion) =>
         await contexto.Empresas.AsNoTracking().Where(e => e.OrganizacionId == organizacionId).OrderBy(e => e.RazonSocial).ToListAsync(cancelacion);
+
+    public async Task BloquearAsync(Guid empresaId, CancellationToken cancelacion) =>
+        _ = await contexto.Empresas
+            .FromSqlInterpolated($"SELECT * FROM core_empresa WHERE id = {empresaId} FOR UPDATE")
+            .AsNoTracking()
+            .ToListAsync(cancelacion);
 }
 
 internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositorioSucursales
@@ -91,8 +108,11 @@ internal sealed class RepositorioSucursales(CoreContexto contexto) : IRepositori
     public async Task<IReadOnlyList<Sucursal>> ListarAsync(Guid empresaId, CancellationToken cancelacion) =>
         await contexto.Sucursales.AsNoTracking().Where(s => s.EmpresaId == empresaId).OrderBy(s => s.Codigo).ToListAsync(cancelacion);
 
-    public Task<bool> ExisteEmpresaAsync(Guid empresaId, CancellationToken cancelacion) =>
-        contexto.Empresas.AsNoTracking().AnyAsync(e => e.Id == empresaId, cancelacion);
+    public Task<bool> ExisteEmpresaAsync(Guid organizacionId, Guid empresaId, CancellationToken cancelacion) =>
+        contexto.Empresas.AsNoTracking().AnyAsync(e => e.Id == empresaId && e.OrganizacionId == organizacionId, cancelacion);
+
+    public Task<PaginaDeDatos<Sucursal>> ListarPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Paginacion.PaginarAsync(contexto.Sucursales.AsNoTracking().Where(s => s.EmpresaId == empresaId).OrderBy(s => s.Codigo), pagina, cancelacion);
 
     public Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion) =>
         (from s in contexto.Sucursales.AsNoTracking()
@@ -133,6 +153,36 @@ internal sealed class RepositorioUsuarios(CoreContexto contexto) : IRepositorioU
         contexto.Usuarios.AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancelacion);
 
     public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+
+    public Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(
+        Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Paginacion.PaginarAsync(
+            contexto.Usuarios.AsNoTracking()
+                .Where(u => u.OrganizacionId == organizacionId && (estado == null || u.Estado == estado))
+                .OrderBy(u => u.NombreAcceso),
+            pagina,
+            cancelacion);
+
+    /// <summary>Usuarios de la organización visibles para la empresa (DEC-091, punto 1).</summary>
+    private IQueryable<Usuario> VisiblesPara(Guid organizacionId, Guid empresaId) =>
+        contexto.Usuarios.Where(u => u.OrganizacionId == organizacionId
+            && (contexto.Asignaciones.Any(a => a.UsuarioId == u.Id && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))
+                || (!contexto.Asignaciones.Any(a => a.UsuarioId == u.Id)
+                    && (u.CreadoPor == null
+                        || contexto.Asignaciones.Any(a => a.UsuarioId == u.CreadoPor && contexto.Roles.Any(r => r.Id == a.RolId && r.EmpresaId == empresaId))))));
+
+    public Task<Usuario?> BuscarDeEmpresaAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion) =>
+        VisiblesPara(organizacionId, empresaId).AsNoTracking().SingleOrDefaultAsync(u => u.Id == id, cancelacion);
+
+    public Task<Usuario?> BuscarDeEmpresaParaModificarAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion) =>
+        VisiblesPara(organizacionId, empresaId).SingleOrDefaultAsync(u => u.Id == id, cancelacion);
+
+    public Task<PaginaDeDatos<Usuario>> ListarDeEmpresaPaginaAsync(
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Paginacion.PaginarAsync(
+            VisiblesPara(organizacionId, empresaId).AsNoTracking().Where(u => estado == null || u.Estado == estado).OrderBy(u => u.NombreAcceso),
+            pagina,
+            cancelacion);
 }
 
 internal sealed class RepositorioRoles(CoreContexto contexto) : IRepositorioRoles
@@ -152,6 +202,49 @@ internal sealed class RepositorioRoles(CoreContexto contexto) : IRepositorioRole
                where r.Id == rolId
                select (Guid?)e.OrganizacionId)
         .SingleOrDefaultAsync(cancelacion);
+
+    public Task<Rol?> BuscarPorIdAsync(Guid rolId, CancellationToken cancelacion) =>
+        contexto.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == rolId, cancelacion);
+
+    public Task<Rol?> BuscarVisibleAsync(Guid empresaId, Guid rolId, CancellationToken cancelacion) =>
+        contexto.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.Id == rolId && (r.EmpresaId == empresaId || r.EsSemilla), cancelacion);
+
+    public Task<Rol?> BuscarParaModificarAsync(Guid empresaId, Guid rolId, CancellationToken cancelacion) =>
+        contexto.Roles.SingleOrDefaultAsync(r => r.Id == rolId && (r.EmpresaId == empresaId || r.EsSemilla), cancelacion);
+
+    public Task<PaginaDeDatos<Rol>> ListarVisiblesPaginaAsync(Guid empresaId, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Paginacion.PaginarAsync(
+            contexto.Roles.AsNoTracking().Where(r => r.EmpresaId == empresaId || r.EsSemilla).OrderBy(r => r.Nombre).ThenBy(r => r.Id),
+            pagina,
+            cancelacion);
+
+    public async Task<IReadOnlyList<ConcesionDeRol>> PermisosDelRolAsync(Guid rolId, CancellationToken cancelacion) =>
+        await (from rp in contexto.RolesPermisos.AsNoTracking()
+               join p in contexto.Permisos.AsNoTracking() on rp.PermisoId equals p.Id
+               where rp.RolId == rolId
+               orderby p.Codigo
+               select new ConcesionDeRol(p.Codigo, rp.Limite))
+        .ToListAsync(cancelacion);
+
+    public async Task ReemplazarPermisosAsync(Rol rol, IReadOnlyList<RolPermiso> concesiones, CancellationToken cancelacion)
+    {
+        var actuales = await contexto.RolesPermisos.Where(rp => rp.RolId == rol.Id).ToListAsync(cancelacion);
+        contexto.RolesPermisos.RemoveRange(actuales);
+        // Se borran las filas viejas antes de insertar las nuevas: la llave única (rol, permiso) no admite las dos a la vez.
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+        contexto.RolesPermisos.AddRange(concesiones);
+    }
+
+    public Task GuardarAsync(CancellationToken cancelacion) => TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+}
+
+internal sealed class RepositorioPermisos(CoreContexto contexto) : IRepositorioPermisos
+{
+    public async Task<IReadOnlyList<Permiso>> ListarAsync(CancellationToken cancelacion) =>
+        await contexto.Permisos.AsNoTracking().OrderBy(p => p.Codigo).ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<Permiso>> BuscarPorCodigosAsync(IReadOnlyCollection<string> codigos, CancellationToken cancelacion) =>
+        await contexto.Permisos.AsNoTracking().Where(p => codigos.Contains(p.Codigo)).ToListAsync(cancelacion);
 }
 
 internal sealed class RepositorioAsignaciones(CoreContexto contexto) : IRepositorioAsignaciones
@@ -175,7 +268,74 @@ internal sealed class RepositorioAsignaciones(CoreContexto contexto) : IReposito
             cancelacion);
 
     public async Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioAsync(Guid usuarioId, CancellationToken cancelacion) =>
-        await contexto.Asignaciones.AsNoTracking().Where(a => a.UsuarioId == usuarioId).OrderBy(a => a.CreadoEn).ToListAsync(cancelacion);
+        await contexto.Asignaciones.AsNoTracking().Where(a => a.UsuarioId == usuarioId).OrderBy(a => a.CreadoEn).ThenBy(a => a.Id).ToListAsync(cancelacion);
+
+    public async Task<IReadOnlyList<AsignacionRol>> ListarDeUsuarioEnEmpresaAsync(Guid usuarioId, Guid empresaId, CancellationToken cancelacion) =>
+        await (from a in contexto.Asignaciones.AsNoTracking()
+               join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+               where a.UsuarioId == usuarioId && r.EmpresaId == empresaId
+               orderby a.CreadoEn, a.Id
+               select a)
+        .ToListAsync(cancelacion);
+
+    public Task<AsignacionRol?> BuscarParaModificarAsync(Guid usuarioId, Guid asignacionId, CancellationToken cancelacion) =>
+        contexto.Asignaciones.SingleOrDefaultAsync(a => a.UsuarioId == usuarioId && a.Id == asignacionId, cancelacion);
+
+    public async Task QuitarAsync(AsignacionRol asignacion, CancellationToken cancelacion)
+    {
+        contexto.Asignaciones.Remove(asignacion);
+        await TraduccionDeErrores.GuardarAsync(contexto, cancelacion);
+    }
+
+    public async Task<IReadOnlyList<AsignacionEvaluable>> EvaluablesDelUsuarioAsync(Guid usuarioId, CancellationToken cancelacion)
+    {
+        // Una sola consulta: asignaciones del usuario, rol y permisos que concede. Se agrupa en memoria.
+        var filas = await (from a in contexto.Asignaciones.AsNoTracking()
+                           join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+                           join rp in contexto.RolesPermisos.AsNoTracking() on r.Id equals rp.RolId
+                           join p in contexto.Permisos.AsNoTracking() on rp.PermisoId equals p.Id
+                           where a.UsuarioId == usuarioId
+                           select new { a.Id, a.TipoAlcance, a.AlcanceId, r.EmpresaId, p.Codigo, rp.Limite })
+            .ToListAsync(cancelacion);
+        return [.. filas.GroupBy(f => (f.Id, f.TipoAlcance, f.AlcanceId, f.EmpresaId)).Select(g => new AsignacionEvaluable(
+            g.Key.TipoAlcance, g.Key.AlcanceId, g.Key.EmpresaId, [.. g.Select(f => new ConcesionDeRol(f.Codigo, f.Limite))]))];
+    }
+
+    public Task<int> ContarAdministradoresAsync(Guid empresaId, CancellationToken cancelacion) =>
+        AdministradoresDe(empresaId).Select(a => a.UsuarioId).Distinct().CountAsync(cancelacion);
+
+    public async Task<IReadOnlyList<Guid>> EmpresasQueAdministraAsync(Guid usuarioId, CancellationToken cancelacion) =>
+        await (from a in contexto.Asignaciones.AsNoTracking()
+               join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+               join u in contexto.Usuarios.AsNoTracking() on a.UsuarioId equals u.Id
+               where a.UsuarioId == usuarioId
+                   && u.Estado == EstadoDeUsuario.Activo
+                   && a.TipoAlcance == TipoDeAlcance.Empresa
+                   && a.AlcanceId == r.EmpresaId
+                   && RolesQueAdministran().Contains(r.Id)
+               select r.EmpresaId!.Value)
+        .Distinct()
+        .ToListAsync(cancelacion);
+
+    /// <summary>Asignaciones de administrador de la empresa: usuario activo, alcance de toda la empresa y un rol que concede lo necesario.</summary>
+    private IQueryable<AsignacionRol> AdministradoresDe(Guid empresaId) =>
+        from a in contexto.Asignaciones.AsNoTracking()
+        join r in contexto.Roles.AsNoTracking() on a.RolId equals r.Id
+        join u in contexto.Usuarios.AsNoTracking() on a.UsuarioId equals u.Id
+        where r.EmpresaId == empresaId
+            && a.TipoAlcance == TipoDeAlcance.Empresa
+            && a.AlcanceId == empresaId
+            && u.Estado == EstadoDeUsuario.Activo
+            && RolesQueAdministran().Contains(r.Id)
+        select a;
+
+    /// <summary>Roles que conceden <see cref="PermisosDeCore.UsuarioAdministrar"/> y <see cref="PermisosDeCore.RolAdministrar"/>.</summary>
+    private IQueryable<Guid> RolesQueAdministran() =>
+        contexto.Roles.AsNoTracking()
+            .Where(r =>
+                contexto.RolesPermisos.Any(rp => rp.RolId == r.Id && contexto.Permisos.Any(p => p.Id == rp.PermisoId && p.Codigo == PermisosDeCore.UsuarioAdministrar))
+                && contexto.RolesPermisos.Any(rp => rp.RolId == r.Id && contexto.Permisos.Any(p => p.Id == rp.PermisoId && p.Codigo == PermisosDeCore.RolAdministrar)))
+            .Select(r => r.Id);
 }
 
 internal sealed class RepositorioSesiones(CoreContexto contexto) : IRepositorioSesiones

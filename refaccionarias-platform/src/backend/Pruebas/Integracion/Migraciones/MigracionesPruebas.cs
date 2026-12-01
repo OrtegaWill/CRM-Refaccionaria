@@ -290,11 +290,11 @@ public sealed class MigracionesPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         using (var fabrica = new FabricaAnfitrion().ConConfiguracion(configuracion))
         using (fabrica.CreateClient())
         {
-            Assert.Equal(["1", "2"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+            Assert.Equal(["1", "2", "3"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
         }
 
         Assert.Equal(
-            ["core_asignacion_rol", "core_empresa", "core_organizacion", "core_rol", "core_sesion", "core_sucursal", "core_usuario"],
+            ["core_asignacion_rol", "core_empresa", "core_organizacion", "core_permiso", "core_rol", "core_rol_permiso", "core_sesion", "core_sucursal", "core_usuario"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
     }
 }

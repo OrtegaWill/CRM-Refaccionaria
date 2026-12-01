@@ -95,7 +95,7 @@ public sealed class RutasDeSesionPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         await e.CrearUsuarioAsync("sin-rol", alcance: null);
         var bloqueado = await e.CrearUsuarioAsync("bloqueado");
         await e.EnOperacionAsync(s => s.GetRequiredService<Plataforma.Core.Aplicacion.BloquearUsuario>()
-            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, bloqueado.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+            .EjecutarAsync(EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, bloqueado.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         var casos = new[]
         {
