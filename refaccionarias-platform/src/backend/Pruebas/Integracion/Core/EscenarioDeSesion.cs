@@ -129,8 +129,17 @@ public sealed class EscenarioDeSesion : IDisposable
 
     public IServiceProvider Servicios => _fabrica.Services;
 
+    /// <param name="mysql">MySQL desechable de la prueba.</param>
+    /// <param name="rutaMigraciones">Carpeta de los guiones reales del producto.</param>
+    /// <param name="ajustes">Configuración que se suma o sustituye a la del escenario.</param>
+    /// <param name="modulos">Módulos de prueba que el anfitrión carga además de CORE.</param>
+    /// <param name="servicios">Servicios de prueba que se registran después de los del escenario (por ejemplo, otro paso «módulo habilitado»).</param>
     public static async Task<EscenarioDeSesion> CrearAsync(
-        MySqlDesechable mysql, string rutaMigraciones, IReadOnlyDictionary<string, string?>? ajustes = null)
+        MySqlDesechable mysql,
+        string rutaMigraciones,
+        IReadOnlyDictionary<string, string?>? ajustes = null,
+        Plataforma.Compartido.Modulos.IModulo[]? modulos = null,
+        Action<IServiceCollection>? servicios = null)
     {
         var cadena = await mysql.CrearBaseVaciaAsync();
         var reloj = new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
@@ -152,7 +161,7 @@ public sealed class EscenarioDeSesion : IDisposable
             configuracion[clave] = valor;
         }
 
-        var fabrica = new FabricaAnfitrion()
+        var fabrica = new FabricaAnfitrion(modulos ?? [])
             .ConConfiguracion(configuracion)
             .ConServicios(s =>
             {
@@ -164,6 +173,7 @@ public sealed class EscenarioDeSesion : IDisposable
                 var real = Type.GetType("Plataforma.Core.Infraestructura.Repositorios.RepositorioSesiones, Plataforma.Core.Infraestructura", throwOnError: true)!;
                 s.AddScoped<IRepositorioSesiones>(proveedor => new RepositorioDeSesionesConChoque(
                     (IRepositorioSesiones)ActivatorUtilities.CreateInstance(proveedor, real), choque, cadena));
+                servicios?.Invoke(s);
             });
         var registro = fabrica.Registro;
         var escenario = new EscenarioDeSesion(fabrica, cadena, reloj, verificador, registro, choque); // arranca el anfitrión y migra
