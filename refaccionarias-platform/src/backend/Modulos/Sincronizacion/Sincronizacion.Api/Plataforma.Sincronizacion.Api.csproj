@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Sincronizacion.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
+    <ProjectReference Include="../Sincronizacion.Aplicacion/Plataforma.Sincronizacion.Aplicacion.csproj" />
+    <ProjectReference Include="../Sincronizacion.Infraestructura/Plataforma.Sincronizacion.Infraestructura.csproj" />
+  </ItemGroup>
+</Project>

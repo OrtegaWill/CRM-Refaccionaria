@@ -19,6 +19,7 @@ public static class Registro
         servicios.AddScoped<IRepositorioPermisos, RepositorioPermisos>();
         servicios.AddScoped<IRepositorioAsignaciones, RepositorioAsignaciones>();
         servicios.AddScoped<IRepositorioSesiones, RepositorioSesiones>();
+        servicios.AddScoped<IRegistroDePermisos, RegistroDePermisos>();
         return servicios;
     }
 

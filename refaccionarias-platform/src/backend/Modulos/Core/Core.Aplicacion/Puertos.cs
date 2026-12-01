@@ -72,4 +72,7 @@ public interface IRepositorioSucursales
 
     /// <summary>Dónde está una sucursal en la jerarquía, sin acotar: la usan el inicio de sesión y la asignación de roles.</summary>
     Task<UbicacionDeSucursal?> BuscarUbicacionAsync(Guid sucursalId, CancellationToken cancelacion);
+
+    /// <summary>Todas las sucursales de la base, sin acotar: solo para los comandos del servidor, que no tienen sesión (DEC-101).</summary>
+    Task<IReadOnlyList<Sucursal>> ListarTodasAsync(CancellationToken cancelacion);
 }

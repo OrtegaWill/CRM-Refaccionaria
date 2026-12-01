@@ -173,5 +173,7 @@ public static class ClienteHttpDePrueba
     public static Task SembrarPermisoDePruebaAsync(this EscenarioDeSesion e, string codigo, bool admiteLimite = false) =>
         e.EjecutarAsync(
             "INSERT INTO core_permiso (id, codigo, modulo, descripcion, admite_limite, creado_en) VALUES "
-            + $"(UUID_TO_BIN(UUID()), '{codigo}', '{codigo.Split('.')[0]}', 'Permiso de prueba', {(admiteLimite ? 1 : 0)}, UTC_TIMESTAMP(3))");
+            + $"(UUID_TO_BIN(UUID()), '{codigo}', '{codigo.Split('.')[0]}', 'Permiso de prueba', {(admiteLimite ? 1 : 0)}, UTC_TIMESTAMP(3)) "
+            // Un módulo de prueba que declara el permiso ya lo dio de alta al arrancar (hueco 5 de SC-010): aquí solo se fija si admite límite.
+            + $"ON DUPLICATE KEY UPDATE admite_limite = {(admiteLimite ? 1 : 0)}");
 }

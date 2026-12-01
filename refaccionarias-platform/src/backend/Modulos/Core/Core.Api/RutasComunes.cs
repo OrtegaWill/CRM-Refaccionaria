@@ -10,7 +10,14 @@ using Plataforma.Core.Dominio;
 namespace Plataforma.Core.Api;
 
 /// <summary>Cuerpo de error de catalogo-api §1.</summary>
-internal sealed record CuerpoDeError(string Tipo, string Codigo, string Mensaje, IReadOnlyList<DetalleError> Detalle, string Correlacion);
+internal sealed record CuerpoDeError(
+    string Tipo,
+    string Codigo,
+    string Mensaje,
+    IReadOnlyList<DetalleError> Detalle,
+    string Correlacion,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    string? Motivo = null);
 
 /// <summary>
 /// Piezas comunes de las rutas de CORE: lectura del cuerpo, formato de error del catálogo (catalogo-api §1) y paginación. Todo
@@ -73,10 +80,10 @@ internal static class RutasComunes
     public static IResult PeticionMalFormada(HttpContext http) =>
         Error(http, StatusCodes.Status400BadRequest, TipoPeticion, new ErrorRegla("core.peticion_mal_formada", "El cuerpo o los parámetros de la petición no tienen la forma esperada."));
 
-    public static IResult Error(HttpContext http, int estado, string tipo, ErrorRegla error)
+    public static IResult Error(HttpContext http, int estado, string tipo, ErrorRegla error, string? motivo = null)
     {
         var correlacion = http.Response.Headers["X-Correlacion"].ToString();
-        return Results.Json(new CuerpoDeError(tipo, error.Codigo, error.Mensaje, error.Detalle, correlacion), OpcionesJson, statusCode: estado);
+        return Results.Json(new CuerpoDeError(tipo, error.Codigo, error.Mensaje, error.Detalle, correlacion, motivo), OpcionesJson, statusCode: estado);
     }
 
     /// <summary>Traduce el error de un caso de uso a su respuesta: 404, 409 o 422.</summary>

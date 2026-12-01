@@ -10,9 +10,9 @@ using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Api;
 
-internal sealed record PeticionDeInicio(string? NombreAcceso, string? Contrasena);
+internal sealed record PeticionDeInicio(string? NombreAcceso, string? Contrasena, PruebaDePosesion? Dispositivo);
 
-internal sealed record PeticionDeRenovacion(string? TokenRenovacion);
+internal sealed record PeticionDeRenovacion(string? TokenRenovacion, PruebaDePosesion? Dispositivo);
 
 internal sealed record PeticionDeContrasena(string? ContrasenaActual, string? ContrasenaNueva);
 
@@ -71,7 +71,7 @@ internal static class RutasDeSesion
         }
 
         var resultado = await caso.EjecutarAsync(
-            new ComandoDeInicio(peticion.NombreAcceso, peticion.Contrasena, Dispositivo(http)), cancelacion);
+            new ComandoDeInicio(peticion.NombreAcceso, peticion.Contrasena, Dispositivo(http), peticion.Dispositivo), cancelacion);
         var inicio = resultado.Valor;
         return inicio.Rechazo switch
         {
@@ -83,7 +83,7 @@ internal static class RutasDeSesion
                     inicio.Sesion.SucursalId,
                     inicio.Sesion.DebeCambiarContrasena,
                     RespuestaDeTokens.De(inicio.Sesion.Tokens)))),
-            RechazoDeInicio.Dispositivo => RutasComunes.Error(http, StatusCodes.Status403Forbidden, TipoAcceso, ErroresCore.DispositivoNoAutorizado()),
+            RechazoDeInicio.Dispositivo => RutasComunes.Error(http, StatusCodes.Status403Forbidden, TipoAcceso, ErroresCore.DispositivoNoAutorizado(), inicio.MotivoDeDispositivo),
             _ => RutasComunes.Error(http, StatusCodes.Status401Unauthorized, TipoAutenticacion, ErroresCore.CredencialesOAccesoNoValidos()),
         };
     }
@@ -96,11 +96,11 @@ internal static class RutasDeSesion
             return RutasComunes.PeticionMalFormada(http);
         }
 
-        var renovacion = (await caso.EjecutarAsync(peticion.TokenRenovacion, Dispositivo(http), cancelacion)).Valor;
+        var renovacion = (await caso.EjecutarAsync(peticion.TokenRenovacion, Dispositivo(http), peticion.Dispositivo, cancelacion)).Valor;
         return renovacion.Rechazo switch
         {
             RechazoDeRenovacion.Ninguno => SinAlmacenar(http, RutasComunes.Json(RespuestaDeTokens.De(renovacion.Tokens!))),
-            RechazoDeRenovacion.Dispositivo => RutasComunes.Error(http, StatusCodes.Status403Forbidden, TipoAcceso, ErroresCore.DispositivoNoAutorizado()),
+            RechazoDeRenovacion.Dispositivo => RutasComunes.Error(http, StatusCodes.Status403Forbidden, TipoAcceso, ErroresCore.DispositivoNoAutorizado(), renovacion.MotivoDeDispositivo),
             _ => RutasComunes.Error(http, StatusCodes.Status401Unauthorized, TipoAutenticacion, ErroresCore.SesionNoValida()),
         };
     }

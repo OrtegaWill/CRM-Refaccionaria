@@ -1,25 +1,55 @@
 namespace Plataforma.Core.Contratos;
 
-/// <summary>Estado de una terminal ante el servidor de la sucursal (PS-03).</summary>
+/// <summary>Estado de una terminal ante el servidor de la sucursal (PS-03, DEC-094).</summary>
 public enum EstadoDeDispositivo
 {
     /// <summary>Enrolada y autorizada para operar.</summary>
     Activo,
 
-    /// <summary>Pidió enrolarse y aún no está autorizada.</summary>
+    /// <summary>Registrada y aún sin activar.</summary>
     Pendiente,
 
-    /// <summary>Bloqueada: una terminal robada se bloquea sin cambiar contraseñas (ADR-010).</summary>
+    /// <summary>Bloqueada (ADR-010). Se trata como suspendida.</summary>
     Bloqueado,
+
+    /// <summary>Suspendida de forma reversible (ADR-016, punto 6).</summary>
+    Suspendido,
+
+    /// <summary>Revocada de forma definitiva (ADR-016, punto 6).</summary>
+    Revocado,
+}
+
+/// <summary>Valores del campo <c>motivo</c> del 403 de una terminal registrada que no está autorizada (SPEC-SYN-001 §5, precisiones).</summary>
+public static class MotivosDeDispositivo
+{
+    public const string Suspendida = "suspendida";
+    public const string Revocada = "revocada";
+    public const string NoReconocida = "no-reconocida";
+
+    /// <returns>El motivo que se le dice al cliente para un estado distinto de activo.</returns>
+    public static string De(EstadoDeDispositivo estado) => estado switch
+    {
+        EstadoDeDispositivo.Suspendido or EstadoDeDispositivo.Bloqueado => Suspendida,
+        EstadoDeDispositivo.Revocado => Revocada,
+        _ => NoReconocida,
+    };
+}
+
+/// <summary>Motivos reales (para el historial de accesos) con los que se rechaza una prueba de posesión. Nunca viajan al cliente.</summary>
+public static class MotivosDeRechazoDePosesion
+{
+    public const string Desconocido = "dispositivo_desconocido";
+    public const string NoActivo = "dispositivo_no_activo";
+    public const string PosesionNoValida = "dispositivo_posesion_no_valida";
 }
 
 /// <summary>Lo que se sabe de una terminal reconocida: quién es, a qué sucursal pertenece y en qué estado está.</summary>
 public sealed record DispositivoVerificado(Guid DispositivoId, Guid SucursalId, EstadoDeDispositivo Estado);
 
 /// <summary>
-/// Puerto que valida el token de terminal (ADR-010, IT-005 P1). CORE lo define y SYN lo implementará cuando exista el
-/// enrolamiento (SPEC-SYN-001): SYN depende de CORE, nunca al revés. Mientras tanto, la única implementación es la de
-/// desarrollo, que el arranque rechaza fuera de los entornos de desarrollo y pruebas.
+/// Puerto que identifica la terminal de una petición por el encabezado <c>X-Dispositivo</c> (ADR-010, ADR-016). CORE lo define y
+/// SYN lo implementa: SYN depende de CORE, nunca al revés. La implementación de desarrollo (token fijo) solo existe en
+/// <c>Development</c> y <c>Pruebas</c>.
 /// </summary>
 public interface IVerificadorDispositivo
 {
@@ -29,6 +59,50 @@ public interface IVerificadorDispositivo
     /// </summary>
     bool EsDeDesarrollo => false;
 
-    /// <returns>La terminal, o nulo si el token falta o no se reconoce.</returns>
+    /// <summary>
+    /// Verdadero si lo que viaja en el encabezado es una credencial (un token que solo la terminal conoce) y por eso basta para abrir
+    /// sesión. Falso si es un identificador que no es secreto (ADR-016): abrir o renovar sesión exige la prueba de posesión.
+    /// </summary>
+    bool BastaParaAbrirSesion => true;
+
+    /// <returns>La terminal, con su estado, o nulo si el valor falta o no se reconoce.</returns>
     Task<DispositivoVerificado?> VerificarAsync(string? token, CancellationToken cancelacion);
+}
+
+/// <summary>Lo que la terminal envía en <c>dispositivo</c> al iniciar o renovar la sesión: su id, el desafío y la firma (SPEC-SYN-001 §5).</summary>
+public sealed record PruebaDePosesion(string? Id, string? Desafio, string? Firma);
+
+/// <summary>
+/// Resultado de verificar una prueba de posesión. <see cref="Dispositivo"/> viene solo si la firma es válida y la terminal está activa.
+/// <see cref="Motivo"/> viene cuando la terminal está registrada y no se autoriza; nulo si no se conoce.
+/// </summary>
+public sealed record ResultadoDePosesion(DispositivoVerificado? Dispositivo, string? Motivo, string MotivoInterno)
+{
+    public static ResultadoDePosesion Correcto(DispositivoVerificado dispositivo) => new(dispositivo, null, "ok");
+
+    public static ResultadoDePosesion Rechazado(string? motivo, string motivoInterno) => new(null, motivo, motivoInterno);
+}
+
+/// <summary>
+/// Puerto de la prueba de posesión (ADR-016, punto 2): verifica la firma del desafío con la clave pública de la terminal y consume el
+/// desafío, que es de un solo uso. Corre dentro de la transacción de la operación que abre o renueva la sesión.
+/// </summary>
+public interface IVerificadorDePosesion
+{
+    Task<ResultadoDePosesion> VerificarAsync(PruebaDePosesion prueba, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Puerto con el que el canal avisa que una terminal activa hizo una petición. SYN lo implementa y registra la última actividad, a lo
+/// más una vez cada cinco minutos por terminal (DEC-094).
+/// </summary>
+public interface IActividadDeDispositivos
+{
+    Task RegistrarAsync(Guid dispositivoId, CancellationToken cancelacion);
+}
+
+/// <summary>Dice si un permiso de administración exige una asignación con alcance de toda la empresa (DEC-099, punto 8).</summary>
+public interface IPermisosDeAdministracion
+{
+    bool ExigeAlcanceDeEmpresa(string permiso);
 }

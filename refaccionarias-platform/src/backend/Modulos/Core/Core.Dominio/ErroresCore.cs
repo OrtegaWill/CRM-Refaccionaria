@@ -30,6 +30,9 @@ public static class ErroresCore
     public const string CodigoEscaladaDePermisos = "core.rol.escalada_de_permisos";
     public const string CodigoSucursalDeLaSesion = "core.sucursal.es_la_de_la_sesion";
     public const string CodigoUltimoAdministrador = "core.empresa.ultimo_administrador";
+    public const string CodigoBloqueoPuestoPorAdministrador = "core.usuario.bloqueo_puesto_por_administrador";
+    public const string CodigoUsuarioNoBloqueado = "core.usuario.no_bloqueado";
+    public const string CodigoNombreAccesoAmbiguo = "core.usuario.nombre_acceso_ambiguo";
 
     // Sesión (IT-005 P5). El mensaje de los rechazos de acceso no distingue la causa: no da pistas a un atacante.
     public const string CodigoCredencialesOAccesoNoValidos = "core.sesion.credenciales_o_acceso_no_validos";
@@ -110,6 +113,15 @@ public static class ErroresCore
 
     public static ErrorRegla UltimoAdministrador() =>
         new(CodigoUltimoAdministrador, "No se puede quitar al último administrador de la empresa (SPEC-CORE-001 §7).");
+
+    public static ErrorRegla BloqueoPuestoPorAdministrador() =>
+        new(CodigoBloqueoPuestoPorAdministrador, "El bloqueo lo puso un administrador; se levanta con la ruta de desbloqueo y no con este comando (DEC-101).");
+
+    public static ErrorRegla UsuarioNoBloqueado() =>
+        new(CodigoUsuarioNoBloqueado, "El usuario no está bloqueado por intentos fallidos (DEC-101).");
+
+    public static ErrorRegla NombreAccesoAmbiguo() =>
+        new(CodigoNombreAccesoAmbiguo, "Hay más de un usuario con ese nombre de acceso en el servidor; no se puede elegir uno solo (DEC-101).");
 
     /// <summary>Respuesta única a todo rechazo de inicio de sesión que no es del dispositivo (IT-005 P5).</summary>
     public static ErrorRegla CredencialesOAccesoNoValidos() =>

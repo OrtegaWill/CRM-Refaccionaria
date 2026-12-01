@@ -28,6 +28,12 @@ public interface ISucursales
 {
     /// <returns>La sucursal, o nulo si no existe o no pertenece a la empresa.</returns>
     Task<SucursalConsultada?> ConsultarAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Todas las sucursales de la base, sin acotar por empresa. Solo para los comandos del servidor (por ejemplo, el de la primera
+    /// PC), que se ejecutan sin sesión: quien los corre ya tiene acceso al servidor (DEC-101).
+    /// </summary>
+    Task<IReadOnlyList<SucursalConsultada>> ListarTodasAsync(CancellationToken cancelacion);
 }
 
 /// <summary>

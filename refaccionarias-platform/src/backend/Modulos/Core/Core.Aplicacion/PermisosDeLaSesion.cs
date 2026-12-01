@@ -8,7 +8,8 @@ namespace Plataforma.Core.Aplicacion;
 /// cada rol y las evalúa contra la sucursal de la sesión. No hay caché entre peticiones: «cambio de rol: efecto inmediato».
 /// Dentro de una petición se calcula una sola vez.
 /// </summary>
-public sealed class PermisosDeLaSesion(IContextoOperacion contexto, IRepositorioAsignaciones asignaciones) : IPermisos
+public sealed class PermisosDeLaSesion(
+    IContextoOperacion contexto, IRepositorioAsignaciones asignaciones, IPermisosDeAdministracion administracion) : IPermisos
 {
     private ConjuntoDePermisos? _calculado;
 
@@ -21,7 +22,8 @@ public sealed class PermisosDeLaSesion(IContextoOperacion contexto, IRepositorio
 
         var sesion = contexto.SesionRequerida;
         var evaluables = await asignaciones.EvaluablesDelUsuarioAsync(sesion.UsuarioId, cancelacion);
-        _calculado = EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(sesion.SucursalId, sesion.EmpresaId, sesion.OrganizacionId), evaluables);
+        _calculado = EvaluadorDePermisos.Evaluar(
+            new UbicacionEvaluable(sesion.SucursalId, sesion.EmpresaId, sesion.OrganizacionId), evaluables, administracion.ExigeAlcanceDeEmpresa);
         return _calculado;
     }
 

@@ -165,6 +165,34 @@ public sealed class Usuario : EntidadDeCore
         return Resultado.Correcto();
     }
 
+    /// <summary>
+    /// Libera lo que los intentos fallidos le pusieron a la cuenta (DEC-101): el bloqueo por intentos o por tres bloqueos en un día,
+    /// y el bloqueo temporal. Reinicia los contadores. No toca la contraseña ni un bloqueo que puso un administrador, y no hace nada
+    /// con una cuenta desactivada.
+    /// </summary>
+    public Resultado LiberarBloqueoPorIntentos(DateTimeOffset ahora, OrigenDelCambio origen)
+    {
+        if (Estado == EstadoDeUsuario.Desactivado)
+        {
+            return Resultado.Fallo(ErroresCore.TransicionDeUsuarioInvalida("desbloquear", NombreDeEstado(Estado)));
+        }
+
+        if (Estado == EstadoDeUsuario.Bloqueado && !BloqueadoPorIntentos)
+        {
+            return Resultado.Fallo(ErroresCore.BloqueoPuestoPorAdministrador());
+        }
+
+        if (Estado == EstadoDeUsuario.Activo && IntentosFallidos == 0 && BloqueadoHasta is null && BloqueosDelDia == 0)
+        {
+            return Resultado.Fallo(ErroresCore.UsuarioNoBloqueado());
+        }
+
+        Estado = EstadoDeUsuario.Activo;
+        ReiniciarContadores();
+        MarcarCambiada(ahora, origen);
+        return Resultado.Correcto();
+    }
+
     public Resultado Desactivar(DateTimeOffset ahora, OrigenDelCambio origen)
     {
         if (Estado == EstadoDeUsuario.Desactivado)

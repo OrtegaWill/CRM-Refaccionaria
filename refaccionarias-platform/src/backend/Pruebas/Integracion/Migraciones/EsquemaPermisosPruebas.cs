@@ -68,7 +68,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var enBase = await Leer(cadena, "SELECT codigo FROM core_permiso WHERE modulo = 'core' ORDER BY codigo");
 
-        Assert.Equal(DeclaracionCore.Declaracion.Permisos.Order(StringComparer.Ordinal), enBase);
+        Assert.Equal(DeclaracionCore.Declaracion.Permisos.Select(p => p.Codigo).Order(StringComparer.Ordinal), enBase);
         Assert.Equal(["core.rol.administrar", "core.sucursal.administrar", "core.usuario.administrar"], enBase);
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso WHERE admite_limite <> 0"));
     }

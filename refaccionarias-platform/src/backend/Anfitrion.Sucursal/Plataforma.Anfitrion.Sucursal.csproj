@@ -6,5 +6,7 @@
     <ProjectReference Include="../Compartido/Plataforma.Compartido.csproj" />
     <ProjectReference Include="../Modulos/Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
+    <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Api/Plataforma.Sincronizacion.Api.csproj" />
   </ItemGroup>
 </Project>

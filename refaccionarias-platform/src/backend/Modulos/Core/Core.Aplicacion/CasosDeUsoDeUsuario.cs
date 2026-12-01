@@ -161,7 +161,9 @@ public abstract class CambiarEstadoDeUsuario(
             async ct =>
             {
                 var usuario = await usuarios.BuscarDeEmpresaParaModificarAsync(organizacionId, empresaId, usuarioId, ct);
-                if (usuario is null)
+
+                // DEC-102: sin autoridad sobre todas las empresas del usuario, responde igual que un usuario inexistente.
+                if (usuario is null || (origen.UsuarioId is { } solicitante && !await guardia.AdministraTodasLasEmpresasDeAsync(solicitante, usuarioId, ct)))
                 {
                     return Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Usuario"));
                 }
@@ -437,6 +439,29 @@ public sealed class QuitarAsignacion(
 /// </summary>
 public sealed class GuardiaDeAdministradores(IRepositorioEmpresas empresas, IRepositorioAsignaciones asignaciones)
 {
+    /// <summary>
+    /// DEC-102: restablecer la contraseña, bloquear, desbloquear, desactivar y reactivar a un usuario con roles en varias empresas
+    /// exige que quien lo hace administre usuarios con alcance de empresa en <b>todas</b> las empresas donde el usuario tiene
+    /// asignaciones; si no, nadie le toca la cuenta a otra empresa. Quien administra una empresa es quien tiene una asignación con
+    /// alcance de toda la empresa (o, en datos anteriores a DEC-080, de la organización) a un rol de ella que concede
+    /// <see cref="PermisosDeCore.UsuarioAdministrar"/>. Un usuario sin asignaciones no tiene empresas: lo decide la visibilidad.
+    /// </summary>
+    public async Task<bool> AdministraTodasLasEmpresasDeAsync(Guid solicitanteId, Guid usuarioId, CancellationToken cancelacion)
+    {
+        var delUsuario = (await asignaciones.EmpresasConAsignacionesAsync(usuarioId, cancelacion)).ToHashSet();
+        if (delUsuario.Count == 0)
+        {
+            return true;
+        }
+
+        var quePuedeAdministrar = (await asignaciones.EvaluablesDelUsuarioAsync(solicitanteId, cancelacion))
+            .Where(a => a.RolEmpresaId is not null
+                && a.Concesiones.Any(c => c.Permiso == PermisosDeCore.UsuarioAdministrar)
+                && ((a.Tipo == TipoDeAlcance.Empresa && a.AlcanceId == a.RolEmpresaId) || a.Tipo == TipoDeAlcance.Organizacion))
+            .Select(a => a.RolEmpresaId!.Value).ToHashSet();
+        return delUsuario.IsSubsetOf(quePuedeAdministrar);
+    }
+
     /// <summary>Bloquea las empresas que el usuario administra hoy y cuenta sus administradores.</summary>
     public async Task<IReadOnlyDictionary<Guid, int>> TomarAsync(Guid usuarioId, CancellationToken cancelacion)
     {
@@ -598,6 +623,7 @@ public sealed record ContrasenaTemporalEmitida(string ContrasenaTemporal, DateTi
 public sealed class RestablecerContrasena(
     IConexionOperacion operacion,
     IRepositorioUsuarios usuarios,
+    GuardiaDeAdministradores guardia,
     IRepositorioSesiones sesiones,
     IGeneradorDeContrasenaTemporal generador,
     IReloj reloj,
@@ -611,7 +637,9 @@ public sealed class RestablecerContrasena(
             async ct =>
             {
                 var usuario = await usuarios.BuscarDeEmpresaParaModificarAsync(organizacionId, empresaId, usuarioId, ct);
-                if (usuario is null)
+
+                // DEC-102: sin autoridad sobre todas las empresas del usuario, responde igual que un usuario inexistente.
+                if (usuario is null || (origen.UsuarioId is { } solicitante && !await guardia.AdministraTodasLasEmpresasDeAsync(solicitante, usuarioId, ct)))
                 {
                     return Resultado.Fallo<ContrasenaTemporalEmitida>(ErroresCore.NoExiste("Usuario"));
                 }

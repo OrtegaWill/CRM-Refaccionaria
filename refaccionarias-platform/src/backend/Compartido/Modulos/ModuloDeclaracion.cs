@@ -32,6 +32,25 @@ public sealed record AccesoRuta(string? Permiso, bool SinSesion, bool SoloSesion
 }
 
 /// <summary>
+/// Un permiso que un módulo declara en su código (hueco 5 de SC-010): código <c>modulo.recurso.accion</c>, descripción y si admite
+/// un límite numérico. CORE lo da de alta o lo actualiza en <c>core_permiso</c> al arrancar. <paramref name="ExigeAlcanceDeEmpresa"/>
+/// marca los de administración, que solo concede una asignación con alcance de toda la empresa (DEC-099, punto 8).
+/// <paramref name="RolesSemilla"/> son los roles semilla que lo traen de origen (por nombre).
+/// </summary>
+public sealed record PermisoDeclarado(
+    string Codigo,
+    string Descripcion,
+    bool AdmiteLimite = false,
+    bool ExigeAlcanceDeEmpresa = false,
+    IReadOnlyList<string>? RolesSemilla = null)
+{
+    /// <summary>Un código solo, con el código mismo como descripción (módulos de prueba).</summary>
+    public static implicit operator PermisoDeclarado(string codigo) => new(codigo, codigo);
+
+    public IReadOnlyList<string> RolesDeOrigen => RolesSemilla ?? [];
+}
+
+/// <summary>
 /// Lo que un módulo declara de sí mismo: código, dependencias obligatorias y permisos que introduce.
 /// Las rutas no se declaran aquí: cada ruta lleva su permiso como metadato donde se mapea (DEC-067), y el
 /// verificador de arranque lee las rutas reales. La habilitación por sucursal es de SPEC-CORE-002.
@@ -39,4 +58,7 @@ public sealed record AccesoRuta(string? Permiso, bool SinSesion, bool SoloSesion
 public sealed record ModuloDeclaracion(
     string Codigo,
     IReadOnlyList<string> Dependencias,
-    IReadOnlyList<string> Permisos);
+    IReadOnlyList<PermisoDeclarado> Permisos)
+{
+    public bool DeclaraPermiso(string codigo) => Permisos.Any(p => p.Codigo == codigo);
+}
