@@ -177,3 +177,9 @@ export function contieneTexto(objeto: object, texto: string): boolean {
   };
   return visitar(objeto, 0);
 }
+
+/** La instancia del componente que está en un elemento (herramienta de depuración de Angular, solo en pruebas). */
+export function componenteDe<T = Record<string, unknown>>(elemento: Element): T {
+  const ng = (globalThis as unknown as { ng: { getComponent(e: Element): unknown } }).ng;
+  return ng.getComponent(elemento) as T;
+}

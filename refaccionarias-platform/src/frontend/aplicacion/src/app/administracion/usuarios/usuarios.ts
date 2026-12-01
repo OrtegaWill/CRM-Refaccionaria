@@ -10,6 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
+import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   AdministracionServicio,
@@ -58,6 +59,7 @@ export const TAMANO_DE_PAGINA = 50;
 })
 export class Usuarios {
   private readonly api = inject(AdministracionServicio);
+  private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly sesion = inject(SesionServicio);
@@ -212,5 +214,9 @@ export class Usuarios {
     });
     await firstValueFrom(ref.cerrado);
     void this.cargar();
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
   }
 }

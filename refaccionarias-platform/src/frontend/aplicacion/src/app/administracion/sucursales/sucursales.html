@@ -12,7 +12,9 @@
     <ui-estado-vacio
       variante="error"
       titulo="No tienes permiso para administrar sucursales ni la empresa"
-    />
+    >
+      <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+    </ui-estado-vacio>
   } @else {
     <ui-pestanas
       etiqueta="Secciones de sucursales y empresa"

@@ -8,7 +8,7 @@ import {
 } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
-import { EstadoVacio } from '@ui';
+import { Boton, EstadoVacio } from '@ui';
 
 interface Subseccion {
   readonly ruta: string;
@@ -31,7 +31,7 @@ export const SUBSECCIONES: readonly Subseccion[] = [
  */
 @Component({
   selector: 'app-administracion',
-  imports: [EstadoVacio, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Boton, EstadoVacio, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <h1 class="titulo">Administración</h1>
     @if (subsecciones().length > 0) {
@@ -52,7 +52,9 @@ export const SUBSECCIONES: readonly Subseccion[] = [
         variante="sin-datos"
         titulo="No tienes subsecciones de administración disponibles"
         descripcion="Pide al administrador los permisos que necesites."
-      />
+      >
+        <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+      </ui-estado-vacio>
     }
   `,
   styleUrl: './administracion.css',
@@ -78,5 +80,9 @@ export class Administracion {
         }
       });
     });
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
   }
 }

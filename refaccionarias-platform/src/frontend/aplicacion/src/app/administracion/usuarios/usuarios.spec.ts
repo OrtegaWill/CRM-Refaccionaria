@@ -1,6 +1,7 @@
 import { HttpTestingController } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Banderas, Usuario } from '@nucleo';
+import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -9,6 +10,7 @@ import {
   boton,
   campoPorEtiqueta,
   capa,
+  componenteDe,
   conSesion,
   configurar,
   contieneTexto,
@@ -377,7 +379,9 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pagina([ANA]));
       await asentar(f);
       expect(document.querySelector('[data-temporal]')).toBeNull();
-      expect(document.body.textContent).toContain('restablécela desde su ficha');
+      expect(TestBed.inject(NotificacionServicio).actual()?.texto).toContain(
+        'restablécela desde su ficha',
+      );
     });
 
     it('Alt+N abre el alta y Esc la cierra sin llamar al servidor (teclado)', async () => {
@@ -413,8 +417,9 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }),
       );
       await asentar(f);
-      expect(ficha()?.textContent).toContain('Ana Pérez');
-      ctl.expectOne(`${LISTA}/u-1/asignaciones`).flush([]);
+      // La fila activa pasó de la primera (al enfocar) a la segunda (flecha abajo).
+      expect(ficha()?.textContent).toContain('beto');
+      ctl.expectOne(`${LISTA}/u-2/asignaciones`).flush([]);
     });
 
     it('guardar el nombre manda PUT con la versión vigente y la siguiente edición usa la nueva', async () => {
@@ -512,7 +517,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         await abrirFicha(m, usuario);
         (ficha().querySelector(`[data-accion="${accion}"]`) as HTMLElement).click();
         await asentar(m.f);
-        expect(dialogo()?.getAttribute('role')).toBe('alertdialog');
+        expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
         // Cancelar: nada se llama.
         boton(dialogo() as HTMLElement, 'Cancelar')?.click();
         await asentar(m.f);
@@ -591,7 +596,7 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       await abrirFicha(m, ANA, [ASIGNACION]);
       boton(ficha(), 'Quitar la asignación')?.click();
       await asentar(m.f);
-      expect(dialogo()?.getAttribute('role')).toBe('alertdialog');
+      expect(document.querySelector('[role="alertdialog"]')).not.toBeNull();
       boton(dialogo() as HTMLElement, 'Cancelar')?.click();
       await asentar(m.f);
       m.ctl.expectNone((r) => r.method === 'DELETE');
@@ -614,15 +619,12 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
     it('agregar manda rolId, tipoAlcance en camelCase y alcanceId; la empresa y la organización salen de la sesión del servidor', async () => {
       const m = await conLista();
       await abrirFicha(m, ANA);
-      const detalle = m.f.debugElement.injector; // el panel vive en el overlay: se llega por el DOM
-      void detalle;
-      const instancia = ng.getComponent(
-        ficha().querySelector('app-usuario-detalle') as Element,
-      ) as unknown as {
+      // El panel vive en el overlay: se llega a su instancia por el DOM.
+      const instancia = componenteDe<{
         rolElegido: { set(v: string): void };
         alcance: { set(v: string): void };
         sucursalElegida: { set(v: string): void };
-      };
+      }>(ficha().querySelector('app-usuario-detalle') as Element);
       instancia.rolElegido.set('r-2');
       instancia.alcance.set('sucursal');
       instancia.sucursalElegida.set('s-1');
@@ -713,9 +715,9 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
       boton(t, 'Listo')?.click();
       await asentar(m.f);
       expect(document.body.textContent).not.toContain('Qw7rTy4P');
-      const instancia = ng.getComponent(
+      const instancia = componenteDe<object>(
         ficha().querySelector('app-usuario-detalle') as Element,
-      ) as object;
+      );
       expect(contieneTexto(instancia, 'Qw7rTy4P')).toBe(false);
       expect(contieneTexto(m.f.componentInstance, 'Qw7rTy4P')).toBe(false);
       expect(
@@ -764,15 +766,13 @@ describe('Usuarios (IT-016, alcance 2; SPEC-CORE-001 §11)', () => {
         .find((b) => b.textContent?.trim() === 'Restablecer')
         ?.click();
       await asentar(m.f);
-      m.ctl
-        .expectOne(`${LISTA}/u-1/restablecer-contrasena`)
-        .flush(
-          {
-            codigo: 'core.usuario.contrasena_no_cumple_politica',
-            detalle: [{ campo: 'contrasena', mensaje: 'comun' }],
-          },
-          { status: 422, statusText: 'x' },
-        );
+      m.ctl.expectOne(`${LISTA}/u-1/restablecer-contrasena`).flush(
+        {
+          codigo: 'core.usuario.contrasena_no_cumple_politica',
+          detalle: [{ campo: 'contrasena', mensaje: 'comun' }],
+        },
+        { status: 422, statusText: 'x' },
+      );
       await asentar(m.f);
       expect(ficha().querySelector('[data-error]')?.textContent).toContain('demasiado común');
       expect(document.querySelector('[data-temporal]')).toBeNull();

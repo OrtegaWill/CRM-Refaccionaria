@@ -7,7 +7,9 @@
   </header>
 
   @if (sinPermiso()) {
-    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar usuarios" />
+    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar usuarios">
+      <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+    </ui-estado-vacio>
   } @else {
     <div class="herramientas">
       <ui-busqueda

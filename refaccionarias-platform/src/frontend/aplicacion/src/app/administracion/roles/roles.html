@@ -7,7 +7,9 @@
   </header>
 
   @if (sinPermiso()) {
-    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar roles" />
+    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar roles">
+      <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+    </ui-estado-vacio>
   } @else {
     @if (error(); as e) {
       <ui-aviso tono="peligro" data-error>
