@@ -16,8 +16,9 @@ internal static class ReglasDeBitacoraDeCore
     {
         [typeof(Usuario)] = new(
             "usuario",
-            Conjunto("ResumenContrasena", "ResumenContrasenaAnterior", "IntentosFallidos", "BloqueosDelDia", "DiaDeBloqueos"),
-            AccionDeUsuario),
+            Conjunto("IntentosFallidos", "BloqueosDelDia", "DiaDeBloqueos"),
+            AccionDeUsuario,
+            Secretos: new Dictionary<string, string> { ["ResumenContrasena"] = "contrasena", ["ResumenContrasenaAnterior"] = "contrasena" }),
         [typeof(Sucursal)] = new("sucursal", Conjunto(), AccionDeSucursal),
         [typeof(Empresa)] = new("empresa", Conjunto()),
         [typeof(Organizacion)] = new("organizacion", Conjunto()),
@@ -50,14 +51,11 @@ internal static class ReglasDeBitacoraDeCore
             };
         }
 
-        if (nuevos.ContainsKey("contrasenaTemporalVenceEn") && nuevos.GetValueOrDefault("contrasenaTemporalVenceEn") is not null)
+        if (nuevos.ContainsKey("contrasena"))
         {
-            return "restablecer_contrasena";
-        }
-
-        if (nuevos.TryGetValue("debeCambiarContrasena", out var debe) && debe is false)
-        {
-            return "cambiar_contrasena";
+            // Un restablecimiento del administrador deja la contraseña como temporal y obliga a cambiarla; el cambio propio no.
+            var temporal = nuevos.GetValueOrDefault("contrasenaTemporalVenceEn") is not null;
+            return temporal || nuevos.GetValueOrDefault("debeCambiarContrasena") is true ? "restablecer_contrasena" : "cambiar_contrasena";
         }
 
         return nuevos.ContainsKey("bloqueadoHasta") ? "bloqueo_temporal" : "cambio";

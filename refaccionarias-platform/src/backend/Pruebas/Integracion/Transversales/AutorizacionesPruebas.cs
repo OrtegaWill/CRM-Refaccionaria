@@ -125,7 +125,7 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
     {
         using var e = await EscenarioAsync();
         var (_, ambos) = await e.UsuarioConLimitesAsync("solo", (Aplicar, null), (Autorizar, 20m));
-        var (_, _, admin) = await e.AdministradorAsync();
+        var (_, _, admin) = await e.AdminCore002Async();
         var solicitud = (await Descuento(e, ambos, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
 
         var impedida = await Resolver(e, ambos, solicitud, "aprobar");

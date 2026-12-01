@@ -11,13 +11,15 @@ namespace Plataforma.Compartido.Datos;
 /// Cómo se registra en la bitácora una entidad (SPEC-CORE-002 §11). <paramref name="Entidad"/> es el nombre con que aparece;
 /// <paramref name="Excluidos"/> son los campos que nunca se escriben (contraseñas y secretos); <paramref name="Accion"/> decide el nombre de
 /// la acción a partir de lo que cambió (por omisión «alta», «cambio» y «baja»); <paramref name="EntidadId"/> permite registrar bajo otra
-/// entidad (los permisos de un rol, bajo el rol).
+/// entidad (los permisos de un rol, bajo el rol). <paramref name="Secretos"/> son campos (con el nombre con que se anotan) cuyo valor nunca se escribe pero cuyo cambio sí
+/// se anota (<c>[modificado]</c>), para que un restablecimiento de contraseña deje huella sin dejar la contraseña.
 /// </summary>
 public sealed record ReglaDeBitacora(
     string Entidad,
     IReadOnlySet<string> Excluidos,
     Func<TipoDeCambio, IReadOnlyDictionary<string, object?>, IReadOnlyDictionary<string, object?>, string>? Accion = null,
-    Func<EntityEntry, Guid>? EntidadId = null);
+    Func<EntityEntry, Guid>? EntidadId = null,
+    IReadOnlyDictionary<string, string>? Secretos = null);
 
 public enum TipoDeCambio
 {
@@ -94,6 +96,16 @@ public sealed class InterceptorDeBitacora(IReadOnlyDictionary<Type, ReglaDeBitac
             foreach (var propiedad in entrada.Properties)
             {
                 var nombre = propiedad.Metadata.Name;
+                if (regla.Secretos is not null && regla.Secretos.TryGetValue(nombre, out var anotado))
+                {
+                    if (tipo == TipoDeCambio.Cambio && propiedad.IsModified && !Equals(propiedad.OriginalValue, propiedad.CurrentValue))
+                    {
+                        nuevos[anotado] = "[modificado]";
+                    }
+
+                    continue;
+                }
+
                 if (regla.Excluidos.Contains(nombre) || (tipo == TipoDeCambio.Cambio && Ruido.Contains(nombre)))
                 {
                     continue;
@@ -126,7 +138,8 @@ public sealed class InterceptorDeBitacora(IReadOnlyDictionary<Type, ReglaDeBitac
             var id = regla.EntidadId?.Invoke(entrada) ?? (Guid)entrada.Property("Id").CurrentValue!;
             var actor = tipo switch { TipoDeCambio.Alta => Propiedad(entrada, "CreadoPor"), TipoDeCambio.Cambio => Propiedad(entrada, "ActualizadoPor"), _ => null };
             lista.Add(new Pendiente(
-                regla.Entidad, id, regla.Accion?.Invoke(tipo, anteriores, nuevos) ?? NombreDeAccion(tipo), anteriores, nuevos, actor, Propiedad(entrada, "DispositivoId")));
+                regla.Entidad, id, regla.Accion?.Invoke(tipo, anteriores, nuevos) ?? NombreDeAccion(tipo), anteriores, nuevos, actor, Propiedad(entrada, "DispositivoId"),
+                Propiedad(entrada, "EmpresaId"), Propiedad(entrada, "SucursalId")));
         }
 
         if (lista.Count > 0)
@@ -149,7 +162,7 @@ public sealed class InterceptorDeBitacora(IReadOnlyDictionary<Type, ReglaDeBitac
         {
             await EscritorDeBitacora.EscribirAsync(
                 operacion, p.Entidad, p.EntidadId, p.Accion, EscritorDeBitacora.Serializar(p.Anteriores), EscritorDeBitacora.Serializar(p.Nuevos),
-                p.Actor, p.Dispositivo, null, cancelacion);
+                p.Actor, p.Dispositivo, null, cancelacion, p.Empresa, p.Sucursal);
         }
     }
 
@@ -177,5 +190,7 @@ public sealed class InterceptorDeBitacora(IReadOnlyDictionary<Type, ReglaDeBitac
         Dictionary<string, object?> Anteriores,
         Dictionary<string, object?> Nuevos,
         Guid? Actor,
-        Guid? Dispositivo);
+        Guid? Dispositivo,
+        Guid? Empresa,
+        Guid? Sucursal);
 }

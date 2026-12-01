@@ -133,7 +133,7 @@ internal static class EscenarioTransversal
         EscenarioDeSesion.CrearAsync(mysql, rutaMigraciones, ajustes, [new ModuloTransversalesPrueba()], servicios);
 
     /// <summary>Un administrador con los permisos de CORE-002 y sesión abierta.</summary>
-    public static Task<(UsuarioDto Usuario, RolDetalleDto Rol, string Token)> AdministradorAsync(this EscenarioDeSesion e, string nombre = "admin") =>
+    public static Task<(UsuarioDto Usuario, RolDetalleDto Rol, string Token)> AdminCore002Async(this EscenarioDeSesion e, string nombre = "admin") =>
         e.AdministradorConSesionAsync(nombre, null, [.. PermisosDeCore002, ModuloTransversalesPrueba.CrearDocumento, ModuloTransversalesPrueba.CargarArchivo, ModuloTransversalesPrueba.LeerArchivo]);
 
     /// <summary>Un usuario con un rol propio que concede los permisos dados, cada uno con su límite, asignado a toda la empresa.</summary>

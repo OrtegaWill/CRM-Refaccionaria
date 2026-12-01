@@ -29,7 +29,9 @@ public static class EscritorDeBitacora
         Guid? usuarioId,
         Guid? dispositivoId,
         Guid? autorizacionId,
-        CancellationToken cancelacion)
+        CancellationToken cancelacion,
+        Guid? empresaId = null,
+        Guid? sucursalId = null)
     {
         ArgumentNullException.ThrowIfNull(operacion);
         if (operacion.Transaccion is null)
@@ -44,8 +46,8 @@ public static class EscritorDeBitacora
             "INSERT INTO core_bitacora (id, empresa_id, sucursal_id, usuario_id, dispositivo_id, entidad, entidad_id, accion, valores_anteriores, valores_nuevos, autorizacion_id, correlacion, creado_en) "
             + "VALUES (@id, @empresa, @sucursal, @usuario, @dispositivo, @entidad, @entidadId, @accion, @anteriores, @nuevos, @autorizacion, @correlacion, @creado)";
         Parametro(comando, "@id", Guid.CreateVersion7());
-        Parametro(comando, "@empresa", auditoria.EmpresaId);
-        Parametro(comando, "@sucursal", auditoria.SucursalId);
+        Parametro(comando, "@empresa", empresaId ?? auditoria.EmpresaId);
+        Parametro(comando, "@sucursal", sucursalId ?? auditoria.SucursalId);
         Parametro(comando, "@usuario", usuarioId ?? auditoria.UsuarioId);
         Parametro(comando, "@dispositivo", dispositivoId ?? auditoria.DispositivoId);
         Parametro(comando, "@entidad", entidad);

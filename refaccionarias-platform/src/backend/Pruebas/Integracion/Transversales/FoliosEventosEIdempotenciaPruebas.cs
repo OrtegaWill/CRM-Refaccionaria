@@ -21,7 +21,7 @@ public sealed class FoliosEventosEIdempotenciaPruebas(MySqlDesechable mysql) : P
     private async Task<(EscenarioDeSesion Escenario, string Admin)> EscenarioConSerieAsync(string prefijo = "D-")
     {
         var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
-        var (_, _, admin) = await e.AdministradorAsync();
+        var (_, _, admin) = await e.AdminCore002Async();
         var serie = await e.PublicarAsync("/api/v1/core/series", admin, new { tipoDocumento = ModuloTransversalesPrueba.TipoDeFolio, prefijo, siguiente = 1, longitud = 6 });
         Assert.Equal(HttpStatusCode.Created, serie.Estado);
         return (e, admin);
