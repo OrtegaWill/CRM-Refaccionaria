@@ -1,8 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { MENSAJE_SESION_VENCIDA, MENSAJE_TERMINAL } from '@nucleo/sesion/mensajes';
+import {
+  MENSAJE_NO_SE_PUDO_BORRAR,
+  MENSAJE_SESION_VENCIDA,
+  MENSAJE_TERMINAL,
+} from '@nucleo/sesion/mensajes';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
-import { MENSAJE_NO_SE_PUDO_BORRAR } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { Aviso } from '@ui/aviso/aviso';
 import { Boton } from '@ui/boton/boton';
 import { Campo } from '@ui/campo/campo';

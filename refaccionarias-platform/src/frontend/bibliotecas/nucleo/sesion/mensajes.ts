@@ -32,3 +32,7 @@ export function mensajeIntentosRestantes(restantes: number): string {
 /** Con 0 intentos la cuenta queda bloqueada: la salida es el administrador (IT-016, criterio 6). */
 export const MENSAJE_CUENTA_BLOQUEADA =
   'Tu cuenta quedó bloqueada por demasiados intentos. Avisa al administrador para que te ayude a seguir.';
+
+/** Falla al borrar la identidad de la PC (IT-017): se dice y no se finge el borrado. Vive aquí para que el inicio de sesión no importe la pantalla de terminal no autorizada (paquete inicial). */
+export const MENSAJE_NO_SE_PUDO_BORRAR =
+  'No se pudo borrar la identidad de esta computadora en el navegador. Inténtalo de nuevo; si sigue, cierra la sesión y avisa al administrador.';
