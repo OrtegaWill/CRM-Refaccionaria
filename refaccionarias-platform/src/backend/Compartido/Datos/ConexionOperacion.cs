@@ -37,6 +37,8 @@ public sealed class ConexionOperacion : IConexionOperacion
 
     public DbTransaction? Transaccion => _transaccion;
 
+    public ContextoDeAuditoria Auditoria { get; } = new();
+
     /// <summary>
     /// La operación dueña de una conexión, o nulo si la conexión no es de una operación. Lo usan los
     /// interceptores de los contextos de los módulos, que no guardan estado propio.
