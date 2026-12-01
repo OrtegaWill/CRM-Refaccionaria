@@ -104,3 +104,5 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 
 ## Encadenamiento (DEC-107)
 Como máximo puedes tener **una** iteración sin revisar debajo de la que programas. Si vas a empezar una tercera encima, avisa al coordinador.
+
+**Pull requests (DEC-109):** ábrelos siempre en borrador (`gh pr create --draft`). Windows corre cuando el coordinador lo marca listo.

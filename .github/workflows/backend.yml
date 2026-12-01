@@ -9,6 +9,8 @@ name: backend
 
 on:
   pull_request:
+    # DEC-109: ready_for_review dispara Windows al marcar el pull request como listo.
+    types: [opened, synchronize, reopened, ready_for_review]
   push:
     branches: [main]
 
@@ -91,6 +93,8 @@ jobs:
   construir-y-probar-windows:
     name: "Servidor (Windows): compilar sin advertencias, pruebas unitarias y de arquitectura"
     runs-on: windows-latest
+    # DEC-109: no corre en pull requests en borrador; sí al marcarlos listos y en main.
+    if: github.event_name != 'pull_request' || github.event.pull_request.draft == false
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

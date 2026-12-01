@@ -68,6 +68,7 @@ pierde el control de la construcción.
      - **Batería completa:** en la CI.
      - **Integración por lote.**
      - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage.
+   - **Windows en la CI (DEC-109):** los pull requests van en borrador mientras se trabaja, y Windows no corre. Antes de fusionar, márcalo listo con `gh pr ready`, espera a que Windows y Ubuntu estén en verde y entonces fusiona.
    - **Mejora continua (DEC-108):**
      - anota cada lección en `docs/lecciones.md`;
      - antes de lanzar al revisor, comprueba que la rama está actualizada con main, que `gh pr checks` está en verde y que no quedan procesos del programador;
