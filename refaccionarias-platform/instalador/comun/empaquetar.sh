@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# Arma el paquete de una versión (SPEC-INS-001 §2): el servidor publicado de forma autocontenida, la aplicación web compilada,
+# los guiones de migración y los guiones de instalación. No lleva secretos: ni contraseñas, ni certificados, ni llaves.
+#
+# Uso: empaquetar.sh --rid linux-x64|win-x64 --version <versión> --salida <carpeta> [--web <carpeta ya compilada>]
+# Sale: <salida>/plataforma-<versión>-<rid>.tar.gz (Linux) o .zip (Windows), con su suma SHA-256 al lado.
+# Requiere el SDK de .NET (global.json), Node (.nvmrc, solo si no se da --web), tar y zip.
+set -euo pipefail
+
+rid=""; version=""; salida=""; web=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --rid) rid="$2"; shift 2;;
+    --version) version="$2"; shift 2;;
+    --salida) salida="$2"; shift 2;;
+    --web) web="$2"; shift 2;;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac
+done
+case "$rid" in linux-x64|win-x64) ;; *) echo "--rid debe ser linux-x64 o win-x64" >&2; exit 2;; esac
+[[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo "--version no es válida (letras, números, . _ + -)" >&2; exit 2; }
+[ -n "$salida" ] || { echo "Falta --salida" >&2; exit 2; }
+
+aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+instalador="$(dirname "$aqui")"
+plataforma="$(dirname "$instalador")"
+backend="$plataforma/src/backend"
+frontend="$plataforma/src/frontend"
+mkdir -p "$salida"; salida="$(cd "$salida" && pwd)"
+trabajo="$(mktemp -d)"
+trap 'rm -rf "$trabajo"' EXIT
+nombre="plataforma-$version-$rid"
+raiz="$trabajo/$nombre"
+mkdir -p "$raiz"
+
+echo "== Servidor ($rid, autocontenido)"
+dotnet publish "$backend/Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" -c Release -r "$rid" --self-contained true \
+  -p:DebugType=None -p:DebugSymbols=false -o "$raiz/servidor" --nologo -v quiet
+
+echo "== Aplicación web"
+if [ -z "$web" ]; then
+  (cd "$frontend" && npm ci && npm run build && npm run salida)
+  web="$frontend/dist/aplicacion/browser"
+fi
+[ -f "$web/index.html" ] || { echo "La aplicación web no tiene index.html: $web" >&2; exit 1; }
+cp -a "$web" "$raiz/wwwroot"
+
+echo "== Migraciones"
+cp -a "$plataforma/database/migrations" "$raiz/migraciones"
+
+echo "== Guiones"
+echo "$version" > "$raiz/VERSION"
+cp "$instalador/LEEME.md" "$raiz/LEEME.md"
+cp "$aqui/descargas.txt" "$raiz/descargas.txt"
+if [ "$rid" = linux-x64 ]; then
+  mkdir -p "$raiz/lib"
+  cp "$instalador/linux/instalar.sh" "$instalador/linux/desinstalar.sh" "$instalador/linux/confiar-pc.sh" "$raiz/"
+  cp "$instalador/linux/lib/comun.sh" "$raiz/lib/"
+  chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
+else
+  mkdir -p "$raiz/lib" "$raiz/herramientas"
+  cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$raiz/"
+  cp "$instalador/windows/lib/comun.ps1" "$raiz/lib/"
+  # Envoltura de servicio de Windows (MIT): se baja y se verifica su suma contra descargas.txt.
+  IFS='|' read -r _ archivo url suma < <(grep '^winsw|' "$aqui/descargas.txt")
+  curl -fsSL -o "$raiz/herramientas/WinSW.exe" "$url"
+  [ "$(sha256sum "$raiz/herramientas/WinSW.exe" | cut -d' ' -f1)" = "$suma" ] || { echo "La suma de $archivo no coincide" >&2; exit 1; }
+  cp "$instalador/windows/servicio.xml.plantilla" "$raiz/herramientas/servicio.xml.plantilla"
+fi
+
+# Ninguna llave, certificado, contraseña ni archivo de entorno puede viajar en el paquete.
+if find "$raiz" \( -name '*.pfx' -o -name '*.key' -o -name '*.pem' -o -name '.env' -o -name '*.env' -o -name 'appsettings.*.json' \) | grep -q .; then
+  find "$raiz" \( -name '*.pfx' -o -name '*.key' -o -name '*.pem' -o -name '.env' -o -name '*.env' -o -name 'appsettings.*.json' \) >&2
+  echo "El paquete contiene archivos que podrían ser secretos; se cancela." >&2
+  exit 1
+fi
+
+"$aqui/huella.sh" "$raiz" --escribir > /dev/null
+if [ "$rid" = linux-x64 ]; then
+  tar -C "$trabajo" --owner=0 --group=0 -czf "$salida/$nombre.tar.gz" "$nombre"
+  paquete="$salida/$nombre.tar.gz"
+else
+  (cd "$trabajo" && zip -qr "$salida/$nombre.zip" "$nombre")
+  paquete="$salida/$nombre.zip"
+fi
+(cd "$salida" && sha256sum "$(basename "$paquete")" > "$(basename "$paquete").sha256")
+echo "Paquete: $paquete"
