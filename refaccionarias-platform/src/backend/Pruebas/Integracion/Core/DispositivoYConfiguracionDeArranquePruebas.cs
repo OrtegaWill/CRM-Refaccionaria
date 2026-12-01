@@ -284,6 +284,37 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         })));
     }
 
+    [Theory]
+    [InlineData("LongitudMinimaContrasena", "9")]
+    [InlineData("LongitudMaximaContrasena", "7")]
+    public void IT015_m2_un_minimo_mayor_o_un_maximo_menor_que_la_temporal_de_8_impide_arrancar_con_un_mensaje_claro(string clave, string valor)
+    {
+        var configuracion = new Dictionary<string, string?> { [$"Plataforma:Sesion:{clave}"] = valor };
+        var opciones = new Plataforma.Core.Aplicacion.OpcionesDeSesion();
+        new Microsoft.Extensions.Configuration.ConfigurationBuilder().AddInMemoryCollection(configuracion).Build()
+            .GetSection(Plataforma.Core.Aplicacion.OpcionesDeSesion.Seccion).Bind(opciones);
+
+        var resultado = new Plataforma.Core.Aplicacion.ValidadorDeOpcionesDeSesion().Validate(null, opciones);
+
+        Assert.True(resultado.Failed);
+        Assert.Contains("la contraseña temporal mide 8 caracteres", string.Join(" ", resultado.Failures!), StringComparison.Ordinal);
+        Assert.NotEqual(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>(configuracion)
+        {
+            ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+        })));
+    }
+
+    [Theory]
+    [InlineData("4", "8")]
+    [InlineData("8", "8")]
+    [InlineData("1", "200")]
+    public void IT015_m2_los_limites_que_dejan_cabida_a_la_temporal_de_8_arrancan(string minimo, string maximo)
+    {
+        var opciones = new Plataforma.Core.Aplicacion.OpcionesDeSesion { LongitudMinimaContrasena = int.Parse(minimo, System.Globalization.CultureInfo.InvariantCulture), LongitudMaximaContrasena = int.Parse(maximo, System.Globalization.CultureInfo.InvariantCulture) };
+
+        Assert.True(new Plataforma.Core.Aplicacion.ValidadorDeOpcionesDeSesion().Validate(null, opciones).Succeeded);
+    }
+
     [Fact]
     public void Los_valores_por_omision_son_los_de_DEC_085()
     {

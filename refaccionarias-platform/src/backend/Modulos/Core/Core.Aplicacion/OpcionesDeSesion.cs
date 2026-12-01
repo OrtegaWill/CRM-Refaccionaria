@@ -115,6 +115,15 @@ public sealed class OpcionesDeSesion
             problemas.Add($"{Seccion}:LongitudMaximaContrasena debe estar entre LongitudMinimaContrasena y {PoliticaDeContrasena.LongitudMaxima}.");
         }
 
+        // La contraseña temporal mide 8 caracteres y debe cumplir la política: con un mínimo mayor o un máximo menor, ninguna temporal
+        // (alta o restablecimiento) serviría (IT-015, m2).
+        if (LongitudMinimaContrasena > GeneradorDeContrasenaTemporal.Longitud || LongitudMaximaContrasena < GeneradorDeContrasenaTemporal.Longitud)
+        {
+            problemas.Add(
+                $"{Seccion}: LongitudMinimaContrasena debe ser a lo más {GeneradorDeContrasenaTemporal.Longitud} y LongitudMaximaContrasena al menos {GeneradorDeContrasenaTemporal.Longitud}, "
+                + $"porque la contraseña temporal mide {GeneradorDeContrasenaTemporal.Longitud} caracteres (hoy: mínimo {LongitudMinimaContrasena}, máximo {LongitudMaximaContrasena}).");
+        }
+
         if (RechazosPorVentana < 1)
         {
             problemas.Add($"{Seccion}:RechazosPorVentana debe ser al menos 1.");

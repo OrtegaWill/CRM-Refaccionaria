@@ -127,12 +127,12 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
     public async Task FR_CORE_005_el_minimo_de_la_contrasena_sale_de_la_configuracion()
     {
         using var e = await EscenarioDeSesion.CrearAsync(
-            MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:LongitudMinimaContrasena"] = "16" });
+            MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:LongitudMinimaContrasena"] = "8" });
 
-        var corta = (await CrearAsync(e, "ana", contrasena: "contrasena-1234")).Error!;
+        var corta = (await CrearAsync(e, "ana", contrasena: "xk4ptm9")).Error!;
         Assert.Equal(ErroresCore.CodigoContrasenaNoCumplePolitica, corta.Codigo);
         Assert.Equal(["contrasena"], corta.Detalle.Select(d => d.Campo));
-        Assert.True((await CrearAsync(e, "ana", contrasena: "contrasena-12345")).EsCorrecto);
+        Assert.True((await CrearAsync(e, "ana", contrasena: "xk4ptm9w")).EsCorrecto);
     }
 
     [Fact]

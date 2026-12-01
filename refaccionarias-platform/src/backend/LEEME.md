@@ -74,7 +74,7 @@ Contraseña: de 4 a 8 caracteres, sin exigir caracteres especiales, sin contener
 | Primeras 158 entradas (español y términos del negocio) | Lista propia del proyecto, armada a mano | Sin material de terceros |
 | El resto (inglés) | SecLists, `Passwords/Common-Credentials/10k-most-common.txt`, de Daniel Miessler (https://github.com/danielmiessler/SecLists), tomadas en su orden las de 4 a 8 caracteres | MIT |
 
-Ninguna fuente es GPL. Para ampliarla basta agregar líneas (una por línea, en minúsculas; `#` abre un comentario) y anotar aquí su fuente y su licencia.
+El texto completo de la licencia MIT de SecLists, con su aviso de copyright, está en `AVISOS-DE-TERCEROS.md`. Ninguna fuente es GPL. Para ampliarla basta agregar líneas (una por línea, en minúsculas; `#` abre un comentario) y anotar aquí su fuente y su licencia.
 
 Bloqueos: cinco fallos seguidos bloquean 15 minutos; el tercer bloqueo del mismo día (en la zona horaria de la empresa) deja la cuenta en estado `bloqueado` hasta que un administrador use `POST /core/usuarios/{id}/desbloquear` o restablezca la contraseña. Cada bloqueo deja una fila propia en el historial de accesos (`core_sesion`, estado `rechazada`, motivo `bloqueo_temporal_aplicado` o `bloqueo_exige_administrador`), con el usuario, la hora y la terminal.
 
