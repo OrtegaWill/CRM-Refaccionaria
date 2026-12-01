@@ -1,11 +1,10 @@
 using System.Security.Cryptography;
 using System.Text;
-using Microsoft.EntityFrameworkCore;
+using System.Data.Common;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
-using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Infraestructura;
 
@@ -14,7 +13,7 @@ namespace Plataforma.Core.Infraestructura;
 /// nada se borra. El identificador de un permiso nuevo sale de su código, de modo que es el mismo en todas las sucursales y en la
 /// base central (<c>core/0003</c>); los permisos sembrados por migración conservan el suyo.
 /// </summary>
-internal sealed class RegistroDePermisos(IConexionOperacion operacion, CoreContexto contexto, IReloj reloj) : IRegistroDePermisos
+internal sealed class RegistroDePermisos(IConexionOperacion operacion, IReloj reloj) : IRegistroDePermisos
 {
     private static readonly Guid EspacioDeNombres = Guid.Parse("6f1c0e5a-3d9b-4c52-9a77-2b8d0c4e91aa");
 
@@ -28,6 +27,8 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, CoreConte
         return new Guid(bytes, bigEndian: true);
     }
 
+    // Se usa SQL directo y no el contexto del ORM: el registro corre al arrancar, incluso en arranques que no tocan la base, y no debe
+    // crear el servicio interno del ORM antes que ninguna operación real.
     public async Task<(int Permisos, int Concesiones)> RegistrarAsync(IEnumerable<ModuloDeclaracion> modulos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(modulos);
@@ -35,53 +36,99 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, CoreConte
         var resultado = await operacion.EjecutarAsync(
             async ct =>
             {
-                var ahora = reloj.Ahora;
-                var origen = OrigenDelCambio.Anonimo;
-                var existentes = await contexto.Permisos.ToDictionaryAsync(p => p.Codigo, StringComparer.Ordinal, ct);
+                var ahora = reloj.Ahora.UtcDateTime;
+                var existentes = new Dictionary<string, (Guid Id, string Descripcion, bool AdmiteLimite)>(StringComparer.Ordinal);
+                await using (var lectura = Comando("SELECT id, codigo, descripcion, admite_limite FROM core_permiso"))
+                await using (var lector = await lectura.ExecuteReaderAsync(ct))
+                {
+                    while (await lector.ReadAsync(ct))
+                    {
+                        existentes[lector.GetString(1)] = (lector.GetGuid(0), lector.GetString(2), lector.GetBoolean(3));
+                    }
+                }
+
                 var cambiados = 0;
                 foreach (var (modulo, declarado) in declaraciones)
                 {
                     if (existentes.TryGetValue(declarado.Codigo, out var actual))
                     {
-                        cambiados += actual.Actualizar(declarado.Descripcion, declarado.AdmiteLimite, ahora, origen) ? 1 : 0;
+                        if (actual.Descripcion != declarado.Descripcion || actual.AdmiteLimite != declarado.AdmiteLimite)
+                        {
+                            await Ejecutar(
+                                "UPDATE core_permiso SET descripcion = @d, admite_limite = @l, actualizado_en = @ahora, version = version + 1 WHERE id = @id",
+                                ct, ("@d", declarado.Descripcion), ("@l", declarado.AdmiteLimite), ("@ahora", ahora), ("@id", actual.Id));
+                            cambiados++;
+                        }
+
                         continue;
                     }
 
-                    var nuevo = Permiso.Declarar(IdentificadorDe(declarado.Codigo), declarado.Codigo, modulo, declarado.Descripcion, declarado.AdmiteLimite, ahora, origen);
-                    contexto.Permisos.Add(nuevo);
-                    existentes[declarado.Codigo] = nuevo;
+                    var id = IdentificadorDe(declarado.Codigo);
+                    await Ejecutar(
+                        "INSERT INTO core_permiso (id, codigo, modulo, descripcion, admite_limite, creado_en) VALUES (@id, @c, @m, @d, @l, @ahora)",
+                        ct, ("@id", id), ("@c", declarado.Codigo), ("@m", modulo), ("@d", declarado.Descripcion), ("@l", declarado.AdmiteLimite), ("@ahora", ahora));
+                    existentes[declarado.Codigo] = (id, declarado.Descripcion, declarado.AdmiteLimite);
                     cambiados++;
                 }
 
-                await contexto.SaveChangesAsync(ct);
-
                 var concesiones = 0;
-                foreach (var grupo in declaraciones.Where(d => d.Permiso.RolesDeOrigen.Count > 0))
+                foreach (var (_, permiso) in declaraciones.Where(d => d.Permiso.RolesDeOrigen.Count > 0))
                 {
-                    foreach (var nombreRol in grupo.Permiso.RolesDeOrigen)
+                    foreach (var nombreRol in permiso.RolesDeOrigen)
                     {
-                        var rol = await contexto.Roles.AsNoTracking().SingleOrDefaultAsync(r => r.EsSemilla && r.Nombre == nombreRol, ct);
-                        if (rol is null)
+                        Guid? rolId = null;
+                        await using (var busca = Comando("SELECT id FROM core_rol WHERE es_semilla = 1 AND nombre = @n", ("@n", nombreRol)))
+                        {
+                            if (await busca.ExecuteScalarAsync(ct) is Guid encontrado)
+                            {
+                                rolId = encontrado;
+                            }
+                        }
+
+                        if (rolId is not { } rol)
                         {
                             continue;
                         }
 
-                        var permisoId = existentes[grupo.Permiso.Codigo].Id;
-                        if (await contexto.RolesPermisos.AnyAsync(c => c.RolId == rol.Id && c.PermisoId == permisoId, ct))
+                        var permisoId = existentes[permiso.Codigo].Id;
+                        await using var existe = Comando("SELECT COUNT(*) FROM core_rol_permiso WHERE rol_id = @r AND permiso_id = @p", ("@r", rol), ("@p", permisoId));
+                        if (Convert.ToInt64(await existe.ExecuteScalarAsync(ct), System.Globalization.CultureInfo.InvariantCulture) > 0)
                         {
                             continue;
                         }
 
-                        contexto.RolesPermisos.Add(RolPermiso.Crear(
-                            IdentificadorDe($"{rol.Id}|{grupo.Permiso.Codigo}"), rol.Id, permisoId, null, ahora, origen));
+                        await Ejecutar(
+                            "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES (@id, @r, @p, NULL, @ahora)",
+                            ct, ("@id", IdentificadorDe($"{rol}|{permiso.Codigo}")), ("@r", rol), ("@p", permisoId), ("@ahora", ahora));
                         concesiones++;
                     }
                 }
 
-                await contexto.SaveChangesAsync(ct);
                 return Resultado.Correcto((cambiados, concesiones));
             },
             cancelacion);
         return resultado.Valor;
+    }
+
+    private DbCommand Comando(string sql, params (string Nombre, object Valor)[] parametros)
+    {
+        var comando = operacion.Conexion.CreateCommand();
+        comando.CommandText = sql;
+        comando.Transaction = operacion.Transaccion;
+        foreach (var (nombre, valor) in parametros)
+        {
+            var parametro = comando.CreateParameter();
+            parametro.ParameterName = nombre;
+            parametro.Value = valor;
+            comando.Parameters.Add(parametro);
+        }
+
+        return comando;
+    }
+
+    private async Task Ejecutar(string sql, CancellationToken ct, params (string Nombre, object Valor)[] parametros)
+    {
+        await using var comando = Comando(sql, parametros);
+        _ = await comando.ExecuteNonQueryAsync(ct);
     }
 }

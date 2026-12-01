@@ -88,9 +88,9 @@ public sealed class MigracionesAlArrancar(
             var (alta, concesiones) = await permisos.RegistrarAsync(declaraciones, cancelacion);
             registro.LogInformation("Permisos de módulos registrados: {Permisos} nuevos o actualizados, {Concesiones} concesiones a roles semilla", alta, concesiones);
         }
-        catch (MySqlConnector.MySqlException ex) when (ex.ErrorCode == MySqlConnector.MySqlErrorCode.NoSuchTable)
+        catch (MySqlConnector.MySqlException ex)
         {
-            registro.LogWarning("No se registraron los permisos de los módulos: la base no tiene las tablas de CORE.");
+            registro.LogWarning(ex, "No se registraron los permisos de los módulos (la base no responde o no tiene las tablas de CORE).");
         }
     }
 
