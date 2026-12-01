@@ -144,9 +144,16 @@ jobs:
         with:
           name: paquetes
           path: ${{ runner.temp }}/paquetes
-      - name: Prueba de punta a punta
-        shell: ${{ matrix.shell }}
+      # "shell" no admite expresiones: un paso por intérprete.
+      - name: Prueba de punta a punta (Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399
-          if ($LASTEXITCODE -ne $null -and $LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Prueba de punta a punta (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399

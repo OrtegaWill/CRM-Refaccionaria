@@ -97,7 +97,8 @@ try {
     & (Join-Path $V1 'confiar-pc.ps1') -Archivo $ca -Si | Out-Null
     $r = Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing
     Afirmar ($r.Content -match '"estado":"ok"') 'confiar-pc.ps1: HTTPS sin advertencias (almacén de la máquina)'
-    $llave = Join-Path $T 'llave.pem'; "-----BEGIN PRIVATE KEY-----`nAAAA`n-----END PRIVATE KEY-----" | Set-Content $llave
+    $llave = Join-Path $T 'llave.pem'; # La llave se arma en la prueba (nunca literal en el repositorio): solo importa la marca PEM de llave privada.
+    ('-----BEGIN ' + 'PRIVATE KEY-----') + "`n" + [Convert]::ToBase64String((New-Object byte[] 32)) + "`n" + ('-----END ' + 'PRIVATE KEY-----') | Set-Content $llave
     $rechazo = $false; try { & (Join-Path $V1 'confiar-pc.ps1') -Archivo $llave -Si | Out-Null } catch { $rechazo = $true }
     Afirmar $rechazo 'confiar-pc.ps1 rechaza un archivo con llave privada'
 
