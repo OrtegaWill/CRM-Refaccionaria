@@ -42,10 +42,9 @@ export function conAutorizacion(
   r: HttpRequest<unknown>,
   autorizacionId: string,
 ): HttpRequest<unknown> {
-  const clave = r.headers.get(CABECERA_IDEMPOTENCIA) ?? claveNueva();
   const base = r.headers.has(CABECERA_IDEMPOTENCIA)
     ? r
-    : r.clone({ setHeaders: { [CABECERA_IDEMPOTENCIA]: clave } });
+    : r.clone({ setHeaders: { [CABECERA_IDEMPOTENCIA]: claveNueva() } });
   const cuerpo = r.body;
   if (typeof FormData !== 'undefined' && cuerpo instanceof FormData) {
     const copia = new FormData();

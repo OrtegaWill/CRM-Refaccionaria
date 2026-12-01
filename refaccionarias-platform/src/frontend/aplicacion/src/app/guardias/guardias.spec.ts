@@ -178,6 +178,15 @@ describe('Guardias de rutas por permiso (IT-017, alcance 7)', () => {
       expect(r.url()).not.toContain('/administracion');
     });
 
+    it('criterio 8: con la bandera apagada la bandeja no abre ni a quien administra y puede autorizar', async () => {
+      const r = await ir(
+        AUTORIZACIONES,
+        ['core.usuario.administrar', 'ven.descuento.autorizar'],
+        {},
+      );
+      expect(r.url()).not.toBe(AUTORIZACIONES);
+    });
+
     it('sin permiso de autorizar, la bandeja no abre', async () => {
       const r = await ir(AUTORIZACIONES, ['core.rol.administrar'], { core002: true });
       expect(r.url()).not.toBe(AUTORIZACIONES);

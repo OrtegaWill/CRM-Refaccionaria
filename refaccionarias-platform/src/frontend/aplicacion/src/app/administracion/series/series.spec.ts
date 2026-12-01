@@ -114,6 +114,18 @@ describe('Series de folios (IT-020, alcance 7; SPEC-CORE-002 §5.1 y §6.2)', ()
     expect(ficha().querySelector('[data-ayuda-siguiente]')?.textContent).toContain('20');
   });
 
+  it('si solo cambia el prefijo, el PUT no manda siguiente', async () => {
+    const { f, ctl, el } = await montar();
+    boton(el, 'Editar la serie de venta')?.click();
+    await asentar(f);
+    escribir(campoPorEtiqueta(ficha(), 'Prefijo'), 'VT');
+    boton(ficha(), 'Guardar cambios')?.click();
+    await asentar(f);
+    const q = ctl.expectOne(`${LISTA}/s-1`);
+    expect(q.request.body).toEqual({ prefijo: 'VT', version: 4 });
+    q.flush({ ...S, prefijo: 'VT', version: 5 });
+  });
+
   it('retroceso rechazado por el servidor (422) y 409 por versión tienen su mensaje', async () => {
     const { f, ctl, el } = await montar();
     boton(el, 'Editar la serie de venta')?.click();
