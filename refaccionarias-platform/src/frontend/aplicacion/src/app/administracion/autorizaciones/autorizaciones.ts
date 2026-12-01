@@ -15,7 +15,7 @@ import { SesionServicio, formatearFechaHora } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { Autorizacion, AutorizacionesServicio, EstadoAutorizacion } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import { ColumnaTabla, Selector, Tabla } from '@ui/pesados';
 import { ETIQUETA_ESTADO_AUTORIZACION } from '../compartido/etiquetas';
 import { puedeAutorizar } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
@@ -30,7 +30,7 @@ export const TAMANO_DE_PAGINA = 50;
  */
 @Component({
   selector: 'app-autorizaciones',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Segmentado, Tabla],
+  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Selector, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-autorizaciones">
       <header class="encabezado">
@@ -44,8 +44,8 @@ export const TAMANO_DE_PAGINA = 50;
         </ui-estado-vacio>
       } @else {
         <div class="herramientas">
-          <ui-segmentado
-            etiqueta="Filtrar por estado"
+          <ui-selector
+            etiqueta="Estado"
             [opciones]="opcionesEstado"
             [valor]="estado()"
             (valorChange)="cambiarEstado($event)"
