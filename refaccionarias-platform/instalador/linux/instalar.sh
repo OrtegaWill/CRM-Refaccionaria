@@ -9,8 +9,8 @@ PAQUETE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 
 ayuda() { cat <<'AYUDA'
 Uso: sudo ./instalar.sh --sucursal-nombre N --sucursal-codigo C --direccion D \
-        --organizacion O --razon-social R --identificador-fiscal F --moneda MXN --zona-horaria Z --precios-con-impuesto si|no \
-        --primera-pc-nombre N --primera-pc-tipo T [opciones]
+        --organizacion O --razon-social R --identificador-fiscal F --zona-horaria Z --precios-con-impuesto si|no \
+        --admin-nombre-acceso U --admin-nombre N --primera-pc-nombre N --primera-pc-tipo T [opciones]
 
 Parámetros de SPEC-INS-001 §4:
   --sucursal-nombre N    nombre de la sucursal
@@ -19,8 +19,11 @@ Parámetros de SPEC-INS-001 §4:
   --puerto P             puerto HTTPS (443 por omisión)
   --mysql existente|instalar   usar un MySQL 8.4 que ya existe o instalarlo (por omisión: instalar)
   --carpeta C            carpeta de la instalación (/opt/plataforma por omisión)
-Datos del negocio (no se inventan; se piden siempre, aunque solo se usan en la primera instalación):
-  --organizacion --razon-social --identificador-fiscal --moneda --zona-horaria --precios-con-impuesto --sucursal-codigo
+Datos del negocio (no se inventan; se piden siempre, aunque solo se usan en la primera instalación, con el comando
+primera-configuracion del servidor):
+  --organizacion --razon-social --identificador-fiscal --zona-horaria --precios-con-impuesto --sucursal-codigo
+  --admin-nombre-acceso --admin-nombre   primer administrador (su contraseña temporal de 48 horas se muestra al final)
+  --moneda ISO           opcional: sin ella rige la del servidor
 Primera PC (el instalador la registra y muestra su código de activación):
   --primera-pc-nombre N --primera-pc-tipo T     --emitir-codigo   (también en una reinstalación o actualización)
 Otras opciones:
@@ -37,7 +40,7 @@ AYUDA
 # ---------------------------------------------------------------- parámetros
 CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-sucursal; BASE=plataforma
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
-PC_NOMBRE=""; PC_TIPO=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
+PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
@@ -48,7 +51,7 @@ while [ $# -gt 0 ]; do
     --carpeta) CARPETA="$2";; --puerto) PUERTO="$2";; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
     --base-datos) BASE="$2";; --direccion) DIRECCION="$2";; --sucursal-nombre) SUC_NOMBRE="$2";; --sucursal-codigo) SUC_CODIGO="$2";;
     --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
-    --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";;
+    --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";; --admin-nombre-acceso) ADMIN_USU="$2";; --admin-nombre) ADMIN_NOM="$2";;
     --mysql-anfitrion) MYSQL_ANF="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-admin-usuario) MYSQL_ADMIN_USU="$2";;
     --paquete-mysql) PAQUETE_MYSQL="$2";; --mysql-host-usuario) MYSQL_HOST_USU="$2";;
     *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 2;;
@@ -58,7 +61,7 @@ done
 
 faltan=""
 for par in SUC_NOMBRE:--sucursal-nombre SUC_CODIGO:--sucursal-codigo DIRECCION:--direccion ORG:--organizacion RAZON:--razon-social \
-           FISCAL:--identificador-fiscal MONEDA:--moneda ZONA:--zona-horaria PRECIOS:--precios-con-impuesto \
+           FISCAL:--identificador-fiscal ZONA:--zona-horaria PRECIOS:--precios-con-impuesto ADMIN_USU:--admin-nombre-acceso ADMIN_NOM:--admin-nombre \
            PC_NOMBRE:--primera-pc-nombre PC_TIPO:--primera-pc-tipo; do
   nombre_variable="${par%%:*}"
   [ -n "${!nombre_variable}" ] || faltan="$faltan ${par#*:}"
@@ -66,8 +69,8 @@ done
 [ -z "$faltan" ] || { echo "Faltan parámetros:$faltan (use --ayuda)" >&2; exit 2; }
 [[ "$PUERTO" =~ ^[0-9]+$ ]] && [ "$PUERTO" -ge 1 ] && [ "$PUERTO" -le 65535 ] || { echo "--puerto no es válido" >&2; exit 2; }
 case "$MYSQL_MODO" in existente|instalar) ;; *) echo "--mysql debe ser existente o instalar" >&2; exit 2;; esac
-case "$PRECIOS" in si) PRECIOS_BIT=1;; no) PRECIOS_BIT=0;; *) echo "--precios-con-impuesto debe ser si o no" >&2; exit 2;; esac
-[[ "$MONEDA" =~ ^[A-Z]{3}$ ]] || { echo "--moneda debe ser un código de tres letras mayúsculas (ISO 4217)" >&2; exit 2; }
+case "$PRECIOS" in si) PRECIOS_TXT=true;; no) PRECIOS_TXT=false;; *) echo "--precios-con-impuesto debe ser si o no" >&2; exit 2;; esac
+[ -z "$MONEDA" ] || [[ "$MONEDA" =~ ^[A-Z]{3}$ ]] || { echo "--moneda debe ser un código de tres letras mayúsculas (ISO 4217)" >&2; exit 2; }
 [[ "$SERVICIO" =~ ^[a-z][a-z0-9-]{1,24}$ ]] || { echo "--nombre-servicio: minúsculas, números y guion (2 a 25)" >&2; exit 2; }
 [[ "$BASE" =~ ^[A-Za-z][A-Za-z0-9_]{0,40}$ ]] || { echo "--base-datos: letras, números y guion bajo" >&2; exit 2; }
 [[ "$CARPETA" = /* ]] || { echo "--carpeta debe ser una ruta absoluta" >&2; exit 2; }
@@ -305,7 +308,7 @@ abrir_puerto
 
 # ---------------------------------------------------------------- configuración y servicio
 CADENA="Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$APP_USUARIO;Password=$APP_CLAVE;"
-escribir_entorno() {  # true|false: ejecutar las migraciones al arrancar
+escribir_entorno() {  # true|false: ejecutar las migraciones al arrancar (el instalador siempre pasa false)
   local contenido
   contenido="ASPNETCORE_ENVIRONMENT=Production
 ASPNETCORE_URLS=https://*:$PUERTO
@@ -412,60 +415,51 @@ restaurar_archivos() {
   for x in VERSION HUELLA; do [ -e "$previa/$x" ] && mv -f "$previa/$x" "$CARPETA/$x"; done
 }
 
-semilla() {  # organización, empresa y sucursal desde los parámetros; idempotente (BR-CORE-001)
-  local o e s qo qr qf qm qz qc qn
-  o="$(uuid7)"; e="$(uuid7)"; s="$(uuid7)"
-  qo="$(sql_cadena "$ORG")"; qr="$(sql_cadena "$RAZON")"; qf="$(sql_cadena "$FISCAL")"; qm="$(sql_cadena "$MONEDA")"
-  qz="$(sql_cadena "$ZONA")"; qc="$(sql_cadena "$SUC_CODIGO")"; qn="$(sql_cadena "$SUC_NOMBRE")"
-  mysql_app "$BASE" <<SQL || die "No se pudieron registrar la organización, la empresa y la sucursal."
-INSERT INTO core_organizacion (id, nombre, activo, creado_en, version)
-  SELECT UNHEX('$o'), $qo, 1, UTC_TIMESTAMP(3), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM core_organizacion WHERE nombre = $qo);
-INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en, version)
-  SELECT UNHEX('$e'), o.id, $qr, $qf, $qm, $qz, $PRECIOS_BIT, 1, UTC_TIMESTAMP(3), 1 FROM core_organizacion o
-  WHERE o.nombre = $qo AND NOT EXISTS (SELECT 1 FROM core_empresa x WHERE x.organizacion_id = o.id AND x.identificador_fiscal = $qf);
-INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, estado, creado_en, version)
-  SELECT UNHEX('$s'), e.id, $qc, $qn, 'activa', UTC_TIMESTAMP(3), 1 FROM core_empresa e JOIN core_organizacion o ON o.id = e.organizacion_id
-  WHERE o.nombre = $qo AND e.identificador_fiscal = $qf AND NOT EXISTS (SELECT 1 FROM core_sucursal x WHERE x.empresa_id = e.id AND x.codigo = $qc);
-SQL
+migrar_base() {  # comando "migrar" del servidor: aplica las migraciones pendientes y termina (el servicio sigue en solo verificar)
+  "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; return 1; }
+  registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
+}
+configurar_primera_vez() {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
+  local args=(primera-configuracion --organizacion "$ORG" --empresa "$RAZON" --rfc "$FISCAL" --sucursal-codigo "$SUC_CODIGO" --sucursal-nombre "$SUC_NOMBRE"
+              --zona "$ZONA" --admin-nombre-acceso "$ADMIN_USU" --admin-nombre "$ADMIN_NOM" --precios-con-impuesto "$PRECIOS_TXT")
+  [ -z "$MONEDA" ] || args+=(--moneda "$MONEDA")
+  local rc=0
+  echo
+  echo "== Primer administrador (la contraseña temporal sale solo por pantalla, no se guarda en el registro) =="
+  "$CARPETA/comando.sh" "${args[@]}" || rc=$?
+  case "$rc" in
+    0) registrar "primera-configuracion: creada";;
+    4) registrar "primera-configuracion: ya estaba configurado";;
+    *) die "No se pudo crear la configuración inicial (código $rc); vea el mensaje del servidor.";;
+  esac
 }
 
 # ---------------------------------------------------------------- flujo
+# El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 HUBO_CAMBIO_DE_CONFIGURACION=0
 escribir_unidad && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
+escribir_entorno false && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
 comando_servidor
 
-arranque_con_migracion() {  # (re)inicia con migraciones; 0 si queda sano
-  escribir_entorno true || true
-  systemctl enable "$UNIDAD" > /dev/null 2>&1
-  systemctl restart "$UNIDAD"
-  esperar_salud 180
-}
-cerrar_en_solo_verificar() {
-  escribir_entorno false || true
-  systemctl restart "$UNIDAD"
-  verificar_instalacion
-}
+arrancar_y_verificar() { systemctl enable "$UNIDAD" > /dev/null 2>&1; systemctl restart "$UNIDAD"; verificar_instalacion; }
 
 CODIGO_PENDIENTE=0
 case "$MODO" in
   nueva)
     systemctl stop "$UNIDAD" 2> /dev/null || true
     copiar_version
-    comando_servidor
-    arranque_con_migracion || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
-    semilla
-    cerrar_en_solo_verificar || die "La verificación final falló."
+    migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+    configurar_primera_vez
+    arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
     anotar_version
     CODIGO_PENDIENTE=1
     ;;
   igual)
     info "Misma versión ($VERSION): no se cambian archivos ni datos."
     cambios=$HUBO_CAMBIO_DE_CONFIGURACION
-    escribir_entorno false && cambios=1 || true
     [ "$CERT_CAMBIO" = 1 ] && cambios=1
     systemctl enable "$UNIDAD" > /dev/null 2>&1
     if ! systemctl is-active --quiet "$UNIDAD"; then systemctl start "$UNIDAD"; elif [ "$cambios" = 1 ]; then systemctl restart "$UNIDAD"; fi
-    semilla
     verificar_instalacion || die "La verificación falló."
     ;;
   actualizar)
@@ -474,7 +468,7 @@ case "$MODO" in
     info "Respaldo previo: $RESPALDO"
     systemctl stop "$UNIDAD" 2> /dev/null || true
     copiar_version
-    if arranque_con_migracion && cerrar_en_solo_verificar; then
+    if migrar_base && arrancar_y_verificar; then
       anotar_version
       info "Actualización a $VERSION terminada."
     else
@@ -483,7 +477,6 @@ case "$MODO" in
       systemctl stop "$UNIDAD" 2> /dev/null || true
       restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa)."
       restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
-      escribir_entorno false || true
       systemctl restart "$UNIDAD"
       verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
       die "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."

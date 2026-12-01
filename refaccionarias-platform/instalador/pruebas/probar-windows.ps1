@@ -39,7 +39,7 @@ Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes
 
 $args1 = @{
     SucursalNombre = 'Sucursal de prueba'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
-    BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'
+    BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'; AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'
     ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto
 }
 if ($PaqueteMysql) { $args1['PaqueteMysql'] = $PaqueteMysql }
@@ -76,12 +76,15 @@ try {
 
     Write-Host "== Instalación limpia"
     Instalar $V1
+    Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
+    $temporal = [regex]::Match($script:UltimaSalida, 'temporal: (\S{8})').Groups[1].Value
     Afirmar ($script:UltimaSalida -match 'Código de activación: \d{8}') 'AC4: la instalación mostró el código de activación'
     $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) 'AC1: instalación limpia (servicio de Windows + MySQL)'
     Afirmar ((Consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'") -eq '1') 'organización, empresa y sucursal desde parámetros'
-    $xml = [xml](Get-Content (Join-Path $Carpeta "servicio\$Servicio.xml") -Raw)
-    Afirmar (($xml.service.env | Where-Object { $_.name -eq 'Plataforma__Migraciones__EjecutarAlArrancar' }).value -eq 'false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'primer administrador con contraseña temporal'
+    $entorno = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment
+    Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
     $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
     Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
 
@@ -107,7 +110,7 @@ try {
     $clave = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')
     $enPaquete = Get-ChildItem $V1 -Recurse -File | Where-Object { $_.Length -lt 5MB } | Select-String -SimpleMatch -Pattern $clave -List -ErrorAction SilentlyContinue
     Afirmar (-not $enPaquete) 'la contraseña de MySQL no aparece en el paquete'
-    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $codigo -List -ErrorAction SilentlyContinue
+    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $codigo, $temporal -List -ErrorAction SilentlyContinue
     Afirmar (-not $reg) 'ni la contraseña de MySQL ni el código de activación quedaron en el registro'
     $acl = (Get-Acl (Join-Path $Carpeta 'secretos')).Access | ForEach-Object { $_.IdentityReference.Value }
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
@@ -118,7 +121,7 @@ try {
     Instalar $V1
     $despues = Instantanea
     Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
-    Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación') 'la reinstalación avisa que no cambia nada y no emite otro código'
+    Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
 
     Write-Host '== Reinicio del proceso'
     Get-Process -Name 'Plataforma.Anfitrion.Sucursal' | Stop-Process -Force

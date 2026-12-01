@@ -20,9 +20,11 @@ param(
     [Parameter(Mandatory)][string]$Organizacion,
     [Parameter(Mandatory)][string]$RazonSocial,
     [Parameter(Mandatory)][string]$IdentificadorFiscal,
-    [Parameter(Mandatory)][string]$Moneda,
+    [string]$Moneda = '',
     [Parameter(Mandatory)][string]$ZonaHoraria,
     [Parameter(Mandatory)][ValidateSet('si', 'no')][string]$PreciosConImpuesto,
+    [Parameter(Mandatory)][string]$AdminNombreAcceso,
+    [Parameter(Mandatory)][string]$AdminNombre,
     [Parameter(Mandatory)][string]$PrimeraPcNombre,
     [Parameter(Mandatory)][string]$PrimeraPcTipo,
     [int]$Puerto = 443,
@@ -49,13 +51,13 @@ if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or 
     Fallar 'Sistema no soportado: este paquete es para Windows 10, Windows Server 2016 o posterior, de 64 bits.'
 }
 if ($Puerto -lt 1 -or $Puerto -gt 65535) { Fallar '-Puerto no es válido.' }
-if ($Moneda -cnotmatch '^[A-Z]{3}$') { Fallar '-Moneda debe ser un código de tres letras mayúsculas (ISO 4217).' }
+if ($Moneda -and $Moneda -cnotmatch '^[A-Z]{3}$') { Fallar '-Moneda debe ser un código de tres letras mayúsculas (ISO 4217).' }
 if ($NombreServicio -notmatch '^[A-Za-z][A-Za-z0-9]{1,24}$') { Fallar '-NombreServicio: letras y números (2 a 25).' }
 if ($BaseDatos -notmatch '^[A-Za-z][A-Za-z0-9_]{0,40}$') { Fallar '-BaseDatos: letras, números y guion bajo.' }
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$' -or $Carpeta -match '\.\.') { Fallar '-Carpeta debe ser una ruta absoluta sin espacios (por ejemplo C:\Plataforma).' }
 $Carpeta = $Carpeta.TrimEnd('\')
 $IdentificadorFiscal = ($IdentificadorFiscal -replace '\s', '').ToUpperInvariant()
-$preciosBit = 0; if ($PreciosConImpuesto -eq 'si') { $preciosBit = 1 }
+$preciosTxt = 'false'; if ($PreciosConImpuesto -eq 'si') { $preciosTxt = 'true' }
 if ($Mysql -eq 'instalar') { $MysqlAnfitrion = '127.0.0.1' }
 
 $nombres = New-Object System.Collections.Generic.List[string]; $ips = New-Object System.Collections.Generic.List[string]
@@ -71,7 +73,7 @@ if (-not $ips.Contains('127.0.0.1')) { $ips.Add('127.0.0.1') }
 $sanDns = @($nombres | Sort-Object -Unique | ForEach-Object { "DNS:$_" }); $sanIp = @($ips | Sort-Object -Unique | ForEach-Object { "IP:$_" })
 $sanTexto = ($sanDns + $sanIp) -join ','
 
-foreach ($f in @('VERSION', 'HUELLA', 'servidor\Plataforma.Anfitrion.Sucursal.exe', 'herramientas\WinSW.exe')) {
+foreach ($f in @('VERSION', 'HUELLA', 'servidor\Plataforma.Anfitrion.Sucursal.exe')) {
     if (-not (Test-Path (Join-Path $Paquete $f))) { Fallar 'Esto no es la carpeta de un paquete del instalador para Windows.' }
 }
 $version = (Get-Content -LiteralPath (Join-Path $Paquete 'VERSION') -Raw).Trim()
@@ -79,7 +81,7 @@ $huella = (Get-Content -LiteralPath (Join-Path $Paquete 'HUELLA') -Raw).Trim()
 if ((Huella-Carpeta $Paquete) -ne $huella) { Fallar 'El paquete está alterado o incompleto (la huella no coincide).' }
 
 $sec = Join-Path $Carpeta 'secretos'; $pki = Join-Path $Carpeta 'pki'; $resp = Join-Path $Carpeta 'respaldos'
-$srvDir = Join-Path $Carpeta 'servicio'; $servidorExe = Join-Path $Carpeta 'servidor\Plataforma.Anfitrion.Sucursal.exe'
+$servidorExe = Join-Path $Carpeta 'servidor\Plataforma.Anfitrion.Sucursal.exe'
 $caCrt = Join-Path $pki 'autoridad-local.crt'; $servicioMysql = "$NombreServicio-mysql"
 $appUsuario = 'plataforma_app'
 $SID_LOCALSERVICE = 'S-1-5-19'
@@ -98,15 +100,12 @@ if ((Puerto-Ocupado $Puerto) -and -not ($servicioActual -and $servicioActual.Sta
     Fallar "El puerto $Puerto está ocupado por otro programa. Elija otro con -Puerto."
 }
 
-foreach ($d in @($Carpeta, $sec, $pki, $srvDir, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'registro\servicio'), (Join-Path $Carpeta 'datos'))) {
+foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'))) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
 }
 $script:ArchivoRegistro = Join-Path $Carpeta 'registro\instalacion.log'
 Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreServicio)"
 Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
-Proteger-Ruta $srvDir @($SID_LOCALSERVICE) 'RX'
-# El registro del servicio lo escribe la cuenta del servicio.
-Proteger-Ruta (Join-Path $Carpeta 'registro\servicio') @($SID_LOCALSERVICE) 'M'
 
 # ---------------------------------------------------------------- secretos (DPAPI de la máquina; nunca en el paquete)
 $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
@@ -299,43 +298,55 @@ if (-not (Get-NetFirewallRule -DisplayName $reglaFw -ErrorAction SilentlyContinu
     Info "Cortafuegos de Windows: puerto $Puerto abierto."
 }
 
-# ---------------------------------------------------------------- configuración y servicio (WinSW)
+# ---------------------------------------------------------------- configuración y servicio nativo de Windows
+# El anfitrión se integra con el administrador de servicios (UseWindowsService): no hace falta una envoltura. Su configuración
+# (Plataforma__...) va en el valor "Environment" de la clave del servicio, que solo leen SYSTEM y los Administradores.
 $cadena = "Server=$MysqlAnfitrion;Port=$MysqlPuerto;Database=$BaseDatos;User ID=$appUsuario;Password=$appClave;"
-function Xml-Escapar([string]$t) { return [Security.SecurityElement]::Escape($t) }
-function Escribir-Servicio([string]$EjecutarMigraciones) {  # 'true' | 'false'
+$claveServicio = "HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio"
+function Escribir-Servicio {  # devuelve $true si cambió la configuración
     $vars = [ordered]@{
         'ASPNETCORE_ENVIRONMENT' = 'Production'
         'ASPNETCORE_URLS' = "https://*:$Puerto"
         'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT' = '1'
         'Plataforma__BaseDatos__CadenaConexion' = $cadena
         'Plataforma__Migraciones__Ruta' = (Join-Path $Carpeta 'migraciones')
-        'Plataforma__Migraciones__EjecutarAlArrancar' = $EjecutarMigraciones
+        'Plataforma__Migraciones__EjecutarAlArrancar' = 'false'
         'Plataforma__Https__Certificado' = $pfxServidor
         'Plataforma__Https__Contrasena' = $pfxClave
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
     }
-    $entorno = ($vars.GetEnumerator() | ForEach-Object { '  <env name="{0}" value="{1}"/>' -f $_.Key, (Xml-Escapar $_.Value) }) -join "`n"
-    $dep = ''
-    if ($Mysql -eq 'instalar') { $dep = "  <depend>$servicioMysql</depend>" }
-    $xml = (Get-Content -LiteralPath (Join-Path $Paquete 'herramientas\servicio.xml.plantilla') -Raw).Replace('@@SERVICIO@@', $NombreServicio).Replace('@@CARPETA@@', $Carpeta).Replace('@@ENTORNO@@', $entorno).Replace('@@DEPENDENCIA@@', $dep)
-    return (Escribir-SiCambia (Join-Path $srvDir "$NombreServicio.xml") $xml)
+    $lineas = [string[]]@($vars.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
+    $actual = $null
+    $p = Get-ItemProperty -Path $claveServicio -Name Environment -ErrorAction SilentlyContinue
+    if ($p) { $actual = [string[]]@($p.Environment) }
+    if ($actual -and (($actual -join "`n") -ceq ($lineas -join "`n"))) { return $false }
+    Set-ItemProperty -Path $claveServicio -Name Environment -Value $lineas -Type MultiString
+    $acl = Get-Acl -Path $claveServicio
+    $acl.SetAccessRuleProtection($true, $false)
+    foreach ($regla in @($acl.Access)) { [void]$acl.RemoveAccessRule($regla) }
+    foreach ($sid in @('S-1-5-18', 'S-1-5-32-544')) {
+        $id = New-Object Security.Principal.SecurityIdentifier($sid)
+        $acl.AddAccessRule((New-Object Security.AccessControl.RegistryAccessRule($id, 'FullControl', 'ContainerInherit', 'None', 'Allow')))
+    }
+    Set-Acl -Path $claveServicio -AclObject $acl
+    return $true
 }
-$exeServicio = Join-Path $srvDir "$NombreServicio.exe"
 function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
 function Detener-Servicio {
     $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
     if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $NombreServicio -Force; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
 }
 function Asegurar-Servicio {
-    if (-not (Test-Path $exeServicio)) { Copy-Item (Join-Path $Paquete 'herramientas\WinSW.exe') $exeServicio }
-    elseif ((Get-FileHash $exeServicio).Hash -ne (Get-FileHash (Join-Path $Paquete 'herramientas\WinSW.exe')).Hash) { Detener-Servicio; Copy-Item (Join-Path $Paquete 'herramientas\WinSW.exe') $exeServicio -Force }
     if (-not (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue)) {
-        [void](Escribir-Servicio 'false')   # WinSW lee su XML al registrar el servicio
-        $r = Invoke-Nativo $exeServicio @('install')
-        if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio: $($r.Salida)" }
-        # Cuenta de servicio de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora).
-        $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService', 'start=', 'auto')
+        $a = @{ Name = $NombreServicio; BinaryPathName = "`"$servidorExe`""; DisplayName = "Plataforma - servidor de sucursal ($NombreServicio)"; StartupType = 'Automatic'
+                Description = 'Servidor de sucursal de la plataforma ERP + CRM' }
+        if ($Mysql -eq 'instalar') { $a['DependsOn'] = $servicioMysql }
+        [void](New-Service @a)
+        # Cuenta de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora). Se repone sola si el proceso cae.
+        $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService')
         if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
+        $r = Invoke-Nativo 'sc.exe' @('failure', $NombreServicio, 'reset=', '3600', 'actions=', 'restart/5000/restart/10000/restart/30000')
+        if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la recuperación del servicio: $($r.Salida)" }
     }
 }
 function Iniciar-Servicio { Start-Service -Name $NombreServicio }
@@ -358,8 +369,9 @@ function Esperar-Salud([int]$Segundos) {
     return $false
 }
 function Mostrar-RegistroDelServicio {
-    $l = Get-ChildItem (Join-Path $Carpeta 'registro\servicio') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 2
-    foreach ($a in $l) { Write-Host "--- $($a.Name)"; Get-Content $a.FullName -Tail 25 }
+    $ev = Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = (Get-Date).AddMinutes(-10) } -ErrorAction SilentlyContinue |
+        Where-Object { $_.ProviderName -like "*$NombreServicio*" -or $_.ProviderName -like '.NET Runtime*' -or $_.ProviderName -eq 'Application Error' } | Select-Object -First 6
+    foreach ($e in $ev) { $m = "$($e.Message)"; Write-Host ("--- {0}: {1}" -f $e.ProviderName, $m.Substring(0, [Math]::Min(700, $m.Length))) }
 }
 function Verificar-Instalacion {
     if (-not (Esperar-Salud 60)) { Mostrar-RegistroDelServicio; return $false }
@@ -419,72 +431,70 @@ function Restaurar-Base([string]$Gz) {
     return ($r.Codigo -eq 0)
 }
 
-function Registrar-Semilla {  # organización, empresa y sucursal desde los parámetros; idempotente (BR-CORE-001)
-    $o = Nuevo-Uuid7; $e = Nuevo-Uuid7; $s = Nuevo-Uuid7
-    $qo = Texto-Sql $Organizacion; $qr = Texto-Sql $RazonSocial; $qf = Texto-Sql $IdentificadorFiscal; $qm = Texto-Sql $Moneda
-    $qz = Texto-Sql $ZonaHoraria; $qc = Texto-Sql $SucursalCodigo; $qn = Texto-Sql $SucursalNombre
-    $sql = @"
-INSERT INTO core_organizacion (id, nombre, activo, creado_en, version)
-  SELECT UNHEX('$o'), $qo, 1, UTC_TIMESTAMP(3), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM core_organizacion WHERE nombre = $qo);
-INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en, version)
-  SELECT UNHEX('$e'), o.id, $qr, $qf, $qm, $qz, $preciosBit, 1, UTC_TIMESTAMP(3), 1 FROM core_organizacion o
-  WHERE o.nombre = $qo AND NOT EXISTS (SELECT 1 FROM core_empresa x WHERE x.organizacion_id = o.id AND x.identificador_fiscal = $qf);
-INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, estado, creado_en, version)
-  SELECT UNHEX('$s'), e.id, $qc, $qn, 'activa', UTC_TIMESTAMP(3), 1 FROM core_empresa e JOIN core_organizacion o ON o.id = e.organizacion_id
-  WHERE o.nombre = $qo AND e.identificador_fiscal = $qf AND NOT EXISTS (SELECT 1 FROM core_sucursal x WHERE x.empresa_id = e.id AND x.codigo = $qc);
-"@
-    $r = Invoke-Sql $cnfApp $sql $BaseDatos
-    if ($r.Codigo -ne 0) { Fallar "No se pudieron registrar la organización, la empresa y la sucursal: $($r.Salida)" }
-}
-
-# Comando del servidor (codigo-primera-pc, desbloquear-usuario) con la configuración del servicio. Se deja como guion para el operador.
+# Comando del servidor (migrar, primera-configuracion, codigo-primera-pc, desbloquear-usuario) con la configuración del servicio.
 function Escribir-Comando {
     $c = @"
 # Corre un comando del servidor con la configuración del servicio. Uso (como administrador):
 #   $Carpeta\comando.ps1 codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal $SucursalCodigo
 #   $Carpeta\comando.ps1 desbloquear-usuario --nombre-acceso ana
 `$ErrorActionPreference = 'Stop'
-`$xml = [xml](Get-Content -LiteralPath '$srvDir\$NombreServicio.xml' -Raw)
-foreach (`$e in `$xml.service.env) { [Environment]::SetEnvironmentVariable(`$e.name, `$e.value, 'Process') }
+`$p = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio' -Name Environment
+foreach (`$linea in `$p.Environment) { `$i = `$linea.IndexOf('='); [Environment]::SetEnvironmentVariable(`$linea.Substring(0, `$i), `$linea.Substring(`$i + 1), 'Process') }
 Set-Location '$Carpeta\servidor'
+`$ErrorActionPreference = 'Continue'
 & '$servidorExe' @args
 exit `$LASTEXITCODE
 "@
     [void](Escribir-SiCambia (Join-Path $Carpeta 'comando.ps1') $c)
     Proteger-Ruta (Join-Path $Carpeta 'comando.ps1') @() 'F'
 }
+# Corre un comando y muestra su salida SIN registrarla (puede llevar contraseñas o códigos); devuelve el código de salida.
+function Correr-Comando([string[]]$Argumentos) {
+    $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') $Argumentos
+    foreach ($l in ($r.Salida -split "`r?`n")) { if ($l -and -not $l.StartsWith('{')) { Write-Host $l } }
+    return $r.Codigo
+}
+function Migrar-Base {  # comando "migrar": aplica las migraciones pendientes y termina; el servicio sigue en solo verificar
+    $r = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
+    if ($r.Codigo -ne 0) { Write-Host $r.Salida; Escribir-Registro 'migrar falló'; return $false }
+    Escribir-Registro 'migrar: migraciones al día'
+    return $true
+}
+function Configurar-PrimeraVez {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
+    $a = @('primera-configuracion', '--organizacion', $Organizacion, '--empresa', $RazonSocial, '--rfc', $IdentificadorFiscal, '--sucursal-codigo', $SucursalCodigo,
+           '--sucursal-nombre', $SucursalNombre, '--zona', $ZonaHoraria, '--admin-nombre-acceso', $AdminNombreAcceso, '--admin-nombre', $AdminNombre,
+           '--precios-con-impuesto', $preciosTxt)
+    if ($Moneda) { $a += @('--moneda', $Moneda) }
+    Write-Host ''
+    Write-Host '== Primer administrador (la contraseña temporal sale solo por pantalla, no se guarda en el registro) =='
+    $rc = Correr-Comando $a
+    if ($rc -eq 0) { Escribir-Registro 'primera-configuracion: creada' }
+    elseif ($rc -eq 4) { Escribir-Registro 'primera-configuracion: ya estaba configurado' }
+    else { Fallar "No se pudo crear la configuración inicial (código $rc); vea el mensaje del servidor." }
+}
 
 # ---------------------------------------------------------------- flujo
+# El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 $codigoPendiente = $false
 Asegurar-Servicio
+$cfgCambio = Escribir-Servicio
 Escribir-Comando
-function Arranque-ConMigracion {
-    [void](Escribir-Servicio 'true')
-    Reiniciar-Servicio
-    return (Esperar-Salud 180)
-}
-function Cerrar-EnSoloVerificar {
-    [void](Escribir-Servicio 'false')
-    Reiniciar-Servicio
-    return (Verificar-Instalacion)
-}
+function Arrancar-Y-Verificar { Iniciar-Servicio; return (Verificar-Instalacion) }
 
 switch ($modo) {
     'nueva' {
         Detener-Servicio
         Copiar-Version
-        if (-not (Arranque-ConMigracion)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano. Corrija la causa y vuelva a correr el instalador (es repetible).' }
-        Registrar-Semilla
-        if (-not (Cerrar-EnSoloVerificar)) { Fallar 'La verificación final falló.' }
+        if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
+        Configurar-PrimeraVez
+        if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         Anotar-Version
         $codigoPendiente = $true
     }
     'igual' {
         Info "Misma versión ($version): no se cambian archivos ni datos."
-        $cambios = [bool]$certCambio
-        if (Escribir-Servicio 'false') { $cambios = $true }
+        $cambios = ([bool]$certCambio) -or $cfgCambio
         if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
-        Registrar-Semilla
         if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
     }
     'actualizar' {
@@ -494,8 +504,8 @@ switch ($modo) {
         Info "Respaldo previo: $respaldo"
         Detener-Servicio
         Copiar-Version
-        $bien = (Arranque-ConMigracion)
-        if ($bien) { $bien = (Cerrar-EnSoloVerificar) }
+        $bien = (Migrar-Base)
+        if ($bien) { $bien = (Arrancar-Y-Verificar) }
         if ($bien) { Anotar-Version; Info "Actualización a $version terminada." }
         else {
             Mostrar-RegistroDelServicio
@@ -503,7 +513,6 @@ switch ($modo) {
             Detener-Servicio
             Restaurar-Archivos
             if (-not (Restaurar-Base $respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $respaldo; ver LEEME, sección Recuperación." }
-            [void](Escribir-Servicio 'false')
             Iniciar-Servicio
             if (-not (Verificar-Instalacion)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
             Fallar "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
@@ -515,8 +524,8 @@ switch ($modo) {
 if ($codigoPendiente -or $EmitirCodigo) {
     Write-Host ''
     Write-Host '== Código de activación de la primera PC (un solo uso, 15 minutos; no se guarda en el registro) =='
-    & (Join-Path $Carpeta 'comando.ps1') codigo-primera-pc --nombre $PrimeraPcNombre --tipo $PrimeraPcTipo --sucursal $SucursalCodigo
-    if ($LASTEXITCODE -ne 0) { Fallar "El servidor no entregó el código (ver su mensaje). Repita con: $Carpeta\comando.ps1 codigo-primera-pc --nombre ... --tipo ... --sucursal $SucursalCodigo [--confirmar]" }
+    $rc = Correr-Comando @('codigo-primera-pc', '--nombre', $PrimeraPcNombre, '--tipo', $PrimeraPcTipo, '--sucursal', $SucursalCodigo)
+    if ($rc -ne 0) { Fallar "El servidor no entregó el código (ver su mensaje). Repita con: $Carpeta\comando.ps1 codigo-primera-pc --nombre ... --tipo ... --sucursal $SucursalCodigo [--confirmar]" }
 }
 
 Write-Host ''

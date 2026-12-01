@@ -17,10 +17,9 @@ if ($BorrarTodo -and -not $ConfirmoBorrarTodo) { throw 'ERROR: -BorrarTodo borra
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$') { throw 'ERROR: -Carpeta debe ser una ruta absoluta sin espacios.' }
 $Carpeta = $Carpeta.TrimEnd('\')
 
-$exe = Join-Path $Carpeta "servicio\$NombreServicio.exe"
 if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) {
     Stop-Service -Name $NombreServicio -Force -ErrorAction SilentlyContinue
-    if (Test-Path $exe) { & $exe uninstall | Out-Null } else { & sc.exe delete $NombreServicio | Out-Null }
+    & sc.exe delete $NombreServicio | Out-Null
 }
 $mysqlSvc = "$NombreServicio-mysql"
 if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
@@ -34,7 +33,7 @@ if ($BorrarTodo) {
     Remove-Item -Recurse -Force $Carpeta
     Write-Host "Se borró todo: $Carpeta."
 } else {
-    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa', 'servicio')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
     foreach ($x in @('comando.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
     Write-Host "Servicios y regla de cortafuegos quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $Carpeta."
     Write-Host 'Para volver a instalar, corra instalar.ps1 con la misma carpeta.'

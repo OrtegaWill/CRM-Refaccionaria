@@ -25,7 +25,7 @@ Necesita el SDK de .NET de `global.json` y Node de `.nvmrc` (compila la aplicaci
 
 ## Instalar
 
-Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador crea la organización, la empresa y la sucursal con ellos, una sola vez. El asistente de primera configuración de SPEC-CORE-001 está pendiente.
+Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor, que crea la organización, la empresa, la sucursal y el **primer administrador** (con una contraseña temporal de 48 horas que el instalador muestra una sola vez, solo por pantalla). Si ya estaba configurado, no cambia nada.
 
 | Parámetro (Linux · Windows) | Qué es |
 |---|---|
@@ -35,7 +35,9 @@ Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001
 | `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
-| `--organizacion --razon-social --identificador-fiscal --moneda --zona-horaria --precios-con-impuesto si\|no` | Datos de la organización y la empresa. Sin valores por omisión |
+| `--organizacion --razon-social --identificador-fiscal --zona-horaria --precios-con-impuesto si\|no --sucursal-codigo` | Datos de la organización, la empresa y la sucursal. Sin valores por omisión |
+| `--admin-nombre-acceso --admin-nombre` | Primer administrador de la empresa |
+| `--moneda` | Opcional (ISO 4217): sin ella rige la que el servidor trae por omisión, pendiente de confirmar con el negocio |
 | `--primera-pc-nombre --primera-pc-tipo` | La PC cuyo código de activación se muestra al final |
 | `--nombre-servicio`, `--base-datos`, `--mysql-anfitrion`, `--mysql-puerto`, `--mysql-admin-usuario`, `--paquete-mysql`, `--emitir-codigo` | Opcionales; ver `--ayuda` |
 
@@ -43,21 +45,21 @@ Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001
 
 ```bash
 sudo ./instalar.sh --sucursal-nombre "Matriz" --sucursal-codigo S1 --direccion "servidor-matriz,192.168.1.10" \
-  --organizacion "…" --razon-social "…" --identificador-fiscal "…" --moneda MXN --zona-horaria America/Mexico_City \
-  --precios-con-impuesto si --primera-pc-nombre "Caja 1" --primera-pc-tipo caja
+  --organizacion "…" --razon-social "…" --identificador-fiscal "…" --zona-horaria America/Mexico_City \
+  --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "…" --primera-pc-nombre "Caja 1" --primera-pc-tipo caja
 ```
 
 **Windows** (PowerShell como administrador, dentro de la carpeta del paquete; si la política de ejecución lo impide, `Set-ExecutionPolicy -Scope Process Bypass`):
 
 ```powershell
 .\instalar.ps1 -SucursalNombre "Matriz" -SucursalCodigo S1 -Direccion "servidor-matriz,192.168.1.10" `
-  -Organizacion "…" -RazonSocial "…" -IdentificadorFiscal "…" -Moneda MXN -ZonaHoraria America/Mexico_City `
-  -PreciosConImpuesto si -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
+  -Organizacion "…" -RazonSocial "…" -IdentificadorFiscal "…" -ZonaHoraria America/Mexico_City `
+  -PreciosConImpuesto si -AdminNombreAcceso admin -AdminNombre "…" -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
 ```
 
 Con un MySQL que ya existe: `--mysql existente --mysql-anfitrion HOST --mysql-puerto 3306 --mysql-admin-usuario root` y la contraseña en la variable de entorno `PLATAFORMA_MYSQL_ADMIN_CONTRASENA` (nunca como argumento). Solo se usa para crear la base y el usuario `plataforma_app`; no se guarda. Las reinstalaciones ya no la piden.
 
-**Qué hace, en orden:** valida (administrador, sistema soportado, puerto libre) → genera las contraseñas → instala o prepara MySQL (base y usuario propios) → crea la autoridad local y el certificado → abre en el cortafuegos **solo el puerto elegido** (no lo desactiva) → instala el servicio → arranca una vez **aplicando las migraciones** → registra organización, empresa y sucursal → reinicia en «solo verificar» (ADR-014 D5: en operación normal el servidor no migra; si falta una migración, no arranca) → comprueba que `GET /api/v1/core/salud` responde `ok` por HTTPS, por cada nombre y cada IP dados, que la aplicación web responde (también en rutas internas, con respaldo a `index.html`) y que el servicio queda configurado para arrancar con el sistema → **llama a `codigo-primera-pc` y muestra el código** de activación (8 dígitos, un solo uso, 15 minutos; no se escribe en el registro). Si el primer arranque falla, el instalador se detiene con el motivo; corregida la causa se vuelve a correr (es repetible).
+**Qué hace, en orden:** valida (administrador, sistema soportado, puerto libre) → genera las contraseñas → instala o prepara MySQL (base y usuario propios) → crea la autoridad local y el certificado → abre en el cortafuegos **solo el puerto elegido** (no lo desactiva) → instala el servicio, que **siempre** corre en «solo verificar» (ADR-014 D5: en operación normal el servidor no migra; si falta una migración, no arranca) → con el servicio detenido, aplica las migraciones con el comando **`migrar`** → crea la configuración inicial con **`primera-configuracion`** → arranca el servicio → comprueba que `GET /api/v1/core/salud` responde `ok` por HTTPS, por cada nombre y cada IP dados, que la aplicación web responde (también en rutas internas, con respaldo a `index.html`) y que el servicio queda configurado para arrancar con el sistema → muestra la **contraseña temporal del administrador** y **llama a `codigo-primera-pc`**, que entrega el código de activación (8 dígitos, un solo uso, 15 minutos). Ni la contraseña ni el código se escriben en el registro. Si el primer arranque falla, el instalador se detiene con el motivo; corregida la causa se vuelve a correr (es repetible).
 
 Al terminar muestra la ruta de `autoridad-local.crt` y su **huella SHA-256**.
 
@@ -76,7 +78,7 @@ Correr el instalador con **la misma versión** no cambia nada: ni archivos, ni c
 
 1. respaldo previo de la base (`<carpeta>/respaldos/AAAAMMDD-HHMMSS-v<versión anterior>.sql.gz`); si falla, no se cambia nada;
 2. los archivos de la versión anterior pasan a `<carpeta>/previa/`;
-3. el servidor arranca aplicando las migraciones y luego se reinicia en «solo verificar»;
+3. con el servicio detenido, el comando `migrar` aplica las migraciones y el servicio arranca en «solo verificar»;
 4. **si algo falla** (migración rota, el servidor no arranca, la verificación no pasa) el instalador detiene el servicio, **restaura los archivos y la base del respaldo**, arranca la versión anterior, la verifica y termina con error explicando qué pasó.
 
 Una misma versión con contenido distinto se rechaza: cambie el número de versión. Los respaldos no se borran solos (DP-23, el respaldo programado completo, sigue pendiente).
@@ -86,7 +88,7 @@ Una misma versión con contenido distinto se rechaza: cambie el número de versi
 - **Código de la primera PC:** lo muestra el instalador. Para otra PC o si se perdió: `sudo <carpeta>/comando.sh codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal S1` (Windows: `<carpeta>\comando.ps1 codigo-primera-pc …`). Si la sucursal ya tiene una PC activa pide `--confirmar`, que sirve para recuperarse si se perdieron todas. También `instalar … --emitir-codigo`.
 - **Usuario bloqueado (DEC-101):** `sudo <carpeta>/comando.sh desbloquear-usuario --nombre-acceso ana`. Libera al bloqueado por intentos o por tres bloqueos en un día; no cambia su contraseña.
 
-Los dos corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
+Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc` y `desbloquear-usuario` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
 
 ## Desinstalar
 
@@ -100,13 +102,13 @@ Los dos corren el mismo ejecutable del servidor, con la configuración del servi
 | Llave de la autoridad local | `secretos/autoridad-local.key` (600). **No sale del servidor** | `secretos\autoridad-local.pfx` (protegida con su contraseña DPAPI) |
 | Certificado público de la autoridad (lo que va a las PCs) | `pki/autoridad-local.crt` | `pki\autoridad-local.crt` |
 | Certificado del servidor | `pki/servidor.pfx` (640, `root:<servicio>`) | `pki\servidor.pfx` |
-| Configuración del servicio (`Plataforma__…`) | `configuracion/servidor.env`, 600 | `servicio\<nombre>.xml`: SYSTEM, Administradores y la cuenta del servicio |
+| Configuración del servicio (`Plataforma__…`) | `configuracion/servidor.env`, 600 | valor `Environment` de la clave del servicio en el registro (`HKLM\SYSTEM\CurrentControlSet\Services\<nombre>`), solo SYSTEM y Administradores |
 | Cuenta del servicio | usuario del sistema sin acceso interactivo | `NT AUTHORITY\LocalService` |
-| Registro | `journalctl -u plataforma-sucursal`; `registro/instalacion.log` | `registro\servicio\`; `registro\instalacion.log` |
+| Registro | `journalctl -u plataforma-sucursal`; `registro/instalacion.log` | Visor de eventos (Aplicación); `registro\instalacion.log` |
 
 El servicio recibe su configuración por las variables `Plataforma__BaseDatos__CadenaConexion`, `Plataforma__Migraciones__Ruta`, `Plataforma__Migraciones__EjecutarAlArrancar`, `Plataforma__Https__Certificado`, `Plataforma__Https__Contrasena` y `Plataforma__Web__Ruta`, y `ASPNETCORE_ENVIRONMENT=Production`. MySQL escucha solo en `127.0.0.1`. La contraseña de MySQL, la del PFX y la llave de la autoridad **nunca** están en el repositorio ni en el paquete, y las contraseñas no salen en el registro de instalación.
 
-Limitación conocida de Windows: el servicio necesita la contraseña del PFX y de MySQL en su archivo `servicio\<nombre>.xml`, que pueden leer SYSTEM, los Administradores y `LocalService` (la cuenta del servicio, compartida con otros servicios de Windows). Es el equivalente al archivo 600 de Linux; la cuenta DPAPI protege las copias de respaldo de esas contraseñas.
+En Windows el servicio recibe su configuración del registro, en una clave que ni siquiera la cuenta del servicio (`LocalService`) puede leer: la lee el administrador de servicios (SYSTEM) al arrancarlo. Las copias de las contraseñas que necesita el instalador están protegidas con DPAPI de la máquina.
 
 ## Recuperación
 
@@ -120,13 +122,12 @@ Limitación conocida de Windows: el servicio necesita la contraseña del PFX y d
 ## Pruebas
 
 - `pruebas/probar-linux.sh` y `pruebas/probar-windows.ps1` instalan **de verdad** un paquete y comprueban la instalación limpia, la negativa con el puerto ocupado, HTTPS con la autoridad local (por nombre y por IP), el guion de confianza, los permisos de los secretos, la reinstalación idempotente (archivos, proceso, certificado y datos idénticos), la recuperación tras caerse el proceso, la actualización con respaldo y la restauración cuando una migración falla, y la desinstalación que conserva los datos. Úselos solo en una máquina de prueba.
-- `pruebas/crear-paquete-simulado.sh` arma un paquete de Linux con un servidor simulado para probar los guiones sin compilar el servidor.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 
 ## Pendientes y supuestos
 
-- El primer administrador de la empresa no se crea aquí: depende del asistente de primera configuración (SPEC-CORE-001, pendiente).
-- Servicio de Windows con WinSW 2.12.0 (MIT, se incluye en el paquete con su suma verificada), porque el anfitrión no se integra todavía con el administrador de servicios de Windows. Si el anfitrión lo hace (`UseWindowsService`), WinSW sobra.
+- Si el instalador se interrumpe después de `primera-configuracion` y antes de mostrar su contraseña, al repetirlo el servidor responde «ya estaba configurado» y no la vuelve a mostrar: use el restablecimiento de contraseña de un administrador, o `desinstalar --borrar-todo` y reinstale en una instalación aún vacía.
+- El servicio de Windows es el nativo (el anfitrión usa `UseWindowsService`); no se usa ninguna envoltura.
 - MySQL 8.4.13: la versión y la suma SHA-256 están en `comun/descargas.txt`; cuando Oracle retire esa versión de su sitio hay que actualizar la línea (bajar, calcular la suma, probar).
 - Actualización automática desde el central, consola central y respaldo programado completo: fuera de alcance (V1 y DP-23).

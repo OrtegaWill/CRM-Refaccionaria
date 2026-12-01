@@ -64,7 +64,7 @@ variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE T
 
 ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
-      --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
+      --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "Administrador de prueba" --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
 [ "$MODO" = instalar ] && [ -n "$PQ_MYSQL" ] && ARGS+=(--paquete-mysql "$PQ_MYSQL")
 [ "$MODO" = existente ] && ARGS+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
 # Un MySQL en contenedor ve las conexiones con la IP del puente de Docker, no con 127.0.0.1: el usuario se crea para cualquier origen.
@@ -95,9 +95,11 @@ grep -q "administrador" <<< "$salida" || falla "sin permisos no se negó: $salid
 
 echo "== Instalación limpia ($MODO)"
 instalar "$V1" 2>&1 | tee "$T/salida1.txt"
+grep -Eq 'Contraseña temporal: .{8}' "$T/salida1.txt" || falla "la instalación no mostró la contraseña temporal del administrador"; pasa "la instalación mostró la contraseña temporal del primer administrador"
 grep -Eq 'Código de activación: [0-9]{8}' "$T/salida1.txt" || falla "la instalación no mostró el código de la primera PC"; pasa "AC4: la instalación mostró el código de activación"
 [ "$(cat "$CARPETA/VERSION")" = "$VER1" ] || falla "no quedó la versión"; pasa "AC1: instalación limpia"
-[ "$(consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'")" = 1 ] || falla "la sucursal no se registró"; pasa "organización, empresa y sucursal desde parámetros"
+[ "$(consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'")" = 1 ] || falla "la sucursal no se registró"; pasa "primera-configuracion: organización, empresa y sucursal desde parámetros"
+[ "$(consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1")" = 1 ] || falla "no se creó el administrador"; pasa "primer administrador con contraseña temporal"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "el servidor no quedó en solo verificar"; pasa "en operación normal el servidor solo verifica (ADR-014 D5)"
 systemctl is-enabled --quiet "$SERVICIO.service" || falla "el servicio no arranca con el sistema"; pasa "el servicio queda habilitado para arrancar con el sistema"
 
@@ -123,6 +125,7 @@ for s in mysql-aplicacion.clave certificado.clave autoridad-local.key; do
 done
 [ "$(stat -c %a "$CARPETA/configuracion/servidor.env")" = 600 ] || falla "servidor.env no tiene permisos 600"
 grep -rqF "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" "$CARPETA/registro" && falla "la contraseña de MySQL quedó en el registro"
+tmp_pw="$(grep -Eo 'Contraseña temporal: .{8}' "$T/salida1.txt" | sed 's/.*: //')"; grep -rqF "$tmp_pw" "$CARPETA/registro" && falla "la contraseña temporal quedó en el registro"
 grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
 pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
 
@@ -148,7 +151,7 @@ ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay resp
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal")" = 1 ] || falla "se perdieron datos"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "tras migrar no volvió a solo verificar"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"
-! grep -q 'Código de activación' "$T/salida3.txt" || falla "una actualización no debe emitir otro código"
+! grep -q 'Código de activación\|Contraseña temporal' "$T/salida3.txt" || falla "una actualización no debe emitir otro código"
 pasa "respaldo previo, migración y verificación; los datos siguen"
 
 echo "== Actualización cuya migración falla (AC5)"

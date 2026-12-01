@@ -61,14 +61,9 @@ if [ "$rid" = linux-x64 ]; then
   cp "$instalador/linux/lib/comun.sh" "$raiz/lib/"
   chmod 755 "$raiz"/*.sh "$raiz/servidor/Plataforma.Anfitrion.Sucursal"
 else
-  mkdir -p "$raiz/lib" "$raiz/herramientas"
+  mkdir -p "$raiz/lib"
   cp "$instalador/windows/instalar.ps1" "$instalador/windows/desinstalar.ps1" "$instalador/windows/confiar-pc.ps1" "$raiz/"
   cp "$instalador/windows/lib/comun.ps1" "$raiz/lib/"
-  # Envoltura de servicio de Windows (MIT): se baja y se verifica su suma contra descargas.txt.
-  IFS='|' read -r _ archivo url suma < <(grep '^winsw|' "$aqui/descargas.txt")
-  curl -fsSL -o "$raiz/herramientas/WinSW.exe" "$url"
-  [ "$(sha256sum "$raiz/herramientas/WinSW.exe" | cut -d' ' -f1)" = "$suma" ] || { echo "La suma de $archivo no coincide" >&2; exit 1; }
-  cp "$instalador/windows/servicio.xml.plantilla" "$raiz/herramientas/servicio.xml.plantilla"
 fi
 
 # Ninguna llave, certificado, contraseña ni archivo de entorno puede viajar en el paquete.
