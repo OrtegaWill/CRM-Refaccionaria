@@ -127,8 +127,8 @@ public sealed class PoliticaDeAccesoPruebas
         }
 
         Assert.True(vistas.Count > 1990, "El generador debe producir valores distintos.");
-        // Con un alfabeto de 56 caracteres y 8 posiciones, que alguna sea común es despreciable; la regla se comprueba al generar.
-        Assert.All(vistas.Take(200), v => Assert.Empty(Validar(v, usuario: "zzz")));
+        // El nombre de acceso queda fuera del alfabeto (que excluye 0 y 1): la comparación no distingue mayúsculas y un nombre de letras aparece por azar (B1 de IT-015).
+        Assert.All(vistas.Take(200), v => Assert.Empty(Validar(v, usuario: "0000")));
     }
 
     [Fact]

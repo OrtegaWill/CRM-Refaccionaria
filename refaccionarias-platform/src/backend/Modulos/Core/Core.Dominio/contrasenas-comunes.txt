@@ -3,6 +3,7 @@
 # Fuente 1 (primeras entradas, en espanol): lista propia del proyecto, armada a mano (palabras y patrones comunes en Mexico). Sin licencia de terceros.
 # Fuente 2 (el resto, en ingles): SecLists, Passwords/Common-Credentials/10k-most-common.txt, de Daniel Miessler, licencia MIT
 # (https://github.com/danielmiessler/SecLists/blob/master/LICENSE). Se tomaron, en su orden, las entradas de 4 a 8 caracteres.
+# Copyright (c) 2018 Daniel Miessler. El texto completo de la licencia MIT, con su aviso de copyright, esta en src/backend/AVISOS-DE-TERCEROS.md.
 clave
 claves
 hola
