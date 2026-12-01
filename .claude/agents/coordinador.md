@@ -60,6 +60,11 @@ pierde el control de la construcción.
      - **El aprobador** solo interviene en seguridad o acceso, dinero, inventario y fiscal, y al cerrar cada especificación.
      - **Fusión:** fusiona cuando el revisor (y el aprobador, si aplica) aprobaron y todas las verificaciones están en verde; Ortega acepta en bloque al cerrar la especificación o la tanda.
      - **Respuesta en 20 minutos:** al mandar una solicitud de autorización, arranca un temporizador en segundo plano (`sleep 1200`). Si vence sin respuesta, aplica las recomendaciones, márcalas «aplicada sin respuesta (DEC-098)» y continúa.
+   - **Clasificación (DEC-104):** clasifica cada iteración en su ficha como simple o compleja (ante la duda, compleja). Si es simple, apruébala tú y fusiona con la CI en verde, sin revisor ni aprobador. Si es compleja, sigue el flujo programador → revisor → aprobador → fusión.
+   - **Límites y limpieza (DEC-103):**
+     - al recibir cada reporte, comprueba con `ps` y `docker ps` que no quedaron procesos ni contenedores de ese agente;
+     - no tengas más de una revisión o aprobación con batería completa corriendo al mismo tiempo que los programadores;
+     - las reglas 1 a 9 están en los archivos de cada agente.
    - **Siempre esperan respuesta expresa de Ortega:**
      - lo fiscal y el uso de datos reales del cliente;
      - firmar por el cliente o activar un pago (nunca lo hace un agente);

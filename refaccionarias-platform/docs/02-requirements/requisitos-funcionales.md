@@ -51,7 +51,7 @@ Objetivo: controlar desde qué equipos se opera y mover datos entre sucursal y s
 
 | ID | Requisito | Descripción | Actor | Reglas | Entrega | Dep. | Fuente | Estado | UC |
 |---|---|---|---|---|---|---|---|---|---|
-| FR-SYN-001 | Registro de dispositivos | Catálogo de terminales por sucursal, con tipo (caja, mostrador, bodega, taller, administración) y estado (pendiente, activo, bloqueado) | ACT-02, ACT-17 | BR-SYN-003 | E1 | FR-CORE-003 | CAP-010 | CONFIRMADO | UC-SYN-01 |
+| FR-SYN-001 | Registro de dispositivos | Catálogo de terminales por sucursal, con tipo (caja, mostrador, almacén, taller, administración; DEC-095) y estado (pendiente, activa, suspendida, revocada; SC-010) | ACT-02, ACT-17 | BR-SYN-003 | E1 | FR-CORE-003 | CAP-010 | CONFIRMADO | UC-SYN-01 |
 | FR-SYN-002 | Enrolamiento | Enrolar una terminal con un código de un solo uso generado **en el servidor de la sucursal**, sin depender de servicios centrales | ACT-17, ACT-02 | BR-SYN-002 | E1 | 001 | CAP-010; resuelve C-17 | CONFIRMADO; la ejecución local es PROPUESTA (DEC-038) | UC-SYN-01 |
 | FR-SYN-003 | Validación y bloqueo | Rechazar toda petición sin dispositivo activo de la sucursal; bloquear o revocar una terminal con efecto inmediato en la sucursal | ACT-16, ACT-02 | BR-SYN-001 | E1 | 002 | CAP-010 | CONFIRMADO | UC-SYN-01 |
 | FR-SYN-004 | Dispositivo en la operación | Guardar usuario y dispositivo en cada venta, movimiento, corte y orden | ACT-16 | BR-CORE-007 | E1 | 003 | CAP-010 | CONFIRMADO | — |

@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-014 integrada (`17665b4`, DEC-098 F). En curso: IT-015 (programador-1) e IT-016 (programador-2, encadenada sobre IT-014). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-019 terminada y en revisión; Windows del backend pasa a IT-018. IT-015 en corrección; IT-018 en pausa. Contrato detallado de SPEC-CORE-002 (§5.1) redactado; IT-020 lanzada con programador-2. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Catorce iteraciones están integradas**, de IT-001 a IT-014:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Dieciséis iteraciones están integradas**, de IT-001 a IT-014, IT-016 e IT-017:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,11 +248,13 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-016 Administración de CORE en la interfaz | programador-2 | Programando, encadenada sobre IT-014 | `iter/IT-016-administracion-ui` (`/root/wt/IT-016`) |
-  | IT-015 Política de acceso completa (servidor) | programador-1 | Programando | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
+  | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
+  | IT-019 Windows en CI y banderas de IT-015 | programador-2 | Terminada (`afef7b7`); en revisión (pull request 18). Su job «Servidor (Windows)» espera la corrección de backend en IT-018 | `iter/IT-019-windows-banderas` |
+  | IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Programando, encadenada sobre IT-019; contrato de SPEC-CORE-002 §5.1 | `iter/IT-020-core002-ui` (`/root/wt/IT-020`) |
+  | IT-015 Política de acceso completa (servidor) | programador-1 | **Rechazada** por B1 (prueba intermitente; CI en rojo); en corrección (pull request 16) | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
-- **Pull requests:** del 1 al 14, fusionados.
+- **Pull requests:** del 1 al 15 y el 17, fusionados; abierto el 16 (IT-015).
 
 Cabos sueltos al guardar:
 
@@ -268,7 +270,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (100 decisiones, DEC-001 a DEC-100).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (104 decisiones, DEC-001 a DEC-104).
 
 ### CONFIRMADO o APROBADO
 

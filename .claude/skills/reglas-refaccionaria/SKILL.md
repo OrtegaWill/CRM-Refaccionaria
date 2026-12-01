@@ -130,3 +130,19 @@ Antes de dar por buena una iteración, verificar pasa/falla:
 7. ¿La venta guarda snapshot de nombre, número y precio?
 
 Si algo de esta lista falla, devolver la lista exacta de fallos al programador. El revisor no corrige código.
+
+## Clasificación de tareas: simple o compleja (DEC-104, regla fija)
+
+1. **Clasificación.**
+   - **Simple:** CRUD directo a una sola tabla, sin reglas de negocio, sin cálculos, sin transacciones de varias tablas y sin tocar dinero, inventario, crédito, autorizaciones, CFDI ni sincronización. Ejemplos: altas, bajas, cambios y listados de catálogos; cambios de textos o de la interfaz; datos semilla y configuración.
+   - **Compleja:** todo lo que tenga reglas de negocio, cálculos, dinero, inventario, descuentos, crédito, autorizaciones, CFDI o timbrado, traspasos, compras, taller, sincronización, concurrencia o transacciones de varias tablas.
+   - **Ante cualquier duda, es compleja.**
+   - El coordinador clasifica cada iteración en su ficha.
+2. **Pruebas .NET.**
+   - **Simple:** no se hacen pruebas de integración .NET. Solo se verifica que compila y que el endpoint responde.
+   - **Compleja:** las pruebas de integración .NET son obligatorias, con un **tope de 10 minutos por corrida**. Si una corrida pasa de 10 minutos se aborta, se reporta y no se deja corriendo. Se reutiliza **un solo contenedor MySQL por corrida** y se limpia al terminar.
+3. **Revisión y aprobación.**
+   - **Simple:** programador → el coordinador aprueba en automático y fusiona, con las verificaciones de CI en verde. No se lanzan revisor ni aprobador.
+   - **Compleja:** programador → revisor → aprobador → el coordinador fusiona.
+
+Motivo: evitar otra saturación como la de IT-015, cuya corrida de pruebas pasó más de un día al 151 % de CPU. Esta regla prevalece sobre DEC-098 (E) y ajusta DEC-103 (el tope de la batería del servidor baja a 10 minutos).
