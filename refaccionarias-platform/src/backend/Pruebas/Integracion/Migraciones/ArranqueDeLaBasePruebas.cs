@@ -110,7 +110,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
 
     // ---- reintentos acotados ----
 
-    [Fact]
+    [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
     public async Task AC_IT015_10_con_la_base_caida_al_principio_se_reintenta_y_se_conecta_cuando_aparece()
     {
         var (cadena, proxy) = await BaseTrasUnProxyAsync();
@@ -137,7 +137,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004"], aplicadas);
     }
 
-    [Fact]
+    [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
     public async Task AC_IT015_10_los_reintentos_son_acotados_y_al_agotarse_sube_el_error_original()
     {
         var (cadena, proxy) = await BaseTrasUnProxyAsync();
@@ -157,7 +157,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.True(error.IsTransient);
     }
 
-    [Fact]
+    [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
     public async Task AC_IT015_10_un_fallo_que_no_es_de_conexion_no_se_reintenta()
     {
         var real = await MySql.CrearBaseVaciaAsync();
@@ -202,7 +202,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(["1", "2", "3", "4"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 
-    [Fact]
+    [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
     public async Task AC_IT015_10_si_la_base_nunca_aparece_el_servidor_no_arranca_despues_de_sus_reintentos()
     {
         var (cadena, proxy) = await BaseTrasUnProxyAsync();
@@ -341,7 +341,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE()"));
     }
 
-    [Fact]
+    [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
     public async Task AC_IT015_10_en_produccion_si_la_base_no_responde_al_verificar_se_reintenta_y_luego_no_arranca()
     {
         var (cadena, proxy) = await BaseTrasUnProxyAsync();
