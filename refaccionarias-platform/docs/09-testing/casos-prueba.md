@@ -94,7 +94,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-CORE-50 | Dado un sistema recién instalado, cuando completo el asistente inicial, entonces existen organización, empresa, sucursal y un usuario administrador, y una sucursal suspendida rechaza operaciones nuevas | US-CORE-001 | FR-CORE-001, FR-CORE-002, FR-CORE-003 | Integración |
 | CP-CORE-51 | Dado un usuario bloqueado, cuando intenta iniciar sesión, entonces se rechaza y queda en bitácora | US-CORE-002 | FR-CORE-004 | Integración |
 | CP-CORE-52 | Dados 5 intentos fallidos, cuando intento de nuevo, entonces la cuenta está bloqueada temporalmente | US-CORE-003 | FR-CORE-005, FR-CORE-006 | Integración |
-| CP-CORE-53 | Dada la inactividad configurada, cuando vuelvo, entonces se pide mi contraseña y conservo lo capturado | US-CORE-003 | FR-CORE-005, FR-CORE-006 | Integración |
+| CP-CORE-53 | Dada la pantalla bloqueada con el candado, o la sesión vencida, cuando vuelvo, entonces se pide mi contraseña y conservo lo capturado (sin bloqueo por inactividad, DEC-092) | US-CORE-003 | FR-CORE-005, FR-CORE-006 | Integración |
 | CP-CORE-54 | Dado un parámetro con valor en empresa y otro en sucursal, cuando se consulta desde esa sucursal, entonces rige el de la sucursal | US-CORE-007 | FR-CORE-011, FR-CORE-012 | Integración |
 | CP-CORE-55 | Dado un archivo de tipo no permitido, cuando lo adjunto, entonces se rechaza. Dado un archivo adjunto, entonces no puede sobrescribirse | US-CORE-010 | FR-CORE-016, FR-TER-010 | Integración |
 | CP-CORE-56 | Dada una tarea programada que falla, entonces queda registrada y se avisa al administrador | US-CORE-011 | FR-CORE-021, FR-CORE-022 | Integración |

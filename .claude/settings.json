@@ -56,7 +56,8 @@
       "Glob",
       "Grep",
       "Edit(/root/CRM-Refaccionaria/**)",
-      "Edit(/root/wt/**)"
+      "Edit(/root/wt/**)",
+      "Bash(rm -rf /tmp/claude-0/*)"
     ],
     "ask": [
       "Bash(gh pr merge *)",
@@ -69,7 +70,8 @@
       "Bash(git reset --hard*)"
     ],
     "deny": [
-      "Bash(rm -rf /*)",
+      "Bash(rm -rf /root*)",
+      "Bash(rm -rf /)",
       "Bash(sudo *)",
       "Bash(git push --force*)",
       "Bash(git push -f*)",

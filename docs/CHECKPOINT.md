@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-011 integrada (`c5c2ce1`). IT-014 con su primer commit (`496e0dd`, sin publicar) y un archivo más en curso. Sesión lista para reiniciar; se recomienda tmux (`tmux new -s crm`). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-014 integrada (`17665b4`, DEC-098 F). En curso: IT-015 (programador-1) e IT-016 (programador-2, encadenada sobre IT-014). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Trece iteraciones están integradas**, de IT-001 a IT-013:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Catorce iteraciones están integradas**, de IT-001 a IT-014:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,10 +248,11 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-014 Cascarón, tercera parte | programador-2 | **Programando**: primer commit `496e0dd` (terminal revocada, menú por permisos, cambio de contraseña, sin inactividad); sigue con ajustes | `iter/IT-014-cascaron-permisos` (`/root/wt/IT-014`) |
+  | IT-016 Administración de CORE en la interfaz | programador-2 | Programando, encadenada sobre IT-014 | `iter/IT-016-administracion-ui` (`/root/wt/IT-016`) |
+  | IT-015 Política de acceso completa (servidor) | programador-1 | Programando | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
-- **Pull requests:** del 1 al 13, fusionados.
+- **Pull requests:** del 1 al 14, fusionados.
 
 Cabos sueltos al guardar:
 
@@ -267,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (99 decisiones, DEC-001 a DEC-099).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (100 decisiones, DEC-001 a DEC-100).
 
 ### CONFIRMADO o APROBADO
 
