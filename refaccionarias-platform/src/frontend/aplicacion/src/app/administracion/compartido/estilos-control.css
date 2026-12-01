@@ -1,0 +1,146 @@
+/* IT-020: datos en pares (término y valor), grupos de campos y texto de código. */
+.datos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.datos > div {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.datos dt {
+  color: var(--text-2);
+  font: var(--text-label);
+}
+
+.datos dd {
+  margin: 0;
+  font: var(--text-body);
+}
+
+.codigo {
+  font-family: var(--font-mono);
+}
+
+.autorizador {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.autorizador legend {
+  padding-inline: var(--space-1);
+  font: var(--text-title);
+}
+
+.diferencia {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+
+.diferencia pre {
+  margin: 0;
+  padding: var(--space-3);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-2);
+  font: var(--text-body);
+  font-family: var(--font-mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.campo-nativo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.campo-nativo label {
+  font: var(--text-label);
+}
+
+.campo-nativo input,
+.campo-nativo select {
+  height: var(--control-md);
+  padding: 0 var(--space-3);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+}
+
+.campo-nativo input:focus-visible,
+.campo-nativo select:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--text-2);
+  font: var(--text-small);
+}
+
+.tabla-diferencia {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-body);
+}
+
+.tabla-diferencia th,
+.tabla-diferencia td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+.tabla-diferencia thead th {
+  color: var(--text-2);
+  font: var(--text-label);
+}
+
+.tabla-diferencia tr[data-cambio='agregado'] td:last-child {
+  background: var(--ok-soft);
+  color: var(--ok);
+  font-weight: 600;
+}
+
+.tabla-diferencia tr[data-cambio='quitado'] td:nth-child(2) {
+  background: var(--danger-soft);
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+.solo-lectura {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.lista-detalle {
+  margin: var(--space-2) 0 0;
+  padding-left: var(--space-5);
+}
+
+.carga {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

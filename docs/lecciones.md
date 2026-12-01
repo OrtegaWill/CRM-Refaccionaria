@@ -15,3 +15,5 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L9 | 2026-12-01 | Revisiones de más de 100 líneas, demos repetidas y aprobador en cada iteración | Muchos tokens | Revisor acotado, aprobador por ola y revisión por paquete (DEC-105 y DEC-107) |
 | L10 | 2026-12-01 | Comandos encadenados con `cd`, `$(…)` o heredocs pedían aprobación a Ortega | Interrupciones | Comandos simples y guiones en el scratchpad |
 | L11 | 2026-12-01 | Esperas de la CI revisadas varias veces a mano | Tokens | Una sola espera en segundo plano por pull request, que avisa al terminar |
+| L12 | 2026-12-01 | El reporte del programador no se copió a la ficha (IT-018) y el revisor no lo encontró | Un criterio «no verificado» | El coordinador pasa a la ficha el resumen del reporte en cuanto lo recibe |
+| L13 | 2026-12-01 | Al importar una clave EC inválida, Windows lanza `PlatformNotSupportedException` y Linux `CryptographicException`; solo lo detectó la CI de Windows (IT-018) | Una corrección; habría sido un 500 en servidores Windows | Las pruebas de criptografía corren en los dos sistemas antes de fusionar (DEC-109) |

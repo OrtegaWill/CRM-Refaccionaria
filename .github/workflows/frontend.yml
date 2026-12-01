@@ -7,6 +7,8 @@ name: frontend
 
 on:
   pull_request:
+    # DEC-109: ready_for_review dispara Windows al marcar el pull request como listo.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - 'refaccionarias-platform/src/frontend/**'
       - '.github/workflows/frontend.yml'
@@ -34,7 +36,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        so: [ubuntu-latest, windows-latest]
+        # DEC-109: en un pull request en borrador corre solo Ubuntu; Windows corre al marcarlo listo y en main.
+        so: ${{ (github.event_name == 'pull_request' && github.event.pull_request.draft) && fromJSON('["ubuntu-latest"]') || fromJSON('["ubuntu-latest","windows-latest"]') }}
     timeout-minutes: 20
     defaults:
       run:

@@ -6,6 +6,9 @@
     [tono]="presentacionConexion().tono"
     [texto]="presentacionConexion().texto"
   />
+  @if (core002) {
+    <app-indicador-respaldo />
+  }
   @if (centralNoConfigurado()) {
     <ui-insignia data-central tono="neutra" texto="Central no configurado" />
   }

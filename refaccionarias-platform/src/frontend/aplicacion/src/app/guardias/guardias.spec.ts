@@ -20,7 +20,7 @@ const permisos = (...p: string[]) => p.map((permiso) => ({ permiso, limite: null
 async function ir(
   url: string,
   concedidos: string[],
-  banderas: { pcConParDeClaves?: boolean } = {},
+  banderas: { pcConParDeClaves?: boolean; core002?: boolean } = {},
 ) {
   let ctl;
   if (banderas.pcConParDeClaves) {
@@ -147,5 +147,49 @@ describe('Guardias de rutas por permiso (IT-017, alcance 7)', () => {
     ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: permisos('pos.caja.abrir') });
     await nav;
     expect(TestBed.inject(Router).url).toBe('/caja');
+  });
+
+  describe('subsecciones de SPEC-CORE-002 (IT-020, alcance 11)', () => {
+    const BITACORA = '/administracion/bitacora';
+    const AUTORIZACIONES = '/administracion/autorizaciones';
+
+    it('criterio 8: con la bandera core002 apagada, la dirección escrita a mano no abre la bitácora', async () => {
+      const r = await ir(BITACORA, ['core.bitacora.consultar'], {});
+      expect(r.url()).not.toBe(BITACORA);
+    });
+
+    it('con la bandera encendida y el permiso, la bitácora abre', async () => {
+      const r = await ir(BITACORA, ['core.bitacora.consultar'], { core002: true });
+      expect(r.url()).toBe(BITACORA);
+    });
+
+    it('sin el permiso de la subsección, no abre', async () => {
+      const r = await ir('/administracion/series', ['core.bitacora.consultar'], { core002: true });
+      expect(r.url()).not.toBe('/administracion/series');
+    });
+
+    it('la bandeja de autorizaciones se abre con cualquier permiso «.autorizar»', async () => {
+      const r = await ir(AUTORIZACIONES, ['ven.descuento.autorizar'], { core002: true });
+      expect(r.url()).toBe(AUTORIZACIONES);
+    });
+
+    it('con la bandera apagada, quien solo puede autorizar no entra a Administración', async () => {
+      const r = await ir(AUTORIZACIONES, ['ven.descuento.autorizar'], {});
+      expect(r.url()).not.toContain('/administracion');
+    });
+
+    it('criterio 8: con la bandera apagada la bandeja no abre ni a quien administra y puede autorizar', async () => {
+      const r = await ir(
+        AUTORIZACIONES,
+        ['core.usuario.administrar', 'ven.descuento.autorizar'],
+        {},
+      );
+      expect(r.url()).not.toBe(AUTORIZACIONES);
+    });
+
+    it('sin permiso de autorizar, la bandeja no abre', async () => {
+      const r = await ir(AUTORIZACIONES, ['core.rol.administrar'], { core002: true });
+      expect(r.url()).not.toBe(AUTORIZACIONES);
+    });
   });
 });

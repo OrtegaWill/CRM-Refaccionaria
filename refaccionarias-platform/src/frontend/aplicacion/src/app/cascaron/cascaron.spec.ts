@@ -43,11 +43,17 @@ const SALUD = `${API}/core/salud`;
 const OK = { estado: 'ok', servidor: 'ok', baseDatos: 'ok' };
 const tick = () => new Promise((r) => setTimeout(r));
 
-async function montar(permisos?: { permiso: string; limite: unknown }[]) {
-  const ctl = configurar([
-    { path: 'captura', component: Captura },
-    { path: '**', component: Captura },
-  ]);
+async function montar(
+  permisos?: { permiso: string; limite: unknown }[],
+  entorno: Parameters<typeof configurar>[1] = {},
+) {
+  const ctl = configurar(
+    [
+      { path: 'captura', component: Captura },
+      { path: '**', component: Captura },
+    ],
+    entorno,
+  );
   await conSesion(ctl, permisos);
   const f = TestBed.createComponent(Cascaron);
   f.detectChanges();
@@ -1105,5 +1111,29 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     const { el } = await montar();
     expect(el.querySelectorAll('ui-notificaciones')).toHaveLength(1);
     expect(el.querySelectorAll('ui-notificaciones [aria-live="polite"]')).toHaveLength(1);
+  });
+});
+
+describe('Indicador de respaldo en la barra superior (IT-020, alcance 9; criterio 8)', () => {
+  afterEach(limpiar);
+  const RESPALDO = `${API}/core/respaldos/estado`;
+  const PERMISO = [{ permiso: 'core.respaldo.consultar', limite: null }];
+
+  it('con core002 apagada la barra no cambia: ni indicador ni consulta', async () => {
+    const { f, el, ctl } = await montar(PERMISO);
+    f.detectChanges();
+    await tick();
+    expect(el.querySelector('app-indicador-respaldo')).toBeNull();
+    ctl.expectNone(RESPALDO);
+  });
+
+  it('con core002 y el permiso, el semáforo está en la barra superior', async () => {
+    const { f, el, ctl } = await montar(PERMISO, { banderas: { core002: true } });
+    f.detectChanges();
+    await tick();
+    ctl.expectOne(RESPALDO).flush({ resultado: 'correcto', semaforo: 'verde' });
+    await tick();
+    f.detectChanges();
+    expect(el.querySelector('header [data-respaldo]')?.textContent).toContain('Respaldo al día');
   });
 });

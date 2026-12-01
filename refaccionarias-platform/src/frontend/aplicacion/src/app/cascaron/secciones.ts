@@ -32,7 +32,11 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     prefijo: 'core.',
     // Las PCs (SYN) se administran aquí: con la bandera encendida, quien solo tiene
     // `syn.dispositivo.administrar` también entra (IT-017).
-    prefijosConBandera: [{ prefijo: 'syn.dispositivo.', bandera: 'pcConParDeClaves' }],
+    // Con `core002`, quien solo puede autorizar (`*.autorizar`, de cualquier módulo) entra a la bandeja de autorizaciones (IT-020).
+    prefijosConBandera: [
+      { prefijo: 'syn.dispositivo.', bandera: 'pcConParDeClaves' },
+      { prefijo: '*.autorizar', bandera: 'core002' },
+    ],
   },
 ];
 

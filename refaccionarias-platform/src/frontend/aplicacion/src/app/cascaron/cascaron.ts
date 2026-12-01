@@ -34,6 +34,7 @@ import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
 import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
+import { IndicadorRespaldo } from './indicador-respaldo';
 import { SECCIONES } from './menu';
 import { prefijosDe } from './secciones';
 
@@ -105,6 +106,7 @@ export const INTERVALO_CENTRAL_MS = 60_000;
     CambioContrasena,
     ConfirmarCierre,
     TerminalNoAutorizada,
+    IndicadorRespaldo,
   ],
   templateUrl: './cascaron.html',
   styleUrl: './cascaron.css',
@@ -131,6 +133,8 @@ export class Cascaron {
   protected readonly sinSecciones = computed(
     () => this.sesion.permisosListos() && this.secciones().length === 0,
   );
+  /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
+  protected readonly core002 = this.entorno.banderas?.core002 === true;
   protected readonly iconoBloqueo = LucideLock;
   protected readonly iconoSalir = LucideLogOut;
 

@@ -1,0 +1,211 @@
+import { HttpClient } from '@angular/common/http';
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { firstValueFrom } from 'rxjs';
+import {
+  DecisionDeAutorizacion,
+  MAXIMO_DE_RONDAS,
+  PRESENTADOR_DE_AUTORIZACION,
+  PresentadorDeAutorizacion,
+  SolicitudDeAutorizacion,
+} from '@nucleo';
+import { NotificacionServicio } from '@ui';
+import { API, configurar, limpiar } from '../../pruebas/aplicacion';
+
+const RUTA = `${API}/ventas/descuentos`;
+const SOLICITUD: SolicitudDeAutorizacion = {
+  tipo: 'requiere-autorizacion',
+  solicitudId: 'sol-1',
+  accion: 'ven.descuento.autorizar',
+  motivoRequerido: true,
+  valorSolicitado: 10,
+  limiteUsuario: 5,
+};
+const R428 = { status: 428, statusText: 'Precondition Required' };
+
+function presentador(decisiones: DecisionDeAutorizacion[], volver = true) {
+  const abiertas: SolicitudDeAutorizacion[] = [];
+  let ofrecido = 0;
+  const p: PresentadorDeAutorizacion = {
+    abrirDialogo: async (s) => (abiertas.push(s), decisiones.shift() ?? { decision: 'cancelada' }),
+    ofrecerVolverAPedir: async () => (ofrecido++, volver),
+  };
+  return { p, abiertas, ofrecido: () => ofrecido };
+}
+
+function montar(encendida: boolean, p: PresentadorDeAutorizacion) {
+  const ctl = configurar([], { banderas: { core002: encendida } }, [
+    { provide: PRESENTADOR_DE_AUTORIZACION, useValue: p },
+  ]);
+  return { ctl, http: TestBed.inject(HttpClient) };
+}
+
+const espera = () => new Promise<void>((r) => setTimeout(r, 0));
+async function siguiente(ctl: HttpTestingController) {
+  for (let i = 0; i < 50; i++) {
+    const m = ctl.match(RUTA);
+    if (m.length) return m[0];
+    await espera();
+  }
+  throw new Error('no llegó la petición');
+}
+
+describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)', () => {
+  afterEach(limpiar);
+
+  it('AC-CORE-04: autoriza aquí y reenvía con autorizacionId y la MISMA Idempotency-Key', async () => {
+    const { p, abiertas } = presentador([{ decision: 'autorizada', autorizacionId: 'aut-1' }]);
+    const { ctl, http } = montar(true, p);
+    const resultado = firstValueFrom(
+      http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'clave-fija' } }),
+    );
+    const primera = await siguiente(ctl);
+    expect(primera.request.body).toEqual({ lineaId: 'l1' });
+    primera.flush(SOLICITUD, R428);
+    const segunda = await siguiente(ctl);
+    expect(segunda.request.body).toEqual({ lineaId: 'l1', autorizacionId: 'aut-1' });
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe('clave-fija');
+    segunda.flush({ ok: true });
+    expect(await resultado).toEqual({ ok: true });
+    expect(abiertas).toEqual([SOLICITUD]);
+  });
+
+  it('sin Idempotency-Key en el original, el reenvío lleva una y es estable', async () => {
+    const { p } = presentador([
+      { decision: 'autorizada', autorizacionId: 'a1' },
+      { decision: 'autorizada', autorizacionId: 'a2' },
+    ]);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {}));
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    const segunda = await siguiente(ctl);
+    const clave = segunda.request.headers.get('Idempotency-Key');
+    expect(clave).toBeTruthy();
+    segunda.flush(SOLICITUD, R428);
+    const tercera = await siguiente(ctl);
+    expect(tercera.request.body).toEqual({ autorizacionId: 'a2' });
+    tercera.flush({});
+    await r;
+  });
+
+  it('esperar a otra persona: el 428 llega a quien llamó y se avisa que quedó pendiente', async () => {
+    const { p } = presentador([{ decision: 'pendiente' }]);
+    const { ctl, http } = montar(true, p);
+    const avisos: string[] = [];
+    vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar').mockImplementation((m: string) => {
+      avisos.push(m);
+      return undefined as never;
+    });
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    const e = await r;
+    expect(e.status).toBe(428);
+    expect(avisos).toHaveLength(1);
+    expect(avisos[0]).toContain('quedó pendiente');
+  });
+
+  it('cancelar: el 428 llega a quien llamó y no se reenvía nada', async () => {
+    const { p } = presentador([{ decision: 'cancelada' }]);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await r).status).toBe(428);
+    ctl.expectNone(RUTA);
+  });
+
+  it('422 no_valida en el reenvío: ofrece volver a pedir y repite la operación original', async () => {
+    const { p, ofrecido } = presentador([
+      { decision: 'autorizada', autorizacionId: 'a1' },
+      { decision: 'autorizada', autorizacionId: 'a2' },
+    ]);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(
+      http.post(RUTA, { x: 1 }, { headers: { 'Idempotency-Key': 'K-ORIGINAL' } }),
+    );
+    const primera = await siguiente(ctl);
+    expect(primera.request.headers.get('Idempotency-Key')).toBe('K-ORIGINAL');
+    primera.flush(SOLICITUD, R428);
+    const reenvio = await siguiente(ctl);
+    expect(reenvio.request.headers.get('Idempotency-Key')).toBe('K-ORIGINAL');
+    reenvio.flush(
+      { tipo: 'regla-negocio', codigo: 'core.autorizacion.no_valida' },
+      { status: 422, statusText: 'x' },
+    );
+    const otra = await siguiente(ctl);
+    expect(ofrecido()).toBe(1);
+    // Volver a pedir es una operación nueva: clave NUEVA, distinta de la original.
+    const claveNueva = otra.request.headers.get('Idempotency-Key');
+    expect(claveNueva).toBeTruthy();
+    expect(claveNueva).not.toBe('K-ORIGINAL');
+    // Vuelve a pedir: la petición es la original, sin autorizacionId.
+    expect(otra.request.body).toEqual({ x: 1 });
+    otra.flush(SOLICITUD, R428);
+    const ultima = await siguiente(ctl);
+    expect(ultima.request.body).toEqual({ x: 1, autorizacionId: 'a2' });
+    expect(ultima.request.headers.get('Idempotency-Key')).toBe(claveNueva);
+    ultima.flush({ listo: true });
+    expect(await r).toEqual({ listo: true });
+  });
+
+  it('422 no_valida y la persona no quiere volver a pedir: el 422 llega a quien llamó', async () => {
+    const { p } = presentador([{ decision: 'autorizada', autorizacionId: 'a1' }], false);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    (await siguiente(ctl)).flush(
+      { codigo: 'core.autorizacion.no_valida' },
+      { status: 422, statusText: 'x' },
+    );
+    expect((await r).status).toBe(422);
+  });
+
+  it('un 428 nuevo (venció) vuelve a abrir el diálogo, con tope de rondas', async () => {
+    const decisiones: DecisionDeAutorizacion[] = Array.from({ length: 10 }, (_, i) => ({
+      decision: 'autorizada',
+      autorizacionId: `a${i}`,
+    }));
+    const { p, abiertas } = presentador(decisiones);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    for (let i = 0; i <= MAXIMO_DE_RONDAS; i++) (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await r).status).toBe(428);
+    expect(abiertas).toHaveLength(MAXIMO_DE_RONDAS);
+  });
+
+  it('un cuerpo multiparte recibe autorizacionId como campo', async () => {
+    const { p } = presentador([{ decision: 'autorizada', autorizacionId: 'a1' }]);
+    const { ctl, http } = montar(true, p);
+    const f = new FormData();
+    f.append('entidad', 'x');
+    const r = firstValueFrom(http.post(RUTA, f));
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    const segunda = await siguiente(ctl);
+    const cuerpo = segunda.request.body as FormData;
+    expect(cuerpo.get('autorizacionId')).toBe('a1');
+    expect(cuerpo.get('entidad')).toBe('x');
+    segunda.flush({});
+    await r;
+  });
+
+  it('criterio 8: con la bandera apagada no toca nada y el diálogo nunca se abre', async () => {
+    const { p, abiertas } = presentador([{ decision: 'autorizada', autorizacionId: 'a1' }]);
+    const { ctl, http } = montar(false, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await r).status).toBe(428);
+    expect(abiertas).toHaveLength(0);
+    ctl.expectNone(RUTA);
+  });
+
+  it('aprobar y rechazar no piden autorización (no hay ciclo) y otro destino queda intacto', async () => {
+    const { p, abiertas } = presentador([]);
+    const { ctl, http } = montar(true, p);
+    const a = firstValueFrom(http.post(`${API}/core/autorizaciones/x/aprobar`, {})).catch((e) => e);
+    ctl.expectOne(`${API}/core/autorizaciones/x/aprobar`).flush(SOLICITUD, R428);
+    expect((await a).status).toBe(428);
+    const b = firstValueFrom(http.post('https://otro.example/api', {})).catch((e) => e);
+    ctl.expectOne('https://otro.example/api').flush(SOLICITUD, R428);
+    expect((await b).status).toBe(428);
+    expect(abiertas).toHaveLength(0);
+  });
+});

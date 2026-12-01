@@ -24,6 +24,12 @@ export interface Banderas {
    * servidor de SYN-001a esté integrado.
    */
   readonly pcConParDeClaves: boolean;
+  /**
+   * La interfaz de SPEC-CORE-002 (IT-020): diálogo de autorización ante el 428, bandeja de
+   * autorizaciones, bitácora, parámetros, catálogos, series, módulos e indicador de respaldo. Apagada
+   * hasta que el servidor de CORE-002 esté integrado: con ella apagada, nada cambia.
+   */
+  readonly core002: boolean;
 }
 
 export interface Entorno {

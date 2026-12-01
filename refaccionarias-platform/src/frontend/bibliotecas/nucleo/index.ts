@@ -93,3 +93,23 @@ export type {
   ResultadoActivacion,
   ResultadoPosesion,
 } from './dispositivo/dispositivo.servicio';
+export {
+  CABECERA_IDEMPOTENCIA,
+  CODIGO_CUERPO_DISTINTO,
+  IdempotenciaServicio,
+  IntentoLogico,
+  claveNueva,
+  esCuerpoDistinto,
+} from './idempotencia/idempotencia';
+export {
+  MAXIMO_DE_RONDAS,
+  MENSAJE_SOLICITUD_PENDIENTE,
+  PRESENTADOR_DE_AUTORIZACION,
+  conAutorizacion,
+  interceptorAutorizacion,
+} from './autorizacion/autorizacion.interceptor';
+export type {
+  DecisionDeAutorizacion,
+  PresentadorDeAutorizacion,
+  SolicitudDeAutorizacion,
+} from './autorizacion/autorizacion.tipos';
