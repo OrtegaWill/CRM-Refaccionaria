@@ -18,7 +18,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
     private async Task<(EscenarioDeSesion Escenario, UsuarioDto Admin, RolDetalleDto RolAdmin, string Token)> NuevoAsync()
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var (admin, rol, token) = await e.AdministradorConSesionAsync();
+        var (admin, rol, token) = await e.AdministradorConSesionAsync("admin", null, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar);
         return (e, admin, rol, token);
     }
 

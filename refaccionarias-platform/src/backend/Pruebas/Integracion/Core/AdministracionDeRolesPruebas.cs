@@ -18,7 +18,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         await e.SembrarPermisoDePruebaAsync("prueba.descuento.manual", admiteLimite: true);
         await e.SembrarPermisoDePruebaAsync("prueba.cosa.leer");
-        var (_, _, token) = await e.AdministradorConSesionAsync("admin", null, "prueba.descuento.manual", "prueba.cosa.leer");
+        var (_, _, token) = await e.AdministradorConSesionAsync("admin", null, "prueba.descuento.manual", "prueba.cosa.leer", Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar);
         return (e, token);
     }
 
@@ -57,7 +57,8 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal("Administrador de empresa", semilla.GetProperty("nombre").GetString());
         Assert.Equal(JsonValueKindNulo, semilla.GetProperty("empresaId").ValueKind);
         Assert.Equal(
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar],
+            // Desde IT-018 el rol semilla también trae el permiso de administrar PCs (hueco 5 de SC-010).
+            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
             detalle.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()).Order(StringComparer.Ordinal));
         Assert.All(detalle.Cuerpo.GetProperty("permisos").EnumerateArray(), p => Assert.Equal(JsonValueKindNulo, p.GetProperty("limite").ValueKind));
         Assert.Contains(lista.Cuerpo.GetProperty("datos").EnumerateArray(), r => r.GetProperty("nombre").GetString() == "Aparte");
