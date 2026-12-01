@@ -34,3 +34,8 @@ input {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Capa del overlay del CDK (panel, diálogo y paleta): la escala de capas es de tokens.css. */
+.cdk-overlay-container {
+  z-index: var(--z-superposicion);
+}

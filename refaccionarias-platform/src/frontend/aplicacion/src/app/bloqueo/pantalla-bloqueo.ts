@@ -1,0 +1,67 @@
+import { DOCUMENT } from '@angular/common';
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SesionServicio } from '@nucleo';
+import { Aviso, Boton } from '@ui';
+
+/**
+ * Bloqueo de pantalla (CP-CORE-53). Cubre la aplicación sin destruirla: la pantalla de fondo, lo
+ * capturado y el servicio de atajos siguen donde estaban (el cascarón los pone `inert`). Pide la
+ * contraseña de nuevo; con la correcta quita el bloqueo y devuelve el foco al control que lo tenía.
+ * «Cerrar sesión» está a la mano para quien no es el dueño de la sesión.
+ */
+@Component({
+  selector: 'app-pantalla-bloqueo',
+  imports: [Aviso, Boton],
+  templateUrl: './pantalla-bloqueo.html',
+  styleUrl: './pantalla-bloqueo.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class PantallaBloqueo implements AfterViewInit {
+  protected readonly sesion = inject(SesionServicio);
+  private readonly documento = inject(DOCUMENT);
+  private readonly entrada = viewChild.required<ElementRef<HTMLInputElement>>('campo');
+
+  protected readonly contrasena = signal('');
+  protected readonly enviando = signal(false);
+  protected readonly error = signal<string | null>(null);
+
+  /** Quien tenía el foco al bloquear: se le devuelve al desbloquear. */
+  private readonly previo = this.documento.activeElement as HTMLElement | null;
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => {
+      if (this.previo && this.documento.contains(this.previo)) this.previo.focus();
+    });
+  }
+
+  ngAfterViewInit(): void {
+    this.entrada().nativeElement.focus();
+  }
+
+  protected async desbloquear(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.enviando()) return;
+    if (!this.contrasena()) {
+      this.error.set('Escribe tu contraseña para continuar.');
+      return;
+    }
+    this.error.set(null);
+    this.enviando.set(true);
+    const r = await this.sesion.desbloquear(this.contrasena());
+    this.enviando.set(false);
+    this.contrasena.set('');
+    if (!r.correcto) {
+      this.error.set(r.mensaje);
+      this.entrada().nativeElement.focus();
+    }
+  }
+}

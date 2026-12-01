@@ -1,7 +1,7 @@
 # Aplicación web (src/frontend)
 
-Aplicación Angular de la plataforma: el cascarón (marco vacío por ahora) y la biblioteca `ui` con el
-Design System. Se construyó en IT-002 (SPEC-CORE-001, paso 7: solo el marco visual) y se amplió en
+Aplicación Angular de la plataforma: el cascarón (inicio de sesión, riel, paleta de comandos y bloqueo de pantalla,
+IT-012) y la biblioteca `ui` con el Design System. Se construyó en IT-002 (SPEC-CORE-001, paso 7: solo el marco visual) y se amplió en
 IT-006 con búsqueda, tabla de datos, panel lateral y diálogo. Las reglas
 visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de implementación está en
 `Prototipo/GUIA-ANGULAR.md`.
@@ -90,6 +90,47 @@ llaman al servidor.
 | `ui-contador`                                | `<ui-contador etiqueta="Cantidad" [(valor)]="n" [minimo]="0" [maximo]="null" [paso]="1" tamano="tactil" />`                                           | Botones − y + (con `aria-label`) y un `input type="number"`. `tactil` (44 px) o `compacto` (28 px). Los botones se deshabilitan en el límite. El valor escrito se valida al confirmar (Enter o salir del campo): fuera de rango se corrige al límite y un texto que no es número se rechaza, con un mensaje en una región de estado                                                                                                                                                                                                                                               |
 | `NotificacionServicio` y `ui-notificaciones` | `inject(NotificacionServicio).mostrar('Cliente guardado', { duracion: 3000, reemplazar: false })`; la aplicación pone `<ui-notificaciones />` una vez | Región `aria-live="polite"` siempre presente; no toma el foco. 3 segundos por omisión. En cola (una a la vez, con «+n» de las que esperan) o con `reemplazar: true` para sustituir a las demás. `cerrar(id?)` y `limpiar()`; el botón «Cerrar notificación» la cierra. Sin animación con «reducir movimiento». Solo para confirmaciones no críticas                                                                                                                                                                                                                               |
 
+## Cascarón y núcleo (IT-012)
+
+La raíz muestra el **inicio de sesión** si no hay sesión y el **cascarón** si la hay (activa o
+bloqueada: es el mismo, para que el bloqueo no destruya lo capturado). El detalle del servidor está
+en `catalogo-api.md` (`/core/sesiones`, `/core/salud`).
+
+| Pieza (`@nucleo`)                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SesionServicio`                          | Inicia, renueva, bloquea, desbloquea y cierra. **Tokens solo en memoria** (campos privados; sin `localStorage`, `sessionStorage` ni cookies: recargar la página pide iniciar sesión). Renueva antes de vencer (lo menor entre 60 s y la quinta parte de la vida del acceso) y una sola renovación a la vez. Desbloquear abre una sesión nueva con la contraseña y cierra la anterior                                                            |
+| `interceptorSesion`                       | Solo para `urlApi`: `X-Correlacion`, `X-Dispositivo` (si el entorno trae token de terminal) y `Authorization`. Un 401 renueva una vez y reintenta una vez; si falla, la sesión se cierra («Tu sesión terminó. Inicia sesión de nuevo.», sin reintentos en bucle; la renovación sigue los vencimientos que devuelve el servidor, sin suponer una duración (DEC-085)). 403 de terminal cierra la sesión local; otro 403 avisa «No tienes permiso» |
+| `AtajosServicio`                          | Una escucha en el documento. Alcances global, pantalla y diálogo (con un panel o diálogo abierto solo corren los de diálogo). F1, F5, F6, F7, F10, F11 y F12 no se pueden registrar ni se cancelan. Una tecla mantenida no repite. Los atajos con `descripcion` aparecen en la barra de estado                                                                                                                                                  |
+| `ComandosServicio`                        | Registro de la paleta (Ctrl K): cada pantalla suma comandos y los quita al salir                                                                                                                                                                                                                                                                                                                                                                |
+| `ConexionServicio`                        | Consulta `/core/salud` cada 15 s (5 s si falla). «Sin servidor de sucursal» (sin respuesta o base caída: no se cobra) frente a «Sin internet» (el servidor responde, el navegador no tiene salida: se sigue vendiendo). `sincronizando` y `error-sincronizacion` los informará SYN con `reportarSincronizacion`                                                                                                                                 |
+| `InactividadServicio`                     | Bloquea la pantalla tras `minutosInactividad` sin actividad (CP-CORE-53)                                                                                                                                                                                                                                                                                                                                                                        |
+| `provideFormatoMexico`, `formatearMoneda` | `LOCALE_ID` es-MX y formato de pesos, números y fechas con `Intl`                                                                                                                                                                                                                                                                                                                                                                               |
+
+**Entorno.** `aplicacion/src/app/entorno.ts` (producción: sin token de terminal, 15 minutos de
+inactividad como VALOR DE PRUEBA, dato del negocio pendiente). La configuración «development» lo
+sustituye por `entorno.desarrollo.ts`, con el token FICTICIO del ejemplo del servidor
+(`src/backend/desarrollo/.env.ejemplo`); si su `.env` usa otro, cámbielo en ese archivo sin
+subirlo. `npm run salida` falla si el token o el nombre de ese archivo aparecen en el paquete de
+producción. Hasta que SYN enrole terminales, un servidor de producción rechaza el inicio de sesión
+de esta aplicación (403).
+
+**Servidor de desarrollo.** `npm start` sirve en <http://localhost:4200> y reenvía `/api` a
+`http://127.0.0.1:5080` (`aplicacion/proxy.conf.json`), que es donde escucha el servidor de
+sucursal según `src/backend/LEEME.md`. Con otro puerto: `ng serve --proxy-config otro.json`.
+Abra la aplicación con `localhost` (no `127.0.0.1`: el servidor de desarrollo escucha ahí).
+
+**Menú.** El riel trae las siete secciones de `diseno-interfaz.md` §6, fijas y marcadas
+(`data-menu="estatico-pendiente-de-permisos"`, `MENU_ESTATICO_PENDIENTE_DE_PERMISOS`) hasta que
+exista `GET /core/sesiones/permisos` (IT-011) y su forma de respuesta esté en el catálogo de API.
+Cada ruta muestra una pantalla «pendiente»: el POS y la administración son de entregas posteriores.
+
+**Capas.** `--z-superposicion` (1000, overlay del CDK), `--z-notificacion` (1100) y `--z-bloqueo`
+(1200) en `tokens.css`; ningún `z-index` lleva un número (`herramientas/capas.prueba.mjs`).
+
+**Notificaciones (SC-007).** El tiempo se detiene mientras el cursor o el foco están sobre la
+notificación y sigue con lo que quedaba al salir. El «+N» se oculta al lector de pantalla y lo
+reemplaza «Hay N notificaciones más en espera».
+
 ## Reglas que vigila el código
 
 - **Frontera de `ui`** (`eslint.config.mjs`): `ui` no importa de `nucleo`, de la aplicación ni de
@@ -113,6 +154,9 @@ llaman al servidor.
 - **Licencias:** `npm run licencias` falla con paquetes GPL, AGPL, LGPL o sin licencia declarada.
 - **Sin internet en ejecución:** las fuentes salen de la propia aplicación. `npm run salida` falla si
   la compilación referencia dominios externos o contiene la página de muestra.
+- **Tokens fuera del almacenamiento:** `herramientas/almacenamiento.prueba.mjs` falla si `nucleo`
+  (salvo el tema) o la aplicación usan `localStorage`, `sessionStorage`, `indexedDB`, cookies o
+  caché; una prueba de `SesionServicio` comprueba además que nada se escribe en ellos.
 - **Textos de interfaz** en español de México.
 
 ## Versiones principales
@@ -121,8 +165,8 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance de IT-002, IT-006 e IT-010
+## Fuera de alcance (hasta IT-012)
 
-Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), sesión, menú por
-permisos, servicio de atajos, paleta de comandos, indicador de conexión, llamadas HTTP y pruebas de
-punta a punta.
+Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), menú por permisos
+(espera a IT-011), cambio de contraseña, pantallas del POS y de administración, y pruebas de punta a
+punta.

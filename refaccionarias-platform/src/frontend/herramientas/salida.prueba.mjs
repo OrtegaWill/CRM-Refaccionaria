@@ -45,6 +45,19 @@ describe('Revisión de la salida de producción (IT-002, criterios 8 y 11)', () 
     const p = revisarSalida(salida({ ...buena, 'main.js': 'title:"Muestra del Design System"' }));
     expect(p.some((x) => x.includes('muestra'))).toBe(true);
   });
+  it('detecta el token de terminal de desarrollo en el paquete (IT-012, criterio 9)', () => {
+    const p = revisarSalida(
+      salida({
+        ...buena,
+        'main.js': 'tokenTerminal:"token-ficticio-de-terminal-de-desarrollo-0001"',
+      }),
+    );
+    expect(p.some((x) => x.includes('configuración de desarrollo'))).toBe(true);
+  });
+  it('detecta el archivo de entorno de desarrollo aunque cambie el token', () => {
+    const p = revisarSalida(salida({ ...buena, 'main.js': '// entorno.desarrollo.ts' }));
+    expect(p.some((x) => x.includes('configuración de desarrollo'))).toBe(true);
+  });
   it('detecta que faltan las fuentes incluidas', () => {
     const { 'media/a.woff2': _a, 'media/b.woff2': _b, ...sinFuentes } = buena;
     expect(revisarSalida(salida(sinFuentes)).some((x) => x.includes('fuentes'))).toBe(true);

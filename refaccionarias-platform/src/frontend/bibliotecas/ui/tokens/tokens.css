@@ -58,6 +58,12 @@
   /* Movimiento: corto y solo para dar continuidad */
   --motion-fast: 120ms;
   --motion-base: 180ms;
+
+  /* Capas (DEC-076): de menor a mayor. La superposición es la del overlay del CDK (panel y
+     diálogo); la notificación va encima y el bloqueo de pantalla sobre todo. */
+  --z-superposicion: 1000;
+  --z-notificacion: 1100;
+  --z-bloqueo: 1200;
 }
 
 /* Breakpoints de referencia (CSS no admite variables en media queries):

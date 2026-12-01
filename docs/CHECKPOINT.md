@@ -3,14 +3,14 @@
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
-- Rama `main`: el commit que publica esta actualización, sobre `8aa146e`. Igual a `origin/main` al guardarla.
+- Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-005 e IT-010 integradas (`6978762`, `06874c5`). Ninguna iteración abierta al guardar.
+- Última comprobación del estado real: 2026-12-01 01:09:07 UTC. IT-011: 5 commits, 2 sin confirmar; IT-013: 0 commits, 19 sin confirmar; **Pausa acordada:** al terminar IT-011 e IT-013 (revisión, aprobación y presentación a Ortega) no se lanzan iteraciones nuevas; Ortega actualizará instrucciones antes de continuar.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Diez iteraciones están integradas**, de IT-001 a IT-010:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Once iteraciones están integradas**, de IT-001 a IT-010 e IT-012:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -25,7 +25,7 @@ El expediente está aprobado y la construcción avanza con dos programadores en 
 
 **SPEC-SYN-001 (terminales) es condición para cualquier piloto en Juquilita:** sin ella el servidor no arranca en producción.
 
-Delegación vigente (DEC-071, DEC-076 y DEC-081): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
+Delegación vigente (DEC-071, DEC-076, DEC-081 y DEC-087): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
 
 ---
 
@@ -240,33 +240,17 @@ Solo planeado, sin hacer: todo lo de la sección F.
 ## D. Estado actual
 
 - **Última actividad ejecutada:**
-  - programador-1 entregó las correcciones de IT-005;
-  - el coordinador actualizó la rama con main (`7e7f45c`), la publicó y lanzó la segunda revisión;
-  - antes, IT-009 quedó integrada (`72ed4fd`, DEC-082).
-- **Commits en `main` desde el punto de control anterior** (`f01e37b`):
-  - `cfbd3bc`: fusión de IT-006;
-  - `ff14cf7`: fusión de IT-008;
-  - `3f1b121`: cierre de IT-006 e IT-008;
-  - `47714df`: plan de IT-009;
-  - `3564878`, `cc3b726`, `f89ef2b`, `e10b853` y `8af3443`: puntos de control;
-  - `1471081`: reportes de IT-009;
-  - `2f08b94`: permisos de herramientas (DEC-081);
-  - `e7f6385`: aprobación de IT-009 y sus pendientes;
-  - `f8c70ac`: punto de control;
-  - `72ed4fd`: fusión de IT-009;
-  - `397fe75`: cierre de IT-009 (DEC-082);
-  - `c8d9898`, `6b91ed0` y `7b30a27`: puntos de control;
-  - el commit de esta actualización.
+  - IT-005 e IT-010 se integraron (DEC-083, DEC-084);
+  - se lanzaron IT-011 e IT-012 en paralelo (`8f36108`);
+  - se registraron los datos del negocio de acceso (DEC-085, SC-008).
 - **Iteraciones abiertas** (reservas en `docs/estado.md`):
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-005 Usuarios y sesión | programador-1 | **Aprobada en la segunda revisión** (CI en verde; 148, 159 y 201 pruebas; `SesionPruebas` 20 de 20; 5 mutaciones detectadas). En corrección de dos menores (DEC-076, A): m-a, la renovación debe rechazar en una sucursal suspendida; m-b, el cierre ante un conflicto debe responder 401 y su prueba debe ser determinista. Después, aprobador y aceptación de Ortega | `iter/IT-005-usuarios-sesion` (`7e7f45c` y las correcciones locales), pull request 7 |
-- **Si la sesión se cierra:**
-  - **IT-005:** revisar en `/root/wt/IT-005` si programador-1 terminó m-a y m-b. Publicar la rama, pasar una revisión corta de esos dos puntos, luego el aprobador y la aceptación de Ortega. Fusionar con un commit de fusión, nunca con rebase.
-- **Pull requests:** del 1 al 6, el 8 y el 9, fusionados; abierto solo el 7 (IT-005), al día y en segunda revisión.
-- **programador-2 está libre**; programador-1 corrige m-a y m-b. El cascarón y el canal y permisos esperan a IT-005.
-- **La interfaz está libre** desde que se integró IT-006. El cascarón espera a IT-005.
+  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando (T1–T5 confirmados en local) | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
+  | IT-013 Cascarón, segunda parte (reautenticación) | programador-2 | Programando | `iter/IT-013-reautenticacion` (`/root/wt/IT-013`) |
+- **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
+- **Pull requests:** del 1 al 11, fusionados; ninguno abierto.
 
 Cabos sueltos al guardar:
 
@@ -282,7 +266,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (84 decisiones, DEC-001 a DEC-084).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (89 decisiones, DEC-001 a DEC-089).
 
 ### CONFIRMADO o APROBADO
 
@@ -324,6 +308,8 @@ Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (84 deci
 ### PENDIENTE
 
 Decisiones técnicas: ninguna pendiente. Las cuatro que bloqueaban la iteración 3 quedaron resueltas el 2026-11-30 (DEC-066, DEC-067).
+
+**Resueltos el 2026-11-30 (DEC-085, SC-008):** la política de contraseñas, el bloqueo por intentos (5 fallos, 15 minutos; 3 bloqueos en un día exigen al administrador), la vida de los tokens (acceso de 10 horas sin renovación más allá; terminal sin caducidad y revocable) y el sistema operativo (Windows y Linux). Se construyen en la iteración de política de acceso, después de IT-011, y en la integración continua en Windows. **Respondidas (DEC-088):** al vencer la sesión no se pierde lo capturado (reautenticación como el bloqueo), y los intentos al desbloquear cuentan para el bloqueo de cuenta, mostrando los que quedan. Se construyen en la segunda parte del cascarón y en la iteración de política de acceso. **Abierto:** el «modo emergencia», mencionado por Ortega, contradice DEC-038; se le preguntó si lo reabre (sin respuesta; no se adopta nada por omisión). **Adoptada por omisión (DEC-086):** ningún acceso remoto dependerá solo de la contraseña corta.
 
 Datos del negocio (no bloquean la Etapa 1; sí etapas siguientes):
 
@@ -382,19 +368,19 @@ Antes de hacer nada, lee en este orden:
 1. docs/CHECKPOINT.md
 2. docs/estado.md
 3. CLAUDE.md
-4. docs/iteraciones/IT-005.md (la única iteración abierta)
+4. docs/iteraciones/IT-011.md e IT-012.md (iteraciones abiertas)
 5. refaccionarias-platform/docs/04-architecture/diseno-interfaz.md
 
 Después comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list, git branch -a
-- en /root/wt/IT-005: git log --oneline main..HEAD y git status (qué
-  alcanzó a hacer programador-1)
+- en /root/wt/IT-011 y /root/wt/IT-012: git log --oneline main..HEAD y
+  git status (qué alcanzaron a hacer los programadores)
 - gh pr list --state all
 
 Dime en 10 líneas: en qué estamos, qué quedó pendiente y qué espera mi
 respuesta. Aplica la delegación de DEC-071 y DEC-076 (planes, técnico menor,
-recomendaciones por omisión, aceptaciones agrupadas). Retoma IT-005 donde
-quedó. La aceptación final de cada iteración sigue
+recomendaciones por omisión, aceptaciones agrupadas). Retoma IT-011 e IT-012
+donde quedaron. La aceptación final de cada iteración sigue
 siendo mía.
 ```
 

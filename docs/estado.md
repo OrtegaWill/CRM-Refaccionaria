@@ -11,12 +11,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-Un programador solo toca archivos de una reserva vigente a su nombre. **Delegación vigente (DEC-071 y DEC-076):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación; lo técnico menor lo decide el coordinador y lo informa (A); una recomendación de negocio sin respuesta en el siguiente mensaje se adopta por omisión, marcada y revisable, salvo dinero, datos reales, lo fiscal o lo que ve el cliente (B); aceptaciones y preguntas van agrupadas por tanda (D). La aceptación final de cada iteración sigue siendo de Ortega, con respuesta expresa.
+**Pausa acordada (2026-11-30):** al terminar IT-011 e IT-013 no se lanzan iteraciones nuevas hasta que Ortega actualice las instrucciones. Un programador solo toca archivos de una reserva vigente a su nombre. **Delegación vigente (DEC-071 y DEC-076):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación; lo técnico menor lo decide el coordinador y lo informa (A); una recomendación de negocio sin respuesta en el siguiente mensaje se adopta por omisión, marcada y revisable, salvo dinero, datos reales, lo fiscal o lo que ve el cliente (B); aceptaciones y preguntas van agrupadas por tanda (D). La aceptación final de cada iteración sigue siendo de Ortega, con respuesta expresa.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | `iter/IT-011-canal-permisos` | `/root/wt/IT-011` | En `src/backend/`: `Compartido/`, `Anfitrion.Sucursal/`, `Modulos/Core/`, `Pruebas/`, `desarrollo/`, `LEEME.md`, `Plataforma.sln` y los `.csproj` nuevos; `database/migrations/core/` | 2026-11-30 |
-| IT-012 Cascarón de la aplicación web | programador-2 | `iter/IT-012-cascaron` | `/root/wt/IT-012` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/notificacion/`, `bibliotecas/ui/tokens/tokens.css`, `bibliotecas/ui/index.ts`, `herramientas/`, `angular.json`, `package.json` (solo guiones), `LEEME.md`; `.github/workflows/frontend.yml` si hace falta | 2026-11-30 |
+| IT-013 Cascarón, segunda parte (reautenticación) | programador-2 | `iter/IT-013-reautenticacion` | `/root/wt/IT-013` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `LEEME.md` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
@@ -32,6 +32,7 @@ Un programador solo toca archivos de una reserva vigente a su nombre. **Delegaci
 | IT-009 Mantenimiento de la integración continua (segunda parte) | programador-2 | Aceptada (DEC-082); gitleaks por rango, digest, acciones por SHA, auditoría npm; pull request 9 | 2026-11-30 |
 | IT-005 Usuarios y sesión | programador-1 | Aceptada (DEC-083); tras rechazo, 2.ª revisión y aprobador; pull request 7 | 2026-11-30 |
 | IT-010 Componentes de interfaz (segunda parte) | programador-2 | Aceptada (DEC-084); selector, segmentado, pestañas, contador, notificación; pull request 10 | 2026-11-30 |
+| IT-012 Cascarón de la aplicación web | programador-2 | Aceptada (DEC-089); sesión en memoria, atajos, conexión, inactividad, paleta, SC-007; pull request 11 | 2026-11-30 |
 
 ## Cola
 
@@ -41,6 +42,9 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 |---|---|---|---|---|
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5); de IT-003: cadena mal escrita dentro del mensaje agrupado, salida limpia en lugar del código 134 y comentario largo en `VerificadorArranque.cs` (por planear; DEC-063, SC-002, DEC-066) | SPEC-CORE-001, paso 1 | — | Por definir |
 | 3b | **IT-005 Usuarios y sesión** (ficha `docs/iteraciones/IT-005.md`; plan aprobado por delegación, DEC-071; **en curso**). Tokens opacos con resumen, PBKDF2, bloqueo por intentos, puerto de dispositivo con implementación solo de desarrollo | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 (servidor) | Iteración de interfaz |
+| 4p | **Política de acceso del negocio** (DEC-085, SC-008), por planear después de IT-011 porque comparte CORE: contraseñas de 4 a 8 caracteres sin nombre de usuario ni comunes y sin repetir la última; contraseña temporal de 48 horas; 3 bloqueos en un día obligan a desbloqueo del administrador; acceso de 10 horas sin renovación más allá; informar los intentos restantes y una ruta que solo verifique la contraseña para desbloquear (DEC-088 b) | SPEC-CORE-001 §8, §9 y §12 | US-CORE-002, US-CORE-003 | Iteración de interfaz |
+| 4c | **Cascarón, segunda parte** (DEC-088 a), por planear después de IT-012: al vencer la sesión, reautenticación sin perder lo capturado; mostrar intentos restantes al desbloquear; menú real con `GET /core/sesiones/permisos` (IT-011); servir la aplicación desde el servidor de sucursal; **pantalla de cambio de contraseña obligatorio** cuando el servidor marque `debeCambiarContrasena` (DEC-085, 1; hoy la marca se recibe y no se usa), que depende de la ruta de cambio de contraseña de 4p; nota en el LEEME de que `ng serve` escucha en `localhost` y no en `127.0.0.1` | SPEC-CORE-001, paso 7 | US-CORE-003 | Política de acceso |
+| 4w | **Integración continua en Windows** (NFR-COM-02, DEC-085): compilar y probar el servidor en un ejecutor Windows y verificar la zona horaria IANA con `InvariantGlobalization` | — | — | Cualquiera sin `.github/` en común |
 | 4 | Permisos, canal de peticiones, aislamiento y roles semilla (por planear). Incluye el formato de error en 404 y 405, las rutas de administración y la operación de baja definitiva de sucursal (DEC-075) | SPEC-CORE-001, pasos 4 a 6 | US-CORE-004 | Por definir |
 | 5 | Cascarón y asistente inicial (por planear) | SPEC-CORE-001, pasos 7 y 8 | US-CORE-001 (cierre) | Por definir |
 | 6 | SPEC-SYN-001 y SPEC-CORE-002 (por planear) | — | US-SYN-001 a 004; US-CORE-005 a 012 | Por definir |

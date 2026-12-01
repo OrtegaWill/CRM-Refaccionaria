@@ -12,7 +12,7 @@ Entorno de referencia para medir: servidor de sucursal de gama de oficina (4 nú
 |---|---|---|---|---|---|
 | NFR-SEG-01 | Contraseñas con derivación resistente y sal por usuario | Ninguna contraseña recuperable en la base; revisión de código y prueba | E1 | D-05 §8 | CONFIRMADO |
 | NFR-SEG-02 | Comunicación cifrada entre terminal y servidor, y entre sucursal y central | 100 % de las peticiones por TLS 1.2 o superior, también en red local | E1 | D-05 §8 (remotas); local PROPUESTO | PROPUESTO |
-| NFR-SEG-03 | Bloqueo por intentos fallidos | Bloqueo temporal tras 5 intentos; parámetro | E1 | D-01 §11.3 | PROPUESTO (cifra) |
+| NFR-SEG-03 | Bloqueo por intentos fallidos | 5 fallos consecutivos bloquean la cuenta 15 minutos; 3 bloqueos en un día la dejan bloqueada hasta que el administrador la libere; el bloqueo es por cuenta, no por terminal | E1 | D-01 §11.3; DEC-085 | CONFIRMADO (DEC-085) |
 | NFR-SEG-04 | Sesión con vencimiento y bloqueo por inactividad | Bloqueo de pantalla a los 10 minutos sin uso; parámetro por tipo de terminal | E1 | CAP-012 | PROPUESTO (cifra) |
 | NFR-SEG-05 | Secretos fuera del código y del repositorio | Cero secretos detectados por el análisis automático en cada integración | E1 | D-04, D-05 §8 | CONFIRMADO |
 | NFR-SEG-06 | Autorización verificada en el servidor en cada petición | 100 % de los puntos de acceso con prueba de acceso denegado | E1 | D-05 §1 | CONFIRMADO |
@@ -115,7 +115,7 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 | ID | Requisito | Indicador | Entrega | Fuente | Estado |
 |---|---|---|---|---|---|
 | NFR-COM-01 | Navegadores | Versiones vigentes de Chrome y Edge; Safari en tableta | E1 | Análisis | PROPUESTO |
-| NFR-COM-02 | Servidor de sucursal | Windows o Linux de 64 bits | E1 | D-01 §4.1 | PENDIENTE: el sistema operativo del cliente no está documentado |
+| NFR-COM-02 | Servidor de sucursal | Windows y Linux de 64 bits: el producto debe funcionar en ambos y el sistema operativo no debe ser impedimento | E1 | D-01 §4.1; DEC-085 | CONFIRMADO (DEC-085) |
 | NFR-COM-03 | Impresión | Impresoras térmicas de 58 y 80 milímetros y hoja carta | E1 | CAP-106 | PROPUESTO |
 | NFR-INS-01 | Instalación de una sucursal | Procedimiento documentado y repetible; 4 horas o menos sin contar la carga de datos | E1 | D-02 §7.1 | PROPUESTO (cifra) |
 | NFR-ACT-01 | Actualización | Con respaldo previo automático, migraciones automáticas y vuelta atrás documentada; ventana de 30 minutos o menos | E1 | D-15 §2.2 | PROPUESTO |

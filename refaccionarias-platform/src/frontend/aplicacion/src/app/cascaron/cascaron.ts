@@ -1,28 +1,186 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
-import { LucideMoon, LucideSun } from '@lucide/angular';
-import { TemaServicio } from '@nucleo';
-import { Boton } from '@ui';
+import { DOCUMENT } from '@angular/common';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+} from '@angular/core';
+import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import {
+  LucideDynamicIcon,
+  LucideLock,
+  LucideLogOut,
+  LucideMoon,
+  LucideSun,
+} from '@lucide/angular';
+import {
+  AtajosServicio,
+  Comando,
+  ComandosServicio,
+  ConexionServicio,
+  EstadoConexion,
+  SesionServicio,
+  TemaServicio,
+} from '@nucleo';
+import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
+import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
+import { PaletaServicio } from '../paleta/paleta.servicio';
+import { MENU_ESTATICO_PENDIENTE_DE_PERMISOS, SECCIONES } from './menu';
+
+interface PresentacionConexion {
+  readonly tono: TonoInsignia;
+  readonly texto: string;
+}
+
+/** Cómo se ve cada estado de diseno-interfaz.md §8: siempre con texto, nunca solo color. */
+const CONEXION: Record<EstadoConexion, PresentacionConexion> = {
+  verificando: { tono: 'neutra', texto: 'Verificando conexión' },
+  'en-linea': { tono: 'correcto', texto: 'En línea' },
+  'sin-internet': { tono: 'advertencia', texto: 'Sin internet' },
+  sincronizando: { tono: 'informacion', texto: 'Sincronizando' },
+  'error-sincronizacion': { tono: 'peligro', texto: 'Error de sincronización' },
+  'sin-servidor': { tono: 'peligro', texto: 'Sin servidor de sucursal' },
+};
+
+interface AvisoConexion {
+  readonly tono: TonoAviso;
+  readonly titulo: string;
+  readonly texto: string;
+}
+
+const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
+  'sin-servidor': {
+    tono: 'peligro',
+    titulo: 'Sin servidor de sucursal',
+    texto:
+      'No se puede cobrar. Lo que tienes capturado se conserva en pantalla. Revisa que el servidor esté encendido y la red conectada; se vuelve a intentar solo.',
+  },
+  'sin-internet': {
+    tono: 'advertencia',
+    titulo: 'Sin internet',
+    texto:
+      'Puedes seguir vendiendo. Lo que registres queda pendiente de enviar a central cuando vuelva la conexión.',
+  },
+  'error-sincronizacion': {
+    tono: 'peligro',
+    titulo: 'Error de sincronización',
+    texto:
+      'Puedes seguir vendiendo. Avisa al administrador si el aviso no se quita. El botón «Reintentar» llega con la sincronización (SYN).',
+  },
+};
 
 /**
- * Marco vacío del cascarón (IT-002, T4): barra superior, riel, área de trabajo y barra de estado,
- * con las medidas de estructura de tokens.css. Sin sesión, sin menú real y sin datos: el menú por
- * permisos y el servicio de atajos llegan con el cascarón completo (paso 7 de SPEC-CORE-001).
+ * Cascarón de la aplicación (IT-012; SPEC-CORE-001, paso 7; diseno-interfaz.md §6, §7 y §8):
+ * barra superior con la conexión y el usuario, riel de secciones, área de trabajo, barra de estado
+ * con los atajos vigentes, paleta de comandos (Ctrl K), notificaciones (una sola región) y el
+ * bloqueo de pantalla. Con la pantalla bloqueada todo lo demás queda `inert`, sin destruirse.
  */
 @Component({
   selector: 'app-cascaron',
-  imports: [RouterOutlet, Boton],
+  imports: [
+    RouterLink,
+    RouterLinkActive,
+    RouterOutlet,
+    Aviso,
+    Boton,
+    Insignia,
+    LucideDynamicIcon,
+    Notificaciones,
+    Tecla,
+    PantallaBloqueo,
+  ],
   templateUrl: './cascaron.html',
   styleUrl: './cascaron.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Cascaron {
   protected readonly tema = inject(TemaServicio);
+  protected readonly sesion = inject(SesionServicio);
+  protected readonly atajos = inject(AtajosServicio);
+  protected readonly paleta = inject(PaletaServicio);
+  private readonly conexion = inject(ConexionServicio);
+  private readonly comandos = inject(ComandosServicio);
+  private readonly router = inject(Router);
+  private readonly documento = inject(DOCUMENT);
 
+  protected readonly secciones = SECCIONES;
+  protected readonly menuPendiente = MENU_ESTATICO_PENDIENTE_DE_PERMISOS;
+  protected readonly iconoBloqueo = LucideLock;
+  protected readonly iconoSalir = LucideLogOut;
+
+  protected readonly bloqueada = computed(() => this.sesion.estado() === 'bloqueada');
+  protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
+  protected readonly avisoConexion = computed(() => {
+    const estado = this.conexion.estado();
+    const base = AVISOS[estado];
+    return base && estado === 'error-sincronizacion' && this.conexion.pendientes() > 0
+      ? { ...base, texto: `${this.conexion.pendientes()} pendientes. ${base.texto}` }
+      : base;
+  });
   protected readonly iconoTema = computed(() =>
     this.tema.tema() === 'claro' ? LucideMoon : LucideSun,
   );
   protected readonly etiquetaTema = computed(() =>
     this.tema.tema() === 'claro' ? 'Cambiar a tema oscuro' : 'Cambiar a tema claro',
   );
+
+  constructor() {
+    const destino = inject(DestroyRef);
+
+    destino.onDestroy(
+      this.atajos.registrar({
+        tecla: 'Ctrl+K',
+        alcance: 'global',
+        descripcion: 'Comandos',
+        accion: () => this.paleta.abrir(),
+      }),
+    );
+
+    const comandos: Comando[] = [
+      ...SECCIONES.map((s) => ({
+        id: `ir.${s.id}`,
+        grupo: 'Ir a',
+        titulo: s.titulo,
+        ejecutar: () => void this.router.navigateByUrl(s.ruta),
+      })),
+      {
+        id: 'tema.alternar',
+        grupo: 'Apariencia',
+        titulo: 'Cambiar entre tema claro y oscuro',
+        ejecutar: () => this.tema.alternar(),
+      },
+      {
+        id: 'sesion.bloquear',
+        grupo: 'Sesión',
+        titulo: 'Bloquear pantalla',
+        ejecutar: () => this.sesion.bloquear(),
+      },
+      {
+        id: 'sesion.cerrar',
+        grupo: 'Sesión',
+        titulo: 'Cerrar sesión',
+        ejecutar: () => void this.sesion.cerrar(),
+      },
+    ];
+    destino.onDestroy(this.comandos.registrar(...comandos));
+
+    // Con la pantalla bloqueada no corre ningún atajo, y nada de lo que hay abajo (paneles y
+    // diálogos incluidos) recibe foco ni lector de pantalla.
+    effect(() => {
+      const bloqueada = this.bloqueada();
+      this.atajos.suspender(bloqueada);
+      const capa = this.documento.querySelector('.cdk-overlay-container');
+      capa?.toggleAttribute('inert', bloqueada);
+    });
+    destino.onDestroy(() => {
+      this.atajos.suspender(false);
+      this.documento.querySelector('.cdk-overlay-container')?.removeAttribute('inert');
+    });
+  }
+
+  protected cerrarSesion(): void {
+    void this.sesion.cerrar();
+  }
 }

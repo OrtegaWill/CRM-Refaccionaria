@@ -1,6 +1,17 @@
-<header class="barra-superior">
+<header class="barra-superior" [attr.inert]="bloqueada() ? '' : null">
   <span class="marca">Plataforma</span>
   <span class="relleno"></span>
+  <ui-insignia
+    data-conexion
+    [tono]="presentacionConexion().tono"
+    [texto]="presentacionConexion().texto"
+  />
+  <button uiBoton variante="fantasma" type="button" (click)="paleta.abrir()">
+    Comandos <kbd uiTecla>Ctrl K</kbd>
+  </button>
+  <span class="usuario">
+    <span class="usuario-nombre">{{ sesion.usuario() }}</span>
+  </span>
   <button
     uiBoton
     variante="fantasma"
@@ -9,9 +20,61 @@
     [attr.aria-label]="etiquetaTema()"
     (click)="tema.alternar()"
   ></button>
+  <button
+    uiBoton
+    variante="fantasma"
+    [soloIcono]="true"
+    [icono]="iconoBloqueo"
+    aria-label="Bloquear pantalla"
+    (click)="sesion.bloquear()"
+  ></button>
+  <button
+    uiBoton
+    variante="fantasma"
+    [soloIcono]="true"
+    [icono]="iconoSalir"
+    aria-label="Cerrar sesión"
+    (click)="cerrarSesion()"
+  ></button>
 </header>
-<nav class="riel" aria-label="Navegación principal"></nav>
-<main class="area-trabajo" id="area-trabajo">
+<nav
+  class="riel"
+  aria-label="Navegación principal"
+  [attr.inert]="bloqueada() ? '' : null"
+  [attr.data-menu]="menuPendiente ? 'estatico-pendiente-de-permisos' : 'por-permisos'"
+>
+  <ul class="secciones">
+    @for (s of secciones; track s.id) {
+      <li>
+        <a
+          class="seccion"
+          [routerLink]="s.ruta"
+          routerLinkActive="activa"
+          ariaCurrentWhenActive="page"
+        >
+          <svg [lucideIcon]="s.icono" size="1.4em" aria-hidden="true"></svg>
+          <span class="rotulo">{{ s.titulo }}</span>
+        </a>
+      </li>
+    }
+  </ul>
+</nav>
+<main class="area-trabajo" id="area-trabajo" [attr.inert]="bloqueada() ? '' : null">
+  @if (avisoConexion(); as aviso) {
+    <ui-aviso data-conexion-aviso [tono]="aviso.tono" [titulo]="aviso.titulo">
+      {{ aviso.texto }}
+    </ui-aviso>
+  }
   <router-outlet />
 </main>
-<footer class="barra-estado"></footer>
+<footer class="barra-estado" [attr.inert]="bloqueada() ? '' : null">
+  @for (a of atajos.visibles(); track a.tecla) {
+    <span class="atajo"
+      ><kbd uiTecla>{{ a.tecla }}</kbd> {{ a.descripcion }}</span
+    >&ngsp;
+  }
+</footer>
+<ui-notificaciones />
+@if (bloqueada()) {
+  <app-pantalla-bloqueo />
+}
