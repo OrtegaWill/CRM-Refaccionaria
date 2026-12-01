@@ -5,6 +5,7 @@ import {
   MENSAJE_SIN_PERMISO,
   MENSAJE_SIN_RED,
 } from '../sesion/mensajes';
+import { POLITICA_CONTRASENA } from '../sesion/politica-contrasena';
 import type { CuerpoError } from '../sesion/sesion.tipos';
 
 /**
@@ -65,7 +66,7 @@ export const CODIGO_DATOS_INVALIDOS = 'core.datos_invalidos';
 
 /** Motivo de cada regla de la política de contraseña, por el código que trae `detalle` (IT-015). */
 const MOTIVOS_DE_POLITICA: Readonly<Record<string, string>> = {
-  largo: 'no tiene el largo permitido',
+  largo: `no tiene el largo permitido (de ${POLITICA_CONTRASENA.minimo} a ${POLITICA_CONTRASENA.maximo} caracteres)`,
   'contiene-usuario': 'contiene el nombre de acceso',
   comun: 'es demasiado común',
   repetida: 'es igual a la actual o a la anterior',

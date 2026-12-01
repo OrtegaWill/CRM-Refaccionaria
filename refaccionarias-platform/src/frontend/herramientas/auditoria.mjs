@@ -96,8 +96,7 @@ export function evaluar(salida, archivo, hoy) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const rutaSalida = process.argv[2];
-  const rutaExc =
-    process.argv[3] ?? rutaDe('../auditoria-excepciones.json', import.meta.url);
+  const rutaExc = process.argv[3] ?? rutaDe('../auditoria-excepciones.json', import.meta.url);
   if (!rutaSalida) {
     console.error('Uso: node herramientas/auditoria.mjs <salida-audit.json> [excepciones.json]');
     process.exit(2);

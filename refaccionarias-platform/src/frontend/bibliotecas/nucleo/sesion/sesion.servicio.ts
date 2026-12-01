@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angul
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
+import { motivosDePolitica } from '../administracion/administracion.errores';
 import { CapturaServicio } from '../captura/captura.servicio';
 import {
   DispositivoServicio,
@@ -44,6 +45,7 @@ export const CODIGO_DEBE_CAMBIAR_CONTRASENA = 'core.sesion.debe_cambiar_contrase
 export const CODIGO_CONTRASENA_ACTUAL_INCORRECTA = 'core.usuario.contrasena_actual_incorrecta';
 export const CODIGO_BLOQUEO_TEMPORAL = 'core.usuario.bloqueo_temporal';
 export const CODIGO_DATOS_INVALIDOS = 'core.datos_invalidos';
+const CODIGO_CONTRASENA_NO_CUMPLE_POLITICA = 'core.usuario.contrasena_no_cumple_politica';
 
 /** Espera antes de reintentar una renovación que falló por la red, mientras el acceso siga vigente. */
 export const REINTENTO_RENOVACION_MS = 10_000;
@@ -627,6 +629,8 @@ function falloDeCambio(e: unknown): FalloCambio {
         return 'bloqueo';
       case CODIGO_DATOS_INVALIDOS:
         return 'datos';
+      case CODIGO_CONTRASENA_NO_CUMPLE_POLITICA:
+        return 'politica';
     }
   }
   return 'servidor';
@@ -640,6 +644,15 @@ function mensajeDeCambio(fallo: FalloCambio, e: unknown): string {
       return MENSAJE_BLOQUEO_TEMPORAL;
     case 'datos':
       return `${MENSAJE_CONTRASENA_NUEVA}${motivosDelServidor(e)}`;
+    case 'politica': {
+      // IT-015: el servidor manda el código de cada regla incumplida; se explica una por una.
+      const motivos = motivosDePolitica(
+        e instanceof HttpErrorResponse ? (e.error as CuerpoError | null) : null,
+      );
+      return motivos.length
+        ? `${MENSAJE_CONTRASENA_NUEVA} La contraseña ${motivos.join('; ')}.`
+        : MENSAJE_CONTRASENA_NUEVA;
+    }
     case 'sin-red':
       return MENSAJE_SIN_RED;
     default:

@@ -64,8 +64,7 @@ export function revisarSalida(carpeta) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const carpeta =
-    process.argv[2] ?? rutaDe('../dist/aplicacion/browser', import.meta.url);
+  const carpeta = process.argv[2] ?? rutaDe('../dist/aplicacion/browser', import.meta.url);
   const problemas = revisarSalida(carpeta);
   if (problemas.length > 0) {
     for (const p of problemas) console.error(`::error::${p}`);

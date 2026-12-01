@@ -32,6 +32,16 @@ visuales son las de `docs/04-architecture/diseno-interfaz.md`; la guía de imple
 | Revisar la salida de producción                                                                     | `npm run salida` (después de compilar)                                   |
 | Todo lo anterior, en orden                                                                          | `npm run verificar`                                                      |
 
+## Windows y Linux (IT-019; NFR-COM-02, DEC-085)
+
+La plataforma funciona en ambos sistemas y la integración continua corre el frontend en `ubuntu-latest` y `windows-latest` (la batería completa, `npm run verificar`). Reglas para las herramientas de `herramientas/`:
+
+- Rutas de archivo desde `import.meta.url` con `rutaDe` (`rutas.mjs`, que usa `fileURLToPath`), nunca con `new URL(...).pathname`: en Windows da `/C:/...` y rompe `fs`. Las rutas que se comparan o se muestran llevan `/` (`conBarras`).
+- La caducidad de las excepciones de `npm audit` se mide en hora universal (`hoyUtc`), igual en cualquier zona horaria.
+- El repositorio guarda LF (`.gitattributes`): sin él, un clon en Windows con CRLF rompe el formato y las pruebas que cuentan líneas.
+- En los pasos de la integración continua con `bash` (`shell: bash`) funcionan igual en ambos sistemas; en Windows viene Git Bash.
+- Las pruebas de integración del servidor necesitan contenedores Linux (MySQL) y se quedan solo en Ubuntu (ver `backend.yml`); en Windows corren la compilación con `-warnaserror` y las pruebas unitarias y de arquitectura.
+
 ## Estructura
 
 ```text
@@ -220,12 +230,13 @@ servidor sigue siendo la autoridad.
 - **Cliente de la API:** `AdministracionServicio` (`bibliotecas/nucleo/administracion/`). Una llamada por método, con el contrato de
   `Core.Api/Rutas*.cs`; devuelve `{ ok, valor | error }` y nunca lanza. `errorUi` traduce 404, 409 (versión obsoleta u otra
   transición), 422 por código y 403 a textos fijos; nunca muestra detalles internos.
-- **Banderas** (`Entorno.banderas`, apagadas por omisión en `entorno.ts` y `entorno.desarrollo.ts`) para lo que depende de IT-015:
+- **Banderas** (`Entorno.banderas`; desde IT-019 las dos de IT-015 están **encendidas** en `entorno.ts` y `entorno.desarrollo.ts`):
   - `contrasenaInicialGeneradaPorServidor`: el alta no manda contraseña y se muestra la temporal una sola vez; también habilita
     «Restablecer contraseña» en la ficha del usuario.
   - `verificarParaDesbloquear`: el desbloqueo usa `POST /core/sesiones/verificar` y muestra los intentos que quedan.
 - **La temporal** vive solo en una señal del diálogo y se vacía al cerrarlo (Listo, Esc o fondo); no se guarda en ningún almacenamiento.
-- **Límites conocidos:** la búsqueda de usuarios filtra la página que se ve (la ruta no tiene `q`); `Idempotency-Key` llega con
+- **Política de contraseña (IT-019, DEC-085):** el cliente la muestra como **guía** (de 4 a 8 caracteres, sin el nombre de acceso, no común) y valida el largo antes de enviar el cambio obligatorio; el servidor es la autoridad. Un 422 `contrasena_no_cumple_politica` se explica regla por regla (`largo`, `contiene-usuario`, `comun`, `repetida`), en el alta, el cambio y el restablecimiento. El 422 `alcance_excede_el_propio` tiene su texto. El inicio de sesión no trae `intentosRestantes`; solo `verificar`.
+- **Límites conocidos:** la búsqueda de usuarios filtra solo la página que se ve (la ruta no tiene `q`; pedirla al servidor va en la cola del backend); `Idempotency-Key` llega con
   SPEC-CORE-002.
 
 ## PC con par de claves (IT-017; SPEC-SYN-001, ADR-016)
