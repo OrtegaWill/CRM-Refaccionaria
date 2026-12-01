@@ -110,3 +110,5 @@ Como máximo puedes tener **una** iteración sin revisar debajo de la que progra
 **Mutaciones (DEC-110, prevalece):** solo en lo crítico: seguridad y acceso, dinero, inventario, concurrencia y contratos de API. Haz una por punto crítico, sobre las pruebas afectadas. Lo demás se cubre con pruebas normales, sin mutación.
 
 **Compilación (L16):** verifica siempre con el mismo comando de la CI: `dotnet build … --configuration Release -warnaserror`. Hay analizadores que solo fallan en Release.
+
+**Antes de reportar (L17):** en tareas complejas, espera a que `gh pr checks` de tu pull request esté en verde sobre tu último commit. Si está en rojo, corrige antes de reportar.
