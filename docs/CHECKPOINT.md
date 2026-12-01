@@ -373,8 +373,8 @@ Antes de hacer nada, lee en este orden:
 
 Después comprueba el estado real y dime si coincide con el punto de control:
 - git status, git log --oneline -5, git worktree list, git branch -a
-- en /root/wt/IT-005: git log --oneline main..HEAD y git status (qué
-  alcanzó a hacer programador-1)
+- en /root/wt/IT-011 y /root/wt/IT-012: git log --oneline main..HEAD y
+  git status (qué alcanzaron a hacer los programadores)
 - gh pr list --state all
 
 Dime en 10 líneas: en qué estamos, qué quedó pendiente y qué espera mi
