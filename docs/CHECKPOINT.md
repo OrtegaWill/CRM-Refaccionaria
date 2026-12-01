@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: Pausa levantada (DEC-098). IT-011 en la pasada corta del revisor. IT-014 lanzada con programador-2. Solicitud de autorización de las dudas de IT-011 enviada a Ortega (20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-011 integrada (`c5c2ce1`). IT-014 con su primer commit (`496e0dd`, sin publicar) y un archivo más en curso. Sesión lista para reiniciar; se recomienda tmux (`tmux new -s crm`). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Doce iteraciones están integradas**, de IT-001 a IT-010, IT-012 e IT-013:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Trece iteraciones están integradas**, de IT-001 a IT-013:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -240,17 +240,18 @@ Solo planeado, sin hacer: todo lo de la sección F.
 ## D. Estado actual
 
 - **Última actividad ejecutada:**
-  - IT-005 e IT-010 se integraron (DEC-083, DEC-084);
-  - se lanzaron IT-011 e IT-012 en paralelo (`8f36108`);
-  - se registraron los datos del negocio de acceso (DEC-085, SC-008).
+  - integradas IT-012 e IT-013 (DEC-089 y DEC-090);
+  - IT-011 corregida por DEC-091 y aprobada por el revisor;
+  - lanzada IT-014;
+  - registradas DEC-092 a DEC-099 (sin inactividad, modo emergencia, terminales por par de claves con ADR-016, permisos de herramientas, aceleración y dudas de IT-011).
 - **Iteraciones abiertas** (reservas en `docs/estado.md`):
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Corregida por DEC-091 (`aadfea9`); pasada corta del revisor (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
-  | IT-014 Cascarón, tercera parte | programador-2 | Programando | `iter/IT-014-cascaron-permisos` (`/root/wt/IT-014`) |
-- **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
-- **Pull requests:** del 1 al 12, fusionados; abierto el 13 (IT-011).
+  | IT-014 Cascarón, tercera parte | programador-2 | **Programando**: primer commit `496e0dd` (terminal revocada, menú por permisos, cambio de contraseña, sin inactividad); sigue con ajustes | `iter/IT-014-cascaron-permisos` (`/root/wt/IT-014`) |
+- **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
+  - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
+- **Pull requests:** del 1 al 13, fusionados.
 
 Cabos sueltos al guardar:
 
@@ -266,7 +267,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (98 decisiones, DEC-001 a DEC-098).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (99 decisiones, DEC-001 a DEC-099).
 
 ### CONFIRMADO o APROBADO
 
@@ -329,71 +330,72 @@ Parámetros de las especificaciones aprobadas, por definir antes de liberar: pol
 
 ## F. Pendientes, por prioridad
 
-La cola vigente está en `docs/estado.md`, sección "Cola". Los 21 pendientes de IT-001, con dónde se atiende cada uno, están en `docs/iteraciones/IT-001.md`, sección "Pendientes y deuda".
+La cola vigente, con sus dependencias, está en `docs/estado.md`, sección «Cola».
 
-| # | Actividad | Depende de | Bloqueo |
+| # | Actividad | Quién | Bloqueo |
 |---|---|---|---|
-| 2 | Terminar las correcciones de IT-005, segunda revisión, aprobador y aceptación de Ortega | programador-1 | — |
-| 3 | Iteración del canal y permisos (paso 4): permisos, canal de peticiones, aislamiento, rutas de administración, baja definitiva (DEC-075), reactivación de usuarios y rol con alcance de su empresa (DEC-080), limitador de rechazos de inicio de sesión (m1 de IT-005) | IT-005 | — |
-| 4 | Cascarón de la interfaz (sesión, menú, atajos, indicador de conexión), servido desde el servidor de sucursal | IT-005 e IT-006 | — |
-| 5 | Reintentos al arrancar (2b) y modo «solo verificar» | Que IT-005 libere `Arranque/` | — |
-| 6 | SPEC-CORE-002 (bitácora, parámetros, idempotencia y eventos, incluida la regla 11 diferida desde IT-005) y SPEC-SYN-001 (terminales; sin ella el servidor no arranca en producción) | 3 | — |
-| 7 | Pendientes menores de `herramientas/` del frontend: rutas en Windows y caducidad en hora universal (de IT-009) | — | Ninguno |
-| 8 | Aprobar las especificaciones de la Etapa 2 | Datos del negocio | DP-26, DP-08 |
-| 9 | Instalador de sucursal | Sistema operativo del servidor | NFR-COM-02 |
-| 10 | Limpieza de worktrees y ramas ya fusionados (IT-001 a IT-004 e IT-006 a IT-009) | — | Autorización de Ortega |
+| 2 | Terminar IT-014, publicarla, revisor, aprobador (es de acceso) y fusión | programador-2 | — |
+| 3 | **4p, política de acceso:** DEC-085 (10 horas, contraseña temporal de 48 horas, 3 bloqueos al día, intentos restantes, ruta que solo verifica la contraseña), DEC-099 (8 a 11) y menores de IT-011 | programador-1, al integrarse IT-011 | — |
+| 4 | **SYN-001a, terminales por par de claves** (ADR-016, SC-010): servidor y, en paralelo, interfaz, con el contrato primero | Los dos | 3 (comparten el canal y la sesión) |
+| 5 | SPEC-CORE-002: bitácora, folios, parámetros, eventos e idempotencia | programador-1 | 4 |
+| 6 | Integración continua en Windows; instalador con HTTPS local; servir la aplicación desde el servidor de sucursal | programador-2 | — |
+| 7 | Asistente de primera configuración (cierra SPEC-CORE-001); aceptación de Ortega en bloque de SPEC-CORE-001 | — | 3 |
+| 8 | ADR-015, modo emergencia (DEC-093) | Coordinador y Ortega | Después de la Etapa 1 |
+| 9 | Limpieza de worktrees y ramas ya fusionados | — | Autorización de Ortega |
 
 ---
 
 ## G. Continuación del trabajo
 
-1. **Qué sigue:**
-   - recibir m-a y m-b de IT-005, pasarla al aprobador y presentarla a Ortega;
-   - **IT-005 se integra siempre con un commit de fusión, nunca con rebase:** las huellas de `.gitleaksignore` dependen del SHA `b94facb`.
-2. **Después, en paralelo** (los planes están delegados):
-   - **programador-1:** la iteración del canal y permisos;
-   - **programador-2:** el cascarón, cuando IT-005 esté integrada; IT-006 ya lo está.
-3. **Qué se necesita:** `docs/estado.md`, las fichas de IT-005 e IT-009, y SPEC-CORE-001, pasos 4 a 8.
+1. **Reglas vigentes de avance (DEC-098):**
+   - el aprobador solo interviene en seguridad o acceso, dinero, inventario y fiscal, y al cerrar cada especificación;
+   - el coordinador fusiona al aprobar, con todas las verificaciones en verde;
+   - Ortega acepta en bloque al cerrar cada especificación o tanda;
+   - toda solicitud de autorización arranca un temporizador de 20 minutos (`sleep 1200` en segundo plano); si vence sin respuesta, se aplican las recomendaciones.
+2. **Al retomar:**
+   1. relanzar a programador-2 para que continúe IT-014 desde su worktree (si no terminó);
+   2. planear y lanzar 4p con programador-1 (IT-011 ya está integrada).
+3. **Comandos sin aprobación:**
+   - no anteponer `cd`;
+   - no usar `$(…)` ni heredocs;
+   - los guiones de edición van en el scratchpad y se ejecutan con `python3 ruta`;
+   - `git add`, `git commit` y `git push -q origin main`, por separado.
 
 ---
 
 ## H. Instrucciones para retomar
 
-Pegar esto en una conversación nueva, abierta en `/root/CRM-Refaccionaria`:
+Al iniciar la sesión con `claude --continue` desde `/root/CRM-Refaccionaria`, basta con escribir «sigue». En una conversación nueva, pegar esto:
 
 ```text
 Retomamos el proyecto de la plataforma ERP + CRM. Actúa como coordinador.
 
 Antes de hacer nada, lee en este orden:
-1. docs/CHECKPOINT.md
+1. docs/CHECKPOINT.md (secciones D, F y G)
 2. docs/estado.md
-3. CLAUDE.md
-4. docs/iteraciones/IT-011.md e IT-012.md (iteraciones abiertas)
-5. refaccionarias-platform/docs/04-architecture/diseno-interfaz.md
+3. CLAUDE.md y .claude/agents/coordinador.md
+4. docs/iteraciones/IT-014.md (iteración abierta)
 
-Después comprueba el estado real y dime si coincide con el punto de control:
-- git status, git log --oneline -5, git worktree list, git branch -a
-- en /root/wt/IT-011 y /root/wt/IT-012: git log --oneline main..HEAD y
-  git status (qué alcanzaron a hacer los programadores)
-- gh pr list --state all
+Comprueba el estado real y dime si coincide con el punto de control:
+- git status, git log --oneline -5, git worktree list
+- en /root/wt/IT-014: git log --oneline main..HEAD y git status
+- gh pr list
 
-Dime en 10 líneas: en qué estamos, qué quedó pendiente y qué espera mi
-respuesta. Aplica la delegación de DEC-071 y DEC-076 (planes, técnico menor,
-recomendaciones por omisión, aceptaciones agrupadas). Retoma IT-011 e IT-012
-donde quedaron. La aceptación final de cada iteración sigue
-siendo mía.
+Dime en 10 líneas dónde estamos. Después, sin esperar: relanza a programador-2
+para que continúe IT-014 desde su worktree y lanza 4p con programador-1. Aplica la
+delegación de DEC-071, DEC-076 y DEC-098.
 ```
 
 Reglas y criterios que deben conservarse al retomar:
 
 - Nada se programa sin especificación Aprobada y plan técnico aprobado. El coordinador nunca escribe código de producto.
 - Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo; cada iteración reserva sus archivos en `docs/estado.md`.
-- Orden de cada iteración: programador → revisor (sesión distinta) → aprobador → aceptación de Ortega → fusión.
+- Orden de cada iteración: programador → revisor (sesión distinta) → aprobador si es de riesgo → fusión con verificaciones en verde → aceptación de Ortega por tanda (DEC-098).
 - Lo que no se pudo comprobar se reporta como "no verificado", nunca como aprobado.
 - El núcleo no conoce el giro. Las dependencias van en un solo sentido: POS → VEN, COM → INV, TAL → VEN e INV, CRM → TER.
 - No inventar precios, existencias, compatibilidades, políticas, PAC ni claves SAT.
 - Nunca commitear secretos, credenciales ni datos fiscales o personales reales.
-- Commit y push de documentos del coordinador y de planes delegados, sí. La fusión de una iteración solo se hace después de que Ortega la acepte. Lo aprobado del expediente solo cambia por solicitud de cambio (`EXP/10-sdd/control-cambios.md`).
+- Commit y push de documentos del coordinador y de planes delegados, sí. La fusión de una iteración la hace el coordinador al aprobarse con las verificaciones en verde (DEC-098); Ortega acepta por tanda. Lo aprobado del expediente solo cambia por solicitud de cambio (`EXP/10-sdd/control-cambios.md`).
 - Ningún paquete con licencia GPL: el producto se licencia e instala en servidores de clientes.
 - Usar el SDK de `/opt/dotnet` y el Node de `/opt/node` (26 LTS), no los del sistema.
 

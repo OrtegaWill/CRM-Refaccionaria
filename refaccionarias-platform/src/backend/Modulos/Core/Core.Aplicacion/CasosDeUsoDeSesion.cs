@@ -52,6 +52,7 @@ public sealed class IniciarSesion(
     IRepositorioSesiones sesiones,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
+    LimitadorDeRechazos limitador,
     IOptions<OpcionesDeSesion> opciones)
 {
     public Task<Resultado<ResultadoDeInicio>> EjecutarAsync(ComandoDeInicio comando, CancellationToken cancelacion)
@@ -153,9 +154,20 @@ public sealed class IniciarSesion(
         _ => usuario.TieneBloqueoTemporal(ahora) ? MotivosDeSesion.BloqueoTemporal : null,
     };
 
-    private Task RegistrarRechazoAsync(
-        string motivo, Guid? usuarioId, Guid? sucursalId, Guid? dispositivoId, DateTimeOffset ahora, CancellationToken ct) =>
-        sesiones.AgregarAsync(Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora), ct);
+    /// <summary>
+    /// Escribe el rechazo en el historial de accesos, salvo que la terminal haya llegado a su tope de la ventana (m1): el intento
+    /// se responde igual y el contador de fallos del usuario sigue contando, pero ya no crece la tabla.
+    /// </summary>
+    private async Task RegistrarRechazoAsync(
+        string motivo, Guid? usuarioId, Guid? sucursalId, Guid? dispositivoId, DateTimeOffset ahora, CancellationToken ct)
+    {
+        var configuracion = opciones.Value;
+        var terminal = dispositivoId?.ToString() ?? LimitadorDeRechazos.TerminalDesconocida;
+        if (limitador.Permitir(terminal, ahora, configuracion.RechazosPorVentana, configuracion.VentanaDeRechazos))
+        {
+            await sesiones.AgregarAsync(Sesion.Rechazar(identificadores.Nuevo(), motivo, usuarioId, sucursalId, dispositivoId, ahora), ct);
+        }
+    }
 }
 
 /// <summary>
@@ -169,8 +181,11 @@ public sealed class ValidarSesion(
     IRepositorioUsuarios usuarios,
     IRepositorioSucursales sucursales,
     ContextoDeOperacion contexto,
-    IReloj reloj)
+    IReloj reloj) : IValidadorDeSesion
 {
+    public Task<Resultado<SesionActual>> ValidarAsync(string? tokenAcceso, CancellationToken cancelacion) =>
+        EjecutarAsync(tokenAcceso, cancelacion);
+
     public async Task<Resultado<SesionActual>> EjecutarAsync(string? tokenAcceso, CancellationToken cancelacion)
     {
         if (!TokenOpaco.TieneForma(tokenAcceso))

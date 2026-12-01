@@ -9,7 +9,7 @@ public enum EstadoSucursal
     /// <summary>No acepta operaciones nuevas y conserva su historia. Se reactiva.</summary>
     Suspendida,
 
-    /// <summary>Sin operación todavía: el negocio no ha definido si es definitiva (IT-004, P5).</summary>
+    /// <summary>Definitiva: conserva su historia en solo lectura, no se edita, no se reactiva y no recibe operaciones (DEC-075).</summary>
     Baja,
 }
 

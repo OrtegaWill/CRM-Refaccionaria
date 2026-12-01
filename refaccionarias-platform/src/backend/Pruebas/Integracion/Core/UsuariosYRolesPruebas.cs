@@ -21,13 +21,14 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
             .EjecutarAsync(organizacion ?? Organizacion, acceso, nombre, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
 
-    private static Task<Resultado<RolDto>> CrearRolAsync(EscenarioDeSesion e, string? nombre, Guid? empresa = null) =>
+    private static Task<Resultado<RolDetalleDto>> CrearRolAsync(EscenarioDeSesion e, string? nombre, Guid? empresa = null) =>
         e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
-            .EjecutarAsync(Organizacion, empresa ?? EscenarioDeSesion.EmpresaId, nombre, OrigenDelCambio.Anonimo, CancellationToken.None));
+            .EjecutarAsync(Organizacion, empresa ?? EscenarioDeSesion.EmpresaId, new DatosDeRol(nombre, null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None));
 
-    private static Task<Resultado<AsignacionRolDto>> AsignarAsync(EscenarioDeSesion e, Guid usuario, Guid rol, TipoDeAlcance tipo, Guid alcance, Guid? organizacion = null) =>
+    private static Task<Resultado<AsignacionRolDto>> AsignarAsync(
+        EscenarioDeSesion e, Guid usuario, Guid rol, TipoDeAlcance tipo, Guid alcance, Guid? organizacion = null, Guid? empresaDeLaSesion = null) =>
         e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>()
-            .EjecutarAsync(organizacion ?? Organizacion, usuario, rol, tipo, alcance, OrigenDelCambio.Anonimo, CancellationToken.None));
+            .EjecutarAsync(organizacion ?? Organizacion, empresaDeLaSesion ?? EscenarioDeSesion.EmpresaId, usuario, rol, tipo, alcance, SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None));
 
     // ---- crear usuario ----
 
@@ -146,20 +147,20 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var usuario = (await CrearAsync(e, "ana")).Valor;
         var admin = new OrigenDelCambio(usuario.Id, null);
 
-        var bloqueado = await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, usuario.Id, admin, CancellationToken.None));
+        var bloqueado = await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, usuario.Id, admin, CancellationToken.None));
         Assert.Equal(EstadoDeUsuario.Bloqueado, bloqueado.Valor.Estado);
         Assert.Equal(2, bloqueado.Valor.Version);
-        Assert.Equal(ErroresCore.CodigoTransicionDeUsuarioInvalida, (await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, usuario.Id, admin, CancellationToken.None))).Error!.Codigo);
+        Assert.Equal(ErroresCore.CodigoTransicionDeUsuarioInvalida, (await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, usuario.Id, admin, CancellationToken.None))).Error!.Codigo);
 
-        var desbloqueado = await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(Organizacion, usuario.Id, admin, CancellationToken.None));
+        var desbloqueado = await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, usuario.Id, admin, CancellationToken.None));
         Assert.Equal(EstadoDeUsuario.Activo, desbloqueado.Valor.Estado);
 
-        var desactivado = await e.EnOperacionAsync(s => s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(Organizacion, usuario.Id, admin, CancellationToken.None));
+        var desactivado = await e.EnOperacionAsync(s => s.GetRequiredService<DesactivarUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, usuario.Id, admin, CancellationToken.None));
         Assert.Equal(EstadoDeUsuario.Desactivado, desactivado.Valor.Estado);
         Assert.Equal("desactivado", await e.ConsultarEscalarAsync<string>("SELECT estado FROM core_usuario"));
         Assert.Equal(usuario.Id.ToString(), await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(actualizado_por) FROM core_usuario"));
         Assert.Equal(4, await e.ConsultarEscalarAsync<int>("SELECT version FROM core_usuario"));
-        Assert.False((await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(Organizacion, usuario.Id, admin, CancellationToken.None))).EsCorrecto);
+        Assert.False((await e.EnOperacionAsync(s => s.GetRequiredService<DesbloquearUsuario>().EjecutarAsync(Organizacion, EscenarioDeSesion.EmpresaId, usuario.Id, admin, CancellationToken.None))).EsCorrecto);
     }
 
     [Fact]
@@ -168,7 +169,7 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         using var e = await NuevoEscenarioAsync();
         var usuario = (await CrearAsync(e, "ana")).Valor;
 
-        var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Guid.NewGuid(), usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
+        var resultado = await e.EnOperacionAsync(s => s.GetRequiredService<BloquearUsuario>().EjecutarAsync(Guid.NewGuid(), EscenarioDeSesion.EmpresaId, usuario.Id, OrigenDelCambio.Anonimo, CancellationToken.None));
 
         Assert.Equal(ErroresCore.CodigoNoExiste, resultado.Error!.Codigo);
         Assert.Equal("activo", await e.ConsultarEscalarAsync<string>("SELECT estado FROM core_usuario"));
@@ -190,7 +191,7 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.False(rol.Valor.EsSemilla);
         Assert.Equal(ErroresCore.CodigoNombreDeRolRepetido, repetido.Error!.Codigo);
         Assert.True(enOtraEmpresa.EsCorrecto);
-        Assert.Equal(2, await e.ContarAsync("core_rol"));
+        Assert.Equal(2, await e.ContarAsync("core_rol", "es_semilla = 0"));
     }
 
     [Fact]
@@ -200,16 +201,15 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         Assert.Equal(ErroresCore.CodigoNoExiste, (await CrearRolAsync(e, "Rol", Guid.NewGuid())).Error!.Codigo);
         Assert.Equal(ErroresCore.CodigoDatosInvalidos, (await CrearRolAsync(e, " ")).Error!.Codigo);
-        Assert.Equal(0, await e.ContarAsync("core_rol"));
+        Assert.Equal(0, await e.ContarAsync("core_rol", "es_semilla = 0"));
     }
 
     // ---- asignaciones ----
 
     [Theory]
-    [InlineData(TipoDeAlcance.Organizacion, "organizacion")]
     [InlineData(TipoDeAlcance.Empresa, "empresa")]
     [InlineData(TipoDeAlcance.Sucursal, "sucursal")]
-    public async Task FR_CORE_004_asignar_un_rol_con_alcance_de_organizacion_empresa_o_sucursal_lo_guarda(TipoDeAlcance tipo, string nombre)
+    public async Task FR_CORE_004_asignar_un_rol_con_alcance_de_empresa_o_sucursal_lo_guarda(TipoDeAlcance tipo, string nombre)
     {
         using var e = await NuevoEscenarioAsync();
         var usuario = (await CrearAsync(e, "ana")).Valor;
@@ -250,7 +250,7 @@ public sealed class UsuariosYRolesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var otra = (await e.EnOperacionAsync(s => s.GetRequiredService<RegistrarOrganizacion>().EjecutarAsync("Otra Organización", OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var otraEmpresa = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearEmpresa>().EjecutarAsync(
             otra.Id, new DatosDeEmpresa("Empresa Ajena", "AJENA1", "USD", "UTC", true), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
-        var otraSucursal = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(otraEmpresa.Id, "AJ", "Sucursal Ajena", OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+        var otraSucursal = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearSucursal>().EjecutarAsync(otra.Id, otraEmpresa.Id, "AJ", "Sucursal Ajena", OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         var usuario = (await CrearAsync(e, "ana")).Valor;
         var usuarioAjeno = (await CrearAsync(e, "ana", organizacion: otra.Id)).Valor;
         var rol = (await CrearRolAsync(e, "Rol")).Valor;

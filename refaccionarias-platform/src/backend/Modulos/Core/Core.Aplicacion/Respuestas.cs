@@ -42,9 +42,26 @@ public sealed record UsuarioDto(
         new(u.Id, u.OrganizacionId, u.NombreAcceso, u.Nombre, u.Estado, u.DebeCambiarContrasena, u.Version);
 }
 
-public sealed record RolDto(Guid Id, Guid EmpresaId, string Nombre, bool EsSemilla, int Version)
+/// <summary>Un rol. <c>EmpresaId</c> es nulo solo en un rol semilla, que es una plantilla de la plataforma.</summary>
+public sealed record RolDto(Guid Id, Guid? EmpresaId, string Nombre, bool EsSemilla, int Version)
 {
     public static RolDto De(Rol r) => new(r.Id, r.EmpresaId, r.Nombre, r.EsSemilla, r.Version);
+}
+
+/// <summary>Un permiso de un rol; <c>Limite</c> nulo significa sin límite.</summary>
+public sealed record PermisoDeRolDto(string Permiso, decimal? Limite);
+
+/// <summary>Un rol con su conjunto de permisos.</summary>
+public sealed record RolDetalleDto(Guid Id, Guid? EmpresaId, string Nombre, bool EsSemilla, int Version, IReadOnlyList<PermisoDeRolDto> Permisos)
+{
+    public static RolDetalleDto De(Rol r, IEnumerable<ConcesionDeRol> permisos) =>
+        new(r.Id, r.EmpresaId, r.Nombre, r.EsSemilla, r.Version, [.. permisos.Select(p => new PermisoDeRolDto(p.Permiso, p.Limite))]);
+}
+
+/// <summary>Una entrada del catálogo de permisos (<c>GET /core/permisos</c>).</summary>
+public sealed record PermisoDto(string Codigo, string Modulo, string Descripcion, bool AdmiteLimite)
+{
+    public static PermisoDto De(Permiso p) => new(p.Codigo, p.Modulo, p.Descripcion, p.AdmiteLimite);
 }
 
 public sealed record AsignacionRolDto(Guid Id, Guid UsuarioId, Guid RolId, TipoDeAlcance TipoAlcance, Guid AlcanceId)

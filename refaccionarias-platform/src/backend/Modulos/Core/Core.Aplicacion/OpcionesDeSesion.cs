@@ -30,6 +30,14 @@ public sealed class OpcionesDeSesion
     /// <summary>Valor de prueba (IT-005 P7); la política definitiva es un parámetro de SPEC-CORE-002.</summary>
     public int LongitudMinimaContrasena { get; set; } = PoliticaDeContrasena.LongitudMinimaPorOmision;
 
+    /// <summary>Rechazos de acceso que una terminal puede dejar escritos en cada ventana (IT-005, m1). Valor de prueba.</summary>
+    public int RechazosPorVentana { get; set; } = 20;
+
+    /// <summary>Largo de la ventana del límite de rechazos, en segundos. Valor de prueba.</summary>
+    public int VentanaDeRechazosSegundos { get; set; } = 60;
+
+    public TimeSpan VentanaDeRechazos => TimeSpan.FromSeconds(VentanaDeRechazosSegundos);
+
     public TimeSpan VidaAcceso => TimeSpan.FromMinutes(VidaAccesoMinutos);
 
     public TimeSpan VidaRenovacion => TimeSpan.FromMinutes(VidaRenovacionMinutos);
@@ -63,6 +71,16 @@ public sealed class OpcionesDeSesion
         if (LongitudMinimaContrasena < 1 || LongitudMinimaContrasena > PoliticaDeContrasena.LongitudMaxima)
         {
             problemas.Add($"{Seccion}:LongitudMinimaContrasena debe estar entre 1 y {PoliticaDeContrasena.LongitudMaxima}.");
+        }
+
+        if (RechazosPorVentana < 1)
+        {
+            problemas.Add($"{Seccion}:RechazosPorVentana debe ser al menos 1.");
+        }
+
+        if (VentanaDeRechazosSegundos < 1)
+        {
+            problemas.Add($"{Seccion}:VentanaDeRechazosSegundos debe ser al menos 1.");
         }
 
         return problemas;

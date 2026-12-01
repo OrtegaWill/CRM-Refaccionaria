@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.Options;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -27,7 +28,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IConsultaSalud, ConsultaSaludMySql>();
         servicios.AgregarRepositoriosDeCore();
 
-        // Casos de uso y consultas (SPEC-CORE-001, paso 2). Sin rutas HTTP hasta que existan sesión y permisos (IT-004, P2).
+        // Casos de uso y consultas (SPEC-CORE-001, pasos 2 a 6).
         servicios.AddScoped<RegistrarOrganizacion>();
         servicios.AddScoped<CrearEmpresa>();
         servicios.AddScoped<EditarEmpresa>();
@@ -35,7 +36,10 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<EditarSucursal>();
         servicios.AddScoped<SuspenderSucursal>();
         servicios.AddScoped<ReactivarSucursal>();
+        servicios.AddScoped<DarDeBajaSucursal>();
         servicios.AddScoped<ConsultasDeOrganizacion>();
+        servicios.AddScoped<ConsultasDeUsuarios>();
+        servicios.AddScoped<ConsultasDeRoles>();
         servicios.AddScoped<ISucursales, ConsultaDeSucursales>();
 
         // Usuarios y sesión (SPEC-CORE-001, paso 3). Los valores de la sesión llegan por configuración y se validan al arrancar.
@@ -45,8 +49,14 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<BloquearUsuario>();
         servicios.AddScoped<DesbloquearUsuario>();
         servicios.AddScoped<DesactivarUsuario>();
+        servicios.AddScoped<ReactivarUsuario>();
+        servicios.AddScoped<EditarUsuario>();
         servicios.AddScoped<CrearRol>();
+        servicios.AddScoped<EditarRol>();
+        servicios.AddScoped<CopiarRol>();
         servicios.AddScoped<AsignarRol>();
+        servicios.AddScoped<QuitarAsignacion>();
+        servicios.AddScoped<GuardiaDeAdministradores>();
         servicios.AddScoped<CambiarContrasena>();
         servicios.AddScoped<IniciarSesion>();
         servicios.AddScoped<RenovarSesion>();
@@ -55,6 +65,15 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<ConsultarHistorialDeAccesos>();
         servicios.AddScoped<ContextoDeOperacion>();
         servicios.AddScoped<IContextoOperacion>(proveedor => proveedor.GetRequiredService<ContextoDeOperacion>());
+
+        // Canal de peticiones (SPEC-CORE-001, paso 4): lo que el anfitrión usa en cada petición, por contrato. El paso «módulo
+        // habilitado» deja pasar todo hasta SPEC-CORE-002, que registra la suya antes que esta (TryAdd no la pisa).
+        servicios.AddScoped<IValidadorDeSesion>(proveedor => proveedor.GetRequiredService<ValidarSesion>());
+        servicios.AddScoped<IPermisos, PermisosDeLaSesion>();
+        servicios.TryAddScoped<IModulosHabilitados, TodosLosModulosHabilitados>();
+
+        // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).
+        servicios.AddSingleton<LimitadorDeRechazos>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -66,6 +85,9 @@ public sealed class CoreModulo : IModulo
             .SinSesion();
 
         RutasDeSesion.Mapear(grupo);
+        RutasDeEmpresasYSucursales.Mapear(grupo);
+        RutasDeUsuarios.Mapear(grupo);
+        RutasDeRoles.Mapear(grupo);
     }
 
     /// <summary>

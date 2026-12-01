@@ -75,6 +75,12 @@ public class ValidadorModulosPruebas
         Assert.True(AccesoRuta.ConPermiso("core.x.leer").EsValido);
         Assert.True(AccesoRuta.SinSesionExpresa.EsValido);
         Assert.False(new AccesoRuta("core.x.leer", true).EsValido);
+        Assert.True(AccesoRuta.ConSesionSola(permiteConCambioPendiente: false).EsValido);
+        Assert.True(AccesoRuta.ConSesionSola(permiteConCambioPendiente: true).EsValido);
+        Assert.False(new AccesoRuta("core.x.leer", false, SoloSesion: true).EsValido);
+        Assert.False(new AccesoRuta(null, true, SoloSesion: true).EsValido);
+        Assert.False(new AccesoRuta("core.x.leer", false, PermiteConCambioDeContrasenaPendiente: true).EsValido);
+        Assert.False((AccesoRuta.SinSesionExpresa with { PermiteConCambioDeContrasenaPendiente = true }).EsValido);
     }
 
     [Fact]

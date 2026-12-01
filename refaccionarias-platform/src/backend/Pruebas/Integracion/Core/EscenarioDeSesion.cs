@@ -129,8 +129,17 @@ public sealed class EscenarioDeSesion : IDisposable
 
     public IServiceProvider Servicios => _fabrica.Services;
 
+    /// <param name="mysql">MySQL desechable de la prueba.</param>
+    /// <param name="rutaMigraciones">Carpeta de los guiones reales del producto.</param>
+    /// <param name="ajustes">Configuración que se suma o sustituye a la del escenario.</param>
+    /// <param name="modulos">Módulos de prueba que el anfitrión carga además de CORE.</param>
+    /// <param name="servicios">Servicios de prueba que se registran después de los del escenario (por ejemplo, otro paso «módulo habilitado»).</param>
     public static async Task<EscenarioDeSesion> CrearAsync(
-        MySqlDesechable mysql, string rutaMigraciones, IReadOnlyDictionary<string, string?>? ajustes = null)
+        MySqlDesechable mysql,
+        string rutaMigraciones,
+        IReadOnlyDictionary<string, string?>? ajustes = null,
+        Plataforma.Compartido.Modulos.IModulo[]? modulos = null,
+        Action<IServiceCollection>? servicios = null)
     {
         var cadena = await mysql.CrearBaseVaciaAsync();
         var reloj = new RelojAjustable(new DateTimeOffset(2026, 11, 30, 12, 0, 0, TimeSpan.Zero));
@@ -152,7 +161,7 @@ public sealed class EscenarioDeSesion : IDisposable
             configuracion[clave] = valor;
         }
 
-        var fabrica = new FabricaAnfitrion()
+        var fabrica = new FabricaAnfitrion(modulos ?? [])
             .ConConfiguracion(configuracion)
             .ConServicios(s =>
             {
@@ -164,6 +173,7 @@ public sealed class EscenarioDeSesion : IDisposable
                 var real = Type.GetType("Plataforma.Core.Infraestructura.Repositorios.RepositorioSesiones, Plataforma.Core.Infraestructura", throwOnError: true)!;
                 s.AddScoped<IRepositorioSesiones>(proveedor => new RepositorioDeSesionesConChoque(
                     (IRepositorioSesiones)ActivatorUtilities.CreateInstance(proveedor, real), choque, cadena));
+                servicios?.Invoke(s);
             });
         var registro = fabrica.Registro;
         var escenario = new EscenarioDeSesion(fabrica, cadena, reloj, verificador, registro, choque); // arranca el anfitrión y migra
@@ -196,24 +206,37 @@ public sealed class EscenarioDeSesion : IDisposable
         return await trabajo(alcance.ServiceProvider);
     }
 
-    /// <summary>Crea un usuario, un rol propio y una asignación del rol con el alcance indicado. Devuelve el usuario.</summary>
+    /// <summary>
+    /// Crea un usuario, un rol propio (de <paramref name="empresaDelRol"/>, por omisión la empresa uno) y una asignación del rol con
+    /// el alcance indicado. Devuelve el usuario. El rol no concede permisos: sirve para iniciar sesión, no para administrar.
+    /// </summary>
     public async Task<UsuarioDto> CrearUsuarioAsync(
-        string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null)
+        string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null, Guid? empresaDelRol = null)
     {
         var usuario = (await EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
             .EjecutarAsync(OrganizacionId, nombreAcceso, "Persona " + nombreAcceso, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         if (alcance is { } tipo)
         {
             var rol = (await EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
-                .EjecutarAsync(OrganizacionId, EmpresaId, "rol-" + nombreAcceso, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, new DatosDeRol("rol-" + nombreAcceso, null), SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
             var id = alcanceId ?? tipo switch
             {
                 TipoDeAlcance.Organizacion => OrganizacionId,
                 TipoDeAlcance.Empresa => EmpresaId,
                 _ => SucursalId,
             };
+            if (tipo == TipoDeAlcance.Organizacion)
+            {
+                // DEC-080: ya no se puede asignar un rol de empresa con alcance de organización. La fila se siembra a mano para
+                // seguir probando que la evaluación cubre ese alcance en un dato anterior a la regla.
+                await EjecutarAsync(
+                    "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+                    + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), UUID_TO_BIN('{rol.Id}'), 'organizacion', UUID_TO_BIN('{id}'), UTC_TIMESTAMP(3))");
+                return usuario;
+            }
+
             var asignada = await EnOperacionAsync(s => s.GetRequiredService<AsignarRol>()
-                .EjecutarAsync(OrganizacionId, usuario.Id, rol.Id, tipo, id, OrigenDelCambio.Anonimo, CancellationToken.None));
+                .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, usuario.Id, rol.Id, tipo, id, SolicitanteDePrueba.Total, OrigenDelCambio.Anonimo, CancellationToken.None));
             Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
         }
 
@@ -250,9 +273,14 @@ public sealed class EscenarioDeSesion : IDisposable
         return Cliente.SendAsync(peticion);
     }
 
-    public Task<HttpResponseMessage> CerrarPorHttpAsync(string? tokenAcceso)
+    public Task<HttpResponseMessage> CerrarPorHttpAsync(string? tokenAcceso, string? dispositivo = LaDeDesarrollo)
     {
         var peticion = new HttpRequestMessage(HttpMethod.Delete, "/api/v1/core/sesiones");
+        if (Terminal(dispositivo) is { } terminal)
+        {
+            peticion.Headers.Add("X-Dispositivo", terminal);
+        }
+
         if (tokenAcceso is not null)
         {
             peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + tokenAcceso);

@@ -53,16 +53,19 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Los contratos detallados de cada op
 
 `codigo` es el identificador de la regla de negocio cuando aplica; así la respuesta es trazable a `reglas-negocio.md`.
 
-Valores de `tipo` (SC-002; los tres últimos, IT-005 y DEC-083):
+Valores de `tipo` (SC-002; `autenticacion`, `acceso-denegado` y `peticion-mal-formada`, IT-005 y DEC-083; `no-encontrado`, `metodo-no-permitido` y `conflicto`, IT-011):
 
 | `tipo` | Cuándo | `codigo` |
 |---|---|---|
-| `regla-negocio` | 422 por una regla incumplida | El de la regla (`BR-…`) |
+| `regla-negocio` | 422 por una regla incumplida | El de la regla (`BR-…`). En CORE (IT-011): `core.datos_invalidos`, `core.asignacion.repetida`, `core.asignacion.fuera_de_la_empresa`, `core.empresa.identificador_fiscal_repetido`, `core.empresa.ultimo_administrador`, `core.organizacion.nombre_repetido`, `core.rol.escalada_de_permisos`, `core.rol.nombre_repetido`, `core.rol.permiso_desconocido`, `core.sucursal.codigo_repetido`, `core.sucursal.es_la_de_la_sesion`, `core.sucursal.suspension_impedida`, `core.usuario.nombre_acceso_repetido`, `core.usuario.contrasena_actual_incorrecta`, `core.usuario.bloqueo_temporal` |
 | `requiere-autorizacion` | 428 | Ver la sección siguiente |
 | `error-interno` | 500: falla no controlada del servidor | `ERR-INTERNO` |
 | `autenticacion` | 401: credenciales o acceso no válidos, o sesión no válida. Es la misma respuesta para un usuario inexistente, una contraseña mala, una cuenta bloqueada o sin asignación, para no revelar quién existe | `core.sesion.credenciales_o_acceso_no_validos`, `core.sesion.no_valida` |
-| `acceso-denegado` | 403: terminal ausente, no reconocida o no activa | `core.sesion.dispositivo_no_autorizado` |
+| `acceso-denegado` | 403: terminal ausente, no reconocida o no activa; sin el permiso de la ruta (sin nombrarlo); contraseña pendiente de cambio; módulo deshabilitado | `core.sesion.dispositivo_no_autorizado`, `core.permiso.denegado`, `core.sesion.debe_cambiar_contrasena`, `core.modulo.deshabilitado` |
 | `peticion-mal-formada` | 400: cuerpo o parámetros ilegibles | `core.peticion_mal_formada` |
+| `no-encontrado` | 404: el recurso no existe o es de otra empresa u organización (misma respuesta, para no revelar existencia); ruta inexistente | `core.no_existe`, `core.ruta.no_existe` |
+| `metodo-no-permitido` | 405: la ruta existe con otro método; lleva el encabezado `Allow` | `core.ruta.metodo_no_permitido` |
+| `conflicto` | 409: versión obsoleta o transición de estado no válida | `core.version_obsoleta`, `core.sucursal.transicion_invalida`, `core.usuario.transicion_invalida`, `core.rol.semilla_no_editable` |
 
 Un `error-interno` lleva un mensaje genérico y la correlación; nunca trazas, consultas, cadenas de conexión ni versiones. El detalle queda en el registro técnico, localizable por la correlación.
 
@@ -85,10 +88,13 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/core/sesiones` | `POST` iniciar; `POST /renovar`; `DELETE` cerrar. Encabezados: `X-Dispositivo` (token de la terminal) y `Authorization: Bearer` (token de acceso, en `DELETE`). Las respuestas con tokens llevan `Cache-Control: no-store`. Los tokens son opacos y se guardan solo como resumen (IT-005) | — |
-| `/core/organizacion`, `/core/empresas`, `/core/sucursales` | `GET`, `POST`, `PUT`; `POST /{id}/suspender`, `/reactivar` | `core.sucursal.administrar` |
-| `/core/usuarios` | `GET`, `POST`, `PUT`; `POST /{id}/bloquear`, `/asignaciones` | `core.usuario.administrar` |
-| `/core/roles`, `/core/permisos` | `GET`, `POST`, `PUT` | `core.rol.administrar` |
+| `/core/sesiones` | `POST` iniciar; `POST /renovar`; `DELETE` cerrar. Encabezados: `X-Dispositivo` (token de la terminal) y `Authorization: Bearer` (token de acceso, en `DELETE`). Las respuestas con tokens llevan `Cache-Control: no-store`. Los tokens son opacos y se guardan solo como resumen (IT-005). `GET /permisos`: permisos de la sesión, `{ "permisos": [ { "permiso", "limite" } ] }`. `POST /contrasena`: `{ "contrasenaActual", "contrasenaNueva" }`, responde 204 y cierra las demás sesiones. `DELETE`, `GET /permisos` y `POST /contrasena` exigen sesión y `X-Dispositivo`, y siguen disponibles con la contraseña pendiente (IT-011) | Iniciar y renovar, sin sesión; las demás, sesión |
+| `/core/organizacion` | `GET` (sin edición) | `core.sucursal.administrar` |
+| `/core/empresas` | `GET` (solo la de la sesión), `POST`; `GET`, `PUT /{id}`. Sin suspender ni dar de baja (DEC-075, DEC-099) | `core.sucursal.administrar` |
+| `/core/sucursales` | `GET` (paginado), `POST`; `GET`, `PUT /{id}`; `POST /{id}/suspender`, `/reactivar`, `/baja` (definitiva, DEC-075). No se suspende ni se da de baja la de la sesión (DEC-091) | `core.sucursal.administrar` |
+| `/core/usuarios` | `GET ?estado&pagina&tamano`, `POST`; `GET`, `PUT /{id}`; `POST /{id}/bloquear`, `/desbloquear`, `/desactivar`, `/reactivar`; `GET`, `POST /{id}/asignaciones`; `DELETE /{id}/asignaciones/{asignacionId}`. Solo usuarios de la empresa de la sesión (DEC-091); las asignaciones listadas se acotan a esa empresa | `core.usuario.administrar` |
+| `/core/roles` | `GET` (los de la empresa y los semilla), `POST`; `GET`, `PUT /{id}`; `POST /{id}/copiar`. El semilla no se edita; nadie concede lo que no tiene (DEC-091) | `core.rol.administrar` |
+| `/core/permisos` | `GET` | `core.rol.administrar` |
 | `/core/autorizaciones` | `GET` pendientes; `POST /{id}/aprobar`, `/rechazar` | El de la acción |
 | `/core/bitacora` | `GET` con filtros | `core.bitacora.consultar` |
 | `/core/parametros` | `GET`, `PUT` | `core.parametro.editar` |
@@ -98,6 +104,8 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
 | `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
 | `/core/salud` | `GET` | Sin sesión; sin datos de negocio. Responde 200 siempre que el servidor atiende, con `estado` (`ok` o `degradado`), `servidor` y `baseDatos` (`ok` o `no-disponible`). Con la base caída el código sigue siendo 200 y `estado` es `degradado`: quien consulta debe leer el cuerpo (SC-002) |
+
+Notas de IT-011: las listas responden `{ datos, pagina, tamano, total }` con tamaño máximo 200; `PUT` exige `version`; los valores enumerados viajan como texto en camelCase (por ejemplo, `tipoAlcance: "sucursal"`); la idempotencia (`Idempotency-Key`) llega con SPEC-CORE-002.
 | `/syn/dispositivos` | `GET`, `POST`; `POST /{id}/codigo`, `/bloquear`, `/reactivar` | `syn.dispositivo.administrar` |
 | `/syn/enrolamiento` | `POST` (código) | Sin sesión |
 
