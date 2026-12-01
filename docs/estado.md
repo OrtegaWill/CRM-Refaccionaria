@@ -16,7 +16,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-015 Política de acceso completa (servidor) | programador-1 | `iter/IT-015-politica-acceso` | `/root/wt/IT-015` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/core/` | 2026-11-30 |
-| IT-016 Administración de CORE en la interfaz (encadenada sobre IT-014) | programador-2 | `iter/IT-016-administracion-ui` | `/root/wt/IT-016` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/`, `LEEME.md` | 2026-11-30 |
+| IT-016 Administración de CORE en la interfaz (rechazada por el bundle; en corrección) | programador-2 | `iter/IT-016-administracion-ui` | `/root/wt/IT-016` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/`, `LEEME.md`, `package.json`, `angular.json` | 2026-11-30 |
 | IT-017 SYN-001a en la interfaz: PC con par de claves (encadenada sobre IT-016) | programador-2 | `iter/IT-017-pc-claves-ui` | `/root/wt/IT-017` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md`; `package.json` y `angular.json` solo para el bundle | 2026-11-30 |
 
 ## Iteraciones cerradas

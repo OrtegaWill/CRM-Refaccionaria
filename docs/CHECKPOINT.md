@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-014 integrada. IT-016 en revisión (pull request 15). IT-017 lanzada (interfaz de SYN-001a, contrato primero). IT-015 en programación. SPEC-SYN-001 actualizada con SC-010. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-016 rechazada (bundle de 598 kB, CI roja); programador-2 la corrige con IT-017 en pausa. IT-015 en programación. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -248,8 +248,8 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-016 Administración de CORE en la interfaz | programador-2 | Terminada (`ee1edb2`); en revisión (pull request 15) | `iter/IT-016-administracion-ui` |
-  | IT-017 SYN-001a en la interfaz (PC con par de claves) | programador-2 | Programando, encadenada sobre IT-016 | `iter/IT-017-pc-claves-ui` (`/root/wt/IT-017`) |
+  | IT-016 Administración de CORE en la interfaz | programador-2 | **Rechazada** por el revisor: el bundle inicial excede 500 kB y la CI del frontend falla; en corrección (pull request 15) | `iter/IT-016-administracion-ui` |
+  | IT-017 SYN-001a en la interfaz (PC con par de claves) | programador-2 | En pausa mientras se corrige IT-016; luego continúa | `iter/IT-017-pc-claves-ui` (`/root/wt/IT-017`) |
   | IT-015 Política de acceso completa (servidor) | programador-1 | Programando | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
