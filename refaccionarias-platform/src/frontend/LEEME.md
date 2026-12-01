@@ -215,11 +215,12 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance (hasta IT-014)
+## Fuera de alcance (actualizado en IT-019)
 
-Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas de
-Administración (hoy una página provisional), activación de la PC con par de claves (SYN-001a), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
-punta.
+Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas del POS y de los demás
+módulos, y pruebas de punta a punta. Ya existen: la administración de CORE (IT-016), los intentos restantes al
+desbloquear y la contraseña temporal (IT-015 e IT-019) y la activación de la PC con par de claves (IT-017; la bandera
+`pcConParDeClaves` sigue apagada hasta que el servidor de SYN-001a esté integrado).
 
 ## Administración de CORE (IT-016)
 

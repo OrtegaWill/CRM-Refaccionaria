@@ -227,7 +227,7 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
         expect(indices.length).toBeLessThan(40);
         expect(
           Math.min(...indices),
-          `DIAG so=${process.platform} scrollTop=${visor.scrollTop} ch=${visor.clientHeight} n=${indices.length} min=${indices[0]} max=${indices.at(-1)}`,
+          `DIAG scrollTop=${visor.scrollTop} ch=${visor.clientHeight} n=${indices.length} min=${indices[0]} max=${indices.at(-1)}`,
         ).toBeGreaterThan(4000);
       });
     });

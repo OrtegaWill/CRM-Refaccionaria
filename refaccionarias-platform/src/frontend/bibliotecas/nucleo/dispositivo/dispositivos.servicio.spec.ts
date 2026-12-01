@@ -154,7 +154,7 @@ describe('DispositivosServicio (IT-017, SPEC-SYN-001 §5)', () => {
   });
 
   describe('indicador de central (GET /syn/estado)', () => {
-    it('AC-SYN-03: guarda `central` tal como llega', async () => {
+    it('IT-017, alcance 5: guarda `central` tal como llega', async () => {
       const { central, ctl } = preparar();
       const p = central.consultar();
       const r = ctl.expectOne(`${API}/syn/estado`);

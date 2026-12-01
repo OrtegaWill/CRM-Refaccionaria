@@ -138,7 +138,7 @@ describe('Aplicación con la bandera pcConParDeClaves (IT-017)', () => {
       return m;
     }
 
-    it('AC-SYN-03: consulta GET /syn/estado y muestra «Central no configurado» sin alarma', async () => {
+    it('IT-017, alcance 5: consulta GET /syn/estado y muestra «Central no configurado» sin alarma', async () => {
       const m = await conCascaron();
       const q = await esperarPeticion(m.ctl, `${API}/syn/estado`);
       expect(q.request.headers.get('X-Dispositivo')).toBe('pc-propia');
