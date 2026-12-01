@@ -1,9 +1,12 @@
 import { Component } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
+import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import {
   AtajosServicio,
+  CapturaServicio,
   ConexionServicio,
+  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
   MENSAJE_CREDENCIALES,
   SesionServicio,
   TemaServicio,
@@ -422,6 +425,320 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       TestBed.inject(SesionServicio).bloquear();
       f.detectChanges();
       expect(await violacionesAxe(el.querySelector('app-pantalla-bloqueo')!)).toEqual([]);
+    });
+  });
+
+  describe('reautenticación sin perder lo capturado (IT-013; DEC-088 a)', () => {
+    async function venciendo() {
+      const m = await montar();
+      await TestBed.inject(Router).navigateByUrl('/captura');
+      m.f.detectChanges();
+      const entrada = m.el.querySelector('main input') as HTMLInputElement;
+      entrada.focus();
+      entrada.value = 'Venta en curso: 3 balatas';
+      entrada.dispatchEvent(new Event('input'));
+      // Una petición cualquiera recibe 401 y la renovación se rechaza: venció la sesión.
+      TestBed.inject(HttpClient)
+        .get(`${API}/core/avisos`)
+        .subscribe({ error: () => undefined });
+      m.ctl.expectOne(`${API}/core/avisos`).flush(null, { status: 401, statusText: 'x' });
+      await tick();
+      m.ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
+      await tick();
+      m.f.detectChanges();
+      return { ...m, entrada };
+    }
+    const escribirYEnviar = (f: { detectChanges(): void }, el: HTMLElement, texto: string) => {
+      const campo = el.querySelector('app-pantalla-bloqueo input') as HTMLInputElement;
+      campo.value = texto;
+      campo.dispatchEvent(new Event('input'));
+      f.detectChanges();
+      el.querySelector('app-pantalla-bloqueo form')!.dispatchEvent(
+        new Event('submit', { cancelable: true }),
+      );
+    };
+
+    it('criterio 2: un 401 sin renovación pide la contraseña; el campo, lo escrito y las zonas siguen, inert', async () => {
+      const { el, entrada } = await venciendo();
+      const sesion = TestBed.inject(SesionServicio);
+      expect(sesion.estado()).toBe('reautenticacion');
+      const pantalla = el.querySelector('app-pantalla-bloqueo [role="dialog"]')!;
+      expect(pantalla.textContent).toContain('Tu sesión terminó');
+      expect(pantalla.getAttribute('aria-modal')).toBe('true');
+      expect(document.activeElement).toBe(pantalla.querySelector('input'));
+      for (const zona of ['header', 'nav', 'main', 'footer']) {
+        expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
+      }
+      expect(el.querySelector('main input')).toBe(entrada);
+      expect(entrada.value).toBe('Venta en curso: 3 balatas');
+    });
+
+    it('criterio 2: la contraseña mala mantiene la pantalla con el mensaje uniforme', async () => {
+      const { f, el, ctl } = await venciendo();
+      escribirYEnviar(f, el, 'mala');
+      ctl.expectOne(`${API}/core/sesiones`).flush({}, { status: 401, statusText: 'x' });
+      await tick();
+      f.detectChanges();
+      expect(el.querySelector('app-pantalla-bloqueo ui-aviso')?.textContent?.trim()).toBe(
+        MENSAJE_CREDENCIALES,
+      );
+      expect(TestBed.inject(SesionServicio).estado()).toBe('reautenticacion');
+      expect((el.querySelector('app-pantalla-bloqueo input') as HTMLInputElement).value).toBe('');
+    });
+
+    it('criterio 3: la contraseña correcta devuelve al trabajo, con el mismo campo, el mismo texto y el foco', async () => {
+      const { f, el, ctl, entrada, dialogo, pulsar } = await venciendo();
+      escribirYEnviar(f, el, 'secreta-123');
+      const nueva = ctl.expectOne(`${API}/core/sesiones`);
+      expect(nueva.request.body).toEqual({ nombreAcceso: 'ana', contrasena: 'secreta-123' });
+      nueva.flush(respuestaDeInicio(2));
+      await tick();
+      f.detectChanges();
+      ctl.expectNone((r) => r.method === 'DELETE');
+      expect(TestBed.inject(SesionServicio).estado()).toBe('activa');
+      expect(el.querySelector('app-pantalla-bloqueo')).toBeNull();
+      expect(el.querySelector('main input')).toBe(entrada);
+      expect(entrada.value).toBe('Venta en curso: 3 balatas');
+      expect(document.activeElement).toBe(entrada);
+      expect(el.querySelector('main')?.hasAttribute('inert')).toBe(false);
+      pulsar('k', { ctrlKey: true });
+      await tick();
+      expect(dialogo()).not.toBeNull();
+    });
+
+    it('con la pantalla de reautenticación puesta, Ctrl K no abre nada', async () => {
+      const { pulsar, dialogo } = await venciendo();
+      expect(pulsar('k', { ctrlKey: true }).defaultPrevented).toBe(false);
+      await tick();
+      expect(dialogo()).toBeNull();
+    });
+
+    it('si vence estando bloqueada, es la misma pantalla con otro texto: no se pierde el foco previo', async () => {
+      const { f, el, entrada } = await venciendo();
+      TestBed.inject(SesionServicio).bloquear(); // ya vencida: no hace nada
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('reautenticacion');
+      expect(el.querySelectorAll('app-pantalla-bloqueo')).toHaveLength(1);
+      expect(entrada.value).toBe('Venta en curso: 3 balatas');
+    });
+
+    it('vencer desde el bloqueo conserva la instancia de la pantalla', async () => {
+      const { f, el } = await montar();
+      const sesion = TestBed.inject(SesionServicio);
+      sesion.bloquear();
+      f.detectChanges();
+      const antes = el.querySelector('app-pantalla-bloqueo');
+      expect(antes?.textContent).toContain('Pantalla bloqueada');
+      sesion.vencer();
+      f.detectChanges();
+      expect(el.querySelector('app-pantalla-bloqueo')).toBe(antes);
+      expect(antes?.textContent).toContain('Tu sesión terminó');
+    });
+
+    it('axe: la pantalla de reautenticación, sin violaciones', async () => {
+      const { el } = await venciendo();
+      expect(await violacionesAxe(el.querySelector('app-pantalla-bloqueo')!)).toEqual([]);
+    });
+  });
+
+  describe('cierre de sesión explícito (IT-013, criterio 4)', () => {
+    async function conCaptura(hay: boolean) {
+      const m = await montar();
+      await TestBed.inject(Router).navigateByUrl('/captura');
+      m.f.detectChanges();
+      const entrada = m.el.querySelector('main input') as HTMLInputElement;
+      entrada.value = 'Cliente pidió factura';
+      entrada.dispatchEvent(new Event('input'));
+      TestBed.inject(CapturaServicio).registrar(() => hay && entrada.value !== '');
+      const salir = m.el.querySelector(
+        'header button[aria-label="Cerrar sesión"]',
+      ) as HTMLButtonElement;
+      return { ...m, entrada, salir };
+    }
+    const confirmacion = (el: HTMLElement) =>
+      el.querySelector('app-confirmar-cierre [role="alertdialog"]') as HTMLElement | null;
+
+    it('con captura pregunta antes de cerrar; seguir trabajando no pierde nada y devuelve el foco', async () => {
+      const { f, el, entrada, salir } = await conCaptura(true);
+      salir.focus();
+      salir.click();
+      f.detectChanges();
+      const c = confirmacion(el)!;
+      expect(c).not.toBeNull();
+      expect(c.getAttribute('aria-modal')).toBe('true');
+      expect(TestBed.inject(SesionServicio).estado()).toBe('activa');
+      expect(document.activeElement?.textContent?.trim()).toBe('Seguir trabajando');
+      expect(el.querySelector('main')?.hasAttribute('inert')).toBe(true);
+      (document.activeElement as HTMLElement).click();
+      f.detectChanges();
+      await tick();
+      f.detectChanges();
+      expect(confirmacion(el)).toBeNull();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('activa');
+      expect(el.querySelector('main input')).toBe(entrada);
+      expect(entrada.value).toBe('Cliente pidió factura');
+      expect(el.querySelector('main')?.hasAttribute('inert')).toBe(false);
+      expect(document.activeElement).toBe(salir);
+    });
+
+    it('Esc cancela la confirmación', async () => {
+      const { f, el, salir } = await conCaptura(true);
+      salir.click();
+      f.detectChanges();
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+      f.detectChanges();
+      expect(confirmacion(el)).toBeNull();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('activa');
+    });
+
+    it('confirmar descarta lo capturado: se cierra la sesión', async () => {
+      const { f, el, ctl, salir } = await conCaptura(true);
+      salir.click();
+      f.detectChanges();
+      const botones = Array.from(confirmacion(el)!.querySelectorAll('button'));
+      botones.find((b) => b.textContent?.includes('descartar'))!.click();
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('sin-sesion');
+      ctl.expectOne((r) => r.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+    });
+
+    it('sin captura no pregunta: cierra de inmediato', async () => {
+      const { f, el, ctl, salir } = await conCaptura(false);
+      salir.click();
+      f.detectChanges();
+      expect(confirmacion(el)).toBeNull();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('sin-sesion');
+      ctl.expectOne((r) => r.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+    });
+
+    it('desde la pantalla de sesión vencida también pregunta, y seguir trabajando la conserva', async () => {
+      const { f, el, entrada } = await conCaptura(true);
+      TestBed.inject(SesionServicio).vencer();
+      f.detectChanges();
+      const cerrar = Array.from(el.querySelectorAll('app-pantalla-bloqueo button')).find((b) =>
+        b.textContent?.includes('Cerrar sesión'),
+      ) as HTMLButtonElement;
+      cerrar.click();
+      f.detectChanges();
+      expect(confirmacion(el)).not.toBeNull();
+      expect(el.querySelector('app-pantalla-bloqueo')?.hasAttribute('inert')).toBe(true);
+      (confirmacion(el)!.querySelector('button') as HTMLButtonElement).click();
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('reautenticacion');
+      expect(el.querySelector('app-pantalla-bloqueo')?.hasAttribute('inert')).toBe(false);
+      expect(entrada.value).toBe('Cliente pidió factura');
+    });
+
+    it('axe: la confirmación, sin violaciones', async () => {
+      const { f, el, salir } = await conCaptura(true);
+      salir.click();
+      f.detectChanges();
+      expect(await violacionesAxe(confirmacion(el)!)).toEqual([]);
+    });
+  });
+
+  describe('cambio de contraseña obligatorio (IT-013, criterio 5)', () => {
+    async function conCambio(entorno: Record<string, unknown> = {}) {
+      const ctl = configurar([{ path: '**', component: Captura }], entorno);
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'provisional');
+      ctl
+        .expectOne(`${API}/core/sesiones`)
+        .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+      await p;
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      await tick();
+      f.detectChanges();
+      return { f, el: f.nativeElement as HTMLElement, ctl };
+    }
+    const enviar = (el: HTMLElement, nueva: string, repetida = nueva) => {
+      const campos = el.querySelectorAll<HTMLInputElement>('app-cambio-contrasena input');
+      campos[0].value = nueva;
+      campos[0].dispatchEvent(new Event('input'));
+      campos[1].value = repetida;
+      campos[1].dispatchEvent(new Event('input'));
+      el.querySelector('app-cambio-contrasena form')!.dispatchEvent(
+        new Event('submit', { cancelable: true }),
+      );
+    };
+
+    it('con debeCambiarContrasena se muestra la pantalla y se bloquea el resto', async () => {
+      const { el } = await conCambio();
+      const pantalla = el.querySelector('app-cambio-contrasena [role="dialog"]')!;
+      expect(pantalla).not.toBeNull();
+      expect(pantalla.getAttribute('aria-modal')).toBe('true');
+      expect(pantalla.textContent).toContain('Cambia tu contraseña');
+      for (const zona of ['header', 'nav', 'main', 'footer']) {
+        expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
+      }
+      expect(pantalla.contains(document.activeElement)).toBe(true);
+    });
+
+    it('con la bandera apagada no hay formulario ni llamada: dice que el administrador debe cambiarla', async () => {
+      const { el, ctl } = await conCambio();
+      expect(el.querySelector('app-cambio-contrasena input')).toBeNull();
+      expect(el.querySelector('app-cambio-contrasena [data-sin-ruta]')?.textContent).toContain(
+        MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+      );
+      ctl.expectNone(() => true);
+    });
+
+    it('sin la bandera de cambio, una sesión normal no muestra la pantalla', async () => {
+      const { el } = await montar();
+      expect(el.querySelector('app-cambio-contrasena')).toBeNull();
+    });
+
+    it('con la bandera encendida valida de 4 a 8 caracteres en el cliente, sin llamar al servidor', async () => {
+      const { f, el, ctl } = await conCambio({ cambioContrasenaHabilitado: true });
+      for (const mala of ['abc', 'abcdefghi']) {
+        enviar(el, mala);
+        await tick();
+        f.detectChanges();
+        expect(el.querySelector('app-cambio-contrasena [role="alert"]')?.textContent).toContain(
+          'de 4 a 8 caracteres',
+        );
+      }
+      enviar(el, 'abcd', 'abce');
+      await tick();
+      f.detectChanges();
+      expect(el.querySelector('app-cambio-contrasena [role="alert"]')?.textContent).toContain(
+        'iguales',
+      );
+      ctl.expectNone(() => true);
+    });
+
+    it('con la bandera encendida pero sin ruta publicada, avisa al administrador y no inventa la llamada', async () => {
+      const { f, el, ctl } = await conCambio({ cambioContrasenaHabilitado: true });
+      enviar(el, 'abcd');
+      await tick();
+      f.detectChanges();
+      expect(el.querySelector('app-cambio-contrasena ui-aviso')?.textContent).toContain(
+        MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+      );
+      ctl.expectNone(() => true);
+    });
+
+    it('se puede cerrar la sesión desde la pantalla', async () => {
+      const { f, el, ctl } = await conCambio();
+      (
+        Array.from(el.querySelectorAll('app-cambio-contrasena button')).find((b) =>
+          b.textContent?.includes('Cerrar sesión'),
+        ) as HTMLButtonElement
+      ).click();
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('sin-sesion');
+      ctl.expectOne((r) => r.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+    });
+
+    it('axe: la pantalla de cambio, apagada y encendida, sin violaciones', async () => {
+      const apagada = await conCambio();
+      expect(await violacionesAxe(apagada.el.querySelector('app-cambio-contrasena')!)).toEqual([]);
+      limpiar();
+      TestBed.resetTestingModule();
+      const encendida = await conCambio({ cambioContrasenaHabilitado: true });
+      expect(await violacionesAxe(encendida.el.querySelector('app-cambio-contrasena')!)).toEqual(
+        [],
+      );
     });
   });
 

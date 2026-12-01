@@ -1,4 +1,4 @@
-<header class="barra-superior" [attr.inert]="bloqueada() ? '' : null">
+<header class="barra-superior" [attr.inert]="cubierto() ? '' : null">
   <span class="marca">Plataforma</span>
   <span class="relleno"></span>
   <ui-insignia
@@ -40,7 +40,7 @@
 <nav
   class="riel"
   aria-label="Navegación principal"
-  [attr.inert]="bloqueada() ? '' : null"
+  [attr.inert]="cubierto() ? '' : null"
   [attr.data-menu]="menuPendiente ? 'estatico-pendiente-de-permisos' : 'por-permisos'"
 >
   <ul class="secciones">
@@ -59,7 +59,7 @@
     }
   </ul>
 </nav>
-<main class="area-trabajo" id="area-trabajo" [attr.inert]="bloqueada() ? '' : null">
+<main class="area-trabajo" id="area-trabajo" [attr.inert]="cubierto() ? '' : null">
   @if (avisoConexion(); as aviso) {
     <ui-aviso data-conexion-aviso [tono]="aviso.tono" [titulo]="aviso.titulo">
       {{ aviso.texto }}
@@ -67,7 +67,7 @@
   }
   <router-outlet />
 </main>
-<footer class="barra-estado" [attr.inert]="bloqueada() ? '' : null">
+<footer class="barra-estado" [attr.inert]="cubierto() ? '' : null">
   @for (a of atajos.visibles(); track a.tecla) {
     <span class="atajo"
       ><kbd uiTecla>{{ a.tecla }}</kbd> {{ a.descripcion }}</span
@@ -76,5 +76,10 @@
 </footer>
 <ui-notificaciones />
 @if (bloqueada()) {
-  <app-pantalla-bloqueo />
+  <app-pantalla-bloqueo [attr.inert]="sesion.cierrePendiente() ? '' : null" />
+} @else if (cambioObligatorio()) {
+  <app-cambio-contrasena [attr.inert]="sesion.cierrePendiente() ? '' : null" />
+}
+@if (sesion.cierrePendiente()) {
+  <app-confirmar-cierre />
 }

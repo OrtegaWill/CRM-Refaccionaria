@@ -19,6 +19,12 @@ export interface Entorno {
    * pendiente (SPEC-CORE-001, pendientes). Con 0 o menos, no hay bloqueo.
    */
   readonly minutosInactividad: number;
+  /**
+   * Bandera del cambio de contraseña obligatorio. APAGADA (`false` u omitida) hasta que el servidor
+   * ofrezca la ruta (iteración 4p) y el catálogo de API fije su contrato: sin ella, la pantalla
+   * avisa que el administrador debe cambiarla (IT-013).
+   */
+  readonly cambioContrasenaHabilitado?: boolean;
 }
 
 export const ENTORNO = new InjectionToken<Entorno>('ENTORNO');

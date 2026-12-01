@@ -3,6 +3,7 @@ export type { Tema } from './tema/tema.servicio';
 export { ENTORNO } from './configuracion/entorno';
 export type { Entorno } from './configuracion/entorno';
 export {
+  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
   MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
   MENSAJE_SESION_VENCIDA,
@@ -23,6 +24,7 @@ export type {
   EstadoSesion,
   FalloInicio,
   MotivoCierre,
+  ResultadoCambio,
   ResultadoInicio,
   ResultadoRenovacion,
 } from './sesion/sesion.tipos';
@@ -47,3 +49,5 @@ export {
   formatearNumero,
   provideFormatoMexico,
 } from './formato/formato';
+export { CapturaServicio } from './captura/captura.servicio';
+export type { FuenteDeCaptura } from './captura/captura.servicio';
