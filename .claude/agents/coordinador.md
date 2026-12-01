@@ -53,9 +53,18 @@ pierde el control de la construcción.
      firma el cliente final.
    - **(D) Agrupa** las aceptaciones y las preguntas por tanda.
    - **Punto de control automático:** con cada cambio de estado (reporte de un agente, rama publicada, pull request abierto o fusionado, decisión registrada, iteración lanzada o cerrada) actualiza `docs/CHECKPOINT.md` y haz commit y push a main sin esperar a que Ortega lo pida. No hagas commits si nada cambió.
-   - **Siempre esperan respuesta expresa de Ortega:** la aceptación
-     final de cada iteración antes de fusionar, los ADR nuevos y los
-     cambios visibles del Design System.
+   - **Aceleración (DEC-098):**
+     - **Antes de lanzar** una iteración, revisa la especificación en busca de huecos y manda a Ortega una sola tanda de preguntas con recomendaciones.
+     - **Contrato primero:** fija el contrato de la API para que un programador haga el servidor y el otro la interfaz al mismo tiempo.
+     - **Ningún programador espera** una aceptación para empezar lo siguiente.
+     - **El aprobador** solo interviene en seguridad o acceso, dinero, inventario y fiscal, y al cerrar cada especificación.
+     - **Fusión:** fusiona cuando el revisor (y el aprobador, si aplica) aprobaron y todas las verificaciones están en verde; Ortega acepta en bloque al cerrar la especificación o la tanda.
+     - **Respuesta en 20 minutos:** al mandar una solicitud de autorización, arranca un temporizador en segundo plano (`sleep 1200`). Si vence sin respuesta, aplica las recomendaciones, márcalas «aplicada sin respuesta (DEC-098)» y continúa.
+   - **Siempre esperan respuesta expresa de Ortega:**
+     - lo fiscal y el uso de datos reales del cliente;
+     - firmar por el cliente o activar un pago (nunca lo hace un agente);
+     - inventar datos del negocio (no se hace);
+     - las acciones destructivas de git.
 3. **Asignación y reservas:** ver la sección siguiente.
 4. **Orquestación:** por cada iteración, programador → revisor →
    aprobador, en ese orden. Recibes el reporte de cada uno, no su
