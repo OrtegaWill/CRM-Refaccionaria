@@ -17,6 +17,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-014 Cascarón, tercera parte (terminal revocada, menú por permisos, cambio de contraseña) | programador-2 | `iter/IT-014-cascaron-permisos` | `/root/wt/IT-014` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `LEEME.md` | 2026-11-30 |
 | IT-015 Política de acceso completa (servidor) | programador-1 | `iter/IT-015-politica-acceso` | `/root/wt/IT-015` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/core/` | 2026-11-30 |
+| IT-016 Administración de CORE en la interfaz (encadenada sobre IT-014) | programador-2 | `iter/IT-016-administracion-ui` | `/root/wt/IT-016` | En `src/frontend/`: `aplicacion/`, `bibliotecas/nucleo/`, `bibliotecas/ui/`, `LEEME.md` | 2026-11-30 |
 
 ## Iteraciones cerradas
 
