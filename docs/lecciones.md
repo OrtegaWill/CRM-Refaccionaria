@@ -18,6 +18,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L12 | 2026-12-01 | El reporte del programador no se copió a la ficha (IT-018) y el revisor no lo encontró | Un criterio «no verificado» | El coordinador pasa a la ficha el resumen del reporte en cuanto lo recibe |
 | L13 | 2026-12-01 | Al importar una clave EC inválida, Windows lanza `PlatformNotSupportedException` y Linux `CryptographicException`; solo lo detectó la CI de Windows (IT-018) | Una corrección; habría sido un 500 en servidores Windows | Las pruebas de criptografía corren en los dos sistemas antes de fusionar (DEC-109) |
 | L14 | 2026-12-01 | Se subió la rama antes de marcar el pull request como listo, y Windows quedó omitido (IT-018, DEC-109) | Una corrida extra | **Se marca listo primero y después se sube,** o se pasa a borrador y de vuelta a listo para disparar Windows |
+| L15 | 2026-12-01 | Un workflow nuevo, con YAML válido, fue rechazado por GitHub por un error de esquema; y una prueba traía una llave PEM literal (IT-022) | Una vuelta de CI | Validar los workflows con actionlint antes de subirlos, y generar las llaves de prueba en tiempo de ejecución |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 
