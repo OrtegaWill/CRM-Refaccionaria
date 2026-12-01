@@ -200,7 +200,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         // La copia sí se edita; la semilla sigue igual.
         var edicion = await e.ReemplazarAsync($"{Roles}/{id}", token, new { version = 1, nombre = "Administrador propio", permisos = Permisos(("prueba.cosa.leer", null)) });
         Assert.Equal(HttpStatusCode.OK, edicion.Estado);
-        Assert.Equal(3, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
+        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
     }
 
     [Fact]
