@@ -127,6 +127,8 @@ export class SesionServicio {
   /** Cuándo corrió la última renovación programada (para el piso). */
   private ultimaProgramada = -INTERVALO_MINIMO_RENOVACION_MS;
   private renovando: Promise<ResultadoRenovacion> | null = null;
+  /** El servidor exigió el cambio de contraseña con la pantalla bloqueada o por reautenticar. */
+  private cambioPendiente = false;
 
   readonly estado = this._estado.asReadonly();
   /** Nombre de acceso con el que se abrió la sesión (no es un dato secreto). */
@@ -171,7 +173,8 @@ export class SesionServicio {
       }
       this.guardar(r.tokens, respuesta);
       this._usuario.set(nombreAcceso);
-      this._debeCambiarContrasena.set(r.debeCambiarContrasena);
+      this._debeCambiarContrasena.set(r.debeCambiarContrasena || this.cambioPendiente);
+      this.cambioPendiente = false;
       this._motivoCierre.set(null);
       this._estado.set('activa');
       void this.cargarPermisos();
@@ -219,6 +222,8 @@ export class SesionServicio {
     try {
       await firstValueFrom(this.http.post<void>(`${this.urlSesiones}/verificar`, { contrasena }));
       if (epoca !== this.epoca) return CANCELADO;
+      if (this.cambioPendiente) this._debeCambiarContrasena.set(true);
+      this.cambioPendiente = false;
       this._estado.set('activa');
       return { correcto: true, debeCambiarContrasena: this._debeCambiarContrasena() };
     } catch (e) {
@@ -300,7 +305,10 @@ export class SesionServicio {
 
   /** El servidor exige el cambio de contraseña (403): la pantalla de cambio aparece. Solo con la sesión activa. */
   exigirCambioDeContrasena(): void {
-    if (this._estado() === 'activa') this._debeCambiarContrasena.set(true);
+    const estado = this._estado();
+    if (estado === 'activa') this._debeCambiarContrasena.set(true);
+    // Con la pantalla bloqueada o por reautenticar se recuerda, y aparece al volver a la sesión activa.
+    else if (estado === 'bloqueada' || estado === 'reautenticacion') this.cambioPendiente = true;
   }
 
   /**
@@ -326,6 +334,7 @@ export class SesionServicio {
     contrasenaActual: string,
     contrasenaNueva: string,
   ): Promise<ResultadoCambio> {
+    const epoca = this.epoca;
     try {
       await firstValueFrom(
         this.http.post<void>(`${this.urlSesiones}/contrasena`, {
@@ -333,7 +342,11 @@ export class SesionServicio {
           contrasenaNueva,
         }),
       );
-      this._debeCambiarContrasena.set(false);
+      // Un 204 tardío, de una sesión que ya se cerró, no apaga la bandera de la sesión de otro usuario.
+      if (epoca === this.epoca) {
+        this._debeCambiarContrasena.set(false);
+        this.cambioPendiente = false;
+      }
       return { correcto: true };
     } catch (e) {
       const fallo = falloDeCambio(e);
@@ -378,6 +391,7 @@ export class SesionServicio {
     this._cierrePendiente.set(false);
     this._usuario.set(null);
     this._debeCambiarContrasena.set(false);
+    this.cambioPendiente = false;
     this._permisos.set([]);
     this._permisosListos.set(false);
     this._motivoCierre.set(motivo);
