@@ -347,7 +347,14 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       // Cada salto espera a que la lista virtual dibuje la fila activa (cuadro siguiente; más lento en la CI).
       const activa = (i: string, tecleo?: string) =>
         vi.waitFor(async () => {
-          if (tecleo) await tecla(tecleo);
+          if (tecleo) {
+            f.debugElement
+              .query(By.directive(CdkVirtualScrollViewport))
+              .injector.get(CdkVirtualScrollViewport)
+              .checkViewportSize();
+            await tecla(tecleo);
+            await estable();
+          }
           const fila = filasPintadas().find((r) => r.dataset['indice'] === i);
           expect(fila?.classList).toContain('activa');
           return fila;
