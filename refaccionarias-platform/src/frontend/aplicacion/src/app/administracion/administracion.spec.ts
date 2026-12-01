@@ -86,7 +86,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
     const ruta = routes.find((r) => r.path === 'administracion');
     // La sección es de carga diferida (IT-016, bundle): la ruta la resuelve con `loadComponent`.
     expect(await (ruta?.loadComponent as () => Promise<unknown>)()).toBe(Administracion);
-    expect(ruta?.children?.map((c) => c.path)).toEqual(['usuarios', 'roles', 'sucursales']);
+    expect(ruta?.children?.map((c) => c.path)).toEqual(['usuarios', 'roles', 'sucursales', 'pcs']);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
   });
 });

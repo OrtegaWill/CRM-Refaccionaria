@@ -9,6 +9,7 @@ export {
   MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CUENTA_BLOQUEADA,
   MENSAJE_CREDENCIALES,
+  MENSAJE_NO_SE_PUDO_BORRAR,
   MENSAJE_SERVIDOR,
   MENSAJE_SESION_VENCIDA,
   MENSAJE_SIN_PERMISO,
@@ -24,6 +25,7 @@ export {
   MARGEN_RENOVACION_MS,
   REINTENTO_RENOVACION_MS,
   SesionServicio,
+  esRutaDeDispositivo,
   esRutaDeSesion,
   esRutaDeVerificacion,
 } from './sesion/sesion.servicio';
@@ -61,3 +63,28 @@ export {
 } from './formato/formato';
 export { CapturaServicio } from './captura/captura.servicio';
 export type { FuenteDeCaptura } from './captura/captura.servicio';
+export { AlmacenIndexedDb, ALMACEN_IDENTIDAD } from './dispositivo/almacen-identidad';
+export type {
+  AlmacenIdentidad,
+  IdentidadPc,
+  SucursalDeLaPc,
+  TipoDispositivo,
+} from './dispositivo/almacen-identidad';
+export { aBase64Url, deBase64Url } from './dispositivo/claves';
+export type { ClavePublicaJwk } from './dispositivo/claves';
+export {
+  DispositivoServicio,
+  MENSAJE_ACTIVACION_NO_VALIDA,
+  MENSAJE_SIN_ALMACEN,
+  MENSAJE_SIN_CONTEXTO_SEGURO,
+  describirEquipo,
+  motivoDeError,
+} from './dispositivo/dispositivo.servicio';
+export type {
+  EstadoIdentidad,
+  FalloDeActivacion,
+  MotivoDePcNoAutorizada,
+  PruebaDePosesion,
+  ResultadoActivacion,
+  ResultadoPosesion,
+} from './dispositivo/dispositivo.servicio';

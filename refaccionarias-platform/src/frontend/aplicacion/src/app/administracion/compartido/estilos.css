@@ -182,3 +182,10 @@
   text-align: center;
   user-select: all;
 }
+
+.acciones-fila {
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+  align-items: center;
+}

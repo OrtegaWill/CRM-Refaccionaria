@@ -10,6 +10,10 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: 'token-ficticio-de-terminal-de-desarrollo-0001',
-  // Apagadas hasta que IT-015 (servidor) esté integrada.
-  banderas: { contrasenaInicialGeneradaPorServidor: false, verificarParaDesbloquear: false },
+  // Apagadas hasta que el servidor (IT-015 y SYN-001a) esté integrado. Para probar `pcConParDeClaves` en desarrollo, enciéndela aquí (ver LEEME).
+  banderas: {
+    contrasenaInicialGeneradaPorServidor: false,
+    verificarParaDesbloquear: false,
+    pcConParDeClaves: false,
+  },
 };

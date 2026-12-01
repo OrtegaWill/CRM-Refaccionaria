@@ -1,17 +1,66 @@
 <div
   class="bloqueo"
-  role="dialog"
+  [attr.role]="confirmando() ? 'alertdialog' : 'dialog'"
   aria-modal="true"
-  aria-labelledby="titulo-terminal"
-  aria-describedby="texto-terminal"
+  [attr.aria-labelledby]="confirmando() ? 'titulo-reactivar' : 'titulo-terminal'"
+  [attr.aria-describedby]="confirmando() ? 'texto-reactivar' : 'texto-terminal'"
 >
-  <div class="tarjeta">
-    <h2 id="titulo-terminal" class="titulo">Esta PC no está autorizada</h2>
-    <p id="texto-terminal" class="texto">{{ mensaje }}</p>
-    <div class="acciones">
-      <button uiBoton type="button" variante="primario" (click)="sesion.solicitarCierre()">
-        Cerrar sesión
-      </button>
+  @if (confirmando()) {
+    <div class="tarjeta" data-confirmar-activar>
+      <h2 id="titulo-reactivar" class="titulo">¿Activar esta PC de nuevo?</h2>
+      <p id="texto-reactivar" class="texto">
+        Se borrará la identidad de esta computadora en este navegador y tendrás que activarla con un
+        código nuevo del administrador, como otra PC.
+        @if (hayCaptura()) {
+          <strong>Lo que tienes capturado sin guardar se perderá.</strong>
+        } @else {
+          No hay nada capturado sin guardar.
+        }
+      </p>
+      @if (error(); as texto) {
+        <ui-aviso tono="peligro" data-error>{{ texto }}</ui-aviso>
+      }
+      <div class="acciones">
+        <button uiBoton data-seguir type="button" variante="primario" (click)="seguirAqui()">
+          Seguir aquí
+        </button>
+        <button
+          uiBoton
+          data-confirmar
+          type="button"
+          variante="destructivo"
+          [disabled]="borrando()"
+          (click)="activarDeNuevo()"
+        >
+          Borrar y activar de nuevo
+        </button>
+      </div>
     </div>
-  </div>
+  } @else {
+    <div class="tarjeta">
+      <h2 id="titulo-terminal" class="titulo">Esta PC no está autorizada</h2>
+      <p id="texto-terminal" class="texto">{{ mensaje }}</p>
+      @if (suspendida()) {
+        <p class="texto" data-ayuda-suspendida>
+          Esta PC está suspendida. Pide al administrador que la reactive: no hace falta activarla
+          otra vez.
+        </p>
+      } @else if (puedeActivarDeNuevo()) {
+        <p class="texto" data-ayuda-revocada>
+          Esta PC ya no está autorizada en el sistema. Puedes activarla de nuevo con un código nuevo
+          del administrador.
+        </p>
+      }
+      <div class="acciones">
+        @if (puedeActivarDeNuevo()) {
+          <button uiBoton data-activar-de-nuevo type="button" (click)="pedirActivarDeNuevo()">
+            Activar de nuevo
+          </button>
+        }
+        <button uiBoton type="button" variante="primario" (click)="sesion.solicitarCierre()">
+          Cerrar sesión
+        </button>
+      </div>
+    </div>
+  }
 </div>

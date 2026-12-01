@@ -9,7 +9,6 @@ import {
   LucideWallet,
   LucideWrench,
 } from '@lucide/angular';
-
 import { DATOS_SECCIONES, DatosSeccion } from './secciones';
 
 export interface SeccionMenu extends DatosSeccion {

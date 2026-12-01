@@ -1,0 +1,77 @@
+import { Injector, inject } from '@angular/core';
+import { toObservable } from '@angular/core/rxjs-interop';
+import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { filter, firstValueFrom } from 'rxjs';
+import { Banderas, ENTORNO, Entorno } from '@nucleo/configuracion/entorno';
+import { seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
+import { DATOS_SECCIONES, DatosSeccion, prefijosDe } from '../cascaron/secciones';
+
+/**
+ * Guardias de rutas por permiso (IT-017, alcance 7; pendiente del aprobador de IT-014). Ocultar un
+ * enlace en el menú es comodidad: el servidor sigue siendo la autoridad. Estas guardias cierran el
+ * otro lado, la dirección escrita a mano o guardada en favoritos.
+ *
+ * - `guardiaDeSeccion(seccion)`: la sección (`/venta`, `/administracion`…) se abre si la sesión tiene
+ *   algún permiso de su módulo, con la misma regla que el riel (`seccionVisible`). Es el patrón de las
+ *   secciones futuras: cada ruta nueva lleva su guardia con su entrada de `SECCIONES`.
+ * - `guardiaDePermiso(permiso, bandera?)`: una subsección se abre con ese permiso exacto y, si se
+ *   indica, con su bandera encendida.
+ * Sin permiso se va a la primera sección disponible; si no hay ninguna, al inicio, donde el riel dice
+ * que todavía no hay secciones para el usuario. Los permisos llegan después del inicio de sesión: la
+ * guardia espera a que la consulta termine (bien o mal) antes de decidir.
+ */
+
+function permisosListos(sesion: SesionServicio, injector: Injector): Promise<unknown> {
+  if (sesion.permisosListos()) return Promise.resolve();
+  return firstValueFrom(toObservable(sesion.permisosListos, { injector }).pipe(filter(Boolean)));
+}
+
+/** Primera sección del riel que la sesión puede ver, distinta de la rechazada; si no hay, el inicio. */
+export function destinoAlternativo(
+  permisos: readonly PermisoConcedido[],
+  router: Router,
+  rutaRechazada: string,
+  entorno: Pick<Entorno, 'banderas'>,
+): UrlTree {
+  const otra = DATOS_SECCIONES.find(
+    (s) => s.ruta !== rutaRechazada && seccionVisible(permisos, prefijosDe(s, entorno)),
+  );
+  return router.parseUrl(otra?.ruta ?? '/');
+}
+
+export function guardiaDeSeccion(seccion: DatosSeccion): CanActivateFn {
+  return async () => {
+    const sesion = inject(SesionServicio);
+    const router = inject(Router);
+    const entorno = inject(ENTORNO);
+    const injector = inject(Injector);
+    await permisosListos(sesion, injector);
+    if (seccionVisible(sesion.permisos(), prefijosDe(seccion, entorno))) return true;
+    return destinoAlternativo(sesion.permisos(), router, seccion.ruta, entorno);
+  };
+}
+
+/**
+ * `alternativa` dice a dónde ir sin permiso; por omisión, la primera sección disponible. Las
+ * subsecciones de Administración vuelven a `/administracion`, que elige otra o muestra el estado vacío.
+ */
+export function guardiaDePermiso(
+  permiso: string,
+  bandera?: keyof Banderas,
+  alternativa?: (router: Router) => UrlTree,
+): CanActivateFn {
+  return async () => {
+    const sesion = inject(SesionServicio);
+    const router = inject(Router);
+    const entorno = inject(ENTORNO);
+    const injector = inject(Injector);
+    await permisosListos(sesion, injector);
+    const habilitada = bandera === undefined || entorno.banderas?.[bandera] === true;
+    if (habilitada && tienePermiso(sesion.permisos(), permiso)) return true;
+    return alternativa
+      ? alternativa(router)
+      : destinoAlternativo(sesion.permisos(), router, '', entorno);
+  };
+}

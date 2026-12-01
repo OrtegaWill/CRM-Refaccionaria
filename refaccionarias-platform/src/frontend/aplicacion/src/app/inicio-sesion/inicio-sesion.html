@@ -8,6 +8,34 @@
     @if (error(); as texto) {
       <ui-aviso tono="peligro">{{ texto }}</ui-aviso>
     }
+    @if (suspendidaPc()) {
+      <ui-aviso tono="informacion" data-pc-suspendida>
+        Esta PC está suspendida. Pide al administrador que la reactive.
+      </ui-aviso>
+    }
+    @if (puedeActivarDeNuevo()) {
+      @if (confirmandoReactivacion()) {
+        <ui-aviso tono="advertencia" titulo="¿Activar esta PC de nuevo?" data-confirmar-activar>
+          Se borrará la identidad de esta computadora en este navegador y tendrás que activarla con
+          un código nuevo del administrador.
+          <button uiBoton type="button" (click)="confirmandoReactivacion.set(false)">
+            Seguir aquí
+          </button>
+          <button uiBoton type="button" variante="destructivo" (click)="activarDeNuevo()">
+            Borrar y activar de nuevo
+          </button>
+        </ui-aviso>
+      } @else {
+        <button
+          uiBoton
+          type="button"
+          data-activar-de-nuevo
+          (click)="confirmandoReactivacion.set(true)"
+        >
+          Activar de nuevo
+        </button>
+      }
+    }
 
     <ui-campo etiqueta="Usuario" [(valor)]="usuario" [error]="errorUsuario()" />
     <ui-campo

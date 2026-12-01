@@ -1,9 +1,18 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
-import { ApplicationRef, isSignal } from '@angular/core';
+import { ApplicationRef, Provider, isSignal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Routes, provideRouter } from '@angular/router';
-import { ENTORNO, Entorno, SesionServicio, interceptorSesion } from '@nucleo';
+import {
+  ALMACEN_IDENTIDAD,
+  AlmacenIdentidad,
+  DispositivoServicio,
+  ENTORNO,
+  Entorno,
+  IdentidadPc,
+  SesionServicio,
+  interceptorSesion,
+} from '@nucleo';
 import { SuperposicionServicio } from '@ui';
 
 /**
@@ -14,9 +23,14 @@ import { SuperposicionServicio } from '@ui';
 export const API = '/api/v1';
 export const TERMINAL_DE_PRUEBA = 'token-de-prueba-de-terminal-0000000000';
 
-export function configurar(rutas: Routes = [], entorno: Partial<Entorno> = {}) {
+export function configurar(
+  rutas: Routes = [],
+  entorno: Partial<Entorno> = {},
+  proveedores: Provider[] = [],
+) {
   TestBed.configureTestingModule({
     providers: [
+      ...proveedores,
       provideRouter(rutas),
       {
         provide: ENTORNO,
@@ -182,4 +196,85 @@ export function contieneTexto(objeto: object, texto: string): boolean {
 export function componenteDe<T = Record<string, unknown>>(elemento: Element): T {
   const ng = (globalThis as unknown as { ng: { getComponent(e: Element): unknown } }).ng;
   return ng.getComponent(elemento) as T;
+}
+
+// ---- PC con par de claves (IT-017) ----
+
+/** Almacén de identidad en memoria: hace el papel de IndexedDB, que jsdom no trae. */
+export class AlmacenEnMemoria implements AlmacenIdentidad {
+  valor: IdentidadPc | null;
+  falla = false;
+  constructor(inicial: IdentidadPc | null = null) {
+    this.valor = inicial;
+  }
+  leer = async () => {
+    if (this.falla) throw new Error('no disponible');
+    return this.valor;
+  };
+  guardar = async (i: IdentidadPc) => {
+    if (this.falla) throw new Error('no disponible');
+    this.valor = i;
+  };
+  borrar = async () => {
+    this.valor = null;
+  };
+}
+
+/** Una identidad de PC con un par de claves real (la privada no extraíble). */
+export async function identidadDePrueba(
+  dispositivoId = 'pc-propia',
+  tipo: IdentidadPc['tipo'] = 'caja',
+): Promise<IdentidadPc> {
+  return {
+    dispositivoId,
+    par: await crypto.subtle.generateKey({ name: 'ECDSA', namedCurve: 'P-256' }, false, [
+      'sign',
+      'verify',
+    ]),
+    sucursal: { id: 'suc-1', codigo: 'MAT', nombre: 'Matriz' },
+    tipo,
+  };
+}
+
+/**
+ * Configura la aplicación con la bandera `pcConParDeClaves` encendida y un almacén en memoria con (o sin)
+ * identidad; lee la identidad como lo hace el arranque. `isSecureContext` e `indexedDB` se simulan.
+ */
+export async function configurarConPc(
+  inicial: IdentidadPc | null,
+  rutas: Routes = [],
+  banderas: Partial<NonNullable<Entorno['banderas']>> = {},
+) {
+  const almacen = new AlmacenEnMemoria(inicial);
+  const ctl = configurar(rutas, { banderas: { pcConParDeClaves: true, ...banderas } }, [
+    { provide: ALMACEN_IDENTIDAD, useValue: almacen },
+  ]);
+  await TestBed.inject(DispositivoServicio).cargar();
+  return { ctl, almacen };
+}
+
+/** Espera a que llegue una petición (firmar es asíncrono y toma unos milisegundos). */
+export async function esperarPeticion(ctl: HttpTestingController, url: string) {
+  for (let i = 0; i < 400; i++) {
+    const m = ctl.match(url);
+    if (m.length) return m[0];
+    await new Promise<void>((r) => setTimeout(r, 5));
+  }
+  throw new Error(`No llegó la petición ${url}`);
+}
+
+/** Abre sesión como `ana` desde una PC activada: desafío, firma, sesión y permisos. */
+export async function conSesionConPc(
+  ctl: HttpTestingController,
+  permisos: readonly { permiso: string; limite: unknown }[] = PERMISOS_DE_TODOS_LOS_MODULOS,
+): Promise<void> {
+  const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+  (await esperarPeticion(ctl, `${API}/syn/desafios`)).flush({
+    desafio: 'AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+    venceEn: new Date(Date.now() + 60_000).toISOString(),
+  });
+  (await esperarPeticion(ctl, `${API}/core/sesiones`)).flush(respuestaDeInicio());
+  await p;
+  responderPermisos(ctl, permisos);
+  await Promise.resolve();
 }

@@ -14,12 +14,19 @@ const ARRANQUE = [
   'aplicacion/src/app/app.ts',
   'aplicacion/src/app/app.config.ts',
   'aplicacion/src/app/app.routes.ts',
+  'aplicacion/src/app/guardias/guardias.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
+  'aplicacion/src/app/activar-pc/activar-pc.ts',
+  'bibliotecas/nucleo/dispositivo/dispositivo.servicio.ts',
   'aplicacion/src/main.ts',
   'bibliotecas/nucleo/sesion/sesion.interceptor.ts',
   'bibliotecas/nucleo/sesion/sesion.servicio.ts',
 ];
-const DIFERIDO = [/^aplicacion\/src\/app\/administracion\//, /^aplicacion\/src\/app\/muestra\//];
+const DIFERIDO = [
+  /^aplicacion\/src\/app\/cascaron\//,
+  /^aplicacion\/src\/app\/administracion\//,
+  /^aplicacion\/src\/app\/muestra\//,
+];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
 
@@ -35,7 +42,7 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     });
   }
 
-  for (const origen of ['@ui/pesados', '@nucleo/administracion']) {
+  for (const origen of ['@ui/pesados', '@nucleo/administracion', '@nucleo/dispositivo']) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos
         .filter((a) => importaDe(a.texto, origen))
