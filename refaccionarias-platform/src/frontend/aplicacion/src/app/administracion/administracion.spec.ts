@@ -85,7 +85,7 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
     configurar();
     const ruta = routes.find((r) => r.path === 'administracion');
     expect(ruta?.component).toBe(Administracion);
-    expect(ruta?.children?.map((c) => c.path)).toEqual(['usuarios', 'roles', 'sucursales']);
+    expect(ruta?.children?.map((c) => c.path)).toEqual(['usuarios', 'roles', 'sucursales', 'pcs']);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
   });
 });
