@@ -1,0 +1,159 @@
+name: instalador
+
+# Integración continua del instalador del servidor de sucursal (SPEC-INS-001, IT-022): revisa los guiones, arma los paquetes de
+# Linux y de Windows con el servidor real y los instala de verdad (instalación limpia, reinstalación idempotente, HTTPS con la
+# autoridad local, confianza de la PC, actualización con respaldo y restauración si la migración falla).
+# Linux corre siempre; Windows corre solo cuando el pull request no es borrador (DEC-109), con Windows PowerShell 5.1 y PowerShell 7.
+# Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (como en backend.yml).
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths:
+      - 'refaccionarias-platform/instalador/**'
+      - '.github/workflows/instalador.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'refaccionarias-platform/instalador/**'
+      - '.github/workflows/instalador.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+  PLATAFORMA: refaccionarias-platform
+  INSTALADOR: refaccionarias-platform/instalador
+
+jobs:
+  guiones:
+    name: "Guiones: sintaxis y análisis"
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Bash (sintaxis y shellcheck)
+        run: |
+          find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 -n1 bash -n
+          find "$INSTALADOR" -name '*.sh' -print0 | xargs -0 shellcheck --severity=warning --exclude=SC1091,SC2034,SC2086,SC2155
+      - name: PowerShell (el analizador lee cada guion sin ejecutarlo)
+        shell: pwsh
+        run: |
+          $errores = 0
+          Get-ChildItem $env:INSTALADOR -Recurse -Filter *.ps1 | ForEach-Object {
+            $t = $null; $e = $null
+            [void][System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$t, [ref]$e)
+            if ($e) { $e | ForEach-Object { Write-Host "$($_.Extent.File):$($_.Extent.StartLineNumber): $($_.Message)" }; $errores++ }
+          }
+          if ($errores) { exit 1 }
+
+  paquetes:
+    name: "Paquetes de la versión"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.PLATAFORMA }}/src/backend/global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: ${{ env.PLATAFORMA }}/src/frontend/.nvmrc
+          cache: npm
+          cache-dependency-path: ${{ env.PLATAFORMA }}/src/frontend/package-lock.json
+      - name: Aplicación web (compilación de producción y revisión de su salida)
+        working-directory: ${{ env.PLATAFORMA }}/src/frontend
+        run: |
+          npm ci
+          npm run build
+          npm run salida
+      - name: Paquete de Linux
+        run: |
+          "$INSTALADOR/comun/empaquetar.sh" --rid linux-x64 --version "0.0.0-ci.${GITHUB_RUN_NUMBER}" --salida "$RUNNER_TEMP/paquetes" \
+            --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+      - name: Paquete de Windows
+        run: |
+          "$INSTALADOR/comun/empaquetar.sh" --rid win-x64 --version "0.0.0-ci.${GITHUB_RUN_NUMBER}" --salida "$RUNNER_TEMP/paquetes" \
+            --web "$PLATAFORMA/src/frontend/dist/aplicacion/browser"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes/*
+          retention-days: 3
+
+  linux:
+    name: "Linux: instalar, reinstalar, actualizar (MySQL ${{ matrix.mysql }})"
+    needs: paquetes
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        mysql: [instalar, existente]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes
+      - name: Bibliotecas que MySQL pide al sistema
+        if: matrix.mysql == 'instalar'
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq libaio1t64 libnuma1
+      - name: MySQL 8.4 que ya existe (contenedor de la prueba)
+        if: matrix.mysql == 'existente'
+        run: |
+          clave="$(openssl rand -hex 16)"
+          echo "::add-mask::$clave"
+          echo "PLATAFORMA_MYSQL_ADMIN_CONTRASENA=$clave" >> "$GITHUB_ENV"
+          echo "PRUEBA_MYSQL_ADMIN_USUARIO=root" >> "$GITHUB_ENV"
+          echo "PRUEBA_MYSQL_HOST_USUARIO=%" >> "$GITHUB_ENV"
+          docker run -d --name mysql-existente -e MYSQL_ROOT_PASSWORD="$clave" -p 127.0.0.1:3307:3306 mysql:8.4
+          for i in $(seq 1 60); do docker exec mysql-existente mysqladmin -uroot -p"$clave" ping > /dev/null 2>&1 && break; sleep 2; done
+      - name: Prueba de punta a punta
+        env:
+          MODO: ${{ matrix.mysql }}
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
+          sudo -E "$INSTALADOR/pruebas/probar-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8443 "${adicional[@]}"
+      - name: Limpieza
+        if: always()
+        run: docker rm -f mysql-existente 2> /dev/null || true
+
+  windows:
+    name: "Windows: instalar, reinstalar, actualizar (${{ matrix.shell }})"
+    needs: paquetes
+    # DEC-109: en borrador no corre; corre al marcar el pull request como listo.
+    if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
+    runs-on: windows-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        shell: [powershell, pwsh]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: paquetes
+          path: ${{ runner.temp }}/paquetes
+      # "shell" no admite expresiones: un paso por intérprete.
+      - name: Prueba de punta a punta (Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399
+      - name: Prueba de punta a punta (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399

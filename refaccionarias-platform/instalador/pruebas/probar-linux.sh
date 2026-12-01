@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Prueba de punta a punta del instalador de Linux (SPEC-INS-001 §7; criterios 1 a 5 y 7 de IT-022). Instala de verdad: use una máquina
+# o un contenedor de prueba (la integración continua usa el ejecutor de GitHub). Termina con código distinto de 0 si algo falla.
+#
+# Uso: sudo probar-linux.sh --paquete P.tar.gz [--mysql instalar|existente] [--puerto 8443] [--carpeta /opt/prueba-plataforma]
+#                           [--servicio prueba-plataforma] [--paquete-mysql ARCHIVO] [--mysql-puerto 3399]
+#      Con --mysql existente: PRUEBA_MYSQL_ADMIN_USUARIO y PLATAFORMA_MYSQL_ADMIN_CONTRASENA en el entorno (y, si el MySQL está en un
+#      contenedor, PRUEBA_MYSQL_HOST_USUARIO='%'), y --mysql-anfitrion/--mysql-puerto.
+set -euo pipefail
+PAQUETE_TGZ=""; MODO=instalar; PUERTO=8443; CARPETA=/opt/prueba-plataforma; SERVICIO=prueba-plataforma; PQ_MYSQL=""; MYSQL_PUERTO=3399; MYSQL_ANF=127.0.0.1
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --paquete) PAQUETE_TGZ="$2";; --mysql) MODO="$2";; --puerto) PUERTO="$2";; --carpeta) CARPETA="$2";; --servicio) SERVICIO="$2";;
+    --paquete-mysql) PQ_MYSQL="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-anfitrion) MYSQL_ANF="$2";;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac; shift 2
+done
+[ -f "$PAQUETE_TGZ" ] || { echo "Falta --paquete" >&2; exit 2; }
+[ "$(id -u)" -eq 0 ] || { echo "Use sudo" >&2; exit 1; }
+PAQUETE_TGZ="$(readlink -f "$PAQUETE_TGZ")"
+BASE=prueba_plataforma
+T="$(mktemp -d)"; chmod 755 "$T"
+IP_PRUEBA="$(hostname -I 2>/dev/null | awk '{print $1}')"; IP_PRUEBA="${IP_PRUEBA:-127.0.0.1}"
+NOMBRE_PRUEBA="servidor-prueba.local"
+CA="$CARPETA/pki/autoridad-local.crt"
+
+pasa() { echo "PASA   $*"; }
+falla() {
+  echo "FALLA  $*" >&2
+  [ -f "$T/salida4.txt" ] && { echo "--- salida del instalador (última actualización)"; tail -40 "$T/salida4.txt"; }
+  journalctl -u "$SERVICIO.service" -n 25 --no-pager 2> /dev/null || true
+  exit 1
+}
+limpiar() {
+  set +e
+  d="$(ls -d "$T"/v1/*/ 2> /dev/null | head -1)"
+  [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
+  if [ "$MODO" = existente ]; then
+    c="$(mktemp)"; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$c"
+    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
+  fi
+  command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
+  rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
+  { command -v update-ca-certificates > /dev/null && update-ca-certificates --fresh > /dev/null 2>&1; } || { command -v update-ca-trust > /dev/null && update-ca-trust extract; }
+  [ "${PID_OCUPANTE:-0}" -gt 0 ] && kill "$PID_OCUPANTE" 2> /dev/null
+  rm -rf "$T"
+}
+trap limpiar EXIT
+
+# ---- paquetes: v1 (el dado), v2 (con una migración) y v3 (con una migración que falla)
+mkdir -p "$T/v1"; tar -xzf "$PAQUETE_TGZ" -C "$T/v1"
+V1="$(ls -d "$T"/v1/*/)"; V1="${V1%/}"
+VER1="$(tr -d '[:space:]' < "$V1/VERSION")"
+variante() {  # carpeta-origen versión salida [archivo=contenido...]
+  local origen="$1" version="$2" salida="$3"; shift 3
+  rm -rf "$salida"; mkdir -p "$(dirname "$salida")"; cp -a "$origen" "$salida"
+  echo "$version" > "$salida/VERSION"
+  local par
+  for par in "$@"; do printf '%s\n' "${par#*=}" > "$salida/migraciones/core/${par%%=*}"; done
+  "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$salida" --escribir > /dev/null
+}
+variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
+variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;" "9003_prueba_falla.sql=ESTO NO ES SQL;"
+
+ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
+      --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
+      --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
+[ "$MODO" = instalar ] && [ -n "$PQ_MYSQL" ] && ARGS+=(--paquete-mysql "$PQ_MYSQL")
+[ "$MODO" = existente ] && ARGS+=(--mysql-anfitrion "$MYSQL_ANF" --mysql-admin-usuario "$PRUEBA_MYSQL_ADMIN_USUARIO")
+# Un MySQL en contenedor ve las conexiones con la IP del puente de Docker, no con 127.0.0.1: el usuario se crea para cualquier origen.
+[ "$MODO" = existente ] && [ -n "${PRUEBA_MYSQL_HOST_USUARIO:-}" ] && ARGS+=(--mysql-host-usuario "$PRUEBA_MYSQL_HOST_USUARIO")
+instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" ); }
+
+consulta() {
+  local c; c="$(mktemp)"; chmod 600 "$c"
+  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"
+  else printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"; fi
+  mysql --defaults-extra-file="$c" -N "$BASE" -e "$1"; local r=$?; rm -f "$c"; return $r
+}
+instantanea() {  # lo que no debe cambiar en una reinstalación idempotente
+  ( cd "$CARPETA" && find . -type f ! -path './registro/*' ! -path './datos/*' ! -path './respaldos/*' ! -path './mysql/*' ! -path './descargas/*' -print0 | LC_ALL=C sort -z | xargs -0 sha256sum )
+  systemctl show -p MainPID -p ActiveEnterTimestampMonotonic "$SERVICIO.service"
+  consulta "SELECT (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal)"
+}
+
+echo "== Validaciones previas (SPEC-INS-001 §5)"
+python3 -c "import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',$((PUERTO+1)))); s.listen(); time.sleep(300)" &
+PID_OCUPANTE=$!; sleep 1
+salida="$(cd "$V1" && ./instalar.sh "${ARGS[@]}" --puerto $((PUERTO+1)) 2>&1 || true)"
+grep -q "ocupado" <<< "$salida" || falla "con el puerto ocupado no se negó: $salida"; pasa "se niega si el puerto está ocupado"
+kill "$PID_OCUPANTE"; PID_OCUPANTE=0
+salida="$(cd "$V1" && runuser -u nobody -- ./instalar.sh "${ARGS[@]}" 2>&1 || true)"
+grep -q "administrador" <<< "$salida" || falla "sin permisos no se negó: $salida"; pasa "se niega sin permisos de administrador"
+[ ! -e "$CARPETA/VERSION" ] || falla "una validación fallida dejó una instalación"
+
+echo "== Instalación limpia ($MODO)"
+instalar "$V1" 2>&1 | tee "$T/salida1.txt"
+grep -Eq 'Código de activación: [0-9]{8}' "$T/salida1.txt" || falla "la instalación no mostró el código de la primera PC"; pasa "AC4: la instalación mostró el código de activación"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1" ] || falla "no quedó la versión"; pasa "AC1: instalación limpia"
+[ "$(consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'")" = 1 ] || falla "la sucursal no se registró"; pasa "organización, empresa y sucursal desde parámetros"
+grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "el servidor no quedó en solo verificar"; pasa "en operación normal el servidor solo verifica (ADR-014 D5)"
+systemctl is-enabled --quiet "$SERVICIO.service" || falla "el servicio no arranca con el sistema"; pasa "el servicio queda habilitado para arrancar con el sistema"
+
+echo "== HTTPS y certificado (AC2)"
+curl -sS --max-time 10 --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" > /dev/null 2>&1 && falla "HTTPS respondió sin confiar en la autoridad (¿ya estaba confiada?)"
+pasa "sin la autoridad, el navegador advertiría (la petición se rechaza)"
+curl -fsS --cacert "$CA" --connect-to "$NOMBRE_PRUEBA:$PUERTO:127.0.0.1:$PUERTO" "https://$NOMBRE_PRUEBA:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud por nombre"
+curl -fsS --cacert "$CA" --connect-to "$IP_PRUEBA:$PUERTO:127.0.0.1:$PUERTO" "https://$IP_PRUEBA:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud por IP"
+pasa "GET /core/salud por HTTPS con la autoridad local, por nombre y por IP"
+texto="$(openssl x509 -in "$CARPETA/pki/servidor.crt" -noout -text)"
+grep -q "DNS:$NOMBRE_PRUEBA" <<< "$texto" && grep -q "IP Address:$IP_PRUEBA" <<< "$texto" || falla "el certificado no lleva el nombre y la IP"; pasa "el certificado lleva el nombre y la IP"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/inventario/lista" | grep -qi '<html' || falla "la aplicación web no responde"; pasa "la aplicación web responde por HTTPS (respaldo a index.html)"
+"$V1/confiar-pc.sh" "$CA" --si > /dev/null || falla "confiar-pc.sh"
+curl -fsS --max-time 10 "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras confiar-pc.sh sigue la advertencia"; pasa "confiar-pc.sh: HTTPS sin advertencias (sin --cacert)"
+cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
+"$V1/confiar-pc.sh" "$T/llave.pem" --si > /dev/null 2>&1 && falla "confiar-pc.sh aceptó una llave"; pasa "confiar-pc.sh rechaza un archivo con llave privada"
+
+echo "== Secretos (AC3)"
+if tar -tzf "$PAQUETE_TGZ" | grep -Eqi '\.(pfx|key|pem|env)$|appsettings\.'; then falla "el paquete lleva archivos de secretos"; fi
+for s in mysql-aplicacion.clave certificado.clave autoridad-local.key; do
+  [ "$(stat -c %a "$CARPETA/secretos/$s")" = 600 ] || falla "$s no tiene permisos 600"
+  if grep -rqF "$(head -c 40 "$CARPETA/secretos/$s" | tr -d '\n')" "$V1" 2> /dev/null; then falla "el secreto $s aparece en el paquete"; fi
+done
+[ "$(stat -c %a "$CARPETA/configuracion/servidor.env")" = 600 ] || falla "servidor.env no tiene permisos 600"
+grep -rqF "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" "$CARPETA/registro" && falla "la contraseña de MySQL quedó en el registro"
+grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
+pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
+
+echo "== Reinstalación idempotente (AC1)"
+instantanea > "$T/antes.txt"
+instalar "$V1" > "$T/salida2.txt" 2>&1 || { cat "$T/salida2.txt"; falla "la reinstalación falló"; }
+instantanea > "$T/despues.txt"
+diff "$T/antes.txt" "$T/despues.txt" || falla "la reinstalación cambió archivos, el proceso o los datos"
+grep -q "no se cambian archivos" "$T/salida2.txt" && ! grep -q 'Código de activación' "$T/salida2.txt" || falla "la reinstalación debía avisar que no cambia nada y no emitir otro código"
+pasa "reinstalar la misma versión no cambia archivos, proceso, certificado ni datos"
+
+echo "== Reinicio del proceso"
+kill -9 "$(systemctl show -p MainPID --value "$SERVICIO.service")"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "el servicio no volvió solo"; pasa "el servicio vuelve solo tras caerse"
+
+echo "== Actualización con respaldo previo (AC1)"
+instalar "$T/v2/p" 2>&1 | tee "$T/salida3.txt"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la versión no cambió"
+ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay respaldo previo"
+[ -s "$(ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz | head -1)" ] || falla "el respaldo está vacío"
+[ "$(consulta "SELECT COUNT(*) FROM core_prueba_instalador")" = 0 ] || falla "la migración nueva no se aplicó"
+[ "$(consulta "SELECT COUNT(*) FROM core_sucursal")" = 1 ] || falla "se perdieron datos"
+grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "tras migrar no volvió a solo verificar"
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"
+! grep -q 'Código de activación' "$T/salida3.txt" || falla "una actualización no debe emitir otro código"
+pasa "respaldo previo, migración y verificación; los datos siguen"
+
+echo "== Actualización cuya migración falla (AC5)"
+consulta "INSERT INTO core_prueba_instalador VALUES (7)"
+if instalar "$T/v3/p" > "$T/salida4.txt" 2>&1; then falla "la actualización con migración rota terminó bien"; fi
+grep -q "restaur" "$T/salida4.txt" || falla "no dijo que restauró"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la versión no volvió a la anterior"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_antes'")" = 0 ] || falla "la base conserva lo que la migración fallida alcanzó a hacer"
+[ "$(consulta "SELECT id FROM core_prueba_instalador")" = 7 ] || falla "la base restaurada perdió datos"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras restaurar el servicio no responde"
+pasa "AC5: la migración falló, se restauró el respaldo y el servicio sigue con la versión anterior"
+
+echo "== Desinstalación conserva los datos"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
+systemctl is-active --quiet "$SERVICIO.service" && falla "el servicio sigue activo"
+[ -d "$CARPETA/respaldos" ] && [ -s "$CARPETA/secretos/mysql-aplicacion.clave" ] && [ -f "$CA" ] || falla "se perdieron respaldos o secretos"
+[ ! -d "$CARPETA/servidor" ] || falla "quedó el servidor"
+pasa "desinstalar quita el servicio y conserva respaldos, secretos y autoridad"
+echo "RESULTADO: todo pasa"

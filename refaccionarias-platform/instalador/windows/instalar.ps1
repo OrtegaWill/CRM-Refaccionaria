@@ -1,0 +1,529 @@
+<#
+.SYNOPSIS
+Instalador del servidor de sucursal para Windows (SPEC-INS-001). Repetible: con la misma versión no cambia nada; con otra, respalda,
+migra y reinicia, y si la migración falla restaura el respaldo. Corre desde la carpeta del paquete, como administrador.
+
+.DESCRIPTION
+Equivale al instalar.sh de Linux; los parámetros se llaman igual con la forma de PowerShell (-SucursalNombre en lugar de --sucursal-nombre).
+La carpeta de instalación no puede llevar espacios. La contraseña del administrador de un MySQL existente va en la variable de entorno
+PLATAFORMA_MYSQL_ADMIN_CONTRASENA, nunca como argumento.
+
+.EXAMPLE
+.\instalar.ps1 -SucursalNombre "Matriz" -SucursalCodigo S1 -Direccion "servidor,192.168.1.10" -Organizacion "..." -RazonSocial "..." `
+  -IdentificadorFiscal "..." -Moneda MXN -ZonaHoraria America/Mexico_City -PreciosConImpuesto si -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory)][string]$SucursalNombre,
+    [Parameter(Mandatory)][string]$SucursalCodigo,
+    [Parameter(Mandatory)][string]$Direccion,
+    [Parameter(Mandatory)][string]$Organizacion,
+    [Parameter(Mandatory)][string]$RazonSocial,
+    [Parameter(Mandatory)][string]$IdentificadorFiscal,
+    [Parameter(Mandatory)][string]$Moneda,
+    [Parameter(Mandatory)][string]$ZonaHoraria,
+    [Parameter(Mandatory)][ValidateSet('si', 'no')][string]$PreciosConImpuesto,
+    [Parameter(Mandatory)][string]$PrimeraPcNombre,
+    [Parameter(Mandatory)][string]$PrimeraPcTipo,
+    [int]$Puerto = 443,
+    [ValidateSet('existente', 'instalar')][string]$Mysql = 'instalar',
+    [string]$Carpeta = 'C:\Plataforma',
+    [string]$NombreServicio = 'PlataformaSucursal',
+    [string]$BaseDatos = 'plataforma',
+    [string]$MysqlAnfitrion = '127.0.0.1',
+    [int]$MysqlPuerto = 3306,
+    [string]$MysqlAdminUsuario = '',
+    [string]$MysqlBin = '',
+    [string]$MysqlHostUsuario = '',
+    [string]$PaqueteMysql = '',
+    [switch]$EmitirCodigo
+)
+$ErrorActionPreference = 'Stop'
+$Paquete = Split-Path -Parent $MyInvocation.MyCommand.Path
+. (Join-Path $Paquete 'lib\comun.ps1')
+
+# ---------------------------------------------------------------- validaciones (§5)
+$esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
+if (-not $esAdmin) { Fallar 'Se necesitan permisos de administrador: abra PowerShell con "Ejecutar como administrador".' }
+if ($env:OS -ne 'Windows_NT' -or -not [Environment]::Is64BitOperatingSystem -or [Environment]::OSVersion.Version.Major -lt 10) {
+    Fallar 'Sistema no soportado: este paquete es para Windows 10, Windows Server 2016 o posterior, de 64 bits.'
+}
+if ($Puerto -lt 1 -or $Puerto -gt 65535) { Fallar '-Puerto no es válido.' }
+if ($Moneda -cnotmatch '^[A-Z]{3}$') { Fallar '-Moneda debe ser un código de tres letras mayúsculas (ISO 4217).' }
+if ($NombreServicio -notmatch '^[A-Za-z][A-Za-z0-9]{1,24}$') { Fallar '-NombreServicio: letras y números (2 a 25).' }
+if ($BaseDatos -notmatch '^[A-Za-z][A-Za-z0-9_]{0,40}$') { Fallar '-BaseDatos: letras, números y guion bajo.' }
+if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$' -or $Carpeta -match '\.\.') { Fallar '-Carpeta debe ser una ruta absoluta sin espacios (por ejemplo C:\Plataforma).' }
+$Carpeta = $Carpeta.TrimEnd('\')
+$IdentificadorFiscal = ($IdentificadorFiscal -replace '\s', '').ToUpperInvariant()
+$preciosBit = 0; if ($PreciosConImpuesto -eq 'si') { $preciosBit = 1 }
+if ($Mysql -eq 'instalar') { $MysqlAnfitrion = '127.0.0.1' }
+
+$nombres = New-Object System.Collections.Generic.List[string]; $ips = New-Object System.Collections.Generic.List[string]
+foreach ($d in ($Direccion -split ',')) {
+    $d = $d.Trim(); if (-not $d) { continue }
+    if ($d -notmatch '^[A-Za-z0-9.:-]+$') { Fallar "-Direccion: '$d' no es un nombre ni una IP." }
+    if (Es-Ip $d) { $ips.Add($d) } else { $nombres.Add($d) }
+}
+if ($nombres.Count + $ips.Count -eq 0) { Fallar '-Direccion está vacía.' }
+$hostsVerificacion = @($nombres) + @($ips)
+if (-not $nombres.Contains('localhost')) { $nombres.Add('localhost') }
+if (-not $ips.Contains('127.0.0.1')) { $ips.Add('127.0.0.1') }
+$sanDns = @($nombres | Sort-Object -Unique | ForEach-Object { "DNS:$_" }); $sanIp = @($ips | Sort-Object -Unique | ForEach-Object { "IP:$_" })
+$sanTexto = ($sanDns + $sanIp) -join ','
+
+foreach ($f in @('VERSION', 'HUELLA', 'servidor\Plataforma.Anfitrion.Sucursal.exe', 'herramientas\WinSW.exe')) {
+    if (-not (Test-Path (Join-Path $Paquete $f))) { Fallar 'Esto no es la carpeta de un paquete del instalador para Windows.' }
+}
+$version = (Get-Content -LiteralPath (Join-Path $Paquete 'VERSION') -Raw).Trim()
+$huella = (Get-Content -LiteralPath (Join-Path $Paquete 'HUELLA') -Raw).Trim()
+if ((Huella-Carpeta $Paquete) -ne $huella) { Fallar 'El paquete está alterado o incompleto (la huella no coincide).' }
+
+$sec = Join-Path $Carpeta 'secretos'; $pki = Join-Path $Carpeta 'pki'; $resp = Join-Path $Carpeta 'respaldos'
+$srvDir = Join-Path $Carpeta 'servicio'; $servidorExe = Join-Path $Carpeta 'servidor\Plataforma.Anfitrion.Sucursal.exe'
+$caCrt = Join-Path $pki 'autoridad-local.crt'; $servicioMysql = "$NombreServicio-mysql"
+$appUsuario = 'plataforma_app'
+$SID_LOCALSERVICE = 'S-1-5-19'
+
+$versionInstalada = ''; $huellaInstalada = ''
+if (Test-Path (Join-Path $Carpeta 'VERSION')) { $versionInstalada = (Get-Content -LiteralPath (Join-Path $Carpeta 'VERSION') -Raw).Trim() }
+if (Test-Path (Join-Path $Carpeta 'HUELLA')) { $huellaInstalada = (Get-Content -LiteralPath (Join-Path $Carpeta 'HUELLA') -Raw).Trim() }
+if (-not $versionInstalada) { $modo = 'nueva' }
+elseif ($versionInstalada -eq $version) {
+    if ($huellaInstalada -ne $huella) { Fallar "La versión $version ya está instalada pero con otro contenido. Cambie el número de versión del paquete." }
+    $modo = 'igual'
+} else { $modo = 'actualizar' }
+
+$servicioActual = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
+if ((Puerto-Ocupado $Puerto) -and -not ($servicioActual -and $servicioActual.Status -eq 'Running')) {
+    Fallar "El puerto $Puerto está ocupado por otro programa. Elija otro con -Puerto."
+}
+
+foreach ($d in @($Carpeta, $sec, $pki, $srvDir, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'registro\servicio'), (Join-Path $Carpeta 'datos'))) {
+    if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
+}
+$script:ArchivoRegistro = Join-Path $Carpeta 'registro\instalacion.log'
+Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreServicio)"
+Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
+Proteger-Ruta $srvDir @($SID_LOCALSERVICE) 'RX'
+# El registro del servicio lo escribe la cuenta del servicio.
+Proteger-Ruta (Join-Path $Carpeta 'registro\servicio') @($SID_LOCALSERVICE) 'M'
+
+# ---------------------------------------------------------------- secretos (DPAPI de la máquina; nunca en el paquete)
+$appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
+$pfxClave = Obtener-Secreto $sec 'certificado.clave' 32
+
+# ---------------------------------------------------------------- MySQL
+$tmpMysql = Join-Path ([IO.Path]::GetTempPath()) ("plataforma-" + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $tmpMysql | Out-Null
+Proteger-Ruta $tmpMysql @() 'F'
+$cnfApp = Join-Path $tmpMysql 'aplicacion.cnf'; $cnfAdmin = Join-Path $tmpMysql 'admin.cnf'
+$clienteMysql = $null; $dumpMysql = $null
+function Escribir-Cnf([string]$Ruta, [string]$Anfitrion, [int]$PuertoMysql, [string]$Usuario, [string]$Clave) {
+    [IO.File]::WriteAllText($Ruta, "[client]`nhost=$Anfitrion`nport=$PuertoMysql`nuser=$Usuario`npassword=$Clave`n")
+}
+Escribir-Cnf $cnfApp $MysqlAnfitrion $MysqlPuerto $appUsuario $appClave
+
+function Buscar-Mysql([string]$Programa) {
+    if ($MysqlBin) { $r = Join-Path $MysqlBin $Programa; if (Test-Path $r) { return $r } }
+    $c = Get-Command $Programa -ErrorAction SilentlyContinue
+    if ($c) { return $c.Source }
+    return $null
+}
+# Ejecuta SQL (de un archivo temporal UTF-8 sin BOM) con el cliente: devuelve Codigo y Salida. $Cnf es el archivo de credenciales.
+function Invoke-Sql([string]$Cnf, [string]$Sql, [string]$Base) {
+    $archivo = Join-Path $tmpMysql ("q" + [Guid]::NewGuid().ToString('N') + '.sql')
+    [IO.File]::WriteAllText($archivo, $Sql, (New-Object System.Text.UTF8Encoding($false)))
+    $a = @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-N')
+    if ($Base) { $a += $Base }
+    $a += @('-e', ('source ' + $archivo.Replace('\', '/')))
+    $r = Invoke-Nativo $clienteMysql $a
+    Remove-Item -LiteralPath $archivo -Force
+    return $r
+}
+
+function Instalar-MysqlLocal {
+    $mdir = Join-Path $Carpeta 'mysql'; $ddir = Join-Path $Carpeta 'datos\mysql'
+    $claveRoot = Obtener-Secreto $sec 'mysql-administrador.clave' 32
+    if (-not (Test-Path (Join-Path $mdir 'bin\mysqld.exe'))) {
+        $d = Leer-Descarga (Join-Path $Paquete 'descargas.txt') 'mysql-windows'
+        if ($PaqueteMysql) { $origen = $PaqueteMysql; if (-not (Test-Path $origen)) { Fallar "No existe $PaqueteMysql" } }
+        else {
+            $dir = Join-Path $Carpeta 'descargas'; if (-not (Test-Path $dir)) { New-Item -ItemType Directory $dir | Out-Null }
+            $origen = Join-Path $dir $d.Archivo
+            if (-not (Test-Path $origen)) {
+                Info "Descargando MySQL ($($d.Archivo))..."
+                try { $ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri $d.Url -OutFile "$origen.parcial" -UseBasicParsing } catch { Fallar "No se pudo descargar MySQL. Sin internet, use -PaqueteMysql con el archivo $($d.Archivo)." }
+                Move-Item "$origen.parcial" $origen
+            }
+        }
+        Verificar-Suma $origen $d.Suma
+        Info "Instalando MySQL en $mdir"
+        $tmpZip = Join-Path $Carpeta 'mysql.parcial'
+        if (Test-Path $tmpZip) { Remove-Item -Recurse -Force $tmpZip }
+        Add-Type -AssemblyName System.IO.Compression.FileSystem
+        [IO.Compression.ZipFile]::ExtractToDirectory($origen, $tmpZip)
+        $interna = Get-ChildItem -LiteralPath $tmpZip -Directory | Select-Object -First 1
+        Move-Item -LiteralPath $interna.FullName -Destination $mdir
+        Remove-Item -Recurse -Force $tmpZip
+    }
+    if (-not (Test-Path (Join-Path $env:SystemRoot 'System32\vcruntime140.dll'))) {
+        Fallar 'A MySQL le falta el Visual C++ Redistributable 2015-2022 (x64) de Microsoft. Instálelo y vuelva a correr el instalador.'
+    }
+    $cnf = "[mysqld]`nbasedir=$($mdir.Replace('\','/'))`ndatadir=$($ddir.Replace('\','/'))`nport=$MysqlPuerto`nbind-address=127.0.0.1`nmysqlx=OFF`ncharacter-set-server=utf8mb4`nlog-error=$((Join-Path $Carpeta 'datos\mysql-error.log').Replace('\','/'))`n"
+    [void](Escribir-SiCambia (Join-Path $mdir 'my.ini') $cnf)
+    $nuevo = $false
+    if (-not (Test-Path (Join-Path $ddir 'mysql'))) {
+        Info 'Inicializando la base de datos de MySQL'
+        if (Test-Path $ddir) { Remove-Item -Recurse -Force $ddir }
+        $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @("--defaults-file=$(Join-Path $mdir 'my.ini')", '--initialize-insecure', '--console')
+        if ($r.Codigo -ne 0) { Fallar "No se pudo inicializar MySQL: $($r.Salida)" }
+        $nuevo = $true
+    }
+    $svc = Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue
+    if (-not $svc) {
+        $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqld.exe') @('--install', $servicioMysql, "--defaults-file=$(Join-Path $mdir 'my.ini')", '--local-service')
+        if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio de MySQL: $($r.Salida)" }
+    }
+    $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'datos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/T', '/C', '/Q')
+    $r = Invoke-Nativo 'icacls.exe' @($mdir, '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
+    Set-Service -Name $servicioMysql -StartupType Automatic
+    if ((Get-Service -Name $servicioMysql).Status -ne 'Running') { Start-Service -Name $servicioMysql }
+    $script:clienteMysql = Join-Path $mdir 'bin\mysql.exe'; $script:dumpMysql = Join-Path $mdir 'bin\mysqldump.exe'
+    $script:cnfAdminLocal = $claveRoot
+    $listo = $false
+    for ($i = 0; $i -lt 90 -and -not $listo; $i++) {
+        $r = Invoke-Nativo (Join-Path $mdir 'bin\mysqladmin.exe') @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', 'ping')
+        if ($r.Salida -match 'alive') { $listo = $true } else { Start-Sleep -Seconds 1 }
+    }
+    if (-not $listo) { Fallar 'MySQL no arrancó (ver datos\mysql-error.log).' }
+    if ($nuevo) {
+        $r = Invoke-Nativo $script:clienteMysql @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', '-e', "ALTER USER 'root'@'localhost' IDENTIFIED BY '$claveRoot'")
+        if ($r.Codigo -ne 0) { Fallar "No se pudo proteger la cuenta administradora de MySQL: $($r.Salida)" }
+    }
+    Escribir-Cnf $cnfAdmin '127.0.0.1' $MysqlPuerto 'root' $claveRoot
+}
+
+function Preparar-Base {
+    $r = Invoke-Sql $cnfApp 'SELECT 1' $BaseDatos
+    if ($r.Codigo -eq 0) { Info "La base '$BaseDatos' y su usuario ya existen."; return }
+    if ($Mysql -eq 'existente') {
+        if (-not $MysqlAdminUsuario -or -not $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) {
+            Fallar 'Para preparar la base en un MySQL existente use -MysqlAdminUsuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA.'
+        }
+        Escribir-Cnf $cnfAdmin $MysqlAnfitrion $MysqlPuerto $MysqlAdminUsuario $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA
+    }
+    $v = Invoke-Sql $cnfAdmin 'SELECT VERSION()' ''
+    if ($v.Codigo -ne 0) { Fallar "No se pudo conectar a MySQL como administrador: $($v.Salida)" }
+    if ($v.Salida -notmatch '^8\.4\.') { Fallar "Se necesita MySQL 8.4; el servidor responde $($v.Salida)." }
+    Info "Creando la base '$BaseDatos' y el usuario '$appUsuario'"
+    $sql = "CREATE DATABASE IF NOT EXISTS ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`n"
+    $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
+    foreach ($h in $origenes) {
+        $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave'; ALTER USER '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
+        $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n"
+    }
+    $r = Invoke-Sql $cnfAdmin $sql ''
+    if ($r.Codigo -ne 0) { Fallar "No se pudo crear la base ni el usuario de la aplicación: $($r.Salida)" }
+    $r = Invoke-Sql $cnfApp 'SELECT 1' $BaseDatos
+    if ($r.Codigo -ne 0) { Fallar "El usuario de la aplicación no puede conectarse a '$BaseDatos': $($r.Salida)" }
+}
+
+try {
+if ($Mysql -eq 'instalar') {
+    if ((Puerto-Ocupado $MysqlPuerto) -and -not (Get-Service -Name $servicioMysql -ErrorAction SilentlyContinue)) { Fallar "El puerto $MysqlPuerto (MySQL) está ocupado. Use -MysqlPuerto." }
+    Instalar-MysqlLocal
+} else {
+    $clienteMysql = Buscar-Mysql 'mysql.exe'; $dumpMysql = Buscar-Mysql 'mysqldump.exe'
+    if (-not $clienteMysql -or -not $dumpMysql) { Fallar 'Faltan mysql.exe y mysqldump.exe (cliente de MySQL 8.4): agréguelos al PATH o use -MysqlBin.' }
+}
+Preparar-Base
+
+# ---------------------------------------------------------------- certificado local (ADR-016 §10)
+Add-Type -AssemblyName System.Security
+$X = 'System.Security.Cryptography.X509Certificates'
+$certCambio = $false
+$caPfx = Join-Path $sec 'autoridad-local.pfx'; $caClave = Obtener-Secreto $sec 'autoridad-local.clave' 32
+function Cargar-Autoridad {
+    return (New-Object "$X.X509Certificate2" -ArgumentList $caPfx, $caClave, ([Security.Cryptography.X509Certificates.X509KeyStorageFlags]::Exportable))
+}
+if (-not (Test-Path $caPfx) -or -not (Test-Path $caCrt)) {
+    Info 'Creando la autoridad local de la sucursal (la llave no sale de este servidor)'
+    $rsa = [Security.Cryptography.RSA]::Create(3072)
+    $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=Autoridad local - $SucursalNombre", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    $req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $true, $true, 0, $true))
+    $req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'KeyCertSign, CrlSign'), $true))
+    $req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
+    $ca = $req.CreateSelfSigned([DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddYears(10))
+    [IO.File]::WriteAllBytes($caPfx, $ca.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $caClave))
+    [IO.File]::WriteAllText($caCrt, (Certificado-APem $ca))
+    if (Test-Path (Join-Path $pki 'servidor.pfx')) { Remove-Item (Join-Path $pki 'servidor.pfx') -Force }
+}
+$pfxServidor = Join-Path $pki 'servidor.pfx'; $sanArchivo = Join-Path $pki 'servidor.san'
+$renovar = $false
+if (-not (Test-Path $pfxServidor)) { $renovar = $true }
+elseif (-not (Test-Path $sanArchivo) -or ((Get-Content -LiteralPath $sanArchivo -Raw).Trim() -ne $sanTexto)) { $renovar = $true }
+else {
+    $actual = New-Object "$X.X509Certificate2" -ArgumentList $pfxServidor, $pfxClave
+    if ($actual.NotAfter -lt (Get-Date).AddDays(30)) { $renovar = $true }
+}
+if ($renovar) {
+    Info "Emitiendo el certificado del servidor para: $sanTexto"
+    $ca = Cargar-Autoridad
+    $rsa = [Security.Cryptography.RSA]::Create(2048)
+    $req = New-Object "$X.CertificateRequest" -ArgumentList "CN=$($nombres[0])", $rsa, ([Security.Cryptography.HashAlgorithmName]::SHA256), ([Security.Cryptography.RSASignaturePadding]::Pkcs1)
+    $req.CertificateExtensions.Add((New-Object "$X.X509BasicConstraintsExtension" -ArgumentList $false, $false, 0, $true))
+    $req.CertificateExtensions.Add((New-Object "$X.X509KeyUsageExtension" -ArgumentList ([Security.Cryptography.X509Certificates.X509KeyUsageFlags]'DigitalSignature, KeyEncipherment'), $true))
+    $oids = New-Object Security.Cryptography.OidCollection; [void]$oids.Add((New-Object Security.Cryptography.Oid '1.3.6.1.5.5.7.3.1'))
+    $req.CertificateExtensions.Add((New-Object "$X.X509EnhancedKeyUsageExtension" -ArgumentList $oids, $false))
+    $req.CertificateExtensions.Add((New-Object "$X.X509SubjectKeyIdentifierExtension" -ArgumentList $req.PublicKey, $false))
+    $sab = New-Object "$X.SubjectAlternativeNameBuilder"
+    foreach ($n in ($nombres | Sort-Object -Unique)) { $sab.AddDnsName($n) }
+    foreach ($i in ($ips | Sort-Object -Unique)) { $sab.AddIpAddress([Net.IPAddress]::Parse($i)) }
+    $req.CertificateExtensions.Add($sab.Build())
+    $serie = New-Object byte[] 8; [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($serie); $serie[0] = $serie[0] -band 0x7F
+    $hoja = $req.Create($ca, [DateTimeOffset]::UtcNow.AddDays(-1), [DateTimeOffset]::UtcNow.AddDays(730), $serie)
+    $conLlave = [Security.Cryptography.X509Certificates.RSACertificateExtensions]::CopyWithPrivateKey($hoja, $rsa)
+    [IO.File]::WriteAllBytes($pfxServidor, $conLlave.Export([Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $pfxClave))
+    [IO.File]::WriteAllText((Join-Path $pki 'servidor.crt'), (Certificado-APem $hoja))
+    [IO.File]::WriteAllText($sanArchivo, $sanTexto + "`n")
+    $certCambio = $true
+}
+Proteger-Ruta $pki @($SID_LOCALSERVICE) 'RX'
+$autoridad = Certificado-DePem $caCrt
+$huellaCa = Huella-Formato $autoridad
+
+# ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
+$reglaFw = "$NombreServicio HTTPS $Puerto"
+if (-not (Get-NetFirewallRule -DisplayName $reglaFw -ErrorAction SilentlyContinue)) {
+    New-NetFirewallRule -DisplayName $reglaFw -Direction Inbound -Protocol TCP -LocalPort $Puerto -Action Allow -Profile Any | Out-Null
+    Info "Cortafuegos de Windows: puerto $Puerto abierto."
+}
+
+# ---------------------------------------------------------------- configuración y servicio (WinSW)
+$cadena = "Server=$MysqlAnfitrion;Port=$MysqlPuerto;Database=$BaseDatos;User ID=$appUsuario;Password=$appClave;"
+function Xml-Escapar([string]$t) { return [Security.SecurityElement]::Escape($t) }
+function Escribir-Servicio([string]$EjecutarMigraciones) {  # 'true' | 'false'
+    $vars = [ordered]@{
+        'ASPNETCORE_ENVIRONMENT' = 'Production'
+        'ASPNETCORE_URLS' = "https://*:$Puerto"
+        'DOTNET_SYSTEM_GLOBALIZATION_INVARIANT' = '1'
+        'Plataforma__BaseDatos__CadenaConexion' = $cadena
+        'Plataforma__Migraciones__Ruta' = (Join-Path $Carpeta 'migraciones')
+        'Plataforma__Migraciones__EjecutarAlArrancar' = $EjecutarMigraciones
+        'Plataforma__Https__Certificado' = $pfxServidor
+        'Plataforma__Https__Contrasena' = $pfxClave
+        'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
+    }
+    $entorno = ($vars.GetEnumerator() | ForEach-Object { '  <env name="{0}" value="{1}"/>' -f $_.Key, (Xml-Escapar $_.Value) }) -join "`n"
+    $dep = ''
+    if ($Mysql -eq 'instalar') { $dep = "  <depend>$servicioMysql</depend>" }
+    $xml = (Get-Content -LiteralPath (Join-Path $Paquete 'herramientas\servicio.xml.plantilla') -Raw).Replace('@@SERVICIO@@', $NombreServicio).Replace('@@CARPETA@@', $Carpeta).Replace('@@ENTORNO@@', $entorno).Replace('@@DEPENDENCIA@@', $dep)
+    return (Escribir-SiCambia (Join-Path $srvDir "$NombreServicio.xml") $xml)
+}
+$exeServicio = Join-Path $srvDir "$NombreServicio.exe"
+function Servicio-Ejecutando { $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue; return ($s -and $s.Status -eq 'Running') }
+function Detener-Servicio {
+    $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
+    if ($s -and $s.Status -ne 'Stopped') { Stop-Service -Name $NombreServicio -Force; $s.WaitForStatus('Stopped', [TimeSpan]::FromSeconds(60)) }
+}
+function Asegurar-Servicio {
+    if (-not (Test-Path $exeServicio)) { Copy-Item (Join-Path $Paquete 'herramientas\WinSW.exe') $exeServicio }
+    elseif ((Get-FileHash $exeServicio).Hash -ne (Get-FileHash (Join-Path $Paquete 'herramientas\WinSW.exe')).Hash) { Detener-Servicio; Copy-Item (Join-Path $Paquete 'herramientas\WinSW.exe') $exeServicio -Force }
+    if (-not (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue)) {
+        [void](Escribir-Servicio 'false')   # WinSW lee su XML al registrar el servicio
+        $r = Invoke-Nativo $exeServicio @('install')
+        if ($r.Codigo -ne 0) { Fallar "No se pudo registrar el servicio: $($r.Salida)" }
+        # Cuenta de servicio de pocos privilegios: LocalService (puede abrir el puerto 443; no es administradora).
+        $r = Invoke-Nativo 'sc.exe' @('config', $NombreServicio, 'obj=', 'NT AUTHORITY\LocalService', 'start=', 'auto')
+        if ($r.Codigo -ne 0) { Fallar "No se pudo fijar la cuenta del servicio: $($r.Salida)" }
+    }
+}
+function Iniciar-Servicio { Start-Service -Name $NombreServicio }
+function Reiniciar-Servicio { Detener-Servicio; Iniciar-Servicio }
+
+# ---------------------------------------------------------------- verificación (§5)
+function Probar-Salud([string]$Nombre) {
+    try { $t = Obtener-Https $Nombre $Puerto '/api/v1/core/salud' $caCrt } catch { return $false }
+    return ($t -match '"estado":"ok"')
+}
+function Esperar-Salud([int]$Segundos) {
+    for ($i = 0; $i -lt $Segundos; $i++) {
+        if (Servicio-Ejecutando) { if (Probar-Salud 'localhost') { return $true } }
+        else {
+            $s = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
+            if ($s -and $s.Status -eq 'Stopped' -and $i -gt 10) { return $false }
+        }
+        Start-Sleep -Seconds 1
+    }
+    return $false
+}
+function Mostrar-RegistroDelServicio {
+    $l = Get-ChildItem (Join-Path $Carpeta 'registro\servicio') -Filter '*.log' -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 2
+    foreach ($a in $l) { Write-Host "--- $($a.Name)"; Get-Content $a.FullName -Tail 25 }
+}
+function Verificar-Instalacion {
+    if (-not (Esperar-Salud 60)) { Mostrar-RegistroDelServicio; return $false }
+    foreach ($h in $hostsVerificacion) {
+        if (-not (Probar-Salud $h)) { Write-Host "Salud no responde ok en $h (¿el certificado lleva ese nombre?)"; return $false }
+        if ((Obtener-Https $h $Puerto '/' $caCrt) -notmatch '(?i)<html') { Write-Host "La aplicación web no responde en $h"; return $false }
+    }
+    if ((Obtener-Https 'localhost' $Puerto '/una/ruta/de/la/aplicacion' $caCrt) -notmatch '(?i)<html') { Write-Host 'La aplicación web no cae a index.html'; return $false }
+    $s = Get-CimInstance Win32_Service -Filter "Name='$NombreServicio'"
+    if ($s.StartMode -eq 'Disabled' -or $s.StartMode -eq 'Manual') { Write-Host 'El servicio no está configurado para arrancar con el sistema'; return $false }
+    return $true
+}
+
+# ---------------------------------------------------------------- despliegue de archivos
+function Copiar-Version {
+    $nuevo = Join-Path $Carpeta '.nuevo'; $previa = Join-Path $Carpeta 'previa'
+    foreach ($d in @($nuevo, $previa)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d } }
+    New-Item -ItemType Directory $nuevo | Out-Null; New-Item -ItemType Directory $previa | Out-Null
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones')) { Copy-Item -Recurse (Join-Path $Paquete $x) (Join-Path $nuevo $x) }
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'VERSION', 'HUELLA')) {
+        $o = Join-Path $Carpeta $x; if (Test-Path $o) { Move-Item $o (Join-Path $previa $x) }
+    }
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones')) { Move-Item (Join-Path $nuevo $x) (Join-Path $Carpeta $x) }
+    Remove-Item $nuevo
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones')) {
+        $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta $x), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)RX", '/T', '/C', '/Q')
+    }
+}
+function Restaurar-Archivos {
+    $previa = Join-Path $Carpeta 'previa'
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones')) {
+        $d = Join-Path $Carpeta $x; if (Test-Path $d) { Remove-Item -Recurse -Force $d }
+        Move-Item (Join-Path $previa $x) $d
+    }
+    foreach ($x in @('VERSION', 'HUELLA')) { $o = Join-Path $previa $x; if (Test-Path $o) { Move-Item -Force $o (Join-Path $Carpeta $x) } }
+}
+function Anotar-Version {
+    [IO.File]::WriteAllText((Join-Path $Carpeta 'VERSION'), "$version`n"); [IO.File]::WriteAllText((Join-Path $Carpeta 'HUELLA'), "$huella`n")
+}
+function Respaldar-Base {
+    $destino = Join-Path $resp ("{0}-v{1}.sql" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
+    $r = Invoke-Nativo $dumpMysql @("--defaults-extra-file=$cnfApp", '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$destino", $BaseDatos)
+    if ($r.Codigo -ne 0 -or -not (Test-Path $destino) -or (Get-Item $destino).Length -eq 0) { return $null }
+    $gz = "$destino.gz"
+    $ent = [IO.File]::OpenRead($destino); $sal = [IO.File]::Create($gz)
+    $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress); $ent.CopyTo($z); $z.Close(); $sal.Close(); $ent.Close()
+    Remove-Item $destino -Force
+    return $gz
+}
+function Restaurar-Base([string]$Gz) {
+    $sql = Join-Path $tmpMysql 'restaurar.sql'
+    $ent = [IO.File]::OpenRead($Gz); $z = New-Object IO.Compression.GZipStream($ent, [IO.Compression.CompressionMode]::Decompress); $sal = [IO.File]::Create($sql)
+    $z.CopyTo($sal); $sal.Close(); $z.Close(); $ent.Close()
+    $r = Invoke-Sql $cnfApp "DROP DATABASE ``$BaseDatos``; CREATE DATABASE ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" ''
+    if ($r.Codigo -ne 0) { return $false }
+    $r = Invoke-Nativo $clienteMysql @("--defaults-extra-file=$cnfApp", '--default-character-set=utf8mb4', $BaseDatos, '-e', ('source ' + $sql.Replace('\', '/')))
+    return ($r.Codigo -eq 0)
+}
+
+function Registrar-Semilla {  # organización, empresa y sucursal desde los parámetros; idempotente (BR-CORE-001)
+    $o = Nuevo-Uuid7; $e = Nuevo-Uuid7; $s = Nuevo-Uuid7
+    $qo = Texto-Sql $Organizacion; $qr = Texto-Sql $RazonSocial; $qf = Texto-Sql $IdentificadorFiscal; $qm = Texto-Sql $Moneda
+    $qz = Texto-Sql $ZonaHoraria; $qc = Texto-Sql $SucursalCodigo; $qn = Texto-Sql $SucursalNombre
+    $sql = @"
+INSERT INTO core_organizacion (id, nombre, activo, creado_en, version)
+  SELECT UNHEX('$o'), $qo, 1, UTC_TIMESTAMP(3), 1 FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM core_organizacion WHERE nombre = $qo);
+INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, activo, creado_en, version)
+  SELECT UNHEX('$e'), o.id, $qr, $qf, $qm, $qz, $preciosBit, 1, UTC_TIMESTAMP(3), 1 FROM core_organizacion o
+  WHERE o.nombre = $qo AND NOT EXISTS (SELECT 1 FROM core_empresa x WHERE x.organizacion_id = o.id AND x.identificador_fiscal = $qf);
+INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, estado, creado_en, version)
+  SELECT UNHEX('$s'), e.id, $qc, $qn, 'activa', UTC_TIMESTAMP(3), 1 FROM core_empresa e JOIN core_organizacion o ON o.id = e.organizacion_id
+  WHERE o.nombre = $qo AND e.identificador_fiscal = $qf AND NOT EXISTS (SELECT 1 FROM core_sucursal x WHERE x.empresa_id = e.id AND x.codigo = $qc);
+"@
+    $r = Invoke-Sql $cnfApp $sql $BaseDatos
+    if ($r.Codigo -ne 0) { Fallar "No se pudieron registrar la organización, la empresa y la sucursal: $($r.Salida)" }
+}
+
+# Comando del servidor (codigo-primera-pc, desbloquear-usuario) con la configuración del servicio. Se deja como guion para el operador.
+function Escribir-Comando {
+    $c = @"
+# Corre un comando del servidor con la configuración del servicio. Uso (como administrador):
+#   $Carpeta\comando.ps1 codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal $SucursalCodigo
+#   $Carpeta\comando.ps1 desbloquear-usuario --nombre-acceso ana
+`$ErrorActionPreference = 'Stop'
+`$xml = [xml](Get-Content -LiteralPath '$srvDir\$NombreServicio.xml' -Raw)
+foreach (`$e in `$xml.service.env) { [Environment]::SetEnvironmentVariable(`$e.name, `$e.value, 'Process') }
+Set-Location '$Carpeta\servidor'
+& '$servidorExe' @args
+exit `$LASTEXITCODE
+"@
+    [void](Escribir-SiCambia (Join-Path $Carpeta 'comando.ps1') $c)
+    Proteger-Ruta (Join-Path $Carpeta 'comando.ps1') @() 'F'
+}
+
+# ---------------------------------------------------------------- flujo
+$codigoPendiente = $false
+Asegurar-Servicio
+Escribir-Comando
+function Arranque-ConMigracion {
+    [void](Escribir-Servicio 'true')
+    Reiniciar-Servicio
+    return (Esperar-Salud 180)
+}
+function Cerrar-EnSoloVerificar {
+    [void](Escribir-Servicio 'false')
+    Reiniciar-Servicio
+    return (Verificar-Instalacion)
+}
+
+switch ($modo) {
+    'nueva' {
+        Detener-Servicio
+        Copiar-Version
+        if (-not (Arranque-ConMigracion)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano. Corrija la causa y vuelva a correr el instalador (es repetible).' }
+        Registrar-Semilla
+        if (-not (Cerrar-EnSoloVerificar)) { Fallar 'La verificación final falló.' }
+        Anotar-Version
+        $codigoPendiente = $true
+    }
+    'igual' {
+        Info "Misma versión ($version): no se cambian archivos ni datos."
+        $cambios = [bool]$certCambio
+        if (Escribir-Servicio 'false') { $cambios = $true }
+        if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
+        Registrar-Semilla
+        if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
+    }
+    'actualizar' {
+        Info "Actualizando de $versionInstalada a $version"
+        $respaldo = Respaldar-Base
+        if (-not $respaldo) { Fallar 'No se pudo hacer el respaldo previo; no se cambió nada.' }
+        Info "Respaldo previo: $respaldo"
+        Detener-Servicio
+        Copiar-Version
+        $bien = (Arranque-ConMigracion)
+        if ($bien) { $bien = (Cerrar-EnSoloVerificar) }
+        if ($bien) { Anotar-Version; Info "Actualización a $version terminada." }
+        else {
+            Mostrar-RegistroDelServicio
+            Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."
+            Detener-Servicio
+            Restaurar-Archivos
+            if (-not (Restaurar-Base $respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $respaldo; ver LEEME, sección Recuperación." }
+            [void](Escribir-Servicio 'false')
+            Iniciar-Servicio
+            if (-not (Verificar-Instalacion)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
+            Fallar "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
+        }
+    }
+}
+
+# ---------------------------------------------------------------- primera configuración (DEC-101)
+if ($codigoPendiente -or $EmitirCodigo) {
+    Write-Host ''
+    Write-Host '== Código de activación de la primera PC (un solo uso, 15 minutos; no se guarda en el registro) =='
+    & (Join-Path $Carpeta 'comando.ps1') codigo-primera-pc --nombre $PrimeraPcNombre --tipo $PrimeraPcTipo --sucursal $SucursalCodigo
+    if ($LASTEXITCODE -ne 0) { Fallar "El servidor no entregó el código (ver su mensaje). Repita con: $Carpeta\comando.ps1 codigo-primera-pc --nombre ... --tipo ... --sucursal $SucursalCodigo [--confirmar]" }
+}
+
+Write-Host ''
+Info "Instalación terminada. Versión $version, servicio $NombreServicio, https://$($hostsVerificacion[0]):$Puerto/"
+Write-Host "Autoridad local (copie a las PCs el archivo, nunca la llave): $caCrt"
+Write-Host "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $huellaCa"
+Write-Host 'Siguiente paso en cada PC: confiar-pc.ps1 (ver LEEME.md).'
+} finally {
+    if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
+}
