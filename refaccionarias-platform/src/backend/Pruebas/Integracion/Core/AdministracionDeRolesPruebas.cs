@@ -192,10 +192,10 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(EscenarioDeSesion.EmpresaId, copia.Cuerpo.GetProperty("empresaId").GetGuid());
         Assert.False(copia.Cuerpo.GetProperty("esSemilla").GetBoolean());
         Assert.Equal(
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar],
+            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
             copia.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()).Order(StringComparer.Ordinal));
         Assert.Equal(versionAntes, await e.ConsultarEscalarAsync<int>($"SELECT version FROM core_rol WHERE id = UUID_TO_BIN('{semilla}')"));
-        Assert.Equal(3, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
+        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{semilla}')"));
 
         // La copia sí se edita; la semilla sigue igual.
         var edicion = await e.ReemplazarAsync($"{Roles}/{id}", token, new { version = 1, nombre = "Administrador propio", permisos = Permisos(("prueba.cosa.leer", null)) });
@@ -239,7 +239,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
 
         Assert.True(inicio.DebeCambiarContrasena);
         Assert.Equal(
-            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar],
+            [PermisosDeCore.RolAdministrar, PermisosDeCore.SucursalAdministrar, PermisosDeCore.UsuarioAdministrar, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar],
             permisos.Cuerpo.GetProperty("permisos").EnumerateArray().Select(p => p.GetProperty("permiso").GetString()));
     }
 

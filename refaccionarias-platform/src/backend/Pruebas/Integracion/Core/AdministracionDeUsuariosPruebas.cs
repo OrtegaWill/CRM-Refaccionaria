@@ -338,7 +338,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(UltimoAdministrador, sinPermisos.Codigo);
         Assert.Equal(UltimoAdministrador, soloSucursales.Codigo);
         Assert.Equal(antes, await FotografiaAsync(e));
-        Assert.Equal(3, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{rol.Id}')"));
+        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{rol.Id}')")); // los tres de CORE y el de SYN (IT-018)
     }
 
     [Fact]
