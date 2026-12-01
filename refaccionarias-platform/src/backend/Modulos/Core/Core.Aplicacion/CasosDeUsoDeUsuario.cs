@@ -18,14 +18,39 @@ public sealed class CrearUsuario(
     IRepositorioUsuarios usuarios,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
+    IGeneradorDeContrasenaTemporal generador,
     IOptions<OpcionesDeSesion> opciones)
 {
-    public Task<Resultado<UsuarioDto>> EjecutarAsync(
+    private const int IntentosDeGeneracion = 20;
+
+    /// <summary>Alta con una contraseña elegida por quien llama (la política se valida). La usan las pruebas y las cargas de datos.</summary>
+    public async Task<Resultado<UsuarioDto>> EjecutarAsync(
         Guid organizacionId,
         Guid empresaId,
         string? nombreAcceso,
         string? nombre,
         string? contrasena,
+        OrigenDelCambio origen,
+        CancellationToken cancelacion)
+    {
+        var r = await CrearAsync(organizacionId, empresaId, nombreAcceso, nombre, contrasena, origen, cancelacion);
+        return r.EsCorrecto ? Resultado.Correcto(r.Valor.Usuario) : Resultado.Fallo<UsuarioDto>(r.Error!);
+    }
+
+    /// <summary>
+    /// Alta con la contraseña temporal generada por el servidor (DEC-085): cumple la política, vence a las 48 horas y se entrega una
+    /// sola vez en el resultado. Es la que usa la ruta <c>POST /core/usuarios</c>.
+    /// </summary>
+    public Task<Resultado<UsuarioConTemporal>> EjecutarConTemporalAsync(
+        Guid organizacionId, Guid empresaId, string? nombreAcceso, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
+        CrearAsync(organizacionId, empresaId, nombreAcceso, nombre, null, origen, cancelacion);
+
+    private Task<Resultado<UsuarioConTemporal>> CrearAsync(
+        Guid organizacionId,
+        Guid empresaId,
+        string? nombreAcceso,
+        string? nombre,
+        string? contrasenaElegida,
         OrigenDelCambio origen,
         CancellationToken cancelacion) =>
         operacion.EjecutarAsync(
@@ -33,7 +58,7 @@ public sealed class CrearUsuario(
             {
                 if (await organizaciones.BuscarAsync(organizacionId, ct) is null)
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.NoExiste("Organización"));
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.NoExiste("Organización"));
                 }
 
                 var configuracion = opciones.Value;
@@ -42,7 +67,13 @@ public sealed class CrearUsuario(
                 Usuario.ValidarDatos(nombreAcceso, nombre, errores);
                 if (errores.Count > 0)
                 {
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.DatosInvalidos(errores));
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                var contrasena = contrasenaElegida;
+                if (contrasena is null)
+                {
+                    contrasena = GenerarQueCumpla(nombreAcceso, configuracion);
                 }
 
                 var politica = new List<DetalleError>();
@@ -50,25 +81,25 @@ public sealed class CrearUsuario(
                     "contrasena", contrasena, nombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, politica);
                 if (politica.Count > 0)
                 {
-                    return Resultado.Fallo<UsuarioDto>(
+                    return Resultado.Fallo<UsuarioConTemporal>(
                         ErroresCore.ContrasenaNoCumplePolitica(politica, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena));
                 }
 
                 // Se deriva solo cuando todo lo demás es válido: derivar cuesta decenas de milisegundos. Se deriva antes de buscar el
                 // nombre repetido para que el tiempo de la respuesta no distinga si el nombre existe.
-                var resumen = DerivacionDeContrasena.Derivar(contrasena!, configuracion.IteracionesContrasena);
+                var resumen = DerivacionDeContrasena.Derivar(contrasena, configuracion.IteracionesContrasena);
                 var ahora = reloj.Ahora;
-                var creado = Usuario.Crear(
-                    identificadores.Nuevo(), organizacionId, empresaId, nombreAcceso, nombre, resumen, ahora + configuracion.VigenciaTemporal, ahora, origen);
+                var venceEn = ahora + configuracion.VigenciaTemporal;
+                var creado = Usuario.Crear(identificadores.Nuevo(), organizacionId, empresaId, nombreAcceso, nombre, resumen, venceEn, ahora, origen);
                 if (!creado.EsCorrecto)
                 {
-                    return Resultado.Fallo<UsuarioDto>(creado.Error!);
+                    return Resultado.Fallo<UsuarioConTemporal>(creado.Error!);
                 }
 
                 var usuario = creado.Valor;
                 if (await usuarios.ExisteNombreAccesoAsync(organizacionId, usuario.NombreAcceso, ct))
                 {
-                    return Resultado.Fallo<UsuarioDto>(
+                    return Resultado.Fallo<UsuarioConTemporal>(
                         await usuarios.ExisteNombreAccesoEnEmpresaAsync(organizacionId, empresaId, usuario.NombreAcceso, ct)
                             ? ErroresCore.NombreAccesoRepetido()
                             : ErroresCore.NombreAccesoNoDisponible());
@@ -81,13 +112,32 @@ public sealed class CrearUsuario(
                 catch (ConflictoDeUnicidadException)
                 {
                     // Una carrera: ya no se sabe de qué empresa es el otro. Se responde sin decir que el nombre existe.
-                    return Resultado.Fallo<UsuarioDto>(ErroresCore.NombreAccesoNoDisponible());
+                    return Resultado.Fallo<UsuarioConTemporal>(ErroresCore.NombreAccesoNoDisponible());
                 }
 
-                return Resultado.Correcto(UsuarioDto.De(usuario));
+                return Resultado.Correcto(new UsuarioConTemporal(UsuarioDto.De(usuario), contrasenaElegida is null ? contrasena : null, venceEn));
             },
             cancelacion);
+
+    private string GenerarQueCumpla(string? nombreAcceso, OpcionesDeSesion configuracion)
+    {
+        for (var intento = 0; intento < IntentosDeGeneracion; intento++)
+        {
+            var candidata = generador.Generar();
+            var errores = new List<DetalleError>();
+            PoliticaDeContrasena.Validar("contrasena", candidata, nombreAcceso, configuracion.LongitudMinimaContrasena, configuracion.LongitudMaximaContrasena, errores);
+            if (errores.Count == 0)
+            {
+                return candidata;
+            }
+        }
+
+        throw new InvalidOperationException("El generador de contraseñas temporales no produjo ninguna que cumpla la política.");
+    }
 }
+
+/// <summary>El alta con temporal generada: el usuario, la contraseña temporal (una sola vez) y su vencimiento. La temporal es nula si la eligió quien llama.</summary>
+public sealed record UsuarioConTemporal(UsuarioDto Usuario, string? ContrasenaTemporal, DateTimeOffset VenceEn);
 
 /// <summary>
 /// Cambio de estado de un usuario: bloquear, desbloquear, desactivar o reactivar (FR-CORE-004, DEC-080). Efecto desde la

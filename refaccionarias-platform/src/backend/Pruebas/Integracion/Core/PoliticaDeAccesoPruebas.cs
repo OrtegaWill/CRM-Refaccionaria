@@ -69,9 +69,11 @@ public sealed class PoliticaDeAccesoPruebas(MySqlDesechable mysql) : PruebaDeInt
     /// </summary>
     private static async Task<Guid> AltaAsync(EscenarioDeSesion e, string token, string acceso, string contrasena = Buena, bool conAcceso = true)
     {
-        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = acceso, nombre = "Persona " + acceso, contrasena });
+        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = acceso, nombre = "Persona " + acceso });
         Assert.Equal(HttpStatusCode.Created, r.Estado);
         var id = r.Cuerpo.GetProperty("id").GetGuid();
+        // El servidor entrega una temporal al azar; la prueba la cambia por una conocida, dejando el resto de la cuenta como nació.
+        await e.EjecutarAsync($"UPDATE core_usuario SET resumen_contrasena = '{DerivacionDeContrasena.Derivar(contrasena, 1000)}' WHERE id = UUID_TO_BIN('{id}')");
         if (conAcceso)
         {
             var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
@@ -112,29 +114,53 @@ public sealed class PoliticaDeAccesoPruebas(MySqlDesechable mysql) : PruebaDeInt
     [InlineData("ANA-k7Qx", "contiene-usuario")]
     [InlineData("PASSWORD", "comun")]
     [InlineData("Hola1234", "comun")]
-    public async Task AC_IT015_2_el_alta_rechaza_cada_regla_con_su_detalle_y_no_guarda_nada(string contrasena, string regla)
+    public async Task AC_IT015_2_el_alta_con_una_contrasena_elegida_rechaza_cada_regla_y_no_guarda_nada(string contrasena, string regla)
+    {
+        var (e, _, _) = await NuevoAsync(politicaReal: true);
+        using var _ = e;
+        var antes = await e.ContarAsync("core_usuario");
+
+        var r = await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, "ana", "Ana Ficticia", contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
+
+        Assert.Equal("core.usuario.contrasena_no_cumple_politica", r.Error!.Codigo);
+        Assert.Equal([regla], r.Error.Detalle.Select(d => d.Mensaje));
+        Assert.Equal(antes, await e.ContarAsync("core_usuario"));
+    }
+
+    [Fact]
+    public async Task AC_IT015_2_el_alta_por_http_genera_la_temporal_que_cumple_la_politica_la_muestra_una_vez_y_vence_en_48_horas()
+    {
+        var generador = new GeneradorDeTemporalesDePrueba("abc", "xxanaxxx", "password", "Hn6vWp3s");
+        var (e, _, token) = await NuevoAsync(politicaReal: true, servicios: s => s.AddSingleton<IGeneradorDeContrasenaTemporal>(generador));
+        using var _ = e;
+
+        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Ana Ficticia" });
+
+        Assert.Equal(HttpStatusCode.Created, r.Estado);
+        Assert.Equal("Hn6vWp3s", r.Cuerpo.GetProperty("contrasenaTemporal").GetString());
+        Assert.Equal(4, generador.Llamadas);
+        Assert.Equal(e.Reloj.Ahora.AddHours(48), r.Cuerpo.GetProperty("venceEn").GetDateTimeOffset());
+        Assert.Equal("no-store", r.Original.Headers.CacheControl?.ToString());
+        var id = r.Cuerpo.GetProperty("id").GetGuid();
+        Assert.DoesNotContain("Hn6vWp3s", await e.VolcarAsync("core_usuario"), StringComparison.Ordinal);
+        Assert.Equal(48, await e.ConsultarEscalarAsync<long>($"SELECT TIMESTAMPDIFF(HOUR, creado_en, contrasena_temporal_vence_en) FROM core_usuario WHERE id = UUID_TO_BIN('{id}')"));
+        Assert.Equal(EscenarioDeSesion.EmpresaId.ToString(), await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(empresa_origen_id) FROM core_usuario WHERE id = UUID_TO_BIN('{id}')"));
+        Assert.Equal(1, await e.ContarAsync("core_usuario", $"id = UUID_TO_BIN('{id}') AND debe_cambiar_contrasena = 1"));
+    }
+
+    [Fact]
+    public async Task AC_IT015_2_el_alta_por_http_rechaza_una_contrasena_en_el_cuerpo_y_no_guarda_nada()
     {
         var (e, _, token) = await NuevoAsync(politicaReal: true);
         using var _ = e;
         var antes = await e.ContarAsync("core_usuario");
 
-        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Ana Ficticia", contrasena });
+        var r = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Ana Ficticia", contrasena = Buena });
 
-        AssertPolitica(r, "contrasena", regla);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+        Assert.Equal("core.datos_invalidos", r.Codigo);
         Assert.Equal(antes, await e.ContarAsync("core_usuario"));
-    }
-
-    [Fact]
-    public async Task AC_IT015_2_el_alta_con_una_contrasena_que_cumple_deja_una_temporal_que_vence_en_48_horas_y_nace_en_la_empresa_de_la_sesion()
-    {
-        var (e, _, token) = await NuevoAsync(politicaReal: true);
-        using var _ = e;
-
-        var id = await AltaAsync(e, token, "ana", "Kd7q");
-
-        Assert.Equal(48, await e.ConsultarEscalarAsync<long>($"SELECT TIMESTAMPDIFF(HOUR, creado_en, contrasena_temporal_vence_en) FROM core_usuario WHERE id = UUID_TO_BIN('{id}')"));
-        Assert.Equal(EscenarioDeSesion.EmpresaId.ToString(), await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(empresa_origen_id) FROM core_usuario WHERE id = UUID_TO_BIN('{id}')"));
-        Assert.Equal(1, await e.ContarAsync("core_usuario", $"id = UUID_TO_BIN('{id}') AND debe_cambiar_contrasena = 1"));
     }
 
     [Theory]
@@ -628,9 +654,9 @@ public sealed class PoliticaDeAccesoPruebas(MySqlDesechable mysql) : PruebaDeInt
         var tokenB = await TokenDeTerminalDeBAsync(e);
         await AltaAsync(e, token, "ana", "Kd7qPw2x-largo-ok", conAcceso: false);
 
-        var deOtraEmpresa = await e.EnviarAsync(HttpMethod.Post, Usuarios, tokenB, new { nombreAcceso = "ANA", nombre = "Otra Ana", contrasena = "Kd7qPw2x-largo-ok" }, TerminalDeB);
-        var invalido = await e.EnviarAsync(HttpMethod.Post, Usuarios, tokenB, new { nombreAcceso = "con espacio", nombre = "Otra", contrasena = "Kd7qPw2x-largo-ok" }, TerminalDeB);
-        var deLaMisma = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Otra Ana", contrasena = "Kd7qPw2x-largo-ok" });
+        var deOtraEmpresa = await e.EnviarAsync(HttpMethod.Post, Usuarios, tokenB, new { nombreAcceso = "ANA", nombre = "Otra Ana" }, TerminalDeB);
+        var invalido = await e.EnviarAsync(HttpMethod.Post, Usuarios, tokenB, new { nombreAcceso = "con espacio", nombre = "Otra" }, TerminalDeB);
+        var deLaMisma = await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Otra Ana" });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, deOtraEmpresa.Estado);
         Assert.Equal("core.datos_invalidos", deOtraEmpresa.Codigo);

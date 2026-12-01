@@ -153,8 +153,8 @@ public sealed class EscenarioDeSesion : IDisposable
             ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
 
             // Las contraseñas de las pruebas son largas y de forma libre; las pruebas de la política de DEC-085 sustituyen estos dos
-            // valores por los reales (PoliticaReal). Largo mínimo 10 conserva lo que ya probaban las pruebas de IT-005.
-            ["Plataforma:Sesion:LongitudMinimaContrasena"] = "10",
+            // valores por los reales (PoliticaReal). Largo mínimo 6 (la temporal generada tiene 8) conserva lo que ya probaban las pruebas de IT-005.
+            ["Plataforma:Sesion:LongitudMinimaContrasena"] = "6",
             ["Plataforma:Sesion:LongitudMaximaContrasena"] = "200",
             ["Plataforma:Sesion:BloqueoMinutos"] = BloqueoMinutos.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["Plataforma:Dispositivo:Desarrollo:Token"] = TokenDeDispositivo,

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
@@ -10,6 +11,11 @@ using Plataforma.Core.Dominio;
 namespace Plataforma.Core.Api;
 
 internal sealed record PeticionDeUsuario(string? NombreAcceso, string? Nombre, string? Contrasena, int? Version);
+
+/// <summary>Respuesta 201 del alta: el usuario y, una sola vez, su contraseña temporal con su vencimiento (DEC-085).</summary>
+internal sealed record RespuestaDeAlta(
+    Guid Id, Guid OrganizacionId, string NombreAcceso, string Nombre, EstadoDeUsuario Estado, bool DebeCambiarContrasena, int Version,
+    string? ContrasenaTemporal, DateTimeOffset VenceEn);
 
 internal sealed record PeticionDeAsignacion(Guid? RolId, TipoDeAlcance? TipoAlcance, Guid? AlcanceId);
 
@@ -76,12 +82,26 @@ internal static class RutasDeUsuarios
             return RutasComunes.PeticionMalFormada(http);
         }
 
+        // La contraseña la genera el servidor: enviarla es un error, no se ignora en silencio.
+        if (peticion.Contrasena is not null)
+        {
+            return RutasComunes.ErrorDeRegla(
+                http, ErroresCore.DatosInvalidos([new DetalleError("contrasena", "No se envía: la contraseña temporal la genera el servidor.")]));
+        }
+
         var sesion = contexto.SesionRequerida;
-        var resultado = await caso.EjecutarAsync(
-            sesion.OrganizacionId, sesion.EmpresaId, peticion.NombreAcceso, peticion.Nombre, peticion.Contrasena, RutasComunes.Origen(sesion), cancelacion);
-        return resultado.EsCorrecto
-            ? RutasComunes.Creado($"/api/v1/core/usuarios/{resultado.Valor.Id}", resultado.Valor)
-            : RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        var resultado = await caso.EjecutarConTemporalAsync(
+            sesion.OrganizacionId, sesion.EmpresaId, peticion.NombreAcceso, peticion.Nombre, RutasComunes.Origen(sesion), cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            return RutasComunes.ErrorDeRegla(http, resultado.Error!);
+        }
+
+        http.Response.Headers.CacheControl = "no-store";
+        var u = resultado.Valor.Usuario;
+        return RutasComunes.Creado(
+            $"/api/v1/core/usuarios/{u.Id}",
+            new RespuestaDeAlta(u.Id, u.OrganizacionId, u.NombreAcceso, u.Nombre, u.Estado, u.DebeCambiarContrasena, u.Version, resultado.Valor.ContrasenaTemporal, resultado.Valor.VenceEn));
     }
 
     private static async Task<IResult> EditarAsync(

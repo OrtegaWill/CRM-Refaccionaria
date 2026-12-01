@@ -158,7 +158,7 @@ public sealed class SeguridadDeLaAdministracionPruebas(MySqlDesechable mysql) : 
         var (_, rolAdministrador) = await e.CrearAdministradorAsync("jefe");
         var (rrhh, rolDeRrhh) = await e.CrearUsuarioConRolAsync("rrhh", [PermisosDeCore.UsuarioAdministrar]);
         var token = await e.TokenDeAsync("rrhh");
-        var ana = (await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Ana Ficticia", contrasena = EscenarioDeSesion.Contrasena })).Cuerpo.GetProperty("id").GetGuid();
+        var ana = (await e.PublicarAsync(Usuarios, token, new { nombreAcceso = "ana", nombre = "Ana Ficticia" })).Cuerpo.GetProperty("id").GetGuid();
         var antes = await PermisosGuardadosAsync(e);
 
         var aOtro = await e.PublicarAsync($"{Usuarios}/{ana}/asignaciones", token, new { rolId = rolAdministrador.Id, tipoAlcance = "empresa", alcanceId = EscenarioDeSesion.EmpresaId });
@@ -207,7 +207,7 @@ public sealed class SeguridadDeLaAdministracionPruebas(MySqlDesechable mysql) : 
         var (_, rolB) = await e.CrearAdministradorAsync("admin-b", EscenarioDeSesion.OtraEmpresaId);
         var tokenB = (await e.IniciarAsync("admin-b", dispositivo: TerminalDeB)).Valor.Sesion!.Tokens.TokenAcceso;
 
-        var ana = (await e.PublicarAsync(Usuarios, tokenA, new { nombreAcceso = "ana", nombre = "Ana Ficticia", contrasena = EscenarioDeSesion.Contrasena })).Cuerpo.GetProperty("id").GetGuid();
+        var ana = (await e.PublicarAsync(Usuarios, tokenA, new { nombreAcceso = "ana", nombre = "Ana Ficticia" })).Cuerpo.GetProperty("id").GetGuid();
 
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"{Usuarios}/{ana}", tokenA)).Estado);
         var deB = await e.EnviarAsync(HttpMethod.Get, $"{Usuarios}/{ana}", tokenB, dispositivo: TerminalDeB);

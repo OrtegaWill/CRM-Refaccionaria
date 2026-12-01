@@ -305,7 +305,7 @@ public sealed class AislamientoPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
 
         var sucursal = await m.E.PublicarAsync($"{Base}/sucursales", m.TokenA, new { codigo = "X1", nombre = "X", empresaId = m.EmpresaO2 });
         var rol = await m.E.PublicarAsync($"{Base}/roles", m.TokenA, new { nombre = "Y", empresaId = m.EmpresaO2 });
-        var usuario = await m.E.PublicarAsync($"{Base}/usuarios", m.TokenA, new { nombreAcceso = "z", nombre = "Z", contrasena = EscenarioDeSesion.Contrasena, organizacionId = Guid.NewGuid() });
+        var usuario = await m.E.PublicarAsync($"{Base}/usuarios", m.TokenA, new { nombreAcceso = "z", nombre = "Z", organizacionId = Guid.NewGuid() });
 
         Assert.Equal(EscenarioDeSesion.EmpresaId, sucursal.Cuerpo.GetProperty("empresaId").GetGuid());
         Assert.Equal(EscenarioDeSesion.EmpresaId, rol.Cuerpo.GetProperty("empresaId").GetGuid());
