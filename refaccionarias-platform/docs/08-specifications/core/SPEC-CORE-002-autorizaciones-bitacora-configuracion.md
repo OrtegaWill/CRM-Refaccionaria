@@ -156,6 +156,39 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Administrador de empresa». Los permisos de autorizar los declara cada módulo junto con su acción, por ejemplo `ven.descuento.autorizar`.
 
+**Precisiones después de IT-020** (coordinador, 2026-12-01, DEC-076 A):
+
+1. **Idempotencia y 428.**
+   - Un 428 **no se guarda** bajo la `Idempotency-Key`.
+   - El reenvío con `autorizacionId` y la misma clave se evalúa como una petición nueva.
+   - Lo que se guarda bajo la clave es la primera respuesta definitiva: un 2xx, o un 4xx que no sea 428.
+2. **Motivo.**
+   - Cuando `motivoRequerido` es verdadero, el motivo se captura en el diálogo de la terminal y viaja en `aprobar` o `rechazar` como `motivo`.
+   - El servidor lo guarda como motivo de la solicitud si estaba vacío. Si no, lo guarda como nota de quien resuelve.
+3. **«Esperar a otra persona».**
+   - No hay reanudación automática: la operación original termina con el 428.
+   - Cuando la autorización está aprobada, la persona repite la operación con `autorizacionId`. La bandeja muestra el identificador para hacerlo.
+4. **Unidad del valor.**
+   - El 428 y cada autorización llevan `unidad`, que puede ser `porcentaje`, `importe` o `cantidad`.
+   - El diálogo la muestra junto a `valorSolicitado` y `limiteUsuario`.
+5. **Cuerpos de los catálogos.**
+   - El alta y la edición llevan `{ clave, descripcion, activo, version }`.
+   - `motivos` agrega `tipo`.
+   - `divisiones-territoriales` agrega `nivel` y `padreId`.
+   - `tipo` y `nivel` son texto libre hasta que se enumeren con los datos del negocio.
+6. **Edición de series.**
+   - `PUT /core/series/{id}` acepta también `siguiente`, pero solo si es mayor que el actual. Si no, responde 422 `core.serie.retroceso_no_permitido`.
+7. **`detalle` de los errores de módulos.**
+   - `dependencia_faltante` y `requerido_por` llevan `detalle: [ { campo: <codigoModulo>, mensaje } ]`.
+   - `procesos_abiertos` lleva `detalle: [ { campo: <codigoModulo>, mensaje: <descripción del proceso abierto> } ]`.
+8. **Rango de la bitácora.**
+   - `desde` y `hasta` son fechas con hora.
+   - El rango incluye los dos extremos y no puede pasar de 31 días.
+   - Los filtros por `usuarioId` y por `entidadId` son opcionales.
+9. **`nivelEfectivo` de un parámetro:** vale `organizacion`, `empresa`, `sucursal` u `omision`.
+10. **Respaldo:** el `semaforo` lo calcula el servidor, y la interfaz no lo recalcula.
+
+
 
 ## 6. Flujos
 

@@ -60,6 +60,14 @@ pierde el control de la construcción.
      - **El aprobador** solo interviene en seguridad o acceso, dinero, inventario y fiscal, y al cerrar cada especificación.
      - **Fusión:** fusiona cuando el revisor (y el aprobador, si aplica) aprobaron y todas las verificaciones están en verde; Ortega acepta en bloque al cerrar la especificación o la tanda.
      - **Respuesta en 20 minutos:** al mandar una solicitud de autorización, arranca un temporizador en segundo plano (`sleep 1200`). Si vence sin respuesta, aplica las recomendaciones, márcalas «aplicada sin respuesta (DEC-098)» y continúa.
+   - **Optimización (DEC-105, prevalece):**
+     - **Aprobador** solo al cierre de cada ola o módulo.
+     - **Revisor acotado,** con un máximo de 2 ciclos. Lánzalo con `model: haiku` para tareas simples y pasadas cortas, y con Sonnet para la primera revisión de una tarea compleja.
+     - **MySQL compartido:** levántalo tú (`plataforma-mysql-pruebas`) y bájalo al cerrar la ola.
+     - **Integración .NET:** una sola corrida a la vez (`flock`).
+     - **Batería completa:** en la CI.
+     - **Integración por lote.**
+     - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage.
    - **Clasificación (DEC-104):** clasifica cada iteración en su ficha como simple o compleja (ante la duda, compleja). Si es simple, apruébala tú y fusiona con la CI en verde, sin revisor ni aprobador. Si es compleja, sigue el flujo programador → revisor → aprobador → fusión.
    - **Límites y limpieza (DEC-103):**
      - al recibir cada reporte, comprueba con `ps` y `docker ps` que no quedaron procesos ni contenedores de ese agente;

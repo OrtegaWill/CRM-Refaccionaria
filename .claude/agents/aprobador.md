@@ -87,3 +87,8 @@ pago por sí solo.
 
 8. No más de una batería completa a la vez. Las corridas de mutaciones se hacen sobre los archivos de prueba afectados, no sobre la batería completa, salvo la verificación final.
 9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
+
+## Cierre de ola (DEC-105, prevalece sobre lo anterior)
+- Entras solo al **cierre de una ola o de un módulo.** Revisas en conjunto todo lo integrado, con una sola demo contra el servidor real.
+- Usas la CI de GitHub como batería.
+- **Reporte:** 40 líneas como máximo.
