@@ -6,7 +6,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - Última comprobación del estado real: ola IT-015 a IT-020 aceptada (DEC-114). **En curso:**
-  1. **IT-021** (pull request 23, borrador): la compilación ya pasa (`fe364e6`), pero **la CI de integración da 384 fallas de 571** (run 46718317125). programador-1 lo está corrigiendo. Regla nueva L17: no se reporta una tarea compleja sin la CI en verde. Después, revisión en paquete con IT-022, con las mutaciones M3 a M7.
+  1. **IT-021** (pull request 23, borrador): causa de las 384 fallas de integración encontrada y corregida (`1a5c74c`). La prueba del servidor web fijaba el formato de Guid de EF para todo el proceso. Se espera la CI en verde (L17). Después, revisión en paquete con IT-022, con las mutaciones M3 a M7.
   2. **IT-022** (pull request 22, rama `iter/IT-022-instalador-v2`): las fallas propias del instalador están corregidas. Linux y Windows fallan solo porque el anfitrión de main todavía no tiene HTTPS (llega con IT-021). Falta adaptar el instalador a `primera-configuracion` y `migrar`. **El agente de programador-2 se detuvo por el límite de uso: retomarlo con SendMessage.**
   3. **Orden:** CI verde de IT-021 → revisión en paquete → fusionar IT-021 → IT-022 se actualiza con main y se adapta → CI de Linux y Windows → fusionar.
 
