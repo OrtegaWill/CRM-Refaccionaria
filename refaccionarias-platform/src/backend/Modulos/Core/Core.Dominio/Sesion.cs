@@ -18,6 +18,7 @@ public static class MotivosDeSesion
     public const string DispositivoAusente = "dispositivo_ausente";
     public const string DispositivoDesconocido = "dispositivo_desconocido";
     public const string DispositivoNoActivo = "dispositivo_no_activo";
+    public const string DispositivoPosesionNoValida = "dispositivo_posesion_no_valida";
     public const string DispositivoSinSucursal = "dispositivo_sin_sucursal";
     public const string Credenciales = "credenciales";
     public const string UsuarioBloqueado = "usuario_bloqueado";
@@ -37,6 +38,7 @@ public static class MotivosDeSesion
     // Historial de accesos (IT-015): cada bloqueo de cuenta deja su propia fila, con usuario, hora y terminal.
     public const string ContrasenaTemporalVencida = "contrasena_temporal_vencida";
     public const string BloqueoTemporalAplicado = "bloqueo_temporal_aplicado";
+    public const string DesbloqueoPorComando = "desbloqueo_por_comando";
     public const string BloqueoExigeAdministrador = "bloqueo_exige_administrador";
 }
 

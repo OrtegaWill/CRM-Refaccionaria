@@ -48,6 +48,9 @@ public sealed class ConsultaDeSucursales(IRepositorioSucursales sucursales) : IS
         await sucursales.BuscarAsync(empresaId, sucursalId, cancelacion) is { } s
             ? new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado)
             : null;
+
+    public async Task<IReadOnlyList<SucursalConsultada>> ListarTodasAsync(CancellationToken cancelacion) =>
+        [.. (await sucursales.ListarTodasAsync(cancelacion)).Select(s => new SucursalConsultada(s.Id, s.EmpresaId, s.Codigo, s.Nombre, s.Estado))];
 }
 
 /// <summary>

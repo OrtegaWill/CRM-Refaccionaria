@@ -22,11 +22,12 @@ internal static class RespuestaDeError
         Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
     };
 
-    public static async Task EscribirAsync(HttpContext contexto, int estado, string tipo, ErrorRegla error)
+    /// <param name="motivo">Solo el 403 de una terminal registrada que no está autorizada (SPEC-SYN-001 §5): <c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>.</param>
+    public static async Task EscribirAsync(HttpContext contexto, int estado, string tipo, ErrorRegla error, string? motivo = null)
     {
         contexto.Response.StatusCode = estado;
         contexto.Response.ContentType = "application/json";
-        var cuerpo = new ErrorApi(tipo, error.Codigo, error.Mensaje, error.Detalle, contexto.Obtener());
+        var cuerpo = new ErrorApi(tipo, error.Codigo, error.Mensaje, error.Detalle, contexto.Obtener(), motivo);
         await JsonSerializer.SerializeAsync(contexto.Response.Body, cuerpo, OpcionesJson, contexto.RequestAborted);
     }
 }

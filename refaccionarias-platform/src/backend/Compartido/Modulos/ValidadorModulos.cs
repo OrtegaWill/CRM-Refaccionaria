@@ -69,8 +69,19 @@ public static partial class ValidadorModulos
             errores.Add($"El código '{m.Codigo}' no es válido: minúsculas y dígitos, de 2 a 10 caracteres, empieza con letra.");
         }
 
-        foreach (var permiso in m.Permisos)
+        foreach (var repetido in m.Permisos.GroupBy(p => p.Codigo).Where(g => g.Count() > 1))
         {
+            errores.Add($"El permiso '{repetido.Key}' del módulo '{m.Codigo}' está declarado más de una vez.");
+        }
+
+        foreach (var declarado in m.Permisos)
+        {
+            var permiso = declarado.Codigo;
+            if (string.IsNullOrWhiteSpace(declarado.Descripcion))
+            {
+                errores.Add($"El permiso '{permiso}' del módulo '{m.Codigo}' no tiene descripción.");
+            }
+
             if (!FormatoPermiso().IsMatch(permiso) || !permiso.StartsWith(m.Codigo + ".", StringComparison.Ordinal))
             {
                 errores.Add($"El permiso '{permiso}' del módulo '{m.Codigo}' debe tener la forma '{m.Codigo}.recurso.accion'.");

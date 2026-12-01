@@ -33,6 +33,11 @@ public interface IRepositorioUsuarios
     /// <summary>Por identificador, sin acotar: lo usa la validación de una sesión, que ya conoce al usuario por su sesión.</summary>
     Task<Usuario?> BuscarPorIdAsync(Guid id, CancellationToken cancelacion);
 
+    /// <summary>
+    /// Los usuarios con ese nombre de acceso en cualquier organización, para modificar: solo lo usa el comando del servidor (DEC-101).
+    /// </summary>
+    Task<IReadOnlyList<Usuario>> BuscarPorNombreAccesoParaModificarAsync(string nombreAcceso, CancellationToken cancelacion);
+
     Task GuardarAsync(CancellationToken cancelacion);
 
     Task<PaginaDeDatos<Usuario>> ListarPaginaAsync(Guid organizacionId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
