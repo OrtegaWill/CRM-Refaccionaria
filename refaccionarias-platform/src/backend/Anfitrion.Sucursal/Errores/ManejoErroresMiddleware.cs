@@ -2,6 +2,7 @@ using System.Text.Encodings.Web;
 using System.Text.Json;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Compartido;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Anfitrion.Sucursal.Errores;
 
@@ -35,6 +36,33 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
         catch (OperationCanceledException) when (contexto.RequestAborted.IsCancellationRequested)
         {
             // El cliente cerró la conexión: no es un error del servidor.
+        }
+        catch (RequiereAutorizacionException requiere)
+        {
+            // La operación se sale de la política: 428 con la solicitud, que ya quedó guardada (catalogo-api §1; SPEC-CORE-002 §5.1).
+            if (contexto.Response.HasStarted)
+            {
+                throw;
+            }
+
+            contexto.Response.Clear();
+            contexto.Response.Headers[CorrelacionMiddleware.Encabezado] = contexto.Obtener();
+            contexto.Response.StatusCode = StatusCodes.Status428PreconditionRequired;
+            contexto.Response.ContentType = "application/json";
+            var s = requiere.Solicitud;
+            await JsonSerializer.SerializeAsync(
+                contexto.Response.Body,
+                new
+                {
+                    tipo = "requiere-autorizacion",
+                    solicitudId = s.SolicitudId,
+                    accion = s.Accion,
+                    motivoRequerido = s.MotivoRequerido,
+                    valorSolicitado = s.ValorSolicitado,
+                    unidad = s.Unidad.ToString().ToLowerInvariant(),
+                    limiteUsuario = s.LimiteUsuario,
+                },
+                OpcionesJson);
         }
         catch (Exception excepcion)
         {

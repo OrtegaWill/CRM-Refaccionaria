@@ -3,6 +3,7 @@
     <AssemblyName>Plataforma.Compartido</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="MySqlConnector" />
     <PackageReference Include="TimeZoneConverter" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

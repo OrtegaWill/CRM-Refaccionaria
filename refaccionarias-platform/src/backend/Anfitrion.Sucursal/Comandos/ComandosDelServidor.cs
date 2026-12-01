@@ -12,18 +12,25 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <list type="bullet">
 /// <item><c>codigo-primera-pc --nombre &lt;n&gt; --tipo &lt;t&gt; [--sucursal &lt;código&gt;] [--confirmar]</c></item>
 /// <item><c>desbloquear-usuario --nombre-acceso &lt;n&gt;</c></item>
+/// <item><c>migrar</c>: aplica las migraciones pendientes y termina; para el instalador, que no arranca con <c>EjecutarAlArrancar</c> activo (SPEC-INS-001).</item>
+/// <item><c>primera-configuracion --organizacion &lt;n&gt; --empresa &lt;razón social&gt; --rfc &lt;r&gt; --sucursal-codigo &lt;c&gt; --sucursal-nombre &lt;n&gt; --zona &lt;IANA&gt;
+/// --admin-nombre-acceso &lt;u&gt; --admin-nombre &lt;n&gt; [--moneda &lt;ISO&gt;] [--precios-con-impuesto &lt;true|false&gt;]</c>: crea la organización, la empresa, la sucursal y
+/// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
 /// </list>
-/// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>).
+/// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
 public static class ComandosDelServidor
 {
     public const string PrimeraPc = "codigo-primera-pc";
     public const string DesbloquearUsuario = "desbloquear-usuario";
+    public const string Migrar = "migrar";
+    public const string PrimeraConfiguracion = "primera-configuracion";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
     public const int UsoIncorrecto = 2;
     public const int NecesitaConfirmacion = 3;
+    public const int YaConfigurado = 4;
 
     /// <summary>Categoría con la que los comandos dejan su rastro en el registro del servidor.</summary>
     public const string CategoriaDeRegistro = "Plataforma.Comandos";
@@ -31,7 +38,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -47,7 +54,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ".");
             return UsoIncorrecto;
         }
 
@@ -55,7 +62,13 @@ public static class ComandosDelServidor
         var opciones = LeerOpciones(args.AsSpan(1), out var errorDeUso);
         if (errorDeUso is null)
         {
-            errorDeUso = comando == PrimeraPc ? ValidarPrimeraPc(opciones) : ValidarDesbloqueo(opciones);
+            errorDeUso = comando switch
+            {
+                PrimeraPc => ValidarPrimeraPc(opciones),
+                Migrar => Desconocidas(opciones, []),
+                PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
+                _ => ValidarDesbloqueo(opciones),
+            };
         }
 
         if (errorDeUso is not null)
@@ -70,6 +83,12 @@ public static class ComandosDelServidor
         constructor.Configuration["Logging:LogLevel:Default"] = "Warning";
         constructor.Configuration[$"Logging:LogLevel:{CategoriaDeRegistro}"] = "Information";
         configurar?.Invoke(constructor);
+        if (comando == Migrar)
+        {
+            // El comando existe para migrar: aplica lo pendiente aunque el servidor esté configurado para solo verificar (ADR-014 D5).
+            constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+        }
+
         await using var anfitrion = AnfitrionSucursal.Construir(constructor, ModulosDeSucursal.Todos);
 
         try
@@ -88,10 +107,76 @@ public static class ComandosDelServidor
 
         await using var alcance = anfitrion.Services.CreateAsyncScope();
         var registro = alcance.ServiceProvider.GetRequiredService<ILoggerFactory>().CreateLogger(CategoriaDeRegistro);
-        return comando == PrimeraPc
-            ? await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion)
-            : await EjecutarDesbloqueoAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+        switch (comando)
+        {
+            case Migrar:
+                registro.LogInformation("Comando {Comando}: migraciones al día", Migrar);
+                await salida.WriteLineAsync("Migraciones al día.");
+                return Correcto;
+            case PrimeraConfiguracion:
+                return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            case PrimeraPc:
+                return await EjecutarPrimeraPcAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+            default:
+                return await EjecutarDesbloqueoAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
+        }
     }
+
+    private static async Task<int> EjecutarPrimeraConfiguracionAsync(
+        IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
+    {
+        var precios = !opciones.TryGetValue("--precios-con-impuesto", out var texto) || !bool.TryParse(texto, out var valor) || valor;
+        if (opciones.TryGetValue("--precios-con-impuesto", out var crudo) && !bool.TryParse(crudo, out _))
+        {
+            await errores.WriteLineAsync("--precios-con-impuesto debe ser true o false.");
+            return UsoIncorrecto;
+        }
+
+        var datos = new DatosDePrimeraConfiguracion(
+            opciones["--organizacion"], opciones["--empresa"], opciones["--rfc"], opciones["--sucursal-codigo"], opciones["--sucursal-nombre"], opciones["--zona"],
+            opciones["--admin-nombre-acceso"], opciones["--admin-nombre"], opciones.GetValueOrDefault("--moneda") ?? MonedaPorOmision, precios);
+        var resultado = await servicios.GetRequiredService<PrimeraConfiguracion>().EjecutarAsync(datos, cancelacion);
+        if (!resultado.EsCorrecto)
+        {
+            await errores.WriteLineAsync($"No se configuró: {resultado.Error!.Mensaje}");
+            foreach (var detalle in resultado.Error.Detalle)
+            {
+                await errores.WriteLineAsync($"  {detalle.Campo}: {detalle.Mensaje}");
+            }
+
+            return Rechazado;
+        }
+
+        var r = resultado.Valor;
+        if (r.YaEstabaConfigurado)
+        {
+            await salida.WriteLineAsync($"Ya estaba configurado: organización, empresa, sucursal y administrador «{r.AdminNombreAcceso}» existen. No se cambió nada.");
+            return YaConfigurado;
+        }
+
+        // La contraseña temporal solo va a la consola de quien lo pidió: nunca al registro del servidor ni a la bitácora.
+        registro.LogInformation("Comando {Comando}: configuración creada (organización {Organizacion}, empresa {Empresa}, sucursal {Sucursal})", PrimeraConfiguracion, r.OrganizacionId, r.EmpresaId, r.SucursalId);
+        await salida.WriteLineAsync($"Configuración creada. Administrador: {r.AdminNombreAcceso}.");
+        if (r.ContrasenaTemporal is not null)
+        {
+            await salida.WriteLineAsync($"Contraseña temporal: {r.ContrasenaTemporal}");
+            await salida.WriteLineAsync($"Vence: {r.VenceEn!.Value.UtcDateTime.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'", CultureInfo.InvariantCulture)} (48 horas); debe cambiarla al entrar.");
+        }
+
+        return Correcto;
+    }
+
+    /// <summary>Moneda de la empresa si no se indica (<c>--moneda</c>): valor por omisión de prueba, pendiente de confirmar con el negocio.</summary>
+    public const string MonedaPorOmision = "MXN";
+
+    private static readonly string[] ObligatoriasDePrimeraConfiguracion =
+        ["--organizacion", "--empresa", "--rfc", "--sucursal-codigo", "--sucursal-nombre", "--zona", "--admin-nombre-acceso", "--admin-nombre"];
+
+    private static readonly string[] ValidasDePrimeraConfiguracion = [.. ObligatoriasDePrimeraConfiguracion, "--moneda", "--precios-con-impuesto"];
+
+    private static string? ValidarPrimeraConfiguracion(Dictionary<string, string?> opciones) =>
+        ObligatoriasDePrimeraConfiguracion.Select(o => Falta(opciones, o)).FirstOrDefault(m => m is not null)
+        ?? Desconocidas(opciones, ValidasDePrimeraConfiguracion);
 
     private static async Task<int> EjecutarPrimeraPcAsync(
         IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, TextWriter errores, ILogger registro, CancellationToken cancelacion)
@@ -168,9 +253,15 @@ public static class ComandosDelServidor
     private static string? Desconocidas(Dictionary<string, string?> opciones, string[] validas) =>
         opciones.Keys.FirstOrDefault(k => !validas.Contains(k)) is { } rara ? $"Opción desconocida: {rara}." : null;
 
-    private static string Uso(string comando) => comando == PrimeraPc
-        ? "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]"
-        : "Uso: desbloquear-usuario --nombre-acceso <nombre de acceso>";
+    private static string Uso(string comando) => comando switch
+    {
+        PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
+        Migrar => "Uso: migrar",
+        PrimeraConfiguracion =>
+            "Uso: primera-configuracion --organizacion <n> --empresa <razón social> --rfc <r> --sucursal-codigo <c> --sucursal-nombre <n> --zona <IANA> "
+            + "--admin-nombre-acceso <u> --admin-nombre <n> [--moneda <ISO>] [--precios-con-impuesto <true|false>]",
+        _ => "Uso: desbloquear-usuario --nombre-acceso <nombre de acceso>",
+    };
 
     /// <summary>Lee <c>--opcion valor</c>, <c>--opcion=valor</c> y las opciones sin valor (<c>--confirmar</c>).</summary>
     private static Dictionary<string, string?> LeerOpciones(ReadOnlySpan<string> args, out string? error)

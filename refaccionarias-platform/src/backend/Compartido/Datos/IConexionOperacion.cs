@@ -13,6 +13,9 @@ public interface IConexionOperacion : IAsyncDisposable
     /// <summary>La conexión de la operación, creada con la cadena normalizada (<c>GuidFormat=Binary16</c>).</summary>
     DbConnection Conexion { get; }
 
+    /// <summary>Quién y desde dónde opera, para la bitácora automática. Lo llenan el canal y la sesión; lo lee el interceptor de bitácora.</summary>
+    ContextoDeAuditoria Auditoria { get; }
+
     /// <summary>La transacción en curso, o nulo si la operación no está dentro de <see cref="EjecutarAsync{TResultado}"/>.</summary>
     DbTransaction? Transaccion { get; }
 

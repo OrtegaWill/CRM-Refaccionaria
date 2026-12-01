@@ -35,6 +35,9 @@ public sealed partial class CorrelacionMiddleware(
         var correlacion = Valida().IsMatch(recibida) ? recibida : generador.Nuevo().ToString("N");
 
         contexto.Fijar(correlacion);
+
+        // La bitácora automática enlaza cada hecho con el registro técnico por esta correlación.
+        contexto.RequestServices.GetRequiredService<Plataforma.Compartido.Datos.IConexionOperacion>().Auditoria.Correlacion = correlacion;
         contexto.Response.Headers[Encabezado] = correlacion;
 
         using (registro.BeginScope(new Dictionary<string, object> { ["Correlacion"] = correlacion }))

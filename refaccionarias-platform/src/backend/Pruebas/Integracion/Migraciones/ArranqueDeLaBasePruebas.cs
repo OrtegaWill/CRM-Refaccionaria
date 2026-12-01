@@ -134,7 +134,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
 
         // Los dos primeros intentos fallaron (con la base apagada), el tercero conectó y migró.
         Assert.Equal(2, esperas);
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004"], aplicadas);
+        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005"], aplicadas);
     }
 
     [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
@@ -199,7 +199,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         await aparece;
 
         Assert.True(proxy.Encendida);
-        Assert.Equal(["1", "2", "3", "4"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+        Assert.Equal(["1", "2", "3", "4", "5"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 
     [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
@@ -225,7 +225,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
     {
         var destino = Directory.CreateTempSubdirectory("plataforma-core-sin-ultimo-").FullName;
         Directory.CreateDirectory(Path.Combine(destino, "core"));
-        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => !Path.GetFileName(g).StartsWith("0004_", StringComparison.Ordinal)))
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => !Path.GetFileName(g).StartsWith("0005_", StringComparison.Ordinal)))
         {
             File.Copy(guion, Path.Combine(destino, "core", Path.GetFileName(guion)));
         }
@@ -268,13 +268,13 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         var cadena = await MySql.CrearBaseVaciaAsync();
         await new EjecutorMigraciones(cadena, RutaSinElUltimo(), new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
 
-        // Falta core:0004: el servidor no arranca, dice cuál falta y no la aplica.
+        // Falta core:0005: el servidor no arranca, dice cuál falta y no la aplica.
         using var fabrica = EnProduccion(cadena, RutaDeMigracionesDelProducto);
         var error = Assert.ThrowsAny<Exception>(() => fabrica.CreateClient());
 
-        Assert.Contains("core:0004", error.ToString(), StringComparison.Ordinal);
-        Assert.Equal(["1", "2", "3"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
-        Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'core_usuario' AND column_name = 'empresa_origen_id'"));
+        Assert.Contains("core:0005", error.ToString(), StringComparison.Ordinal);
+        Assert.Equal(["1", "2", "3", "4"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+        Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'core_bitacora'"));
     }
 
     [Fact]

@@ -15,6 +15,8 @@ public static class ExtensionesDatos
         servicios.AddScoped<IConexionOperacion>(proveedor =>
             new ConexionOperacion(CadenaConexionPlataforma.Normalizar(
                 proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion])));
+        servicios.AddSingleton<FabricaDeOperaciones>();
+        servicios.AddScoped<ComandosSql>();
         return servicios;
     }
 }
