@@ -1,0 +1,127 @@
+<section class="pagina" aria-labelledby="titulo-pcs">
+  <header class="encabezado">
+    <h2 id="titulo-pcs">PCs</h2>
+    <button uiBoton type="button" variante="primario" (click)="registrar()">
+      Registrar PC <kbd uiTecla>Alt N</kbd>
+    </button>
+  </header>
+
+  @if (sinPermiso()) {
+    <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar las PCs">
+      <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+    </ui-estado-vacio>
+  } @else {
+    <div class="herramientas">
+      <ui-segmentado
+        etiqueta="Filtrar por estado"
+        [opciones]="opcionesEstado"
+        [valor]="estado()"
+        (valorChange)="cambiarEstado($event)"
+      />
+      <ui-selector
+        etiqueta="Tipo de PC"
+        [opciones]="opcionesTipo"
+        [valor]="tipo()"
+        (valorChange)="cambiarTipo($event)"
+      />
+    </div>
+
+    @if (error(); as e) {
+      <ui-aviso tono="peligro" data-error>
+        {{ e.mensaje }}
+        <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+      </ui-aviso>
+    }
+    @if (errorAccion(); as texto) {
+      <ui-aviso tono="peligro" data-error-accion>{{ texto }}</ui-aviso>
+    }
+
+    <div class="contenedor-tabla">
+      <ui-tabla
+        etiqueta="PCs"
+        [columnas]="columnas()"
+        [filas]="datos()"
+        [claveFila]="claveFila"
+        [cargando]="cargando()"
+        [tituloVacio]="hayFiltro() ? 'Ninguna PC coincide' : 'Todavía no hay PCs registradas'"
+        [descripcionVacio]="
+          hayFiltro() ? 'Cambia los filtros.' : 'Registra la primera para poder activarla.'
+        "
+        [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+        [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Registrar PC'"
+        (accionVacioElegida)="accionVacia()"
+      />
+    </div>
+
+    <footer class="pie">
+      <span data-resumen>Página {{ pagina() }} de {{ paginas() }} · {{ total() }} PCs</span>
+      <span class="botones">
+        <button
+          uiBoton
+          type="button"
+          [disabled]="pagina() <= 1 || cargando()"
+          (click)="irA(pagina() - 1)"
+        >
+          Anterior
+        </button>
+        <button
+          uiBoton
+          type="button"
+          [disabled]="pagina() >= paginas() || cargando()"
+          (click)="irA(pagina() + 1)"
+        >
+          Siguiente
+        </button>
+      </span>
+    </footer>
+  }
+
+  <ng-template #celdaAcciones let-pc>
+    <span class="acciones-fila">
+      @if (pc.estado === 'pendiente') {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Generar código de ' + pc.nombre"
+          (click)="generarCodigo(pc)"
+        >
+          Generar código
+        </button>
+      }
+      @if (pc.estado === 'activa' && !esPropia(pc)) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Suspender ' + pc.nombre"
+          (click)="cambiar(pc, 'suspender')"
+        >
+          Suspender
+        </button>
+      }
+      @if (pc.estado === 'suspendida') {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Reactivar ' + pc.nombre"
+          (click)="cambiar(pc, 'reactivar')"
+        >
+          Reactivar
+        </button>
+      }
+      @if ((pc.estado === 'activa' || pc.estado === 'suspendida') && !esPropia(pc)) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          [attr.aria-label]="'Revocar ' + pc.nombre"
+          (click)="cambiar(pc, 'revocar')"
+        >
+          Revocar
+        </button>
+      }
+    </span>
+  </ng-template>
+</section>
