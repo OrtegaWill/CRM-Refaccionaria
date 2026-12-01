@@ -6,7 +6,13 @@ import {
   provideBrowserGlobalErrorListeners,
 } from '@angular/core';
 import { provideRouter } from '@angular/router';
-import { ENTORNO, TemaServicio, interceptorSesion, provideFormatoMexico } from '@nucleo';
+import {
+  DispositivoServicio,
+  ENTORNO,
+  TemaServicio,
+  interceptorSesion,
+  provideFormatoMexico,
+} from '@nucleo';
 import { routes } from './app.routes';
 import { entorno } from './entorno';
 
@@ -22,5 +28,7 @@ export const appConfig: ApplicationConfig = {
     provideAppInitializer(() => {
       inject(TemaServicio);
     }),
+    // Con la bandera `pcConParDeClaves`, lee la identidad de la PC de IndexedDB antes del primer dibujo (IT-017).
+    provideAppInitializer(() => inject(DispositivoServicio).cargar()),
   ],
 };

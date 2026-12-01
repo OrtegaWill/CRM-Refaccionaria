@@ -1,20 +1,24 @@
 import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
-import { ConexionServicio, SesionServicio } from '@nucleo';
+import { ConexionServicio, DispositivoServicio, SesionServicio } from '@nucleo';
+import { ActivarPc } from './activar-pc/activar-pc';
 import { Cascaron } from './cascaron/cascaron';
 import { InicioSesion } from './inicio-sesion/inicio-sesion';
 
 /**
  * Raíz: sin sesión, el inicio de sesión; con sesión activa o bloqueada, el cascarón. Es el mismo
  * cascarón en ambos casos, para que el bloqueo no destruya lo capturado. Al cerrar o vencer la
- * sesión (401 sin renovación, terminal rechazada) vuelve al inicio de sesión.
+ * sesión (401 sin renovación, terminal rechazada) vuelve al inicio de sesión. Con la bandera
+ * `pcConParDeClaves`, una PC sin identidad ve «Activar esta computadora» en lugar del inicio (IT-017).
  */
 @Component({
   selector: 'app-root',
-  imports: [Cascaron, InicioSesion],
+  imports: [ActivarPc, Cascaron, InicioSesion],
   template: `
     @if (sesion.conAcceso()) {
       <app-cascaron />
-    } @else {
+    } @else if (dispositivo.requiereActivacion()) {
+      <app-activar-pc />
+    } @else if (!dispositivo.cargando()) {
       <app-inicio-sesion />
     }
   `,
@@ -23,6 +27,7 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
 })
 export class App {
   protected readonly sesion = inject(SesionServicio);
+  protected readonly dispositivo = inject(DispositivoServicio);
 
   constructor() {
     inject(ConexionServicio).iniciar();
