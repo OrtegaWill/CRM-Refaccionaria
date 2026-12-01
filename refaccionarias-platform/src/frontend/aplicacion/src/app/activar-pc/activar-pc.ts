@@ -1,6 +1,8 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { DispositivoServicio } from '@nucleo';
-import { Aviso, Boton, Campo } from '@ui';
+import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
+import { Aviso } from '@ui/aviso/aviso';
+import { Boton } from '@ui/boton/boton';
+import { Campo } from '@ui/campo/campo';
 
 export const MENSAJE_CODIGO_FALTA = 'Escribe el código de 8 dígitos que te dio el administrador.';
 

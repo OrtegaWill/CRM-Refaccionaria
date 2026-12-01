@@ -2,15 +2,10 @@ import { Injector, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
 import { CanActivateFn, Router, UrlTree } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
-import {
-  Banderas,
-  ENTORNO,
-  Entorno,
-  PermisoConcedido,
-  SesionServicio,
-  seccionVisible,
-  tienePermiso,
-} from '@nucleo';
+import { Banderas, ENTORNO, Entorno } from '@nucleo/configuracion/entorno';
+import { seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion, prefijosDe } from '../cascaron/secciones';
 
 /**
