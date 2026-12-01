@@ -4,7 +4,9 @@ import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
 import { CapturaServicio } from '../captura/captura.servicio';
 import {
-  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+  MENSAJE_BLOQUEO_TEMPORAL,
+  MENSAJE_CONTRASENA_ACTUAL,
+  MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
   MENSAJE_SIN_RED,
@@ -13,9 +15,12 @@ import {
 import type {
   CuerpoError,
   EstadoSesion,
+  FalloCambio,
   FalloInicio,
   MotivoCierre,
+  PermisoConcedido,
   RespuestaInicio,
+  RespuestaPermisos,
   RespuestaTokens,
   ResultadoCambio,
   ResultadoInicio,
@@ -24,6 +29,10 @@ import type {
 
 /** Código de error de una terminal no autorizada (catalogo-api §1, tipo `acceso-denegado`). */
 export const CODIGO_TERMINAL_NO_AUTORIZADA = 'core.sesion.dispositivo_no_autorizado';
+/** Códigos 422 de `POST /core/sesiones/contrasena` (IT-011, RutasDeSesion). */
+export const CODIGO_CONTRASENA_ACTUAL_INCORRECTA = 'core.usuario.contrasena_actual_incorrecta';
+export const CODIGO_BLOQUEO_TEMPORAL = 'core.usuario.bloqueo_temporal';
+export const CODIGO_DATOS_INVALIDOS = 'core.datos_invalidos';
 
 /** Espera antes de reintentar una renovación que falló por la red, mientras el acceso siga vigente. */
 export const REINTENTO_RENOVACION_MS = 10_000;
@@ -36,6 +45,12 @@ const ESPERA_MINIMA_MS = 1_000;
  * relojes. El 401 de una petición sigue siendo la vía de recuperación.
  */
 export const INTERVALO_MINIMO_RENOVACION_MS = 60_000;
+/**
+ * Sin la cabecera `Date` no se conoce el desfase del reloj: un `renovacionVenceEn` que parece
+ * vencido puede ser solo un reloj adelantado (origen cruzado). Entonces el vencimiento por reloj
+ * espera al menos esto en lugar de un segundo; el 401 de una petición sigue siendo la vía segura.
+ */
+export const ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS = 60_000;
 /** `setTimeout` desborda con más de 2^31 - 1 ms. */
 const ESPERA_MAXIMA_MS = 2_147_483_000;
 
@@ -63,6 +78,12 @@ export function esRutaDeSesion(url: string, urlApi: string): boolean {
  *   rota en cada uso), cierra y bloquea.
  * - Desbloquear vuelve a pedir la contraseña con un inicio de sesión nuevo: el servidor no tiene
  *   una ruta que solo verifique contraseñas.
+ * - Los permisos de la usuaria (`GET /core/sesiones/permisos`) se piden al iniciar, desbloquear y
+ *   reautenticar, y viven SOLO en memoria, igual que los tokens.
+ * - Una terminal revocada (403, DEC-090) lleva a `terminal-no-autorizada`: se conserva la pantalla
+ *   y lo capturado, no hay con qué reautenticar y solo se sale con el cierre explícito.
+ * - Una respuesta de inicio, desbloqueo o reautenticación que llega después de un cierre se ignora
+ *   (`epoca`): la sesión cerrada no revive.
  * - El estado `bloqueada` conserva la pantalla y lo capturado: nada se destruye.
  * - Una sesión que vence (renovación rechazada o pasadas las 10 horas de DEC-085) NO se cierra: pasa
  *   a `reautenticacion`, sin tokens, con la pantalla y lo capturado intactos, y pide la contraseña
@@ -80,12 +101,18 @@ export class SesionServicio {
   private readonly _debeCambiarContrasena = signal(false);
   private readonly _motivoCierre = signal<MotivoCierre | null>(null);
   private readonly _cierrePendiente = signal(false);
+  private readonly _permisos = signal<readonly PermisoConcedido[]>([]);
+  private readonly _permisosListos = signal(false);
 
+  /** Sube con cada cierre o revocación: una respuesta en vuelo de otra época se descarta. */
+  private epoca = 0;
   private tokens: Tokens | null = null;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
   private temporizadorVencimiento: ReturnType<typeof setTimeout> | null = null;
   /** Servidor menos terminal, en ms, según la cabecera `Date`; 0 si no la hubo. */
   private desfase = 0;
+  /** La última respuesta traía la cabecera `Date`, así que `desfase` es una medida y no un supuesto. */
+  private desfaseMedido = false;
   /** Cuándo corrió la última renovación programada (para el piso). */
   private ultimaProgramada = -INTERVALO_MINIMO_RENOVACION_MS;
   private renovando: Promise<ResultadoRenovacion> | null = null;
@@ -98,6 +125,10 @@ export class SesionServicio {
   readonly motivoCierre = this._motivoCierre.asReadonly();
   /** Hay un cierre de sesión esperando confirmación: lo capturado se perdería. */
   readonly cierrePendiente = this._cierrePendiente.asReadonly();
+  /** Permisos de la sesión; vacío mientras se consultan o si la consulta falla. Solo en memoria. */
+  readonly permisos = this._permisos.asReadonly();
+  /** La consulta de permisos ya terminó (bien o mal): el menú puede decir que no hay secciones. */
+  readonly permisosListos = this._permisosListos.asReadonly();
   /** El cascarón se muestra con sesión activa, bloqueada o por reautenticar. */
   readonly conAcceso = computed(() => this._estado() !== 'sin-sesion');
 
@@ -111,6 +142,7 @@ export class SesionServicio {
   }
 
   async iniciar(nombreAcceso: string, contrasena: string): Promise<ResultadoInicio> {
+    const epoca = this.epoca;
     try {
       const respuesta = await firstValueFrom(
         this.http.post<RespuestaInicio>(
@@ -120,14 +152,24 @@ export class SesionServicio {
         ),
       );
       const r = respuesta.body as RespuestaInicio;
+      if (epoca !== this.epoca) {
+        // Se cerró la sesión mientras la respuesta venía en camino: no revive. La sesión que el
+        // servidor acaba de abrir no la usará nadie, así que se cierra allá.
+        void this.cerrarEnServidor(r.tokens.tokenAcceso);
+        return CANCELADO;
+      }
       this.guardar(r.tokens, respuesta);
       this._usuario.set(nombreAcceso);
       this._debeCambiarContrasena.set(r.debeCambiarContrasena);
       this._motivoCierre.set(null);
       this._estado.set('activa');
+      void this.cargarPermisos();
       return { correcto: true, debeCambiarContrasena: r.debeCambiarContrasena };
     } catch (e) {
+      if (epoca !== this.epoca) return CANCELADO;
       const fallo = clasificar(e);
+      // Con la pantalla ya abierta (desbloqueo o reautenticación), la terminal revocada no descarta nada.
+      if (fallo === 'terminal' && this._estado() !== 'sin-sesion') this.revocarTerminal();
       return { correcto: false, fallo, mensaje: mensajeDe(fallo) };
     }
   }
@@ -196,14 +238,62 @@ export class SesionServicio {
   }
 
   /**
-   * Cambio de contraseña obligatorio. La ruta del servidor llega en 4p y el catálogo de API aún no
-   * fija su contrato: no se inventa. Con la bandera apagada, o encendida sin implementar, no se
-   * llama a nada y se indica que el administrador debe cambiarla.
+   * Terminal revocada (DEC-090): se descartan los tokens, no la pantalla ni lo capturado. No hay
+   * reautenticación posible; solo el cierre explícito sale de aquí. Sin sesión no hace nada.
    */
-  async cambiarContrasena(nueva: string): Promise<ResultadoCambio> {
-    // Cuando 4p publique la ruta: llamarla aquí con `nueva` si `entorno.cambioContrasenaHabilitado`.
-    void nueva; // todavía no hay a dónde enviarla
-    return { correcto: false, fallo: 'sin-ruta', mensaje: MENSAJE_CAMBIO_POR_ADMINISTRADOR };
+  revocarTerminal(): void {
+    const estado = this._estado();
+    if (estado === 'sin-sesion' || estado === 'terminal-no-autorizada') return;
+    this.epoca++;
+    this.detenerTemporizador();
+    this.detenerVencimiento();
+    this.tokens = null;
+    this._estado.set('terminal-no-autorizada');
+  }
+
+  /**
+   * Cambio de contraseña obligatorio (`POST /core/sesiones/contrasena`, IT-011). Con 204 la
+   * bandera se apaga y la sesión actual sigue (el servidor cierra las demás). La longitud es
+   * una guía del cliente; el servidor es la autoridad. Ningún mensaje trae detalles internos.
+   */
+  async cambiarContrasena(
+    contrasenaActual: string,
+    contrasenaNueva: string,
+  ): Promise<ResultadoCambio> {
+    try {
+      await firstValueFrom(
+        this.http.post<void>(`${this.urlSesiones}/contrasena`, {
+          contrasenaActual,
+          contrasenaNueva,
+        }),
+      );
+      this._debeCambiarContrasena.set(false);
+      return { correcto: true };
+    } catch (e) {
+      const fallo = falloDeCambio(e);
+      return { correcto: false, fallo, mensaje: mensajeDeCambio(fallo) };
+    }
+  }
+
+  /** Pide los permisos de la sesión. Si falla, el menú queda vacío y se registra el error. */
+  private async cargarPermisos(): Promise<void> {
+    const epoca = this.epoca;
+    try {
+      const r = await firstValueFrom(
+        this.http.get<RespuestaPermisos>(`${this.urlSesiones}/permisos`),
+      );
+      if (epoca !== this.epoca) return;
+      this._permisos.set(Array.isArray(r?.permisos) ? r.permisos : []);
+    } catch (e) {
+      if (epoca !== this.epoca) return;
+      this._permisos.set([]);
+      // Solo el estado HTTP: ni cuerpo ni cabeceras de la respuesta.
+      console.error(
+        'No se pudieron consultar los permisos de la sesión',
+        e instanceof HttpErrorResponse ? e.status : 'error',
+      );
+    }
+    this._permisosListos.set(true);
   }
 
   /** Cierra la sesión: la pantalla de inicio aparece de inmediato; el servidor se avisa después. */
@@ -213,14 +303,17 @@ export class SesionServicio {
     if (acceso) await this.cerrarEnServidor(acceso);
   }
 
-  /** Cierra solo en este equipo (sesión vencida, terminal rechazada): no hay con qué avisar al servidor. */
+  /** Cierra solo en este equipo (sin tokens con qué avisar al servidor). */
   cerrarLocal(motivo: MotivoCierre): void {
+    this.epoca++;
     this.detenerTemporizador();
     this.detenerVencimiento();
     this.tokens = null;
     this._cierrePendiente.set(false);
     this._usuario.set(null);
     this._debeCambiarContrasena.set(false);
+    this._permisos.set([]);
+    this._permisosListos.set(false);
     this._motivoCierre.set(motivo);
     this._estado.set('sin-sesion');
   }
@@ -256,8 +349,8 @@ export class SesionServicio {
     } catch (e) {
       if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
         if (this.tokens === actual) {
-          // 403: terminal no autorizada, no hay con qué reautenticar. 401: venció la sesión.
-          if (e.status === 403) this.cerrarLocal('terminal');
+          // 403: terminal revocada, no hay con qué reautenticar (DEC-090). 401: venció la sesión.
+          if (e.status === 403) this.revocarTerminal();
           else this.vencer();
         }
         return 'rechazada';
@@ -276,7 +369,8 @@ export class SesionServicio {
    */
   private guardar(r: RespuestaTokens, respuesta: HttpResponse<unknown>): void {
     const fecha = Date.parse(respuesta.headers.get('Date') ?? '');
-    if (!Number.isNaN(fecha)) this.desfase = fecha - Date.now();
+    this.desfaseMedido = !Number.isNaN(fecha);
+    if (this.desfaseMedido) this.desfase = fecha - Date.now();
     this.tokens = {
       acceso: r.tokenAcceso,
       accesoVenceEn: Date.parse(r.accesoVenceEn),
@@ -301,8 +395,10 @@ export class SesionServicio {
   private programarVencimiento(): void {
     this.detenerVencimiento();
     if (!this.tokens || Number.isNaN(this.tokens.renovacionVenceEn)) return;
+    // Sin `Date` un vencimiento que ya parece pasado puede ser un reloj adelantado: no se vence al instante.
+    const minimo = this.desfaseMedido ? ESPERA_MINIMA_MS : ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS;
     const espera = Math.min(
-      Math.max(this.tokens.renovacionVenceEn - this.horaDelServidor(), ESPERA_MINIMA_MS),
+      Math.max(this.tokens.renovacionVenceEn - this.horaDelServidor(), minimo),
       ESPERA_MAXIMA_MS,
     );
     const actual = this.tokens;
@@ -371,6 +467,41 @@ export function mensajeDe(fallo: FalloInicio): string {
       return MENSAJE_CREDENCIALES;
     case 'terminal':
       return MENSAJE_TERMINAL;
+    case 'sin-red':
+      return MENSAJE_SIN_RED;
+    case 'cancelado':
+      return '';
+    default:
+      return MENSAJE_SERVIDOR;
+  }
+}
+
+const CANCELADO: ResultadoInicio = { correcto: false, fallo: 'cancelado', mensaje: '' };
+
+function falloDeCambio(e: unknown): FalloCambio {
+  if (!(e instanceof HttpErrorResponse)) return 'servidor';
+  if (e.status === 0) return 'sin-red';
+  if (e.status === 422) {
+    switch (codigoDeError(e)) {
+      case CODIGO_CONTRASENA_ACTUAL_INCORRECTA:
+        return 'contrasena-actual';
+      case CODIGO_BLOQUEO_TEMPORAL:
+        return 'bloqueo';
+      case CODIGO_DATOS_INVALIDOS:
+        return 'datos';
+    }
+  }
+  return 'servidor';
+}
+
+function mensajeDeCambio(fallo: FalloCambio): string {
+  switch (fallo) {
+    case 'contrasena-actual':
+      return MENSAJE_CONTRASENA_ACTUAL;
+    case 'bloqueo':
+      return MENSAJE_BLOQUEO_TEMPORAL;
+    case 'datos':
+      return MENSAJE_CONTRASENA_NUEVA;
     case 'sin-red':
       return MENSAJE_SIN_RED;
     default:

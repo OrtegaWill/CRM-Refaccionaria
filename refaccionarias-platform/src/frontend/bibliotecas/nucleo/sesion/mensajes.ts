@@ -12,5 +12,11 @@ export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.';
 export const MENSAJE_SESION_VENCIDA = 'Tu sesión terminó. Inicia sesión de nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
-export const MENSAJE_CAMBIO_POR_ADMINISTRADOR =
-  'Tu contraseña debe cambiarse antes de trabajar, pero este cambio todavía no se puede hacer desde aquí. Pide al administrador que la cambie y vuelve a iniciar sesión.';
+export const MENSAJE_CONTRASENA_ACTUAL = 'La contraseña actual no es correcta.';
+export const MENSAJE_BLOQUEO_TEMPORAL =
+  'Tu cuenta está bloqueada de forma temporal. Inténtalo más tarde.';
+export const MENSAJE_CONTRASENA_NUEVA =
+  'La contraseña nueva no es válida. Revisa que tenga de 4 a 8 caracteres.';
+/** Terminal revocada con la sesión abierta (DEC-090): lo capturado se conserva. */
+export const MENSAJE_TERMINAL_REVOCADA =
+  'Esta PC ya no está autorizada para operar. Lo que tenías capturado se conserva en pantalla, pero no se puede continuar desde aquí. Avisa al administrador para que la autorice.';

@@ -6,15 +6,27 @@ import {
   AtajosServicio,
   CapturaServicio,
   ConexionServicio,
-  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+  ComandosServicio,
+  MENSAJE_BLOQUEO_TEMPORAL,
+  MENSAJE_CONTRASENA_ACTUAL,
+  MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CREDENCIALES,
+  MENSAJE_SERVIDOR,
   SesionServicio,
   TemaServicio,
 } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { API, conSesion, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
+import {
+  API,
+  conSesion,
+  configurar,
+  limpiar,
+  respuestaDeInicio,
+  responderPermisos,
+} from '../../pruebas/aplicacion';
 import { Cascaron } from './cascaron';
-import { MENU_ESTATICO_PENDIENTE_DE_PERMISOS, SECCIONES } from './menu';
+import { SECCIONES } from './menu';
+import { routes } from '../app.routes';
 
 @Component({ template: '<label for="cap">Observaciones</label><input id="cap" />' })
 class Captura {}
@@ -29,12 +41,12 @@ const SALUD = `${API}/core/salud`;
 const OK = { estado: 'ok', servidor: 'ok', baseDatos: 'ok' };
 const tick = () => new Promise((r) => setTimeout(r));
 
-async function montar() {
+async function montar(permisos?: { permiso: string; limite: unknown }[]) {
   const ctl = configurar([
     { path: 'captura', component: Captura },
     { path: '**', component: Captura },
   ]);
-  await conSesion(ctl);
+  await conSesion(ctl, permisos);
   const f = TestBed.createComponent(Cascaron);
   f.detectChanges();
   const el: HTMLElement = f.nativeElement;
@@ -98,16 +110,129 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     ctl.expectOne((r) => r.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
   });
 
-  describe('riel: menú estático, marcado como pendiente de GET /core/sesiones/permisos', () => {
-    it('trae las siete secciones del riel de §6, como enlaces, y está marcado como pendiente', async () => {
+  describe('riel: el menú sale de GET /core/sesiones/permisos (IT-014, criterio 5)', () => {
+    const permiso = (nombre: string) => ({ permiso: nombre, limite: null });
+    const enlaces = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+    const vacio = (el: HTMLElement) => el.querySelector('nav [data-sin-secciones]');
+
+    it('con un permiso de cada módulo, las ocho secciones, como enlaces a sus rutas', async () => {
       const { el } = await montar();
-      const enlaces = Array.from(el.querySelectorAll('nav a'));
-      expect(enlaces.map((a) => a.textContent?.trim())).toEqual(SECCIONES.map((s) => s.titulo));
-      expect(enlaces.map((a) => a.getAttribute('href'))).toEqual(SECCIONES.map((s) => s.ruta));
-      expect(MENU_ESTATICO_PENDIENTE_DE_PERMISOS).toBe(true);
-      expect(el.querySelector('nav')?.getAttribute('data-menu')).toBe(
-        'estatico-pendiente-de-permisos',
+      expect(enlaces(el)).toEqual(SECCIONES.map((s) => s.titulo));
+      expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(
+        SECCIONES.map((s) => s.ruta),
       );
+      expect(vacio(el)).toBeNull();
+      expect(el.querySelector('nav')?.getAttribute('data-menu')).toBe('por-permisos');
+    });
+
+    const correspondencias: [string, string[]][] = [
+      ['ven.venta.crear', ['Venta', 'Ventas']],
+      ['pos.caja.abrir', ['Caja']],
+      ['inv.existencia.consultar', ['Existencias']],
+      ['tal.orden.crear', ['Taller']],
+      ['cat.parte.consultar', ['Catálogo']],
+      ['ter.cliente.consultar', ['Clientes']],
+      ['core.usuario.administrar', ['Administración']],
+    ];
+    for (const [nombre, secciones] of correspondencias) {
+      it(`el permiso ${nombre} muestra solo ${secciones.join(' y ')}`, async () => {
+        const { el } = await montar([permiso(nombre)]);
+        expect(enlaces(el)).toEqual(secciones);
+        expect(vacio(el)).toBeNull();
+      });
+    }
+
+    it('un permiso que no es de un módulo conocido, o que solo se le parece, no abre nada', async () => {
+      const { el } = await montar([permiso('venta.x'), permiso('xcore.y'), permiso('core')]);
+      expect(enlaces(el)).toEqual([]);
+    });
+
+    it('sin secciones disponibles muestra el estado vacío con su texto, una sola vez', async () => {
+      const { el } = await montar([]);
+      expect(enlaces(el)).toEqual([]);
+      expect(el.querySelectorAll('nav [data-sin-secciones]')).toHaveLength(1);
+      expect(vacio(el)?.textContent?.trim()).toBe(
+        'Todavía no hay secciones disponibles para tu usuario',
+      );
+    });
+
+    it('mientras la consulta no responde no dice que no hay secciones', async () => {
+      const ctl = configurar([{ path: '**', component: Captura }]);
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'x');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      const f = TestBed.createComponent(Cascaron);
+      f.detectChanges();
+      expect(f.nativeElement.querySelector('nav [data-sin-secciones]')).toBeNull();
+      expect(f.nativeElement.querySelectorAll('nav a')).toHaveLength(0);
+      responderPermisos(ctl, [permiso('ter.cliente.consultar')]);
+      await tick();
+      f.detectChanges();
+      expect(enlaces(f.nativeElement)).toEqual(['Clientes']);
+    });
+
+    it('si la consulta falla, el riel queda vacío, con el estado vacío, y se registra el error', async () => {
+      const registro = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+      const ctl = configurar([{ path: '**', component: Captura }]);
+      const p = TestBed.inject(SesionServicio).iniciar('ana', 'x');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+      await p;
+      ctl.expectOne(`${API}/core/sesiones/permisos`).flush(null, { status: 500, statusText: 'x' });
+      const f = TestBed.createComponent(Cascaron);
+      await tick();
+      f.detectChanges();
+      expect(enlaces(f.nativeElement)).toEqual([]);
+      expect(vacio(f.nativeElement)).not.toBeNull();
+      expect(registro).toHaveBeenCalled();
+      registro.mockRestore();
+    });
+
+    it('al reautenticar vuelve a consultar y el menú sigue a la respuesta', async () => {
+      const { f, el, ctl } = await montar([permiso('ter.cliente.consultar')]);
+      const sesion = TestBed.inject(SesionServicio);
+      expect(enlaces(el)).toEqual(['Clientes']);
+      sesion.vencer();
+      f.detectChanges();
+      expect(enlaces(el)).toEqual(['Clientes']); // vencida: el menú no parpadea
+      const p = sesion.reautenticar('secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+      await p;
+      responderPermisos(ctl, [permiso('cat.parte.consultar')]);
+      await tick();
+      f.detectChanges();
+      expect(enlaces(el)).toEqual(['Catálogo']);
+    });
+
+    it('«Ir a» de la paleta sigue al menú: solo ofrece las secciones permitidas', async () => {
+      const { f } = await montar([permiso('core.usuario.administrar')]);
+      f.detectChanges();
+      const ids = TestBed.inject(ComandosServicio)
+        .comandos()
+        .map((c) => c.id)
+        .filter((id) => id.startsWith('ir.'));
+      expect(ids).toEqual(['ir.administracion']);
+    });
+
+    it('Administración tiene su ruta, con la página provisional', () => {
+      configurar(); // el cierre de cada prueba usa la sesión
+      expect(routes.some((r) => r.path === 'administracion')).toBe(true);
+    });
+
+    it('los permisos no llegan al navegador: ni almacenamiento ni cookies', async () => {
+      await montar();
+      expect(JSON.stringify({ ...localStorage, ...sessionStorage }) + document.cookie).not.toMatch(
+        /core\.|ven\.|pos\./,
+      );
+    });
+
+    it('axe: el riel con secciones y el riel con el estado vacío, sin violaciones', async () => {
+      const llena = await montar();
+      expect(await violacionesAxe(llena.el.querySelector('nav')!)).toEqual([]);
+      limpiar();
+      TestBed.resetTestingModule();
+      const vacia = await montar([]);
+      expect(await violacionesAxe(vacia.el.querySelector('nav')!)).toEqual([]);
     });
 
     it('la sección activa lleva aria-current', async () => {
@@ -637,50 +762,167 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     });
   });
 
-  describe('cambio de contraseña obligatorio (IT-013, criterio 5)', () => {
-    async function conCambio(entorno: Record<string, unknown> = {}) {
-      const ctl = configurar([{ path: '**', component: Captura }], entorno);
+  describe('terminal revocada (IT-014, criterio 3; DEC-090)', () => {
+    const rechazo = { codigo: 'core.sesion.dispositivo_no_autorizado' };
+    async function revocada(conCaptura = true) {
+      const m = await montar();
+      await TestBed.inject(Router).navigateByUrl('/captura');
+      m.f.detectChanges();
+      const entrada = m.el.querySelector('main input') as HTMLInputElement;
+      entrada.focus();
+      entrada.value = 'Venta en curso: 3 balatas';
+      entrada.dispatchEvent(new Event('input'));
+      if (conCaptura) TestBed.inject(CapturaServicio).registrar(() => entrada.value !== '');
+      TestBed.inject(HttpClient)
+        .get(`${API}/core/avisos`)
+        .subscribe({ error: () => undefined });
+      m.ctl.expectOne(`${API}/core/avisos`).flush(rechazo, { status: 403, statusText: 'x' });
+      await tick();
+      m.f.detectChanges();
+      return { ...m, entrada };
+    }
+    const pantalla = (el: HTMLElement) =>
+      el.querySelector('app-terminal-no-autorizada [role="dialog"]') as HTMLElement | null;
+
+    it('un 403 de terminal conserva lo capturado, explica y no pide contraseña; lo de abajo queda inert', async () => {
+      const { el, entrada } = await revocada();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('terminal-no-autorizada');
+      const p = pantalla(el)!;
+      expect(p).not.toBeNull();
+      expect(p.getAttribute('aria-modal')).toBe('true');
+      expect(p.textContent).toContain('Esta PC no está autorizada');
+      expect(p.textContent).toContain('administrador');
+      expect(p.querySelector('input')).toBeNull();
+      expect(el.querySelector('app-pantalla-bloqueo')).toBeNull();
+      for (const zona of ['header', 'nav', 'main', 'footer']) {
+        expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
+      }
+      expect(el.querySelector('main input')).toBe(entrada);
+      expect(entrada.value).toBe('Venta en curso: 3 balatas');
+    });
+
+    it('el foco queda dentro de la pantalla, en la única acción: «Cerrar sesión»', async () => {
+      const { el } = await revocada();
+      const botones = Array.from(pantalla(el)!.querySelectorAll('button'));
+      expect(botones.map((b) => b.textContent?.trim())).toEqual(['Cerrar sesión']);
+      expect(document.activeElement).toBe(botones[0]);
+    });
+
+    it('desde la pantalla bloqueada también: la pantalla de bloqueo se sustituye, no se acumula', async () => {
+      const { f, el } = await montar();
+      const sesion = TestBed.inject(SesionServicio);
+      sesion.bloquear();
+      f.detectChanges();
+      expect(el.querySelector('app-pantalla-bloqueo')).not.toBeNull();
+      sesion.revocarTerminal();
+      f.detectChanges();
+      expect(el.querySelector('app-pantalla-bloqueo')).toBeNull();
+      expect(el.querySelectorAll('app-terminal-no-autorizada')).toHaveLength(1);
+    });
+
+    it('con la pantalla puesta, Ctrl K no abre nada', async () => {
+      const { pulsar, dialogo } = await revocada();
+      expect(pulsar('k', { ctrlKey: true }).defaultPrevented).toBe(false);
+      await tick();
+      expect(dialogo()).toBeNull();
+    });
+
+    it('con captura, «Cerrar sesión» pregunta; seguir trabajando la conserva; descartar sale', async () => {
+      const { f, el, ctl, entrada } = await revocada();
+      const cerrar = pantalla(el)!.querySelector('button') as HTMLButtonElement;
+      cerrar.click();
+      f.detectChanges();
+      const confirmacion = el.querySelector('app-confirmar-cierre [role="alertdialog"]')!;
+      expect(confirmacion).not.toBeNull();
+      expect(el.querySelector('app-terminal-no-autorizada')?.hasAttribute('inert')).toBe(true);
+      (confirmacion.querySelector('button') as HTMLButtonElement).click(); // Seguir trabajando
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('terminal-no-autorizada');
+      expect(el.querySelector('app-terminal-no-autorizada')?.hasAttribute('inert')).toBe(false);
+      expect(entrada.value).toBe('Venta en curso: 3 balatas');
+      pantalla(el)!.querySelector<HTMLButtonElement>('button')!.click();
+      f.detectChanges();
+      Array.from(el.querySelectorAll('app-confirmar-cierre button'))
+        .find((b) => b.textContent?.includes('descartar'))!
+        .dispatchEvent(new MouseEvent('click', { bubbles: true }));
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('sin-sesion');
+      ctl.expectNone((r) => r.method === 'DELETE'); // no hay token con qué avisar
+    });
+
+    it('sin captura, «Cerrar sesión» sale de inmediato', async () => {
+      const { f, el } = await revocada(false);
+      pantalla(el)!.querySelector<HTMLButtonElement>('button')!.click();
+      f.detectChanges();
+      expect(TestBed.inject(SesionServicio).estado()).toBe('sin-sesion');
+    });
+
+    it('axe: la pantalla de terminal revocada, sin violaciones', async () => {
+      const { el } = await revocada();
+      expect(await violacionesAxe(el.querySelector('app-terminal-no-autorizada')!)).toEqual([]);
+    });
+  });
+
+  describe('sin bloqueo por inactividad (IT-014, criterio 4; DEC-092)', () => {
+    it('pasan horas sin actividad y la pantalla no se bloquea; el candado sigue bloqueando', async () => {
+      vi.useFakeTimers();
+      try {
+        const { f, el } = await montar();
+        await vi.advanceTimersByTimeAsync(3 * 3_600_000);
+        expect(TestBed.inject(SesionServicio).estado()).not.toBe('bloqueada');
+        f.detectChanges();
+        expect(el.querySelector('app-pantalla-bloqueo')).toBeNull();
+        (
+          el.querySelector('header button[aria-label="Bloquear pantalla"]') as HTMLButtonElement
+        ).click();
+        f.detectChanges();
+        expect(TestBed.inject(SesionServicio).estado()).toBe('bloqueada');
+        expect(el.querySelector('app-pantalla-bloqueo')?.textContent).not.toMatch(/inactividad/i);
+      } finally {
+        vi.useRealTimers();
+        limpiar();
+      }
+    });
+  });
+
+  describe('cambio de contraseña obligatorio (IT-014, criterio 6)', () => {
+    async function conCambio() {
+      const ctl = configurar([{ path: '**', component: Captura }]);
       const p = TestBed.inject(SesionServicio).iniciar('ana', 'provisional');
       ctl
         .expectOne(`${API}/core/sesiones`)
         .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
       await p;
+      responderPermisos(ctl, []);
       const f = TestBed.createComponent(Cascaron);
       f.detectChanges();
       await tick();
       f.detectChanges();
       return { f, el: f.nativeElement as HTMLElement, ctl };
     }
-    const enviar = (el: HTMLElement, nueva: string, repetida = nueva) => {
+    const enviar = (el: HTMLElement, actual: string, nueva: string, repetida = nueva) => {
       const campos = el.querySelectorAll<HTMLInputElement>('app-cambio-contrasena input');
-      campos[0].value = nueva;
-      campos[0].dispatchEvent(new Event('input'));
-      campos[1].value = repetida;
-      campos[1].dispatchEvent(new Event('input'));
+      [actual, nueva, repetida].forEach((valor, i) => {
+        campos[i].value = valor;
+        campos[i].dispatchEvent(new Event('input'));
+      });
       el.querySelector('app-cambio-contrasena form')!.dispatchEvent(
         new Event('submit', { cancelable: true }),
       );
     };
+    const aviso = (el: HTMLElement) =>
+      el.querySelector('app-cambio-contrasena [role="alert"]')?.textContent ?? '';
 
-    it('con debeCambiarContrasena se muestra la pantalla y se bloquea el resto', async () => {
+    it('con debeCambiarContrasena se muestra la pantalla, con foco en la contraseña actual, y se bloquea el resto', async () => {
       const { el } = await conCambio();
       const pantalla = el.querySelector('app-cambio-contrasena [role="dialog"]')!;
-      expect(pantalla).not.toBeNull();
       expect(pantalla.getAttribute('aria-modal')).toBe('true');
       expect(pantalla.textContent).toContain('Cambia tu contraseña');
       for (const zona of ['header', 'nav', 'main', 'footer']) {
         expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(true);
       }
-      expect(pantalla.contains(document.activeElement)).toBe(true);
-    });
-
-    it('con la bandera apagada no hay formulario ni llamada: dice que el administrador debe cambiarla', async () => {
-      const { el, ctl } = await conCambio();
-      expect(el.querySelector('app-cambio-contrasena input')).toBeNull();
-      expect(el.querySelector('app-cambio-contrasena [data-sin-ruta]')?.textContent).toContain(
-        MENSAJE_CAMBIO_POR_ADMINISTRADOR,
-      );
-      ctl.expectNone(() => true);
+      expect(pantalla.querySelectorAll('input[type="password"]')).toHaveLength(3);
+      expect(document.activeElement).toBe(pantalla.querySelector('input'));
     });
 
     it('sin la bandera de cambio, una sesión normal no muestra la pantalla', async () => {
@@ -688,34 +930,82 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(el.querySelector('app-cambio-contrasena')).toBeNull();
     });
 
-    it('con la bandera encendida valida de 4 a 8 caracteres en el cliente, sin llamar al servidor', async () => {
-      const { f, el, ctl } = await conCambio({ cambioContrasenaHabilitado: true });
+    it('valida en el cliente, sin llamar al servidor: actual vacía, de 4 a 8 caracteres e iguales', async () => {
+      const { f, el, ctl } = await conCambio();
+      enviar(el, '', 'abcd');
+      await tick();
+      f.detectChanges();
+      expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain(
+        'Escribe tu contraseña actual',
+      );
       for (const mala of ['abc', 'abcdefghi']) {
-        enviar(el, mala);
+        enviar(el, 'provisional', mala);
         await tick();
         f.detectChanges();
-        expect(el.querySelector('app-cambio-contrasena [role="alert"]')?.textContent).toContain(
+        expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain(
           'de 4 a 8 caracteres',
         );
       }
-      enviar(el, 'abcd', 'abce');
+      enviar(el, 'provisional', 'abcd', 'abce');
       await tick();
       f.detectChanges();
-      expect(el.querySelector('app-cambio-contrasena [role="alert"]')?.textContent).toContain(
-        'iguales',
-      );
+      expect(el.querySelector('app-cambio-contrasena')?.textContent).toContain('iguales');
       ctl.expectNone(() => true);
     });
 
-    it('con la bandera encendida pero sin ruta publicada, avisa al administrador y no inventa la llamada', async () => {
-      const { f, el, ctl } = await conCambio({ cambioContrasenaHabilitado: true });
-      enviar(el, 'abcd');
+    it('con 204 libera el cascarón: la pantalla se va, nada queda inert y no se pide otra sesión', async () => {
+      const { f, el, ctl } = await conCambio();
+      enviar(el, 'provisional', 'abcd');
+      const q = ctl.expectOne(`${API}/core/sesiones/contrasena`);
+      expect(q.request.body).toEqual({ contrasenaActual: 'provisional', contrasenaNueva: 'abcd' });
+      q.flush(null, { status: 204, statusText: 'No Content' });
       await tick();
       f.detectChanges();
-      expect(el.querySelector('app-cambio-contrasena ui-aviso')?.textContent).toContain(
-        MENSAJE_CAMBIO_POR_ADMINISTRADOR,
-      );
+      expect(el.querySelector('app-cambio-contrasena')).toBeNull();
+      expect(TestBed.inject(SesionServicio).debeCambiarContrasena()).toBe(false);
+      expect(TestBed.inject(SesionServicio).estado()).toBe('activa');
+      for (const zona of ['header', 'nav', 'main', 'footer']) {
+        expect(el.querySelector(zona)?.hasAttribute('inert'), zona).toBe(false);
+      }
       ctl.expectNone(() => true);
+    });
+
+    const casos422 = [
+      ['core.usuario.contrasena_actual_incorrecta', MENSAJE_CONTRASENA_ACTUAL],
+      ['core.usuario.bloqueo_temporal', MENSAJE_BLOQUEO_TEMPORAL],
+      ['core.datos_invalidos', MENSAJE_CONTRASENA_NUEVA],
+    ] as const;
+    for (const [codigo, mensaje] of casos422) {
+      it(`un 422 «${codigo}» se muestra en la pantalla, sin detalles internos, y se vacían los campos`, async () => {
+        const { f, el, ctl } = await conCambio();
+        enviar(el, 'provisional', 'abcd');
+        f.detectChanges(); // lo escrito llega al campo antes de la respuesta, como en uso real
+        ctl
+          .expectOne(`${API}/core/sesiones/contrasena`)
+          .flush(
+            { codigo, mensaje: 'Detalle interno: core_usuario' },
+            { status: 422, statusText: 'x' },
+          );
+        await tick();
+        f.detectChanges();
+        expect(aviso(el)).toContain(mensaje);
+        expect(aviso(el)).not.toContain('core_usuario');
+        expect(el.querySelector('app-cambio-contrasena')).not.toBeNull();
+        el.querySelectorAll<HTMLInputElement>('app-cambio-contrasena input').forEach((i) =>
+          expect(i.value).toBe(''),
+        );
+      });
+    }
+
+    it('un error del servidor muestra el mensaje general', async () => {
+      const { f, el, ctl } = await conCambio();
+      enviar(el, 'provisional', 'abcd');
+      ctl
+        .expectOne(`${API}/core/sesiones/contrasena`)
+        .flush(null, { status: 500, statusText: 'x' });
+      await tick();
+      f.detectChanges();
+      expect(aviso(el)).toContain(MENSAJE_SERVIDOR);
     });
 
     it('se puede cerrar la sesión desde la pantalla', async () => {
@@ -730,15 +1020,23 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ctl.expectOne((r) => r.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
     });
 
-    it('axe: la pantalla de cambio, apagada y encendida, sin violaciones', async () => {
-      const apagada = await conCambio();
-      expect(await violacionesAxe(apagada.el.querySelector('app-cambio-contrasena')!)).toEqual([]);
-      limpiar();
-      TestBed.resetTestingModule();
-      const encendida = await conCambio({ cambioContrasenaHabilitado: true });
-      expect(await violacionesAxe(encendida.el.querySelector('app-cambio-contrasena')!)).toEqual(
-        [],
-      );
+    it('M27: con la confirmación de cierre abierta, la pantalla de cambio queda inert y vuelve al cancelar', async () => {
+      const { f, el } = await conCambio();
+      const baja = TestBed.inject(CapturaServicio).registrar(() => true);
+      const sesion = TestBed.inject(SesionServicio);
+      sesion.solicitarCierre();
+      f.detectChanges();
+      expect(sesion.cierrePendiente()).toBe(true);
+      expect(el.querySelector('app-cambio-contrasena')?.hasAttribute('inert')).toBe(true);
+      sesion.cancelarCierre();
+      f.detectChanges();
+      expect(el.querySelector('app-cambio-contrasena')?.hasAttribute('inert')).toBe(false);
+      baja();
+    });
+
+    it('axe: la pantalla de cambio, sin violaciones', async () => {
+      const { el } = await conCambio();
+      expect(await violacionesAxe(el.querySelector('app-cambio-contrasena')!)).toEqual([]);
     });
   });
 

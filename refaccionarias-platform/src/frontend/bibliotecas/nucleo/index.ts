@@ -3,13 +3,16 @@ export type { Tema } from './tema/tema.servicio';
 export { ENTORNO } from './configuracion/entorno';
 export type { Entorno } from './configuracion/entorno';
 export {
-  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+  MENSAJE_BLOQUEO_TEMPORAL,
+  MENSAJE_CONTRASENA_ACTUAL,
+  MENSAJE_CONTRASENA_NUEVA,
   MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
   MENSAJE_SESION_VENCIDA,
   MENSAJE_SIN_PERMISO,
   MENSAJE_SIN_RED,
   MENSAJE_TERMINAL,
+  MENSAJE_TERMINAL_REVOCADA,
 } from './sesion/mensajes';
 export {
   CODIGO_TERMINAL_NO_AUTORIZADA,
@@ -22,8 +25,10 @@ export {
 export { interceptorSesion } from './sesion/sesion.interceptor';
 export type {
   EstadoSesion,
+  FalloCambio,
   FalloInicio,
   MotivoCierre,
+  PermisoConcedido,
   ResultadoCambio,
   ResultadoInicio,
   ResultadoRenovacion,
@@ -37,7 +42,7 @@ export {
   INTERVALO_SALUD_MS,
 } from './conexion/conexion.servicio';
 export type { EstadoConexion, RespuestaSalud } from './conexion/conexion.servicio';
-export { EVENTOS_DE_ACTIVIDAD, InactividadServicio } from './inactividad/inactividad.servicio';
+export { seccionVisible } from './sesion/permisos';
 export { ComandosServicio, simplificar } from './comandos/comandos.servicio';
 export type { Comando } from './comandos/comandos.servicio';
 export {

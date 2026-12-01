@@ -96,18 +96,17 @@ La raíz muestra el **inicio de sesión** si no hay sesión y el **cascarón** s
 bloqueada o por reautenticar: es el mismo, para que ni el bloqueo ni el vencimiento destruyan lo capturado). El detalle del servidor está
 en `catalogo-api.md` (`/core/sesiones`, `/core/salud`).
 
-| Pieza (`@nucleo`)                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `SesionServicio`                          | Inicia, renueva, bloquea, desbloquea y cierra. **Tokens solo en memoria** (campos privados; sin `localStorage`, `sessionStorage` ni cookies: recargar la página pide iniciar sesión). Renueva antes de vencer (lo menor entre 60 s y la quinta parte de la vida del acceso) y una sola renovación a la vez. Desbloquear abre una sesión nueva con la contraseña y cierra la anterior                                                                                                             |
-| `interceptorSesion`                       | Solo para `urlApi`: `X-Correlacion`, `X-Dispositivo` (si el entorno trae token de terminal) y `Authorization`. Un 401 renueva una vez y reintenta una vez; si falla, la sesión pasa a reautenticación (IT-013: pide la contraseña sin perder lo capturado; sin reintentos en bucle; la renovación sigue los vencimientos que devuelve el servidor, sin suponer una duración (DEC-085)). 403 de terminal cierra la sesión local (no hay con qué reautenticar); otro 403 avisa «No tienes permiso» |
-| `AtajosServicio`                          | Una escucha en el documento. Alcances global, pantalla y diálogo (con un panel o diálogo abierto solo corren los de diálogo). F1, F5, F6, F7, F10, F11 y F12 no se pueden registrar ni se cancelan. Una tecla mantenida no repite. Los atajos con `descripcion` aparecen en la barra de estado                                                                                                                                                                                                   |
-| `ComandosServicio`                        | Registro de la paleta (Ctrl K): cada pantalla suma comandos y los quita al salir                                                                                                                                                                                                                                                                                                                                                                                                                 |
-| `ConexionServicio`                        | Consulta `/core/salud` cada 15 s (5 s si falla). «Sin servidor de sucursal» (sin respuesta o base caída: no se cobra) frente a «Sin internet» (el servidor responde, el navegador no tiene salida: se sigue vendiendo). `sincronizando` y `error-sincronizacion` los informará SYN con `reportarSincronizacion`                                                                                                                                                                                  |
-| `InactividadServicio`                     | Bloquea la pantalla tras `minutosInactividad` sin actividad (CP-CORE-53)                                                                                                                                                                                                                                                                                                                                                                                                                         |
-| `provideFormatoMexico`, `formatearMoneda` | `LOCALE_ID` es-MX y formato de pesos, números y fechas con `Intl`                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| Pieza (`@nucleo`)                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `SesionServicio`                          | Inicia, renueva, bloquea, desbloquea y cierra. **Tokens solo en memoria** (campos privados; sin `localStorage`, `sessionStorage` ni cookies: recargar la página pide iniciar sesión). Renueva antes de vencer (lo menor entre 60 s y la quinta parte de la vida del acceso) y una sola renovación a la vez. Desbloquear abre una sesión nueva con la contraseña y cierra la anterior. Pide los permisos (`GET /core/sesiones/permisos`) al iniciar, desbloquear y reautenticar, solo en memoria; una respuesta de inicio que llega después de un cierre se ignora (IT-014) |
+| `interceptorSesion`                       | Solo para `urlApi`: `X-Correlacion`, `X-Dispositivo` (si el entorno trae token de terminal) y `Authorization`. Un 401 renueva una vez y reintenta una vez; si falla, la sesión pasa a reautenticación (IT-013: pide la contraseña sin perder lo capturado; sin reintentos en bucle; la renovación sigue los vencimientos que devuelve el servidor, sin suponer una duración (DEC-085)). 403 de terminal (`dispositivo_no_autorizado`) lleva a `terminal-no-autorizada` sin descartar nada (IT-014, DEC-090); otro 403 avisa «No tienes permiso»                            |
+| `AtajosServicio`                          | Una escucha en el documento. Alcances global, pantalla y diálogo (con un panel o diálogo abierto solo corren los de diálogo). F1, F5, F6, F7, F10, F11 y F12 no se pueden registrar ni se cancelan. Una tecla mantenida no repite. Los atajos con `descripcion` aparecen en la barra de estado                                                                                                                                                                                                                                                                             |
+| `ComandosServicio`                        | Registro de la paleta (Ctrl K): cada pantalla suma comandos y los quita al salir                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| `ConexionServicio`                        | Consulta `/core/salud` cada 15 s (5 s si falla). «Sin servidor de sucursal» (sin respuesta o base caída: no se cobra) frente a «Sin internet» (el servidor responde, el navegador no tiene salida: se sigue vendiendo). `sincronizando` y `error-sincronizacion` los informará SYN con `reportarSincronizacion`                                                                                                                                                                                                                                                            |
+| `provideFormatoMexico`, `formatearMoneda` | `LOCALE_ID` es-MX y formato de pesos, números y fechas con `Intl`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 
-**Entorno.** `aplicacion/src/app/entorno.ts` (producción: sin token de terminal, 15 minutos de
-inactividad como VALOR DE PRUEBA, dato del negocio pendiente). La configuración «development» lo
+**Entorno.** `aplicacion/src/app/entorno.ts` (producción: sin token de terminal; no hay bloqueo por
+inactividad, DEC-092: solo el candado manual). La configuración «development» lo
 sustituye por `entorno.desarrollo.ts`, con el token FICTICIO del ejemplo del servidor
 (`src/backend/desarrollo/.env.ejemplo`); si su `.env` usa otro, cámbielo en ese archivo sin
 subirlo. `npm run salida` falla si el token o el nombre de ese archivo aparecen en el paquete de
@@ -131,17 +130,31 @@ pantallas dicen que tienen captura con `CapturaServicio.registrar(() => hayAlgoS
 la baja al destruirse; hoy ninguna se registra porque todavía no hay pantallas de captura, de modo que
 el cierre aún no pregunta en la aplicación real.
 
-**Cambio de contraseña obligatorio (IT-013).** Con `debeCambiarContrasena` aparece `CambioContrasena`
-y el resto del cascarón queda `inert`; valida de 4 a 8 caracteres en el cliente (el servidor decide).
-La ruta del servidor llega en 4p y el catálogo de API no la define, así que la bandera
-`cambioContrasenaHabilitado` del entorno está **apagada** y `SesionServicio.cambiarContrasena` no llama
-a nada: la pantalla indica que el administrador debe cambiarla y permite cerrar la sesión. Al llegar 4p
-se enciende la bandera y se conecta esa llamada.
+**Terminal revocada (IT-014; DEC-090).** Un 403 `dispositivo_no_autorizado` en cualquier petición, en
+la renovación o al reautenticar o desbloquear lleva a `terminal-no-autorizada`: se descartan los tokens,
+no la pantalla ni lo capturado (todo queda `inert`). `TerminalNoAutorizada` explica que la PC no está
+autorizada y que hay que avisar al administrador; no pide contraseña. Solo se sale con «Cerrar sesión»,
+que pregunta si hay captura. Al iniciar sesión desde cero el 403 sigue siendo un aviso en esa pantalla.
 
-**Menú.** El riel trae las siete secciones de `diseno-interfaz.md` §6, fijas y marcadas
-(`data-menu="estatico-pendiente-de-permisos"`, `MENU_ESTATICO_PENDIENTE_DE_PERMISOS`) hasta que
-exista `GET /core/sesiones/permisos` (IT-011) y su forma de respuesta esté en el catálogo de API.
-Cada ruta muestra una pantalla «pendiente»: el POS y la administración son de entregas posteriores.
+**Cambio de contraseña obligatorio (IT-014).** Con `debeCambiarContrasena` aparece `CambioContrasena`
+(contraseña actual, nueva y repetida) y el resto del cascarón queda `inert`. Llama a
+`POST /core/sesiones/contrasena`: con 204 la bandera se apaga y el cascarón queda libre (el servidor
+cierra las otras sesiones y conserva la actual); con 422 muestra un mensaje por código
+(`contrasena_actual_incorrecta`, `bloqueo_temporal`, `datos_invalidos`) sin detalles internos. La
+longitud de 4 a 8 se valida en el cliente solo para avisar a tiempo: el servidor decide.
+
+**Menú por permisos (IT-014).** `SECCIONES` (`cascaron/menu.ts`) es el catálogo de rutas e iconos; una
+sección se ve si la sesión tiene algún permiso de su módulo: Venta y Ventas con `ven.`, Caja `pos.`,
+Existencias `inv.`, Taller `tal.`, Catálogo `cat.`, Clientes `ter.` y Administración `core.`. Hoy solo
+existen permisos de CORE, así que el riel muestra solo Administración (una página provisional); sin
+ninguna sección, el estado vacío «Todavía no hay secciones disponibles para tu usuario». Si la consulta
+falla, el riel queda vacío y se registra el error (solo el código HTTP). «Ir a» de la paleta sigue al
+menú. Ocultar la sección no es la seguridad: el servidor autoriza cada operación.
+
+**Vencimiento sin la cabecera `Date`.** Si la respuesta no trae `Date` no se conoce el desfase del reloj;
+un vencimiento de renovación que ya parece pasado espera al menos 60 s
+(`ESPERA_MINIMA_VENCIMIENTO_SIN_FECHA_MS`) en lugar de vencer al instante. El 401 de una petición sigue
+siendo la vía segura.
 
 **Capas.** `--z-superposicion` (1000, overlay del CDK), `--z-notificacion` (1100) y `--z-bloqueo`
 (1200) en `tokens.css`; ningún `z-index` lleva un número (`herramientas/capas.prueba.mjs`).
@@ -184,8 +197,8 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance (hasta IT-013)
+## Fuera de alcance (hasta IT-014)
 
-Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), menú por permisos
-(espera a IT-011), la llamada de cambio de contraseña (espera a 4p), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
+Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), pantallas de
+Administración (hoy una página provisional), activación de la PC con par de claves (SYN-001a), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
 punta.
