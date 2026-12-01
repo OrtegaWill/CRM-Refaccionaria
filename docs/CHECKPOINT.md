@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: Pausa levantada (DEC-098). IT-011 en la pasada corta del revisor. IT-014 lanzada con programador-2. Solicitud de autorización de las dudas de IT-011 enviada a Ortega (20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-011 aprobada por el revisor en la segunda pasada y con el aprobador. IT-014 en programación. Solicitud de las 12 dudas de IT-011 enviada a Ortega (vence en 20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -247,7 +247,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Corregida por DEC-091 (`aadfea9`); pasada corta del revisor (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
+  | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 (libre; no se le asigna nada por la pausa) | Corregida y aprobada por el revisor; con el aprobador; al aprobar se fusiona (DEC-098) (pull request 13) | `iter/IT-011-canal-permisos` (`69dd3e9`) |
   | IT-014 Cascarón, tercera parte | programador-2 | Programando | `iter/IT-014-cascaron-permisos` (`/root/wt/IT-014`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
 - **Pull requests:** del 1 al 12, fusionados; abierto el 13 (IT-011).
