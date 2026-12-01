@@ -46,6 +46,22 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Identificación en cada petición | Encabezado `X-Dispositivo: <dispositivoId>`. El identificador no es secreto. El canal comprueba que la PC de la sesión sea esa y que siga activa | — |
 | Estado | `GET /syn/estado` → `{ internet, central }`; `central` vale `no-configurado` mientras no exista el central | Sesión |
 
+Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero para IT-017 y el servidor de SYN-001a):
+
+- **Una PC en listas y consultas:** `{ id, nombre, tipo, estado, sucursalId, descripcion: { navegador, sistema }, activadaEn, ultimaActividadEn, version }`.
+  - `estado` vale `pendiente`, `activa`, `suspendida` o `revocada`.
+  - Las fechas siguen ISO 8601 y valen null si no aplican.
+  - La lista es paginada `{ datos, pagina, tamano, total }`, como en CORE.
+- **El 403 de una PC no autorizada** (`core.sesion.dispositivo_no_autorizado`), cuando la petición identifica a una PC registrada, agrega el campo `motivo`: `suspendida`, `revocada` o `no-reconocida`. Así la aplicación puede ofrecer «Activar de nuevo» solo si la PC está revocada o no se reconoce.
+- **Códigos de error:**
+  - 422 `syn.dispositivo.es_el_de_la_sesion`: suspender o revocar la PC propia;
+  - 422 `syn.dispositivo.nombre_repetido`;
+  - 422 `syn.dispositivo.tipo_no_valido`;
+  - 409 `syn.dispositivo.transicion_invalida`;
+  - 409 `core.version_obsoleta`;
+  - 404 `core.no_existe`, también para la PC de otra sucursal;
+  - 422 `syn.activacion.no_valida`, uniforme.
+
 ## 6. Flujos
 
 1. **Activación (ADR-016).**
