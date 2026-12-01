@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-015 rechazada por una prueba intermitente; en corrección. IT-017 en pasada corta final. IT-018 en pausa; IT-019 en programación. Pregunta a Ortega: restablecer contraseña de usuarios con roles en varias empresas (20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-017 aprobada por el revisor y con el aprobador. IT-015 en corrección. IT-018 en pausa; IT-019 en programación. Pregunta a Ortega: restablecer contraseña de usuarios con roles en varias empresas (20 minutos). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -248,7 +248,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-017 SYN-001a en la interfaz (PC con par de claves) | programador-2 | Rechazada en la pasada corta por B2 (la prueba de la bandera no protege `entorno.ts`); en corrección (pull request 17) | `iter/IT-017-pc-claves-ui` (`/root/wt/IT-017`) |
+  | IT-017 SYN-001a en la interfaz (PC con par de claves) | programador-2 | Aprobada por el revisor (`8e3a1b2`); **con el aprobador** (pull request 17) | `iter/IT-017-pc-claves-ui` (`/root/wt/IT-017`) |
   | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
   | IT-019 Windows en CI y banderas de IT-015 | programador-2 | Programando, encadenada sobre IT-017 | `iter/IT-019-windows-banderas` (`/root/wt/IT-019`) |
   | IT-015 Política de acceso completa (servidor) | programador-1 | **Rechazada** por B1 (prueba intermitente; CI en rojo); en corrección (pull request 16) | `iter/IT-015-politica-acceso` (`/root/wt/IT-015`) |
