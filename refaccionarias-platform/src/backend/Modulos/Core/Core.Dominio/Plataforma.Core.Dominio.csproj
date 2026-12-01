@@ -3,6 +3,9 @@
     <AssemblyName>Plataforma.Core.Dominio</AssemblyName>
   </PropertyGroup>
   <ItemGroup>
+    <EmbeddedResource Include="contrasenas-comunes.txt" LogicalName="Plataforma.Core.Dominio.contrasenas-comunes.txt" />
+  </ItemGroup>
+  <ItemGroup>
     <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
     <ProjectReference Include="../Core.Contratos/Plataforma.Core.Contratos.csproj" />
   </ItemGroup>

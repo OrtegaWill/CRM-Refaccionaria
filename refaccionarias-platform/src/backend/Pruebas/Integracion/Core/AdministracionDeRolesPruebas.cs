@@ -228,11 +228,12 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         using var _ = e;
         var semilla = Semilla(e);
         var copia = (await e.PublicarAsync($"{Roles}/{semilla}/copiar", token, new { nombre = "Administrador propio" })).Cuerpo.GetProperty("id").GetGuid();
-        var usuario = (await e.PublicarAsync("/api/v1/core/usuarios", token, new { nombreAcceso = "nuevo.admin", nombre = "Nueva Persona", contrasena = EscenarioDeSesion.Contrasena })).Cuerpo.GetProperty("id").GetGuid();
+        var alta = (await e.PublicarAsync("/api/v1/core/usuarios", token, new { nombreAcceso = "nuevo.admin", nombre = "Nueva Persona" })).Cuerpo;
+        var usuario = alta.GetProperty("id").GetGuid();
         var asignacion = await e.PublicarAsync($"/api/v1/core/usuarios/{usuario}/asignaciones", token, new { rolId = copia, tipoAlcance = "empresa", alcanceId = EscenarioDeSesion.EmpresaId });
         Assert.Equal(HttpStatusCode.Created, asignacion.Estado);
 
-        var inicio = await e.IniciarCorrectamenteAsync("nuevo.admin");
+        var inicio = await e.IniciarCorrectamenteAsync("nuevo.admin", alta.GetProperty("contrasenaTemporal").GetString()!);
         var permisos = await e.ObtenerAsync("/api/v1/core/sesiones/permisos", inicio.Tokens.TokenAcceso);
 
         Assert.True(inicio.DebeCambiarContrasena);

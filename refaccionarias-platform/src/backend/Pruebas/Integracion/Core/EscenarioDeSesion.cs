@@ -151,6 +151,11 @@ public sealed class EscenarioDeSesion : IDisposable
             ["Plataforma:Migraciones:Ruta"] = rutaMigraciones,
             ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
             ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
+
+            // Las contraseñas de las pruebas son largas y de forma libre; las pruebas de la política de DEC-085 sustituyen estos dos
+            // valores por los reales (PoliticaReal). Largo mínimo 6 (la temporal generada tiene 8) conserva lo que ya probaban las pruebas de IT-005.
+            ["Plataforma:Sesion:LongitudMinimaContrasena"] = "6",
+            ["Plataforma:Sesion:LongitudMaximaContrasena"] = "200",
             ["Plataforma:Sesion:BloqueoMinutos"] = BloqueoMinutos.ToString(System.Globalization.CultureInfo.InvariantCulture),
             ["Plataforma:Dispositivo:Desarrollo:Token"] = TokenDeDispositivo,
             ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = SucursalId.ToString(),
@@ -214,7 +219,7 @@ public sealed class EscenarioDeSesion : IDisposable
         string nombreAcceso, string contrasena = Contrasena, TipoDeAlcance? alcance = TipoDeAlcance.Sucursal, Guid? alcanceId = null, Guid? empresaDelRol = null)
     {
         var usuario = (await EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>()
-            .EjecutarAsync(OrganizacionId, nombreAcceso, "Persona " + nombreAcceso, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+            .EjecutarAsync(OrganizacionId, empresaDelRol ?? EmpresaId, nombreAcceso, "Persona " + nombreAcceso, contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
         if (alcance is { } tipo)
         {
             var rol = (await EnOperacionAsync(s => s.GetRequiredService<CrearRol>()
@@ -253,6 +258,31 @@ public sealed class EscenarioDeSesion : IDisposable
         Assert.Equal(RechazoDeInicio.Ninguno, resultado.Valor.Rechazo);
         return resultado.Valor.Sesion!;
     }
+
+    /// <summary>Los valores reales de la política de contraseña (4 a 8 caracteres), para las pruebas que la ejercitan.</summary>
+    public static readonly IReadOnlyDictionary<string, string?> PoliticaReal = new Dictionary<string, string?>
+    {
+        ["Plataforma:Sesion:LongitudMinimaContrasena"] = "4",
+        ["Plataforma:Sesion:LongitudMaximaContrasena"] = "8",
+    };
+
+    /// <summary>Cambia las opciones del anfitrión en marcha a los valores reales de la política (4 a 8 caracteres).</summary>
+    public void AplicarPoliticaReal()
+    {
+        var opciones = Servicios.GetRequiredService<Microsoft.Extensions.Options.IOptions<OpcionesDeSesion>>().Value;
+        opciones.LongitudMinimaContrasena = 4;
+        opciones.LongitudMaximaContrasena = 8;
+    }
+
+    /// <summary>La sesión de la petición tal como la entrega el canal, para llamar un caso de uso directo.</summary>
+    public static SesionActual SesionDe(Guid usuarioId, Guid? sesionId = null, Guid? empresaId = null, Guid? sucursalId = null) =>
+        new(sesionId ?? Guid.NewGuid(), usuarioId, OrganizacionId, empresaId ?? EmpresaId, sucursalId ?? SucursalId, DispositivoId, false);
+
+    public Task<Resultado<ResultadoDeCambioDeContrasena>> CambiarContrasenaAsync(Guid usuarioId, Guid? sesionId, string? actual, string? nueva) =>
+        EnOperacionAsync(s => s.GetRequiredService<CambiarContrasena>().EjecutarAsync(SesionDe(usuarioId, sesionId), actual, nueva, CancellationToken.None));
+
+    public Task<Resultado<ResultadoDeVerificacion>> VerificarAsync(Guid usuarioId, string? contrasena) =>
+        EnOperacionAsync(s => s.GetRequiredService<VerificarContrasena>().EjecutarAsync(SesionDe(usuarioId), contrasena, CancellationToken.None));
 
     public Task<Resultado<SesionActual>> ValidarAsync(string? tokenAcceso) =>
         EnOperacionAsync(s => s.GetRequiredService<ValidarSesion>().EjecutarAsync(tokenAcceso, CancellationToken.None));

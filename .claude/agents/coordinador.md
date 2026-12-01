@@ -68,6 +68,7 @@ pierde el control de la construcción.
      - **Batería completa:** en la CI.
      - **Integración por lote.**
      - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage.
+   - **Revisión por paquete (DEC-107):** junta en un paquete las iteraciones independientes (cierra con 2 listas o tras 12 horas). Las encadenadas se revisan solas y de inmediato. Máximo una iteración sin revisar debajo de la que se programa.
    - **Clasificación (DEC-104):** clasifica cada iteración en su ficha como simple o compleja (ante la duda, compleja). Si es simple, apruébala tú y fusiona con la CI en verde, sin revisor ni aprobador. Si es compleja, sigue el flujo programador → revisor → aprobador → fusión.
    - **Límites y limpieza (DEC-103):**
      - al recibir cada reporte, comprueba con `ps` y `docker ps` que no quedaron procesos ni contenedores de ese agente;

@@ -6,14 +6,60 @@ using Plataforma.Compartido.Modulos;
 namespace Plataforma.Compartido.Migraciones;
 
 /// <summary>
+/// Reintentos acotados al conectar con MySQL al arrancar (DEC-063, ADR-014 D5): el servidor espera a que la base responda en
+/// lugar de abortar a la primera. Son <see cref="Intentos"/> intentos en total, con <see cref="Espera"/> entre uno y otro; si el
+/// último falla, la excepción original sube y el servidor no arranca. Solo se reintentan los fallos de conexión que MySqlConnector
+/// reconoce como transitorios (base caída o que aún arranca): una contraseña mala o una base que no existe fallan al instante.
+/// </summary>
+public sealed class ReintentosDeConexion(int intentos, TimeSpan espera, Func<TimeSpan, CancellationToken, Task>? esperar = null)
+{
+    public const int IntentosPorOmision = 10;
+
+    public static readonly TimeSpan EsperaPorOmision = TimeSpan.FromSeconds(3);
+
+    public int Intentos { get; } = Math.Max(1, intentos);
+
+    public TimeSpan Espera { get; } = espera;
+
+    /// <summary>Quien espera entre intentos; las pruebas lo cambian para no esperar de verdad.</summary>
+    private readonly Func<TimeSpan, CancellationToken, Task> _esperar = esperar ?? Task.Delay;
+
+    /// <summary>Abre una conexión, reintentando mientras la base no responda. Devuelve la conexión abierta.</summary>
+    public async Task<MySqlConnection> AbrirAsync(string cadena, CancellationToken cancelacion)
+    {
+        for (var intento = 1; ; intento++)
+        {
+            var conexion = new MySqlConnection(cadena);
+            try
+            {
+                await conexion.OpenAsync(cancelacion);
+                return conexion;
+            }
+            catch (MySqlException ex) when (ex.IsTransient && intento < Intentos)
+            {
+                await conexion.DisposeAsync();
+                await _esperar(Espera, cancelacion);
+            }
+            catch
+            {
+                await conexion.DisposeAsync();
+                throw;
+            }
+        }
+    }
+}
+
+/// <summary>
 /// Aplica los guiones de <c>{raiz}/{modulo}/NNNN_nombre.sql</c> en orden, módulo por módulo siguiendo el grafo
 /// de dependencias, con una tabla de control por módulo (<c>{modulo}_migracion</c>). Solo hacia adelante.
 /// Un guion ya aplicado que cambió, o que desapareció, detiene la ejecución (estrategia-migraciones §2).
 /// Como DDL no es transaccional en MySQL, un guion que falla a medias no queda registrado: se corrige
 /// restaurando el respaldo anterior a la actualización, no con migraciones inversas.
 /// </summary>
-public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigraciones, IReloj reloj)
+public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigraciones, IReloj reloj, ReintentosDeConexion? reintentos = null)
 {
+    private readonly ReintentosDeConexion _reintentos = reintentos ?? new ReintentosDeConexion(ReintentosDeConexion.IntentosPorOmision, ReintentosDeConexion.EsperaPorOmision);
+
     // La misma cadena normalizada que usan los contextos (ADR-014 D3): GuidFormat=Binary16, o excepción si pide otro formato.
     private readonly string _cadena = CadenaConexionPlataforma.Normalizar(cadenaConexion);
 
@@ -29,8 +75,7 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         var orden = ValidadorModulos.Validar(modulos);
         var aplicadas = new List<string>();
 
-        await using var conexion = new MySqlConnection(_cadena);
-        await conexion.OpenAsync(cancelacion);
+        await using var conexion = await _reintentos.AbrirAsync(_cadena, cancelacion);
         await TomarCandadoAsync(conexion, cancelacion);
         try
         {
@@ -54,6 +99,44 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         }
 
         return aplicadas;
+    }
+
+    /// <summary>
+    /// Modo «solo verificar» (ADR-014 D5): comprueba que cada guion de cada módulo esté aplicado y con la misma huella, sin tocar
+    /// la base (no crea tablas de control ni toma el candado). Si falta alguno, o uno aplicado cambió, lanza la excepción que dice
+    /// cuál. Si la base no responde se aplican los reintentos acotados.
+    /// </summary>
+    public async Task VerificarAsync(IEnumerable<ModuloDeclaracion> modulos, CancellationToken cancelacion = default)
+    {
+        var orden = ValidadorModulos.Validar(modulos);
+        var faltantes = new List<string>();
+
+        await using var conexion = await _reintentos.AbrirAsync(_cadena, cancelacion);
+        foreach (var modulo in orden)
+        {
+            var guiones = LectorGuiones.Leer(Path.Combine(raizMigraciones, modulo.Codigo));
+            var previas = await LeerAplicadasSiExisteAsync(conexion, modulo.Codigo, cancelacion);
+            faltantes.AddRange(Comparar(modulo.Codigo, guiones, previas).Select(g => $"{modulo.Codigo}:{g.Orden:D4}"));
+        }
+
+        if (faltantes.Count > 0)
+        {
+            throw new MigracionInvalidaException(
+                $"La base no tiene aplicadas todas las migraciones y este servidor solo verifica (ADR-014 D5). Faltan: {string.Join(", ", faltantes)}. Aplíquelas antes de arrancar.");
+        }
+    }
+
+    private static async Task<List<(int Orden, string Nombre, string Huella)>> LeerAplicadasSiExisteAsync(
+        MySqlConnection conexion, string modulo, CancellationToken cancelacion)
+    {
+        try
+        {
+            return await LeerAplicadasAsync(conexion, modulo, cancelacion);
+        }
+        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.NoSuchTable)
+        {
+            return [];
+        }
     }
 
     private static async Task TomarCandadoAsync(MySqlConnection conexion, CancellationToken cancelacion)

@@ -48,6 +48,7 @@ public static class AnfitrionSucursal
             CoreModulo.AgregarDispositivoDeDesarrolloDeCore(constructor.Services);
         }
 
+        constructor.Services.AddSingleton<IVerificadorDeEsquema, VerificadorDeEsquema>();
         constructor.Services.AddHostedService<MigracionesAlArrancar>();
 
         foreach (var modulo in delProducto ?? ModulosDeSucursal.DelProducto)

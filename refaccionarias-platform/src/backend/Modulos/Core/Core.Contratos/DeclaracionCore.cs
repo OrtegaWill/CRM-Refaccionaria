@@ -8,6 +8,13 @@ public static class PermisosDeCore
     public const string SucursalAdministrar = "core.sucursal.administrar";
     public const string UsuarioAdministrar = "core.usuario.administrar";
     public const string RolAdministrar = "core.rol.administrar";
+
+    /// <summary>
+    /// Los permisos de administración solo valen si la asignación que los concede cubre toda la empresa (DEC-099, punto 8): una
+    /// asignación de una sola sucursal no los concede.
+    /// </summary>
+    public static bool ExigeAlcanceDeEmpresa(string permiso) =>
+        permiso is SucursalAdministrar or UsuarioAdministrar or RolAdministrar;
 }
 
 /// <summary>Declaración del módulo CORE: sin dependencias y con los tres permisos de administración.</summary>

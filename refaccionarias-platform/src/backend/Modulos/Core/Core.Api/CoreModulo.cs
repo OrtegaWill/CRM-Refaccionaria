@@ -58,6 +58,9 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<QuitarAsignacion>();
         servicios.AddScoped<GuardiaDeAdministradores>();
         servicios.AddScoped<CambiarContrasena>();
+        servicios.AddScoped<RestablecerContrasena>();
+        servicios.AddScoped<VerificarContrasena>();
+        servicios.AddSingleton<IGeneradorDeContrasenaTemporal, GeneradorDeContrasenaTemporal>();
         servicios.AddScoped<IniciarSesion>();
         servicios.AddScoped<RenovarSesion>();
         servicios.AddScoped<CerrarSesion>();

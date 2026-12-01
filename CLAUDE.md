@@ -204,6 +204,20 @@ Ajusta DEC-098 y DEC-104. Si se contradicen, vale esta.
    - **Respuestas cortas a Ortega:** una tabla de estado y solo las decisiones que le tocan.
 7. **Integración por lote.** Las iteraciones de una ola se integran juntas cuando es posible, y la CI corre una vez por lote.
 
+## Revisión por paquete (DEC-107, regla fija)
+
+1. **Las iteraciones independientes se revisan en paquete.** Son las que no comparten archivos ni dependen una de otra; por ejemplo, el servidor de un programador y la interfaz del otro.
+2. **Las iteraciones encadenadas se revisan solas y de inmediato.** Si B se construye encima de A, A se revisa en cuanto se entrega: en modo acotado y con Haiku cuando se pueda.
+3. **Tope de encadenamiento:** un programador tiene como máximo **una** iteración sin revisar debajo de la que programa. Antes de empezar una tercera encima, se revisa la de abajo.
+4. **Cierre del paquete:** con 2 iteraciones independientes listas, o cuando una lleve 12 horas esperando, lo que ocurra primero.
+5. **Una sola pasada para el paquete:**
+   - una copia;
+   - el MySQL compartido;
+   - una corrida filtrada por la unión de los módulos tocados.
+6. **Un veredicto por iteración.** La que falla regresa a su programador; las demás siguen hacia la integración.
+7. **Se mantiene** el máximo de 2 ciclos por iteración, y al segundo fallo se escala al coordinador.
+8. **La CI de GitHub corre en cada pull request al momento.** El aprobador entra una vez por ola (DEC-105).
+
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
 - Una iteración = una especificación aprobada (o parte de ella) con

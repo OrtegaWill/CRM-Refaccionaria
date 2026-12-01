@@ -24,5 +24,15 @@ public sealed class OpcionesMigraciones
     public string Ruta { get; set; } = string.Empty;
 
     /// <summary>Si es falso, el arranque no toca la base (las pruebas lo usan para simular una base caída).</summary>
+    /// <remarks>
+    /// Con <c>false</c>, en desarrollo y pruebas no toca la base; en producción solo verifica que todas las migraciones estén
+    /// aplicadas y con la misma huella, y no arranca si falta alguna (ADR-014 D5).
+    /// </remarks>
     public bool EjecutarAlArrancar { get; set; } = true;
+
+    /// <summary>Intentos totales de conexión con la base al arrancar (DEC-063). Por omisión 10.</summary>
+    public int ReintentosDeConexion { get; set; } = Plataforma.Compartido.Migraciones.ReintentosDeConexion.IntentosPorOmision;
+
+    /// <summary>Segundos de espera entre intentos de conexión al arrancar. Por omisión 3.</summary>
+    public int EsperaEntreReintentosSegundos { get; set; } = 3;
 }

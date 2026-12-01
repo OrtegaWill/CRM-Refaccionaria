@@ -123,34 +123,6 @@ public sealed class ContrasenasYTokensPruebas
         return Stopwatch.GetElapsedTime(inicio).TotalMilliseconds;
     }
 
-    [Theory]
-    [InlineData(null, 10, 1)]
-    [InlineData("", 10, 1)]
-    [InlineData("corta", 10, 1)]
-    [InlineData("123456789", 10, 1)]
-    public void P7_una_contrasena_mas_corta_que_el_minimo_se_rechaza(string? contrasena, int minimo, int errores)
-    {
-        var lista = new List<Plataforma.Compartido.DetalleError>();
-
-        PoliticaDeContrasena.Validar("contrasena", contrasena, minimo, lista);
-
-        Assert.Equal(errores, lista.Count);
-        Assert.Equal("contrasena", lista[0].Campo);
-    }
-
-    [Fact]
-    public void P7_el_minimo_es_configurable_y_hay_un_maximo_para_no_derivar_textos_enormes()
-    {
-        var lista = new List<Plataforma.Compartido.DetalleError>();
-
-        PoliticaDeContrasena.Validar("c", "1234567890", 10, lista);
-        PoliticaDeContrasena.Validar("c", "12345678", 8, lista);
-        Assert.Empty(lista);
-
-        PoliticaDeContrasena.Validar("c", new string('x', PoliticaDeContrasena.LongitudMaxima + 1), 10, lista);
-        Assert.Single(lista);
-    }
-
     // ---- tokens ----
 
     [Fact]
