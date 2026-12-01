@@ -1,4 +1,5 @@
 import { ESLint } from 'eslint';
+import { rutaDe } from './rutas.mjs';
 import { describe, expect, it } from 'vitest';
 
 /**
@@ -6,7 +7,7 @@ import { describe, expect, it } from 'vitest';
  * de negocio. Se corre el mismo eslint.config.mjs que el lint real sobre código de ejemplo que
  * se finge dentro de bibliotecas/ui/.
  */
-const eslint = new ESLint({ cwd: new URL('..', import.meta.url).pathname });
+const eslint = new ESLint({ cwd: rutaDe('..', import.meta.url) });
 
 async function violaciones(codigo, archivo) {
   const [resultado] = await eslint.lintText(codigo, { filePath: archivo });

@@ -107,7 +107,7 @@ describe('Sesión con prueba de posesión (IT-017, SPEC-SYN-001 §5 y §6)', () 
   afterEach(() => TestBed.inject(SesionServicio).cerrarLocal('usuario'));
 
   describe('criterio 4: inicio de sesión', () => {
-    it('AC-SYN-02: pide un desafío, lo firma y lo manda con `dispositivo: { id, desafio, firma }`; X-Dispositivo lleva el id', async () => {
+    it('IT-017, criterio 4: pide un desafío, lo firma y lo manda con `dispositivo: { id, desafio, firma }`; X-Dispositivo lleva el id', async () => {
       const { sesion, ctl, par } = await preparar();
       const p = sesion.iniciar('ana', 'secreta-123');
       const d = await peticion(ctl, `${API}/syn/desafios`);
@@ -229,7 +229,7 @@ describe('Sesión con prueba de posesión (IT-017, SPEC-SYN-001 §5 y §6)', () 
       return c;
     }
 
-    it('AC-SYN-02: renovar pide un desafío nuevo y manda `{ tokenRenovacion, dispositivo }`', async () => {
+    it('IT-017, criterio 4: renovar pide un desafío nuevo y manda `{ tokenRenovacion, dispositivo }`', async () => {
       const { sesion, ctl, par } = await conSesion();
       const p = sesion.renovar();
       const d = await peticion(ctl, `${API}/syn/desafios`);

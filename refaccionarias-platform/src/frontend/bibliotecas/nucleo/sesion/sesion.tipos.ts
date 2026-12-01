@@ -71,7 +71,8 @@ export interface RespuestaPermisos {
 }
 
 /** Por qué no se pudo cambiar la contraseña (`POST /core/sesiones/contrasena`). */
-export type FalloCambio = 'contrasena-actual' | 'bloqueo' | 'datos' | 'sin-red' | 'servidor';
+export type FalloCambio =
+  'contrasena-actual' | 'bloqueo' | 'datos' | 'politica' | 'sin-red' | 'servidor';
 
 export type ResultadoCambio =
   | { readonly correcto: true }

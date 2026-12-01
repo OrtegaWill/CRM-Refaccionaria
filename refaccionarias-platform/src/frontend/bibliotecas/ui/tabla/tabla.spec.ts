@@ -1,5 +1,7 @@
+import { CdkVirtualScrollViewport } from '@angular/cdk/scrolling';
 import { Component, TemplateRef, signal, viewChild } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { By } from '@angular/platform-browser';
 import { violacionesAxe } from '../pruebas/axe';
 import { textoDeEstilos } from '../pruebas/estilos';
 import {
@@ -216,13 +218,18 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
     it('al desplazarse se dibujan otras filas, siempre pocas', async () => {
       a.filas.set(filasDe(10000));
       await estable();
-      const visor = el().querySelector('cdk-virtual-scroll-viewport') as HTMLElement;
-      visor.scrollTop = 56 * 5000;
-      visor.dispatchEvent(new Event('scroll'));
-      await estable();
-      const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
-      expect(indices.length).toBeLessThan(40);
-      expect(Math.min(...indices)).toBeGreaterThan(4000);
+      // La lista virtual dibuja en el siguiente cuadro: en un ejecutor lento tarda más de 25 ms (IT-019, CI).
+      await vi.waitFor(async () => {
+        // Se repite el desplazamiento: si el CDK aún no había medido el visor, ignora el primero.
+        const vp = f.debugElement.query(By.directive(CdkVirtualScrollViewport))
+          .componentInstance as CdkVirtualScrollViewport;
+        vp.checkViewportSize();
+        vp.scrollToOffset(56 * 5000);
+        await estable();
+        const indices = filasPintadas().map((r) => Number(r.dataset['indice']));
+        expect(indices.length).toBeLessThan(40);
+        expect(Math.min(...indices)).toBeGreaterThan(4000);
+      });
     });
   });
 
@@ -337,22 +344,30 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       await estable();
       rejilla().focus();
       await estable();
-      await tecla('End');
-      const ultima = filasPintadas().find((r) => r.dataset['indice'] === '9999');
-      expect(ultima?.classList).toContain('activa');
-      expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id);
-      await tecla('Home');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '0')?.classList).toContain(
-        'activa',
+      // Cada salto espera a que la lista virtual dibuje la fila activa (cuadro siguiente; más lento en la CI).
+      const activa = (i: string, tecleo?: string) =>
+        vi.waitFor(async () => {
+          if (tecleo) {
+            f.debugElement
+              .query(By.directive(CdkVirtualScrollViewport))
+              .injector.get(CdkVirtualScrollViewport)
+              .checkViewportSize();
+            await tecla(tecleo);
+            await estable();
+          }
+          const fila = filasPintadas().find((r) => r.dataset['indice'] === i);
+          expect(fila?.classList).toContain('activa');
+          return fila;
+        });
+      const ultima = await activa('9999', 'End');
+      await vi.waitFor(() =>
+        expect(rejilla().getAttribute('aria-activedescendant')).toBe(ultima?.id),
       );
+      await activa('0', 'Home');
       await tecla('PageDown');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '9')?.classList).toContain(
-        'activa',
-      );
+      await activa('9');
       await tecla('PageUp');
-      expect(filasPintadas().find((r) => r.dataset['indice'] === '0')?.classList).toContain(
-        'activa',
-      );
+      await activa('0');
       expect(await violacionesAxe(el())).toEqual([]);
     });
 

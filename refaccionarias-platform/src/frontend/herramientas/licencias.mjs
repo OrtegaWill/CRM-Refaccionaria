@@ -3,6 +3,7 @@
 // sea de producción o de desarrollo. Uso: node herramientas/licencias.mjs [ruta/package-lock.json]
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { rutaDe } from './rutas.mjs';
 
 const PROHIBIDA = /(?:^|[^A-Za-z])(?:A|L)?GPL/i;
 const SIN_LICENCIA = /^(?:UNLICENSED|UNKNOWN|SEE LICENSE IN.*|)$/i;
@@ -56,7 +57,7 @@ export function resumen(lock) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const ruta = process.argv[2] ?? new URL('../package-lock.json', import.meta.url).pathname;
+  const ruta = process.argv[2] ?? rutaDe('../package-lock.json', import.meta.url);
   const lock = JSON.parse(readFileSync(ruta, 'utf8'));
   const fallas = analizar(lock);
   console.log(`Paquetes revisados: ${Object.keys(lock.packages ?? {}).length - 1}`);

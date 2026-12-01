@@ -932,7 +932,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       expect(el.querySelector('app-cambio-contrasena')).toBeNull();
     });
 
-    it('valida en el cliente solo lo evidente, sin llamar al servidor: vacías e iguales; el largo no se toca', async () => {
+    it('FR-CORE-005 / DEC-085 (IT-019): valida antes de enviar vacías, iguales y el largo de 4 a 8, sin llamar al servidor', async () => {
       const { f, el, ctl } = await conCambio();
       const texto = () => el.querySelector('app-cambio-contrasena')?.textContent ?? '';
       enviar(el, '', 'abcd');
@@ -947,18 +947,32 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       await tick();
       f.detectChanges();
       expect(texto()).toContain('iguales');
-      expect(texto()).not.toMatch(/4 a 8/);
+      for (const larga of ['abc', 'abcdefghi']) {
+        enviar(el, 'provisional', larga);
+        await tick();
+        f.detectChanges();
+        expect(texto(), larga).toContain('debe tener de 4 a 8 caracteres');
+      }
       ctl.expectNone(() => true);
     });
 
-    it('una contraseña de 10 caracteres sale al servidor: el cliente no la bloquea', async () => {
-      const { el, ctl } = await conCambio();
-      enviar(el, 'provisional', 'abcdefghij');
-      expect(ctl.expectOne(`${API}/core/sesiones/contrasena`).request.body).toEqual({
-        contrasenaActual: 'provisional',
-        contrasenaNueva: 'abcdefghij',
-      });
+    it('la pantalla muestra la guía de la política: de 4 a 8, sin el nombre de acceso y no común', async () => {
+      const { el } = await conCambio();
+      expect(el.querySelector('app-cambio-contrasena')?.textContent).toMatch(
+        /De 4 a 8 caracteres, sin tu nombre de acceso/,
+      );
     });
+
+    for (const valida of ['abcd', 'abcdefgh']) {
+      it(`el límite «${valida}» (${valida.length} caracteres) sale al servidor: la guía no bloquea lo permitido`, async () => {
+        const { el, ctl } = await conCambio();
+        enviar(el, 'provisional', valida);
+        expect(ctl.expectOne(`${API}/core/sesiones/contrasena`).request.body).toEqual({
+          contrasenaActual: 'provisional',
+          contrasenaNueva: valida,
+        });
+      });
+    }
 
     it('un 403 debe_cambiar_contrasena de cualquier petición abre esta pantalla, sin aviso de permiso', async () => {
       const { f, el, ctl } = await montar();
@@ -1028,6 +1042,32 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       f.detectChanges();
       expect(aviso(el)).toContain(MENSAJE_SERVIDOR);
     });
+
+    const reglas = [
+      ['largo', /largo permitido \(de 4 a 8 caracteres\)/],
+      ['contiene-usuario', /contiene el nombre de acceso/],
+      ['comun', /demasiado común/],
+      ['repetida', /igual a la actual o a la anterior/],
+    ] as const;
+    for (const [regla, texto] of reglas) {
+      it(`IT-015 / IT-019: un 422 de política con la regla «${regla}» la explica en la pantalla`, async () => {
+        const { f, el, ctl } = await conCambio();
+        enviar(el, 'provisional', 'abcd');
+        ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(
+          {
+            codigo: 'core.usuario.contrasena_no_cumple_politica',
+            mensaje: 'Detalle interno: core_usuario',
+            detalle: [{ campo: 'contrasenaNueva', mensaje: regla }],
+          },
+          { status: 422, statusText: 'x' },
+        );
+        await tick();
+        f.detectChanges();
+        expect(aviso(el)).toMatch(texto);
+        expect(aviso(el)).not.toContain('core_usuario');
+        expect(el.querySelector('app-cambio-contrasena')).not.toBeNull();
+      });
+    }
 
     it('se puede cerrar la sesión desde la pantalla', async () => {
       const { f, el, ctl } = await conCambio();

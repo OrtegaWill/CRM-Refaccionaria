@@ -375,3 +375,34 @@ describe('Errores de la API, uniformes y sin detalles internos (IT-016, criterio
     });
   }
 });
+
+describe('Contrato de IT-015 en el cliente (IT-019, criterio 3)', () => {
+  afterEach(() => TestBed.inject(HttpTestingController).verify());
+
+  it('alta sin contraseña: el cuerpo es exactamente { nombreAcceso, nombre } y el 201 trae la temporal', async () => {
+    const { api, ctl } = preparar();
+    const p = api.crearUsuario({ nombreAcceso: 'dora', nombre: 'Dora Luna' });
+    const q = ctl.expectOne(`${BASE}/usuarios`);
+    expect(q.request.body).toEqual({ nombreAcceso: 'dora', nombre: 'Dora Luna' });
+    expect(Object.keys(q.request.body as object).sort()).toEqual(['nombre', 'nombreAcceso']);
+    q.flush(
+      {
+        id: ID,
+        nombreAcceso: 'dora',
+        nombre: 'Dora Luna',
+        contrasenaTemporal: 'x7Kq2mPa',
+        venceEn: '2026-12-02T10:00:00Z',
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    const r = await p;
+    expect(r.ok && r.valor.contrasenaTemporal).toBe('x7Kq2mPa');
+  });
+
+  it('422 alcance_excede_el_propio tiene su texto propio', () => {
+    preparar();
+    const e = errorUi(falla(422, { codigo: 'core.asignacion.alcance_excede_el_propio' }));
+    expect(e.clase).toBe('regla');
+    expect(e.mensaje).toBe('No puedes asignar un alcance mayor que el tuyo.');
+  });
+});

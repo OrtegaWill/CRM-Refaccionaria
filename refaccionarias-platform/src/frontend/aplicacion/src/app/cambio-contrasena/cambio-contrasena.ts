@@ -7,15 +7,15 @@ import {
   inject,
   signal,
 } from '@angular/core';
-import { SesionServicio } from '@nucleo';
+import { AYUDA_CONTRASENA, SesionServicio, errorDeLargoDeContrasena } from '@nucleo';
 import { Aviso, Boton, Campo } from '@ui';
 
 /**
  * Cambio de contraseña obligatorio (IT-013, criterio 5; FR-CORE-005). Se muestra cuando la sesión
  * trae `debeCambiarContrasena` y bloquea el resto del cascarón. Llama a
  * `POST /core/sesiones/contrasena` (IT-011; IT-014, criterio 6): con 204 el cascarón queda libre; con
- * 422 muestra el mensaje de su código. El largo no se valida aquí: el servidor es la autoridad y su
- * mensaje (422 `datos_invalidos`) se muestra tal cual.
+ * 422 muestra el mensaje de su código, regla por regla en la política (IT-015). El largo de 4 a 8 se
+ * valida antes de enviar solo como guía (IT-019, DEC-085): el servidor es la autoridad.
  */
 @Component({
   selector: 'app-cambio-contrasena',
@@ -26,6 +26,7 @@ import { Aviso, Boton, Campo } from '@ui';
 })
 export class CambioContrasena implements AfterViewInit {
   protected readonly sesion = inject(SesionServicio);
+  protected readonly ayuda = AYUDA_CONTRASENA;
   private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
   private readonly documento = inject(DOCUMENT);
 
@@ -49,8 +50,10 @@ export class CambioContrasena implements AfterViewInit {
     if (this.enviando()) return;
     this.error.set(null);
     this.errorActual.set(this.actual() ? null : 'Escribe tu contraseña actual.');
-    // El largo lo decide el servidor (hoy exige más de lo que prevé DEC-085): aquí no se contradice.
-    this.errorNueva.set(this.nueva() ? null : 'Escribe la contraseña nueva.');
+    // El largo es una guía (DEC-085: de 4 a 8); el servidor sigue siendo la autoridad y su 422 se muestra por regla.
+    this.errorNueva.set(
+      this.nueva() ? errorDeLargoDeContrasena(this.nueva()) : 'Escribe la contraseña nueva.',
+    );
     this.errorRepetida.set(
       this.repetida() === this.nueva() ? null : 'Las dos contraseñas deben ser iguales.',
     );
