@@ -11,8 +11,8 @@ export interface SucursalDeLaPc {
 
 /**
  * Identidad de esta PC. `par` guarda el `CryptoKeyPair`: IndexedDB conserva el objeto `CryptoKey`
- * sin exponer su material, y la privada es no extraíble. No hay aquí ningún token, permiso ni
- * contraseña (IT-017, criterio 5).
+ * sin exponer su material, y la privada es no extraíble. No hay aquí nada de la sesión
+ * (IT-017, criterio 5).
  */
 export interface IdentidadPc {
   readonly dispositivoId: string;
