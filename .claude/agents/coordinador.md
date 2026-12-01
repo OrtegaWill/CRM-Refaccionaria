@@ -52,6 +52,7 @@ pierde el control de la construcción.
      expresa: dinero, datos reales del cliente, lo fiscal y lo que ve o
      firma el cliente final.
    - **(D) Agrupa** las aceptaciones y las preguntas por tanda.
+   - **Punto de control automático:** con cada cambio de estado (reporte de un agente, rama publicada, pull request abierto o fusionado, decisión registrada, iteración lanzada o cerrada) actualiza `docs/CHECKPOINT.md` y haz commit y push a main sin esperar a que Ortega lo pida. No hagas commits si nada cambió.
    - **Siempre esperan respuesta expresa de Ortega:** la aceptación
      final de cada iteración antes de fusionar, los ADR nuevos y los
      cambios visibles del Design System.

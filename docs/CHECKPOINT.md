@@ -25,7 +25,7 @@ El expediente está aprobado y la construcción avanza con dos programadores en 
 
 **SPEC-SYN-001 (terminales) es condición para cualquier piloto en Juquilita:** sin ella el servidor no arranca en producción.
 
-Delegación vigente (DEC-071, DEC-076 y DEC-081): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
+Delegación vigente (DEC-071, DEC-076, DEC-081 y DEC-087): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
 
 ---
 
@@ -266,7 +266,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (86 decisiones, DEC-001 a DEC-086).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (87 decisiones, DEC-001 a DEC-087).
 
 ### CONFIRMADO o APROBADO
 
