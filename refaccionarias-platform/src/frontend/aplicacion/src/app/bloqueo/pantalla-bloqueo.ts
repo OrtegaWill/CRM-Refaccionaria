@@ -4,6 +4,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  computed,
   ElementRef,
   inject,
   signal,
@@ -13,7 +14,11 @@ import { SesionServicio } from '@nucleo';
 import { Aviso, Boton } from '@ui';
 
 /**
- * Bloqueo de pantalla (CP-CORE-53). Cubre la aplicación sin destruirla: la pantalla de fondo, lo
+ * Bloqueo de pantalla (CP-CORE-53) y reautenticación (IT-013; DEC-088 a): la misma pantalla y el mismo
+ * mecanismo para los dos. El bloqueo es voluntario o por inactividad; la reautenticación llega cuando
+ * la sesión venció (10 horas o renovación rechazada) y ya no hay tokens: con la contraseña del mismo
+ * usuario se abre una sesión nueva y todo sigue donde estaba. Quien no es el dueño de la sesión debe
+ * cerrarla de forma explícita, y eso (tras confirmar) descarta lo capturado. Cubre la aplicación sin destruirla: la pantalla de fondo, lo
  * capturado y el servicio de atajos siguen donde estaban (el cascarón los pone `inert`). Pide la
  * contraseña de nuevo; con la correcta quita el bloqueo y devuelve el foco al control que lo tenía.
  * «Cerrar sesión» está a la mano para quien no es el dueño de la sesión.
@@ -30,6 +35,7 @@ export class PantallaBloqueo implements AfterViewInit {
   private readonly documento = inject(DOCUMENT);
   private readonly entrada = viewChild.required<ElementRef<HTMLInputElement>>('campo');
 
+  protected readonly reautenticando = computed(() => this.sesion.estado() === 'reautenticacion');
   protected readonly contrasena = signal('');
   protected readonly enviando = signal(false);
   protected readonly error = signal<string | null>(null);
@@ -56,7 +62,9 @@ export class PantallaBloqueo implements AfterViewInit {
     }
     this.error.set(null);
     this.enviando.set(true);
-    const r = await this.sesion.desbloquear(this.contrasena());
+    const r = this.reautenticando()
+      ? await this.sesion.reautenticar(this.contrasena())
+      : await this.sesion.desbloquear(this.contrasena());
     this.enviando.set(false);
     this.contrasena.set('');
     if (!r.correcto) {

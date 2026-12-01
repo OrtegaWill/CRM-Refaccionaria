@@ -1,4 +1,9 @@
-export type EstadoSesion = 'sin-sesion' | 'activa' | 'bloqueada';
+/**
+ * `reautenticacion`: la sesión venció (las 10 horas o una renovación rechazada, DEC-085) pero la
+ * aplicación sigue en pantalla con lo capturado; pide la contraseña del mismo usuario (DEC-088 a).
+ * No hay tokens en ese estado.
+ */
+export type EstadoSesion = 'sin-sesion' | 'activa' | 'bloqueada' | 'reautenticacion';
 
 /** Por qué no hay sesión: lo usa la pantalla de inicio para explicarlo. */
 export type MotivoCierre = 'usuario' | 'vencida' | 'terminal';
@@ -36,3 +41,8 @@ export interface CuerpoError {
   readonly mensaje?: string;
   readonly correlacion?: string;
 }
+
+/** Resultado de cambiar la contraseña obligatoria. `sin-ruta`: el servidor aún no la ofrece. */
+export type ResultadoCambio =
+  | { readonly correcto: true }
+  | { readonly correcto: false; readonly fallo: 'sin-ruta'; readonly mensaje: string };

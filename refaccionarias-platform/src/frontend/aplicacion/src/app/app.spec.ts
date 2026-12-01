@@ -41,7 +41,7 @@ describe('App (IT-012)', () => {
     expect(el.querySelector('app-cascaron')).toBe(antes);
   });
 
-  it('criterio 4: un 401 cuya renovación se rechaza lleva al inicio de sesión, con el aviso de sesión vencida', async () => {
+  it('IT-013, criterio 2: un 401 cuya renovación se rechaza deja el cascarón y pide la contraseña, no el inicio de sesión', async () => {
     const { f, ctl, el } = montar();
     await conSesion(ctl);
     f.detectChanges();
@@ -53,9 +53,9 @@ describe('App (IT-012)', () => {
     ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
     await tick();
     f.detectChanges();
-    expect(el.querySelector('app-inicio-sesion')).not.toBeNull();
-    expect(el.querySelector('app-cascaron')).toBeNull();
-    expect(el.querySelector('ui-aviso')?.textContent).toContain('Tu sesión terminó');
+    expect(el.querySelector('app-inicio-sesion')).toBeNull();
+    expect(el.querySelector('app-cascaron')).not.toBeNull();
+    expect(el.querySelector('app-pantalla-bloqueo')?.textContent).toContain('Tu sesión terminó');
   });
 
   it('criterio 4: la renovación programada llega antes de que venza el token', async () => {

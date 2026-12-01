@@ -1,0 +1,22 @@
+<div
+  class="bloqueo"
+  role="alertdialog"
+  aria-modal="true"
+  aria-labelledby="titulo-cierre"
+  aria-describedby="texto-cierre"
+>
+  <div class="tarjeta">
+    <h2 id="titulo-cierre" class="titulo">¿Cerrar la sesión?</h2>
+    <p id="texto-cierre" class="texto">
+      Hay información capturada que no se ha guardado. Si cierras la sesión se perderá.
+    </p>
+    <div class="acciones">
+      <button #cancelar uiBoton type="button" variante="primario" (click)="sesion.cancelarCierre()">
+        Seguir trabajando
+      </button>
+      <button uiBoton type="button" variante="destructivo" (click)="sesion.confirmarCierre()">
+        Cerrar sesión y descartar
+      </button>
+    </div>
+  </div>
+</div>

@@ -34,7 +34,7 @@ async function activar(c: ReturnType<typeof montar>) {
       tokenAcceso: 'a',
       accesoVenceEn: new Date(Date.now() + 60 * MINUTO).toISOString(),
       tokenRenovacion: 'r',
-      renovacionVenceEn: new Date(Date.now() + 600 * MINUTO).toISOString(),
+      renovacionVenceEn: new Date(Date.now() + 1200 * MINUTO).toISOString(),
     },
   });
   await p;

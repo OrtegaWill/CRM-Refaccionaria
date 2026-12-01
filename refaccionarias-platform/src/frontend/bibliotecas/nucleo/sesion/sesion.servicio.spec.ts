@@ -2,9 +2,15 @@ import { HttpClient, provideHttpClient, withInterceptors } from '@angular/common
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { NotificacionServicio } from '@ui';
+import { CapturaServicio } from '../captura/captura.servicio';
 import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO, Entorno } from '../configuracion/entorno';
-import { MENSAJE_CREDENCIALES, MENSAJE_SIN_PERMISO, MENSAJE_TERMINAL } from './mensajes';
+import {
+  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
+  MENSAJE_CREDENCIALES,
+  MENSAJE_SIN_PERMISO,
+  MENSAJE_TERMINAL,
+} from './mensajes';
 import { interceptorSesion } from './sesion.interceptor';
 import {
   INTERVALO_MINIMO_RENOVACION_MS,
@@ -267,7 +273,7 @@ describe('SesionServicio (IT-012)', () => {
       expect(datos).toEqual(['aviso']);
     });
 
-    it('si el reintento vuelve a dar 401, no renueva otra vez y lleva al inicio de sesión', async () => {
+    it('si el reintento vuelve a dar 401, no renueva otra vez y pasa a reautenticación', async () => {
       const { http, sesion, ctl } = await iniciada();
       let estadoError = 0;
       http.get(`${API}/core/avisos`).subscribe({ error: (e) => (estadoError = e.status) });
@@ -279,11 +285,11 @@ describe('SesionServicio (IT-012)', () => {
       await microtareas();
       ctl.expectNone(`${API}/core/sesiones/renovar`);
       expect(estadoError).toBe(401);
-      expect(sesion.estado()).toBe('sin-sesion');
-      expect(sesion.motivoCierre()).toBe('vencida');
+      expect(sesion.estado()).toBe('reautenticacion');
+      expect(sesion.usuario()).toBe('ana');
     });
 
-    it('si la renovación se rechaza, cierra la sesión y la petición falla con su 401', async () => {
+    it('si la renovación se rechaza, pasa a reautenticación (IT-013, criterio 2) y la petición falla con su 401', async () => {
       const { http, sesion, ctl } = await iniciada();
       let estadoError = 0;
       http.get(`${API}/core/avisos`).subscribe({ error: (e) => (estadoError = e.status) });
@@ -294,8 +300,9 @@ describe('SesionServicio (IT-012)', () => {
         .flush({ tipo: 'autenticacion' }, { status: 401, statusText: 'x' });
       await microtareas();
       expect(estadoError).toBe(401);
-      expect(sesion.estado()).toBe('sin-sesion');
-      expect(sesion.motivoCierre()).toBe('vencida');
+      expect(sesion.estado()).toBe('reautenticacion');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+      expect(sesion.motivoCierre()).toBeNull();
     });
 
     it('un 401 tardío con un token ya renovado no renueva de nuevo y reintenta con el vigente (m1)', async () => {
@@ -352,8 +359,8 @@ describe('SesionServicio (IT-012)', () => {
       await vi.advanceTimersByTimeAsync(1);
       c.ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
       await microtareas();
-      // Rechazada: va al inicio de sesión y no vuelve a intentar (sin bucle).
-      expect(c.sesion.estado()).toBe('sin-sesion');
+      // Rechazada: pasa a reautenticación y no vuelve a intentar (sin bucle).
+      expect(c.sesion.estado()).toBe('reautenticacion');
       await vi.advanceTimersByTimeAsync(10 * 3_600_000);
       c.ctl.expectNone(`${API}/core/sesiones/renovar`);
     });
@@ -403,13 +410,13 @@ describe('SesionServicio (IT-012)', () => {
       expect(renovaciones).toBeGreaterThan(0);
     });
 
-    it('un 401 de la renovación programada cierra la sesión por vencida', async () => {
+    it('un 401 de la renovación programada pasa a reautenticación, no cierra (IT-013, criterio 2)', async () => {
       const { sesion, ctl } = await iniciada();
       await vi.advanceTimersByTimeAsync(VIDA_ACCESO_MS - MARGEN_RENOVACION_MS);
       ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 401, statusText: 'x' });
       await microtareas();
-      expect(sesion.estado()).toBe('sin-sesion');
-      expect(sesion.motivoCierre()).toBe('vencida');
+      expect(sesion.estado()).toBe('reautenticacion');
+      expect(sesion.conAcceso()).toBe(true);
     });
   });
 
@@ -498,6 +505,177 @@ describe('SesionServicio (IT-012)', () => {
       const r = await sesion.desbloquear('x');
       expect(r.correcto).toBe(false);
       ctl.expectNone(`${API}/core/sesiones`);
+    });
+  });
+  describe('reautenticación (IT-013; DEC-088 a)', () => {
+    it('vencer descarta los tokens, conserva al usuario y no es un cierre (IT-013, criterio 2)', async () => {
+      const { sesion } = await iniciada();
+      sesion.vencer();
+      expect(sesion.estado()).toBe('reautenticacion');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+      expect(sesion.usuario()).toBe('ana');
+      expect(sesion.motivoCierre()).toBeNull();
+      expect(sesion.conAcceso()).toBe(true);
+    });
+
+    it('vencer también aplica desde el bloqueo; sin sesión no hace nada', async () => {
+      const { sesion } = await iniciada();
+      sesion.bloquear();
+      sesion.vencer();
+      expect(sesion.estado()).toBe('reautenticacion');
+      sesion.cerrarLocal('usuario');
+      sesion.vencer();
+      expect(sesion.estado()).toBe('sin-sesion');
+    });
+
+    it('al llegar la hora de vencimiento de la renovación pasa a reautenticación sin esperar un 401', async () => {
+      const c = preparar();
+      const p = c.sesion.iniciar('ana', 'secreta-123');
+      const r = inicio();
+      r.tokens.renovacionVenceEn = new Date(Date.now() + 3_600_000).toISOString();
+      c.ctl.expectOne(`${API}/core/sesiones`).flush(r);
+      await p;
+      await vi.advanceTimersByTimeAsync(3_599_000);
+      expect(c.sesion.estado()).toBe('activa');
+      await vi.advanceTimersByTimeAsync(2_000);
+      expect(c.sesion.estado()).toBe('reautenticacion');
+      expect(c.sesion.tokenDeAcceso()).toBeNull();
+    });
+
+    it('la renovación rechazada con 403 de terminal sí cierra: no hay con qué reautenticar', async () => {
+      const { sesion, ctl } = await iniciada();
+      await vi.advanceTimersByTimeAsync(VIDA_ACCESO_MS - MARGEN_RENOVACION_MS);
+      ctl.expectOne(`${API}/core/sesiones/renovar`).flush({}, { status: 403, statusText: 'x' });
+      await microtareas();
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.motivoCierre()).toBe('terminal');
+    });
+
+    it('la contraseña correcta del mismo usuario devuelve al trabajo con tokens nuevos (criterio 3)', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.vencer();
+      const p = sesion.reautenticar('secreta-123');
+      const nueva = ctl.expectOne(`${API}/core/sesiones`);
+      expect(nueva.request.body).toEqual({ nombreAcceso: 'ana', contrasena: 'secreta-123' });
+      nueva.flush(inicio(2));
+      expect((await p).correcto).toBe(true);
+      expect(sesion.estado()).toBe('activa');
+      expect(sesion.tokenDeAcceso()).toBe('acceso-2');
+      ctl.expectNone((q) => q.method === 'DELETE');
+    });
+
+    it('una contraseña mala mantiene la reautenticación con el mensaje uniforme (criterio 3)', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.vencer();
+      const p = sesion.reautenticar('mala');
+      ctl.expectOne(`${API}/core/sesiones`).flush({}, { status: 401, statusText: 'x' });
+      const r = await p;
+      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_CREDENCIALES);
+      expect(sesion.estado()).toBe('reautenticacion');
+      expect(sesion.tokenDeAcceso()).toBeNull();
+    });
+
+    it('reautenticar fuera de ese estado no abre nada', async () => {
+      const { sesion, ctl } = await iniciada();
+      const r = await sesion.reautenticar('x');
+      expect(r.correcto).toBe(false);
+      ctl.expectNone(`${API}/core/sesiones`);
+    });
+
+    it('en reautenticación las peticiones no llevan token y un 401 no vuelve a renovar', async () => {
+      const { http, sesion, ctl } = await iniciada();
+      sesion.vencer();
+      http.get(`${API}/x`).subscribe({ error: () => undefined });
+      const q = ctl.expectOne(`${API}/x`);
+      expect(q.request.headers.has('Authorization')).toBe(false);
+      q.flush(null, { status: 401, statusText: 'x' });
+      await microtareas();
+      ctl.expectNone(`${API}/core/sesiones/renovar`);
+      expect(sesion.estado()).toBe('reautenticacion');
+    });
+
+    it('un 401 tardío de la sesión anterior, ya reautenticada, renueva con la nueva y reintenta', async () => {
+      const { http, sesion, ctl } = await iniciada(1);
+      let respuesta: unknown = null;
+      http.get(`${API}/x`).subscribe((r) => (respuesta = r));
+      const vieja = ctl.expectOne(`${API}/x`);
+      sesion.vencer();
+      const p = sesion.reautenticar('secreta-123');
+      ctl.expectOne(`${API}/core/sesiones`).flush(inicio(2));
+      await p;
+      vieja.flush(null, { status: 401, statusText: 'x' });
+      await microtareas();
+      ctl.expectNone(`${API}/core/sesiones/renovar`);
+      const reintento = ctl.expectOne(`${API}/x`);
+      expect(reintento.request.headers.get('Authorization')).toBe('Bearer acceso-2');
+      reintento.flush({ ok: 1 });
+      expect(respuesta).toEqual({ ok: 1 });
+    });
+  });
+
+  describe('cierre explícito y captura (IT-013, criterio 4)', () => {
+    it('sin captura, solicitarCierre cierra de inmediato y no pregunta', async () => {
+      const { sesion, ctl } = await iniciada();
+      sesion.solicitarCierre();
+      expect(sesion.cierrePendiente()).toBe(false);
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.motivoCierre()).toBe('usuario');
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+    });
+
+    it('con captura, pide confirmación y no cierra; cancelar la deja como estaba', async () => {
+      const { sesion } = await iniciada();
+      TestBed.inject(CapturaServicio).registrar(() => true);
+      sesion.solicitarCierre();
+      expect(sesion.cierrePendiente()).toBe(true);
+      expect(sesion.estado()).toBe('activa');
+      sesion.cancelarCierre();
+      expect(sesion.cierrePendiente()).toBe(false);
+      expect(sesion.estado()).toBe('activa');
+    });
+
+    it('confirmar descarta: cierra la sesión y la confirmación se quita', async () => {
+      const { sesion, ctl } = await iniciada();
+      TestBed.inject(CapturaServicio).registrar(() => true);
+      sesion.solicitarCierre();
+      const p = sesion.confirmarCierre();
+      expect(sesion.estado()).toBe('sin-sesion');
+      expect(sesion.cierrePendiente()).toBe(false);
+      ctl.expectOne((q) => q.method === 'DELETE').flush(null, { status: 204, statusText: 'x' });
+      await p;
+    });
+
+    it('en reautenticación, cerrar con captura también pide confirmación y no avisa al servidor', async () => {
+      const { sesion, ctl } = await iniciada();
+      TestBed.inject(CapturaServicio).registrar(() => true);
+      sesion.vencer();
+      sesion.solicitarCierre();
+      expect(sesion.cierrePendiente()).toBe(true);
+      await sesion.confirmarCierre();
+      expect(sesion.estado()).toBe('sin-sesion');
+      ctl.expectNone((q) => q.method === 'DELETE');
+    });
+
+    it('una fuente que ya no tiene captura, o dada de baja, no cuenta', async () => {
+      const { sesion } = await iniciada();
+      let hay = true;
+      const baja = TestBed.inject(CapturaServicio).registrar(() => hay);
+      hay = false;
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+      hay = true;
+      baja();
+      expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+      sesion.solicitarCierre();
+      expect(sesion.estado()).toBe('sin-sesion');
+    });
+  });
+
+  describe('cambio de contraseña obligatorio (IT-013, criterio 5)', () => {
+    it('sin ruta en el servidor no llama a nada y dice que el administrador debe cambiarla', async () => {
+      const { sesion, ctl } = await iniciada();
+      const r = await sesion.cambiarContrasena('abcd');
+      expect(r.correcto === false && r.mensaje).toBe(MENSAJE_CAMBIO_POR_ADMINISTRADOR);
+      ctl.expectNone(() => true);
     });
   });
 });

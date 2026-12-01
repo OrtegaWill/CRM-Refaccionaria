@@ -2,7 +2,9 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angul
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
+import { CapturaServicio } from '../captura/captura.servicio';
 import {
+  MENSAJE_CAMBIO_POR_ADMINISTRADOR,
   MENSAJE_CREDENCIALES,
   MENSAJE_SERVIDOR,
   MENSAJE_SIN_RED,
@@ -15,6 +17,7 @@ import type {
   MotivoCierre,
   RespuestaInicio,
   RespuestaTokens,
+  ResultadoCambio,
   ResultadoInicio,
   ResultadoRenovacion,
 } from './sesion.tipos';
@@ -40,6 +43,8 @@ interface Tokens {
   readonly acceso: string;
   readonly accesoVenceEn: number;
   readonly renovacion: string;
+  /** Hora del servidor en que vence la renovación: pasada, la sesión ya no se puede extender. */
+  readonly renovacionVenceEn: number;
 }
 
 /** Ruta de sesión: no lleva `Authorization` ni se reintenta con renovación (catalogo-api §2). */
@@ -59,19 +64,26 @@ export function esRutaDeSesion(url: string, urlApi: string): boolean {
  * - Desbloquear vuelve a pedir la contraseña con un inicio de sesión nuevo: el servidor no tiene
  *   una ruta que solo verifique contraseñas.
  * - El estado `bloqueada` conserva la pantalla y lo capturado: nada se destruye.
+ * - Una sesión que vence (renovación rechazada o pasadas las 10 horas de DEC-085) NO se cierra: pasa
+ *   a `reautenticacion`, sin tokens, con la pantalla y lo capturado intactos, y pide la contraseña
+ *   del mismo usuario (DEC-088 a). Solo el cierre explícito (`cerrar`, tras confirmar si hay captura)
+ *   lo descarta.
  */
 @Injectable({ providedIn: 'root' })
 export class SesionServicio {
   private readonly http = inject(HttpClient);
   private readonly entorno = inject(ENTORNO);
+  private readonly captura = inject(CapturaServicio);
 
   private readonly _estado = signal<EstadoSesion>('sin-sesion');
   private readonly _usuario = signal<string | null>(null);
   private readonly _debeCambiarContrasena = signal(false);
   private readonly _motivoCierre = signal<MotivoCierre | null>(null);
+  private readonly _cierrePendiente = signal(false);
 
   private tokens: Tokens | null = null;
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  private temporizadorVencimiento: ReturnType<typeof setTimeout> | null = null;
   /** Servidor menos terminal, en ms, según la cabecera `Date`; 0 si no la hubo. */
   private desfase = 0;
   /** Cuándo corrió la última renovación programada (para el piso). */
@@ -84,7 +96,9 @@ export class SesionServicio {
   readonly debeCambiarContrasena = this._debeCambiarContrasena.asReadonly();
   /** Por qué se cerró la última sesión; `null` si nunca hubo o se inició otra. */
   readonly motivoCierre = this._motivoCierre.asReadonly();
-  /** El cascarón se muestra con sesión activa o bloqueada. */
+  /** Hay un cierre de sesión esperando confirmación: lo capturado se perdería. */
+  readonly cierrePendiente = this._cierrePendiente.asReadonly();
+  /** El cascarón se muestra con sesión activa, bloqueada o por reautenticar. */
   readonly conAcceso = computed(() => this._estado() !== 'sin-sesion');
 
   private get urlSesiones(): string {
@@ -138,6 +152,60 @@ export class SesionServicio {
     return r;
   }
 
+  /**
+   * La sesión venció: se descartan los tokens y se pide la contraseña, sin tocar la pantalla ni lo
+   * capturado. No hace nada si no hay sesión o ya se está reautenticando.
+   */
+  vencer(): void {
+    const estado = this._estado();
+    if (estado !== 'activa' && estado !== 'bloqueada') return;
+    this.detenerTemporizador();
+    this.detenerVencimiento();
+    this.tokens = null;
+    this._estado.set('reautenticacion');
+  }
+
+  /**
+   * Con la contraseña del mismo usuario abre una sesión nueva y devuelve al trabajo. Con error
+   * sigue en `reautenticacion` y el mensaje es el mismo para cualquier causa de un 401.
+   */
+  async reautenticar(contrasena: string): Promise<ResultadoInicio> {
+    const usuario = this._usuario();
+    if (this._estado() !== 'reautenticacion' || usuario === null) {
+      return { correcto: false, fallo: 'credenciales', mensaje: MENSAJE_CREDENCIALES };
+    }
+    return this.iniciar(usuario, contrasena);
+  }
+
+  /**
+   * Cierre pedido por la persona (botón, paleta). Si hay algo capturado, espera la confirmación
+   * (`cierrePendiente`); si no, cierra de inmediato. Es la única vía que descarta lo capturado.
+   */
+  solicitarCierre(): void {
+    if (this._estado() === 'sin-sesion') return;
+    if (this.captura.hay()) this._cierrePendiente.set(true);
+    else void this.cerrar();
+  }
+
+  confirmarCierre(): Promise<void> {
+    return this.cerrar();
+  }
+
+  cancelarCierre(): void {
+    this._cierrePendiente.set(false);
+  }
+
+  /**
+   * Cambio de contraseña obligatorio. La ruta del servidor llega en 4p y el catálogo de API aún no
+   * fija su contrato: no se inventa. Con la bandera apagada, o encendida sin implementar, no se
+   * llama a nada y se indica que el administrador debe cambiarla.
+   */
+  async cambiarContrasena(nueva: string): Promise<ResultadoCambio> {
+    // Cuando 4p publique la ruta: llamarla aquí con `nueva` si `entorno.cambioContrasenaHabilitado`.
+    void nueva; // todavía no hay a dónde enviarla
+    return { correcto: false, fallo: 'sin-ruta', mensaje: MENSAJE_CAMBIO_POR_ADMINISTRADOR };
+  }
+
   /** Cierra la sesión: la pantalla de inicio aparece de inmediato; el servidor se avisa después. */
   async cerrar(): Promise<void> {
     const acceso = this.tokens?.acceso ?? null;
@@ -148,7 +216,9 @@ export class SesionServicio {
   /** Cierra solo en este equipo (sesión vencida, terminal rechazada): no hay con qué avisar al servidor. */
   cerrarLocal(motivo: MotivoCierre): void {
     this.detenerTemporizador();
+    this.detenerVencimiento();
     this.tokens = null;
+    this._cierrePendiente.set(false);
     this._usuario.set(null);
     this._debeCambiarContrasena.set(false);
     this._motivoCierre.set(motivo);
@@ -186,7 +256,9 @@ export class SesionServicio {
     } catch (e) {
       if (e instanceof HttpErrorResponse && (e.status === 401 || e.status === 403)) {
         if (this.tokens === actual) {
-          this.cerrarLocal(e.status === 403 ? 'terminal' : 'vencida');
+          // 403: terminal no autorizada, no hay con qué reautenticar. 401: venció la sesión.
+          if (e.status === 403) this.cerrarLocal('terminal');
+          else this.vencer();
         }
         return 'rechazada';
       }
@@ -209,8 +281,10 @@ export class SesionServicio {
       acceso: r.tokenAcceso,
       accesoVenceEn: Date.parse(r.accesoVenceEn),
       renovacion: r.tokenRenovacion,
+      renovacionVenceEn: Date.parse(r.renovacionVenceEn),
     };
     this.programarRenovacion();
+    this.programarVencimiento();
   }
 
   private programarRenovacion(): void {
@@ -221,6 +295,26 @@ export class SesionServicio {
     // Piso: no más de una renovación programada por minuto.
     const hasta = this.ultimaProgramada + INTERVALO_MINIMO_RENOVACION_MS - Date.now();
     this.esperar(Math.max(vida - margen, hasta), true);
+  }
+
+  /** A la hora en que vence la renovación la sesión pasa a reautenticación, sin esperar a un 401. */
+  private programarVencimiento(): void {
+    this.detenerVencimiento();
+    if (!this.tokens || Number.isNaN(this.tokens.renovacionVenceEn)) return;
+    const espera = Math.min(
+      Math.max(this.tokens.renovacionVenceEn - this.horaDelServidor(), ESPERA_MINIMA_MS),
+      ESPERA_MAXIMA_MS,
+    );
+    const actual = this.tokens;
+    this.temporizadorVencimiento = setTimeout(() => {
+      this.temporizadorVencimiento = null;
+      if (this.tokens === actual) this.vencer();
+    }, espera);
+  }
+
+  private detenerVencimiento(): void {
+    if (this.temporizadorVencimiento !== null) clearTimeout(this.temporizadorVencimiento);
+    this.temporizadorVencimiento = null;
   }
 
   /** Hora del servidor estimada con el desfase medido en la última respuesta. */

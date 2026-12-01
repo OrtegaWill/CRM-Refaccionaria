@@ -12,3 +12,5 @@ export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.';
 export const MENSAJE_SESION_VENCIDA = 'Tu sesión terminó. Inicia sesión de nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
+export const MENSAJE_CAMBIO_POR_ADMINISTRADOR =
+  'Tu contraseña debe cambiarse antes de trabajar, pero este cambio todavía no se puede hacer desde aquí. Pide al administrador que la cambie y vuelve a iniciar sesión.';

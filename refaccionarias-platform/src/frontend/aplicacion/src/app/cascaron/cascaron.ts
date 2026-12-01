@@ -26,6 +26,8 @@ import {
 } from '@nucleo';
 import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
 import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
+import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
+import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
 import { PaletaServicio } from '../paleta/paleta.servicio';
 import { MENU_ESTATICO_PENDIENTE_DE_PERMISOS, SECCIONES } from './menu';
 
@@ -75,7 +77,8 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
  * Cascarón de la aplicación (IT-012; SPEC-CORE-001, paso 7; diseno-interfaz.md §6, §7 y §8):
  * barra superior con la conexión y el usuario, riel de secciones, área de trabajo, barra de estado
  * con los atajos vigentes, paleta de comandos (Ctrl K), notificaciones (una sola región) y el
- * bloqueo de pantalla. Con la pantalla bloqueada todo lo demás queda `inert`, sin destruirse.
+ * bloqueo de pantalla. Con la pantalla bloqueada, la sesión vencida (reautenticación), el cambio de contraseña obligatorio o
+ * una confirmación de cierre, todo lo demás queda `inert`, sin destruirse.
  */
 @Component({
   selector: 'app-cascaron',
@@ -90,6 +93,8 @@ const AVISOS: Partial<Record<EstadoConexion, AvisoConexion>> = {
     Notificaciones,
     Tecla,
     PantallaBloqueo,
+    CambioContrasena,
+    ConfirmarCierre,
   ],
   templateUrl: './cascaron.html',
   styleUrl: './cascaron.css',
@@ -110,7 +115,17 @@ export class Cascaron {
   protected readonly iconoBloqueo = LucideLock;
   protected readonly iconoSalir = LucideLogOut;
 
-  protected readonly bloqueada = computed(() => this.sesion.estado() === 'bloqueada');
+  /** Bloqueo o sesión vencida: la misma pantalla (IT-013). */
+  protected readonly bloqueada = computed(
+    () => this.sesion.estado() === 'bloqueada' || this.sesion.estado() === 'reautenticacion',
+  );
+  protected readonly cambioObligatorio = computed(
+    () => this.sesion.estado() === 'activa' && this.sesion.debeCambiarContrasena(),
+  );
+  /** Algo cubre el cascarón: nada de lo de abajo recibe foco, atajos ni lector de pantalla. */
+  protected readonly cubierto = computed(
+    () => this.bloqueada() || this.cambioObligatorio() || this.sesion.cierrePendiente(),
+  );
   protected readonly presentacionConexion = computed(() => CONEXION[this.conexion.estado()]);
   protected readonly avisoConexion = computed(() => {
     const estado = this.conexion.estado();
@@ -161,18 +176,18 @@ export class Cascaron {
         id: 'sesion.cerrar',
         grupo: 'Sesión',
         titulo: 'Cerrar sesión',
-        ejecutar: () => void this.sesion.cerrar(),
+        ejecutar: () => this.sesion.solicitarCierre(),
       },
     ];
     destino.onDestroy(this.comandos.registrar(...comandos));
 
-    // Con la pantalla bloqueada no corre ningún atajo, y nada de lo que hay abajo (paneles y
+    // Con la pantalla cubierta no corre ningún atajo, y nada de lo que hay abajo (paneles y
     // diálogos incluidos) recibe foco ni lector de pantalla.
     effect(() => {
-      const bloqueada = this.bloqueada();
-      this.atajos.suspender(bloqueada);
+      const cubierto = this.cubierto();
+      this.atajos.suspender(cubierto);
       const capa = this.documento.querySelector('.cdk-overlay-container');
-      capa?.toggleAttribute('inert', bloqueada);
+      capa?.toggleAttribute('inert', cubierto);
     });
     destino.onDestroy(() => {
       this.atajos.suspender(false);
@@ -181,6 +196,6 @@ export class Cascaron {
   }
 
   protected cerrarSesion(): void {
-    void this.sesion.cerrar();
+    this.sesion.solicitarCierre();
   }
 }

@@ -92,19 +92,19 @@ llaman al servidor.
 
 ## Cascarón y núcleo (IT-012)
 
-La raíz muestra el **inicio de sesión** si no hay sesión y el **cascarón** si la hay (activa o
-bloqueada: es el mismo, para que el bloqueo no destruya lo capturado). El detalle del servidor está
+La raíz muestra el **inicio de sesión** si no hay sesión y el **cascarón** si la hay (activa,
+bloqueada o por reautenticar: es el mismo, para que ni el bloqueo ni el vencimiento destruyan lo capturado). El detalle del servidor está
 en `catalogo-api.md` (`/core/sesiones`, `/core/salud`).
 
-| Pieza (`@nucleo`)                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                        |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `SesionServicio`                          | Inicia, renueva, bloquea, desbloquea y cierra. **Tokens solo en memoria** (campos privados; sin `localStorage`, `sessionStorage` ni cookies: recargar la página pide iniciar sesión). Renueva antes de vencer (lo menor entre 60 s y la quinta parte de la vida del acceso) y una sola renovación a la vez. Desbloquear abre una sesión nueva con la contraseña y cierra la anterior                                                            |
-| `interceptorSesion`                       | Solo para `urlApi`: `X-Correlacion`, `X-Dispositivo` (si el entorno trae token de terminal) y `Authorization`. Un 401 renueva una vez y reintenta una vez; si falla, la sesión se cierra («Tu sesión terminó. Inicia sesión de nuevo.», sin reintentos en bucle; la renovación sigue los vencimientos que devuelve el servidor, sin suponer una duración (DEC-085)). 403 de terminal cierra la sesión local; otro 403 avisa «No tienes permiso» |
-| `AtajosServicio`                          | Una escucha en el documento. Alcances global, pantalla y diálogo (con un panel o diálogo abierto solo corren los de diálogo). F1, F5, F6, F7, F10, F11 y F12 no se pueden registrar ni se cancelan. Una tecla mantenida no repite. Los atajos con `descripcion` aparecen en la barra de estado                                                                                                                                                  |
-| `ComandosServicio`                        | Registro de la paleta (Ctrl K): cada pantalla suma comandos y los quita al salir                                                                                                                                                                                                                                                                                                                                                                |
-| `ConexionServicio`                        | Consulta `/core/salud` cada 15 s (5 s si falla). «Sin servidor de sucursal» (sin respuesta o base caída: no se cobra) frente a «Sin internet» (el servidor responde, el navegador no tiene salida: se sigue vendiendo). `sincronizando` y `error-sincronizacion` los informará SYN con `reportarSincronizacion`                                                                                                                                 |
-| `InactividadServicio`                     | Bloquea la pantalla tras `minutosInactividad` sin actividad (CP-CORE-53)                                                                                                                                                                                                                                                                                                                                                                        |
-| `provideFormatoMexico`, `formatearMoneda` | `LOCALE_ID` es-MX y formato de pesos, números y fechas con `Intl`                                                                                                                                                                                                                                                                                                                                                                               |
+| Pieza (`@nucleo`)                         | Qué hace                                                                                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `SesionServicio`                          | Inicia, renueva, bloquea, desbloquea y cierra. **Tokens solo en memoria** (campos privados; sin `localStorage`, `sessionStorage` ni cookies: recargar la página pide iniciar sesión). Renueva antes de vencer (lo menor entre 60 s y la quinta parte de la vida del acceso) y una sola renovación a la vez. Desbloquear abre una sesión nueva con la contraseña y cierra la anterior                                                                                                             |
+| `interceptorSesion`                       | Solo para `urlApi`: `X-Correlacion`, `X-Dispositivo` (si el entorno trae token de terminal) y `Authorization`. Un 401 renueva una vez y reintenta una vez; si falla, la sesión pasa a reautenticación (IT-013: pide la contraseña sin perder lo capturado; sin reintentos en bucle; la renovación sigue los vencimientos que devuelve el servidor, sin suponer una duración (DEC-085)). 403 de terminal cierra la sesión local (no hay con qué reautenticar); otro 403 avisa «No tienes permiso» |
+| `AtajosServicio`                          | Una escucha en el documento. Alcances global, pantalla y diálogo (con un panel o diálogo abierto solo corren los de diálogo). F1, F5, F6, F7, F10, F11 y F12 no se pueden registrar ni se cancelan. Una tecla mantenida no repite. Los atajos con `descripcion` aparecen en la barra de estado                                                                                                                                                                                                   |
+| `ComandosServicio`                        | Registro de la paleta (Ctrl K): cada pantalla suma comandos y los quita al salir                                                                                                                                                                                                                                                                                                                                                                                                                 |
+| `ConexionServicio`                        | Consulta `/core/salud` cada 15 s (5 s si falla). «Sin servidor de sucursal» (sin respuesta o base caída: no se cobra) frente a «Sin internet» (el servidor responde, el navegador no tiene salida: se sigue vendiendo). `sincronizando` y `error-sincronizacion` los informará SYN con `reportarSincronizacion`                                                                                                                                                                                  |
+| `InactividadServicio`                     | Bloquea la pantalla tras `minutosInactividad` sin actividad (CP-CORE-53)                                                                                                                                                                                                                                                                                                                                                                                                                         |
+| `provideFormatoMexico`, `formatearMoneda` | `LOCALE_ID` es-MX y formato de pesos, números y fechas con `Intl`                                                                                                                                                                                                                                                                                                                                                                                                                                |
 
 **Entorno.** `aplicacion/src/app/entorno.ts` (producción: sin token de terminal, 15 minutos de
 inactividad como VALOR DE PRUEBA, dato del negocio pendiente). La configuración «development» lo
@@ -117,7 +117,26 @@ de esta aplicación (403).
 **Servidor de desarrollo.** `npm start` sirve en <http://localhost:4200> y reenvía `/api` a
 `http://127.0.0.1:5080` (`aplicacion/proxy.conf.json`), que es donde escucha el servidor de
 sucursal según `src/backend/LEEME.md`. Con otro puerto: `ng serve --proxy-config otro.json`.
-Abra la aplicación con `localhost` (no `127.0.0.1`: el servidor de desarrollo escucha ahí).
+Abra la aplicación con `localhost` y no con `127.0.0.1`: `ng serve` escucha en `localhost`, así que
+`http://127.0.0.1:4200` no responde.
+
+**Reautenticación y cierre (IT-013; DEC-088 a).** Cuando la sesión vence (la renovación se rechaza
+con 401, o llega la hora en que vence la renovación) `SesionServicio` pasa a `reautenticacion`: descarta
+los tokens, conserva al usuario y no toca la pantalla. `PantallaBloqueo` es la misma del bloqueo, con
+otro texto («Tu sesión terminó»): pide la contraseña del mismo usuario, abre una sesión nueva y
+devuelve el foco al control que lo tenía; con una contraseña mala sigue ahí con el mensaje uniforme.
+Todo lo demás queda `inert`, sin destruirse. Quien no es el dueño de la sesión usa «Cerrar sesión»:
+`solicitarCierre()` pregunta («¿Cerrar la sesión?») solo si hay captura y descarta al confirmar. Las
+pantallas dicen que tienen captura con `CapturaServicio.registrar(() => hayAlgoSinGuardar)` y devuelven
+la baja al destruirse; hoy ninguna se registra porque todavía no hay pantallas de captura, de modo que
+el cierre aún no pregunta en la aplicación real.
+
+**Cambio de contraseña obligatorio (IT-013).** Con `debeCambiarContrasena` aparece `CambioContrasena`
+y el resto del cascarón queda `inert`; valida de 4 a 8 caracteres en el cliente (el servidor decide).
+La ruta del servidor llega en 4p y el catálogo de API no la define, así que la bandera
+`cambioContrasenaHabilitado` del entorno está **apagada** y `SesionServicio.cambiarContrasena` no llama
+a nada: la pantalla indica que el administrador debe cambiarla y permite cerrar la sesión. Al llegar 4p
+se enciende la bandera y se conecta esa llamada.
 
 **Menú.** El riel trae las siete secciones de `diseno-interfaz.md` §6, fijas y marcadas
 (`data-menu="estatico-pendiente-de-permisos"`, `MENU_ESTATICO_PENDIENTE_DE_PERMISOS`) hasta que
@@ -165,8 +184,8 @@ Angular y CDK 22.3, TypeScript 6.0 (la serie que exige Angular 22), `@lucide/ang
 Vitest (ejecutor de pruebas por omisión de Angular) con jsdom, angular-eslint, Prettier y axe-core.
 Las versiones exactas están fijadas en `package-lock.json`.
 
-## Fuera de alcance (hasta IT-012)
+## Fuera de alcance (hasta IT-013)
 
 Servir la aplicación desde el servidor de sucursal, trabajador de servicio (PWA), menú por permisos
-(espera a IT-011), cambio de contraseña, pantallas del POS y de administración, y pruebas de punta a
+(espera a IT-011), la llamada de cambio de contraseña (espera a 4p), intentos restantes al desbloquear, pantallas del POS y de administración, y pruebas de punta a
 punta.

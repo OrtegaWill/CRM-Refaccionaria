@@ -70,7 +70,7 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
           (r.method === 'DELETE' && r.url.endsWith('/core/sesiones'));
         if (e.status === 401 && !propia && tokenUsado !== undefined) {
           if (r.context.get(REINTENTADA)) {
-            sesion.cerrarLocal('vencida');
+            sesion.vencer();
             return throwError(() => e);
           }
           return from(sesion.renovar(tokenUsado)).pipe(

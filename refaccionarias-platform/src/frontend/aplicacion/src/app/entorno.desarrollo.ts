@@ -11,4 +11,6 @@ export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: 'token-ficticio-de-terminal-de-desarrollo-0001',
   minutosInactividad: 15,
+  // Apagada hasta que 4p publique la ruta de cambio de contraseña (IT-013).
+  cambioContrasenaHabilitado: false,
 };
