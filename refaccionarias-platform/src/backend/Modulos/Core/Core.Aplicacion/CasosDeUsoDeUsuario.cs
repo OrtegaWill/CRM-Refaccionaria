@@ -319,6 +319,10 @@ public sealed class AsignarRol(
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AsignacionFueraDeLaEmpresa());
                 }
 
+                // Defensa interna (IT-015, DEC-091): por la API no se llega aquí. Administrar usuarios exige alcance de toda la empresa
+                // (DEC-099, punto 8), y con él cualquier alcance de la empresa o de una de sus sucursales se alcanza; un alcance de organización
+                // responde antes «fuera de la empresa». Solo se llega con un llamador interno cuyo origen tenga un alcance menor (la prueba
+                // AC_IT015_5 llama a este caso de uso directo). Se conserva para que una futura ruta o proceso que asigne no escale alcance.
                 if (origen.UsuarioId is { } solicitanteId && !await AlcanceAlcanzaAsync(solicitanteId, empresaDelRol, tipoAlcance, alcanceId, ct))
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.AlcanceExcedeElPropio());

@@ -80,6 +80,8 @@ Bloqueos: cinco fallos seguidos bloquean 15 minutos; el tercer bloqueo del mismo
 
 Contraseña temporal: la del alta y la del restablecimiento (`POST /core/usuarios/{id}/restablecer-contrasena`) obligan a cambiarla y vencen a las 48 horas; vencida, el inicio de sesión responde el 401 de siempre y solo el administrador puede restablecerla otra vez.
 
+Alcance de las asignaciones: quien asigna no concede un alcance mayor que el suyo (`422 core.asignacion.alcance_excede_el_propio`). Por la API ese error no se alcanza —administrar usuarios exige alcance de toda la empresa (DEC-099, punto 8), que cubre cualquier alcance de la empresa, y un alcance de organización responde antes `core.asignacion.fuera_de_la_empresa`—; queda como defensa interna del caso de uso, que prueba `AC_IT015_5` llamándolo directo.
+
 Sesión: el acceso dura 15 minutos y se renueva hasta un tope de 10 horas contadas desde el inicio de sesión; la renovación no extiende el tope.
 
 ## Compilar, probar y revisar
@@ -94,6 +96,8 @@ dotnet test Plataforma.sln                           # todo junto
 ```
 
 La integración continua (`.github/workflows/backend.yml`) corre lo mismo más la detección de secretos con gitleaks.
+
+**Windows (NFR-COM-02).** El servidor se compila y se prueba también en Windows, pero allí corren solo las pruebas unitarias y de arquitectura: las de integración y de migración necesitan Docker con contenedores Linux (MySQL), que los ejecutores de Windows no traen, y corren solo en Ubuntu (ver el comentario del trabajo `construir-y-probar-windows` en `backend.yml`). El servidor corre con globalización invariante (sin ICU); las zonas horarias IANA de las empresas (`America/Mexico_City`) las resuelve `Plataforma.Compartido.ZonasHorarias`, que recurre a la tabla incorporada de TimeZoneConverter (MIT) cuando el sistema no las conoce, de modo que la zona real de la sucursal funciona igual en Windows y en Linux.
 
 ## Estructura
 

@@ -78,14 +78,6 @@ public static partial class Validaciones
             return false;
         }
 
-        try
-        {
-            _ = TimeZoneInfo.FindSystemTimeZoneById(identificador);
-            return true;
-        }
-        catch (Exception ex) when (ex is TimeZoneNotFoundException or InvalidTimeZoneException)
-        {
-            return false;
-        }
+        return ZonasHorarias.Buscar(identificador) is not null;
     }
 }
