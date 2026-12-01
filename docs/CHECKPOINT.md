@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-012 integrada. En curso: IT-011 (programador-1) e IT-013, reautenticación sin perder lo capturado (programador-2, lanzada).
+- Última comprobación del estado real: 2026-12-01 01:05:39 UTC. Abiertas: IT-011 (programador-1; 5 commits locales, último `e1296aa`, y 2 archivos sin confirmar) e IT-013 (programador-2; sin commits todavía, 5 archivos en curso). Ningún pull request abierto.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -248,6 +248,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
   | IT-011 Canal de peticiones, permisos y administración de CORE | programador-1 | Programando (T1–T5 confirmados en local) | `iter/IT-011-canal-permisos` (`/root/wt/IT-011`) |
+  | IT-013 Cascarón, segunda parte (reautenticación) | programador-2 | Programando | `iter/IT-013-reautenticacion` (`/root/wt/IT-013`) |
 - **Si la sesión se cierra:** revisar los dos worktrees (`git log`, `git status`) y retomar. Las ramas se publican y pasan por revisor, aprobador y aceptación de Ortega. Fusión con commit de fusión y todas las verificaciones en verde.
 - **Pull requests:** del 1 al 11, fusionados; ninguno abierto.
 
