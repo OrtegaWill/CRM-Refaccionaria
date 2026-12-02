@@ -69,7 +69,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_FIN_07_la_misma_clave_de_idempotencia_devuelve_lo_mismo_y_con_otros_datos_es_409()
+    public async Task AC_FIN_07_la_misma_clave_de_idempotencia_devuelve_lo_mismo_y_con_otros_datos_se_rechaza()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioFinAsync("admin");
@@ -82,7 +82,8 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(HttpStatusCode.Created, uno.Estado);
         Assert.Equal(HttpStatusCode.Created, dos.Estado);
         Assert.Equal(uno.Texto, dos.Texto);
-        Assert.Equal(HttpStatusCode.Conflict, tres.Estado);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, tres.Estado);
+        Assert.Equal("core.idempotencia.cuerpo_distinto", tres.Codigo);
         Assert.Equal(1, await e.ContarAsync("fin_linea_credito"));
     }
 
@@ -115,9 +116,9 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         var sinPermisos = await e.UsuarioFinAsync("nadie", Plataforma.Core.Contratos.PermisosDeCore.ParametroEditar);
         await e.SerieDeAbonosAsync(admin);
         var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente de consultas"), 10_000m, 30);
-        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-60));
         _ = await e.VentaConFolioAsync(admin, cliente, 300m, 2);
-        var abono = (await e.AbonarAsync(admin, cliente, 700m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
+        var viejo = await e.VentaConFolioAsync(admin, cliente, 500m, 1, fecha: DateTimeOffset.UtcNow.AddDays(-60));
+        var abono = (await e.AbonarAsync(admin, cliente, 900m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
 
         var lista = await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}", admin);
         Assert.Equal(HttpStatusCode.OK, lista.Estado);
@@ -134,7 +135,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(0, vencidos.Cuerpo.GetProperty("total").GetInt32());
         var abiertos = await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}&estado=abierto", admin);
         Assert.Equal(0, abiertos.Cuerpo.GetProperty("total").GetInt32());
-        Assert.Equal(HttpStatusCode.BadRequest, (await e.ObtenerAsync("/api/v1/fin/por-cobrar?estado=roto", admin)).Estado == HttpStatusCode.UnprocessableEntity ? HttpStatusCode.BadRequest : HttpStatusCode.OK);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.ObtenerAsync($"/api/v1/fin/por-cobrar?terceroId={cliente}&estado=roto", admin)).Estado);
 
         var detalle = await e.ObtenerAsync($"/api/v1/fin/por-cobrar/{viejo.DocumentoPorCobrarId}", admin);
         var aplicacion = Assert.Single(detalle.Cuerpo.GetProperty("aplicaciones").EnumerateArray());
@@ -151,7 +152,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(0m, estado.Cuerpo.GetProperty("saldoFinal").GetDecimal());
         Assert.Equal(800m, estado.Cuerpo.GetProperty("movimientos")[1].GetProperty("saldo").GetDecimal());
         Assert.Equal(0, estado.Cuerpo.GetProperty("documentosAbiertos").GetArrayLength());
-        Assert.Equal(200m, estado.Cuerpo.GetProperty("saldoFavor").GetProperty("saldo").GetDecimal());
+        Assert.Equal(100m, estado.Cuerpo.GetProperty("saldoFavor").GetProperty("saldo").GetDecimal());
         Assert.Equal(10_000m, estado.Cuerpo.GetProperty("disponible").GetDecimal());
         Assert.Equal(Esperados("limite", "diasPlazo", "estado"), Nombres(estado.Cuerpo.GetProperty("linea")));
         Assert.Equal(Esperados("bloqueado", "importe"), Nombres(estado.Cuerpo.GetProperty("vencido")));
@@ -171,7 +172,7 @@ public sealed class RutasDeFinanzasPruebas(MySqlDesechable mysql) : PruebaDeInte
         var saldos = await e.ObtenerAsync($"/api/v1/fin/saldos-favor?terceroId={cliente}&conSaldo=true", cajero);
         Assert.Equal(Esperados("datos", "pagina", "tamano", "total", "saldoTotal"), Nombres(saldos.Cuerpo));
         Assert.Equal(Esperados("id", "terceroId", "origen", "importe", "aplicado", "saldo", "estado", "creadoEn"), Nombres(saldos.Cuerpo.GetProperty("datos")[0]));
-        Assert.Equal(200m, saldos.Cuerpo.GetProperty("saldoTotal").GetDecimal());
+        Assert.Equal(100m, saldos.Cuerpo.GetProperty("saldoTotal").GetDecimal());
         Assert.Equal(HttpStatusCode.BadRequest, (await e.ObtenerAsync("/api/v1/fin/saldos-favor", cajero)).Estado);
 
         // El cajero ve a un cliente a la vez; sin ningún permiso de FIN no ve nada.

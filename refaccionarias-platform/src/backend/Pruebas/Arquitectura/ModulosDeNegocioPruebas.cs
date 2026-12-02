@@ -251,8 +251,11 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal(["RegistrarAsync", "AplicarAsync", "RevertirAplicacionAsync", "ConsultarAsync"], Metodos(typeof(ISaldosFavor)));
         Assert.Equal(["RegistrarAsync", "RevertirAsync"], Metodos(typeof(IAbonos)));
         Assert.Equal(
-            ["abonoId", "motivoId", "autorizacionId", "origen", "fechaOperacion", "cancelacion"],
+            ["abonoId", "motivoId", "autorizacionId", "origen", "fechaOperacion", "cancelacion", "version"],
             typeof(IAbonos).GetMethod("RevertirAsync")!.GetParameters().Select(p => p.Name));
+        Assert.Equal(
+            ["documentoVentaId", "serie", "numero", "fecha", "folio", "cancelacion"],
+            typeof(ICredito).GetMethod("FijarFolioAsync")!.GetParameters().Select(p => p.Name));
         // Un documento sin cuenta por cobrar es un error tipado, no una excepción (Resultado<…>).
         Assert.All(
             new[] { typeof(ICredito).GetMethod("ReducirSaldoDeDocumentoAsync")!, typeof(ICredito).GetMethod("CancelarDocumentoPorCobrarAsync")!, typeof(ISaldosFavor).GetMethod("RevertirAplicacionAsync")! },

@@ -143,7 +143,7 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         _ = supervisor;
 
         // Con muchos días de gracia el documento deja de contar como vencido.
-        var gracia = await e.ReemplazarAsync("/api/v1/core/parametros/fin.dias_gracia", admin, new { nivel = "empresa", valor = 36500 });
+        var gracia = await e.ReemplazarAsync("/api/v1/core/parametros/fin.dias_gracia", admin, new { nivel = "empresa", valor = 300 });
         Assert.Equal(HttpStatusCode.OK, gracia.Estado);
         var libre = await e.VenderACreditoAsync(admin, cliente, 50m);
         Assert.True(libre.EsCorrecto, libre.Error?.Mensaje);
