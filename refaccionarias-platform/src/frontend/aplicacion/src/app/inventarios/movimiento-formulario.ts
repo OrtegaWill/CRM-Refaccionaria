@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { ErrorDeApi, Saldo } from '@nucleo/inventarios';
 import {
@@ -15,6 +16,7 @@ import { AlmacenesDeInv } from './almacenes.servicio';
 import { esMayor } from '@nucleo/comun/decimal';
 import { aCantidad, aCosto, cantidad, errorDeCantidad, etiquetaDeMovimiento } from './comun-inv';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
+import { guardarCierreDelPanel } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 /**
@@ -23,6 +25,8 @@ import { PERMISOS_INV } from './permisos';
  * en la misma terminal. Una entrada lleva su costo unitario, y escribir un costo exige `cat.costo.consultar`: sin ese
  * permiso la entrada no se ofrece.
  */
+type ResultadoDeMovimiento = Awaited<ReturnType<InventariosServicio['registrarMovimiento']>>;
+
 const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 'salida_merma'];
 
 /**
@@ -41,6 +45,20 @@ const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 's
         {{ almacenes.nombre(datos.saldo.almacenId) }}
       </p>
       <p class="ayuda" data-disponible>Disponible: {{ cant(datos.saldo.disponible) }}</p>
+      @if (porConfirmar()) {
+        <ui-aviso tono="advertencia" data-por-confirmar>
+          No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo.
+          <button
+            uiBoton
+            type="button"
+            data-reintentar
+            [disabled]="ocupado()"
+            (click)="reintentar()"
+          >
+            Reintentar
+          </button>
+        </ui-aviso>
+      }
       @if (motivos.sinMotivos()) {
         <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
       }
@@ -71,14 +89,14 @@ const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 's
       />
       <ui-campo etiqueta="Observaciones" [(valor)]="observaciones" />
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
           Cancelar
         </button>
         <button
           uiBoton
           type="submit"
           variante="primario"
-          [disabled]="ocupado() || motivos.sinMotivos()"
+          [disabled]="ocupado() || porConfirmar() || motivos.sinMotivos()"
         >
           Registrar movimiento
         </button>
@@ -96,7 +114,9 @@ export class MovimientoFormulario {
   protected readonly motivos = inject(MotivosDeInv);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as { saldo: Saldo };
-  private readonly intento = new IntentoLogico();
+  /** Sin respuesta, el movimiento queda congelado: repetirlo con otra clave lo registraría dos veces. */
+  private readonly congelado = new EnvioCongelado<null, ResultadoDeMovimiento>();
+  protected readonly porConfirmar = this.congelado.porConfirmar;
 
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly cant = cantidad;
@@ -130,6 +150,7 @@ export class MovimientoFormulario {
   constructor() {
     void this.almacenes.asegurar();
     void this.motivos.asegurar();
+    guardarCierreDelPanel(this.ref, () => this.porConfirmar());
   }
 
   protected async guardar(evento: Event): Promise<void> {
@@ -174,11 +195,26 @@ export class MovimientoFormulario {
       motivoId,
       ...(obs ? { observaciones: obs } : {}),
     };
+    if (this.porConfirmar()) return;
     this.ocupado.set(true);
-    const r = await this.intento.ejecutar(cuerpo, (k) => this.api.registrarMovimiento(cuerpo, k));
+    this.resolver(
+      await this.congelado.enviar(null, (k) => this.api.registrarMovimiento(cuerpo, k)),
+    );
+  }
+
+  /** Repite exactamente el movimiento del que no se sabe si se guardó (misma clave y mismo cuerpo). */
+  protected async reintentar(): Promise<void> {
+    if (this.ocupado() || !this.porConfirmar()) return;
+    this.error.set(null);
+    this.ocupado.set(true);
+    this.resolver(await this.congelado.reintentar());
+  }
+
+  private resolver(e: EnvioResuelto<null, ResultadoDeMovimiento> | null): void {
     this.ocupado.set(false);
-    if (!r.ok) {
-      this.error.set(r.error);
+    if (!e || e.destino === 'por-confirmar') return;
+    if (!e.resultado.ok) {
+      this.error.set(e.resultado.error);
       return;
     }
     this.notificaciones.mostrar('Movimiento registrado');

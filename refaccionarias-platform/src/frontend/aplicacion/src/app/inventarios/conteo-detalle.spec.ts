@@ -184,7 +184,7 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     });
   });
 
-  it('criterio 8 (mutación): reenviar la misma captura tras un corte usa la misma Idempotency-Key; otra captura, otra', async () => {
+  it('criterio 8 (mutación): reenviar la misma captura tras un corte usa la misma Idempotency-Key y el mismo cuerpo', async () => {
     const m = await montar();
     await capturar(m, 'COD-001', '4');
     boton(m.el, 'Guardar captura')?.click();
@@ -193,18 +193,132 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     const k1 = q1.request.headers.get('Idempotency-Key');
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
-    boton(m.el, 'Guardar captura')?.click();
+    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
+    boton(m.el, 'Reintentar')?.click();
     await asentar(m.f);
     const q2 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
     expect(q2.request.headers.get('Idempotency-Key')).toBe(k1);
-    q2.error(new ProgressEvent('error'));
+    expect(q2.request.body).toEqual(q1.request.body);
+    q2.error(new ProgressEvent('error')); // vuelve a perderse
     await asentar(m.f);
-    // Otra captura (cuerpo distinto): clave nueva, para no chocar con cuerpo_distinto.
+    expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q3 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q3.request.headers.get('Idempotency-Key')).toBe(k1);
+    q3.flush(base);
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
+    // Otra captura, ya sin nada por confirmar: clave nueva.
     await capturar(m, 'COD-002', '1');
     boton(m.el, 'Guardar captura')?.click();
     await asentar(m.f);
+    expect(
+      m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`).request.headers.get('Idempotency-Key'),
+    ).not.toBe(k1);
+  });
+
+  /** A suma 2 sobre 5 (total 7); la respuesta se pierde aunque el servidor guardó 7 (versión 4). */
+  async function respuestaPerdida() {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 5 }, L2] });
+    await capturar(m, 'COD-001');
+    await capturar(m, 'COD-001');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    const q1 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q1.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 7 }], version: 3 });
+    const clave = q1.request.headers.get('Idempotency-Key');
+    q1.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    return { m, clave };
+  }
+
+  it('respuesta perdida, caso A: la persona recarga; lo congelado no se recalcula, no deja cerrar ni guardar, y el servidor termina en 7', async () => {
+    const { m, clave } = await respuestaPerdida();
+    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
+    expect((m.el.querySelector('[data-guardar]') as HTMLButtonElement | null)?.disabled ?? true).toBe(true);
+    expect((m.el.querySelector('[data-cerrar]') as HTMLButtonElement).disabled).toBe(true);
+    expect((m.el.querySelector('[data-cancelar]') as HTMLButtonElement).disabled).toBe(true);
+    // Busca (una lectura): el servidor ya tiene 7, pero lo congelado no se toca ni vuelve a «por guardar».
+    escribir(m.el.querySelector('ui-busqueda input'), 'COD');
+    await new Promise((r) => setTimeout(r, 400));
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
+    await asentar(m.f);
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+    expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+    // Reintenta: el MISMO envío (cuerpo, versión y clave); el servidor devuelve lo guardado.
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q2 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q2.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 7 }], version: 3 });
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(clave);
+    q2.flush({ ...base, version: 4 });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+    // El servidor recibió un solo envío de 7: no hay un 9 ni un 10.
+    m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`);
+  });
+
+  it('respuesta perdida, caso B: la persona escanea otra pieza; no sale nada nuevo hasta confirmar y el servidor termina en 8', async () => {
+    const { m, clave } = await respuestaPerdida();
+    await capturar(m, 'COD-001'); // una pieza más, como pendiente nuevo y aparte
+    expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 1');
+    expect((m.el.querySelector('[data-guardar]') as HTMLButtonElement).disabled).toBe(true);
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`);
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q2 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q2.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 7 }], version: 3 });
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(clave);
+    q2.flush({ ...base, version: 4 });
+    await asentar(m.f);
+    // La lectura nueva (7) es la base de lo nuevo: 7 + 1 = 8, no 6 ni 10.
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
+    await asentar(m.f);
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('8');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
     const q3 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
-    expect(q3.request.headers.get('Idempotency-Key')).not.toBe(k1);
+    expect(q3.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 8 }], version: 4 });
+    expect(q3.request.headers.get('Idempotency-Key')).not.toBe(clave);
+  });
+
+  it('respuesta perdida y, al reintentar, 409: no se aplicó; lo congelado vuelve a ser pendiente y se une a lo nuevo', async () => {
+    const { m } = await respuestaPerdida();
+    await capturar(m, 'COD-001');
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1/capturar`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    // Otra persona dejó 9; se relee: lo sumado (2 + 1) se recalcula sobre 9.
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=COD-001`)
+      .flush({ ...base, version: 5, lineas: [{ ...L1, cantidadContada: 9 }] });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...base, version: 5, lineas: [{ ...L1, cantidadContada: 9 }, L2] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
+    expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 3');
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('12');
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain('Otra persona guardó cambios');
   });
 
   it('DEC-129 punto 10: cada lectura suma una pieza; escribir una cantidad la reemplaza; se ve el total que se guarda', async () => {
