@@ -91,6 +91,31 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task SPEC_CAT_001_9_costoReferencia_null_borra_el_costo_solo_con_cat_costo_consultar_y_sin_el_permiso_se_ignora()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var vendedor = await e.UsuarioAsync("vendedor", PermisosDeCatalogo.ProductoConsultar, PermisosDeCatalogo.ProductoAdministrar);
+        var unidad = await e.UnidadAsync(admin);
+        var id = await e.ConceptoOkAsync(admin, unidad, "C-NULL", costo: 55.5m);
+
+        // Sin cat.costo.consultar, null no cambia el costo ni lo revela.
+        var sinPermiso = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{id}", vendedor, new { costoReferencia = (decimal?)null, version = 1 });
+        Assert.Equal(HttpStatusCode.OK, sinPermiso.Estado);
+        Assert.False(sinPermiso.Cuerpo.TryGetProperty("costoReferencia", out _));
+        var tras = await e.ObtenerAsync($"/api/v1/cat/conceptos/{id}", admin);
+        Assert.Equal(55.5m, tras.Importe("costoReferencia"));
+
+        // Con el permiso, null borra el costo: la respuesta ya no lo trae.
+        var version = tras.Cuerpo.GetProperty("version").GetInt32();
+        var conPermiso = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{id}", admin, new { costoReferencia = (decimal?)null, version });
+        Assert.Equal(HttpStatusCode.OK, conPermiso.Estado);
+        Assert.False(conPermiso.Cuerpo.TryGetProperty("costoReferencia", out _));
+        var final = await e.ObtenerAsync($"/api/v1/cat/conceptos/{id}", admin);
+        Assert.False(final.Cuerpo.TryGetProperty("costoReferencia", out _));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task DEC_116_7_la_unidad_de_medida_no_cambia_si_el_concepto_tiene_movimientos()
     {
         using var e = await EscenarioAsync(s => s.AddScoped<IOperacionesDeConcepto, OperacionesSiempre>());

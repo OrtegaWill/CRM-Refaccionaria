@@ -88,7 +88,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
             ["administracion|*", "almacen|com", "almacen|inv", "caja|pos", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ven", "taller|tal"],
             await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
         Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
-        Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // syn/0001 y syn/0002 (bandeja de salida)
+        Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // syn/0001, syn/0002 (bandeja de salida) y syn/0003 (nombre único entre las no revocadas)
     }
 
     [Fact(Timeout = 120_000)]
@@ -102,7 +102,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
         var otraVez = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
 
-        Assert.Equal(["syn:0001", "syn:0002"], aplicadas.Select(a => a));
+        Assert.Equal(["syn:0001", "syn:0002", "syn:0003"], aplicadas.Select(a => a));
         Assert.Empty(otraVez);
         Assert.Equal(antes, await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_permiso), (SELECT COUNT(*) FROM core_rol_permiso)"));
         await EjecutarAsync(cadena, Pc("Caja 1"));
