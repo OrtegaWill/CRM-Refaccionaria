@@ -15,7 +15,7 @@ public sealed record TurnoFila(Guid Id, Guid CajaId, Guid UsuarioId, string Esta
 /// <b>Corte a ciegas (FR-POS-007):</b> el esperado de un turno abierto solo sale para quien tiene <c>pos.corte.autorizar_diferencia</c>; con el turno cerrado lo ve
 /// quien puede ver el turno. Ninguna otra respuesta, error, evento ni bitácora lo lleva antes del cierre.
 /// </summary>
-public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios usuarios, IFormasDePago formas, IZonaDeLaEmpresa zona, IReloj reloj)
+public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios usuarios, IFormasDePago formas, IZonaDeLaSucursal zona, IReloj reloj)
 {
     public const string Seleccion = "SELECT id, caja_id, usuario_id, estado, abierto_en, cerrado_en, fondo_inicial, reaperturas, version FROM pos_turno ";
 
@@ -84,15 +84,16 @@ public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios
             esperado = Lista(await EsperadoAsync(sesion, t, ct));
         }
 
-        var diaAnterior = t.Estado == "abierto" && await DeDiaAnteriorAsync(sesion, t.AbiertoEn, ct);
+        var diaAnterior = t.Estado == "abierto" && await DeDiaAnteriorAsync(t.AbiertoEn, ct);
 
         // pendientesCapturados son los documentos pendientes de cobro que capturó el cajero: los cuenta VEN y llega con el cobro (SPEC-POS-001 §5.1, parte 2 de IT-041).
         return new TurnoDto(
             t.Id, caja, Lectura.Persona(personas, t.UsuarioId), t.Estado, t.AbiertoEn, t.FondoInicial, t.CerradoEn, t.Reaperturas, diaAnterior, new ResumenDeTurnoDto(cobros, 0, esperado), t.Version);
     }
 
-    public async Task<bool> DeDiaAnteriorAsync(SesionActual sesion, DateTimeOffset abiertoEn, CancellationToken ct) =>
-        Utiles.DiaAnterior(abiertoEn, reloj.Ahora, await zona.ZonaAsync(sesion.EmpresaId, ct));
+    /// <summary>Verdadero si el turno se abrió en un día local anterior al de hoy, en la zona de la sucursal (§8).</summary>
+    public async Task<bool> DeDiaAnteriorAsync(DateTimeOffset abiertoEn, CancellationToken ct) =>
+        await zona.FechaLocalAsync(abiertoEn, ct) < await zona.FechaLocalAsync(reloj.Ahora, ct);
 
     public static Dictionary<string, object?> Valores(TurnoFila t) => new() { ["estado"] = t.Estado, ["reaperturas"] = t.Reaperturas, ["fondoInicial"] = t.FondoInicial };
 }

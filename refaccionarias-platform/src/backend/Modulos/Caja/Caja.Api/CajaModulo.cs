@@ -25,9 +25,8 @@ public sealed class CajaModulo : IModulo
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
 
-        // Lo que CORE aún no ofrece como contrato (efectivo, zona horaria): implementación provisional que se reemplaza sin tocar los casos de uso.
+        // Lo que CORE aún no ofrece como contrato (la forma de pago de efectivo): implementación provisional que se reemplaza sin tocar los casos de uso.
         servicios.TryAddSingleton<IFormasDePago, FormasDePagoProvisionales>();
-        servicios.TryAddSingleton<IZonaDeLaEmpresa, ZonaDeLaEmpresaProvisional>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<AccesoATurnos>();
         servicios.AddScoped<AdministrarCajas>();

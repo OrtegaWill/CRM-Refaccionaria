@@ -273,8 +273,15 @@ public sealed class AdministrarCortes(
             var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeCaja.CorteAutorizarDiferencia);
             if (concedido is null || (concedido.Limite is { } limite && limite < fuera))
             {
+                // Para quien resuelve: caja, cajero y formas de pago con diferencia. Nunca el esperado ni el importe de la diferencia (corte a ciegas, DEC-137).
+                var nombreDeCaja = await sql.EscalarAsync("SELECT nombre FROM pos_caja WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", turno.CajaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) as string ?? string.Empty;
+                var cajero = (await usuarios.ObtenerAsync([turno.UsuarioId], ct)).GetValueOrDefault(turno.UsuarioId)?.Nombre ?? string.Empty;
+                var formasConDiferencia = string.Join(", ", renglones.Where(r => Math.Abs(r.Diferencia) > (tolerancia ?? 0m)).Select(r => r.FormaPagoId));
                 var autorizada = await autorizaciones.ExigirAsync(
-                    new PeticionDeAutorizacion(PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", turnoId, fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones), ct);
+                    new PeticionDeAutorizacion(
+                        PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", turnoId, fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
+                        "Diferencia en el corte de caja",
+                        [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)]), ct);
                 if (!autorizada.EsCorrecto)
                 {
                     return Resultado.Fallo<RespuestaDeCorteDto>(autorizada.Error!);
@@ -370,7 +377,7 @@ public sealed class AdministrarCortes(
 
                 if (await sql.PrimeroAsync(AccesoATurnos.Seleccion + "WHERE usuario_id = @u AND estado = 'abierto' AND empresa_id = @e AND sucursal_id = @s", AccesoATurnos.Mapa, ct, ("@u", turno.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) is { } otro)
                 {
-                    return Resultado.Fallo<TurnoDto>(ErroresCaja.UsuarioConTurnoAbierto(otro.Id, await acceso.DeDiaAnteriorAsync(sesion, otro.AbiertoEn, ct)));
+                    return Resultado.Fallo<TurnoDto>(ErroresCaja.UsuarioConTurnoAbierto(otro.Id, await acceso.DeDiaAnteriorAsync(otro.AbiertoEn, ct)));
                 }
 
                 // Solo el último turno de la caja, para no reordenar el dinero (N6): ninguno posterior.

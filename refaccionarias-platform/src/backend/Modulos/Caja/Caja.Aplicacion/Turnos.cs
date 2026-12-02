@@ -98,7 +98,7 @@ public sealed class AdministrarTurnos(
 
         var propio = await sql.PrimeroAsync(
             AccesoATurnos.Seleccion + "WHERE usuario_id = @u AND estado = 'abierto' AND empresa_id = @e AND sucursal_id = @s", AccesoATurnos.Mapa, ct, ("@u", sesion.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        return propio is null ? null : ErroresCaja.UsuarioConTurnoAbierto(propio.Id, await acceso.DeDiaAnteriorAsync(sesion, propio.AbiertoEn, ct));
+        return propio is null ? null : ErroresCaja.UsuarioConTurnoAbierto(propio.Id, await acceso.DeDiaAnteriorAsync(propio.AbiertoEn, ct));
     }
 
     /// <summary>El turno abierto del usuario de la sesión; nunca el de otra persona.</summary>

@@ -58,21 +58,6 @@ public sealed class FormasDePagoProvisionales : IFormasDePago
     public Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion) => Task.FromResult<string?>(ClaveDeEfectivo);
 }
 
-/// <summary>
-/// La zona horaria de la empresa, para saber si un turno es de un día anterior (§8). CORE la guarda pero aún no la ofrece a otros módulos: la implementación
-/// provisional devuelve nulo y el día se toma en hora universal. Cuando CORE la exponga se reemplaza este puerto sin tocar los casos de uso.
-/// </summary>
-public interface IZonaDeLaEmpresa
-{
-    Task<string?> ZonaAsync(Guid empresaId, CancellationToken cancelacion);
-}
-
-/// <inheritdoc />
-public sealed class ZonaDeLaEmpresaProvisional : IZonaDeLaEmpresa
-{
-    public Task<string?> ZonaAsync(Guid empresaId, CancellationToken cancelacion) => Task.FromResult<string?>(null);
-}
-
 internal static class Utiles
 {
     /// <summary>La hora, truncada al milisegundo que guarda <c>DATETIME(3)</c>, para que lo escrito y lo comparado coincidan.</summary>
@@ -92,12 +77,6 @@ internal static class Utiles
     /// <summary>La llave única que la base reportó, para saber cuál regla se violó.</summary>
     public static bool EsLlave(Exception ex, string nombreDeLlave) =>
         RespuestasApi.EsLlaveRepetida(ex) && (ex.Message.Contains(nombreDeLlave, StringComparison.Ordinal) || ex.InnerException?.Message.Contains(nombreDeLlave, StringComparison.Ordinal) == true);
-
-    public static bool DiaAnterior(DateTimeOffset abiertoEn, DateTimeOffset ahora, string? zona)
-    {
-        var tz = (string.IsNullOrWhiteSpace(zona) ? null : ZonasHorarias.Buscar(zona)) ?? TimeZoneInfo.Utc;
-        return TimeZoneInfo.ConvertTime(abiertoEn, tz).Date < TimeZoneInfo.ConvertTime(ahora, tz).Date;
-    }
 }
 
 internal static class Lectura
