@@ -67,6 +67,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 |---|---|---|---|---|
 | 2b | Espera de la base con reintentos acotados al arrancar; silenciar el ruido de registro de la salud con la base caída; modo «solo verificar» al arrancar en producción (ADR-014, D5); de IT-003: cadena mal escrita dentro del mensaje agrupado, salida limpia en lugar del código 134 y comentario largo en `VerificadorArranque.cs` (por planear; DEC-063, SC-002, DEC-066) | SPEC-CORE-001, paso 1 | — | Por definir |
 | 3b | **IT-005 Usuarios y sesión** (ficha `docs/iteraciones/IT-005.md`; plan aprobado por delegación, DEC-071; **en curso**). Tokens opacos con resumen, PBKDF2, bloqueo por intentos, puerto de dispositivo con implementación solo de desarrollo | SPEC-CORE-001, paso 3 | US-CORE-002, US-CORE-003 (servidor) | Iteración de interfaz |
+| 4w | **IT-039 Series de folio desde la primera instalación** (ficha lista) | IT-034 | — | Antes de VEN y POS en el servidor |
 | 4s | **Servidores en paralelo, uno por módulo:** AUT-001, FIN-001, COM-001, VEN-001 y POS-001. VEN espera a IT-036; POS, a los contratos de VEN | IT-037 | — | Entre ellos |
 | 4x | **Cotizaciones y devoluciones en la interfaz** (VEN-002 y VEN-003) | IT-033 aprobada | — | IT-038 |
 | 4u | **Portal central y sincronización:** SPEC-SYN-002, 003 y 004 aprobadas (DEC-140). **No se programan hasta V1** | V1 | — | — |

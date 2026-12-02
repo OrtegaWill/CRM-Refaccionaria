@@ -100,6 +100,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         using var capturada = new MemoryStream();
         contexto.Response.Body = capturada;
         var perdida = false;
+        var reintentable = false;
         int? estado = null;
         try
         {
@@ -172,9 +173,21 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                     cancelacion);
             }
         }
+        catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
+        {
+            // La base revirtió la operación por un bloqueo mutuo o una espera agotada: no se guardó nada bajo la clave y repetirla con la misma clave es seguro.
+            reintentable = true;
+        }
         finally
         {
             contexto.Response.Body = original;
+        }
+
+        if (reintentable)
+        {
+            await RespuestaDeError.EscribirAsync(
+                contexto, StatusCodes.Status409Conflict, "conflicto", new ErrorRegla("core.operacion.reintentable", "La base estaba ocupada y revirtió la operación; vuelva a enviarla con la misma clave."));
+            return true;
         }
 
         if (!perdida)

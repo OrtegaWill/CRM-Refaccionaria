@@ -152,12 +152,28 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 Llamados por VEN: INV `Compensar`, `PorOrigen` y `RegistrarSalidas`; FIN `ICredito` (`SaldoDeDocumentoAsync`, `ReducirSaldoDeDocumentoAsync`, `CancelarDocumentoPorCobrarAsync`) e `ISaldosFavor` (`RegistrarAsync`, `AplicarAsync`, `RevertirAplicacionAsync`), con las firmas de FIN-001 §5.1. Sin INV, VEN no mueve existencias y las devoluciones son solo `noReingresa`; sin FIN, solo hay reembolso (§9 de VEN-001).
 
-**Eventos publicados** (sobre y secuencia en `catalogo-api.md` §7; en la misma transacción)
-- `ven.documento.cancelado`: `{ documentoId, folio, clienteId, total, motivoId, cancelacionId, importeReembolsado, saldoFavorGenerado, autorizacionId, turnoId }`.
-- `ven.devolucion.registrada`: `{ devolucionId, folio, documentoId, documentoFolio, clienteId, moneda, preciosConImpuesto, resolucion, importeDevolucion, lineas: [ { lineaId, conceptoId, cantidad, importe, base, impuestos: [ { clave, nombre, tasa, monto } ], destino } ], aResolver, aCredito, aSaldoFavor, autorizacionId, turnoId }`. Trae importes con su desglose para que FIS arme la nota de crédito sin consultar a VEN ni recalcular (BR-FIS-003; el evento no lleva datos fiscales).
-- `ven.anticipo.recibido|aplicado|devuelto`: `{ anticipoId, folio, clienteId, origen, importe, saldo, documentoId?, aplicacionId? }`.
-- `ven.documento.pagado` (VEN-001): también cuando un anticipo o un saldo a favor completan el pago.
-- POS publica `pos.pago.devuelto` por cada reembolso (POS-001).
+**Eventos publicados** (sobre y reglas comunes en `catalogo-api.md` §7; completados por DEC-139). Todos en la transacción de la operación: la de VEN si no hay dinero de caja, la de POS en `POST /pos/reembolsos` y `POST /pos/cobros`, la del módulo de origen en `IDocumentosPorOrigen`. `SaldosDeDocumento` es el grupo de VEN-001.
+
+- **`ven.documento.cancelado`.** Al guardar la cancelación y el documento (paso 5), después de los eventos de INV y FIN y antes de los pagos negativos de POS.
+  - `{ documentoId, folio, clienteId, total, estado: "cancelado", motivoId, cancelacionId, importeReembolsado, saldoFavorGenerado, autorizacionId, turnoId, …SaldosDeDocumento, version, creadoEn }`. `total` es también `ven_cancelacion.importe`; `creadoEn` es el de la cancelación.
+- **`ven.devolucion.registrada`.** Al guardar la devolución, sus líneas y el documento, después de los eventos de INV y FIN.
+  - `{ devolucionId, folio, folioSerie, folioNumero, documentoId, documentoFolio, clienteId, moneda, preciosConImpuesto, motivoId, resolucion, importeDevolucion, aResolver, importeReembolsado, aCredito, aSaldoFavor, autorizacionId, autorizacionPlazoId, turnoId, creadoEn, lineas: [ LineaDevuelta ], documento: { estado, …SaldosDeDocumento, version } }`.
+  - `LineaDevuelta`: `{ devolucionLineaId, lineaId, conceptoId, cantidad, cantidadDevuelta, importe, base, impuestos: [ { clave, nombre, tasa, monto } ], destino, almacenId, costoUnitario, movimientoId }`. `cantidadDevuelta` es el acumulado de la línea vendida. `almacenId` y `movimientoId` van en `null` con `noReingresa`.
+  - `aCredito` es `importe_credito` y `aSaldoFavor`, `importe_saldo_favor`. Trae los importes con su desglose para que FIS arme la nota de crédito sin consultar a VEN ni recalcular (BR-FIS-003; el evento no lleva datos fiscales).
+- **`ven.documento.saldo_actualizado` y `ven.documento.pagado`** (VEN-001): también al aplicar un anticipo (`causa.tipo: "anticipo"`) o un saldo a favor (`"saldoFavor"`): `pagado` si el saldo llega a cero, `saldo_actualizado` si no. Si `IPagosDeDocumento.RevertirAsync` vuelve a guardar el documento después de `cancelado` o `devolucion.registrada`, publica `saldo_actualizado` con causa `"reembolso"`, sea cual sea el saldo: un reembolso nunca publica `pagado`. Si esos eventos ya llevaban los valores finales y la fila no cambia, no publica nada.
+- **Anticipos (E2):**
+
+| Evento | Cuándo | Cuerpo |
+|---|---|---|
+| `ven.anticipo.recibido` | `IAnticipos.RecibirAsync`, en la transacción de POS | `{ anticipoId, folio, folioSerie, folioNumero, clienteId, origen: { tipo, id } \| null, importe, saldo, moneda, version, creadoEn }` |
+| `ven.anticipo.aplicado` | Cada aplicación: por ruta, por `AplicarAsync` o al crear un documento por origen. Antes del evento de saldo del documento | `{ anticipoId, folio, clienteId, origen, importe, saldo, version, aplicacion: { aplicacionId, tipo: "aplicacion", documentoId, importe, compensaAId: null, creadoEn } }` |
+| `ven.anticipo.regresado` | Cada aplicación que se revierte, toda o en parte, al cancelar o devolver el documento. Antes de `cancelado` o `devolucion.registrada` | El mismo cuerpo; la fila de `aplicacion` es la reversa, con `compensaAId` |
+| `ven.anticipo.devuelto` | Devolución al cliente, en dinero (transacción de POS) o a saldo a favor (la de VEN) | El mismo cuerpo, con `aplicacion.tipo: "devolucion"` y `documentoId: null` |
+
+  En los tres últimos, `importe` es el del anticipo, `aplicacion.importe` el del movimiento y `saldo` el que queda.
+- POS publica `pos.pago.devuelto` por cada reembolso (POS-001). FIN publica los suyos (FIN-001).
+
+**Datos que el modelo no guarda y por eso no viajan o no se pueden reconstruir desde las tablas** (pendientes del coordinador): `observaciones` de la cancelación y de la devolución (el cuerpo HTTP las recibe; `ven_cancelacion` y `ven_devolucion` no tienen columna); el turno de la cancelación y de la devolución (`turnoId` ya estaba en el evento, pero no hay columna; con dinero se obtiene del pago); el motivo, las observaciones y la autorización al recibir o devolver un anticipo.
 
 **Si se pierde la respuesta (cada operación de dinero)**
 1. **Misma clave y mismo cuerpo:** se devuelve la respuesta guardada, con el mismo código y cuerpo, sin tocar inventario, saldos ni caja.
@@ -233,7 +249,7 @@ Integración: cancelación con reversa completa; devolución parcial con reingre
 | Contratos | `Ventas.Contratos.IDocumentosPorOrigen`, `IAnticipos` |
 | Casos de uso | `CancelarVenta`, `RegistrarDevolucion`, `RecibirAnticipo`, `AplicarAnticipo`, `DevolverAnticipo`, `CrearDocumentoPorOrigen`, `MarcarDocumentoPagado` |
 | Rutas (DEC-067) | Acción `cancelar` en grupo `DocumentosVenta`; grupo `Devoluciones`; grupo `Anticipos` |
-| Eventos | `ven.documento.cancelado`, `ven.documento.pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido`, `.aplicado`, `.devuelto` |
+| Eventos | `ven.documento.cancelado`, `.saldo_actualizado`, `.pagado`; `ven.devolucion.registrada`; `ven.anticipo.recibido`, `.aplicado`, `.regresado`, `.devuelto` |
 | Migraciones | Cinco tablas y las columnas indicadas; llave única por origen y clase; parámetro de plazo; motivos |
 | Interfaz | Búsqueda de venta por folio; diálogo de devolución por línea; recepción de anticipo; indicador de anticipos disponibles al cobrar |
 | Orden | 1) cancelación; 2) devolución con reembolso; 3) saldo a favor; 4) columnas de origen (desde E1); 5) anticipos; 6) documento por origen; 7) evento de pago |

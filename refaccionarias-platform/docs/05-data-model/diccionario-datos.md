@@ -426,6 +426,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
+| `operacion_id` | Identificador | Sí | El mismo para todos los eventos de una transacción; lo pone la operación (DEC-139, IT-036) |
 | `secuencia` | Entero largo | Sí | Consecutivo por sucursal |
 | `tipo` | Texto 80 | Sí | Ejemplo: `ven.documento.confirmado` |
 | `version_tipo` | Entero | Sí | |
@@ -601,3 +602,11 @@ No se guardan datos de tarjetas: solo la referencia de aprobación de la termina
 5. `com_recepcion` correctiva: `corrige_a_id`, `motivo_id` y `autorizacion_id`. Sus líneas guardan la **diferencia** en negativo, nunca el valor corregido.
 6. `ven_aplicacion_saldo_favor`: `id` (el `aplicacionId` de la terminal), `documento_id`, `importe` y `revierte_a_id`.
 7. Se confirman `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` y `ven_devolucion_linea_impuesto`.
+
+## Precisiones de cálculo, folios y reversas (DEC-142 y DEC-143)
+
+1. **Importes de línea** (base, descuento e impuesto): `DECIMAL(18,6)`, sin redondear. **Totales del documento** que se cobran, se abonan o se deben: `DECIMAL(14,2)`. El total es la suma exacta de las líneas llevada a centavos, mitad hacia arriba.
+2. `ven_documento_linea`: `categoria_nombre` y `marca_nombre` al vender. `ven_documento`: `fecha_local` y `autorizacion_credito_id`.
+3. `folio_serie` guarda el prefijo con el que se asignó el folio.
+4. `fin_abono`: `reversa_id`, `reversa_motivo_id`, `reversa_autorizacion_id` y `revertido_en`. El saldo a favor que generó se retira con una fila de aplicación con destino `fin.abono`.
+5. `com_recepcion_linea`: `recepcion_linea_origen_id` en las correctivas, con cantidad negativa.

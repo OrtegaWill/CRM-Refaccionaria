@@ -223,7 +223,7 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_ni_por_el_sql_de_la_aplicacion()
+    public async Task BR_INV_001_un_movimiento_no_se_edita_ni_se_borra_por_ninguna_ruta()
     {
         using var e = await EscenarioAsync();
         var (admin, almacen, unidad) = await BaseAsync(e);
@@ -231,10 +231,7 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         var entrada = await e.EntradaAsync(admin, producto, almacen, 4m, 8m);
         var id = entrada.Valor[0].MovimientoId;
 
-        var edicion = await Assert.ThrowsAsync<MySqlException>(() => e.EjecutarAsync("UPDATE inv_movimiento SET cantidad = 99"));
-        var borrado = await Assert.ThrowsAsync<MySqlException>(() => e.EjecutarAsync("DELETE FROM inv_movimiento"));
-        Assert.Contains("BR-INV-001", edicion.Message, StringComparison.Ordinal);
-        Assert.Contains("BR-INV-001", borrado.Message, StringComparison.Ordinal);
+        // Sin disparadores (ADR-014 D4): la inmutabilidad es del código; la regla de arquitectura prohíbe todo UPDATE o DELETE de inv_movimiento en el SQL de los módulos.
         Assert.Equal(4m, await e.ConsultarEscalarAsync<decimal>("SELECT cantidad FROM inv_movimiento"));
 
         // Por HTTP: ni PUT, ni PATCH, ni DELETE sobre movimientos, saldos, valuación ni negativos; ni DELETE de un almacén, una ubicación o una reserva.
@@ -325,6 +322,89 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, carrera.Count(r => r.EsCorrecto));
         Assert.All(carrera.Where(r => !r.EsCorrecto), r => Assert.Equal("inv.compensacion.excede_original", r.Error!.Codigo));
         Assert.Equal(4m, await e.ConsultarEscalarAsync<decimal>($"SELECT SUM(cantidad) FROM inv_movimiento WHERE compensa_a_id = UUID_TO_BIN('{venta.MovimientoId}')"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_INV_009_compensar_sin_cantidad_es_idempotente_en_serie_y_a_la_vez_y_otro_original_o_cantidad_no_es_la_misma_operacion()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        var p = await e.ProductoAsync(admin, unidad, "IDE-1");
+        Assert.True((await e.EntradaAsync(admin, p, almacen, 10m, 6m)).EsCorrecto);
+        var venta = (await e.SalidaAsync(admin, p, almacen, 4m)).Valor[0];
+        var otraVenta = (await e.SalidaAsync(admin, p, almacen, 2m)).Valor[0];
+        var origen = EscenarioInventarios.Linea("ven.devolucion_linea");
+
+        Task<Resultado<ResultadoMovimiento>> Compensa(Guid original, decimal? cantidad) =>
+            e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original, origen, "entrada_devolucion_cliente", cantidad, CancellationToken.None));
+
+        var primera = await Compensa(venta.MovimientoId, null);
+        var segunda = await Compensa(venta.MovimientoId, null);
+        Assert.True(primera.EsCorrecto, primera.Error?.Mensaje);
+        Assert.True(segunda.EsCorrecto, segunda.Error?.Mensaje);
+        Assert.True(segunda.Valor.YaExistia);
+        Assert.Equal(primera.Valor.MovimientoId, segunda.Valor.MovimientoId);
+        Assert.Equal(4m, segunda.Valor.Cantidad);
+        Assert.Equal(8m, await e.ExistenciaAsync(p, almacen) - 0m);
+
+        // Lo mismo con la cantidad explícita, y con otra cantidad, otro original o un destino distinto no es la misma operación.
+        Assert.True((await Compensa(venta.MovimientoId, 4m)).Valor.YaExistia);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", (await Compensa(venta.MovimientoId, 3m)).Error!.Codigo);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", (await Compensa(otraVenta.MovimientoId, null)).Error!.Codigo);
+
+        // A la vez, sin cantidad: todas devuelven el mismo movimiento y solo se compensa una vez.
+        var origenB = EscenarioInventarios.Linea("ven.devolucion_linea");
+        var carrera = await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(otraVenta.MovimientoId, origenB, "entrada_devolucion_cliente", null, CancellationToken.None))));
+        Assert.All(carrera, r => Assert.True(r.EsCorrecto, r.Error?.Mensaje));
+        Assert.Single(carrera.Select(r => r.Valor.MovimientoId).Distinct());
+        Assert.Equal(1, carrera.Count(r => !r.Valor.YaExistia));
+        Assert.Equal(2m, await e.ConsultarEscalarAsync<decimal>($"SELECT SUM(cantidad) FROM inv_movimiento WHERE compensa_a_id = UUID_TO_BIN('{otraVenta.MovimientoId}')"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_INV_009_repetir_una_entrada_con_otro_costo_no_es_la_misma_operacion()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        var p = await e.ProductoAsync(admin, unidad, "COS-1");
+        var origen = EscenarioInventarios.Linea();
+        Assert.True((await e.EntradaAsync(admin, p, almacen, 5m, 10m, origen)).EsCorrecto);
+
+        var igual = await e.EntradaAsync(admin, p, almacen, 5m, 10m, origen);
+        var otroCosto = await e.EntradaAsync(admin, p, almacen, 5m, 11m, origen);
+
+        Assert.True(igual.Valor[0].YaExistia);
+        Assert.Equal("inv.movimiento.origen_con_datos_distintos", otroCosto.Error!.Codigo);
+        Assert.Equal(10m, await e.CostoAsync(p));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task BR_INV_011_un_almacen_no_vendible_no_vende_ni_consume_ordenes_ni_reserva_pero_admite_ajuste_merma_traspaso_y_devolucion_a_proveedor()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAsync();
+        var vendible = await e.AlmacenAsync(admin, "VEND");
+        var danados = await e.AlmacenAsync(admin, "DANADOS", "noVendible");
+        var p = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "NV-1");
+        Assert.True((await e.EntradaAsync(admin, p, danados, 10m, 5m)).EsCorrecto);
+
+        Assert.Equal("inv.almacen.no_vendible", (await e.SalidaAsync(admin, p, danados, 1m)).Error!.Codigo);
+        Assert.Equal("inv.almacen.no_vendible", (await e.SalidaAsync(admin, p, danados, 1m, tipo: "salida_consumo_orden")).Error!.Codigo);
+        var reserva = await e.ComoAsync(admin, s => s.GetRequiredService<IReservas>().ReservarAsync(EscenarioInventarios.Linea("ven.pedido_linea"), Guid.Parse(p), Guid.Parse(danados), 1m, null, false, CancellationToken.None));
+        Assert.Equal("inv.almacen.no_vendible", reserva.Error!.Codigo);
+        Assert.Equal(10m, await e.ExistenciaAsync(p, danados));
+        Assert.Equal(0m, await e.ReservadoAsync(p, danados));
+
+        // Lo que sí se permite: merma, devolución a proveedor, ajuste y traspaso.
+        Assert.True((await e.SalidaAsync(admin, p, danados, 1m, tipo: "salida_merma")).EsCorrecto);
+        Assert.True((await e.SalidaAsync(admin, p, danados, 1m, tipo: "salida_devolucion_proveedor")).EsCorrecto);
+        Assert.True((await e.SalidaAsync(admin, p, danados, 1m, tipo: "salida_traspaso")).EsCorrecto);
+        Assert.Equal(7m, await e.ExistenciaAsync(p, danados));
+        Assert.True((await e.EntradaAsync(admin, p, vendible, 2m, 5m, tipo: "entrada_traspaso")).EsCorrecto);
+        Assert.True((await e.SalidaAsync(admin, p, vendible, 1m)).EsCorrecto);
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 }

@@ -242,4 +242,25 @@ public sealed class ConteosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/inv/conteos", await e.UsuarioConLimiteAsync("nadie", [PermisosDeCatalogo.ProductoConsultar], null))).Estado);
         Assert.Equal("inv.conteo.motivo_requerido", (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/cancelar", m.Contador, new { version = 3 })).Codigo);
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_INV_005_una_venta_entre_cerrar_y_autorizar_el_conteo_no_se_pierde_porque_el_ajuste_aplica_la_diferencia()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var id = (await e.PublicarAsync("/api/v1/inv/conteos", m.Contador, new { almacenId = m.Almacen, tipo = "ciclico", conceptoIds = new[] { m.A } })).Propiedad("id")!;
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/capturar", m.Contador, new { lineas = new object[] { new { conceptoId = m.A, cantidad = 8 } }, version = 1 })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/cerrar", m.Contador, new { version = 2 })).Estado);
+
+        // Foto 10, contó 8: diferencia −2. Después de cerrar se confirma una venta de 3.
+        Assert.True((await e.SalidaAsync(m.Admin, m.A, m.Almacen, 3m)).EsCorrecto);
+        var autoriza = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/autorizar", m.Supervisor, new { version = 3 });
+
+        // Lo que quedó es lo contado menos lo vendido después (5), no lo contado: la venta no se borra.
+        Assert.Equal(HttpStatusCode.OK, autoriza.Estado);
+        Assert.Equal(5m, await e.ExistenciaAsync(m.A, m.Almacen));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'ajuste_conteo' AND sentido = -1 AND cantidad = 2"));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta' AND cantidad = 3"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
 }

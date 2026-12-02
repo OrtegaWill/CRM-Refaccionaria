@@ -18,6 +18,7 @@ public sealed class InventariosModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<LibroDeMovimientos>();
+        servicios.AddScoped<FoliosDeInventarios>();
         servicios.AddScoped<AdministrarAlmacenes>();
         servicios.AddScoped<ConsultarExistencias>();
         servicios.AddScoped<RegistrarMovimientoManual>();

@@ -214,7 +214,8 @@ public sealed class CargarApertura(
     private Task<Resultado<AperturaDto>> EjecutarAsync(SesionActual sesion, Guid? almacenId, bool? simular, string? huella, List<Fila> filas, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
