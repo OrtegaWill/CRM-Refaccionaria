@@ -44,6 +44,105 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Mínimos y máximos | `GET`, `PUT /inv/productos-almacen` | `inv.movimiento.registrar` |
 | Resurtido y rotación | `GET /inv/resurtido`; `GET /inv/sin-movimiento?dias=` | `inv.existencia.consultar` |
 
+### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
+
+Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. El diccionario de datos no detalla las tablas de conteo, ajuste ni traspaso (solo el estado del traspaso); sus objetos se proponen aquí a partir de FR-INV-008 a 010, 013 y 015 y se confirman al escribir el modelo físico. Las dudas están numeradas al final (T = técnica, N = de negocio). Este contrato usa el de SPEC-INV-001 §5.1: sus convenciones, su 405 sobre movimientos y el contrato en proceso.
+
+**Convenciones comunes**
+- **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200.
+- **`PUT`:** exige `version`. Las acciones (`/capturar`, `/cerrar`, `/autorizar`, `/rechazar`, `/enviar`, `/recibir`) también envían `version`. Versión vieja: 409 `core.version_obsoleta`. Una acción que no corresponde al estado: 409 `inv.<recurso>.transicion_invalida`.
+- **Idempotencia (regla dura 11):** toda escritura que crea o cambia un documento acepta `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada; otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Aplica a las acciones. Un 428 no se guarda bajo la clave; el reenvío lleva `autorizacionId`. Los movimientos que generen siguen BR-INV-009 (una línea de origen, un movimiento por tipo).
+- **Fechas y cantidades:** como en SPEC-INV-001 §5.1. Los enumerados viajan en camelCase.
+- **Aislamiento (regla dura 4):** todo es de la empresa y la sucursal de la sesión; ninguna ruta ni cuerpo acepta `empresaId` ni `sucursalId`. Un almacén, concepto o documento de otra sucursal responde 404 `core.no_existe`. El traspaso entre sucursales no existe en E1 (V1): un almacén de otra sucursal es 404.
+- **Folios:** los asigna `IFolios` dentro de la transacción de cada documento. Series propuestas: `inv.conteo`, `inv.ajuste`, `inv.traspaso` (duda T8). No hay ruta para pedir un folio.
+- **Bitácora (BR-CORE-003):** quedan con usuario, valores y `autorizacionId`: apertura, captura, cierre, autorización y cancelación del conteo; solicitud, autorización y rechazo del ajuste; cada paso del traspaso; cambios de mínimos y máximos.
+- **Eventos (misma transacción):** cada documento publica el suyo: `inv.conteo.cerrado`, `inv.conteo.autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado`, `inv.traspaso.recibido` y `inv.traspaso.cerrado`, además de `inv.movimiento.registrado` por cada movimiento que generen. Los nombres de estos eventos son propuesta (duda T9); `inv.saldo.bajo_minimo` ya está en SPEC-INV-001 §12.
+- **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`.
+- **Sin borrado:** no existe `DELETE` de conteo, ajuste ni traspaso: responde 405. Un conteo abandonado se cancela; un ajuste o traspaso no autorizado se rechaza. Nada edita ni borra un movimiento (BR-INV-001); toda diferencia se aplica con un movimiento nuevo.
+- **Núcleo sin giro e INV sin COM (reglas duras 2 y 3):** nada de este contrato es automotriz. INV no consulta a compras: el resurtido solo ofrece su lista (§ Resurtido) y COM la consume.
+- **Costo:** como en SPEC-INV-001 §5.1: `costoUnitario`, `valor` y todo importe solo con `cat.costo.consultar`; sin él, el campo se omite.
+- **428 por límite de autorización (§9, BR-CORE-004):** cuando quien autoriza un ajuste o las diferencias de un conteo supera su límite por rol, responde 428 `requiere-autorizacion` con `accion: "inv.ajuste.autorizar"`, `unidad: "cantidad"` o `"importe"` y `valorSolicitado` (la mayor diferencia por línea o el total, según se defina, duda N1). Un autorizador con límite suficiente la aprueba en la misma terminal (`POST /core/autorizaciones/{id}/aprobar` con `credenciales`) y la acción se reenvía con `autorizacionId`. Los límites reales son valor del negocio pendiente (duda N1). Si el autorizador es quien solicitó o quien contó: 422 como abajo, no 428. Autoautorización: sigue el parámetro de CORE (SPEC-CORE-002 §5.1).
+
+**Conteos** (abrir, capturar, cerrar, cancelar: `inv.conteo.ejecutar`; autorizar: `inv.ajuste.autorizar`; leer: cualquiera de los dos)
+- **Objeto:** `{ id, folio, almacenId, tipo: "completo"|"ciclico", alcance: { ubicacionId, conceptoIds }, estado: "abierto"|"cerrado"|"autorizado"|"cancelado", abiertoPor, abiertoEn, cerradoPor, cerradoEn, autorizadoPor, autorizadoEn, ajusteId, lineas?, version }`. El estado `cancelado` y la ruta `/cancelar` salen de §8 («se cancela sin efecto»); no están en §5 (duda T1).
+- **Línea:** `{ id, conceptoId, codigo, nombre, ubicacionId, cantidadContada, noContado, existenciaFoto, movimientosDurante, diferencia, contadoPor: [usuarioId] }`. Mientras el conteo está `abierto`, **`existenciaFoto`, `movimientosDurante` y `diferencia` se omiten para todos** (conteo ciego, FR-INV-009); aparecen desde `cerrado`.
+- **`POST /inv/conteos`** responde 201 con `Location`, folio y el conteo:
+  - Cuerpo: `{ almacenId, tipo, ubicacionId?, conceptoIds? }`. `completo` toma todos los conceptos con saldo en el almacén (o en la ubicación, si viene); `ciclico` exige `conceptoIds` o `ubicacionId`.
+  - **Efecto:** toma la foto de la existencia por concepto (§6.1) en el momento de abrir.
+  - Errores: 404 `core.no_existe` (almacén); 422 `inv.conteo.alcance_vacio` (no alcanza ningún concepto); 422 `inv.conteo.producto_en_otro_conteo` (un concepto está en otro conteo abierto del mismo almacén; `detalle` trae el `id` del conteo); 422 `BR-CAT-005`.
+- **`GET /inv/conteos?almacenId&estado&desde&hasta&pagina&tamano`** y **`GET /inv/conteos/{id}?pagina&tamano`** (las líneas se paginan).
+- **`POST /inv/conteos/{id}/capturar`:** `{ lineas: [ { conceptoId, cantidad, ubicacionId? } ], version }`; 200 con el conteo.
+  - Una captura nueva de un mismo concepto **reemplaza** la anterior y deja la anterior en bitácora (duda T3).
+  - Un concepto que no está en la foto (se encontró algo no esperado) se agrega con `existenciaFoto: 0`.
+  - Errores: 409 `inv.conteo.transicion_invalida` (no está `abierto`); 422 `core.datos_invalidos` (cantidad negativa; se permite cero); 422 `BR-CAT-005`.
+- **`POST /inv/conteos/{id}/cerrar`:** `{ version }`; 200. Calcula por línea `diferencia = cantidadContada − (existenciaFoto + movimientosDurante)`, donde `movimientosDurante` es la suma con signo de los movimientos del concepto en el almacén entre la apertura y el cierre (§6.1, §8). Una línea sin captura queda `noContado: true` y **no genera diferencia** (duda N2).
+  - Errores: 409 `inv.conteo.transicion_invalida`; 422 `inv.conteo.sin_capturas`.
+- **`POST /inv/conteos/{id}/autorizar`:** `{ lineaIds?, motivo?, autorizacionId?, version }`. Sin `lineaIds`, autoriza todas las líneas con diferencia distinta de cero; con ellos, solo esas, y las demás se descartan sin ajuste.
+  - **Efecto (BR-INV-005, AC-INV-07):** genera **un ajuste** con folio y referencia al conteo (`ajusteId`), con una línea por diferencia, y por cada línea un movimiento `ajuste_conteo` (origen `inv.ajuste_linea`). El conteo pasa a `autorizado`.
+  - Responde 200 con el conteo y `ajuste: { id, folio }`.
+  - Errores: 422 `inv.conteo.autorizacion_del_contador` (quien autoriza capturó alguna línea del conteo, §7); 409 `inv.conteo.transicion_invalida` (no está `cerrado`); 428 `requiere-autorizacion` (límite del autorizador); 422 `core.autorizacion.no_valida`.
+- **`POST /inv/conteos/{id}/cancelar`:** `{ motivo, version }`; 200 con el conteo `cancelado`; no genera movimientos. Errores: 422 `inv.conteo.motivo_requerido`; 409 `inv.conteo.transicion_invalida` (ya `autorizado` o `cancelado`).
+
+**Ajustes y mermas** (`inv.ajuste.solicitar` para crear y leer los propios; `inv.ajuste.autorizar` para autorizar, rechazar y leer todos)
+- **Objeto:** `{ id, folio, clase: "ajuste"|"merma", almacenId, motivoId, observaciones, estado: "solicitado"|"autorizado"|"rechazado", conteoId, traspasoId, solicitadoPor, solicitadoEn, autorizadoPor, autorizadoEn, autoautorizada, lineas: [ { id, conceptoId, codigo, sentido: 1|-1, cantidad, costoUnitario?, movimientoId } ], version }`. `conteoId` y `traspasoId` existen cuando el ajuste nació de uno (el ajuste de AC-INV-07; la diferencia de un traspaso, §8).
+- **`POST /inv/ajustes`** responde 201 con folio, en `solicitado` (los ajustes de un conteo o un traspaso no se crean por aquí):
+  - Cuerpo: `{ clase, almacenId, motivoId, observaciones?, lineas: [ { conceptoId, sentido, cantidad, costoUnitario? } ] }`.
+  - `motivoId` es del catálogo `motivos` de CORE; sus valores son pendientes del negocio (duda N3). Una merma solo admite `sentido: -1`.
+  - `costoUnitario` solo aplica a entradas; por omisión, el costo promedio vigente (duda T5).
+  - Errores: 422 `BR-INV-003` (motivo faltante o fuera del catálogo); 422 `BR-CAT-005`; 422 `core.datos_invalidos`; 422 `inv.ajuste.sin_lineas`; 404 `core.no_existe` (almacén).
+- **`GET /inv/ajustes?estado&clase&almacenId&conceptoId&desde&hasta&pagina&tamano`**, **`GET /inv/ajustes/{id}`.**
+- **`POST /inv/ajustes/{id}/autorizar`:** `{ motivo?, autorizacionId?, version }`; 200 con el ajuste `autorizado`. **Efecto:** un movimiento por línea, con origen en la línea del ajuste, en la misma transacción. El tipo de movimiento de un ajuste positivo y de uno negativo que no es merma es duda T2 (SPEC-INV-001 §5.1).
+  - Errores: 409 `inv.ajuste.transicion_invalida`; 428 `requiere-autorizacion` (límite por cantidad o valor, §9); 422 `inv.ajuste.autoautorizacion_no_permitida` (el solicitante autoriza y el parámetro no lo permite); 422 `BR-INV-006` (una salida deja la existencia bajo cero y el negativo no está autorizado; los ajustes no usan la excepción de negativo, duda T4).
+- **`POST /inv/ajustes/{id}/rechazar`:** `{ motivo, version }`; 200, sin movimientos. La ruta no está en §5 (duda T1).
+
+**Traspasos entre almacenes de la sucursal** (`inv.traspaso.solicitar`, `.autorizar`, `.recibir`; leer: cualquiera de los tres)
+- **Objeto:** `{ id, folio, almacenOrigenId, almacenDestinoId, estado: "solicitado"|"autorizado"|"rechazado"|"enviado"|"recibidoParcial"|"recibido"|"cerrado", motivo, solicitadoPor, autorizadoPor, enviadoPor, enviadoEn, cerradoEn, ajusteId, lineas: [ { id, conceptoId, codigo, nombre, cantidadSolicitada, cantidadEnviada, cantidadRecibida, cantidadDanada, diferencia } ], version }`. Estados de `procesos-inventario.md` §4.
+- **`POST /inv/traspasos`** responde 201 con folio, en `solicitado`: `{ almacenOrigenId, almacenDestinoId, motivo?, lineas: [ { conceptoId, cantidad } ] }`. Errores: 422 `inv.traspaso.origen_igual_destino`; 422 `BR-CAT-005`; 404 `core.no_existe` (almacén de otra sucursal, o inactivo); 422 `inv.traspaso.sin_lineas`; 422 `inv.traspaso.concepto_repetido`.
+- **`GET /inv/traspasos?estado&almacenOrigenId&almacenDestinoId&desde&hasta&pagina&tamano`**, **`GET /inv/traspasos/{id}`.**
+- **`POST /inv/traspasos/{id}/autorizar`** (200, estado `autorizado`) y **`/rechazar`** (`{ motivo, version }`; estado `rechazado`; la ruta no está en §5, duda T1). Autorizar no mueve inventario ni reserva (duda T6). 409 `inv.traspaso.transicion_invalida`.
+- **`POST /inv/traspasos/{id}/enviar`:** `{ lineas?: [ { lineaId, cantidad } ], version }`; sin `lineas`, envía lo solicitado. 200 con el traspaso `enviado`.
+  - **Efecto:** por cada línea, una `salida_traspaso` en el origen (origen del movimiento `inv.traspaso_linea`) y suma a `en_transito` del destino, en una sola transacción.
+  - Errores: 422 `inv.traspaso.cantidad_mayor_disponible` (§7; `detalle` trae el disponible; el traspaso no usa la excepción de negativo); 422 `inv.traspaso.cantidad_mayor_solicitada`; 409 `inv.traspaso.transicion_invalida` (no está `autorizado`).
+- **`POST /inv/traspasos/{id}/recibir`:** `{ lineas: [ { lineaId, cantidadRecibida, cantidadDanada? } ], version }`; 200 con `recibidoParcial` o `recibido`. Se puede recibir varias veces.
+  - **Efecto:** por cada línea, una `entrada_traspaso` en el destino por la cantidad recibida en buen estado, al costo con que salió del origen (duda T7), y resta de `en_transito`. Lo dañado se registra en `cantidadDanada` y queda como diferencia.
+  - Errores: 422 `inv.traspaso.recibido_mayor_enviado` (§7: el acumulado de recibido más dañado no puede exceder lo enviado); 409 `inv.traspaso.transicion_invalida` (no está `enviado` ni `recibidoParcial`).
+- **`POST /inv/traspasos/{id}/cerrar`:** `{ motivo?, version }`; 200 con el traspaso `cerrado`. Con todo recibido, cierra sin más. Con diferencia (faltante o daño), `motivo` es obligatorio, la diferencia queda en la línea y se crea un **ajuste `solicitado`** (`ajusteId`) que autoriza `inv.ajuste.autorizar`; el destino ya no espera ese tránsito. Qué movimiento genera ese ajuste es la duda T7.
+  - Errores: 422 `inv.traspaso.motivo_requerido`; 409 `inv.traspaso.transicion_invalida` (no está `recibido` ni `recibidoParcial`).
+- **Disponibilidad (BR-INV-007):** lo que está en tránsito no cuenta en `disponible` del destino hasta su recepción; `GET /inv/saldos` lo muestra aparte en `enTransito`.
+
+**Mínimos y máximos** (`inv.movimiento.registrar`, §5; duda T10)
+- **Objeto:** `{ conceptoId, almacenId, minimo, maximo, puntoReorden, ubicacionId, version }`. Un concepto sin registro devuelve los valores en `null`; los umbrales reales son valor del negocio y no se siembran.
+- **`GET /inv/productos-almacen?conceptoId&almacenId&q&pagina&tamano`.**
+- **`PUT /inv/productos-almacen`:** `{ conceptoId, almacenId, minimo?, maximo?, puntoReorden?, ubicacionId?, version? }`. Crea si no existe (sin `version`) y actualiza si existe (con `version`). No hay `DELETE`: se pone `null`.
+  - Errores: 422 `inv.producto_almacen.rango_invalido` (se exige `minimo ≤ puntoReorden ≤ maximo` cuando vienen; propuesta, duda T10); 422 `core.datos_invalidos` (negativos); 422 `BR-CAT-005`; 409 `core.version_obsoleta`.
+
+**Resurtido y rotación** (`inv.existencia.consultar`)
+- **`GET /inv/resurtido?almacenId&categoriaId&pagina&tamano`:** conceptos con `disponible ≤ puntoReorden` y con `puntoReorden` definido.
+  - **Elemento:** `{ conceptoId, codigo, nombre, almacenId, existencia, disponible, enTransito, minimo, maximo, puntoReorden, cantidadSugerida }`.
+  - `cantidadSugerida = máximo − disponible − enTransito`, nunca menor que cero (§6.4). Sin `maximo`, `cantidadSugerida` es `null` y el elemento lleva `sinMaximo: true`.
+  - **INV no consulta a compras:** la lista no descuenta lo pendiente de recibir; COM la toma y lo descuenta (FR-COM-009). El costo sugerido no se calcula aquí.
+- **`GET /inv/sin-movimiento?dias&almacenId&categoriaId&pagina&tamano`:** `dias` es obligatorio y mayor que cero; su valor habitual lo decide el negocio (duda N5). Elemento: `{ conceptoId, codigo, nombre, almacenId, existencia, ultimoMovimientoEn, diasSinMovimiento, costoPromedio, valor }`. Solo conceptos con existencia mayor que cero. La «baja rotación» de FR-INV-015 no se define aquí (duda N6).
+- **Contrato para COM (en proceso):** `Inventarios.Contratos.IResurtido.Sugerir(almacenId?, categoriaId?)` devuelve la misma lista sin paginar, para que COM la combine con lo pendiente de recibir. Es de solo lectura.
+
+**Contrato en proceso que SPEC-INV-002 usa y ofrece**
+- **Usa** el de SPEC-INV-001 §5.1 (registrar entradas y salidas, compensar) y `Core.Contratos.IAutorizaciones` e `IFolios`. Los conteos, ajustes y traspasos son de INV: ningún otro módulo los crea. VEN, COM y TAL no llaman a estas operaciones.
+- **Ofrece** `IResurtido.Sugerir` (arriba). `inv.saldo.bajo_minimo` lo publica INV al cruzar el mínimo; COM y CRM lo consumen por evento, no por consulta.
+
+**Permisos de INV** (los declara el módulo): `inv.conteo.ejecutar`, `inv.ajuste.solicitar`, `inv.ajuste.autorizar`, `inv.traspaso.solicitar`, `inv.traspaso.autorizar`, `inv.traspaso.recibir` (de `permisos.md`). El límite de autorización por rol es un campo del rol que declara CORE; su valor es pendiente (N1). Todos con alcance de sucursal.
+
+**Pendientes del contrato**
+- **T1.** Rutas que §5 no lista: `/cancelar` del conteo, `/rechazar` de ajustes y traspasos. Se agregan al catálogo de API.
+- **T2.** Tipo de movimiento de un ajuste positivo o de uno que no es merma ni conteo (ver SPEC-INV-001 §5.1, T2).
+- **T3.** Recaptura de un concepto: reemplaza y deja bitácora, en lugar de sumar.
+- **T4.** Un ajuste o traspaso nunca deja negativo; si hay duda, se rechaza con `BR-INV-006`.
+- **T5.** Costo de un ajuste de entrada: costo promedio vigente; si la existencia es cero o negativa, el último costo promedio conocido (misma regla que `procesos-inventario.md` §5).
+- **T6.** Autorizar un traspaso no reserva la mercancía; entre la autorización y el envío puede venderse.
+- **T7.** Diferencia de un traspaso: qué movimiento o documento la registra y a qué costo viaja lo enviado; costo promedio por almacén o por sucursal (BR-INV-008).
+- **T8.** Series de folios y su alta en la migración.
+- **T9.** Nombres de los eventos de conteo, ajuste y traspaso.
+- **T10.** Permiso de mínimos y máximos y su regla de rango.
+- **N1.** Límites de autorización de ajustes por rol y tolerancia de conteo (§12.1). **N2.** Qué se hace con lo no contado. **N3.** Motivos de ajuste y merma. **N5.** Días para «sin movimiento». **N6.** Qué es «baja rotación». **N4.** ¿Más de un almacén por sucursal? (§12.2).
+
 ## 6. Flujos
 
 1. Conteo: al abrir se toma una foto de la existencia por producto; la captura es ciega; al cerrar se calcula la diferencia contra la foto ajustada por los movimientos ocurridos durante el conteo; la autorización genera los ajustes con folio.

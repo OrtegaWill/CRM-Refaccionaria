@@ -156,95 +156,44 @@ archivos al mismo tiempo.**
 9. El revisor rechaza toda iteración cuyo cambio toque archivos fuera
    de su reserva.
 
-## Clasificación de tareas: simple o compleja (DEC-104, regla fija)
+## Método de trabajo (DEC-103 a DEC-110)
 
-1. **Clasificación.**
-   - **Simple:** CRUD directo a una sola tabla, sin reglas de negocio, sin cálculos, sin transacciones de varias tablas y sin tocar dinero, inventario, crédito, autorizaciones, CFDI ni sincronización. Ejemplos: altas, bajas, cambios y listados de catálogos; cambios de textos o de la interfaz; datos semilla y configuración.
-   - **Compleja:** todo lo que tenga reglas de negocio, cálculos, dinero, inventario, descuentos, crédito, autorizaciones, CFDI o timbrado, traspasos, compras, taller, sincronización, concurrencia o transacciones de varias tablas.
-   - **Ante cualquier duda, es compleja.**
-   - El coordinador clasifica cada iteración en su ficha.
-2. **Pruebas .NET.**
-   - **Simple:** no se hacen pruebas de integración .NET. Solo se verifica que compila y que el endpoint responde.
-   - **Compleja:** las pruebas de integración .NET son obligatorias, con un **tope de 10 minutos por corrida**. Si una corrida pasa de 10 minutos se aborta, se reporta y no se deja corriendo. Se reutiliza **un solo contenedor MySQL por corrida** y se limpia al terminar.
-3. **Revisión y aprobación.**
-   - **Simple:** programador → el coordinador aprueba en automático y fusiona, con las verificaciones de CI en verde. No se lanzan revisor ni aprobador.
-   - **Compleja:** programador → revisor → aprobador → el coordinador fusiona.
+Resumen obligatorio. El detalle y los comandos están en las skills
+`pruebas-y-ci` (quien corre pruebas) y `revision-acotada` (quien revisa).
 
-Motivo: evitar otra saturación como la de IT-015, cuya corrida de pruebas pasó más de un día al 151 % de CPU. Esta regla prevalece sobre DEC-098 (E) y ajusta DEC-103 (el tope de la batería del servidor baja a 10 minutos).
-
-## Optimización de revisiones, pruebas y tokens (DEC-105, regla fija)
-
-Ajusta DEC-098 y DEC-104. Si se contradicen, vale esta.
-
-1. **El aprobador entra solo al cierre de cada ola o módulo.** Revisa en conjunto todo lo integrado de la ola, con una sola demo contra el servidor real. No interviene por iteración.
-2. **El revisor trabaja acotado.**
-   - Solo lee el diff, la ficha IT-nnn y los archivos tocados.
-   - Corre solo `dotnet test --filter` del módulo afectado, o las pruebas del frontend de los archivos tocados.
-   - No hace sondas ni demos.
-   - Hace como máximo 3 mutaciones dirigidas.
-   - Su reporte tiene 20 líneas como máximo: PASA o FALLA, con `archivo:línea`.
-   - **Hay como máximo 2 ciclos.** Al segundo fallo, escala al coordinador y no hay un tercero.
-3. **Pruebas acotadas.**
-   - Solo en tareas complejas, con un tope de 10 minutos.
-   - **Una sola corrida de integración .NET a la vez en todo el servidor**, con el candado `flock -o /tmp/claude-0/pruebas.lock` (L19) y `dotnet build-server shutdown` al terminar.
-   - **Un MySQL reutilizable compartido:** el contenedor `plataforma-mysql-pruebas` lo levanta el coordinador. Cada corrida usa una base propia y la borra al terminar. Se baja al cerrar la ola.
-   - **La batería completa la corre solo la CI de GitHub.** En local, solo lo filtrado.
-   - Mutaciones: el programador hace una por criterio y el revisor, como máximo 3.
-4. **Modelos.**
-   - **Haiku** para checklists, revisión de tareas simples y pasadas cortas.
-   - **Sonnet** para la primera revisión de una tarea compleja.
-   - **Opus** para el aprobador y el coordinador.
-5. **Simple:** el coordinador aprueba y fusiona, sin revisor ni aprobador. **Compleja:** revisor por iteración y aprobador al cierre de la ola.
-6. **Tokens.**
-   - **Encargos cortos,** que remiten a la ficha y a secciones exactas sin copiar el contexto.
-   - **Reportes de 40 líneas como máximo** para programadores y de 20 para revisores.
-   - **Los agentes se continúan con SendMessage** en lugar de relanzarlos.
-   - **Fichas breves:** alcance, criterios y reserva.
-   - **Un checkpoint por cambio de estado real,** agrupado.
-   - **Respuestas cortas a Ortega:** una tabla de estado y solo las decisiones que le tocan.
-7. **Integración por lote.** Las iteraciones de una ola se integran juntas cuando es posible, y la CI corre una vez por lote.
-
-## Revisión por paquete (DEC-107, regla fija)
-
-1. **Las iteraciones independientes se revisan en paquete.** Son las que no comparten archivos ni dependen una de otra; por ejemplo, el servidor de un programador y la interfaz del otro.
-2. **Las iteraciones encadenadas se revisan solas y de inmediato.** Si B se construye encima de A, A se revisa en cuanto se entrega: en modo acotado y con Haiku cuando se pueda.
-3. **Tope de encadenamiento:** un programador tiene como máximo **una** iteración sin revisar debajo de la que programa. Antes de empezar una tercera encima, se revisa la de abajo.
-4. **Cierre del paquete:** con 2 iteraciones independientes listas, o cuando una lleve 12 horas esperando, lo que ocurra primero.
-5. **Una sola pasada para el paquete:**
-   - una copia;
-   - el MySQL compartido;
-   - una corrida filtrada por la unión de los módulos tocados.
-6. **Un veredicto por iteración.** La que falla regresa a su programador; las demás siguen hacia la integración.
-7. **Se mantiene** el máximo de 2 ciclos por iteración, y al segundo fallo se escala al coordinador.
-8. **La CI de GitHub corre en cada pull request al momento.** El aprobador entra una vez por ola (DEC-105).
-
-## Mejora continua del equipo (DEC-108, regla fija)
-
-Objetivo: acelerar el desarrollo y gastar menos tokens y recursos en cada ola.
-
-1. **Lecciones.** Cuando algo cuesta un ciclo extra, tokens o recursos, el coordinador lo anota en `docs/lecciones.md` en una línea: qué pasó, cuánto costó y qué cambió.
-2. **Al cerrar cada ola,** el coordinador revisa las lecciones y convierte en regla lo que se repitió.
-   - Lo técnico menor lo aplica él mismo en este archivo o en los archivos de los agentes (DEC-076 A).
-   - Lo que cambia el método se propone a Ortega como DEC nueva, con 3 propuestas como máximo.
-3. **Lista del coordinador antes de lanzar al revisor**, según L3 y L7:
-   - la rama está actualizada con main;
-   - `gh pr checks` está en verde sobre el HEAD;
-   - no quedan procesos ni contenedores del programador.
-
-   Si algo falta, regresa al programador sin gastar una revisión.
-4. **Contrato antes de programar** (L5). La ficha trae el contrato de API detallado o lo referencia. Las dudas del programador se resuelven como precisiones en la especificación.
-5. **Pruebas de contrato con literales propios** (L4). Una prueba nunca verifica con la misma constante que el código, y las banderas se verifican como texto.
-6. **Agentes:**
-   - se continúan con SendMessage;
-   - el que repite su reporte se detiene y se reemplaza por uno con un encargo corto (L6);
-   - una sola espera de CI en segundo plano por pull request (L11).
-7. **Medición por ola,** en `docs/lecciones.md`: iteraciones integradas, ciclos de revisión por iteración y rechazos por causa. Así se ve si el ajuste funcionó.
-
-## Optimización de recursos (DEC-110)
-1. **La CI del servidor** solo corre si cambian `src/backend/`, `database/` o su workflow. Los secretos se revisan siempre, en `secretos.yml`.
-2. **El coordinador agrupa sus commits de documentación:** uno por cambio de estado real.
-3. **Las tareas simples las programa un agente con Haiku;** las complejas, Sonnet.
-4. **Mutaciones solo en lo crítico:** seguridad, dinero, inventario, concurrencia y contratos.
+1. **Simple o compleja (DEC-104).** Simple: CRUD directo a una sola
+   tabla, textos, semillas o configuración, sin reglas de negocio,
+   cálculos, transacciones de varias tablas, concurrencia, dinero,
+   inventario, crédito, autorizaciones, CFDI ni sincronización. Todo lo
+   demás es complejo, y **ante la duda, complejo**. La ficha lo dice.
+2. **Simple:** sin pruebas de integración .NET (compila y el endpoint
+   responde); la programa Haiku; el coordinador aprueba y fusiona con la CI en verde.
+3. **Compleja:** integración .NET obligatoria, 10 minutos como máximo
+   por corrida local (si se pasa, se aborta y se reporta); la programa Sonnet; revisor y, al cierre de la
+   ola o módulo, un solo aprobador con una sola demo.
+4. **Revisor acotado (DEC-105):** diff, ficha y archivos tocados; 2
+   ciclos como máximo y, al segundo fallo, decide el coordinador.
+5. **Por paquete (DEC-107):** las iteraciones independientes se revisan
+   juntas (2 listas o 12 horas), con un veredicto por cada una; las
+   encadenadas, solas y de inmediato. Como máximo una sin revisar
+   debajo de la que se programa.
+6. **La batería completa la corre la CI.** En local, solo lo filtrado y
+   una integración a la vez. Nadie reporta una tarea compleja sin
+   `gh pr checks` en verde (L17).
+7. **Windows (DEC-109):** los pull requests van en borrador; Windows
+   corre al marcarlos listos. Nada se fusiona sin Windows y Linux.
+8. **Mutaciones (DEC-110):** solo en seguridad, dinero, inventario,
+   concurrencia y contratos; la ficha lista las que deben morir (L22).
+9. **Limpieza (DEC-103):** cada quien detiene lo que levantó y nunca lo
+   ajeno.
+10. **Mejora continua (DEC-108):** lo que cuesta un ciclo, tokens o
+    recursos va a `docs/lecciones.md`; al cerrar cada ola se mide y lo
+    repetido se vuelve regla. Método nuevo: lo decide Ortega.
+11. **Contrato antes de programar** (L5), y pruebas de contrato con
+    literales propios (L4).
+12. **Textos cortos:** encargos que remiten a la ficha; reportes de 40
+    líneas (programador y aprobador) y 20 (revisor); un commit de
+    documentación por cambio de estado real.
 
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.

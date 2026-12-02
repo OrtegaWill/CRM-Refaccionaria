@@ -64,10 +64,11 @@ pierde el control de la construcción.
      - **Aprobador** solo al cierre de cada ola o módulo.
      - **Revisor acotado,** con un máximo de 2 ciclos. Lánzalo con `model: haiku` para tareas simples y pasadas cortas, y con Sonnet para la primera revisión de una tarea compleja.
      - **MySQL compartido:** levántalo tú (`plataforma-mysql-pruebas`) y bájalo al cerrar la ola.
-     - **Integración .NET:** una sola corrida a la vez (`flock`).
+     - **Integración .NET:** una sola corrida a la vez (`flock -o`, L19).
      - **Batería completa:** en la CI.
      - **Integración por lote.**
-     - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage.
+     - **Encargos y respuestas cortos;** los agentes se continúan con SendMessage. El que repite su reporte se detiene y se reemplaza con un encargo corto (L6).
+     - **Mutaciones que deben morir:** lístalas en la ficha con la skill `revision-acotada` (L22).
    - **Optimización de recursos (DEC-110):**
      - **Commits de documentación:** agrúpalos, uno por cambio de estado real.
      - **Tareas simples (DEC-104):** lanza al programador con `model: haiku`; Sonnet queda para las complejas.

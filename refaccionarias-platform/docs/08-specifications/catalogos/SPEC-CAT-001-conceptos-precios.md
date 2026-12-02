@@ -211,7 +211,7 @@ Unitarias: resolución de precio vigente; redondeo con impuesto incluido y desgl
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-01 | Aprobada (DEC-111) |
 
 **Dudas técnicas resueltas en DEC-115.** Las de negocio se le preguntaron a Ortega el 2026-12-01.
 
