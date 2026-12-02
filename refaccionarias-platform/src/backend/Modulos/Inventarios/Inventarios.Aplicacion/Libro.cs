@@ -102,8 +102,12 @@ public sealed class UnidadDeLibro(
     private readonly HashSet<Guid> _costosSucios = [];
     private readonly Dictionary<Guid, decimal> _existenciaDeLaSucursal = [];
     private readonly Dictionary<(Guid, Guid), SaldoEnMemoria> _saldos = [];
+    private readonly HashSet<Guid> _noVendibles = [];
 
     public Actor Actor => actor;
+
+    /// <summary>El almacén es no vendible (ya bloqueado en esta unidad).</summary>
+    public bool EsNoVendible(Guid almacenId) => _noVendibles.Contains(almacenId);
 
     public SaldoEnMemoria Saldo(Guid conceptoId, Guid almacenId) =>
         _saldos.TryGetValue((conceptoId, almacenId), out var s) ? s : throw new InvalidOperationException("El saldo no está bloqueado en esta unidad.");
@@ -149,13 +153,19 @@ public sealed class UnidadDeLibro(
 
         var almacenes = pares.Select(p => p.AlmacenId).Distinct().ToList();
         var validos = await sql.ListarAsync(
-            "SELECT id FROM inv_almacen WHERE empresa_id = @e AND sucursal_id = @s AND activo = 1 AND id IN (" + Parametros("@a", almacenes.Count) + ") FOR SHARE",
-            l => l.GetGuid(0),
+            "SELECT id, tipo FROM inv_almacen WHERE empresa_id = @e AND sucursal_id = @s AND activo = 1 AND id IN (" + Parametros("@a", almacenes.Count) + ") FOR SHARE",
+            l => (Id: l.GetGuid(0), Tipo: l.GetString(1)),
             cancelacion,
             [("@e", actor.EmpresaId), ("@s", actor.SucursalId), .. almacenes.Select((a, i) => ("@a" + i, (object?)a))]);
         if (validos.Count != almacenes.Count)
         {
             return Resultado.Fallo(ErroresInventarios.NoExiste());
+        }
+
+        foreach (var (idAlmacen, tipoDeAlmacen) in validos.Where(v => v.Tipo == "no_vendible"))
+        {
+            _ = _noVendibles.Add(idAlmacen);
+            _ = tipoDeAlmacen;
         }
 
         if (conCosto)
@@ -230,13 +240,13 @@ public sealed class UnidadDeLibro(
             ? new ResultadoMovimiento(e.Id, tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true)
             : null;
 
-    private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante);
+    private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante, Guid? CompensaAId);
 
     private Task<Existente?> BuscarExistenteAsync(OrigenDocumento origen, string tipo, CancellationToken cancelacion) =>
         sql.PrimeroAsync(
-            "SELECT id, concepto_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante, costo_promedio_resultante FROM inv_movimiento "
+            "SELECT id, concepto_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante, costo_promedio_resultante, compensa_a_id FROM inv_movimiento "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND origen_linea_id = @ol AND tipo = @t",
-            l => new Existente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7)),
+            l => new Existente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), Lectura.GuidONulo(l, 8)),
             cancelacion,
             ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", origen.Tipo), ("@oi", origen.DocumentoId), ("@ol", origen.LineaId), ("@t", tipo));
 
@@ -255,6 +265,12 @@ public sealed class UnidadDeLibro(
         if (existente is not null)
         {
             return Existe(existente, solicitud);
+        }
+
+        // Defensa de INV: lo que se vende o se consume en una orden no sale de un almacén no vendible. Ajuste, merma, traspaso y devolución a proveedor sí.
+        if (_noVendibles.Contains(solicitud.AlmacenId) && solicitud.Tipo is TiposDeMovimiento.SalidaVenta or TiposDeMovimiento.SalidaConsumoOrden)
+        {
+            return Resultado.Fallo<MovimientoAplicado>(ErroresInventarios.AlmacenNoVendible());
         }
 
         Guid? autorizacionDeNegativo = null;
@@ -369,7 +385,8 @@ public sealed class UnidadDeLibro(
     }
 
     private static Resultado<MovimientoAplicado> Existe(Existente e, SolicitudDeMovimiento s) =>
-        e.ConceptoId == s.ConceptoId && e.AlmacenId == s.AlmacenId && e.Cantidad == s.Cantidad && e.Sentido == s.Sentido
+        e.ConceptoId == s.ConceptoId && e.AlmacenId == s.AlmacenId && e.Cantidad == s.Cantidad && e.Sentido == s.Sentido && e.CompensaAId == s.CompensaAId
+            && (s.Sentido < 0 || s.CostoUnitario is null || e.CostoUnitario == s.CostoUnitario)
             ? Resultado.Correcto(new MovimientoAplicado(
                 new ResultadoMovimiento(e.Id, s.Tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true), e.CostoPromedioResultante, null))
             : Resultado.Fallo<MovimientoAplicado>(ErroresInventarios.OrigenConDatosDistintos());

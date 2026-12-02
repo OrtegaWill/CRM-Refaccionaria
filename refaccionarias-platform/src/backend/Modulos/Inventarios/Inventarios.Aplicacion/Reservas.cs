@@ -46,6 +46,11 @@ public sealed class Reservas(
             return Resultado.Fallo<ResultadoReserva>(bloqueo.Error!);
         }
 
+        if (unidad.EsNoVendible(almacenId))
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.AlmacenNoVendible());
+        }
+
         var saldo = unidad.Saldo(conceptoId, almacenId);
         var fila = await PorOrigenAsync(actor, origen, true, cancelacion);
         var ahora = Utiles.Truncar(reloj.Ahora);
