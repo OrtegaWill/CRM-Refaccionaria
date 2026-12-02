@@ -13,7 +13,7 @@ import { formatearCantidad } from '@nucleo/comun/decimal';
 import { VentasServicio } from '@nucleo/ventas';
 import type { ReglaDeDescuento, TipoDeRegla } from '@nucleo/ventas';
 import { Boton, Insignia, SuperposicionServicio } from '@ui';
-import { Segmentado } from '@ui/pesados';
+import { Selector } from '@ui/pesados';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_VEN } from './permisos';
@@ -40,7 +40,7 @@ const ETIQUETA: Readonly<Record<TipoDeRegla, string>> = {
  */
 @Component({
   selector: 'app-reglas',
-  imports: [Boton, Insignia, ListaInv, Segmentado],
+  imports: [Boton, Insignia, ListaInv, Selector],
   template: `
     <app-lista-inv
       titulo="Reglas de descuento"
@@ -63,7 +63,7 @@ const ETIQUETA: Readonly<Record<TipoDeRegla, string>> = {
         </button>
       </div>
       <div filtros class="herramientas">
-        <ui-segmentado
+        <ui-selector
           etiqueta="Tipo de regla"
           [opciones]="tipos"
           [valor]="tipo()"
@@ -71,6 +71,17 @@ const ETIQUETA: Readonly<Record<TipoDeRegla, string>> = {
         />
       </div>
     </app-lista-inv>
+    <ng-template #celdaAcciones let-r>
+      <button
+        uiBoton
+        type="button"
+        variante="fantasma"
+        [attr.aria-label]="'Editar regla ' + r.nombre"
+        (click)="editar(r)"
+      >
+        Editar
+      </button>
+    </ng-template>
     <ng-template #celdaEstado let-r>
       <ui-insignia
         [tono]="r.activa ? 'correcto' : 'neutra'"
@@ -86,6 +97,8 @@ export class Reglas {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly lista = viewChild(ListaInv);
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: ReglaDeDescuento }>>('celdaAcciones');
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: ReglaDeDescuento }>>('celdaEstado');
   protected readonly tipos = TIPOS;
@@ -120,6 +133,7 @@ export class Reglas {
         `${mostrarFecha(r.vigenteDesde).slice(0, 10)} a ${r.vigenteHasta ? mostrarFecha(r.vigenteHasta).slice(0, 10) : 'sin fin'}`,
     },
     { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (r: ReglaDeDescuento) => r.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

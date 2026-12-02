@@ -150,7 +150,8 @@ const TIPOS: readonly { valor: TipoDeRegla; etiqueta: string }[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReglaFormulario {
-  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeReglaFormulario;
+  private readonly datos =
+    (inject(DATOS_SUPERPOSICION) as DatosDeReglaFormulario | undefined) ?? {};
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   private readonly api = inject(VentasServicio);
   private readonly catalogo = inject(CatalogoServicio);

@@ -159,16 +159,14 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     (capa().querySelector('[data-consultar]') as HTMLButtonElement).click();
     await asentar(m.f);
     const pagoId = original.request.body.pagos[0].pagoId;
-    m.ctl
-      .expectOne(`${POS}/pagos/${pagoId}`)
-      .flush({
-        pagoId,
-        formaPagoId: 'EFE',
-        importe: 500,
-        cambio: 0,
-        documentoTipo: 'ven.documento',
-        documentoId: 'doc-1',
-      });
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({
+      pagoId,
+      formaPagoId: 'EFE',
+      importe: 500,
+      cambio: 0,
+      documentoTipo: 'ven.documento',
+      documentoId: 'doc-1',
+    });
     await asentar(m.f);
     m.ctl.expectNone(`${POS}/cobros`);
     expect(capa().textContent).toContain('Cobro registrado');

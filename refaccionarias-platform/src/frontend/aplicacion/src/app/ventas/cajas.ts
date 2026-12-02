@@ -78,7 +78,7 @@ import { PERMISOS_VEN } from './permisos';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CajaFormulario {
-  private readonly datos = inject(DATOS_SUPERPOSICION) as { caja?: Caja };
+  private readonly datos = (inject(DATOS_SUPERPOSICION) as { caja?: Caja } | undefined) ?? {};
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   private readonly api = inject(PosServicio);
   protected readonly caja = this.datos.caja;
@@ -159,6 +159,17 @@ export class CajaFormulario {
         </button>
       </div>
     </app-lista-inv>
+    <ng-template #celdaAcciones let-c>
+      <button
+        uiBoton
+        type="button"
+        variante="fantasma"
+        [attr.aria-label]="'Editar caja ' + c.clave"
+        (click)="editar(c)"
+      >
+        Editar
+      </button>
+    </ng-template>
     <ng-template #celdaEstado let-c>
       <ui-insignia
         [tono]="c.activa ? 'correcto' : 'neutra'"
@@ -177,6 +188,7 @@ export class Cajas {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly lista = viewChild(ListaInv);
+  private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Caja }>>('celdaAcciones');
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Caja }>>('celdaEstado');
   protected readonly puedeAdministrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cajas),
@@ -194,6 +206,7 @@ export class Cajas {
       valor: (c: Caja) => c.dispositivoId ?? 'Sin asignar',
     },
     { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (c: Caja) => c.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) => this.api.listarCajas(p);

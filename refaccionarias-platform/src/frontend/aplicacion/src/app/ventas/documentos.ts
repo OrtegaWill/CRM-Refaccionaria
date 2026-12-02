@@ -159,7 +159,7 @@ export class DocumentoDetalle {
 /** Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»): solo se consultan; un documento confirmado no se edita ni se borra. */
 @Component({
   selector: 'app-documentos',
-  imports: [Campo, Insignia, ListaInv, Segmentado],
+  imports: [Boton, Campo, Insignia, ListaInv, Segmentado],
   template: `
     <app-lista-inv
       titulo="Documentos de venta"
@@ -209,6 +209,17 @@ export class DocumentoDetalle {
         <ui-insignia tono="advertencia" texto="Pendiente de cobro" />
       }
     </ng-template>
+    <ng-template #celdaAcciones let-d>
+      <button
+        uiBoton
+        type="button"
+        variante="fantasma"
+        [attr.aria-label]="'Ver documento ' + d.folio"
+        (click)="ver(d)"
+      >
+        Ver
+      </button>
+    </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -238,6 +249,8 @@ export class Documentos {
   );
   private readonly celdaEstado =
     viewChild<TemplateRef<{ $implicit: ElementoDeDocumento }>>('celdaEstado');
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: ElementoDeDocumento }>>('celdaAcciones');
 
   protected readonly columnas = computed(() => [
     { clave: 'folio', encabezado: 'Folio', valor: (d: ElementoDeDocumento) => d.folio },
@@ -270,6 +283,7 @@ export class Documentos {
       encabezado: 'Fecha',
       valor: (d: ElementoDeDocumento) => mostrarFecha(d.creadoEn),
     },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (d: ElementoDeDocumento) => d.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
