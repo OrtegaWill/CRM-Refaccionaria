@@ -1,0 +1,555 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import {
+  MOTIVO_A,
+  PRESENTADOR_REAL,
+  elegirOpcion,
+  solicitud428,
+} from '../../pruebas/inv';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
+import { Abonos } from './abonos';
+import { ABONO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
+
+/**
+ * Lo mismo que `atender428` de `pruebas/inv`, con una espera de hasta 5 s para el diálogo: con el servidor cargado, el
+ * primer `import()` del diálogo tarda más que los 0.5 s de ese auxiliar (que es compartido y no se toca desde aquí).
+ */
+async function atender428Lento(ctl: HttpTestingController, url: string, solicitud: object) {
+  const primera = ctl.expectOne(url);
+  const clave = primera.request.headers.get('Idempotency-Key');
+  const cuerpoOriginal = primera.request.body;
+  primera.flush(solicitud, { status: 428, statusText: 'Precondition Required' });
+  for (let i = 0; i < 1000 && !document.querySelector('.ui-dialogo'); i++) await esperarMs(5);
+  await esperarMs(30);
+  const d = document.querySelector('.ui-dialogo') as HTMLElement;
+  escribir(campoPorEtiqueta(d, 'Acceso del autorizador'), 'jefe');
+  escribir(campoPorEtiqueta(d, 'Contraseña del autorizador'), 'contrasena-del-jefe');
+  boton(d, 'Autorizar')?.click();
+  await esperarMs(20);
+  ctl
+    .expectOne(`${API}/core/autorizaciones/sol-1/aprobar`)
+    .flush({ id: 'sol-1', estado: 'aprobada' });
+  await esperarMs(20);
+  return { clave, cuerpoOriginal, reenvio: ctl.expectOne(url) };
+}
+
+const LISTA = `${FIN}/abonos?pagina=1&tamano=50`;
+const DOCS = `${FIN}/por-cobrar?pagina=1&tamano=200&terceroId=t-1&estado=abierto`;
+const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
+const esperarMs = (ms: number) => new Promise((r) => setTimeout(r, ms));
+const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
+const RESPUESTA_DE_COBRO = {
+  documentoTipo: 'fin.abono',
+  documentoId: 'x',
+  folio: 'P-0001',
+  aplicado: 600,
+  cambio: 0,
+  pagos: [],
+  turnoId: 't-1',
+  abono: {
+    id: 'x',
+    folio: 'AB-0001',
+    terceroId: 't-1',
+    importe: 600,
+    aplicaciones: [],
+    saldoRestanteDelCliente: 200,
+  },
+};
+
+async function montar(p = TODOS, con428 = false) {
+  const ctl = configurarVen(con428 ? [PRESENTADOR_REAL] : [], {
+    banderas: { venPos: true, core002: con428 },
+  } as never);
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(Abonos);
+  f.detectChanges();
+  if (p.includes('fin.abono.registrar')) ctl.expectOne(LISTA).flush(pagina([ABONO]));
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement, esperar: () => asentar(f) };
+}
+type M = Awaited<ReturnType<typeof montar>>;
+
+async function abrirAbono(m: M, docs: object[] = [DOC_1, DOC_2]) {
+  (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
+  await m.esperar();
+  escribir(panel().querySelector('app-selector-tercero ui-busqueda input'), 'Cliente');
+  await esperarMs(400);
+  await m.esperar();
+  m.ctl.expectOne((r) => r.url === `${API}/ter/terceros`).flush(pagina([CLIENTE], 20));
+  await m.esperar();
+  await elegirOpcion(m.esperar, panel(), 'Cliente', 'Cliente de prueba');
+  m.ctl.expectOne(DOCS).flush(pagina(docs, 200));
+  await m.esperar();
+}
+
+async function cobrar(m: M) {
+  (panel().querySelector('[data-cobrar]') as HTMLButtonElement).click();
+  await m.esperar();
+  responderFormas(m.ctl);
+  await m.esperar();
+  (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+  await m.esperar();
+}
+
+describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  it('lista folio, cliente, importe y estado; revertir solo en los vigentes', async () => {
+    const m = await montar();
+    const t = m.el.textContent ?? '';
+    expect(t).toContain('AB-0001');
+    expect(t).toContain('Cliente de prueba');
+    expect(t).toContain('$600.00');
+    expect(t).toContain('Vigente');
+    expect(m.el.querySelector('[data-revertir]')).not.toBeNull();
+  });
+
+  it('sin pos.cobro.registrar no se registra ni se revierte (el dinero entra por caja); sin fin.abono.registrar no se ve', async () => {
+    const a = await montar(['fin.abono.registrar']);
+    expect(a.el.querySelector('[data-nuevo]')).toBeNull();
+    expect(a.el.querySelector('[data-revertir]')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const b = await montar(['pos.cobro.registrar']);
+    expect(b.el.textContent).toContain('No tienes permiso para ver abonos');
+  });
+
+  it('AC-FIN-03: el abono entra por POST /pos/cobros con fin.abono, sin aplicaciones: por antigüedad, y nada va a /fin/abonos', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    expect(panel().querySelectorAll('[data-documento]')).toHaveLength(2);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    await cobrar(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect(q.request.body).toEqual({
+      documentoTipo: 'fin.abono',
+      documentoId: expect.any(String),
+      pagos: [{ pagoId: expect.any(String), formaPagoId: 'EFE', importe: 600 }],
+      abono: { terceroId: 't-1' },
+    });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(Object.keys(q.request.body as object)).not.toContain('sucursalId');
+    q.flush({
+      ...RESPUESTA_DE_COBRO,
+      documentoId: (q.request.body as { documentoId: string }).documentoId,
+    });
+    await m.esperar();
+    m.ctl.expectNone(`${FIN}/abonos`);
+    // Cierra el diálogo de cobro: se lee el abono para mostrar cómo se aplicó, con lo que dice el servidor.
+    boton(capa(), 'Listo')?.click();
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`)).flush(ABONO);
+    await m.esperar();
+    const filas = panel().querySelectorAll('[data-aplicacion]');
+    expect(filas).toHaveLength(2);
+    expect(filas[1].textContent).toContain('$200.00');
+  });
+
+  it('AC-FIN-03: eligiendo documentos manda exactamente lo indicado, y el sobrante como saldo a favor', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    (
+      Array.from(panel().querySelectorAll('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Elegir documentos'),
+      ) as HTMLElement
+    ).click();
+    await m.esperar();
+    (
+      Array.from(panel().querySelectorAll('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Saldo a favor'),
+      ) as HTMLElement
+    ).click();
+    await m.esperar();
+    const entradas = panel().querySelectorAll('[data-aplicar]');
+    escribir(entradas[0], '300');
+    escribir(entradas[1], '300');
+    await cobrar(m);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect((q.request.body as { abono: unknown }).abono).toEqual({
+      terceroId: 't-1',
+      aplicaciones: [
+        { documentoPorCobrarId: 'dc-1', importe: 300 },
+        { documentoPorCobrarId: 'dc-2', importe: 300 },
+      ],
+      excedente: 'saldoFavor',
+    });
+  });
+
+  it('valida antes de cobrar: importe, «1,5», más que el saldo y más que el abono; no abre el cobro', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    const cobrarSolo = async () => {
+      (panel().querySelector('[data-cobrar]') as HTMLButtonElement).click();
+      await m.esperar();
+    };
+    await cobrarSolo();
+    expect(panel().textContent).toContain('Escribe el importe del abono');
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '1,5');
+    await cobrarSolo();
+    expect(panel().textContent).toContain('punto decimal');
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '100');
+    (
+      Array.from(panel().querySelectorAll('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Elegir documentos'),
+      ) as HTMLElement
+    ).click();
+    await m.esperar();
+    const entradas = panel().querySelectorAll('[data-aplicar]');
+    escribir(entradas[0], '501');
+    await cobrarSolo();
+    expect(panel().querySelector('[data-error-aplicar]')?.textContent).toContain(
+      'no puede ser mayor que su saldo',
+    );
+    escribir(entradas[0], '200');
+    await cobrarSolo();
+    expect(panel().querySelector('[data-error-aplicar]')?.textContent).toContain(
+      'mayor que el abono',
+    );
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    m.ctl.expectNone(`${POS}/cobros`);
+  });
+
+  it('un cliente sin documentos abiertos lo dice: solo puede quedar como saldo a favor', async () => {
+    const m = await montar();
+    await abrirAbono(m, []);
+    expect(panel().querySelector('[data-sin-adeudo]')).not.toBeNull();
+  });
+
+  it('criterio 4: otra caja abonó al mismo documento (excede_saldo): no se guardó nada, se relee y se dice el saldo actual', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '500');
+    (
+      Array.from(panel().querySelectorAll('[role="radio"]')).find((r) =>
+        r.textContent?.includes('Elegir documentos'),
+      ) as HTMLElement
+    ).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-aplicar]')[0], '500');
+    await cobrar(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush(
+        { codigo: 'fin.abono.excede_saldo', documentoPorCobrarId: 'dc-1', saldo: 120 },
+        { status: 422, statusText: 'x' },
+      );
+    await m.esperar();
+    m.ctl.expectOne(DOCS).flush(pagina([{ ...DOC_1, saldo: 120 }], 200));
+    await m.esperar();
+    expect(panel().querySelector('[data-aviso]')?.textContent).toContain('$120.00');
+    expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+    expect(panel().querySelector('[data-documento]')?.textContent).toContain('$120.00');
+  });
+
+  it('un abono mayor que lo que debe, sin elegir qué hacer con el sobrante: dice cuánto sobra y no deja un envío congelado', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '1000');
+    await cobrar(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush(
+        { codigo: 'fin.abono.excede_adeudo', adeudo: 800, sobrante: 200 },
+        { status: 422, statusText: 'x' },
+      );
+    await m.esperar();
+    const t = panel().querySelector('[data-error-aplicar]')?.textContent ?? '';
+    expect(t).toContain('$800.00');
+    expect(t).toContain('$200.00');
+    expect(t).toContain('saldo a favor');
+    expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
+  });
+
+  it('criterio 2: respuesta perdida del cobro de un abono que sí se guardó: el mismo envío; el dinero no se cobra dos veces', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    await cobrar(m);
+    const q1 = m.ctl.expectOne(`${POS}/cobros`);
+    q1.error(new ProgressEvent('error'));
+    await m.esperar();
+    expect(capa().querySelector('[data-por-confirmar]')).not.toBeNull();
+    boton(capa(), 'Reintentar con los mismos datos')?.click();
+    await m.esperar();
+    const q2 = m.ctl.expectOne(`${POS}/cobros`);
+    expect(q2.request.body).toEqual(q1.request.body);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
+    q2.error(new ProgressEvent('error'));
+    await m.esperar();
+    // Consultar: el pago ya está registrado, así que no se cobra de nuevo.
+    boton(capa(), 'Consultar si ya se registró')?.click();
+    await m.esperar();
+    const pagoId = (q1.request.body as { pagos: { pagoId: string }[] }).pagos[0].pagoId;
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({
+      pagoId,
+      formaPagoId: 'EFE',
+      importe: 600,
+      cambio: 0,
+      documentoTipo: 'fin.abono',
+      documentoId: 'x',
+    });
+    await m.esperar();
+    expect(capa().querySelector('[data-registrado]')).not.toBeNull();
+    m.ctl.expectNone(`${POS}/cobros`);
+  });
+
+  it('un 409 fin.abono.ya_registrado es un éxito: no se cobra otra vez y se muestra el abono', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    await cobrar(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush({ codigo: 'fin.abono.ya_registrado' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`)).flush(ABONO);
+    await m.esperar();
+    expect(panel().querySelector('[data-abono-registrado]')).not.toBeNull();
+  });
+
+  it('sin turno abierto el servidor lo dice en el cobro; nada queda registrado', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    await cobrar(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush({ codigo: 'BR-POS-001' }, { status: 422, statusText: 'x' });
+    await m.esperar();
+    expect(capa().querySelector('[data-error-cobro]')?.textContent).toContain('turno abierto');
+  });
+
+  it('axe: la lista y el formulario de abono', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    await abrirAbono(m);
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
+
+describe('Reversa de un abono (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003; SPEC-VEN-003 §5.1)', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    localStorage.clear();
+    restaurar = simularMedidasDeTabla();
+  });
+  afterEach(() => {
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  const PAGOS = {
+    pagos: [
+      {
+        pagoId: 'pg-1',
+        formaPagoId: 'EFE',
+        descripcion: 'Efectivo',
+        importe: 400,
+        cambio: 0,
+        reembolsado: 0,
+        reembolsable: 400,
+        turnoId: 't-0',
+        referencia: null,
+      },
+      {
+        pagoId: 'pg-2',
+        formaPagoId: 'TAR',
+        descripcion: 'Tarjeta',
+        importe: 200,
+        cambio: 0,
+        reembolsado: 0,
+        reembolsable: 200,
+        turnoId: 't-0',
+        referencia: 'APR-1',
+      },
+    ],
+    turnoActual: { abierto: true, deDiaAnterior: false },
+  };
+
+  async function abrirReversa(m: M, pagos: object = PAGOS, motivos: object[] = [MOTIVO_A]) {
+    boton(m.el, 'Revertir el abono AB-0001')?.click();
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`).flush(pagos);
+    const q = m.ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`);
+    expect(q.request.params.get('tipo')).toBe('reversaAbono');
+    q.flush(
+      pagina(
+        motivos.map((x) => ({ ...x, tipo: 'reversaAbono' })),
+        200,
+      ),
+    );
+    await m.esperar();
+  }
+
+  it('es total: un reembolso por pago, en su forma, hasta lo reembolsable que dice el servidor; con motivo y version', async () => {
+    const m = await montar();
+    await abrirReversa(m);
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    // El pago con tarjeta pide el folio de aprobación de la devolución.
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(panel().textContent).toContain('folio de aprobación');
+    m.ctl.expectNone(`${POS}/reembolsos`);
+    escribir(campoPorEtiqueta(panel(), 'Folio de aprobación de la devolución'), 'DEV-9');
+    await m.esperar();
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${POS}/reembolsos`);
+    expect(q.request.body).toEqual({
+      tipo: 'abono',
+      abonoId: 'ab-1',
+      operacionId: expect.any(String),
+      motivoId: 'mo-1',
+      reembolsos: [
+        { pagoId: expect.any(String), compensaAPagoId: 'pg-1', formaPagoId: 'EFE', importe: 400 },
+        {
+          pagoId: expect.any(String),
+          compensaAPagoId: 'pg-2',
+          formaPagoId: 'TAR',
+          importe: 200,
+          referencia: 'DEV-9',
+        },
+      ],
+      version: 7,
+    });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({
+      tipo: 'abono',
+      operacionId: 'x',
+      importeAReembolsar: 600,
+      reembolsos: [],
+      turnoId: 't-1',
+      resultado: {
+        abonoId: 'ab-1',
+        estado: 'revertido',
+        importeRevertido: 600,
+        documentosReabiertos: [{ documentoPorCobrarId: 'dc-1', saldo: 500 }],
+      },
+    });
+    await m.esperar();
+    expect(panel().querySelector('[data-revertido]')?.textContent).toContain('$500.00');
+  });
+
+  it('la reversa pide autorización (428) y reenvía con la misma clave', async () => {
+    // Con la máquina cargada, el primer `import()` del diálogo tarda más que la espera del auxiliar: se precarga.
+    await import('../autorizacion/presentador.carga');
+    const m = await montar(TODOS, true);
+    await abrirReversa(m, { ...PAGOS, pagos: [PAGOS.pagos[0]] });
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const { clave, cuerpoOriginal, reenvio } = await atender428Lento(m.ctl, `${POS}/reembolsos`, {
+      ...solicitud428('fin.abono.autorizar_reversa', 600, 'importe'),
+      documentoTipo: 'fin.abono',
+    });
+    expect(reenvio.request.headers.get('Idempotency-Key')).toBe(clave);
+    expect(reenvio.request.body).toEqual({
+      ...(cuerpoOriginal as object),
+      autorizacionId: 'sol-1',
+    });
+  });
+
+  it('sin turno abierto lo dice; sin motivos configurados lo dice y no deja revertir', async () => {
+    const m = await montar();
+    await abrirReversa(m, { ...PAGOS, turnoActual: { abierto: false, deDiaAnterior: false } }, []);
+    expect(panel().querySelector('[data-sin-turno]')).not.toBeNull();
+    expect(panel().querySelector('[data-sin-motivos]')).not.toBeNull();
+    expect((panel().querySelector('[data-revertir]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('un saldo a favor ya usado impide la reversa y dice qué hacer', async () => {
+    const m = await montar();
+    await abrirReversa(m, { ...PAGOS, pagos: [PAGOS.pagos[0]] });
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${POS}/reembolsos`)
+      .flush({ codigo: 'fin.abono.saldo_favor_usado' }, { status: 422, statusText: 'x' });
+    await m.esperar();
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'Deshaz primero esa aplicación',
+    );
+    expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
+  });
+
+  it('un abono ya revertido (409) se toma como hecho; nunca se devuelve dos veces', async () => {
+    const m = await montar();
+    await abrirReversa(m, { ...PAGOS, pagos: [PAGOS.pagos[0]] });
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${POS}/reembolsos`)
+      .flush({ codigo: 'fin.abono.ya_revertido' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    expect(panel().querySelector('[data-revertido]')).not.toBeNull();
+  });
+
+  it('respuesta perdida: el mismo envío con la misma clave; consultar por el pago negativo (200: el dinero ya se devolvió)', async () => {
+    const m = await montar();
+    await abrirReversa(m, { ...PAGOS, pagos: [PAGOS.pagos[0]] });
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-revertir]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q1 = m.ctl.expectOne(`${POS}/reembolsos`);
+    q1.error(new ProgressEvent('error'));
+    await m.esperar();
+    expect((panel().querySelector('[data-revertir]') as HTMLButtonElement).disabled).toBe(true);
+    boton(panel(), 'Reintentar con los mismos datos')?.click();
+    await m.esperar();
+    const q2 = m.ctl.expectOne(`${POS}/reembolsos`);
+    expect(q2.request.body).toEqual(q1.request.body);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
+    q2.error(new ProgressEvent('error'));
+    await m.esperar();
+    boton(panel(), 'Consultar si ya se registró')?.click();
+    await m.esperar();
+    const pagoId = (q1.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0].pagoId;
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({
+      pagoId,
+      formaPagoId: 'EFE',
+      importe: -400,
+      cambio: 0,
+      documentoTipo: 'fin.abono',
+      documentoId: 'ab-1',
+    });
+    await m.esperar();
+    expect(panel().querySelector('[data-revertido]')).not.toBeNull();
+    m.ctl.expectNone(`${POS}/reembolsos`);
+  });
+
+  it('axe: el panel de reversa', async () => {
+    const m = await montar();
+    await abrirReversa(m);
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});

@@ -246,7 +246,7 @@ describe('Registrar compra (IT-038; SPEC-COM-001 §5.1, FR-COM-002, BR-COM-002)'
   });
 
   it('axe: el formulario', async () => {
-    const m = await montar();
+    await montar();
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 });

@@ -1,0 +1,90 @@
+import {
+  ANTIGUEDAD_MAXIMA_MS,
+  VIGENCIA_DEL_LATIDO_MS,
+  anotarOperacion,
+  diarioDeComprasDisponible,
+  duenoDeEstaPestana,
+  esEntradaValida,
+  operacionesDeOtraPestana,
+  operacionesSinResolver,
+  resolverOperacion,
+  tomarOperacion,
+} from './diario-de-compras';
+
+const CLAVE = 'com.diario-de-operaciones';
+const base = {
+  usuarioId: 'ana',
+  tipo: 'recepcion' as const,
+  clave: 'k-1',
+  operacionId: 'op-1',
+  compraId: 'cp-1',
+};
+
+describe('Diario de operaciones de COM (IT-038; SPEC-COM-001, «Si se pierde la respuesta»)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => localStorage.clear());
+
+  it('guarda solo identificadores: ni cantidades, ni costos, ni nombres', () => {
+    expect(anotarOperacion(base)).toBe(true);
+    const e = JSON.parse(localStorage.getItem(CLAVE) ?? '[]')[0] as Record<string, unknown>;
+    expect(Object.keys(e).sort()).toEqual(
+      ['clave', 'compraId', 'dueno', 'latido', 'operacionId', 'tipo', 'usuarioId'].sort(),
+    );
+  });
+
+  it('lo de una persona no lo ve otra', () => {
+    anotarOperacion(base);
+    expect(operacionesSinResolver('beto', 'cp-1')).toHaveLength(0);
+    expect(operacionesSinResolver('ana', 'cp-1')).toHaveLength(1);
+    expect(operacionesSinResolver('ana', 'cp-2')).toHaveLength(0);
+  });
+
+  it('una entrada de otra pestaña viva no se toma, no se pisa y no se borra; una muerta sí', () => {
+    const ahora = Date.now();
+    const ajena = { ...base, dueno: 'otra', latido: ahora };
+    localStorage.setItem(CLAVE, JSON.stringify([ajena]));
+    expect(operacionesSinResolver('ana', 'cp-1', ahora)).toHaveLength(0);
+    expect(operacionesDeOtraPestana('ana', 'cp-1', ahora)).toHaveLength(1);
+    expect(tomarOperacion('op-1', ahora)).toBe(false);
+    expect(anotarOperacion(base, ahora)).toBe(false);
+    resolverOperacion('op-1', ahora);
+    expect(localStorage.getItem(CLAVE)).toContain('op-1');
+    const despues = ahora + VIGENCIA_DEL_LATIDO_MS + 1;
+    expect(operacionesSinResolver('ana', 'cp-1', despues)).toHaveLength(1);
+    expect(tomarOperacion('op-1', despues)).toBe(true);
+    expect(JSON.parse(localStorage.getItem(CLAVE) ?? '[]')[0].dueno).toBe(duenoDeEstaPestana());
+    resolverOperacion('op-1', despues);
+    expect(localStorage.getItem(CLAVE)).toBeNull();
+  });
+
+  it('lo más viejo que la caducidad de la clave se descarta, sea de quien sea', () => {
+    const ahora = Date.now();
+    localStorage.setItem(
+      CLAVE,
+      JSON.stringify([{ ...base, dueno: 'x', latido: ahora - ANTIGUEDAD_MAXIMA_MS - 1 }]),
+    );
+    expect(operacionesSinResolver('ana', 'cp-1', ahora)).toHaveLength(0);
+  });
+
+  it('un diario dañado o manipulado no se interpreta', () => {
+    localStorage.setItem(CLAVE, '{no es json');
+    expect(operacionesSinResolver('ana', 'cp-1')).toEqual([]);
+    expect(esEntradaValida({ ...base, dueno: 'd', latido: 1, tipo: 'otra-cosa' })).toBe(false);
+    expect(esEntradaValida({ ...base, dueno: 'd', latido: 1, clave: 'x'.repeat(65) })).toBe(false);
+    expect(esEntradaValida({ ...base, dueno: 'd', latido: Number.NaN })).toBe(false);
+  });
+
+  it('sin almacenamiento disponible lo dice antes de enviar', () => {
+    const original = Storage.prototype.setItem;
+    Storage.prototype.setItem = () => {
+      throw new Error('lleno');
+    };
+    try {
+      expect(diarioDeComprasDisponible()).toBe(false);
+      expect(anotarOperacion(base)).toBe(false);
+    } finally {
+      Storage.prototype.setItem = original;
+    }
+    expect(diarioDeComprasDisponible()).toBe(true);
+  });
+});

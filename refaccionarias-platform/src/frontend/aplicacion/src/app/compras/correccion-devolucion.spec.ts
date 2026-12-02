@@ -367,7 +367,7 @@ describe('Devolver a proveedor (IT-038; SPEC-COM-001 §5.1, BR-COM-003, CP-COM-5
   });
 
   it('devolver pide com.devolucion.registrar', async () => {
-    const m = await montar(false, ['com.recepcion.registrar', 'com.compra.registrar']);
+    await montar(false, ['com.recepcion.registrar', 'com.compra.registrar']);
     expect(panel().querySelector('[data-devolver]')).toBeNull();
     expect(panel().querySelector('[data-corregir]')).not.toBeNull();
   });
