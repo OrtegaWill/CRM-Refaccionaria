@@ -470,6 +470,26 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     ).toBe(false);
   });
 
+  it('L29: una lectura tardía de una recepción descartada nunca entra a la siguiente', async () => {
+    const m = await montar();
+    await iniciarRecepcion(m);
+    escribir(capaCodigo(), '7501');
+    capaCodigo().form?.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+    await m.esperar();
+    const vieja = m.ctl.expectOne((r) => r.url === `${API}/cat/conceptos`);
+    // Se descarta la captura (con la lectura aún sin respuesta) y se empieza otra recepción.
+    boton(panel(), 'Cancelar')?.click();
+    await m.esperar();
+    boton(dialogo(), 'Salir y descartar')?.click();
+    await m.esperar();
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    vieja.flush(pagina([{ ...CONCEPTO_A, id: 'c-1', codigo: 'COD-001' }], 10));
+    await m.esperar();
+    expect((entradas()[0] as HTMLInputElement).value).toBe('');
+    expect(panel().querySelector('[data-lectura-estado]')).toBeNull();
+  });
+
   it('el código de una línea de la compra suma sin salir a la red', async () => {
     const m = await montar();
     await iniciarRecepcion(m);

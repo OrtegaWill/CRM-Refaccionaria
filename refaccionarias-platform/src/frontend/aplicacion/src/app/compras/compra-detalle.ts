@@ -444,6 +444,8 @@ export class CompraDetalle {
       () => tienePermiso(this.sesion.permisos(), PERMISOS_COM.consultarConceptos),
     ),
     (r) => this.sumarLeida(r.conceptoId),
+    // La lectura es de ESTA recepción: una respuesta tardía de otra jamás entra a la siguiente.
+    () => this.recepcionId,
   );
 
   private permiso = (p: string) => computed(() => tienePermiso(this.sesion.permisos(), p));
@@ -545,6 +547,12 @@ export class CompraDetalle {
   // ---- recibir ----
 
   protected prepararRecepcion(): void {
+    // Una captura nueva es otra recepción: identificadores nuevos, salvo que haya un envío por confirmar (ese no se toca).
+    if (this.op.fase() === 'libre') {
+      this.recepcionId = uuidV7();
+      this.recepcionLineaIds.clear();
+      this.cola.vaciar();
+    }
     this.recibida.set({});
     this.danada.set({});
     this.codigo.set('');
