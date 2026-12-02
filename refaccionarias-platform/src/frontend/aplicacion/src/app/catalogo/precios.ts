@@ -192,25 +192,45 @@ export class Precios {
 
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Precio }>>('celdaEstado');
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Precio }>>('celdaAcciones');
-  protected readonly columnas = computed<ColumnaTabla<Precio>[]>(() => [
-    {
-      clave: 'importe',
-      encabezado: 'Importe',
-      tipo: 'cifra',
-      valor: (p) => formatearMoneda(p.importe),
-    },
-    {
-      clave: 'impuesto',
-      encabezado: 'Impuesto',
-      valor: (p) => (p.impuestoIncluido ? 'Incluido' : 'Aparte'),
-    },
-    { clave: 'desde', encabezado: 'Desde', valor: (p) => mostrarFecha(p.vigenteDesde) },
-    { clave: 'hasta', encabezado: 'Hasta', valor: (p) => mostrarFecha(p.vigenteHasta) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
-    { clave: 'motivo', encabezado: 'Motivo', peso: 2, valor: (p) => p.motivo ?? '' },
-    { clave: 'por', encabezado: 'Capturó', valor: (p) => p.creadoPor.nombre },
-    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
-  ]);
+  /** Código y nombre de cada concepto de la página: el precio solo trae `conceptoId` (IT-029, C3). */
+  private readonly conceptos = signal<ReadonlyMap<string, { codigo: string; nombre: string }>>(
+    new Map(),
+  );
+  protected readonly columnas = computed<ColumnaTabla<Precio>[]>(() => {
+    const c = this.conceptos();
+    return [
+      {
+        clave: 'codigo',
+        encabezado: 'Código',
+        tipo: 'codigo',
+        peso: 2,
+        valor: (p) => c.get(p.conceptoId)?.codigo ?? p.concepto?.codigo ?? 'Cargando…',
+      },
+      {
+        clave: 'producto',
+        encabezado: 'Producto',
+        peso: 3,
+        valor: (p) => c.get(p.conceptoId)?.nombre ?? p.concepto?.nombre ?? 'Cargando…',
+      },
+      {
+        clave: 'importe',
+        encabezado: 'Importe',
+        tipo: 'cifra',
+        valor: (p) => formatearMoneda(p.importe),
+      },
+      {
+        clave: 'impuesto',
+        encabezado: 'Impuesto',
+        valor: (p) => (p.impuestoIncluido ? 'Incluido' : 'Aparte'),
+      },
+      { clave: 'desde', encabezado: 'Desde', peso: 2, valor: (p) => mostrarFecha(p.vigenteDesde) },
+      { clave: 'hasta', encabezado: 'Hasta', peso: 2, valor: (p) => mostrarFecha(p.vigenteHasta) },
+      { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+      { clave: 'motivo', encabezado: 'Motivo', peso: 2, valor: (p) => p.motivo ?? '' },
+      { clave: 'por', encabezado: 'Capturó', valor: (p) => p.creadoPor.nombre },
+      { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+    ];
+  });
   protected readonly claveFila = (p: Precio) => p.id;
   protected dinero = (n: number) => formatearMoneda(n);
   protected estado = (p: Precio) => estadoDePrecio(p, this.ahora());
@@ -265,9 +285,35 @@ export class Precios {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      void this.resolverConceptos(r.valor.datos, mia);
     } else {
       this.datos.set([]);
       this.error.set(r.error);
+    }
+  }
+
+  /** Pide el código y el nombre de los conceptos que la página trae y aún no se conocen (de seis en seis). */
+  private async resolverConceptos(precios: readonly Precio[], consulta: number): Promise<void> {
+    const faltan = [...new Set(precios.map((p) => p.conceptoId))].filter(
+      (id) => !this.conceptos().has(id) && !precios.find((p) => p.conceptoId === id)?.concepto,
+    );
+    for (let i = 0; i < faltan.length; i += 6) {
+      const lote = await Promise.all(
+        faltan.slice(i, i + 6).map((id) => this.api.obtenerConcepto(id)),
+      );
+      if (consulta !== this.consulta) return;
+      this.conceptos.update((m) => {
+        const nuevo = new Map(m);
+        lote.forEach((r, j) => {
+          if (r.ok) nuevo.set(faltan[i + j], { codigo: r.valor.codigo, nombre: r.valor.nombre });
+          else
+            nuevo.set(faltan[i + j], {
+              codigo: faltan[i + j],
+              nombre: 'No se pudo leer el producto',
+            });
+        });
+        return nuevo;
+      });
     }
   }
 

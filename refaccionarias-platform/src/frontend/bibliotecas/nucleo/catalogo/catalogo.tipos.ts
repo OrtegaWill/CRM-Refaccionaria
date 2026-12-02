@@ -168,6 +168,8 @@ export interface CambioDeLista {
 export interface Precio {
   readonly id: string;
   readonly conceptoId: string;
+  /** El servidor aún no lo manda (SPEC-CAT-001 §5.1): si algún día lo manda, la tabla lo usa y no pide el concepto. */
+  readonly concepto?: { readonly codigo: string; readonly nombre: string };
   readonly listaPrecioId: string;
   readonly importe: number;
   readonly impuestoIncluido: boolean;
