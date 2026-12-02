@@ -1,0 +1,8 @@
+# Descargas que usa el instalador (SPEC-INS-001). Formato: clave|archivo|url|sha256
+# Las sumas SHA-256 las calculó el equipo al bajar cada archivo del sitio oficial el 2026-12-01 y se verifican siempre:
+# un archivo con otra suma no se usa. Para otra versión: bajar el archivo, calcular su suma, cambiar la línea y probar.
+# MySQL Community Server es GPL, pero NO se incluye en el paquete ni se enlaza: es un programa aparte que el guion
+# instala, o que la sucursal ya tiene (opción "existente"). Sin internet: descargue el archivo en otra máquina y use
+# --paquete-mysql (Linux) o -PaqueteMysql (Windows).
+mysql-linux|mysql-8.4.13-linux-glibc2.28-x86_64-minimal.tar.xz|https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13-linux-glibc2.28-x86_64-minimal.tar.xz|5dfbb764f731df40ef9e4f5d69aed32bdac8ba1af20bd96b7d40a942d83d4ed2
+mysql-windows|mysql-8.4.13.1-winx64.zip|https://cdn.mysql.com/Downloads/MySQL-8.4/mysql-8.4.13.1-winx64.zip|b96b13299bd0e74deaf543ae77d7aea5dac57bfae24ae30902d8899912a43382
