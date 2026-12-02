@@ -80,11 +80,25 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         var origen = EscenarioInventarios.Linea();
 
         // La misma línea de origen con dos productos distintos, a la vez: no se serializan por el saldo, así que solo la llave única de la base las distingue.
-        var resultados = await Task.WhenAll(Enumerable.Range(0, 40).Select(i => e.EntradaAsync(admin, i % 2 == 0 ? a : b, almacen, 2m, 5m, origen)));
+        // La base puede además abortar a una de ellas por bloqueo mutuo al chocar en la llave: sigue sin haber un segundo movimiento.
+        async Task<string> Intenta(string producto)
+        {
+            try
+            {
+                var r = await e.EntradaAsync(admin, producto, almacen, 2m, 5m, origen);
+                return r.EsCorrecto ? "ok" : r.Error!.Codigo;
+            }
+            catch (MySqlException)
+            {
+                return "abortada";
+            }
+        }
+
+        var resultados = await Task.WhenAll(Enumerable.Range(0, 40).Select(i => Intenta(i % 2 == 0 ? a : b)));
 
         Assert.Equal(1, await e.ContarAsync("inv_movimiento"));
-        Assert.Equal(1, resultados.Select(r => r.EsCorrecto ? "ok" : r.Error!.Codigo).Distinct().Count(c => c == "ok"));
-        Assert.All(resultados.Where(r => !r.EsCorrecto), r => Assert.Equal("inv.movimiento.origen_con_datos_distintos", r.Error!.Codigo));
+        Assert.Contains("ok", resultados);
+        Assert.All(resultados.Where(r => r != "ok"), r => Assert.Contains(r, new[] { "inv.movimiento.origen_con_datos_distintos", "abortada" }));
         Assert.Equal(2m, (await e.ExistenciaAsync(a, almacen)) + (await e.ExistenciaAsync(b, almacen)));
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }

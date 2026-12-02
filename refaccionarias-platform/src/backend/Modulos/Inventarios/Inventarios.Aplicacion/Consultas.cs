@@ -289,7 +289,7 @@ public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, 
             return Resultado.Fallo<ValuacionDto>(ErroresInventarios.PermisoDenegado());
         }
 
-        var corte = soloFecha ? new DateTimeOffset(fecha.UtcDateTime.Date.AddDays(1), TimeSpan.Zero) : fecha;
+        var corte = soloFecha ? new DateTimeOffset(fecha.UtcDateTime.Date.AddDays(1), TimeSpan.Zero) : fecha.AddMilliseconds(1);
         if (fecha > reloj.Ahora && (!soloFecha || fecha.UtcDateTime.Date > reloj.Ahora.UtcDateTime.Date))
         {
             return Resultado.Fallo<ValuacionDto>(ErroresInventarios.DatoInvalido("fecha", "No puede ser futura."));
