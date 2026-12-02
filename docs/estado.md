@@ -16,8 +16,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-031 Inventarios en el servidor (encadenada sobre IT-028) | programador-1 | `iter/IT-031-inv-servidor` | `/root/wt/IT-031` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
-| IT-030 Inventarios en la interfaz (encadenada sobre IT-029) | programador-2 | `iter/IT-030-inv-ui` | `/root/wt/IT-030` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
-| IT-032 Catálogo automotriz en la interfaz (encadenada sobre IT-030) | programador-2 | `iter/IT-032-aut-ui` | `/root/wt/IT-032` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 | IT-033 Venta de mostrador y caja en la interfaz (encadenada sobre IT-032) | programador-2 | `iter/IT-033-ven-pos-ui` | `/root/wt/IT-033` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
@@ -53,6 +51,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-027 Restauración a prueba de bases con datos | programador-2 | Integrada (pull request 28), en 1 ciclo de revisión | 2026-12-02 |
 | IT-028 Cierre de TER y CAT en el servidor | programador-1 | Integrada (pull request 30), tras 2 ciclos de revisión | 2026-12-02 |
 | IT-029 Cierre de TER y CAT en la interfaz | programador-2 | Integrada (pull request 29), tras 2 ciclos de revisión | 2026-12-02 |
+| IT-030 Inventarios en la interfaz | programador-2 | Integrada (pull request 31); bandera `inv` apagada hasta IT-031 | 2026-12-02 |
+| IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 
 ## Cola
 
