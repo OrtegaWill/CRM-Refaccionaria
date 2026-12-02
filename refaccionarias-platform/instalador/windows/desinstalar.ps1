@@ -21,6 +21,8 @@ if (Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue) {
     Stop-Service -Name $NombreServicio -Force -ErrorAction SilentlyContinue
     & sc.exe delete $NombreServicio | Out-Null
 }
+$tareaRespaldo = Get-ScheduledTask -TaskName "$NombreServicio-respaldo" -ErrorAction SilentlyContinue
+if ($tareaRespaldo) { Unregister-ScheduledTask -TaskName "$NombreServicio-respaldo" -Confirm:$false }
 $mysqlSvc = "$NombreServicio-mysql"
 if (Get-Service -Name $mysqlSvc -ErrorAction SilentlyContinue) {
     Stop-Service -Name $mysqlSvc -Force -ErrorAction SilentlyContinue
@@ -37,8 +39,8 @@ if ($BorrarTodo) {
     }
     Write-Host "Se borró todo: $Carpeta."
 } else {
-    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
-    foreach ($x in @('comando.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
+    foreach ($x in @('servidor', 'wwwroot', 'migraciones', 'previa', 'lib')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Recurse -Force $r } }
+    foreach ($x in @('comando.ps1', 'respaldo.ps1', 'VERSION', 'HUELLA')) { $r = Join-Path $Carpeta $x; if (Test-Path $r) { Remove-Item -Force $r } }
     Write-Host "Servicios y regla de cortafuegos quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $Carpeta."
     Write-Host 'Para volver a instalar, corra instalar.ps1 con la misma carpeta.'
 }

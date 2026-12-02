@@ -170,3 +170,149 @@ function Obtener-Https([string]$Nombre, [int]$Puerto, [string]$Ruta, [string]$Ar
     $ca = Certificado-DePem $ArchivoAutoridad
     return [Plataforma.VerificadorHttps]::Obtener($Nombre, $Puerto, $Ruta, $ca)
 }
+
+# ---- Respaldos (SPEC-INS-001 §2.1): lo que comparten el respaldo previo a una actualización y el respaldo programado.
+# Volcado completo (con rutinas, disparadores y eventos) comprimido en Destino (.sql.gz). Credenciales por archivo CNF. Devuelve $true si salió bien.
+function Volcar-Base([string]$Cnf, [string]$Mysqldump, [string]$Base, [string]$Destino) {
+    $sql = [IO.Path]::ChangeExtension($Destino, $null).TrimEnd('.') + '.parcial.sql'
+    $r = Invoke-Nativo $Mysqldump @("--defaults-extra-file=$Cnf", '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$sql", $Base)
+    if ($r.Codigo -ne 0 -or -not (Test-Path -LiteralPath $sql) -or (Get-Item -LiteralPath $sql).Length -eq 0) {
+        if (Test-Path -LiteralPath $sql) { Remove-Item -LiteralPath $sql -Force }
+        return $false
+    }
+    $ent = [IO.File]::OpenRead($sql); $sal = [IO.File]::Create($Destino)
+    try {
+        $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress); $ent.CopyTo($z); $z.Close()
+    } finally { $ent.Dispose(); $sal.Dispose(); Remove-Item -LiteralPath $sql -Force }
+    return $true
+}
+# Recrea la base vacía y carga el volcado .sql.gz. Credenciales por archivo CNF; Temporal es una carpeta protegida para el SQL descomprimido.
+function Cargar-Base([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Gz, [string]$Temporal) {
+    $sql = Join-Path $Temporal ('carga-' + [Guid]::NewGuid().ToString('N') + '.sql')
+    $ent = [IO.File]::OpenRead($Gz); $sal = [IO.File]::Create($sql)
+    try { $z = New-Object IO.Compression.GZipStream($ent, [IO.Compression.CompressionMode]::Decompress); $z.CopyTo($sal); $z.Close() }
+    finally { $sal.Dispose(); $ent.Dispose() }
+    try {
+        $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-e', "DROP DATABASE IF EXISTS ``$Base``; CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
+        if ($r.Codigo -ne 0) { return $false }
+        $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', $Base, '-e', ('source ' + $sql.Replace('\', '/')))
+        return ($r.Codigo -eq 0)
+    } finally { Remove-Item -LiteralPath $sql -Force -ErrorAction SilentlyContinue }
+}
+# ---- Mismo volumen (SPEC-INS-001 §2.1): se compara el volumen REAL, no la letra. Resuelve uniones (junction), vínculos simbólicos, "subst",
+# carpetas montadas (un disco montado en C:\datos), unidades de red que en realidad apuntan a este equipo y rutas como \\localhost\c$.
+if (-not ('Plataforma.Volumenes' -as [type])) {
+    Add-Type -TypeDefinition @"
+using System;
+using System.IO;
+using System.Runtime.InteropServices;
+using System.Text;
+using Microsoft.Win32.SafeHandles;
+namespace Plataforma {
+    public static class Volumenes {
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern SafeFileHandle CreateFile(string nombre, uint acceso, uint compartir, IntPtr seguridad, uint disposicion, uint banderas, IntPtr plantilla);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern uint GetFinalPathNameByHandle(SafeFileHandle h, StringBuilder sb, uint largo, uint banderas);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool GetVolumePathName(string archivo, StringBuilder sb, uint largo);
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        static extern bool GetVolumeNameForVolumeMountPoint(string puntoMontaje, StringBuilder sb, uint largo);
+
+        // Ruta final real de una carpeta existente (sin uniones, vínculos ni subst), sin el prefijo \\?\ .
+        public static string RutaFinal(string ruta) {
+            using (SafeFileHandle h = CreateFile(ruta, 0, 7, IntPtr.Zero, 3, 0x02000000, IntPtr.Zero)) {
+                if (h.IsInvalid) throw new IOException("No se pudo abrir " + ruta + " (error " + Marshal.GetLastWin32Error() + ")");
+                StringBuilder sb = new StringBuilder(2048);
+                uint n = GetFinalPathNameByHandle(h, sb, 2048, 0);
+                if (n == 0 || n > 2048) throw new IOException("No se pudo resolver " + ruta);
+                string r = sb.ToString();
+                if (r.StartsWith(@"\\?\UNC\")) return @"\\" + r.Substring(8);
+                if (r.StartsWith(@"\\?\")) return r.Substring(4);
+                return r;
+            }
+        }
+        // Identidad del volumen que contiene una ruta local ya resuelta: su GUID de volumen (o el punto de montaje si no lo tiene).
+        public static string Volumen(string rutaFinal) {
+            StringBuilder punto = new StringBuilder(2048);
+            if (!GetVolumePathName(rutaFinal, punto, 2048)) throw new IOException("No se pudo ubicar el volumen de " + rutaFinal);
+            StringBuilder guid = new StringBuilder(64);
+            string mp = punto.ToString();
+            if (!mp.EndsWith(@"\")) mp += @"\";
+            if (GetVolumeNameForVolumeMountPoint(mp, guid, 64)) return "volumen:" + guid.ToString().ToLowerInvariant();
+            return "punto:" + mp.ToLowerInvariant();
+        }
+    }
+}
+"@
+}
+# Una ruta \\equipo\recurso\... que en realidad es de ESTE equipo se convierte en su ruta local (C$ y demás recursos compartidos locales).
+function Ruta-DeEsteEquipo([string]$Ruta) {
+    $m = [regex]::Match($Ruta, '^\\\\(?<h>[^\\]+)\\(?<s>[^\\]+)(?<r>(\\.*)?)$')
+    if (-not $m.Success) { return $Ruta }
+    $h = $m.Groups['h'].Value.ToLowerInvariant(); $local = @('localhost', '127.0.0.1', '::1', '[::1]', $env:COMPUTERNAME.ToLowerInvariant(), [Net.Dns]::GetHostName().ToLowerInvariant())
+    $esLocal = $local -contains $h
+    if (-not $esLocal) {
+        try { $ips = [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | ForEach-Object { $_.ToString().ToLowerInvariant() }; $esLocal = $ips -contains $h } catch { $esLocal = $false }
+    }
+    if (-not $esLocal) { return $Ruta }
+    $recurso = $m.Groups['s'].Value
+    if ($recurso -match '^[A-Za-z]\$$') { return ($recurso.Substring(0, 1) + ':' + $m.Groups['r'].Value + '\') }
+    $c = Get-CimInstance Win32_Share -Filter ("Name='" + $recurso.Replace("'", "''") + "'") -ErrorAction SilentlyContinue
+    if ($c -and $c.Path) { return ($c.Path.TrimEnd('\') + $m.Groups['r'].Value + '\') }
+    return $Ruta
+}
+# Identidad del volumen real de una ruta (existente o con un ancestro existente).
+function Identidad-Volumen([string]$Ruta) {
+    $p = $Ruta
+    while ($p -and -not (Test-Path -LiteralPath $p)) { $p = Split-Path -Parent $p }
+    if (-not $p) { throw "No existe ninguna parte de la ruta $Ruta" }
+    for ($i = 0; $i -lt 6; $i++) {
+        $p = Ruta-DeEsteEquipo $p
+        $final = [Plataforma.Volumenes]::RutaFinal($p)
+        $traducida = Ruta-DeEsteEquipo $final
+        if ($traducida -ne $final) { $p = $traducida; continue }
+        if ($final.StartsWith('\\')) {   # un recurso de red de verdad: la identidad es \\servidor\recurso
+            $partes = $final.TrimStart('\').Split('\')
+            return ('red:\\' + $partes[0] + '\' + $partes[1]).ToLowerInvariant()
+        }
+        return [Plataforma.Volumenes]::Volumen($final)
+    }
+    throw "No se pudo resolver el volumen de $Ruta"
+}
+# $true si las dos rutas están en el mismo volumen real. Si no se puede resolver alguna, se responde $true (se niega lo dudoso).
+function Mismo-Volumen([string]$A, [string]$B) {
+    try { return ((Identidad-Volumen $A) -ceq (Identidad-Volumen $B)) } catch { return $true }
+}
+
+# ---- Nombres y conservación de los respaldos: plataforma-<servicio>-<sucursal>-AAAAMMDD-HHMMSS.respaldo; todo se calcula por servicio y sucursal.
+$script:MinimoRespaldos = 7   # la conservación deja siempre al menos estos respaldos recientes, pasen o no de los días: protege de un salto del reloj
+function Sucursal-ParaArchivo([string]$Codigo) { return ($Codigo -replace '[^A-Za-z0-9_]', '_') }
+# Respaldos válidos de ese servicio y sucursal, del más viejo al más reciente. El nombre se ancla con el servicio y la sucursal ESCAPADOS.
+function Listar-Respaldos([string]$Destino, [string]$Servicio, [string]$Sucursal) {
+    $patron = '^' + [regex]::Escape("plataforma-$Servicio-$Sucursal-") + '\d{8}-\d{6}\.respaldo$'
+    return @(Get-ChildItem -LiteralPath $Destino -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -cmatch $patron } | Sort-Object { $_.Name })
+}
+# Borra los de más de Dias días (por la fecha del nombre) que no estén entre los Minimo más recientes; devuelve cuántos borró.
+function Aplicar-Conservacion([string]$Destino, [string]$Servicio, [string]$Sucursal, [int]$Dias, [int]$Minimo) {
+    $limite = [DateTime]::UtcNow.AddDays(-$Dias).ToString('yyyyMMdd-HHmmss')
+    $todos = Listar-Respaldos $Destino $Servicio $Sucursal
+    $borrados = 0
+    for ($i = 0; $i -lt $todos.Count - $Minimo; $i++) {
+        $nombre = $todos[$i].Name
+        $marca = $nombre.Substring($nombre.Length - 24, 15)
+        if ([string]::CompareOrdinal($marca, $limite) -lt 0) { Remove-Item -LiteralPath $todos[$i].FullName -Force; $borrados++ }
+    }
+    return $borrados
+}
+# $true si la versión A es estrictamente menor que B (orden natural de números y letras; "1.0" < "1.0-ci.1").
+function Version-Menor([string]$A, [string]$B) {
+    if ($A -ceq $B) { return $false }
+    $ta = @([regex]::Matches($A, '\d+|\D+') | ForEach-Object { $_.Value }); $tb = @([regex]::Matches($B, '\d+|\D+') | ForEach-Object { $_.Value })
+    for ($i = 0; $i -lt [Math]::Min($ta.Count, $tb.Count); $i++) {
+        if ($ta[$i] -ceq $tb[$i]) { continue }
+        if ($ta[$i] -match '^\d+$' -and $tb[$i] -match '^\d+$') { return ([decimal]$ta[$i] -lt [decimal]$tb[$i]) }
+        return ([string]::CompareOrdinal($ta[$i], $tb[$i]) -lt 0)
+    }
+    return ($ta.Count -lt $tb.Count)
+}
