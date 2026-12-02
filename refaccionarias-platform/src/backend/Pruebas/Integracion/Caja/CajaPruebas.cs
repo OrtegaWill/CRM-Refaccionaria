@@ -95,7 +95,14 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         // Quien autoriza diferencias sí lo ve; el cajero no, ni siquiera con otra ruta.
         var supervisor = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
         Assert.Equal(777.77m + 1234.56m, supervisor.Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo"));
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/arqueo", m.Supervisor, new { arqueoId = Guid.CreateVersion7(), declarado = Array.Empty<object>() })).Estado - 0);
+
+        // En su propio turno, quien autoriza diferencias recibe además el esperado y la diferencia del arqueo.
+        var turnoDelSupervisor = await e.TurnoAsync(m.Supervisor, await e.CajaAsync(m.Admin, "C2"), 40m);
+        var suyo = await e.PublicarAsync($"/api/v1/pos/turnos/{turnoDelSupervisor}/arqueo", m.Supervisor, new { arqueoId = Guid.CreateVersion7(), declarado = new[] { new { formaPagoId = "efectivo", importe = 35m } } });
+        Assert.Equal(HttpStatusCode.Created, suyo.Estado);
+        Assert.Equal(40m, suyo.Cuerpo.GetProperty("esperado").Importe("efectivo"));
+        Assert.Equal(-5m, suyo.Cuerpo.GetProperty("diferencia").Importe("efectivo"));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, (await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/arqueo", m.Supervisor, new { arqueoId = Guid.CreateVersion7(), declarado = Array.Empty<object>() })).Estado);
     }
 
     [Fact(Timeout = 240_000)]
@@ -144,7 +151,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         // Cuenta otra vez con otra diferencia: otra solicitud; se aprueba solo la segunda.
         var segunda = await e.CorteAsync(m.Cajero, turno, 1, 99m);
         Assert.NotEqual(pide.Propiedad("solicitudId"), segunda.Propiedad("solicitudId"));
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{segunda.Propiedad("solicitudId")}/aprobar", m.Supervisor, new { })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{segunda.Propiedad("solicitudId")}/aprobar", m.Supervisor, new { motivo = "Se recontó el cajón" })).Estado);
         Assert.Equal("core.autorizacion.no_valida", (await e.CorteAsync(m.Cajero, turno, 1, 100.01m, autorizacion: Guid.Parse(segunda.Propiedad("solicitudId")!))).Codigo);
         var cierre = await e.CorteAsync(m.Cajero, turno, 1, 99m, autorizacion: Guid.Parse(segunda.Propiedad("solicitudId")!));
         Assert.Equal(HttpStatusCode.Created, cierre.Estado);
@@ -302,7 +309,8 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(HttpStatusCode.NotFound, (await e.ReemplazarAsync($"/api/v1/pos/cajas/{ajena}", m.Admin, new { nombre = "Hackeada", version = 1 })).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.PublicarAsync("/api/v1/pos/turnos", m.Otro, new { cajaId = ajena, fondoInicial = 0m })).Estado);
         Assert.Equal(2, (await e.ObtenerAsync("/api/v1/pos/cajas", m.Admin)).Cuerpo.GetProperty("total").GetInt32());
-        Assert.Equal(3, await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'pos.caja.%'") - 0);
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.caja.registrada'"));
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.caja.actualizada'"));
     }
 
     [Fact(Timeout = 240_000)]
