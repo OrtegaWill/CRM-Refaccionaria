@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: integradas IT-021 (`eeeedbb`) e IT-022 (instalador). **Ola IT-021 e IT-022 lista para el aprobador,** con una demo de instalación completa. En curso: IT-023 (programador-1, TER y CAT en el servidor) e IT-024 (programador-2, TER y CAT en la interfaz). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-021 (`eeeedbb`) e IT-022 (`773fae8`) integradas y aceptadas por el aprobador de la ola; **falta la aceptación de Ortega**. C2 y C3 cumplidas; C1 (CI del servidor en main) por confirmar. IT-023 (programador-1, pull request 25 en borrador) en recta final. IT-024 (pull request 24, `d33aeea`) entregada; se revisa en paquete con IT-023 (DEC-107). Al terminar IT-023, las skills de DEC-118. Datos pendientes de Ortega o Eliseo: metas de respaldo (DP-23), motivos, divisiones territoriales y PAC. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -268,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (117 decisiones, DEC-001 a DEC-117).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (118 decisiones, DEC-001 a DEC-118).
 
 ### CONFIRMADO o APROBADO
 
