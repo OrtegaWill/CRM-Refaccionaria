@@ -218,3 +218,58 @@ export async function elegirVehiculoPorDialogo(
   await asentar(f);
   await elegirOpcion(() => asentar(f), capa(), 'Motor', motor);
 }
+
+export const APLICACION_A = {
+  id: 'ap-1',
+  parteReferenciaId: 'p-1',
+  parte: { numero: 'PRUEBA-0001', descripcion: 'Parte de referencia de prueba' },
+  configuracionId: 'cf-1',
+  configuracion: { marca: 'Marca de prueba', modelo: 'Modelo de prueba', anio: 2020, motor: 'Motor de prueba 1.0', region: 'MX' },
+  posicion: 'delantera',
+  lado: 'ambos',
+  nota: null,
+  fuente: 'Fuente de prueba',
+  estado: 'vigente',
+  revisada: false,
+  revisadaPor: null,
+  revisadaEn: null,
+  versionCatalogoId: null,
+  origen: 'empresa',
+  version: 3,
+  creadoEn: '2026-12-01T10:00:00-06:00',
+};
+
+export const CRUCE_A = {
+  id: 'rc-1',
+  numeroOrigen: 'ORIG-001',
+  numeroOrigenNormalizado: 'ORIG001',
+  numeroDestino: 'DEST-002',
+  numeroDestinoNormalizado: 'DEST002',
+  tipo: 'sustitucion',
+  direccion: 'origenADestino',
+  nota: null,
+  fuente: 'Fuente de prueba',
+  estado: 'vigente',
+  versionCatalogoId: null,
+  origen: 'empresa',
+  version: 2,
+};
+
+export const VERSION_A = {
+  id: 'v-1',
+  numero: 3,
+  estado: 'validada',
+  nombreArchivo: 'paquete-prueba.csv',
+  hash: 'h1',
+  totalFilas: 10,
+  filasProcesadas: 10,
+  filasConError: 0,
+  resumen: { aplicaciones: { creados: 8, actualizados: 1, sinCambio: 1, retirados: 0 } },
+  errores: [],
+  creadoPor: { id: 'u-1', nombre: 'Usuaria de prueba' },
+  creadoEn: '2026-12-01T10:00:00-06:00',
+  validadaEn: '2026-12-01T10:05:00-06:00',
+  activadaEn: null,
+  origen: 'empresa',
+  version: 4,
+};
