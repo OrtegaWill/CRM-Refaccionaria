@@ -144,7 +144,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`POST /core/avisos/{id}/leer`:** responde 204.
 
 **Respaldo**
-- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje }`. El semáforo está en rojo si el respaldo falló o tiene más de 24 horas (§8).
+- **`GET /core/respaldos/estado`:** `{ ultimoRespaldoEn, resultado: "correcto"|"fallido"|"sin-respaldo", semaforo: "verde"|"rojo", discoUsoPorcentaje }`. El semáforo está en rojo si el respaldo falló o tiene más de 26 horas (§8, SC-012).
 - **Permiso:** `core.respaldo.consultar`, con alcance de empresa.
 
 **Permisos nuevos de CORE** (se declaran por módulo, como en IT-018):
@@ -209,7 +209,7 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 
 - Autorización vencida: la operación original vuelve a pedirla.
 - Tarea programada fallida: registro, reintento según su política y aviso al administrador.
-- Respaldo fallido o con más de 24 horas: aviso y estado en rojo.
+- Respaldo fallido o con más de 26 horas: aviso y estado en rojo (SC-012: las 2 horas de margen evitan una alerta falsa cuando el respaldo diario tarda más que el anterior).
 - Disco sobre 85 %: aviso; al 95 % se rechaza la carga de archivos nuevos, no la operación.
 
 ## 9. Seguridad
@@ -238,7 +238,7 @@ Integración: autorización por tercero, rechazo, autoautorización impedida, l�
 Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
 
 1. ¿Se permite la autoautorización en sucursales con un solo responsable? Parámetro apagado por defecto.
-2. Metas de respaldo y recuperación (DP-23).
+2. ~~Metas de respaldo (DP-23)~~ **Resuelta (DEC-121):** diario, conservado 2 semanas. El tiempo máximo de recuperación (NFR-RES-04, 4 horas) sigue como meta provisional.
 3. Plazo de conservación de la bitácora.
 
 ## 13. Aprobación

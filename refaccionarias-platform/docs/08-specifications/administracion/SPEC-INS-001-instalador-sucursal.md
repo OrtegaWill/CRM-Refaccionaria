@@ -41,7 +41,17 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
 **No incluye:**
 - actualización automática desde el central (V1);
 - consola central (V1);
-- respaldo programado completo y sus metas (DP-23, pendiente). Aquí solo se hace el respaldo previo a la actualización.
+- respaldo incremental o réplica en línea.
+
+### 2.1 Respaldo programado (SC-012, DEC-121)
+
+- **Contenido:** base de datos, archivos adjuntos, configuración y secretos.
+- **Frecuencia y conservación:** uno completo al día, a una hora configurable (02:00 por omisión), conservado 14 días. Nunca se borra el último respaldo correcto, aunque sea más viejo.
+- **Destino:** una carpeta configurable en **otra unidad de disco**, en un disco externo o en un recurso de red. El instalador comprueba que no sea el mismo volumen que los datos y, si lo es, se niega.
+- **Cifrado** (NFR-PRO-03): con una **clave de recuperación** que la instalación genera y muestra una sola vez. Se guarda fuera del servidor: sin ella, un respaldo no se puede restaurar en otro equipo.
+- **Verificación:** al terminar, se comprueba que el respaldo se puede descifrar y que está completo. Solo entonces cuenta como correcto.
+- **Registro:** el resultado se informa al servidor con `registrar-respaldo`, que alimenta el semáforo. Si el destino no está disponible, se registra como fallido.
+- **Restauración:** un guion por sistema que recupera en un equipo nuevo con el paquete, el respaldo y la clave, y verifica la salud al terminar.
 
 ## 3. Requisitos y reglas
 

@@ -85,10 +85,10 @@ Diferencia entre bitácora y registro técnico: la bitácora es dato de negocio 
 | Elemento | Diseño |
 |---|---|
 | Qué se respalda | Base de datos, archivos, configuración y secretos cifrados |
-| Frecuencia | Completo diario; incremental cada hora en horario de operación (metas provisionales, DP-23) |
+| Frecuencia | Completo diario, conservado 2 semanas (DEC-121) |
 | Destinos | Disco o equipo local distinto del servidor, y copia externa cifrada |
 | Verificación | Cada respaldo se valida al terminar; restauración completa de prueba antes de cada liberación y cada trimestre |
-| Visibilidad | Estado del último respaldo en la pantalla del administrador; alerta si falla o tiene más de 24 horas |
+| Visibilidad | Estado del último respaldo en la pantalla del administrador; alerta si falla o tiene más de 26 horas (SC-012) |
 | Restauración | Procedimiento documentado; al terminar: verificación de saldos, de folios y de la cola de timbrado |
 
 ## 7. Monitoreo
