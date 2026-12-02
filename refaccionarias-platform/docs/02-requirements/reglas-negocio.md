@@ -56,7 +56,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-CAT-004 | Un producto o servicio con operaciones no se elimina; se desactiva o se marca descontinuado o sustituido | G | D-01 §7.1 | CONFIRMADO |
 | BR-CAT-005 | Un servicio o un concepto comercial no maneja existencias ni genera movimientos de inventario | G | Análisis | PROPUESTO |
 | BR-CAT-006 | Los importes se redondean a dos decimales por línea y el total debe ser reconciliable con el comprobante fiscal | G | D-05 §5 | CONFIRMADO |
-| BR-CAT-007 | La forma de expresar el precio (impuesto incluido o desglosado) es una sola por empresa y es consistente en cotización, venta y factura | G | D-05 §5 | CONFIRMADO |
+| BR-CAT-007 | La forma de expresar el precio (impuesto incluido o desglosado) es por lista de precios, con el valor de la empresa por omisión (DEC-116 y DEC-125; SC-015), y es consistente en cotización, venta y factura: un documento usa una sola lista y guarda su copia | G | D-05 §5 | CONFIRMADO |
 
 ## 5. Inventarios (INV)
 

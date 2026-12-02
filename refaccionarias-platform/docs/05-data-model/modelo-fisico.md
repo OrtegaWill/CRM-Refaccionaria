@@ -59,8 +59,26 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
 | `fis_comprobante_documento` | `documento_venta_id, tipo_comprobante` entre comprobantes vigentes | BR-FIS-002 |
 | `tal_entrega_refaccion` | `movimiento_id` | Un movimiento por entrega |
-| `ven_documento` | `origen_tipo, origen_id, clase` cuando el origen es una orden | BR-TAL-012 |
-| `pos_turno` | Un turno abierto por caja | BR-POS-005 |
+| `ven_documento` | `origen_tipo, origen_id, clase` cuando el origen no es una cotización (una cotización se convierte en varios documentos) | BR-TAL-012 |
+| `ven_documento`, `ven_documento_linea` | `id`, que genera la terminal (`documentoId`, `lineaId`) | Impide el duplicado aunque cambie la clave de idempotencia (SC-015) |
+| `ven_documento_linea_impuesto` | `linea_id, clave` | Un impuesto una vez por línea |
+| `ven_documento_linea_autorizacion` | `linea_id, autorizacion_id` | El precio y el margen comparten acción |
+| `ven_cotizacion`, `ven_cancelacion`, `ven_devolucion`, `ven_anticipo`, `ven_anticipo_aplicacion` | `id`, que genera la terminal (`cotizacionId`, `cancelacionId`, `devolucionId`, `anticipoId`, `aplicacionId`) | Un identificador ya usado responde 409 con el registro (SC-016) |
+| `ven_cotizacion`, `ven_devolucion`, `ven_anticipo` | `sucursal_id, folio_serie, folio_numero` | BR-CORE-006 |
+| `ven_cancelacion` | `documento_id` | Un documento se cancela una vez |
+| `ven_devolucion_linea` | `devolucion_id, linea_id` | Una línea una vez por devolución |
+| `pos_pago`, `pos_movimiento_caja`, `pos_corte`, `fin_abono` | `id`, que genera la terminal (`pagoId`, `movimientoId`, `arqueoId` y `corteId`, `abonoId`) | Un reintento con otra clave no duplica dinero |
+| `pos_caja` | `sucursal_id, clave`; `sucursal_id, dispositivo_id` | Una PC en una sola caja; los nulos no chocan |
+| `pos_turno` | Un turno abierto por caja y uno por usuario (dos columnas generadas) | BR-POS-005 |
+| `pos_corte` | Un corte vigente por turno (columna generada) | BR-POS-003 y BR-POS-004 |
+| `pos_corte_forma` | `corte_id, forma_pago_id` | Una fila por forma |
+| `fin_linea_credito` | `empresa_id, tercero_id` | BR-FIN-001: una línea por cliente |
+| `fin_documento_cobrar` | `documento_venta_id` | Un documento por cobrar por documento de venta |
+| `fin_abono_aplicacion` | `compensa_a_id` | Una reversa por aplicación |
+| `fin_saldo_favor` | `origen_tipo, origen_id` | Registrar el saldo es idempotente por origen |
+| `com_compra` | `sucursal_id, proveedor_id, documento_proveedor` entre las no canceladas (columna generada) |
+| `com_producto_proveedor` | `empresa_id, proveedor_id, concepto_id`; `empresa_id, proveedor_id, codigo_proveedor`; un principal por concepto (columna generada) | FR-COM-001 |
+| `com_recepcion`, `com_devolucion`, `com_compra` | `id` (`recepcionId`, `devolucionId`, `compraId`, que genera la terminal) y `sucursal_id, folio_serie, folio_numero` | Un reintento con otra clave responde 409 |
 | `ter_unidad_propietario` | Un propietario vigente por unidad | BR-TER-004 |
 | `cat_concepto` | `empresa_id, codigo` | BR-CAT-001 |
 | `syn_bandeja_salida` | `sucursal_id, secuencia` | Orden de eventos |
@@ -82,7 +100,23 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Documentos de un cliente | `ven_documento (cliente_id, creado_en)` |
 | Ventas del día | `ven_documento (sucursal_id, creado_en)` |
 | Pagos de un turno | `pos_pago (turno_id)` |
+| Pagos de un documento y reembolsos de un pago | `pos_pago (pagado_tipo, pagado_id)`, `pos_pago (compensa_a_id)` |
+| Pendientes de cobro | `ven_documento (sucursal_id, estado, saldo_por_pagar, creado_en)` |
+| Línea de venta de un documento | `ven_documento_linea (documento_id)` |
+| Cotizaciones por vencer y de un cliente | `ven_cotizacion (sucursal_id, estado, vigente_hasta)`, `ven_cotizacion (cliente_id, creado_en)` |
+| Devoluciones de un documento | `ven_devolucion (documento_id)` |
+| Anticipos con saldo de un cliente | `ven_anticipo (cliente_id, creado_en)`; `ven_anticipo_aplicacion (anticipo_id)` |
+| Descuentos vigentes | `ven_regla_descuento (empresa_id, tipo, activa, vigente_desde)` |
+| Turnos y movimientos de caja | `pos_turno (caja_id, estado, abierto_en)`, `pos_movimiento_caja (turno_id)`, `pos_corte (turno_id)` |
 | Saldos por cobrar | `fin_documento_cobrar (tercero_id, saldo)` |
+| Documentos por cobrar por vencimiento | `fin_documento_cobrar (empresa_id, tercero_id, vence)` |
+| Aplicaciones de un documento por cobrar y por origen | `fin_abono_aplicacion (documento_cobrar_id)`, `fin_abono_aplicacion (origen_tipo, origen_id)` |
+| Abonos y saldos a favor de un cliente | `fin_abono (tercero_id, creado_en)`, `fin_saldo_favor (tercero_id, saldo, creado_en)`, `fin_saldo_favor_aplicacion (saldo_favor_id)` |
+| Compras pendientes de recibir | `com_compra (sucursal_id, estado, creado_en)` |
+| Compras de un proveedor | `com_compra (proveedor_id, creado_en)` |
+| Recepciones de una compra | `com_recepcion (compra_id)`, `com_recepcion_linea (compra_linea_id)` |
+| Devoluciones de una recepción | `com_devolucion (recepcion_id)`, `com_devolucion_linea (recepcion_linea_id)` |
+| Historial de costo | `com_costo_historial (proveedor_id, concepto_id, creado_en)` |
 | Tablero del taller | `tal_orden (sucursal_id, estado, fecha_prometida)` |
 | Expediente de una unidad | `tal_orden (unidad_id, creado_en)` |
 | Tareas de un responsable | `crm_tarea (responsable_id, estado, fecha_compromiso)` |
@@ -102,17 +136,18 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Registros editables (maestras, documentos en borrador, órdenes) | Columna `version`; la actualización exige la versión leída |
 | Saldo de inventario | Bloqueo de la fila de `inv_saldo` dentro de la transacción; siempre en orden de identificador para evitar bloqueos mutuos |
 | Serie de folios | Bloqueo de la fila de `core_serie_folio` |
-| Turno de caja | Bloqueo de la fila de `pos_turno` al cerrar |
+| Turno de caja | Bloqueo de la fila de `pos_turno` al cerrar (`FOR UPDATE`); los cobros y reembolsos la toman con `FOR SHARE` |
+| Flujos de dinero (venta, cancelación, devolución, abono, compra) | Un mismo orden de bloqueo para evitar interbloqueos: turno, documento de venta, anticipos, `inv_costo` y `inv_saldo`, línea de crédito, documentos por cobrar y saldos a favor, folio, inserciones (SPEC-VEN-003 §5.1). Una compra se bloquea antes que INV (SPEC-COM-001 §5.1) |
 | Aislamiento de transacciones | Lectura confirmada como nivel por defecto; los bloqueos explícitos cubren lo que exige más |
 
 ## 8. Volumen y conservación
 
 | Tabla | Crecimiento | Tratamiento |
 |---|---|---|
-| `inv_movimiento`, `ven_documento_linea`, `pos_pago` | Permanente | Sin purga. Si el volumen lo exige, partición por año |
+| `inv_movimiento`, `ven_documento_linea`, `pos_pago`, `fin_abono_aplicacion` | Permanente | Sin purga. Si el volumen lo exige, partición por año |
 | `core_bitacora` | Permanente | Archivo anual después de 5 años (NFR-AUD-02) |
 | `syn_bandeja_salida` | Alto | Purga de enviados con más de N días; en instalaciones sin central, purga por antigüedad |
-| `core_idempotencia` | Alto | Purga a los 7 días |
+| `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
 | `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |
 
