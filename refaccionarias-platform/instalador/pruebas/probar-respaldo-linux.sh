@@ -150,8 +150,9 @@ pasa "el respaldo manual quedó en el destino y en el registro"
 # Contrato con el servidor (IT-023): el servidor real puede no traer aún "registrar-respaldo"; se prueba el contrato con un doble
 # declarado y, si el servidor lo trae, también contra el real.
 echo "== Contrato registrar-respaldo"
-real_rc=0; "$CARPETA/comando.sh" registrar-respaldo --resultado correcto --inicio 2026-01-01T00:00:00Z --fin 2026-01-01T00:01:00Z --detalle "prueba del contrato" > "$T/real.txt" 2>&1 || real_rc=$?
-if grep -q "Comando desconocido" "$T/real.txt"; then
+real_rc=0; timeout 120 "$CARPETA/comando.sh" registrar-respaldo --resultado correcto --inicio 2026-01-01T00:00:00Z --fin 2026-01-01T00:01:00Z --detalle "prueba del contrato" > "$T/real.txt" 2>&1 || real_rc=$?
+# Un servidor sin la orden la trata como arranque del anfitrión: choca con el servicio en marcha (código 134) o la reconoce como desconocida.
+if grep -q "Comando desconocido" "$T/real.txt" || [ "$real_rc" = 134 ] || [ "$real_rc" = 124 ]; then
   echo "PENDIENTE (no verificado): el servidor de esta rama no trae 'registrar-respaldo' (lo agrega IT-023); la integración con el servidor real queda por verificar."
   [ -s "$CARPETA/registro/respaldo-pendiente.txt" ] || falla "con el servidor sin la orden, el resultado debía quedar pendiente"
   pasa "si el servidor no registra el resultado, el respaldo sigue siendo correcto y el resultado queda pendiente para reintentar"

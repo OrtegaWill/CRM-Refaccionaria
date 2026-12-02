@@ -46,7 +46,8 @@ trap limpiar EXIT
 PENDIENTE="$CARPETA/registro/respaldo-pendiente.txt"
 informar() {  # resultado inicio fin detalle
   local rc=0
-  "$CARPETA/comando.sh" registrar-respaldo --resultado "$1" --inicio "$2" --fin "$3" --detalle "$4" > /dev/null 2>&1 || rc=$?
+  # Con tope de tiempo: un servidor que no conozca la orden arrancaría como servicio y no terminaría.
+  timeout 120 "$CARPETA/comando.sh" registrar-respaldo --resultado "$1" --inicio "$2" --fin "$3" --detalle "$4" > /dev/null 2>&1 || rc=$?
   if [ "$rc" -ne 0 ]; then
     registrar "No se pudo informar el resultado al servidor (código $rc); queda pendiente."
     ( umask 077; printf '%s\t%s\t%s\t%s\n' "$1" "$2" "$3" "$4" > "$PENDIENTE" )

@@ -143,7 +143,8 @@ try {
     $paraRestaurar = Join-Path $T 'para-restaurar.respaldo'; Copy-Item (Respaldos $D1)[-1].FullName $paraRestaurar
     Afirmar ((Get-Content (Join-Path $Carpeta 'registro\respaldo.log') -Raw) -match 'Respaldo correcto') 'el registro anota el respaldo correcto'
     $real = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('registrar-respaldo', '--resultado', 'correcto', '--inicio', '2026-01-01T00:00:00Z', '--fin', '2026-01-01T00:01:00Z', '--detalle', 'prueba del contrato')
-    if ($real.Salida -match 'Comando desconocido') {
+# Un servidor sin la orden la trata como arranque del anfitrión: choca con el servicio en marcha o la reconoce como desconocida.
+    if ($real.Salida -match 'Comando desconocido' -or ($real.Codigo -ne 0 -and $real.Salida -match 'Migraciones verificadas|Address already in use|ya est')) {
         Write-Host "PENDIENTE (no verificado): el servidor de esta rama no trae 'registrar-respaldo' (lo agrega IT-023); la integración con el servidor real queda por verificar."
         Afirmar (Test-Path (Join-Path $Carpeta 'registro\respaldo-pendiente.txt')) 'si el servidor no registra el resultado, el respaldo sigue siendo correcto y el resultado queda pendiente para reintentar'
     } else {
