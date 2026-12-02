@@ -12,12 +12,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import {
-  MOTIVO_A,
-  PRESENTADOR_REAL,
-  elegirOpcion,
-  solicitud428,
-} from '../../pruebas/inv';
+import { MOTIVO_A, PRESENTADOR_REAL, elegirOpcion, solicitud428 } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { Abonos } from './abonos';
