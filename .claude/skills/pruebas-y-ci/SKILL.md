@@ -28,6 +28,7 @@ dotnet build-server shutdown      # si no, el compilador puede retener el candad
 
 - **MySQL compartido:** si `plataforma-mysql-pruebas` está levantado, apunta `PLATAFORMA_MYSQL_PRUEBAS` a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
 - **Si la corrida llega a 10 minutos, se aborta y se reporta.** No se deja corriendo ni se repite igual.
+- **Candado ocupado más de 5 minutos: sube y que lo pruebe la CI** (L28). En local, solo la clase que estás escribiendo.
 - **Toda prueba que pueda colgarse lleva su propio `Timeout`.** Una mutación detectada por cuelgue no cuenta.
 - **Con `uptime` por encima de 8,** no corras baterías: usa la CI.
 
