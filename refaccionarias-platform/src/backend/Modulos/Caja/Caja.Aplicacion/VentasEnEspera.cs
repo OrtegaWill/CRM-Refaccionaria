@@ -4,6 +4,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Aplicacion;
 
@@ -24,9 +25,11 @@ public sealed record VentaEnEsperaDto(
 /// (la segunda recibe 404). No guarda autorizaciones, que se usan una sola vez. Cuánto dura sin recuperarse es pendiente del negocio: no vence.
 /// </summary>
 public sealed class AdministrarVentasEnEspera(
-    IConexionOperacion operacion, ComandosSql sql, IUsuarios usuarios, RegistroDeCambios registro, IReloj reloj)
+    IConexionOperacion operacion, ComandosSql sql, IPermisos permisos, IUsuarios usuarios, RegistroDeCambios registro, IReloj reloj)
 {
     private const int MaximoDeLineas = 500;
+
+    private Task<bool> PuedeAsync(CancellationToken ct) => permisos.TieneAsync(PermisosDeVentas.VentaCrear, ct);
 
     private const string Seleccion = "SELECT id, etiqueta, cliente_id, cotizacion_id, contenido, creado_por, creado_en FROM pos_venta_espera ";
 
@@ -51,6 +54,11 @@ public sealed class AdministrarVentasEnEspera(
         return await operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await PuedeAsync(ct))
+                {
+                    return Resultado.Fallo<VentaEnEsperaDto>(ErroresCaja.PermisoDenegado());
+                }
+
                 var errores = new List<DetalleError>();
                 var id = Validacion.Identificador("id", datos.Id, errores);
                 var etiqueta = Validacion.Texto("etiqueta", datos.Etiqueta, 200, false, errores);
@@ -155,6 +163,11 @@ public sealed class AdministrarVentasEnEspera(
     public async Task<Resultado<PaginaDeDatos<VentaEnEsperaDto>>> ListarAsync(SesionActual sesion, ParametrosDePagina pagina, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        if (!await PuedeAsync(ct))
+        {
+            return Resultado.Fallo<PaginaDeDatos<VentaEnEsperaDto>>(ErroresCaja.PermisoDenegado());
+        }
+
         (string, object?)[] p = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM pos_venta_espera WHERE empresa_id = @e AND sucursal_id = @s", ct, p);
         var filas = await sql.ListarAsync(Seleccion + "WHERE empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id LIMIT @n OFFSET @o", Mapa, ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
@@ -170,6 +183,11 @@ public sealed class AdministrarVentasEnEspera(
     public async Task<Resultado<VentaEnEsperaDto>> ObtenerAsync(SesionActual sesion, Guid id, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sesion);
+        if (!await PuedeAsync(ct))
+        {
+            return Resultado.Fallo<VentaEnEsperaDto>(ErroresCaja.PermisoDenegado());
+        }
+
         var fila = await sql.PrimeroAsync(Seleccion + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         return fila is null ? Resultado.Fallo<VentaEnEsperaDto>(ErroresCaja.NoExiste()) : Resultado.Correcto(await DtoAsync(fila, ct));
     }
@@ -181,6 +199,11 @@ public sealed class AdministrarVentasEnEspera(
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await PuedeAsync(ct))
+                {
+                    return Resultado.Fallo<VentaEnEsperaDto>(ErroresCaja.PermisoDenegado());
+                }
+
                 var fila = await sql.PrimeroAsync(Seleccion + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 if (fila is null)
                 {

@@ -75,6 +75,11 @@ public sealed class AdministrarCajas(
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))
+                {
+                    return Resultado.Fallo<CajaDto>(ErroresCaja.PermisoDenegado());
+                }
+
                 var errores = new List<DetalleError>();
                 var clave = Validacion.Texto("clave", datos.Clave, 20, true, errores);
                 var nombre = Validacion.Texto("nombre", datos.Nombre, 200, true, errores);
@@ -135,6 +140,11 @@ public sealed class AdministrarCajas(
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))
+                {
+                    return Resultado.Fallo<CajaDto>(ErroresCaja.PermisoDenegado());
+                }
+
                 var errores = new List<DetalleError>();
                 if (datos.Version is null)
                 {

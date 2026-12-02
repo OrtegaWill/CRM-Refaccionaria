@@ -9,7 +9,7 @@ using Plataforma.Core.Contratos;
 
 namespace Plataforma.Caja.Api;
 
-/// <summary>Cajas (SPEC-POS-001 §5.1). Escribir pide <c>core.sucursal.administrar</c>; leer, ese permiso o <c>pos.turno.abrir</c> (lo decide el caso de uso). No hay <c>DELETE</c>: se desactiva.</summary>
+/// <summary>Cajas (SPEC-POS-001 §5.1). Escribir pide <c>core.sucursal.administrar</c>; leer, ese permiso o <c>pos.turno.abrir</c>. Los dos permisos son de CORE, no de POS: la regla de arquitectura exige que cada ruta use permisos de su módulo, así que la ruta pide sesión y el caso de uso comprueba el permiso (403). No hay <c>DELETE</c>: se desactiva.</summary>
 internal static class RutasDeCajas
 {
     public static void Mapear(IEndpointRouteBuilder grupo)
@@ -18,8 +18,8 @@ internal static class RutasDeCajas
         grupo.MapGet("/cajas", ListarAsync).ConSesion();
         grupo.MapGet("/cajas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarCajas caso, CancellationToken ct) =>
             RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
-        grupo.MapPost("/cajas", CrearAsync).ConPermiso(PermisosDeCore.SucursalAdministrar).Idempotente().WithMetadata(limite);
-        grupo.MapPut("/cajas/{id:guid}", ActualizarAsync).ConPermiso(PermisosDeCore.SucursalAdministrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/cajas", CrearAsync).ConSesion().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/cajas/{id:guid}", ActualizarAsync).ConSesion().Idempotente().WithMetadata(limite);
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion c, AdministrarCajas caso, CancellationToken ct) =>
