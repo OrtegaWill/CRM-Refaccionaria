@@ -21,7 +21,10 @@ public sealed record AutorizacionDto(
     DateTimeOffset VenceEn,
     DateTimeOffset? ResueltaEn,
     PersonaDto? Autorizador,
-    bool Autoautorizada);
+    bool Autoautorizada,
+    string Descripcion,
+    IReadOnlyList<DetalleDeAutorizacion> Detalles,
+    bool MotivoRequerido);
 
 /// <summary>Cuerpo de <c>aprobar</c> y <c>rechazar</c>: un motivo opcional y, si autoriza otra persona en la misma terminal, sus credenciales.</summary>
 public sealed record CuerpoDeResolucion(string? Motivo, CredencialesDeAutorizador? Credenciales);
@@ -41,7 +44,8 @@ internal static class FilasDeAutorizacion
     public const string Seleccion =
         "SELECT a.id, a.accion, a.documento_tipo, a.documento_id, a.valor_solicitado, a.unidad, a.motivo, a.solicitante_id, s.nombre, "
         + "CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END, "
-        + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion "
+        + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion, "
+        + "a.descripcion, a.detalles, a.motivo_requerido "
         + "FROM core_autorizacion a JOIN core_usuario s ON s.id = a.solicitante_id LEFT JOIN core_usuario u ON u.id = a.autorizador_id ";
 
     public static AutorizacionDto Mapa(System.Data.Common.DbDataReader l) => new(
@@ -58,7 +62,36 @@ internal static class FilasDeAutorizacion
         ComandosSql.Fecha(l, 11),
         ComandosSql.FechaONula(l, 12),
         l.IsDBNull(13) ? null : new PersonaDto(l.GetGuid(13), l.GetString(14)),
-        l.GetBoolean(15));
+        l.GetBoolean(15),
+        l.IsDBNull(19) ? DescripcionPorOmision : l.GetString(19),
+        LeerDetalles(l.IsDBNull(20) ? null : l.GetString(20)),
+        l.GetBoolean(21));
+
+    /// <summary>Lo que se muestra de una solicitud anterior a core/0008, que no guardó su descripción.</summary>
+    public const string DescripcionPorOmision = "Excepción a la política que necesita autorización";
+
+    private static readonly System.Text.Json.JsonSerializerOptions OpcionesJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<DetalleDeAutorizacion> LeerDetalles(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? [] : System.Text.Json.JsonSerializer.Deserialize<List<DetalleDeAutorizacion>>(json, OpcionesJson) ?? [];
+
+    /// <summary>La descripción y los detalles se guardan recortados a lo que cabe en pantalla; sin descripción se guarda la frase por omisión.</summary>
+    public static (string Descripcion, string? DetallesJson) Preparar(PeticionDeAutorizacion p)
+    {
+        var descripcion = string.IsNullOrWhiteSpace(p.Descripcion) ? DescripcionPorOmision : Recortar(p.Descripcion, 300);
+        var detalles = (p.Detalles ?? [])
+            .Where(d => !string.IsNullOrWhiteSpace(d.Etiqueta) && !string.IsNullOrWhiteSpace(d.Valor))
+            .Take(12)
+            .Select(d => new DetalleDeAutorizacion(Recortar(d.Etiqueta, 60), Recortar(d.Valor, 200)))
+            .ToList();
+        return (descripcion, detalles.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(detalles, OpcionesJson));
+    }
+
+    private static string Recortar(string texto, int maximo)
+    {
+        var limpio = texto.Trim();
+        return limpio.Length <= maximo ? limpio : limpio[..maximo];
+    }
 }
 
 /// <summary>
@@ -145,14 +178,44 @@ public sealed class ServicioDeAutorizaciones(
             return await ConsumirAsync(aprobada, sesion, ahora, cancelacion);
         }
 
-        var pendientes = await sql.ListarAsync("SELECT id " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1", l => l.GetGuid(0), cancelacion, parametros);
+        var pendientes = await sql.ListarAsync(
+            "SELECT id, descripcion, detalles " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1",
+            l => (Id: l.GetGuid(0), Descripcion: l.IsDBNull(1) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(1), Detalles: FilasDeAutorizacion.LeerDetalles(l.IsDBNull(2) ? null : l.GetString(2))),
+            cancelacion,
+            parametros);
         if (pendientes is [var pendiente])
         {
+            // Lo guardado al pedir, no lo de este intento: la solicitud es la misma (DEC-137).
             throw new RequiereAutorizacionException(
-                new SolicitudDeAutorizacion(pendiente, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario));
+                new SolicitudDeAutorizacion(pendiente.Id, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario, pendiente.Descripcion, pendiente.Detalles));
         }
 
         throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
+    }
+
+    public async Task<ResolucionDeAutorizacion?> ResolucionAsync(Guid autorizacionId, CancellationToken cancelacion) =>
+        (await ResolucionesAsync([autorizacionId], cancelacion)).GetValueOrDefault(autorizacionId);
+
+    public async Task<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>> ResolucionesAsync(IReadOnlyCollection<Guid> autorizacionIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(autorizacionIds);
+        var sesion = contexto.SesionRequerida;
+        var resultado = new Dictionary<Guid, ResolucionDeAutorizacion>();
+        foreach (var lote in autorizacionIds.Distinct().Chunk(200))
+        {
+            var marcas = string.Join(", ", lote.Select((_, i) => "@i" + i));
+            (string, object?)[] parametros = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. lote.Select((id, i) => ("@i" + i, (object?)id))];
+            foreach (var (id, resolucion) in await sql.ListarAsync(
+                "SELECT a.id, a.autorizador_id, u.nombre, a.resuelta_en FROM core_autorizacion a JOIN core_usuario u ON u.id = a.autorizador_id "
+                + $"WHERE a.empresa_id = @e AND a.sucursal_id = @s AND a.resuelta_en IS NOT NULL AND a.id IN ({marcas})",
+                l => (l.GetGuid(0), new ResolucionDeAutorizacion(l.GetGuid(1), l.GetString(2), ComandosSql.Fecha(l, 3))),
+                cancelacion, parametros))
+            {
+                resultado[id] = resolucion;
+            }
+        }
+
+        return resultado;
     }
 
     private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
@@ -190,6 +253,7 @@ public sealed class ServicioDeAutorizaciones(
             ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId),
             ("@v", valor), ("@un", unidad),
         ];
+        var (descripcion, detallesJson) = FilasDeAutorizacion.Preparar(p);
         var id = identificadores.Nuevo();
         var resultadoId = id;
         await using var propia = fabrica.Nueva();
@@ -215,12 +279,13 @@ public sealed class ServicioDeAutorizaciones(
                     try
                     {
                         _ = await propiaSql.EjecutarAsync(
-                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version) "
-                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1)",
+                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version, descripcion, detalles, motivo_requerido) "
+                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1, @desc, @det, @mr)",
                             ct,
                             ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", valor),
                             ("@un", unidad), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
-                            ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                            ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId),
+                            ("@desc", descripcion), ("@det", detallesJson), ("@mr", p.MotivoRequerido));
                     }
                     catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                     {
@@ -247,7 +312,7 @@ public sealed class ServicioDeAutorizaciones(
                 throw new InvalidOperationException("No se pudo dejar una sola solicitud pendiente (SPEC-CORE-002 §6.1).");
             },
             cancelacion);
-        return new SolicitudDeAutorizacion(resultadoId, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario);
+        return new SolicitudDeAutorizacion(resultadoId, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario, descripcion, FilasDeAutorizacion.LeerDetalles(detallesJson));
     }
 
     public static string NombreDeUnidad(UnidadDeValor unidad) => unidad switch
@@ -344,6 +409,12 @@ public sealed class ResolverAutorizacion(
         if (cuerpo.Motivo is { Length: > 300 })
         {
             return Resultado.Fallo<ResultadoDeResolucion>(ErroresCore.DatosInvalidos([new DetalleError("motivo", "Máximo 300 caracteres.")]));
+        }
+
+        // H1 (DEC-137): si la solicitud exige motivo, se exige también desde la bandeja, al aprobar y al rechazar.
+        if (solicitud.MotivoRequerido && string.IsNullOrWhiteSpace(cuerpo.Motivo))
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.MotivoRequerido());
         }
 
         // Quién autoriza y qué permisos tiene.

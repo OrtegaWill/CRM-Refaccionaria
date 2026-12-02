@@ -71,6 +71,11 @@ internal sealed class RepositorioDispositivos(SincronizacionContexto contexto) :
     public Task<bool> ExisteNombreAsync(Guid sucursalId, string nombre, CancellationToken cancelacion) =>
         contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Nombre == nombre && d.Estado != EstadoDePc.Revocada, cancelacion);
 
+    public async Task<Dispositivo?> BuscarNoRevocadaPorNombreParaModificarAsync(Guid sucursalId, string nombre, CancellationToken cancelacion) =>
+        (await contexto.Dispositivos
+            .FromSqlInterpolated($"SELECT * FROM syn_dispositivo WHERE sucursal_id = {sucursalId} AND nombre = {nombre} AND estado <> 'revocada' FOR UPDATE")
+            .ToListAsync(cancelacion)).SingleOrDefault();
+
     public Task<bool> HayActivaAsync(Guid sucursalId, CancellationToken cancelacion) =>
         contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Estado == EstadoDePc.Activa, cancelacion);
 

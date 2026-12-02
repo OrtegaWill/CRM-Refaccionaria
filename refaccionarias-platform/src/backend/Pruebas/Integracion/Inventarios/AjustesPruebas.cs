@@ -100,6 +100,29 @@ public sealed class AjustesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task AC_IT034_1_la_solicitud_de_un_ajuste_fuera_del_limite_no_lleva_el_costo_ni_en_el_428_ni_en_los_detalles()
+    {
+        var m = await PrepararAsync(limite: 2m);
+        using var e = m.E;
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar], null);
+        var caro = await e.ProductoAsync(m.Admin, await e.UnidadAsync(m.Admin, "CARO"), "AJU-CARO");
+        Assert.True((await e.EntradaAsync(m.Admin, caro, m.Almacen, 10m, 73.17m)).EsCorrecto);
+        var cuerpo = new { clase = "merma", almacenId = m.Almacen, motivoId = m.Motivo, observaciones = "Prueba", lineas = new[] { new { conceptoId = caro, sentido = -1, cantidad = 5m, costoUnitario = (decimal?)null } } };
+        var id = (await e.PublicarAsync("/api/v1/inv/ajustes", m.Solicita, cuerpo)).Propiedad("id")!;
+
+        var pide = await e.PublicarAsync($"/api/v1/inv/ajustes/{id}/autorizar", m.Autoriza, new { version = 1 });
+        var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", jefe);
+        var bandeja = await e.ObtenerAsync("/api/v1/core/autorizaciones?estado=pendiente", jefe);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
+        Assert.NotEmpty(pide.Cuerpo.GetProperty("detalles").EnumerateArray());
+        foreach (var r in new[] { pide, detalle, bandeja })
+        {
+            EscenarioInventarios.AssertSinCosto(r.Texto, EscenarioInventarios.CostoDistintivo);
+        }
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task BR_CORE_004_la_autorizacion_fuera_del_limite_va_ligada_a_este_ajuste_y_se_usa_una_vez()
     {
         var m = await PrepararAsync(limite: 2m);
@@ -115,7 +138,13 @@ public sealed class AjustesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
         Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen));
         var solicitud = pide.Propiedad("solicitudId")!;
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { })).Estado);
+        // IT-034 (DEC-137): la solicitud dice en palabras qué se autoriza: almacén, motivo y el artículo con su cantidad.
+        var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{solicitud}", jefe);
+        Assert.Equal("Merma de inventario", detalle.Cuerpo.GetProperty("descripcion").GetString());
+        var pares = detalle.Cuerpo.GetProperty("detalles").EnumerateArray().Select(d => (d.GetProperty("etiqueta").GetString()!, d.GetProperty("valor").GetString()!)).ToList();
+        Assert.Contains(pares, p => p.Item1 == "Almacén" && p.Item2.StartsWith("Almacén ", StringComparison.Ordinal));
+        Assert.Contains(pares, p => p.Item1.Contains(" · ", StringComparison.Ordinal) && p.Item2 == "-5");
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { motivo = "prueba" })).Estado);
 
         // Es de ese ajuste: en otro ajuste, aunque pida lo mismo, no sirve.
         Assert.Equal("core.autorizacion.no_valida", (await e.PublicarAsync($"/api/v1/inv/ajustes/{otro}/autorizar", m.Autoriza, new { version = 1, autorizacionId = solicitud })).Codigo);

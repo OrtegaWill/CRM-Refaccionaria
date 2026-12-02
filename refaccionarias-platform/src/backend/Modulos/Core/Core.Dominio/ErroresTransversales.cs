@@ -12,6 +12,7 @@ public static class ErroresTransversales
     public const string CodigoAutoautorizacionNoPermitida = "core.autorizacion.autoautorizacion_no_permitida";
     public const string CodigoTransicionDeAutorizacionInvalida = "core.autorizacion.transicion_invalida";
     public const string CodigoAutorizacionNoValida = "core.autorizacion.no_valida";
+    public const string CodigoMotivoRequerido = "core.autorizacion.motivo_requerido";
     public const string CodigoIdempotenciaCuerpoDistinto = "core.idempotencia.cuerpo_distinto";
     public const string CodigoParametroFueraDeRango = "core.parametro.fuera_de_rango";
     public const string CodigoParametroNivelNoPermitido = "core.parametro.nivel_no_permitido";
@@ -38,6 +39,10 @@ public static class ErroresTransversales
 
     public static ErrorRegla TransicionDeAutorizacionInvalida(string estado) =>
         new(CodigoTransicionDeAutorizacionInvalida, $"La autorización está '{estado}' y ya no se puede resolver (SPEC-CORE-002 §7).");
+
+    /// <summary>H1 (DEC-137): la solicitud exige motivo y se intentó aprobarla o rechazarla sin él, también desde la bandeja.</summary>
+    public static ErrorRegla MotivoRequerido() =>
+        new(CodigoMotivoRequerido, "Esta autorización exige un motivo para aprobarla o rechazarla (BR-CORE-004, SPEC-CORE-002 §5.1).", [new DetalleError("motivo", "Es obligatorio.")]);
 
     public static ErrorRegla AutorizacionNoValida() =>
         new(CodigoAutorizacionNoValida, "La autorización no sirve para esta operación: venció, ya se usó, o es de otro documento u otra acción (BR-CORE-004, SPEC-CORE-002 §7).");
