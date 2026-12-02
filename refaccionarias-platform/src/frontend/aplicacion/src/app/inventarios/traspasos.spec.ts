@@ -501,8 +501,12 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     const clave = q1.request.headers.get('Idempotency-Key');
     q1.error(new ProgressEvent('error'));
     await m.esperar();
-    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
-    expect((panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).disabled).toBe(true);
+    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
+    expect(
+      (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).disabled,
+    ).toBe(true);
     // Cambiar lo capturado no cambia lo congelado.
     escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '3');
     boton(panel(), 'Reintentar')?.click();
@@ -536,7 +540,9 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     boton(panel(), 'Reintentar')?.click();
     await m.esperar();
     const q2 = m.ctl.expectOne(`${INV}/traspasos/tp-1/enviar`);
-    expect(q2.request.headers.get('Idempotency-Key')).toBe(q1.request.headers.get('Idempotency-Key'));
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
     expect(q2.request.body).toEqual(q1.request.body);
   });
 

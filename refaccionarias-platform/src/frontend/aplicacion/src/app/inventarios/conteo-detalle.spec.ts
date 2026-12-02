@@ -193,7 +193,9 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     const k1 = q1.request.headers.get('Idempotency-Key');
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
-    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
+    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
     boton(m.el, 'Reintentar')?.click();
     await asentar(m.f);
     const q2 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
@@ -208,7 +210,9 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(q3.request.headers.get('Idempotency-Key')).toBe(k1);
     q3.flush(base);
     await asentar(m.f);
-    m.ctl.expectOne(URL).flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
     await asentar(m.f);
     expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
     // Otra captura, ya sin nada por confirmar: clave nueva.
@@ -237,8 +241,12 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
 
   it('respuesta perdida, caso A: la persona recarga; lo congelado no se recalcula, no deja cerrar ni guardar, y el servidor termina en 7', async () => {
     const { m, clave } = await respuestaPerdida();
-    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
-    expect((m.el.querySelector('[data-guardar]') as HTMLButtonElement | null)?.disabled ?? true).toBe(true);
+    expect(m.el.querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
+    expect(
+      (m.el.querySelector('[data-guardar]') as HTMLButtonElement | null)?.disabled ?? true,
+    ).toBe(true);
     expect((m.el.querySelector('[data-cerrar]') as HTMLButtonElement).disabled).toBe(true);
     expect((m.el.querySelector('[data-cancelar]') as HTMLButtonElement).disabled).toBe(true);
     // Busca (una lectura): el servidor ya tiene 7, pero lo congelado no se toca ni vuelve a «por guardar».
@@ -318,7 +326,9 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
     expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 3');
     expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('12');
-    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain('Otra persona guardó cambios');
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
+      'Otra persona guardó cambios',
+    );
   });
 
   it('DEC-129 punto 10: cada lectura suma una pieza; escribir una cantidad la reemplaza; se ve el total que se guarda', async () => {

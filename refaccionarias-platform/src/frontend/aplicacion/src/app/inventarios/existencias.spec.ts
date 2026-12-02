@@ -241,7 +241,9 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
     // Sin respuesta: queda por confirmar, no se puede registrar otro y lo único que sale es lo mismo.
-    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain('No sabemos si se guardó');
+    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
     expect(boton(panel(), 'Registrar movimiento')?.disabled).toBe(true);
     boton(panel(), 'Reintentar')?.click();
     await asentar(m.f);
