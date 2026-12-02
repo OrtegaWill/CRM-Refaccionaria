@@ -22,7 +22,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004"], aplicadas);
+        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005"], aplicadas);
         return cadena;
     }
 
@@ -69,7 +69,12 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         var enBase = await Leer(cadena, "SELECT codigo FROM core_permiso WHERE modulo = 'core' ORDER BY codigo");
 
         Assert.Equal(DeclaracionCore.Declaracion.Permisos.Select(p => p.Codigo).Order(StringComparer.Ordinal), enBase);
-        Assert.Equal(["core.rol.administrar", "core.sucursal.administrar", "core.usuario.administrar"], enBase);
+        Assert.Equal(
+            [
+                "core.bitacora.consultar", "core.folio.administrar", "core.modulo.habilitar", "core.parametro.editar", "core.respaldo.consultar",
+                "core.rol.administrar", "core.sucursal.administrar", "core.usuario.administrar",
+            ],
+            enBase);
         Assert.Equal(["0"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso WHERE admite_limite <> 0"));
     }
 
@@ -80,7 +85,10 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol"));
         Assert.Equal(
-            ["core.rol.administrar|sin-limite", "core.sucursal.administrar|sin-limite", "core.usuario.administrar|sin-limite"],
+            [
+                "core.bitacora.consultar|sin-limite", "core.folio.administrar|sin-limite", "core.modulo.habilitar|sin-limite", "core.parametro.editar|sin-limite",
+                "core.respaldo.consultar|sin-limite", "core.rol.administrar|sin-limite", "core.sucursal.administrar|sin-limite", "core.usuario.administrar|sin-limite",
+            ],
             await Leer(cadena, "SELECT p.codigo, IF(rp.limite IS NULL, 'sin-limite', 'con-limite') FROM core_rol_permiso rp JOIN core_permiso p ON p.id = rp.permiso_id JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 ORDER BY p.codigo"));
     }
 
@@ -91,7 +99,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var ids = await Leer(cadena, "SELECT BIN_TO_UUID(id) FROM core_permiso UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol_permiso");
 
-        Assert.Equal(7, ids.Count);
+        Assert.Equal(17, ids.Count); // 8 permisos, el rol semilla y sus 8 concesiones
         Assert.All(ids, id => Assert.Matches("^00000000-0000-7000-8000-0000000[0-9a-f]{5}$", id));
         Assert.Equal(ids.Count, ids.Distinct().Count());
         var otraBase = await BaseMigradaAsync();
@@ -148,7 +156,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         var cadena = await MySql.CrearBaseVaciaAsync();
         var hastaLaDos = Directory.CreateTempSubdirectory("plataforma-core-0002-").FullName;
         Directory.CreateDirectory(Path.Combine(hastaLaDos, "core"));
-        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => !Path.GetFileName(g).StartsWith("0003_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0004_", StringComparison.Ordinal)))
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => !Path.GetFileName(g).StartsWith("0003_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0004_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0005_", StringComparison.Ordinal)))
         {
             File.Copy(guion, Path.Combine(hastaLaDos, "core", Path.GetFileName(guion)));
         }
@@ -162,10 +170,10 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
 
-        Assert.Equal(["core:0003", "core:0004"], aplicadas);
+        Assert.Equal(["core:0003", "core:0004", "core:0005"], aplicadas);
         Assert.Equal(["Rol|0|00000000-0000-7000-8000-000000000002", "Rol con la marca puesta a mano|0|00000000-0000-7000-8000-000000000002"], await Leer(cadena, "SELECT nombre, es_semilla + 0, BIN_TO_UUID(empresa_id) FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre"));
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_asignacion_rol"));
         Assert.Equal(["1|Administrador de empresa"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1"));
-        Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso"));
+        Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso")); // los tres de core/0003 y los cinco de core/0005
     }
 }

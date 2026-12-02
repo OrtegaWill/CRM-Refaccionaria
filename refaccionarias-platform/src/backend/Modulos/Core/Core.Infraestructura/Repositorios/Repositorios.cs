@@ -198,9 +198,12 @@ internal sealed class RepositorioUsuarios(CoreContexto contexto) : IRepositorioU
         VisiblesPara(organizacionId, empresaId).SingleOrDefaultAsync(u => u.Id == id, cancelacion);
 
     public Task<PaginaDeDatos<Usuario>> ListarDeEmpresaPaginaAsync(
-        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, string? busqueda, ParametrosDePagina pagina, CancellationToken cancelacion) =>
         Paginacion.PaginarAsync(
-            VisiblesPara(organizacionId, empresaId).AsNoTracking().Where(u => estado == null || u.Estado == estado).OrderBy(u => u.NombreAcceso),
+            VisiblesPara(organizacionId, empresaId).AsNoTracking()
+                .Where(u => estado == null || u.Estado == estado)
+                .Where(u => busqueda == null || u.Nombre.Contains(busqueda) || u.NombreAcceso.Contains(busqueda))
+                .OrderBy(u => u.NombreAcceso),
             pagina,
             cancelacion);
 }

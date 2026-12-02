@@ -3,7 +3,9 @@ using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Anfitrion.Sucursal.Correlacion;
 using Plataforma.Anfitrion.Sucursal.Errores;
+using Plataforma.Anfitrion.Sucursal.Idempotencia;
 using Plataforma.Anfitrion.Sucursal.Registro;
+using Plataforma.Anfitrion.Sucursal.Web;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Modulos;
@@ -14,6 +16,9 @@ namespace Plataforma.Anfitrion.Sucursal;
 /// <summary>Arranque del servidor de sucursal: configuración, módulos, canal de peticiones y rutas.</summary>
 public static class AnfitrionSucursal
 {
+    /// <summary>Nombre del servicio de Windows. Lo usa el instalador al registrarlo.</summary>
+    public const string NombreDelServicio = "PlataformaSucursal";
+
     /// <param name="constructor">Constructor de la aplicación web.</param>
     /// <param name="modulos">Módulos cargados.</param>
     /// <param name="delProducto">Módulos que el producto contiene y que se migran siempre; por omisión, <see cref="ModulosDeSucursal.DelProducto"/>.</param>
@@ -25,6 +30,11 @@ public static class AnfitrionSucursal
         ArgumentNullException.ThrowIfNull(constructor);
         ArgumentNullException.ThrowIfNull(modulos);
 
+        ServidorWeb.ConfigurarHttps(constructor);
+
+        // Como servicio nativo de Windows (SPEC-INS-001 §8): fuera de un servicio de Windows no hace nada, y en uno fija la raíz de contenido
+        // en la carpeta del ejecutable y avisa al administrador de servicios cuando el servidor arranca y se detiene.
+        constructor.Host.UseWindowsService(opciones => opciones.ServiceName = NombreDelServicio);
         constructor.Logging.ClearProviders();
         constructor.Logging.AddJsonConsole(o => o.IncludeScopes = true);
         // El registro de acceso propio sustituye al de inicio y fin de petición de ASP.NET, que se emite antes de que
@@ -69,8 +79,14 @@ public static class AnfitrionSucursal
         aplicacion.UseMiddleware<RegistroDeAccesoMiddleware>();
         aplicacion.UseMiddleware<ManejoErroresMiddleware>();
 
+        // La aplicación web, en el mismo origen que la API (SPEC-INS-001 §8): antes del canal, que solo atiende rutas de la API.
+        ServidorWeb.UsarAplicacionWeb(aplicacion);
+
         // Todo lo que llega a una ruta pasa antes por el canal de peticiones (arquitectura-core §3).
         aplicacion.UseMiddleware<CanalDePeticionesMiddleware>();
+
+        // Idempotencia (arquitectura-core §3, paso 8): después del canal, que ya conoce la sesión.
+        aplicacion.UseMiddleware<IdempotenciaMiddleware>();
 
         // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
         foreach (var modulo in aplicacion.Services.GetServices<IModulo>())

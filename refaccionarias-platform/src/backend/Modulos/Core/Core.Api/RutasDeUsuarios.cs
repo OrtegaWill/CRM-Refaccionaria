@@ -64,8 +64,15 @@ internal static class RutasDeUsuarios
             }
         }
 
+        // ?q= busca en el nombre y en el nombre de acceso (catalogo-api §1, «Búsqueda»); más de 100 caracteres no es una búsqueda.
+        var q = http.Request.Query.TryGetValue("q", out var busqueda) ? busqueda.ToString() : null;
+        if (q is { Length: > 100 })
+        {
+            return RutasComunes.PeticionMalFormada(http);
+        }
+
         return RutasComunes.TryLeerPagina(http, out var pagina)
-            ? RutasComunes.Json(await consultas.ListarAsync(contexto.SesionRequerida.OrganizacionId, contexto.SesionRequerida.EmpresaId, estado, pagina, cancelacion))
+            ? RutasComunes.Json(await consultas.ListarAsync(contexto.SesionRequerida.OrganizacionId, contexto.SesionRequerida.EmpresaId, estado, q, pagina, cancelacion))
             : RutasComunes.PeticionMalFormada(http);
     }
 

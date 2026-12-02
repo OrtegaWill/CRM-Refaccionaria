@@ -27,3 +27,17 @@ public static class AccesoPorRutaExtensiones
         where TBuilder : IEndpointConventionBuilder =>
         ruta.WithMetadata(new MetadatoAcceso(AccesoRuta.SinSesionExpresa));
 }
+
+/// <summary>
+/// Marca una ruta que crea o cambia un documento y por eso acepta el encabezado <c>Idempotency-Key</c> (regla dura 11; SPEC-CORE-002 §6.3).
+/// El filtro del anfitrión la ejecuta dentro de una transacción y guarda la primera respuesta definitiva bajo la clave.
+/// </summary>
+public sealed record MetadatoIdempotente;
+
+public static class IdempotenciaPorRutaExtensiones
+{
+    /// <summary>La ruta acepta <c>Idempotency-Key</c>: misma clave y mismo cuerpo devuelven la misma respuesta; otro cuerpo, 422.</summary>
+    public static TBuilder Idempotente<TBuilder>(this TBuilder ruta)
+        where TBuilder : IEndpointConventionBuilder =>
+        ruta.WithMetadata(new MetadatoIdempotente());
+}

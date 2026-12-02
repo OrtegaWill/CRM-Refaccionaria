@@ -270,8 +270,9 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         var paso = alcance.ServiceProvider.GetRequiredService<IModulosHabilitados>();
 
-        Assert.IsType<TodosLosModulosHabilitados>(paso);
-        Assert.True(await paso.EstaHabilitadoAsync("cualquiera", null!, CancellationToken.None));
+        // Desde IT-021 la habilitación es real: un módulo que no está en el catálogo de módulos del producto (de pruebas) se deja pasar.
+        Assert.IsType<Plataforma.Core.Aplicacion.Transversales.ModulosHabilitadosPorEmpresa>(paso);
+        Assert.True(await paso.EstaHabilitadoAsync("cualquiera", EscenarioDeSesion.SesionDe(Guid.NewGuid()), CancellationToken.None));
     }
 
     // ---- PS-06 y suspensión (IT-004, menor 3) ----
@@ -494,7 +495,7 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         // 37 de CORE (IT-015 agregó verificar la contraseña y restablecerla), 4 del módulo de prueba y 10 de SYN (IT-018). Agregar una ruta obliga a
         // actualizar esta cuenta: es una decisión, no un descuido.
-        Assert.Equal(51, rutas.Count);
+        Assert.Equal(71, rutas.Count); // 51 de IT-011/IT-018 y las 20 de SPEC-CORE-002 (IT-021)
         var sinSesion = rutas.Where(r => r.Acceso.SinSesion).Select(r => r.ToString()).Where(r => !r.Contains("/api/v1/prueba/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
         // Las tres de CORE y, desde IT-018, la activación y el desafío de SYN: la PC todavía no tiene sesión (SPEC-SYN-001 §9).
         Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar", "POST /api/v1/syn/activacion", "POST /api/v1/syn/desafios"], sinSesion);

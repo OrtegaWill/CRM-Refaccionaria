@@ -1,0 +1,66 @@
+using Plataforma.Compartido;
+
+namespace Plataforma.Core.Contratos;
+
+/// <summary>Unidad del valor solicitado y del límite de una autorización (SPEC-CORE-002 §5.1, precisión 4).</summary>
+public enum UnidadDeValor
+{
+    Porcentaje,
+    Importe,
+    Cantidad,
+}
+
+/// <summary>Lo que un módulo pide cuando una operación se sale de su política (SPEC-CORE-002 §6.1, BR-CORE-004).</summary>
+/// <param name="Accion">Código del permiso de autorizar de la acción, por ejemplo <c>ven.descuento.autorizar</c>.</param>
+/// <param name="DocumentoTipo">Tipo del documento sobre el que se pide.</param>
+/// <param name="DocumentoId">Identificador del documento.</param>
+/// <param name="ValorSolicitado">Porcentaje, importe o cantidad que se pide.</param>
+/// <param name="Unidad">Unidad de <paramref name="ValorSolicitado"/> y de <paramref name="LimiteUsuario"/>.</param>
+/// <param name="LimiteUsuario">Lo que el solicitante puede hacer sin autorización.</param>
+/// <param name="MotivoRequerido">La terminal debe capturar un motivo al resolver.</param>
+/// <param name="AutorizacionId">La autorización con que se reenvía la operación original; nula en el primer intento.</param>
+/// <param name="Motivo">Motivo del solicitante, si ya lo tiene.</param>
+public sealed record PeticionDeAutorizacion(
+    string Accion,
+    string DocumentoTipo,
+    Guid DocumentoId,
+    decimal ValorSolicitado,
+    UnidadDeValor Unidad,
+    decimal LimiteUsuario,
+    bool MotivoRequerido,
+    Guid? AutorizacionId = null,
+    string? Motivo = null);
+
+/// <summary>Cuerpo del 428 <c>requiere-autorizacion</c> (catalogo-api §1; SPEC-CORE-002 §5.1).</summary>
+public sealed record SolicitudDeAutorizacion(
+    Guid SolicitudId,
+    string Accion,
+    bool MotivoRequerido,
+    decimal ValorSolicitado,
+    UnidadDeValor Unidad,
+    decimal LimiteUsuario);
+
+/// <summary>
+/// La operación se sale de la política y necesita una autorización. El anfitrión la responde como 428 con el cuerpo de la solicitud. La
+/// solicitud ya está guardada en su propia transacción: la operación que lanza esto se revierte, la solicitud no.
+/// </summary>
+public sealed class RequiereAutorizacionException(SolicitudDeAutorizacion solicitud)
+    : Exception("La operación requiere una autorización de excepción (BR-CORE-004).")
+{
+    public SolicitudDeAutorizacion Solicitud { get; } = solicitud;
+}
+
+/// <summary>
+/// Contrato de autorizaciones para los módulos (SPEC-CORE-002 §6.1). Se llama dentro de la operación del módulo, cuando esta ya
+/// sabe que el valor pedido excede lo que el usuario puede hacer por sí mismo.
+/// </summary>
+public interface IAutorizaciones
+{
+    /// <summary>
+    /// Sin <see cref="PeticionDeAutorizacion.AutorizacionId"/>, deja la solicitud pendiente y lanza <see cref="RequiereAutorizacionException"/>.
+    /// Con ella, la consume (una sola vez) si está aprobada, vigente y es de esta acción y este documento: devuelve su identificador,
+    /// que la bitácora de la operación adjunta. Si no sirve, devuelve el error 422 <c>core.autorizacion.no_valida</c>; si venció y se
+    /// puede volver a pedir, lanza <see cref="RequiereAutorizacionException"/> con una solicitud nueva.
+    /// </summary>
+    Task<Resultado<Guid>> ExigirAsync(PeticionDeAutorizacion peticion, CancellationToken cancelacion);
+}

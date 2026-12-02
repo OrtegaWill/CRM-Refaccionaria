@@ -40,7 +40,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync(
             "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
             $"r.es_semilla = 1 AND r.nombre = 'Administrador de empresa' AND p.codigo = '{Codigo}' AND rp.limite IS NULL"));
-        Assert.Equal(4, await e.ContarAsync("core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", "r.es_semilla = 1"));
+        Assert.Equal(9, await e.ContarAsync("core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", "r.es_semilla = 1")); // 3 + 5 de CORE-002 + 1 de SYN
     }
 
     [Fact(Timeout = 120_000)]
