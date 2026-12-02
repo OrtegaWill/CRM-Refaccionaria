@@ -59,6 +59,7 @@ Devuelve `Resultado.Fallo(ErroresX.…)`, no excepciones. La llave repetida se a
 - `database/migrations/<módulo>/NNNN_descripcion.sql`. **Una integrada no se edita.** Convenciones en `modelo-fisico.md`.
 - `BINARY(16)`, `DATETIME(3)`, `version`, columnas de origen, y nombres `uq_`, `ix_`, `fk_` y `ck_` con tabla y columnas.
 - Unicidad con valores nulos: columna generada, porque en MySQL dos nulos no chocan.
+- **Sin disparadores, rutinas, vistas ni eventos** (ADR-014 D4): la cuenta del instalador solo tiene privilegios sobre su base y MySQL los rechaza (L30).
 - Sin datos del negocio inventados en las semillas.
 - Al agregar una, sube el conteo en las pruebas que cuentan migraciones (`Esquema*Pruebas`, `PrimeraConfiguracionPruebas`): es una falla conocida de la CI.
 
