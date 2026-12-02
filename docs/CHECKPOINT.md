@@ -268,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (141 decisiones, DEC-001 a DEC-141).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (143 decisiones, DEC-001 a DEC-143).
 
 ### CONFIRMADO o APROBADO
 
