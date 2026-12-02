@@ -42,4 +42,4 @@ Todo se hace sin ratón: foco visible, orden lógico, Escape cierra, y el foco r
 
 ## Pruebas mínimas por pantalla
 
-Con las ayudas de `aplicacion/pruebas/`: lista, vacío, error y cargando; cuerpo **exacto** de cada petición con literales propios; sin permiso; error del servidor en su lugar; teclado y axe. Datos siempre ficticios.
+Con las ayudas de `aplicacion/src/pruebas/`: lista, vacío, error y cargando; cuerpo **exacto** de cada petición con literales propios; sin permiso; error del servidor en su lugar; teclado y axe. Datos siempre ficticios.
