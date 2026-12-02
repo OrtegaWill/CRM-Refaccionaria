@@ -128,6 +128,18 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     expect(cobrar().disabled).toBe(true);
   });
 
+  it('quedarse corto un centavo no cobra: ni el botón ni el envío del formulario (sin tolerancia)', async () => {
+    const m = await abrir(314.24);
+    await ponerImporte('Efectivo', '314.23');
+    expect(capa().querySelector('[data-falta]')?.textContent).toContain('0.01');
+    expect(cobrar().disabled).toBe(true);
+    cobrar().closest('form')?.requestSubmit();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(m.enviados).toEqual([]);
+    await ponerImporte('Efectivo', '314.24');
+    expect(cobrar().disabled).toBe(false);
+  });
+
   it('un cobro parcial de un documento ya confirmado sí es válido y deja el resto pendiente', async () => {
     await abrir(314.24, true);
     await ponerImporte('Efectivo', '100');

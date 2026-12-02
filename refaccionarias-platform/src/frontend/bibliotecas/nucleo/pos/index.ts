@@ -9,7 +9,17 @@ export {
   soloLoDeclarado,
 } from './pos.servicio';
 export { MENSAJES_POS } from './pos.mensajes';
-export { anotarCobro, cobrosSinResolver, resolverCobro } from './diario-de-cobro';
+export {
+  anotarCobro,
+  cobrosDeOtraPestana,
+  cobrosPendientesDe,
+  cobrosSinResolver,
+  diarioDisponible,
+  INTERVALO_DEL_LATIDO_MS,
+  renovarLatido,
+  resolverCobro,
+  tomarCobro,
+} from './diario-de-cobro';
 export type { EntradaDeDiario } from './diario-de-cobro';
 export type * from './pos.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';

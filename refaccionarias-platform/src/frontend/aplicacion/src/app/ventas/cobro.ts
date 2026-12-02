@@ -2,8 +2,11 @@ import { signal } from '@angular/core';
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
+  INTERVALO_DEL_LATIDO_MS,
   anotarCobro,
+  renovarLatido,
   resolverCobro,
+  tomarCobro,
   type CobroPeticion,
   type CobroRegistrado,
   type EntradaDeDiario,
@@ -61,6 +64,7 @@ export class ControladorDeCobro {
 
   private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
   private ultimo: DatosDelEnvio | null = null;
+  private latido: ReturnType<typeof setInterval> | null = null;
 
   constructor(
     private readonly pos: PosServicio,
@@ -120,6 +124,7 @@ export class ControladorDeCobro {
     const resuelto = await this.envio.enviar(datos, (clave) => {
       // Antes de salir (y en cada repetición): lo que permite saber, después de recargar, si quedó registrado.
       this.anotar(datos, clave);
+      this.iniciarLatido(datos.documentoId);
       return llamada(clave);
     });
     if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
@@ -146,6 +151,7 @@ export class ControladorDeCobro {
     this.error.set(null);
     const existe = await this.existe(datos);
     if (existe === 'si') {
+      this.detenerLatido();
       this.envio.descartar();
       resolverCobro(datos.documentoId);
       this.fase.set('registrado');
@@ -158,6 +164,7 @@ export class ControladorDeCobro {
 
   /** Cancela un cobro que el servidor confirmó que no registró: la venta vuelve a capturarse. */
   cancelarEnvio(): void {
+    this.detenerLatido();
     if (this.ultimo) resolverCobro(this.ultimo.documentoId);
     this.envio.descartar();
     this.error.set(null);
@@ -166,6 +173,8 @@ export class ControladorDeCobro {
 
   /** Después de recargar: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra de nuevo. */
   async recuperar(e: EntradaDeDiario): Promise<void> {
+    // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
+    if (!tomarCobro(e.documentoId)) return;
     this.ultimo = {
       modo: e.tipo === 'venta' ? 'venta' : 'documento',
       documentoId: e.documentoId,
@@ -179,6 +188,7 @@ export class ControladorDeCobro {
 
   /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
   descartar(): void {
+    this.detenerLatido();
     this.envio.descartar();
     this.ultimo = null;
     this.error.set(null);
@@ -209,6 +219,16 @@ export class ControladorDeCobro {
     return r.error.clase === 'no-existe' ? 'no' : 'desconocido';
   }
 
+  private iniciarLatido(documentoId: string): void {
+    this.detenerLatido();
+    this.latido = setInterval(() => renovarLatido(documentoId), INTERVALO_DEL_LATIDO_MS);
+  }
+
+  private detenerLatido(): void {
+    if (this.latido !== null) clearInterval(this.latido);
+    this.latido = null;
+  }
+
   private anotar(d: DatosDelEnvio, clave: string): void {
     const usuario = this.usuarioId();
     if (usuario === null) return;
@@ -231,6 +251,7 @@ export class ControladorDeCobro {
       if (!r.ok) this.error.set(r.error);
       return;
     }
+    this.detenerLatido();
     resolverCobro(d.documentoId);
     if (destino === 'aplicado' && r.ok) {
       this.resuelto.set(normalizar(r.valor, d));

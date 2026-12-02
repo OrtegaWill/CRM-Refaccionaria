@@ -10,7 +10,7 @@ import {
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
-import type { ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
+import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -110,13 +110,13 @@ export class Pendientes {
       clave: 'total',
       encabezado: 'Total',
       tipo: 'cifra' as const,
-      valor: (d: PendienteDeCobro) => formatearImporte(d.total),
+      valor: (d: PendienteDeCobro) => formatearImporte(d.total, d.moneda),
     },
     {
       clave: 'saldo',
       encabezado: 'Por cobrar',
       tipo: 'cifra' as const,
-      valor: (d: PendienteDeCobro) => formatearImporte(d.saldoPorPagar),
+      valor: (d: PendienteDeCobro) => formatearImporte(d.saldoPorPagar, d.moneda),
     },
     {
       clave: 'fecha',
@@ -136,7 +136,7 @@ export class Pendientes {
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: d.saldoPorPagar,
-      moneda: 'MXN',
+      moneda: d.moneda ?? 'MXN',
       etiquetaTotal: `Por cobrar de ${d.folio}`,
       parcial: true,
       enviar: async (pagos) => {
@@ -149,7 +149,7 @@ export class Pendientes {
         if (e?.codigo && SIN_SALDO.has(e.codigo)) {
           this.controlador.cancelarEnvio();
           ref.cerrar();
-          await this.explicarOtraCaja(d, e);
+          this.explicarOtraCaja(d, e);
           this.lista()?.recargar();
         }
       },
@@ -166,18 +166,21 @@ export class Pendientes {
     });
   }
 
-  /** La segunda caja ve el saldo que dejó la primera y quién la cobró (el comprobante trae al cajero y la caja). */
-  private async explicarOtraCaja(d: PendienteDeCobro, e: ErrorDeApi): Promise<void> {
-    const saldo = e.cuerpo?.['saldoPorPagar'];
-    const c = await this.api.comprobante(d.documentoId, false, '80');
-    const quien =
-      c.ok && c.valor.cajero?.nombre
-        ? ` Lo cobró ${c.valor.cajero.nombre}` +
-          (c.valor.caja?.nombre ? ` en ${c.valor.caja.nombre}` : '') +
-          '.'
-        : '';
+  /**
+   * La segunda caja ve el saldo que dejó la primera y quién cobró, con lo que el 422 trae al nivel del error: `cobradoPor`,
+   * `caja` y `cobradoEn` (DEC-137, punto 3). Lo que no venga no se inventa.
+   */
+  private explicarOtraCaja(d: PendienteDeCobro, e: ErrorDeApi): void {
+    const c = (e.cuerpo ?? {}) as CobradoPor;
+    const quien = c.cobradoPor?.nombre ? ` Lo cobró ${c.cobradoPor.nombre}` : '';
+    const nombreCaja = typeof c.caja === 'string' ? c.caja : (c.caja?.nombre ?? c.caja?.clave);
+    const donde = nombreCaja ? ` en ${nombreCaja}` : '';
+    const cuando = c.cobradoEn ? ` a las ${mostrarFecha(c.cobradoEn).slice(11)}` : '';
+    const punto = quien ? '.' : '';
     const resto =
-      typeof saldo === 'number' ? ` Saldo por cobrar ahora: ${formatearImporte(saldo)}.` : '';
-    this.otraCaja.set(`${e.mensaje}${quien}${resto}`);
+      typeof c.saldoPorPagar === 'number'
+        ? ` Saldo por cobrar ahora: ${formatearImporte(c.saldoPorPagar, d.moneda ?? 'MXN')}.`
+        : '';
+    this.otraCaja.set(`${e.mensaje}${quien}${donde}${cuando}${punto}${resto}`);
   }
 }

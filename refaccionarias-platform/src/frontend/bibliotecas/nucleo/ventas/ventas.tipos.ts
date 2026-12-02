@@ -106,7 +106,7 @@ export interface CalculoDePrecios {
   readonly totales: TotalesDeCalculo;
 }
 
-/** Una línea de la confirmación (`ConfirmarVentaPeticion.lineas`). Las autorizaciones las agrega el interceptor del 428. */
+/** Una línea de la confirmación (`ConfirmarVentaPeticion.lineas`). Una autorización por tipo de excepción viaja como `autorizacionId` en la raíz (la agrega el interceptor del 428; DEC-137, punto 1). */
 export interface LineaDeVenta {
   readonly lineaId: string;
   readonly conceptoId: string;
@@ -116,7 +116,6 @@ export interface LineaDeVenta {
   readonly descuentoManual?: number;
   readonly faltante?: DecisionDeFaltante;
   readonly cotizacionLineaId?: string;
-  readonly autorizacionIds?: readonly string[];
 }
 
 export interface ConfirmarVentaPeticion {

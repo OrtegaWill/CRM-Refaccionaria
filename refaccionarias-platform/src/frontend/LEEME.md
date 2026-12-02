@@ -91,7 +91,7 @@ código diferido; sin palabras del giro, lo vigila `herramientas/giro-ventas.pru
 Reglas que no se rompen: la pantalla **no decide dinero** (muestra lo que calcula el servidor y manda `totalEsperado`); con la
 respuesta perdida de un cobro el envío queda congelado (misma clave, mismo cuerpo) y solo se repite o se consulta; el diario
 local (`nucleo/pos/diario-de-cobro.ts`, única excepción de `localStorage`) guarda solo identificadores; formas de pago, motivos,
-topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. El comprobante se diseña para la térmica de 80 mm
+topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. Cada código leído entra a una cola (`cola-de-lectura.ts`): se agrega en orden aunque las respuestas lleguen revueltas, y uno sin resultado, con varios o con error queda visible hasta atenderlo y no deja cobrar. El diario distingue pestañas (dueño y latido): una pestaña no consulta ni borra el cobro en curso de otra viva. El comprobante se diseña para la térmica de 80 mm
 (DEC-136; 58 mm es opción) y se imprime por el controlador de Windows desde el navegador: sin comandos directos a la impresora
 ni al cajón.
 

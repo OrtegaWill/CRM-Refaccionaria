@@ -254,6 +254,17 @@ export interface PendienteDeCobro {
   readonly saldoPorPagar: number;
   readonly creadoEn: string;
   readonly origenTipo?: string;
+  /** La moneda del documento, la que dice el servidor. */
+  readonly moneda?: string;
+}
+
+/** Lo que el 422 de un documento ya cobrado dice al nivel del error (DEC-137, punto 3). */
+export interface CobradoPor {
+  readonly cobradoPor?: { readonly id?: string; readonly nombre?: string };
+  readonly caja?:
+    { readonly id?: string; readonly clave?: string; readonly nombre?: string } | string;
+  readonly cobradoEn?: string;
+  readonly saldoPorPagar?: number;
 }
 
 export interface ConsultaDePendientes {

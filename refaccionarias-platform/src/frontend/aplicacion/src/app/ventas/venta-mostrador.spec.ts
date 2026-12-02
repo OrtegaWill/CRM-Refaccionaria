@@ -308,6 +308,8 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
           clave: original.request.headers.get('Idempotency-Key'),
           documentoId,
           pagoIds: [expect.any(String)],
+          dueno: expect.any(String),
+          latido: expect.any(Number),
         },
       ]);
       // «Recargar»: otra pantalla nueva con la misma sesión y el diario de antes.
@@ -558,7 +560,10 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     escribir(c, 'zzzz');
     pulsar('Enter', c);
     await asentar(m.f);
-    expect(m.el.textContent).toContain('No hay resultados para «zzzz»');
+    expect(m.el.querySelector('[data-estado="sin-resultados"]')?.textContent).toContain('zzzz');
+    expect(m.el.querySelector('[data-estado="sin-resultados"]')?.textContent).toContain(
+      'No hay resultados',
+    );
   });
 
   it('axe: la pantalla con ticket y el diálogo de cobro abierto', async () => {
