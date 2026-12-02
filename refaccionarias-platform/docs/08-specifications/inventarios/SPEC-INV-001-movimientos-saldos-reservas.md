@@ -48,6 +48,132 @@ Estas operaciones no son rutas HTTP. Las llaman VEN, COM y TAL dentro de su prop
 
 **Identificador de línea de origen**: es el de la unidad más pequeña que puede producir un movimiento. Para una venta, la línea de venta. Para una recepción, la línea de recepción. Para el taller, la **entrega** (no la línea de la orden), porque una línea puede surtirse en varias entregas (SPEC-TAL-003 §8). La reserva, en cambio, se identifica por la línea de la orden.
 
+### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
+
+Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. El diccionario de datos solo detalla `inv_movimiento`, `inv_saldo` e `inv_reserva`; el resto de los objetos (almacén, ubicación, negativo pendiente, apertura) se propone aquí a partir de FR-INV-001 a 007, 011, 012, 014, 017 y 019, y se confirma al escribir el modelo físico. Las dudas están numeradas al final de esta sección (T = técnica, N = de negocio).
+
+**Convenciones comunes**
+- **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200.
+- **`PUT`:** exige `version`. Una versión vieja responde 409 `core.version_obsoleta`. Las acciones (`/liberar`) también envían `version`.
+- **Idempotencia (regla dura 11):** toda escritura que crea o cambia un documento acepta el encabezado `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada; misma clave con otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Un 428 no se guarda bajo la clave. Además de la clave del encabezado, la base impide el duplicado por documento: una línea de origen produce como máximo un movimiento por tipo (BR-INV-009, llave única de `modelo-fisico.md` §4).
+- **Fechas y cantidades:** fechas ISO 8601 con zona. Las cantidades son decimales positivos en la unidad de medida del concepto; el signo no viaja, lo da `sentido` (+1 entrada, −1 salida). Los costos e importes llevan dos decimales (BR-CAT-006) y la moneda va en campo aparte. Los enumerados viajan en camelCase.
+- **Aislamiento (regla dura 4):** almacenes, saldos, movimientos y reservas son de una empresa y una sucursal que salen de la sesión (BR-CORE-001 y 002); ninguna ruta ni cuerpo acepta `empresaId` ni `sucursalId`. Un recurso de otra sucursal o empresa responde 404 `core.no_existe`.
+- **Bitácora (BR-CORE-003):** quedan en bitácora el alta y el cambio de almacenes y ubicaciones, la liberación manual de reservas, las aperturas, los movimientos manuales y toda autorización de negativo, sin secretos.
+- **Eventos (en la misma transacción):** `inv.movimiento.registrado` por cada movimiento; `inv.reserva.creada`, `.consumida` y `.liberada` en cada cambio de estado de una reserva; `inv.saldo.bajo_minimo` al cruzar el mínimo (SPEC-INV-002). Los nombres de eventos de almacén no están en §12 y no se crean.
+- **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`. Los errores de regla llevan como `codigo` el de la regla (`BR-INV-…`) cuando §8 lo define, y `inv.…` en los demás casos.
+- **Sin edición ni borrado de movimientos (regla dura 5, BR-INV-001):** no existe `PUT`, `PATCH` ni `DELETE` sobre `/inv/movimientos`, `/inv/saldos`, `/inv/valuacion` ni `/inv/negativos`: responden 405 `core.ruta.metodo_no_permitido`. Un `DELETE` de almacén, ubicación o reserva también es 405: se desactivan o se liberan. Un error se corrige con un movimiento contrario (operación «Compensar»).
+- **La existencia no se escribe (BR-INV-002):** ninguna ruta acepta `existencia`, `reservado` ni `enTransito` como dato de entrada; son derivados.
+- **Costo (§10):** `costoUnitario`, `costoPromedio` y todo importe de valuación solo se devuelven a quien tiene `cat.costo.consultar`; sin él los campos se omiten del objeto (no vienen en `null`). Escribir un costo (entradas manuales y apertura) exige el mismo permiso: sin él, 403 `core.permiso.denegado`.
+- **Núcleo sin giro (regla dura 2):** nada de este contrato es automotriz, de taller ni fiscal. Los tipos de origen de otros módulos viajan como texto opaco; INV no los interpreta ni lee sus tablas (regla dura 3).
+- **Existencia negativa (BR-INV-006, DEC-044):** parámetro `inv.negativo_permitido` (lógico, nivel sucursal, apagado por omisión; el código del parámetro es propuesta, duda T9). Apagado, una salida sin disponible es 422 y **no se ofrece autorización** (AC-INV-06). Encendido, es 428 `requiere-autorizacion`, con `accion: "inv.negativo.autorizar"`, `unidad: "cantidad"`, `motivoRequerido: true` y `valorSolicitado` igual a la cantidad faltante.
+- **428 y reenvío:** la ruta solo lo emite en el movimiento manual (§ siguiente). La operación se reenvía con `autorizacionId` y la misma `Idempotency-Key`. Si la autorización no sirve: 422 `core.autorizacion.no_valida`.
+
+**Almacenes** (`core.sucursal.administrar`, §6; la lectura para terminales, duda T3)
+- **Objeto:** `{ id, clave, nombre, tipo, activo, version }`. `tipo`: `vendible` o `noVendible`; el segundo es la propuesta de §13.3 y queda **pendiente de confirmar** (duda N3). Los almacenes reales del negocio y sus claves son valor del negocio pendiente: la migración no siembra ninguno.
+- **Rutas:** `GET /inv/almacenes?activo&tipo&pagina&tamano`, `GET /inv/almacenes/{id}`, `POST` (201 con `Location`), `PUT /{id}` `{ nombre?, tipo?, activo?, version }`. La `clave` no se edita. Se desactiva con `activo: false`; nunca se borra.
+- **Errores:** 422 `inv.almacen.clave_repetida` (única en la sucursal); 422 `inv.almacen.con_existencia` al desactivar con existencia, reservado o en tránsito distintos de cero.
+
+**Ubicaciones** (mismo permiso)
+- **Objeto:** `{ id, almacenId, padreId, nivel: "zona"|"pasillo"|"anaquel"|"nivel"|"posicion", clave, nombre, activo, version }` (FR-INV-001). La jerarquía se arma con `padreId`.
+- **Rutas:** `GET /inv/ubicaciones?almacenId&padreId&activo&pagina&tamano`, `POST` (201), `PUT /{id}` con `version`.
+- **Errores:** 422 `inv.ubicacion.clave_repetida` (dentro del mismo padre); 422 `inv.ubicacion.ciclo`; 422 `inv.ubicacion.nivel_no_valido` (el nivel no es el siguiente al del padre); 404 `core.no_existe` si el almacén es de otra sucursal.
+
+**Saldos** (`inv.existencia.consultar`)
+- **Objeto:** `{ conceptoId, codigo, nombre, almacenId, existencia, reservado, disponible, enTransito, costoPromedio, ultimoMovimientoId }`. `disponible` es `existencia − reservado` y no se guarda (BR-INV-004). `existencia` puede ser negativa solo si hubo autorización.
+- **`GET /inv/saldos?conceptoId&almacenId&q&soloConExistencia&pagina&tamano`:** `conceptoId` y `almacenId` son opcionales y se combinan; sin ninguno lista los saldos de la sucursal. Meta: 500 ms con 2 millones de movimientos (§11). Un concepto con `manejaExistencias: false` no tiene saldo.
+
+**Kardex** (`inv.existencia.consultar`)
+- **`GET /inv/movimientos?conceptoId&almacenId&desde&hasta&tipo&pagina&tamano`:** `conceptoId` y `almacenId` son obligatorios. De lo más antiguo a lo más reciente (`?orden=-creadoEn` lo invierte). El rango de fechas es opcional.
+- **Elemento:** `{ id, creadoEn, tipo, sentido, cantidad, costoUnitario, existenciaResultante, origen: { tipo, id, lineaId }, compensaAId, compensadoPorId, usuario: { id, nombre }, autorizacionId }`. `compensadoPorId` se calcula (la fila no se modifica). El folio del documento de origen no viaja: INV no lee las tablas de otros módulos; la interfaz lo resuelve por la ruta del módulo dueño.
+- **`GET /inv/movimientos/{id}`:** el mismo objeto.
+
+**Movimiento manual** (`inv.movimiento.registrar`)
+- **`POST /inv/movimientos`** responde 201 con `Location` y el movimiento.
+  - **Cuerpo:** `{ tipo, conceptoId, almacenId, cantidad, costoUnitario?, motivoId, observaciones?, autorizacionId? }`.
+  - `motivoId` es del catálogo `motivos` de CORE (BR-INV-003); sus valores son pendientes del negocio (duda N4).
+  - `costoUnitario` es obligatorio en entradas y se ignora en salidas, que toman el costo promedio vigente.
+  - Los `tipo` admitidos son los que no nacen de un documento de otro módulo; el conjunto exacto está pendiente (duda T2).
+  - El origen del movimiento es el propio registro manual: `origen.tipo: "inv.manual"`, `origen.id` y `origen.lineaId` los genera el servidor.
+  - **Errores:**
+    - 422 `BR-CAT-005` (el concepto no maneja existencias);
+    - 404 `core.no_existe` (almacén inactivo o de otra sucursal);
+    - 422 `core.datos_invalidos` (cantidad no mayor que cero, costo negativo);
+    - 422 `BR-INV-003` (falta el motivo o el motivo no es del catálogo);
+    - 422 `inv.movimiento.costo_requerido` (entrada sin costo);
+    - 422 `BR-INV-006` (salida sin disponible y parámetro apagado; `detalle` trae el disponible);
+    - 428 `requiere-autorizacion` (salida sin disponible y parámetro encendido, `accion: "inv.negativo.autorizar"`);
+    - 403 `core.permiso.denegado` (costo sin `cat.costo.consultar`, o autorización sin `inv.negativo.autorizar`).
+  - **Efecto:** el flujo de §7; con autorización, registra el negativo pendiente (`inv_negativo_pendiente`) y guarda `autorizacionId` en el movimiento.
+- No hay ruta HTTP para compensar: la compensación la piden VEN, COM y TAL por el contrato en proceso, y los ajustes los hace SPEC-INV-002.
+
+**Existencias de apertura** (`inv.movimiento.registrar`; el costo exige además `cat.costo.consultar`)
+- **`POST /inv/aperturas`:** multiparte con `archivo`, o JSON con `lineas`; en ambos casos `almacenId` y `simular` (`true` o `false`, obligatorio, sin valor por omisión, como en CAT).
+  - **Líneas:** `[ { conceptoId | codigo, cantidad, costoUnitario } ]`.
+  - **Formato del archivo, columnas, tamaño máximo y número máximo de filas:** valor del negocio pendiente; la plantilla no está en el repositorio (duda N6).
+  - **Proceso:** carga, validación completa y reporte por fila. Con `simular: false` y sin errores se aplica todo en una sola transacción (una entrada `entrada_apertura` por línea); con errores, nada.
+  - **Responde 201** `{ id, estado: "simulada"|"aplicada", almacenId, totalFilas, filasCorrectas, filasConError, movimientosCreados, errores: [ { fila, columna, codigo, mensaje } ], creadoPor, creadoEn }`; máximo 100 errores en la respuesta.
+  - **Errores:** 422 `inv.apertura.con_errores` (aplicación real con errores; no aplica nada); 422 `inv.apertura.archivo_no_valido`; 422 `inv.apertura.concepto_con_movimientos` (una apertura solo entra a un concepto sin movimientos en ese almacén; propuesta, duda T5); y por fila `BR-CAT-005`, `inv.movimiento.costo_requerido`, `core.datos_invalidos`.
+  - **Origen:** `origen.tipo: "inv.apertura"`, con un identificador de carga generado por el servidor; no hay tabla propia de apertura (duda T5).
+
+**Reservas** (consulta `inv.existencia.consultar`; liberar `inv.reserva.liberar`; duda T3)
+- **Objeto:** `{ id, conceptoId, almacenId, cantidad, cantidadConsumida, pendiente, vigenteHasta, estado: "activa"|"consumida"|"liberada", origen: { tipo, id, lineaId }, liberadaMotivo, creadaPor: { id, nombre }, creadaEn, version }`. `pendiente` es `cantidad − cantidadConsumida` y solo cuenta para `reservado` mientras la reserva está `activa`.
+- **`GET /inv/reservas?conceptoId&almacenId&estado&origenTipo&origenId&vencidas&pagina&tamano`:** por omisión, solo `activa`. Responde «quién tiene reservado qué» (FR-INV-006).
+- **`POST /inv/reservas/{id}/liberar`:** `{ motivo, version }`; responde 200 con la reserva en `liberada`. Libera lo pendiente; lo ya consumido no se revierte. Publica `inv.reserva.liberada` para que el módulo dueño del documento reaccione.
+  - **Errores:** 422 `inv.reserva.motivo_requerido`; 409 `inv.reserva.transicion_invalida` (ya consumida o liberada).
+- **Estados:** `activa` → `consumida` (cuando `pendiente` llega a cero) o `liberada`. La liberación por vencimiento la hace la tarea programada con motivo `vencida` (BR-INV-012). Las reservas de órdenes de servicio no llevan vigencia (diccionario §7).
+- **No hay `POST` de reserva por HTTP:** reservar es solo el contrato en proceso.
+
+**Negativos pendientes** (`inv.existencia.consultar`)
+- **`GET /inv/negativos?estado&conceptoId&almacenId&pagina&tamano`:** `estado`: `pendiente` (por omisión) o `regularizado`.
+- **Objeto (propuesto, duda T6):** `{ id, conceptoId, almacenId, cantidad, cantidadRegularizada, movimientoId, autorizacionId, estado, creadoEn, regularizadoEn }`.
+- **Regularización:** la hace la siguiente entrada del concepto en ese almacén, dentro de su transacción (§7); no hay ruta para regularizar a mano.
+
+**Valuación** (`cat.costo.consultar`)
+- **`GET /inv/valuacion?almacenId&fecha&conceptoId&categoriaId&pagina&tamano`:** `fecha` es obligatoria; `almacenId` omitido suma los almacenes de la sucursal.
+- **Responde** la lista estándar `{ datos, pagina, tamano, total }` más `fecha`, `moneda` y `valorTotal`; cada elemento es `{ conceptoId, codigo, nombre, almacenId, existencia, costoPromedio, valor }`, calculado con los movimientos hasta `fecha`. Una existencia negativa se valúa y se señala con `negativa: true`. Cómo se obtiene el costo promedio a una fecha pasada, duda T4.
+- **Errores:** 422 `core.datos_invalidos` si la fecha es futura.
+
+**Verificación de saldos** (tarea programada, §9)
+- No hay ruta para editar saldos. El resultado de `inv_verificacion` y el recálculo desde los movimientos que ejecuta un administrador (§9) no tienen ruta en §6; se agregan al catálogo de API solo si la especificación aprobada las pide (duda T7).
+
+**Contrato en proceso (§5)**
+
+No es HTTP. Lo llaman VEN, COM y TAL **dentro de la transacción del documento que los llama** (ADR-005); INV nunca abre ni cierra una transacción propia, publica sus eventos en la del llamador (regla dura 11) y no depende de ellos (regla dura 3: INV nunca consulta a COM, a VEN ni a TAL).
+- **Tipos:** `OrigenDocumento { tipo, documentoId, lineaId }` y `ResultadoMovimiento { movimientoId, tipo, sentido, cantidad, costoUnitario, existenciaResultante, yaExistia }`. `tipo` de origen es un texto `modulo.entidad` que pone el llamador (por ejemplo `ven.documento_linea`, `com.recepcion_linea`, `tal.entrega_refaccion`; la lista se cierra con cada módulo, duda T8).
+- **Idempotencia en proceso:** la clave natural es `(origen.tipo, documentoId, lineaId, tipo de movimiento)` (BR-INV-009). Si ya existe, devuelve el movimiento con `yaExistia: true` y no vuelve a tocar el saldo. Si el reenvío trae otro concepto, otro almacén u otra cantidad: 422 `inv.movimiento.origen_con_datos_distintos`.
+- **Errores:** son excepciones de regla con el mismo `codigo` que en HTTP; el canal las traduce. La autorización de negativo se señala con una excepción `AutorizacionRequerida`, que el canal del llamador traduce a 428; la operación completa del llamador se revierte y se reenvía con `autorizacionId`.
+- **Sin INV habilitado:** VEN y COM no operan existencias; TAL usa su implementación nula (SPEC-TAL-003). El contrato solo se ofrece si el módulo INV está habilitado.
+
+| Operación | Firma (entrada → salida) | Efecto y reglas | Errores |
+|---|---|---|---|
+| **Consultar existencia** (`IExistencias`) | `Consultar(conceptoId, almacenId)` y `ConsultarVarios(almacenId, conceptoIds[])` → `{ conceptoId, almacenId, existencia, reservado, disponible, enTransito, costoPromedio }` | Lectura sin bloqueo; un concepto sin saldo devuelve ceros. Un concepto que no maneja existencias no se consulta (el llamador ya lo sabe por CAT). El costo es para quien el llamador autorice con `cat.costo.consultar`; INV no lo filtra | 404 `core.no_existe` (almacén) |
+| **Registrar entrada** (`IMovimientosPorDocumento`) | `RegistrarEntradas(entradas[])`; cada una: `origen, tipo, conceptoId, almacenId, cantidad, costoUnitario` → `ResultadoMovimiento[]` | Una sola transacción, bloqueo de saldos en orden de identificador (§7); recalcula el costo promedio; regulariza negativos pendientes. Tipos: `entrada_compra`, `entrada_devolucion_cliente`, `entrada_devolucion_taller`, `entrada_traspaso`, `entrada_apertura` | `BR-CAT-005`; `core.datos_invalidos` (cantidad, costo); `inv.movimiento.origen_con_datos_distintos` |
+| **Registrar salida** | `RegistrarSalidas(salidas[])`; cada una: `origen, tipo, conceptoId, almacenId, cantidad, autorizacionId?` → `ResultadoMovimiento[]` | Valida disponible; el costo es el promedio vigente; todo o nada. Tipos: `salida_venta`, `salida_merma`, `salida_devolucion_proveedor`, `salida_traspaso`, `salida_consumo_orden` | `BR-CAT-005`; `BR-INV-006` (sin disponible, parámetro apagado); `AutorizacionRequerida` (encendido, sin `autorizacionId`); `core.autorizacion.no_valida` |
+| **Reservar** (`IReservas`) | `Reservar(origen, conceptoId, almacenId, cantidad, vigenteHasta?, admiteParcial)` → `{ reservaId, cantidadReservada, cantidadNoReservada, estado }` | `cantidad` es el **total objetivo** de la línea. Si no existe, la crea; si existe `activa` o `liberada`, la lleva al total (reactivando la liberada), de modo que repetirla sea idempotente y completar una reserva parcial sea volver a llamarla (duda T10). Sin `admiteParcial`, si no hay disponible: 422 `BR-INV-004` y no reserva nada. Con `admiteParcial`, reserva el disponible y devuelve lo no reservado. No toca la existencia (BR-INV-004). Publica `inv.reserva.creada` | `BR-CAT-005`; `BR-INV-004`; `inv.reserva.transicion_invalida` (ya `consumida`); `inv.movimiento.origen_con_datos_distintos` (otro concepto o almacén) |
+| **Consumir reserva con salida** | `ConsumirReserva(origenReserva, origenMovimiento, tipo, cantidad)` → `ResultadoMovimiento` | Salida contra la reserva: el origen de la reserva es la línea de la orden y el del movimiento es la entrega (§5). Se permite una cantidad parcial; no puede exceder `pendiente`. Valida **existencia**, no disponible (lo reservado ya es de quien consume); si la existencia física no alcanza, aplica BR-INV-006. Suma `cantidadConsumida`; con `pendiente` cero, la reserva pasa a `consumida` | `inv.reserva.no_existe`; `inv.reserva.transicion_invalida`; `inv.reserva.excede_pendiente`; `BR-INV-006` |
+| **Liberar reserva** | `LiberarReserva(origenTipo, origenId, lineaId?, motivo)` → `{ liberadas }` | Sin `lineaId`, libera todas las reservas activas del documento (cotización cancelada, orden cancelada). Libera lo pendiente (BR-INV-012). Repetirla no falla: devuelve 0 liberadas | `inv.reserva.motivo_requerido` |
+| **Compensar movimiento** | `Compensar(movimientoOriginalId, origenQueCompensa, tipo, cantidad?)` → `ResultadoMovimiento` | Crea el movimiento contrario con `compensa_a_id` (BR-INV-001). Sin `cantidad`, compensa el resto. Se permite compensar por partes; lo compensado acumulado no puede exceder lo original. Una entrada compensatoria se registra al costo del original; una salida compensatoria, al costo promedio vigente (duda T11). El tipo lo pone el llamador (`entrada_devolucion_cliente`, `entrada_devolucion_taller`, etc.) | `inv.movimiento.no_existe`; `inv.compensacion.excede_original`; `BR-INV-006` (si compensar una entrada deja el saldo bajo cero) |
+| **Consultar movimientos de un documento** (`IMovimientosPorDocumento`) | `PorOrigen(origen)` → `ResultadoMovimiento[]` | Lectura para que VEN y TAL calculen lo cancelable o devolvible; nunca devuelve movimientos de otra sucursal | — |
+| **Consultar reserva** | `ConsultarReserva(origen)` → `{ reservaId, cantidad, cantidadConsumida, pendiente, estado }` o nada | Lectura; TAL la usa para saber cuánto falta por surtir | — |
+
+**Origen de la reserva y del movimiento:** la reserva se identifica por la línea de la orden o del documento; el movimiento, por la unidad que lo produce (la línea de venta, la línea de recepción, la entrega del taller), como en §5.
+
+**Permisos de INV** (los declara el módulo, como en IT-018): `inv.existencia.consultar` (empresa y sucursal), `inv.movimiento.registrar`, `inv.reserva.liberar`, `inv.negativo.autorizar` (de `permisos.md`), más `core.sucursal.administrar` y `cat.costo.consultar` ya existentes. Todos con alcance de sucursal.
+
+**Pendientes del contrato**
+- **T1.** `catalogo-api.md` §4 no lista `/inv/aperturas`, `/inv/negativos`, `/inv/valuacion` ni `/inv/ubicaciones` con su permiso; se agregan al catálogo al cerrar la iteración.
+- **T2.** Tipos admitidos en el movimiento manual: el diccionario no tiene un tipo de entrada manual ni de ajuste positivo (solo `salida_merma` y `ajuste_conteo`). Mientras no se resuelva, el manual admite `salida_merma` y las entradas quedan para el ajuste de SPEC-INV-002.
+- **T3.** Permiso de lectura de almacenes y reservas para una terminal de venta.
+- **T4.** Costo promedio a una fecha pasada: `inv_movimiento` no guarda el costo promedio resultante.
+- **T5.** Apertura sin tabla propia; condición «solo a conceptos sin movimientos».
+- **T6.** Columnas de `inv_negativo_pendiente` y de `inv_verificacion` (no están en el diccionario).
+- **T7.** Rutas para consultar la verificación y ejecutar el recálculo de saldos.
+- **T8.** Catálogo de `origen.tipo`.
+- **T9.** Código del parámetro de existencia negativa.
+- **T10.** `Reservar` como «llevar al total objetivo» y reactivación de una reserva liberada (la llave única es por línea y no por estado).
+- **T11.** Costo de las compensaciones.
+- **N1 y N2.** Las de §13 (costeo y venta en negativo). **N3** almacén no vendible, **N4** motivos de movimiento, **N6** formato de la apertura; **N5** reservada para la lista de almacenes reales del cliente.
+
 ## 6. API
 
 | Operación | Ruta | Permiso |
@@ -137,3 +263,18 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | Pendiente | Pendiente |
+
+## Dudas para la aprobación (2026-12-01)
+
+**Técnicas, de INV-001 e INV-002:** resueltas por el coordinador en DEC-122 y SC-013.
+
+**De negocio, para Ortega,** con la recomendación del coordinador:
+1. Lo que no se contó en un conteo: no se ajusta ni se toma como cero.
+2. Faltantes o daños en un traspaso: se registran como merma, con autorización.
+3. Almacenes que tiene Juquilita: dato del cliente. Si solo hay uno, los traspasos esperan.
+4. Almacén «no vendible» para dañados y devoluciones: sí, como tipo de almacén.
+5. Existencia inicial: plantilla propia, como la del catálogo (DEC-116), con cantidad y costo.
+6. Días sin venta para considerar un producto «sin movimiento»: dato del negocio.
+7. Datos que no se inventan: topes de ajuste por rol y tolerancia de conteo, motivos de merma y ajuste, mínimos y máximos.
+
+El promedio ponderado y la venta en negativo apagada ya están confirmados (DEC-044, DEC-045 y DEC-058).

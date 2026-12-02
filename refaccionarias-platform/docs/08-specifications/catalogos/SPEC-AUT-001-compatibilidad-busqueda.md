@@ -46,6 +46,166 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 | Versiones | `POST /aut/versiones` (paquete); `POST /{id}/activar`; `GET` | `aut.catalogo.importar` |
 | Vehículo de la unidad | `GET`, `PUT /aut/unidades/{unidadId}/vehiculo` | `ter.unidad.administrar` |
 
+### 5.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
+
+Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §6 a §9. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. El diccionario de datos no detalla ninguna tabla `aut_`; los objetos de este contrato se proponen a partir de FR-AUT-001 a 012, `modelo-logico.md` §4 y `catalogo-tablas.md` y se confirman al escribir el modelo físico. No se inventan marcas, modelos, motores, aplicaciones ni fuentes de catálogo: todo valor del negocio que falta está marcado como pendiente y las semillas quedan vacías.
+
+**Convenciones comunes**
+- **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200.
+- **`PUT`:** exige `version`. Una versión vieja responde 409 `core.version_obsoleta`. Las acciones (`/revisar`, `/activar`, `/descartar`) también envían `version`.
+- **Idempotencia (regla dura 11):** toda escritura que crea o cambia un documento acepta el encabezado `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada; misma clave con otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Aplica a todas las escrituras de este contrato, incluida la carga de una versión (el «cuerpo» de una carga es el número de versión más el hash del archivo).
+- **Fechas y enumerados:** fechas ISO 8601 con zona; los enumerados viajan en camelCase.
+- **Aislamiento (regla dura 4):** la empresa sale de la sesión; ninguna ruta ni cuerpo acepta `empresaId` ni `sucursalId`. Los objetos del catálogo llevan `origen: "plataforma"|"empresa"` (duda 1). Un recurso de otra empresa responde 404 `core.no_existe`. Un objeto con `origen: "plataforma"` no se edita desde una empresa (§9): 422 `aut.catalogo.de_plataforma`.
+- **Bitácora (BR-CORE-003):** todo alta, cambio, revisión, retiro, activación y descarte queda en bitácora con valor anterior y nuevo, sin secretos. La revisión de una aplicación guarda además quién y cuándo (§9).
+- **Eventos (misma transacción):** `aut.aplicacion.registrada|actualizada|revisada`, `aut.referencia_cruzada.registrada|actualizada`, `aut.vinculo.registrado|actualizado`, `aut.version.activada`, `aut.unidad_vehiculo.actualizado`. Los eventos de AUT no están aún en la lista de `catalogo-api.md` (duda 12). Cargar una versión no publica un evento por fila: publica uno por versión.
+- **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`. Los códigos propios usan el prefijo `aut.` y llevan en `detalle` la regla BR cuando aplica.
+- **428:** ninguna ruta de AUT exige autorización de excepción.
+- **Sin borrado:** no existe `DELETE` de aplicación, referencia, vínculo, versión ni vehículo de unidad (una aplicación errónea se retira con `estado: "retirada"`). Un `DELETE` responde 405.
+- **Núcleo sin giro (regla dura 2) y dirección de dependencias:** AUT extiende a CAT y a TER; CAT y TER no conocen a AUT. Nada de este contrato vive en CAT, que solo ofrece el punto de extensión `IFuenteBusqueda`. Precio, existencia y descuento no se calculan aquí: se leen de `IPrecios` (CAT) e `IExistencias` (INV, opcional) y no se promete lo que esos módulos no confirman.
+- **Campos que dependen de otro permiso:** el precio de un resultado o de la ficha solo viaja con `cat.precio.consultar` (DEC-115); la existencia, con `inv.existencia.consultar`. Sin el permiso el campo se omite (no viene en `null`). El costo nunca sale de AUT.
+- **Región:** `region` por omisión es `MX` (DEC-049, §12.3). Es un supuesto, no una lista de valores.
+
+**Navegación por vehículo** (`cat.producto.consultar`; FR-AUT-009)
+- **`GET /aut/vehiculos/marcas?q&pagina&tamano`:** `{ id, clave, nombre, origen }`. **`GET /aut/vehiculos/modelos?marcaId&q&pagina&tamano`** (`marcaId` obligatorio): `{ id, marcaId, nombre, origen }`.
+- **`GET /aut/vehiculos/configuraciones?modeloId&anio&region`** (`modeloId` obligatorio): `{ id, modeloId, anio, motor, region, origen }`. El año de una configuración es uno solo (`modelo-logico.md` §4): un rango de años del origen se expande en filas al importar (duda 6). Solo se ofrecen configuraciones que existen; no se inventa un motor para un modelo y año.
+- **`GET /aut/tipos-parte?padreId&configuracionId&pagina&tamano`** (ruta que §5 no lista; duda 8): categoría, grupo y tipo de parte, `{ id, clave, nombre, nivel: "categoria"|"grupo"|"tipo", padreId, dependeDeMotor }`. Con `configuracionId` solo devuelve los que tienen alguna parte aplicable a esa configuración. `dependeDeMotor` no está en el modelo lógico: es una precisión pendiente (duda 9) y qué tipos dependen del motor es un valor del negocio pendiente.
+- **`GET /aut/partes-referencia?q&tipoParteId&pagina&tamano`** (ruta que §5 no lista; solo lectura): `{ id, numero, numeroNormalizado, descripcion, tipoParteId, marcaParte, origen }`. Las partes de referencia solo se crean al cargar una versión.
+
+**Partes por vehículo** (`cat.producto.consultar`; BR-AUT-001, BR-AUT-002)
+- **`GET /aut/configuraciones/{id}/partes?tipoParteId&marcaId&listaPrecioId&pagina&tamano`:** conceptos que tienen una aplicación efectiva (§5.1, versión activa o captura manual no retirada) a esa configuración, vía su vínculo con la parte de referencia. No hay otra forma de ser compatible: ni por nombre ni por descripción.
+  - **Elemento:** `{ conceptoId, codigo, nombre, marca, tipoOpcion: "original"|"equivalente"|"generica", compatibilidad: "aplica"|"verificar", aplicaciones: [ { id, posicion, lado, nota, fuente, revisada } ], estado, sustituto?, existencia?, precio? }`.
+  - **`compatibilidad`:** `aplica` si alguna aplicación está revisada; `verificar` si todas están sin revisar (BR-AUT-007). Una parte sin aplicación a la configuración no aparece en esta lista.
+  - **Motor (BR-AUT-002):** si el tipo de parte depende del motor y la configuración no trae motor, 422 `aut.configuracion.motor_requerido`; el cuerpo agrega `motores: [ { configuracionId, motor } ]` con las configuraciones del mismo modelo y año para que la interfaz lo pida. Sin `tipoParteId` se listan solo los tipos que no dependen del motor y `avisos` trae `{ codigo: "aut.motor_requerido", tipoParteIds }`.
+  - **Otros errores:** 404 `core.no_existe` (configuración); 422 `aut.tipo_parte.no_valido`.
+  - **Orden:** el de §5.1 «Orden de resultados» sin el nivel de coincidencia.
+
+**Búsqueda de mostrador** (`cat.producto.consultar`; FR-AUT-008, BR-AUT-003, BR-AUT-004)
+- **`GET /aut/busqueda?q&configuracionId&tipoParteId&marcaId&listaPrecioId&amplia&pagina&tamano`.** Se exige `q` o `configuracionId`; sin ninguno, 422 `aut.busqueda.sin_criterio`. Solo con `configuracionId` equivale a «partes por vehículo». Con ambos, `q` filtra dentro del vehículo y las partes sin aplicación a él siguen apareciendo, marcadas (§6.2).
+- **Normalización de `q` (§6.1, BR-AUT-003):** mayúsculas; sin espacios, guiones ni signos; ceros decorativos solo según la regla de la marca. Como la entrada no trae marca, se busca la forma base y las variantes que producen las reglas de marca que cambian el resultado. La comparación es binaria sobre el valor normalizado; el original se conserva y se muestra. `DDNC-9911`, `ddnc 9911` y `DDNC9911` son la misma búsqueda (AC-AUT-01).
+- **Tres formas de buscar, una sola ruta:**
+  1. **Por número:** coincidencia exacta del número normalizado en códigos del concepto, números alternos y partes de referencia vinculadas; se amplía con las referencias cruzadas en ambos sentidos (CP-AUT-51).
+  2. **Por vehículo:** `configuracionId` (con o sin `q`); es la lista de «Partes por vehículo» con el contexto de la búsqueda.
+  3. **Por texto:** nombre y descripción del concepto (índice de texto completo de CAT), ampliado con los sinónimos de `aut_sinonimo`. Un sinónimo no crea partes ni duplica resultados.
+- **Fuentes y nivel de coincidencia** (el orden de CAT, con las fuentes de AUT intercaladas): 1 `codigoInterno`; 2 `codigoBarras`; 3 `codigoSecundario`; 4 `numeroAlterno`; 5 `parteReferencia`; 6 `referenciaCruzada`; 7 `texto` (incluye sinónimos). Un concepto aparece una vez, con su mejor coincidencia.
+- **Referencia cruzada:** la búsqueda parte de un número encontrado en el nivel 4 o 5 y recorre las referencias en ambos sentidos. Cada resultado trae `via: { numero, relacion: "equivalente"|"sustituyeA"|"sustituidoPor" }`.
+- **Sustitución direccional:** si A es sustituida por B, buscar A ofrece B como `sustituto`; buscar B encuentra A como referencia pero **no** la ofrece como sustituto (BR-AUT-004).
+- **Orden de resultados** (total y estable, para que la paginación no repita ni pierda renglones). Con vehículo en contexto, por este orden de comparación:
+  1. `compatibilidad`: `aplica`, luego `verificar`, luego `sinAplicacion`. Sin vehículo todos son `sinVehiculo` y este criterio no cuenta.
+  2. Nivel de coincidencia (1 a 7).
+  3. Tipo de opción: `original`, `equivalente`, `generica`.
+  4. Código interno ascendente, y por último `id`.
+  - El orden por existencia (qué va antes, lo que hay o la mejor calidad) es decisión del negocio pendiente (duda de negocio 3); mientras no se resuelva, la existencia no ordena.
+- **Elemento:** `{ conceptoId, codigo, nombre, marca, estado, tipoOpcion, coincidencia, via?, compatibilidad: "aplica"|"verificar"|"sinAplicacion"|"sinVehiculo", aplicacion?: { id, posicion, lado, revisada }, sustituto?: { conceptoId, codigo, nombre, relacion }, existencia?, precio? }`.
+  - `verificar` es solo una aplicación sin revisar (BR-AUT-007). Una parte sin aplicación a la configuración es `sinAplicacion`: se muestra, no se presenta como compatible y deriva a cotización. La skill `catalogo-partes` llama «verificar» a ambas; manda el expediente.
+  - `existencia` se calcula en lote para la página devuelta, solo con `inv.existencia.consultar` y con INV habilitado.
+  - `precio` solo con `cat.precio.consultar` y con `listaPrecioId`; sin lista no se adivina una (duda 10). Se omite cuando no hay existencia (BR-AUT-006).
+- **Respuesta:** `{ datos, pagina, tamano, total, avisos, desambiguar?, sugerencias }`.
+  - `desambiguar: { motivo: "variasMarcas", marcas: [ { id, nombre, coincidencias } ] }` cuando un mismo número normalizado corresponde a partes de más de una marca (FA2 de UC-AUT-01); `marcaId` filtra.
+  - `avisos`: `aut.motor_requerido` como en «Partes por vehículo».
+  - Sin resultados responde 200 con `datos: []` y `sugerencias: [ { tipo: "navegarPorVehiculo" }, { tipo: "busquedaAmplia" } ]` (§8). `amplia=true` repite la búsqueda por prefijo del número normalizado; el largo mínimo del prefijo es la duda 7.
+- **Rendimiento:** 1 segundo en el percentil 95 con el entorno de referencia (NFR-REN-01); el volumen de prueba de aplicaciones y referencias es la duda 4.
+
+**Ficha de parte** (`cat.producto.consultar`; FR-AUT-010, BR-AUT-006)
+- **`GET /aut/partes/{conceptoId}/ficha?configuracionId&listaPrecioId&aplicacionesPagina&aplicacionesTamano`:**
+  - `{ concepto: { id, codigo, nombre, estado, marca }, partes: [ { parteReferenciaId, numero, descripcion, tipoParte, tipoOpcion } ], numerosAlternos: [ { numero } ], aplicaciones: { datos: [ { id, configuracion: { marca, modelo, anio, motor, region }, posicion, lado, nota, fuente, revisada } ], pagina, tamano, total }, compatibilidad?, alternativas, sustitutoVigente?, disponibilidad?, precio?, accion }`.
+  - `compatibilidad` (solo con `configuracionId`): `aplica`, `verificar` o `sinAplicacion`, con la aplicación que corresponda.
+  - `alternativas: [ { conceptoId, codigo, nombre, relacion: "equivalente"|"sustituye"|"mismaParte", tipoOpcion, existencia?, precio? } ]`: equivalentes en ambos sentidos y sustitutos solo en el sentido permitido (BR-AUT-004), con el mismo orden de resultados.
+  - `sustitutoVigente`: el `sustitutoId` del concepto si está `sustituido` (CAT), o el destino de una sustitución direccional que parte de sus números.
+  - `disponibilidad` (con `inv.existencia.consultar` y INV habilitado): `{ estado: "disponible"|"agotado"|"noManejaExistencias", existencia? }`. Con INV deshabilitado no viaja (columna «Si falta» de la matriz de arquitectura-modular.md).
+  - `accion`: `"vender"` con existencia; `"cotizar"` sin existencia o sin datos de existencia. Sin existencia en la sucursal **no se devuelve `precio`** (BR-AUT-006); el precio y la entrega los fija la cotización de VEN. Lo de otras sucursales es V1 (FR-INV-016) y no está en este contrato.
+  - **Errores:** 404 `core.no_existe` (concepto o configuración). Un concepto sin vínculo devuelve la ficha con `partes: []` y `aplicaciones.total: 0`: sin aplicaciones no hay compatibilidad.
+
+**Aplicaciones** (`aut.compatibilidad.revisar`; FR-AUT-006)
+- **Objeto:** `{ id, parteReferenciaId, parte: { numero, descripcion }, configuracionId, configuracion: { marca, modelo, anio, motor, region }, posicion, lado, nota, fuente, estado: "vigente"|"retirada", revisada, revisadaPor: { id, nombre }, revisadaEn, versionCatalogoId, origen, version, creadoEn }`.
+  - `posicion` y `lado` son valores de catálogo. Los de arranque que fija el expediente son `posicion` delantera, trasera o no aplica, y `lado` izquierdo, derecho, ambos o no aplica; la lista definitiva del negocio es pendiente (puede crecer con los ejes de vehículo pesado, DP-08).
+  - `fuente`: texto breve del origen (por ejemplo el catálogo de donde salió); los valores reales son pendientes y no se siembran.
+- **`GET /aut/aplicaciones?parteReferenciaId&configuracionId&conceptoId&revisada&estado&versionId&origen&pagina&tamano`:** por omisión, las efectivas. Al menos uno de `parteReferenciaId`, `configuracionId` o `conceptoId`.
+- **`POST /aut/aplicaciones`** (201, `Location`): `{ parteReferenciaId, configuracionId, posicion, lado, nota?, fuente }`. Una captura manual nace sin revisar, es de la empresa y no pertenece a ninguna versión (duda 2).
+  - 422 `aut.aplicacion.repetida` (misma parte, configuración, posición y lado; el `detalle` trae el `id` existente); 422 `aut.aplicacion.referencia_no_valida` (parte o configuración inexistente); 422 `aut.aplicacion.posicion_o_lado_no_valido`.
+- **`PUT /aut/aplicaciones/{id}`:** `{ posicion?, lado?, nota?, fuente?, estado?: "vigente"|"retirada", version }`. La parte y la configuración no se editan: se retira y se crea otra. **Cualquier cambio de posición o lado devuelve la aplicación a «sin revisar»** (duda 13). Mismos errores del alta más 422 `aut.catalogo.de_plataforma`.
+- **`POST /aut/aplicaciones/{id}/revisar`:** `{ nota?, version }`; responde 200 con la aplicación revisada, con quién y cuándo. 409 `aut.aplicacion.transicion_invalida` si ya está revisada o retirada. Se publica `aut.aplicacion.revisada`.
+
+**Referencias cruzadas** (`aut.compatibilidad.revisar`; FR-AUT-005, BR-AUT-004)
+- **Objeto:** `{ id, numeroOrigen, numeroOrigenNormalizado, numeroDestino, numeroDestinoNormalizado, tipo: "equivalente"|"sustitucion", direccion: "bidireccional"|"origenADestino", nota, fuente, estado: "vigente"|"retirada", versionCatalogoId, origen, version }`.
+  - `equivalente` es siempre bidireccional. En `sustitucion`, `origenADestino` significa que **el destino sustituye al origen** y el origen no sustituye al destino. Para buscar, ambos sentidos valen (BR-AUT-004).
+  - Un número puede ser el de una parte de referencia o un número alterno; el servidor lo vincula si existe y, si no, lo guarda solo normalizado.
+- **`GET /aut/referencias-cruzadas?numero&tipo&estado&versionId&pagina&tamano`:** `numero` se normaliza y busca en los dos extremos. **`POST`** (201): `{ numeroOrigen, numeroDestino, tipo, nota?, fuente }`. **`PUT /{id}`:** `{ nota?, fuente?, estado?, version }`; los extremos y el tipo no se editan.
+- **Errores:** 422 `aut.numero.vacio` (el normalizado queda vacío, §7); 422 `aut.referencia.repetida` (el mismo par y tipo; en `equivalente` el par (A, B) es el mismo que (B, A)); 422 `aut.referencia.consigo_misma`; 422 `aut.referencia.ciclo_de_sustitucion` (A sustituida por B y B por A, directa o por una cadena).
+
+**Vínculos con conceptos y números alternos** (`aut.compatibilidad.revisar`; FR-AUT-004; rutas que §5 no lista, duda 8)
+- **`/aut/vinculos`:** `GET ?conceptoId&parteReferenciaId&pagina&tamano`, `POST` (201), `PUT /{id}`. Objeto `{ id, conceptoId, parteReferenciaId, tipoOpcion: "original"|"equivalente"|"generica", activo, version }`. 422 `aut.vinculo.repetido` (concepto y parte); 422 `aut.vinculo.concepto_no_valido` (no existe, está inactivo o no es un producto); 422 `aut.vinculo.parte_no_valida`. Se desactiva con `activo: false`.
+- **`/aut/numeros-alternos`:** `GET ?conceptoId&numero&pagina&tamano`, `POST` (201), `PUT /{id}`. Objeto `{ id, conceptoId, numero, numeroNormalizado, activo, version }`; `numeroNormalizado` lo calcula el servidor y no se envía. 422 `aut.numero.vacio`, 422 `aut.numero.repetido` (mismo concepto y mismo normalizado).
+
+**Versiones del catálogo (§6.4; FR-AUT-003, BR-AUT-005, BR-CORE-009)** (`aut.catalogo.importar`)
+- **Objeto:** `{ id, numero, estado, nombreArchivo, hash, totalFilas, filasProcesadas, filasConError, resumen, errores, creadoPor: { id, nombre }, creadoEn, validadaEn, activadaEn, origen, version }`.
+  - `numero`: entero positivo que identifica la versión (AC-AUT-04 habla de «versión 3» y «versión 4»); lo envía quien carga. `hash`: SHA-256 del archivo, lo calcula el servidor.
+  - `estado`: `cargando` (en segundo plano), `incompleta` (interrumpida), `conErrores`, `validada`, `activa`, `reemplazada`, `descartada`.
+  - `resumen`: por sección, `{ creados, actualizados, sinCambio, retirados }`.
+- **`POST /aut/versiones`,** multiparte: `archivo`, `numero`. No hay `simular`: cargar una versión ya es la simulación, porque no cambia nada visible hasta que se activa. El alcance (plataforma o empresa) no se envía: una carga hecha desde una empresa es de esa empresa (duda 1).
+  - **Contenido del paquete:** un solo archivo con estas secciones: `marcas`, `modelos`, `configuraciones`, `tiposParte`, `partes`, `aplicaciones`, `referenciasCruzadas`, `sinonimos`, `reglasNormalizacion`, y las de empresa `vinculos` y `numerosAlternos` (el concepto se identifica por su código interno de CAT). **El formato del archivo, las columnas y el tamaño máximo son valor del negocio pendiente**: el catálogo del cliente de validación no está en el repositorio (duda 11). El contrato fija las secciones y las llaves naturales, no las columnas.
+  - **Proceso:** carga por lotes (cada lote en su transacción) → validación completa → reporte por fila. A diferencia de CAT, la carga no es una sola transacción: la seguridad la da el estado de la versión, porque lo cargado es invisible mientras la versión no esté activa y la versión activa no se toca.
+  - **Respuesta:** 201 si el archivo tiene hasta 5,000 filas (se procesa de inmediato) y 202 por encima, con `estado: "cargando"` y avance en `GET /{id}`; el mismo umbral que CAT (DEC-116) (duda 11). Con errores el estado es `conErrores` y la respuesta es 201 o 202; los errores van en `errores: [ { seccion, fila, columna, codigo, mensaje } ]` (máximo 100; el resto, por `GET /{id}`).
+  - **Códigos por fila:** `aut.paquete.fila_repetida` (la misma llave natural dos veces); `aut.paquete.referencia_no_valida` (aplicación a una parte o configuración que no existe ni en el paquete ni en el catálogo); `aut.paquete.valor_no_valido`; `aut.paquete.columna_faltante`; `aut.numero.vacio`; `aut.paquete.concepto_no_existe` (vínculo a un código que CAT no tiene).
+  - **Errores de la carga:** 422 `aut.version.archivo_no_valido`; 422 `aut.version.archivo_demasiado_grande`; 422 `aut.version.numero_no_valido` (menor o igual a la mayor versión ya activada o reemplazada); 422 `aut.version.numero_con_otro_contenido` (el `numero` existe, no está descartado y el hash es distinto).
+- **Sin duplicar (BR-AUT-005) y reanudar:** cada registro se identifica por su llave natural y la carga es un «crear o actualizar» sobre ella.
+  - **Llaves naturales:** marca de vehículo, nombre normalizado; modelo, marca y nombre; configuración, modelo, año, motor y región; tipo de parte, clave; parte de referencia, número normalizado y marca de la parte; aplicación, parte, configuración, posición y lado; referencia cruzada, par normalizado y tipo (en `equivalente` el par no tiene orden); número alterno, concepto y número normalizado; vínculo, concepto y parte; sinónimo, término y destino.
+  - **Reimportar la misma versión** (mismo `numero` y mismo hash) no crea nada: si estaba `incompleta` continúa donde quedó (reanudar), y si estaba `validada`, `activa` o `reemplazada` responde 200 con la versión existente y `resumen` en cero creados.
+  - **Interrupción:** la versión queda `incompleta` e inactiva; la anterior sigue activa y completa (AC-AUT-04). Se reanuda reenviando el archivo o se descarta.
+- **`GET /aut/versiones?estado&pagina&tamano`;** **`GET /aut/versiones/{id}?pagina&tamano`** con `errores` paginados.
+- **`POST /aut/versiones/{id}/activar`:** `{ version }`. Solo una versión `validada`. En **una sola transacción** la versión pasa a `activa` y la que estaba activa en su alcance pasa a `reemplazada`: no hay un instante con dos activas ni con ninguna (§7). Responde 200. Publica `aut.version.activada`.
+  - 422 `aut.version.con_errores` (§7); 422 `aut.version.incompleta`; 409 `aut.version.en_proceso` (`cargando`); 409 `aut.version.transicion_invalida` (ya `activa`, `reemplazada` o `descartada`).
+  - Volver a una versión anterior no es una operación de este contrato: se carga un paquete con número mayor (duda 14).
+- **`POST /aut/versiones/{id}/descartar`** (ruta que §5 no lista; §8 la exige): `{ motivo, version }`. Solo si no está `activa`; pasa a `descartada` y lo cargado queda inactivo e ignorado, sin borrado físico. 422 `aut.version.motivo_requerido`; 409 `aut.version.transicion_invalida`.
+- **Efectividad:** una aplicación o referencia cruzada es efectiva si pertenece a la versión activa de su alcance o si es de captura manual y no está retirada. Una versión nueva retira lo que su paquete ya no trae, pero no toca vínculos, números alternos ni capturas manuales.
+
+**Vehículo de la unidad** (`ter.unidad.administrar`; FR-AUT-011, DEC-054)
+- **Objeto:** `{ unidadId, configuracionId, configuracion: { marca, modelo, anio, motor, region }, numeroSerie, placa, version }`. La unidad es la de TER; AUT solo agrega estos datos con la misma llave.
+- **`GET /aut/unidades/{unidadId}/vehiculo`:** 200 con los campos en `null` y `version: 0` si la unidad existe y aún no tiene datos de vehículo; 404 `core.no_existe` si la unidad no existe o es de otra empresa.
+- **`PUT /aut/unidades/{unidadId}/vehiculo`:** `{ configuracionId?, numeroSerie?, placa?, version? }`. Sin `version` (o con 0) crea y responde 201; con `version` actualiza y responde 200. Todos los campos son opcionales: una unidad sin placa ni serie se admite (E2, FR-AUT-012). `numeroSerie` y `placa` se guardan en mayúsculas y sin espacios.
+  - 422 `aut.unidad.configuracion_no_valida`; 422 `aut.unidad.numero_serie_repetido` (único por empresa, `modelo-logico.md` §4; el `detalle` trae la unidad que ya lo tiene); 404 `core.no_existe` (unidad); 422 `aut.unidad.unidad_en_baja` si la unidad de TER está en baja.
+  - **Número de serie:** no se decodifica (§2, FR-AUT-013). Si tiene el formato de 17 caracteres sin I, O ni Q solo se anota; si no lo tiene se guarda igual y la respuesta agrega `advertencias: [ { codigo: "aut.unidad.serie_no_estandar" } ]` (duda 3).
+
+**Permisos de AUT** (los declara el módulo, como en IT-018): `aut.catalogo.importar` y `aut.compatibilidad.revisar`, con alcance de empresa. Las lecturas de navegación, búsqueda y ficha usan `cat.producto.consultar` (CAT); el vehículo de la unidad usa `ter.unidad.administrar` (TER). Sin permiso propio de lectura de aplicaciones: un vendedor las ve en la ficha, no en `GET /aut/aplicaciones`.
+
+**Contratos en proceso** (no son HTTP; regla dura 3: AUT → CAT y AUT → TER; AUT → INV es opcional)
+- **`Automotriz.Contratos.ICompatibilidad`** (lo publica AUT; lo usa TAL de forma opcional; la matriz no tiene VEN → AUT, duda 5). Todo con la empresa y la sucursal de `IContextoOperacion`:
+  - `Evaluar(conceptoId, configuracionId)` y su versión por lote `Evaluar(conceptoIds, configuracionId)`: `{ estado: Aplica | Verificar | SinAplicacion, aplicaciones: [ { id, posicion, lado, revisada } ] }`. Solo por la tabla de aplicaciones efectivas; un concepto sin vínculo es `SinAplicacion`.
+  - `PartesCompatibles(configuracionId, tipoParteId?, pagina)`: identificadores de concepto con su estado de compatibilidad. Exige motor cuando el tipo lo pide (BR-AUT-002) y lo informa con un resultado de error tipado, no con una excepción de infraestructura.
+  - `ConfiguracionDeUnidad(unidadId)`: `{ configuracionId, marca, modelo, anio, motor, region, numeroSerie?, placa? }` o nulo.
+  - `DescribirConfiguracion(configuracionId)`: el texto «marca modelo año motor» para que un documento guarde su copia (BR-VEN-007 y su equivalente en el taller).
+  - `Alternativas(conceptoId)`: conceptos equivalentes y sustitutos permitidos por la dirección, sin precio ni existencia.
+  - Con AUT deshabilitado el contrato no se registra y el consumidor sigue la columna «Si falta» de la matriz: la unidad se describe con datos generales.
+- **`Catalogo.Contratos.IFuenteBusqueda`** (lo define CAT; AUT lo implementa): recibe el texto tal como lo escribió el usuario, normaliza dentro de AUT (CAT no sabe de números de parte) y devuelve `[ { conceptoId, fuente, coincidencia } ]` acotado. AUT aporta `numeroAlterno`, `parteReferencia`, `referenciaCruzada` y `sinonimo`. Así `GET /cat/conceptos?q=` también encuentra por número alterno y el nombre de la fuente aparece en su `coincidencia`, sin que CAT interprete nada. `/aut/busqueda` usa las mismas fuentes y agrega vehículo y orden.
+- **Sección de vehículo de la unidad** para `Terceros.Contratos`: TER-001 §11 no define el contrato de extensión de la unidad (duda 5).
+
+**Volumen y orden de magnitud (duda 4).** Cliente de validación: 389 productos, 386 aplicaciones y 450 referencias cruzadas. Entorno de referencia: 50,000 productos (NFR). Para aplicaciones y referencias no hay cifra en el expediente; esta propuesta usa, solo como volumen de prueba, **50,000 conceptos, 1 millón de aplicaciones, 500,000 referencias cruzadas y 200,000 números alternos**, a confirmar.
+
+**Dudas para el coordinador (técnicas)**
+1. **Alcance plataforma o empresa.** `catalogo-tablas.md` marca la taxonomía, las partes y las reglas como nivel P, y §9 dice que no se editan desde una empresa; pero la carga del catálogo del cliente (DEC-049) las crea y `aut.catalogo.importar` es de la empresa. Tampoco se define «alcance» en §7 (una versión activa por alcance). Recomendación: tablas «P o E» con `empresa_id` nulo para plataforma; una carga desde la empresa es de alcance empresa; lo de plataforma solo entra por semilla del instalador o de la central. Afecta `catalogo-tablas.md`.
+2. **Qué se versiona.** Recomendación: solo aplicaciones y referencias cruzadas; taxonomía y partes son acumulativas (el identificador se conserva porque lo referencian vínculos y unidades). Una fila por llave natural con `version_desde` y `version_hasta` (números), de modo que activar sea cambiar un apuntador y no reescribir millones de filas; las capturas manuales no tienen versión. Contradice la forma de una versión por fila de `modelo-logico.md` §4 (un solo atributo «versión de catálogo»).
+3. **Número de serie y placa.** Recomendación: no exigir el formato de 17 caracteres (unidades viejas o pesadas, FR-AUT-012) y avisar. `ter_unidad.identificador` también puede ser la placa o la serie: se duplica el dato; recomendación: AUT guarda el suyo y no se sincroniza.
+4. **Volumen e índices (aplicaciones y referencias son las tablas caras).** Recomendación: `uq` de cada llave natural con el alcance en una columna generada (`IFNULL(empresa_id, 0)`), porque en MySQL un `NULL` no choca y la plataforma duplicaría filas; números normalizados con comparación binaria; `aut_aplicacion (configuracion_id, tipo_parte_id, version_desde)` y `(parte_referencia_id, configuracion_id)`; `aut_numero_alterno (empresa_id, numero_normalizado)`; `aut_parte_referencia (numero_normalizado, marca_parte_id)`; `aut_referencia_cruzada` con un índice por extremo (`numero_origen_normalizado`, `numero_destino_normalizado`) y una consulta con `UNION`, sin duplicar las filas para fingir la bidireccionalidad; texto completo solo en CAT, con los sinónimos expandidos antes. Prueba de rendimiento con el volumen de arriba.
+5. **Contratos faltantes.** (a) BR-AUT-008 y VEN-002 §7 piden registrar el vehículo en la cotización, pero la matriz de `arquitectura-modular.md` no tiene VEN → AUT; recomendación: VEN guarda un `configuracionId` opaco y el texto de `DescribirConfiguracion` que le entrega la interfaz, sin llamar a AUT. (b) El «contrato de sección de vehículo» para TER no existe en SPEC-TER-001 §11; recomendación: TER define una colección opcional `ISeccionUnidad` que AUT implementa. (c) `IFuenteBusqueda` no tiene firma en CAT-001; propuesta arriba.
+6. **Año único o rango.** Recomendación: año único por configuración (el modelo lógico y la navegación `anio=`), y el importador expande los rangos. Multiplica las aplicaciones.
+7. **Búsqueda amplia:** largo mínimo del prefijo; recomendación: 4 caracteres normalizados.
+8. **Rutas que §5 no lista y que la historia necesita:** tipos de parte, partes de referencia (lectura), vínculos, números alternos, `descartar` y la lista de versiones por estado. Sinónimos y reglas de normalización solo por semilla y por paquete en E1, sin ruta.
+9. **Atributo `dependeDeMotor`** en `aut_tipo_parte` y `tipo_parte_id` copiado en `aut_aplicacion` (el índice de `modelo-fisico.md` §5 lo usa y el modelo lógico no lo tiene). Recomendación: ambos; el segundo no cambia nunca porque una parte tiene un solo tipo. Valor por omisión de `dependeDeMotor` mientras el negocio no responda: verdadero, la opción conservadora.
+10. **Lista de precios en búsqueda y ficha.** Sin `listaPrecioId` no hay precio. Recomendación: la interfaz la manda (cliente en contexto, o la lista de mostrador por parámetro de empresa cuando exista).
+11. **Carga:** formato (hoja de cálculo o CSV comprimido con una sección por archivo), tamaño máximo y segundo plano por `ITareasProgramadas`, como en DEC-116.
+12. **Eventos de AUT** en la lista de eventos de `catalogo-api.md`.
+13. **Revisión de lo de plataforma.** Una empresa no puede revisar aplicaciones de plataforma (solo lectura), así que un «verificar» de plataforma nunca se quitaría. Recomendación: en E1 no hay aplicaciones de plataforma (todo es de la empresa, duda 1); se decide al crear el catálogo de plataforma. Editar una aplicación la devuelve a «sin revisar».
+14. **Volver a una versión anterior** y borrar lo que una versión trajo por error: recomendación, solo hacia adelante, con un paquete de número mayor.
+
+**Dudas de negocio para el dueño del producto** (se le preguntan a Ortega; recomendación del coordinador entre paréntesis)
+1. Las aplicaciones del catálogo del cliente (386 hoy), ¿se consideran revisadas al cargarlas o salen todas «verificar» hasta que alguien las revise? (Todas «verificar»: la fuente no está confirmada; BR-AUT-007.)
+2. Al llegar un catálogo nuevo, ¿lo que ya se revisó y no cambió conserva su revisión? (Sí, para no revisar todo otra vez; BR-AUT-005, BR-AUT-007.)
+3. En la búsqueda, ¿va primero lo que hay en existencia o la mejor calidad (original, equivalente, genérica)? (Primero lo que hay y, dentro de eso, original, equivalente, genérica; el mostrador vende lo que tiene, DEC-044.)
+4. Una pieza reemplazada por otra, con existencia de la vieja, ¿se vende la vieja o se ofrece primero la nueva? (Se muestran las dos, la vieja primero mientras haya existencia, con el aviso «reemplazada por»; BR-AUT-004.)
+5. ¿Cómo se identifica el vehículo de un muelle o de un tractocamión: marca, modelo, año y motor, o hacen falta ejes, tipo de suspensión u otros datos? ¿Qué piezas cambian según el motor? (E1 con marca, modelo, año y motor; que Eliseo dé diez ejemplos reales; DP-08, §12.1.)
+6. ¿Qué marcas de parte llevan ceros que no cuentan en el número? (Ninguna al arranque, hasta que Eliseo las dicte: quitar ceros sin saber puede juntar dos piezas distintas; §12.2, BR-AUT-003.)
+7. ¿Cómo les dicen en el mostrador a las piezas (muelle, hoja, ballesta, resorte…)? (Eliseo dicta los términos que más usan; la semilla queda vacía; FR-AUT-008.)
+8. Al registrar la unidad de un cliente, ¿la placa o el número de serie son obligatorios? (Ninguno: el mostrador atiende a quien no trae el dato; FR-AUT-011, FR-AUT-012.)
+
 ## 6. Flujos
 
 1. Normalización: mayúsculas; se quitan espacios, guiones y signos; se quitan los ceros decorativos según la regla de la marca. El valor normalizado se guarda junto al original y es el que se compara.
@@ -99,3 +259,15 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | Pendiente | Pendiente |
+
+## Dudas para la aprobación (2026-12-01)
+
+**Técnicas:** resueltas por el coordinador en DEC-123 y SC-014.
+
+**De negocio, para Ortega,** con la recomendación del coordinador:
+1. Las 386 aplicaciones del cliente entran como «verificar», no como revisadas, porque su fuente no está confirmada (BR-AUT-007, DEC-049).
+2. Con un catálogo nuevo, lo ya revisado y sin cambios conserva su revisión.
+3. En la búsqueda va primero lo que hay en existencia; después, original, equivalente y genérica.
+4. De una pieza reemplazada de la que queda existencia se muestran las dos; la vieja primero, con aviso.
+5. La placa y el número de serie no son obligatorios al registrar una unidad.
+6. Datos de Eliseo, que no se inventan: 10 ejemplos reales de vehículos pesados y qué piezas cambian por motor; marcas cuyos ceros no cuentan; nombres de mostrador de las piezas.

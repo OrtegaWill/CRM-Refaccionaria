@@ -39,12 +39,12 @@ Fuente común: D-01 §11.1 ("respuesta rápida en mostrador"), sin cifras.
 |---|---|---|---|---|---|
 | NFR-DIS-01 | La sucursal opera sin internet | 100 % de las funciones de mostrador, caja, inventario y taller disponibles sin internet; solo se difiere lo que exige un tercero (timbrado, pagos en línea) | E1 | DEC-001, DEC-038 | CONFIRMADO |
 | NFR-DIS-02 | Disponibilidad del servidor de sucursal en horario de operación | 99,5 % mensual, sin contar cortes de energía sin respaldo | E1 | D-01 §11.2 | PROPUESTO (cifra) |
-| NFR-RES-01 | Respaldo automático | Respaldo completo diario y respaldo incremental cada hora en horario de operación | E1 | CAP-147 | PROPUESTO (frecuencia; DP-23) |
+| NFR-RES-01 | Respaldo automático | Respaldo completo **diario**, fuera del horario de operación (SC-012) | E1 | CAP-147 | CONFIRMADO (DEC-121) |
 | NFR-RES-02 | Copia fuera del servidor | Copia cifrada en otro equipo o en la nube al menos una vez al día | E1 | CAP-147 | CONFIRMADO |
-| NFR-RES-03 | Pérdida máxima de datos ante falla del servidor (RPO) | 1 hora | E1 | DP-23 | PENDIENTE; meta provisional |
+| NFR-RES-03 | Pérdida máxima de datos ante falla del servidor (RPO) | **1 día** | E1 | DP-23 | CONFIRMADO (DEC-121) |
 | NFR-RES-04 | Tiempo máximo de recuperación (RTO) | 4 horas con equipo de reemplazo disponible | E1 | DP-23 | PENDIENTE; meta provisional |
 | NFR-RES-05 | Restauración probada | Una restauración completa exitosa antes de cada liberación y al menos cada trimestre en producción | E1 | CAP-147 | CONFIRMADO |
-| NFR-RES-06 | Retención de respaldos | 30 diarios y 12 mensuales | E1 | DP-23 | PENDIENTE; meta provisional |
+| NFR-RES-06 | Retención de respaldos | **2 semanas** (14 diarios) | E1 | DP-23 | CONFIRMADO (DEC-120, DEC-121) |
 
 ## 4. Integridad y auditabilidad
 
