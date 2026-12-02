@@ -37,3 +37,19 @@ systemd real, el disparo a las 02:00, el reinicio del equipo, Windows, el MySQL 
 2. Los tipos de unidad y las clasificaciones reales del negocio.
 3. Si basta CSV para importar o se necesita el archivo de Excel directo.
 4. El disco del respaldo y quién guarda la clave de recuperación.
+
+## Cierre de condiciones (2026-12-02, `fc5c51a`)
+
+**C1 a C6 cerradas** con IT-028 e IT-029. El aprobador recomienda dar el paquete a Ortega para su ensayo. La guía está en `docs/guia-instalacion-windows.md`.
+
+| # | Gravedad | Hallazgo nuevo |
+|---|---|---|
+| H1 | Alta para uso real | Quien autoriza no ve qué producto, lista ni importe aprueba, y en la bandeja puede aprobar sin motivo |
+| H2 | Media | A 1366×768 se corta la hora del precio |
+| H3 | Media | Pulsar en el menú la sección donde ya se está deja la pantalla vacía |
+| H4 | Media | Con la aplicación abierta durante una actualización, hay pantallas que no abren hasta pulsar F5 |
+| H5 | Baja | Mensajes que culpan al usuario cuando es por la PC |
+| H6 | Baja | Si vence el código de la primera PC, repetir con el mismo nombre falla |
+| H7 | Baja | Importación sin avance, unidades de medida sin pista, «Administración» cortada e historial con nombres internos |
+
+Se corrigen en IT-034 (servidor) y en la siguiente iteración de pantallas. **La aceptación de la ola es de Ortega,** después de probarla en su PC.

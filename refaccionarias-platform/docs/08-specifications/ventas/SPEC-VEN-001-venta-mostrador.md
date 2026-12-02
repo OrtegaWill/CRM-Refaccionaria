@@ -335,3 +335,20 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 9. **Datos del cliente, que no se inventan:** topes de descuento por puesto, tolerancia del corte, formas de pago y cuáles piden referencia, días de vigencia de la cotización, motivos, tope de retiro, leyendas del ticket y serie de folios.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+## Precisiones del contrato de venta y caja (DEC-137, 2026-12-02)
+
+Salen de construir las pantallas (IT-033). **Prevalecen** sobre los contratos detallados de VEN-001 y POS-001.
+
+1. **Una autorización por tipo de excepción, no por línea.**
+   - Los descuentos a mano de una venta piden **una** autorización; los precios a mano, otra; el margen, otra. Así, cinco productos con descuento no abren cinco diálogos.
+   - Se liga a la **huella de todas las excepciones de ese tipo**: `documentoId`, y de cada línea su `lineaId`, producto, cantidad, precio y descuento. Si cambia cualquiera, ya no sirve.
+   - El valor es el mayor de las líneas, y se compara con el límite de quien autoriza.
+   - Viaja como `autorizacionId` en la raíz. Las ya aprobadas del mismo documento se usan solas al repetir (DEC-125). `lineas[].autorizacionIds` se retira.
+   - Cada línea guarda qué autorización la amparó.
+2. **`BR-VEN-003`:** «vender lo disponible» y «quitar» cambian la cantidad o la línea en la pantalla. Solo `autorizarNegativo` viaja como `faltante`.
+3. **Documento ya cobrado:** el 422 trae `cobradoPor: { id, nombre }`, `caja` y `cobradoEn` al nivel del error.
+4. **`formaPagoId`** es la clave de la forma de pago. El catálogo trae `tipo` y `requiereReferencia`.
+5. **Turno abierto:** `esperado` no viaja para nadie, tampoco para el supervisor, hasta cerrar.
+6. **Respuesta perdida:** se puede consultar por `documentoId` en la venta y por `pagoId` en el cobro. 404 significa que no se guardó.
+7. **Importes:** el servidor manda el total cobrado con 2 decimales. Los demás decimales esperan DEC-136.
