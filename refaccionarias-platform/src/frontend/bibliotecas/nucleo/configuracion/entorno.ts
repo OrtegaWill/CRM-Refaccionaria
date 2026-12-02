@@ -37,6 +37,13 @@ export interface Banderas {
    * pantalla pendiente y nada cambia. El 428 del precio bajo el costo también necesita `core002`.
    */
   readonly terCat: boolean;
+  /**
+   * La interfaz de INV-001 e INV-002 (IT-030): almacenes y ubicaciones, existencias, kardex, movimiento manual,
+   * existencia inicial, reservas, negativos, valuación, conteos, ajustes, traspasos, mínimos, resurtido y sin
+   * movimiento. Apagada hasta que el servidor de IT-031 esté integrado: con ella apagada, `/existencias` sigue
+   * siendo la pantalla pendiente y nada cambia. El 428 del negativo y de los límites también necesita `core002`.
+   */
+  readonly inv: boolean;
 }
 
 export interface Entorno {

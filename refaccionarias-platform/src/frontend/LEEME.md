@@ -72,6 +72,30 @@ datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramient
 estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
+## Inventarios en la interfaz (IT-030)
+
+Todo detrás de la bandera `inv` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de IT-031 esté
+integrado): apagada, `/existencias` sigue siendo la pantalla pendiente. El contrato es SPEC-INV-001 §5.1 y SPEC-INV-002
+§5.1 (`bibliotecas/nucleo/inventarios/`: tipos, mensajes y `InventariosServicio`, que solo importan las pantallas
+diferidas). Las pantallas viven en `aplicacion/src/app/inventarios/`:
+
+| Subsección                | Permiso                                                               | Notas                                                                                            |
+| ------------------------- | --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| Existencias y kardex      | `inv.existencia.consultar`                                            | Solo consulta: nada edita una existencia ni un movimiento. «Registrar movimiento» crea uno nuevo |
+| Reservas, negativos       | `inv.existencia.consultar`                                            | Liberar pide `inv.reserva.liberar` y motivo                                                      |
+| Valuación                 | `cat.costo.consultar`                                                 | Sin el permiso no se pide ni se muestra                                                          |
+| Almacenes y ubicaciones   | leer `inv.existencia.consultar`; escribir `core.sucursal.administrar` | Hay tipo «no vendible»                                                                           |
+| Existencia inicial        | `inv.movimiento.registrar` y `cat.costo.consultar`                    | Plantilla del servidor; simular y aplicar con su huella                                          |
+| Conteos                   | `inv.conteo.ejecutar` o `inv.ajuste.autorizar`                        | A ciegas, captura con lector o teclado; lo no contado es «Sin contar», nunca cero                |
+| Ajustes y mermas          | `inv.ajuste.solicitar` o `inv.ajuste.autorizar`                       |                                                                                                  |
+| Traspasos                 | `inv.traspaso.solicitar`, `.autorizar` o `.recibir`                   | Recepción incremental con lector                                                                 |
+| Mínimos y máximos         | `inv.movimiento.registrar`                                            | Lo no definido se dice «Sin definir»                                                             |
+| Resurtido, sin movimiento | `inv.existencia.consultar`                                            | Los días los escribe quien consulta: no hay valor por omisión                                    |
+
+Reglas que las pruebas vigilan: el costo (`costoUnitario`, `costoPromedio`, `valor`) solo se muestra y se envía con
+`cat.costo.consultar`; una captura de conteo manda solo lo capturado y reintenta con la misma `Idempotency-Key`; la PC
+solo abre la sección si su tipo admite `inv` (`modulosDeLaPc`).
+
 ## Componentes de `ui` (IT-006)
 
 Todos se importan de `@ui`. Ninguno tiene lógica de negocio ni llama al servidor: reciben datos y

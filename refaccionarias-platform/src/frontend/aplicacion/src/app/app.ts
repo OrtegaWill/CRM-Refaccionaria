@@ -67,14 +67,15 @@ export class App {
    * inicial. Se obtiene en cuanto hay sesión, mucho antes de que haga falta cerrar algo.
    */
   private superposicion: SuperposicionServicio | null = null;
+  /** Si hay que impedir que se abra algo (salida, bloqueo o reautenticación). */
+  private bloqueo = false;
+  private pidiendo = false;
   private readonly notificaciones = inject(NotificacionServicio);
 
   constructor() {
     inject(ConexionServicio).iniciar();
     let hubo = false;
     let fuera = false;
-    let bloqueo = false;
-    let pidiendo = false;
     let usuarioPrevio: string | null = null;
     effect(() => {
       const estado = this.sesion.estado();
@@ -83,34 +84,51 @@ export class App {
         const salida = estado === 'sin-sesion' || estado === 'terminal-no-autorizada';
         if (!salida) {
           hubo = true;
-          if (!this.superposicion && !pidiendo) {
-            pidiendo = true;
-            void import('@ui/superposicion/superposicion.servicio').then((m) => {
-              const servicio = this.injector.get(m.SuperposicionServicio);
-              servicio.bloquear(bloqueo);
-              this.superposicion = servicio;
-            });
-          }
+          if (!this.superposicion && !this.pidiendo) this.pedirSuperposicion();
         }
         // TODA salida (cierre, PC revocada o suspendida, otro usuario): nada de lo abierto queda sobre la pantalla de
         // acceso, ni siquiera un diálogo de confirmación; y nada que llegue tarde abre otra cosa (IT-029).
         if (salida && hubo) {
+          // Primero se bloquea y después se cierra: un suscriptor que, al cerrarse su panel, intente abrir otro recibe una
+          // referencia ya cerrada y no deja nada sobre la pantalla de acceso (IT-030, revisión de IT-029).
+          fuera = true;
+          this.bloqueo = true;
+          this.superposicion?.bloquear(true);
           this.superposicion?.cerrarTodo();
           this.notificaciones.limpiar();
-          fuera = true;
         }
         if (usuarioPrevio && usuario && usuario !== usuarioPrevio) this.superposicion?.cerrarTodo();
         usuarioPrevio = estado === 'sin-sesion' ? null : (usuario ?? usuarioPrevio);
         if (estado === 'activa') fuera = false;
         // Con la pantalla bloqueada o por reautenticar el contenido ya abierto queda inaccesible (lo cubre el cascarón);
         // aquí además no se abre nada nuevo.
-        bloqueo = fuera || estado === 'bloqueada' || estado === 'reautenticacion';
-        this.superposicion?.bloquear(bloqueo);
+        this.bloqueo = fuera || estado === 'bloqueada' || estado === 'reautenticacion';
+        this.superposicion?.bloquear(this.bloqueo);
         if (estado === 'sin-sesion' && hubo) {
           hubo = false;
           void this.router.navigateByUrl('/', { replaceUrl: true });
         }
       });
     });
+  }
+
+  /** Trae el servicio de superposiciones (carga diferida). Si la carga falla, lo reintenta una vez más tarde. */
+  private pedirSuperposicion(intento = 1): void {
+    this.pidiendo = true;
+    import('@ui/superposicion/superposicion.servicio')
+      .then((m) => {
+        const servicio = this.injector.get(m.SuperposicionServicio);
+        servicio.bloquear(this.bloqueo);
+        this.superposicion = servicio;
+        this.pidiendo = false;
+      })
+      .catch(() => {
+        this.pidiendo = false;
+        if (intento < 3)
+          setTimeout(
+            () => !this.superposicion && this.pedirSuperposicion(intento + 1),
+            2000 * intento,
+          );
+      });
   }
 }

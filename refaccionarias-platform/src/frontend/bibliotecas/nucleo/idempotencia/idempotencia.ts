@@ -57,6 +57,9 @@ export interface ResultadoConClase {
  */
 const CLASES_PARA_REINTENTAR = new Set(['sin-red', 'servidor', 'sesion']);
 
+/** 409: el envío original sigue corriendo con esa clave; la clave se conserva (no es una respuesta definitiva). */
+export const CODIGO_EN_PROCESO = 'core.idempotencia.en_proceso';
+
 /** Un intento lógico: guarda la clave y el cuerpo con el que se usó. */
 export class IntentoLogico {
   private clave: string | null = null;
@@ -102,7 +105,11 @@ export class IntentoLogico {
       this.terminar();
       r = await llamada(this.clavePara(cuerpo));
     }
-    if (r.ok || !CLASES_PARA_REINTENTAR.has(r.error?.clase ?? '')) this.terminar();
+    if (
+      r.ok ||
+      !(CLASES_PARA_REINTENTAR.has(r.error?.clase ?? '') || r.error?.codigo === CODIGO_EN_PROCESO)
+    )
+      this.terminar();
     return r;
   }
 }

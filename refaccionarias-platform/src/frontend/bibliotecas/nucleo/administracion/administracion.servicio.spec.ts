@@ -220,7 +220,7 @@ describe('AdministracionServicio: contrato exacto con el servidor (IT-016, crite
       expect(r.ok && r.valor).toEqual({ id: ID, version: 2 });
 
       const datos = {
-        razonSocial: 'Juquilita SA',
+        razonSocial: 'Empresa de Prueba SA',
         identificadorFiscal: 'XAXX010101000',
         moneda: 'MXN',
         zonaHoraria: 'America/Mexico_City',
