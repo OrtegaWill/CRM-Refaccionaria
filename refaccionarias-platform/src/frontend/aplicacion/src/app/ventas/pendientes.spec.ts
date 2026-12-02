@@ -99,45 +99,48 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(capa().textContent).toContain('Falta por cobrar $300.00');
   });
 
-  it('criterio 4: la segunda caja ve que ya no hay saldo y quién cobró; no se registra nada', async () => {
+  it('criterio 4: la segunda caja ve que ya no hay saldo y quién cobró (cobradoPor, caja y cobradoEn del 422); no se registra nada', async () => {
     const m = await montar();
     await abrirCobro(m);
     await enviar(m);
-    m.ctl
-      .expectOne(`${POS}/cobros`)
-      .flush(
-        { codigo: 'ven.documento.sin_saldo', saldoPorPagar: 0 },
-        { status: 422, statusText: 'x' },
-      );
-    await asentar(m.f);
-    const c = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
-    c.flush({
-      esCopia: false,
-      documento: {
-        folio: 'A-000777',
-        creadoEn: '',
-        cliente: { nombre: 'x' },
-        moneda: 'MXN',
-        preciosConImpuesto: false,
-        lineas: [],
-        subtotal: 0,
-        impuestos: 0,
-        total: 500,
+    m.ctl.expectOne(`${POS}/cobros`).flush(
+      {
+        codigo: 'ven.documento.sin_saldo',
+        saldoPorPagar: 0,
+        cobradoPor: { id: 'u-9', nombre: 'Cajero de la otra caja' },
+        caja: { id: 'cj-2', clave: 'C2', nombre: 'Caja dos' },
+        cobradoEn: '2026-12-02T10:15:00-06:00',
       },
-      pagos: [],
-      saldoPorPagar: 0,
-      cajero: { id: 'u-9', nombre: 'Cajero de la otra caja' },
-      caja: { nombre: 'Caja dos' },
-    });
+      { status: 422, statusText: 'x' },
+    );
     await asentar(m.f);
+    // Ya no se consulta el comprobante para saber quién cobró: lo dice el error.
+    m.ctl.expectNone((r) => r.url.includes('/comprobantes/'));
     for (const q of m.ctl.match(URL)) q.flush(pagina([]));
     await asentar(m.f);
     const aviso = m.el.querySelector('[data-otra-caja]')?.textContent ?? '';
     expect(aviso).toContain('ya no tiene saldo');
     expect(aviso).toContain('Cajero de la otra caja');
     expect(aviso).toContain('Caja dos');
+    expect(aviso).toContain('10:15');
     expect(aviso).toContain('$0.00');
     expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+  });
+
+  it('la moneda sale del documento que manda el servidor, no de una constante', async () => {
+    const ctl = configurarVen();
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const f = TestBed.createComponent(Pendientes);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([{ ...DOC, moneda: 'USD' }]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.textContent).toContain('500.00 USD');
+    boton(el, 'Cobrar A-000777')?.click();
+    await asentar(f);
+    responderFormas(ctl);
+    await asentar(f);
+    expect(capa().querySelector('[data-total]')?.textContent).toContain('500.00 USD');
   });
 
   it('respuesta perdida al cobrar un documento: reintenta con la misma clave y consulta el pago por su id', async () => {

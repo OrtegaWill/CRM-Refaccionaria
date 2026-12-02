@@ -1,3 +1,5 @@
+import { uuidV7 } from '../comun/identificadores';
+
 /**
  * Diario local de cobros (IT-033; SPEC-POS-001 §5.1, «Si se pierde la respuesta», punto 3). Antes de enviar un cobro la
  * terminal anota la clave de idempotencia, el identificador del documento y los de sus pagos: **solo identificadores**,
@@ -6,6 +8,11 @@
  *
  * Es la única excepción de `herramientas/almacenamiento.mjs` además del tema y la identidad de la PC. Las entradas son de
  * quien las escribió (`usuarioId`): otra persona no las ve ni las usa.
+ *
+ * **Varias pestañas.** Cada pestaña tiene un `dueno` y refresca el `latido` de lo que tiene en curso. Una entrada con dueño
+ * distinto y latido reciente es de otra pestaña viva: esta no la consulta, no la toma y no la borra (un 404 de la
+ * consulta, mientras la otra pestaña aún envía, no dice que el cobro no exista). Si la otra pestaña muere, su latido se
+ * vence y cualquiera puede recuperar la entrada.
  */
 
 export interface EntradaDeDiario {
@@ -15,9 +22,22 @@ export interface EntradaDeDiario {
   readonly clave: string;
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
+  /** La pestaña que lo tiene en curso. */
+  readonly dueno: string;
+  /** La última vez que su dueño lo dio por vivo (milisegundos). También es la antigüedad de la entrada. */
+  readonly latido: number;
 }
 
 const CLAVE = 'pos.diario-de-cobros';
+/** Cuánto sin latido para considerar muerta a la pestaña dueña. El latido se refresca mucho más seguido. */
+export const VIGENCIA_DEL_LATIDO_MS = 30_000;
+export const INTERVALO_DEL_LATIDO_MS = 5_000;
+/** Una entrada más vieja que esto se borra, sea de quien sea: la clave de idempotencia ya caducó (T8). */
+export const ANTIGUEDAD_MAXIMA_MS = 7 * 24 * 3_600_000;
+
+/** Esta pestaña. */
+const DUENO = uuidV7();
+export const duenoDeEstaPestana = (): string => DUENO;
 
 function almacen() {
   try {
@@ -27,46 +47,122 @@ function almacen() {
   }
 }
 
-function leer(): EntradaDeDiario[] {
+const esTexto = (v: unknown, max: number): v is string =>
+  typeof v === 'string' && v.length > 0 && v.length <= max;
+
+/** Una entrada solo si cada campo es del tipo y del tamaño que debe: un diario dañado o manipulado no se interpreta. */
+export function esEntradaValida(e: unknown): e is EntradaDeDiario {
+  const x = e as Record<string, unknown> | null;
+  return (
+    typeof x === 'object' &&
+    x !== null &&
+    esTexto(x['usuarioId'], 100) &&
+    (x['tipo'] === 'venta' || x['tipo'] === 'documento') &&
+    esTexto(x['clave'], 64) &&
+    esTexto(x['documentoId'], 64) &&
+    Array.isArray(x['pagoIds']) &&
+    x['pagoIds'].length <= 20 &&
+    x['pagoIds'].every((p) => esTexto(p, 64)) &&
+    esTexto(x['dueno'], 64) &&
+    typeof x['latido'] === 'number' &&
+    Number.isFinite(x['latido'])
+  );
+}
+
+function leer(ahora: number): EntradaDeDiario[] {
   try {
     const crudo = almacen()?.getItem(CLAVE);
     const v: unknown = crudo ? JSON.parse(crudo) : [];
-    return Array.isArray(v)
-      ? v.filter(
-          (e): e is EntradaDeDiario =>
-            typeof e?.usuarioId === 'string' &&
-            typeof e?.clave === 'string' &&
-            typeof e?.documentoId === 'string' &&
-            Array.isArray(e?.pagoIds),
-        )
-      : [];
+    if (!Array.isArray(v)) return [];
+    // Lo inválido se ignora y lo viejo (de cualquier persona) se descarta por antigüedad.
+    return v.filter(esEntradaValida).filter((e) => ahora - e.latido <= ANTIGUEDAD_MAXIMA_MS);
   } catch {
     return [];
   }
 }
 
-function escribir(entradas: readonly EntradaDeDiario[]): void {
+function escribir(entradas: readonly EntradaDeDiario[]): boolean {
   try {
     const a = almacen();
-    if (!a) return;
+    if (!a) return false;
     if (entradas.length === 0) a.removeItem(CLAVE);
     else a.setItem(CLAVE, JSON.stringify(entradas));
+    return true;
   } catch {
-    // Sin almacenamiento el cobro sigue funcionando; solo se pierde la recuperación tras recargar.
+    return false;
   }
 }
 
-/** Anota (o actualiza) el envío del documento, antes de salir. */
-export function anotarCobro(e: EntradaDeDiario): void {
-  escribir([...leer().filter((x) => x.documentoId !== e.documentoId), e]);
+/** ¿Se puede escribir el diario? Se pregunta ANTES de cobrar: sin diario, una respuesta perdida no se recupera al recargar. */
+export function diarioDisponible(): boolean {
+  try {
+    const a = almacen();
+    if (!a) return false;
+    const prueba = 'pos.diario-de-cobros.prueba';
+    a.setItem(prueba, '1');
+    a.removeItem(prueba);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
-/** Lo que `usuarioId` dejó sin resolver, si algo. */
-export function cobrosSinResolver(usuarioId: string): readonly EntradaDeDiario[] {
-  return leer().filter((e) => e.usuarioId === usuarioId);
+/** Anota (o actualiza) el envío del documento, a nombre de esta pestaña, antes de salir. Devuelve si pudo escribir. */
+export function anotarCobro(
+  e: Omit<EntradaDeDiario, 'dueno' | 'latido'>,
+  ahora = Date.now(),
+): boolean {
+  const entrada: EntradaDeDiario = { ...e, dueno: DUENO, latido: ahora };
+  // Lo que esta pestaña vuelve a anotar sobre un documento ajeno vivo no se pisa.
+  if (leer(ahora).some((x) => x.documentoId === e.documentoId && esDeOtraPestanaViva(x, ahora)))
+    return false;
+  return escribir([...leer(ahora).filter((x) => x.documentoId !== e.documentoId), entrada]);
 }
 
-/** El cobro quedó resuelto (registrado o no registrado): se borra del diario. */
-export function resolverCobro(documentoId: string): void {
-  escribir(leer().filter((e) => e.documentoId !== documentoId));
+const esDeOtraPestanaViva = (e: EntradaDeDiario, ahora: number): boolean =>
+  e.dueno !== DUENO && ahora - e.latido < VIGENCIA_DEL_LATIDO_MS;
+
+/** Esta pestaña sigue con el cobro en curso: refresca su latido. */
+export function renovarLatido(documentoId: string, ahora = Date.now()): void {
+  const todas = leer(ahora);
+  if (!todas.some((e) => e.documentoId === documentoId && e.dueno === DUENO)) return;
+  escribir(todas.map((e) => (e.documentoId === documentoId ? { ...e, latido: ahora } : e)));
+}
+
+/** Lo que `usuarioId` dejó sin resolver y esta pestaña puede recuperar: propio o de una pestaña que ya no da señales. */
+export function cobrosSinResolver(
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] {
+  return leer(ahora).filter((e) => e.usuarioId === usuarioId && !esDeOtraPestanaViva(e, ahora));
+}
+
+/** Los cobros de `usuarioId` que sigue teniendo en curso OTRA pestaña viva: esta no los toca. */
+export function cobrosDeOtraPestana(
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] {
+  return leer(ahora).filter((e) => e.usuarioId === usuarioId && esDeOtraPestanaViva(e, ahora));
+}
+
+/** Todo cobro sin resolver de `usuarioId`, de cualquier pestaña: con alguno no se cierra el turno. */
+export function cobrosPendientesDe(
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] {
+  return leer(ahora).filter((e) => e.usuarioId === usuarioId);
+}
+
+/** Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). */
+export function tomarCobro(documentoId: string, ahora = Date.now()): boolean {
+  const todas = leer(ahora);
+  const e = todas.find((x) => x.documentoId === documentoId);
+  if (!e || esDeOtraPestanaViva(e, ahora)) return false;
+  return escribir(todas.map((x) => (x === e ? { ...x, dueno: DUENO, latido: ahora } : x)));
+}
+
+/** El cobro quedó resuelto (registrado o no registrado): se borra del diario, pero solo si es de esta pestaña. */
+export function resolverCobro(documentoId: string, ahora = Date.now()): void {
+  const todas = leer(ahora);
+  escribir(todas.filter((e) => e.documentoId !== documentoId || e.dueno !== DUENO));
 }

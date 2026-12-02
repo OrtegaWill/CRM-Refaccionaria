@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
-import { PosServicio } from '@nucleo/pos';
+import { PosServicio, cobrosPendientesDe } from '@nucleo/pos';
 import type { Caja, ErrorDeApi, MovimientoDeCaja, RespuestaDeCorte, Turno } from '@nucleo/pos';
 import {
   Aviso,
@@ -70,6 +70,13 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
             <dt>Pendientes de cobro que dejaste</dt>
             <dd>{{ t.resumen.pendientesCapturados }}</dd>
           </dl>
+          @if (corteBloqueado()) {
+            <ui-aviso tono="advertencia" titulo="Hay un cobro sin confirmar" data-corte-bloqueado>
+              No se puede cerrar el turno mientras un cobro no esté confirmado: podría registrarse
+              después del corte. Ve a «Venta», consulta si quedó registrado o repítelo, y vuelve
+              aquí.
+            </ui-aviso>
+          }
           @if (aviso(); as a) {
             <ui-aviso tono="correcto" data-aviso-turno>{{ a }}</ui-aviso>
           }
@@ -188,6 +195,7 @@ export class TurnoActual {
   protected readonly errores = signal<Readonly<Record<string, string>>>({});
   protected readonly abriendo = signal(false);
   protected readonly aviso = signal<string | null>(null);
+  protected readonly corteBloqueado = signal(false);
   protected readonly importe = (n: number) => formatearImporte(n);
   protected readonly fecha = mostrarFecha;
   protected readonly etiqueta = (t: keyof typeof ETIQUETA_DE_MOVIMIENTO) =>
@@ -275,6 +283,10 @@ export class TurnoActual {
   }
 
   protected async corte(t: Turno): Promise<void> {
+    // Un cobro sin respuesta (de esta u otra pestaña) puede caer después del corte: antes se resuelve.
+    const usuario = this.sesion.usuario();
+    this.corteBloqueado.set(usuario !== null && cobrosPendientesDe(usuario).length > 0);
+    if (this.corteBloqueado()) return;
     const ref = this.superposicion.abrirDialogo<RespuestaDeCorte, { turno: Turno }>(CorteDialogo, {
       titulo: 'Cerrar turno',
       datos: { turno: t },

@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -15,7 +16,7 @@ import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
-import { PosServicio, cobrosSinResolver } from '@nucleo/pos';
+import { PosServicio, cobrosDeOtraPestana, cobrosSinResolver, diarioDisponible } from '@nucleo/pos';
 import type { DatosDeVentaEnEspera, ErrorDeApi, Turno } from '@nucleo/pos';
 import { BUSCADOR_DE_MOSTRADOR, VentasServicio } from '@nucleo/ventas';
 import type { CalculoDePrecios, LineaConFaltante, ResultadoDeMostrador } from '@nucleo/ventas';
@@ -34,6 +35,7 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { crearBuscador } from './buscadores';
 import { CarritoDeVenta, LineaCapturada } from './carrito';
+import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro } from './cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
@@ -116,6 +118,17 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
         @if (avisoDeRecuperacion(); as a) {
           <ui-aviso tono="informacion" data-recuperacion>{{ a }}</ui-aviso>
         }
+        @if (!diario) {
+          <ui-aviso tono="advertencia" data-sin-diario>
+            Este navegador no puede guardar el diario de cobros: si se pierde la respuesta de un
+            cobro no podrás recuperarlo al recargar.
+          </ui-aviso>
+        }
+        @if (cobroEnOtraPestana()) {
+          <ui-aviso tono="informacion" data-otra-pestana>
+            Otra pestaña tiene un cobro en curso. Termínalo allá antes de cobrar aquí.
+          </ui-aviso>
+        }
         <app-envio-sin-respuesta [controlador]="controlador" />
         @if (diferenciaDeTotal(); as d) {
           <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
@@ -152,6 +165,76 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             />
             @if (errorDeBusqueda(); as e) {
               <ui-aviso tono="peligro" data-error-busqueda>{{ e.mensaje }}</ui-aviso>
+            }
+            @if (cola.lecturas().length > 0) {
+              <section
+                class="lecturas"
+                aria-live="polite"
+                aria-label="Códigos leídos"
+                data-lecturas
+              >
+                <ul class="resultados">
+                  @for (l of cola.lecturas(); track l.id) {
+                    <li [attr.data-lectura]="l.id" [attr.data-estado]="l.estado">
+                      <span>
+                        <code>{{ l.codigo }}</code>
+                        @switch (l.estado) {
+                          @case ('esperando') {
+                            Buscando…
+                          }
+                          @case ('sin-resultados') {
+                            No hay resultados para este código. No se agregó nada.
+                          }
+                          @case ('error') {
+                            {{ l.error?.mensaje }} No se agregó; reintenta.
+                          }
+                          @case ('varios') {
+                            Hay varios resultados: elige cuál agregar.
+                          }
+                        }
+                      </span>
+                      <span class="fila-acciones">
+                        @if (l.estado === 'varios') {
+                          @for (r of l.resultados; track r.conceptoId) {
+                            <button
+                              uiBoton
+                              type="button"
+                              data-elegir-lectura
+                              [attr.aria-label]="'Agregar ' + r.nombre"
+                              (click)="cola.elegir(l.id, r)"
+                            >
+                              {{ r.codigo }} · {{ r.nombre }}
+                            </button>
+                          }
+                        }
+                        @if (l.estado === 'error' || l.estado === 'sin-resultados') {
+                          <button
+                            uiBoton
+                            type="button"
+                            data-reintentar-lectura
+                            [attr.aria-label]="'Reintentar ' + l.codigo"
+                            (click)="cola.reintentar(l.id)"
+                          >
+                            Reintentar
+                          </button>
+                        }
+                        @if (l.estado !== 'esperando') {
+                          <button
+                            uiBoton
+                            type="button"
+                            variante="fantasma"
+                            data-descartar-lectura
+                            [attr.aria-label]="'Descartar ' + l.codigo"
+                            (click)="cola.descartar(l.id)"
+                          >
+                            Descartar
+                          </button>
+                        }
+                      </span>
+                    </li>
+                  }
+                </ul>
+              </section>
             }
             @if (sinResultados()) {
               <ui-estado-vacio
@@ -334,8 +417,10 @@ export class VentaMostrador {
   private readonly ruta = inject(ActivatedRoute);
   private readonly buscador = inject(BUSCADOR_DE_MOSTRADOR, { optional: true }) ?? crearBuscador();
   private readonly busqueda = viewChild(Busqueda);
+  private readonly busquedaEl = viewChild(Busqueda, { read: ElementRef<HTMLElement> });
 
   protected readonly carrito = new CarritoDeVenta(this.ventas);
+  protected readonly cola = new ColaDeLectura(this.buscador, (r) => this.alAgregar(r));
   protected readonly controlador = new ControladorDeCobro(this.pos, this.ventas, () =>
     this.sesion.usuario(),
   );
@@ -363,6 +448,8 @@ export class VentaMostrador {
   protected readonly erroresDeCantidad = signal<Readonly<Record<string, string>>>({});
   protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
+  protected readonly diario = diarioDisponible();
+  protected readonly cobroEnOtraPestana = signal(false);
   protected readonly turno = signal<Turno | null | 'desconocido'>('desconocido');
   protected readonly ultima = signal<{
     folio: string;
@@ -395,14 +482,16 @@ export class VentaMostrador {
   protected readonly cobrable = computed(
     () =>
       this.carrito.listoParaCobrar() &&
+      !this.cola.ocupada() &&
       this.controlador.fase() === 'captura' &&
       this.avisoDeTurno() === null,
   );
 
   constructor() {
     capturaDeLaSesion(
-      () => this.carrito.hayCaptura() || this.controlador.sinRespuesta,
+      () => this.carrito.hayCaptura() || this.controlador.sinRespuesta || this.cola.ocupada(),
       () => {
+        this.cola.vaciar();
         this.carrito.limpiar();
         this.controlador.descartar();
         this.resultados.set([]);
@@ -479,6 +568,7 @@ export class VentaMostrador {
   private async iniciar(): Promise<void> {
     if (this.puedeCobrar()) await this.revisarTurno();
     const usuario = this.sesion.usuario();
+    this.cobroEnOtraPestana.set(usuario !== null && cobrosDeOtraPestana(usuario).length > 0);
     const pendiente = usuario ? cobrosSinResolver(usuario)[0] : undefined;
     if (pendiente) {
       this.avisoDeRecuperacion.set(
@@ -529,14 +619,36 @@ export class VentaMostrador {
     this.mostrarResultados(r, q);
   }
 
-  /** Enter: agrega el primer resultado (el lector de código de barras termina con Enter). */
-  protected async alPulsarEnter(q: string): Promise<void> {
-    if (!q.trim() || this.carrito.congelado()) return;
-    const mio = ++this.numeroDeBusqueda;
-    const r = await this.buscador.buscar(q);
-    if (mio !== this.numeroDeBusqueda) return;
-    this.mostrarResultados(r, q);
-    if (r.ok && r.valor.datos.length > 0) this.agregar(r.valor.datos[0]);
+  /**
+   * Enter (o el fin de lectura del lector): el código entra a la cola de lectura y el campo queda libre para el siguiente al
+   * instante. Cada código agrega su propio resultado, en orden (ver `ColaDeLectura`).
+   */
+  protected alPulsarEnter(q: string): void {
+    if (!q.trim()) return;
+    if (this.carrito.congelado()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: 'Hay un cobro sin confirmar: no se puede agregar nada hasta resolverlo.',
+        recargar: false,
+      });
+      return;
+    }
+    // Las sugerencias que venían en camino ya no corresponden a lo que hay en el campo.
+    this.numeroDeBusqueda++;
+    this.resultados.set([]);
+    this.sinResultados.set(null);
+    this.errorDeBusqueda.set(null);
+    this.texto.set('');
+    this.vaciarCampo();
+    this.cola.encolar(q);
+  }
+
+  /** Un producto de la cola entra al ticket. No toca el campo: puede estar escribiéndose el código siguiente. */
+  private alAgregar(r: ResultadoDeMostrador): void {
+    this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
+    this.errorDeAccion.set(null);
+    this.diferenciaDeTotal.set(null);
+    this.ultima.set(null);
   }
 
   private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {
@@ -569,11 +681,16 @@ export class VentaMostrador {
     this.limpiarYEnfocar();
   }
 
-  private limpiarYEnfocar(): void {
-    const entrada = document.querySelector<HTMLInputElement>(
-      'app-venta-mostrador ui-busqueda input',
-    );
+  /** Deja libre el campo de búsqueda al instante: el lector ya está escribiendo el código siguiente. */
+  private vaciarCampo(): void {
+    const entrada = this.busquedaEl()?.nativeElement.querySelector('input');
     if (entrada) entrada.value = '';
+    // También el modelo del campo: un lector puede escribir y pulsar Enter dos veces antes de que la pantalla se actualice.
+    this.busqueda()?.valor.set('');
+  }
+
+  private limpiarYEnfocar(): void {
+    this.vaciarCampo();
     this.busqueda()?.enfocar();
   }
 
@@ -730,6 +847,14 @@ export class VentaMostrador {
   // ---- cobro ----
 
   protected cobrar(): void {
+    if (this.cola.ocupada()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje: 'Hay códigos sin terminar de agregar o sin atender. Resuélvelos antes de cobrar.',
+        recargar: false,
+      });
+      return;
+    }
     if (!this.puedeCobrar() || !this.cobrable()) return;
     const total = this.carrito.total();
     if (total === null) return;

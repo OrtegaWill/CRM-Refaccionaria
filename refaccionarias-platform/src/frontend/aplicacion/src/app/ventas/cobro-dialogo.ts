@@ -16,6 +16,7 @@ import {
   importeComoTexto,
   leerImporte,
 } from '@nucleo/comun/importe';
+import { diarioDisponible } from '@nucleo/pos';
 import type { PagoPeticion } from '@nucleo/pos';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 import type { ControladorDeCobro } from './cobro';
@@ -87,6 +88,17 @@ export type ResultadoDeCobro = 'nueva';
         </div>
       } @else {
         <form class="formulario" novalidate (submit)="cobrar($event)">
+          @if (!diario) {
+            <ui-aviso
+              tono="advertencia"
+              titulo="Este navegador no puede guardar el diario de cobros"
+              data-sin-diario
+            >
+              Si se pierde la respuesta del servidor, no podrás saber después de recargar si el
+              cobro quedó registrado. Puedes cobrar, pero no cierres ni recargues la pantalla si
+              algo falla.
+            </ui-aviso>
+          }
           @if (formas.error(); as e) {
             <ui-aviso tono="peligro" data-error-formas>
               {{ e.mensaje }}
@@ -175,6 +187,8 @@ export class CobroDialogo {
   protected readonly fase = this.controlador.fase;
   protected readonly resuelto = this.controlador.resuelto;
   protected readonly sinFormas = MENSAJE_SIN_FORMAS_DE_PAGO;
+  /** Se pregunta ANTES de cobrar: sin diario no hay recuperación tras recargar. */
+  protected readonly diario = diarioDisponible();
   protected readonly esMayor = esMayor;
   protected readonly importe = (n: number) => formatearImporte(n, this.datos.moneda);
 

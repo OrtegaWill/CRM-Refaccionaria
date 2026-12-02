@@ -111,7 +111,15 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
       const interfaz =
         /export interface EntradaDeDiario \{([\s\S]*?)\n\}/.exec(diario.texto)?.[1] ?? '';
       const campos = [...interfaz.matchAll(/readonly (\w+):/g)].map((m) => m[1]);
-      expect(campos.sort()).toEqual(['clave', 'documentoId', 'pagoIds', 'tipo', 'usuarioId']);
+      expect(campos.sort()).toEqual([
+        'clave',
+        'documentoId',
+        'dueno',
+        'latido',
+        'pagoIds',
+        'tipo',
+        'usuarioId',
+      ]);
     });
   });
 
