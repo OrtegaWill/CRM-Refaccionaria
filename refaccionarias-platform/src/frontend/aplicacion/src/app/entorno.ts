@@ -22,5 +22,7 @@ export const entorno: Entorno = {
     inv: false,
     // Apagada hasta que el servidor de AUT-001 esté integrado (IT-032).
     aut: false,
+    // Apagada hasta que el servidor de ventas y caja esté integrado (IT-033).
+    venPos: false,
   },
 };

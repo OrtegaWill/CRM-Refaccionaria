@@ -26,6 +26,8 @@ export const EXCEPCIONES = [/^bibliotecas\/nucleo\/tema\//, /^aplicacion\/src\/i
 /** Excepciones por API: el archivo puede usar solo las APIs que se listan, no todas. */
 export const EXCEPCIONES_POR_API = [
   { ruta: /^bibliotecas\/nucleo\/dispositivo\/almacen-identidad\.ts$/, apis: ['indexedDB'] },
+  // IT-033: el diario de cobros guarda solo identificadores (clave, documento y pagos) para recuperar una respuesta perdida.
+  { ruta: /^bibliotecas\/nucleo\/pos\/diario-de-cobro\.ts$/, apis: ['localStorage'] },
 ];
 
 function quitarComentarios(texto) {
