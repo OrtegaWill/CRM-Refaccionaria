@@ -1,0 +1,186 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { formatearImporte } from '@nucleo/comun/importe';
+import { PosServicio } from '@nucleo/pos';
+import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
+import { VentasServicio } from '@nucleo/ventas';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
+import { ListaInv } from '../inventarios/lista-inv';
+import { mostrarFecha } from '../ter-cat/comun';
+import { ControladorDeCobro } from './cobro';
+import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { abrirComprobante } from './comprobante';
+import { PERMISOS_VEN } from './permisos';
+
+const SIN_SALDO = new Set(['ven.documento.sin_saldo', 'pos.cobro.excede_saldo']);
+
+/**
+ * Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, `POST /pos/cobros`): documentos que otra persona dejó y esta caja puede
+ * cobrar, completos o en partes. Un cobro **no mueve inventario** (regla dura 10). Si dos cajas cobran el mismo documento,
+ * la segunda ve que ya no tiene saldo y quién lo cobró (criterio 4). Con la respuesta perdida se repite el mismo envío o se
+ * consulta si el pago quedó registrado; jamás se cobra otra vez.
+ */
+@Component({
+  selector: 'app-pendientes',
+  imports: [Aviso, Boton, Campo, ListaInv],
+  template: `
+    <app-lista-inv
+      titulo="Pendientes de cobro"
+      etiquetaTabla="Pendientes de cobro"
+      [columnas]="columnas()"
+      [claveFila]="claveFila"
+      [consulta]="consulta"
+      [puedeVer]="puedeCobrar()"
+      [sinPermiso]="sinPermiso()"
+      tituloSinPermiso="No tienes permiso para cobrar"
+      [revision]="q()"
+      tituloVacio="No hay documentos pendientes de cobro"
+      descripcionVacio="Cuando alguien deje una venta pendiente de cobro, aparece aquí."
+      elementos="documentos"
+    >
+      <div filtros class="herramientas">
+        <ui-campo etiqueta="Folio o cliente" [(valor)]="q" />
+      </div>
+      @if (otraCaja(); as o) {
+        <ui-aviso tono="advertencia" titulo="Ese documento ya lo cobró otra caja" data-otra-caja>
+          {{ o }}
+        </ui-aviso>
+      }
+      @if (error(); as e) {
+        <ui-aviso tono="peligro" data-error-cobro-documento>{{ e.mensaje }}</ui-aviso>
+      }
+    </app-lista-inv>
+    <ng-template #celdaAcciones let-d>
+      <button
+        uiBoton
+        type="button"
+        variante="primario"
+        [attr.aria-label]="'Cobrar ' + d.folio"
+        [disabled]="ocupado()"
+        (click)="cobrar(d)"
+      >
+        Cobrar
+      </button>
+    </ng-template>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Pendientes {
+  private readonly api = inject(PosServicio);
+  private readonly ventas = inject(VentasServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly lista = viewChild(ListaInv);
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: PendienteDeCobro }>>('celdaAcciones');
+  protected readonly q = signal('');
+  protected readonly otraCaja = signal<string | null>(null);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly controlador = new ControladorDeCobro(this.api, this.ventas, () =>
+    this.sesion.usuario(),
+  );
+
+  protected readonly puedeCobrar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
+  );
+  protected readonly sinPermiso = computed(
+    () => this.sesion.permisosListos() && !this.puedeCobrar(),
+  );
+
+  protected readonly columnas = computed(() => [
+    { clave: 'folio', encabezado: 'Folio', valor: (d: PendienteDeCobro) => d.folio },
+    {
+      clave: 'cliente',
+      encabezado: 'Cliente',
+      peso: 2,
+      valor: (d: PendienteDeCobro) => d.cliente.nombre,
+    },
+    { clave: 'vendedor', encabezado: 'Dejó', valor: (d: PendienteDeCobro) => d.vendedor.nombre },
+    {
+      clave: 'total',
+      encabezado: 'Total',
+      tipo: 'cifra' as const,
+      valor: (d: PendienteDeCobro) => formatearImporte(d.total, d.moneda),
+    },
+    {
+      clave: 'saldo',
+      encabezado: 'Por cobrar',
+      tipo: 'cifra' as const,
+      valor: (d: PendienteDeCobro) => formatearImporte(d.saldoPorPagar, d.moneda),
+    },
+    {
+      clave: 'fecha',
+      encabezado: 'Desde',
+      valor: (d: PendienteDeCobro) => mostrarFecha(d.creadoEn),
+    },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+  ]);
+  protected readonly claveFila = (d: PendienteDeCobro) => d.documentoId;
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listarPendientes({ ...p, ...(this.q().trim() ? { q: this.q().trim() } : {}) });
+
+  protected cobrar(d: PendienteDeCobro): void {
+    this.otraCaja.set(null);
+    this.error.set(null);
+    this.controlador.nuevaVenta();
+    const datos: DatosDelDialogoDeCobro = {
+      controlador: this.controlador,
+      total: d.saldoPorPagar,
+      moneda: d.moneda ?? 'MXN',
+      etiquetaTotal: `Por cobrar de ${d.folio}`,
+      parcial: true,
+      enviar: async (pagos) => {
+        await this.controlador.cobrarDocumento({
+          documentoTipo: 'ven.documento',
+          documentoId: d.documentoId,
+          pagos,
+        });
+        const e = this.controlador.error();
+        if (e?.codigo && SIN_SALDO.has(e.codigo)) {
+          this.controlador.cancelarEnvio();
+          ref.cerrar();
+          this.explicarOtraCaja(d, e);
+          this.lista()?.recargar();
+        }
+      },
+      imprimir: (id) => abrirComprobante(this.superposicion, id, false),
+    };
+    const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
+      titulo: `Cobrar ${d.folio}`,
+      datos,
+      ancho: 'amplio',
+    });
+    ref.cerrado.subscribe(() => {
+      if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+      this.lista()?.recargar();
+    });
+  }
+
+  /**
+   * La segunda caja ve el saldo que dejó la primera y quién cobró, con lo que el 422 trae al nivel del error: `cobradoPor`,
+   * `caja` y `cobradoEn` (DEC-137, punto 3). Lo que no venga no se inventa.
+   */
+  private explicarOtraCaja(d: PendienteDeCobro, e: ErrorDeApi): void {
+    const c = (e.cuerpo ?? {}) as CobradoPor;
+    const quien = c.cobradoPor?.nombre ? ` Lo cobró ${c.cobradoPor.nombre}` : '';
+    const nombreCaja = typeof c.caja === 'string' ? c.caja : (c.caja?.nombre ?? c.caja?.clave);
+    const donde = nombreCaja ? ` en ${nombreCaja}` : '';
+    const cuando = c.cobradoEn ? ` a las ${mostrarFecha(c.cobradoEn).slice(11)}` : '';
+    const punto = quien ? '.' : '';
+    const resto =
+      typeof c.saldoPorPagar === 'number'
+        ? ` Saldo por cobrar ahora: ${formatearImporte(c.saldoPorPagar, d.moneda ?? 'MXN')}.`
+        : '';
+    this.otraCaja.set(`${e.mensaje}${quien}${donde}${cuando}${punto}${resto}`);
+  }
+}

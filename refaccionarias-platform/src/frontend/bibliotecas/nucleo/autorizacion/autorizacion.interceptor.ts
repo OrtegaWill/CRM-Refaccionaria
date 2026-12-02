@@ -20,8 +20,8 @@ export const PRESENTADOR_DE_AUTORIZACION = new InjectionToken<PresentadorDeAutor
 export const CODIGO_AUTORIZACION_NO_VALIDA = 'core.autorizacion.no_valida';
 export const MENSAJE_SOLICITUD_PENDIENTE =
   'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.';
-/** Tope de autorizaciones seguidas para una misma operación: evita un ciclo si el servidor sigue pidiendo. */
-export const MAXIMO_DE_RONDAS = 3;
+/** Tope de autorizaciones seguidas de una misma operación: una por cada tipo de excepción de la venta (DEC-137: descuento, precio, margen, crédito y sin existencia); evita un ciclo si el servidor sigue pidiendo. */
+export const MAXIMO_DE_RONDAS = 5;
 
 /** Los pasos de aprobar y rechazar jamás se reenvían ni piden autorización (no pueden formar un ciclo). */
 const RUTA_DE_RESOLUCION = /\/core\/autorizaciones\/[^/]+\/(aprobar|rechazar)(?:\?|$)/;

@@ -17,7 +17,7 @@ import { Autorizacion, AutorizacionesServicio, EstadoAutorizacion } from '@nucle
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
 import { ColumnaTabla, Selector, Tabla } from '@ui/pesados';
 import { ETIQUETA_ESTADO_AUTORIZACION, textoDeValorConUnidad } from '../compartido/etiquetas';
-import { textoDeAccion } from '../compartido/acciones';
+import { resumenDeDetalles, textoDeSolicitud } from '../compartido/acciones';
 import { puedeAutorizar } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { AutorizacionDetalle } from './autorizacion-detalle';
@@ -123,7 +123,13 @@ export class Autorizaciones {
 
   private readonly celdaAbrir = viewChild<TemplateRef<{ $implicit: Autorizacion }>>('celdaAbrir');
   protected readonly columnas = computed<ColumnaTabla<Autorizacion>[]>(() => [
-    { clave: 'accion', encabezado: 'Acción', peso: 3, valor: (a) => textoDeAccion(a.accion) },
+    { clave: 'accion', encabezado: 'Acción', peso: 3, valor: (a) => textoDeSolicitud(a) },
+    {
+      clave: 'detalles',
+      encabezado: 'Detalle',
+      peso: 4,
+      valor: (a) => resumenDeDetalles(a.detalles),
+    },
     {
       clave: 'solicitante',
       encabezado: 'Solicitante',

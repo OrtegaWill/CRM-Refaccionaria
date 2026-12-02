@@ -57,6 +57,29 @@ export interface OrdenTabla {
 
 let siguiente = 0;
 
+/** Con cuántas filas se mide el ancho de una columna de fechas: las de la página, no las de un archivo. */
+const FILAS_QUE_SE_MIDEN = 200;
+/** `2026-12-03`, `03/12/26`, `03/12/2026, 10:33` o `2026-12-03T10:33`: una fecha, con o sin hora. */
+const FECHA_CON_O_SIN_HORA = /^\d{1,4}[-/.]\d{1,2}[-/.]\d{1,4}(?:[ ,T]+\d{1,2}:\d{2}(?::\d{2})?)?$/;
+
+/**
+ * Los caracteres de su valor más largo si todos los valores de la columna son fechas (con hora o sin ella); si no,
+ * 0. Con `valor` propio: una columna de plantilla no se mide.
+ */
+function caracteresDeFecha<T>(columna: ColumnaTabla<T>, filas: readonly T[]): number {
+  if (!columna.valor || filas.length === 0) return 0;
+  let mayor = 0;
+  let hayFecha = false;
+  for (const fila of filas) {
+    const texto = String(columna.valor(fila) ?? '').trim();
+    if (texto === '') continue;
+    if (!FECHA_CON_O_SIN_HORA.test(texto)) return 0;
+    hayFecha = true;
+    mayor = Math.max(mayor, texto.length);
+  }
+  return hayFecha ? mayor : 0;
+}
+
 /**
  * Tabla de datos (diseno-interfaz.md §4). No consulta datos: recibe `filas` y emite eventos
  * (`seleccion`, `orden`, `activar`); la paginación y el orden los resuelve la pantalla (IT-006 P3).
@@ -138,8 +161,16 @@ export class Tabla<T> {
   private readonly rango = signal({ start: 0, end: 0 });
 
   protected readonly plantilla = computed(() => {
+    const filas = this.filas().slice(0, FILAS_QUE_SE_MIDEN);
     const columnas = this.columnas()
-      .map((c) => `minmax(calc(var(--space-12) * 2), ${c.peso ?? 1}fr)`)
+      .map((c) => {
+        const caracteres = caracteresDeFecha(c, filas);
+        // Una fecha con hora nunca se corta (IT-035, H2): su ancho mínimo es el de su valor más largo.
+        const minimo = caracteres
+          ? `max(calc(var(--space-12) * 2), calc(${caracteres}ch + var(--space-6) + 2px))`
+          : 'calc(var(--space-12) * 2)';
+        return `minmax(${minimo}, ${c.peso ?? 1}fr)`;
+      })
       .join(' ');
     return this.multiple() ? `var(--space-12) ${columnas}` : columnas;
   });

@@ -83,6 +83,26 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     expect(ctl).toBeTruthy();
   });
 
+  it('H1: dice en una frase qué se autoriza y lista sus detalles', async () => {
+    const { d } = await montar({
+      ...SOLICITUD,
+      descripcion: 'Vender bajo el costo: Balata delantera Ficticia',
+      detalles: [
+        { etiqueta: 'Producto', valor: 'Balata delantera Ficticia' },
+        { etiqueta: 'Precio pedido', valor: '$90.00' },
+      ],
+    } as typeof SOLICITUD);
+    expect(d.querySelector('[data-accion]')?.textContent).toContain(
+      'Vender bajo el costo: Balata delantera Ficticia',
+    );
+    const detalles = [...d.querySelectorAll('[data-detalles]')].map((e) => e.textContent).join(' ');
+    expect(detalles).toContain('Producto');
+    expect(detalles).toContain('Balata delantera Ficticia');
+    expect(detalles).toContain('Precio pedido');
+    expect(detalles).toContain('$90.00');
+    expect(d.textContent).not.toContain('ven.descuento.autorizar');
+  });
+
   it.each([
     { unidad: 'porcentaje', valor: '10 %', limite: '5 %' },
     { unidad: 'importe', valor: '$10.00', limite: '$5.00' },

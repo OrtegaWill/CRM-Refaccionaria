@@ -26,6 +26,17 @@ export const EXCEPCIONES = [/^bibliotecas\/nucleo\/tema\//, /^aplicacion\/src\/i
 /** Excepciones por API: el archivo puede usar solo las APIs que se listan, no todas. */
 export const EXCEPCIONES_POR_API = [
   { ruta: /^bibliotecas\/nucleo\/dispositivo\/almacen-identidad\.ts$/, apis: ['indexedDB'] },
+  // IT-033: el diario de cobros guarda solo identificadores (clave, documento y pagos) para recuperar una respuesta perdida.
+  // Y la memoria de sesión de la pestaña, solo para conservar su dueño (un identificador aleatorio) al recargarla.
+  {
+    ruta: /^bibliotecas\/nucleo\/pos\/diario-de-cobro\.ts$/,
+    apis: ['localStorage', 'sessionStorage'],
+  },
+  // El arranque común de las pruebas solo vacía el almacenamiento entre una prueba y otra; no guarda nada (no entra en la compilación).
+  {
+    ruta: /^aplicacion\/src\/pruebas\/arranque\.ts$/,
+    apis: ['localStorage', 'sessionStorage'],
+  },
 ];
 
 function quitarComentarios(texto) {
