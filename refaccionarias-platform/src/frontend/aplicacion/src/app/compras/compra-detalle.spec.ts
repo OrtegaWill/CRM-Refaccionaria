@@ -374,7 +374,7 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
           operacionId: 'rc-perdida',
           compraId: 'cp-1',
           dueno: 'otra-pestana-muerta',
-          latido: Date.now() - 120_000,
+          latido: Date.now() - 200_000,
         },
       ]),
     );
@@ -412,6 +412,42 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     await abrirDetalle(m);
     m.ctl.expectNone(`${COM}/recepciones/rc-en-curso`);
     expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-en-curso');
+    // Y la pantalla avisa y no deja capturar otra recepción de esta compra mientras tanto.
+    expect(panel().querySelector('[data-otra-pestana]')?.textContent).toContain(
+      'Otra pestaña tiene una recepción en curso',
+    );
+    expect(
+      (panel().querySelector('[data-recibir]') as HTMLButtonElement | null)?.disabled ?? true,
+    ).toBe(true);
+  });
+
+  it('criterio 2: una consulta «desconocida» tras recargar NO resuelve la entrada del diario; sigue sin resolver', async () => {
+    localStorage.setItem(
+      'com.diario-de-operaciones',
+      JSON.stringify([
+        {
+          usuarioId: 'ana',
+          tipo: 'recepcion',
+          clave: 'clave-de-antes',
+          operacionId: 'rc-dudosa',
+          compraId: 'cp-1',
+          dueno: 'otra-pestana-muerta',
+          latido: Date.now() - 200_000,
+        },
+      ]),
+    );
+    const m = await montar();
+    boton(m.el, 'Ver compra CP-0001')?.click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${COM}/recepciones/rc-dudosa`)
+      .flush({}, { status: 500, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
+    m.ctl.expectOne(RECEPCIONES).flush(pagina([RECEPCION], 200));
+    await m.esperar();
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('No se pudo saber');
+    expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-dudosa');
   });
 
   it('L29 lector: respuestas diferidas y fuera de orden, cada código suma lo suyo y no se descarta ninguno', async () => {

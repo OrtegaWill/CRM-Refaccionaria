@@ -473,7 +473,7 @@ export class CompraDetalle {
 
   /** Hay una recepción a medias (algo escrito, algo leído o un envío por confirmar). */
   private readonly hayCaptura = () =>
-    this.op.fase() !== 'libre' ||
+    (this.op.fase() !== 'libre' && this.op.fase() !== 'otra-pestana') ||
     this.congelado.porConfirmar() ||
     this.cola.ocupada() ||
     (this.modo() !== 'ver' &&

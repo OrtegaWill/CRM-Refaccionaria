@@ -268,6 +268,33 @@ describe('Devolver a proveedor (IT-038; SPEC-COM-001 §5.1, BR-COM-003, CP-COM-5
     expect(panel().querySelector('[data-a-favor]')?.textContent).toContain('informativo');
   });
 
+  it('criterio 3: sin cat.costo.consultar el saldo a favor no se muestra, aunque el servidor lo mande', async () => {
+    const m = await montar(
+      false,
+      PERMISOS_COM_TODOS.filter((p) => p !== 'cat.costo.consultar'),
+    );
+    await abrir(m, 'devolver', 'devolucionProveedor');
+    await llenar(m);
+    (panel().querySelector('[data-devolver]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/devoluciones`).flush({
+      id: 'dv-9',
+      folio: 'DV-0009',
+      recepcionId: 'rc-1',
+      recepcionFolio: 'RC-0001',
+      compraId: 'cp-1',
+      proveedor: { id: 'pv-1', nombre: 'Proveedor de prueba' },
+      lineas: [],
+      importeAFavor: 99.99,
+      creadoPor: { id: 'u-1', nombre: 'Usuaria de prueba' },
+      creadoEn: '2026-12-02T10:00:00-06:00',
+    });
+    await m.esperar();
+    expect(panel().querySelector('[data-devuelta]')?.textContent).toContain('DV-0009');
+    expect(panel().querySelector('[data-a-favor]')).toBeNull();
+    expect(panel().textContent).not.toContain('99.99');
+  });
+
   it('BR-COM-003: muestra lo recibido, lo devuelto y lo que se puede devolver por línea', async () => {
     const m = await montar();
     await abrir(m, 'devolver', 'devolucionProveedor');

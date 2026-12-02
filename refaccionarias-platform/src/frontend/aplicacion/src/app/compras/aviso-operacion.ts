@@ -38,6 +38,21 @@ import type { FaseDeOperacion } from './operacion';
           </span>
         </ui-aviso>
       }
+      @case ('otra-pestana') {
+        <ui-aviso
+          tono="advertencia"
+          [titulo]="'Otra pestaña tiene una ' + que() + ' en curso'"
+          data-otra-pestana
+        >
+          Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía
+          podría recibirse dos veces.
+          <span class="acciones-aviso">
+            <button uiBoton type="button" data-comprobar-otra (click)="consultar.emit()">
+              Comprobar de nuevo
+            </button>
+          </span>
+        </ui-aviso>
+      }
       @case ('consultando') {
         <ui-aviso tono="informacion" data-consultando>Consultando al servidor…</ui-aviso>
       }

@@ -30,7 +30,7 @@ import { SelectorTercero } from '../compras/selector-tercero';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { ControladorDeCobro } from '../ventas/cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from '../ventas/cobro-dialogo';
-import { htmlDeImpresion, ImpresionServicio } from '../ventas/impresion';
+import { htmlDeImpresion, ImpresionServicio, textoDeComprobante } from '../ventas/impresion';
 import { adaptadorDePos } from './adaptador-de-pos';
 import { diasVencidos, importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
@@ -46,26 +46,6 @@ const SOBRANTES = [
   { valor: 'saldoFavor' as Sobrante, etiqueta: 'Saldo a favor' },
   { valor: 'cambio' as Sobrante, etiqueta: 'Cambio' },
 ];
-
-/** Un ticket de texto del abono, con lo que el servidor registró. Provisional hasta que POS tenga comprobante de abono (T10). */
-export function textoDeAbono(a: Abono): string {
-  const l = (t: string) => t.slice(0, 48);
-  const filas = a.aplicaciones.map((x) =>
-    l(
-      `  ${x.folio ?? x.documentoPorCobrarId}  ${importeFin(x.importe)}${x.saldoDespues !== undefined ? `  (saldo ${importeFin(x.saldoDespues)})` : ''}`,
-    ),
-  );
-  return [
-    'ABONO',
-    `Folio ${a.folio}`,
-    a.tercero ? a.tercero.nombre : '',
-    `Importe ${importeFin(a.importe)}`,
-    ...filas,
-    a.saldoFavor ? `Saldo a favor ${importeFin(a.saldoFavor.importe)}` : '',
-  ]
-    .filter(Boolean)
-    .join('\n');
-}
 
 /**
  * Abono de un cliente (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03; DEC-132, punto 1). Aquí **se prepara**: el cliente, el
@@ -109,7 +89,14 @@ export function textoDeAbono(a: Abono): string {
           </p>
         }
         <div class="acciones">
-          <button uiBoton type="button" data-imprimir-abono (click)="imprimir(a)">Imprimir</button>
+          <button uiBoton type="button" data-imprimir-abono (click)="imprimirComprobante(a.id)">
+            Imprimir
+          </button>
+          @if (errorComprobante()) {
+            <span class="texto" role="alert" data-error-comprobante>
+              No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.
+            </span>
+          }
           <button uiBoton type="button" variante="primario" data-listo (click)="ref.cerrar(true)">
             Listo
           </button>
@@ -408,7 +395,7 @@ export class AbonoFormulario {
         if (cerrarDialogo) ref.cerrar();
       },
       imprimir: () => {
-        void this.cargarRegistrado().then((a) => a && this.imprimir(a));
+        void this.imprimirComprobante(this.abonoId);
       },
     };
     let cerrarDialogo = false;
@@ -472,7 +459,19 @@ export class AbonoFormulario {
     }
   }
 
-  protected imprimir(a: Abono): void {
-    this.impresion.imprimir(htmlDeImpresion(textoDeAbono(a), '80'));
+  /** El comprobante sale del servidor (`GET /pos/comprobantes/{abonoId}`, DEC-145): nunca se arma con datos locales. */
+  protected readonly errorComprobante = signal(false);
+  private yaSeImprimio = false;
+
+  protected async imprimirComprobante(abonoId: string): Promise<void> {
+    // La primera impresión no es copia; toda reimpresión sí y queda en bitácora (`pos.comprobante.reimpreso`).
+    const r = await this.pos.comprobante(abonoId, this.yaSeImprimio, '80');
+    if (!r.ok) {
+      this.errorComprobante.set(true);
+      return;
+    }
+    const salio = this.impresion.imprimir(htmlDeImpresion(textoDeComprobante(r.valor, '80'), '80'));
+    this.errorComprobante.set(!salio);
+    if (salio) this.yaSeImprimio = true;
   }
 }

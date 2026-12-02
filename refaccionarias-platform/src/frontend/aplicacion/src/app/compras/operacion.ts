@@ -4,6 +4,7 @@ import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import {
   INTERVALO_DEL_LATIDO_MS,
   anotarOperacion,
+  operacionesDeOtraPestana,
   operacionesSinResolver,
   renovarLatidoDeOperacion,
   resolverOperacion,
@@ -18,9 +19,12 @@ export interface DatosDeOperacion {
   readonly compraId: string;
 }
 
-/** `enviando` y `consultando` bloquean la pantalla; `por-confirmar` y `no-registrada` solo dejan repetir ese envío o consultarlo. */
+/**
+ * `enviando` y `consultando` bloquean la pantalla; `por-confirmar` y `no-registrada` solo dejan repetir ese envío o consultarlo;
+ * `otra-pestana` es que otra pestaña viva tiene una operación en curso de esa compra: aquí no se captura nada nuevo.
+ */
 export type FaseDeOperacion =
-  'libre' | 'enviando' | 'por-confirmar' | 'consultando' | 'no-registrada';
+  'libre' | 'enviando' | 'por-confirmar' | 'consultando' | 'no-registrada' | 'otra-pestana';
 
 /** Lo que el diario dejó sin resolver al recargar y qué dijo el servidor. */
 export interface OperacionRecuperada {
@@ -73,6 +77,8 @@ export class OperacionDeCompras<R extends ResultadoEnviable> {
     llamada: (clave: string) => Promise<R>,
   ): Promise<EnvioResuelto<DatosDeOperacion, R> | null> {
     if (this.ocupada) return null;
+    // Otra pestaña viva tiene algo en curso de esta compra: no se envía nada hasta que termine (se recibiría dos veces).
+    if (this.otraPestanaTieneAlgo(datos.compraId)) return null;
     this.ultimo = datos;
     this.fase.set('enviando');
     const resuelto = await this.envio.enviar(datos, (clave) => {
@@ -96,6 +102,11 @@ export class OperacionDeCompras<R extends ResultadoEnviable> {
    * envío o cancelarlo; `desconocido`: todo queda como estaba.
    */
   async consultar(): Promise<'si' | 'no' | 'desconocido'> {
+    if (this.fase() === 'otra-pestana') {
+      // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre.
+      if (this.compraAjena !== null) this.otraPestanaTieneAlgo(this.compraAjena);
+      return 'desconocido';
+    }
     const datos = this.ultimo;
     if (!datos || this.fase() === 'consultando') return 'desconocido';
     const antes = this.fase() === 'no-registrada' ? 'no-registrada' : 'por-confirmar';
@@ -125,6 +136,7 @@ export class OperacionDeCompras<R extends ResultadoEnviable> {
   async recuperar(compraId: string): Promise<readonly OperacionRecuperada[]> {
     const usuario = this.usuarioId();
     if (usuario === null) return [];
+    this.otraPestanaTieneAlgo(compraId);
     const recuperadas: OperacionRecuperada[] = [];
     for (const e of operacionesSinResolver(usuario, compraId)) {
       if (!tomarOperacion(e.operacionId)) continue;
@@ -134,6 +146,23 @@ export class OperacionDeCompras<R extends ResultadoEnviable> {
       recuperadas.push({ tipo: e.tipo, operacionId: e.operacionId, existe });
     }
     return recuperadas;
+  }
+
+  private compraAjena: string | null = null;
+
+  /** ¿Otra pestaña viva de esta persona tiene algo en curso de esa compra? Deja la fase al día en un sentido y en el otro. */
+  private otraPestanaTieneAlgo(compraId: string): boolean {
+    const usuario = this.usuarioId();
+    if (usuario === null) return false;
+    const hay = operacionesDeOtraPestana(usuario, compraId).length > 0;
+    if (hay && this.fase() === 'libre') {
+      this.compraAjena = compraId;
+      this.fase.set('otra-pestana');
+    } else if (!hay && this.fase() === 'otra-pestana') {
+      this.compraAjena = null;
+      this.fase.set('libre');
+    }
+    return hay;
   }
 
   /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */

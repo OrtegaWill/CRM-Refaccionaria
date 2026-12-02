@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { SesionServicio } from '@nucleo';
+import { SesionServicio, tienePermiso } from '@nucleo';
 import { ComprasServicio } from '@nucleo/compras';
 import type {
   Compra,
@@ -19,6 +19,7 @@ import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura
 import { AvisoOperacion } from './aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS, TIPO_DE_MOTIVO_DEVOLUCION } from './comun-com';
 import { MotivosDeCompras } from './motivos';
+import { PERMISOS_COM } from './permisos';
 import {
   DatosDeOperacion,
   OperacionDeCompras,
@@ -43,7 +44,7 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
       <div class="formulario" data-devuelta>
         <ui-aviso tono="correcto" titulo="Devolución registrada">
           Folio <code>{{ d.folio }}</code>. La existencia ya bajó.
-          @if (d.importeAFavor !== undefined) {
+          @if (conCosto() && d.importeAFavor !== undefined) {
             <span data-a-favor>
               Saldo a favor del proveedor: {{ importe(d.importeAFavor) }}. Es informativo: no genera
               ningún movimiento financiero.
@@ -186,6 +187,10 @@ type Resultado = Awaited<ReturnType<ComprasServicio['registrarDevolucion']>>;
 export class DevolucionFormulario {
   private readonly api = inject(ComprasServicio);
   private readonly sesion = inject(SesionServicio);
+  /** El saldo a favor es un costo: sin `cat.costo.consultar` no se muestra, aunque el servidor lo mande. */
+  protected readonly conCosto = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_COM.costo),
+  );
   protected readonly datos = inject(DATOS_SUPERPOSICION) as {
     compra: Compra;
     recepcion: Recepcion;
