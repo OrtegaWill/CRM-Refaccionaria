@@ -27,7 +27,11 @@ public sealed record PrecioDto(
     string? Motivo,
     PersonaDto CreadoPor,
     DateTimeOffset CreadoEn,
-    bool Cancelado = false);
+    bool Cancelado = false,
+    ConceptoDePrecioDto? Concepto = null);
+
+/// <summary>El concepto de un precio, para que la pantalla no pida cada uno por separado (IT-028).</summary>
+public sealed record ConceptoDePrecioDto(string Codigo, string Nombre);
 
 public sealed record PrecioAnteriorDto(Guid Id, decimal Importe, DateTimeOffset? VigenteHasta);
 
@@ -88,7 +92,8 @@ internal static class Documentos
 }
 
 /// <summary>Listas de precios (FR-CAT-007). Nunca se borran: se desactivan con <c>activa: false</c>.</summary>
-public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class AdministrarListas(
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IConfiguracionDeEmpresa empresa)
 {
     private const string Seleccion = "SELECT id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, version FROM cat_lista_precio WHERE empresa_id = @e";
 
@@ -129,12 +134,14 @@ public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql 
                     return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaMonedaNoValida());
                 }
 
+                // DEC-125 punto 6: sin «impuestoIncluido», la lista toma lo que la empresa decidió en su primera configuración.
+                var incluyeImpuesto = datos.ImpuestoIncluido ?? await empresa.PreciosConImpuestoAsync(sesion.EmpresaId, ct) ?? true;
                 var id = identificadores.Nuevo();
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @c, @n, @d, @m, @i, 1, {Utiles.ValoresDeCreacion})",
-                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", datos.ImpuestoIncluido ?? true)));
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", incluyeImpuesto)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -236,21 +243,25 @@ public sealed class AdministrarPrecios(
 {
     private const int Lote = 200;
     private const string Columnas =
-    "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
+    "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en, c.codigo, c.nombre";
+
+    // El concepto sale en la misma consulta, con la empresa en el JOIN: una sola consulta aunque la lista tenga más filas.
+    private const string Origen =
+        " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id JOIN cat_concepto c ON c.id = p.concepto_id AND c.empresa_id = p.empresa_id";
 
     private sealed record FilaDePrecio(
-        Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn);
+        Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn, string ConceptoCodigo, string ConceptoNombre);
 
     private static FilaDePrecio Fila(DbDataReader l) => new(
         l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), ComandosSql.Fecha(l, 5), ComandosSql.FechaONula(l, 6), l.GetString(7),
-        Lectura.TextoONulo(l, 8), Lectura.GuidONulo(l, 9), ComandosSql.Fecha(l, 10));
+        Lectura.TextoONulo(l, 8), Lectura.GuidONulo(l, 9), ComandosSql.Fecha(l, 10), l.GetString(11), l.GetString(12));
 
     private async Task<IReadOnlyList<PrecioDto>> ADtoAsync(IReadOnlyList<FilaDePrecio> filas, CancellationToken ct)
     {
         var nombres = await usuarios.ObtenerAsync(filas.Where(f => f.CreadoPor is not null).Select(f => f.CreadoPor!.Value), ct);
         return [.. filas.Select(f => new PrecioDto(
             f.Id, f.ConceptoId, f.ListaId, f.Importe, f.IncluyeImpuesto, f.Desde, f.Hasta, f.Estado, f.Motivo,
-            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn, f.Estado == "cancelado"))];
+            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn, f.Estado == "cancelado", new ConceptoDePrecioDto(f.ConceptoCodigo, f.ConceptoNombre)))];
     }
 
     // ---------- consulta ----------
@@ -265,7 +276,7 @@ public sealed class AdministrarPrecios(
         }
 
         var filtro =
-            " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND (@c IS NULL OR p.concepto_id = @c) AND (@l IS NULL OR p.lista_precio_id = @l)"
+            Origen + " WHERE p.empresa_id = @e AND (@c IS NULL OR p.concepto_id = @c) AND (@l IS NULL OR p.lista_precio_id = @l)"
             + " AND (@d IS NULL OR p.vigente_desde >= @d) AND (@h IS NULL OR p.vigente_desde <= @h)"
             + (vigenteEn is null ? string.Empty : " AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta)");
         var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@c", conceptoId), ("@l", listaId), ("@d", desde), ("@h", hasta), ("@f", vigenteEn) };
@@ -351,7 +362,7 @@ public sealed class AdministrarPrecios(
                 if (concepto.Value.Costo is { } costo && importe < costo)
                 {
                     // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
-                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo), ct);
                     if (!autorizada.EsCorrecto)
@@ -392,7 +403,7 @@ public sealed class AdministrarPrecios(
                 }
 
                 await EscribirRastroAsync(sesion, id, datos.ConceptoId.Value, datos.ListaPrecioId.Value, abierto?.Importe, importe, desde, motivo, autorizacionUsada, ct);
-                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
+                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
                 return Resultado.Correcto(new ResultadoDePrecio(creado, abierto is null ? null : new PrecioAnteriorDto(abierto.Id, abierto.Importe, desde), advertencias));
             },
             cancelacion);
@@ -417,7 +428,7 @@ public sealed class AdministrarPrecios(
             async ct =>
             {
                 var fila = await sql.PrimeroAsync(
-                    "SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
+                    "SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 if (fila is null)
                 {
                     return Resultado.Fallo<PrecioDto>(ErroresCatalogo.NoExiste("Precio"));
@@ -444,7 +455,7 @@ public sealed class AdministrarPrecios(
                 await registro.EventoAsync(
                     sesion, EventosDeCatalogo.PrecioCambiado,
                     new { precioId = id, conceptoId = fila.ConceptoId, listaPrecioId = fila.ListaId, importe = fila.Importe, vigenteDesde = fila.Desde, cancelado = true }, ct);
-                var cancelado = await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id));
+                var cancelado = await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id));
                 return Resultado.Correcto((await ADtoAsync(cancelado, ct))[0]);
             },
             cancelacion);
@@ -666,7 +677,7 @@ public sealed class AdministrarPrecios(
 
         return await sql.ListarAsync(
             "SELECT c.id, c.codigo, c.costo_referencia, c.categoria_id, p.id, p.importe, p.vigente_desde FROM cat_concepto c "
-            + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
+            + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.empresa_id = c.empresa_id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
             l => new Candidato(l.GetGuid(0), l.GetString(1), Lectura.DecimalONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), Lectura.DecimalONulo(l, 5), ComandosSql.FechaONula(l, 6)),
             ct, [.. parametros]);
     }
@@ -765,7 +776,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
 {
     private const string SeleccionDePrecio =
         "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
-        + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
+        + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
         + "ORDER BY p.vigente_desde DESC LIMIT 1";
 
     public async Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion) =>
@@ -786,7 +797,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
         }
 
         var impuestos = await sql.ListarAsync(
-            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
+            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
             l => new ImpuestoDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), cancelacion, ("@c", conceptoId));
         return new CopiaDeLoVendido(conceptoId, concepto.Value.Tipo, concepto.Value.Codigo, concepto.Value.Nombre, concepto.Value.Unidad, concepto.Value.Existencias, precio, impuestos);
     }

@@ -62,6 +62,160 @@ Este cálculo es un contrato (`ICalculoPrecios`) que también usan cotizaciones 
 
 Contrato de la confirmación en `04-architecture/catalogo-api.md` §5. **Dirección de la dependencia**: POS depende de VEN, nunca al revés (`04-architecture/arquitectura-modular.md` §3). Por eso la venta de mostrador con cobro la orquesta POS: abre la transacción, pide a VEN confirmar el documento por su contrato `IConfirmacionVentas`, registra los pagos en el turno y le informa a VEN el importe pagado por `IPagosDeDocumento`. VEN nunca llama a POS. La petición puede traer por línea la decisión de faltante: `"faltante": "vender_disponible" | "quitar" | "autorizar_negativo"`.
 
+### 6.1 Contrato detallado (coordinador, DEC-076 A; contrato primero)
+
+Lo fija el coordinador para que la interfaz y el servidor se construyan en paralelo. No cambia el alcance ni las reglas de §5 a §10. Lo que el servidor descubra que no cuadra se reporta como precisión y no se inventa. El diccionario de datos solo detalla `ven_documento` y `ven_documento_linea`; el resto de los objetos (reglas de descuento, respuestas de cálculo, contratos en proceso) se propone aquí a partir de FR-VEN-004 a 008, 016 y 019 y de FR-POS-002 y 003, y se confirma al escribir el modelo físico. Las dudas están numeradas al final de esta sección (T = técnica, N = de negocio). La venta en espera (`/pos/ventas-espera`) se define en SPEC-POS-001 §5.1, porque su tabla es de POS. La numeración es 6.1 y no 5.1 porque en esta especificación la API es la sección 6.
+
+**Convenciones comunes**
+- **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200.
+- **`PUT`:** solo las reglas de descuento lo tienen y exige `version` (409 `core.version_obsoleta` si es vieja). Un documento confirmado no se edita ni se borra (BR-CORE-005): `PUT`, `PATCH` y `DELETE` sobre `/ven/documentos` responden 405 `core.ruta.metodo_no_permitido`. Se corrige con cancelación o devolución (SPEC-VEN-003).
+- **Idempotencia (regla dura 11):** toda escritura acepta `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada con el mismo código y cuerpo; misma clave con otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Un 428 no se guarda; sí se guarda el primer 2xx o 4xx definitivo (un 422 también). **Consecuencia para la terminal: una clave nueva por cada intento con cuerpo distinto; la misma clave solo para repetir exactamente el mismo cuerpo o para reenviar tras un 428.** Además de la clave, la base impide el duplicado por documento (ver «Identificadores de la terminal»).
+- **Fechas, importes y cantidades:** fechas ISO 8601 con zona; las fija el servidor (`IReloj`), una sola `fechaOperacion` por petición para todas las líneas. Los **importes** de línea y de documento llevan dos decimales (BR-CAT-006); los **precios unitarios**, el costo y las **cantidades**, cuatro (`modelo-fisico.md` §2); los porcentajes, hasta cuatro. La moneda va en campo aparte (`moneda`; en E1 solo MXN, DEC-116). Los enumerados viajan en camelCase: la decisión de faltante es `venderDisponible`, `quitar` o `autorizarNegativo` (el texto de §6 las escribe con guion bajo; prevalece la convención).
+- **Aislamiento (regla dura 4):** documentos de una empresa y una sucursal que salen de la sesión; las reglas de descuento son de la empresa. Ninguna ruta ni cuerpo acepta `empresaId`, `sucursalId`, `vendedorId`, `turnoId` ni `usuarioId`: el vendedor es el usuario de la sesión y el turno lo resuelve POS. Un recurso de otra sucursal o empresa responde 404 `core.no_existe`.
+- **Bitácora (BR-CORE-003):** confirmación de documento, toda excepción autorizada (con `autorizacionId`) y el alta y cambio de reglas de descuento, con valor anterior y nuevo, sin secretos.
+- **Eventos (en la misma transacción):** `ven.documento.confirmado` y `ven.documento.pagado` (cuerpo abajo). No hay evento de reglas de descuento ni de venta en espera.
+- **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 409 `core.version_obsoleta`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`. Los errores de regla llevan como `codigo` el de la regla (`BR-…`) cuando existe y `ven.…` en los demás casos. Los datos extra de un error (`lineas`, `calculo`) van al nivel del error, no dentro de `detalle` (DEC-129 punto 8).
+- **Costo (§10):** `costoUnitario` y `margen` de una línea solo se devuelven con `cat.costo.consultar`; sin él se omiten (no vienen en `null`). La respuesta de cálculo nunca trae el costo.
+- **Núcleo sin giro (regla dura 2):** nada de este contrato es automotriz, de taller ni fiscal. El origen de un documento viaja como texto opaco `modulo.entidad`.
+- **Dependencias (regla dura 3):** VEN nunca llama a POS. El `turnoId` que VEN guarda en el documento es un dato opaco que le entrega POS, sin llave foránea.
+
+**Identificadores de la terminal (T1)**
+- La terminal genera, por cada intento de venta, un `documentoId` y un `lineaId` por línea (UUID versión 7, ADR-004) y los conserva en su diario local antes de enviar. El servidor los usa como `id` del documento y de las líneas. Sirven para tres cosas: ligar autorizaciones a algo que aún no existe, impedir duplicados aunque cambie la clave de idempotencia y recuperar el resultado si se perdió la respuesta.
+- Un `documentoId` que ya existe responde 409 `ven.documento.ya_confirmado` con `{ documentoId, folio }` al nivel del error, sea cual sea la clave. Un `lineaId` repetido dentro de la petición, o ya usado por otro documento, es 422 `core.datos_invalidos`.
+
+**Calcular** (`POST /ven/precios/calcular`; `ven.venta.crear` o `ven.cotizacion.crear`, porque el asesor de servicio cotiza sin vender). Es de solo lectura: no escribe nada, no pide idempotencia, no crea solicitudes de autorización y nunca responde 428.
+- **Cuerpo (`CalcularPreciosPeticion`):** `{ clienteId?, cotizacionId?, lineas: [ { lineaId?, conceptoId, cantidad, almacenId?, precioManual?, descuentoManual?, cotizacionLineaId? } ], incluirExistencia? }`. Sin `clienteId` se usa el cliente «público en general» de la empresa (BR-TER-005). `incluirExistencia` es verdadero por omisión si INV está habilitado.
+- **Responde 200 (`CalculoDePrecios`):** `{ fechaOperacion, moneda, preciosConImpuesto, lineas: [ LineaCalculada ], totales: { subtotal, descuentoTotal, impuestos, total } }`.
+- **`LineaCalculada`:** `{ lineaId, conceptoId, tipo, codigo, nombre, unidad: { clave, nombre }, cantidad, listaPrecioId, precioLista, descuentos: [ { tipo, porcentaje, aplicado, motivoNoAplicado? } ], descuento: { tipo, porcentaje, monto }, precioAplicado, importeBruto, base, impuestos: [ { clave, nombre, tasa, monto } ], importe, existencia?: { almacenId, disponible }, faltante?: { cantidad }, requiereAutorizacion: [ { accion, valorSolicitado, unidad, limiteUsuario } ], advertencias: [ { codigo, mensaje } ] }`.
+  - `descuentos` lista los candidatos del paso 2 de §5 con el que ganó marcado `aplicado: true`; `motivoNoAplicado` es `noEsElMayor`, `fueraDeVigencia` o `sobreTope`. `descuento` es el elegido (`tipo: "ninguno"` si no hay).
+  - `requiereAutorizacion` le dice a la terminal qué excepciones pedirá la confirmación, para avisar antes. No revela el costo (ver la tabla de autorizaciones).
+  - `advertencias`: `ven.precio.cambio_de_lista` cuando la cotización o la venta en espera de origen traía otro precio.
+- **Errores:** 404 `core.no_existe` (cliente, concepto o cotización de otra empresa); 422 `ven.concepto.no_valido`, `ven.concepto.inactivo`, `ven.precio.sin_precio` (el concepto no tiene precio vigente en la lista del cliente ni en la de la empresa; `detalle` nombra la línea); 422 `BR-VEN-004` (la línea trae `precioManual` y `descuentoManual` a la vez); 403 `core.permiso.denegado` (descuento manual sin `ven.descuento.manual`, precio manual sin `ven.precio.modificar`).
+- **Reglas del cálculo (precisan §5):**
+  - La lista es la del cliente (`CondicionesDeCliente.ListaPrecioId`) y, si no tiene, la lista por defecto de la empresa; el precio sale de `IPrecios.CopiaParaLaLineaAsync` con la `fechaOperacion`.
+  - **Un solo descuento por línea, el mayor** (regla dura 7): candidatos por cliente, producto, categoría, volumen, promoción y manual; gana el de mayor porcentaje; no se suman. El manual solo gana si es **estrictamente mayor** que los demás. En empate gana el primero del orden propuesto: promoción, volumen, producto, categoría, cliente, manual.
+  - **Cliente:** el descuento del cliente es candidato solo si `fechaOperacion` está en `[DescuentoDesde, DescuentoHasta]` y su porcentaje no supera `DescuentoTope`; sobre el tope **no se aplica** (BR-VEN-005; no se recorta al tope, duda N14).
+  - **Precio manual:** `precioManual` sustituye al precio de lista de esa línea (tipo de precio `manual`) y **excluye todo descuento** en ella, automático o manual (duda N6). Trae el precio unitario con el impuesto en la misma forma que la lista.
+  - **Descuento manual:** porcentaje mayor que 0 y hasta 100. Si resulta el elegido y supera el límite del usuario en `ven.descuento.manual` (`PermisoConcedido.Limite`), la línea necesita `ven.descuento.autorizar`. Un permiso sin límite es sin tope: la semilla de roles lleva límite 0 hasta que el negocio dé los valores (duda N1).
+  - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.precio.autorizar`.
+  - **Faltante:** con INV habilitado y `manejaExistencias`, `faltante.cantidad = cantidad − disponible` si es positivo. Servicios y conceptos no manejan existencias (BR-CAT-005): nunca hay faltante ni movimiento.
+
+**Impuestos y redondeo** (BR-CAT-006, BR-CAT-007). Redondeo siempre a la mitad hacia arriba, lejos del cero (`AwayFromZero`); la validación del contador de FIS sobre el método queda como duda T3.
+- `importeBruto = redondear2(cantidad × precioLista)`.
+- `importe` de la línea (lo que paga el cliente por ella) `= redondear2(cantidad × precioLista × (1 − descuento ÷ 100))` y `descuento.monto = importeBruto − importe`. Con el precio de lista con impuesto, `importe` ya lo incluye.
+- **Precio con impuesto incluido** (`preciosConImpuesto: true`): `base = redondear2(importe ÷ (1 + Σ tasas ÷ 100))`; cada impuesto es `redondear2(base × tasa ÷ 100)`; la diferencia de centavos entre `importe` y `base + Σ impuestos` se asigna al primer impuesto, de modo que **`base + Σ impuestos = importe` siempre**. **Desglosado:** `base = importe` y `total de línea = base + Σ impuestos`.
+- **Documento:** `subtotal = Σ base`, `impuestos = Σ monto de impuestos de las líneas`, `descuentoTotal = Σ descuento.monto`, `total = Σ total de línea`. **Se suma por línea y nunca se recalcula sobre el documento.** El servidor verifica `total = subtotal + impuestos`; si no cuadra es un error interno (500 `ERR-INTERNO`), nunca un total ajustado. Lo guardado es lo que FIS timbra: FIS no recalcula.
+- `precioAplicado` (4 decimales) es informativo: `importe ÷ cantidad`. El importe es lo que manda.
+- `preciosConImpuesto` es el de la lista usada (DEC-116 punto 1; duda T4); el documento guarda esa copia.
+- **Tabla de casos obligatoria de las pruebas unitarias:**
+
+| Caso | Entrada | Resultado |
+|---|---|---|
+| Desglosado | lista 100.0000, cantidad 3, promoción 12 %, IVA 16 % | bruto 300.00, importe 264.00, descuento 36.00, base 264.00, impuesto 42.24, total 306.24 |
+| Incluido | lista 19.9900, cantidad 3, cliente 8 %, IVA 16 % | bruto 59.97, importe 55.17, descuento 4.80, base 47.56, impuesto 7.61 |
+| Conciliación | 10 líneas de 0.10 con IVA incluido | por línea: base 0.09 e impuesto 0.01; documento: subtotal 0.90, impuestos 0.10, total 1.00 (calcular sobre el documento daría 0.86 y 0.14: prohibido) |
+| Empate | cliente 8 %, producto 8 %, manual 8 % | gana producto; manual no gana nunca un empate |
+
+**Confirmar** (`POST /pos/ventas` con cobro; `POST /ven/documentos` sin cobro inmediato). La misma ruta de VEN y la de POS comparten cuerpo; la de POS agrega `pagos` (SPEC-POS-001 §5.1).
+- **Cuerpo (`ConfirmarVentaPeticion`):** `{ documentoId, clienteId?, cotizacionId?, lineas: [ { lineaId, conceptoId, cantidad, almacenId?, precioManual?, descuentoManual?, faltante?, cotizacionLineaId?, autorizacionIds?: [id] } ], totalEsperado, aCredito, autorizacionCreditoId?, observaciones? }`. `aCredito` es falso por omisión. Cambia respecto del ejemplo de `catalogo-api.md` §5: la terminal ya no envía `precioUnitario` ni `descuento` calculados (el servidor recalcula siempre, §10) sino `totalEsperado`, el total que el cliente vio; y una línea puede traer hasta tres autorizaciones (descuento, precio y margen).
+- **Modos:** `POST /ven/documentos` con `aCredito: false` deja el documento **pendiente de cobro** (saldo igual al total; la salida de inventario ocurre al confirmar, duda N8); con `aCredito: true` y sin pagos, todo el total queda a crédito. Con pagos (por POS), `aCredito: true` significa que lo no pagado queda a crédito.
+- **Orden de evaluación (el primer fallo responde; los 422 van antes que los 428 para no pedir una autorización que luego no sirva):**
+  1. Permiso `ven.venta.crear` (y los de POS); módulo habilitado.
+  2. Idempotencia; `documentoId` ya existente (409).
+  3. Turno y forma de los pagos (los valida POS, antes de llamar a VEN).
+  4. Cliente: inexistente, inactivo o sin rol de cliente, 422 `ven.cliente.no_valido`; con `bloqueadoVentas`, 422 `ven.cliente.bloqueado` (§8 cita BR-TER-002 y BR-CAT-004, que no dicen eso; son códigos propios). Conceptos activos: 422 `ven.concepto.inactivo`. `lineas` vacío: 422 `ven.documento.sin_lineas`. Almacén de salida: el de la línea o el parámetro `ven.almacen_venta`; sin ninguno, 422 `ven.almacen.no_definido` (duda N5).
+  5. Cálculo (reglas de «Calcular»). Si `totalEsperado` no es igual al total calculado, 422 `ven.calculo.desactualizado` con `calculo` (el mismo objeto de «Calcular») al nivel del error: la terminal muestra la diferencia y pide confirmar con otra clave (§9, cambio de lista entre la captura y la confirmación). Con `cotizacionId`, los precios son los de la cotización mientras esté vigente (SPEC-VEN-002 §5.1).
+  6. Pagos contra total: sin crédito, lo pagado debe cubrir el total y cualquier excedente debe salir del efectivo recibido (si no, 422 `ven.documento.pagos_distintos_del_total` o `ven.documento.cambio_mayor_al_efectivo`); con crédito, lo pagado debe ser menor que el total.
+  7. Faltantes: línea con `faltante.cantidad` y sin decisión, 422 `BR-VEN-003` con `lineas: [ { lineaId, conceptoId, solicitada, disponible, almacenId } ]`. `venderDisponible` vende `min(cantidad, disponible)`; `quitar` excluye la línea del documento; `autorizarNegativo` con el parámetro `inv.negativo_permitido` apagado es 422 `BR-INV-006` (no se ofrece autorización, AC-INV-06). Cualquier otro valor: 422 `core.datos_invalidos` (traspaso y anticipo llegan con sus módulos, FR-VEN-006). Si una decisión cambia el total, vale lo del paso 5 sobre `totalEsperado`: la terminal ya conoce el disponible por el 422 anterior o por `calcular`.
+  8. Autorizaciones, **un 428 por vez**, en el orden de las líneas recibidas y, dentro de la línea, descuento, precio y margen; al final, crédito. Cada una se consume con `IAutorizaciones.ExigirAsync`; la de existencia negativa la pide INV al registrar la salida y revierte toda la operación.
+  9. Efectos (abajo).
+- **Responde 201 (`VentaConfirmadaRespuesta`)** con `Location: /api/v1/ven/documentos/{id}`: `{ id, folio, estado: "confirmado", moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, aCredito, importeACredito, importePagado, cambio, saldoPorPagar, lineas: [ { lineaId, cantidad, importe } ], version }`. `lineas` trae la cantidad efectivamente vendida (puede ser menor que la pedida con `venderDisponible`). En `/pos/ventas` agrega `pagos` y `turnoId`. Los ejemplos del catálogo (`folio: "A-000123"`, `cambio: 185.76`) se conservan.
+- **Errores propios:** 409 `ven.documento.ya_confirmado`; 422 `ven.calculo.desactualizado`; 422 `BR-VEN-003`; 422 `BR-INV-006`; 422 `BR-VEN-004`; 422 `core.autorizacion.no_valida`; 422 `ven.credito.cliente_no_identificado` (a crédito al público en general); 422 `ven.credito.modulo_no_disponible` (FIN deshabilitado); 428 de las autorizaciones; 422 de cotización (SPEC-VEN-002 §5.1); 422 `BR-POS-001` y `BR-POS-002` los emite POS.
+
+**A qué queda ligada cada autorización (BR-CORE-004, DEC-125)**. Una autorización sirve una vez, para su valor exacto, su unidad y su documento. Si el cajero cambia el valor (otro porcentaje, otra cantidad), pide una nueva. Se consume dentro de la transacción de la venta: si la venta falla y se revierte, la autorización sigue sin usarse (duda T7).
+
+| Excepción | `accion` | Documento (`documentoTipo` / `documentoId`) | `valorSolicitado` y `unidad` | `limiteUsuario` |
+|---|---|---|---|---|
+| Descuento manual sobre el límite del rol | `ven.descuento.autorizar` | `ven.documento_linea` / `lineaId` | el porcentaje manual, `porcentaje` | el límite del usuario en `ven.descuento.manual` |
+| Precio manual distinto de la lista | `ven.precio.autorizar` | `ven.documento_linea` / `lineaId` | la diferencia contra la lista en valor absoluto, `porcentaje` | el límite del usuario en `ven.precio.modificar` |
+| Precio bajo el margen mínimo | `ven.precio.autorizar` | `ven.documento_linea` / `lineaId` | el precio unitario sin impuesto, `importe` | 0 (no se da el mínimo: revelaría el costo, duda T9) |
+| Crédito: sin disponible o con saldo vencido | `fin.credito.autorizar_excedente` | `ven.documento` / `documentoId` | el importe a crédito, `importe` | el crédito disponible (0 si hay vencido) |
+| Salida sin existencia | `inv.negativo.autorizar` | `ven.documento_linea` / `lineaId` | la cantidad faltante, `cantidad` | 0 |
+
+En cotizaciones, el documento de las tres primeras filas es `ven.cotizacion_linea` (SPEC-VEN-002 §5.1). Todos los 428 llevan `motivoRequerido: true`. Quien solicita no se autoriza a sí mismo salvo el parámetro de CORE (BR-CORE-011). Cada autorización se guarda en la línea con su autorizador (BR-VEN-007).
+
+**Efectos de la confirmación, bloqueos y atomicidad (BR-VEN-008, regla dura 11)**
+- **Una sola transacción abierta por quien recibe la petición** (VEN en `/ven/documentos`; POS en `/pos/ventas`). `IConfirmacionVentas` nunca abre ni cierra una transacción propia: participa de la que está en curso (ADR-005). Todo lo siguiente se confirma junto o no existe nada: el registro de idempotencia, la reserva consumida y la salida de inventario, el documento por cobrar, el folio, el documento y sus líneas, los pagos de POS, la bitácora y los eventos de la bandeja de salida. Fuera de la transacción solo quedan las solicitudes de autorización (que nacen en la suya propia, CORE) y la impresión.
+- **Orden de los efectos, que es también el orden de bloqueo** (el mismo en las tres especificaciones, para evitar interbloqueos): 1) la cotización de origen, si hay (`FOR UPDATE`); 2) INV: `RegistrarSalidas` de todas las líneas con existencias en una sola llamada, `tipo: salida_venta`, `origen: { tipo: "ven.documento_linea", documentoId, lineaId }`, con la `autorizacionId` de negativo de la línea si la hay; lo bloquea en el orden de INV (primero `inv_costo`, luego `inv_saldo`, por identificador); 3) FIN: validar crédito y crear el documento por cobrar, si hay parte a crédito; 4) el folio; 5) se inserta el documento y las líneas (necesita el folio y el `costoUnitario` que devolvió INV); 6) bitácora y eventos; 7) en POS, los pagos y `IPagosDeDocumento`. **El folio se asigna casi al final** para sostener el bloqueo de la serie el menor tiempo posible; el diagrama de §7 lo pone antes de las salidas, y el resultado observable es el mismo.
+- **Líneas surtidas por origen** (`surtidaPorOrigen`, BR-VEN-011) y servicios no llaman a INV.
+- **Sin INV o sin FIN** (§9): no se validan existencias ni crédito y no hay movimientos; `aCredito: true` es 422 `ven.credito.modulo_no_disponible`.
+- **Folio:** `IFolios.SiguienteAsync(sucursalId, "ven.venta")`; la serie se da de alta en CORE y su prefijo y longitud son del negocio (duda N13). La confirmación fallida no consume folio (BR-CORE-006). Dos terminales confirmando a la vez se serializan en la fila de la serie.
+- **Última pieza:** dos confirmaciones sobre el mismo saldo se serializan en INV; la segunda recalcula el disponible, recibe 422 `BR-VEN-003` con **solo esa línea** en `lineas` y **no se guarda ninguna de las demás**: todo o nada. La terminal ofrece las opciones de faltante y reenvía con otra clave.
+- **Documento a medias:** no existe. Una falla en cualquier paso (INV, FIN, folio, pago, evento) revierte todo; AC-VEN-04 se prueba inyectando la falla entre el pago y la última salida. Un documento pendiente de cobro es un documento completo con saldo, no una venta a medias.
+
+**Si se pierde la respuesta**
+1. La terminal reintenta con la **misma** clave y el mismo cuerpo: recibe el mismo 201, con el mismo folio y cambio, sin duplicar nada (UC-VEN-01 RE1).
+2. Si reinició y perdió la clave: consulta `GET /ven/documentos/{documentoId}` con el id de su diario local. 200 es que se confirmó (imprime el comprobante); 404 es que no, y puede reenviar.
+3. Si reenvía con clave nueva un `documentoId` ya confirmado: 409 `ven.documento.ya_confirmado`.
+4. La respuesta guardada por la clave dura lo que fije CORE (24 horas de prueba); el 409 por `documentoId` no caduca (duda T8).
+
+**Consultar** (`ven.venta.crear` o `rep.ventas.consultar`)
+- **`GET /ven/documentos?folio&clienteId&estado&desde&hasta&pendienteDeCobro&aCredito&pagina&tamano&orden`;** por omisión de lo más reciente a lo más antiguo. Elemento: `{ id, folio, estado, cliente: { id, nombre }, vendedor: { id, nombre }, total, saldoPorPagar, aCredito, creadoEn }`. Con `rep.ventas.consultar` de alcance propio (`P`) solo se listan los del usuario; la búsqueda por `folio` exacto está permitida a quien tiene `ven.venta.crear` (devoluciones por folio, duda T10).
+- **`GET /ven/documentos/{id}` (`DocumentoVentaDetalle`):** `{ id, folio, estado, clase, origen: { tipo, id }, cliente: { id, nombre }, vendedor: { id, nombre }, turnoId, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, aCredito, importeACredito, saldoPorPagar, lineas: [ { id, conceptoId, tipo, codigo, descripcion, unidad: { clave, nombre }, cantidad, listaPrecioId, precioLista, descuento: { tipo, porcentaje, monto }, precioAplicado, base, impuestos: [ { clave, nombre, tasa, monto } ], importe, costoUnitario*, margen*, almacenId, surtidaPorOrigen, cantidadDevuelta, autorizaciones: [ { accion, autorizacionId, autorizador: { id, nombre }, heredada } ] } ], version, creadoEn }`. El asterisco es costo (§10). Los pagos no viajan aquí: son de POS y se ven en el comprobante.
+- **Copia de lo vendido (BR-VEN-007):** al confirmar se guardan en la línea el código, la descripción, la unidad (clave y nombre), el tipo, el precio de lista y su lista, el tipo, porcentaje y monto del descuento, cada impuesto con clave, nombre, tasa y monto, el autorizador de cada excepción y el costo; en el documento, el nombre del cliente y `preciosConImpuesto`. Cambiar después el concepto, su precio, sus impuestos o el cliente no toca el documento ni su reimpresión (AC-VEN-05). El nombre de la copia es el de `CopiaDeLoVendido`; si el contrato no trae la unidad ni la categoría, se amplía (duda T2).
+- **Estados:** `confirmado` y `cancelado`. «Pendiente de cobro» y «pagado» se derivan del saldo; no son estados.
+
+**Reglas de descuento** (`cat.precio.administrar`; alcance de empresa)
+- **Objeto:** `{ id, tipo: "producto"|"categoria"|"volumen"|"promocion", nombre, conceptoId?, categoriaId?, cantidadMinima?, porcentaje, vigenteDesde, vigenteHasta?, activa, version }`.
+- **Rutas:** `GET /ven/reglas-descuento?tipo&activa&conceptoId&categoriaId&vigenteEn&pagina&tamano`, `GET /{id}`, `POST` (201) y `PUT /{id}` con `version`. Se desactiva con `activa: false`; no se borra, y una regla no se edita hacia atrás en vigencia si ya se usó en un documento: lo vendido tiene su copia.
+- **Errores:** 422 `core.datos_invalidos` (porcentaje fuera de 0 a 100, `vigenteHasta` anterior a `vigenteDesde`, `cantidadMinima` en un tipo que no es volumen, producto o categoría ausente según el tipo); 422 `ven.regla.referencia_no_valida` (concepto o categoría inexistente o inactivo).
+- **Alcance de E1:** FR-VEN-019 dice que en E1 solo hay descuento de cliente y manual y AC-VEN-01 prueba una promoción. El contrato construye la tabla, el algoritmo y estas rutas completos; qué tipos se usan en la operación lo decide el negocio (duda N12).
+
+**Contratos en proceso** (`Ventas.Contratos`; no son HTTP; los llaman POS, TAL, FIS y TER dentro de la transacción de quien los llama, y VEN nunca llama a POS)
+
+| Contrato | Firma (entrada → salida) | Efecto y reglas |
+|---|---|---|
+| `ICalculoPrecios` | `CalcularAsync(CalcularPreciosPeticion)` → `CalculoDePrecios` | El de «Calcular». Lo usan cotizaciones y el presupuesto del taller para que el precio sea el mismo en todos los documentos. Solo lectura |
+| `IConfirmacionVentas` | `ConfirmarAsync(ConfirmarVentaComando)` → `Resultado<VentaConfirmada>` | El comando es el cuerpo de la petición más `importePagado` y `importeEnEfectivo` (sumas que POS ya validó forma por forma; VEN no conoce las formas de pago) y `turnoId` opaco. Hace los pasos 4 a 9 de «Confirmar» y devuelve el resultado con `cambio = importePagado − total` cuando no hay crédito. Las excepciones de regla llevan el mismo `codigo` que en HTTP y `AutorizacionRequerida` la traduce el canal a 428 |
+| `IPagosDeDocumento` | `AplicarAsync(documentoId, pagoId, importe)` → `{ saldoPorPagar, pagado }` | Bloquea el documento (`FOR UPDATE`), exige estado `confirmado` y `importe ≤ saldo`; resta del saldo y sube `version`. Con saldo en cero publica `ven.documento.pagado`. Idempotente por `pagoId` (lo trae del pago de POS; no guarda tabla propia). Errores: 404 `core.no_existe`; 422 `ven.documento.cancelado`; 422 `ven.documento.sin_saldo` (con `saldoPorPagar` al nivel del error); 422 `ven.documento.pago_excede_saldo` |
+| `IConsultaDeDocumentos` | `ObtenerAsync(documentoId)` → `DocumentoVentaDetalle?`; `PendientesDeCobroAsync(filtros, pagina, tamano)` → página de `{ documentoId, folio, cliente, total, saldoPorPagar, creadoEn, vendedor, origenTipo }` | Lectura para POS (comprobante y lista de pendientes de cobro). Un pendiente es un documento `confirmado`, sin crédito, con saldo mayor que cero |
+| `ISeccionHistorialTercero` (de `Terceros.Contratos`) | Implementación de VEN, módulo `ven`, permiso `ven.venta.crear` | Aporta documentos y cotizaciones a la vista única del cliente. El plan técnico de §12 la llama `IDocumentosDeTercero`; el nombre real es el del contrato ya construido |
+
+**Eventos publicados** (sobre y secuencia en `catalogo-api.md` §7)
+- `ven.documento.confirmado`: `{ documentoId, folio, clienteId, total, moneda, aCredito, importeACredito, saldoPorPagar, origen: { tipo, id }, turnoId }`.
+- `ven.documento.pagado`: `{ documentoId, folio, clienteId, total, cubiertoConCredito }`. Se publica cuando `saldoPorPagar` llega a cero, también en la venta de mostrador pagada en el acto (dos eventos en la misma transacción) y, según SPEC-VEN-003 §6.5, cuando lo no pagado queda a crédito; `cubiertoConCredito` distingue ese caso (duda T6).
+
+**Permisos y parámetros.** Permisos de VEN (los declara el módulo, como en IT-018): `ven.cotizacion.crear`, `ven.venta.crear`, `ven.descuento.manual` (con límite), `ven.descuento.autorizar`, `ven.precio.modificar` (con límite), `ven.precio.autorizar` (de `permisos.md`), más `cat.precio.administrar`, `cat.costo.consultar` y `rep.ventas.consultar` ya existentes. Parámetros propuestos (los códigos no están en el expediente, duda T5): `ven.almacen_venta` (almacén por omisión de la venta de mostrador, a nivel de sucursal) e `inv.negativo_permitido` (de INV).
+
+**Pendientes del contrato**
+- **T1.** Identificadores generados por la terminal. Recomendación: sí; es lo que permite ligar una autorización a una línea que aún no existe y recuperar una respuesta perdida.
+- **T2.** `CopiaDeLoVendido` (`Catalogo.Contratos`) no trae la clave y el nombre de la unidad, ni `ConceptoResumen` la categoría; tampoco hay contrato para el margen mínimo por concepto o categoría (FR-CAT-011). Recomendación: ampliar ambos contratos de CAT (archivos que hoy son de otra iteración) y agregar `IMargenesMinimos`.
+- **T3.** El método de redondeo (mitad hacia arriba) y el reparto de la diferencia de centavos entre varios impuestos lo debe validar el contador de FIS (BR-FIS-005); no son datos del negocio sino técnicos, y se construyen así hasta nueva indicación.
+- **T4.** Con precio incluido por lista (DEC-116 punto 1) y no uno solo por empresa (BR-CAT-007; diccionario §8 «copia de la configuración de la empresa»), el documento copia el de su lista. Recomendación: es consistente porque un documento usa una sola lista.
+- **T5.** Códigos de parámetros y del tipo de folio (`ven.venta`, `ven.cotizacion`).
+- **T6.** `ven.documento.pagado` por crédito: con `saldo_por_pagar` definido como «total menos pagos y anticipos» (diccionario §8) una venta a crédito no llegaría a cero. Recomendación: agregar `importe_a_credito` a `ven_documento` y definir `saldoPorPagar = total − pagos − anticipos − importeACredito`; los pendientes de cobro de la caja excluyen lo que quedó a crédito.
+- **T7.** Verificar que `IAutorizaciones.ExigirAsync` consume la autorización dentro de la transacción en curso y no en otra; si no, una venta revertida quemaría la autorización.
+- **T8.** CORE-002 §5.1 dice 24 horas para la clave y `modelo-fisico.md` §8 dice purga a los 7 días. Recomendación: 24 horas de vigencia para devolver la respuesta guardada; el 409 por `documentoId` cubre el resto.
+- **T9.** El 428 del margen no puede revelar el costo: por eso va el precio unitario como valor y 0 como límite. Recomendación: aceptar.
+- **T10.** Quién ve qué documentos: `ven.venta.crear` no distingue lo propio de lo ajeno. Recomendación: lista propia para el vendedor y por folio exacto para todos; el resto con `rep.ventas.consultar` total.
+- **T11.** Tablas: el diccionario §9 tiene un solo `impuesto_tasa` y un solo `autorizacion_id` por línea, pero un concepto puede tener varios impuestos (`impuestoIds` de CAT) y una línea hasta tres excepciones. Recomendación: tablas hijas `ven_documento_linea_impuesto` y `ven_documento_linea_autorizacion`; agregar a `ven_documento` `importe_a_credito`.
+- **T12.** `pos_venta_espera` se lista aquí en §4 y en `catalogo-tablas.md` como de POS. Recomendación: es de POS.
+- **N1.** Hasta qué porcentaje de descuento a mano puede dar cada rol y hasta cuánto puede cambiar un precio sin pedir permiso al jefe (DP-26). Recomendación: mientras no se den los números, el límite es cero y todo pasa por autorización.
+- **N2.** Margen mínimo por producto o por categoría (DP-26). Recomendación: sin dato no se revisa el margen.
+- **N3.** Orden de desempate entre descuentos iguales (§13.2): se propone promoción, volumen, producto, categoría, cliente y manual.
+- **N4.** (cerrada por DEC-116 punto 11) El tope del descuento del cliente es porcentaje.
+- **N5.** De qué almacén sale la venta de mostrador cuando hay más de uno (DEC-127 punto 3 prevé almacén no vendible). Recomendación: parámetro `ven.almacen_venta`; con un solo almacén vendible se usa ese.
+- **N6.** Si el vendedor cambia el precio a mano, ¿además se le aplica el descuento del cliente? Recomendación: no; precio a mano y descuento no se mezclan.
+- **N7.** ¿Vendedor y cajero separados? (DP-08, §13.4). El contrato admite ambos flujos.
+- **N8.** En un documento pendiente de cobro, ¿la mercancía sale del almacén al dejarlo o al cobrarlo? Recomendación: al dejarlo (así lo dice la confirmación atómica), y si el cliente no paga se cancela con autorización; el corte avisa de los pendientes del cajero.
+- **N9.** ¿Se puede vender un producto «descontinuado» o «sustituido»? Recomendación: descontinuado sí mientras haya existencia; sustituido sí, con aviso del sustituto.
+- **N10.** Cuántas líneas máximo por documento: sin dato; la meta de rendimiento es de 10 líneas.
+- **N11.** Qué hacer con un precio de lista en cero. Recomendación: no se vende; es 422 `ven.precio.sin_precio`.
+- **N12.** ¿Se capturan desde el inicio descuentos por producto, categoría, volumen y promoción? Recomendación: sí, ya están construidos; se usan cuando el negocio dé los porcentajes.
+- **N13.** Prefijo y longitud de la serie de folios de venta y si crédito y mostrador comparten serie. Recomendación: una serie; el prefijo lo da el negocio.
+- **N14.** Si el descuento del cliente supera su tope, ¿no se da nada (BR-VEN-005) o se da el tope? Recomendación: lo que dice la regla, no se aplica, y TER no deja guardar un porcentaje mayor que su tope.
+
+
 ## 7. Flujo de la confirmación
 
 ```mermaid
@@ -164,3 +318,18 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | Pendiente | Pendiente |
+
+## Dudas para la aprobación (2026-12-02): ventas, cotizaciones y caja
+
+**Técnicas,** de VEN-001, VEN-002 y POS-001: resueltas por el coordinador en DEC-131 y SC-015.
+
+**De negocio, para Ortega,** con la recomendación del coordinador:
+1. El corte se cuenta a ciegas, también en los arqueos, y sin desglose de billetes y monedas en E1.
+2. Un documento que el vendedor deja pendiente de cobro saca la mercancía al dejarlo. Si no se paga, se cancela con autorización y la mercancía regresa.
+3. Un precio cambiado a mano no recibe además el descuento del cliente.
+4. Si el descuento del cliente supera su tope, no se aplica (BR-VEN-005).
+5. No se cotiza al público en general: se registra un prospecto con nombre.
+6. Un turno por cajero. Puede cruzar la medianoche. Solo se reabre el último turno de la caja, por el gerente o el administrador, con motivo.
+7. La venta de mostrador sale de un almacén configurado por sucursal.
+8. Mientras el negocio no dé el dato: todo descuento o cambio de precio a mano pide autorización, toda diferencia del corte pide supervisor y no se revisa margen mínimo.
+9. **Datos del cliente, que no se inventan:** topes de descuento por puesto, tolerancia del corte, formas de pago y cuáles piden referencia, días de vigencia de la cotización, motivos, tope de retiro, leyendas del ticket y serie de folios.

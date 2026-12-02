@@ -46,6 +46,9 @@ public sealed class TipoDePcEnElCanalDirectoPruebas
             Preguntas.Add(modulo);
             return Task.FromResult(admitidos.Contains(modulo));
         }
+
+        public Task<IReadOnlyList<string>?> ModulosAdmitidosAsync(Guid dispositivoId, CancellationToken cancelacion) =>
+            Task.FromResult<IReadOnlyList<string>?>([.. admitidos]);
     }
 
     private sealed class VerificadorFalso(bool esDeDesarrollo) : IVerificadorDispositivo
