@@ -8,6 +8,6 @@ public sealed record CuentasDeInventarios() : CuentasDelModulo(
     Rutas: 42,
     Permisos: 10,
     Migraciones: [
-        "0001_almacenes_movimientos_saldos_reservas:762b0c265e03",
+        "0001_almacenes_movimientos_saldos_reservas:c2235acd4597",
         "0002_conteos_ajustes_traspasos:753ff5bbda3e",
     ]);
