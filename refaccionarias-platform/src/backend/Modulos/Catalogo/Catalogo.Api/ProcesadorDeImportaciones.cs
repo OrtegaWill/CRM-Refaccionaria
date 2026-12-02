@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Plataforma.Catalogo.Aplicacion;
+using Plataforma.Compartido.Datos;
 
 namespace Plataforma.Catalogo.Api;
 
@@ -23,13 +24,14 @@ internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alc
             {
                 try
                 {
-                    bool hubo;
-                    do
+                    while (await HayPendientesAsync(detener) && !detener.IsCancellationRequested)
                     {
                         await using var alcance = alcances.CreateAsyncScope();
-                        hubo = await alcance.ServiceProvider.GetRequiredService<ImportarConceptos>().ProcesarSiguienteAsync(detener);
+                        if (!await alcance.ServiceProvider.GetRequiredService<ImportarConceptos>().ProcesarSiguienteAsync(detener))
+                        {
+                            break;
+                        }
                     }
-                    while (hubo && !detener.IsCancellationRequested);
                 }
 #pragma warning disable CA1031 // Un fallo de una vuelta no detiene el proceso: se registra y se reintenta en la siguiente.
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -43,6 +45,25 @@ internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alc
         catch (OperationCanceledException)
         {
             // El servidor se detiene.
+        }
+    }
+
+    /// <summary>
+    /// Revisa con una consulta mínima si hay algo en cola, sin construir el resto de los servicios (el acceso a datos del ORM, por ejemplo): si la base
+    /// aún no está lista o no existe la tabla, no hay nada que procesar y no se hace ruido.
+    /// </summary>
+    private async Task<bool> HayPendientesAsync(CancellationToken cancelacion)
+    {
+        try
+        {
+            await using var alcance = alcances.CreateAsyncScope();
+            return await alcance.ServiceProvider.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM cat_importacion WHERE estado = 'procesando'", cancelacion) > 0;
+        }
+#pragma warning disable CA1031 // Sin base o sin tabla (el servidor aún migra, o es una prueba sin base) simplemente no hay nada en cola.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            return false;
         }
     }
 
