@@ -98,7 +98,7 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 
 ## Pruebas y reportes (DEC-105, prevalece sobre lo anterior)
 - **En local** corre solo las pruebas filtradas de tu módulo o de los archivos tocados. La batería completa la corre la CI de GitHub: abre o actualiza el pull request y revisa `gh pr checks`.
-- **Integración .NET** (solo en tareas complejas): dentro de `flock /tmp/claude-0/pruebas.lock`, con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
+- **Integración .NET** (solo en tareas complejas): dentro de `flock -o /tmp/claude-0/pruebas.lock` (L19), con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
 - **Mutaciones:** una por criterio.
 - **Reporte:** 40 líneas como máximo.
 
@@ -112,3 +112,6 @@ Como máximo puedes tener **una** iteración sin revisar debajo de la que progra
 **Compilación (L16):** verifica siempre con el mismo comando de la CI: `dotnet build … --configuration Release -warnaserror`. Hay analizadores que solo fallan en Release.
 
 **Antes de reportar (L17):** en tareas complejas, espera a que `gh pr checks` de tu pull request esté en verde sobre tu último commit. Si está en rojo, corrige antes de reportar.
+
+## Skills (DEC-118)
+Antes de compilar, correr pruebas, abrir un pull request o investigar una falla de la CI, carga la skill `pruebas-y-ci`: trae los comandos exactos y las trampas conocidas.
