@@ -24,6 +24,7 @@ import type {
   Concepto,
   ErrorDeApi,
   EstadoDeConcepto,
+  Impuesto,
   TipoDeConcepto,
 } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
@@ -41,7 +42,9 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { pedirMotivo } from '../ter-cat/motivo';
+import { ConceptoEquivalencias, DatosDeEquivalenciasDeConcepto } from './concepto-equivalencias';
 import { ConceptoFormulario, DatosDeFormularioDeConcepto } from './concepto-formulario';
+import { ConceptoImagenes, DatosDeImagenesDeConcepto } from './concepto-imagenes';
 import { ConceptoHistorial } from './concepto-historial';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -169,6 +172,26 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
           >
             Historial
           </button>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-imagenes
+            [attr.aria-label]="'Imágenes de ' + c.codigo"
+            (click)="imagenes(c)"
+          >
+            Imágenes
+          </button>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-equivalencias
+            [attr.aria-label]="'Equivalencias de ' + c.codigo"
+            (click)="equivalencias(c)"
+          >
+            Equivalencias
+          </button>
           @if (puedeAdministrar()) {
             <button
               uiBoton
@@ -245,6 +268,7 @@ export class Conceptos {
     categorias: readonly Clasificacion[];
     marcas: readonly Clasificacion[];
     unidades: readonly Clasificacion[];
+    impuestos: readonly Impuesto[];
   } | null = null;
 
   protected readonly opcionesTipo = [
@@ -363,15 +387,17 @@ export class Conceptos {
   private async leerClasificaciones() {
     if (this.clasificaciones) return this.clasificaciones;
     const p = { pagina: 1, tamano: 200 };
-    const [c, m, u] = await Promise.all([
+    const [c, m, u, i] = await Promise.all([
       this.api.listarClasificacion('categorias', p),
       this.api.listarClasificacion('marcas', p),
       this.api.listarClasificacion('unidades', p),
+      this.api.listarImpuestos(p),
     ]);
     this.clasificaciones = {
       categorias: c.ok ? c.valor.datos : [],
       marcas: m.ok ? m.valor.datos : [],
       unidades: u.ok ? u.valor.datos : [],
+      impuestos: i.ok ? i.valor.datos : [],
     };
     return this.clasificaciones;
   }
@@ -388,6 +414,23 @@ export class Conceptos {
       },
     );
     if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
+  }
+
+  /** Las imágenes del producto: se ven con `cat.producto.consultar` y se suben con `cat.producto.administrar`. */
+  protected imagenes(c: Concepto): void {
+    this.superposicion.abrirPanel<void, DatosDeImagenesDeConcepto>(ConceptoImagenes, {
+      titulo: `Imágenes de ${c.codigo}`,
+      datos: { conceptoId: c.id, puedeSubir: this.puedeAdministrar() },
+      ancho: 'amplio',
+    });
+  }
+
+  protected equivalencias(c: Concepto): void {
+    this.superposicion.abrirPanel<void, DatosDeEquivalenciasDeConcepto>(ConceptoEquivalencias, {
+      titulo: `Equivalencias de ${c.codigo}`,
+      datos: { conceptoId: c.id, codigo: c.codigo, puedeEscribir: this.puedeAdministrar() },
+      ancho: 'amplio',
+    });
   }
 
   protected historial(c: Concepto): void {

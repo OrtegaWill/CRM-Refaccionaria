@@ -16,6 +16,7 @@ import {
   IntentoLogico,
   TAMANO_MAXIMO_DE_ARCHIVO,
   TIPOS_DE_ARCHIVO_PERMITIDOS,
+  TIPOS_DE_IMAGEN_PERMITIDOS,
   motivoDeRechazoDeArchivo,
 } from '@nucleo/control';
 import { Aviso, Boton, NotificacionServicio } from '@ui';
@@ -43,13 +44,13 @@ let siguiente = 0;
           #entrada
           [id]="idControl"
           type="file"
-          [accept]="aceptados"
+          [accept]="aceptados()"
           [attr.aria-invalid]="rechazo() ? 'true' : null"
           [attr.aria-describedby]="rechazo() ? idError : idAyuda"
           [disabled]="ocupado()"
           (change)="elegir($event)"
         />
-        <p class="ayuda" [id]="idAyuda">Imágenes JPG o PNG y PDF, de hasta 10 MB.</p>
+        <p class="ayuda" [id]="idAyuda">{{ ayuda() }}</p>
       </div>
       @if (rechazo(); as r) {
         <p class="ayuda" [id]="idError" role="alert" data-rechazo>{{ r }}</p>
@@ -77,13 +78,22 @@ export class CargaArchivo {
   readonly entidad = input.required<string>();
   readonly entidadId = input.required<string>();
   readonly etiqueta = input('Archivo');
+  /** Solo imágenes JPG o PNG (las del producto; IT-029, C6): sin PDF. */
+  readonly soloImagenes = input(false);
   readonly subido = output<ArchivoGuardado>();
 
   private readonly numero = siguiente++;
   protected readonly idControl = `carga-archivo-${this.numero}`;
   protected readonly idAyuda = `carga-archivo-ayuda-${this.numero}`;
   protected readonly idError = `carga-archivo-error-${this.numero}`;
-  protected readonly aceptados = TIPOS_DE_ARCHIVO_PERMITIDOS.join(',');
+  protected readonly aceptados = computed(() =>
+    (this.soloImagenes() ? TIPOS_DE_IMAGEN_PERMITIDOS : TIPOS_DE_ARCHIVO_PERMITIDOS).join(','),
+  );
+  protected readonly ayuda = computed(() =>
+    this.soloImagenes()
+      ? 'Imágenes JPG o PNG, de hasta 10 MB.'
+      : 'Imágenes JPG o PNG y PDF, de hasta 10 MB.',
+  );
   protected readonly maximo = TAMANO_MAXIMO_DE_ARCHIVO;
 
   private readonly entrada = viewChild<ElementRef<HTMLInputElement>>('entrada');
@@ -105,7 +115,7 @@ export class CargaArchivo {
       this.rechazo.set(null);
       return;
     }
-    const motivo = motivoDeRechazoDeArchivo(archivo);
+    const motivo = motivoDeRechazoDeArchivo(archivo, this.soloImagenes());
     this.rechazo.set(motivo);
     this.archivo.set(motivo ? null : archivo);
   }

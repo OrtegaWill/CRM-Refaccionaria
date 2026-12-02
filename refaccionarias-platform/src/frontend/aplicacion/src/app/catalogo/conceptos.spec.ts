@@ -7,6 +7,7 @@ import {
   boton,
   campoPorEtiqueta,
   capa,
+  componenteDe,
   conSesion,
   configurar,
   escribir,
@@ -35,6 +36,14 @@ const C: Concepto = {
   version: 4,
   creadoEn: '2026-12-01T10:00:00-06:00',
 };
+const IVA = {
+  id: 'im-1',
+  clave: 'IVA',
+  nombre: 'IVA de prueba',
+  tasa: 16,
+  activo: true,
+  version: 1,
+};
 const UNIDAD = { id: 'um-1', clave: 'PZA', nombre: 'Pieza', activo: true, version: 1 };
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 const TODOS = ['cat.producto.consultar', 'cat.producto.administrar', 'cat.costo.consultar'];
@@ -56,6 +65,7 @@ async function abrir(m: Awaited<ReturnType<typeof montar>>, texto: string) {
   for (const n of ['categorias', 'marcas'])
     m.ctl.expectOne(`${API}/cat/${n}?pagina=1&tamano=200`).flush(pagina([]));
   m.ctl.expectOne(`${API}/cat/unidades?pagina=1&tamano=200`).flush(pagina([UNIDAD]));
+  m.ctl.expectOne(`${API}/cat/impuestos?pagina=1&tamano=200`).flush(pagina([IVA]));
   await asentar(m.f);
 }
 
@@ -224,6 +234,151 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     boton(m.el, 'Servicios')?.click();
     await asentar(m.f);
     m.ctl.expectOne(`${L}?pagina=1&tamano=50&q=7501&tipo=servicio`).flush(pagina([]));
+  });
+
+  it('IT-029 C6: asigna impuestos del catálogo: solo viajan si cambiaron y reemplazan el conjunto', async () => {
+    const m = await montar();
+    await abrir(m, 'Editar P-001');
+    expect(panel().querySelector('[data-impuesto="IVA"]')).not.toBeNull();
+    // Sin tocar los impuestos, no viajan.
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Nombre nuevo');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const sin = m.ctl.expectOne(`${L}/c-1`);
+    expect(sin.request.body).toEqual({ nombre: 'Nombre nuevo', version: 4 });
+    sin.flush({ ...C, nombre: 'Nombre nuevo', version: 5 });
+    await asentar(m.f);
+    m.ctl.match(() => true);
+    limpiar();
+    TestBed.resetTestingModule();
+    const n = await montar();
+    await abrir(n, 'Editar P-001');
+    (panel().querySelector('[data-impuesto="IVA"]') as HTMLInputElement).click();
+    await asentar(n.f);
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(n.f);
+    expect(n.ctl.expectOne(`${L}/c-1`).request.body).toEqual({ impuestoIds: ['im-1'], version: 4 });
+  });
+
+  it('IT-029 C6: sin impuestos en el catálogo lo dice y manda a crearlos', async () => {
+    const m = await montar();
+    boton(m.el, 'Nuevo concepto')?.click();
+    await asentar(m.f);
+    for (const n of ['categorias', 'marcas', 'unidades'])
+      m.ctl.expectOne(`${API}/cat/${n}?pagina=1&tamano=200`).flush(pagina([]));
+    m.ctl.expectOne(`${API}/cat/impuestos?pagina=1&tamano=200`).flush(pagina([]));
+    await asentar(m.f);
+    expect(panel().querySelector('[data-sin-impuestos]')?.textContent).toContain(
+      'Todavía no hay impuestos',
+    );
+  });
+
+  it('IT-029 C6: las imágenes del producto se piden a /core/archivos con la entidad cat_concepto', async () => {
+    const m = await montar();
+    boton(m.el, 'Imágenes de P-001')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${API}/core/archivos?entidad=cat_concepto&entidadId=c-1`);
+    q.flush([
+      {
+        id: 'a-1',
+        nombre: 'frente.jpg',
+        tipo: 'image/jpeg',
+        tamano: 2048,
+        creadoEn: '2026-12-01T10:00:00-06:00',
+      },
+    ]);
+    await asentar(m.f);
+    expect(panel().textContent).toContain('frente.jpg');
+    // Con cat.producto.administrar se puede subir, y solo imágenes.
+    const entrada = panel().querySelector('input[type="file"]') as HTMLInputElement;
+    expect(entrada.getAttribute('accept')).toBe('image/jpeg,image/png');
+  });
+
+  it('IT-029 C6: sin cat.producto.administrar las imágenes se ven pero no se suben', async () => {
+    const m = await montar(['cat.producto.consultar']);
+    boton(m.el, 'Imágenes de P-001')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${API}/core/archivos?entidad=cat_concepto&entidadId=c-1`).flush([]);
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Todavía no hay imágenes');
+    expect(panel().querySelector('input[type="file"]')).toBeNull();
+  });
+
+  it('IT-029 C6: un PDF no se sube como imagen del producto', async () => {
+    const m = await montar();
+    boton(m.el, 'Imágenes de P-001')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${API}/core/archivos?entidad=cat_concepto&entidadId=c-1`).flush([]);
+    await asentar(m.f);
+    const entrada = panel().querySelector('input[type="file"]') as HTMLInputElement;
+    const pdf = new File(['x'], 'ficha.pdf', { type: 'application/pdf' });
+    Object.defineProperty(entrada, 'files', { value: [pdf], configurable: true });
+    entrada.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect(panel().querySelector('[data-rechazo]')?.textContent).toContain(
+      'Solo se permiten imágenes JPG o PNG',
+    );
+  });
+
+  it('IT-029 C6: equivalencias del producto: lista, alta con cuerpo exacto y desactivar con version', async () => {
+    const m = await montar();
+    boton(m.el, 'Equivalencias de P-001')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/c-1/equivalencias?pagina=1&tamano=200`).flush(
+      pagina([
+        {
+          id: 'q-1',
+          conceptoId: 'c-1',
+          equivalenteId: 'c-9',
+          equivalenteCodigo: 'P-009',
+          equivalenteNombre: 'Equivalente de prueba',
+          direccion: 'direccional',
+          nota: null,
+          activa: true,
+          version: 3,
+        },
+      ]),
+    );
+    await asentar(m.f);
+    expect(panel().textContent).toContain('P-009');
+    expect(panel().textContent).toContain('Direccional');
+    boton(panel(), 'Desactivar la equivalencia con P-009')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/c-1/equivalencias/q-1`);
+    expect(q.request.method).toBe('PUT');
+    expect(q.request.body).toEqual({ activa: false, version: 3 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('IT-029 C6: agregar una equivalencia pide el producto y manda equivalenteId y direccion', async () => {
+    const m = await montar();
+    boton(m.el, 'Equivalencias de P-001')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/c-1/equivalencias?pagina=1&tamano=200`).flush(pagina([]));
+    await asentar(m.f);
+    expect(panel().textContent).toContain('todavía no tiene equivalencias');
+    boton(panel(), 'Agregar equivalencia')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Elige el producto equivalente');
+    m.ctl.expectNone(`${L}/c-1/equivalencias`);
+    const comp = componenteDe<{
+      equivalenteId: { set(v: string): void };
+      nota: { set(v: string): void };
+    }>(panel().querySelector('app-concepto-equivalencias') as Element);
+    comp.equivalenteId.set('c-9');
+    comp.nota.set('Sirve igual');
+    boton(panel(), 'Agregar equivalencia')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/c-1/equivalencias`);
+    expect(q.request.method).toBe('POST');
+    expect(q.request.body).toEqual({
+      equivalenteId: 'c-9',
+      direccion: 'bidireccional',
+      nota: 'Sirve igual',
+    });
+    q.flush({ code: 'x' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(panel().querySelector('[data-error-guardado]')).not.toBeNull();
   });
 
   it('axe: la lista y el panel', async () => {

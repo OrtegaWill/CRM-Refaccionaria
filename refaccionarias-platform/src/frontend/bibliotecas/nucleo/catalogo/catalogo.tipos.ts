@@ -65,6 +65,7 @@ export interface DatosDeConceptoNuevo {
   readonly costoReferencia?: number;
   readonly codigos?: readonly { readonly codigo: string; readonly tipo: TipoDeCodigo }[];
   readonly servicio?: { readonly precioMinimo?: number; readonly duracionEstimada?: number };
+  readonly impuestoIds?: readonly string[];
 }
 
 /** `tipo` y `codigo` son inmutables (DEC-115, punto 4). */
@@ -83,6 +84,8 @@ export interface CambioDeConcepto {
     readonly precioMinimo?: number | null;
     readonly duracionEstimada?: number | null;
   };
+  /** Reemplaza el conjunto completo. */
+  readonly impuestoIds?: readonly string[];
   readonly version: number;
 }
 
@@ -291,4 +294,74 @@ export interface Importacion {
   readonly creadoPor: { readonly id: string; readonly nombre: string };
   readonly creadoEn: string;
   readonly aplicadaEn: string | null;
+}
+
+// ---- impuestos, margen mínimo y equivalencias (IT-029, C6) ----
+
+/** Un impuesto del catálogo; `tasa` es un porcentaje de 0 a 100. */
+export interface Impuesto {
+  readonly id: string;
+  readonly clave: string;
+  readonly nombre: string;
+  readonly tasa: number;
+  readonly activo: boolean;
+  readonly version: number;
+}
+
+export interface DatosDeImpuesto {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly tasa: number;
+}
+
+export interface CambioDeImpuesto {
+  readonly nombre?: string;
+  readonly tasa?: number;
+  readonly activo?: boolean;
+  readonly version: number;
+}
+
+/** Margen mínimo de un concepto o de una categoría (solo uno de los dos), con `cat.costo.consultar`. */
+export interface MargenMinimo {
+  readonly id: string;
+  readonly conceptoId: string | null;
+  readonly categoriaId: string | null;
+  /** De 0 a menos de 100, con cuatro decimales como máximo: se mide sobre el precio. */
+  readonly porcentaje: number;
+  readonly version: number;
+}
+
+/** `version` solo al cambiar un margen que ya existe. */
+export interface DatosDeMargen {
+  readonly conceptoId?: string;
+  readonly categoriaId?: string;
+  readonly porcentaje: number;
+  readonly version?: number;
+}
+
+export type DireccionDeEquivalencia = 'bidireccional' | 'direccional';
+
+export interface Equivalencia {
+  readonly id: string;
+  readonly conceptoId: string;
+  readonly equivalenteId: string;
+  readonly equivalenteCodigo: string;
+  readonly equivalenteNombre: string;
+  readonly direccion: DireccionDeEquivalencia;
+  readonly nota: string | null;
+  readonly activa: boolean;
+  readonly version: number;
+}
+
+export interface DatosDeEquivalencia {
+  readonly equivalenteId: string;
+  readonly direccion: DireccionDeEquivalencia;
+  readonly nota?: string;
+}
+
+export interface CambioDeEquivalencia {
+  readonly direccion?: DireccionDeEquivalencia;
+  readonly nota?: string;
+  readonly activa?: boolean;
+  readonly version: number;
 }
