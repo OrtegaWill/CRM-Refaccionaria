@@ -45,13 +45,13 @@ public sealed class PurgaDeIdempotenciaPruebas(MySqlDesechable mysql) : PruebaDe
         var ahora = e.Reloj.Ahora.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss", System.Globalization.CultureInfo.InvariantCulture);
         await e.EjecutarAsync(
             "SET SESSION cte_max_recursion_depth = 20000; INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, estado_http, creado_en, vence_en) "
-            + $"WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 6000) SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), 'POST /x', CONCAT('k', i), {Resumen}, 200, "
-            + $"UTC_TIMESTAMP(3), IF(i % 2 = 0, '{ahora}' - INTERVAL 2 DAY, '{ahora}' + INTERVAL 2 DAY) FROM n");
+            + $"WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 5200) SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), 'POST /x', CONCAT('k', i), {Resumen}, 200, "
+            + $"UTC_TIMESTAMP(3), IF(i <= 5100, '{ahora}' - INTERVAL 2 DAY, '{ahora}' + INTERVAL 2 DAY) FROM n");
 
         await using var alcance = e.Servicios.CreateAsyncScope();
         var borradas = await alcance.ServiceProvider.GetRequiredService<PurgarIdempotencia>().EjecutarAsync(CancellationToken.None);
 
-        Assert.Equal(3000, borradas);
-        Assert.Equal(3000, await e.ContarAsync("core_idempotencia"));
+        Assert.Equal(5100, borradas); // más de un lote de 5 000
+        Assert.Equal(100, await e.ContarAsync("core_idempotencia"));
     }
 }

@@ -381,7 +381,7 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         var admin = await e.UsuarioAsync("admin");
         _ = await e.UnidadAsync(admin, "PZA");
         _ = await e.ListaAsync(admin, "MOSTRADOR");
-        const int Filas = 5100;
+        const int Filas = 5001;
         var csv = "codigo,nombre,tipo,unidad,lista,precio\n" + string.Concat(Enumerable.Range(1, Filas).Select(i => $"BG-{i},Concepto {i},producto,PZA,{(i % 100 == 0 ? "MOSTRADOR" : string.Empty)},{(i % 100 == 0 ? "50" : string.Empty)}\n"));
 
         var sinSimular = await Importar(e, admin, csv, simular: false);
@@ -411,7 +411,7 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     [Fact(Timeout = 600_000)]
     public async Task DEC_116_10_una_importacion_en_cola_que_el_servidor_dejo_a_medias_se_retoma_y_no_duplica()
     {
-        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1" });
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1", ["Plataforma:Catalogo:FilasInmediatas"] = "50" });
         var admin = await e.UsuarioAsync("admin");
         var unidad = await e.UnidadAsync(admin, "PZA");
         for (var i = 1; i <= 10; i++)
@@ -419,7 +419,7 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
             _ = await e.ConceptoOkAsync(admin, unidad, "RT-" + i); // ya estaban de una carga anterior a medias
         }
 
-        var csv = "codigo,nombre,tipo,unidad\n" + string.Concat(Enumerable.Range(1, 5001).Select(i => $"RT-{i},Concepto {i},producto,PZA\n"));
+        var csv = "codigo,nombre,tipo,unidad\n" + string.Concat(Enumerable.Range(1, 120).Select(i => $"RT-{i},Concepto {i},producto,PZA\n"));
         var huella = (await Importar(e, admin, csv, simular: true)).Propiedad("huella");
         // Se simula un paro: la importación quedó «procesando» y ya había conceptos de la carga.
         var cola = await Importar(e, admin, csv, simular: false, huella: huella);
@@ -434,8 +434,8 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         }
 
         Assert.Equal("aplicada", estado);
-        Assert.Equal(5001, await e.ContarAsync("cat_concepto"));
-        Assert.Equal(5001, await e.ContarAsync("cat_concepto", "codigo LIKE 'RT-%'"));
+        Assert.Equal(120, await e.ContarAsync("cat_concepto"));
+        Assert.Equal(120, await e.ContarAsync("cat_concepto", "codigo LIKE 'RT-%'"));
         Assert.Equal(10, (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("conceptosActualizados").GetInt32());
         Assert.Equal(100, (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("avance").GetInt32());
     }

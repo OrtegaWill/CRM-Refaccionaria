@@ -131,7 +131,8 @@ public sealed class ImportarConceptos(
     IUsuarios usuarios,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    ActorDeProceso actor)
+    ActorDeProceso actor,
+    Microsoft.Extensions.Configuration.IConfiguration configuracion)
 {
     public const int FilasMaximas = 5000;
     public const int FilasMaximasEnSegundoPlano = 50_000;
@@ -234,7 +235,7 @@ public sealed class ImportarConceptos(
                     return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.PermisoDenegado());
                 }
 
-                if (!simular && (tienePrecios || filas.Count > FilasMaximas))
+                if (!simular && (tienePrecios || filas.Count > FilasInmediatas))
                 {
                     // La simulación previa es obligatoria y la exige el servidor (DEC-116 punto 6).
                     if (string.IsNullOrWhiteSpace(huella))
@@ -285,7 +286,7 @@ public sealed class ImportarConceptos(
                     return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, creados, actualizados, conPrecio, null, sql, ct)) with { Huella = huellaDelArchivo });
                 }
 
-                if (filas.Count > FilasMaximas)
+                if (filas.Count > FilasInmediatas)
                 {
                     // Más de 5 000 filas: se encola y un proceso en segundo plano la aplica (todo o nada), con estado consultable.
                     return Resultado.Correcto(await EncolarAsync(sesion, id, nombre, contenido!, huellaDelArchivo, filas.Count, ct));
@@ -554,6 +555,9 @@ public sealed class ImportarConceptos(
     }
 
     public const int IntentosMaximos = 3;
+
+    /// <summary>Filas hasta las que se aplica de inmediato (5 000, DEC-116 punto 10); <c>Plataforma:Catalogo:FilasInmediatas</c> la cambia (las pruebas la bajan).</summary>
+    private int FilasInmediatas => int.TryParse(configuracion["Plataforma:Catalogo:FilasInmediatas"], out var filas) ? filas : FilasMaximas;
 
     private sealed record Pendiente(Guid Id, Guid EmpresaId, Guid? SucursalId, Guid? UsuarioId, Guid? DispositivoId, int Intentos, string Nombre);
 
