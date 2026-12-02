@@ -27,7 +27,7 @@ public sealed class OpcionesDeBandeja
 /// haya concurrencia: se toma incrementando la fila del contador de la sucursal, que queda bloqueada hasta que la transacción termina
 /// (otra transacción de la misma sucursal espera) y se revierte con ella.
 /// </summary>
-public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores) : IEventos
+public sealed partial class BandejaDeSalida(IConexionOperacion operacion, ComandosSql sql, IGeneradorIdentificador identificadores, FabricaDeOperaciones fabrica) : IEventos
 {
     [GeneratedRegex(@"^[a-z][a-z0-9_]*(\.[a-z][a-z0-9_]*)+$")]
     private static partial Regex FormatoDeTipo();
@@ -51,10 +51,23 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
             // Solo valida que el cuerpo sea JSON.
         }
 
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO syn_bandeja_contador (sucursal_id, ultima_secuencia) VALUES (@s, 1) ON DUPLICATE KEY UPDATE ultima_secuencia = ultima_secuencia + 1",
-            cancelacion,
-            ("@s", evento.SucursalId));
+        // La fila del contador se crea la primera vez, en una transacción propia que se confirma de inmediato: crearla dentro de la
+        // transacción de la operación hace que dos primeras publicaciones simultáneas se interbloqueen. Con la fila ya creada, la
+        // reserva es un UPDATE que espera el bloqueo de la fila y se revierte con la operación (sin huecos).
+        if (await sql.ContarAsync("SELECT COUNT(*) FROM syn_bandeja_contador WHERE sucursal_id = @s", cancelacion, ("@s", evento.SucursalId)) == 0)
+        {
+            await using var propia = fabrica.Nueva();
+            var propiaSql = new ComandosSql(propia);
+            _ = await propia.EjecutarAsync(
+                async ct =>
+                {
+                    _ = await propiaSql.EjecutarAsync("INSERT IGNORE INTO syn_bandeja_contador (sucursal_id, ultima_secuencia) VALUES (@s, 0)", ct, ("@s", evento.SucursalId));
+                    return Resultado.Correcto();
+                },
+                cancelacion);
+        }
+
+        _ = await sql.EjecutarAsync("UPDATE syn_bandeja_contador SET ultima_secuencia = ultima_secuencia + 1 WHERE sucursal_id = @s", cancelacion, ("@s", evento.SucursalId));
         var secuencia = Convert.ToInt64(
             await sql.EscalarAsync("SELECT ultima_secuencia FROM syn_bandeja_contador WHERE sucursal_id = @s", cancelacion, ("@s", evento.SucursalId)),
             System.Globalization.CultureInfo.InvariantCulture);

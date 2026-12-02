@@ -214,10 +214,10 @@ public sealed class AdministrarArchivos(
     {
         var sesion = contexto.SesionRequerida;
         var filas = await sql.ListarAsync(
-            "SELECT a.nombre, a.tipo, v.entidad FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e",
+            "SELECT a.nombre, a.tipo, v.entidad FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s",
             l => (Nombre: l.GetString(0), Tipo: l.GetString(1), Entidad: l.GetString(2)),
             cancelacion,
-            ("@id", id), ("@e", sesion.EmpresaId));
+            ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         if (filas.Count == 0)
         {
             return Resultado.Fallo<ArchivoParaLeer>(ErroresCore.NoExiste("Archivo"));
@@ -263,10 +263,10 @@ public sealed class AdministrarArchivos(
 
         var filas = await sql.ListarAsync(
             "SELECT a.id, a.nombre, a.tipo, a.tamano, a.creado_en FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id "
-            + "WHERE a.empresa_id = @e AND v.entidad = @en AND v.entidad_id = @ei ORDER BY a.creado_en DESC, a.id DESC",
+            + "WHERE a.empresa_id = @e AND a.sucursal_id = @s AND v.entidad = @en AND v.entidad_id = @ei ORDER BY a.creado_en DESC, a.id DESC",
             l => new ArchivoDto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetInt64(3), ComandosSql.Fecha(l, 4)),
             cancelacion,
-            ("@e", contexto.SesionRequerida.EmpresaId), ("@en", entidad), ("@ei", entidadId));
+            ("@e", contexto.SesionRequerida.EmpresaId), ("@s", contexto.SesionRequerida.SucursalId), ("@en", entidad), ("@ei", entidadId));
         return Resultado.Correcto<IReadOnlyList<ArchivoDto>>(filas);
     }
 }
