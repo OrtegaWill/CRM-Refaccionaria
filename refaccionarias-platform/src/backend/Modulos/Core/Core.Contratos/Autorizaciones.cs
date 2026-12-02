@@ -44,14 +44,19 @@ public sealed record PeticionDeAutorizacion(
 /// <summary>Un par etiqueta y valor que acompaña a la solicitud (DEC-137). Texto para una persona, nunca identificadores, costo ni margen.</summary>
 public sealed record DetalleDeAutorizacion(string Etiqueta, string Valor);
 
-/// <summary>Cuerpo del 428 <c>requiere-autorizacion</c> (catalogo-api §1; SPEC-CORE-002 §5.1).</summary>
+/// <summary>
+/// Cuerpo del 428 <c>requiere-autorizacion</c> (catalogo-api §1; SPEC-CORE-002 §5.1). <paramref name="Descripcion"/> y <paramref name="Detalles"/> son los
+/// mismos que muestran la lista y el detalle (DEC-137): nunca llevan costo ni margen.
+/// </summary>
 public sealed record SolicitudDeAutorizacion(
     Guid SolicitudId,
     string Accion,
     bool MotivoRequerido,
     decimal ValorSolicitado,
     UnidadDeValor Unidad,
-    decimal LimiteUsuario);
+    decimal LimiteUsuario,
+    string Descripcion,
+    IReadOnlyList<DetalleDeAutorizacion> Detalles);
 
 /// <summary>
 /// La operación se sale de la política y necesita una autorización. El anfitrión la responde como 428 con el cuerpo de la solicitud. La

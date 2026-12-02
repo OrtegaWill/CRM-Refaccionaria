@@ -204,6 +204,29 @@ public sealed class RutasDeInventariosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_1_la_solicitud_de_una_merma_y_la_de_una_entrada_manual_no_llevan_el_costo_ni_en_el_428_ni_en_los_detalles()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, _, motivo) = await ConMotivoAsync(e);
+        var caro = await e.ProductoAsync(admin, await e.UnidadAsync(admin, "CARO"), "MAN-CARO");
+        Assert.True((await e.EntradaAsync(admin, caro, almacen, 10m, 73.17m)).EsCorrecto);
+        var bodega = await e.UsuarioConLimiteAsync("bodega", [PermisosDeInventarios.MovimientoRegistrar, PermisosDeInventarios.ExistenciaConsultar, PermisosDeCatalogo.CostoConsultar], null);
+        var sup = await e.UsuarioConLimiteAsync("sup", [PermisosDeInventarios.AjusteAutorizar], 4m);
+
+        var merma = await e.PublicarAsync("/api/v1/inv/movimientos", bodega, new { tipo = "salida_merma", conceptoId = caro, almacenId = almacen, cantidad = 3, motivoId = motivo });
+        var entrada = await e.PublicarAsync("/api/v1/inv/movimientos", bodega, new { tipo = "entrada_ajuste", conceptoId = caro, almacenId = almacen, cantidad = 8, costoUnitario = 73.17m, motivoId = motivo });
+
+        foreach (var pide in new[] { merma, entrada })
+        {
+            Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
+            Assert.NotEmpty(pide.Cuerpo.GetProperty("detalles").EnumerateArray());
+            var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", sup);
+            EscenarioInventarios.AssertSinCosto(pide.Texto, EscenarioInventarios.CostoDistintivo);
+            EscenarioInventarios.AssertSinCosto(detalle.Texto, EscenarioInventarios.CostoDistintivo);
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task BR_CORE_004_la_autorizacion_de_una_entrada_manual_va_ligada_tambien_al_costo()
     {
         using var e = await EscenarioAsync();

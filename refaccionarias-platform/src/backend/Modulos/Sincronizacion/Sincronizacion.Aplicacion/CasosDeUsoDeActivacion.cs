@@ -314,7 +314,8 @@ public sealed class GenerarCodigoDeLaPrimeraPc(
                         return Resultado.Fallo<ResultadoDePrimeraPc>(ErroresSincronizacion.PcYaActivada(existente.Nombre, Dispositivo.NombreDeEstado(existente.Estado)));
                     }
 
-                    if (!string.Equals(existente.Tipo, tipo?.Trim(), StringComparison.Ordinal))
+                    // El tipo se compara como se guarda (sin espacios en los extremos) y sin distinguir mayúsculas, igual que el nombre.
+                    if (!string.Equals(existente.Tipo.Trim(), tipo?.Trim(), StringComparison.OrdinalIgnoreCase))
                     {
                         return Resultado.Fallo<ResultadoDePrimeraPc>(ErroresSincronizacion.NombreRepetido());
                     }

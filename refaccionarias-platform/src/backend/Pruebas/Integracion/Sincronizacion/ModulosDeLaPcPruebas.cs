@@ -15,9 +15,9 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 public sealed class ModulosDeLaPcPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Theory(Timeout = 180_000)]
-    [InlineData("caja", new[] { "cat", "pos", "ter", "ven" })]
-    [InlineData("mostrador", new[] { "cat", "inv", "ter", "ven" })]
-    [InlineData("almacen", new[] { "cat", "com", "inv", "ter" })]
+    [InlineData("caja", new[] { "aut", "cat", "fin", "pos", "ter", "ven" })]
+    [InlineData("mostrador", new[] { "aut", "cat", "inv", "ter", "ven" })]
+    [InlineData("almacen", new[] { "aut", "cat", "com", "inv", "ter" })]
     [InlineData("administracion", new[] { "*" })]
     [InlineData("taller", new[] { "tal" })]
     public async Task AC_IT028_5_cada_tipo_de_PC_responde_los_modulos_que_admite(string tipo, string[] esperados)

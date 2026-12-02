@@ -123,4 +123,16 @@ internal static class EscenarioInventarios
             + "OR s.reservado <> COALESCE((SELECT SUM(r.cantidad - r.cantidad_consumida) FROM inv_reserva r WHERE r.concepto_id = s.concepto_id AND r.almacen_id = s.almacen_id AND r.estado = 'activa'), 0)");
         Assert.Equal(0, diferencias);
     }
+
+    /// <summary>IT-034 (DEC-137): lo que ve quien resuelve una autorización nunca lleva el costo, ni como número ni como etiqueta.</summary>
+    public static void AssertSinCosto(string texto, string costoDistintivo)
+    {
+        Assert.DoesNotContain(costoDistintivo, texto, StringComparison.Ordinal);
+        Assert.DoesNotContain(costoDistintivo.Replace('.', ','), texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("costo", texto, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("margen", texto, StringComparison.OrdinalIgnoreCase);
+    }
+
+    /// <summary>Costo que ningún otro valor de las pruebas de inventario usa: si aparece en un texto, salió de un costo.</summary>
+    public const string CostoDistintivo = "73.17";
 }
