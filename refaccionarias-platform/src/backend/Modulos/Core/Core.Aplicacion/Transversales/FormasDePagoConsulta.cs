@@ -1,0 +1,23 @@
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Core.Aplicacion.Transversales;
+
+/// <summary>Implementa <see cref="IFormasDePago"/> sobre <c>core_forma_pago</c>. Si la empresa y la plataforma tienen la misma clave, gana la de la empresa.</summary>
+public sealed class ConsultaDeFormasDePago(ComandosSql sql) : IFormasDePago
+{
+    private const string Columnas = "clave, descripcion, tipo, requiere_referencia, activo";
+
+    private static FormaDePagoInfo Mapa(System.Data.Common.DbDataReader l) =>
+        new(l.GetString(0), l.GetString(1), l.IsDBNull(2) ? FormaDePagoInfo.TipoOtro : l.GetString(2), l.GetBoolean(3), l.GetBoolean(4));
+
+    public async Task<FormaDePagoInfo?> ObtenerAsync(Guid empresaId, string clave, CancellationToken cancelacion) =>
+        (await sql.ListarAsync(
+            $"SELECT {Columnas} FROM core_forma_pago WHERE clave = @c AND (empresa_id IS NULL OR empresa_id = @e) ORDER BY empresa_id IS NULL LIMIT 1", Mapa, cancelacion, ("@c", clave), ("@e", empresaId)))
+        .SingleOrDefault();
+
+    public async Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion) =>
+        (await sql.ListarAsync(
+            "SELECT clave FROM core_forma_pago WHERE tipo = 'efectivo' AND activo = 1 AND (empresa_id IS NULL OR empresa_id = @e) ORDER BY clave LIMIT 1", l => l.GetString(0), cancelacion, ("@e", empresaId)))
+        .SingleOrDefault();
+}

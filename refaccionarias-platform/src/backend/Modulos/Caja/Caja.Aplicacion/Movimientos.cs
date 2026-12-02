@@ -18,6 +18,9 @@ public sealed record PeticionDeMovimiento(Guid? MovimientoId, string? Tipo, deci
 public sealed class AdministrarMovimientos(
     IConexionOperacion operacion, ComandosSql sql, AccesoATurnos acceso, IMotivos motivos, IUsuarios usuarios, RegistroDeCambios registro, IReloj reloj)
 {
+    /// <summary>El tipo del catálogo <c>motivos</c> de CORE que sirve para un movimiento de caja.</summary>
+    public const string TipoDeMotivo = "movimientoCaja";
+
     private static readonly string[] Tipos = ["entrada", "salida", "retiro"];
 
     private const string Seleccion = "SELECT id, tipo, importe, motivo_id, observaciones, creado_por, creado_en, turno_id FROM pos_movimiento_caja ";
@@ -27,8 +30,19 @@ public sealed class AdministrarMovimientos(
     private static Fila Mapa(System.Data.Common.DbDataReader l) =>
         new(l.GetGuid(0), l.GetString(1), l.GetDecimal(2), l.GetGuid(3), Lectura.TextoONulo(l, 4), Lectura.GuidONulo(l, 5), ComandosSql.Fecha(l, 6), l.GetGuid(7));
 
-    private static MovimientoDto Dto(Fila f, IReadOnlyDictionary<Guid, UsuarioResumen> personas) =>
-        new(f.Id, f.Tipo, f.Importe, new MotivoDeMovimientoDto(f.MotivoId, null), f.Observaciones, Lectura.Persona(personas, f.CreadoPor), f.CreadoEn);
+    private static MovimientoDto Dto(Fila f, IReadOnlyDictionary<Guid, UsuarioResumen> personas, IReadOnlyDictionary<Guid, string?>? motivos = null) =>
+        new(f.Id, f.Tipo, f.Importe, new MotivoDeMovimientoDto(f.MotivoId, motivos?.GetValueOrDefault(f.MotivoId)), f.Observaciones, Lectura.Persona(personas, f.CreadoPor), f.CreadoEn);
+
+    private async Task<IReadOnlyDictionary<Guid, string?>> DescripcionesAsync(Guid empresaId, IEnumerable<Guid> ids, CancellationToken ct)
+    {
+        var d = new Dictionary<Guid, string?>();
+        foreach (var id in ids.Distinct())
+        {
+            d[id] = await motivos.DescripcionAsync(empresaId, id, ct);
+        }
+
+        return d;
+    }
 
     public Task<Resultado<MovimientoDto>> RegistrarAsync(SesionActual sesion, Guid turnoId, PeticionDeMovimiento datos, CancellationToken cancelacion)
     {
@@ -52,7 +66,7 @@ public sealed class AdministrarMovimientos(
                     return Resultado.Fallo<MovimientoDto>(ErroresCaja.DatosInvalidos(errores));
                 }
 
-                if (datos.MotivoId is not { } motivoId || motivoId == Guid.Empty || !await motivos.ExisteActivoAsync(sesion.EmpresaId, motivoId, ct))
+                if (datos.MotivoId is not { } motivoId || motivoId == Guid.Empty || !await motivos.ExisteActivoDeTipoAsync(sesion.EmpresaId, motivoId, TipoDeMotivo, ct))
                 {
                     return Resultado.Fallo<MovimientoDto>(ErroresCaja.MovimientoMotivoRequerido());
                 }
@@ -103,7 +117,7 @@ public sealed class AdministrarMovimientos(
                 await registro.EventoAsync(
                     actor, EventosDeCaja.MovimientoRegistrado,
                     new { movimientoId = id, turnoId, cajaId = turno.CajaId, tipo, importe, motivoId, observaciones, creadoEn = creado.CreadoEn }, ct);
-                return Resultado.Correcto(Dto(creado, await usuarios.ObtenerAsync([sesion.UsuarioId], ct)));
+                return Resultado.Correcto(Dto(creado, await usuarios.ObtenerAsync([sesion.UsuarioId], ct), await DescripcionesAsync(sesion.EmpresaId, [motivoId], ct)));
             },
             cancelacion);
     }
@@ -125,6 +139,7 @@ public sealed class AdministrarMovimientos(
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM pos_movimiento_caja " + Condicion, ct, p);
         var filas = await sql.ListarAsync(Seleccion + Condicion + "ORDER BY creado_en, id LIMIT @n OFFSET @o", Mapa, ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
         var personas = await usuarios.ObtenerAsync(filas.Select(f => f.CreadoPor).OfType<Guid>().Distinct(), ct);
-        return Resultado.Correcto(new PaginaDeDatos<MovimientoDto>([.. filas.Select(f => Dto(f, personas))], pagina.Pagina, pagina.Tamano, total));
+        var descripciones = await DescripcionesAsync(sesion.EmpresaId, filas.Select(f => f.MotivoId), ct);
+        return Resultado.Correcto(new PaginaDeDatos<MovimientoDto>([.. filas.Select(f => Dto(f, personas, descripciones))], pagina.Pagina, pagina.Tamano, total));
     }
 }

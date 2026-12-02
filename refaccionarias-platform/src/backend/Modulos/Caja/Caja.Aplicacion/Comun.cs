@@ -39,25 +39,6 @@ public sealed class RegistroDeCambios(IBitacora bitacora, IEventos eventos, IRel
     }
 }
 
-/// <summary>
-/// Lo que POS necesita de CORE y CORE todavía no ofrece como contrato (SPEC-POS-001, dudas T1): cuál forma de pago es efectivo. Mientras CORE no agregue el
-/// atributo <c>tipo</c> al catálogo <c>formas-pago</c> y un contrato para leerlo, la implementación provisional toma por efectivo la clave <c>efectivo</c>
-/// (la del ejemplo de <c>catalogo-api.md</c> §5 y la del valor de prueba de CORE). Sin esa clave no hay efectivo: un retiro no tiene de dónde salir (comportamiento seguro).
-/// </summary>
-public interface IFormasDePago
-{
-    /// <returns>La clave de la forma de pago de efectivo de la empresa, o nulo si no hay.</returns>
-    Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion);
-}
-
-/// <inheritdoc />
-public sealed class FormasDePagoProvisionales : IFormasDePago
-{
-    public const string ClaveDeEfectivo = "efectivo";
-
-    public Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion) => Task.FromResult<string?>(ClaveDeEfectivo);
-}
-
 internal static class Utiles
 {
     /// <summary>La hora, truncada al milisegundo que guarda <c>DATETIME(3)</c>, para que lo escrito y lo comparado coincidan.</summary>

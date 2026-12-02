@@ -35,6 +35,14 @@ public static class ErroresCaja
     public const string CodigoMovimientoMotivoRequerido = "pos.movimiento.motivo_requerido";
     public const string CodigoMovimientoYaRegistrado = "pos.movimiento.ya_registrado";
 
+    public const string CodigoTurnoDeDiaAnterior = "pos.turno.de_dia_anterior";
+    public const string CodigoPagoFormaNoValida = "pos.pago.forma_no_valida";
+    public const string CodigoPagoReferenciaNoValida = "pos.pago.referencia_no_valida";
+    public const string CodigoPagoYaRegistrado = "pos.pago.ya_registrado";
+    public const string CodigoCobroExcedeSaldo = "pos.cobro.excede_saldo";
+    public const string CodigoCambioMayorAlEfectivo = "ven.documento.cambio_mayor_al_efectivo";
+    public const string CodigoDocumentoYaConfirmado = "ven.documento.ya_confirmado";
+
     public const string CodigoArqueoYaRegistrado = "pos.arqueo.ya_registrado";
     public const string CodigoCorteYaRegistrado = "pos.corte.ya_registrado";
 
@@ -83,4 +91,28 @@ public static class ErroresCaja
     public static ErrorRegla MovimientoExcedeEfectivo() => new(CodigoMovimientoExcedeEfectivo, "La salida o el retiro es mayor que el efectivo disponible en la caja.");
 
     public static ErrorRegla MovimientoMotivoRequerido() => new(CodigoMovimientoMotivoRequerido, "El motivo es obligatorio y debe ser un motivo de movimiento de caja vigente.");
+
+    public static ErrorRegla TurnoDeDiaAnterior() =>
+        new(CodigoTurnoDeDiaAnterior, "El turno es de un día anterior: haga el corte antes de cobrar (SPEC-POS-001 §8).");
+
+    public static ErrorRegla PagoFormaNoValida(string campo) =>
+        new(CodigoPagoFormaNoValida, "La forma de pago no existe o está inactiva.", [new DetalleError(campo, "No es una forma de pago vigente.")]);
+
+    /// <summary>BR-POS-002: el pago electrónico sin la referencia de la terminal bancaria no se registra ni la venta se confirma.</summary>
+    public static ErrorRegla PagoSinReferencia(IEnumerable<string> campos) =>
+        new(PagoElectronicoSinReferencia, "El pago electrónico exige la referencia de la terminal bancaria (BR-POS-002).", [.. campos.Select(c => new DetalleError(c, "Es obligatoria para esta forma de pago."))]);
+
+    public static ErrorRegla PagoReferenciaNoValida(string campo) =>
+        new(CodigoPagoReferenciaNoValida, "La referencia parece un número de tarjeta: capture el folio de aprobación de la terminal.", [new DetalleError(campo, "No debe ser un número de tarjeta.")]);
+
+    public static ErrorRegla PagoYaRegistrado(Guid pagoId, Guid documentoId, string? folio) =>
+        new(CodigoPagoYaRegistrado, "Ese pago ya se registró.") { Datos = new Dictionary<string, object?> { ["pagoId"] = pagoId, ["documentoId"] = documentoId, ["folio"] = folio } };
+
+    public static ErrorRegla CambioMayorAlEfectivo() => new(CodigoCambioMayorAlEfectivo, "El cambio no puede ser mayor que el efectivo recibido.");
+
+    public static ErrorRegla DocumentoYaConfirmado(Guid documentoId, string? folio) =>
+        new(CodigoDocumentoYaConfirmado, "Ese documento ya está confirmado con otro contenido o con otros pagos.")
+        {
+            Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId, ["folio"] = folio },
+        };
 }

@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
@@ -6,10 +7,12 @@ using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion.Transversales;
 
-public sealed record ElementoDeCatalogoDto(Guid Id, string Clave, string Descripcion, bool Activo, int Version, string? Tipo, string? Nivel, Guid? PadreId);
+public sealed record ElementoDeCatalogoDto(
+    Guid Id, string Clave, string Descripcion, bool Activo, int Version, string? Tipo, string? Nivel, Guid? PadreId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] bool? RequiereReferencia = null);
 
-/// <summary>Cuerpo del alta y de la edición: <c>{ clave, descripcion, activo, version }</c>, más <c>tipo</c> (motivos) o <c>nivel</c> y <c>padreId</c> (divisiones).</summary>
-public sealed record CuerpoDeCatalogo(string? Clave, string? Descripcion, bool? Activo, int? Version, string? Tipo, string? Nivel, Guid? PadreId);
+/// <summary>Cuerpo del alta y de la edición: <c>{ clave, descripcion, activo, version }</c>, más <c>tipo</c> (motivos; en formas de pago <c>efectivo</c>, <c>electronico</c> u <c>otro</c>), <c>requiereReferencia</c> (formas de pago) o <c>nivel</c> y <c>padreId</c> (divisiones).</summary>
+public sealed record CuerpoDeCatalogo(string? Clave, string? Descripcion, bool? Activo, int? Version, string? Tipo, string? Nivel, Guid? PadreId, bool? RequiereReferencia = null);
 
 /// <summary>
 /// Catálogos generales: monedas, formas de pago, motivos y divisiones territoriales (SPEC-CORE-002 §5.1). Un elemento sin empresa es de la
@@ -25,12 +28,17 @@ public sealed class AdministrarCatalogos(
     IBitacora bitacora,
     IEnumerable<IUsoDeCatalogo> usos)
 {
-    private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel);
+    private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel, bool EsFormaDePago = false)
+    {
+        public bool LlevaTipo => ConTipo || EsFormaDePago;
+    }
+
+    private static readonly string[] TiposDeFormaDePago = [FormaDePagoInfo.TipoEfectivo, FormaDePagoInfo.TipoElectronico, FormaDePagoInfo.TipoOtro];
 
     private static readonly Catalogo[] Catalogos =
     [
         new("monedas", "core_moneda", "moneda", false, false),
-        new("formas-pago", "core_forma_pago", "forma_pago", false, false),
+        new("formas-pago", "core_forma_pago", "forma_pago", false, false, true),
         new("motivos", "core_motivo", "motivo", true, false),
         new("divisiones-territoriales", "core_division_territorial", "division_territorial", false, true),
     ];
@@ -39,10 +47,11 @@ public sealed class AdministrarCatalogos(
     private static Catalogo? Buscar(string nombre) => Catalogos.FirstOrDefault(c => c.Nombre == nombre);
 
     private static string Columnas(Catalogo c) =>
-        "id, clave, descripcion, activo, version, " + (c.ConTipo ? "tipo" : "NULL") + ", " + (c.ConNivel ? "nivel" : "NULL") + ", " + (c.ConNivel ? "padre_id" : "NULL");
+        "id, clave, descripcion, activo, version, " + (c.LlevaTipo ? "tipo" : "NULL") + ", " + (c.ConNivel ? "nivel" : "NULL") + ", " + (c.ConNivel ? "padre_id" : "NULL") + ", "
+        + (c.EsFormaDePago ? "requiere_referencia" : "NULL");
 
     private static ElementoDeCatalogoDto Mapa(System.Data.Common.DbDataReader l) =>
-        new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), l.GetInt32(4), ComandosSql.TextoONulo(l, 5), ComandosSql.TextoONulo(l, 6), ComandosSql.GuidONulo(l, 7));
+        new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), l.GetInt32(4), ComandosSql.TextoONulo(l, 5), ComandosSql.TextoONulo(l, 6), ComandosSql.GuidONulo(l, 7), l.IsDBNull(8) ? null : l.GetBoolean(8));
 
     public async Task<Resultado<PaginaDeDatos<ElementoDeCatalogoDto>>> ListarAsync(string nombre, bool? activo, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
@@ -90,22 +99,23 @@ public sealed class AdministrarCatalogos(
                 }
 
                 var id = identificadores.Nuevo();
-                var columnas = "id, empresa_id, clave, descripcion, activo" + (c.ConTipo ? ", tipo" : string.Empty) + (c.ConNivel ? ", nivel, padre_id" : string.Empty);
-                var valores = "@id, @e, @c, @d, @a" + (c.ConTipo ? ", @t" : string.Empty) + (c.ConNivel ? ", @n, @p" : string.Empty);
+                var columnas = "id, empresa_id, clave, descripcion, activo" + (c.LlevaTipo ? ", tipo" : string.Empty) + (c.ConNivel ? ", nivel, padre_id" : string.Empty) + (c.EsFormaDePago ? ", requiere_referencia" : string.Empty);
+                var valores = "@id, @e, @c, @d, @a" + (c.LlevaTipo ? ", @t" : string.Empty) + (c.ConNivel ? ", @n, @p" : string.Empty) + (c.EsFormaDePago ? ", @r" : string.Empty);
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         $"INSERT INTO {c.Tabla} ({columnas}, creado_en, creado_por, dispositivo_id, version) VALUES ({valores}, @ahora, @u, @disp, 1)",
                         ct,
-                        ("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@d", cuerpo.Descripcion!.Trim()), ("@a", cuerpo.Activo ?? true), ("@t", cuerpo.Tipo?.Trim()),
-                        ("@n", cuerpo.Nivel?.Trim()), ("@p", cuerpo.PadreId), ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@disp", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                        ("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@d", cuerpo.Descripcion!.Trim()), ("@a", cuerpo.Activo ?? true), ("@t", TipoDe(cuerpo)),
+                        ("@n", cuerpo.Nivel?.Trim()), ("@p", cuerpo.PadreId), ("@r", cuerpo.RequiereReferencia ?? false), ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@disp", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
                 }
                 catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
                 }
 
-                var creado = new ElementoDeCatalogoDto(id, clave, cuerpo.Descripcion!.Trim(), cuerpo.Activo ?? true, 1, c.ConTipo ? cuerpo.Tipo?.Trim() : null, c.ConNivel ? cuerpo.Nivel?.Trim() : null, c.ConNivel ? cuerpo.PadreId : null);
+                var creado = new ElementoDeCatalogoDto(id, clave, cuerpo.Descripcion!.Trim(), cuerpo.Activo ?? true, 1, c.LlevaTipo ? TipoDe(cuerpo) : null, c.ConNivel ? cuerpo.Nivel?.Trim() : null, c.ConNivel ? cuerpo.PadreId : null,
+                    c.EsFormaDePago ? cuerpo.RequiereReferencia ?? false : null);
                 await bitacora.RegistrarAsync(new EntradaDeBitacora(c.Entidad, id, "alta", null, Valores(creado)), ct);
                 return Resultado.Correcto(creado);
             },
@@ -161,16 +171,18 @@ public sealed class AdministrarCatalogos(
                     Descripcion = cuerpo.Descripcion!.Trim(),
                     Activo = activo,
                     Version = actual.Version + 1,
-                    Tipo = c.ConTipo ? cuerpo.Tipo?.Trim() : null,
+                    Tipo = c.LlevaTipo ? TipoDe(cuerpo) : null,
+                    RequiereReferencia = c.EsFormaDePago ? cuerpo.RequiereReferencia ?? actual.RequiereReferencia ?? false : null,
                     Nivel = c.ConNivel ? cuerpo.Nivel?.Trim() : null,
                     PadreId = c.ConNivel ? cuerpo.PadreId : null,
                 };
-                var asignaciones = "clave = @c, descripcion = @d, activo = @a" + (c.ConTipo ? ", tipo = @t" : string.Empty) + (c.ConNivel ? ", nivel = @n, padre_id = @p" : string.Empty);
+                var asignaciones = "clave = @c, descripcion = @d, activo = @a" + (c.LlevaTipo ? ", tipo = @t" : string.Empty) + (c.ConNivel ? ", nivel = @n, padre_id = @p" : string.Empty)
+                    + (c.EsFormaDePago ? ", requiere_referencia = @r" : string.Empty);
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         $"UPDATE {c.Tabla} SET {asignaciones}, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id",
-                        ct, ("@c", nuevo.Clave), ("@d", nuevo.Descripcion), ("@a", nuevo.Activo), ("@t", nuevo.Tipo), ("@n", nuevo.Nivel), ("@p", nuevo.PadreId),
+                        ct, ("@c", nuevo.Clave), ("@d", nuevo.Descripcion), ("@a", nuevo.Activo), ("@t", nuevo.Tipo), ("@n", nuevo.Nivel), ("@p", nuevo.PadreId), ("@r", nuevo.RequiereReferencia ?? false),
                         ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@id", id));
                 }
                 catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
@@ -183,6 +195,8 @@ public sealed class AdministrarCatalogos(
             },
             cancelacion);
     }
+
+    private static string? TipoDe(CuerpoDeCatalogo cuerpo) => string.IsNullOrWhiteSpace(cuerpo.Tipo) ? null : cuerpo.Tipo.Trim();
 
     private static List<DetalleError> Validar(Catalogo c, CuerpoDeCatalogo cuerpo)
     {
@@ -200,6 +214,11 @@ public sealed class AdministrarCatalogos(
         if (c.ConTipo && (string.IsNullOrWhiteSpace(cuerpo.Tipo) || cuerpo.Tipo.Trim().Length > 40))
         {
             errores.Add(new DetalleError("tipo", "Es obligatorio, de 1 a 40 caracteres."));
+        }
+
+        if (c.EsFormaDePago && !string.IsNullOrWhiteSpace(cuerpo.Tipo) && !TiposDeFormaDePago.Contains(cuerpo.Tipo.Trim()))
+        {
+            errores.Add(new DetalleError("tipo", "Debe ser efectivo, electronico u otro."));
         }
 
         if (c.ConNivel && (string.IsNullOrWhiteSpace(cuerpo.Nivel) || cuerpo.Nivel.Trim().Length > 40))
@@ -239,6 +258,7 @@ public sealed class AdministrarCatalogos(
         ["descripcion"] = e.Descripcion,
         ["activo"] = e.Activo,
         ["tipo"] = e.Tipo,
+        ["requiereReferencia"] = e.RequiereReferencia,
         ["nivel"] = e.Nivel,
         ["padreId"] = e.PadreId,
     };

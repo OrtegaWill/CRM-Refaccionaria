@@ -4,6 +4,7 @@ using Plataforma.Caja.Dominio;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Aplicacion;
 
@@ -15,7 +16,7 @@ public sealed record TurnoFila(Guid Id, Guid CajaId, Guid UsuarioId, string Esta
 /// <b>Corte a ciegas (FR-POS-007):</b> el esperado de un turno abierto solo sale para quien tiene <c>pos.corte.autorizar_diferencia</c>; con el turno cerrado lo ve
 /// quien puede ver el turno. Ninguna otra respuesta, error, evento ni bitácora lo lleva antes del cierre.
 /// </summary>
-public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios usuarios, IFormasDePago formas, IZonaDeLaSucursal zona, IReloj reloj)
+public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios usuarios, IFormasDePago formas, IConsultaDeDocumentos documentos, IZonaDeLaSucursal zona, IReloj reloj)
 {
     public const string Seleccion = "SELECT id, caja_id, usuario_id, estado, abierto_en, cerrado_en, fondo_inicial, reaperturas, version FROM pos_turno ";
 
@@ -86,10 +87,14 @@ public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios
 
         var diaAnterior = t.Estado == "abierto" && await DeDiaAnteriorAsync(t.AbiertoEn, ct);
 
-        // pendientesCapturados son los documentos pendientes de cobro que capturó el cajero: los cuenta VEN y llega con el cobro (SPEC-POS-001 §5.1, parte 2 de IT-041).
         return new TurnoDto(
-            t.Id, caja, Lectura.Persona(personas, t.UsuarioId), t.Estado, t.AbiertoEn, t.FondoInicial, t.CerradoEn, t.Reaperturas, diaAnterior, new ResumenDeTurnoDto(cobros, 0, esperado), t.Version);
+            t.Id, caja, Lectura.Persona(personas, t.UsuarioId), t.Estado, t.AbiertoEn, t.FondoInicial, t.CerradoEn, t.Reaperturas, diaAnterior,
+            new ResumenDeTurnoDto(cobros, await PendientesCapturadosAsync(t.UsuarioId, ct), esperado), t.Version);
     }
+
+    /// <summary>Los documentos pendientes de cobro que capturó el cajero del turno (§7): los cuenta VEN, con su contrato de lectura. Solo un conteo, sin dinero.</summary>
+    public async Task<int> PendientesCapturadosAsync(Guid cajeroId, CancellationToken ct) =>
+        (await documentos.PendientesDeCobroAsync(new FiltroDePendientes(null, null, null, null, cajeroId), 1, 1, ct)).Total;
 
     /// <summary>Verdadero si el turno se abrió en un día local anterior al de hoy, en la zona de la sucursal (§8).</summary>
     public async Task<bool> DeDiaAnteriorAsync(DateTimeOffset abiertoEn, CancellationToken ct) =>

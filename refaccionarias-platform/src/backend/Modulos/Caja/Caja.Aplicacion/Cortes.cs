@@ -332,8 +332,11 @@ public sealed class AdministrarCortes(
 
         var corte = await ComoCorteAsync(sesion, (await CorteAsync(sesion, corteId.Value, ct))!, ct);
 
-        // Documentos pendientes de cobro del mismo cajero: los cuenta VEN y la advertencia llega con el cobro (parte 2 de IT-041).
-        return Resultado.Correcto(new RespuestaDeCorteDto(corte, await acceso.ComoDtoAsync(sesion, cerrado, ct), []));
+        // Documentos pendientes de cobro que capturó el mismo cajero (§7): no bloquean el corte, solo se advierten.
+        var pendientes = await acceso.PendientesCapturadosAsync(cerrado.UsuarioId, ct);
+        IReadOnlyList<AdvertenciaDto> advertencias =
+            pendientes > 0 ? [new AdvertenciaDto("pos.corte.pendientes_de_cobro", pendientes, "Hay documentos pendientes de cobro capturados por el cajero.")] : [];
+        return Resultado.Correcto(new RespuestaDeCorteDto(corte, await acceso.ComoDtoAsync(sesion, cerrado, ct), advertencias));
     }
 
     // ---- reapertura ----

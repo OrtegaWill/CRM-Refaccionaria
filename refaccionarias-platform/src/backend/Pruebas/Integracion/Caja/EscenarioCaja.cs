@@ -41,6 +41,13 @@ internal static class EscenarioCaja
         return r.Propiedad("id")!;
     }
 
+    /// <summary>Las formas de pago de prueba que siembra CORE (efectivo, tarjeta y transferencia) y una más de tipo «otro», «vales». El catálogo real lo da el negocio (SPEC-POS-001 N2).</summary>
+    public static async Task FormasAsync(this EscenarioDeSesion e, string admin)
+    {
+        var r = await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", admin, new { clave = "vales", descripcion = "Vales", tipo = "otro", requiereReferencia = false });
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+    }
+
     public static async Task<string> TurnoAsync(this EscenarioDeSesion e, string token, string caja, decimal fondo = 0m)
     {
         var r = await e.PublicarAsync("/api/v1/pos/turnos", token, new { cajaId = caja, fondoInicial = fondo });

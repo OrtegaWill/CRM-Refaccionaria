@@ -19,6 +19,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         var cajero = await e.ConPermisosAsync("cajero", EscenarioCaja.PermisosDeCajero);
         var otro = await e.ConPermisosAsync("otro", EscenarioCaja.PermisosDeCajero);
         var supervisor = await e.ConPermisosAsync("supervisor", EscenarioCaja.PermisosDeSupervisor);
+        await e.FormasAsync(admin);
         return new Marco(e, admin, cajero, otro, supervisor, await e.CajaAsync(admin), await e.MotivoAsync(admin));
     }
 
