@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Ventas.Aplicacion</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+    <ProjectReference Include="../Ventas.Dominio/Plataforma.Ventas.Dominio.csproj" />
+    <ProjectReference Include="../../Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../../Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../../Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
+  </ItemGroup>
+</Project>

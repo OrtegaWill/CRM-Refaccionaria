@@ -35,6 +35,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L29 | 2026-12-02 | El buscador simulado respondía al instante y las pruebas no vieron que el lector rápido perdía productos | Un ciclo de revisión | Toda prueba de captura rápida usa respuestas diferidas y fuera de orden |
 | L30 | 2026-12-02 | Una migración de inventario creaba disparadores: la CI del servidor pasó porque usa la cuenta administradora de MySQL, pero la instalación real habría fallado (1419). La CI del instalador no corre cuando cambian las migraciones | Ninguno en producción; se detectó en revisión | La CI del instalador corre también al cambiar `database/migrations/`, y una prueba aplica todas las migraciones con los privilegios reales del instalador |
 | L31 | 2026-12-02 | El límite semanal se agotó en plena corrección, porque Ortega tenía otros proyectos consumiendo a la vez. Quedó trabajo sin confirmar y sin reporte | Unos minutos, porque el uso se renovó | Todo agente confirma y sube por bloque, para que un corte no deje nada a medias. El punto de reanudación se escribe de inmediato en el checkpoint |
+| L32 | 2026-12-02 | Siete agentes compilaron a la vez y la carga llegó a 58 en 4 núcleos: las pruebas se agotaban por tiempo y todos iban más lento | Minutos por agente y fallas falsas | Turno único para compilar (`compilar.lock`), baja prioridad con `nice`, pruebas con `--no-build`, y formato o `verificar` una sola vez al final |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 
