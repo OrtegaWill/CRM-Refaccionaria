@@ -40,6 +40,32 @@ public sealed class CreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task AC_FIN_01_la_segunda_venta_espera_el_bloqueo_de_la_primera_y_ve_el_saldo_ya_confirmado()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioFinAsync("admin");
+        var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente en fila"), 10_000m, 30);
+        _ = await e.VentaConFolioAsync(admin, cliente, 9_500m, 1);
+        var primeraDentro = new TaskCompletionSource();
+
+        // La primera venta toma el bloqueo, crea su documento y tarda en confirmar. La segunda llega con la primera todavía abierta: debe esperar y ver 9,900.00.
+        var primera = e.ComoAsync(admin, async s =>
+        {
+            var r = await s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None);
+            primeraDentro.SetResult();
+            await Task.Delay(1_500);
+            return r;
+        });
+        await primeraDentro.Task;
+        var segunda = await e.ConAutorizacionAsync(admin, s => s.GetRequiredService<ICredito>().ValidarYCrearDocumentoAsync(Guid.Parse(cliente), Guid.CreateVersion7(), 400m, DateTimeOffset.UtcNow, null, CancellationToken.None));
+
+        Assert.True((await primera).EsCorrecto);
+        Assert.NotNull(segunda.Solicitud);
+        Assert.Equal(100m, segunda.Solicitud!.LimiteUsuario);
+        Assert.Equal(9_900m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(saldo) FROM fin_documento_cobrar"));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task AC_FIN_02_sin_linea_o_con_la_linea_cancelada_no_hay_credito_ni_se_ofrece_autorizacion()
     {
         using var e = await EscenarioAsync();
