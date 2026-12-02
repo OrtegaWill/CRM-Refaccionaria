@@ -59,7 +59,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
         [error]="errorTipo()"
       />
       <ui-campo etiqueta="Identificador" [(valor)]="identificador" [error]="errorIdentificador()" />
-      <ui-campo etiqueta="Descripción" [(valor)]="descripcion" />
+      <ui-campo etiqueta="Descripción" [(valor)]="descripcion" [error]="errorDescripcion()" />
       <ui-segmentado
         etiqueta="Medida de uso"
         [opciones]="medidas"
@@ -117,6 +117,7 @@ export class UnidadFormulario {
   protected readonly propietarioId = signal<string | null>(null);
   protected readonly errorTipo = signal<string | null>(null);
   protected readonly errorIdentificador = signal<string | null>(null);
+  protected readonly errorDescripcion = signal<string | null>(null);
   protected readonly errorLectura = signal<string | null>(null);
   protected readonly errorPropietario = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -142,11 +143,18 @@ export class UnidadFormulario {
     const tipo = this.tipoUnidadId();
     this.errorTipo.set(tipo ? null : 'Elige el tipo de unidad.');
     this.errorIdentificador.set(this.identificador().trim() ? null : 'Escribe el identificador.');
+    this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escribe la descripción.');
     const lectura = this.lectura().trim() === '' ? undefined : (aDecimal(this.lectura()) ?? NaN);
     this.errorLectura.set(Number.isNaN(lectura) ? 'La lectura debe ser un número.' : null);
     const propietario = this.propietarioId();
     this.errorPropietario.set(this.u || propietario ? null : 'Elige al propietario.');
-    if (!tipo || this.errorIdentificador() || this.errorLectura() || this.errorPropietario())
+    if (
+      !tipo ||
+      this.errorDescripcion() ||
+      this.errorIdentificador() ||
+      this.errorLectura() ||
+      this.errorPropietario()
+    )
       return;
 
     this.ocupado.set(true);
@@ -169,7 +177,7 @@ export class UnidadFormulario {
           ? { identificador: this.identificador().trim() }
           : {}),
         ...(this.descripcion().trim() !== (u.descripcion ?? '')
-          ? { descripcion: sinVacio(this.descripcion()) ?? null }
+          ? { descripcion: this.descripcion().trim() }
           : {}),
         ...(this.medidaUso() && this.medidaUso() !== u.medidaUso
           ? { medidaUso: this.medidaUso() as MedidaDeUso }

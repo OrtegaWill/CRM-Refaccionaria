@@ -16,7 +16,7 @@ export const entorno: Entorno = {
     pcConParDeClaves: true,
     // Encendidas en producción (IT-024, a pedido del aprobador): sin token de terminal de desarrollo, la PC entra con su par de claves; el servidor de CORE-002 ya está integrado (IT-021).
     core002: true,
-    // Apagada hasta que el servidor de TER-001 y CAT-001 (IT-023) esté integrado (IT-024).
-    terCat: false,
+    // Encendida: el servidor de TER-001 y CAT-001 (IT-023) ya está integrado (IT-024).
+    terCat: true,
   },
 };

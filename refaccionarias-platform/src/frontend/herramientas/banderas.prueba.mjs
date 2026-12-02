@@ -7,23 +7,23 @@ import { rutaDe } from './rutas.mjs';
 const leer = (n) => readFileSync(rutaDe(`../aplicacion/src/app/${n}`, import.meta.url), 'utf8');
 
 describe('Banderas de los entornos (IT-019, IT-024)', () => {
-  it('entorno.ts (producción): PC con par de claves y CORE-002 encendidas; terCat apagada', () => {
+  it('entorno.ts (producción): PC con par de claves y CORE-002 y terCat encendidas', () => {
     const t = leer('entorno.ts');
     expect(t).toMatch(/^\s*contrasenaInicialGeneradaPorServidor:\s*true\b/m);
     expect(t).toMatch(/^\s*verificarParaDesbloquear:\s*true\b/m);
     expect(t).toMatch(/^\s*pcConParDeClaves:\s*true\b/m);
     expect(t).toMatch(/^\s*core002:\s*true\b/m);
-    expect(t).toMatch(/^\s*terCat:\s*false\b/m);
-    expect(t).not.toMatch(/^\s*terCat:\s*true\b/m);
+    expect(t).toMatch(/^\s*terCat:\s*true\b/m);
+    expect(t).not.toMatch(/^\s*terCat:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
-  it('entorno.desarrollo.ts: core002 encendida, pcConParDeClaves apagada, terCat apagada', () => {
+  it('entorno.desarrollo.ts: core002 encendida, pcConParDeClaves apagada, terCat encendida', () => {
     const t = leer('entorno.desarrollo.ts');
     expect(t).toMatch(/^\s*contrasenaInicialGeneradaPorServidor:\s*true\b/m);
     expect(t).toMatch(/^\s*verificarParaDesbloquear:\s*true\b/m);
     expect(t).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
     expect(t).toMatch(/^\s*core002:\s*true\b/m);
-    expect(t).toMatch(/^\s*terCat:\s*false\b/m);
+    expect(t).toMatch(/^\s*terCat:\s*true\b/m);
   });
 });
