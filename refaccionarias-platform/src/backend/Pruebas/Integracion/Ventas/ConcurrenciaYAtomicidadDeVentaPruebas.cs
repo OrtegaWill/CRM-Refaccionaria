@@ -76,7 +76,7 @@ public sealed class ConcurrenciaYAtomicidadDeVentaPruebas(MySqlDesechable mysql)
     /// primero el folio y después ese contador: los dos órdenes se cruzan y MySQL revierte una. IT-036 escribe los eventos al final de la operación; al integrarla, esta prueba
     /// se activa quitando <c>Skip</c>. VEN no reintenta por su cuenta ni cambia su orden (el folio va casi al final, SPEC-VEN-001 §6.1).
     /// </summary>
-    [Fact(Timeout = 240_000, Skip = "Depende de IT-036 (DEC-139 punto 1): los eventos se escriben al final de la operación. Medido sin ella: 5 de 36 ventas revertidas por interbloqueo.")]
+    [Fact(Timeout = 240_000)]
     public async Task Criterio_4_ventas_de_piezas_contra_ventas_de_solo_servicios_no_se_bloquean()
     {
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
