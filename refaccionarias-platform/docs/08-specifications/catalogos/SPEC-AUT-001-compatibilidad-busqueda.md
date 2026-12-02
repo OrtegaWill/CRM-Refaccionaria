@@ -273,3 +273,17 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 6. Datos del representante del cliente, que no se inventan: 10 ejemplos reales de vehículos pesados y qué piezas cambian por motor; marcas cuyos ceros no cuentan; nombres de mostrador de las piezas.
 
 **Resueltas (DEC-127, Ortega, 2026-12-02):** las recomendaciones de las reglas de negocio quedan aceptadas. Los datos que debe dar el cliente siguen pendientes y se programan como parámetros, sin valores inventados.
+
+## Precisiones del contrato (DEC-130, 2026-12-02)
+
+Salen de construir las pantallas (IT-032). **Prevalecen sobre §5.1** donde difieran.
+
+1. **`existencia`** es un número: lo **disponible** en la sucursal (existencia menos reservado), sumado en los almacenes vendibles. **`precio`** es un número con 2 decimales.
+2. **La respuesta que lleva precios** agrega `lista: { id, nombre, moneda, impuestoIncluido }`, para que la pantalla diga si el precio incluye impuesto.
+3. **Configuraciones y tipos de parte** son listas paginadas estándar. Los años salen de las configuraciones del modelo.
+4. **`posicion`:** `delantera`, `trasera`, `noAplica`. **`lado`:** `izquierdo`, `derecho`, `ambos`, `noAplica`. Son los de arranque y pueden crecer.
+5. **`GET /aut/vinculos`** trae `concepto: { codigo, nombre }` y `parte: { numero, descripcion }`, en la misma consulta.
+6. **422 `aut.configuracion.motor_requerido`** trae `motores: [ { configuracionId, motor } ]` al nivel del error.
+7. **Carga en segundo plano:** 202, y el avance se consulta en `GET /aut/versiones/{id}`, con `avance` de 0 a 100.
+8. **`listaPrecioId`:** solo con permiso de precios. La navegación por vehículo no lleva precio.
+9. **Orden de los resultados** (DEC-127, 7 y 8): primero lo que tiene existencia; después original, equivalente y genérica. Una pieza reemplazada con existencia va antes que su sustituto. Sin permiso de existencia o con INV deshabilitado, la existencia no ordena.
