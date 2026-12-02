@@ -22,6 +22,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L16 | 2026-12-01 | IT-021 compiló en local pero la CI falló con CA2026 en Release (ya había pasado en IT-005) | Una vuelta de CI | **Los programadores verifican con el mismo comando de la CI:** `dotnet build … --configuration Release -warnaserror` |
 | L17 | 2026-12-01 | IT-021 se reportó como terminada con pruebas filtradas en verde, y la CI dio 384 fallas de integración | Un ciclo completo | **El programador de una tarea compleja no reporta como terminada hasta ver `gh pr checks` en verde** sobre su último commit |
 | L18 | 2026-12-01 | Una prueba que abría la base con una cadena vacía fijaba el formato de Guid de EF para todo el proceso, y 384 pruebas posteriores fallaron (IT-021) | Horas de diagnóstico | Las pruebas no deben tocar estado global del proceso; ante fallas en cascada, buscar primero estado compartido entre pruebas |
+| L19 | 2026-12-01 | Un VBCSCompiler heredó el descriptor de `flock` y retuvo el candado de pruebas después de terminar la corrida | Corridas bloqueadas | **Usar `flock -o`** (cierra el candado antes de ejecutar) **y `dotnet build-server shutdown` al terminar** |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 
