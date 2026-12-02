@@ -211,3 +211,11 @@ Integración: tercero con dos roles; duplicado por identificador fiscal; alta r�
 | Dueño del producto | Pendiente | Pendiente |
 
 **Dudas técnicas resueltas en DEC-115.** Las de negocio se le preguntaron a Ortega el 2026-12-01.
+
+**Decisiones de negocio (DEC-116, Ortega, 2026-12-01):**
+11. El tope de descuento del cliente se expresa en **porcentaje**.
+12. El propietario de una unidad puede ser **cualquier tercero con rol de cliente**.
+13. **Una unidad dada de baja se puede reactivar,** con permiso y registro en bitácora.
+14. El **cambio de propietario** de una unidad entra en **E2**.
+15. Se puede **quitar un rol** a un tercero y **reactivar** un tercero, con permiso y registro en bitácora.
+16. Al marcar un contacto como principal, **el anterior deja de serlo** automáticamente.

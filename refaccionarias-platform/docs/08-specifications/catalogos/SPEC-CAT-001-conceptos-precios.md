@@ -214,3 +214,15 @@ Unitarias: resolución de precio vigente; redondeo con impuesto incluido y desgl
 | Dueño del producto | Pendiente | Pendiente |
 
 **Dudas técnicas resueltas en DEC-115.** Las de negocio se le preguntaron a Ortega el 2026-12-01.
+
+**Decisiones de negocio (DEC-116, Ortega, 2026-12-01):**
+1. Cada lista de precios indica si su precio incluye impuesto. Por omisión, **la de mostrador lo incluye**.
+2. En E1 solo hay moneda **MXN**, con el campo de moneda preparado para el futuro.
+3. **Un precio bajo el costo exige autorización (428).** Uno bajo el margen mínimo solo genera una advertencia.
+4. Un precio programado a futuro se **cancela** antes de entrar en vigor; no se edita. La cancelación queda en bitácora.
+5. Dos precios programados con la misma fecha no se permiten. Rige el de fecha de inicio más reciente que ya esté vigente.
+6. **Cambio masivo:** por porcentaje o por importe sobre un filtro (categoría, marca o lista), con redondeo configurable (a .00 o a .50), simulación previa obligatoria y aplicación de todo o nada.
+7. **Si un producto ya tiene movimientos, su unidad de medida no cambia.** Se crea un producto nuevo o una equivalencia.
+8. La duración de los servicios se expresa en **minutos**.
+9. El tipo «concepto» (FR-CAT-017) entra en **E2**.
+10. **Importación:** plantilla CSV o Excel propia. Se procesa de inmediato hasta 5,000 filas y en segundo plano por encima de esa cifra.
