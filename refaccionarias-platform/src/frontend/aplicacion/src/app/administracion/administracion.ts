@@ -6,7 +6,9 @@ import {
   inject,
   untracked,
 } from '@angular/core';
-import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { Banderas, ENTORNO, PermisoConcedido, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
 import {
@@ -99,10 +101,20 @@ export class Administracion {
     ),
   );
 
+  /** La dirección vigente: pulsar en el menú la sección donde ya se está vuelve a pedir la raíz (IT-035, H3). */
+  private readonly direccion = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
   constructor() {
-    // En la raíz de la sección se va a la primera subsección disponible.
+    // En la raíz de la sección se va a la primera subsección disponible, también cuando se vuelve a ella.
     effect(() => {
       const primera = this.subsecciones()[0];
+      this.direccion();
       if (!primera) return;
       untracked(() => {
         const ruta = this.router.url.split(/[?#]/)[0].replace(/\/+$/, '');

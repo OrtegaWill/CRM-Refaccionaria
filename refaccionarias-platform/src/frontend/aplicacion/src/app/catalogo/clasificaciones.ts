@@ -9,7 +9,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import type { Clasificacion, ErrorDeApi, NombreDeClasificacion } from '@nucleo/catalogo';
@@ -128,7 +128,12 @@ export class Clasificaciones {
     { valor: 'marcas' as NombreDeClasificacion, etiqueta: 'Marcas' },
     { valor: 'unidades' as NombreDeClasificacion, etiqueta: 'Unidades de medida' },
   ];
-  protected readonly nombre = signal<NombreDeClasificacion>('categorias');
+  /** `?clasificacion=unidades` abre directo esa pestaña: es el enlace del formulario del producto (IT-035, H7). */
+  protected readonly nombre = signal<NombreDeClasificacion>(
+    ((valor) => this.opciones.find((o) => o.valor === valor)?.valor ?? 'categorias')(
+      inject(ActivatedRoute).snapshot.queryParamMap.get('clasificacion'),
+    ),
+  );
   protected readonly singular = computed(() => SINGULAR[this.nombre()]);
   protected readonly etiquetaPlural = computed(
     () => this.opciones.find((o) => o.valor === this.nombre())?.etiqueta.toLowerCase() ?? '',

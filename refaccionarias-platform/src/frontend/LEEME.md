@@ -72,6 +72,29 @@ datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramient
 estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
+## Venta de mostrador y caja en la interfaz (IT-033)
+
+Todo detrás de la bandera `venPos` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de ventas y
+caja esté integrado): apagada, `/venta`, `/ventas` y `/caja` siguen siendo la pantalla pendiente. El contrato es SPEC-VEN-001
+§6.1 y SPEC-POS-001 §5.1 (`bibliotecas/nucleo/ventas/` y `bibliotecas/nucleo/pos/`: tipos, mensajes y servicios, solo desde
+código diferido; sin palabras del giro, lo vigila `herramientas/giro-ventas.prueba.mjs`). Pantallas en
+`aplicacion/src/app/ventas/`:
+
+| Pantalla               | Permiso                                                                                    | Notas                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra. La búsqueda es un punto de extensión |
+| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                 |
+| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                              |
+| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                   |
+| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                       |
+
+Reglas que no se rompen: la pantalla **no decide dinero** (muestra lo que calcula el servidor y manda `totalEsperado`); con la
+respuesta perdida de un cobro el envío queda congelado (misma clave, mismo cuerpo) y solo se repite o se consulta; el diario
+local (`nucleo/pos/diario-de-cobro.ts`, única excepción de `localStorage`) guarda solo identificadores; formas de pago, motivos,
+topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. Cada código leído entra a una cola (`cola-de-lectura.ts`): se agrega en orden aunque las respuestas lleguen revueltas, y uno sin resultado, con varios o con error queda visible hasta atenderlo y no deja cobrar. El diario distingue pestañas (dueño y latido): una pestaña no consulta ni borra el cobro en curso de otra viva. El comprobante se diseña para la térmica de 80 mm
+(DEC-136; 58 mm es opción) y se imprime por el controlador de Windows desde el navegador: sin comandos directos a la impresora
+ni al cajón.
+
 ## Inventarios en la interfaz (IT-030)
 
 Todo detrás de la bandera `inv` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de IT-031 esté
@@ -326,3 +349,7 @@ Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantalla
 - **C6:** `catalogo/impuestos.ts` y asignación en el formulario del concepto; `catalogo/margenes.ts` (solo con `cat.costo.consultar`: sin él no se ofrece, no se pide ni se envía); imágenes (`cat_concepto`) y equivalencias en paneles del concepto; documentos del tercero (`ter_tercero`, solo con `ter.tercero.editar`) en su ficha. Archivos: `archivos/archivos-de-entidad.ts`.
 - Lista nueva: propone «precios con impuesto» de la empresa si quien abre puede leerlo (`core.sucursal.administrar`); si no, no manda el campo y la empresa decide. Cambiarlo en una lista con precios pide confirmar.
 - Menores: el respaldo se consulta al terminar el primer cambio de contraseña; la autorización se dice en palabras (`administracion/compartido/acciones.ts`); el historial del concepto muestra nombres; al cerrar sesión la dirección vuelve al inicio; el rótulo del menú se parte con guion.
+
+## Versión nueva con la aplicación abierta (IT-035, H4)
+
+Si se publica una versión mientras una pestaña sigue abierta, los fragmentos viejos ya no existen. `ActualizacionServicio` (en `bibliotecas/nucleo/actualizacion/`) lo detecta en el router y en el manejador global de errores: el cascarón avisa «Hay una versión nueva» y ofrece «Recargar». Nunca recarga solo; con una captura abierta pregunta antes. El diario de cobros vive en `localStorage` y no se toca.

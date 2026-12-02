@@ -16,7 +16,9 @@ import {
   LucideSun,
 } from '@lucide/angular';
 import {
+  ActualizacionServicio,
   AtajosServicio,
+  CapturaServicio,
   Comando,
   ComandosServicio,
   ConexionServicio,
@@ -29,7 +31,17 @@ import {
   seccionVisible,
 } from '@nucleo';
 import { CentralServicio } from '@nucleo/dispositivo';
-import { Aviso, Boton, Insignia, Notificaciones, Tecla, TonoAviso, TonoInsignia } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Insignia,
+  Notificaciones,
+  SuperposicionServicio,
+  Tecla,
+  TonoAviso,
+  TonoInsignia,
+} from '@ui';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { PantallaBloqueo } from '../bloqueo/pantalla-bloqueo';
 import { CambioContrasena } from '../cambio-contrasena/cambio-contrasena';
 import { ConfirmarCierre } from '../confirmar-cierre/confirmar-cierre';
@@ -125,6 +137,9 @@ export class Cascaron {
   private readonly comandos = inject(ComandosServicio);
   private readonly router = inject(Router);
   private readonly documento = inject(DOCUMENT);
+  private readonly captura = inject(CapturaServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly actualizacion = inject(ActualizacionServicio);
 
   /** Solo las secciones cuyo módulo tiene algún permiso de la sesión (IT-014). */
   protected readonly secciones = computed(() =>
@@ -137,6 +152,15 @@ export class Cascaron {
   /** La consulta de permisos terminó y no hay nada que mostrar: se dice, no se deja el riel mudo. */
   protected readonly sinSecciones = computed(
     () => this.sesion.permisosListos() && this.secciones().length === 0,
+  );
+  /**
+   * Sin secciones, pero no por falta de permisos: los permisos de la persona abren secciones que el tipo de esta PC no
+   * incluye (IT-035, H5). Se dice de la PC, no del usuario.
+   */
+  protected readonly sinSeccionesPorLaPc = computed(
+    () =>
+      this.sinSecciones() &&
+      SECCIONES.some((s) => seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno))),
   );
   /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
   protected readonly core002 = this.entorno.banderas?.core002 === true;
@@ -251,5 +275,24 @@ export class Cascaron {
 
   protected cerrarSesion(): void {
     this.sesion.solicitarCierre();
+  }
+
+  /**
+   * Hay una versión nueva y la persona pide recargar (IT-035, H4). Nunca se recarga sola. Con una captura abierta
+   * (una venta, un conteo) se pregunta antes; sin ella, se recarga. El diálogo de la pregunta ya está en este
+   * paquete: tras una publicación nueva, cargar otro fragmento fallaría.
+   */
+  protected async recargar(): Promise<void> {
+    if (this.captura.hay()) {
+      const confirmada = await confirmar(this.superposicion, {
+        titulo: 'Hay una captura sin guardar',
+        mensaje:
+          'Hay una captura sin guardar en esta pantalla. Si recargas ahora se pierde. Termina o guarda lo que estás haciendo y recarga después, o recarga y descártala. Un cobro que esté por confirmarse se recupera al recargar.',
+        textoConfirmar: 'Recargar y descartar',
+        destructiva: true,
+      });
+      if (!confirmada) return;
+    }
+    this.actualizacion.recargar();
   }
 }
