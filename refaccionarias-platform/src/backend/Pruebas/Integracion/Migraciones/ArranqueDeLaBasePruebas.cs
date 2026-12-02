@@ -199,9 +199,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         await aparece;
 
         Assert.True(proxy.Encendida);
-        // Los guiones de CORE que trae el producto (no una cuenta fija): todos aplicados, en orden y sin huecos.
-        var guionesDeCore = Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Count();
-        Assert.Equal(Enumerable.Range(1, guionesDeCore).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)), await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+        Assert.Equal(MigracionesDelProducto.OrdenesDeCore(), await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 
     [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
@@ -297,7 +295,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema())
-            .EjecutarAsync([DeclaracionCore.Declaracion, Plataforma.Sincronizacion.Contratos.DeclaracionSincronizacion.Declaracion, Plataforma.Catalogo.Contratos.DeclaracionCatalogo.Declaracion, Plataforma.Terceros.Contratos.DeclaracionTerceros.Declaracion, Plataforma.Inventarios.Contratos.DeclaracionInventarios.Declaracion]);
+            .EjecutarAsync(MigracionesDelProducto.DeclaracionesDelProducto);
         var antes = await Leer(cadena, "SELECT orden, nombre, huella, aplicada_en FROM core_migracion ORDER BY orden");
 
         using var fabrica = EnProduccion(cadena, RutaDeMigracionesDelProducto);
