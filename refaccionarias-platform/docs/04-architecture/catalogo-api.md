@@ -1,6 +1,8 @@
 # Catálogo de API
 
-Fase 3 — 2026-11-29 — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
+Fase 3 — 2026-11-29; puesto al día el 2026-12-02 (SC-015, SC-016, DEC-131 a DEC-133) — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
+
+**De dónde sale cada tabla de rutas.** Las de CORE, SYN, TER, CAT e INV son las que existen en el código (`Map(Get|Post|Put|Delete)` de `src/backend`; INV, de la rama `iter/IT-031-inv-servidor`). Las de AUT, VEN, POS, FIN y COM son las de sus contratos detallados (`§5.1` de cada especificación), todavía sin construir. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
 
 ## 1. Convenciones
 
@@ -97,9 +99,9 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/permisos` | `GET` | `core.rol.administrar` |
 | `/core/autorizaciones` | `GET` pendientes; `GET /{id}`; `POST /{id}/aprobar`, `/rechazar` | El de la acción |
 | `/core/bitacora` | `GET` con filtros | `core.bitacora.consultar` |
-| `/core/parametros` | `GET`, `PUT` | `core.parametro.editar` |
-| `/core/catalogos/{nombre}` | `GET`, `POST`, `PUT` | `core.parametro.editar` |
-| `/core/series` | `GET`, `POST`, `PUT` | `core.folio.administrar` |
+| `/core/parametros` | `GET`; `PUT /{codigo}` | `core.parametro.editar` |
+| `/core/catalogos/{nombre}` | `GET`, `POST`; `PUT /{id}`. Los de `motivos` (con `tipo`) y `formas-pago` (con `tipo` y `requiereReferencia`, SC-015) | `core.parametro.editar` |
+| `/core/series` | `GET`, `POST`; `PUT /{id}` | `core.folio.administrar` |
 | `/core/modulos` | `GET`; `POST /{codigo}/habilitar`, `/deshabilitar` | `core.modulo.habilitar` |
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
 | `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
@@ -115,108 +117,153 @@ Notas de IT-011: las listas responden `{ datos, pagina, tamano, total }` con tam
 Notas de IT-021: el 428 lleva el campo `unidad` (`porcentaje`, `importe` o `cantidad`, según `UnidadDeValor`), junto a `valorSolicitado` y `limiteUsuario`. Un 428 no se guarda bajo la clave de idempotencia: el reenvío con `autorizacionId` es una petición nueva. Una respuesta repetida con la misma clave lleva el encabezado `Idempotency-Replayed: true`. `GET /core/archivos?entidad=&entidadId=` lista los archivos de la entidad, filtrados por empresa y por sucursal. `/core/bitacora` solo tiene lectura: cualquier otro método responde 405, con el encabezado `Allow`.
 ## 3. Terceros, catálogo y automotriz
 
+TER y CAT: rutas construidas. AUT: según SPEC-AUT-001 §5.1, sin construir. Las listas son paginadas (§1). Un `PUT` exige `version`.
+
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/ter/terceros` | `GET` (búsqueda), `POST`, `PUT`; `POST /{id}/roles`, `/inactivar`, `/bloquear`; `GET /{id}/duplicados`, `/{id}/historial` | `ter.tercero.*` |
-| `/ter/terceros/{id}/contactos`, `/direcciones` | `GET`, `POST`, `PUT`, `DELETE` lógico | `ter.tercero.editar` |
+| `/ter/terceros` | `GET` (búsqueda `?q&rol`), `POST`; `GET`, `PUT /{id}`; `POST /{id}/roles`; `DELETE /{id}/roles/{rol}`; `POST /{id}/inactivar`, `/reactivar`, `/bloquear` | `ter.tercero.consultar` (lecturas), `.crear`, `.editar`, `.inactivar`, `.bloquear` |
+| `/ter/terceros/buscar-duplicados`, `/ter/terceros/{id}/duplicados` | `POST`; `GET` | `ter.tercero.crear` |
+| `/ter/terceros/{id}/historial` | `GET` (vista única; cada sección exige además su permiso) | `ter.tercero.consultar` |
 | `/ter/terceros/{id}/condiciones` | `GET`, `PUT` | `ter.tercero.condiciones` |
-| `/ter/unidades` | `GET` (por identificador, cliente), `POST`, `PUT`; `POST /{id}/cambiar-propietario` | `ter.unidad.administrar` |
-| `/cat/conceptos` | `GET` (búsqueda), `POST`, `PUT`; `POST /{id}/desactivar`; `GET /{id}/historial` | `cat.producto.*` |
-| `/cat/categorias`, `/marcas`, `/unidades` | `GET`, `POST`, `PUT` | `cat.producto.administrar` |
-| `/cat/listas-precio`, `/cat/precios` | `GET`, `POST`, `PUT` | `cat.precio.administrar` |
-| `/cat/importaciones` | `POST` (archivo, `simular`), `GET /{id}` | `cat.producto.administrar` |
+| `/ter/terceros/{id}/contactos`, `/direcciones` | `GET`; `POST`; `PUT`, `DELETE` lógico `/{contactoId}` o `/{direccionId}` | `ter.tercero.consultar`; escritura `ter.tercero.editar` |
+| `/ter/clasificaciones` | `GET`, `POST`, `PUT /{id}` | `ter.tercero.consultar`; escritura `ter.tercero.editar` |
+| `/ter/unidades` | `GET` (`?identificador&clienteId`), `POST`; `GET`, `PUT /{id}`; `GET /{id}/propietarios`; `POST /{id}/cambiar-propietario` | `ter.tercero.consultar`; escritura `ter.unidad.administrar` |
+| `/ter/tipos-unidad` | `GET`, `POST`, `PUT /{id}` | `ter.tercero.consultar`; escritura `ter.unidad.administrar` |
+| `/cat/conceptos` | `GET` (búsqueda), `POST`; `GET`, `PUT /{id}`; `POST /{id}/desactivar`, `/reactivar`; `GET /{id}/historial` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
+| `/cat/conceptos/{id}/equivalencias` | `GET`, `POST`; `PUT /{equivalenciaId}` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
+| `/cat/categorias`, `/marcas`, `/unidades`, `/impuestos` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.producto.consultar`; escritura `cat.producto.administrar` |
+| `/cat/listas-precio` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.consultar`; escritura `cat.precio.administrar` |
+| `/cat/precios` | `GET`, `POST`; `POST /cambio-masivo`; `POST /{id}/cancelar` (no hay `PUT`: un precio no se edita, se cancela y se crea otro) | `cat.precio.consultar`; escritura `cat.precio.administrar` |
+| `/cat/margenes-minimos` | `GET`, `PUT` (por concepto o categoría) | `cat.costo.consultar` |
+| `/cat/importaciones` | `POST` (archivo, `simular`); `GET`; `GET /{id}`; `GET /plantilla` | `cat.producto.administrar` |
 | `/aut/vehiculos/marcas`, `/modelos`, `/configuraciones` | `GET` en cascada | `cat.producto.consultar` |
-| `/aut/busqueda` | `GET ?q=&configuracionId=` | `cat.producto.consultar` |
-| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar` |
-| `/aut/aplicaciones`, `/referencias-cruzadas` | `GET`, `POST`, `PUT` | `aut.compatibilidad.revisar` |
-| `/aut/versiones` | `POST` importar, `POST /{id}/activar`, `GET` | `aut.catalogo.importar` |
+| `/aut/tipos-parte`, `/aut/partes-referencia` | `GET` | `cat.producto.consultar` |
+| `/aut/configuraciones/{id}/partes` | `GET` | `cat.producto.consultar` |
+| `/aut/busqueda` | `GET ?q&configuracionId&tipoParteId&marcaId&listaPrecioId&amplia` | `cat.producto.consultar` |
+| `/aut/partes/{conceptoId}/ficha` | `GET` | `cat.producto.consultar`; el precio solo con `cat.precio.consultar` |
+| `/aut/aplicaciones` | `GET`, `POST`; `PUT /{id}`; `POST /{id}/revisar` | `aut.compatibilidad.revisar` |
+| `/aut/referencias-cruzadas`, `/aut/vinculos`, `/aut/numeros-alternos` | `GET`, `POST`, `PUT /{id}` | `aut.compatibilidad.revisar` |
+| `/aut/versiones` | `POST` (paquete, multiparte); `GET`; `GET /{id}`; `POST /{id}/activar`, `/descartar` | `aut.catalogo.importar` |
+| `/aut/unidades/{unidadId}/vehiculo` | `GET`, `PUT` | `ter.unidad.administrar` |
 
 ## 4. Inventarios y compras
 
+INV: rutas construidas (rama `iter/IT-031-inv-servidor`). COM: según SPEC-COM-001 §5.1, sin construir.
+
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/inv/almacenes`, `/ubicaciones` | `GET`, `POST`, `PUT` | `core.sucursal.administrar` |
-| `/inv/saldos` | `GET ?conceptoId=&almacenId=` | `inv.existencia.consultar` |
-| `/inv/movimientos` | `GET` (kardex); `POST` manual | `inv.movimiento.registrar` |
-| `/inv/reservas` | `GET`; `POST /{id}/liberar` | `inv.reserva.liberar` |
-| `/inv/ajustes` | `POST`, `GET`; `POST /{id}/autorizar` | `inv.ajuste.*` |
-| `/inv/conteos` | `POST`, `GET`; `POST /{id}/capturar`, `/cerrar`, `/autorizar` | `inv.conteo.ejecutar`, `inv.ajuste.autorizar` |
-| `/inv/traspasos` | `POST`, `GET`; `POST /{id}/autorizar`, `/enviar`, `/recibir`, `/cerrar` | `inv.traspaso.*` |
-| `/inv/resurtido` | `GET` sugerencia | `inv.existencia.consultar` |
-| `/com/compras` | `POST`, `GET`, `PUT` (borrador) | `com.compra.registrar` |
-| `/com/compras/{id}/recepciones` | `POST`, `GET` | `com.recepcion.registrar` |
-| `/com/devoluciones` | `POST`, `GET` | `com.devolucion.registrar` |
-| `/com/productos-proveedor` | `GET`, `POST`, `PUT` | `com.compra.registrar` |
+| `/inv/almacenes`, `/inv/ubicaciones` | `GET`, `POST`; `GET /{id}` (almacenes); `PUT /{id}`. Sin `DELETE`: se desactivan | Lectura `inv.existencia.consultar`; escritura `core.sucursal.administrar` (lo comprueba el caso de uso; la ruta exige sesión) |
+| `/inv/saldos` | `GET ?conceptoId&almacenId` | `inv.existencia.consultar` |
+| `/inv/movimientos` | `GET` (kardex); `GET /{id}`; `POST` manual | `inv.existencia.consultar`; `inv.movimiento.registrar` |
+| `/inv/aperturas` | `POST` (archivo o líneas); `GET /plantilla` | `inv.movimiento.registrar` |
+| `/inv/reservas` | `GET`; `GET /{id}`; `POST /{id}/liberar` | `inv.existencia.consultar`; `inv.reserva.liberar` |
+| `/inv/negativos` | `GET` | `inv.existencia.consultar` |
+| `/inv/valuacion` | `GET ?almacenId&fecha` | `cat.costo.consultar` (lo comprueba el caso de uso) |
+| `/inv/ajustes` | `GET`, `GET /{id}`, `POST`; `POST /{id}/autorizar`, `/rechazar` | `inv.ajuste.solicitar`; `inv.ajuste.autorizar` |
+| `/inv/conteos` | `GET`, `GET /{id}`, `POST`; `POST /{id}/capturar`, `/cerrar`, `/cancelar`, `/autorizar` | `inv.conteo.ejecutar`; `/autorizar` con `inv.ajuste.autorizar` |
+| `/inv/traspasos` | `GET`, `GET /{id}`, `POST`; `POST /{id}/autorizar`, `/rechazar`, `/enviar`, `/recibir`, `/cerrar` | `inv.traspaso.solicitar` (también `/enviar`), `inv.traspaso.autorizar`, `inv.traspaso.recibir` (también `/cerrar`) |
+| `/inv/productos-almacen` | `GET`, `PUT` (mínimos y máximos) | `inv.movimiento.registrar` |
+| `/inv/resurtido`, `/inv/sin-movimiento` | `GET` | `inv.existencia.consultar` |
+| `/com/productos-proveedor` | `GET`, `POST`; `GET`, `PUT /{id}` | `com.compra.registrar` |
+| `/com/compras` | `POST` (con `recepcionInmediata` opcional), `GET`; `GET /{id}`; `PUT /{id}` solo `registrada` y sin recepciones; `POST /{id}/cancelar`, `/cerrar` (compra parcial que ya no llegará; motivo, sin movimientos) | `com.compra.registrar`; escribir costos exige además `cat.costo.consultar` |
+| `/com/compras/{id}/recepciones` | `POST`, `GET` | `com.recepcion.registrar`; recibir de más, 428 `com.recepcion.autorizar` |
+| `/com/recepciones/{id}` | `GET`; `POST /{id}/corregir` (solo hacia menos; recepción correctiva) | `com.recepcion.registrar`; corregir, además la autorización `com.recepcion.autorizar` |
+| `/com/devoluciones` | `POST`, `GET`; `GET /{id}` | `com.devolucion.registrar` |
+| `/com/costos-historial` | `GET ?proveedorId&conceptoId&desde&hasta` | `cat.costo.consultar` |
 
-Las operaciones de reserva, salida por consumo y entrada por devolución que usan ventas y taller **no** son rutas HTTP: son contratos internos entre módulos. Desde fuera solo se llega a ellas a través de la operación de negocio (confirmar venta, entregar refacción).
+Las operaciones de reserva, salida por consumo y entrada por devolución que usan ventas y taller **no** son rutas HTTP: son contratos internos entre módulos. Desde fuera solo se llega a ellas a través de la operación de negocio (confirmar venta, entregar refacción). Lo mismo vale para las operaciones de dinero: ver §5.
 
 ## 5. Ventas, caja, finanzas y fiscal
 
+Rutas de VEN, POS y FIN según sus contratos (SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 §5.1), sin construir; FIS, según su especificación.
+
+**Todo dinero entra y sale por POS (SC-016, DEC-132).** VEN y FIN no pueden llamar a la caja (VEN nunca llama a POS; FIN nunca llama a VEN ni a POS). Por eso un anticipo se recibe y un abono se registra con `POST /pos/cobros`, y todo reembolso (cancelación o devolución con dinero, devolución de anticipo, reversa de abono) con `POST /pos/reembolsos`. `POST /ven/anticipos` y `POST /fin/abonos` no se construyen: responden 405 `core.ruta.metodo_no_permitido`. Las rutas de VEN y FIN que no mueven dinero de caja (cancelar, devolver a saldo a favor, aplicar un anticipo o un saldo) siguen siendo de su módulo; si la operación sí tiene dinero que devolver, responden 422 `ven.operacion.requiere_caja` con `importeAReembolsar`.
+
 | Recurso | Operaciones | Permiso |
 |---|---|---|
-| `/ven/cotizaciones` | `POST`, `GET`, `PUT`; `POST /{id}/convertir`, `/perder` | `ven.cotizacion.crear` |
-| `/ven/precios/calcular` | `POST` (cliente, líneas) → precio, descuento aplicable, impuestos | `ven.venta.crear` |
-| `/ven/documentos` | `POST` confirmar sin cobro inmediato (a crédito o pendiente de cobro); `GET`; `POST /{id}/cancelar` | `ven.venta.*` |
-| `/ven/devoluciones` | `POST`, `GET` | `ven.devolucion.registrar` |
-| `/ven/anticipos` | `POST`, `GET`; `POST /{id}/devolver` | `ven.anticipo.recibir` |
-| `/pos/cajas` | `GET`, `POST`, `PUT` | `core.sucursal.administrar` |
-| `/pos/turnos` | `POST` abrir; `GET /actual`; `POST /{id}/movimientos`, `/arqueo`, `/corte`, `/reabrir` | `pos.*` |
-| `/pos/ventas-espera` | `POST`, `GET`, `DELETE` | `ven.venta.crear` |
+| `/ven/precios/calcular` | `POST` (cliente, líneas) → precio, descuento elegido, impuestos, faltantes y excepciones por autorizar. Solo lectura: sin idempotencia ni 428 | `ven.venta.crear` o `ven.cotizacion.crear` |
+| `/ven/cotizaciones` | `POST`, `GET`; `GET`, `PUT /{id}` (solo abierta); `POST /{id}/convertir` (preparación sin efecto), `/perder`; `GET /{id}/pdf`. Sin `DELETE` | `ven.cotizacion.crear`; convertir, `ven.venta.crear` |
+| `/ven/documentos` | `POST` confirmar sin cobro inmediato (a crédito o pendiente de cobro); `GET`; `GET /{id}`; `POST /{id}/cancelar` (sin dinero de caja); `POST /{id}/aplicar-saldo-favor`. `PUT`, `PATCH` y `DELETE`: 405 | `ven.venta.crear` o `rep.ventas.consultar` (lecturas); cancelar, `ven.venta.cancelar` más la autorización `ven.cancelacion.autorizar` |
+| `/ven/reglas-descuento` | `GET`, `POST`; `GET`, `PUT /{id}` | `cat.precio.administrar` |
+| `/ven/devoluciones` | `POST` (sin dinero de caja); `POST /calcular` (solo lectura); `GET`; `GET /{id}` | `ven.devolucion.registrar` más la autorización `ven.devolucion.autorizar` y, fuera de plazo, `ven.devolucion.autorizar_fuera_de_plazo` |
+| `/ven/anticipos` | `GET ?clienteId&conSaldo`; `GET /{id}`; `POST /{id}/aplicar`; `POST /{id}/devolver` (solo a saldo a favor). Recibirlo es `POST /pos/cobros` | `ven.anticipo.recibir`; devolver, además la autorización `ven.anticipo.autorizar` |
+| `/pos/cajas` | `GET`, `GET /{id}`, `POST`, `PUT /{id}` | `core.sucursal.administrar`; la lectura también con `pos.turno.abrir` |
+| `/pos/turnos` | `POST` abrir; `GET`; `GET /actual`, `GET /{id}`; `POST /{id}/movimientos`, `GET /{id}/movimientos`; `POST /{id}/arqueo`, `/corte`, `/reabrir` | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar` (428 `pos.corte.autorizar_diferencia`), `pos.turno.reabrir` |
+| `/pos/ventas-espera` | `POST`, `GET`; `GET /{id}`; `DELETE /{id}` (recupera y elimina) | `ven.venta.crear` |
 | `/pos/pendientes-cobro` | `GET` | `pos.cobro.registrar` |
 | `/pos/ventas` | `POST` venta de mostrador con cobro; POS orquesta la confirmación de VEN y el pago en una transacción | `ven.venta.crear` y `pos.cobro.registrar` |
-| `/pos/cobros` | `POST` (documento ya confirmado, pagos) | `pos.cobro.registrar` |
-| `/pos/reembolsos` | `POST` cancelación o devolución con dinero que devolver; POS orquesta a VEN | `pos.cobro.registrar` más autorización |
-| `/fin/creditos/{terceroId}` | `GET`, `PUT` | `fin.credito.administrar` |
-| `/fin/por-cobrar` | `GET`; `GET /estado-cuenta/{terceroId}` | `fin.credito.administrar` o propio de caja |
-| `/fin/abonos` | `POST`, `GET` | `fin.abono.registrar` |
+| `/pos/cobros` | `POST` cobro de un documento ya confirmado: `documentoTipo` `ven.documento`, `fin.abono` (abono) o, en E2, `ven.anticipo` | `pos.cobro.registrar`; abono, además `fin.abono.registrar`; anticipo, además `ven.anticipo.recibir` |
+| `/pos/reembolsos` | `POST` con `tipo` `cancelacion`, `devolucion`, `anticipo` o `abono`; `GET /pagos-reembolsables`. POS orquesta a VEN o a FIN | `pos.cobro.registrar`, el permiso de la operación (`ven.venta.cancelar`, `ven.devolucion.registrar`, `ven.anticipo.recibir`, `fin.abono.registrar`) y su autorización (`fin.abono.autorizar_reversa` para el abono) |
+| `/pos/pagos/{pagoId}` | `GET` (recuperar una respuesta perdida; solo pagos del propio turno) | `pos.cobro.registrar` |
+| `/pos/comprobantes/{documentoId}` | `GET ?copia&formato` | `pos.cobro.registrar` |
+| `/fin/creditos/{terceroId}` | `GET`, `PUT` (la primera vez crea) | `fin.credito.administrar` |
+| `/fin/por-cobrar` | `GET`; `GET /{id}`; `GET /estado-cuenta/{terceroId}` | `fin.credito.administrar` o `fin.abono.registrar` (con `terceroId` obligatorio) |
+| `/fin/abonos` | `GET`; `GET /{id}`. Registrarlo es `POST /pos/cobros`; `POST`: 405 | `fin.abono.registrar` |
+| `/fin/saldos-favor` | `GET ?terceroId&conSaldo` (`terceroId` obligatorio). Sin ruta de escritura | `fin.abono.registrar` |
 | `/fis/receptores/{terceroId}` | `GET`, `PUT` | `fis.factura.emitir` |
 | `/fis/comprobantes` | `POST` (documentoId); `GET`; `POST /{id}/cancelar`; `GET /{id}/pdf`, `/xml` | `fis.factura.*` |
 | `/fis/globales` | `POST` (periodo), `GET` | `fis.global.emitir` |
 | `/fis/cola` | `GET` | `fis.factura.emitir` |
 
+Toda escritura de VEN, POS, FIN y COM acepta `Idempotency-Key` y, además, lleva un identificador que genera la terminal (UUID versión 7: `documentoId`, `lineaId`, `pagoId`, `cancelacionId`, `devolucionId`, `anticipoId`, `aplicacionId`, `abonoId`, `compraId`, `recepcionId`…), que es la llave primaria de su fila. Un identificador ya usado responde 409 con el registro existente, sea cual sea la clave. La respuesta guardada por la clave dura 24 horas; el 409 por identificador no caduca (SC-015).
+
 ### Contrato: venta de mostrador con cobro — `POST /api/v1/pos/ventas`
 
-La misma estructura, sin `pagos`, se usa en `POST /api/v1/ven/documentos` para confirmar un documento a crédito o pendiente de cobro.
+El cuerpo es el de `POST /api/v1/ven/documentos` más `pagos`. **La terminal nunca manda precio ni descuento:** el servidor calcula siempre (SPEC-VEN-001 §5 y §10); la terminal manda `totalEsperado`, el total que vio el cliente. Si no coincide con el calculado, 422 `ven.calculo.desactualizado` con el cálculo, y la terminal vuelve a pedir confirmación con otra clave (SC-015, DEC-131). La terminal genera `documentoId` y un `lineaId` por línea (UUID versión 7) y los guarda en su diario antes de enviar.
 
 ```json
 {
+  "documentoId": "0193…",
   "clienteId": "8a1f…",
   "cotizacionId": null,
   "lineas": [
     {
+      "lineaId": "0193…",
       "conceptoId": "c0de…",
       "cantidad": 2,
-      "precioUnitario": 850.00,
-      "descuento": { "tipo": "cliente", "porcentaje": 8.0 },
-      "autorizacionId": null
+      "almacenId": null,
+      "faltante": null,
+      "autorizacionIds": []
     }
   ],
+  "totalEsperado": 1814.24,
   "pagos": [
-    { "formaPagoId": "efectivo", "importe": 2000.00 },
-    { "formaPagoId": "tarjeta", "importe": 0.00, "referencia": null }
+    { "pagoId": "0193…", "formaPagoId": "efectivo", "importe": 2000.00 }
   ],
   "aCredito": false
 }
 ```
 
-Validaciones: cliente activo; conceptos activos; el precio y el descuento enviados coinciden con el cálculo del servidor o traen `autorizacionId` válido (BR-VEN-004 a BR-VEN-006); existencia disponible por línea o decisión de faltante (BR-VEN-003); turno abierto (BR-POS-001); suma de pagos igual al total, salvo crédito (BR-FIN-002).
+Una línea trae `precioManual` o `descuentoManual` (nunca los dos, BR-VEN-004) solo si el vendedor los cambió a mano, con su permiso y, si pasan de su límite, con la `autorizacionId` de cada excepción (descuento, precio y margen). `faltante` vale `venderDisponible`, `quitar` o `autorizarNegativo`. `formaPagoId` es la clave de la forma en el catálogo `formas-pago`. Un pago en efectivo puede ser mayor que lo que falta (el cambio sale solo del efectivo); uno electrónico lleva `referencia` (por ejemplo `{ "pagoId": "0193…", "formaPagoId": "tarjeta", "importe": 500.00, "referencia": "A12345" }`) y nunca genera cambio.
 
-Respuesta 201:
+Validaciones: turno abierto del usuario de la sesión (BR-POS-001); cliente activo, con rol de cliente y no bloqueado (`ven.cliente.bloqueado`); conceptos activos; el total calculado por el servidor igual a `totalEsperado`; existencia disponible por línea o decisión de faltante (BR-VEN-003); referencia en los pagos electrónicos (BR-POS-002); la suma de los pagos cubre el total salvo crédito (`ven.documento.pagos_distintos_del_total`).
+
+Respuesta 201, con `Location: /api/v1/ven/documentos/{id}`:
 
 ```json
 {
   "id": "5b7e…",
   "folio": "A-000123",
   "estado": "confirmado",
+  "moneda": "MXN",
+  "preciosConImpuesto": false,
   "subtotal": 1564.00,
+  "descuentoTotal": 0.00,
   "impuestos": 250.24,
   "total": 1814.24,
+  "aCredito": false,
+  "importeACredito": 0.00,
+  "importePagado": 1814.24,
   "cambio": 185.76,
+  "saldoPorPagar": 0.00,
+  "lineas": [{ "lineaId": "0193…", "cantidad": 2, "importe": 1814.24 }],
+  "pagos": [{ "pagoId": "0193…", "formaPagoId": "efectivo", "importe": 2000.00, "cambio": 185.76 }],
+  "turnoId": "7d2c…",
   "version": 1
 }
 ```
 
-Errores: 422 con `BR-VEN-003` (faltante sin decidir, con las líneas afectadas), 428 (requiere autorización), 422 con `BR-POS-001`.
+Errores: 409 `ven.documento.ya_confirmado` (con `documentoId` y `folio`); 422 `ven.calculo.desactualizado`; 422 `BR-VEN-003` (faltante sin decidir, con las líneas afectadas); 422 `BR-INV-006`; 422 `BR-POS-001`, `BR-POS-002`; 428 (requiere autorización, de una en una); 422 `core.autorizacion.no_valida`. Si se pierde la respuesta: la misma clave y el mismo cuerpo devuelven el mismo 201; sin la clave, `GET /api/v1/ven/documentos/{documentoId}` (200: se confirmó; 404: no).
 
 ## 6. CRM y taller
 
@@ -326,7 +373,9 @@ Los eventos tienen el mismo sobre y un cuerpo por tipo.
 }
 ```
 
-Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|liberada|consumida`, `com.recepcion.registrada`, `ven.cotizacion.creada|convertida|vencida|perdida`, `ven.documento.confirmado|cancelado|pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|devuelto`, `pos.pago.registrado`, `pos.turno.cerrado`, `fin.abono.registrado`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
+Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `com.compra.registrada`, `com.recepcion.registrada`, `com.devolucion.registrada`, `ven.cotizacion.creada|convertida|vencida|perdida`, `ven.documento.confirmado|cancelado|pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|devuelto`, `pos.turno.abierto|cerrado`, `pos.pago.registrado|devuelto`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
+
+Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 y SPEC-COM-001. No tienen evento la cancelación, el cierre ni la corrección de una compra, ni la reapertura, los movimientos y los arqueos de caja (quedan en bitácora).
 
 ## 8. Reportes
 
