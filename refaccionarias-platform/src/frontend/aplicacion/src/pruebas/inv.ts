@@ -1,0 +1,56 @@
+import { HttpTestingController } from '@angular/common/http/testing';
+import { API } from './aplicacion';
+import { pagina } from './ter-cat';
+
+/** Datos de prueba compartidos por las pantallas de INV (IT-030). Son inventados: ningún dato del negocio. */
+export const INV = `${API}/inv`;
+
+export const ALMACEN_A = {
+  id: 'al-1',
+  clave: 'AL1',
+  nombre: 'Almacén de prueba uno',
+  tipo: 'vendible',
+  activo: true,
+  version: 2,
+};
+export const ALMACEN_B = {
+  id: 'al-2',
+  clave: 'AL2',
+  nombre: 'Almacén de prueba dos',
+  tipo: 'noVendible',
+  activo: true,
+  version: 1,
+};
+
+/** Responde la lectura de almacenes que hacen los selectores y las tablas que solo traen el `almacenId`. */
+export function responderAlmacenes(
+  ctl: HttpTestingController,
+  almacenes: object[] = [ALMACEN_A, ALMACEN_B],
+): void {
+  ctl.expectOne(`${INV}/almacenes?pagina=1&tamano=200`).flush(pagina(almacenes, 200));
+}
+
+export const SALDO_A = {
+  conceptoId: 'c-1',
+  codigo: 'COD-001',
+  nombre: 'Concepto de prueba uno',
+  almacenId: 'al-1',
+  existencia: 10,
+  reservado: 3,
+  disponible: 7,
+  enTransito: 2,
+  costoPromedio: 12.3456,
+  ultimoMovimientoId: 'mv-1',
+};
+
+export const PERMISOS_DE_INV = [
+  'inv.existencia.consultar',
+  'inv.movimiento.registrar',
+  'inv.reserva.liberar',
+  'inv.conteo.ejecutar',
+  'inv.ajuste.solicitar',
+  'inv.ajuste.autorizar',
+  'inv.traspaso.solicitar',
+  'inv.traspaso.autorizar',
+  'inv.traspaso.recibir',
+];

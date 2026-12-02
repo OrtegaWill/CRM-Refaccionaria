@@ -1,4 +1,5 @@
 import { Router, Routes } from '@angular/router';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import { PERMISOS_CAT, PERMISOS_TER } from './permisos';
@@ -8,6 +9,8 @@ export interface DatosDeSubseccion {
   readonly ruta: string;
   readonly titulo: string;
   readonly permiso: string;
+  /** IT-030: si viene, decide en lugar del permiso simple (por ejemplo, cualquiera de varios). */
+  readonly condicion?: (permisos: readonly PermisoConcedido[]) => boolean;
 }
 
 const seccion = (id: string) => DATOS_SECCIONES.find((s) => s.id === id) as DatosSeccion;

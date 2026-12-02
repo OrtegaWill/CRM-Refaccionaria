@@ -1,0 +1,62 @@
+import { Route, Router, Routes } from '@angular/router';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
+import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
+import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
+import type { DatosDeSubseccion } from '../ter-cat/rutas';
+import { PERMISOS_INV as P, con, cualquiera, todos } from './permisos';
+
+type Condicion = (permisos: readonly PermisoConcedido[]) => boolean;
+
+const seccion = DATOS_SECCIONES.find((s) => s.id === 'existencias') as DatosSeccion;
+const aSeccion = (router: Router) => router.parseUrl('/existencias');
+const cargarSeccion = () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones);
+
+interface Pantalla {
+  readonly ruta: string;
+  readonly titulo: string;
+  readonly permiso: string;
+  readonly condicion: Condicion;
+  readonly cargar: () => Promise<unknown>;
+}
+
+/** Las pantallas de INV con el permiso que las habilita (IT-030). Lo que revela costos pide `cat.costo.consultar`. */
+const PANTALLAS: readonly Pantalla[] = [
+  {
+    ruta: 'almacenes',
+    titulo: 'Almacenes',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./almacenes').then((m) => m.Almacenes),
+  },
+];
+
+const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS.map((p) => ({
+  ruta: p.ruta,
+  titulo: p.titulo,
+  permiso: p.permiso,
+  condicion: p.condicion,
+}));
+
+const hija = (p: Pantalla): Route => ({
+  path: p.ruta,
+  title: p.titulo,
+  canActivate: [guardiaDeCondicion(p.condicion, 'inv', aSeccion)],
+  loadComponent: p.cargar as Route['loadComponent'],
+});
+
+/**
+ * Rutas de INV (IT-030), detrás de la bandera `inv`: apagada, `canMatch` falla y `/existencias` sigue siendo la
+ * pantalla pendiente de siempre. La sección pide además que el tipo de esta PC admita el módulo (`modulosDeLaPc`,
+ * IT-029 C4): lo decide `guardiaDeSeccion`. Cada subsección lleva su permiso.
+ */
+export const rutasInv: Routes = [
+  {
+    path: 'existencias',
+    title: 'Existencias',
+    canMatch: [coincideConBandera('inv')],
+    canActivate: [guardiaDeSeccion(seccion)],
+    loadComponent: cargarSeccion,
+    data: { titulo: 'Existencias', subsecciones: SUBSECCIONES, raiz: '/existencias' },
+    children: [...PANTALLAS.map(hija)],
+  },
+];
