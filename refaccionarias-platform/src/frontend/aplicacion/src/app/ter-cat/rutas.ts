@@ -1,7 +1,9 @@
 import { Router, Routes } from '@angular/router';
+import type { Banderas } from '@nucleo/configuracion/entorno';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
+import { HIJAS_AUT, SUBSECCIONES_AUT } from '../automotriz/rutas';
 import { PERMISOS_CAT, PERMISOS_TER } from './permisos';
 
 /** Una subsección de `/clientes` o `/catalogo`: su ruta, su título y el permiso que la habilita. */
@@ -11,6 +13,8 @@ export interface DatosDeSubseccion {
   readonly permiso: string;
   /** IT-030: si viene, decide en lugar del permiso simple (por ejemplo, cualquiera de varios). */
   readonly condicion?: (permisos: readonly PermisoConcedido[]) => boolean;
+  /** IT-032: si viene, la subsección solo existe con esa bandera encendida. */
+  readonly bandera?: keyof Banderas;
 }
 
 const seccion = (id: string) => DATOS_SECCIONES.find((s) => s.id === id) as DatosSeccion;
@@ -30,6 +34,8 @@ const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
   { ruta: 'listas', titulo: 'Listas de precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'precios', titulo: 'Precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_CAT.administrarConceptos },
+  // IT-032: las de AUT, solo con la bandera `aut`.
+  ...SUBSECCIONES_AUT,
 ];
 
 const aSeccion = (ruta: string) => (router: Router) => router.parseUrl(ruta);
@@ -139,6 +145,7 @@ export const rutasTerCat: Routes = [
         ],
         loadComponent: () => import('../catalogo/importacion').then((m) => m.Importacion),
       },
+      ...HIJAS_AUT,
     ],
   },
 ];

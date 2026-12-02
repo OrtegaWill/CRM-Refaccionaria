@@ -280,6 +280,9 @@ export interface Vinculo {
   readonly id: string;
   readonly conceptoId: string;
   readonly parteReferenciaId: string;
+  /** Por confirmar: §5.1 no los nombra. Si el servidor los manda, la pantalla los muestra; si no, muestra el identificador. */
+  readonly concepto?: { readonly codigo: string; readonly nombre: string };
+  readonly parte?: { readonly numero: string; readonly descripcion: string | null };
   readonly tipoOpcion: TipoOpcion;
   readonly activo: boolean;
   readonly version: number;
