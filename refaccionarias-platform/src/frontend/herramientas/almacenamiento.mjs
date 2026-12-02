@@ -32,6 +32,11 @@ export const EXCEPCIONES_POR_API = [
     ruta: /^bibliotecas\/nucleo\/pos\/diario-de-cobro\.ts$/,
     apis: ['localStorage', 'sessionStorage'],
   },
+  // El arranque común de las pruebas solo vacía el almacenamiento entre una prueba y otra; no guarda nada (no entra en la compilación).
+  {
+    ruta: /^aplicacion\/src\/pruebas\/arranque\.ts$/,
+    apis: ['localStorage', 'sessionStorage'],
+  },
 ];
 
 function quitarComentarios(texto) {
