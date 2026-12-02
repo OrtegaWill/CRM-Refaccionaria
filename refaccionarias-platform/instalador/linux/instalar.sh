@@ -141,6 +141,12 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   MODO=igual
 else MODO=actualizar; fi
 
+# DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
+# Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
+if [ "$MODO" = nueva ]; then
+  [[ "$SUC_CODIGO" =~ ^[A-Za-z0-9]{1,7}$ ]] || die "--sucursal-codigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva)."
+fi
+
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
 if [ -n "$RESP_DESTINO" ]; then
   [ -d "$RESP_DESTINO" ] || die "--respaldo-destino: $RESP_DESTINO no existe. Monte primero el disco o el recurso de red."

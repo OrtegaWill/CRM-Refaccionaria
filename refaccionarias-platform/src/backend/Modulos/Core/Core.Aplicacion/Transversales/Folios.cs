@@ -11,7 +11,7 @@ namespace Plataforma.Core.Aplicacion.Transversales;
 /// la transacción del documento: dos documentos de la misma sucursal y serie se asignan uno tras otro, y si la transacción se revierte el
 /// número no se consume (no hay huecos generados por el sistema).
 /// </summary>
-public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql sql) : IFolios
+public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql sql, SeriesDeSucursal seriesDeSucursal) : IFolios
 {
     public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
     {
@@ -21,24 +21,34 @@ public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql s
             throw new InvalidOperationException("Un folio se asigna dentro de la transacción del documento (SPEC-CORE-002 §6.2).");
         }
 
-        var series = await sql.ListarAsync(
-            "SELECT id, prefijo, siguiente, longitud, activa FROM core_serie_folio WHERE sucursal_id = @s AND tipo_documento = @t FOR UPDATE",
-            l => (Id: l.GetGuid(0), Prefijo: l.GetString(1), Siguiente: l.GetInt64(2), Longitud: l.GetInt32(3), Activa: l.GetBoolean(4)),
-            cancelacion,
-            ("@s", sucursalId),
-            ("@t", tipoDocumento));
+        var series = await LeerAsync(sucursalId, tipoDocumento, cancelacion);
+        if (series.Count == 0 && SeriesDeFolio.SeCreaSola(tipoDocumento))
+        {
+            // Los documentos internos de INV no esperan a que alguien configure la sucursal: la serie que falta se crea con la regla del prefijo (DEC-143).
+            _ = await seriesDeSucursal.CompletarAsync(sucursalId, t => t == tipoDocumento, cancelacion);
+            series = await LeerAsync(sucursalId, tipoDocumento, cancelacion);
+        }
+
         if (series is not [{ Activa: true } s])
         {
             return Resultado.Fallo<FolioAsignado>(ErroresTransversales.SerieNoDisponible(tipoDocumento));
         }
 
-        _ = await sql.EjecutarAsync("UPDATE core_serie_folio SET siguiente = siguiente + 1 WHERE id = @id", cancelacion, ("@id", s.Id));
+        _ = await sql.EjecutarAsync("UPDATE core_serie_folio SET siguiente = siguiente + 1, folios_emitidos = folios_emitidos + 1 WHERE id = @id", cancelacion, ("@id", s.Id));
         var texto = s.Prefijo + s.Siguiente.ToString(System.Globalization.CultureInfo.InvariantCulture).PadLeft(s.Longitud, '0');
         return Resultado.Correcto(new FolioAsignado(s.Prefijo, s.Siguiente, texto));
     }
+
+    private Task<IReadOnlyList<(Guid Id, string Prefijo, long Siguiente, int Longitud, bool Activa)>> LeerAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion) =>
+        sql.ListarAsync(
+            "SELECT id, prefijo, siguiente, longitud, activa FROM core_serie_folio WHERE sucursal_id = @s AND tipo_documento = @t FOR UPDATE",
+            l => (Id: l.GetGuid(0), Prefijo: l.GetString(1), Siguiente: l.GetInt64(2), Longitud: l.GetInt32(3), Activa: l.GetBoolean(4)),
+            cancelacion,
+            ("@s", sucursalId),
+            ("@t", tipoDocumento));
 }
 
-public sealed record SerieDto(Guid Id, Guid SucursalId, string TipoDocumento, string Prefijo, long Siguiente, int Longitud, bool Activa, int Version);
+public sealed record SerieDto(Guid Id, Guid SucursalId, string TipoDocumento, string Prefijo, long Siguiente, int Longitud, bool Activa, int Version, long FoliosEmitidos = 0);
 
 public sealed record DatosDeSerieNueva(string? TipoDocumento, string? Prefijo, long? Siguiente, int? Longitud);
 
@@ -48,10 +58,10 @@ public sealed record CambioDeSerie(string? Prefijo, int? Longitud, bool? Activa,
 public sealed class AdministrarSeries(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora)
 {
-    private const string Columnas = "id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, activa, version";
+    private const string Columnas = "id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, activa, version, folios_emitidos";
 
     private static SerieDto Mapa(System.Data.Common.DbDataReader l) =>
-        new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetInt64(4), l.GetInt32(5), l.GetBoolean(6), l.GetInt32(7));
+        new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetInt64(4), l.GetInt32(5), l.GetBoolean(6), l.GetInt32(7), l.GetInt64(8));
 
     public async Task<PaginaDeDatos<SerieDto>> ListarAsync(string? tipoDocumento, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
@@ -84,9 +94,9 @@ public sealed class AdministrarSeries(
                 }
 
                 var prefijo = datos.Prefijo?.Trim() ?? string.Empty;
-                if (prefijo.Length > 10)
+                if (SeriesDeFolio.MotivoDeRechazo(prefijo) is { } motivoDelPrefijo)
                 {
-                    errores.Add(new DetalleError("prefijo", "Máximo 10 caracteres."));
+                    errores.Add(new DetalleError("prefijo", motivoDelPrefijo));
                 }
 
                 if (datos.Siguiente is null or < 1)
@@ -105,12 +115,18 @@ public sealed class AdministrarSeries(
                 }
 
                 var sesion = contexto.SesionRequerida;
+                await BloquearEmpresaAsync(sesion.EmpresaId, ct);
+                if (await PrefijoDeOtraAsync(sesion.EmpresaId, prefijo, null, ct))
+                {
+                    return Resultado.Fallo<SerieDto>(ErroresTransversales.SeriePrefijoRepetido());
+                }
+
                 var id = identificadores.Nuevo();
                 try
                 {
                     _ = await sql.EjecutarAsync(
-                        "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, activa, creado_en, creado_por, dispositivo_id, version) "
-                        + "VALUES (@id, @e, @s, @t, @p, @sig, @l, 1, @ahora, @u, @d, 1)",
+                        "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, folios_emitidos, activa, creado_en, creado_por, dispositivo_id, version) "
+                        + "VALUES (@id, @e, @s, @t, @p, @sig, @l, 0, 1, @ahora, @u, @d, 1)",
                         ct,
                         ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", tipo), ("@p", prefijo), ("@sig", datos.Siguiente), ("@l", datos.Longitud),
                         ("@ahora", reloj.Ahora), ("@u", sesion.UsuarioId), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
@@ -120,7 +136,7 @@ public sealed class AdministrarSeries(
                     return Resultado.Fallo<SerieDto>(ErroresTransversales.SerieRepetida());
                 }
 
-                var creada = new SerieDto(id, sesion.SucursalId, tipo, prefijo, datos.Siguiente!.Value, datos.Longitud!.Value, true, 1);
+                var creada = new SerieDto(id, sesion.SucursalId, tipo, prefijo, datos.Siguiente!.Value, datos.Longitud!.Value, true, 1, 0);
                 await bitacora.RegistrarAsync(new EntradaDeBitacora("serie", id, "alta", null, Valores(creada)), ct);
                 return Resultado.Correcto(creada);
             },
@@ -147,9 +163,11 @@ public sealed class AdministrarSeries(
                 }
 
                 var errores = new List<DetalleError>();
-                if (cambio.Prefijo is { Length: > 10 })
+                var cambiaPrefijo = cambio.Prefijo is not null && cambio.Prefijo.Trim() != actual.Prefijo;
+                var cambiaLongitud = cambio.Longitud is { } l && l != actual.Longitud;
+                if (cambiaPrefijo && SeriesDeFolio.MotivoDeRechazo(cambio.Prefijo) is { } motivoDelPrefijo)
                 {
-                    errores.Add(new DetalleError("prefijo", "Máximo 10 caracteres."));
+                    errores.Add(new DetalleError("prefijo", motivoDelPrefijo));
                 }
 
                 if (cambio.Longitud is < 1 or > 18)
@@ -160,6 +178,21 @@ public sealed class AdministrarSeries(
                 if (errores.Count > 0)
                 {
                     return Resultado.Fallo<SerieDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                // DEC-143: después del primer folio el prefijo y la longitud no cambian; antes, se pueden corregir.
+                if ((cambiaPrefijo || cambiaLongitud) && actual.FoliosEmitidos > 0)
+                {
+                    return Resultado.Fallo<SerieDto>(ErroresTransversales.SerieConFolios());
+                }
+
+                if (cambiaPrefijo)
+                {
+                    await BloquearEmpresaAsync(sesion.EmpresaId, ct);
+                    if (await PrefijoDeOtraAsync(sesion.EmpresaId, cambio.Prefijo!.Trim(), id, ct))
+                    {
+                        return Resultado.Fallo<SerieDto>(ErroresTransversales.SeriePrefijoRepetido());
+                    }
                 }
 
                 if (cambio.Siguiente is { } siguiente && siguiente <= actual.Siguiente)
@@ -184,6 +217,13 @@ public sealed class AdministrarSeries(
             },
             cancelacion);
     }
+
+    private async Task BloquearEmpresaAsync(Guid empresaId, CancellationToken ct) =>
+        _ = await sql.ListarAsync("SELECT id FROM core_empresa WHERE id = @e FOR UPDATE", l => l.GetGuid(0), ct, ("@e", empresaId));
+
+    private async Task<bool> PrefijoDeOtraAsync(Guid empresaId, string prefijo, Guid? exceptoId, CancellationToken ct) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_serie_folio WHERE empresa_id = @e AND prefijo = @p AND (@x IS NULL OR id <> @x)", ct, ("@e", empresaId), ("@p", prefijo), ("@x", exceptoId)) > 0;
 
     private static Dictionary<string, object?> Valores(SerieDto s) => new()
     {

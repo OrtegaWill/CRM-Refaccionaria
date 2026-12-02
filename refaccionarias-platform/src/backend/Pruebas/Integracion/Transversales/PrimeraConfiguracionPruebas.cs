@@ -69,11 +69,11 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
 
         Assert.True(salida == 0, errores);
         Assert.Contains("Migraciones al día", texto, StringComparison.Ordinal);
-        Assert.Equal("7", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
+        Assert.Equal("9", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
         Assert.Equal("3", await EscalarAsync(cadena, "SELECT COUNT(*) FROM syn_migracion"));
         var otraVez = await CorrerAsync(cadena, "migrar");
         Assert.Equal(0, otraVez.Salida);
-        Assert.Equal("7", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
+        Assert.Equal("9", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
         Assert.Equal(ComandosDelServidor.UsoIncorrecto, (await CorrerAsync(cadena, "migrar", "--algo", "x")).Salida);
     }
 
@@ -153,6 +153,94 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Contains("No se configuró", errores, StringComparison.Ordinal);
         Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_organizacion"));
         Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_usuario"));
+    }
+
+    private static string[] ConCodigo(string codigo, string nombre = "Sucursal Uno")
+    {
+        var copia = Parametros.ToArray();
+        copia[Array.IndexOf(copia, "S1")] = codigo;
+        copia[Array.IndexOf(copia, "Sucursal Uno")] = nombre;
+        return copia;
+    }
+
+    private static readonly string[] PrefijosDeS1 = ["S1V-", "S1C-", "S1D-", "S1B-", "S1K-", "S1O-", "S1R-", "S1E-", "S1A-", "S1N-", "S1J-", "S1T-"];
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_1_dos_sucursales_nunca_imprimen_el_mismo_folio_S1_y_S11()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        Assert.Equal(0, (await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S1")])).Salida);
+        Assert.Equal(0, (await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S11", "Sucursal Once")])).Salida);
+
+        Assert.Equal("24", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("24", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
+        Assert.Equal(string.Join(',', PrefijosDeS1.Order(StringComparer.Ordinal)), await EscalarAsync(cadena,
+            "SELECT GROUP_CONCAT(s.prefijo ORDER BY s.prefijo SEPARATOR ',') FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1'"));
+        // Literales del contrato: código de sucursal, letra del documento, guion y número de 6 cifras.
+        Assert.Equal("S1V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1' AND s.tipo_documento = 'ven.documento'"));
+        Assert.Equal("S11V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S11' AND s.tipo_documento = 'ven.documento'"));
+        Assert.Equal(
+            "ven.documento,ven.cotizacion,ven.devolucion,ven.anticipo,pos.corte,com.compra,com.recepcion,com.devolucion,fin.abono,inv.conteo,inv.ajuste,inv.traspaso",
+            await EscalarAsync(cadena, "SELECT GROUP_CONCAT(s.tipo_documento ORDER BY FIND_IN_SET(RIGHT(s.prefijo, 2), 'V-,C-,D-,B-,K-,O-,R-,E-,A-,N-,J-,T-') SEPARATOR ',') FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1' AND FIND_IN_SET(RIGHT(s.prefijo, 2), 'V-,C-,D-,B-,K-,O-,R-,E-,A-,N-,J-,T-') > 0"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_2_actualizar_una_instalacion_anterior_crea_las_que_faltan_sin_renumerar_aunque_el_codigo_sea_largo_o_haya_series_a_mano()
+    {
+        var cadena = await BaseMigradaAsync();
+        _ = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S1")]);
+        // La instalación anterior: código largo (hoy no se admite uno nuevo así), sin las series, y una hecha a mano que ya entregó folios.
+        _ = await EscalarAsync(cadena, "DELETE FROM core_serie_folio");
+        _ = await EscalarAsync(cadena, "UPDATE core_sucursal SET codigo = 'SUCURSALMUYLARGA'");
+        _ = await EscalarAsync(cadena,
+            "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, folios_emitidos, activa, creado_en, version) "
+            + "SELECT UUID_TO_BIN(UUID()), empresa_id, id, 'ven.documento', 'MAN-', 50, 4, 49, 1, UTC_TIMESTAMP(3), 1 FROM core_sucursal");
+
+        var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSALMUYLARGA")]);
+
+        Assert.True(salida == 0, errores);
+        Assert.Equal("12", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("MAN-|50|4|49", await EscalarAsync(cadena, "SELECT CONCAT_WS('|', prefijo, siguiente, longitud, folios_emitidos) FROM core_serie_folio WHERE tipo_documento = 'ven.documento'"));
+        Assert.Equal("12", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
+        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE CHAR_LENGTH(prefijo) > 10 OR prefijo NOT REGEXP '-$' OR prefijo REGEXP '[0-9]$'"));
+        Assert.Equal("1", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.cotizacion' AND prefijo REGEXP '^SUCUR..C-$'"));
+        // Repetir no cambia nada.
+        Assert.Equal(ComandosDelServidor.YaConfigurado, (await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSALMUYLARGA")])).Salida);
+        Assert.Equal("12", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_2_un_prefijo_que_el_administrador_ya_uso_en_otra_serie_no_hace_fallar_la_actualizacion()
+    {
+        var cadena = await BaseMigradaAsync();
+        _ = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S1")]);
+        _ = await EscalarAsync(cadena, "DELETE FROM core_serie_folio");
+        _ = await EscalarAsync(cadena,
+            "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, folios_emitidos, activa, creado_en, version) "
+            + "SELECT UUID_TO_BIN(UUID()), empresa_id, id, 'otro.documento', 'S1V-', 1, 6, 0, 1, UTC_TIMESTAMP(3), 1 FROM core_sucursal");
+
+        var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("S1")]);
+
+        Assert.True(salida == 0, errores);
+        Assert.Equal("13", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal("13", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
+        Assert.Equal("S1V-", await EscalarAsync(cadena, "SELECT prefijo FROM core_serie_folio WHERE tipo_documento = 'otro.documento'"));
+        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.documento' AND prefijo = 'S1V-'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_4_un_codigo_de_sucursal_nuevo_de_mas_de_7_caracteres_se_rechaza_y_no_deja_nada()
+    {
+        var cadena = await BaseMigradaAsync();
+
+        var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSAL")]);
+
+        Assert.Equal(ComandosDelServidor.Rechazado, salida);
+        Assert.Contains("codigo", errores, StringComparison.Ordinal);
+        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_sucursal"));
+        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
+        Assert.Equal(ComandosDelServidor.Correcto, (await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURS7")])).Salida);
     }
 
     [Fact]

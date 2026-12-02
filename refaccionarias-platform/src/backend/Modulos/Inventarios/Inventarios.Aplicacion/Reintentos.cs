@@ -59,32 +59,16 @@ public static class Reintento
     }
 }
 
-/// <summary>Folios de los documentos internos de INV (conteo, ajuste y traspaso). La serie se crea sola en el primer uso de cada sucursal, con un prefijo técnico, y nunca toca una que el administrador ya configuró.</summary>
-public sealed class FoliosDeInventarios(ComandosSql sql, IFolios folios, IGeneradorIdentificador identificadores, IReloj reloj)
+/// <summary>
+/// Folios de los documentos internos de INV (conteo, ajuste y traspaso). La serie que falte la crea <c>IFolios</c> con la regla del prefijo de CORE
+/// (código de sucursal, letra y guion; DEC-143): INV no lee ni escribe tablas de CORE.
+/// </summary>
+public sealed class FoliosDeInventarios(IFolios folios)
 {
     public const string Conteo = "inv.conteo";
     public const string Ajuste = "inv.ajuste";
     public const string Traspaso = "inv.traspaso";
 
-    private static string? PrefijoInicial(string tipo) => tipo switch
-    {
-        Conteo => "CNT-",
-        Ajuste => "AJU-",
-        Traspaso => "TRP-",
-        _ => null,
-    };
-
-    public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
-    {
-        // Solo documentos internos de INV: una serie de ventas o fiscal la crea quien administra la sucursal, nunca esta ruta.
-        if (PrefijoInicial(tipoDocumento) is { } prefijo)
-        {
-            _ = await sql.EjecutarAsync(
-                "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, activa, creado_en, version) "
-                + "SELECT @id, s.empresa_id, s.id, @t, @p, 1, 6, 1, @ahora, 1 FROM core_sucursal s WHERE s.id = @s ON DUPLICATE KEY UPDATE tipo_documento = tipo_documento",
-                cancelacion, ("@id", identificadores.Nuevo()), ("@t", tipoDocumento), ("@p", prefijo), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@s", sucursalId));
-        }
-
-        return await folios.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);
-    }
+    public Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion) =>
+        folios.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);
 }
