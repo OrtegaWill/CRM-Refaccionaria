@@ -243,6 +243,7 @@ if "$CARPETA/respaldo.sh" > "$T/lleno.txt" 2>&1; then falla "el respaldo en un d
 pasa "criterio 3 y 5: el respaldo incompleto se registra como fallido, no deja parciales y no borra el último correcto aunque sea más viejo que la conservación"
 
 echo "== Conservación de 14 días, mínimo de 7, por servicio y sucursal (criterio 5)"
+mkdir -p "$D_RETENCION"; mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"   # el "disco" se desmontó en la prueba del destino que desaparece
 nombre_viejo() { echo "plataforma-$1-$2-$(date -u -d "-$3 days -$4 hours" +%Y%m%d-%H%M%S).respaldo"; }
 declare -A VIEJO=()   # los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente
 # S1 (esta sucursal): 5 de más de 14 días y 3 recientes; con el nuevo son 9: se quedan los 7 más recientes (3 viejos de 15, 20 y 30 días).

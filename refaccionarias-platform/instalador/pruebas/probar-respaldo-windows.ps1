@@ -79,6 +79,8 @@ function Poner-Destino([string]$Dir) {
     [IO.File]::WriteAllText($ruta, $nuevo + "`n")
 }
 function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = 'S1', [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
+# Las muestras las escribe otro proceso mientras se leen: se abren con permiso de lectura y escritura compartidos.
+function Leer-Muestras { $fs = [IO.File]::Open($muestras, 'Open', 'Read', 'ReadWrite'); try { return ([IO.StreamReader]::new($fs).ReadToEnd() -split "`r?`n") } finally { $fs.Dispose() } }
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
@@ -90,7 +92,7 @@ try {
     }
     Start-Process cmd.exe -ArgumentList '/c ping -n 4 127.0.0.1 > nul & rem control-observador-de-procesos' -WindowStyle Hidden
     Start-Sleep -Seconds 3
-    Afirmar ((Test-Path $muestras) -and (Select-String -LiteralPath $muestras -SimpleMatch 'control-observador-de-procesos' -Quiet)) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
+    Afirmar ((Test-Path $muestras) -and (@(Leer-Muestras | Where-Object { $_ -like '*control-observador-de-procesos*' }).Count -gt 0)) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
 
     Write-Host '== Validaciones del destino (criterio 4)'
     $msg = ''; try { Instalar @{ RespaldoDestino = (Join-Path (Split-Path $Carpeta) 'disco-mismo-volumen') } } catch { $msg = "$_" }
@@ -313,7 +315,7 @@ try {
 
     Write-Host '== Ninguna contraseña en la lista de procesos (criterio 6)'
     Start-Sleep -Seconds 2; Stop-Job $observador; Remove-Job $observador -Force; $observador = $null
-    $lineas = @(Get-Content $muestras)
+    $lineas = @(Leer-Muestras)
     Afirmar ($lineas.Count -gt 200) "el observador vio procesos ($($lineas.Count) líneas)"
     $secretos = @()
     foreach ($s in (Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi')) { if ($s.Name -ne 'respaldo.clave.dpapi') { $secretos += (Leer-Protegido $s.FullName) } }
