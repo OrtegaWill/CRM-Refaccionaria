@@ -15,10 +15,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-031 Inventarios en el servidor (encadenada sobre IT-028) | programador-1 | `iter/IT-031-inv-servidor` | `/root/wt/IT-031` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-034 Autorizaciones con nombre y código de la primera PC (encadenada sobre IT-031) | programador-1 | `iter/IT-034-autorizaciones` | `/root/wt/IT-034` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
 | IT-037 Módulos y contratos de AUT, VEN, POS, FIN y COM (encadenada sobre IT-031) | programador-3 | `iter/IT-037-modulos` | `/root/wt/IT-037` | Solución, `ModulosDeSucursal.cs`, `Modulos/{Automotriz,Ventas,Caja,Finanzas,Compras}`, `Pruebas/Arquitectura` y las pruebas que cuentan | 2026-12-02 |
+| IT-044 Cobro en el servidor (encadenada sobre IT-041) | programador-1 | `iter/IT-044-pos-cobro` | `/root/wt/IT-044` | `Modulos/Caja`, sus pruebas, `migrations/pos`, `migrations/core/0010` y los archivos de CORE de su ficha | 2026-12-02 |
 | IT-039 Series de folio desde la primera instalación (encadenada sobre IT-034) | programador-1 | `iter/IT-039-series` | `/root/wt/IT-039` | `src/backend/Modulos/Core` (series y primera configuración), su migración, `instalador/` y el prefijo en `Inventarios` | 2026-12-02 |
 | IT-038 Compras y crédito en la interfaz (encadenada sobre IT-033) | programador-5 | `iter/IT-038-com-fin-ui` | `/root/wt/IT-038` | `src/frontend/`: `aplicacion/src/app/{compras,credito}` y `bibliotecas/nucleo/{compras,finanzas}` | 2026-12-02 |
 | IT-043 Crédito y abonos en el servidor (encadenada sobre IT-037) | programador-7 | `iter/IT-043-fin-servidor` | `/root/wt/IT-043` | `src/backend/Modulos/Finanzas`, sus pruebas y `database/migrations/fin` | 2026-12-02 |
@@ -79,6 +79,8 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4g | **Al integrar IT-015:** encender `contrasenaInicialGeneradaPorServidor` y `verificarParaDesbloquear`, y repetir la demo (condición del aprobador de IT-016); pedir `q` en `GET /core/usuarios` para la búsqueda. **Guía del largo de contraseña en el cliente** (C2 del aprobador de IT-014): al integrarse IT-015, decidir si la interfaz vuelve a validar de 4 a 8 o deja solo el mensaje del servidor | IT-015 | — | Menos de 1 hora; puede ir en IT-016 si IT-015 llega antes |
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
+| 4x | **Corte de un turno ajeno:** si un cajero se va sin cortar, nadie más puede cerrar su turno. Recomendación: que lo haga el supervisor con permiso, motivo y bitácora | Decisión de Ortega | — | IT-044 |
+| 4w | **PC de la caja validada contra SYN** (T8 de SPEC-POS-001): falta el contrato en SYN | SPEC-POS-001, aprobada | — | IT-036 |
 | 4l | **AUT-001 en el servidor** | AUT-001, aprobada (DEC-127) | — | IT-031 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
