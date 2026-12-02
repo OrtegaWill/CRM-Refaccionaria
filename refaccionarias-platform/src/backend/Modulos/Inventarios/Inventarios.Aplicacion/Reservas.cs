@@ -210,7 +210,14 @@ public sealed class Reservas(
         var aplicado = await unidad.AplicarAsync(
             new SolicitudDeMovimiento
             {
-                Origen = origenMovimiento, Tipo = tipo, Sentido = -1, ConceptoId = fila.ConceptoId, AlmacenId = fila.AlmacenId, Cantidad = q, ValidaExistencia = true, LiberaReservado = q,
+                Origen = origenMovimiento,
+                Tipo = tipo,
+                Sentido = -1,
+                ConceptoId = fila.ConceptoId,
+                AlmacenId = fila.AlmacenId,
+                Cantidad = q,
+                ValidaExistencia = true,
+                LiberaReservado = q,
             },
             cancelacion);
         if (!aplicado.EsCorrecto)
@@ -320,7 +327,14 @@ public sealed class Reservas(
             actor, evento,
             new
             {
-                reservaId = id, conceptoId, almacenId, cantidad, cantidadConsumida = consumida, pendiente = cantidad - consumida, estado, motivo,
+                reservaId = id,
+                conceptoId,
+                almacenId,
+                cantidad,
+                cantidadConsumida = consumida,
+                pendiente = cantidad - consumida,
+                estado,
+                motivo,
                 origen = new { tipo = origen.Tipo, documentoId = origen.DocumentoId, lineaId = origen.LineaId },
             },
             cancelacion);

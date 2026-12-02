@@ -151,7 +151,12 @@ public sealed class RegistrarMovimientoManual(
                     "inv_movimiento", movimiento.MovimientoId, "registrar_manual", null,
                     new Dictionary<string, object?>
                     {
-                        ["tipo"] = tipo, ["conceptoId"] = conceptoId, ["almacenId"] = almacenId, ["cantidad"] = cantidad, ["motivoId"] = motivoId, ["existenciaResultante"] = movimiento.ExistenciaResultante,
+                        ["tipo"] = tipo,
+                        ["conceptoId"] = conceptoId,
+                        ["almacenId"] = almacenId,
+                        ["cantidad"] = cantidad,
+                        ["motivoId"] = motivoId,
+                        ["existenciaResultante"] = movimiento.ExistenciaResultante,
                     },
                     ct, autorizacionDelAjuste);
                 return await consultas.ObtenerMovimientoAsync(sesion, movimiento.MovimientoId, ct);

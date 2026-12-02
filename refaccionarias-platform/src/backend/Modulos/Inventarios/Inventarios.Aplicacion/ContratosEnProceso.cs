@@ -58,7 +58,13 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
             {
                 solicitudes.Add(new SolicitudDeMovimiento
                 {
-                    Origen = e.Origen, Tipo = e.Tipo, Sentido = 1, ConceptoId = e.ConceptoId, AlmacenId = e.AlmacenId, Cantidad = cantidad, CostoUnitario = costo,
+                    Origen = e.Origen,
+                    Tipo = e.Tipo,
+                    Sentido = 1,
+                    ConceptoId = e.ConceptoId,
+                    AlmacenId = e.AlmacenId,
+                    Cantidad = cantidad,
+                    CostoUnitario = costo,
                 });
             }
         }
@@ -81,7 +87,13 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
             {
                 solicitudes.Add(new SolicitudDeMovimiento
                 {
-                    Origen = s.Origen, Tipo = s.Tipo, Sentido = -1, ConceptoId = s.ConceptoId, AlmacenId = s.AlmacenId, Cantidad = cantidad, AutorizacionId = s.AutorizacionId,
+                    Origen = s.Origen,
+                    Tipo = s.Tipo,
+                    Sentido = -1,
+                    ConceptoId = s.ConceptoId,
+                    AlmacenId = s.AlmacenId,
+                    Cantidad = cantidad,
+                    AutorizacionId = s.AutorizacionId,
                 });
             }
         }

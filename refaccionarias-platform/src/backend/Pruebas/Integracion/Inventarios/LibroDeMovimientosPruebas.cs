@@ -2,10 +2,10 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Plataforma.Compartido;
-using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
