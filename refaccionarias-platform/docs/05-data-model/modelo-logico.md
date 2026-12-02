@@ -83,9 +83,11 @@ Regla de modelo: `aut_` referencia a `cat_` y a `ter_`; nunca al revés.
 | Ajuste | motivo, estado, autorización | → almacén | folio |
 | Conteo | tipo, zona, estado (abierto, capturado, autorizado, aplicado), quien cuenta, quien autoriza | → almacén | folio |
 | Traspaso | almacén origen y destino, estado, momentos de envío y recepción | → almacén (dos veces) | folio |
-| Compra | proveedor, documento del proveedor, estado (borrador, registrada, recibida parcial, recibida, cancelada) | → tercero | folio; proveedor + documento del proveedor |
-| Recepción | momento, quien recibe | → compra | folio |
-| Línea de recepción | cantidad recibida, cantidad dañada, costo | → línea de compra | — |
+| Compra | proveedor, documento del proveedor, estado (registrada, parcial, recibida, cerrada, cancelada), importe total | → tercero | folio; proveedor + documento del proveedor entre las no canceladas |
+| Recepción | tipo (recepción, corrección), momento, quien recibe | → compra | folio |
+| Línea de recepción | cantidad recibida, cantidad dañada, costo, exceso, movimientos de inventario | → línea de compra | — |
+| Producto por proveedor | código del proveedor, principal, activo | → tercero, → concepto | proveedor + concepto; un principal por concepto |
+| Historial de costo | costo, línea de recepción, corregido | → tercero, → concepto | — |
 | Devolución a proveedor | motivo | → recepción | folio |
 
 Restricciones lógicas: reservado ≤ existencia salvo negativo autorizado; la suma de movimientos de un concepto y almacén es igual a la existencia del saldo; cantidad recibida acumulada ≤ cantidad comprada, salvo autorización.
@@ -94,21 +96,33 @@ Restricciones lógicas: reservado ≤ existencia salvo negativo autorizado; la s
 
 | Entidad | Atributos clave | Relaciones | Unicidad de negocio |
 |---|---|---|---|
-| Cotización | cliente, vigente hasta, estado (abierta, convertida, vencida, perdida), motivo de pérdida, unidad opcional | → tercero | folio |
-| Documento de venta | cliente, estado (confirmado, cancelado), origen (tipo, identificador), subtotal, impuestos, total, a crédito, vendedor | → tercero, → cotización opcional | folio; origen tipo + origen identificador cuando el origen es una orden y el tipo es principal |
-| Línea de venta | concepto, copia de código y descripción, cantidad, precio de lista, precio aplicado, tipo y porcentaje de descuento, monto de descuento, impuestos, costo al vender, autorización, surtida por origen, cantidad devuelta | → documento, → concepto | — |
-| Devolución | motivo, tipo de resolución (reembolso, saldo a favor), autorización | → documento de venta | folio |
-| Anticipo | cliente, importe, saldo, origen (tipo, identificador), estado | → tercero | folio |
-| Caja | código, nombre | → sucursal | código por sucursal |
-| Turno | usuario, apertura, fondo inicial, cierre, estado (abierto, cerrado) | → caja | un turno abierto por caja |
-| Pago | forma de pago, importe, referencia, estado (confirmado, devuelto), documento pagado (tipo, identificador) | → turno | — |
-| Corte | efectivo esperado, declarado, diferencia, autorización | → turno (uno a uno) | turno |
-| Línea de crédito | límite, días de plazo, estado | → tercero (uno a uno) | tercero |
-| Documento por cobrar | importe, saldo, vence | → tercero, → documento de venta | documento de venta |
-| Abono | importe, momento | → tercero, → pago | folio |
-| Aplicación de abono | importe aplicado | → abono, → documento por cobrar | — |
+| Cotización | cliente, vigente hasta, estado (abierta, convertida, vencida, perdida), motivo de pérdida, unidad opcional, precios con impuesto (copia de la lista) | → tercero | folio |
+| Línea de cotización | copia de lo cotizado (como la línea de venta, sin costo), cantidad convertida; sus impuestos y autorizaciones son entidades hijas | → cotización, → concepto | — |
+| Documento de venta | cliente, estado (confirmado, cancelado), origen (tipo, identificador), subtotal, impuestos, total, importes a crédito, pagado, de anticipos, de saldo a favor y devuelto, saldo por pagar, precios con impuesto (copia de la lista), vendedor | → tercero, → cotización opcional | folio; origen tipo + origen identificador cuando el origen es una orden y el tipo es principal |
+| Línea de venta | concepto, copia de código, descripción, tipo y unidad, cantidad, lista, precio de lista, precio aplicado, tipo y porcentaje de descuento, monto de descuento, base, importe, costo al vender, surtida por origen, cantidad devuelta | → documento, → concepto | — |
+| Impuesto de la línea | clave, nombre, tasa y monto (copia) | → línea de venta | línea + clave |
+| Autorización de la línea | acción, autorización, autorizador, heredada de la cotización | → línea de venta | línea + autorización |
+| Regla de descuento | tipo (producto, categoría, volumen, promoción), concepto o categoría, cantidad mínima, porcentaje, vigencia, activa | → concepto o categoría | — |
+| Cancelación | motivo, autorización, importe, importe reembolsado, saldo a favor generado | → documento de venta (uno a uno) | documento |
+| Devolución | motivo, tipo de resolución (reembolso, saldo a favor), importes reembolsado, a saldo a favor y a crédito, autorización y autorización fuera de plazo | → documento de venta | folio |
+| Línea de devolución | línea de venta, cantidad, importe, base, destino (vendible, no vendible, no reingresa), almacén, costo, movimiento de inventario; sus impuestos son una entidad hija | → devolución, → línea de venta | devolución + línea |
+| Anticipo | cliente, importe, origen (tipo, identificador); el saldo y el estado se derivan | → tercero | folio |
+| Aplicación de anticipo | tipo (aplicación, devolución), documento, importe, reversa | → anticipo | — |
+| Caja | clave, nombre, PC asignada, activa | → sucursal | clave por sucursal; una PC en una sola caja |
+| Turno | usuario, apertura, fondo inicial, cierre, reaperturas, estado (abierto, cerrado) | → caja | un turno abierto por caja y uno por usuario |
+| Pago | forma de pago, importe, cambio, referencia, estado (confirmado, devuelto), documento pagado (tipo, identificador), pago que compensa | → turno | identificador de la terminal |
+| Movimiento de caja | tipo (entrada, salida, retiro), importe, motivo | → turno | identificador de la terminal |
+| Corte o arqueo | tipo, estado (vigente, anulado), diferencia total, tolerancia, autorización, declaraciones | → turno | un corte vigente por turno |
+| Forma del corte | forma de pago, declarado, esperado, diferencia | → corte | corte + forma |
+| Venta en espera | etiqueta, cliente, cotización | → sucursal | — |
+| Línea de crédito | límite, días de plazo, estado (activa, cancelada) | → tercero (uno a uno) | tercero |
+| Documento por cobrar | importe, saldo, vence, folio y fecha copiados del documento, estado | → tercero, → documento de venta | documento de venta |
+| Abono | importe, excedente (saldo a favor o cambio), estado (vigente, revertido) | → tercero | folio |
+| Aplicación al documento por cobrar | origen (abono, devolución, cancelación, saldo a favor), tipo, importe, reversa | → documento por cobrar | — |
+| Saldo a favor | origen (tipo, identificador), importe, saldo | → tercero | origen |
+| Aplicación de saldo a favor | destino (tipo, identificador), importe, reversa | → saldo a favor | — |
 
-Restricciones lógicas: suma de pagos confirmados = total del documento, salvo la parte a crédito; cantidad devuelta ≤ cantidad vendida; saldo del documento por cobrar = importe − aplicaciones; saldo del anticipo = importe − aplicaciones − devoluciones.
+Restricciones lógicas: suma de pagos confirmados = total del documento, salvo la parte a crédito; cantidad devuelta ≤ cantidad vendida; saldo del documento por cobrar = importe − aplicaciones; saldo del anticipo = importe − aplicaciones − devoluciones; saldo por pagar del documento = total − devuelto − pagado − anticipos − saldo a favor − crédito vigente, nunca negativo; efectivo esperado y diferencia del corte, por forma de pago, según SPEC-POS-001 §5.1.
 
 ## 7. TAL
 

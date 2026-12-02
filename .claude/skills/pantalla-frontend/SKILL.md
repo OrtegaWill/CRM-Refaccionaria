@@ -44,6 +44,8 @@ Tabla, selector, búsqueda, segmentado, pestañas y contador se importan de `@ui
 - **Respuesta perdida no es «no se guardó».** El envío queda congelado y se repite igual, con la misma clave, antes de recalcular o editar nada. Solo un 2xx, 409 o 422 lo resuelve.
 - Pruebas obligatorias: 0.1 + 0.2, «1,5», A y B guardando a la vez, y una respuesta perdida de algo que sí se guardó.
 
+**Lector (L29):** cada código va en una cola y agrega lo suyo; nada se descarta porque llegó otro. Se prueba con respuestas diferidas y fuera de orden, nunca con un simulador que responde al instante.
+
 ## Teclado y accesibilidad
 
 Todo se hace sin ratón: foco visible, orden lógico, Escape cierra, y el foco regresa a donde estaba. Los errores van en su campo y se anuncian. Cada pantalla pasa `violacionesAxe`, con sus paneles abiertos.

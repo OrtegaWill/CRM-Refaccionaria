@@ -50,3 +50,5 @@ SPEC-CORE-001, SPEC-CORE-002 y SPEC-SYN-001 ya están aprobadas. Sus preguntas a
 | SPEC-CORE-002 (aprobada) | Metas de respaldo y recuperación (DP-23): no bloquean la construcción; se necesitan antes de liberar |
 
 **SPEC-INS-001** ([instalador del servidor de sucursal](administracion/SPEC-INS-001-instalador-sucursal.md)): aprobada el 2026-12-01 (DEC-111).
+
+**V1, en Borrador** (DEC-138; solo diseño, no se programan): [SPEC-SYN-002](administracion/SPEC-SYN-002-sincronizacion-sucursal-central.md), sincronización entre sucursal y central; [SPEC-SYN-003](administracion/SPEC-SYN-003-portal-central.md), portal central; [SPEC-SYN-004](administracion/SPEC-SYN-004-licencias.md), licencias. **La §13 de SPEC-SYN-002 sí toca E1:** correcciones a la bandeja de salida y a los eventos antes de programar VEN, POS, FIN y COM.
