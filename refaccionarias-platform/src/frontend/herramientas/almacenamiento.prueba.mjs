@@ -77,10 +77,10 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     const RUTA = 'bibliotecas/nucleo/pos/diario-de-cobro.ts';
     const diario = archivos.find((a) => a.ruta === RUTA);
 
-    it('solo un archivo tiene la excepción de localStorage, y solo para localStorage', () => {
+    it('solo un archivo tiene la excepción de localStorage, y solo para localStorage y la memoria de sesión de la pestaña', () => {
       const deDiario = EXCEPCIONES_POR_API.filter((e) => e.apis.includes('localStorage'));
       expect(deDiario).toHaveLength(1);
-      expect(deDiario[0].apis).toEqual(['localStorage']);
+      expect(deDiario[0].apis).toEqual(['localStorage', 'sessionStorage']);
       expect(deDiario[0].ruta.test(RUTA)).toBe(true);
       expect(EXCEPCIONES_POR_API).toHaveLength(2);
     });
@@ -91,14 +91,21 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
       expect(buscarAlmacenamiento(diario.texto, RUTA)).toEqual([]);
     });
 
-    it('en ese archivo siguen prohibidos sessionStorage, indexedDB, cookies y caché', () => {
-      for (const api of ['sessionStorage', 'indexedDB', 'document.cookie', "caches.open('x')"]) {
+    it('en ese archivo siguen prohibidos indexedDB, cookies y caché', () => {
+      for (const api of ['indexedDB', 'document.cookie', "caches.open('x')"]) {
         expect(buscarAlmacenamiento(`${diario.texto}\n${api}.x;`, RUTA).length).toBeGreaterThan(0);
       }
     });
 
-    it('localStorage sigue prohibido en cualquier otro archivo', () => {
+    it('localStorage y sessionStorage siguen prohibidos en cualquier otro archivo (también en la identidad de la pestaña)', () => {
+      expect(
+        buscarAlmacenamiento(
+          'sessionStorage.setItem("x", "y")',
+          'bibliotecas/nucleo/pos/pestana.ts',
+        ),
+      ).toHaveLength(1);
       for (const ruta of [
+        'bibliotecas/nucleo/pos/pestana.ts',
         'bibliotecas/nucleo/pos/pos.servicio.ts',
         'bibliotecas/nucleo/sesion/sesion.servicio.ts',
         'aplicacion/src/app/ventas/venta-mostrador.ts',

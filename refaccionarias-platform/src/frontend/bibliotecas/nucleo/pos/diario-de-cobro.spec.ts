@@ -172,6 +172,17 @@ describe('Diario local de cobros (IT-033, criterio 3; SPEC-POS-001 §5.1)', () =
       expect(localStorage.getItem(CLAVE)).toBeNull();
     });
 
+    it('una pestaña viva en segundo plano, con el temporizador limitado a uno por minuto, no se da por muerta', () => {
+      // Su último latido es de hace 65 s (se saltó un par): sigue siendo de una pestaña viva y no se le toca nada.
+      deOtra({ latido: AHORA - 65_000 });
+      expect(cobrosSinResolver('u-1', AHORA)).toEqual([]);
+      expect(cobrosDeOtraPestana('u-1', AHORA)).toHaveLength(1);
+      expect(tomarCobro('doc-1', AHORA)).toBe(false);
+      resolverCobro('doc-1', AHORA);
+      expect(guardado()).toHaveLength(1);
+      expect(VIGENCIA_DEL_LATIDO_MS).toBeGreaterThanOrEqual(3 * 60_000);
+    });
+
     it('el latido de esta pestaña mantiene viva su entrada; el de otra no se toca', () => {
       anotarCobro(ENTRADA, AHORA);
       renovarLatido('doc-1', AHORA + 5000);

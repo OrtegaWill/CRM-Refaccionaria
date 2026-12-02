@@ -146,7 +146,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 |---|---|---|
 | `inv_movimiento`, `ven_documento_linea`, `pos_pago`, `fin_abono_aplicacion` | Permanente | Sin purga. Si el volumen lo exige, partición por año |
 | `core_bitacora` | Permanente | Archivo anual después de 5 años (NFR-AUD-02) |
-| `syn_bandeja_salida` | Alto | Purga de enviados con más de N días; en instalaciones sin central, purga por antigüedad |
+| `syn_bandeja_salida` | Alto | **Solo se purgan los enviados** con más de N días. Lo no enviado nunca se borra: en una instalación sin central, la bandeja se conserva completa (DEC-139, que sustituye a DEC-096). Son de 4.6 a 9.5 KB por venta, medidos (SPEC-SYN-002 §12) |
 | `core_idempotencia` | Alto | Purga a las 24 horas, la vigencia de la respuesta guardada (SC-015); lo que impide el duplicado después es el identificador de la terminal, que no caduca |
 | `core_sesion` | Medio | Purga de sesiones cerradas a los 90 días; el historial de accesos queda en bitácora |
 | Archivos | Alto con el taller | Compresión de fotografías al subir; alerta de espacio |

@@ -301,3 +301,6 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
     expect(await violacionesAxe(m.el)).toEqual([]);
   });
 });
+
+// El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
+afterEach(() => sessionStorage.clear());

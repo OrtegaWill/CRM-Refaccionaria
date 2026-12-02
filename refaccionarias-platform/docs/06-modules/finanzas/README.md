@@ -38,7 +38,7 @@ CORE, TER. Detalle y consecuencias de deshabilitar en `04-architecture/arquitect
 
 ## 7. Eventos
 
-Escucha `ven.documento.confirmado` (a crédito), `ven.devolucion.registrada`. Publica `fin.abono.registrado`, `fin.credito.bloqueado`.
+No escucha eventos de VEN: VEN y POS lo llaman por contrato en su transacción (SPEC-FIN-001 §5.1). Publica `fin.linea_credito.actualizada`, `fin.documento_cobrar.registrado`, `fin.aplicacion.registrada`, `fin.saldo_favor.movido`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`.
 
 ## 8. Configuración
 

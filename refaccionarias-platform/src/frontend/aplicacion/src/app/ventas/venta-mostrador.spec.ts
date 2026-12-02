@@ -574,3 +574,6 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 });
+
+// El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
+afterEach(() => sessionStorage.clear());
