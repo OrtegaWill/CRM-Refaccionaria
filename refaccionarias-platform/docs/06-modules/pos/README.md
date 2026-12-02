@@ -38,7 +38,7 @@ CORE, VEN. Opcional: FIN. Detalle y consecuencias de deshabilitar en `04-archite
 
 ## 7. Eventos
 
-Publica `pos.turno.abierto|cerrado`, `pos.pago.registrado|devuelto`.
+Publica `pos.caja.registrada|actualizada`, `pos.turno.abierto|cerrado|reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado|devuelto` (cuerpos en SPEC-POS-001 §5.1).
 
 ## 8. Configuración
 
