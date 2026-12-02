@@ -129,8 +129,10 @@ instalar "$V1" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14
 pasa "una reinstalación idéntica no vuelve a mostrar la clave ni respalda otra vez"
 
 echo "== Cifrado y clave (criterio 2)"
-! grep -rqiF "$CLAVE_MOSTRADA" "$D1" "$CARPETA/registro" || falla "la clave de recuperación aparece en el destino o en los registros"
-journalctl --no-pager 2> /dev/null | grep -qiF "$CLAVE_MOSTRADA" && falla "la clave de recuperación aparece en el registro del sistema"
+# Los patrones van en archivos (-f): un secreto como argumento de grep se vería en la lista de procesos que esta misma prueba observa.
+( umask 077; printf '%s\n' "$CLAVE_MOSTRADA" > "$T/patron-clave.txt" )
+! grep -rqiF -f "$T/patron-clave.txt" "$D1" "$CARPETA/registro" || falla "la clave de recuperación aparece en el destino o en los registros"
+journalctl --no-pager 2> /dev/null | grep -qiF -f "$T/patron-clave.txt" && falla "la clave de recuperación aparece en el registro del sistema"
 ! grep -aqE 'CREATE TABLE|plataforma_app|BEGIN (RSA |)PRIVATE|core_sucursal' "$PRIMER_RESPALDO" || falla "el respaldo contiene texto legible"
 pasa "la clave no queda en el destino ni en los registros y el respaldo no es legible"
 CLAVE_OTRA="$(openssl rand -hex 32)"
@@ -277,10 +279,11 @@ sleep 1; kill "$SAMPLER_PID" 2> /dev/null || true; SAMPLER_PID=0
 LINEAS="$(wc -l < "$T/procesos.txt")"; [ "$LINEAS" -gt 500 ] || falla "el observador casi no vio procesos ($LINEAS pasadas)"
 for s in "$CARPETA"/secretos/*.clave "$T/../__ninguno__"; do
   [ -f "$s" ] || continue
-  valor="$(tr -d '[:space:]' < "$s")"
-  ! grep -qF "$valor" "$T/procesos.txt" || falla "el secreto $(basename "$s") apareció en la lista de procesos"
+  ( umask 077; tr -d '[:space:]' < "$s" > "$T/patron-secreto.txt" )
+  ! grep -qF -f "$T/patron-secreto.txt" "$T/procesos.txt" || falla "el secreto $(basename "$s") apareció en la lista de procesos"
 done
-! grep -qiF "$CLAVE_MOSTRADA" "$T/procesos.txt" || falla "la clave de recuperación apareció en la lista de procesos"
-! grep -qF "$CONTRASENA_ADMIN" "$T/procesos.txt" || falla "la contraseña temporal apareció en la lista de procesos"
+! grep -qiF -f "$T/patron-clave.txt" "$T/procesos.txt" || falla "la clave de recuperación apareció en la lista de procesos"
+( umask 077; printf '%s\n' "$CONTRASENA_ADMIN" > "$T/patron-admin.txt" )
+! grep -qF -f "$T/patron-admin.txt" "$T/procesos.txt" || falla "la contraseña temporal apareció en la lista de procesos"
 pasa "criterio 6: en $LINEAS pasadas del observador (instalación, respaldos, restauración) no aparece la contraseña de MySQL, la del certificado, la de la autoridad ni la clave de recuperación"
 echo "RESULTADO: todo pasa"
