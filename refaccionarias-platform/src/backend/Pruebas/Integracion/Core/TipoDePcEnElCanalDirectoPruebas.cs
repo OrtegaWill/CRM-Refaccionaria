@@ -88,7 +88,7 @@ public sealed class TipoDePcEnElCanalDirectoPruebas
 
         contexto.Response.Body.Position = 0;
         var cuerpo = await new StreamReader(contexto.Response.Body).ReadToEndAsync();
-        var codigo = cuerpo.Length == 0 ? null : JsonDocument.Parse(cuerpo).RootElement.GetProperty("codigo").GetString();
+        var codigo = cuerpo.Length == 0 ? null : JsonElement.Parse(cuerpo).GetProperty("codigo").GetString();
         return (contexto.Response.StatusCode, codigo, ejecuto);
     }
 
