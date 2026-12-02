@@ -66,9 +66,9 @@ internal sealed record MarcoDeCobro(EscenarioDeSesion E, Tienda T, string Admin,
         var t = await e.TiendaAsync();
         var admin = await e.ConPermisosAsync("adminpos", EscenarioCaja.PermisosDeAdministrador);
         await e.FormasAsync(admin);
-        var cajero = await e.ConPermisosAsync("cajero", PermisosDeCobrador);
-        var otro = await e.ConPermisosAsync("otro", PermisosDeCobrador);
-        var supervisor = await e.ConPermisosAsync("supervisor", [.. EscenarioCaja.PermisosDeSupervisor, PermisosDeCaja.CobroRegistrar]);
+        var cajero = await e.ConPermisosAsync("cajeropos", PermisosDeCobrador);
+        var otro = await e.ConPermisosAsync("otropos", PermisosDeCobrador);
+        var supervisor = await e.ConPermisosAsync("supervisorpos", [.. EscenarioCaja.PermisosDeSupervisor, PermisosDeCaja.CobroRegistrar]);
         var producto = await e.ProductoAsync(t, "ATO-1", 100m, existencia: 50m);
         return new MarcoDeCobro(e, t, admin, cajero, otro, supervisor, await e.CajaAsync(admin), await e.CajaAsync(admin, "C2"), producto);
     }
@@ -91,7 +91,7 @@ internal sealed record MarcoDeCobro(EscenarioDeSesion E, Tienda T, string Admin,
         new
         {
             documentoId,
-            lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = Producto, cantidad } },
+            lineas = new[] { new { lineaId = Guid.Parse(documentoId), conceptoId = Producto, cantidad } },
             totalEsperado = total,
             aCredito,
             pagos = pagos?.ToList(),

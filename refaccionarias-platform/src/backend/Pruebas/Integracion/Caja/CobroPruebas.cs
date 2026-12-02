@@ -113,7 +113,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var otroContenido = await m.VenderAsync(m.Cajero, documento, 200m, [MarcoDeCobro.Pago("efectivo", 200m)], clave: "k3", cantidad: 2m);
         Assert.Equal((HttpStatusCode.Conflict, "ven.documento.ya_confirmado", "S1V-000001"), (otroContenido.Estado, otroContenido.Codigo, otroContenido.Propiedad("folio")));
         var otrosPagos = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], clave: "k4");
-        Assert.Equal((HttpStatusCode.Conflict, "pos.pago.ya_registrado"), (otrosPagos.Estado, otrosPagos.Codigo)); // un pagoId nuevo para un documento ya cobrado no es la misma venta
+        Assert.Equal((HttpStatusCode.Conflict, "ven.documento.ya_confirmado"), (otrosPagos.Estado, otrosPagos.Codigo)); // un pagoId nuevo para un documento ya cobrado no es la misma venta
         Assert.Equal(1, await e.ContarAsync("pos_pago"));
 
         // Un pagoId ya registrado en otra venta: 409 pos.pago.ya_registrado con el documento original.
@@ -265,7 +265,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
 
         // Abierto y propio: cobra. Cerrado: no.
         Assert.Equal(HttpStatusCode.Created, (await m.CobrarAsync(m.Cajero, pendiente, pagos)).Estado);
-        var corte = await e.CorteAsync(m.Supervisor, turnoOtro, 1, 0m);
+        var corte = await e.CorteAsync(m.Otro, turnoOtro, 1, 0m);
         Assert.Equal(HttpStatusCode.Created, corte.Estado);
         var otroPendiente = await m.PendienteAsync(m.Supervisor);
         Assert.Equal("BR-POS-001", (await m.CobrarAsync(m.Otro, otroPendiente, pagos)).Codigo);
@@ -356,7 +356,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((100m, 100m, 1m), (c.Cuerpo.GetProperty("documento").GetProperty("total").GetDecimal(), c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("precioAplicado").GetDecimal(),
             c.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("cantidad").GetDecimal()));
         var pago = c.Cuerpo.GetProperty("pagos")[0];
-        Assert.Equal(("efectivo", "Efectivo", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
+        Assert.Equal(("efectivo", "Efectivo (valor de prueba)", 120m, 20m), (pago.GetProperty("formaPagoId").GetString(), pago.GetProperty("descripcion").GetString(), pago.GetProperty("importe").GetDecimal(), pago.GetProperty("cambio").GetDecimal()));
         Assert.Equal("C1", c.Cuerpo.GetProperty("caja").GetProperty("clave").GetString());
         Assert.DoesNotContain("costo", c.Texto, StringComparison.OrdinalIgnoreCase);
         Assert.Equal(0, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));

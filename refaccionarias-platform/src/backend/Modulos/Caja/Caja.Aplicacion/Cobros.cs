@@ -275,7 +275,7 @@ public sealed class CobrarDocumentos(
 
                 return Resultado.Correcto(
                     new CobroRegistradoDto(
-                        RegistroDePagos.DocumentoDeVenta, documentoId, documento.Folio, reparto.Sum(r => r.Aplicado), reparto.Sum(r => r.Cambio), saldo, pagado || saldo <= 0m,
+                        RegistroDePagos.DocumentoDeVenta, documentoId, documento.Folio, reparto.Sum(r => r.Aplicado) + 0.00m, reparto.Sum(r => r.Cambio) + 0.00m, saldo, pagado || saldo <= 0m,
                         RegistroDePagos.Dtos(reparto), turno.Valor.Id));
             },
             cancelacion);

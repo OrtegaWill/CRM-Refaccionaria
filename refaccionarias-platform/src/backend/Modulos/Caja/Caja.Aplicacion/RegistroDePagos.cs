@@ -34,9 +34,16 @@ public sealed class RegistroDePagos(ComandosSql sql, AccesoATurnos acceso, IForm
     public async Task<Resultado<TurnoFila>> TurnoParaCobrarAsync(SesionActual sesion, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sesion);
-        var turno = await sql.PrimeroAsync(
-            AccesoATurnos.Seleccion + "WHERE usuario_abierto_id = @u AND estado = 'abierto' AND empresa_id = @e AND sucursal_id = @s FOR SHARE",
-            AccesoATurnos.Mapa, ct, ("@u", sesion.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        // Se busca sin bloqueo y se bloquea por llave primaria, como el corte: tomar el bloqueo primero por el índice del usuario y luego por la fila cruza el orden con el
+        // del corte (que cambia la fila y sus índices) y causa interbloqueos.
+        var ids = await sql.ListarAsync(
+            "SELECT id FROM pos_turno WHERE usuario_abierto_id = @u AND empresa_id = @e AND sucursal_id = @s", l => l.GetGuid(0), ct, ("@u", sesion.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        var turno = ids.Count > 0 ? await acceso.LeerAsync(sesion, ids[0], "FOR SHARE", ct) : null;
+        if (turno is not null && (turno.Estado != "abierto" || turno.UsuarioId != sesion.UsuarioId))
+        {
+            turno = null;
+        }
+
         if (turno is null)
         {
             return Resultado.Fallo<TurnoFila>(ErroresCaja.SinTurnoAbierto());
@@ -218,7 +225,7 @@ public sealed class RegistroDePagos(ComandosSql sql, AccesoATurnos acceso, IForm
         return null;
     }
 
-    public static IReadOnlyList<PagoRegistradoDto> Dtos(IEnumerable<PagoRepartido> pagos) => [.. pagos.Select(r => new PagoRegistradoDto(r.Pago.PagoId, r.Pago.FormaPagoId, r.Pago.Importe, r.Cambio))];
+    public static IReadOnlyList<PagoRegistradoDto> Dtos(IEnumerable<PagoRepartido> pagos) => [.. pagos.Select(r => new PagoRegistradoDto(r.Pago.PagoId, r.Pago.FormaPagoId, r.Pago.Importe + 0.00m, r.Cambio + 0.00m))];
 
     public static IReadOnlyList<PagoRegistradoDto> Dtos(IEnumerable<PagoGuardado> pagos) => [.. pagos.Select(p => new PagoRegistradoDto(p.Id, p.FormaPagoId, p.Importe, p.Cambio))];
 }
