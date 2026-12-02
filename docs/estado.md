@@ -25,8 +25,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-042 Cotizaciones, cancelaciones y devoluciones en la interfaz (encadenada sobre IT-038) | programador-2 | `iter/IT-042-cot-dev-ui` | `/root/wt/IT-042` | `src/frontend/`: cotizaciones y devoluciones en `app/ventas`, `nucleo/ventas` y lo compartido, al final | 2026-12-02 |
 | IT-040 Venta de mostrador en el servidor (encadenada sobre IT-037) | programador-3 | `iter/IT-040-ven-servidor` | `/root/wt/IT-040` | `src/backend/Modulos/Ventas`, contratos de `Modulos/Catalogo`, sus pruebas y `database/migrations/ven` | 2026-12-02 |
 | IT-041 Caja en el servidor, primera parte (encadenada sobre IT-037) | programador-6 | `iter/IT-041-pos-servidor` | `/root/wt/IT-041` | `src/backend/Modulos/Caja`, sus pruebas y `database/migrations/pos` | 2026-12-02 |
-| IT-033 Venta de mostrador y caja en la interfaz (encadenada sobre IT-032) | programador-2 | `iter/IT-033-ven-pos-ui` | `/root/wt/IT-033` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
-| IT-035 Hallazgos del aprobador en la interfaz (encadenada sobre IT-033) | programador-2 | `iter/IT-035-hallazgos-ui` | `/root/wt/IT-035` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
