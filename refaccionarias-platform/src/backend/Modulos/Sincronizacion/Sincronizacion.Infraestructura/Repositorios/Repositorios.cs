@@ -69,7 +69,7 @@ internal sealed class RepositorioDispositivos(SincronizacionContexto contexto) :
     }
 
     public Task<bool> ExisteNombreAsync(Guid sucursalId, string nombre, CancellationToken cancelacion) =>
-        contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Nombre == nombre, cancelacion);
+        contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Nombre == nombre && d.Estado != EstadoDePc.Revocada, cancelacion);
 
     public Task<bool> HayActivaAsync(Guid sucursalId, CancellationToken cancelacion) =>
         contexto.Dispositivos.AsNoTracking().AnyAsync(d => d.SucursalId == sucursalId && d.Estado == EstadoDePc.Activa, cancelacion);

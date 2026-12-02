@@ -30,6 +30,9 @@ public static class ErroresDeCanal
     public const string CodigoRutaNoExiste = "core.ruta.no_existe";
     public const string CodigoMetodoNoPermitido = "core.ruta.metodo_no_permitido";
 
+    /// <summary>El tipo de la PC no admite el módulo de la ruta (BR-SYN-003, SC-011). Lo emite el canal; el código es de SYN, dueño de la regla.</summary>
+    public const string CodigoModuloNoAdmitido = "syn.dispositivo.modulo_no_admitido";
+
     public static ErrorRegla DispositivoNoAutorizado() =>
         new(CodigoDispositivoNoAutorizado, "La terminal no está autorizada para operar en esta sucursal (ADR-010).");
 
@@ -39,6 +42,10 @@ public static class ErroresDeCanal
 
     public static ErrorRegla ModuloDeshabilitado() =>
         new(CodigoModuloDeshabilitado, "El módulo no está habilitado para esta sucursal (arquitectura-core §3).");
+
+    /// <summary>No dice qué módulos sí admite el tipo: quien pregunta no necesita ese dato.</summary>
+    public static ErrorRegla ModuloNoAdmitido() =>
+        new(CodigoModuloNoAdmitido, "Este tipo de PC no puede usar este módulo (BR-SYN-003).");
 
     public static ErrorRegla DebeCambiarContrasena() =>
         new(CodigoDebeCambiarContrasena, "Debe cambiar su contraseña antes de seguir (FR-CORE-005).");

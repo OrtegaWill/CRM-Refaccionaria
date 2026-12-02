@@ -91,7 +91,10 @@ public static class AnfitrionSucursal
         // Los módulos de pruebas se suman por inyección; en producción son exactamente los recibidos.
         foreach (var modulo in aplicacion.Services.GetServices<IModulo>())
         {
-            modulo.MapearRutas(aplicacion.MapGroup($"/api/v1/{modulo.Declaracion.Codigo}"));
+            // El módulo de cada ruta queda declarado aquí, en el grupo, y el canal lo lee de este metadato (SC-011).
+            var grupo = aplicacion.MapGroup($"/api/v1/{modulo.Declaracion.Codigo}");
+            grupo.WithMetadata(new MetadatoDeModulo(modulo.Declaracion.Codigo));
+            modulo.MapearRutas(grupo);
         }
 
         fuente.Asignar(aplicacion);

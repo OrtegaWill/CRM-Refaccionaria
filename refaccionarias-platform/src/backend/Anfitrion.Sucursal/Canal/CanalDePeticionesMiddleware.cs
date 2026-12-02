@@ -12,7 +12,9 @@ namespace Plataforma.Anfitrion.Sucursal.Canal;
 /// de la sesión, nunca con lo que envía el cliente (BR-CORE-002).</item>
 /// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403.</item>
 /// <item>Si el usuario debe cambiar su contraseña, solo pasan las rutas que lo permiten. Si no, 403.</item>
-/// <item>Módulo habilitado: por ahora deja pasar todo (SPEC-CORE-002). Si no está habilitado, 403.</item>
+/// <item>Módulo habilitado: el módulo sale de la declaración de la ruta (SC-011). Si no está habilitado, 403.</item>
+/// <item>Tipo de PC: el tipo de la terminal debe admitir el módulo de la ruta, salvo CORE y SYN; una ruta sin módulo declarado se
+/// niega. 403 <c>syn.dispositivo.modulo_no_admitido</c> (BR-SYN-003).</item>
 /// <item>Permiso: el usuario lo tiene en la sucursal de la sesión, consultado en este momento. Si no, 403.</item>
 /// </list>
 /// Una ruta <c>.SinSesion()</c> no pasa por los pasos 1 a 6: inicia y renueva la sesión y verifica ella misma la terminal, porque
@@ -24,7 +26,12 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
 {
     public const string EncabezadoDispositivo = "X-Dispositivo";
 
-    private const string PrefijoDeRutas = "/api/v1/";
+    private static class ModulosSiempreAdmitidos
+    {
+        public const string Core = "core";
+        public const string Sincronizacion = "syn";
+    }
+
     private const string Esquema = "Bearer ";
 
     /// <summary>Nombre con el que el enrutador marca la respuesta a un método que la ruta no admite.</summary>
@@ -66,7 +73,7 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         var cancelacion = contexto.RequestAborted;
 
         // 1. Dispositivo.
-        var (dispositivo, motivo) = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
+        var (dispositivo, motivo, esDeDesarrollo) = await VerificarDispositivoAsync(servicios, contexto.Request.Headers[EncabezadoDispositivo].ToString(), cancelacion);
         if (dispositivo is null)
         {
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado(), motivo);
@@ -93,14 +100,21 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DebeCambiarContrasena());
         }
 
-        // 5. Módulo habilitado.
-        var modulo = CodigoDeModulo(endpoint);
-        if (modulo is null || !await servicios.GetRequiredService<IModulosHabilitados>().EstaHabilitadoAsync(modulo, sesion, cancelacion))
+        // 5. Módulo habilitado. El módulo sale de la declaración de la ruta, no del texto de la URL (SC-011).
+        var modulo = endpoint.Metadata.GetMetadata<MetadatoDeModulo>()?.Codigo;
+        if (modulo is not null && !await servicios.GetRequiredService<IModulosHabilitados>().EstaHabilitadoAsync(modulo, sesion, cancelacion))
         {
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.ModuloDeshabilitado());
         }
 
-        // 6. Permiso, consultado en esta petición (los permisos no viajan en el token).
+        // 6. Tipo de PC: debe admitir el módulo de la ruta (BR-SYN-003). Va además del permiso, nunca en su lugar. Una ruta sin módulo
+        // declarado se niega. La terminal de desarrollo no es una PC con tipo y no existe en producción (el arranque la rechaza).
+        if (modulo is null || (!esDeDesarrollo && !await TipoDePcAdmiteAsync(servicios, dispositivo.DispositivoId, modulo, cancelacion)))
+        {
+            return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.ModuloNoAdmitido());
+        }
+
+        // 7. Permiso, consultado en esta petición (los permisos no viajan en el token).
         if (acceso.Permiso is { } permiso && !await servicios.GetRequiredService<IPermisos>().TieneAsync(permiso, cancelacion))
         {
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.PermisoDenegado());
@@ -114,12 +128,12 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
     /// no está activa, el motivo (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Una terminal
     /// activa deja registrada su actividad.
     /// </summary>
-    private static async Task<(DispositivoVerificado? Dispositivo, string? Motivo)> VerificarDispositivoAsync(
+    private static async Task<(DispositivoVerificado? Dispositivo, string? Motivo, bool EsDeDesarrollo)> VerificarDispositivoAsync(
         IServiceProvider servicios, string token, CancellationToken cancelacion)
     {
         if (string.IsNullOrWhiteSpace(token))
         {
-            return (null, null);
+            return (null, null, false);
         }
 
         foreach (var verificador in servicios.GetServices<IVerificadorDispositivo>())
@@ -128,7 +142,7 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
             {
                 if (dispositivo.Estado != EstadoDeDispositivo.Activo)
                 {
-                    return (null, MotivosDeDispositivo.De(dispositivo.Estado));
+                    return (null, MotivosDeDispositivo.De(dispositivo.Estado), false);
                 }
 
                 if (servicios.GetService<IActividadDeDispositivos>() is { } actividad)
@@ -136,11 +150,11 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
                     await actividad.RegistrarAsync(dispositivo.DispositivoId, cancelacion);
                 }
 
-                return (dispositivo, null);
+                return (dispositivo, null, verificador.EsDeDesarrollo);
             }
         }
 
-        return (null, null);
+        return (null, null, false);
     }
 
     private static string? TokenDeAcceso(HttpContext contexto)
@@ -149,18 +163,16 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
         return encabezado.StartsWith(Esquema, StringComparison.OrdinalIgnoreCase) ? encabezado[Esquema.Length..].Trim() : null;
     }
 
-    /// <summary>El módulo de la ruta, de <c>/api/v1/{modulo}/…</c>.</summary>
-    private static string? CodigoDeModulo(Endpoint endpoint)
+    /// <summary>CORE y SYN se admiten siempre; el resto, según la tabla de tipos de PC. Sin módulo declarado, no (SC-011).</summary>
+    private static async Task<bool> TipoDePcAdmiteAsync(IServiceProvider servicios, Guid dispositivoId, string modulo, CancellationToken cancelacion)
     {
-        var patron = (endpoint as RouteEndpoint)?.RoutePattern.RawText;
-        if (patron is null || !patron.StartsWith(PrefijoDeRutas, StringComparison.Ordinal))
+        if (modulo is ModulosSiempreAdmitidos.Core or ModulosSiempreAdmitidos.Sincronizacion)
         {
-            return null;
+            return true;
         }
 
-        var resto = patron[PrefijoDeRutas.Length..];
-        var corte = resto.IndexOf('/', StringComparison.Ordinal);
-        return corte < 0 ? resto : resto[..corte];
+        return servicios.GetService<IAdmisionDeModulosPorDispositivo>() is { } admision
+            && await admision.AdmiteAsync(dispositivoId, modulo, cancelacion);
     }
 
     private static async Task<bool> RechazarAsync(HttpContext contexto, int estado, string tipo, Plataforma.Compartido.ErrorRegla error, string? motivo = null)

@@ -129,7 +129,8 @@ internal sealed class MapeoDeDispositivo : IEntityTypeConfiguration<Dispositivo>
         e.Property(x => x.Sistema).HasColumnName("sistema").HasMaxLength(Dispositivo.LongitudDescripcion);
         e.Property(x => x.ActivadaEn).HasColumnName("activada_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
         e.Property(x => x.UltimaActividadEn).HasColumnName("ultima_actividad_en").HasColumnType("datetime(3)").HasConversion(Conversiones.HoraUniversal);
-        e.HasIndex(x => new { x.SucursalId, x.Nombre }).IsUnique().HasDatabaseName("uq_syn_dispositivo_sucursal_id_nombre");
+        // La unicidad del nombre solo entre las PCs no revocadas (DEC-112, 2) vive en la base: syn/0003 la define sobre la columna
+        // generada nombre_vigente (nula si la PC está revocada). El modelo no la conoce; un conflicto sube como ConflictoDeUnicidadException.
         e.HasIndex(x => x.EmpresaId).HasDatabaseName("ix_syn_dispositivo_empresa_id");
         e.HasIndex(x => x.Tipo).HasDatabaseName("ix_syn_dispositivo_tipo");
         e.HasOne<EmpresaDeCore>().WithMany().HasForeignKey(x => x.EmpresaId)
