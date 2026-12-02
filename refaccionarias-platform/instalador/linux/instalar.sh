@@ -6,6 +6,8 @@ set -euo pipefail
 PAQUETE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 # shellcheck source=lib/comun.sh
 . "$PAQUETE/lib/comun.sh"
+# shellcheck source=lib/cifrado.sh
+. "$PAQUETE/lib/cifrado.sh"
 
 ayuda() { cat <<'AYUDA'
 Uso: sudo ./instalar.sh --sucursal-nombre N --sucursal-codigo C --direccion D \
@@ -34,6 +36,12 @@ Otras opciones:
                                                   PLATAFORMA_MYSQL_ADMIN_CONTRASENA (nunca como argumento)
   --paquete-mysql ARCHIVO   archivo de MySQL ya descargado (sin internet)
   --mysql-host-usuario H    (o "H1 H2") desde dónde se conecta el usuario de la aplicación (existente remoto)
+Respaldo programado (SPEC-INS-001 §2.1; se agrega también a una instalación existente):
+  --respaldo-destino D   carpeta de un disco o recurso de red DISTINTO al de los datos (ya montada). Sin ella no se programa respaldo
+  --respaldo-hora HH:MM  hora del respaldo diario (02:00 por omisión)
+  --respaldo-dias N      días que se conservan (14 por omisión); nunca se borra el último respaldo correcto
+  La clave de recuperación se genera una vez y se muestra al terminar: guárdela FUERA de este servidor. restaurar.sh la pide.
+  --restaurar-base A     (lo usa restaurar.sh) carga el volcado A en la base nueva y no crea la configuración inicial
 AYUDA
 }
 
@@ -41,6 +49,7 @@ AYUDA
 CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-sucursal; BASE=plataforma
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
+RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
@@ -54,6 +63,7 @@ while [ $# -gt 0 ]; do
     --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";; --admin-nombre-acceso) ADMIN_USU="$2";; --admin-nombre) ADMIN_NOM="$2";;
     --mysql-anfitrion) MYSQL_ANF="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-admin-usuario) MYSQL_ADMIN_USU="$2";;
     --paquete-mysql) PAQUETE_MYSQL="$2";; --mysql-host-usuario) MYSQL_HOST_USU="$2";;
+    --respaldo-destino) RESP_DESTINO="$2";; --respaldo-hora) RESP_HORA="$2";; --respaldo-dias) RESP_DIAS="$2";; --restaurar-base) RESTAURAR_BASE="$2";;
     *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 2;;
   esac
   shift 2
@@ -76,6 +86,13 @@ case "$PRECIOS" in si) PRECIOS_TXT=true;; no) PRECIOS_TXT=false;; *) echo "--pre
 [[ "$CARPETA" = /* ]] || { echo "--carpeta debe ser una ruta absoluta" >&2; exit 2; }
 [[ "$CARPETA" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "--carpeta: solo letras, números y . _ / -" >&2; exit 2; }
 [[ "$CARPETA" != *'..'* ]] || { echo "--carpeta no admite '..'" >&2; exit 2; }
+[[ "$RESP_HORA" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || { echo "--respaldo-hora debe ser HH:MM (24 horas)" >&2; exit 2; }
+[[ "$RESP_DIAS" =~ ^[0-9]+$ ]] && [ "$RESP_DIAS" -ge 1 ] && [ "$RESP_DIAS" -le 3650 ] || { echo "--respaldo-dias debe ser un número de 1 a 3650" >&2; exit 2; }
+if [ -n "$RESP_DESTINO" ]; then
+  [[ "$RESP_DESTINO" = /* ]] && [[ "$RESP_DESTINO" != *'..'* ]] && [[ "$RESP_DESTINO" =~ ^[A-Za-z0-9_./\ -]+$ ]] || { echo "--respaldo-destino debe ser una ruta absoluta (letras, números, espacio y . _ / -)" >&2; exit 2; }
+  RESP_DESTINO="${RESP_DESTINO%/}"
+fi
+[ -z "$RESTAURAR_BASE" ] || [ -f "$RESTAURAR_BASE" ] || { echo "--restaurar-base: no existe $RESTAURAR_BASE" >&2; exit 2; }
 if [ -z "$MYSQL_PUERTO" ]; then MYSQL_PUERTO=3306; fi
 [[ "$MYSQL_PUERTO" =~ ^[0-9]+$ ]] || { echo "--mysql-puerto no es válido" >&2; exit 2; }
 if [ "$MYSQL_MODO" = instalar ]; then MYSQL_ANF=127.0.0.1; elif [ -z "$MYSQL_ANF" ]; then MYSQL_ANF=127.0.0.1; fi
@@ -98,7 +115,7 @@ SAN_TEXTO="$(printf 'DNS:%s\n' "${SAN_DNS[@]}" | sort -u | tr '\n' ',')$(printf 
 [ "$(id -u)" -eq 0 ] || die "Se necesitan permisos de administrador (root): use sudo."
 [ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || die "Sistema no soportado: este paquete es para Linux x86_64."
 [ -d /run/systemd/system ] || die "Sistema no soportado: se necesita systemd."
-for c in openssl curl tar sha256sum ss runuser gzip; do
+for c in openssl curl tar sha256sum ss runuser gzip flock stat od sed; do
   command -v "$c" > /dev/null || die "Falta el programa '$c'."
 done
 if [ "$MYSQL_MODO" = existente ]; then
@@ -123,6 +140,16 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
   MODO=igual
 else MODO=actualizar; fi
+
+# Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
+if [ -n "$RESP_DESTINO" ]; then
+  [ -d "$RESP_DESTINO" ] || die "--respaldo-destino: $RESP_DESTINO no existe. Monte primero el disco o el recurso de red."
+  [ -w "$RESP_DESTINO" ] || die "--respaldo-destino: no se puede escribir en $RESP_DESTINO."
+  ancestro="$CARPETA"; while [ ! -e "$ancestro" ]; do ancestro="$(dirname "$ancestro")"; done
+  if mismo_volumen "$RESP_DESTINO" "$ancestro"; then
+    die "--respaldo-destino: $RESP_DESTINO está en el mismo volumen que los datos ($CARPETA). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+  fi
+fi
 
 # Puerto: debe estar libre, salvo que ya lo use este mismo servicio.
 if puerto_ocupado "$PUERTO" && ! { systemctl is-active --quiet "$UNIDAD" 2>/dev/null && grep -qs "ASPNETCORE_URLS=.*:$PUERTO\$" "$ARCHIVO_ENTORNO" 2>/dev/null; }; then
@@ -223,10 +250,12 @@ WantedBy=multi-user.target"
   systemctl enable "$UNIDAD_MYSQL" > /dev/null 2>&1
   systemctl is-active --quiet "$UNIDAD_MYSQL" || systemctl start "$UNIDAD_MYSQL"
   CLIENTE_MYSQL="$mdir/bin/mysql"; DUMP_MYSQL="$mdir/bin/mysqldump"
-  esperar_mysql "$mdir/bin/mysqladmin" 90 --socket="$sock" -uroot ping || esperar_mysql "$mdir/bin/mysqladmin" 5 --socket="$sock" -uroot --password="$clave_root" ping \
+  # La contraseña de root va en un archivo, nunca como argumento (se vería en la lista de procesos).
+  ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$TMP_MYSQL/root-socket.cnf" )
+  esperar_mysql "$mdir/bin/mysqladmin" 90 --socket="$sock" -uroot ping || esperar_mysql "$mdir/bin/mysqladmin" 5 --defaults-extra-file="$TMP_MYSQL/root-socket.cnf" ping \
     || { tail -20 "$err" >&2; die "MySQL no arrancó."; }
   if [ "$nuevo" = 1 ]; then
-    "$CLIENTE_MYSQL" --socket="$sock" -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
+    "$CLIENTE_MYSQL" --socket="$sock" -uroot <<< "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
   fi
   ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
 }
@@ -251,7 +280,7 @@ preparar_base() {
     sql="$sql CREATE USER IF NOT EXISTS '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE'; ALTER USER '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE';
          GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"
   done
-  mysql_admin -e "$sql" || die "No se pudo crear la base ni el usuario de la aplicación."
+  mysql_admin <<< "$sql" || die "No se pudo crear la base ni el usuario de la aplicación."
   mysql_app -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "El usuario de la aplicación no puede conectarse a '$BASE'."
 }
 
@@ -275,7 +304,9 @@ emitir_certificado_servidor() {
     openssl req -new -key "$PKI/.servidor.key" -out "$PKI/.servidor.csr" -config "$cfg"
     openssl x509 -req -in "$PKI/.servidor.csr" -CA "$CA_CRT" -CAkey "$SEC/autoridad-local.key" -CAcreateserial -CAserial "$SEC/autoridad-local.srl" \
       -out "$PKI/servidor.crt" -days 730 -sha256 -extfile "$cfg" -extensions ext 2> /dev/null
-    openssl pkcs12 -export -inkey "$PKI/.servidor.key" -in "$PKI/servidor.crt" -certfile "$CA_CRT" -out "$PKI/servidor.pfx" -passout "pass:$PFX_CLAVE" )
+    printf '%s' "$PFX_CLAVE" > "$PKI/.pfx.clave"
+    openssl pkcs12 -export -inkey "$PKI/.servidor.key" -in "$PKI/servidor.crt" -certfile "$CA_CRT" -out "$PKI/servidor.pfx" -passout "file:$PKI/.pfx.clave" )
+  rm -f "$PKI/.pfx.clave"
   rm -f "$PKI/.servidor.key" "$PKI/.servidor.csr" "$cfg"
   printf '%s\n' "$SAN_TEXTO" > "$PKI/servidor.san"
   chown root:"$SERVICIO" "$PKI/servidor.pfx"; chmod 640 "$PKI/servidor.pfx"; chmod 644 "$PKI/servidor.crt"
@@ -403,14 +434,11 @@ anotar_version() { printf '%s\n' "$VERSION" > "$CARPETA/VERSION"; printf '%s\n' 
 
 respaldar_base() {  # imprime la ruta del respaldo
   local destino="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$INSTALADO_VERSION.sql.gz"
-  ( umask 077; "$DUMP_MYSQL" --defaults-extra-file="$MY_APP" --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$BASE" | gzip > "$destino" ) \
-    || { rm -f "$destino"; return 1; }
-  [ -s "$destino" ] || return 1
+  volcar_base "$MY_APP" "$DUMP_MYSQL" "$BASE" "$destino" || return 1
   printf '%s\n' "$destino"
 }
 restaurar_base() {  # ruta del respaldo
-  mysql_app -e "DROP DATABASE \`$BASE\`; CREATE DATABASE \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" \
-    && gunzip -c "$1" | mysql_app "$BASE"
+  cargar_base "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$1"
 }
 restaurar_archivos() {
   local previa="$CARPETA/previa" x
@@ -437,6 +465,65 @@ configurar_primera_vez() {  # comando "primera-configuracion": organización, em
   esac
 }
 
+# ---------------------------------------------------------------- respaldo programado (SPEC-INS-001 §2.1, DEC-121)
+# Parámetros de la instalación (sin secretos): con ellos restaurar.sh reinstala un equipo nuevo sin volver a pedirlos.
+guardar_parametros() {
+  local p="" k v
+  for k in SUC_NOMBRE SUC_CODIGO DIRECCION ORG RAZON FISCAL MONEDA ZONA PRECIOS PC_NOMBRE PC_TIPO ADMIN_USU ADMIN_NOM PUERTO MYSQL_MODO SERVICIO BASE MYSQL_PUERTO MYSQL_ANF RESP_DESTINO RESP_HORA RESP_DIAS; do
+    v="${!k}"; p="$p$k=$v"$'\n'
+  done
+  escribir_si_cambia "$CONF/parametros-instalacion.env" 600 root:root "${p%$'\n'}" || true
+}
+RESPALDO_CAMBIO=0; CLAVE_RECUPERACION_NUEVA=""
+configurar_respaldo() {
+  [ -n "$RESP_DESTINO" ] || { info "Sin --respaldo-destino: no se programa respaldo. Agréguelo corriendo el instalador de nuevo con ese parámetro."; return 0; }
+  local clave
+  if [ ! -s "$SEC/respaldo.clave" ]; then
+    clave="$(clave_nueva)"; ( umask 077; printf '%s' "$clave" > "$SEC/respaldo.clave" ); chmod 600 "$SEC/respaldo.clave"
+    CLAVE_RECUPERACION_NUEVA="$clave"; RESPALDO_CAMBIO=1
+  fi
+  mkdir -p "$CARPETA/lib"; chmod 755 "$CARPETA/lib"
+  local f
+  for f in respaldo.sh lib/comun.sh lib/cifrado.sh; do
+    if ! cmp -s "$PAQUETE/$f" "$CARPETA/$f" 2> /dev/null; then cp "$PAQUETE/$f" "$CARPETA/$f"; RESPALDO_CAMBIO=1; fi
+    chown root:root "$CARPETA/$f"; chmod 700 "$CARPETA/$f"
+  done
+  local conf
+  conf="SERVICIO=$(printf '%q' "$SERVICIO")
+BASE=$(printf '%q' "$BASE")
+DESTINO=$(printf '%q' "$RESP_DESTINO")
+DIAS=$RESP_DIAS
+MYSQL_ANF=$(printf '%q' "$MYSQL_ANF")
+MYSQL_PUERTO=$MYSQL_PUERTO"
+  escribir_si_cambia "$CONF/respaldo.conf" 600 root:root "$conf" && RESPALDO_CAMBIO=1
+  local unidad temporizador
+  unidad="[Unit]
+Description=Respaldo cifrado de la plataforma ($SERVICIO)
+After=$UNIDAD
+
+[Service]
+Type=oneshot
+ExecStart=$CARPETA/respaldo.sh
+Nice=10
+IOSchedulingClass=idle"
+  temporizador="[Unit]
+Description=Respaldo diario de la plataforma ($SERVICIO)
+
+[Timer]
+OnCalendar=*-*-* $RESP_HORA:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target"
+  local recargar=0
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-respaldo.service" 644 root:root "$unidad" && recargar=1 && RESPALDO_CAMBIO=1
+  escribir_si_cambia "/etc/systemd/system/$SERVICIO-respaldo.timer" 644 root:root "$temporizador" && recargar=1 && RESPALDO_CAMBIO=1
+  [ "$recargar" = 0 ] || systemctl daemon-reload
+  systemctl enable "$SERVICIO-respaldo.timer" > /dev/null 2>&1
+  systemctl is-active --quiet "$SERVICIO-respaldo.timer" && [ "$recargar" = 0 ] || systemctl restart "$SERVICIO-respaldo.timer"
+  info "Respaldo diario a las $RESP_HORA en $RESP_DESTINO, conservado $RESP_DIAS días."
+}
+
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 HUBO_CAMBIO_DE_CONFIGURACION=0
@@ -451,11 +538,18 @@ case "$MODO" in
   nueva)
     systemctl stop "$UNIDAD" 2> /dev/null || true
     copiar_version
+    if [ -n "$RESTAURAR_BASE" ]; then
+      # Equipo nuevo desde un respaldo (restaurar.sh): la base debe estar vacía; el volcado ya trae la configuración inicial.
+      [ "$(mysql_app -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE'")" = 0 ] \
+        || die "La base '$BASE' ya tiene tablas: no se restaura encima de datos existentes."
+      info "Cargando la base de datos del respaldo"
+      cargar_base "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || die "No se pudo cargar la base de datos del respaldo."
+    fi
     migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
-    configurar_primera_vez
+    [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez
     arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
     anotar_version
-    CODIGO_PENDIENTE=1
+    [ -n "$RESTAURAR_BASE" ] || CODIGO_PENDIENTE=1
     ;;
   igual)
     info "Misma versión ($VERSION): no se cambian archivos ni datos."
@@ -487,6 +581,15 @@ case "$MODO" in
     ;;
 esac
 
+# ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
+guardar_parametros
+configurar_respaldo
+PRIMER_RESPALDO_FALLO=0
+if [ -n "$RESP_DESTINO" ] && [ "$RESPALDO_CAMBIO" = 1 ]; then
+  info "Haciendo el primer respaldo para comprobar el destino y la clave."
+  "$CARPETA/respaldo.sh" || PRIMER_RESPALDO_FALLO=1
+fi
+
 # ---------------------------------------------------------------- primera configuración (DEC-101)
 if [ "$CODIGO_PENDIENTE" = 1 ] || [ "$EMITIR" = 1 ]; then
   echo
@@ -500,3 +603,12 @@ info "Instalación terminada. Versión $VERSION, servicio $SERVICIO, https://${H
 echo "Autoridad local (copie a las PCs el archivo, nunca la llave): $CA_CRT"
 echo "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $HUELLA_CA"
 echo "Siguiente paso en cada PC: confiar-pc (ver LEEME.md)."
+if [ "$PRIMER_RESPALDO_FALLO" = 1 ]; then
+  echo "ADVERTENCIA: el primer respaldo falló (ver arriba). Corrija el destino y pruebe con: sudo $CARPETA/respaldo.sh" >&2
+fi
+if [ -n "$CLAVE_RECUPERACION_NUEVA" ]; then
+  echo
+  echo "== CLAVE DE RECUPERACIÓN DE LOS RESPALDOS (se muestra una sola vez; no se guarda en el registro) =="
+  echo "   $(clave_para_mostrar "$CLAVE_RECUPERACION_NUEVA")"
+  echo "Guárdela FUERA de este servidor (papel en un lugar seguro, gestor de contraseñas). Sin ella un respaldo no se puede restaurar en otro equipo."
+fi

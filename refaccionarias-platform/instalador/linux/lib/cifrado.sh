@@ -80,7 +80,7 @@ abrir_respaldo() {
   local archivo="$1" clave="$2" carpeta="$3" tgz
   tgz="$(mktemp "$carpeta/.descifrado.XXXXXX")"
   descifrar_archivo "$archivo" "$tgz" "$clave" || { rm -f "$tgz"; return 1; }
-  tar -xzf "$tgz" -C "$carpeta" 2> /dev/null || { rm -f "$tgz"; echo "El respaldo descifrado no se pudo abrir (está dañado)." >&2; return 1; }
+  tar -xzf "$tgz" --no-same-owner -C "$carpeta" 2> /dev/null || { rm -f "$tgz"; echo "El respaldo descifrado no se pudo abrir (está dañado)." >&2; return 1; }
   rm -f "$tgz"
   verificar_contenido "$carpeta"
 }
