@@ -364,7 +364,7 @@ describe('Dos pestañas y el cierre del turno con un cobro por confirmar (IT-033
   });
 
   it('si la pestaña A murió (sin latido), la B recupera: 404 y entonces sí lo borra', async () => {
-    deOtra(Date.now() - 120_000);
+    deOtra(Date.now() - 400_000);
     const ctl = configurar([], { banderas: { venPos: true } }, [conBuscador()]);
     await conSesion(ctl, permisos(...PERMISOS_DE_VENTA));
     const f = TestBed.createComponent(VentaMostrador);
@@ -450,3 +450,6 @@ describe('Sin diario se avisa ANTES de cobrar (IT-033, revisión ciclo 1)', () =
     void calculoDePrueba;
   });
 });
+
+// El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
+afterEach(() => sessionStorage.clear());

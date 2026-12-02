@@ -15,6 +15,10 @@ export {
   cobrosPendientesDe,
   cobrosSinResolver,
   diarioDisponible,
+  duenoDeEstaPestana,
+  pestanaLista,
+  pestanaViva,
+  usarPestana,
   INTERVALO_DEL_LATIDO_MS,
   renovarLatido,
   resolverCobro,
@@ -23,3 +27,5 @@ export {
 export type { EntradaDeDiario } from './diario-de-cobro';
 export type * from './pos.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
+export { crearPestana } from './pestana';
+export type { AlmacenLike, CandadosLike, DependenciasDePestana, Pestana } from './pestana';
