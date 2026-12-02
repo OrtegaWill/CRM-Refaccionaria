@@ -82,7 +82,7 @@ esperar_salud() { for _ in $(seq 1 40); do curl -fsS --cacert "$CARPETA/pki/auto
 
 # ---- Observador de la lista de procesos (criterio 6): guarda cada 20 ms los argumentos de todos los procesos, con control positivo.
 echo "== Observador de procesos"
-( while :; do cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' ' ' >> "$T/procesos.txt"; echo >> "$T/procesos.txt"; sleep 0.01; done ) &
+( set +e +o pipefail; while :; do cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' ' ' >> "$T/procesos.txt"; echo >> "$T/procesos.txt"; sleep 0.01; done ) &
 SAMPLER_PID=$!
 bash -c 'sleep 2; :' control-observador-de-procesos &
 sleep 1.5
@@ -273,7 +273,7 @@ PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$CARPETA/respaldo.sh" --verific
 pasa "el equipo restaurado programa su respaldo diario y sus respaldos se abren con la misma clave de recuperación"
 
 echo "== Ninguna contraseña en la lista de procesos (criterio 6)"
-sleep 1; kill "$SAMPLER_PID" 2> /dev/null; SAMPLER_PID=0
+sleep 1; kill "$SAMPLER_PID" 2> /dev/null || true; SAMPLER_PID=0
 LINEAS="$(wc -l < "$T/procesos.txt")"; [ "$LINEAS" -gt 500 ] || falla "el observador casi no vio procesos ($LINEAS pasadas)"
 for s in "$CARPETA"/secretos/*.clave "$T/../__ninguno__"; do
   [ -f "$s" ] || continue
