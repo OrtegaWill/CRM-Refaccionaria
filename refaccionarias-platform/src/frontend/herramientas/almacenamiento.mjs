@@ -32,6 +32,8 @@ export const EXCEPCIONES_POR_API = [
     ruta: /^bibliotecas\/nucleo\/pos\/diario-de-cobro\.ts$/,
     apis: ['localStorage', 'sessionStorage'],
   },
+  // IT-038: el diario de compras guarda solo identificadores (clave y operación) para recuperar una respuesta perdida.
+  { ruta: /^bibliotecas\/nucleo\/compras\/diario-de-compras\.ts$/, apis: ['localStorage'] },
 ];
 
 function quitarComentarios(texto) {

@@ -1,0 +1,74 @@
+import { Route, Router, Routes } from '@angular/router';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
+import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
+import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
+import type { DatosDeSubseccion } from '../ter-cat/rutas';
+import { PERMISOS_COM as P, cualquiera, con } from './permisos';
+
+type Condicion = (permisos: readonly PermisoConcedido[]) => boolean;
+
+const seccion = DATOS_SECCIONES.find((s) => s.id === 'compras') as DatosSeccion;
+const aSeccion = (router: Router) => router.parseUrl('/compras');
+const cargarSeccion = () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones);
+
+interface Pantalla {
+  readonly ruta: string;
+  readonly titulo: string;
+  readonly permiso: string;
+  readonly condicion: Condicion;
+  readonly cargar: () => Promise<unknown>;
+}
+
+/** Las pantallas de COM con el permiso que las habilita (IT-038). El costo pide `cat.costo.consultar`. */
+const PANTALLAS_COM: readonly Pantalla[] = [
+  {
+    ruta: 'directas',
+    titulo: 'Compras',
+    permiso: P.compra,
+    condicion: cualquiera(P.compra, P.recibir),
+    cargar: () => import('./compras').then((m) => m.Compras),
+  },
+  {
+    ruta: 'costos',
+    titulo: 'Historial de costos',
+    permiso: P.costo,
+    condicion: con(P.costo),
+    cargar: () => import('./costos-historial').then((m) => m.CostosHistorial),
+  },
+];
+
+const SUBSECCIONES_COM: readonly DatosDeSubseccion[] = PANTALLAS_COM.map((p) => ({
+  ruta: p.ruta,
+  titulo: p.titulo,
+  permiso: p.permiso,
+  condicion: p.condicion,
+}));
+
+const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS_COM.map((p) => ({
+  ruta: p.ruta,
+  titulo: p.titulo,
+  permiso: p.permiso,
+  condicion: p.condicion,
+}));
+
+/**
+ * Rutas de COM (IT-038), detrás de la bandera `com`: apagada, `canMatch` falla y `/compras` sigue siendo la pantalla pendiente.
+ * La sección pide además que el tipo de esta PC admita el módulo (`modulosDeLaPc`): lo decide `guardiaDeSeccion`. Cada
+ * subsección lleva su permiso.
+ */
+export const rutasCom: Routes = [
+  {
+    path: 'compras',
+    title: 'Compras',
+    canMatch: [coincideConBandera('com')],
+    canActivate: [guardiaDeSeccion(seccion)],
+    loadComponent: cargarSeccion,
+    data: { titulo: 'Compras', subsecciones: SUBSECCIONES, raiz: '/compras' },
+    children: PANTALLAS_COM.map((p) => ({
+      path: p.ruta,
+      title: p.titulo,
+      canActivate: [guardiaDeCondicion(p.condicion, 'com', aSeccion)],
+      loadComponent: p.cargar as Route['loadComponent'],
+    })),
+  },
+];

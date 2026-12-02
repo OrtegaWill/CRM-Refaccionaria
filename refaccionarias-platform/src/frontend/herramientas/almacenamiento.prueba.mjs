@@ -77,12 +77,14 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     const RUTA = 'bibliotecas/nucleo/pos/diario-de-cobro.ts';
     const diario = archivos.find((a) => a.ruta === RUTA);
 
-    it('solo un archivo tiene la excepción de localStorage, y solo para localStorage y la memoria de sesión de la pestaña', () => {
+    it('solo dos archivos tienen la excepción de localStorage (el diario de cobros y el de compras, IT-038); el de cobros, además, la memoria de sesión', () => {
       const deDiario = EXCEPCIONES_POR_API.filter((e) => e.apis.includes('localStorage'));
-      expect(deDiario).toHaveLength(1);
+      expect(deDiario).toHaveLength(2);
       expect(deDiario[0].apis).toEqual(['localStorage', 'sessionStorage']);
       expect(deDiario[0].ruta.test(RUTA)).toBe(true);
-      expect(EXCEPCIONES_POR_API).toHaveLength(2);
+      expect(deDiario[1].apis).toEqual(['localStorage']);
+      expect(deDiario[1].ruta.test('bibliotecas/nucleo/compras/diario-de-compras.ts')).toBe(true);
+      expect(EXCEPCIONES_POR_API).toHaveLength(3);
     });
 
     it('el diario existe, usa localStorage y la herramienta lo permite', () => {

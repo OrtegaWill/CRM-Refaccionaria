@@ -73,6 +73,8 @@ export const PERMISOS_DE_TODOS_LOS_MODULOS = [
   'ven.venta.crear',
   'pos.caja.abrir',
   'inv.existencia.consultar',
+  'com.compra.registrar',
+  'fin.abono.registrar',
   'tal.orden.crear',
   'cat.parte.consultar',
   'ter.cliente.consultar',
