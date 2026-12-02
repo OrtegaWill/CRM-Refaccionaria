@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { IntentoLogico } from '@nucleo';
 import type {
   CambioDeEquivalencia,
@@ -7,7 +8,14 @@ import type {
   Equivalencia,
 } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, NotificacionServicio } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  NotificacionServicio,
+  RefSuperposicion,
+} from '@ui';
 import { OpcionSegmentada, Segmentado } from '@ui/pesados';
 import { sinVacio } from '../ter-cat/comun';
 import { SelectorConcepto } from './selector-concepto';
@@ -31,7 +39,7 @@ const DIRECCIONES: OpcionSegmentada<DireccionDeEquivalencia>[] = [
  */
 @Component({
   selector: 'app-concepto-equivalencias',
-  imports: [Aviso, Boton, Campo, SelectorConcepto, Segmentado],
+  imports: [Aviso, Boton, Campo, RouterLink, SelectorConcepto, Segmentado],
   template: `
     @if (error(); as e) {
       <ui-aviso tono="peligro" data-error>
@@ -54,7 +62,16 @@ const DIRECCIONES: OpcionSegmentada<DireccionDeEquivalencia>[] = [
               · Inactiva
             }
           </span>
-          @if (datos.puedeEscribir) {
+          @if (q.inversa) {
+            <span class="ayuda" data-inversa>
+              La declaró otro producto: se cambia desde
+              <a
+                routerLink="/catalogo/conceptos"
+                [queryParams]="{ q: q.equivalenteCodigo }"
+                (click)="ref.cerrar()"
+                >{{ q.equivalenteCodigo }}</a>.
+            </span>
+          } @else if (datos.puedeEscribir) {
             <button
               uiBoton
               type="button"
@@ -120,6 +137,7 @@ const DIRECCIONES: OpcionSegmentada<DireccionDeEquivalencia>[] = [
 export class ConceptoEquivalencias {
   private readonly api = inject(CatalogoServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  protected readonly ref = inject<RefSuperposicion<void>>(RefSuperposicion);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeEquivalenciasDeConcepto;
   private intento = new IntentoLogico();
 

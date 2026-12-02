@@ -171,8 +171,8 @@ export interface CambioDeLista {
 export interface Precio {
   readonly id: string;
   readonly conceptoId: string;
-  /** El servidor aún no lo manda (SPEC-CAT-001 §5.1): si algún día lo manda, la tabla lo usa y no pide el concepto. */
-  readonly concepto?: { readonly codigo: string; readonly nombre: string };
+  /** Código y nombre del producto (IT-028): la tabla no pide el concepto aparte. */
+  readonly concepto: { readonly codigo: string; readonly nombre: string };
   readonly listaPrecioId: string;
   readonly importe: number;
   readonly impuestoIncluido: boolean;
@@ -350,6 +350,8 @@ export interface Equivalencia {
   readonly direccion: DireccionDeEquivalencia;
   readonly nota: string | null;
   readonly activa: boolean;
+  /** `true`: la declaró el otro producto (bidireccional) y se cambia desde él; `equivalente*` es ese producto. */
+  readonly inversa: boolean;
   readonly version: number;
 }
 

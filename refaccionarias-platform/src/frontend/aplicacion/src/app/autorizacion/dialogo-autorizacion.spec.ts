@@ -73,7 +73,9 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
 
   it('muestra la acción, el valor solicitado y el límite del usuario; axe sin violaciones', async () => {
     const { d, ctl } = await montar();
-    expect(d.querySelector('[data-accion]')?.textContent).toContain('Descuento fuera de política');
+    expect(d.querySelector('[data-accion]')?.textContent).toContain(
+      'Otra acción que necesita autorización',
+    );
     expect(d.querySelector('[data-accion]')?.textContent).not.toContain('autorizar');
     expect(d.querySelector('[data-valor]')?.textContent).toContain('10');
     expect(d.querySelector('[data-limite]')?.textContent).toContain('5');
@@ -242,7 +244,10 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     limpiar();
     TestBed.resetTestingModule();
     const b = await montar({ ...SOLICITUD, accion: 'otra.cosa.autorizar' });
-    expect(b.d.querySelector('[data-accion]')?.textContent?.trim()).toBe('otra.cosa.autorizar');
+    expect(b.d.querySelector('[data-accion]')?.textContent?.trim()).toBe(
+      'Otra acción que necesita autorización',
+    );
+    expect(b.d.querySelector('[data-accion]')?.textContent).not.toContain('otra.cosa');
   });
 
   it('IT-029 C2: el diálogo dice qué hacer al esperar a otra persona', async () => {

@@ -10,7 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   AtajosServicio,
@@ -258,7 +258,8 @@ export class Conceptos {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
-  protected readonly texto = signal('');
+  /** `?q=` trae el código de un producto desde otra pantalla (la equivalencia inversa lo usa). */
+  protected readonly texto = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly tipo = signal<FiltroTipo>('todos');
   protected readonly verInactivos = signal(false);
   protected readonly hayFiltro = computed(

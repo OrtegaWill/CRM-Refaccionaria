@@ -374,13 +374,33 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
           direccion: 'direccional',
           nota: null,
           activa: true,
+          inversa: false,
           version: 3,
+        },
+        {
+          id: 'q-2',
+          conceptoId: 'c-1',
+          equivalenteId: 'c-7',
+          equivalenteCodigo: 'P-007',
+          equivalenteNombre: 'Declarada por otro',
+          direccion: 'bidireccional',
+          nota: null,
+          activa: true,
+          inversa: true,
+          version: 1,
         },
       ]),
     );
     await asentar(m.f);
     expect(panel().textContent).toContain('P-009');
     expect(panel().textContent).toContain('Direccional');
+    // La inversa no se edita ni se desactiva: dice desde qué producto se cambia, con enlace.
+    expect(boton(panel(), 'Editar la equivalencia con P-007')).toBeNull();
+    expect(boton(panel(), 'Desactivar la equivalencia con P-007')).toBeNull();
+    expect(panel().querySelector('[data-inversa]')?.textContent).toContain('se cambia desde');
+    const enlace = panel().querySelector('[data-inversa] a') as HTMLAnchorElement;
+    expect(enlace.textContent?.trim()).toBe('P-007');
+    expect(enlace.getAttribute('href')).toBe('/catalogo/conceptos?q=P-007');
     boton(panel(), 'Desactivar la equivalencia con P-009')?.click();
     await asentar(m.f);
     const q = m.ctl.expectOne(`${L}/c-1/equivalencias/q-1`);
