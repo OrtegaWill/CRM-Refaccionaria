@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Caja.Aplicacion;
 using Plataforma.Caja.Contratos;
 using Plataforma.Compartido.Modulos;
@@ -23,10 +24,24 @@ public sealed class CajaModulo : IModulo
 
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
+
+        // Lo que CORE aún no ofrece como contrato (efectivo, zona horaria): implementación provisional que se reemplaza sin tocar los casos de uso.
+        servicios.TryAddSingleton<IFormasDePago, FormasDePagoProvisionales>();
+        servicios.TryAddSingleton<IZonaDeLaEmpresa, ZonaDeLaEmpresaProvisional>();
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<AccesoATurnos>();
+        servicios.AddScoped<AdministrarCajas>();
+        servicios.AddScoped<AdministrarTurnos>();
+        servicios.AddScoped<AdministrarMovimientos>();
+        servicios.AddScoped<AdministrarCortes>();
+        servicios.AddScoped<AdministrarVentasEnEspera>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeCajas.Mapear(grupo);
+        RutasDeTurnos.Mapear(grupo);
+        RutasDeVentasEnEspera.Mapear(grupo);
     }
 }
