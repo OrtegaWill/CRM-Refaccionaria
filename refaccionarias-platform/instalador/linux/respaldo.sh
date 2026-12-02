@@ -77,7 +77,7 @@ CLAVE="$(cat "$SEC/respaldo.clave" 2> /dev/null || true)"
 clave_valida "$CLAVE" || fallar "Falta la clave de recuperación del servidor (secretos/respaldo.clave)."
 
 TMP="$(mktemp -d "$CARPETA/datos/respaldo.XXXXXX")"; chmod 700 "$TMP"
-registrar "Respaldo: inicio"
+registrar "Respaldo: inicio (base $BASE en ${MYSQL_ANF:-?}:${MYSQL_PUERTO:-?}, destino $DESTINO)"
 
 # ---------------------------------------------------------------- contenido
 CNF="$TMP/aplicacion.cnf"
