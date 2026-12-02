@@ -125,6 +125,10 @@ internal static class EscenarioTransversal
     public static readonly string[] PermisosDeCore002 =
     [
         PermisosDeCore.BitacoraConsultar, PermisosDeCore.ParametroEditar, PermisosDeCore.FolioAdministrar, PermisosDeCore.ModuloHabilitar, PermisosDeCore.RespaldoConsultar,
+
+        // Desde IT-023 el rol semilla también trae los permisos de TER y CAT: quien lo copia o lo asigna los necesita (control de escalada, DEC-091).
+        .. Plataforma.Terceros.Contratos.DeclaracionTerceros.Declaracion.Permisos.Select(p => p.Codigo),
+        .. Plataforma.Catalogo.Contratos.DeclaracionCatalogo.Declaracion.Permisos.Select(p => p.Codigo),
     ];
 
     public static Task<EscenarioDeSesion> CrearAsync(

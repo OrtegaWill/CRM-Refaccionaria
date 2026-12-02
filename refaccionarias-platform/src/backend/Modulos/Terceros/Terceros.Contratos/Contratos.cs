@@ -1,0 +1,87 @@
+namespace Plataforma.Terceros.Contratos;
+
+/// <summary>Un tercero tal como lo ven los módulos que lo consultan por contrato en proceso (SPEC-TER-001 §11).</summary>
+public sealed record TerceroResumen(
+    Guid Id,
+    string Nombre,
+    string Estado,
+    bool BloqueadoVentas,
+    bool BloqueadoCompras,
+    bool EsPublicoGeneral,
+    IReadOnlyList<string> Roles);
+
+/// <summary>
+/// Condiciones comerciales de un cliente. El descuento es un dato: que gane el mayor de los descuentos de una línea y que no se sumen
+/// lo decide VEN (regla dura 7). El tope es un porcentaje (DEC-116 punto 11).
+/// </summary>
+public sealed record CondicionesDeCliente(
+    Guid TerceroId,
+    Guid? ListaPrecioId,
+    decimal? DescuentoPorcentaje,
+    DateTimeOffset? DescuentoDesde,
+    DateTimeOffset? DescuentoHasta,
+    decimal? DescuentoTope,
+    Guid? VendedorId);
+
+/// <summary>
+/// Terceros para VEN, COM, FIN, CRM y TAL. Un tercero de otra empresa devuelve nulo, igual que uno inexistente. VEN consulta aquí el
+/// bloqueo y rechaza la venta con su propio código; TER no conoce las ventas.
+/// </summary>
+public interface ITerceros
+{
+    Task<TerceroResumen?> ObtenerAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion);
+
+    /// <summary>El cliente «público en general» de la empresa (BR-TER-005); lo crea la primera vez que se pide si aún no existe.</summary>
+    Task<TerceroResumen> PublicoEnGeneralAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <summary>Las condiciones de cliente; nulo si el tercero no existe, no es cliente o no tiene condiciones guardadas.</summary>
+    Task<CondicionesDeCliente?> CondicionesDeClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion);
+}
+
+/// <summary>Una unidad tal como la ven TAL y AUT (que le agrega los datos del vehículo con la misma llave, DEC-054).</summary>
+public sealed record UnidadResumen(
+    Guid Id,
+    Guid TipoUnidadId,
+    string Identificador,
+    string Descripcion,
+    string MedidaUso,
+    decimal? LecturaUso,
+    string Estado,
+    Guid PropietarioActualId);
+
+public interface IUnidades
+{
+    Task<UnidadResumen?> ObtenerAsync(Guid empresaId, Guid unidadId, CancellationToken cancelacion);
+
+    /// <summary>El propietario de la unidad en una fecha, según el historial; nulo si no tenía. Las órdenes anteriores conservan su cliente original.</summary>
+    Task<Guid?> PropietarioEnAsync(Guid empresaId, Guid unidadId, DateTimeOffset fecha, CancellationToken cancelacion);
+}
+
+/// <summary>Un renglón de la vista única de un tercero. TER no lo interpreta: cada módulo lo llena (SPEC-TER-001 §5.1).</summary>
+public sealed record ElementoDeHistorial(string Tipo, Guid Id, string? Folio, DateTimeOffset Fecha, string Resumen, decimal? Importe, string Estado);
+
+public sealed record PaginaDeSeccion(int Total, IReadOnlyList<ElementoDeHistorial> Elementos);
+
+/// <summary>
+/// Sección de la vista única (<c>GET /ter/terceros/{id}/historial</c>) que aporta un módulo (VEN, FIN, FIS, CRM, TAL). Se pide solo a los
+/// módulos habilitados y al usuario que tiene <see cref="PermisoRequerido"/>; un módulo ausente no aporta sección.
+/// </summary>
+public interface ISeccionHistorialTercero
+{
+    string Modulo { get; }
+
+    string Titulo { get; }
+
+    string PermisoRequerido { get; }
+
+    Task<PaginaDeSeccion> ObtenerAsync(Guid empresaId, Guid terceroId, DateTimeOffset? desde, DateTimeOffset? hasta, int pagina, int tamano, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Valores genéricos del identificador fiscal (por ejemplo el de público en general), que aporta la localización fiscal (FIS). TER no
+/// decide cuáles son: sin una implementación registrada, ninguno es genérico y todos son únicos por empresa (DEC-115 punto 8).
+/// </summary>
+public interface IIdentificadoresGenericos
+{
+    bool EsGenerico(string identificadorFiscal);
+}

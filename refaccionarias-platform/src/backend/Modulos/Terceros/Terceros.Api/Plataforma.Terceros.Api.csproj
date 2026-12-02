@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Terceros.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../Terceros.Aplicacion/Plataforma.Terceros.Aplicacion.csproj" />
+  </ItemGroup>
+</Project>

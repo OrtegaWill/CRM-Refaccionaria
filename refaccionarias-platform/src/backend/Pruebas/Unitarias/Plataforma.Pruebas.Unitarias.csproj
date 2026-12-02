@@ -9,6 +9,8 @@
     <PackageReference Include="xunit" />
     <PackageReference Include="xunit.runner.visualstudio" />
     <PackageReference Include="TimeZoneConverter" />
+    <ProjectReference Include="../../Modulos/Catalogo/Catalogo.Dominio/Plataforma.Catalogo.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Terceros/Terceros.Dominio/Plataforma.Terceros.Dominio.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Compartido/Plataforma.Compartido.csproj" />

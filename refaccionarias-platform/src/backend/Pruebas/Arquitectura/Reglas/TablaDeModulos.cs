@@ -14,7 +14,7 @@ public static class TablaDeModulos
     [
         new("core", "Core", []),
         new("syn", "Sincronizacion", ["core"]),
-        new("ter", "Terceros", ["core"]),
+        new("ter", "Terceros", ["core", "cat"]),
         new("cat", "Catalogo", ["core"]),
         new("inv", "Inventarios", ["cat"]),
         new("com", "Compras", ["ter", "inv"]),

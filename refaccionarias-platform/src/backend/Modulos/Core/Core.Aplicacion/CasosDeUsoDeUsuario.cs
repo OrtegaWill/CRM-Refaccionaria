@@ -277,7 +277,8 @@ public sealed class AsignarRol(
     IRepositorioSucursales sucursales,
     IRepositorioAsignaciones asignaciones,
     IReloj reloj,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores,
+    IPermisosDeAdministracion administracion)
 {
     // solicitante: los permisos de quien asigna; el rol no puede contener nada que él no tenga (DEC-091, punto 2).
     public Task<Resultado<AsignacionRolDto>> EjecutarAsync(
@@ -334,6 +335,16 @@ public sealed class AsignarRol(
                 if (ControlDeEscalada.Excede(solicitante, concedidos.Select(c => (c.Permiso, c.Limite))))
                 {
                     return Resultado.Fallo<AsignacionRolDto>(ErroresCore.EscaladaDePermisos());
+                }
+
+                // Un permiso que exige alcance de empresa no se concede con alcance de sucursal: se rechaza aquí con un 422 claro.
+                if (tipoAlcance == TipoDeAlcance.Sucursal)
+                {
+                    var exigen = concedidos.Select(c => c.Permiso).Where(administracion.ExigeAlcanceDeEmpresa).Order(StringComparer.Ordinal).ToList();
+                    if (exigen.Count > 0)
+                    {
+                        return Resultado.Fallo<AsignacionRolDto>(ErroresCore.PermisoExigeAlcanceDeEmpresa(exigen));
+                    }
                 }
 
                 if (await asignaciones.ExisteAsync(usuarioId, rolId, tipoAlcance, alcanceId, ct))

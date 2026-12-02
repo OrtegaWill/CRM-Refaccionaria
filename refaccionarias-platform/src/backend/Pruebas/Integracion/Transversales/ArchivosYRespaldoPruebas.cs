@@ -183,7 +183,7 @@ public sealed class ArchivosYRespaldoPruebas(MySqlDesechable mysql) : PruebaDeIn
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_IT021_3_el_estado_del_respaldo_pone_el_semaforo_en_rojo_si_fallo_o_tiene_mas_de_24_horas()
+    public async Task AC_IT021_3_el_estado_del_respaldo_pone_el_semaforo_en_rojo_si_fallo_o_tiene_mas_de_26_horas()
     {
         var (e, token, disco, _) = await EscenarioAsync();
         using var _e = e;
@@ -202,6 +202,8 @@ public sealed class ArchivosYRespaldoPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(inicio.AddMinutes(3), bueno.Cuerpo.GetProperty("ultimoRespaldoEn").GetDateTimeOffset());
 
         e.Reloj.Avanzar(TimeSpan.FromHours(25));
+        Assert.Equal("verde", (await e.ObtenerAsync("/api/v1/core/respaldos/estado", await e.TokenDeAsync("admin"))).Propiedad("semaforo")); // DEC-121: la antigüedad es de 26 horas
+        e.Reloj.Avanzar(TimeSpan.FromHours(2));
         var token2 = await e.TokenDeAsync("admin");
         Assert.Equal("rojo", (await e.ObtenerAsync("/api/v1/core/respaldos/estado", token2)).Propiedad("semaforo"));
 

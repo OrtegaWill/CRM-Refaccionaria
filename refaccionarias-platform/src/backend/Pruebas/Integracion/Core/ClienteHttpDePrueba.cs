@@ -77,7 +77,7 @@ public static class ClienteHttpDePrueba
     /// <summary>Ninguna respuesta lleva contraseñas, resúmenes de contraseña, tokens guardados ni trazas internas.</summary>
     public static void AssertSinDatosSensibles(string texto)
     {
-        foreach (var prohibido in new[] { "PBKDF2", "resumen", EscenarioDeSesion.Contrasena, "StackTrace", "   at Plataforma.", "Server=", "Password" })
+        foreach (var prohibido in new[] { "PBKDF2", "resumenContrasena", "resumen_contrasena", "resumenAcceso", "resumenRenovacion", EscenarioDeSesion.Contrasena, "StackTrace", "   at Plataforma.", "Server=", "Password" })
         {
             Assert.DoesNotContain(prohibido, texto, StringComparison.OrdinalIgnoreCase);
         }
@@ -117,14 +117,29 @@ public static class ClienteHttpDePrueba
     {
         var empresa = empresaDelRol ?? EscenarioDeSesion.EmpresaId;
         var concedidos = permisos.Select(p => new ConcesionSolicitada(p, null)).ToList();
-        var usuario = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
-        var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+        var creado = await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, empresa, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(creado.EsCorrecto, $"No se creó el usuario: {creado.Error?.Codigo} {creado.Error?.Mensaje} {string.Join("; ", creado.Error?.Detalle.Select(d => d.Campo + " " + d.Mensaje) ?? [])}");
+        var usuario = creado.Valor;
+        var creadoRol = await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(creadoRol.EsCorrecto, $"No se creó el rol: {creadoRol.Error?.Codigo} {creadoRol.Error?.Mensaje}");
+        var rol = creadoRol.Valor;
         var destino = alcanceId ?? (alcance == TipoDeAlcance.Empresa ? empresa : EscenarioDeSesion.SucursalId);
         var asignada = await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, empresa, usuario.Id, rol.Id, alcance, destino, SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
-        Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        if (!asignada.EsCorrecto && asignada.Error!.Codigo == "core.asignacion.permiso_exige_alcance_de_empresa")
+        {
+            // Desde IT-023 la API ya no asigna un rol con permisos de empresa a una sucursal; estas pruebas necesitan ese dato anterior a la regla
+            // (como en DEC-080, la fila se siembra a mano) para seguir probando que la evaluación lo niega (DEC-099, punto 8).
+            await e.EjecutarAsync(
+                "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+                + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), UUID_TO_BIN('{rol.Id}'), '{(alcance == TipoDeAlcance.Sucursal ? "sucursal" : "empresa")}', UUID_TO_BIN('{destino}'), UTC_TIMESTAMP(3))");
+        }
+        else
+        {
+            Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        }
         if (liberarDelCambioDeContrasena)
         {
             await e.LiberarDelCambioDeContrasenaAsync(usuario.Id);

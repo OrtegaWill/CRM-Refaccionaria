@@ -9,7 +9,7 @@ namespace Plataforma.Core.Aplicacion.Transversales;
 // (ComandosSql), como el registro de permisos: sus tablas no pasan por el ORM. El esquema lo verifica EsquemaCore002Pruebas.
 
 /// <summary>Registro explícito de acciones sensibles en la bitácora (BR-CORE-003). Solo inserta.</summary>
-public sealed class ServicioDeBitacora(IConexionOperacion operacion) : IBitacora
+public sealed class ServicioDeBitacora(IConexionOperacion operacion, IReloj reloj) : IBitacora
 {
     public Task RegistrarAsync(EntradaDeBitacora entrada, CancellationToken cancelacion)
     {
@@ -24,7 +24,8 @@ public sealed class ServicioDeBitacora(IConexionOperacion operacion) : IBitacora
             null,
             null,
             entrada.AutorizacionId,
-            cancelacion);
+            cancelacion,
+            ahora: reloj.Ahora);
     }
 }
 
