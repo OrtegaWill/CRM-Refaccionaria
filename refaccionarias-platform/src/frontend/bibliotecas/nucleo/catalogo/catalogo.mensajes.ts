@@ -35,5 +35,13 @@ export const MENSAJES_CAT: Readonly<Record<string, string>> = {
   'cat.importacion.archivo_no_valido': 'El archivo no es válido. Usa la plantilla.',
   'cat.importacion.archivo_demasiado_grande': 'El archivo es demasiado grande.',
   'cat.importacion.fila_repetida': 'La misma clave aparece dos veces en el archivo.',
+  'cat.precio.simulacion_requerida':
+    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+  'cat.precio.simulacion_obsoleta':
+    'Los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
+  'cat.importacion.simulacion_requerida':
+    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+  'cat.importacion.simulacion_obsoleta':
+    'El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
 };

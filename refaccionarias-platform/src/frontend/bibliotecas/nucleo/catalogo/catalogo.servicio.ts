@@ -213,10 +213,16 @@ export class CatalogoServicio {
 
   // ---- importación ----
 
-  importar(archivo: File, simular: boolean, clave: string): Promise<ResultadoApi<Importacion>> {
+  importar(
+    archivo: File,
+    simular: boolean,
+    clave: string,
+    huella?: string,
+  ): Promise<ResultadoApi<Importacion>> {
     const datos = new FormData();
     datos.append('archivo', archivo, archivo.name);
     datos.append('simular', String(simular));
+    if (huella) datos.append('huella', huella);
     return this.llamar(
       this.http.post<Importacion>(`${this.base}/importaciones`, datos, conClave(clave)),
     );

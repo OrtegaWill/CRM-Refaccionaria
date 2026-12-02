@@ -29,6 +29,7 @@ const LISTA = {
 const CAT = { id: 'cat-1', clave: 'C1', nombre: 'Categoría de prueba', activo: true, version: 1 };
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 const RESULTADO = {
+  huella: 'h-1',
   cambiados: 12,
   omitidos: [{ conceptoId: 'x', codigo: 'P-009', motivo: 'sin_precio' }],
   advertencias: [],
@@ -107,6 +108,7 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
     await asentar(m.f);
     const real = m.ctl.expectOne(MASIVO);
     expect(real.request.body.simular).toBe(false);
+    expect(real.request.body.huella).toBe('h-1');
     expect(real.request.headers.get('Idempotency-Key')).not.toBe(claveSim);
     real.flush(RESULTADO);
     await asentar(m.f);
@@ -172,6 +174,25 @@ describe('Cambio masivo de precios (IT-024; SPEC-CAT-001 §5.1 y §8, DEC-116 CA
       'no alcanza ningún concepto',
     );
   });
+
+  it.each(['simulacion_requerida', 'simulacion_obsoleta'])(
+    'el servidor responde 422 %s: se explica y se pide simular otra vez',
+    async (codigo) => {
+      const m = await montar();
+      (panel().querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl.expectOne(MASIVO).flush(RESULTADO);
+      await asentar(m.f);
+      (panel().querySelector('[data-aplicar]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(MASIVO)
+        .flush({ codigo: `cat.precio.${codigo}` }, { status: 422, statusText: 'x' });
+      await asentar(m.f);
+      expect(panel().querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+      expect((panel().querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+    },
+  );
 
   it('axe: el panel del cambio masivo con su resultado', async () => {
     const m = await montar();

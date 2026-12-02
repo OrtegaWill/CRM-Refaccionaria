@@ -1,5 +1,7 @@
 import {
   ChangeDetectionStrategy,
+  DestroyRef,
+  InjectionToken,
   Component,
   computed,
   effect,
@@ -17,6 +19,10 @@ import { PERMISOS_CAT } from '../ter-cat/permisos';
 
 /** Hasta este número de filas la importación se procesa de inmediato; por encima, en segundo plano (DEC-116). */
 export const FILAS_INMEDIATAS = 5000;
+/** Cada cuánto se consulta el avance de una importación en segundo plano. */
+export const INTERVALO_AVANCE_MS = new InjectionToken<number>('INTERVALO_AVANCE_MS', {
+  factory: () => 2000,
+});
 
 /**
  * Importación de conceptos y precios con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2, FR-CAT-013). Siempre se
@@ -89,6 +95,11 @@ export const FILAS_INMEDIATAS = 5000;
         </div>
 
         @if (resultado(); as r) {
+          @if (r.estado === 'procesando') {
+            <ui-aviso tono="informacion" titulo="Procesando en segundo plano" data-procesando>
+              Avance: {{ r.avance ?? 0 }} %. Puedes quedarte en esta pantalla; se actualiza sola.
+            </ui-aviso>
+          }
           <ui-aviso
             [tono]="
               r.filasConError ? 'advertencia' : r.estado === 'aplicada' ? 'correcto' : 'informacion'
@@ -171,6 +182,10 @@ export class Importacion {
   protected readonly anteriores = signal<readonly DatosDeImportacion[]>([]);
   /** El archivo (nombre, tamaño y fecha) que se simuló sin errores. */
   private readonly simulado = signal<string | null>(null);
+  /** La huella que el servidor dio al simular; aplicar la devuelve. */
+  private huellaServidor: string | null = null;
+  private readonly intervalo = inject(INTERVALO_AVANCE_MS);
+  private temporizador: ReturnType<typeof setTimeout> | null = null;
   protected readonly puedeAplicar = computed(() => {
     const a = this.archivo();
     return !!a && this.simulado() === Importacion.huella(a);
@@ -178,6 +193,7 @@ export class Importacion {
   protected fecha = mostrarFecha;
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.detenerAvance());
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargarAnteriores());
     });
@@ -203,6 +219,36 @@ export class Importacion {
     this.resultado.set(null);
     this.error.set(null);
     this.simulado.set(null);
+    this.huellaServidor = null;
+    this.detenerAvance();
+  }
+
+  private detenerAvance(): void {
+    if (this.temporizador !== null) clearTimeout(this.temporizador);
+    this.temporizador = null;
+  }
+
+  /** Una importación de más de 5,000 filas responde 202: se consulta su estado hasta que termine. */
+  private vigilar(id: string): void {
+    this.detenerAvance();
+    this.temporizador = setTimeout(async () => {
+      this.temporizador = null;
+      const r = await this.api.obtenerImportacion(id, { pagina: 1, tamano: 100 });
+      if (!r.ok) {
+        this.error.set(r.error);
+        return;
+      }
+      this.resultado.set(r.valor);
+      if (r.valor.estado === 'procesando') this.vigilar(id);
+      else this.terminar(r.valor);
+    }, this.intervalo);
+  }
+
+  private terminar(i: DatosDeImportacion): void {
+    if (i.estado === 'aplicada') {
+      this.notificaciones.mostrar('Importación aplicada');
+      void this.cargarAnteriores();
+    }
   }
 
   private async cargarAnteriores(): Promise<void> {
@@ -219,20 +265,33 @@ export class Importacion {
     this.ocupado.set(true);
     const intento = simular ? this.intentoSimular : this.intentoAplicar;
     const huellaDelArchivo = `${Importacion.huella(a)}|${simular}`;
-    const r = await intento.ejecutar(huellaDelArchivo, (k) => this.api.importar(a, simular, k));
+    const r = await intento.ejecutar(huellaDelArchivo, (k) =>
+      this.api.importar(a, simular, k, simular ? undefined : (this.huellaServidor ?? undefined)),
+    );
     this.ocupado.set(false);
     if (!r.ok) {
       this.error.set(r.error);
+      // Sin huella o con datos distintos a los simulados: hay que simular otra vez.
+      if (/simulacion_(requerida|obsoleta)$/.test(r.error.codigo ?? '')) {
+        this.simulado.set(null);
+        this.huellaServidor = null;
+      }
       return;
     }
     this.resultado.set(r.valor);
     if (simular) {
-      this.simulado.set(r.valor.filasConError === 0 ? Importacion.huella(a) : null);
+      this.huellaServidor = r.valor.huella ?? null;
+      this.simulado.set(
+        r.valor.filasConError === 0 && r.valor.estado !== 'procesando'
+          ? Importacion.huella(a)
+          : null,
+      );
     } else {
       this.simulado.set(null);
-      this.notificaciones.mostrar('Importación aplicada');
-      void this.cargarAnteriores();
+      this.huellaServidor = null;
     }
+    if (r.valor.estado === 'procesando') this.vigilar(r.valor.id);
+    else if (!simular) this.terminar(r.valor);
   }
 
   protected irAlInicio(): void {

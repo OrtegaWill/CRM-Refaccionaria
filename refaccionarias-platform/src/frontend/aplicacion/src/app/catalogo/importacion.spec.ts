@@ -2,10 +2,11 @@ import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { Importacion } from './importacion';
+import { INTERVALO_AVANCE_MS, Importacion } from './importacion';
 
 const I = `${API}/cat/importaciones`;
 const BASE = {
+  huella: 'h-9',
   id: 'i-1',
   estado: 'simulada',
   nombreArchivo: 'plantilla.csv',
@@ -23,7 +24,7 @@ const BASE = {
 };
 
 async function montar(p = ['cat.producto.administrar']) {
-  const ctl = configurar();
+  const ctl = configurar([], {}, [{ provide: INTERVALO_AVANCE_MS, useValue: 5 }]);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(Importacion);
   f.detectChanges();
@@ -81,6 +82,7 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     await asentar(m.f);
     const real = m.ctl.expectOne(I);
     expect((real.request.body as FormData).get('simular')).toBe('false');
+    expect((real.request.body as FormData).get('huella')).toBe('h-9');
     expect(real.request.headers.get('Idempotency-Key')).not.toBe(clave);
     real.flush(
       { ...BASE, estado: 'aplicada', simular: false },
@@ -152,6 +154,53 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     await asentar(m.f);
     expect(m.el.querySelector('[data-error]')?.textContent).toContain('no se aplicó nada');
     expect(m.el.querySelector('[data-detalle]')?.textContent).toContain('fila 2');
+  });
+
+  it('simulacion_obsoleta (422): se explica y se pide simular otra vez', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    (m.el.querySelector('[data-aplicar]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(I)
+      .flush({ codigo: 'cat.importacion.simulacion_obsoleta' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('más de 5,000 filas (202): muestra el avance, consulta GET /{id} y al terminar muestra el resultado', async () => {
+    {
+      const m = await montar();
+      elegirArchivo(m);
+      await asentar(m.f);
+      (m.el.querySelector('[data-simular]') as HTMLElement).click();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(I)
+        .flush(
+          { ...BASE, estado: 'procesando', avance: 10 },
+          { status: 202, statusText: 'Accepted' },
+        );
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-procesando]')?.textContent).toContain('10 %');
+      await new Promise((r) => setTimeout(r, 30));
+      m.ctl
+        .expectOne(`${I}/i-1?pagina=1&tamano=100`)
+        .flush({ ...BASE, estado: 'procesando', avance: 60 });
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-procesando]')?.textContent).toContain('60 %');
+      await new Promise((r) => setTimeout(r, 30));
+      m.ctl.expectOne(`${I}/i-1?pagina=1&tamano=100`).flush({ ...BASE, totalFilas: 6000 });
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-procesando]')).toBeNull();
+      expect(m.el.querySelector('[data-resumen]')?.textContent).toContain('6000 filas');
+    }
   });
 
   it('axe', async () => {

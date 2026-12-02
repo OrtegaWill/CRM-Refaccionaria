@@ -238,6 +238,8 @@ export class CambioMasivoPanel {
   protected readonly aplicado = signal(false);
   /** Los datos exactos con los que se simuló; `null` si no se ha simulado o ya cambiaron. */
   private readonly simulado = signal<string | null>(null);
+  /** La huella que el servidor dio al simular; aplicar la devuelve. */
+  private huellaServidor: string | null = null;
   private readonly huella = computed(() => JSON.stringify(this.armarSinValidar()));
   protected readonly puedeAplicar = computed(
     () => this.simulado() !== null && this.simulado() === this.huella(),
@@ -250,6 +252,7 @@ export class CambioMasivoPanel {
     campo.set(valor);
     this.resultado.set(null);
     this.simulado.set(null);
+    this.huellaServidor = null;
   }
 
   private armarSinValidar(): unknown {
@@ -313,6 +316,7 @@ export class CambioMasivoPanel {
       return;
     }
     this.resultado.set(r.valor);
+    this.huellaServidor = r.valor.huella ?? null;
     this.simulado.set(this.huella());
   }
 
@@ -322,12 +326,21 @@ export class CambioMasivoPanel {
     this.error.set(null);
     const base = this.armar();
     if (!base) return;
-    const cuerpo: CambioMasivo = { ...base, simular: false };
+    const cuerpo: CambioMasivo = {
+      ...base,
+      simular: false,
+      ...(this.huellaServidor ? { huella: this.huellaServidor } : {}),
+    };
     this.ocupado.set(true);
     const r = await this.intentoAplicar.ejecutar(cuerpo, (k) => this.api.cambioMasivo(cuerpo, k));
     this.ocupado.set(false);
     if (!r.ok) {
       this.error.set(r.error);
+      // Sin huella o con datos distintos a los simulados: hay que simular otra vez.
+      if (/simulacion_(requerida|obsoleta)$/.test(r.error.codigo ?? '')) {
+        this.simulado.set(null);
+        this.huellaServidor = null;
+      }
       return;
     }
     this.resultado.set(r.valor);

@@ -126,12 +126,13 @@ describe('CatalogoServicio: rutas y cuerpos de SPEC-CAT-001 §5.1 (IT-024)', () 
 
   it('importaciones: multiparte con archivo y simular obligatorio; lista y detalle', () => {
     const archivo = new File(['a'], 'plantilla.csv', { type: 'text/csv' });
-    void api.importar(archivo, true, K);
+    void api.importar(archivo, false, K, 'h-1');
     const q = ctl.expectOne(`${BASE}/importaciones`);
     expect(q.request.method).toBe('POST');
     const f = q.request.body as FormData;
     expect((f.get('archivo') as File).name).toBe('plantilla.csv');
-    expect(f.get('simular')).toBe('true');
+    expect(f.get('simular')).toBe('false');
+    expect(f.get('huella')).toBe('h-1');
     expect(q.request.headers.get('Idempotency-Key')).toBe(K);
     void api.listarImportaciones({ pagina: 1, tamano: 20 });
     ctl.expectOne((r) => r.url === `${BASE}/importaciones`).flush({});

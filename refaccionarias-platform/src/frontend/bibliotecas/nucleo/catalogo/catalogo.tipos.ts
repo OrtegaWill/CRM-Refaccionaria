@@ -232,6 +232,8 @@ export interface CambioMasivo {
   readonly motivo: string;
   /** Simulación previa obligatoria: sin aplicar nada (DEC-116 CAT, decisión 6). */
   readonly simular: boolean;
+  /** Huella de la simulación: la da el servidor al simular y aplicar la devuelve (sin ella, 422 `simulacion_requerida`). */
+  readonly huella?: string;
 }
 
 export interface RespuestaDeCambioMasivo {
@@ -247,6 +249,8 @@ export interface RespuestaDeCambioMasivo {
     readonly mensaje: string;
   }[];
   readonly vigenteDesde: string;
+  /** Huella de la simulación, que aplicar debe devolver. */
+  readonly huella?: string;
   /** Renglones de la simulación, si el servidor los entrega. */
   readonly previsualizacion?: readonly {
     readonly conceptoId: string;
@@ -267,7 +271,12 @@ export interface ErrorDeFila {
 
 export interface Importacion {
   readonly id: string;
-  readonly estado: 'simulada' | 'aplicada';
+  /** `procesando`: más de 5,000 filas, el servidor responde 202 y se consulta su avance. */
+  readonly estado: 'simulada' | 'aplicada' | 'procesando' | 'fallida';
+  /** Huella de la simulación, que aplicar debe devolver. */
+  readonly huella?: string;
+  /** Avance de una importación en segundo plano, de 0 a 100. */
+  readonly avance?: number;
   readonly nombreArchivo: string;
   readonly simular: boolean;
   readonly totalFilas: number;
