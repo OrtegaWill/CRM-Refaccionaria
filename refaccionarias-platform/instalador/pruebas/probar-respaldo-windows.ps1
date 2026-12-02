@@ -156,7 +156,7 @@ try {
     $llamadas = Join-Path $T 'llamadas.txt'
     Set-Content -LiteralPath $comando -Value "Add-Content -LiteralPath '$llamadas' -Value (`$args -join ' ')`nexit 0"
     $r = Respaldar
-    $ultima = (Get-Content $llamadas)[-1]
+    $ultima = (Get-Content $llamadas | Where-Object { $_ -like 'registrar-respaldo*' } | Select-Object -Last 1)
     Afirmar ($ultima -match '^registrar-respaldo --resultado correcto --inicio \d{4}-\d{2}-\d{2}T[\d:]{8}Z --fin \d{4}-\d{2}-\d{2}T[\d:]{8}Z --detalle ') "el respaldo informa 'registrar-respaldo --resultado correcto --inicio <ISO> --fin <ISO> --detalle …'"
     Afirmar (-not (Test-Path (Join-Path $Carpeta 'registro\respaldo-pendiente.txt'))) 'lo pendiente se reintenta cuando hay servidor'
     $total = (Respaldos $D1).Count
@@ -165,7 +165,7 @@ try {
     Poner-Destino $DNo; Remove-Item -Recurse -Force $DNo
     $r = Respaldar
     Afirmar ($r.Codigo -ne 0 -and $r.Salida -match 'no está disponible') 'criterio 4: el destino no disponible se niega'
-    Afirmar ((Get-Content $llamadas)[-1] -match '--resultado fallido') 'criterio 4: el destino no disponible se registra como fallido'
+    Afirmar ((Get-Content $llamadas | Where-Object { $_ -like 'registrar-respaldo*' } | Select-Object -Last 1) -match '--resultado fallido') 'criterio 4: el destino no disponible se registra como fallido'
     Poner-Destino (Join-Path (Split-Path $Carpeta) 'carpeta-del-mismo-disco'); New-Item -ItemType Directory (Join-Path (Split-Path $Carpeta) 'carpeta-del-mismo-disco') | Out-Null
     $r = Respaldar
     Afirmar ($r.Codigo -ne 0 -and $r.Salida -match 'mismo volumen' -and -not (Get-ChildItem (Join-Path (Split-Path $Carpeta) 'carpeta-del-mismo-disco'))) 'criterio 4: si el destino queda en el mismo volumen que los datos, la ejecución programada se niega y no escribe'
@@ -193,8 +193,7 @@ try {
     Poner-Destino $peq
     $r = Respaldar
     Afirmar ($r.Codigo -ne 0) 'el respaldo en un disco lleno termina con error'
-    Write-Host "--- salida del respaldo en el disco lleno:`n$($r.Salida)`n--- llamadas al servidor:`n$((Get-Content $llamadas) -join "`n")"
-    Afirmar ((Get-Content $llamadas)[-1] -match '--resultado fallido') 'criterio 3: el respaldo incompleto se registra como fallido'
+    Afirmar ((Get-Content $llamadas | Where-Object { $_ -like 'registrar-respaldo*' } | Select-Object -Last 1) -match '--resultado fallido') 'criterio 3: el respaldo incompleto se registra como fallido'
     Afirmar ((Respaldos $peq).Count -eq 2 -and -not (Get-ChildItem $peq -Filter '*.parcial')) 'criterio 3 y 5: no deja parciales y no borra el último correcto aunque sea más viejo que la conservación'
 
     Write-Host '== Conservación de 14 días (criterio 5)'

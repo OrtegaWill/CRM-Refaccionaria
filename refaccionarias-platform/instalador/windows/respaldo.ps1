@@ -76,6 +76,7 @@ function Limpiar {
 }
 # Lo registra, lo informa al servidor, limpia y termina con error sin borrar nada.
 function Fallar-Respaldo([string]$Motivo) {
+    $Motivo = ($Motivo -replace '\s+', ' ').Trim()   # una sola línea: lo lee el semáforo y el registro
     Write-Host "RESPALDO FALLIDO: $Motivo"
     Escribir-Registro "FALLIDO: $Motivo"
     [void](Informar 'fallido' $inicio (& $utc) $Motivo)
