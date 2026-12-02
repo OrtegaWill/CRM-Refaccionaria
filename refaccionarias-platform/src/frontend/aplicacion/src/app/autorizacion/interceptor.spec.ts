@@ -219,6 +219,33 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
     expect(abiertas).toHaveLength(MAXIMO_DE_RONDAS);
   });
 
+  it('DEC-137: una venta con los cinco tipos de excepción (descuento, precio, margen, crédito y sin existencia) pide cinco autorizaciones y no más', async () => {
+    const decisiones: DecisionDeAutorizacion[] = Array.from({ length: 10 }, (_, i) => ({
+      decision: 'autorizada',
+      autorizacionId: `a${i}`,
+    }));
+    const { p, abiertas } = presentador(decisiones);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    for (let i = 0; i < 5; i++) (await siguiente(ctl)).flush(SOLICITUD, R428);
+    (await siguiente(ctl)).flush({ ok: true });
+    expect((await r).ok).toBe(true);
+    expect(abiertas).toHaveLength(5);
+  });
+
+  it('DEC-137: una sexta solicitud ya no abre otro diálogo', async () => {
+    const decisiones: DecisionDeAutorizacion[] = Array.from({ length: 10 }, (_, i) => ({
+      decision: 'autorizada',
+      autorizacionId: `a${i}`,
+    }));
+    const { p, abiertas } = presentador(decisiones);
+    const { ctl, http } = montar(true, p);
+    const r = firstValueFrom(http.post(RUTA, {})).catch((e) => e);
+    for (let i = 0; i < 6; i++) (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await r).status).toBe(428);
+    expect(abiertas).toHaveLength(5);
+  });
+
   it('un cuerpo multiparte recibe autorizacionId como campo', async () => {
     const { p } = presentador([{ decision: 'autorizada', autorizacionId: 'a1' }]);
     const { ctl, http } = montar(true, p);

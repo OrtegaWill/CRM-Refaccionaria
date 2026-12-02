@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -49,6 +50,17 @@ describe('Clasificaciones (IT-024; SPEC-CAT-001 §5.1)', () => {
   afterEach(() => {
     limpiar();
     restaurar();
+  });
+
+  it('H7: con ?clasificacion=unidades abre directo las unidades de medida (el enlace del producto)', async () => {
+    const ctl = configurar([{ path: 'clasificaciones', component: Clasificaciones }]);
+    await conSesion(ctl, permisos('cat.producto.consultar', 'cat.producto.administrar'));
+    const h = await RouterTestingHarness.create('/clasificaciones?clasificacion=unidades');
+    const f = h.fixture;
+    ctl.expectOne(`${API}/cat/unidades?pagina=1&tamano=50`).flush(pagina([]));
+    await asentar(f);
+    expect((f.nativeElement as HTMLElement).textContent).toContain('Unidades de medida');
+    ctl.expectNone(`${C}?pagina=1&tamano=50`);
   });
 
   it('lista categorías y cambia a marcas y a unidades con la misma pantalla', async () => {
