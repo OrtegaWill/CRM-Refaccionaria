@@ -67,9 +67,10 @@
           [routerLink]="s.ruta"
           routerLinkActive="activa"
           ariaCurrentWhenActive="page"
+          [attr.aria-label]="s.titulo"
         >
           <svg [lucideIcon]="s.icono" size="1.4em" aria-hidden="true"></svg>
-          <span class="rotulo">{{ s.titulo }}</span>
+          <span class="rotulo">{{ s.rotulo }}</span>
         </a>
       </li>
     }

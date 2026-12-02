@@ -106,6 +106,26 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     expect(document.documentElement.lang || 'es-MX').toMatch(/^es/);
   });
 
+  it('H7: «Administración» se parte con guion en cualquier navegador y el enlace conserva su nombre', async () => {
+    const { el } = await montar();
+    const enlace = Array.from(el.querySelectorAll<HTMLElement>('nav a')).find(
+      (a) => a.getAttribute('href') === '/administracion',
+    ) as HTMLElement;
+    const rotulo = enlace.querySelector('.rotulo')?.textContent ?? '';
+    // Con guiones blandos: se parte «Administra-ción» aunque el navegador no tenga diccionario de guiones.
+    expect(rotulo).toContain('\u00AD');
+    expect(rotulo.replace(/\u00AD/g, '').trim()).toBe('Administración');
+    expect(enlace.getAttribute('aria-label')).toBe('Administración');
+    // Una sección corta no lleva guiones.
+    const corta = Array.from(el.querySelectorAll('nav a .rotulo')).find((r) =>
+      (r.textContent ?? '').includes('Caja'),
+    );
+    expect(corta?.textContent).not.toContain('\u00AD');
+    // El rótulo cabe en el riel: poco relleno a los lados.
+    const css = textoDeEstilos();
+    expect(/\.secciones[^{]*\{[^}]*padding:\s*var\(--space-1\)/.exec(css)).not.toBeNull();
+  });
+
   it('el botón de tema tiene nombre accesible y cambia el tema', async () => {
     const { f, el } = await montar();
     const boton = el.querySelector(
@@ -131,7 +151,9 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
   describe('riel: el menú sale de GET /core/sesiones/permisos (IT-014, criterio 5)', () => {
     const permiso = (nombre: string) => ({ permiso: nombre, limite: null });
     const enlaces = (el: HTMLElement) =>
-      Array.from(el.querySelectorAll('nav a')).map((a) => a.textContent?.trim());
+      Array.from(el.querySelectorAll('nav a')).map((a) =>
+        a.textContent?.replace(/\u00AD/g, '').trim(),
+      );
     const vacio = (el: HTMLElement) => el.querySelector('nav [data-sin-secciones]');
 
     it('con un permiso de cada módulo, las ocho secciones, como enlaces a sus rutas', async () => {

@@ -28,7 +28,9 @@ async function entrar(modulos: string[] | undefined, rutas = routes) {
 }
 
 const enlaces = (el: HTMLElement) =>
-  Array.from(el.querySelectorAll('nav a')).map((a) => (a.textContent ?? '').trim());
+  Array.from(el.querySelectorAll('nav a')).map((a) =>
+    (a.textContent ?? '').replace(/\u00AD/g, '').trim(),
+  );
 
 async function montarCascaron(modulos: string[] | undefined) {
   const ctl = await entrar(modulos, [{ path: '**', children: [] }]);
