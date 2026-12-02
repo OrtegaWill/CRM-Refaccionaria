@@ -7,6 +7,7 @@ import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { aCantidad, cantidad } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
+import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -141,6 +142,10 @@ export class TraspasoFormulario {
 
   constructor() {
     void this.almacenes.asegurar();
+    capturaDeLaSesion(
+      () => this.lineas().length > 0,
+      () => this.lineas.set([]),
+    );
   }
 
   protected async agregarLinea(): Promise<void> {

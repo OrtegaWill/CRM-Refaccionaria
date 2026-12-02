@@ -8,6 +8,7 @@ import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { aCantidad, aCosto, cantidad, costoUnitario } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
+import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -178,6 +179,10 @@ export class AjusteFormulario {
 
   constructor() {
     void this.motivos.asegurar();
+    capturaDeLaSesion(
+      () => this.lineas().length > 0,
+      () => this.lineas.set([]),
+    );
   }
 
   protected async agregarLinea(): Promise<void> {

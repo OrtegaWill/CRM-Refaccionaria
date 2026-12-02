@@ -2,7 +2,9 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { MARGEN_RENOVACION_MS, SesionServicio } from '@nucleo';
 import { API, conSesion, configurar, limpiar, tokensDePrueba } from '../pruebas/aplicacion';
+import { SuperposicionServicio } from '@ui';
 import { App } from './app';
+import { Motivo } from './ter-cat/motivo';
 
 const tick = () => new Promise((r) => setTimeout(r));
 
@@ -47,6 +49,30 @@ describe('App (IT-012)', () => {
     await f.whenStable();
     expect(ir).toHaveBeenCalledWith('/', { replaceUrl: true });
     expect(ir).toHaveBeenCalledTimes(1);
+  });
+
+  it('IT-030: al salir, lo abierto se cierra y un suscriptor que abre otro panel durante el cierre no deja nada', async () => {
+    const { f, ctl } = montar();
+    vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await conSesion(ctl);
+    f.detectChanges();
+    await f.whenStable();
+    // El servicio de superposiciones llega con la carga diferida: se espera a que App lo tenga.
+    await new Promise((r) => setTimeout(r, 50));
+    const sup = TestBed.inject(SuperposicionServicio);
+    const abrir = () =>
+      sup.abrirPanel(Motivo, {
+        titulo: 'Captura a medias',
+        datos: { titulo: 'x', mensaje: 'x', textoConfirmar: 'x', obligatorio: false },
+      });
+    const primero = abrir();
+    primero.cerrado.subscribe(() => abrir());
+    expect(document.querySelectorAll('.ui-panel-lateral')).toHaveLength(1);
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    f.detectChanges();
+    await f.whenStable();
+    await tick();
+    expect(document.querySelectorAll('.ui-panel-lateral')).toHaveLength(0);
   });
 
   it('bloqueada sigue siendo el mismo cascarón (no se destruye)', async () => {

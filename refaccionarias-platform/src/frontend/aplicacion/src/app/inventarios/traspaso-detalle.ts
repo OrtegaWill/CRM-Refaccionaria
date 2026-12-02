@@ -25,6 +25,7 @@ import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { aCantidad, cantidad, persona, textoDelCampo, vaciarCampo } from './comun-inv';
+import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 export const ETIQUETA_DE_TRASPASO: Readonly<Record<EstadoDeTraspaso, string>> = {
@@ -324,6 +325,24 @@ export class TraspasoDetalle {
   constructor() {
     void this.almacenes.asegurar();
     void this.cargar();
+    // Una recepción o un envío a medias no pasa a la siguiente persona.
+    capturaDeLaSesion(
+      () =>
+        this.modo() !== 'ver' &&
+        [this.envio(), this.recibida(), this.danada()].some((m) =>
+          Object.values(m).some((v) => v.trim() !== ''),
+        ),
+      () => {
+        this.modo.set('ver');
+        this.envio.set({});
+        this.recibida.set({});
+        this.danada.set({});
+        this.codigo.set('');
+        vaciarCampo(this.campoCodigo());
+        this.aviso.set(null);
+        this.traspaso.set(null);
+      },
+    );
   }
 
   private intento(nombre: string): IntentoLogico {

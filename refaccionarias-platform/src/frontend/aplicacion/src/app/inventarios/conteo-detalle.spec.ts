@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -9,6 +10,8 @@ import {
   conSesion,
   escribir,
   limpiar,
+  responderPermisos,
+  respuestaDeInicio,
 } from '../../pruebas/aplicacion';
 import {
   CON_AUTORIZACION,
@@ -362,6 +365,29 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     await new Promise((r) => setTimeout(r, 400));
     await asentar(m.f);
     m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=tuerca`).flush(base);
+  });
+
+  it('IT-029/IT-030: una captura sin guardar se registra y no pasa a la siguiente persona al salir', async () => {
+    const m = await montar();
+    await capturar(m, 'COD-001', '4');
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(true);
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    await asentar(m.f);
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+    expect(m.el.querySelector('[data-captura]')).toBeNull();
+  });
+
+  it('una captura sin guardar tampoco pasa a otra persona que inicia sesión sin cerrar la pantalla', async () => {
+    const m = await montar();
+    await capturar(m, 'COD-001', '4');
+    const p = TestBed.inject(SesionServicio).iniciar('otra', 'secreta-123');
+    m.ctl.expectOne(`${API}/core/sesiones`).flush({ ...respuestaDeInicio(2), usuarioId: 'u2' });
+    await p;
+    responderPermisos(m.ctl, permisos(...TODOS));
+    await asentar(m.f);
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
   });
 
   it('quien contó no puede autorizar: el error se dice con su texto', async () => {

@@ -1,7 +1,6 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
   ElementRef,
   computed,
   inject,
@@ -9,7 +8,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
-import { CapturaServicio, IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { CapturaDeConteo, Conteo, ErrorDeApi, LineaDeConteo } from '@nucleo/inventarios';
@@ -30,6 +29,7 @@ import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { aCantidad, cantidad, persona, textoDelCampo, vaciarCampo } from './comun-inv';
 import { ETIQUETA_DE_CONTEO, TONO_DE_CONTEO } from './conteos';
+import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 export const TAMANO_DE_LINEAS = 100;
@@ -417,8 +417,19 @@ export class ConteoDetalle {
 
   constructor() {
     void this.almacenes.asegurar();
-    const quitar = inject(CapturaServicio).registrar(() => this.pendientes().length > 0);
-    inject(DestroyRef).onDestroy(quitar);
+    capturaDeLaSesion(
+      () => this.pendientes().length > 0,
+      () => {
+        this.pendientes.set([]);
+        this.codigo.set('');
+        this.cantidadTexto.set('');
+        this.aviso.set(null);
+        vaciarCampo(this.campoCodigo());
+        vaciarCampo(this.campoCantidad());
+        this.conteo.set(null);
+        this.lineas.set([]);
+      },
+    );
     void this.cargar();
   }
 

@@ -14,6 +14,7 @@ import { Ajustes } from './ajustes';
 import { Almacenes } from './almacenes';
 import { Conteos } from './conteos';
 import { Existencias } from './existencias';
+import { Apertura } from './apertura';
 import { Minimos } from './minimos';
 import { Traspasos } from './traspasos';
 
@@ -138,4 +139,40 @@ describe('Teclado completo en las pantallas que crean documentos (IT-030, criter
       ctl.expectNone((r) => r.method === 'POST' || r.method === 'PUT');
     });
   }
+
+  it('existencia inicial: el orden de Tab es plantilla, almacén y archivo; todo es nativo y con etiqueta', async () => {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('inv.movimiento.registrar', 'cat.costo.consultar'));
+    const f = TestBed.createComponent(Apertura);
+    f.detectChanges();
+    responderAlmacenes(ctl);
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const controles = Array.from(el.querySelectorAll<HTMLElement>(FOCALIZABLES));
+    const nombres = controles.map((c) =>
+      c.getAttribute('data-plantilla') !== null
+        ? 'plantilla'
+        : c.getAttribute('role') === 'combobox'
+          ? 'almacen'
+          : c.getAttribute('data-archivo') !== null
+            ? 'archivo'
+            : c.getAttribute('data-simular') !== null
+              ? 'simular'
+              : 'otro',
+    );
+    expect(nombres.filter((n) => n !== 'otro')).toEqual(['plantilla', 'almacen', 'archivo']);
+    // «Simular» y «Aplicar» están deshabilitados (no entran en el orden de Tab) hasta elegir archivo.
+    expect((el.querySelector('[data-simular]') as HTMLButtonElement).disabled).toBe(true);
+    expect(controles.every((x) => Number(x.getAttribute('tabindex') ?? 0) <= 0)).toBe(true);
+    // El archivo tiene su etiqueta y «Aplicar» no se alcanza hasta simular (deshabilitado).
+    expect(el.querySelector('label[for="archivo-apertura"]')).not.toBeNull();
+    expect((el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+    // Enter sobre «Descargar plantilla» (un botón nativo) pide la plantilla del servidor.
+    const plantilla = el.querySelector('[data-plantilla]') as HTMLButtonElement;
+    plantilla.focus();
+    expect(document.activeElement).toBe(plantilla);
+    plantilla.click();
+    await asentar(f);
+    ctl.expectOne(`${INV}/aperturas/plantilla`).flush(new Blob(['x']));
+  });
 });

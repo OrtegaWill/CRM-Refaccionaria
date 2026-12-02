@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { CapturaServicio, SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -389,6 +390,20 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
         TestBed.resetTestingModule();
       }
     }
+  });
+
+  it('IT-030: una recepción a medias se registra y se borra al salir la sesión', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '2');
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(true);
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    await m.esperar();
+    expect(TestBed.inject(CapturaServicio).hay()).toBe(false);
+    expect(panel()?.querySelector('[data-recibida-linea]') ?? null).toBeNull();
   });
 
   it('axe: lista, formulario y detalle en recepción', async () => {
