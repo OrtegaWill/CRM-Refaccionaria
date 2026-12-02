@@ -19,7 +19,7 @@ public sealed record PeticionDeCondicionesDeCliente(
 
 public sealed record PeticionDeCondicionesDeProveedor(string? CondicionesPago, int? PlazoEntregaDias, Guid? MonedaId, int? Version);
 
-/// <summary>Cuerpo del <c>PUT</c>: reemplaza el bloque que se envía. <c>Motivo</c> es opcional y queda en la bitácora.</summary>
+/// <summary>Cuerpo del <c>PUT</c>: reemplaza el bloque que se envía. <c>Motivo</c> es obligatorio y queda en la bitácora.</summary>
 public sealed record PeticionDeCondiciones(PeticionDeCondicionesDeCliente? Cliente, PeticionDeCondicionesDeProveedor? Proveedor, string? Motivo);
 
 /// <summary>
@@ -54,6 +54,11 @@ public sealed class AdministrarCondiciones(
         return operacion.EjecutarAsync(
             async ct =>
             {
+                if (string.IsNullOrWhiteSpace(datos.Motivo))
+                {
+                    return Resultado.Fallo<CondicionesDto>(ErroresTerceros.MotivoRequerido());
+                }
+
                 if (datos.Cliente is null && datos.Proveedor is null)
                 {
                     return Resultado.Fallo<CondicionesDto>(ErroresTerceros.DatoInvalido("cliente", "Envíe al menos un bloque: «cliente» o «proveedor»."));

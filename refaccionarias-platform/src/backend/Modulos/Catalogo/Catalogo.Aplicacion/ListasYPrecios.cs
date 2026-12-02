@@ -11,9 +11,9 @@ using Plataforma.Core.Contratos;
 namespace Plataforma.Catalogo.Aplicacion;
 
 /// <summary>Una lista de precios (SPEC-CAT-001 §5.1). <c>IncluyeImpuesto</c>: cada lista dice si su precio incluye impuesto (DEC-116 punto 1).</summary>
-public sealed record ListaDto(Guid Id, string Clave, string Nombre, string? Descripcion, Guid MonedaId, bool IncluyeImpuesto, bool Activa, int Version);
+public sealed record ListaDto(Guid Id, string Clave, string Nombre, string? Descripcion, Guid MonedaId, bool ImpuestoIncluido, bool Activa, int Version);
 
-public sealed record PeticionDeLista(string? Clave, string? Nombre, string? Descripcion, Guid? MonedaId, bool? IncluyeImpuesto, bool? Activa, int? Version);
+public sealed record PeticionDeLista(string? Clave, string? Nombre, string? Descripcion, Guid? MonedaId, bool? ImpuestoIncluido, bool? Activa, int? Version);
 
 public sealed record PrecioDto(
     Guid Id,
@@ -60,7 +60,9 @@ public sealed record OmitidoDelCambio(Guid ConceptoId, string Codigo, string Mot
 
 public sealed record AdvertenciaDeConcepto(Guid ConceptoId, string Codigo, string Mensaje);
 
-public sealed record MuestraDelCambio(Guid ConceptoId, string Codigo, decimal ImporteAnterior, decimal ImporteNuevo);
+public sealed record MuestraDelCambio(Guid ConceptoId, string Codigo, decimal PrecioActual, decimal PrecioNuevo);
+
+public sealed record TotalesDelCambio(int Cambiados, int Omitidos, int Advertencias);
 
 public sealed record ResultadoDeCambioMasivo(
     int Cambiados,
@@ -69,7 +71,8 @@ public sealed record ResultadoDeCambioMasivo(
     DateTimeOffset VigenteDesde,
     bool Simulacion,
     string? HuellaDeSimulacion,
-    IReadOnlyList<MuestraDelCambio> Muestra);
+    IReadOnlyList<MuestraDelCambio> Previsualizacion,
+    TotalesDelCambio Totales);
 
 public static class MonedasDeCatalogo
 {
@@ -130,7 +133,7 @@ public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql 
                 {
                     _ = await sql.EjecutarAsync(
                         $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @c, @n, @d, @m, @i, 1, {Utiles.ValoresDeCreacion})",
-                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", datos.IncluyeImpuesto ?? true)));
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", datos.ImpuestoIncluido ?? true)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -186,7 +189,7 @@ public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql 
                     _ = await sql.EjecutarAsync(
                         $"UPDATE cat_lista_precio SET clave = @c, nombre = @n, descripcion = @d, incluye_impuesto = @i, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e",
                         ct, Utiles.Origen(sesion, reloj.Ahora).Con(
-                            ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@i", datos.IncluyeImpuesto ?? actual.IncluyeImpuesto), ("@a", datos.Activa ?? actual.Activa), ("@id", id), ("@e", sesion.EmpresaId)));
+                            ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@i", datos.ImpuestoIncluido ?? actual.ImpuestoIncluido), ("@a", datos.Activa ?? actual.Activa), ("@id", id), ("@e", sesion.EmpresaId)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -210,7 +213,7 @@ public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql 
         ["nombre"] = l.Nombre,
         ["descripcion"] = l.Descripcion,
         ["monedaId"] = l.MonedaId,
-        ["incluyeImpuesto"] = l.IncluyeImpuesto,
+        ["impuestoIncluido"] = l.ImpuestoIncluido,
         ["activa"] = l.Activa,
     };
 }
@@ -231,8 +234,7 @@ public sealed class AdministrarPrecios(
     IUsuarios usuarios)
 {
     private const int Lote = 200;
-    private const int MuestraMaxima = 50;
-    private const string Columnas =
+        private const string Columnas =
         "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
 
     private sealed record FilaDePrecio(
@@ -413,11 +415,6 @@ public sealed class AdministrarPrecios(
         return operacion.EjecutarAsync(
             async ct =>
             {
-                if (string.IsNullOrWhiteSpace(datos.Motivo))
-                {
-                    return Resultado.Fallo<PrecioDto>(ErroresCatalogo.MotivoRequerido());
-                }
-
                 var fila = await sql.PrimeroAsync(
                     "SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 if (fila is null)
@@ -432,7 +429,7 @@ public sealed class AdministrarPrecios(
                 }
 
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
-                var motivo = datos.Motivo.Trim();
+                var motivo = string.IsNullOrWhiteSpace(datos.Motivo) ? null : datos.Motivo.Trim();
                 _ = await sql.EjecutarAsync(
                     $"UPDATE cat_precio SET estado = 'cancelado', cancelado_en = @ahora, cancelado_por = @u, motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @i",
                     ct, origen.Con(("@m", motivo), ("@i", id)));
@@ -498,13 +495,13 @@ public sealed class AdministrarPrecios(
                 var redondeo = datos.Ajuste?.Redondeo switch
                 {
                     null or "centavo" => Redondeo.Centavo,
-                    "entero" => Redondeo.Entero,
-                    "medio" => Redondeo.Medio,
+                    "0.00" => Redondeo.Entero,
+                    "0.50" => Redondeo.Medio,
                     _ => (Redondeo?)null,
                 };
                 if (redondeo is null)
                 {
-                    errores.Add(new DetalleError("ajuste.redondeo", "Debe ser «centavo», «entero» (.00) o «medio» (.50)."));
+                    errores.Add(new DetalleError("ajuste.redondeo", "Debe ser «0.00» o «0.50» (o ausente: a centavo)."));
                 }
 
                 var motivo = Validacion.Texto("motivo", datos.Motivo, 500, errores);
@@ -588,18 +585,15 @@ public sealed class AdministrarPrecios(
                 }
 
                 var huella = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, cambios);
-                var muestra = cambios.Take(MuestraMaxima).Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
+                var muestra = cambios.Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
+                var totales = new TotalesDelCambio(cambios.Count, omitidos.Count, advertencias.Count);
                 if (simular)
                 {
-                    return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, true, huella, muestra));
+                    return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, true, huella, muestra, totales));
                 }
 
-                if (string.IsNullOrWhiteSpace(datos.HuellaDeSimulacion))
-                {
-                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionRequerida());
-                }
-
-                if (!string.Equals(datos.HuellaDeSimulacion, huella, StringComparison.Ordinal))
+                // La huella es opcional (acuerdo con la interfaz): si viene, debe corresponder a lo que se aplicaría.
+                if (!string.IsNullOrWhiteSpace(datos.HuellaDeSimulacion) && !string.Equals(datos.HuellaDeSimulacion, huella, StringComparison.Ordinal))
                 {
                     return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionObsoleta());
                 }
@@ -631,7 +625,7 @@ public sealed class AdministrarPrecios(
                         ["vigenteDesde"] = desde,
                         ["motivo"] = motivo,
                     }, ct, autorizacionUsada);
-                return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, false, null, muestra));
+                return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, false, null, simular ? muestra : [], totales));
             },
             cancelacion);
     }

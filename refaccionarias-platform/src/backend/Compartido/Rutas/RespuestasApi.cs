@@ -25,15 +25,6 @@ public sealed record PaginaDeDatos<T>(IReadOnlyList<T> Datos, int Pagina, int Ta
         new([.. Datos.Select(convertir)], Pagina, Tamano, Total);
 }
 
-/// <summary>Cuerpo de error de catalogo-api §1. <c>Datos</c> aporta campos extra al nivel del error (<c>coincidencias</c>, <c>existente</c>).</summary>
-public sealed record CuerpoDeError(
-    string Tipo,
-    string Codigo,
-    string Mensaje,
-    IReadOnlyList<DetalleError> Detalle,
-    string Correlacion,
-    [property: JsonExtensionData] IDictionary<string, object?>? Datos = null);
-
 /// <summary>
 /// Piezas comunes de las rutas de los módulos de negocio: lectura del cuerpo, formato de error y paginación. Todo error de regla se traduce
 /// igual: 404 si el recurso no existe en la empresa de la sesión, 403 si falta el permiso, 400 si la petición está mal formada, 409 si el
@@ -103,8 +94,22 @@ public static class RespuestasApi
         ArgumentNullException.ThrowIfNull(http);
         ArgumentNullException.ThrowIfNull(error);
         var correlacion = http.Response.Headers["X-Correlacion"].ToString();
-        IDictionary<string, object?>? datos = error.Datos is null ? null : new Dictionary<string, object?>(error.Datos);
-        return Results.Json(new CuerpoDeError(tipo, error.Codigo, error.Mensaje, error.Detalle, correlacion, datos), OpcionesJson, statusCode: estado);
+
+        // Cuerpo de error de catalogo-api §1; los campos extra de la regla (coincidencias, existente...) van al mismo nivel.
+        var cuerpo = new Dictionary<string, object?>
+        {
+            ["tipo"] = tipo,
+            ["codigo"] = error.Codigo,
+            ["mensaje"] = error.Mensaje,
+            ["detalle"] = error.Detalle,
+            ["correlacion"] = correlacion,
+        };
+        foreach (var (clave, valor) in error.Datos ?? new Dictionary<string, object?>())
+        {
+            cuerpo[clave] = valor;
+        }
+
+        return Results.Json(cuerpo, OpcionesJson, statusCode: estado);
     }
 
     /// <summary>Traduce el error de un caso de uso a su respuesta: 400, 403, 404, 409 o 422.</summary>

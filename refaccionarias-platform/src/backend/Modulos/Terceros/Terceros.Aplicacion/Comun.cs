@@ -65,14 +65,14 @@ internal static class Utiles
     /// <summary>Columnas y valores de origen de una fila nueva (modelo-logico §1).</summary>
     public const string ColumnasDeCreacion = "creado_en, creado_por, dispositivo_id";
 
-    public const string ValoresDeCreacion = "@ahora, @u, @d";
+    public const string ValoresDeCreacion = "@ahora, @u, @dsp";
 
     /// <summary>Asignaciones de cambio de una fila que se modifica: fecha, quién y versión.</summary>
     public const string AsignacionDeCambio = "actualizado_en = @ahora, actualizado_por = @u, version = version + 1";
 
     /// <summary>Parámetros de origen: <c>@ahora</c>, <c>@u</c> (usuario) y <c>@d</c> (terminal; nulo si la sesión no tiene).</summary>
     public static (string, object?)[] Origen(SesionActual sesion, DateTimeOffset ahora) =>
-        [("@ahora", Truncar(ahora)), ("@u", sesion.UsuarioId), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId)];
+        [("@ahora", Truncar(ahora)), ("@u", sesion.UsuarioId), ("@dsp", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId)];
 
     public static (string, object?)[] Con(this (string, object?)[] origen, params (string, object?)[] mas) => [.. origen, .. mas];
 }
