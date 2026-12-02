@@ -1,0 +1,64 @@
+using Plataforma.Compartido.Modulos;
+
+namespace Plataforma.Compras.Contratos;
+
+/// <summary>
+/// Permisos que declara COM (SPEC-COM-001 §5.1; <c>permisos.md</c> §3). <c>cat.costo.consultar</c> y <c>cat.producto.administrar</c> son de CAT. <c>com.compra.autorizar</c>
+/// es de órdenes por monto (V1, BR-COM-004) y no se declara todavía.
+/// </summary>
+public static class PermisosDeCompras
+{
+    /// <summary>Capturar compras y productos por proveedor. Escribir un costo exige además <c>cat.costo.consultar</c>.</summary>
+    public const string CompraRegistrar = "com.compra.registrar";
+
+    public const string RecepcionRegistrar = "com.recepcion.registrar";
+
+    /// <summary>Propuesto por SPEC-COM-001 duda T8 (SC-016): autorizar recibir de más y corregir una recepción.</summary>
+    public const string RecepcionAutorizar = "com.recepcion.autorizar";
+
+    public const string DevolucionRegistrar = "com.devolucion.registrar";
+}
+
+/// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). No hay evento de cancelación, cierre ni corrección.</summary>
+public static class EventosDeCompras
+{
+    public const string CompraRegistrada = "com.compra.registrada";
+    public const string RecepcionRegistrada = "com.recepcion.registrada";
+    public const string DevolucionRegistrada = "com.devolucion.registrada";
+}
+
+/// <summary>
+/// Declaración del módulo COM: depende de TER e INV (arquitectura-modular §3); FIN es una integración opcional (cuentas por pagar, V1). COM no ofrece contratos
+/// en proceso en E1: nadie depende de COM (INV nunca la consulta). Sin rutas ni tablas todavía: las agregan las iteraciones de COM dentro de su carpeta.
+/// </summary>
+public static class DeclaracionCompras
+{
+    public const string Codigo = "com";
+
+    public const string RolAdministradorDeEmpresa = "Administrador de empresa";
+
+    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+
+    public static ModuloDeclaracion Declaracion { get; } = new(
+        Codigo,
+        Dependencias: ["ter", "inv"],
+        Permisos:
+        [
+            new(PermisosDeCompras.CompraRegistrar, "Registrar y consultar compras y productos por proveedor", RolesSemilla: RolesSemilla),
+            new(PermisosDeCompras.RecepcionRegistrar, "Recibir mercancía contra una compra", RolesSemilla: RolesSemilla),
+            new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: RolesSemilla),
+            new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: RolesSemilla),
+        ]);
+}
+
+/// <summary>
+/// Integraciones opcionales de COM y qué pasa si el módulo que las implementa no está o está deshabilitado (arquitectura-modular §4, columna «Si falta»).
+/// La clave es el código del módulo; el valor, lo que COM hace.
+/// </summary>
+public static class IntegracionesOpcionalesDeCompras
+{
+    public static IReadOnlyDictionary<string, string> SiFalta { get; } = new Dictionary<string, string>
+    {
+        ["fin"] = "La compra no genera adeudo en el sistema: no hay cuentas por pagar en E1.",
+    };
+}
