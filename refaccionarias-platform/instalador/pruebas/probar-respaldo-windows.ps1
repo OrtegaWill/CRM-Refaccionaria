@@ -193,6 +193,7 @@ try {
     Poner-Destino $peq
     $r = Respaldar
     Afirmar ($r.Codigo -ne 0) 'el respaldo en un disco lleno termina con error'
+    Write-Host "--- salida del respaldo en el disco lleno:`n$($r.Salida)`n--- llamadas al servidor:`n$((Get-Content $llamadas) -join "`n")"
     Afirmar ((Get-Content $llamadas)[-1] -match '--resultado fallido') 'criterio 3: el respaldo incompleto se registra como fallido'
     Afirmar ((Respaldos $peq).Count -eq 2 -and -not (Get-ChildItem $peq -Filter '*.parcial')) 'criterio 3 y 5: no deja parciales y no borra el último correcto aunque sea más viejo que la conservación'
 
