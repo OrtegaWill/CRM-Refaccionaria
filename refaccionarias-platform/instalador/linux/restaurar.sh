@@ -110,7 +110,7 @@ cp "$TMP/base.sql.gz" "$TMP/restaurar.sql.gz"
 echo "== Comprobando lo restaurado"
 CNF="$TMP/c.cnf"; MY="$CARPETA/mysql/bin/mysql"; [ -x "$MY" ] || MY="$(command -v mysql)"
 BASE_R="$(valor --base-datos BASE)"; ANF="$(valor --mysql-anfitrion MYSQL_ANF)"; ANF="${ANF:-127.0.0.1}"
-( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$ANF" "$(valor --mysql-puerto MYSQL_PUERTO)" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$CNF" )
+( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$ANF" "$(valor --mysql-puerto MYSQL_PUERTO)" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$CNF" ); chmod 600 "$CNF"
 SUC="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_sucursal')"
 USU="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_usuario')"
 [ "$SUC" -ge 1 ] || { echo "ERROR: la base restaurada no tiene sucursales." >&2; exit 1; }
