@@ -1,0 +1,122 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { SesionServicio } from '@nucleo';
+import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import { routes } from '../app.routes';
+
+/** Abre sesión con esos permisos y, si se dan, los módulos que admite el tipo de esta PC (IT-029, C4). */
+async function ir(url: string, concedidos: string[], inv: boolean, modulos?: string[]) {
+  const ctl = configurar(routes, { banderas: { inv } });
+  const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+  await p;
+  ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+    permisos: permisos(...concedidos),
+    ...(modulos ? { modulosDeLaPc: modulos } : {}),
+  });
+  await Promise.resolve();
+  const h = await RouterTestingHarness.create();
+  await h.navigateByUrl(url);
+  for (let i = 0; i < 4; i++) {
+    await asentar(h.fixture);
+    await new Promise((r) => setTimeout(r));
+  }
+  ctl.match(() => true);
+  return { url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
+}
+
+const SOLO_CONSULTA = ['inv.existencia.consultar'];
+
+describe('Rutas de INV detrás de la bandera inv (IT-030)', () => {
+  afterEach(limpiar);
+
+  it('con la bandera apagada, /existencias sigue siendo la pantalla pendiente de siempre', async () => {
+    const r = await ir('/existencias', SOLO_CONSULTA, false);
+    expect(r.url()).toBe('/existencias');
+    expect(r.el.querySelector('app-pantalla-pendiente')).not.toBeNull();
+    expect(r.el.querySelector('app-seccion-con-subsecciones')).toBeNull();
+  });
+
+  it('con la bandera apagada, una subruta como /existencias/almacenes no coincide con ninguna ruta', async () => {
+    await expect(ir('/existencias/almacenes', SOLO_CONSULTA, false)).rejects.toThrow(
+      /Cannot match any routes/,
+    );
+  });
+
+  it('encendida, /existencias va a la primera subsección con permiso', async () => {
+    const r = await ir('/existencias', SOLO_CONSULTA, true);
+    expect(r.url()).toBe('/existencias/saldos');
+    expect(r.el.textContent).toContain('Reservas');
+  });
+
+  it('cada subsección solo se ofrece con su permiso', async () => {
+    const sin = await ir('/existencias', SOLO_CONSULTA, true);
+    for (const t of [
+      'Valuación',
+      'Existencia inicial',
+      'Conteos',
+      'Ajustes y mermas',
+      'Traspasos',
+      'Mínimos y máximos',
+    ])
+      expect(sin.el.textContent).not.toContain(t);
+    TestBed.resetTestingModule();
+    const con = await ir(
+      '/existencias',
+      [
+        ...SOLO_CONSULTA,
+        'inv.movimiento.registrar',
+        'cat.costo.consultar',
+        'inv.conteo.ejecutar',
+        'inv.ajuste.solicitar',
+        'inv.traspaso.recibir',
+      ],
+      true,
+    );
+    for (const t of [
+      'Valuación',
+      'Existencia inicial',
+      'Conteos',
+      'Ajustes y mermas',
+      'Traspasos',
+      'Mínimos y máximos',
+    ])
+      expect(con.el.textContent).toContain(t);
+  });
+
+  it('criterio 3: por la dirección, /existencias/valuacion y /existencias/apertura sin cat.costo.consultar no se abren', async () => {
+    const v = await ir('/existencias/valuacion', SOLO_CONSULTA, true);
+    expect(v.url()).not.toBe('/existencias/valuacion');
+    TestBed.resetTestingModule();
+    const a = await ir(
+      '/existencias/apertura',
+      [...SOLO_CONSULTA, 'inv.movimiento.registrar'],
+      true,
+    );
+    expect(a.url()).not.toBe('/existencias/apertura');
+  });
+
+  it('una subsección sin permiso redirige a la sección en vez de abrirse', async () => {
+    const r = await ir('/existencias/conteos', SOLO_CONSULTA, true);
+    expect(r.url()).not.toBe('/existencias/conteos');
+    TestBed.resetTestingModule();
+    const f = await ir('/existencias/conteos/ct-1', SOLO_CONSULTA, true);
+    expect(f.url()).not.toBe('/existencias/conteos/ct-1');
+  });
+
+  it('criterio 7: una PC cuyo tipo no admite inv no abre /existencias y se le dice por qué', async () => {
+    const r = await ir('/existencias', SOLO_CONSULTA, true, ['ven', 'cat']);
+    expect(r.url()).toContain('/modulo-no-admitido');
+    expect(r.url()).toContain('seccion=existencias');
+    TestBed.resetTestingModule();
+    const ok = await ir('/existencias', SOLO_CONSULTA, true, ['inv']);
+    expect(ok.url()).toBe('/existencias/saldos');
+  });
+
+  it('criterio 7: una PC cuyo tipo no admite inv tampoco abre una subsección por la dirección', async () => {
+    const r = await ir('/existencias/saldos', SOLO_CONSULTA, true, ['ven']);
+    expect(r.url()).toContain('/modulo-no-admitido');
+  });
+});

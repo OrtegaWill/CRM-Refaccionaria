@@ -85,6 +85,27 @@ const PANTALLAS: readonly Pantalla[] = [
     condicion: cualquiera(P.solicitarTraspaso, P.autorizarTraspaso, P.recibirTraspaso),
     cargar: () => import('./traspasos').then((m) => m.Traspasos),
   },
+  {
+    ruta: 'minimos',
+    titulo: 'Mínimos y máximos',
+    permiso: P.registrar,
+    condicion: con(P.registrar),
+    cargar: () => import('./minimos').then((m) => m.Minimos),
+  },
+  {
+    ruta: 'resurtido',
+    titulo: 'Resurtido',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./resurtido').then((m) => m.Resurtido),
+  },
+  {
+    ruta: 'sin-movimiento',
+    titulo: 'Sin movimiento',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./sin-movimiento').then((m) => m.SinMovimiento),
+  },
 ];
 
 const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS.map((p) => ({
