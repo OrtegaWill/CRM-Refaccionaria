@@ -23,7 +23,6 @@ public static class ErroresTransversales
     public const string CodigoSerieRetrocesoNoPermitido = "core.serie.retroceso_no_permitido";
     public const string CodigoSerieNoDisponible = "core.serie.no_disponible";
     public const string CodigoSerieConFolios = "core.serie.con_folios";
-    public const string CodigoSeriePrefijoNoValido = "core.serie.prefijo_no_valido";
     public const string CodigoSeriePrefijoRepetido = "core.serie.prefijo_repetido";
     public const string CodigoModuloDependenciaFaltante = "core.modulo.dependencia_faltante";
     public const string CodigoModuloRequeridoPor = "core.modulo.requerido_por";
@@ -79,9 +78,6 @@ public static class ErroresTransversales
             CodigoSerieConFolios,
             "La serie ya entregó folios: su prefijo y su longitud no se cambian, porque un folio impreso no se vuelve a escribir. Cree otra serie o desactive esta (DEC-143, BR-CORE-006).",
             [new DetalleError("prefijo", "No se puede cambiar después del primer folio.")]);
-
-    public static ErrorRegla SeriePrefijoNoValido(string motivo) =>
-        new(CodigoSeriePrefijoNoValido, "El prefijo de la serie no es válido (DEC-143, BR-CORE-006).", [new DetalleError("prefijo", motivo)]);
 
     public static ErrorRegla SeriePrefijoRepetido() =>
         new(

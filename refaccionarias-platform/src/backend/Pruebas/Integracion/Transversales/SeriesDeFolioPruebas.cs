@@ -36,7 +36,7 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         var r = await Crear(e, admin, "pruebat-documento", prefijo);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
-        Assert.Equal("core.serie.prefijo_no_valido", r.Codigo);
+        Assert.Equal("core.datos_invalidos", r.Codigo);
         Assert.Equal(0, await e.ContarAsync("core_serie_folio"));
     }
 
@@ -81,5 +81,34 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(HttpStatusCode.OK, desactivar.Estado);
         Assert.Equal(HttpStatusCode.OK, sinCambio.Estado);
         Assert.Equal("BB-|8|1", await e.ConsultarEscalarAsync<string>("SELECT CONCAT_WS('|', prefijo, longitud, folios_emitidos) FROM core_serie_folio"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_2_cambiar_el_prefijo_a_la_vez_que_sale_el_primer_folio_nunca_deja_un_folio_con_el_prefijo_viejo_y_la_serie_con_otro()
+    {
+        using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var (_, _, admin) = await e.AdminCore002Async();
+        var (_, capturista) = await e.UsuarioConLimitesAsync("capturista", (ModuloTransversalesPrueba.CrearDocumento, null));
+        var id = (await Crear(e, admin, ModuloTransversalesPrueba.TipoDeFolio, "AA-")).Propiedad("id");
+
+        var cambio = Task.Run(() => e.ReemplazarAsync($"/api/v1/core/series/{id}", admin, new { prefijo = "CC-", version = 1 }));
+        var folio = Task.Run(() => Documento(e, capturista));
+        var respuestas = await Task.WhenAll(cambio, folio);
+
+        var emitido = respuestas[1].Propiedad("folio")!;
+        var prefijoFinal = await e.ConsultarEscalarAsync<string>("SELECT prefijo FROM core_serie_folio");
+        Assert.Equal(HttpStatusCode.Created, respuestas[1].Estado);
+        // O el cambio ganó (el primer folio ya sale con el prefijo nuevo) o perdió y se rechazó: nunca las dos cosas.
+        if (respuestas[0].Estado == HttpStatusCode.OK)
+        {
+            Assert.Equal("CC-000001", emitido);
+            Assert.Equal("CC-", prefijoFinal);
+        }
+        else
+        {
+            Assert.Equal("core.serie.con_folios", respuestas[0].Codigo);
+            Assert.Equal("AA-000001", emitido);
+            Assert.Equal("AA-", prefijoFinal);
+        }
     }
 }
