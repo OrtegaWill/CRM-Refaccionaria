@@ -47,12 +47,12 @@ public sealed class VolumenPruebas(MySqlDesechable mysql, ITestOutputHelper sali
         await e.EjecutarAsync(
             "CREATE TABLE productos_prueba (n INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL)");
         await e.EjecutarAsync("INSERT INTO productos_prueba (n, id) SELECT ROW_NUMBER() OVER (ORDER BY codigo), id FROM cat_concepto WHERE codigo LIKE 'VOL-%'");
-        for (var desde = 1; desde <= Movimientos; desde += 50_000)
+        for (var desde = 1; desde <= Movimientos; desde += 100_000)
         {
             await e.EjecutarAsync(
-                "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) "
-                + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), p.id, UUID_TO_BIN('{almacen}'), 'entrada_compra', 1, 1, 10, 'vol.carga', UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), ((m.i - 1) DIV {Productos}) + 1, 10, DATE_ADD('2026-01-01', INTERVAL m.i MINUTE) "
-                + $"FROM numeros_prueba m JOIN productos_prueba p ON p.n = ((m.i - 1) MOD {Productos}) + 1 WHERE m.i BETWEEN {desde} AND {desde + 49_999}");
+                "SET unique_checks = 0; SET foreign_key_checks = 0; INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) "
+                + $"SELECT UUID_TO_BIN(UUID(), 1), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), p.id, UUID_TO_BIN('{almacen}'), 'entrada_compra', 1, 1, 10, 'vol.carga', UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1), ((m.i - 1) DIV {Productos}) + 1, 10, DATE_ADD('2026-01-01', INTERVAL m.i MINUTE) "
+                + $"FROM numeros_prueba m JOIN productos_prueba p ON p.n = ((m.i - 1) MOD {Productos}) + 1 WHERE m.i BETWEEN {desde} AND {desde + 99_999}");
         }
 
         await e.EjecutarAsync(
