@@ -5,6 +5,12 @@ namespace Plataforma.Compartido.Modulos;
 /// <summary>Metadato que se pega a cada ruta con su acceso. Lo lee el verificador de arranque.</summary>
 public sealed record MetadatoAcceso(AccesoRuta Acceso);
 
+/// <summary>
+/// El módulo al que pertenece una ruta, declarado por el anfitrión en el grupo donde la mapea (<c>/api/v1/{modulo}</c>). El canal lo lee
+/// de aquí y no del texto de la URL (SC-011). Una ruta sin este metadato no pasa el paso de tipo de PC.
+/// </summary>
+public sealed record MetadatoDeModulo(string Codigo);
+
 /// <summary>Forma de declarar el acceso de una ruta al mapearla. Sin una de las dos, el servidor no arranca.</summary>
 public static class AccesoPorRutaExtensiones
 {

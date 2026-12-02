@@ -21,7 +21,9 @@ public static class Registro
         servicios.AddScoped<IdentificarDispositivo>();
         servicios.AddScoped<IVerificadorDePosesion, VerificadorDePosesion>();
         servicios.AddScoped<IActividadDeDispositivos, ActividadDeDispositivos>();
-        servicios.AddScoped<IDispositivos, ConsultaDeDispositivos>();
+        servicios.AddScoped<ConsultaDeDispositivos>();
+        servicios.AddScoped<IDispositivos>(p => p.GetRequiredService<ConsultaDeDispositivos>());
+        servicios.AddScoped<IAdmisionDeModulosPorDispositivo>(p => p.GetRequiredService<ConsultaDeDispositivos>());
         return servicios;
     }
 }

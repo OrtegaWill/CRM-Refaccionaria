@@ -16,6 +16,7 @@ public static class ConfiguracionDeDatos
     {
         ArgumentNullException.ThrowIfNull(opciones);
         ArgumentNullException.ThrowIfNull(operacion);
+        operacion.ExigirFormatoDeIdentificador();
         return opciones
             .UseMySql(operacion.Conexion, new MySqlServerVersion(VersionMySql.Servidor))
             .AddInterceptors(Interceptor, ReglasDeBitacoraDeCore.Interceptor);

@@ -232,12 +232,14 @@ public sealed class ActividadDeDispositivos(IRepositorioDispositivos dispositivo
 }
 
 /// <summary>Implementa el contrato de SYN para otros módulos.</summary>
-public sealed class ConsultaDeDispositivos(IRepositorioDispositivos dispositivos) : IDispositivos
+public sealed class ConsultaDeDispositivos(IRepositorioDispositivos dispositivos) : IDispositivos, IAdmisionDeModulosPorDispositivo
 {
     public async Task<DispositivoConsultado?> ConsultarAsync(Guid empresaId, Guid dispositivoId, CancellationToken cancelacion) =>
         await dispositivos.BuscarPorIdAsync(dispositivoId, cancelacion) is { } pc && pc.EmpresaId == empresaId
             ? new DispositivoConsultado(pc.Id, pc.EmpresaId, pc.SucursalId, pc.Nombre, pc.Tipo, Dispositivo.NombreDeEstado(pc.Estado))
             : null;
+
+    public Task<bool> AdmiteAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion) => AdmiteModuloAsync(dispositivoId, modulo, cancelacion);
 
     public async Task<bool> AdmiteModuloAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion)
     {

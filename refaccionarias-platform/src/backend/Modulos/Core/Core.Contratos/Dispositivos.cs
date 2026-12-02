@@ -101,6 +101,17 @@ public interface IActividadDeDispositivos
     Task RegistrarAsync(Guid dispositivoId, CancellationToken cancelacion);
 }
 
+/// <summary>
+/// Puerto con el que el canal pregunta si el tipo de la PC admite el módulo de la ruta (BR-SYN-003, SC-011, arquitectura-core §3 paso 6).
+/// CORE lo define y SYN lo implementa, como los demás puertos de dispositivo: CORE no depende de SYN. La tabla de tipos y módulos
+/// (<c>*</c> = todos) es de SYN; el canal solo exceptúa a CORE y SYN, que se admiten siempre.
+/// </summary>
+public interface IAdmisionDeModulosPorDispositivo
+{
+    /// <returns>Verdadero si el tipo de la PC admite el módulo; falso si no lo admite o la PC no se conoce.</returns>
+    Task<bool> AdmiteAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion);
+}
+
 /// <summary>Dice si un permiso de administración exige una asignación con alcance de toda la empresa (DEC-099, punto 8).</summary>
 public interface IPermisosDeAdministracion
 {

@@ -70,7 +70,7 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.True(salida == 0, errores);
         Assert.Contains("Migraciones al día", texto, StringComparison.Ordinal);
         Assert.Equal("6", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
-        Assert.Equal("2", await EscalarAsync(cadena, "SELECT COUNT(*) FROM syn_migracion"));
+        Assert.Equal("3", await EscalarAsync(cadena, "SELECT COUNT(*) FROM syn_migracion"));
         var otraVez = await CorrerAsync(cadena, "migrar");
         Assert.Equal(0, otraVez.Salida);
         Assert.Equal("6", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
