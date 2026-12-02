@@ -295,7 +295,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema())
-            .EjecutarAsync([DeclaracionCore.Declaracion, Plataforma.Sincronizacion.Contratos.DeclaracionSincronizacion.Declaracion, Plataforma.Catalogo.Contratos.DeclaracionCatalogo.Declaracion, Plataforma.Terceros.Contratos.DeclaracionTerceros.Declaracion]);
+            .EjecutarAsync([DeclaracionCore.Declaracion, Plataforma.Sincronizacion.Contratos.DeclaracionSincronizacion.Declaracion, Plataforma.Catalogo.Contratos.DeclaracionCatalogo.Declaracion, Plataforma.Terceros.Contratos.DeclaracionTerceros.Declaracion, Plataforma.Inventarios.Contratos.DeclaracionInventarios.Declaracion]);
         var antes = await Leer(cadena, "SELECT orden, nombre, huella, aplicada_en FROM core_migracion ORDER BY orden");
 
         using var fabrica = EnProduccion(cadena, RutaDeMigracionesDelProducto);
