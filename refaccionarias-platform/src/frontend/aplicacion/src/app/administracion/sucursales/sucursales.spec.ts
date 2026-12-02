@@ -43,7 +43,7 @@ const BAJ: Sucursal = {
 const EMPRESA = {
   id: 'e-1',
   organizacionId: 'o-1',
-  razonSocial: 'Juquilita SA',
+  razonSocial: 'Empresa de Prueba SA',
   identificadorFiscal: 'XAXX010101000',
   moneda: 'MXN',
   zonaHoraria: 'America/Mexico_City',
@@ -275,36 +275,36 @@ describe('Sucursales y empresa (IT-016, alcance 4; SPEC-CORE-001 §11)', () => {
         .flush({ datos: [EMPRESA], pagina: 1, tamano: 50, total: 1 });
       m.ctl
         .expectOne(`${API}/core/organizacion`)
-        .flush({ id: 'o-1', nombre: 'Grupo Juquilita', activo: true, version: 1 });
+        .flush({ id: 'o-1', nombre: 'Grupo de Prueba', activo: true, version: 1 });
       await asentar(m.f);
       return m;
     }
 
     it('muestra la empresa propia y la organización (solo consulta, sin controles de edición para ella)', async () => {
       const m = await conEmpresa();
-      expect(campoPorEtiqueta(m.el, 'Razón social')?.value).toBe('Juquilita SA');
-      expect(m.el.querySelector('[data-organizacion]')?.textContent).toContain('Grupo Juquilita');
+      expect(campoPorEtiqueta(m.el, 'Razón social')?.value).toBe('Empresa de Prueba SA');
+      expect(m.el.querySelector('[data-organizacion]')?.textContent).toContain('Grupo de Prueba');
       expect(m.el.querySelector('[data-organizacion] input')).toBeNull();
     });
 
     it('guardar manda PUT /empresas/{id} con todos los datos y la versión; después usa la nueva', async () => {
       const m = await conEmpresa();
       expect(boton(m.el, 'Guardar empresa')?.disabled).toBe(true);
-      escribir(campoPorEtiqueta(m.el, 'Razón social'), 'Juquilita SA de CV');
+      escribir(campoPorEtiqueta(m.el, 'Razón social'), 'Empresa de Prueba SA de CV');
       await asentar(m.f);
       boton(m.el, 'Guardar empresa')?.click();
       await asentar(m.f);
       const q = m.ctl.expectOne(`${API}/core/empresas/e-1`);
       expect(q.request.method).toBe('PUT');
       expect(q.request.body).toEqual({
-        razonSocial: 'Juquilita SA de CV',
+        razonSocial: 'Empresa de Prueba SA de CV',
         identificadorFiscal: 'XAXX010101000',
         moneda: 'MXN',
         zonaHoraria: 'America/Mexico_City',
         preciosConImpuesto: true,
         version: 6,
       });
-      q.flush({ ...EMPRESA, razonSocial: 'Juquilita SA de CV', version: 7 });
+      q.flush({ ...EMPRESA, razonSocial: 'Empresa de Prueba SA de CV', version: 7 });
       await asentar(m.f);
       escribir(campoPorEtiqueta(m.el, 'Moneda'), 'USD');
       await asentar(m.f);
