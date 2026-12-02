@@ -113,7 +113,8 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
             return;
         }
 
-        const int Documentos = 1_000_000;
+        // Un millón por omisión; PLATAFORMA_VOLUMEN_VEN_DOCUMENTOS permite medir con menos si el servidor no da para la carga completa (múltiplos de 100,000).
+        var documentos = int.TryParse(Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_VEN_DOCUMENTOS"), out var pedidos) ? pedidos : 1_000_000;
         const int Repeticiones = 15;
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var t = await e.TiendaAsync();
@@ -132,7 +133,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
         await e.EjecutarAsync(
             "INSERT INTO numeros_prueba (i, id, linea) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "
             + "SELECT a.i + (b.i - 1) * 1000, UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1) FROM n a CROSS JOIN n b");
-        for (var desde = 1; desde <= Documentos; desde += 100_000)
+        for (var desde = 1; desde <= documentos; desde += 100_000)
         {
             var rango = $"BETWEEN {desde} AND {desde + 99_999}";
             await e.EjecutarAsync(
@@ -155,7 +156,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
 
         await e.EjecutarAsync("ANALYZE TABLE ven_documento, ven_documento_linea, ven_documento_linea_impuesto");
         salida.WriteLine($"Carga: {guardia.Elapsed.TotalSeconds:0.0} s; documentos: {await e.ContarAsync("ven_documento")}; líneas: {await e.ContarAsync("ven_documento_linea")}");
-        Assert.Equal(Documentos, await e.ContarAsync("ven_documento"));
+        Assert.Equal(documentos, await e.ContarAsync("ven_documento"));
         var peor = new Dictionary<string, double>();
 
         async Task Medir(string nombre, Func<Task<RespuestaHttp>> peticion, HttpStatusCode esperado)
