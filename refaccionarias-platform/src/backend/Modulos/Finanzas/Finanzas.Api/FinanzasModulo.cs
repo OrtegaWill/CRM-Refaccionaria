@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
 
 namespace Plataforma.Finanzas.Api;
@@ -19,12 +20,22 @@ public sealed class FinanzasModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
 
-        // Sin implementaciones todavía: ICredito, ISaldosFavor e IAbonos se registran aquí cuando FIN las construya. Mientras falten, el consumidor
-        // sigue la columna «Si falta» de la matriz (ver IntegracionesOpcionales de VEN y POS): nunca un error 500.
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<LibroDeCobranza>();
+        servicios.AddScoped<CalculoDeCredito>();
+        servicios.AddScoped<ValidacionDeCliente>();
+        servicios.AddScoped<AdministrarLineasDeCredito>();
+
+        // Contratos en proceso para VEN y POS (SPEC-FIN-001 §5.1). Sin FIN habilitado, el consumidor sigue la columna «Si falta» de la matriz.
+        servicios.AddScoped<ICredito, Credito>();
+        servicios.AddScoped<ISaldosFavor, SaldosFavor>();
+        servicios.AddScoped<Abonos>();
+        servicios.AddScoped<IAbonos>(p => p.GetRequiredService<Abonos>());
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeCreditos.Mapear(grupo);
     }
 }
