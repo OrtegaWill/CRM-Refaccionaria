@@ -302,4 +302,38 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
         Assert.Equal(antes, await e.VolcarAsync("core_usuario"));
     }
+
+    // ---- registrar-respaldo (DEC-121, SC-012) ----
+
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_121_registrar_respaldo_guarda_la_ejecucion_de_la_tarea_y_sale_con_0()
+    {
+        using var e = await EscenarioAsync();
+
+        var (ok, texto, errores) = await CorrerAsync(e.Cadena, "registrar-respaldo", "--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T02:07:30-06:00", "--detalle", "copia de 1.2 GB");
+        var (mal, _, _) = await CorrerAsync(e.Cadena, "registrar-respaldo", "--resultado=fallido", "--inicio=2026-12-02T02:00:00Z", "--fin=2026-12-02T02:01:00Z");
+
+        Assert.True(ok == 0, errores + texto);
+        Assert.Equal(0, mal);
+        Assert.Equal(2, await e.ContarAsync("core_tarea_ejecucion", "tarea = 'respaldo'"));
+        Assert.Equal(1, await e.ContarAsync("core_tarea_ejecucion", "tarea = 'respaldo' AND resultado = 'correcto' AND detalle = 'copia de 1.2 GB' AND inicio_en = '2026-12-01 02:00:00' AND fin_en = '2026-12-01 08:07:30'"));
+        Assert.Equal(1, await e.ContarAsync("core_tarea_ejecucion", "tarea = 'respaldo' AND resultado = 'fallido' AND detalle IS NULL"));
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("--resultado", "quizas", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T02:01:00Z")]
+    [InlineData("--resultado", "correcto", "--inicio", "ayer", "--fin", "2026-12-01T02:01:00Z")]
+    [InlineData("--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T01:00:00Z")]
+    [InlineData("--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z")]
+    [InlineData("--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T02:01:00Z", "--otra", "x")]
+    public async Task DEC_121_registrar_respaldo_con_argumentos_invalidos_es_uso_incorrecto_y_no_guarda_nada(params string[] opciones)
+    {
+        using var e = await EscenarioAsync();
+
+        var (salida, _, errores) = await CorrerAsync(e.Cadena, ["registrar-respaldo", .. opciones]);
+
+        Assert.Equal(2, salida);
+        Assert.Contains("Uso: registrar-respaldo", errores, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("core_tarea_ejecucion"));
+    }
 }
