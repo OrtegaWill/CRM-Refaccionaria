@@ -205,6 +205,22 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     expect(panel().textContent).not.toContain('autoriz');
   });
 
+  it('revisión 1: la cantidad del movimiento con coma no se acepta y se pide el punto decimal', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar movimiento de Concepto de prueba uno')?.click();
+    await asentar(m.f);
+    responderMotivos(m.ctl);
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), panel(), 'Motivo', 'Motivo de prueba uno');
+    for (const mala of ['1,5', '1,500']) {
+      escribir(campoPorEtiqueta(panel(), 'Cantidad'), mala);
+      boton(panel(), 'Registrar movimiento')?.click();
+      await asentar(m.f);
+      expect(panel().textContent).toContain('punto decimal y sin separador de miles');
+    }
+    m.ctl.expectNone(`${INV}/movimientos`);
+  });
+
   it('movimiento manual: tras un corte de red el reintento usa la misma clave de idempotencia', async () => {
     const m = await montar();
     boton(m.el, 'Registrar movimiento de Concepto de prueba uno')?.click();

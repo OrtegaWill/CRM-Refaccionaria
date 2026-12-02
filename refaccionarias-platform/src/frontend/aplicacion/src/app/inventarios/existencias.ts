@@ -13,6 +13,7 @@ import { InventariosServicio } from '@nucleo/inventarios';
 import type { Saldo } from '@nucleo/inventarios';
 import { Boton, Insignia, SuperposicionServicio } from '@ui';
 import { Busqueda, ColumnaTabla } from '@ui/pesados';
+import { esMenor } from '@nucleo/comun/decimal';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { cantidad, costoUnitario } from './comun-inv';
 import { Kardex } from './kardex';
@@ -80,7 +81,7 @@ import { SelectorAlmacen } from './selector-almacen';
     </app-lista-inv>
     <ng-template #celdaExistencia let-s>
       {{ cant(s.existencia) }}
-      @if (s.existencia < 0) {
+      @if (negativa(s.existencia)) {
         <ui-insignia tono="peligro" texto="Negativa" />
       }
     </ng-template>
@@ -146,6 +147,7 @@ export class Existencias {
   private readonly celdaAlmacen = viewChild<TemplateRef<{ $implicit: Saldo }>>('celdaAlmacen');
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Saldo }>>('celdaAcciones');
   protected cant = cantidad;
+  protected negativa = (n: number) => esMenor(n, 0);
 
   protected readonly columnas = computed<ColumnaTabla<Saldo>[]>(() => [
     { clave: 'codigo', encabezado: 'Código', tipo: 'codigo' },

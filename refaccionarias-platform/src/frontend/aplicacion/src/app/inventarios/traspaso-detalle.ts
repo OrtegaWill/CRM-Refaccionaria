@@ -22,10 +22,20 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { mostrarFecha } from '../ter-cat/comun';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, cantidad, persona, textoDelCampo, vaciarCampo } from './comun-inv';
-import { capturaDeLaSesion } from './captura-sesion';
+import { esIgual, esMayor, restar, sumar } from '@nucleo/comun/decimal';
+import {
+  aCantidad,
+  cantidad,
+  conMensajeDeConflicto,
+  errorDeCantidad,
+  persona,
+  textoDelCampo,
+  vaciarCampo,
+} from './comun-inv';
+import { capturaDeLaSesion, guardarCierreDelPanel, PREGUNTA_DE_DESCARTE } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 export const ETIQUETA_DE_TRASPASO: Readonly<Record<EstadoDeTraspaso, string>> = {
@@ -322,27 +332,28 @@ export class TraspasoDetalle {
   protected fecha = mostrarFecha;
   protected cant = cantidad;
 
+  /** Hay un envío o una recepción a medias (algo escrito en las cantidades de esta vez). */
+  private readonly hayCaptura = () =>
+    this.modo() !== 'ver' &&
+    [this.envio(), this.recibida(), this.danada()].some((m) =>
+      Object.values(m).some((v) => v.trim() !== ''),
+    );
+
   constructor() {
     void this.almacenes.asegurar();
     void this.cargar();
-    // Una recepción o un envío a medias no pasa a la siguiente persona.
-    capturaDeLaSesion(
-      () =>
-        this.modo() !== 'ver' &&
-        [this.envio(), this.recibida(), this.danada()].some((m) =>
-          Object.values(m).some((v) => v.trim() !== ''),
-        ),
-      () => {
-        this.modo.set('ver');
-        this.envio.set({});
-        this.recibida.set({});
-        this.danada.set({});
-        this.codigo.set('');
-        vaciarCampo(this.campoCodigo());
-        this.aviso.set(null);
-        this.traspaso.set(null);
-      },
-    );
+    // Una recepción o un envío a medias no pasa a la siguiente persona y pregunta antes de descartarse.
+    guardarCierreDelPanel(this.ref, this.hayCaptura);
+    capturaDeLaSesion(this.hayCaptura, () => {
+      this.modo.set('ver');
+      this.envio.set({});
+      this.recibida.set({});
+      this.danada.set({});
+      this.codigo.set('');
+      vaciarCampo(this.campoCodigo());
+      this.aviso.set(null);
+      this.traspaso.set(null);
+    });
   }
 
   private intento(nombre: string): IntentoLogico {
@@ -365,14 +376,15 @@ export class TraspasoDetalle {
     s.update((m) => ({ ...m, [id]: v }));
   }
 
-  protected cancelarModo(): void {
+  protected async cancelarModo(): Promise<void> {
+    if (this.hayCaptura() && !(await confirmar(this.superposicion, PREGUNTA_DE_DESCARTE))) return;
     this.modo.set('ver');
     this.errorModo.set(null);
   }
 
   /** Lo que falta por llegar de una línea: enviado menos recibido y dañado. */
   private pendiente(l: LineaDeTraspaso): number {
-    return l.cantidadEnviada - l.cantidadRecibida - l.cantidadDanada;
+    return restar(restar(l.cantidadEnviada, l.cantidadRecibida), l.cantidadDanada);
   }
 
   private async aplicar(
@@ -385,11 +397,20 @@ export class TraspasoDetalle {
     this.errorModo.set(null);
     this.ocupado.set(true);
     const r = await this.intento(nombre).ejecutar(cuerpo, llamada);
-    this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      // Otra persona cambió el traspaso: se vuelve a leer y lo capturado (cantidades de esta vez, que no dependen de
+      // totales viejos) se conserva para revisarlo contra lo nuevo; nada se reenvía solo.
+      if (r.error.codigo === 'core.version_obsoleta') await this.cargar();
+      this.ocupado.set(false);
+      this.error.set(
+        conMensajeDeConflicto(
+          r.error,
+          'Otra persona cambió este traspaso mientras trabajabas. Ya se volvió a leer: revisa lo que ves y lo que capturaste, y confirma de nuevo.',
+        ),
+      );
       return;
     }
+    this.ocupado.set(false);
     this.notificaciones.mostrar(exito);
     this.traspaso.set(r.valor);
     this.huboCambio.set(true);
@@ -446,13 +467,15 @@ export class TraspasoDetalle {
     const lineas: { lineaId: string; cantidad: number }[] = [];
     for (const l of t.lineas) {
       const n = aCantidad(this.envio()[l.id] ?? '');
-      if (n === null || n > l.cantidadSolicitada) {
+      if (n === null || esMayor(n, l.cantidadSolicitada)) {
         this.errorModo.set(
-          `Revisa la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
+          n === null && (this.envio()[l.id] ?? '').includes(',')
+            ? errorDeCantidad(this.envio()[l.id], '')
+            : `Revisa la cantidad de ${l.nombre}: no puede ser mayor que la solicitada (${cantidad(l.cantidadSolicitada)}).`,
         );
         return;
       }
-      if (n > 0) lineas.push({ lineaId: l.id, cantidad: n });
+      if (esMayor(n, 0)) lineas.push({ lineaId: l.id, cantidad: n });
     }
     if (lineas.length === 0) {
       this.errorModo.set('Escribe al menos una cantidad a enviar.');
@@ -517,7 +540,7 @@ export class TraspasoDetalle {
       this.errorCodigo.set('Ese código no está en este traspaso.');
       return;
     }
-    const ahora = (aCantidad(this.recibida()[linea.id] ?? '') ?? 0) + 1;
+    const ahora = sumar(aCantidad(this.recibida()[linea.id] ?? '') ?? 0, 1);
     this.poner(this.recibida, linea.id, String(ahora));
     this.aviso.set(`${linea.codigo}: ${cantidad(ahora)} recibidas ahora.`);
     vaciarCampo(this.campoCodigo());
@@ -540,12 +563,14 @@ export class TraspasoDetalle {
       const rt = this.recibida()[l.id]?.trim();
       const dt = this.danada()[l.id]?.trim();
       if ((rt && r === null) || (dt && d === null)) {
-        this.errorModo.set(`Revisa las cantidades de ${l.nombre}.`);
+        this.errorModo.set(
+          errorDeCantidad(`${rt ?? ''}${dt ?? ''}`, `Revisa las cantidades de ${l.nombre}.`),
+        );
         return;
       }
-      const total = (r ?? 0) + (d ?? 0);
-      if (total === 0) continue;
-      if (total > this.pendiente(l)) {
+      const total = sumar(r ?? 0, d ?? 0);
+      if (esIgual(total, 0)) continue;
+      if (esMayor(total, this.pendiente(l))) {
         this.errorModo.set(
           `Lo recibido más lo dañado de ${l.nombre} no puede exceder lo que falta por llegar (${cantidad(this.pendiente(l))}).`,
         );
@@ -572,7 +597,8 @@ export class TraspasoDetalle {
     const t = this.traspaso();
     if (!t || this.ocupado()) return;
     const conDiferencia = t.lineas.some(
-      (l) => l.diferencia !== 0 || l.cantidadDanada > 0 || this.pendiente(l) > 0,
+      (l) =>
+        !esIgual(l.diferencia, 0) || esMayor(l.cantidadDanada, 0) || esMayor(this.pendiente(l), 0),
     );
     const motivo = await pedirMotivo(this.superposicion, {
       titulo: 'Cerrar traspaso',

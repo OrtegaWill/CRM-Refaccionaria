@@ -1,3 +1,4 @@
+import { Injector, inject } from '@angular/core';
 import { Route, Router, Routes } from '@angular/router';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
@@ -141,6 +142,13 @@ export const rutasInv: Routes = [
         path: 'conteos/:id',
         title: 'Conteo',
         canActivate: [guardiaDeCondicion(cualquiera(P.contar, P.autorizarAjuste), 'inv', aSeccion)],
+        // Salir con una captura a medias pregunta (la sesión terminada no pregunta).
+        canDeactivate: [
+          () => {
+            const injector = inject(Injector);
+            return import('./captura-sesion').then((m) => m.permitirSalida(injector));
+          },
+        ],
         loadComponent: () => import('./conteo-detalle').then((m) => m.ConteoDetalle),
       },
     ],

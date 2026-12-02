@@ -5,9 +5,10 @@ import type { ErrorDeApi, Traspaso } from '@nucleo/inventarios';
 import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, cantidad } from './comun-inv';
+import { esMayor } from '@nucleo/comun/decimal';
+import { aCantidad, cantidad, errorDeCantidad } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
-import { capturaDeLaSesion } from './captura-sesion';
+import { capturaDeLaSesion, guardarCierreDelPanel } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -99,7 +100,7 @@ interface LineaEnCaptura {
       </section>
 
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
           Cancelar
         </button>
         <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">
@@ -146,6 +147,7 @@ export class TraspasoFormulario {
       () => this.lineas().length > 0,
       () => this.lineas.set([]),
     );
+    guardarCierreDelPanel(this.ref, () => this.lineas().length > 0);
   }
 
   protected async agregarLinea(): Promise<void> {
@@ -153,14 +155,14 @@ export class TraspasoFormulario {
     this.errorLineas.set(null);
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
-    if (!id) {
-      this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elige el producto.');
+    if (n === null || !esMayor(n, 0)) {
+      this.errorLinea.set(
+        errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
+      );
       return;
     }
-    if (n === null || n <= 0) {
-      this.errorLinea.set('La cantidad debe ser mayor que cero.');
-      return;
-    }
+    if (!id) return;
     if (this.lineas().some((l) => l.conceptoId === id)) {
       this.errorLineas.set('Un producto aparece dos veces en el traspaso.');
       return;

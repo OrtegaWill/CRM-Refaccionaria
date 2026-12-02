@@ -12,7 +12,8 @@ import {
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, aCosto, cantidad, etiquetaDeMovimiento } from './comun-inv';
+import { esMayor } from '@nucleo/comun/decimal';
+import { aCantidad, aCosto, cantidad, errorDeCantidad, etiquetaDeMovimiento } from './comun-inv';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
 import { PERMISOS_INV } from './permisos';
 
@@ -136,7 +137,11 @@ export class MovimientoFormulario {
     if (this.ocupado()) return;
     this.error.set(null);
     const n = aCantidad(this.cantidadTexto());
-    this.errorCantidad.set(n === null || n <= 0 ? 'La cantidad debe ser mayor que cero.' : null);
+    this.errorCantidad.set(
+      n === null || !esMayor(n, 0)
+        ? errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.')
+        : null,
+    );
     this.errorMotivo.set(this.motivoId() ? null : 'Elige un motivo.');
     const tipo = this.tipo();
     const motivoId = this.motivoId();
@@ -144,7 +149,7 @@ export class MovimientoFormulario {
     const costo = this.esEntrada() ? aCosto(this.costoTexto()) : undefined;
     this.errorCosto.set(
       this.esEntrada() && costo === null
-        ? 'Escribe el costo unitario (hasta cuatro decimales).'
+        ? errorDeCantidad(this.costoTexto(), 'Escribe el costo unitario (hasta cuatro decimales).')
         : null,
     );
     if (

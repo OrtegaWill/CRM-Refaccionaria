@@ -27,20 +27,42 @@ import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, cantidad, persona, textoDelCampo, vaciarCampo } from './comun-inv';
+import { esIgual, esMayor, sumar } from '@nucleo/comun/decimal';
+import {
+  aCantidad,
+  cantidad,
+  conMensajeDeConflicto,
+  errorDeCantidad,
+  persona,
+  textoDelCampo,
+  vaciarCampo,
+} from './comun-inv';
 import { ETIQUETA_DE_CONTEO, TONO_DE_CONTEO } from './conteos';
 import { capturaDeLaSesion } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 
 export const TAMANO_DE_LINEAS = 100;
 
-/** Una captura por guardar: lo que se contó de un producto, todavía no enviado. */
+/**
+ * Una captura por guardar, como INTENCIÓN y no como total (IT-030, revisión): «sumar N» (cada lectura del lector) o
+ * «reemplazar por N» (una cantidad escrita). El total que viaja se calcula al enviar con la última lectura del servidor
+ * (`base`): si otra persona guardó mientras tanto, lo sumado se recalcula y lo escrito pide confirmación.
+ */
 interface Pendiente {
   readonly conceptoId: string;
   readonly codigo: string;
   readonly nombre: string;
-  readonly cantidad: number;
+  readonly modo: 'sumar' | 'reemplazar';
+  /** Piezas por sumar, o el total que reemplaza. */
+  readonly n: number;
+  /** Lo contado que se vio por última vez en el servidor (0 si aún no se contaba). */
+  readonly base: number;
+  /** Lo que otra persona dejó en este producto cuando el modo es «reemplazar» y cambió; pide confirmar. */
+  readonly conflicto: number | null;
 }
+
+/** El total que se enviaría de un pendiente con la última lectura. */
+const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.n) : p.n);
 
 /**
  * Ficha de un conteo (IT-030; SPEC-INV-002 §5.1, FR-INV-008 a 010, AC-INV-07; DEC-127, punto 1).
@@ -151,13 +173,14 @@ interface Pendiente {
               <h3 id="titulo-pendientes">Por guardar</h3>
               <p class="ayuda" data-total-aviso>
                 Estos totales son los que se enviarán y reemplazan lo contado antes de cada
-                producto.
+                producto. Lo que sumas se recalcula con lo último que guardó la otra persona.
               </p>
               <table class="tabla-simple" aria-label="Capturas por guardar" data-pendientes>
                 <thead>
                   <tr>
                     <th scope="col">Código</th>
                     <th scope="col">Producto</th>
+                    <th scope="col">Qué vas a hacer</th>
                     <th scope="col" class="cifra">Total a guardar</th>
                     <th scope="col">Acciones</th>
                   </tr>
@@ -169,6 +192,15 @@ interface Pendiente {
                         <code>{{ p.codigo }}</code>
                       </td>
                       <td>{{ p.nombre }}</td>
+                      <td data-intencion>
+                        {{ p.modo === 'sumar' ? 'Sumar ' : 'Reemplazar por ' }}{{ cant(p.n) }}
+                        @if (p.conflicto !== null) {
+                          <span class="ayuda" role="alert" data-conflicto>
+                            La otra persona dejó {{ cant(p.conflicto) }} en este producto y tú vas a
+                            reemplazarlo por {{ cant(p.n) }}.
+                          </span>
+                        }
+                      </td>
                       <td class="cifra">
                         <input
                           class="entrada-cantidad"
@@ -176,11 +208,22 @@ interface Pendiente {
                           inputmode="decimal"
                           data-total-pendiente
                           [attr.aria-label]="'Total a guardar de ' + p.nombre"
-                          [value]="p.cantidad"
+                          [value]="totalTexto(p)"
                           (change)="fijarTotal(p.conceptoId, $any($event.target).value)"
                         />
                       </td>
                       <td>
+                        @if (p.conflicto !== null) {
+                          <button
+                            uiBoton
+                            type="button"
+                            data-confirmar-reemplazo
+                            [attr.aria-label]="'Reemplazar por ' + cant(p.n) + ' lo de ' + p.nombre"
+                            (click)="confirmarReemplazo(p.conceptoId)"
+                          >
+                            Reemplazar por {{ cant(p.n) }}
+                          </button>
+                        }
                         <button
                           uiBoton
                           type="button"
@@ -201,7 +244,7 @@ interface Pendiente {
                   type="button"
                   variante="primario"
                   data-guardar
-                  [disabled]="ocupado()"
+                  [disabled]="ocupado() || hayConflicto()"
                   (click)="guardarCaptura()"
                 >
                   Guardar captura
@@ -439,12 +482,12 @@ export class ConteoDetalle {
   }
 
   protected hayDiferencia(l: LineaDeConteo): boolean {
-    return !this.sinContar(l) && (l.diferencia ?? 0) !== 0;
+    return !this.sinContar(l) && !esIgual(l.diferencia ?? 0, 0);
   }
 
   protected conSigno(n: number | undefined): string {
     if (n === undefined) return '';
-    return n > 0 ? `+${cantidad(n)}` : cantidad(n);
+    return esMayor(n, 0) ? `+${cantidad(n)}` : cantidad(n);
   }
 
   protected async cargar(): Promise<void> {
@@ -469,6 +512,46 @@ export class ConteoDetalle {
     this.lineas.set(lineas);
     this.total.set(c.totalLineas);
     this.seleccionadas.set(new Set(lineas.filter((l) => this.hayDiferencia(l)).map((l) => l.id)));
+    this.reconciliar(lineas);
+  }
+
+  /**
+   * Cada lectura del servidor (al cargar, buscar, paginar o tras un 409) actualiza lo que se sabe de lo contado: lo que se
+   * suma se recalcula sobre la lectura nueva y lo que se reemplaza, si la otra persona lo cambió, queda en conflicto hasta
+   * confirmar. Así nunca viaja un total viejo ni se pierden piezas.
+   */
+  private reconciliar(lineas: readonly LineaDeConteo[]): void {
+    if (this.pendientes().length === 0) return;
+    this.pendientes.update((l) =>
+      l.map((p) => {
+        const linea = lineas.find((x) => x.conceptoId === p.conceptoId);
+        if (!linea) return p;
+        const leida = linea.cantidadContada ?? 0;
+        if (esIgual(leida, p.base)) return p;
+        return p.modo === 'sumar'
+          ? { ...p, base: leida }
+          : { ...p, conflicto: esIgual(leida, p.n) ? null : leida };
+      }),
+    );
+  }
+
+  protected hayConflicto(): boolean {
+    return this.pendientes().some((p) => p.conflicto !== null);
+  }
+
+  protected totalTexto(p: Pendiente): string {
+    return String(totalDe(p));
+  }
+
+  /** Quien captura acepta reemplazar lo que dejó la otra persona. */
+  protected confirmarReemplazo(conceptoId: string): void {
+    this.pendientes.update((l) =>
+      l.map((p) =>
+        p.conceptoId === conceptoId && p.conflicto !== null
+          ? { ...p, base: p.conflicto, conflicto: null }
+          : p,
+      ),
+    );
   }
 
   protected buscarEnConteo(): void {
@@ -552,7 +635,9 @@ export class ConteoDetalle {
     }
     const reemplazo = escrita ? aCantidad(escrita) : undefined;
     if (reemplazo === null) {
-      this.errorCantidad.set('Escribe una cantidad válida; el cero también se escribe.');
+      this.errorCantidad.set(
+        errorDeCantidad(escrita, 'Escribe una cantidad válida; el cero también se escribe.'),
+      );
       return;
     }
     this.errorCodigo.set(null);
@@ -563,15 +648,40 @@ export class ConteoDetalle {
       return;
     }
     const previa = this.pendientes().find((x) => x.conceptoId === p.conceptoId);
-    const total = reemplazo !== undefined ? reemplazo : (previa?.cantidad ?? p.base) + 1;
-    this.pendientes.update((l) => [
-      ...l.filter((x) => x.conceptoId !== p.conceptoId),
-      { conceptoId: p.conceptoId, codigo: p.codigo, nombre: p.nombre, cantidad: total },
-    ]);
+    let nuevo: Pendiente;
+    if (reemplazo !== undefined) {
+      nuevo = {
+        conceptoId: p.conceptoId,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        modo: 'reemplazar',
+        n: reemplazo,
+        base: previa?.base ?? p.base,
+        conflicto: previa?.conflicto ?? null,
+      };
+    } else if (previa) {
+      // Otra lectura suma una pieza: «sumar» crece; «reemplazar» crece el total escrito.
+      nuevo = {
+        ...previa,
+        n: sumar(previa.n, 1),
+        base: previa.modo === 'sumar' ? p.base : previa.base,
+      };
+    } else {
+      nuevo = {
+        conceptoId: p.conceptoId,
+        codigo: p.codigo,
+        nombre: p.nombre,
+        modo: 'sumar',
+        n: 1,
+        base: p.base,
+        conflicto: null,
+      };
+    }
+    this.pendientes.update((l) => [...l.filter((x) => x.conceptoId !== p.conceptoId), nuevo]);
     this.aviso.set(
       reemplazo !== undefined
-        ? `${p.nombre}: el total a guardar es ${cantidad(total)} (reemplaza lo anterior).`
-        : `${p.nombre}: total a guardar ${cantidad(total)}.`,
+        ? `${p.nombre}: el total a guardar es ${cantidad(totalDe(nuevo))} (reemplaza lo anterior).`
+        : `${p.nombre}: total a guardar ${cantidad(totalDe(nuevo))}.`,
     );
     vaciarCampo(this.campoCodigo());
     vaciarCampo(this.campoCantidad());
@@ -584,12 +694,14 @@ export class ConteoDetalle {
   protected fijarTotal(conceptoId: string, texto: string): void {
     const n = aCantidad(texto);
     if (n === null) {
-      this.aviso.set('Escribe una cantidad válida; el cero también se escribe.');
+      this.aviso.set(
+        errorDeCantidad(texto, 'Escribe una cantidad válida; el cero también se escribe.'),
+      );
       this.pendientes.update((l) => [...l]);
       return;
     }
     this.pendientes.update((l) =>
-      l.map((p) => (p.conceptoId === conceptoId ? { ...p, cantidad: n } : p)),
+      l.map((p) => (p.conceptoId === conceptoId ? { ...p, modo: 'reemplazar' as const, n } : p)),
     );
     const p = this.pendientes().find((x) => x.conceptoId === conceptoId);
     this.aviso.set(p ? `${p.nombre}: el total a guardar es ${cantidad(n)}.` : null);
@@ -599,29 +711,50 @@ export class ConteoDetalle {
     this.pendientes.update((l) => l.filter((p) => p.conceptoId !== conceptoId));
   }
 
-  /** Envía solo lo capturado: lo no contado no viaja, ni como cero. */
+  /**
+   * Envía solo lo capturado, con el total calculado de la última lectura. Si otra persona guardó antes (409
+   * `core.version_obsoleta`), NO se reenvía nada: se vuelve a leer, lo sumado se recalcula, lo escrito que la otra persona
+   * cambió pide confirmación y quien captura guarda de nuevo con los totales nuevos.
+   */
   protected async guardarCaptura(): Promise<void> {
     const c = this.conteo();
+    if (!c || this.pendientes().length === 0 || this.ocupado() || this.hayConflicto()) return;
     const lineas: CapturaDeConteo[] = this.pendientes().map((p) => ({
       conceptoId: p.conceptoId,
-      cantidad: p.cantidad,
+      cantidad: totalDe(p),
     }));
-    if (!c || lineas.length === 0 || this.ocupado()) return;
     this.errorAccion.set(null);
     this.ocupado.set(true);
     const r = await this.intentoCaptura.ejecutar({ lineas, v: c.version }, (k) =>
       this.api.capturarConteo(c.id, lineas, c.version, k),
     );
-    this.ocupado.set(false);
     if (!r.ok) {
-      this.errorAccion.set(r.error);
+      if (r.error.codigo === 'core.version_obsoleta') await this.releerTrasConflicto();
+      this.ocupado.set(false);
+      this.errorAccion.set(
+        conMensajeDeConflicto(
+          r.error,
+          'Otra persona guardó cambios en este conteo mientras capturabas. Ya se volvió a leer: revisa los totales (lo que sumaste se recalculó) y guarda de nuevo.',
+        ),
+      );
       return;
     }
+    this.ocupado.set(false);
     this.pendientes.set([]);
     this.aviso.set(null);
     this.notificaciones.mostrar('Captura guardada');
     await this.cargar();
     this.enfocar(this.campoCodigo());
+  }
+
+  /** Lee de nuevo lo contado de cada producto pendiente (aunque no esté en esta página) y después la página actual. */
+  private async releerTrasConflicto(): Promise<void> {
+    for (const p of this.pendientes()) {
+      const r = await this.api.obtenerConteo(this.id, { pagina: 1, tamano: 5, q: p.codigo });
+      if (r.ok) this.reconciliar(r.valor.lineas ?? []);
+    }
+    // La página actual va al final: deja la versión más nueva del conteo.
+    await this.cargar();
   }
 
   // ---- cerrar, autorizar y cancelar ----

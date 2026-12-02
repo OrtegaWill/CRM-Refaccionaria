@@ -390,6 +390,134 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
   });
 
+  it('revisión 1: una cantidad con coma no se acepta, ni «1,5» ni «1,500», y se pide el punto decimal', async () => {
+    const m = await montar();
+    for (const mala of ['1,5', '1,500']) {
+      await capturar(m, 'COD-001', mala);
+      expect(m.el.textContent).toContain('punto decimal y sin separador de miles');
+      expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+    }
+    await capturar(m, 'COD-001', '1.5');
+    const t = m.el.querySelector('[data-total-pendiente]') as HTMLInputElement;
+    t.value = '2,5';
+    t.dispatchEvent(new Event('change'));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-aviso-captura]')?.textContent).toContain('punto decimal');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`).request.body).toEqual({
+      lineas: [{ conceptoId: 'c-1', cantidad: 1.5 }],
+      version: 3,
+    });
+  });
+
+  it('revisión 2: sumar 0.57 + 1 da 1.57, no 1.5699999999999998, también al enviar', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 0.57 }, L2] });
+    await capturar(m, 'COD-001');
+    expect(m.el.querySelector('[data-aviso-captura]')?.textContent).toContain(
+      'total a guardar 1.57',
+    );
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect((q.request.body as { lineas: { cantidad: number }[] }).lineas[0].cantidad).toBe(1.57);
+  });
+
+  it('revisión 3: A suma 2, B guarda, A recibe 409, se relee y A guarda el total nuevo; nunca el viejo', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    await capturar(m, 'COD-001');
+    await capturar(m, 'COD-001');
+    expect(m.el.querySelector('[data-intencion]')?.textContent).toContain('Sumar 2');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    // A manda 4 + 2 = 6 con la versión que leyó…
+    const primera = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(primera.request.body).toEqual({
+      lineas: [{ conceptoId: 'c-1', cantidad: 6 }],
+      version: 3,
+    });
+    // …pero B ya guardó 7 (versión 4).
+    primera.flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=COD-001`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
+    await asentar(m.f);
+    m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`); // no se reenvía solo
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
+      'Otra persona guardó cambios en este conteo',
+    );
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('9');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    const segunda = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(segunda.request.body).toEqual({
+      lineas: [{ conceptoId: 'c-1', cantidad: 9 }],
+      version: 4,
+    });
+    expect(JSON.stringify(segunda.request.body)).not.toContain('"cantidad":6');
+  });
+
+  it('revisión 3: lo escrito que la otra persona cambió pide confirmar, mostrando los dos números', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    await capturar(m, 'COD-001', '5');
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1/capturar`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=COD-001`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }] });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
+    await asentar(m.f);
+    const c = m.el.querySelector('[data-conflicto]')?.textContent ?? '';
+    expect(c).toContain('dejó 7');
+    expect(c).toContain('reemplazarlo por 5');
+    expect((m.el.querySelector('[data-guardar]') as HTMLButtonElement).disabled).toBe(true);
+    boton(m.el, 'Reemplazar por 5')?.click();
+    await asentar(m.f);
+    boton(m.el, 'Guardar captura')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`).request.body).toEqual({
+      lineas: [{ conceptoId: 'c-1', cantidad: 5 }],
+      version: 4,
+    });
+  });
+
+  it('revisión 3: al buscar o paginar lo pendiente se conserva y lo sumado se recalcula con la lectura nueva', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    await capturar(m, 'COD-001');
+    escribir(m.el.querySelector('ui-busqueda input'), 'COD-001');
+    await new Promise((r) => setTimeout(r, 400));
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=COD-001`)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 10 }] });
+    await asentar(m.f);
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(1);
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('11');
+  });
+
+  it('revisión 4: recargar o cerrar la pestaña con una captura a medias pide confirmación; sin captura no', async () => {
+    const m = await montar();
+    const sin = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(sin);
+    expect(sin.defaultPrevented).toBe(false);
+    await capturar(m, 'COD-001', '2');
+    const con = new Event('beforeunload', { cancelable: true });
+    window.dispatchEvent(con);
+    expect(con.defaultPrevented).toBe(true);
+  });
+
   it('quien contó no puede autorizar: el error se dice con su texto', async () => {
     const m = await montar(cerrado);
     (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();

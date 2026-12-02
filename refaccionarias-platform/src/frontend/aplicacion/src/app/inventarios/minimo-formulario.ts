@@ -19,7 +19,14 @@ import {
   RefSuperposicion,
 } from '@ui';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
-import { aCantidad, concepto } from './comun-inv';
+import { esMenor } from '@nucleo/comun/decimal';
+import {
+  aCantidad,
+  conMensajeDeConflicto,
+  concepto,
+  distintoDecimal,
+  errorDeCantidad,
+} from './comun-inv';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -38,7 +45,12 @@ const aTexto = (n: number | null | undefined) => (n === null || n === undefined 
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error>
+          {{ e.mensaje }}
+          @if (ahora(); as a) {
+            <span class="ayuda" data-ahora>{{ a }}</span>
+          }
+        </ui-aviso>
       }
       @if (datos.registro) {
         <p class="texto" data-concepto>
@@ -130,6 +142,24 @@ export class MinimoFormulario {
     this.maximo.set(aTexto(previo?.maximo));
   }
 
+  private async releerVigente(conceptoId: string, almacenId: string): Promise<void> {
+    const r = await this.api.listarProductosAlmacen({
+      pagina: 1,
+      tamano: 1,
+      conceptoId,
+      almacenId,
+    });
+    if (r.ok) this.vigente.set(r.valor.datos[0] ?? null);
+  }
+
+  /** Lo que dejó la otra persona, para ver los dos números. */
+  protected readonly ahora = computed(() => {
+    const v = this.vigente();
+    return v && this.error()?.codigo === 'core.version_obsoleta'
+      ? `Ahora: mínimo ${v.minimo ?? 'sin definir'}, punto de reorden ${v.puntoReorden ?? 'sin definir'}, máximo ${v.maximo ?? 'sin definir'}.`
+      : null;
+  });
+
   /** Vacío es `null`; un valor mal escrito es `undefined`. */
   private valor(texto: string): number | null | undefined {
     if (!texto.trim()) return null;
@@ -148,15 +178,16 @@ export class MinimoFormulario {
     const min = this.valor(this.minimo());
     const reo = this.valor(this.reorden());
     const max = this.valor(this.maximo());
-    const mal = 'Escribe un número de cero en adelante, con hasta cuatro decimales.';
-    this.errorMinimo.set(min === undefined ? mal : null);
-    this.errorReorden.set(reo === undefined ? mal : null);
-    this.errorMaximo.set(max === undefined ? mal : null);
+    const mal = (t: string) =>
+      errorDeCantidad(t, 'Escribe un número de cero en adelante, con hasta cuatro decimales.');
+    this.errorMinimo.set(min === undefined ? mal(this.minimo()) : null);
+    this.errorReorden.set(reo === undefined ? mal(this.reorden()) : null);
+    this.errorMaximo.set(max === undefined ? mal(this.maximo()) : null);
     if (!conceptoId || !almacenId || min === undefined || reo === undefined || max === undefined)
       return;
     // Mínimo ≤ punto de reorden ≤ máximo, cuando vienen (T10).
     const orden = [min, reo, max].filter((n): n is number => n !== null);
-    if (orden.some((n, i) => i > 0 && n < orden[i - 1])) {
+    if (orden.some((n, i) => i > 0 && esMenor(n, orden[i - 1]))) {
       this.errorMaximo.set('Se exige mínimo, punto de reorden y máximo en ese orden.');
       return;
     }
@@ -164,12 +195,16 @@ export class MinimoFormulario {
     const cuerpo = {
       conceptoId,
       almacenId,
-      ...(min !== actual.minimo ? { minimo: min } : {}),
-      ...(max !== actual.maximo ? { maximo: max } : {}),
-      ...(reo !== actual.puntoReorden ? { puntoReorden: reo } : {}),
+      ...(distintoDecimal(min, actual.minimo) ? { minimo: min } : {}),
+      ...(distintoDecimal(max, actual.maximo) ? { maximo: max } : {}),
+      ...(distintoDecimal(reo, actual.puntoReorden) ? { puntoReorden: reo } : {}),
       ...(registro?.version !== undefined ? { version: registro.version } : {}),
     };
-    if (min === actual.minimo && max === actual.maximo && reo === actual.puntoReorden) {
+    if (
+      !distintoDecimal(min, actual.minimo) &&
+      !distintoDecimal(max, actual.maximo) &&
+      !distintoDecimal(reo, actual.puntoReorden)
+    ) {
       this.ref.cerrar(false);
       return;
     }
@@ -177,11 +212,21 @@ export class MinimoFormulario {
     const r = await this.intento.ejecutar(cuerpo, (k) =>
       this.api.guardarProductoAlmacen(cuerpo, k),
     );
-    this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      // Otra persona cambió los umbrales: se vuelve a leer su `version` y sus valores, lo escrito se conserva y solo se
+      // enviará lo que difiera de lo nuevo. Nada se reenvía solo.
+      if (r.error.codigo === 'core.version_obsoleta')
+        await this.releerVigente(conceptoId, almacenId);
+      this.ocupado.set(false);
+      this.error.set(
+        conMensajeDeConflicto(
+          r.error,
+          'Otra persona cambió estos umbrales mientras los editabas. Ya se volvieron a leer: revisa lo que escribiste y guarda de nuevo.',
+        ),
+      );
       return;
     }
+    this.ocupado.set(false);
     this.notificaciones.mostrar('Mínimos y máximos guardados');
     this.ref.cerrar(true);
   }
