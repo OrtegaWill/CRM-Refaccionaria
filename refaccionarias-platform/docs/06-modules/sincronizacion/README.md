@@ -38,11 +38,11 @@ CORE. Detalle y consecuencias de deshabilitar en `04-architecture/arquitectura-m
 
 ## 7. Eventos
 
-Escucha todos los eventos de la bandeja; publica `syn.dispositivo.enrolado|bloqueado`.
+Escribe en la bandeja los eventos de todos los módulos. **Hoy no publica eventos propios:** los de las PCs llegan con la sincronización (V1, SPEC-SYN-002 §13.3).
 
 ## 8. Configuración
 
-Días de retención de eventos enviados; intervalo de envío; tipos de terminal y módulos que admiten.
+Días de retención de eventos **enviados** (lo no enviado nunca se purga, DEC-139); intervalo de envío; tipos de terminal y módulos que admiten.
 
 ## 9. Pruebas clave
 

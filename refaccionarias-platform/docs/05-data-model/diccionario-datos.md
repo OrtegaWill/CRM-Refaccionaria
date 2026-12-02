@@ -426,6 +426,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
+| `operacion_id` | Identificador | Sí | El mismo para todos los eventos de una transacción; lo pone la operación (DEC-139, IT-036) |
 | `secuencia` | Entero largo | Sí | Consecutivo por sucursal |
 | `tipo` | Texto 80 | Sí | Ejemplo: `ven.documento.confirmado` |
 | `version_tipo` | Entero | Sí | |

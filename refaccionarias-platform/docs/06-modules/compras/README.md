@@ -38,7 +38,7 @@ CORE, TER, INV (para productos). Detalle y consecuencias de deshabilitar en `04-
 
 ## 7. Eventos
 
-Publica `com.compra.registrada`, `com.recepcion.registrada`, `com.devolucion.registrada`.
+Publica `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`.
 
 ## 8. Configuración
 

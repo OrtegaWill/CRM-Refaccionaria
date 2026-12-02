@@ -88,7 +88,7 @@ Precisiones del contrato (coordinador, 2026-11-30, DEC-076 A; contrato primero p
 
 - Claves borradas del navegador (datos del sitio, otro navegador o perfil, ventana privada): nueva activación.
 - PC suspendida o revocada con la sesión abierta: la siguiente petición se rechaza y la aplicación conserva lo capturado (DEC-090).
-- Bandeja de salida sin central configurado: purga por antigüedad según parámetro.
+- Bandeja de salida sin central configurado: se conserva completa; la purga solo borra lo enviado (DEC-139).
 
 ## 9. Seguridad
 
@@ -116,7 +116,7 @@ Integración: petición sin dispositivo; dispositivo de otra sucursal; código v
 Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una etapa posterior. No impidieron la aprobación (DEC-060). Los valores deben estar definidos antes de liberar; mientras tanto se construye con valores de prueba (`10-sdd/metodologia-sdd.md` §5, regla 4).
 
 1. ~~Tipos de terminal del cliente y qué módulos abre cada uno~~ **Resuelta (DEC-095):** Caja, Mostrador, Almacén, Administración y Taller (E2).
-2. ~~Retención de eventos mientras no exista el central~~ **Resuelta por omisión (DEC-096, revisable):** 90 días.
+2. ~~Retención de eventos mientras no exista el central~~ **Resuelta (DEC-139, sustituye a DEC-096):** lo no enviado nunca se purga.
 
 **Cambio incorporado (SC-010, ADR-016) el 2026-11-30:** la credencial de la terminal es un par de claves con prueba de posesión (§2, §5 a §9 y §11).
 
