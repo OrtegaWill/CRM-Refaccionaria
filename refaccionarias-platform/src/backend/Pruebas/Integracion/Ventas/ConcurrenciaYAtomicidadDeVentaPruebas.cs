@@ -128,7 +128,7 @@ public sealed class ConcurrenciaYAtomicidadDeVentaPruebas(MySqlDesechable mysql)
 
         // Nació sin saldo: «pagado» va inmediatamente después de «confirmado», con su misma versión, sin causa y cubierto con crédito.
         Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'ven.documento.%'"));
-        var pagado = JsonDocument.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.pagado'")).RootElement;
+        var pagado = JsonElement.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.pagado'"));
         Assert.Equal((true, JsonValueKind.Null, 1, 0m, 600m), (
             pagado.GetProperty("cubiertoConCredito").GetBoolean(), pagado.GetProperty("causa").ValueKind, pagado.GetProperty("version").GetInt32(), pagado.GetProperty("saldoPorPagar").GetDecimal(),
             pagado.GetProperty("importeACredito").GetDecimal()));
