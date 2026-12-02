@@ -12,7 +12,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 |---|---|
 | `cat_concepto.tipo` | `producto`, `servicio`, `concepto` |
 | `cat_concepto.estado` | `activo`, `descontinuado`, `sustituido`, `inactivo` |
-| `inv_movimiento.tipo` | `entrada_compra`, `entrada_traspaso`, `entrada_devolucion_cliente`, `entrada_devolucion_taller`, `entrada_apertura`, `salida_venta`, `salida_traspaso`, `salida_merma`, `salida_devolucion_proveedor`, `salida_consumo_orden`, `ajuste_conteo` |
+| `inv_movimiento.tipo` | `entrada_compra`, `entrada_traspaso`, `entrada_devolucion_cliente`, `entrada_devolucion_taller`, `entrada_apertura`, `salida_venta`, `salida_traspaso`, `salida_merma`, `salida_devolucion_proveedor`, `salida_consumo_orden`, `ajuste_conteo`, `entrada_ajuste`, `salida_ajuste` (SC-013) |
 | `inv_reserva.estado` | `activa`, `consumida`, `liberada` |
 | `inv_traspaso.estado` | `solicitado`, `autorizado`, `rechazado`, `enviado`, `recibido_parcial`, `recibido`, `cerrado` |
 | `ven_cotizacion.estado` | `abierta`, `convertida`, `vencida`, `perdida` |
@@ -84,6 +84,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `origen_linea_id` | Identificador | Sí | Línea del documento |
 | `compensa_a_id` | Identificador | No | Movimiento que este corrige (BR-INV-001) |
 | `existencia_resultante` | Cantidad | Sí | Saldo después del movimiento; acelera el kardex |
+| `costo_promedio_resultante` | Costo | Sí | Costo promedio de la sucursal después del movimiento; permite valuar a una fecha pasada (SC-013) |
 | `autorizacion_id` | Identificador | No | Cuando el movimiento exigió autorización |
 
 Sin columnas de cambio: la fila no se modifica.
@@ -96,10 +97,11 @@ Sin columnas de cambio: la fila no se modifica.
 | `existencia` | Cantidad | Sí | Suma de movimientos; puede ser negativa solo con autorización |
 | `reservado` | Cantidad | Sí | Suma de reservas activas pendientes de consumir |
 | `en_transito` | Cantidad | Sí | Enviado hacia este almacén y aún no recibido |
-| `costo_promedio` | Costo | Sí | |
 | `ultimo_movimiento_id` | Identificador | No | Para la verificación |
 
 Disponible no se guarda: es `existencia − reservado`.
+
+**`inv_costo`** (SC-013, BR-INV-008): `sucursal_id` y `concepto_id` (llave única) y `costo_promedio`. El costo promedio es por producto y sucursal, no por almacén.
 
 ## 7. `inv_reserva`
 

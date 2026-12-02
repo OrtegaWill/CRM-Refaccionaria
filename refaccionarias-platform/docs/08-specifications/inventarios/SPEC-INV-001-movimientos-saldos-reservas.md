@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | INV |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-127) |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002, SPEC-CAT-001 |
 | Decisiones | ADR-006, ADR-011; DEC-044, DEC-045 |
 
@@ -262,7 +262,7 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
 
 ## Dudas para la aprobación (2026-12-01)
 
@@ -271,10 +271,33 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 **De negocio, para Ortega,** con la recomendación del coordinador:
 1. Lo que no se contó en un conteo: no se ajusta ni se toma como cero.
 2. Faltantes o daños en un traspaso: se registran como merma, con autorización.
-3. Almacenes que tiene Juquilita: dato del cliente. Si solo hay uno, los traspasos esperan.
+3. Almacenes que tiene el cliente: dato del cliente. Si solo hay uno, los traspasos esperan.
 4. Almacén «no vendible» para dañados y devoluciones: sí, como tipo de almacén.
 5. Existencia inicial: plantilla propia, como la del catálogo (DEC-116), con cantidad y costo.
 6. Días sin venta para considerar un producto «sin movimiento»: dato del negocio.
 7. Datos que no se inventan: topes de ajuste por rol y tolerancia de conteo, motivos de merma y ajuste, mínimos y máximos.
 
 El promedio ponderado y la venta en negativo apagada ya están confirmados (DEC-044, DEC-045 y DEC-058).
+
+**Resueltas (DEC-127, Ortega, 2026-12-02):** las recomendaciones de las reglas de negocio quedan aceptadas. Los datos que debe dar el cliente siguen pendientes y se programan como parámetros, sin valores inventados.
+**Precisión de costo (SC-013):** el costo promedio vive en `inv_costo`, una fila por sucursal y concepto, y no en `inv_saldo`. El promedio se calcula con la existencia de **todos los almacenes de la sucursal**. Los costos unitarios se guardan y viajan con 4 decimales (`modelo-fisico.md` §2); los importes, con 2. La entrada de un traspaso usa el costo de su salida. Orden de bloqueo: primero `inv_costo` y después `inv_saldo`, siempre por identificador.
+
+## Precisiones del contrato (DEC-129, 2026-12-02)
+
+Salen de construir las pantallas (IT-030). **Prevalecen sobre §5.1** de INV-001 e INV-002 donde difieran.
+
+1. **Cuerpos.** Almacén: `POST { clave, nombre, tipo }`. Ubicación: `POST { almacenId, padreId?, nivel, clave, nombre }` y `PUT { nombre?, activo?, version }`. La clave no se edita.
+2. **Código y nombre del producto** (`codigo`, `nombre`) viajan en reservas, negativos, productos-almacén, resurtido, sin movimiento y líneas de ajuste, en la misma consulta.
+3. **Personas:** siempre `{ id, nombre }` (`abiertoPor`, `solicitadoPor`, `autorizadoPor`, `contadoPor[]` y las demás).
+4. **Conteo:** `GET /inv/conteos/{id}?q&pagina&tamano` agrega `pagina`, `tamano` y `totalLineas`. `q` busca por código, código de barras o nombre dentro del conteo, sin pedir `cat.producto.consultar`.
+5. **Existencia inicial:**
+   - `GET /inv/aperturas/plantilla` da un CSV con BOM: `codigo,cantidad,costo_unitario`.
+   - Aplicar exige la `huella` de la simulación, como en CAT: 422 `inv.apertura.simulacion_requerida` y `inv.apertura.simulacion_obsoleta`.
+   - Acepta UTF-8 y Windows-1252, con 5,000 filas por archivo como máximo.
+6. **Motivos:** leer `GET /core/catalogos/motivos` solo pide sesión. Crear y editar siguen con `core.parametro.editar`.
+7. **Traspaso:** enviar pide `inv.traspaso.solicitar`; rechazar, `inv.traspaso.autorizar`; cerrar, `inv.traspaso.recibir`. Cada `recibir` es **incremental**.
+8. **Datos extra de un error** (`disponible`, `conteoId`) van al nivel del error, no dentro de `detalle`.
+9. **Movimiento manual:** admite `entrada_ajuste`, `salida_ajuste` y `salida_merma`.
+   - **No es un atajo del ajuste.** Quien no tenga `inv.ajuste.autorizar` con límite suficiente recibe 428 con `accion: "inv.ajuste.autorizar"`.
+   - La autorización se liga a tipo, producto, almacén, cantidad y, en entradas, al costo (BR-CORE-004, BR-INV-005).
+10. **Lector en el conteo:** cada lectura suma una pieza en la pantalla; escribir una cantidad la reemplaza. Al servidor viaja el total, que reemplaza lo anterior. *Aplicada con la autorización de DEC-128; la puede cambiar Ortega.*

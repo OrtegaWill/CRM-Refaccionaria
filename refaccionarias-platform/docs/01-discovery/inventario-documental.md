@@ -15,7 +15,7 @@ Todos los documentos están bajo `CRM-Refaccionaria-arranque/`.
 | D-03 | `docs/estrategia-4-agentes.md` | 25 nov 2026 | 29 nov | 267 líneas | Método de trabajo con Claude Code: 4 agentes, bloques, cierres y aceptación | Proceso, no producto. Revela compromisos comerciales y calendario |
 | D-04 | `CLAUDE.md` | 25 nov 2026 | 29 nov | 88 líneas | Instrucciones del repositorio: stack, 11 reglas duras, qué no construir | Resumen de reglas del FRD. Apunta a dos archivos que no existen |
 | D-05 | `.claude/skills/reglas-refaccionaria/SKILL.md` | sin fecha (cita v2.2, luego ≥ 27 nov) | 29 nov | 116 líneas | RN-01 a RN-28 resumidas, descuentos, precios, inventario, POS, seguridad | Única copia disponible de las 28 reglas del FRD |
-| D-06 | `.claude/skills/catalogo-partes/SKILL.md` | sin fecha (≥ 27 nov) | 29 nov | 86 líneas | Reglas del catálogo M-02 a M-06 y nombres de entidades | Incluye datos del catálogo inicial de Juquilita |
+| D-06 | `.claude/skills/catalogo-partes/SKILL.md` | sin fecha (≥ 27 nov) | 29 nov | 86 líneas | Reglas del catálogo M-02 a M-06 y nombres de entidades | Incluye datos del catálogo inicial del cliente |
 | D-07 | `.claude/skills/cfdi-40/SKILL.md` | sin fecha (≥ 27 nov) | 29 nov | 92 líneas | Reglas de facturación CFDI 4.0 (M-12) | Consistente con D-02 |
 | D-08 | `.claude/agents/coordinador.md` | — | 29 nov | 51 líneas | Definición del agente coordinador | Proceso |
 | D-09 | `.claude/agents/programador.md` | — | 29 nov | 39 líneas | Definición del agente programador | Proceso |
@@ -35,12 +35,12 @@ Estos faltantes son el hallazgo documental más importante: las fuentes disponib
 | X-01 | `docs/nexus-autoparts-analisis-frd.pdf` — FRD Nexus Autoparts v1.0, 24 págs., 23 nov 2026 | D-03, D-04, D-05, D-11 | 18 módulos M-01–M-18 y 28 reglas RN-01–RN-28 | **Alto.** Es la fuente original de las reglas. Solo tenemos el resumen de D-05. No se puede verificar el texto exacto de ninguna RN ni la definición de M-14 |
 | X-02 | `docs/backlog-mvp-claude-code.md` | D-03, D-04, D-08 | Historias de las épicas E0–E7 del MVP | **Alto.** Existe un backlog previo que la Fase 4 debe absorber, no duplicar |
 | X-03 | Plan de sprint de 14 días, 26 nov – 9 dic 2026 | D-03 | Calendario de la Fase 1 comercial | **Alto.** Hoy (29 nov) ese sprint estaría en su día 4 y el repositorio no tiene código |
-| X-04 | Propuesta comercial a Juquilita | D-03, D-11, D-13 | Fases 1/2/3, entregables y pagos | **Alto.** Define qué se le prometió al cliente y en qué fase está (o no está) el taller |
+| X-04 | Propuesta comercial al cliente | D-03, D-11, D-13 | Fases 1/2/3, entregables y pagos | **Alto.** Define qué se le prometió al cliente y en qué fase está (o no está) el taller |
 | X-05 | Especificación `01-modelo-datos.md` | D-05, D-06, D-07 | Modelo de datos (§4 catálogo, §9 fiscal) | **Alto.** Ya existe un modelo de datos previo con nombres de tablas |
 | X-06 | Especificación `02-reglas-transversales.md` | D-05, D-06, D-07 | Reglas transversales (§6 fiscal, §11 catálogo) | Medio |
 | X-07 | Especificación `06-integraciones.md` | D-06, D-07 | Integraciones (§1 PAC, §5 catálogo) | Medio. La numeración implica que existen también 03, 04 y 05 |
-| X-08 | Plantillas de captura de catálogo (productos, aplicaciones, referencias) | D-02 §14.8, D-06 §6 | Formato de carga de datos de Juquilita | Medio |
-| X-09 | Catálogo inicial de Juquilita (389 productos, 386 aplicaciones, 450 cruzadas) | D-06 §6 | Datos reales para pruebas | Medio |
+| X-08 | Plantillas de captura de catálogo (productos, aplicaciones, referencias) | D-02 §14.8, D-06 §6 | Formato de carga de datos del cliente | Medio |
+| X-09 | Catálogo inicial del cliente (389 productos, 386 aplicaciones, 450 cruzadas) | D-06 §6 | Datos reales para pruebas | Medio |
 | X-10 | Comparación con SIRE ERP (puntos 1 a 6) | D-02 §6 | Origen de M-19 a M-25 y de nómina | Bajo |
 | X-11 | Paquete anterior de agentes (planner, developer, reviewer, explorer) | D-03, D-04 | — | Ninguno: OBSOLETO |
 | X-12 | `docs/plan-maestro.md`, `docs/estado.md`, `docs/decisiones.md` | D-03, D-08 | Plan, cola de iteraciones y decisiones | Aún no creados. Su ausencia indica que la "Fase 0" de D-03 no se ha ejecutado |

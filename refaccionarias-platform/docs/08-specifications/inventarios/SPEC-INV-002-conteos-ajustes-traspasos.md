@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | INV |
 | Entrega | E1 (traspaso entre sucursales en V1) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-127) |
 | Depende de | SPEC-INV-001, SPEC-CORE-002 |
 | Decisiones | ADR-006 |
 
@@ -192,4 +192,6 @@ Integración: conteo con diferencia positiva y negativa; conteo con movimientos 
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
+
+**Precisiones del contrato:** al final de SPEC-INV-001 (DEC-129). Prevalecen sobre §5.1.

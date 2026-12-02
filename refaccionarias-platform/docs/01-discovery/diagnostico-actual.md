@@ -77,10 +77,10 @@ D-03 se apoya en un sprint de 14 días (26 nov – 9 dic) para la Fase 1 comerci
 
 ## 5. Sobre el cliente de validación
 
-Las fuentes dan pocas pistas, pero relevantes, sobre Juquilita:
+Las fuentes dan pocas pistas, pero relevantes, sobre el cliente:
 
-- Razón comercial: "Muelles y Tracto-Refacciones Juquilita" (D-13). Vende muelles y refacciones para tractocamión.
-- Catálogo inicial: 389 productos de dos marcas de muelles (KATAI y ENSA), sin precios (D-06 §6).
+- Razón comercial: fuera del repositorio (D-13). Vende muelles y refacciones para tractocamión.
+- Catálogo inicial: 389 productos de dos marcas de muelles, sin precios (D-06 §6).
 - Tiene hoy 1 sucursal (D-02 §12.1), aunque D-01 planea 5.
 - El catálogo de servicios de taller que se cita es de muelles: cambio de hoja, refuerzo, arqueo, bujes y abrazaderas (D-02 §5.1).
 - La orden de servicio admite "vehículo, maquinaria o equipo" y "horas de uso".

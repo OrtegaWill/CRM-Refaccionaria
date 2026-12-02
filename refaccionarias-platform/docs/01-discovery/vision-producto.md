@@ -6,7 +6,7 @@ Fase 1 — 2026-11-29 — Estado: PROPUESTO para aprobación. Se basa en la dire
 
 Una **plataforma empresarial modular ERP + CRM** para pequeñas y medianas empresas comerciales y de servicios con una o varias sucursales, que opera de forma local en cada sucursal y puede consolidarse en un servicio central. Cada empresa habilita solo los módulos que necesita. Los giros se atienden con módulos especializados montados sobre un núcleo común.
 
-El primer giro es la **refaccionaria con taller**, y su primera implementación es Muelles y Tracto-Refacciones Juquilita.
+El primer giro es la **refaccionaria con taller**, y su primera implementación es una refaccionaria de vehículo pesado.
 
 ## 2. Para quién
 
@@ -74,6 +74,6 @@ Agregados por D-15:
 
 ## 8. Supuestos que deben confirmarse
 
-- Juquilita es a la vez el primer cliente y el caso de validación de la plataforma (DP-01).
-- El taller es parte del negocio actual de Juquilita y no solo una línea futura (DP-08).
+- El cliente de validación es a la vez el primer cliente y el caso de validación de la plataforma (DP-01).
+- El taller es parte del negocio actual del cliente y no solo una línea futura (DP-08).
 - El proveedor de la plataforma pretende venderla a otras empresas (D-02 §4.1 lo sugiere; DP-27).

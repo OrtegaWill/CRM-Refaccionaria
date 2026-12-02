@@ -9,7 +9,9 @@
 ## Qué es
 Plataforma empresarial modular (ERP + CRM) con núcleo independiente
 del giro. Primer escenario: refaccionaria con taller automotriz;
-cliente de validación: Muelles y Tracto-Refacciones Juquilita.
+cliente de validación: una refaccionaria de vehículo pesado. Su nombre,
+sus contactos y los montos pactados no van en el repositorio, que es
+público (DEC-126 y DEC-128).
 Local-first y on-premise: cada sucursal opera con su propio servidor
 aunque no haya internet. Se trabaja con datos reales de mostrador: no
 inventar precios, existencias, compatibilidades ni políticas.
@@ -204,5 +206,5 @@ Resumen obligatorio. El detalle y los comandos están en las skills
   escribió el código.
 - Probar con volumen realista desde el principio: las aplicaciones y
   las referencias cruzadas son las tablas caras.
-- La aceptación final es humana (Ortega; Eliseo por el cliente).
+- La aceptación final es humana (Ortega y el representante del cliente).
   Ningún agente firma por el cliente ni activa un pago.
