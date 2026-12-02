@@ -114,4 +114,4 @@ Como máximo puedes tener **una** iteración sin revisar debajo de la que progra
 **Antes de reportar (L17):** en tareas complejas, espera a que `gh pr checks` de tu pull request esté en verde sobre tu último commit. Si está en rojo, corrige antes de reportar.
 
 ## Skills (DEC-118)
-Antes de compilar, correr pruebas, abrir un pull request o investigar una falla de la CI, carga la skill `pruebas-y-ci`: trae los comandos exactos y las trampas conocidas.
+Antes de compilar, correr pruebas, abrir un pull request o investigar una falla de la CI, carga la skill `pruebas-y-ci`: trae los comandos exactos y las trampas conocidas. Antes de programar, carga `modulo-backend` si tocas el servidor o `pantalla-frontend` si tocas la interfaz.

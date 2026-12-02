@@ -18,7 +18,9 @@ description: Catálogo de partes de la plataforma ERP + CRM (módulos AUT y CAT;
 >   minúsculas con guion bajo y prefijo de módulo: ver
 >   `05-data-model/modelo-fisico.md` y `catalogo-tablas.md`.
 > - Motor de base de datos: MySQL 8.
-> - Especificaciones: `08-specifications/catalogos/SPEC-CAT-001` y `SPEC-AUT-001`.
+> - Especificaciones: `08-specifications/catalogos/SPEC-CAT-001` (aprobada y construida en IT-023 e IT-024) y `SPEC-AUT-001` (contrato en §5.1, **sin aprobar**: no se programa). Precisiones técnicas: DEC-123 y SC-014.
+> - Precios: las reglas vigentes son DEC-115 y DEC-116. Un precio no se edita y, bajo el costo, exige autorización.
+> - Cómo se programa: skills `modulo-backend` y `pantalla-frontend`.
 
 Fuente: funcionalidad mínima v2.2 §3.1–§3.5 y §14, especificación `02-reglas-transversales.md` §11 y `06-integraciones.md` §5, modelo `01-modelo-datos.md` §4.
 El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta ni inventario que controlar. Es también el riesgo de calendario mayor: resolver la fuente del catálogo antes de construir (Etapa 0 del roadmap).
@@ -34,7 +36,8 @@ El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta n
 
 - RN-01: compatibilidad SOLO por tabla de aplicaciones marca-modelo-año-motor (`Compatibilidad` entre `VehiculoConfig` y `ParteOEM`). Nunca por similitud de nombre ni por descripción.
 - Cada registro de compatibilidad guarda: `vehiculo_config_id`, `parte_oem_id`, posición, lado, `nota_aplicacion`, `fuente` y `version_catalogo`. Único por (vehículo, parte, posición, lado).
-- Parte sin aplicación confirmada para el vehículo en contexto: mostrar con advertencia «verificar», no como compatible; derivar a cotización, nunca precio cerrado.
+- **«Verificar» es una aplicación que existe pero que nadie ha revisado** (BR-AUT-007). Una parte **sin** aplicación para el vehículo no es «verificar»: se muestra como «sin aplicación» y nunca como compatible.
+- Sin existencia, la ficha no promete precio ni entrega y deriva a cotización (BR-AUT-006).
 - Parte descontinuada: mostrar su sustituto vigente si existe cruzada vigente.
 - La compatibilidad no debe inferirse únicamente por descripción; el sistema conserva la fuente y permite revisión humana.
 - Fuente inicial del catálogo y de compatibilidad — Por definir (licencia tipo TecDoc o mapeos propios para el parque vehicular mexicano). No inventar la fuente.
@@ -68,7 +71,7 @@ El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta n
 - Ofrecer varias opciones comerciales para un mismo OEM: original, OEM y genérica.
 - Ficha de parte (M-06): mostrar nombre y número OEM/SKU, categoría, grupo y tipo, aplicaciones vehiculares confirmadas por tabla, alternativas y cruzadas, posición y lado (delantera/trasera, izquierda/derecha), sustituto vigente si está descontinuada, bloque de disponibilidad, y derivar a cotización cuando no hay existencia.
 - «DER/IZQ» en el nombre indica uso en ambos lados y no duplica la ficha.
-- Marcar como «verificar» la parte sin aplicación confirmada para el vehículo en contexto.
+- Marcar como «verificar» la aplicación sin revisión humana (BR-AUT-007); la parte sin aplicación se distingue aparte.
 
 ## 6. Catálogo local: alta y precios (M-03)
 
@@ -93,7 +96,7 @@ Verificar pasa/falla:
 2. ¿El motor es obligatorio antes de listar partes dependientes de versión?
 3. ¿Los números se comparan normalizados y con índice?
 4. ¿La cruzada es bidireccional en búsqueda y la sustitución direccional donde aplica?
-5. ¿La parte sin aplicación confirmada se marca «verificar» y deriva a cotización, sin precio cerrado?
+5. ¿La aplicación sin revisar se marca «verificar», la parte sin aplicación se distingue de ella, y sin existencia no hay precio?
 6. ¿Reimportar el mismo paquete no duplica nada y una versión parcial no queda activa?
 7. ¿La ficha distingue posición y lado, y muestra sustituto vigente si está descontinuada?
 8. ¿No se inventaron precios, existencias ni compatibilidades?

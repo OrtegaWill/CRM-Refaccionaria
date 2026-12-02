@@ -19,6 +19,8 @@ description: Facturación CFDI 4.0 de la plataforma ERP + CRM (módulo FIS, fisc
 >   `05-data-model/modelo-fisico.md` y `catalogo-tablas.md`.
 > - Motor de base de datos: MySQL 8.
 > - El PAC sigue sin elegirse (DP-15): la especificación `08-specifications/administracion/SPEC-FIS-001` no puede aprobarse ni construirse hasta tenerlo. El PAC se integra por adaptador.
+> - El timbrado pendiente se procesa en orden al recuperar la conexión, sin duplicar (BR-FIS-004). Lo fiscal siempre espera la respuesta expresa de Ortega (DEC-098): no se aplica nada por omisión.
+> - Cómo se programa: skills `modulo-backend` y `pantalla-frontend`.
 
 Fuente: funcionalidad mínima v2.2 §3.8, especificación `02-reglas-transversales.md` §6 y `06-integraciones.md` §1, modelo `01-modelo-datos.md` §9.
 Alcance MVP: factura individual, factura global, nota de crédito y cancelación. El resto (complementos de pago, QR de autofacturación) va en el mismo módulo, no en otro.
