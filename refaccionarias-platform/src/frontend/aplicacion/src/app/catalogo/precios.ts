@@ -104,7 +104,11 @@ const TONO = {
             variante="sin-datos"
             titulo="Elige una lista o un concepto"
             descripcion="Los precios se consultan por lista, por concepto o por ambos."
-          />
+          >
+            <button uiBoton accion type="button" [disabled]="!puedeAdministrar()" (click)="nuevo()">
+              Nuevo precio
+            </button>
+          </ui-estado-vacio>
         } @else {
           <div class="contenedor-tabla">
             <ui-tabla

@@ -1,0 +1,53 @@
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import { routes } from '../app.routes';
+
+async function ir(url: string, concedidos: string[], terCat: boolean) {
+  const ctl = configurar(routes, { banderas: { terCat } });
+  await conSesion(ctl, permisos(...concedidos));
+  const h = await RouterTestingHarness.create();
+  await h.navigateByUrl(url);
+  for (let i = 0; i < 4; i++) {
+    await asentar(h.fixture);
+    await new Promise((r) => setTimeout(r));
+  }
+  ctl.match(() => true);
+  return { h, url: () => TestBed.inject(Router).url, el: h.fixture.nativeElement as HTMLElement };
+}
+
+describe('Rutas de TER y CAT detrás de la bandera terCat (IT-024)', () => {
+  afterEach(limpiar);
+
+  it.each([
+    ['/clientes', 'ter.tercero.consultar'],
+    ['/catalogo', 'cat.producto.consultar'],
+  ])(
+    'con la bandera apagada, %s sigue siendo la pantalla pendiente de siempre',
+    async (ruta, permiso) => {
+      const r = await ir(ruta, [permiso], false);
+      expect(r.url()).toBe(ruta);
+      expect(r.el.querySelector('app-pantalla-pendiente')).not.toBeNull();
+      expect(r.el.querySelector('app-seccion-con-subsecciones')).toBeNull();
+    },
+  );
+
+  it('con la bandera apagada una subruta como /clientes/unidades no coincide con ninguna ruta', async () => {
+    await expect(ir('/clientes/unidades', ['ter.unidad.administrar'], false)).rejects.toThrow(
+      /Cannot match any routes/,
+    );
+  });
+
+  it('encendida, /clientes va a la primera subsección con permiso y las demás no se ofrecen', async () => {
+    const r = await ir('/clientes', ['ter.unidad.administrar'], true);
+    expect(r.url()).toBe('/clientes/unidades');
+    expect(r.el.textContent).not.toContain('Terceros');
+  });
+
+  it('encendida, una subsección sin permiso redirige a la sección en vez de abrirse', async () => {
+    const r = await ir('/catalogo/importacion', ['cat.producto.consultar'], true);
+    expect(r.url()).not.toBe('/catalogo/importacion');
+  });
+});

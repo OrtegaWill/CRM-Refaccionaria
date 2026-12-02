@@ -1,0 +1,161 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { Importacion } from './importacion';
+
+const I = `${API}/cat/importaciones`;
+const BASE = {
+  id: 'i-1',
+  estado: 'simulada',
+  nombreArchivo: 'plantilla.csv',
+  simular: true,
+  totalFilas: 3,
+  filasCorrectas: 3,
+  filasConError: 0,
+  conceptosCreados: 3,
+  conceptosActualizados: 0,
+  preciosCreados: 3,
+  errores: [],
+  creadoPor: { id: 'u', nombre: 'Ana' },
+  creadoEn: '2026-12-01T10:00:00-06:00',
+  aplicadaEn: null,
+};
+
+async function montar(p = ['cat.producto.administrar']) {
+  const ctl = configurar();
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(Importacion);
+  f.detectChanges();
+  if (p.includes('cat.producto.administrar'))
+    ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+
+function elegirArchivo(m: Awaited<ReturnType<typeof montar>>, nombre = 'plantilla.csv') {
+  const input = m.el.querySelector('[data-archivo]') as HTMLInputElement;
+  const archivo = new File(['codigo,nombre'], nombre, { type: 'text/csv' });
+  Object.defineProperty(input, 'files', { value: [archivo], configurable: true });
+  input.dispatchEvent(new Event('change'));
+  return archivo;
+}
+
+describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () => {
+  afterEach(limpiar);
+
+  it('sin cat.producto.administrar no se puede importar', async () => {
+    const m = await montar(['cat.producto.consultar']);
+    expect(m.el.textContent).toContain('No tienes permiso para importar');
+  });
+
+  it('la simulación es previa: sin simular el archivo, Aplicar no envía nada', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    const aplicar = m.el.querySelector('[data-aplicar]') as HTMLButtonElement;
+    expect(aplicar.disabled).toBe(true);
+    aplicar.click();
+    await asentar(m.f);
+    m.ctl.expectNone(I);
+  });
+
+  it('simular manda el archivo con simular=true; sin errores habilita aplicar, que manda simular=false con otra clave', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    const sim = m.ctl.expectOne(I);
+    const datos = sim.request.body as FormData;
+    expect(datos.get('simular')).toBe('true');
+    expect((datos.get('archivo') as File).name).toBe('plantilla.csv');
+    const clave = sim.request.headers.get('Idempotency-Key');
+    expect(clave).toBeTruthy();
+    sim.flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-resumen]')?.textContent).toContain('3 filas');
+    const aplicar = m.el.querySelector('[data-aplicar]') as HTMLButtonElement;
+    expect(aplicar.disabled).toBe(false);
+    aplicar.click();
+    await asentar(m.f);
+    const real = m.ctl.expectOne(I);
+    expect((real.request.body as FormData).get('simular')).toBe('false');
+    expect(real.request.headers.get('Idempotency-Key')).not.toBe(clave);
+    real.flush(
+      { ...BASE, estado: 'aplicada', simular: false },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    m.ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
+  });
+
+  it('una simulación con errores muestra fila, columna y mensaje y no habilita aplicar', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(
+      {
+        ...BASE,
+        filasCorrectas: 2,
+        filasConError: 1,
+        errores: [
+          {
+            fila: 3,
+            columna: 'codigo',
+            codigo: 'cat.concepto.codigo_repetido',
+            mensaje: 'Código repetido',
+          },
+        ],
+      },
+      { status: 201, statusText: 'Created' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelectorAll('[data-fila-error]')).toHaveLength(1);
+    expect(m.el.textContent).toContain('Código repetido');
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('cambiar de archivo después de simular exige simular de nuevo', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    elegirArchivo(m, 'otra.csv');
+    await asentar(m.f);
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('una importación real con errores (422 con_errores) no aplica nada y lo explica', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    (m.el.querySelector('[data-aplicar]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(
+      {
+        codigo: 'cat.importacion.con_errores',
+        importacionId: 'i-2',
+        detalle: [{ campo: 'fila 2', mensaje: 'Precio negativo' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('no se aplicó nada');
+    expect(m.el.querySelector('[data-detalle]')?.textContent).toContain('fila 2');
+  });
+
+  it('axe', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+});
