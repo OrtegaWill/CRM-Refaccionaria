@@ -772,7 +772,7 @@ public sealed class AdministrarPrecios(
 }
 
 /// <summary>Contratos en proceso de precios y listas para VEN, TAL y TER (SPEC-CAT-001 §11): la misma regla de §6.1, sin pasar por HTTP.</summary>
-public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
+public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio, IMargenesMinimos, ICategorias
 {
     private const string SeleccionDePrecio =
         "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
@@ -788,19 +788,38 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
     public async Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion)
     {
         var filas = await sql.ListarAsync(
-            "SELECT tipo, codigo, nombre, unidad_medida_id, maneja_existencias FROM cat_concepto WHERE id = @i AND empresa_id = @e AND estado <> 'inactivo'",
-            l => (Tipo: l.GetString(0), Codigo: l.GetString(1), Nombre: l.GetString(2), Unidad: l.GetGuid(3), Existencias: l.GetBoolean(4)), cancelacion, ("@i", conceptoId), ("@e", empresaId));
-        var concepto = filas.Count > 0 ? filas[0] : ((string Tipo, string Codigo, string Nombre, Guid Unidad, bool Existencias)?)null;
-        if (concepto is null || await VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, cancelacion) is not { } precio)
+            "SELECT c.tipo, c.codigo, c.nombre, c.unidad_medida_id, c.maneja_existencias, u.clave, u.nombre, c.categoria_id, k.nombre, m.nombre FROM cat_concepto c "
+            + "JOIN cat_unidad_medida u ON u.id = c.unidad_medida_id AND u.empresa_id = c.empresa_id "
+            + "LEFT JOIN cat_categoria k ON k.id = c.categoria_id AND k.empresa_id = c.empresa_id LEFT JOIN cat_marca m ON m.id = c.marca_id AND m.empresa_id = c.empresa_id "
+            + "WHERE c.id = @i AND c.empresa_id = @e AND c.estado <> 'inactivo'",
+            l => (Tipo: l.GetString(0), Codigo: l.GetString(1), Nombre: l.GetString(2), Unidad: l.GetGuid(3), Existencias: l.GetBoolean(4), UnidadClave: l.GetString(5), UnidadNombre: l.GetString(6),
+                CategoriaId: Lectura.GuidONulo(l, 7), Categoria: Lectura.TextoONulo(l, 8), Marca: Lectura.TextoONulo(l, 9)),
+            cancelacion, ("@i", conceptoId), ("@e", empresaId));
+        if (filas.Count == 0 || await VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, cancelacion) is not { } precio)
         {
             return null;
         }
 
+        var concepto = filas[0];
         var impuestos = await sql.ListarAsync(
-            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
-            l => new ImpuestoDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), cancelacion, ("@c", conceptoId));
-        return new CopiaDeLoVendido(conceptoId, concepto.Value.Tipo, concepto.Value.Codigo, concepto.Value.Nombre, concepto.Value.Unidad, concepto.Value.Existencias, precio, impuestos);
+            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id WHERE ci.concepto_id = @c AND ci.empresa_id = @e AND i.activo = 1 ORDER BY i.clave",
+            l => new ImpuestoDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), cancelacion, ("@c", conceptoId), ("@e", empresaId));
+        return new CopiaDeLoVendido(
+            conceptoId, concepto.Tipo, concepto.Codigo, concepto.Nombre, concepto.Unidad, concepto.Existencias, precio, impuestos, concepto.UnidadClave, concepto.UnidadNombre,
+            concepto.CategoriaId, concepto.Categoria, concepto.Marca);
     }
+
+    /// <summary>El margen del concepto y, si no tiene, el de su categoría (FR-CAT-011).</summary>
+    public async Task<decimal?> MinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken cancelacion)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT porcentaje FROM cat_margen_minimo WHERE empresa_id = @e AND (concepto_id = @c OR (@k IS NOT NULL AND categoria_id = @k)) ORDER BY concepto_id IS NULL LIMIT 1",
+            l => l.GetDecimal(0), cancelacion, ("@e", empresaId), ("@c", conceptoId), ("@k", categoriaId));
+        return filas.Count > 0 ? filas[0] : null;
+    }
+
+    async Task<bool> ICategorias.ExisteActivaAsync(Guid empresaId, Guid categoriaId, CancellationToken cancelacion) =>
+        await sql.ContarAsync("SELECT COUNT(*) FROM cat_categoria WHERE id = @i AND empresa_id = @e AND activo = 1", cancelacion, ("@i", categoriaId), ("@e", empresaId)) > 0;
 
     public async Task<bool> ExisteActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion) =>
         await sql.ContarAsync("SELECT COUNT(*) FROM cat_lista_precio WHERE id = @i AND empresa_id = @e AND activa = 1", cancelacion, ("@i", listaPrecioId), ("@e", empresaId)) > 0;
