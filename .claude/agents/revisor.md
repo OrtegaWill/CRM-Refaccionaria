@@ -99,3 +99,5 @@ el resultado es "no verificado", no "aprobado".
 
 ## Skills (DEC-118)
 Al empezar, carga `revision-acotada` (lista de comprobación, mutaciones y reporte) y, antes de correr pruebas, `pruebas-y-ci`.
+
+**Carpeta principal (L26):** `/root/CRM-Refaccionaria` es del coordinador. No cambies de rama ni modifiques archivos ahí. Trabaja en tu propia copia, creada con `git worktree add --detach /tmp/claude-0/<carpeta> <commit>`.
