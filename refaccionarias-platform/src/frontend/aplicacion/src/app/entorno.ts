@@ -16,5 +16,7 @@ export const entorno: Entorno = {
     pcConParDeClaves: false,
     // Apagada hasta que el servidor de SPEC-CORE-002 exista (IT-020).
     core002: false,
+    // Apagada hasta que el servidor de TER-001 y CAT-001 (IT-023) esté integrado (IT-024).
+    terCat: false,
   },
 };

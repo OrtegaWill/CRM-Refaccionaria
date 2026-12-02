@@ -1,6 +1,6 @@
 import { Injector, inject } from '@angular/core';
 import { toObservable } from '@angular/core/rxjs-interop';
-import { CanActivateFn, Router, UrlTree } from '@angular/router';
+import { CanActivateFn, CanMatchFn, Router, UrlTree } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { Banderas, ENTORNO, Entorno } from '@nucleo/configuracion/entorno';
 import { seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
@@ -98,4 +98,12 @@ export function guardiaDeCondicion(
       ? alternativa(router)
       : destinoAlternativo(sesion.permisos(), router, '', entorno);
   };
+}
+
+/**
+ * `canMatch` por bandera (IT-024): con la bandera apagada la ruta no coincide y sigue la siguiente, que es
+ * la pantalla pendiente de siempre. Así, apagada, `/clientes` y `/catalogo` no cambian en nada.
+ */
+export function coincideConBandera(bandera: keyof Banderas): CanMatchFn {
+  return () => inject(ENTORNO).banderas?.[bandera] === true;
 }

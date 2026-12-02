@@ -10,6 +10,7 @@ import {
 } from './administracion/compartido/permisos';
 import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
+import { rutasTerCat } from './ter-cat/rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
   (s) => s.id === 'administracion',
@@ -105,6 +106,8 @@ export const routes: Routes = [
       },
     ],
   },
+  // IT-024: antes de las pantallas pendientes, detrás de la bandera `terCat` (apagada: no coinciden).
+  ...rutasTerCat,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),
     title: s.titulo,

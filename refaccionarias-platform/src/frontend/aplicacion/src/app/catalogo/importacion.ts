@@ -1,0 +1,243 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import type { ErrorDeApi, ErrorDeFila, Importacion as DatosDeImportacion } from '@nucleo/catalogo';
+import { CatalogoServicio } from '@nucleo/catalogo';
+import { Aviso, Boton, EstadoVacio, NotificacionServicio } from '@ui';
+import { mostrarFecha } from '../ter-cat/comun';
+import { PERMISOS_CAT } from '../ter-cat/permisos';
+
+/** Hasta este número de filas la importación se procesa de inmediato; por encima, en segundo plano (DEC-116). */
+export const FILAS_INMEDIATAS = 5000;
+
+/**
+ * Importación de conceptos y precios con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2, FR-CAT-013). Siempre se
+ * simula primero: una carga se registra aunque sea simulación, se valida completa y se reporta por fila. «Aplicar»
+ * solo se habilita tras simular el **mismo archivo** sin errores; aplicar es todo o nada. Las columnas y el
+ * formato de la plantilla son del negocio (X-08) y esta pantalla no los inventa: lo que no cumple lo dice el
+ * servidor por fila. Si el archivo trae precios, el servidor además exige `cat.precio.administrar`.
+ */
+@Component({
+  selector: 'app-importacion',
+  imports: [Aviso, Boton, EstadoVacio],
+  template: `
+    <section class="pagina" aria-labelledby="titulo-importacion">
+      <header class="encabezado">
+        <h2 id="titulo-importacion">Importación</h2>
+      </header>
+      @if (sinPermiso()) {
+        <ui-estado-vacio variante="error" titulo="No tienes permiso para importar al catálogo">
+          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+        </ui-estado-vacio>
+      } @else {
+        <p class="texto" data-ayuda>
+          Elige el archivo de la plantilla y simula la carga: no se cambia nada hasta que aplicas.
+          Con más de
+          {{ filasInmediatas }} filas la importación se procesa en segundo plano.
+        </p>
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>
+            {{ e.mensaje }}
+            @for (d of detalleDeError(); track d) {
+              <span class="ayuda" data-detalle>{{ d }}</span>
+            }
+          </ui-aviso>
+        }
+        <div class="formulario">
+          <label for="archivo-importacion">Archivo de la plantilla</label>
+          <input
+            id="archivo-importacion"
+            type="file"
+            data-archivo
+            accept=".csv,.xlsx"
+            (change)="elegir($any($event.target).files)"
+          />
+          <div class="acciones">
+            <button
+              uiBoton
+              type="button"
+              data-simular
+              [disabled]="!archivo() || ocupado()"
+              (click)="enviar(true)"
+            >
+              Simular
+            </button>
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-aplicar
+              [disabled]="!puedeAplicar() || ocupado()"
+              (click)="enviar(false)"
+            >
+              Aplicar
+            </button>
+          </div>
+          @if (archivo() && !puedeAplicar()) {
+            <p class="ayuda" data-ayuda-simulacion>
+              Para aplicar, primero simula este archivo sin errores.
+            </p>
+          }
+        </div>
+
+        @if (resultado(); as r) {
+          <ui-aviso
+            [tono]="
+              r.filasConError ? 'advertencia' : r.estado === 'aplicada' ? 'correcto' : 'informacion'
+            "
+            [titulo]="
+              r.estado === 'aplicada' ? 'Importación aplicada' : 'Resultado de la simulación'
+            "
+            data-resultado
+          >
+            <p data-resumen>
+              {{ r.nombreArchivo }}: {{ r.totalFilas }} filas, {{ r.filasCorrectas }} correctas,
+              {{ r.filasConError }} con error. Conceptos creados: {{ r.conceptosCreados }},
+              actualizados: {{ r.conceptosActualizados }}; precios creados: {{ r.preciosCreados }}.
+            </p>
+          </ui-aviso>
+          @if (r.errores.length) {
+            <table class="tabla-simple" aria-label="Errores por fila">
+              <thead>
+                <tr>
+                  <th scope="col">Fila</th>
+                  <th scope="col">Columna</th>
+                  <th scope="col">Error</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (e of r.errores; track $index) {
+                  <tr data-fila-error>
+                    <td>{{ e.fila }}</td>
+                    <td>{{ e.columna ?? '' }}</td>
+                    <td>{{ e.mensaje }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            @if (r.filasConError > r.errores.length) {
+              <p class="ayuda">Se muestran los primeros {{ r.errores.length }} errores.</p>
+            }
+          }
+        }
+
+        <section class="seccion" aria-labelledby="titulo-historial-importaciones">
+          <h3 id="titulo-historial-importaciones">Importaciones anteriores</h3>
+          @if (anteriores().length === 0) {
+            <p class="texto" data-vacio>Todavía no hay importaciones.</p>
+          }
+          <ul class="lista" aria-label="Importaciones anteriores">
+            @for (i of anteriores(); track i.id) {
+              <li>
+                <span>
+                  {{ i.nombreArchivo }} · {{ i.estado === 'aplicada' ? 'Aplicada' : 'Simulada' }} ·
+                  {{ fecha(i.creadoEn) }} · {{ i.creadoPor.nombre }} · {{ i.totalFilas }} filas
+                </span>
+              </li>
+            }
+          </ul>
+        </section>
+      }
+    </section>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Importacion {
+  private readonly api = inject(CatalogoServicio);
+  private readonly router = inject(Router);
+  private readonly sesion = inject(SesionServicio);
+  private readonly notificaciones = inject(NotificacionServicio);
+  private readonly intentoSimular = new IntentoLogico();
+  private readonly intentoAplicar = new IntentoLogico();
+
+  protected readonly filasInmediatas = FILAS_INMEDIATAS;
+  protected readonly puedeVer = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_CAT.administrarConceptos),
+  );
+  protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
+  protected readonly archivo = signal<File | null>(null);
+  protected readonly ocupado = signal(false);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly resultado = signal<DatosDeImportacion | null>(null);
+  protected readonly anteriores = signal<readonly DatosDeImportacion[]>([]);
+  /** El archivo (nombre, tamaño y fecha) que se simuló sin errores. */
+  private readonly simulado = signal<string | null>(null);
+  protected readonly puedeAplicar = computed(() => {
+    const a = this.archivo();
+    return !!a && this.simulado() === Importacion.huella(a);
+  });
+  protected fecha = mostrarFecha;
+
+  constructor() {
+    effect(() => {
+      if (this.puedeVer()) untracked(() => void this.cargarAnteriores());
+    });
+  }
+
+  private static huella(a: File): string {
+    return `${a.name}|${a.size}|${a.lastModified}`;
+  }
+
+  protected detalleDeError(): string[] {
+    const d = this.error()?.cuerpo?.['detalle'];
+    return Array.isArray(d)
+      ? d
+          .slice(0, 5)
+          .map((x: { campo?: string; mensaje?: string }) =>
+            [x.campo, x.mensaje].filter(Boolean).join(': '),
+          )
+      : [];
+  }
+
+  protected elegir(archivos: FileList | null): void {
+    this.archivo.set(archivos?.[0] ?? null);
+    this.resultado.set(null);
+    this.error.set(null);
+    this.simulado.set(null);
+  }
+
+  private async cargarAnteriores(): Promise<void> {
+    const r = await this.api.listarImportaciones({ pagina: 1, tamano: 20 });
+    if (r.ok) this.anteriores.set(r.valor.datos);
+  }
+
+  protected async enviar(simular: boolean): Promise<void> {
+    const a = this.archivo();
+    if (!a || this.ocupado()) return;
+    // La simulación previa es obligatoria: sin ella con este mismo archivo no se aplica nada.
+    if (!simular && !this.puedeAplicar()) return;
+    this.error.set(null);
+    this.ocupado.set(true);
+    const intento = simular ? this.intentoSimular : this.intentoAplicar;
+    const huellaDelArchivo = `${Importacion.huella(a)}|${simular}`;
+    const r = await intento.ejecutar(huellaDelArchivo, (k) => this.api.importar(a, simular, k));
+    this.ocupado.set(false);
+    if (!r.ok) {
+      this.error.set(r.error);
+      return;
+    }
+    this.resultado.set(r.valor);
+    if (simular) {
+      this.simulado.set(r.valor.filasConError === 0 ? Importacion.huella(a) : null);
+    } else {
+      this.simulado.set(null);
+      this.notificaciones.mostrar('Importación aplicada');
+      void this.cargarAnteriores();
+    }
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
+  }
+}
+
+export type { ErrorDeFila };

@@ -1,0 +1,283 @@
+/**
+ * Contratos de CAT-001 tal como los fija SPEC-CAT-001 §5.1 (IT-024). Los importes son decimales con dos
+ * decimales (BR-CAT-006), la moneda va aparte; los enumerados en camelCase; las fechas en ISO 8601 con zona.
+ */
+
+export type TipoDeConcepto = 'producto' | 'servicio' | 'concepto';
+export type EstadoDeConcepto = 'activo' | 'descontinuado' | 'sustituido' | 'inactivo';
+export type TipoDeCodigo = 'barras' | 'secundario';
+export type CoincidenciaDeConcepto =
+  'codigoInterno' | 'codigoBarras' | 'codigoSecundario' | 'texto' | (string & {});
+
+export interface CodigoDeConcepto {
+  readonly id: string;
+  readonly codigo: string;
+  readonly tipo: TipoDeCodigo;
+}
+
+export interface Concepto {
+  readonly id: string;
+  readonly tipo: TipoDeConcepto;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly categoriaId: string | null;
+  readonly marcaId: string | null;
+  readonly unidadMedidaId: string;
+  readonly manejaExistencias: boolean;
+  /** Se omite sin `cat.costo.consultar`: no viene en `null`. */
+  readonly costoReferencia?: number | null;
+  readonly estado: EstadoDeConcepto;
+  readonly sustitutoId: string | null;
+  readonly sustituto?: { readonly id: string; readonly codigo: string; readonly nombre: string };
+  readonly codigos: readonly CodigoDeConcepto[];
+  /** La duración se expresa en minutos (DEC-116, decisión 8). */
+  readonly servicio?: {
+    readonly precioMinimo: number | null;
+    readonly duracionEstimada: number | null;
+  };
+  readonly impuestoIds: readonly string[];
+  readonly coincidencia?: CoincidenciaDeConcepto;
+  readonly version: number;
+  readonly creadoEn: string;
+}
+
+export interface ConsultaDeConceptos {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly q?: string;
+  readonly tipo?: TipoDeConcepto | null;
+  readonly estado?: EstadoDeConcepto | null;
+  readonly categoriaId?: string | null;
+  readonly marcaId?: string | null;
+  readonly codigo?: string;
+}
+
+export interface DatosDeConceptoNuevo {
+  readonly tipo: TipoDeConcepto;
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly descripcion?: string;
+  readonly categoriaId?: string;
+  readonly marcaId?: string;
+  readonly unidadMedidaId: string;
+  readonly manejaExistencias?: boolean;
+  readonly costoReferencia?: number;
+  readonly codigos?: readonly { readonly codigo: string; readonly tipo: TipoDeCodigo }[];
+  readonly servicio?: { readonly precioMinimo?: number; readonly duracionEstimada?: number };
+}
+
+/** `tipo` y `codigo` son inmutables (DEC-115, punto 4). */
+export interface CambioDeConcepto {
+  readonly nombre?: string;
+  readonly descripcion?: string | null;
+  readonly categoriaId?: string | null;
+  readonly marcaId?: string | null;
+  readonly unidadMedidaId?: string;
+  readonly manejaExistencias?: boolean;
+  readonly costoReferencia?: number | null;
+  readonly estado?: 'activo' | 'descontinuado' | 'sustituido';
+  readonly sustitutoId?: string | null;
+  readonly codigos?: readonly { readonly codigo: string; readonly tipo: TipoDeCodigo }[];
+  readonly servicio?: {
+    readonly precioMinimo?: number | null;
+    readonly duracionEstimada?: number | null;
+  };
+  readonly version: number;
+}
+
+export interface RenglonDeHistorialDeConcepto {
+  readonly id: string;
+  readonly creadoEn: string;
+  readonly usuario: { readonly id: string; readonly nombre: string };
+  readonly tipo: 'concepto' | 'costo' | 'precio';
+  readonly campo: string;
+  readonly valorAnterior: string | null;
+  readonly valorNuevo: string | null;
+  readonly listaPrecioId: string | null;
+  readonly motivo: string | null;
+}
+
+// ---- clasificaciones ----
+
+export type NombreDeClasificacion = 'categorias' | 'marcas' | 'unidades';
+
+export interface Conversion {
+  readonly haciaUnidadId: string;
+  readonly factor: number;
+}
+
+/** Una categoría, una marca o una unidad de medida: lo que no aplica a la clasificación se omite. */
+export interface Clasificacion {
+  readonly id: string;
+  readonly clave: string;
+  readonly nombre: string;
+  readonly padreId?: string | null;
+  readonly activo: boolean;
+  readonly conversiones?: readonly Conversion[];
+  readonly version: number;
+}
+
+export interface DatosDeClasificacion {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly padreId?: string | null;
+  readonly conversiones?: readonly Conversion[];
+}
+
+export interface CambioDeClasificacion {
+  readonly clave?: string;
+  readonly nombre?: string;
+  readonly padreId?: string | null;
+  readonly activo?: boolean;
+  readonly conversiones?: readonly Conversion[];
+  readonly version: number;
+}
+
+// ---- listas y precios ----
+
+export interface ListaDePrecios {
+  readonly id: string;
+  readonly clave: string;
+  readonly nombre: string;
+  readonly descripcion: string | null;
+  readonly monedaId: string;
+  /** Si el precio de la lista incluye impuesto (DEC-116 CAT, decisión 1). */
+  readonly impuestoIncluido?: boolean;
+  readonly activa: boolean;
+  readonly version: number;
+}
+
+export interface DatosDeLista {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly descripcion?: string;
+  readonly monedaId: string;
+  readonly impuestoIncluido?: boolean;
+}
+
+export interface CambioDeLista {
+  readonly nombre?: string;
+  readonly descripcion?: string | null;
+  readonly monedaId?: string;
+  readonly impuestoIncluido?: boolean;
+  readonly activa?: boolean;
+  readonly version: number;
+}
+
+export interface Precio {
+  readonly id: string;
+  readonly conceptoId: string;
+  readonly listaPrecioId: string;
+  readonly importe: number;
+  readonly impuestoIncluido: boolean;
+  readonly vigenteDesde: string;
+  readonly vigenteHasta: string | null;
+  readonly motivo: string | null;
+  readonly creadoPor: { readonly id: string; readonly nombre: string };
+  readonly creadoEn: string;
+  /** Un precio programado cancelado (DEC-116, decisión 4). */
+  readonly cancelado?: boolean;
+}
+
+export interface ConsultaDePrecios {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly conceptoId?: string | null;
+  readonly listaPrecioId?: string | null;
+  readonly vigenteEn?: string;
+}
+
+export interface DatosDePrecio {
+  readonly conceptoId: string;
+  readonly listaPrecioId: string;
+  readonly importe: number;
+  readonly vigenteDesde?: string;
+  readonly motivo?: string;
+}
+
+export interface AdvertenciaDePrecio {
+  readonly codigo: string;
+  readonly mensaje: string;
+}
+
+export interface RespuestaDePrecio {
+  readonly precio: Precio;
+  readonly anterior: {
+    readonly id: string;
+    readonly importe: number;
+    readonly vigenteHasta: string;
+  } | null;
+  readonly advertencias: readonly AdvertenciaDePrecio[];
+}
+
+export type TipoDeAjuste = 'porcentaje' | 'importe';
+/** Redondeo configurable del cambio masivo (DEC-116 CAT, decisión 6): a .00 o a .50. */
+export type RedondeoMasivo = '0.00' | '0.50';
+
+export interface CambioMasivo {
+  readonly listaPrecioId: string;
+  readonly alcance: {
+    readonly categoriaId?: string;
+    readonly marcaId?: string;
+    readonly conceptoIds?: readonly string[];
+    readonly tipo?: TipoDeConcepto;
+  };
+  readonly ajuste: {
+    readonly tipo: TipoDeAjuste;
+    readonly valor: number;
+    readonly redondeo?: RedondeoMasivo;
+  };
+  readonly vigenteDesde?: string;
+  readonly motivo: string;
+  /** Simulación previa obligatoria: sin aplicar nada (DEC-116 CAT, decisión 6). */
+  readonly simular: boolean;
+}
+
+export interface RespuestaDeCambioMasivo {
+  readonly cambiados: number;
+  readonly omitidos: readonly {
+    readonly conceptoId: string;
+    readonly codigo: string;
+    readonly motivo: string;
+  }[];
+  readonly advertencias: readonly {
+    readonly conceptoId: string;
+    readonly codigo: string;
+    readonly mensaje: string;
+  }[];
+  readonly vigenteDesde: string;
+  /** Renglones de la simulación, si el servidor los entrega. */
+  readonly previsualizacion?: readonly {
+    readonly conceptoId: string;
+    readonly codigo: string;
+    readonly importeActual: number;
+    readonly importeNuevo: number;
+  }[];
+}
+
+// ---- importación ----
+
+export interface ErrorDeFila {
+  readonly fila: number;
+  readonly columna: string | null;
+  readonly codigo: string;
+  readonly mensaje: string;
+}
+
+export interface Importacion {
+  readonly id: string;
+  readonly estado: 'simulada' | 'aplicada';
+  readonly nombreArchivo: string;
+  readonly simular: boolean;
+  readonly totalFilas: number;
+  readonly filasCorrectas: number;
+  readonly filasConError: number;
+  readonly conceptosCreados: number;
+  readonly conceptosActualizados: number;
+  readonly preciosCreados: number;
+  readonly errores: readonly ErrorDeFila[];
+  readonly creadoPor: { readonly id: string; readonly nombre: string };
+  readonly creadoEn: string;
+  readonly aplicadaEn: string | null;
+}

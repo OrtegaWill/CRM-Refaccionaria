@@ -1,0 +1,329 @@
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type { Pagina } from '../administracion/administracion.tipos';
+import { ENTORNO } from '../configuracion/entorno';
+import { Paginacion, ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
+import { MENSAJES_TER } from './terceros.mensajes';
+import type {
+  CambioDeCondiciones,
+  CambioDeTercero,
+  CambioDeUnidad,
+  ClasificacionDeTercero,
+  Coincidencia,
+  Condiciones,
+  ConsultaDeDuplicados,
+  ConsultaDeTerceros,
+  ConsultaDeUnidades,
+  Contacto,
+  DatosDeContacto,
+  DatosDeDireccion,
+  DatosDeTerceroNuevo,
+  DatosDeUnidadNueva,
+  Direccion,
+  Historial,
+  RolDeTercero,
+  Tercero,
+  TipoDeUnidad,
+  Unidad,
+  PropietarioDeUnidad,
+} from './terceros.tipos';
+
+type Recurso = 'contactos' | 'direcciones';
+
+/**
+ * Cliente de la API de TER (IT-024; SPEC-TER-001 §5.1). Cada método hace una sola petición con el
+ * contrato exacto: rutas y cuerpos de §5.1, `PUT` con `version`, acciones con `version` en el cuerpo y el
+ * `DELETE` lógico con `?version=`. Empresa y sucursal salen de la sesión y nunca se mandan. Toda
+ * escritura lleva `Idempotency-Key` (la clave la da quien llama: un intento lógico, `IntentoLogico`);
+ * `buscar-duplicados` es una consulta y no la lleva. No hay `DELETE` de tercero ni de unidad (BR-TER-002).
+ */
+@Injectable({ providedIn: 'root' })
+export class TercerosServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private get base(): string {
+    return `${this.entorno.urlApi}/ter`;
+  }
+
+  private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, MENSAJES_TER);
+  }
+
+  // ---- terceros ----
+
+  listarTerceros(c: ConsultaDeTerceros): Promise<ResultadoApi<Pagina<Tercero>>> {
+    const params = parametros(c, {
+      q: c.q,
+      rol: c.rol,
+      estado: c.estado,
+      clasificacionId: c.clasificacionId,
+      incompleto: c.incompleto,
+      bloqueado: c.bloqueado,
+    });
+    return this.llamar(this.http.get<Pagina<Tercero>>(`${this.base}/terceros`, { params }));
+  }
+
+  obtenerTercero(id: string): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(this.http.get<Tercero>(`${this.base}/terceros/${id}`));
+  }
+
+  crearTercero(datos: DatosDeTerceroNuevo, clave: string): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(this.http.post<Tercero>(`${this.base}/terceros`, datos, conClave(clave)));
+  }
+
+  editarTercero(
+    id: string,
+    cambio: CambioDeTercero,
+    clave: string,
+  ): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.put<Tercero>(`${this.base}/terceros/${id}`, cambio, conClave(clave)),
+    );
+  }
+
+  agregarRol(
+    id: string,
+    rol: RolDeTercero,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.post<Tercero>(
+        `${this.base}/terceros/${id}/roles`,
+        { rol, version },
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Quitar un rol (DEC-116, decisión 15): `DELETE /{id}/roles/{rol}?version=`. */
+  quitarRol(
+    id: string,
+    rol: RolDeTercero,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.delete<Tercero>(`${this.base}/terceros/${id}/roles/${rol}`, {
+        params: { version },
+        ...conClave(clave),
+      }),
+    );
+  }
+
+  inactivar(
+    id: string,
+    motivo: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.post<Tercero>(
+        `${this.base}/terceros/${id}/inactivar`,
+        { motivo, version },
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Reactivar un tercero (DEC-116, decisión 15): `POST /{id}/reactivar`. */
+  reactivar(id: string, version: number, clave: string): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.post<Tercero>(
+        `${this.base}/terceros/${id}/reactivar`,
+        { version },
+        conClave(clave),
+      ),
+    );
+  }
+
+  /** Los valores son los finales: `false` desbloquea. */
+  bloquear(
+    id: string,
+    cuerpo: {
+      bloqueadoVentas: boolean;
+      bloqueadoCompras: boolean;
+      motivo: string;
+      version: number;
+    },
+    clave: string,
+  ): Promise<ResultadoApi<Tercero>> {
+    return this.llamar(
+      this.http.post<Tercero>(`${this.base}/terceros/${id}/bloquear`, cuerpo, conClave(clave)),
+    );
+  }
+
+  listarClasificaciones(): Promise<ResultadoApi<Pagina<ClasificacionDeTercero>>> {
+    return this.llamar(
+      this.http.get<Pagina<ClasificacionDeTercero>>(`${this.base}/clasificaciones`, {
+        params: parametros({ pagina: 1, tamano: 200 }),
+      }),
+    );
+  }
+
+  // ---- duplicados ----
+
+  buscarDuplicados(
+    c: ConsultaDeDuplicados,
+  ): Promise<ResultadoApi<{ coincidencias: Coincidencia[] }>> {
+    return this.llamar(
+      this.http.post<{ coincidencias: Coincidencia[] }>(
+        `${this.base}/terceros/buscar-duplicados`,
+        c,
+      ),
+    );
+  }
+
+  // ---- contactos y direcciones ----
+
+  listarContactos(id: string, activo?: boolean): Promise<ResultadoApi<Pagina<Contacto>>> {
+    return this.listar<Contacto>(id, 'contactos', activo);
+  }
+  crearContacto(id: string, d: DatosDeContacto, clave: string): Promise<ResultadoApi<Contacto>> {
+    return this.crear<Contacto>(id, 'contactos', d, clave);
+  }
+  editarContacto(
+    id: string,
+    contactoId: string,
+    d: DatosDeContacto & { version: number },
+    clave: string,
+  ): Promise<ResultadoApi<Contacto>> {
+    return this.editar<Contacto>(id, 'contactos', contactoId, d, clave);
+  }
+  borrarContacto(
+    id: string,
+    contactoId: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<void>> {
+    return this.borrar(id, 'contactos', contactoId, version, clave);
+  }
+
+  listarDirecciones(id: string, activo?: boolean): Promise<ResultadoApi<Pagina<Direccion>>> {
+    return this.listar<Direccion>(id, 'direcciones', activo);
+  }
+  crearDireccion(id: string, d: DatosDeDireccion, clave: string): Promise<ResultadoApi<Direccion>> {
+    return this.crear<Direccion>(id, 'direcciones', d, clave);
+  }
+  editarDireccion(
+    id: string,
+    direccionId: string,
+    d: DatosDeDireccion & { version: number },
+    clave: string,
+  ): Promise<ResultadoApi<Direccion>> {
+    return this.editar<Direccion>(id, 'direcciones', direccionId, d, clave);
+  }
+  borrarDireccion(
+    id: string,
+    direccionId: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<void>> {
+    return this.borrar(id, 'direcciones', direccionId, version, clave);
+  }
+
+  private listar<T>(id: string, r: Recurso, activo?: boolean): Promise<ResultadoApi<Pagina<T>>> {
+    const params = parametros({ pagina: 1, tamano: 200 }, { activo });
+    return this.llamar(this.http.get<Pagina<T>>(`${this.base}/terceros/${id}/${r}`, { params }));
+  }
+  private crear<T>(id: string, r: Recurso, d: object, clave: string): Promise<ResultadoApi<T>> {
+    return this.llamar(this.http.post<T>(`${this.base}/terceros/${id}/${r}`, d, conClave(clave)));
+  }
+  private editar<T>(
+    id: string,
+    r: Recurso,
+    hijo: string,
+    d: object,
+    clave: string,
+  ): Promise<ResultadoApi<T>> {
+    return this.llamar(
+      this.http.put<T>(`${this.base}/terceros/${id}/${r}/${hijo}`, d, conClave(clave)),
+    );
+  }
+  private borrar(
+    id: string,
+    r: Recurso,
+    hijo: string,
+    version: number,
+    clave: string,
+  ): Promise<ResultadoApi<void>> {
+    return this.llamar(
+      this.http.delete<void>(`${this.base}/terceros/${id}/${r}/${hijo}`, {
+        params: { version },
+        ...conClave(clave),
+      }),
+    );
+  }
+
+  // ---- condiciones ----
+
+  obtenerCondiciones(id: string): Promise<ResultadoApi<Condiciones>> {
+    return this.llamar(this.http.get<Condiciones>(`${this.base}/terceros/${id}/condiciones`));
+  }
+
+  editarCondiciones(
+    id: string,
+    cambio: CambioDeCondiciones,
+    clave: string,
+  ): Promise<ResultadoApi<Condiciones>> {
+    return this.llamar(
+      this.http.put<Condiciones>(
+        `${this.base}/terceros/${id}/condiciones`,
+        cambio,
+        conClave(clave),
+      ),
+    );
+  }
+
+  // ---- vista única ----
+
+  obtenerHistorial(
+    id: string,
+    p: Paginacion & { modulo?: string; desde?: string; hasta?: string },
+  ): Promise<ResultadoApi<Historial>> {
+    const params = parametros(p, { modulo: p.modulo, desde: p.desde, hasta: p.hasta });
+    return this.llamar(
+      this.http.get<Historial>(`${this.base}/terceros/${id}/historial`, { params }),
+    );
+  }
+
+  // ---- unidades ----
+
+  listarUnidades(c: ConsultaDeUnidades): Promise<ResultadoApi<Pagina<Unidad>>> {
+    const params = parametros(c, {
+      q: c.q,
+      identificador: c.identificador,
+      clienteId: c.clienteId,
+      tipoUnidadId: c.tipoUnidadId,
+      estado: c.estado,
+    });
+    return this.llamar(this.http.get<Pagina<Unidad>>(`${this.base}/unidades`, { params }));
+  }
+
+  obtenerUnidad(id: string): Promise<ResultadoApi<Unidad>> {
+    return this.llamar(this.http.get<Unidad>(`${this.base}/unidades/${id}`));
+  }
+
+  crearUnidad(d: DatosDeUnidadNueva, clave: string): Promise<ResultadoApi<Unidad>> {
+    return this.llamar(this.http.post<Unidad>(`${this.base}/unidades`, d, conClave(clave)));
+  }
+
+  editarUnidad(id: string, c: CambioDeUnidad, clave: string): Promise<ResultadoApi<Unidad>> {
+    return this.llamar(this.http.put<Unidad>(`${this.base}/unidades/${id}`, c, conClave(clave)));
+  }
+
+  listarPropietarios(id: string): Promise<ResultadoApi<readonly PropietarioDeUnidad[]>> {
+    return this.llamar(
+      this.http.get<readonly PropietarioDeUnidad[]>(`${this.base}/unidades/${id}/propietarios`),
+    );
+  }
+
+  listarTiposDeUnidad(): Promise<ResultadoApi<Pagina<TipoDeUnidad>>> {
+    return this.llamar(
+      this.http.get<Pagina<TipoDeUnidad>>(`${this.base}/tipos-unidad`, {
+        params: parametros({ pagina: 1, tamano: 200 }),
+      }),
+    );
+  }
+}
