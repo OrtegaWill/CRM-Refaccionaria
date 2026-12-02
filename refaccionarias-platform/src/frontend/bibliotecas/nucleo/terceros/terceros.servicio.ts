@@ -189,7 +189,7 @@ export class TercerosServicio {
   editarContacto(
     id: string,
     contactoId: string,
-    d: DatosDeContacto & { version: number },
+    d: Partial<DatosDeContacto> & { version: number },
     clave: string,
   ): Promise<ResultadoApi<Contacto>> {
     return this.editar<Contacto>(id, 'contactos', contactoId, d, clave);
@@ -212,7 +212,7 @@ export class TercerosServicio {
   editarDireccion(
     id: string,
     direccionId: string,
-    d: DatosDeDireccion & { version: number },
+    d: Partial<DatosDeDireccion> & { version: number },
     clave: string,
   ): Promise<ResultadoApi<Direccion>> {
     return this.editar<Direccion>(id, 'direcciones', direccionId, d, clave);

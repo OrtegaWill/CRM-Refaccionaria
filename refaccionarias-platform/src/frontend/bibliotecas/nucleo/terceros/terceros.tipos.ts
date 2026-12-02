@@ -238,7 +238,7 @@ export interface DatosDeUnidadNueva {
 export interface CambioDeUnidad {
   readonly tipoUnidadId?: string;
   readonly identificador?: string;
-  readonly descripcion?: string;
+  readonly descripcion?: string | null;
   readonly medidaUso?: MedidaDeUso;
   readonly lecturaUso?: number;
   readonly estado?: EstadoDeUnidad;

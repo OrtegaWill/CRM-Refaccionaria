@@ -10,7 +10,7 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
-import { o_null } from '../ter-cat/comun';
+import { o_null, soloCambios } from '../ter-cat/comun';
 
 export interface DatosDeFormularioDeContacto {
   readonly terceroId: string;
@@ -113,8 +113,15 @@ export class ContactoFormulario {
     this.ocupado.set(true);
     const id = this.datos.terceroId;
     const r = this.c
-      ? await this.intento.ejecutar({ ...cuerpo, version: this.c.version }, (k) =>
-          this.api.editarContacto(id, this.c!.id, { ...cuerpo, version: this.c!.version }, k),
+      ? await this.intento.ejecutar(
+          { ...soloCambios(cuerpo, this.c), version: this.c.version },
+          (k) =>
+            this.api.editarContacto(
+              id,
+              this.c!.id,
+              { ...soloCambios(cuerpo, this.c!), version: this.c!.version },
+              k,
+            ),
         )
       : await this.intento.ejecutar(cuerpo, (k) => this.api.crearContacto(id, cuerpo, k));
     this.ocupado.set(false);

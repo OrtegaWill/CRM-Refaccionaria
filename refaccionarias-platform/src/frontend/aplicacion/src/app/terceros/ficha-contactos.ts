@@ -167,17 +167,7 @@ export class FichaContactos {
 
   protected async hacerPrincipal(c: Contacto): Promise<void> {
     this.ocupado.set(true);
-    const cuerpo = {
-      nombre: c.nombre,
-      puesto: c.puesto,
-      telefono: c.telefono,
-      telefonoAlterno: c.telefonoAlterno,
-      correo: c.correo,
-      preferenciaContacto: c.preferenciaContacto,
-      consentimientoComunicaciones: c.consentimientoComunicaciones,
-      esPrincipal: true,
-      version: c.version,
-    };
+    const cuerpo = { esPrincipal: true, version: c.version };
     const r = await new IntentoLogico().ejecutar(cuerpo, (k) =>
       this.api.editarContacto(this.terceroId(), c.id, cuerpo, k),
     );

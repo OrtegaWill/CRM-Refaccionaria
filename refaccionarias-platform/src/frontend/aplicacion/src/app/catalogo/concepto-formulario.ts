@@ -370,6 +370,14 @@ export class ConceptoFormulario {
     } else {
       const c = this.c;
       const estado = this.estado();
+      const servicioCambiado: { precioMinimo?: number | null; duracionEstimada?: number | null } = {
+        ...(((minimo as number | undefined) ?? null) !== (c.servicio?.precioMinimo ?? null)
+          ? { precioMinimo: (minimo as number | undefined) ?? null }
+          : {}),
+        ...(((duracion as number | undefined) ?? null) !== (c.servicio?.duracionEstimada ?? null)
+          ? { duracionEstimada: (duracion as number | undefined) ?? null }
+          : {}),
+      };
       const cuerpo: CambioDeConcepto = {
         ...(this.nombre().trim() !== c.nombre ? { nombre: this.nombre().trim() } : {}),
         ...(this.descripcion().trim() !== (c.descripcion ?? '')
@@ -383,8 +391,9 @@ export class ConceptoFormulario {
         ...(c.tipo === 'producto' && this.manejaExistencias() !== c.manejaExistencias
           ? { manejaExistencias: this.manejaExistencias() }
           : {}),
-        ...(costo !== undefined && costo !== c.costoReferencia
-          ? { costoReferencia: costo as number }
+        // Costo: solo si la persona lo puede ver; vaciado va como `null` explícito y sin editar no viaja.
+        ...(this.puedeVerCosto() && (costo ?? null) !== (c.costoReferencia ?? null)
+          ? { costoReferencia: (costo as number | undefined) ?? null }
           : {}),
         ...(estado && estado !== c.estado ? { estado } : {}),
         ...(estado === 'sustituido' ? { sustitutoId: this.sustitutoId() } : {}),
@@ -393,7 +402,9 @@ export class ConceptoFormulario {
         JSON.stringify(c.codigos.map((x) => ({ codigo: x.codigo, tipo: x.tipo })))
           ? { codigos }
           : {}),
-        ...(servicio && Object.keys(servicio).length ? { servicio } : {}),
+        ...(esServicio && Object.keys(servicioCambiado).length
+          ? { servicio: servicioCambiado }
+          : {}),
         version: c.version,
       };
       r = await this.intento.ejecutar(cuerpo, (k) => this.api.editarConcepto(c.id, cuerpo, k));

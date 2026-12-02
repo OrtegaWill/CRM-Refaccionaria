@@ -11,7 +11,7 @@ import {
   RefSuperposicion,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
-import { o_null } from '../ter-cat/comun';
+import { o_null, soloCambios } from '../ter-cat/comun';
 
 export interface DatosDeFormularioDeDireccion {
   readonly terceroId: string;
@@ -110,8 +110,15 @@ export class DireccionFormulario {
     this.ocupado.set(true);
     const id = this.datos.terceroId;
     const r = this.d
-      ? await this.intento.ejecutar({ ...cuerpo, version: this.d.version }, (k) =>
-          this.api.editarDireccion(id, this.d!.id, { ...cuerpo, version: this.d!.version }, k),
+      ? await this.intento.ejecutar(
+          { ...soloCambios(cuerpo, this.d), version: this.d.version },
+          (k) =>
+            this.api.editarDireccion(
+              id,
+              this.d!.id,
+              { ...soloCambios(cuerpo, this.d!), version: this.d!.version },
+              k,
+            ),
         )
       : await this.intento.ejecutar(cuerpo, (k) => this.api.crearDireccion(id, cuerpo, k));
     this.ocupado.set(false);

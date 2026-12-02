@@ -86,7 +86,7 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     await asentar(m.f);
     const q = m.ctl.expectOne(`${T}/contactos/c-2`);
     expect(q.request.method).toBe('PUT');
-    expect(q.request.body).toMatchObject({ nombre: 'Beto', esPrincipal: true, version: 5 });
+    expect(q.request.body).toEqual({ esPrincipal: true, version: 5 });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     q.flush({ ...OTRO, esPrincipal: true });
     await asentar(m.f);
@@ -97,6 +97,23 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
         { ...OTRO, esPrincipal: true },
       ]),
     );
+  });
+
+  it('contactos: al editar solo viaja lo cambiado; un campo vaciado va como null y el no editado no viaja', async () => {
+    const m = await montar();
+    await irA(m, 'Contactos');
+    m.ctl.expectOne(`${T}/contactos?pagina=1&tamano=200&activo=true`).flush(pag([CONTACTO]));
+    await asentar(m.f);
+    boton(m.el, 'Editar a Ana')?.click();
+    await asentar(m.f);
+    const panel = document.querySelector('.ui-panel-lateral') as HTMLElement;
+    escribir(campoPorEtiqueta(panel, 'Puesto'), '');
+    escribir(campoPorEtiqueta(panel, 'Correo'), 'ana@ejemplo.test');
+    boton(panel, 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${T}/contactos/c-1`);
+    expect(q.request.body).toEqual({ puesto: null, correo: 'ana@ejemplo.test', version: 2 });
+    expect('telefono' in q.request.body).toBe(false);
   });
 
   it('contactos: un contacto nuevo exige teléfono o correo antes de llamar al servidor', async () => {

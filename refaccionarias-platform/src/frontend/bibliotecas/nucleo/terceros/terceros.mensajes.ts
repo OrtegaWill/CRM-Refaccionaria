@@ -5,6 +5,9 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
     'Ya existe un tercero con ese identificador fiscal. Usa la ficha existente.',
   'ter.tercero.clasificacion_no_valida': 'La clasificación elegida no existe o está inactiva.',
   'ter.tercero.rol_no_valido': 'Ese rol no es válido para este tercero.',
+  'ter.tercero.transicion_invalida':
+    'Esa acción no es válida en el estado actual del tercero: un tercero inactivo no se vuelve a inactivar y uno activo no se reactiva.',
+  'ter.tercero.rol_no_asignado': 'El tercero no tiene ese rol, así que no se puede quitar.',
   'ter.tercero.rol_repetido': 'El tercero ya tiene ese rol.',
   'ter.tercero.publico_general_no_editable':
     'El identificador fiscal y el tipo de persona del público en general no se editan.',
@@ -19,12 +22,14 @@ export const MENSAJES_TER: Readonly<Record<string, string>> = {
   'ter.condicion.porcentaje_fuera_de_rango': 'El porcentaje debe estar entre 0 y 100.',
   'ter.condicion.tope_fuera_de_rango': 'El tope de descuento debe ser positivo.',
   'ter.condicion.lista_no_existe': 'La lista de precios no existe o está inactiva.',
+  'ter.condicion.moneda_no_valida': 'La moneda elegida no existe.',
+  'ter.clasificacion.clave_repetida': 'Ya existe una clasificación con esa clave.',
+  'ter.tipo_unidad.clave_repetida': 'Ya existe un tipo de unidad con esa clave.',
   'ter.condicion.vendedor_no_valido': 'El vendedor no existe en la empresa.',
   'ter.unidad.identificador_repetido': 'Ya existe una unidad con ese tipo e identificador.',
   'ter.unidad.tipo_no_valido': 'El tipo de unidad no es válido.',
   'ter.unidad.propietario_no_valido':
     'El propietario no existe, está inactivo o no tiene el rol de cliente.',
-  'ter.unidad.transicion_invalida': 'Esa unidad no puede cambiar a ese estado.',
   'ter.unidad.mismo_propietario': 'Ese cliente ya es el propietario.',
   'ter.unidad.en_baja': 'La unidad está dada de baja.',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',

@@ -138,6 +138,43 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     expect(panel().querySelector('ui-selector')).not.toBeNull();
   });
 
+  it('§8 el servidor manda `existente` junto al código: también se lee', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar la unidad AB-123')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Identificador'), 'ZZ-999');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/u-1`).flush(
+      {
+        codigo: 'ter.unidad.identificador_repetido',
+        existente: { id: 'u-2', propietarioActual: { terceroId: 't-5', nombre: 'Carla Soto' } },
+        ofreceCambioPropietario: true,
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(panel().querySelector('[data-existente]')?.textContent).toContain('Carla Soto');
+  });
+
+  it('descripción vaciada de una unidad va como null explícito', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar la unidad AB-123')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Descripción'), '');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${L}/u-1`).request.body).toEqual({ descripcion: null, version: 7 });
+  });
+
   it('§8 un identificador repetido a nombre de otro cliente lo explica y remite a E2', async () => {
     const m = await montar();
     boton(m.el, 'Editar la unidad AB-123')?.click();

@@ -52,3 +52,16 @@ export function aDecimalConSigno(texto: string): number | null {
   const t = texto.trim();
   return /^-?\d+(\.\d+)?$/.test(t) ? Number(t) : null;
 }
+
+/**
+ * Solo lo que cambió: el servidor borra un campo con `null` explícito y no cambia el que no viene (IT-024).
+ * Lo que no se editó no se manda (ni como `null`); un campo vaciado sí va como `null`.
+ */
+export function soloCambios<T extends object>(nuevo: T, actual: object): Partial<T> {
+  const previo = actual as Record<string, unknown>;
+  const cambios: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(nuevo)) {
+    if ((previo[k] ?? null) !== (v ?? null)) cambios[k] = v ?? null;
+  }
+  return cambios as Partial<T>;
+}

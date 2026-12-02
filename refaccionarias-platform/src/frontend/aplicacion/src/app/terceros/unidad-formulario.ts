@@ -169,7 +169,7 @@ export class UnidadFormulario {
           ? { identificador: this.identificador().trim() }
           : {}),
         ...(this.descripcion().trim() !== (u.descripcion ?? '')
-          ? { descripcion: this.descripcion().trim() }
+          ? { descripcion: sinVacio(this.descripcion()) ?? null }
           : {}),
         ...(this.medidaUso() && this.medidaUso() !== u.medidaUso
           ? { medidaUso: this.medidaUso() as MedidaDeUso }
@@ -183,10 +183,14 @@ export class UnidadFormulario {
     if (!r.ok) {
       this.error.set(r.error);
       if (r.error.codigo === 'ter.unidad.identificador_repetido') {
-        const det = (
-          r.error.cuerpo as
-            { detalle?: { existente?: { propietarioActual?: { nombre?: string } } } } | undefined
-        )?.detalle?.existente?.propietarioActual?.nombre;
+        // El servidor manda `existente` junto al código; se acepta también dentro de `detalle`.
+        const c = r.error.cuerpo as
+          | {
+              existente?: { propietarioActual?: { nombre?: string } };
+              detalle?: { existente?: { propietarioActual?: { nombre?: string } } };
+            }
+          | undefined;
+        const det = (c?.existente ?? c?.detalle?.existente)?.propietarioActual?.nombre;
         this.existente.set(sinVacio(det ?? '') ?? null);
       }
       return;

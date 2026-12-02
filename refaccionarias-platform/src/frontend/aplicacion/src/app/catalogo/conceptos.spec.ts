@@ -122,6 +122,26 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
   });
 
+  it('el costo vaciado va como null; sin editar no viaja; sin cat.costo.consultar nunca se manda', async () => {
+    const m = await montar(TODOS, [{ ...C, costoReferencia: 80.5 }]);
+    await abrir(m, 'Editar P-001');
+    escribir(campoPorEtiqueta(panel(), 'Costo de referencia'), '');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${L}/c-1`).request.body).toEqual({ costoReferencia: null, version: 4 });
+    limpiar();
+    TestBed.resetTestingModule();
+    const sin = await montar(['cat.producto.consultar', 'cat.producto.administrar']);
+    await abrir(sin, 'Editar P-001');
+    expect(campoPorEtiqueta(panel(), 'Costo de referencia')).toBeNull();
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Otro nombre');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(sin.f);
+    const body = sin.ctl.expectOne(`${L}/c-1`).request.body;
+    expect(body).toEqual({ nombre: 'Otro nombre', version: 4 });
+    expect('costoReferencia' in body).toBe(false);
+  });
+
   it('un 409 de versión obsoleta se explica y no cierra el panel', async () => {
     const m = await montar();
     await abrir(m, 'Editar P-001');
