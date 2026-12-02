@@ -30,10 +30,6 @@ public static class ReglasDeFinanzas
     /// <summary>Estado de un documento por cobrar derivado de su saldo y de la cancelación de la venta.</summary>
     public static string EstadoDeDocumento(decimal saldo, bool cancelado) => cancelado ? "cancelado" : saldo == 0m ? "saldado" : "abierto";
 
-    /// <summary>El texto del folio de un documento o abono: prefijo y número a seis cifras (DEC-143 punto 1).</summary>
-    public static string FolioTexto(string? serie, long? numero) =>
-        serie is null || numero is null ? string.Empty : serie + numero.Value.ToString("D6", System.Globalization.CultureInfo.InvariantCulture);
-
     /// <summary>
     /// Reparto automático del abono, de la más antigua a la más reciente (el llamador entrega los documentos ya ordenados por vencimiento, fecha e identificador):
     /// a cada documento le toca <c>min(restante, saldo)</c> hasta agotar el abono (SPEC-FIN-001 §6 punto 4).

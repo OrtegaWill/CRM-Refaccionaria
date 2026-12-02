@@ -13,7 +13,7 @@ public sealed record LineaFila(Guid Id, Guid TerceroId, decimal Limite, int Dias
 public sealed record DocumentoFila(
     Guid Id, Guid SucursalId, Guid TerceroId, Guid DocumentoVentaId, string? FolioSerie, long? FolioNumero, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, string Estado, int Version, string? FolioGuardado)
 {
-    public string Folio => FolioGuardado ?? ReglasDeFinanzas.FolioTexto(FolioSerie, FolioNumero);
+    public string Folio => FolioGuardado ?? string.Empty;
 }
 
 /// <summary>Una fila del libro de aplicaciones de un documento por cobrar.</summary>

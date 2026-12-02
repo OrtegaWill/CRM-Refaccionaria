@@ -180,11 +180,11 @@ public sealed class Credito(
         return Resultado.Correcto(new DocumentoPorCobrarCreado(id, vence, importe, despues));
     }
 
-    public async Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, CancellationToken cancelacion, string? folio = null)
+    public async Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, string folio, CancellationToken cancelacion)
     {
         ExigirTransaccion();
-        var texto = string.IsNullOrWhiteSpace(folio) ? ReglasDeFinanzas.FolioTexto(serie, numero) : folio;
         ArgumentException.ThrowIfNullOrWhiteSpace(serie);
+        ArgumentException.ThrowIfNullOrWhiteSpace(folio);
         var actor = Actor.De(contexto.SesionRequerida);
         var previo = await libro.LeerPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion)
             ?? throw new InvalidOperationException("FijarFolioAsync se llama después de ValidarYCrearDocumentoAsync, en la misma transacción (SPEC-FIN-001 duda T3).");
@@ -201,12 +201,12 @@ public sealed class Credito(
 
         _ = await sql.EjecutarAsync(
             "UPDATE fin_documento_cobrar SET folio_serie = @fs, folio_numero = @fn, folio = @fo, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
-            cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@fs", serie), ("@fn", numero), ("@fo", texto), ("@id", documento.Id), ("@e", actor.EmpresaId)));
+            cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@fs", serie), ("@fn", numero), ("@fo", folio), ("@id", documento.Id), ("@e", actor.EmpresaId)));
         await registro.EventoAsync(
             actor, EventosDeFinanzas.DocumentoCobrarRegistrado,
             new
             {
-                documentoPorCobrarId = documento.Id, terceroId = documento.TerceroId, documentoVentaId, folio = texto, folioSerie = serie, folioNumero = numero,
+                documentoPorCobrarId = documento.Id, terceroId = documento.TerceroId, documentoVentaId, folio, folioSerie = serie, folioNumero = numero,
                 fechaDocumento = documento.FechaDocumento, importe = documento.Importe, saldo = documento.Saldo, vence = documento.Vence, estado = "abierto", creadoEn = Utiles.Truncar(reloj.Ahora),
             },
             cancelacion);

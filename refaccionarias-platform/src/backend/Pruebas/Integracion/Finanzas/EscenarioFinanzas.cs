@@ -61,7 +61,7 @@ internal static class EscenarioFinanzas
             var creado = await credito.ValidarYCrearDocumentoAsync(Guid.Parse(tercero), id, importe, fecha ?? DateTimeOffset.UtcNow, null, CancellationToken.None);
             if (creado.EsCorrecto)
             {
-                await credito.FijarFolioAsync(id, "S1V-", numero, fecha ?? DateTimeOffset.UtcNow, CancellationToken.None, "S1V-" + numero.ToString("D4", System.Globalization.CultureInfo.InvariantCulture));
+                await credito.FijarFolioAsync(id, "S1V-", numero, fecha ?? DateTimeOffset.UtcNow, "S1V-" + numero.ToString("D4", System.Globalization.CultureInfo.InvariantCulture), CancellationToken.None);
             }
 
             return creado;
