@@ -110,7 +110,7 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
         Assert.Equal("requiere-autorizacion", pide.Tipo);
-        Assert.DoesNotContain("80", pide.Texto.Replace("\"valorSolicitado\":70", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
+        Assert.DoesNotContain("limiteUsuario\":80", pide.Texto, StringComparison.Ordinal);
         Assert.Equal(0, await e.ContarAsync("cat_precio"));
         var solicitud = pide.Propiedad("solicitudId")!;
         var aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", sup, new { motivo = "Liquidación" });

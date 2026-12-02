@@ -117,10 +117,14 @@ public static class ClienteHttpDePrueba
     {
         var empresa = empresaDelRol ?? EscenarioDeSesion.EmpresaId;
         var concedidos = permisos.Select(p => new ConcesionSolicitada(p, null)).ToList();
-        var usuario = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
-        var rol = (await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
-            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None))).Valor;
+        var creado = await e.EnOperacionAsync(s => s.GetRequiredService<CrearUsuario>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, empresa, nombre, "Persona " + nombre, EscenarioDeSesion.Contrasena, OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(creado.EsCorrecto, $"No se creó el usuario: {creado.Error?.Codigo} {creado.Error?.Mensaje} {string.Join("; ", creado.Error?.Detalle.Select(d => d.Campo + " " + d.Mensaje) ?? [])}");
+        var usuario = creado.Valor;
+        var creadoRol = await e.EnOperacionAsync(s => s.GetRequiredService<CrearRol>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, empresa, new DatosDeRol("rol-" + nombre, concedidos), SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(creadoRol.EsCorrecto, $"No se creó el rol: {creadoRol.Error?.Codigo} {creadoRol.Error?.Mensaje}");
+        var rol = creadoRol.Valor;
         var destino = alcanceId ?? (alcance == TipoDeAlcance.Empresa ? empresa : EscenarioDeSesion.SucursalId);
         var asignada = await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, empresa, usuario.Id, rol.Id, alcance, destino, SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
