@@ -79,7 +79,7 @@ El catálogo es el corazón del negocio: sin partes dadas de alta no hay venta n
 - Activar y desactivar partes comerciales (no borrarlas: las ventas históricas guardan snapshot).
 - Registrar historial de precios de compra por proveedor (`ProveedorProducto`: código de proveedor, costo, vigencia) y sugerir margen por proveedor.
 - Precios por tipo de cliente (mostrador, taller, flotilla, mayoreo) en `ListaPrecio`/`Precio`, con versión y vigencia. Cambios de precio solo a ventas nuevas (RN-25).
-- Catálogo inicial de Juquilita (muelles, 2026-11-26): 389 productos (KATAI 348 + ENSA 41), 386 aplicaciones, 450 referencias cruzadas, sin precios (los catálogos no los traen). Verificar los datos de ENSA contra el catálogo impreso. Los precios, costos y existencia inicial los llena Juquilita en las plantillas de captura.
+- Catálogo inicial del cliente (muelles, 2026-11-26): 389 productos de dos marcas, 386 aplicaciones, 450 referencias cruzadas, sin precios (los catálogos no los traen). Verificar los datos de la marca menor contra el catálogo impreso. Los precios, costos y existencia inicial los llena el cliente en las plantillas de captura.
 
 ## 7. Importación versionada — sin duplicados
 

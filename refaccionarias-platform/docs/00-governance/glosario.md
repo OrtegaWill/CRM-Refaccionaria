@@ -38,4 +38,4 @@ Versión 0.1 — 2026-11-29. Términos tal como se usan en las fuentes y en este
 | Flotilla | Cliente empresarial con varios vehículos, crédito y consumo por unidad | Giro | D-02 §4.7 |
 | FRD | Documento "FRD Nexus Autoparts v1.0" que define M-01–M-18 y RN-01–RN-28. No está en el repositorio (X-01) | — | D-04 |
 | Ola P0–P6 | Orden de desarrollo por dependencia en D-02 | — | D-02 §14 |
-| Juquilita | Muelles y Tracto-Refacciones Juquilita, cliente de la primera implementación; "Empresa 1" | — | D-13, D-02 §12.1 |
+| Cliente de validación | Refaccionaria de vehículo pesado, cliente de la primera implementación; "Empresa 1" | — | D-13, D-02 §12.1 |

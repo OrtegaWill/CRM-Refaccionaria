@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-12-02. **La ola IT-023 a IT-027 está integrada** (pull requests 24 a 28): clientes, catálogo y precios en servidor y pantalla, respaldo y restauración, y límite por tipo de PC. **El aprobador la aprobó con condiciones** (`docs/aceptacion/OLA-IT-023-a-IT-027.md`); las cierran **IT-028** (servidor, programador-1) e **IT-029** (pantallas, programador-2), en curso. Después, aceptación de Ortega. **INV-001, INV-002 y AUT-001, aprobadas (DEC-127).** IT-030 (inventario, pantallas) en curso con programador-2, encadenada sobre IT-029; IT-031 (inventario, servidor) se lanza con programador-1 al reportarse IT-028. El tercer programador espera respuesta de Ortega. Las skills de los agentes (DEC-118) están completas. **La CI de GitHub volvió el 2026-12-02 a las 06:36,** porque el repositorio pasó a público (DEC-126). Las corridas de main que fallaron por el cupo se repiten. **Nada de datos reales, contactos ni secretos en el repositorio.** **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: 2026-12-02. **La ola IT-023 a IT-027 está integrada** (pull requests 24 a 28): clientes, catálogo y precios en servidor y pantalla, respaldo y restauración, y límite por tipo de PC. **El aprobador la aprobó con condiciones** (`docs/aceptacion/OLA-IT-023-a-IT-027.md`); las cierran **IT-028** (servidor, programador-1) e **IT-029** (pantallas, programador-2), en curso. Después, aceptación de Ortega. **INV-001, INV-002 y AUT-001, aprobadas (DEC-127).** IT-030 (inventario, pantallas) en curso con programador-2, encadenada sobre IT-029; IT-031 (inventario, servidor) se lanza con programador-1 al reportarse IT-028. **Tercer programador, aceptado** para cuando se integre IT-031 (DEC-128). **Por informar a Ortega a su regreso:** la historia pública de git conserva el nombre del cliente y los montos pactados (DEC-022). Las skills de los agentes (DEC-118) están completas. **La CI de GitHub volvió el 2026-12-02 a las 06:36,** porque el repositorio pasó a público (DEC-126). Main: el instalador pasó al repetirlo; el servidor falla en dos pruebas caducadas (L25), que se corrigen en IT-028. **Nada de datos reales, contactos ni secretos en el repositorio.** **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -23,7 +23,7 @@ El expediente está aprobado y la construcción avanza con dos programadores en 
 - programador-1: la iteración del canal y permisos (paso 4);
 - programador-2: el cascarón (ya sin dependencias pendientes).
 
-**SPEC-SYN-001 (terminales) es condición para cualquier piloto en Juquilita:** sin ella el servidor no arranca en producción.
+**SPEC-SYN-001 (terminales) es condición para cualquier piloto con el cliente:** sin ella el servidor no arranca en producción.
 
 Delegación vigente (DEC-071, DEC-076, DEC-081 y DEC-087): planes, lo técnico menor y permisos de herramientas. Las fusiones requieren la aceptación expresa de Ortega y todas las verificaciones en verde (DEC-077).
 
@@ -31,7 +31,7 @@ Delegación vigente (DEC-071, DEC-076, DEC-081 y DEC-087): planes, lo técnico m
 
 ## A. Contexto del proyecto
 
-**Objetivo general.** Plataforma empresarial modular ERP + CRM con núcleo independiente del giro. Primer escenario: refaccionaria con taller automotriz. Cliente de validación: Muelles y Tracto-Refacciones Juquilita. Local-first y on-premise: cada sucursal opera con su propio servidor aunque no haya internet.
+**Objetivo general.** Plataforma empresarial modular ERP + CRM con núcleo independiente del giro. Primer escenario: refaccionaria con taller automotriz. Cliente de validación: refaccionaria de vehículo pesado (su nombre no va en el repositorio). Local-first y on-premise: cada sucursal opera con su propio servidor aunque no haya internet.
 
 **Alcance actual.** Catorce módulos (CORE, SYN, TER, CAT, INV, COM, VEN, POS, FIN, CRM, REP, FIS, AUT, TAL) en cuatro entregas: E1 flujo comercial en una sucursal, E2 taller, V1 y V2. Detalle en `EXP/02-requirements/SRS.md` y `EXP/07-backlog/roadmap.md`.
 
@@ -268,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (127 decisiones, DEC-001 a DEC-127).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (129 decisiones, DEC-001 a DEC-129).
 
 ### CONFIRMADO o APROBADO
 

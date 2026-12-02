@@ -147,7 +147,7 @@ Este documento lista las capacidades funcionales **ya definidas en las fuentes**
 | CAP-125 | Mano de obra de catálogo y libre; autorización bajo precio mínimo; líneas ilimitadas; líneas separadas si se repite | D-02 §5.1, §3.9 | Posterior (P4); catálogo de servicios listado en MVP (M-17) | TAL + CAT |
 | CAP-126 | Comisiones a mecánicos según mano de obra operada | D-02 §5.1 | Posterior (P4) | TAL |
 | CAP-127 | Estadísticas: servicios más solicitados, rentabilidad por taller | D-02 §5.1 | Posterior (P4) | REP |
-| CAP-128 | Catálogo de servicios de muelles | D-02 §5.1 | Posterior (P4) | Datos semilla de Juquilita |
+| CAP-128 | Catálogo de servicios de muelles | D-02 §5.1 | Posterior (P4) | Datos semilla del cliente |
 | CAP-129 | Cierre de la orden: cobro, facturación y guardado en historial | D-02 §5.1 | Posterior (P4) | TAL + VEN |
 | CAP-130 | Expediente por unidad: búsqueda por placa, VIN, serie, cliente o folio; historial de servicios, refacciones, costos, observaciones | D-02 §5.2 | Posterior (P4) | TAL |
 | CAP-131 | Garantías otorgadas y activas en refacciones y mano de obra | D-02 §5.2, §3.10 | Posterior (P4) | TAL |

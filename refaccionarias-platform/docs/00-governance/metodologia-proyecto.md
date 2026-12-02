@@ -23,7 +23,7 @@ Las Fases 2 a 5 se elaboraron de corrido por instrucción del dueño del product
 | Rol | Responsabilidad | Quién |
 |---|---|---|
 | Dueño del producto | Decide alcance, prioridades y reglas de negocio; aprueba fases y especificaciones | Humano |
-| Cliente de validación | Aporta datos reales y acepta cada entrega | Humano (Juquilita) |
+| Cliente de validación | Aporta datos reales y acepta cada entrega | Humano |
 | Equipo de análisis y arquitectura | Mantiene este expediente | Humano con apoyo de agentes |
 | Coordinador, dos programadores, revisor, aprobador | Construcción por iteraciones [D-03]. Los dos programadores nunca trabajan en lo mismo ni en los mismos archivos al mismo tiempo (`10-sdd/metodologia-sdd.md` §4) | Agentes, con supervisión humana |
 | Contador o asesor fiscal | Valida lo fiscal antes de liberar el módulo FIS | Humano externo |

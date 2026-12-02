@@ -1,6 +1,6 @@
 ---
 name: reglas-refaccionaria
-description: Reglas de negocio duras de la plataforma ERP + CRM en su escenario de refaccionaria (Juquilita). Usar cuando se programe o revise POS, inventario, descuentos, precios, folios, traspasos, clientes, usuarios o multi-sucursal. Contiene RN-01 a RN-28, descuentos no acumulables, inventario append-only y la regla EmpresaId/SucursalId. No usar para CFDI detallado (ver cfdi-40) ni para catálogo y compatibilidad (ver catalogo-partes).
+description: Reglas de negocio duras de la plataforma ERP + CRM en su escenario de refaccionaria. Usar cuando se programe o revise POS, inventario, descuentos, precios, folios, traspasos, clientes, usuarios o multi-sucursal. Contiene RN-01 a RN-28, descuentos no acumulables, inventario append-only y la regla EmpresaId/SucursalId. No usar para CFDI detallado (ver cfdi-40) ni para catálogo y compatibilidad (ver catalogo-partes).
 ---
 
 # Reglas de refaccionaria — lo que nunca se puede romper
@@ -22,12 +22,12 @@ description: Reglas de negocio duras de la plataforma ERP + CRM en su escenario 
 > - Sentido de las dependencias: POS → VEN, COM → INV, TAL → VEN e INV. El taller ya no está fuera del alcance: es la segunda entrega.
 
 Fuente: FRD Nexus Autoparts v1.0 (RN-01–RN-28), funcionalidad mínima v2.2, especificación `02-reglas-transversales.md` y `01-modelo-datos.md`.
-Stack: Angular + ASP.NET Core + MySQL 8 por sucursal. Primera entrega (E1) = 1 empresa, 1 sucursal (Juquilita), pero el modelo es multi-empresa y multi-sucursal desde el día 1.
+Stack: Angular + ASP.NET Core + MySQL 8 por sucursal. Primera entrega (E1) = 1 empresa, 1 sucursal, pero el modelo es multi-empresa y multi-sucursal desde el día 1.
 Si una regla de esta skill contradice una intuición o un ejemplo de otro sistema, manda esta skill. Si contradice el FRD, avisar al coordinador y no decidir solo.
 
 ## 1. Regla de oro multi-empresa / multi-sucursal
 
-- Jerarquía: Organización → Empresa (razón social) → Sucursal → todo lo demás (DEC-040). Juquilita es la Empresa 1.
+- Jerarquía: Organización → Empresa (razón social) → Sucursal → todo lo demás (DEC-040). El cliente es la Empresa 1.
 - `EmpresaId` y `SucursalId` en TODAS las tablas de operación: ventas, detalle de venta, movimientos de inventario, compras, traspasos, cortes de caja, órdenes de taller, clientes, proveedores, usuarios, folios y CFDI. También en maestras por empresa/sucursal: listas de precios, parámetros, series de folios, cajas, dispositivos y almacenes.
 - Ninguna consulta de operación sin filtro por `EmpresaId` y `SucursalId`.
 - El token del usuario lleva `EmpresaId` y `SucursalId`; el API toma la sucursal del token, no de lo que manda el front.
