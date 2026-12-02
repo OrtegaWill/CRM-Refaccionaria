@@ -83,6 +83,7 @@ public sealed class CoreModulo : IModulo
         // SPEC-CORE-002 (IT-021): bitácora, folios, parámetros, catálogos, autorizaciones, módulos, archivos y tareas.
         servicios.AddScoped<IBitacora, ServicioDeBitacora>();
         servicios.AddScoped<IUsuarios, ConsultaDeUsuarios>();
+        servicios.AddScoped<IConfiguracionDeEmpresa, ConsultaDeConfiguracionDeEmpresa>();
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
         servicios.AddScoped<IFolios, ServicioDeFolios>();

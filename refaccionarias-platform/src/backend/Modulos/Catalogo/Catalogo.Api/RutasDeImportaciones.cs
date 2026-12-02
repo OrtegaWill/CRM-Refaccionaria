@@ -17,6 +17,7 @@ internal static class RutasDeImportaciones
     {
         const string Administrar = PermisosDeCatalogo.ProductoAdministrar;
         grupo.MapPost("/importaciones", CrearAsync).ConPermiso(Administrar).Idempotente().WithMetadata(new RequestSizeLimitAttribute(ImportarConceptos.BytesMaximos + 4096));
+        grupo.MapGet("/importaciones/plantilla", () => Results.File(LectorDePlantilla.Plantilla(), "text/csv; charset=utf-8", "plantilla-importacion.csv")).ConPermiso(Administrar);
         grupo.MapGet("/importaciones", async (HttpContext http, IContextoOperacion c, ConsultarImportaciones caso, CancellationToken ct) =>
             !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Json(await caso.ListarAsync(c.SesionRequerida, pagina, ct))).ConPermiso(Administrar);
         grupo.MapGet("/importaciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarImportaciones caso, CancellationToken ct) =>

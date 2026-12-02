@@ -58,6 +58,9 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.DoesNotContain(codigo, await e.VolcarAsync("syn_codigo_activacion"), StringComparison.Ordinal);
         var id = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM syn_dispositivo");
         using var pc = new PcDePrueba(Guid.Parse(id), EscenarioSincronizacion.NuevaClave());
+        // El comando corre en otro proceso lógico con el reloj real y fechó el código con él: la activación lo lee con el mismo reloj,
+        // no con la fecha fija del escenario (que, un año después o antes, lo vería vencido o aún no creado).
+        e.Reloj.Ahora = DateTimeOffset.UtcNow;
         var activada = await e.ActivarAsync(codigo, pc);
         Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
         Assert.Equal(id, activada.Propiedad("dispositivoId"));

@@ -20,7 +20,7 @@ public sealed class EsquemaUsuariosPruebas(MySqlDesechable mysql) : PruebaDeInte
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005", "core:0006"], aplicadas);
+        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005", "core:0006", "core:0007"], aplicadas);
         await EjecutarAsync(cadena, $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Organizacion}, 'Org', UTC_TIMESTAMP(3))");
         await EjecutarAsync(cadena, $"INSERT INTO core_usuario (id, organizacion_id, nombre_acceso, nombre, resumen_contrasena, creado_en) VALUES ({Usuario}, {Organizacion}, 'Ana', 'Ana', 'x', UTC_TIMESTAMP(3))");
         return cadena;
@@ -150,7 +150,7 @@ public sealed class EsquemaUsuariosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
 
-        Assert.Equal(["core:0002", "core:0003", "core:0004", "core:0005", "core:0006"], aplicadas);
+        Assert.Equal(["core:0002", "core:0003", "core:0004", "core:0005", "core:0006", "core:0007"], aplicadas);
         Assert.Equal(["1|1|1"], await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal)"));
         Assert.Equal(["6"], await Leer(cadena, "SELECT COUNT(*) FROM information_schema.table_constraints WHERE table_schema = DATABASE() AND constraint_type = 'FOREIGN KEY' AND constraint_name REGEXP '^fk_core_(organizacion|empresa|sucursal)_(creado|actualizado)_por$'"));
     }
