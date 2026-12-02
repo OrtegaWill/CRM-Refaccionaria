@@ -37,6 +37,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L31 | 2026-12-02 | El límite semanal se agotó en plena corrección, porque Ortega tenía otros proyectos consumiendo a la vez. Quedó trabajo sin confirmar y sin reporte | Unos minutos, porque el uso se renovó | Todo agente confirma y sube por bloque, para que un corte no deje nada a medias. El punto de reanudación se escribe de inmediato en el checkpoint |
 | L32 | 2026-12-02 | Siete agentes compilaron a la vez y la carga llegó a 58 en 4 núcleos: las pruebas se agotaban por tiempo y todos iban más lento | Minutos por agente y fallas falsas | Turno único para compilar (`compilar.lock`), baja prioridad con `nice`, pruebas con `--no-build`, y formato o `verificar` una sola vez al final |
 | L33 | 2026-12-02 | IT-038 copió el diario de cobro antes de que IT-033 terminara de corregirlo, y heredó el defecto | Un ciclo de revisión | Lo que dos pantallas necesitan igual se hace común antes de la segunda copia. Al corregir algo que otra rama copió, el coordinador avisa a esa rama |
+| L34 | 2026-12-02 | Nueve agentes agotaron el límite de 5 horas en poco más de una hora; varios traían historiales de más de 500,000 tokens que se releen en cada paso | Tres horas y media detenidos | DEC-146: cuatro a la vez, ruta crítica primero y agentes nuevos para correcciones pequeñas |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 
