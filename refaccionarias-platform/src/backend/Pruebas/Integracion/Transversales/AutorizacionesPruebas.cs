@@ -27,7 +27,7 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
             clave is null ? [] : [("Idempotency-Key", clave)]);
 
     private static Task<RespuestaHttp> Resolver(EscenarioDeSesion e, string token, string solicitud, string accion, object? cuerpo = null) =>
-        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, cuerpo);
+        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, cuerpo ?? new { motivo = "prueba" });
 
     [Fact(Timeout = 120_000)]
     public async Task AC_IT021_5_una_operacion_fuera_de_politica_responde_428_y_la_aprueba_un_tercero_que_la_ve_en_su_bandeja()
@@ -172,7 +172,7 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var solicitud = (await Descuento(e, ana, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
         var sesionesAntes = await e.ContarAsync("core_sesion", "estado = 'activa'");
 
-        var aprobada = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
+        var aprobada = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
 
         Assert.Equal(HttpStatusCode.OK, aprobada.Estado);
         Assert.Equal(sup.Id.ToString(), aprobada.Cuerpo.GetProperty("autorizador").GetProperty("id").GetString());
@@ -188,8 +188,8 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var (sup, _) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
         var solicitud = (await Descuento(e, ana, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
 
-        var mala = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
-        var inexistente = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "nadie", contrasena = "mala" } });
+        var mala = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
+        var inexistente = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "nadie", contrasena = "mala" } });
 
         Assert.Equal(HttpStatusCode.Unauthorized, mala.Estado);
         Assert.Equal("core.sesion.credenciales_o_acceso_no_validos", mala.Codigo);
@@ -199,10 +199,10 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         // Cinco fallos seguidos bloquean la cuenta, igual que en el inicio de sesión (DEC-085): ni con la contraseña buena entra.
         for (var i = 0; i < 4; i++)
         {
-            _ = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
+            _ = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
         }
 
-        var buenaPeroBloqueada = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
+        var buenaPeroBloqueada = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
         Assert.Equal(HttpStatusCode.Unauthorized, buenaPeroBloqueada.Estado);
         var inicio = await e.IniciarAsync("sup");
         Assert.NotEqual(Plataforma.Core.Aplicacion.RechazoDeInicio.Ninguno, inicio.Valor.Rechazo);

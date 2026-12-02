@@ -115,7 +115,7 @@ public sealed class AjustesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
         Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen));
         var solicitud = pide.Propiedad("solicitudId")!;
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { motivo = "prueba" })).Estado);
 
         // Es de ese ajuste: en otro ajuste, aunque pida lo mismo, no sirve.
         Assert.Equal("core.autorizacion.no_valida", (await e.PublicarAsync($"/api/v1/inv/ajustes/{otro}/autorizar", m.Autoriza, new { version = 1, autorizacionId = solicitud })).Codigo);

@@ -158,7 +158,7 @@ public sealed class ConteosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
         Assert.Equal(10m, await e.ExistenciaAsync(m.A, m.Almacen));
         var solicitud = pide.Propiedad("solicitudId")!;
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { motivo = "prueba" })).Estado);
 
         // Lo aprobado era para la línea de A: con las dos líneas (otra cantidad) no sirve y no mueve nada.
         var todas = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/autorizar", limitado, new { version = 3, autorizacionId = solicitud });
