@@ -3,6 +3,8 @@ using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Api;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Sincronizacion.Api;
 using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Terceros.Api;
@@ -23,8 +25,8 @@ public sealed record ModuloDelProducto(ModuloDeclaracion Declaracion);
 public static class ModulosDeSucursal
 {
     /// <summary>Módulos cargados: los que registran servicios y rutas.</summary>
-    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo()];
+    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo(), new InventariosModulo()];
 
     /// <summary>Módulos del producto: los que se migran siempre. Incluye al menos todo lo cargado.</summary>
-    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion)];
+    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion), new(DeclaracionInventarios.Declaracion)];
 }
