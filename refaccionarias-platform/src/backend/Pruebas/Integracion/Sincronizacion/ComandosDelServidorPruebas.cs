@@ -168,6 +168,39 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_el_mismo_nombre_en_otra_sucursal_es_otra_PC_y_no_invalida_el_codigo_de_la_primera()
+    {
+        using var e = await EscenarioAsync();
+        var enS1 = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        var enS2 = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S2");
+
+        Assert.Equal(0, enS2.Salida);
+        Assert.Equal(2, await e.ContarAsync("syn_dispositivo", "nombre = 'Caja 1'"));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", $"nombre = 'Caja 1' AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')"));
+        Assert.NotEqual(CodigoDe(enS1.Texto), CodigoDe(enS2.Texto));
+        // El código de la primera sigue vivo: la segunda no lo invalidó.
+        var idS1 = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM syn_dispositivo WHERE sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
+        e.Reloj.Ahora = DateTimeOffset.UtcNow;
+        using var pc = new PcDePrueba(Guid.Parse(idS1), EscenarioSincronizacion.NuevaClave());
+        var activada = await e.ActivarAsync(CodigoDe(enS1.Texto), pc);
+        Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_repetir_el_nombre_con_el_tipo_en_otra_escritura_emite_un_codigo_nuevo_y_no_otra_PC()
+    {
+        using var e = await EscenarioAsync();
+        _ = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        var otra = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", " CAJA ", "--sucursal", "S1");
+
+        Assert.Equal(0, otra.Salida);
+        Assert.NotNull(CodigoDe(otra.Texto));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT034_3_con_el_nombre_de_una_PC_activa_se_niega_y_dice_que_hacer()
     {
         using var e = await EscenarioAsync();
