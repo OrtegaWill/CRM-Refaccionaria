@@ -1,10 +1,13 @@
 import {
   ANTIGUEDAD_MAXIMA_MS,
   VIGENCIA_DEL_LATIDO_MS,
+  duenoDeEstaPestana,
+  usarPestana,
+} from '../comun/diario-de-envios';
+import { crearPestana } from '../comun/pestana';
+import {
   anotarOperacion,
   diarioDeComprasDisponible,
-  duenoDeEstaPestana,
-  esEntradaValida,
   operacionesDeOtraPestana,
   operacionesSinResolver,
   resolverOperacion,
@@ -69,9 +72,14 @@ describe('Diario de operaciones de COM (IT-038; SPEC-COM-001, «Si se pierde la 
   it('un diario dañado o manipulado no se interpreta', () => {
     localStorage.setItem(CLAVE, '{no es json');
     expect(operacionesSinResolver('ana', 'cp-1')).toEqual([]);
-    expect(esEntradaValida({ ...base, dueno: 'd', latido: 1, tipo: 'otra-cosa' })).toBe(false);
-    expect(esEntradaValida({ ...base, dueno: 'd', latido: 1, clave: 'x'.repeat(65) })).toBe(false);
-    expect(esEntradaValida({ ...base, dueno: 'd', latido: Number.NaN })).toBe(false);
+    for (const mala of [
+      { ...base, dueno: 'd', latido: 1, tipo: 'otra-cosa' },
+      { ...base, dueno: 'd', latido: 1, clave: 'x'.repeat(65) },
+      { ...base, dueno: 'd', latido: Number.NaN },
+    ]) {
+      localStorage.setItem(CLAVE, JSON.stringify([mala]));
+      expect(operacionesSinResolver('ana', 'cp-1', 1)).toEqual([]);
+    }
   });
 
   it('sin almacenamiento disponible lo dice antes de enviar', () => {
@@ -86,5 +94,35 @@ describe('Diario de operaciones de COM (IT-038; SPEC-COM-001, «Si se pierde la 
       Storage.prototype.setItem = original;
     }
     expect(diarioDeComprasDisponible()).toBe(true);
+  });
+
+  it('RECARGA: la pestaña recargada conserva su dueño y recupera su recepción sin decir «otra pestaña»', () => {
+    const sesion = new Map<string, string>();
+    const almacenSesion = {
+      getItem: (k: string) => sesion.get(k) ?? null,
+      setItem: (k: string, v: string) => void sesion.set(k, v),
+      removeItem: (k: string) => void sesion.delete(k),
+    };
+    const nueva = (id: string) =>
+      crearPestana({
+        sesion: almacenSesion,
+        compartido: null,
+        candados: null,
+        ahora: () => Date.now(),
+        nuevoId: () => id,
+        alDescargar: () => undefined,
+      });
+    const anterior = usarPestana(nueva('pestana-uno'));
+    try {
+      expect(anotarOperacion(base)).toBe(true);
+      // Recarga: otra instancia de la pestaña, con la misma memoria de sesión y un id aleatorio distinto.
+      usarPestana(nueva('id-que-no-debe-usarse'));
+      expect(duenoDeEstaPestana()).toBe('pestana-uno');
+      expect(operacionesDeOtraPestana('ana', 'cp-1')).toHaveLength(0);
+      expect(operacionesSinResolver('ana', 'cp-1')).toHaveLength(1);
+      expect(anotarOperacion(base)).toBe(true);
+    } finally {
+      usarPestana(anterior);
+    }
   });
 });
