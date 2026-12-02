@@ -5,12 +5,12 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-019 integrada (`321dc93`), con la CI de Windows en verde. IT-018 aprobada por el revisor y actualizada con main (`a38b50f`). IT-020 aprobada por el revisor y actualizada con main (`33e9322`). Las dos se integran cuando su CI quede en verde; después entra el aprobador de la ola (IT-015 a IT-020). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-021 (`eeeedbb`) e IT-022 (`773fae8`) integradas y **aceptadas por Ortega (DEC-119)**, con las condiciones C1 a C3 cumplidas. IT-023 (programador-1, pull request 25 en borrador) en recta final. IT-024 (pull request 24, `d33aeea`) entregada; se revisa en paquete con IT-023 (DEC-107). Al terminar IT-023, las skills de DEC-118. Respaldo diario, 2 semanas, en otra unidad (DEC-121, SC-012): IT-025 en curso con programador-2. Datos pendientes de Ortega o Eliseo: motivos, divisiones territoriales y PAC. INV-001, INV-002 y AUT-001 tienen su contrato listo y **esperan la aprobación de Ortega** (preguntas al final de cada especificación). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
 
-El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Dieciocho iteraciones están integradas**, de IT-001 a IT-017 e IT-019:
+El expediente está aprobado y la construcción avanza con dos programadores en paralelo. **Veinte iteraciones están integradas**, de IT-001 a IT-020:
 
 - servidor sobre Entity Framework Core 10 con organización, empresa, sucursal, **usuarios y sesión** (IT-005);
 - aplicación web Angular con el Design System y sus componentes;
@@ -248,9 +248,8 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
   | Iteración | Programador | Estado | Rama |
   |---|---|---|---|
-  | IT-018 SYN-001a en el servidor | programador-1 | Programando, encadenada sobre IT-015 | `iter/IT-018-syn-servidor` (`/root/wt/IT-018`) |
-  | IT-019 Windows en CI y banderas de IT-015 | programador-2 | Aceptada en lo funcional por el aprobador; se integra **después de IT-015** y con el job de Windows en verde (pull request 18) | `iter/IT-019-windows-banderas` |
-  | IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Terminada y ajustada al contrato (`206cce1`); en revisión (pull request 19) | `iter/IT-020-core002-ui` (`/root/wt/IT-020`) |
+  | IT-021 SPEC-CORE-002 en el servidor y bandeja de salida | programador-1 | Programando, encadenada sobre IT-018 | `iter/IT-021-core002-servidor` (`/root/wt/IT-021`) |
+  | IT-022 Instalador del servidor de sucursal | programador-2 | Programando | `iter/IT-022-instalador` (`/root/wt/IT-022`) |
 - **Si la sesión se reinicia, los agentes en segundo plano se pierden; lo que dejaron en disco se conserva.**
   - **programador-2:** sus cambios siguen en `/root/wt/IT-014`. Hay que revisar `git status` y `git log main..HEAD` y lanzarlo de nuevo para que **continúe desde lo que ya está en el worktree**, con la ficha `docs/iteraciones/IT-014.md`.
 - **Pull requests:** del 1 al 15 y el 17, fusionados; abierto el 16 (IT-015).
@@ -269,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (110 decisiones, DEC-001 a DEC-110).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (123 decisiones, DEC-001 a DEC-123).
 
 ### CONFIRMADO o APROBADO
 

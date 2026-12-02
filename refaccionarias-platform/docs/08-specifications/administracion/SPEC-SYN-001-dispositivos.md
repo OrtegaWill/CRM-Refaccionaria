@@ -125,3 +125,5 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-11-30 | Aprobada (DEC-060) |
+
+**Precisiones después de IT-018 (DEC-112):** `internet` en `/syn/estado` vale `conectado`, `sin-conexion` o `desconocido`; el nombre es único solo entre las PCs no revocadas; revocar una PC pendiente cancela el registro e invalida su código; los intentos de activación se cuentan por IP y por código; la restricción tipo de terminal → módulo se aplica en el canal con la primera ruta de VEN, CAT o INV, y CORE y SYN se admiten siempre (SC-011).

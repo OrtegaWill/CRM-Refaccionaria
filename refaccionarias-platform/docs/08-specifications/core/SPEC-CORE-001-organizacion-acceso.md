@@ -14,7 +14,7 @@ Que cada persona entre solo a lo que le corresponde, en su sucursal, y que el re
 
 ## 2. Alcance
 
-Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos; bloqueo de pantalla manual (sin bloqueo por inactividad, DEC-092); roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración.
+Incluye: Organización, empresas y sucursales con su ciclo de vida; usuarios; inicio y cierre de sesión; bloqueo por intentos; bloqueo de pantalla manual (sin bloqueo por inactividad, DEC-092); roles semilla y configurables; permisos por operación con alcance y límites; aislamiento por empresa y sucursal; canal de peticiones; asistente de primera configuración, que se entrega como el comando `primera-configuracion` del servidor (DEC-117).
 
 No incluye: Terminales (SPEC-SYN-001); autorizaciones, bitácora y parámetros (SPEC-CORE-002); licenciamiento y consola central (V1).
 

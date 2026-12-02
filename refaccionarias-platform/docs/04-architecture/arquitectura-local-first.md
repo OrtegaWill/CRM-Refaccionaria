@@ -43,7 +43,7 @@ Motivo de no dar a la terminal un almacén local en las primeras entregas: una t
 
 | Medida | Meta provisional |
 |---|---|
-| Respaldo completo diario e incremental cada hora en horario de operación | Pérdida máxima de 1 hora (NFR-RES-03) |
+| Respaldo completo diario, conservado 2 semanas (DEC-121) | Pérdida máxima de 1 día (NFR-RES-03) |
 | Copia del respaldo en un segundo equipo de la sucursal y fuera de ella | NFR-RES-02 |
 | Procedimiento de restauración en equipo de reemplazo, probado antes de cada liberación | Recuperación en 4 horas (NFR-RES-04) |
 | Verificación de saldos y de folios después de restaurar | Antes de reabrir la operación |

@@ -1,5 +1,4 @@
 {
-  "model": "claude-opus-5-5",
   "permissions": {
     "allow": [
       "Bash(git status*)",
@@ -59,16 +58,6 @@
       "Edit(/root/wt/**)",
       "Bash(rm -rf /tmp/claude-0/*)"
     ],
-    "ask": [
-      "Bash(gh pr merge *)",
-      "Bash(git push --force*)",
-      "Bash(git push -f *)",
-      "Bash(git push origin --delete *)",
-      "Bash(git branch -d *)",
-      "Bash(git branch -D *)",
-      "Bash(git worktree remove *)",
-      "Bash(git reset --hard*)"
-    ],
     "deny": [
       "Bash(rm -rf /root*)",
       "Bash(rm -rf /)",
@@ -82,6 +71,16 @@
       "Edit(**/.env.local)",
       "Edit(**/.env.production)",
       "Edit(**/.env.development)"
+    ],
+    "ask": [
+      "Bash(git push --force*)",
+      "Bash(git push -f *)",
+      "Bash(git push origin --delete *)",
+      "Bash(git branch -d *)",
+      "Bash(git branch -D *)",
+      "Bash(git worktree remove *)",
+      "Bash(git reset --hard*)"
     ]
-  }
+  },
+  "model": "claude-opus-5-5"
 }

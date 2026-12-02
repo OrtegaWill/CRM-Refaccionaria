@@ -17,3 +17,25 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L11 | 2026-12-01 | Esperas de la CI revisadas varias veces a mano | Tokens | Una sola espera en segundo plano por pull request, que avisa al terminar |
 | L12 | 2026-12-01 | El reporte del programador no se copió a la ficha (IT-018) y el revisor no lo encontró | Un criterio «no verificado» | El coordinador pasa a la ficha el resumen del reporte en cuanto lo recibe |
 | L13 | 2026-12-01 | Al importar una clave EC inválida, Windows lanza `PlatformNotSupportedException` y Linux `CryptographicException`; solo lo detectó la CI de Windows (IT-018) | Una corrección; habría sido un 500 en servidores Windows | Las pruebas de criptografía corren en los dos sistemas antes de fusionar (DEC-109) |
+| L14 | 2026-12-01 | Se subió la rama antes de marcar el pull request como listo, y Windows quedó omitido (IT-018, DEC-109) | Una corrida extra | **Se marca listo primero y después se sube,** o se pasa a borrador y de vuelta a listo para disparar Windows |
+| L15 | 2026-12-01 | Un workflow nuevo, con YAML válido, fue rechazado por GitHub por un error de esquema; y una prueba traía una llave PEM literal (IT-022) | Una vuelta de CI | Validar los workflows con actionlint antes de subirlos, y generar las llaves de prueba en tiempo de ejecución |
+| L16 | 2026-12-01 | IT-021 compiló en local pero la CI falló con CA2026 en Release (ya había pasado en IT-005) | Una vuelta de CI | **Los programadores verifican con el mismo comando de la CI:** `dotnet build … --configuration Release -warnaserror` |
+| L17 | 2026-12-01 | IT-021 se reportó como terminada con pruebas filtradas en verde, y la CI dio 384 fallas de integración | Un ciclo completo | **El programador de una tarea compleja no reporta como terminada hasta ver `gh pr checks` en verde** sobre su último commit |
+| L18 | 2026-12-01 | Una prueba que abría la base con una cadena vacía fijaba el formato de Guid de EF para todo el proceso, y 384 pruebas posteriores fallaron (IT-021) | Horas de diagnóstico | Las pruebas no deben tocar estado global del proceso; ante fallas en cascada, buscar primero estado compartido entre pruebas |
+| L19 | 2026-12-01 | Un VBCSCompiler heredó el descriptor de `flock` y retuvo el candado de pruebas después de terminar la corrida | Corridas bloqueadas | **Usar `flock -o`** (cierra el candado antes de ejecutar) **y `dotnet build-server shutdown` al terminar** |
+
+## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
+
+| Iteración | Ciclos de revisión | Rechazos por causa |
+|---|---|---|
+| IT-015 | 2 | Prueba aleatoria intermitente (1) |
+| IT-016 | 2 | El bundle pasaba de 500 kB y la CI estaba en rojo (1); un archivo fuera de la reserva (1) |
+| IT-017 | 3 | Pruebas que no protegían el contrato: SHA-256 y la bandera (2) |
+| IT-018 | 1, más una corrección de Windows | Excepción de criptografía distinta en Windows (CI) |
+| IT-019 | 1 | — |
+| IT-020 | 2 | Formato y CI en rojo (1) |
+
+- **Promedio:** 1.8 ciclos por iteración.
+- **Causas principales:** CI en rojo no detectada antes de revisar (3) y pruebas débiles (2).
+- **Las correcciones ya están en reglas:** lista previa a la revisión (DEC-108, L3) y literales propios en las pruebas (L4).
+- **Meta de la siguiente ola:** como máximo 1.3 ciclos por iteración.
