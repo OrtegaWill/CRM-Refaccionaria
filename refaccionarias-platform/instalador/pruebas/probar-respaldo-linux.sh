@@ -222,14 +222,15 @@ pasa "criterio 3 y 5: el respaldo incompleto se registra como fallido, no deja p
 echo "== Conservación de 14 días (criterio 5)"
 mount -t tmpfs -o size=64m tmpfs "$D_RETENCION" 2> /dev/null || { mkdir -p "$D_RETENCION"; mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"; }
 nombre_viejo() { echo "plataforma-$SERVICIO-$(date -u -d "-$1 days -$2 hours" +%Y%m%d-%H%M%S).respaldo"; }
-for v in 40 20 15; do echo x > "$D_RETENCION/$(nombre_viejo $v 0)"; done
-for v in 13 5 1; do echo x > "$D_RETENCION/$(nombre_viejo $v 1)"; done
+declare -A VIEJO=()   # los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente
+for v in 40 20 15; do VIEJO[$v]="$(nombre_viejo $v 0)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+for v in 13 5 1; do VIEJO[$v]="$(nombre_viejo $v 1)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
 echo x > "$D_RETENCION/otro-archivo-del-usuario.txt"
 sed -i "s|^DESTINO=.*|DESTINO=$D_RETENCION|" "$CARPETA/configuracion/respaldo.conf"
 "$CARPETA/respaldo.sh" > "$T/ret.txt" 2>&1 || { cat "$T/ret.txt"; falla "el respaldo con conservación falló"; }
 [ "$(total_respaldos "$D_RETENCION")" = 4 ] || { ls "$D_RETENCION"; falla "la conservación no dejó 3 recientes + el nuevo"; }
-for v in 40 20 15; do [ ! -e "$D_RETENCION/$(nombre_viejo $v 0)" ] || falla "no se borró el de $v días"; done
-for v in 13 5 1; do [ -e "$D_RETENCION/$(nombre_viejo $v 1)" ] || falla "se borró el de $v días, que debía conservarse"; done
+for v in 40 20 15; do [ ! -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "no se borró el de $v días"; done
+for v in 13 5 1; do [ -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "se borró el de $v días, que debía conservarse"; done
 [ -e "$D_RETENCION/otro-archivo-del-usuario.txt" ] || falla "se borró un archivo que no es un respaldo"
 pasa "criterio 5: se borran los de más de 14 días, se conservan los de menos y los archivos ajenos; el nuevo queda"
 sed -i "s|^DESTINO=.*|DESTINO=$D1|" "$CARPETA/configuracion/respaldo.conf"

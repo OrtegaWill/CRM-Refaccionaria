@@ -197,14 +197,16 @@ try {
     Afirmar ((Respaldos $peq).Count -eq 2 -and -not (Get-ChildItem $peq -Filter '*.parcial')) 'criterio 3 y 5: no deja parciales y no borra el último correcto aunque sea más viejo que la conservación'
 
     Write-Host '== Conservación de 14 días (criterio 5)'
-    foreach ($v in 40, 20, 15) { [IO.File]::WriteAllText((Join-Path $DRet (Nombre-Viejo $v 0)), 'x') }
-    foreach ($v in 13, 5, 1) { [IO.File]::WriteAllText((Join-Path $DRet (Nombre-Viejo $v 1)), 'x') }
+    # Los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente.
+    $viejo = @{}
+    foreach ($v in 40, 20, 15) { $viejo[$v] = Nombre-Viejo $v 0; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
+    foreach ($v in 13, 5, 1) { $viejo[$v] = Nombre-Viejo $v 1; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
     [IO.File]::WriteAllText((Join-Path $DRet 'otro-archivo-del-usuario.txt'), 'x')
     Poner-Destino $DRet
     $r = Respaldar
     Afirmar ($r.Codigo -eq 0 -and (Respaldos $DRet).Count -eq 4) 'la conservación deja 3 recientes y el nuevo'
-    Afirmar (-not ((40, 20, 15) | Where-Object { Test-Path (Join-Path $DRet (Nombre-Viejo $_ 0)) })) 'criterio 5: se borran los de más de 14 días'
-    Afirmar (-not ((13, 5, 1) | Where-Object { -not (Test-Path (Join-Path $DRet (Nombre-Viejo $_ 1))) })) 'criterio 5: se conservan los de menos de 14 días'
+    Afirmar (-not ((40, 20, 15) | Where-Object { Test-Path (Join-Path $DRet $viejo[$_]) })) 'criterio 5: se borran los de más de 14 días'
+    Afirmar (-not ((13, 5, 1) | Where-Object { -not (Test-Path (Join-Path $DRet $viejo[$_])) })) 'criterio 5: se conservan los de menos de 14 días'
     Afirmar (Test-Path (Join-Path $DRet 'otro-archivo-del-usuario.txt')) 'un archivo que no es respaldo no se toca'
     Poner-Destino $D1
 
