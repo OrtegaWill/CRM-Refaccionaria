@@ -13,6 +13,7 @@ import {
 } from '@ui';
 import type { UnidadResumen } from '../terceros/secciones-de-unidad';
 import { soloCambios } from '../ter-cat/comun';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { describirVehiculo } from './comun-aut';
 import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
 import { detalleDeError } from './valores';
@@ -138,6 +139,19 @@ export class VehiculoDeUnidadPanel {
   });
 
   constructor() {
+    // El vehículo y los datos capturados no pasan a la siguiente persona: se borran y se cierra el panel.
+    capturaDeLaSesion(
+      () => false,
+      () => {
+        this.actual = null;
+        this.configuracionId.set(null);
+        this.elegido.set(null);
+        this.placa.set('');
+        this.serie.set('');
+        this.advertencias.set([]);
+        this.ref.cerrar(false);
+      },
+    );
     void this.cargar();
   }
 

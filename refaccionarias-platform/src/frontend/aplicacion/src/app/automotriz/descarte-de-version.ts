@@ -66,6 +66,12 @@ export class DescarteDeVersion {
     );
     this.ocupado.set(false);
     if (!r.ok) {
+      // Un 409 dice que la versión ya cambió de estado: se dice y se cierra para releer la lista.
+      if (r.error.clase === 'conflicto') {
+        this.notificaciones.mostrar(r.error.mensaje);
+        this.ref.cerrar(true);
+        return;
+      }
       this.error.set(r.error);
       return;
     }

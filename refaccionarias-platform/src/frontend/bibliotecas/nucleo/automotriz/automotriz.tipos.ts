@@ -111,7 +111,15 @@ export interface DesambiguarMarcas {
 export interface SugerenciaDeBusqueda {
   readonly tipo: 'navegarPorVehiculo' | 'busquedaAmplia';
 }
+/** La lista de precios con la que se calcularon los precios de una respuesta (DEC-130, punto 2). */
+export interface ListaDeRespuesta {
+  readonly id: string;
+  readonly nombre: string;
+  readonly moneda: string;
+  readonly impuestoIncluido: boolean;
+}
 export interface RespuestaDeBusqueda {
+  readonly lista?: ListaDeRespuesta;
   readonly datos: readonly Resultado[];
   readonly pagina: number;
   readonly tamano: number;
@@ -187,6 +195,7 @@ export interface Ficha {
   readonly disponibilidad?: Disponibilidad;
   readonly precio?: number;
   readonly accion: 'vender' | 'cotizar';
+  readonly lista?: ListaDeRespuesta;
 }
 export interface ConsultaDeFicha {
   readonly configuracionId?: string | null;
@@ -280,9 +289,9 @@ export interface Vinculo {
   readonly id: string;
   readonly conceptoId: string;
   readonly parteReferenciaId: string;
-  /** Por confirmar: §5.1 no los nombra. Si el servidor los manda, la pantalla los muestra; si no, muestra el identificador. */
-  readonly concepto?: { readonly codigo: string; readonly nombre: string };
-  readonly parte?: { readonly numero: string; readonly descripcion: string | null };
+  /** Siempre vienen en la misma consulta (DEC-130, punto 5). */
+  readonly concepto: { readonly codigo: string; readonly nombre: string };
+  readonly parte: { readonly numero: string; readonly descripcion: string | null };
   readonly tipoOpcion: TipoOpcion;
   readonly activo: boolean;
   readonly version: number;
@@ -334,6 +343,8 @@ export interface VersionDeCatalogo {
   readonly hash: string;
   readonly totalFilas: number;
   readonly filasProcesadas: number;
+  /** De 0 a 100, en una carga en segundo plano (DEC-130, punto 7). */
+  readonly avance?: number;
   readonly filasConError: number;
   readonly resumen: Readonly<Record<string, ResumenDeSeccion>>;
   readonly errores: readonly ErrorDeFilaDePaquete[];

@@ -171,7 +171,7 @@ export class ResultadosDePartes {
       : []),
     {
       clave: 'existencia',
-      encabezado: 'Existencia',
+      encabezado: 'Disponible',
       tipo: 'cifra',
       peso: 2,
       plantilla: this.celdaExistencia(),

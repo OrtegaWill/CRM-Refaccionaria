@@ -11,6 +11,7 @@ import type {
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { describirVehiculo } from './comun-aut';
 import { DatosDeFicha, FichaDeParte } from './ficha-parte';
 import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
@@ -267,6 +268,14 @@ export class NavegacionPorVehiculo {
   private numeroTipos = 0;
   private numeroPartes = 0;
 
+  constructor() {
+    // Lo que se navegó no pasa a la siguiente persona de la sesión.
+    capturaDeLaSesion(
+      () => false,
+      () => this.cambiarVehiculo(),
+    );
+  }
+
   protected elegirVehiculo(v: VehiculoElegido): void {
     this.vehiculo.set(v);
     this.reiniciarPartes();
@@ -402,6 +411,7 @@ export class NavegacionPorVehiculo {
         conceptoId,
         configuracionId: this.vehiculo()?.configuracionId ?? null,
         listaPrecioId: null,
+        vehiculo: this.vehiculo() ? describirVehiculo(this.vehiculo() as VehiculoElegido) : null,
       },
       ancho: 'amplio',
     });

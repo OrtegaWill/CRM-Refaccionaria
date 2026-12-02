@@ -31,7 +31,7 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
     expect(t).toContain('PRUEBA-0001');
     expect(t).toContain('ALT-0001');
     expect(t).toContain('Pieza de prueba verificar');
-    expect(t).toContain('Hay 5');
+    expect(t).toContain('Disponible: 5');
     expect(t).toContain('123.45');
     expect(t).toContain('Se puede vender');
     expect(t).toContain('Delantera');
@@ -121,5 +121,83 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
     const m = await abrir(null, {}, 500);
     expect(capa().querySelector('[data-error]')).not.toBeNull();
     expect(m.texto()).toContain('Reintentar');
+  });
+
+  it('criterio 3: una alternativa o sustituto sin existencia que trae precio no lo muestra', async () => {
+    const m = await abrir(
+      {
+        ...FICHA_A,
+        lista: { id: 'l-1', nombre: 'Lista de prueba', moneda: 'MXN', impuestoIncluido: true },
+        alternativas: [
+          {
+            conceptoId: 'k-7',
+            codigo: 'COD-Z7',
+            nombre: 'Alternativa sin existencia',
+            relacion: 'sustituye',
+            tipoOpcion: 'generica',
+            existencia: 0,
+            precio: 4321.5,
+          },
+          {
+            conceptoId: 'k-8',
+            codigo: 'COD-Y8',
+            nombre: 'Alternativa sin dato de existencia',
+            relacion: 'equivalente',
+            tipoOpcion: 'equivalente',
+            precio: 8765.4,
+          },
+        ],
+      },
+      { listaPrecioId: 'l-1' },
+    );
+    expect(m.texto()).toContain('COD-Z7');
+    expect(m.texto()).not.toContain('4,321');
+    expect(m.texto()).not.toContain('4321');
+    expect(m.texto()).not.toContain('8,765');
+    expect(m.texto()).toContain('Sin existencia disponible');
+  });
+
+  it.each([
+    [true, 'con impuesto incluido'],
+    [false, 'sin impuesto incluido'],
+  ])(
+    'DEC-130: dice con qué lista están los precios (impuestoIncluido %s)',
+    async (incluido, texto) => {
+      await abrir(
+        {
+          ...FICHA_A,
+          lista: {
+            id: 'l-1',
+            nombre: 'Lista de prueba',
+            moneda: 'MXN',
+            impuestoIncluido: incluido,
+          },
+        },
+        { listaPrecioId: 'l-1' },
+      );
+      expect(capa().querySelector('[data-lista]')?.textContent).toContain(
+        `«Lista de prueba» (MXN), ${texto}`,
+      );
+    },
+  );
+
+  it('la ficha nombra el vehículo contra el que evaluó la compatibilidad', async () => {
+    const m = await abrir(
+      { ...FICHA_A, compatibilidad: { estado: 'aplica' } },
+      {
+        configuracionId: 'cf-1',
+        vehiculo: 'Marca de prueba Modelo de prueba 2020 · motor Motor de prueba 1.0',
+      },
+    );
+    expect(capa().querySelector('[data-vehiculo-evaluado]')?.textContent).toContain(
+      'Marca de prueba Modelo de prueba 2020',
+    );
+    expect(m.texto()).toContain('Aplica');
+  });
+
+  it('una compatibilidad desconocida dice «Sin dato» y no se presenta como compatible', async () => {
+    await abrir({ ...FICHA_A, compatibilidad: { estado: 'raro' } }, { configuracionId: 'cf-1' });
+    expect(capa().querySelector('[data-compat]')?.textContent).toContain('Sin dato');
+    expect(capa().querySelector('[data-compat]')?.textContent).not.toContain('Aplica');
   });
 });

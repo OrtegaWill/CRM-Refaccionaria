@@ -110,4 +110,52 @@ describe('Pasos del vehículo (IT-032; SPEC-AUT-001 §5.1, BR-AUT-002)', () => {
     ).map((o) => o.textContent?.trim());
     expect(opciones).toEqual(['Modelo de la dos']);
   });
+
+  it('DEC-130: con más de 200 configuraciones del modelo se piden todas las páginas y no se pierden años', async () => {
+    const m = await montar();
+    await elegirOpcion(() => asentar(m.f), m.el, 'Marca', 'Marca uno');
+    peticion(m.ctl, 'vehiculos/modelos').flush(
+      pagina([{ id: 'mo-1', marcaId: 'm-1', nombre: 'Modelo uno', origen: 'empresa' }], 200),
+    );
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Modelo', 'Modelo uno');
+    const lote = (desde: number, n: number) =>
+      Array.from({ length: n }, (_, i) => ({
+        ...CONFIG_A,
+        id: `c-${desde + i}`,
+        anio: 1990 + Math.floor((desde + i) / 10),
+      }));
+    peticion(m.ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', pagina: '1' }).flush({
+      datos: lote(0, 200),
+      pagina: 1,
+      tamano: 200,
+      total: 450,
+    });
+    await asentar(m.f);
+    peticion(m.ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', pagina: '2' }).flush({
+      datos: lote(200, 200),
+      pagina: 2,
+      tamano: 200,
+      total: 450,
+    });
+    await asentar(m.f);
+    peticion(m.ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', pagina: '3' }).flush({
+      datos: lote(400, 50),
+      pagina: 3,
+      tamano: 200,
+      total: 450,
+    });
+    await asentar(m.f);
+    // El año más alto solo está en la tercera página (1990 + 44 = 2034).
+    const combo = Array.from(m.el.querySelectorAll('ui-selector')).find((s) =>
+      (s.textContent ?? '').includes('Año'),
+    ) as HTMLElement;
+    (combo.querySelector('[role="combobox"]') as HTMLElement).click();
+    await asentar(m.f);
+    const anios = Array.from(
+      document.querySelectorAll('.cdk-overlay-container [role="option"]'),
+    ).map((o) => o.textContent?.trim());
+    expect(anios).toContain('2034');
+    expect(anios).toContain('1990');
+  });
 });

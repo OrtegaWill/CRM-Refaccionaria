@@ -103,8 +103,8 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
         @if (resultado(); as r) {
           @if (r.estado === 'cargando') {
             <ui-aviso tono="informacion" titulo="Cargando en segundo plano" data-procesando>
-              Avance: {{ r.filasProcesadas }} de {{ r.totalFilas }} filas. Puedes quedarte en esta
-              pantalla; se actualiza sola.
+              Avance: {{ r.avance ?? 0 }} % ({{ r.filasProcesadas }} de {{ r.totalFilas }} filas).
+              Puedes quedarte en esta pantalla; se actualiza sola.
             </ui-aviso>
           } @else {
             <ui-aviso
@@ -204,6 +204,8 @@ export class Versiones {
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly intervalo = inject(INTERVALO_AVANCE_MS);
   private readonly intentoCarga = new IntentoLogico();
+  private readonly intentoActivar = new IntentoLogico();
+  protected readonly activando = signal(false);
 
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_AUT.importar),
@@ -342,14 +344,20 @@ export class Versiones {
       textoConfirmar: 'Activar',
     });
     if (!si) return;
+    if (this.activando()) return;
     this.error.set(null);
     this.detalle2.set([]);
-    const cuerpo = { version: v.version };
-    const r = await new IntentoLogico().ejecutar(cuerpo, (k) =>
+    this.activando.set(true);
+    // El intento se conserva: un reintento tras un corte o un 409 `en_proceso` usa la misma clave y el mismo cuerpo.
+    const cuerpo = { id: v.id, version: v.version };
+    const r = await this.intentoActivar.ejecutar(cuerpo, (k) =>
       this.api.activarVersion(v.id, v.version, k),
     );
+    this.activando.set(false);
     if (!r.ok) {
       this.error.set(r.error);
+      // Un 409 dice que la versión ya cambió de estado: se vuelve a leer la lista para no operar sobre lo viejo.
+      if (r.error.clase === 'conflicto') this.revision.update((n) => n + 1);
       return;
     }
     this.notificaciones.mostrar(`Versión ${v.numero} activada`);

@@ -17,6 +17,7 @@ const VINCULO = {
   id: 'vi-1',
   conceptoId: 'k-1',
   parteReferenciaId: 'p-1',
+  concepto: { codigo: 'COD-A1', nombre: 'Pieza de prueba aplica' },
   parte: { numero: 'PRUEBA-0001', descripcion: 'Parte de prueba' },
   tipoOpcion: 'original',
   activo: true,

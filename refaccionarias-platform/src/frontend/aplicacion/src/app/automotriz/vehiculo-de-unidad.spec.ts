@@ -192,4 +192,14 @@ describe('Vehículo de la unidad (IT-032; SPEC-AUT-001 §5.1, FR-AUT-011 y 012)'
     await abrirPanel(m, CON_DATOS);
     expect(await violacionesAxe(capa())).toEqual([]);
   });
+
+  it('si cambia la persona de la sesión, el panel se cierra y no queda nada capturado', async () => {
+    const m = await montar(true);
+    await abrirPanel(m, CON_DATOS);
+    escribir(campoPorEtiqueta(capa(), 'Placa'), 'OTRA999');
+    const { SesionServicio } = await import('@nucleo');
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    await asentar(m.f);
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+  });
 });

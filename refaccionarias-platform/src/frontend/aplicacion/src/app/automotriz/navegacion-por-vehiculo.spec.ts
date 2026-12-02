@@ -204,4 +204,16 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     await asentar(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain('No tienes permiso');
   });
+
+  it('si cambia la persona de la sesión, el vehículo y las partes se borran', async () => {
+    const m = await montar();
+    peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1' }).flush(pagina([TIPO_LIBRE], 200));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-vehiculo]')).not.toBeNull();
+    const { SesionServicio } = await import('@nucleo');
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-vehiculo]')).toBeNull();
+    expect(m.el.textContent).not.toContain('Marca de prueba Modelo de prueba 2020');
+  });
 });

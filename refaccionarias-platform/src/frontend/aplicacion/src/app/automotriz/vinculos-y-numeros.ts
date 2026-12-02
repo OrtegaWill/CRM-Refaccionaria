@@ -85,11 +85,8 @@ const TAMANO = 200;
                 @for (v of vinculos(); track v.id) {
                   <tr data-vinculo>
                     <td>
-                      @if (v.parte; as p) {
-                        <code>{{ p.numero }}</code> {{ p.descripcion ?? '' }}
-                      } @else {
-                        {{ v.parteReferenciaId }}
-                      }
+                      <code>{{ v.parte.numero }}</code> {{ v.parte.descripcion ?? '' }}
+                      <span class="ayuda"> · {{ v.concepto.codigo }} {{ v.concepto.nombre }}</span>
                     </td>
                     <td>{{ opcion(v.tipoOpcion) }}</td>
                     <td>
@@ -103,9 +100,7 @@ const TAMANO = 200;
                         uiBoton
                         type="button"
                         variante="fantasma"
-                        [attr.aria-label]="
-                          'Editar la opción del vínculo ' + (v.parte?.numero ?? v.parteReferenciaId)
-                        "
+                        [attr.aria-label]="'Editar la opción del vínculo ' + v.parte.numero"
                         (click)="editarVinculo(v)"
                       >
                         Editar
@@ -116,9 +111,7 @@ const TAMANO = 200;
                         variante="fantasma"
                         data-alternar-vinculo
                         [attr.aria-label]="
-                          (v.activo ? 'Desactivar' : 'Activar') +
-                          ' el vínculo ' +
-                          (v.parte?.numero ?? v.parteReferenciaId)
+                          (v.activo ? 'Desactivar' : 'Activar') + ' el vínculo ' + v.parte.numero
                         "
                         (click)="alternarVinculo(v)"
                       >
@@ -141,7 +134,7 @@ const TAMANO = 200;
               } @else {
                 <p class="texto">
                   Opción del vínculo con
-                  {{ vinculoEnEdicion()?.parte?.numero ?? vinculoEnEdicion()?.parteReferenciaId }}
+                  {{ vinculoEnEdicion()?.parte?.numero }}
                 </p>
               }
               <ui-selector etiqueta="Opción" [opciones]="opciones" [(valor)]="tipoOpcion" />

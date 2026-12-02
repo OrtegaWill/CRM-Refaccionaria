@@ -363,4 +363,123 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     await asentar(m.f);
     expect(await violacionesAxe(capa())).toEqual([]);
   });
+
+  it('Enter con resultados VIEJOS (cambió la página) no abre la ficha vieja: espera a los nuevos', async () => {
+    const m = await montar();
+    await buscar(m, 'pieza', { ...respuestaDeBusqueda([RES_APLICA]), total: 120 });
+    boton(m.el, 'Siguiente')?.click();
+    await asentar(m.f);
+    const pagina2 = peticion(m.ctl, 'busqueda', { q: 'pieza', pagina: '2' });
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(m.f);
+    // La ficha de la parte vieja no se abrió: ni petición ni panel.
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+    // Enter pidió de nuevo (la búsqueda vieja queda sin efecto) y abre el primero de la NUEVA respuesta.
+    const nueva = peticion(m.ctl, 'busqueda', { q: 'pieza', pagina: '1' });
+    nueva.flush({ ...respuestaDeBusqueda([RES_NUEVA]), total: 120 });
+    pagina2.flush({ ...respuestaDeBusqueda([RES_APLICA]), total: 120, pagina: 2 });
+    await asentar(m.f);
+    peticion(m.ctl, 'partes/k-5/ficha').flush(FICHA_A);
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+  });
+
+  it('Enter con resultados viejos (cambió el vehículo) no abre la ficha del vehículo anterior', async () => {
+    const m = await montar();
+    await buscar(m, 'pieza', respuestaDeBusqueda([RES_APLICA]));
+    await elegirVehiculoPorDialogo(m.f, m.ctl, m.el);
+    const conVehiculo = peticion(m.ctl, 'busqueda', { q: 'pieza', configuracionId: 'cf-1' });
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(m.f);
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    conVehiculo.flush(respuestaDeBusqueda([RES_VERIFICAR]));
+    await asentar(m.f);
+    const nueva = pendientes(m.ctl, 'busqueda');
+    nueva.forEach((q) => q.flush(respuestaDeBusqueda([RES_VERIFICAR])));
+    await asentar(m.f);
+    // Solo se abre una ficha, y es la de lo nuevo.
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    peticion(m.ctl, 'partes/k-2/ficha').flush(FICHA_A);
+  });
+
+  it('el lector: un código nuevo más Enter en milisegundos abre la parte nueva o ninguna, nunca la vieja', async () => {
+    const m = await montar();
+    m.campo.focus();
+    escribir(m.campo, 'CODIGO1');
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const primera = peticion(m.ctl, 'busqueda', { q: 'CODIGO1' });
+    escribir(m.campo, 'CODIGO2');
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const segunda = peticion(m.ctl, 'busqueda', { q: 'CODIGO2' });
+    // La respuesta del primer código llega tarde: no abre nada.
+    segunda.flush(respuestaDeBusqueda([RES_NUEVA]));
+    await asentar(m.f);
+    primera.flush(respuestaDeBusqueda([RES_APLICA]));
+    await asentar(m.f);
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    peticion(m.ctl, 'partes/k-5/ficha').flush(FICHA_A);
+  });
+
+  it('el lector con una respuesta vieja que llega ANTES de la nueva tampoco abre la ficha vieja', async () => {
+    const m = await montar();
+    escribir(m.campo, 'CODIGO1');
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const primera = peticion(m.ctl, 'busqueda', { q: 'CODIGO1' });
+    escribir(m.campo, 'CODIGO2');
+    m.campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    const segunda = peticion(m.ctl, 'busqueda', { q: 'CODIGO2' });
+    primera.flush(respuestaDeBusqueda([RES_APLICA]));
+    await asentar(m.f);
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    segunda.flush(respuestaDeBusqueda([]));
+    await asentar(m.f);
+    expect(pendientes(m.ctl, 'partes/k-1/ficha')).toEqual([]);
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+  });
+
+  it('DEC-130: con precios, dice la lista y si incluye impuesto; la columna se llama «Disponible»', async () => {
+    const m = await montar();
+    await buscar(
+      m,
+      'pieza',
+      respuestaDeBusqueda([RES_APLICA], {
+        lista: { id: 'l-1', nombre: 'Lista de prueba', moneda: 'MXN', impuestoIncluido: false },
+      }),
+    );
+    expect(m.el.querySelector('[data-lista]')?.textContent).toContain('sin impuesto incluido');
+    expect(m.el.textContent).toContain('Disponible');
+    expect(m.el.textContent).toContain('Disponible: 5');
+  });
+
+  it('una compatibilidad `sinVehiculo` con vehículo en contexto dice «Sin dato», nunca queda en blanco', async () => {
+    const m = await montar();
+    await elegirVehiculoPorDialogo(m.f, m.ctl, m.el);
+    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-1' }).flush(
+      respuestaDeBusqueda([RES_SIN_VEHICULO]),
+    );
+    await asentar(m.f);
+    const fila = Array.from(m.el.querySelectorAll('[role="row"]')).find((x) =>
+      x.textContent?.includes('COD-X6'),
+    );
+    expect(fila?.textContent).toContain('Sin dato');
+  });
+
+  it('la ficha abierta desde la búsqueda nombra el vehículo en contexto', async () => {
+    const m = await montar();
+    await elegirVehiculoPorDialogo(m.f, m.ctl, m.el);
+    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-1' }).flush(
+      respuestaDeBusqueda([RES_APLICA]),
+    );
+    await asentar(m.f);
+    boton(m.el, 'Ver la ficha de Pieza de prueba aplica')?.click();
+    await asentar(m.f);
+    peticion(m.ctl, 'partes/k-1/ficha', { configuracionId: 'cf-1' }).flush({
+      ...FICHA_A,
+      compatibilidad: { estado: 'aplica' },
+    });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-vehiculo-evaluado]')?.textContent).toContain(
+      'Marca de prueba Modelo de prueba 2020',
+    );
+  });
 });

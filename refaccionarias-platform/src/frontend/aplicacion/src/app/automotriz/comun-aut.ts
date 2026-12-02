@@ -21,7 +21,7 @@ export interface PresentacionDeCompatibilidad {
  * aplicación **sin revisar**; «sin aplicación» no está en la tabla de aplicaciones y no se presenta como compatible.
  * `sinVehiculo` no dice nada: sin vehículo en contexto no hay compatibilidad que afirmar.
  */
-export function presentarCompatibilidad(c: Compatibilidad): PresentacionDeCompatibilidad | null {
+export function presentarCompatibilidad(c: Compatibilidad): PresentacionDeCompatibilidad {
   switch (c) {
     case 'aplica':
       return {
@@ -42,7 +42,12 @@ export function presentarCompatibilidad(c: Compatibilidad): PresentacionDeCompat
         ayuda: 'No hay aplicación para este vehículo: no se presenta como compatible. Cotiza.',
       };
     default:
-      return null;
+      // `sinVehiculo` o un valor que no conocemos: nunca queda en blanco ni se presenta como compatible.
+      return {
+        texto: 'Sin dato',
+        tono: 'neutra',
+        ayuda: 'No hay dato de compatibilidad: elige un vehículo para evaluarla.',
+      };
   }
 }
 
@@ -87,10 +92,10 @@ export type AccionDeParte = 'vender' | 'cotizar';
 export const accionDeResultado = (r: Resultado | AlternativaDeFicha): AccionDeParte =>
   hayExistencia(r.existencia) ? 'vender' : 'cotizar';
 
-/** La existencia en palabras; vacía si el usuario no tiene permiso de verla (el campo no viene). */
+/** Lo disponible en palabras (DEC-130: `existencia` es existencia menos reservado); vacía si el usuario no tiene permiso de verla (el campo no viene). */
 export function textoDeExistencia(n: number | undefined): string {
   if (n === undefined || n === null) return '';
-  return n > 0 ? `Hay ${n}` : 'Sin existencia';
+  return n > 0 ? `Disponible: ${n}` : 'Sin existencia disponible';
 }
 
 /**
@@ -111,3 +116,12 @@ const IMPORTE = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'M
 
 /** Un precio que dijo el servidor, en pesos. Solo se da formato: aquí no se suma ni se calcula nada. */
 export const importe = (n: number): string => IMPORTE.format(n);
+
+/** Dice con qué lista están los precios y si incluyen impuesto (DEC-130, punto 2). Vacío si el servidor no mandó la lista. */
+export function textoDeLista(
+  l: { nombre: string; moneda: string; impuestoIncluido: boolean } | undefined,
+): string {
+  return l
+    ? `Precios de la lista «${l.nombre}» (${l.moneda}), ${l.impuestoIncluido ? 'con impuesto incluido' : 'sin impuesto incluido'}.`
+    : '';
+}

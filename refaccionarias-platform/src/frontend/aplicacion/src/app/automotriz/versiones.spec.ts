@@ -121,6 +121,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
         id: 'v-9',
         numero: 5,
         estado: 'cargando',
+        avance: 40,
         filasProcesadas: 100,
         totalFilas: 9000,
       },
@@ -130,6 +131,7 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     peticion(m.ctl, 'versiones').flush(pagina([]));
     await asentar(m.f);
     expect(m.el.querySelector('[data-procesando]')).not.toBeNull();
+    expect(m.el.querySelector('[data-procesando]')?.textContent).toContain('Avance: 40 %');
     await new Promise((r) => setTimeout(r, 30));
     peticion(m.ctl, 'versiones/v-9').flush({
       ...VERSION_A,
@@ -232,5 +234,80 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     expect(capa().textContent).toContain('Falta la columna parte');
     expect(capa().textContent).toContain('Página 1 de 2');
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  async function confirmarActivar(m: Awaited<ReturnType<typeof montar>>) {
+    boton(m.el, 'Activar la versión 3')?.click();
+    await asentar(m.f);
+    boton(capa(), 'Activar')?.click();
+    await asentar(m.f);
+  }
+
+  it('activar con un 409 relee la lista: no se opera sobre lo viejo', async () => {
+    const m = await montar();
+    await confirmarActivar(m);
+    m.ctl
+      .expectOne(`${AUT}/versiones/v-1/activar`)
+      .flush(
+        { codigo: 'aut.version.transicion_invalida' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('no es válida en el estado actual');
+    peticion(m.ctl, 'versiones', { pagina: '1', tamano: '50' }).flush(
+      pagina([{ ...VERSION_A, estado: 'activa' }]),
+    );
+    await asentar(m.f);
+    expect(boton(m.el, 'Activar la versión 3')).toBeNull();
+  });
+
+  it('activar conserva su intento: tras un corte, el reintento usa la misma clave y el mismo cuerpo', async () => {
+    const m = await montar();
+    await confirmarActivar(m);
+    const primera = m.ctl.expectOne(`${AUT}/versiones/v-1/activar`);
+    const clave = primera.request.headers.get('Idempotency-Key');
+    primera.flush({}, { status: 500, statusText: 'Server Error' });
+    await asentar(m.f);
+    await confirmarActivar(m);
+    const segunda = m.ctl.expectOne(`${AUT}/versiones/v-1/activar`);
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe(clave);
+    expect(segunda.request.body).toEqual({ version: 4 });
+    segunda.flush({ ...VERSION_A, estado: 'activa' });
+    await asentar(m.f);
+    peticion(m.ctl, 'versiones').flush(pagina([]));
+  });
+
+  it('activar tiene guarda de «en curso»: un segundo clic mientras responde no envía otra vez', async () => {
+    const m = await montar();
+    await confirmarActivar(m);
+    const primera = m.ctl.expectOne(`${AUT}/versiones/v-1/activar`);
+    await confirmarActivar(m);
+    m.ctl.expectNone(`${AUT}/versiones/v-1/activar`);
+    primera.flush({ ...VERSION_A, estado: 'activa' });
+    await asentar(m.f);
+    peticion(m.ctl, 'versiones').flush(pagina([]));
+  });
+
+  it('descartar con un 409 se dice y relee la lista', async () => {
+    const m = await montar();
+    boton(m.el, 'Descartar la versión 3')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Motivo'), 'Archivo equivocado');
+    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${AUT}/versiones/v-1/descartar`)
+      .flush(
+        { codigo: 'aut.version.transicion_invalida' },
+        { status: 409, statusText: 'Conflict' },
+      );
+    await asentar(m.f);
+    peticion(m.ctl, 'versiones', { pagina: '1', tamano: '50' }).flush(
+      pagina([{ ...VERSION_A, estado: 'activa' }]),
+    );
+    await asentar(m.f);
+    expect(boton(m.el, 'Descartar la versión 3')).toBeNull();
   });
 });

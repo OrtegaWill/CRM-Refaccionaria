@@ -19,7 +19,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
 import { firstValueFrom } from 'rxjs';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
-import { describirVehiculo } from './comun-aut';
+import { describirVehiculo, textoDeLista } from './comun-aut';
 import { DialogoDeVehiculo } from './dialogo-de-vehiculo';
 import { DatosDeFicha, FichaDeParte } from './ficha-parte';
 import { VehiculoElegido } from './pasos-de-vehiculo';
@@ -224,6 +224,9 @@ interface Criterio {
             (abrirConcepto)="abrirFicha($event)"
             (actualizar)="repetir()"
           />
+          @if (puedePrecio() && textoLista(respuesta()?.lista); as l) {
+            <p class="ayuda" data-lista>{{ l }}</p>
+          }
           <app-pie-paginacion
             [pagina]="pagina()"
             [total]="total()"
@@ -249,6 +252,7 @@ export class BusquedaMostrador {
 
   protected readonly tamano = TAMANO_DE_BUSQUEDA;
   protected readonly describir = (v: VehiculoElegido) => describirVehiculo(v);
+  protected readonly textoLista = textoDeLista;
 
   protected readonly puedeVer = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_AUT.consultar),
@@ -442,6 +446,7 @@ export class BusquedaMostrador {
       conceptoId,
       configuracionId: this.vehiculo()?.configuracionId ?? null,
       listaPrecioId: this.puedePrecio() ? this.lista() : null,
+      vehiculo: this.vehiculo() ? describirVehiculo(this.vehiculo() as VehiculoElegido) : null,
     };
     this.superposicion.abrirPanel<void, DatosDeFicha>(FichaDeParte, {
       titulo: 'Ficha de la parte',

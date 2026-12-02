@@ -13,6 +13,7 @@ import {
   precioVisible,
   presentarCompatibilidad,
   textoDeExistencia,
+  textoDeLista,
 } from './comun-aut';
 
 export interface DatosDeFicha {
@@ -21,6 +22,8 @@ export interface DatosDeFicha {
   readonly configuracionId: string | null;
   /** Solo con permiso de precios y una lista elegida. */
   readonly listaPrecioId: string | null;
+  /** El vehículo evaluado, en palabras: la ficha lo nombra para que se sepa contra cuál se evaluó. */
+  readonly vehiculo?: string | null;
 }
 
 const TAMANO_APLICACIONES = 20;
@@ -65,7 +68,7 @@ const TAMANO_APLICACIONES = 20;
             Esta pieza fue reemplazada por
             {{ s.codigo ? s.codigo + (s.nombre ? ' · ' + s.nombre : '') : 'otra pieza' }}.
             @if (hayExistencia(f.disponibilidad?.existencia)) {
-              Todavía hay existencia de esta.
+              Todavía hay disponible de esta.
             }
             <button uiBoton type="button" data-ver-sustituto (click)="irA(s.conceptoId)">
               Ver la ficha del sustituto
@@ -76,6 +79,9 @@ const TAMANO_APLICACIONES = 20;
         @if (f.compatibilidad; as c) {
           <section class="seccion" aria-labelledby="ficha-compat">
             <h3 id="ficha-compat">Compatibilidad con el vehículo</h3>
+            @if (datos.vehiculo; as v) {
+              <p class="texto" data-vehiculo-evaluado>Vehículo evaluado: {{ v }}</p>
+            }
             @if (presentar(c.estado); as p) {
               <p class="texto" data-compat>
                 <ui-insignia [tono]="p.tono" [texto]="p.texto" />
@@ -89,7 +95,7 @@ const TAMANO_APLICACIONES = 20;
         }
 
         <section class="seccion" aria-labelledby="ficha-disp">
-          <h3 id="ficha-disp">Existencia y precio</h3>
+          <h3 id="ficha-disp">Disponible y precio</h3>
           @if (f.disponibilidad; as d) {
             <p class="texto" data-disponibilidad>
               @switch (d.estado) {
@@ -107,6 +113,9 @@ const TAMANO_APLICACIONES = 20;
           }
           @if (precio(f); as p) {
             <p class="texto" data-precio>Precio: {{ dinero(p) }}</p>
+            @if (textoLista(f.lista); as l) {
+              <p class="ayuda" data-lista>{{ l }}</p>
+            }
           }
           @if (f.accion === 'vender') {
             <p class="texto" data-accion>
@@ -180,7 +189,7 @@ const TAMANO_APLICACIONES = 20;
                   <th scope="col">Pieza</th>
                   <th scope="col">Relación</th>
                   <th scope="col">Opción</th>
-                  <th scope="col" class="cifra">Existencia</th>
+                  <th scope="col" class="cifra">Disponible</th>
                   @if (conPrecio) {
                     <th scope="col" class="cifra">Precio</th>
                   }
@@ -216,6 +225,9 @@ const TAMANO_APLICACIONES = 20;
                 }
               </tbody>
             </table>
+            @if (conPrecio && textoLista(f.lista); as l) {
+              <p class="ayuda" data-lista-alternativas>{{ l }}</p>
+            }
           }
         </section>
 
@@ -271,7 +283,7 @@ const TAMANO_APLICACIONES = 20;
 })
 export class FichaDeParte {
   private readonly api = inject(AutomotrizServicio);
-  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFicha;
+  protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFicha;
 
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -287,6 +299,7 @@ export class FichaDeParte {
   protected readonly etiqueta = etiquetaDeValor;
   protected readonly presentar = presentarCompatibilidad;
   protected readonly texto = textoDeExistencia;
+  protected readonly textoLista = textoDeLista;
   protected readonly precio = precioDeFicha;
   protected readonly precioDe = precioVisible;
   protected readonly hayExistencia = hayExistencia;
