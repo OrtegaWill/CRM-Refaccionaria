@@ -150,7 +150,7 @@ Propuesta para discutir en DP-02. "Sí" significa necesario para validar el fluj
 
 ## 9. Preguntas al negocio
 
-1. ¿Juquilita opera hoy un taller? ¿Cuántas bahías y cuántos mecánicos? ¿Qué unidades atiende (tractocamión, remolque, camioneta, maquinaria)?
+1. ¿El cliente opera hoy un taller? ¿Cuántas bahías y cuántos mecánicos? ¿Qué unidades atiende (tractocamión, remolque, camioneta, maquinaria)?
 2. ¿Cómo autoriza hoy el cliente un trabajo: en persona, por teléfono, por WhatsApp? ¿Se firma algo?
 3. ¿Las refacciones del taller salen del mismo almacén que el mostrador o hay un almacén de taller?
 4. ¿Se cobra el diagnóstico cuando el cliente no autoriza la reparación?

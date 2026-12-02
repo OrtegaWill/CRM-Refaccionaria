@@ -201,9 +201,9 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 2. Al llegar un catálogo nuevo, ¿lo que ya se revisó y no cambió conserva su revisión? (Sí, para no revisar todo otra vez; BR-AUT-005, BR-AUT-007.)
 3. En la búsqueda, ¿va primero lo que hay en existencia o la mejor calidad (original, equivalente, genérica)? (Primero lo que hay y, dentro de eso, original, equivalente, genérica; el mostrador vende lo que tiene, DEC-044.)
 4. Una pieza reemplazada por otra, con existencia de la vieja, ¿se vende la vieja o se ofrece primero la nueva? (Se muestran las dos, la vieja primero mientras haya existencia, con el aviso «reemplazada por»; BR-AUT-004.)
-5. ¿Cómo se identifica el vehículo de un muelle o de un tractocamión: marca, modelo, año y motor, o hacen falta ejes, tipo de suspensión u otros datos? ¿Qué piezas cambian según el motor? (E1 con marca, modelo, año y motor; que Eliseo dé diez ejemplos reales; DP-08, §12.1.)
-6. ¿Qué marcas de parte llevan ceros que no cuentan en el número? (Ninguna al arranque, hasta que Eliseo las dicte: quitar ceros sin saber puede juntar dos piezas distintas; §12.2, BR-AUT-003.)
-7. ¿Cómo les dicen en el mostrador a las piezas (muelle, hoja, ballesta, resorte…)? (Eliseo dicta los términos que más usan; la semilla queda vacía; FR-AUT-008.)
+5. ¿Cómo se identifica el vehículo de un muelle o de un tractocamión: marca, modelo, año y motor, o hacen falta ejes, tipo de suspensión u otros datos? ¿Qué piezas cambian según el motor? (E1 con marca, modelo, año y motor; que el representante del cliente dé diez ejemplos reales; DP-08, §12.1.)
+6. ¿Qué marcas de parte llevan ceros que no cuentan en el número? (Ninguna al arranque, hasta que el representante del cliente las dicte: quitar ceros sin saber puede juntar dos piezas distintas; §12.2, BR-AUT-003.)
+7. ¿Cómo les dicen en el mostrador a las piezas (muelle, hoja, ballesta, resorte…)? (el representante del cliente dicta los términos que más usan; la semilla queda vacía; FR-AUT-008.)
 8. Al registrar la unidad de un cliente, ¿la placa o el número de serie son obligatorios? (Ninguno: el mostrador atiende a quien no trae el dato; FR-AUT-011, FR-AUT-012.)
 
 ## 6. Flujos
@@ -270,6 +270,6 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 3. En la búsqueda va primero lo que hay en existencia; después, original, equivalente y genérica.
 4. De una pieza reemplazada de la que queda existencia se muestran las dos; la vieja primero, con aviso.
 5. La placa y el número de serie no son obligatorios al registrar una unidad.
-6. Datos de Eliseo, que no se inventan: 10 ejemplos reales de vehículos pesados y qué piezas cambian por motor; marcas cuyos ceros no cuentan; nombres de mostrador de las piezas.
+6. Datos del representante del cliente, que no se inventan: 10 ejemplos reales de vehículos pesados y qué piezas cambian por motor; marcas cuyos ceros no cuentan; nombres de mostrador de las piezas.
 
 **Resueltas (DEC-127, Ortega, 2026-12-02):** las recomendaciones de las reglas de negocio quedan aceptadas. Los datos que debe dar el cliente siguen pendientes y se programan como parámetros, sin valores inventados.

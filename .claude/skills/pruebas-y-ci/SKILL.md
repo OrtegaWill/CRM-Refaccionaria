@@ -47,6 +47,7 @@ Desde `refaccionarias-platform/src/frontend`:
 | Cientos de fallas con «Unable to cast Guid to Byte[]» | Algo abrió la base sin `GuidFormat=Binary16` y fijó el formato para todo el proceso (L18, L21). Busca un anfitrión de prueba sin cadena de conexión |
 | Una clase sola pasa y la batería falla | Estado compartido en el proceso |
 | Falla solo en Windows | Zonas IANA sin ICU, excepciones de criptografía distintas (`PlatformNotSupportedException`), rutas con `\\`, `.ps1` sin BOM |
+| Falla sin que cambie el código, y siempre desde cierta hora | Una prueba mezcla el reloj fijo del escenario con el real (L25): todo anfitrión o comando usa el mismo `IReloj` |
 | Prueba aleatoria que falla a veces | El dato generado puede chocar con el esperado: usa valores fuera del alfabeto |
 | El workflow falla sin ningún job | Error de esquema: valida con actionlint antes de subir (L15) |
 | gitleaks marca una llave de prueba | Las llaves se generan al correr, nunca literales. Está en la historia aunque la borres |

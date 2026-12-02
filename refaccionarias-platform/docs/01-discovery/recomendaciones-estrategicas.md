@@ -35,7 +35,7 @@ Regla para decidir si algo va al núcleo: solo si al menos dos módulos lo usan 
 | 9 | Introducir un nivel de organización por encima de la empresa | Permite grupos con varias razones sociales y la venta a más clientes | DP-07 |
 | 10 | Fijar la profundidad del CRM por entregas | Sin esa decisión se queda en una pantalla de notas | DP-09 |
 | 11 | Recuperar compras, cuentas por pagar, tesorería y pedidos de D-01 | D-02 los dejó sin módulo sin descartarlos | C-15, R-32 |
-| 12 | Validar el modelo vehicular y el flujo de taller contra la operación real de Juquilita | El cliente es de suspensión y vehículo pesado, no de autos ligeros | DP-08, R-33 |
+| 12 | Validar el modelo vehicular y el flujo de taller contra la operación real del cliente | El cliente es de suspensión y vehículo pesado, no de autos ligeros | DP-08, R-33 |
 | 13 | Mantener el registro de decisiones como única fuente y dejar de anotar decisiones dentro de los documentos de requisitos | Hoy hay decisiones sin fecha ni autor | R-06 |
 | 14 | Conservar la estrategia de 4 agentes para la construcción, alimentada por especificaciones aprobadas | El método es bueno; le falta la entrada formal que da el SDD | DP-32 |
 | 15 | Limpiar el repositorio y guardar el prompt maestro como documento de gobierno | Trazabilidad | DP-33 |

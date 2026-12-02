@@ -1,6 +1,6 @@
 # Plataforma Empresarial Modular ERP + CRM
 
-Primer escenario de implementación: **refaccionaria con taller automotriz** (cliente de validación: Muelles y Tracto-Refacciones Juquilita).
+Primer escenario de implementación: **refaccionaria con taller automotriz** (cliente de validación: refaccionaria de vehículo pesado).
 
 Este directorio contiene el expediente de ingeniería del producto (las cinco fases, de descubrimiento a especificaciones) y, desde el 2026-11-30, el código que se construye a partir de él. **Nada se programa sin especificación aprobada.** El estado de la construcción está en `../docs/estado.md`.
 
