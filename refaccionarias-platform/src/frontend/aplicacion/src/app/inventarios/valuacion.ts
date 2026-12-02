@@ -1,0 +1,159 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { InventariosServicio } from '@nucleo/inventarios';
+import type { RenglonDeValuacion } from '@nucleo/inventarios';
+import { Boton, Campo, Insignia } from '@ui';
+import { ColumnaTabla } from '@ui/pesados';
+import { AlmacenesDeInv } from './almacenes.servicio';
+import { cantidad, concepto, costoUnitario, esFecha, hoy, importe } from './comun-inv';
+import { ListaInv } from './lista-inv';
+import { PERMISOS_INV } from './permisos';
+import { SelectorAlmacen } from './selector-almacen';
+
+/**
+ * Valuación del inventario a una fecha (IT-030; SPEC-INV-001 §5.1, FR-INV-007). Costos e importes **solo con
+ * `cat.costo.consultar`**: sin él no se pide ni se muestra nada. El costo promedio es por producto y sucursal (SC-013) y
+ * viaja con cuatro decimales; los importes, con dos. La fecha es obligatoria y no puede ser futura. Una existencia
+ * negativa se valúa y se señala.
+ */
+@Component({
+  selector: 'app-valuacion',
+  imports: [Boton, Campo, Insignia, ListaInv, SelectorAlmacen],
+  template: `
+    <app-lista-inv
+      titulo="Valuación"
+      etiquetaTabla="Valuación"
+      [columnas]="columnas()"
+      [claveFila]="claveFila"
+      [consulta]="consulta"
+      [puedeVer]="puedeVer()"
+      [sinPermiso]="sinPermiso()"
+      tituloSinPermiso="No tienes permiso para consultar costos"
+      [revision]="revision()"
+      [habilitada]="fechaAplicada() !== null"
+      mensajeSinFiltro="Escribe una fecha válida (AAAA-MM-DD) que no sea futura y pulsa «Consultar»."
+      tituloVacio="No hay existencias que valuar a esa fecha"
+      elementos="renglones"
+    >
+      <form
+        filtros
+        class="herramientas"
+        novalidate
+        (submit)="consultar($event)"
+        aria-label="Filtros de la valuación"
+      >
+        <ui-campo etiqueta="Fecha (AAAA-MM-DD)" [(valor)]="fecha" [error]="errorFecha()" />
+        <app-selector-almacen
+          etiqueta="Almacén"
+          marcador="Todos los almacenes"
+          [conTodos]="true"
+          [(valor)]="almacen"
+        />
+        <button uiBoton type="submit" variante="primario" data-consultar>Consultar</button>
+      </form>
+      @if (total() !== null) {
+        <p class="texto" data-valor-total>
+          Valor total al {{ fechaAplicada() }}: <strong>{{ importe(total(), moneda()) }}</strong>
+        </p>
+      }
+    </app-lista-inv>
+    <ng-template #celdaConcepto let-r>
+      {{ nombre(r) }}
+      @if (r.negativa) {
+        <ui-insignia tono="peligro" texto="Existencia negativa" />
+      }
+    </ng-template>
+    <ng-template #celdaAlmacen let-r>{{ almacenes.nombre(r.almacenId) }}</ng-template>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Valuacion {
+  private readonly api = inject(InventariosServicio);
+  private readonly sesion = inject(SesionServicio);
+  protected readonly almacenes = inject(AlmacenesDeInv);
+
+  /** Sin `cat.costo.consultar` la pantalla no consulta nada. */
+  protected readonly puedeVer = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_INV.costo),
+  );
+  protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
+
+  protected readonly fecha = signal(hoy());
+  protected readonly almacen = signal<string | null>('');
+  protected readonly errorFecha = signal<string | null>(null);
+  /** La fecha ya validada con la que se consulta; `null` mientras no hay una válida. */
+  protected readonly fechaAplicada = signal<string | null>(hoy());
+  private readonly almacenAplicado = signal('');
+  protected readonly revision = computed(() => `${this.fechaAplicada()}|${this.almacenAplicado()}`);
+  protected readonly total = signal<number | null>(null);
+  protected readonly moneda = signal('MXN');
+  protected importe = importe;
+  protected nombre = concepto;
+
+  private readonly celdaConcepto =
+    viewChild<TemplateRef<{ $implicit: RenglonDeValuacion }>>('celdaConcepto');
+  private readonly celdaAlmacen =
+    viewChild<TemplateRef<{ $implicit: RenglonDeValuacion }>>('celdaAlmacen');
+  protected readonly columnas = computed<ColumnaTabla<RenglonDeValuacion>[]>(() => [
+    { clave: 'concepto', encabezado: 'Producto', peso: 3, plantilla: this.celdaConcepto() },
+    { clave: 'almacen', encabezado: 'Almacén', peso: 2, plantilla: this.celdaAlmacen() },
+    {
+      clave: 'existencia',
+      encabezado: 'Existencia',
+      tipo: 'cifra',
+      valor: (r) => cantidad(r.existencia),
+    },
+    {
+      clave: 'costoPromedio',
+      encabezado: 'Costo promedio',
+      tipo: 'cifra',
+      valor: (r) => costoUnitario(r.costoPromedio),
+    },
+    {
+      clave: 'valor',
+      encabezado: 'Valor',
+      tipo: 'cifra',
+      valor: (r) => importe(r.valor, this.moneda()),
+    },
+  ]);
+  protected readonly claveFila = (r: RenglonDeValuacion) => `${r.conceptoId}|${r.almacenId}`;
+  protected readonly consulta = async (p: { pagina: number; tamano: number }) => {
+    const r = await this.api.obtenerValuacion({
+      ...p,
+      fecha: this.fechaAplicada() as string,
+      almacenId: this.almacenAplicado() || null,
+    });
+    if (r.ok) {
+      this.total.set(r.valor.valorTotal);
+      this.moneda.set(r.valor.moneda);
+    } else this.total.set(null);
+    return r;
+  };
+
+  protected consultar(evento: Event): void {
+    evento.preventDefault();
+    const f = this.fecha().trim();
+    if (!esFecha(f)) {
+      this.errorFecha.set('Escribe una fecha real como 2026-12-01.');
+      this.fechaAplicada.set(null);
+      return;
+    }
+    if (f > hoy()) {
+      this.errorFecha.set('La fecha no puede ser futura.');
+      this.fechaAplicada.set(null);
+      return;
+    }
+    this.errorFecha.set(null);
+    this.almacenAplicado.set(this.almacen() ?? '');
+    this.fechaAplicada.set(f);
+  }
+}

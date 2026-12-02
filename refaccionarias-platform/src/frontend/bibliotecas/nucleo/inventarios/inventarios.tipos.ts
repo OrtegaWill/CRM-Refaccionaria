@@ -167,6 +167,9 @@ export type EstadoDeReserva = 'activa' | 'consumida' | 'liberada';
 export interface Reserva {
   readonly id: string;
   readonly conceptoId: string;
+  /** El contrato no los lista; si el servidor los manda, la pantalla los muestra (ver «Contrato por confirmar»). */
+  readonly codigo?: string;
+  readonly nombre?: string;
   readonly almacenId: string;
   readonly cantidad: number;
   readonly cantidadConsumida: number;
@@ -196,6 +199,8 @@ export type EstadoDeNegativo = 'pendiente' | 'regularizado';
 export interface Negativo {
   readonly id: string;
   readonly conceptoId: string;
+  readonly codigo?: string;
+  readonly nombre?: string;
   readonly almacenId: string;
   readonly cantidad: number;
   readonly cantidadRegularizada: number;

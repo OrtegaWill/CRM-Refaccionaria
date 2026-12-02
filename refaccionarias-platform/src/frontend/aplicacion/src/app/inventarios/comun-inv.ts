@@ -31,9 +31,9 @@ export function persona(u: string | { readonly nombre: string } | null | undefin
   return typeof u === 'string' ? u : u.nombre;
 }
 
-/** `codigo · nombre` si el servidor los manda; si no, un texto que no inventa nada. */
-export function concepto(c: { codigo?: string; nombre?: string }): string {
-  return [c.codigo, c.nombre].filter(Boolean).join(' · ') || 'Concepto sin nombre';
+/** `codigo · nombre` si el servidor los manda; si no, el identificador del concepto: no se inventa ningún nombre. */
+export function concepto(c: { codigo?: string; nombre?: string; conceptoId?: string }): string {
+  return [c.codigo, c.nombre].filter(Boolean).join(' · ') || (c.conceptoId ?? '');
 }
 
 /** Un número no negativo con hasta cuatro decimales, como se captura una cantidad; `null` si no lo es. */
