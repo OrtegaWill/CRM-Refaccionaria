@@ -360,6 +360,17 @@ Respuesta 200 si cierra: estado `ListaParaEntrega` y `documentoVentaId`. Respues
 
 Los eventos tienen el mismo sobre y un cuerpo por tipo.
 
+**Reglas de todo evento** (DEC-139; SPEC-SYN-002 §7.3)
+- **En qué transacción:** siempre en la de la operación que produce el hecho, la abra quien la abra. El módulo lo publica en cuanto guardó sus filas; la operación los acumula y los escribe, en ese orden, justo antes de confirmar. Si la operación se revierte, no hay evento. Una repetición idempotente no publica nada.
+- **Un solo `operacionId`** para todos los eventos de la transacción. Lo pone la operación, no el módulo.
+- **Evento completo:** lleva todas las filas que el hecho insertó o cambió, con sus valores de copia. Quien lo recibe no consulta nada más.
+- **Cada fila nueva o versión nueva viaja en un evento, y solo en uno.** El cuerpo es la foto de la fila al publicarlo.
+- **Quién y desde dónde** van en el sobre (`usuarioId`, `dispositivoId`): equivalen a `creado_por` y `dispositivo_id`. `creadoEn` va en el cuerpo y es el valor guardado en la fila.
+- **Folios:** `folio` es el texto que se imprime; `folioSerie` y `folioNumero` son las columnas guardadas. `folioSerie` es el **prefijo asignado** (`FolioAsignado.Prefijo`, por ejemplo `S1V-`), no el tipo de documento (`ven.venta`): así el folio no cambia si después se edita la serie.
+- **Formatos:** importes con dos decimales, costos, precios y cantidades con cuatro, enumerados en camelCase, fechas y horas en tiempo universal, y las fechas sin hora (`vence`, `vigenteHasta`) como `AAAA-MM-DD`. Un dato opcional sin valor viaja en `null`, no se omite.
+- **El costo sí viaja** en el evento. El permiso `cat.costo.consultar` protege las respuestas HTTP, y ningún evento se expone por HTTP.
+- **Nunca** llevan contraseñas, tokens, llaves ni números de tarjeta.
+
 ```json
 {
   "id": "f00d…",
@@ -367,15 +378,16 @@ Los eventos tienen el mismo sobre y un cuerpo por tipo.
   "version": 1,
   "organizacionId": "…", "empresaId": "…", "sucursalId": "…",
   "dispositivoId": "…", "usuarioId": "…",
-  "ocurrio": "2026-12-15T10:32:07-06:00",
+  "operacionId": "…",
+  "ocurrio": "2026-12-15T16:32:07.123Z",
   "secuencia": 48213,
   "datos": { }
 }
 ```
 
-Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `com.compra.registrada`, `com.recepcion.registrada`, `com.devolucion.registrada`, `ven.cotizacion.creada|convertida|vencida|perdida`, `ven.documento.confirmado|cancelado|pagado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|devuelto`, `pos.turno.abierto|cerrado`, `pos.pago.registrado|devuelto`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
+Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.concepto.creado|actualizado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada`, `inv.producto_almacen.actualizado`, `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`, `ven.documento.confirmado|saldo_actualizado|pagado|cancelado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|regresado|devuelto`, `pos.caja.registrada|actualizada`, `pos.turno.abierto|cerrado|reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado|devuelto`, `fin.linea_credito.actualizada`, `fin.documento_cobrar.registrado`, `fin.aplicacion.registrada`, `fin.saldo_favor.movido`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `core.autorizacion.resuelta`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
 
-Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 y SPEC-COM-001. No tienen evento la cancelación, el cierre ni la corrección de una compra, ni la reapertura, los movimientos y los arqueos de caja (quedan en bitácora).
+Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 y SPEC-COM-001. No tienen evento la venta en espera, las reglas de descuento ni los productos por proveedor: los dos últimos son datos de la empresa, que con el central viajan como versión (SPEC-SYN-002 §5).
 
 ## 8. Reportes
 

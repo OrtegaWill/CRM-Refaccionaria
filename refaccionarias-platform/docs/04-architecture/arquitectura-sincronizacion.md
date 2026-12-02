@@ -44,7 +44,7 @@ sequenceDiagram
 
 Contenido de un evento: identificador global, tipo, versión del tipo, organización, empresa, sucursal, terminal, usuario, fecha y hora local, número de secuencia de la sucursal, y el cuerpo con los datos del hecho.
 
-En E1 el despachador está apagado y los eventos se acumulan. Para que la bandeja no crezca sin fin en instalaciones que nunca activen el central, un parámetro permite purgar eventos con más de N días.
+En E1 el despachador está apagado y los eventos se acumulan. La purga solo borra eventos ya enviados; lo no enviado se conserva siempre, también en instalaciones sin central (DEC-139).
 
 ## 4. Bandeja de entrada e idempotencia
 
