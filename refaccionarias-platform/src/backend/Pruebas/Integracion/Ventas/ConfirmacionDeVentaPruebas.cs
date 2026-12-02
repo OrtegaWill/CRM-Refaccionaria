@@ -85,7 +85,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
             l0.GetProperty("codigo").GetString(), l0.GetProperty("descripcion").GetString(), l0.GetProperty("unidad").GetProperty("clave").GetString(), l0.GetProperty("precioLista").GetDecimal(),
             l0.GetProperty("descuento").GetProperty("tipo").GetString(), l0.GetProperty("descuento").GetProperty("porcentaje").GetDecimal(), l0.GetProperty("descuento").GetProperty("monto").GetDecimal(),
             l0.GetProperty("precioAplicado").GetDecimal(), l0.GetProperty("costoUnitario").GetDecimal()));
-        Assert.Equal(24.3092m, l0.GetProperty("margen").GetDecimal()); // (47.562414 ÷ 3 − 12) ÷ (47.562414 ÷ 3)
+        Assert.Equal(24.31m, l0.GetProperty("margen").GetDecimal()); // (47.562414 ÷ 3 − 12) ÷ (47.562414 ÷ 3)
         var lista = await e.ObtenerAsync("/api/v1/ven/documentos?pendienteDeCobro=true", t.Admin);
         Assert.Equal(["S1V-000002", "S1V-000001"], lista.Cuerpo.GetProperty("datos").EnumerateArray().Select(x => x.GetProperty("folio").GetString()!));
         Assert.Equal(2, lista.Cuerpo.GetProperty("total").GetInt32());

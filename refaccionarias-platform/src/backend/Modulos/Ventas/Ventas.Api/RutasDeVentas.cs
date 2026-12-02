@@ -216,22 +216,36 @@ internal static class RutasDeVentas
     }
 }
 
-/// <summary>Reglas de descuento (SPEC-VEN-001 §6.1): alcance de empresa, con <c>cat.precio.administrar</c>. Se desactivan con <c>activa: false</c>; no hay <c>DELETE</c>.</summary>
+/// <summary>
+/// Reglas de descuento (SPEC-VEN-001 §6.1): alcance de empresa, con <c>cat.precio.administrar</c>. Ese permiso es de CAT y una ruta solo puede declarar permisos de su módulo:
+/// la ruta pide sesión y el permiso se comprueba aquí, en todas. Se desactivan con <c>activa: false</c>; no hay <c>DELETE</c>.
+/// </summary>
 internal static class RutasDeReglasDeDescuento
 {
+    private const string Administrar = PermisosDeCatalogo.PrecioAdministrar;
+
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
-        const string Administrar = PermisosDeCatalogo.PrecioAdministrar;
-        grupo.MapGet("/reglas-descuento", ListarAsync).ConPermiso(Administrar);
-        grupo.MapGet("/reglas-descuento/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarReglasDeDescuento caso, CancellationToken ct) =>
-            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Administrar);
-        grupo.MapPost("/reglas-descuento", CrearAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
-        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConPermiso(Administrar).Idempotente().WithMetadata(limite);
+        grupo.MapGet("/reglas-descuento", ListarAsync).ConSesion();
+        grupo.MapGet("/reglas-descuento/{id:guid}", ObtenerAsync).ConSesion();
+        grupo.MapPost("/reglas-descuento", CrearAsync).ConSesion().Idempotente().WithMetadata(limite);
+        grupo.MapPut("/reglas-descuento/{id:guid}", EditarAsync).ConSesion().Idempotente().WithMetadata(limite);
     }
 
-    private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, AdministrarReglasDeDescuento caso, CancellationToken ct)
+    private static IResult SinPermiso(HttpContext http) =>
+        RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, ErroresVentas.PermisoDenegado(Administrar));
+
+    private static async Task<IResult> ObtenerAsync(Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, AdministrarReglasDeDescuento caso, CancellationToken ct) =>
+        !await permisos.TieneAsync(Administrar, ct) ? SinPermiso(http) : RespuestasApi.Respuesta(http, await caso.ObtenerAsync(contexto.SesionRequerida, id, ct));
+
+    private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, IPermisos permisos, AdministrarReglasDeDescuento caso, CancellationToken ct)
     {
+        if (!await permisos.TieneAsync(Administrar, ct))
+        {
+            return SinPermiso(http);
+        }
+
         var tipo = ParametrosDeConsulta.Texto(http, "tipo");
         if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryBooleano(http, "activa", out var activa) || !ParametrosDeConsulta.TryGuid(http, "conceptoId", out var concepto)
             || !ParametrosDeConsulta.TryGuid(http, "categoriaId", out var categoria) || !ParametrosDeConsulta.TryFecha(http, "vigenteEn", out var vigenteEn)
@@ -243,8 +257,13 @@ internal static class RutasDeReglasDeDescuento
         return RespuestasApi.Json(await caso.ListarAsync(contexto.SesionRequerida, new FiltroDeReglas(tipo, activa, concepto, categoria, vigenteEn), pagina, ct));
     }
 
-    private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion contexto, AdministrarReglasDeDescuento caso, CancellationToken ct)
+    private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion contexto, IPermisos permisos, AdministrarReglasDeDescuento caso, CancellationToken ct)
     {
+        if (!await permisos.TieneAsync(Administrar, ct))
+        {
+            return SinPermiso(http);
+        }
+
         var peticion = await RespuestasApi.LeerAsync<PeticionDeRegla>(http, ct);
         if (peticion is null)
         {
@@ -255,8 +274,13 @@ internal static class RutasDeReglasDeDescuento
         return resultado.EsCorrecto ? RespuestasApi.Creado($"/api/v1/ven/reglas-descuento/{resultado.Valor.Id}", resultado.Valor) : RespuestasApi.ErrorDeRegla(http, resultado.Error!);
     }
 
-    private static async Task<IResult> EditarAsync(Guid id, HttpContext http, IContextoOperacion contexto, AdministrarReglasDeDescuento caso, CancellationToken ct)
+    private static async Task<IResult> EditarAsync(Guid id, HttpContext http, IContextoOperacion contexto, IPermisos permisos, AdministrarReglasDeDescuento caso, CancellationToken ct)
     {
+        if (!await permisos.TieneAsync(Administrar, ct))
+        {
+            return SinPermiso(http);
+        }
+
         var (peticion, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeRegla>(http, ct);
         return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.EditarAsync(contexto.SesionRequerida, id, peticion with { Presentes = campos }, ct));
     }

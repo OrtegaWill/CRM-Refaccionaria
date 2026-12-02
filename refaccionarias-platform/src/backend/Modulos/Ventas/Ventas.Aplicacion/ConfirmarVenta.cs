@@ -278,9 +278,8 @@ public sealed class ConfirmarVenta(
                 cancelacion);
         }
 
-        var confirmada = new VentaConfirmada(
-            comando.DocumentoId, folio.Valor.Texto, "confirmado", venta.Moneda, venta.PreciosConImpuesto, venta.Totales.Subtotal, venta.Totales.DescuentoTotal, venta.Totales.Impuestos, total,
-            importeACredito > 0, importeACredito, 0m, 0m, saldo, [.. venta.Lineas.Select(l => new LineaConfirmada(l.Solicitud.LineaId, l.Importes.Cantidad, l.Importes.Importe))], 1);
+        // La respuesta sale de lo guardado, igual que al repetir: la misma venta responde siempre lo mismo, con los mismos decimales.
+        var confirmada = (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion))!.Value.Venta;
         return Resultado.Correcto(ConPagos(confirmada, comando));
     }
 
