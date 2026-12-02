@@ -54,3 +54,17 @@ export const PERMISOS_DE_INV = [
   'inv.traspaso.autorizar',
   'inv.traspaso.recibir',
 ];
+
+export const MOTIVO_A = {
+  id: 'mo-1',
+  clave: 'MT1',
+  descripcion: 'Motivo de prueba uno',
+  activo: true,
+  version: 1,
+  tipo: null,
+};
+
+/** Responde la lectura del catálogo de motivos de CORE que hacen los formularios de movimiento y de ajuste. */
+export function responderMotivos(ctl: HttpTestingController, motivos: object[] = [MOTIVO_A]): void {
+  ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`).flush(pagina(motivos, 200));
+}

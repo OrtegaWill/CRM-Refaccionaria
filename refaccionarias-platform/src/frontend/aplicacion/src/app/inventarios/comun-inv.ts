@@ -71,3 +71,36 @@ export const ETIQUETA_DE_TIPO_DE_ALMACEN = {
   vendible: 'Vendible',
   noVendible: 'No vendible',
 } as const;
+
+const ETIQUETAS_DE_MOVIMIENTO: Readonly<Record<string, string>> = {
+  entrada_compra: 'Entrada por compra',
+  entrada_traspaso: 'Entrada por traspaso',
+  entrada_apertura: 'Existencia inicial',
+  entrada_devolucion_cliente: 'Entrada por devolución de cliente',
+  entrada_ajuste: 'Ajuste de entrada',
+  salida_traspaso: 'Salida por traspaso',
+  salida_merma: 'Merma',
+  salida_devolucion_proveedor: 'Salida por devolución a proveedor',
+  salida_ajuste: 'Ajuste de salida',
+  ajuste_conteo: 'Ajuste de conteo',
+};
+
+/** El tipo de movimiento en palabras; un tipo que otro módulo agregue se muestra sin inventarle un nombre. */
+export function etiquetaDeMovimiento(tipo: string): string {
+  const conocido = ETIQUETAS_DE_MOVIMIENTO[tipo];
+  if (conocido) return conocido;
+  const t = tipo.replace(/_/g, ' ');
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** Los tipos que el filtro del kardex ofrece: los del diccionario de datos que INV mismo produce. */
+export const TIPOS_PARA_FILTRAR: readonly string[] = [
+  'entrada_compra',
+  'entrada_traspaso',
+  'entrada_apertura',
+  'entrada_ajuste',
+  'salida_traspaso',
+  'salida_merma',
+  'salida_ajuste',
+  'ajuste_conteo',
+];

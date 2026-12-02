@@ -22,6 +22,13 @@ interface Pantalla {
 /** Las pantallas de INV con el permiso que las habilita (IT-030). Lo que revela costos pide `cat.costo.consultar`. */
 const PANTALLAS: readonly Pantalla[] = [
   {
+    ruta: 'saldos',
+    titulo: 'Existencias',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./existencias').then((m) => m.Existencias),
+  },
+  {
     ruta: 'almacenes',
     titulo: 'Almacenes',
     permiso: P.consultar,
