@@ -20,6 +20,8 @@ async function montar() {
   f.detectChanges();
   await f.whenStable();
   f.detectChanges();
+  // El servicio de superposiciones llega por importación diferida, junto con el cascarón.
+  await new Promise((r) => setTimeout(r, 20));
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
