@@ -1,0 +1,79 @@
+---
+name: pruebas-y-ci
+description: Comandos exactos y trampas conocidas para compilar, probar y leer la integración continua de la plataforma ERP + CRM. Usar antes de compilar, correr pruebas .NET o de Angular, abrir un pull request o investigar una falla en GitHub Actions. Evita los errores que ya costaron ciclos (lecciones L1 a L22).
+---
+
+# Pruebas e integración continua
+
+## Servidor (.NET 10)
+
+Desde la raíz del worktree. El `dotnet` del sistema es la versión 8: usa siempre el de `/opt/dotnet`.
+
+```bash
+export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet
+R=refaccionarias-platform/src/backend
+dotnet build $R/Plataforma.sln --configuration Release -warnaserror      # como la CI: hay reglas que solo fallan en Release (L16)
+dotnet format $R/Plataforma.sln --verify-no-changes
+dotnet test $R/Pruebas/Unitarias --configuration Release --filter "FullyQualifiedName~Core"
+dotnet test $R/Pruebas/Arquitectura --configuration Release
+```
+
+**Integración,** solo en tareas complejas, una corrida a la vez en todo el servidor y solo las clases afectadas:
+
+```bash
+flock -o /tmp/claude-0/pruebas.lock timeout 600 \
+  dotnet test $R/Pruebas/Integracion --configuration Release --filter "FullyQualifiedName~PreciosPruebas"
+dotnet build-server shutdown      # si no, el compilador puede retener el candado (L19)
+```
+
+- **MySQL compartido:** si `plataforma-mysql-pruebas` está levantado, apunta `PLATAFORMA_MYSQL_PRUEBAS` a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
+- **Si la corrida llega a 10 minutos, se aborta y se reporta.** No se deja corriendo ni se repite igual.
+- **Toda prueba que pueda colgarse lleva su propio `Timeout`.** Una mutación detectada por cuelgue no cuenta.
+- **Con `uptime` por encima de 8,** no corras baterías: usa la CI.
+
+## Frontend (Angular, Node 26)
+
+Desde `refaccionarias-platform/src/frontend`:
+
+- `npm run verificar` es la batería completa (lint, pruebas, herramientas, licencias, formato, compilación y salida).
+- Las pruebas de `bibliotecas/` se filtran con `--include "../../bibliotecas/…"`. Con `**/` no se encuentran y parece que pasaron.
+- **Carga inicial por debajo de 500 kB:** por encima, la CI falla. Lo pesado va en `@ui/pesados` y en carga diferida; el arranque no importa los barriles `@ui` ni `@nucleo`.
+- **Las banderas de `entorno.ts` se verifican como texto** en `herramientas/`: `ng test` sustituye ese archivo por el de desarrollo (L4).
+
+## Trampas que ya nos costaron
+
+| Síntoma | Causa |
+|---|---|
+| Cientos de fallas con «Unable to cast Guid to Byte[]» | Algo abrió la base sin `GuidFormat=Binary16` y fijó el formato para todo el proceso (L18, L21). Busca un anfitrión de prueba sin cadena de conexión |
+| Una clase sola pasa y la batería falla | Estado compartido en el proceso |
+| Falla solo en Windows | Zonas IANA sin ICU, excepciones de criptografía distintas (`PlatformNotSupportedException`), rutas con `\\`, `.ps1` sin BOM |
+| Prueba aleatoria que falla a veces | El dato generado puede chocar con el esperado: usa valores fuera del alfabeto |
+| El workflow falla sin ningún job | Error de esquema: valida con actionlint antes de subir (L15) |
+| gitleaks marca una llave de prueba | Las llaves se generan al correr, nunca literales. Está en la historia aunque la borres |
+
+**Pruebas de contrato:** con literales propios, nunca con la constante que usa el código (L4).
+
+## GitHub
+
+La versión de `gh` de este servidor es antigua y no tiene varias opciones (`gh run list --branch`, `gh run view --json jobs`). Lo que sí funciona:
+
+```bash
+gh pr create --draft …                                   # siempre en borrador; Windows corre al marcarlo listo
+gh pr checks <n>                                         # ¿corresponde a tu último commit?
+gh pr view <n> --json commits --jq '.commits[-1].oid[0:7]'
+gh run list --limit 15 --json databaseId,headBranch,headSha,name,status,conclusion
+gh api repos/OrtegaWill/CRM-Refaccionaria/actions/runs/<run>/jobs --jq '.jobs[] | select(.conclusion=="failure") | "\(.id) \(.name)"'
+gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[FAIL\]|Failed!|error (CS|CA)"
+```
+
+- **Una sola espera de CI en segundo plano por pull request** (L11).
+- **Marca listo antes de subir el último commit,** o Windows se omite (L14). Lo hace el coordinador.
+- **La integración corre en tres grupos** (`core`, `plataforma`, `modulos`). Un módulo nuevo entra solo en `modulos`.
+- **Actualiza tu rama con `git merge origin/main`,** nunca con rebase ni push forzado.
+
+## Antes de reportar
+
+1. `gh pr checks` en verde sobre tu último commit (L17).
+2. `ps` y `docker ps` sin nada tuyo; copias temporales borradas con `rm -rf /tmp/claude-0/<carpeta>`.
+3. Nunca uses `pkill -f` con un patrón que aparezca en tu propio comando: mata tu terminal.
+4. Nunca detengas lo que no levantaste. Las otras sesiones de `claude` son de Ortega.
