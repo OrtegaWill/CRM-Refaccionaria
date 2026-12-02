@@ -68,3 +68,42 @@ export const MOTIVO_A = {
 export function responderMotivos(ctl: HttpTestingController, motivos: object[] = [MOTIVO_A]): void {
   ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`).flush(pagina(motivos, 200));
 }
+
+/** Elige una opción de un `ui-selector` por el texto de su etiqueta y el de la opción, como lo haría una persona. */
+export async function elegirOpcion(
+  asentar: () => Promise<void>,
+  raiz: ParentNode,
+  etiqueta: string,
+  opcion: string,
+): Promise<void> {
+  const s = Array.from(raiz.querySelectorAll('ui-selector')).find((x) =>
+    (x.querySelector('.etiqueta')?.textContent ?? '').trim().startsWith(etiqueta),
+  );
+  if (!s) throw new Error(`No hay un selector «${etiqueta}»`);
+  (s.querySelector('[role="combobox"]') as HTMLElement).click();
+  await asentar();
+  const o = Array.from(document.querySelectorAll('.cdk-overlay-container [role="option"]')).find(
+    (x) => (x.textContent ?? '').trim().startsWith(opcion),
+  );
+  if (!o) throw new Error(`No hay la opción «${opcion}»`);
+  (o as HTMLElement).click();
+  await asentar();
+}
+
+export const CONCEPTO_A = {
+  id: 'c-1',
+  tipo: 'producto',
+  codigo: 'COD-001',
+  nombre: 'Concepto de prueba uno',
+  descripcion: null,
+  categoriaId: null,
+  marcaId: null,
+  unidadMedidaId: 'un-1',
+  manejaExistencias: true,
+  estado: 'activo',
+  sustitutoId: null,
+  codigos: [],
+  impuestoIds: [],
+  version: 1,
+  creadoEn: '2026-12-01T10:00:00-06:00',
+};

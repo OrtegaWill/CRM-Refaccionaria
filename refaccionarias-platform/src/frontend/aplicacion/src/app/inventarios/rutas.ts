@@ -71,6 +71,13 @@ const PANTALLAS: readonly Pantalla[] = [
     condicion: cualquiera(P.contar, P.autorizarAjuste),
     cargar: () => import('./conteos').then((m) => m.Conteos),
   },
+  {
+    ruta: 'ajustes',
+    titulo: 'Ajustes y mermas',
+    permiso: P.solicitarAjuste,
+    condicion: cualquiera(P.solicitarAjuste, P.autorizarAjuste),
+    cargar: () => import('./ajustes').then((m) => m.Ajustes),
+  },
 ];
 
 const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS.map((p) => ({
