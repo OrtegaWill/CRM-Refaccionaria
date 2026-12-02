@@ -29,11 +29,47 @@ const PANTALLAS: readonly Pantalla[] = [
     cargar: () => import('./existencias').then((m) => m.Existencias),
   },
   {
+    ruta: 'reservas',
+    titulo: 'Reservas',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./reservas').then((m) => m.Reservas),
+  },
+  {
+    ruta: 'negativos',
+    titulo: 'Negativos pendientes',
+    permiso: P.consultar,
+    condicion: con(P.consultar),
+    cargar: () => import('./negativos').then((m) => m.Negativos),
+  },
+  {
+    ruta: 'valuacion',
+    titulo: 'Valuación',
+    permiso: P.costo,
+    condicion: con(P.costo),
+    cargar: () => import('./valuacion').then((m) => m.Valuacion),
+  },
+  {
     ruta: 'almacenes',
     titulo: 'Almacenes',
     permiso: P.consultar,
     condicion: con(P.consultar),
     cargar: () => import('./almacenes').then((m) => m.Almacenes),
+  },
+  {
+    ruta: 'apertura',
+    titulo: 'Existencia inicial',
+    permiso: P.registrar,
+    // El costo de cada entrada es obligatorio y escribirlo exige el permiso de costos.
+    condicion: todos(P.registrar, P.costo),
+    cargar: () => import('./apertura').then((m) => m.Apertura),
+  },
+  {
+    ruta: 'conteos',
+    titulo: 'Conteos',
+    permiso: P.contar,
+    condicion: cualquiera(P.contar, P.autorizarAjuste),
+    cargar: () => import('./conteos').then((m) => m.Conteos),
   },
 ];
 
@@ -64,6 +100,14 @@ export const rutasInv: Routes = [
     canActivate: [guardiaDeSeccion(seccion)],
     loadComponent: cargarSeccion,
     data: { titulo: 'Existencias', subsecciones: SUBSECCIONES, raiz: '/existencias' },
-    children: [...PANTALLAS.map(hija)],
+    children: [
+      ...PANTALLAS.map(hija),
+      {
+        path: 'conteos/:id',
+        title: 'Conteo',
+        canActivate: [guardiaDeCondicion(cualquiera(P.contar, P.autorizarAjuste), 'inv', aSeccion)],
+        loadComponent: () => import('./conteo-detalle').then((m) => m.ConteoDetalle),
+      },
+    ],
   },
 ];
