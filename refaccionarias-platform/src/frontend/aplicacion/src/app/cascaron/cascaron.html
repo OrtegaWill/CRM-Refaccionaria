@@ -51,7 +51,12 @@
 >
   @if (sinSecciones()) {
     <p class="sin-secciones" data-sin-secciones>
-      Todavía no hay secciones disponibles para tu usuario
+      @if (sinSeccionesPorLaPc()) {
+        Esta PC no incluye los módulos de tus permisos. Úsala desde otra PC de la sucursal o pide al
+        administrador que cambie el tipo de esta PC.
+      } @else {
+        Todavía no hay secciones disponibles para tu usuario
+      }
     </p>
   }
   <ul class="secciones">

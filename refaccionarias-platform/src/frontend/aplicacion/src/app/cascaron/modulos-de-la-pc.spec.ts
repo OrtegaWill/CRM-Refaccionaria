@@ -120,4 +120,25 @@ describe('Cada tipo de PC ve solo sus módulos (IT-029 C4; BR-SYN-003, DEC-124)'
     expect(texto).toContain('Esta PC no abre ese módulo');
     expect(texto).not.toContain('<b>');
   });
+
+  it('H5: si lo único que falta es por el tipo de PC, el riel habla de la PC y no del usuario', async () => {
+    const ctl = configurar([{ path: '**', children: [] }], { banderas: { terCat: true } });
+    const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({
+      permisos: [{ permiso: 'inv.existencia.consultar', limite: null }],
+      modulosDeLaPc: ['ter'],
+    });
+    await Promise.resolve();
+    const f = TestBed.createComponent(Cascaron);
+    f.detectChanges();
+    await asentar(f);
+    const texto = (f.nativeElement as HTMLElement).querySelector(
+      '[data-sin-secciones]',
+    )?.textContent;
+    expect(texto).toContain('Esta PC no incluye los módulos de tus permisos');
+    expect(texto).toContain('otra PC');
+    expect(texto).not.toContain('tu usuario');
+  });
 });

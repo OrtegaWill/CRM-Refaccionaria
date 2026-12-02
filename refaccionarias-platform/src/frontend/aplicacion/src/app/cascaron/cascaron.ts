@@ -153,6 +153,15 @@ export class Cascaron {
   protected readonly sinSecciones = computed(
     () => this.sesion.permisosListos() && this.secciones().length === 0,
   );
+  /**
+   * Sin secciones, pero no por falta de permisos: los permisos de la persona abren secciones que el tipo de esta PC no
+   * incluye (IT-035, H5). Se dice de la PC, no del usuario.
+   */
+  protected readonly sinSeccionesPorLaPc = computed(
+    () =>
+      this.sinSecciones() &&
+      SECCIONES.some((s) => seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno))),
+  );
   /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
   protected readonly core002 = this.entorno.banderas?.core002 === true;
   protected readonly iconoBloqueo = LucideLock;
