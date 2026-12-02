@@ -315,8 +315,18 @@ public sealed class AdministrarCortes(
             actor, EventosDeCaja.TurnoCerrado,
             new
             {
-                turnoId, cajaId = cerrado.CajaId, cajeroId = cerrado.UsuarioId, estado = "cerrado", abiertoEn = cerrado.AbiertoEn, cerradoEn = cerrado.CerradoEn, fondoInicial = cerrado.FondoInicial,
-                reaperturas = cerrado.Reaperturas, version = cerrado.Version, corteId, diferenciaTotal, autorizada = autorizacionId is not null,
+                turnoId,
+                cajaId = cerrado.CajaId,
+                cajeroId = cerrado.UsuarioId,
+                estado = "cerrado",
+                abiertoEn = cerrado.AbiertoEn,
+                cerradoEn = cerrado.CerradoEn,
+                fondoInicial = cerrado.FondoInicial,
+                reaperturas = cerrado.Reaperturas,
+                version = cerrado.Version,
+                corteId,
+                diferenciaTotal,
+                autorizada = autorizacionId is not null,
                 corte = new { estado = "vigente", tolerancia = tolerancia ?? 0m, autorizacionId, declaraciones, observaciones, creadoEn = ahora, formas },
             }, ct);
 
@@ -414,7 +424,13 @@ public sealed class AdministrarCortes(
                     actor, EventosDeCaja.TurnoReabierto,
                     new
                     {
-                        turnoId, cajaId = reabierto.CajaId, cajeroId = reabierto.UsuarioId, estado = "abierto", cerradoEn = reabierto.CerradoEn, reaperturas = reabierto.Reaperturas, version = reabierto.Version,
+                        turnoId,
+                        cajaId = reabierto.CajaId,
+                        cajeroId = reabierto.UsuarioId,
+                        estado = "abierto",
+                        cerradoEn = reabierto.CerradoEn,
+                        reaperturas = reabierto.Reaperturas,
+                        version = reabierto.Version,
                         corteAnulado = new { corteId = vigente?.Id, estado = "anulado", anuladoPor = sesion.UsuarioId, anuladoEn = ahora, anuladoMotivo = motivo },
                     }, ct);
                 return Resultado.Correcto(await acceso.ComoDtoAsync(sesion, reabierto, ct));
