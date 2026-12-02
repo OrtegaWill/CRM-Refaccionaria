@@ -6,7 +6,7 @@ Qué deja instalado: el servidor .NET (autocontenido), la aplicación web (el se
 
 ## Contenido del paquete
 
-`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
+`plataforma-<versión>-linux-x64.tar.gz` y `plataforma-<versión>-win-x64.zip` (con su archivo `.sha256`). Cada uno trae `servidor/`, `wwwroot/` (aplicación web), `migraciones/` (guiones SQL por módulo), los guiones (`instalar`, `desinstalar`, `confiar-pc`, `respaldo`, `restaurar`), `VERSION`, `HUELLA` (suma del contenido: el instalador se niega si el paquete está alterado) y `descargas.txt`. **No lleva secretos**: ninguna contraseña, llave, certificado ni archivo de entorno; el empaquetador se cancela si encuentra uno.
 
 Para armar un paquete (desarrollo o integración continua), desde la raíz del repositorio:
 
@@ -39,6 +39,7 @@ Los datos del negocio **no se inventan**: se piden como parámetros (BR-CORE-001
 | `--admin-nombre-acceso --admin-nombre` | Primer administrador de la empresa |
 | `--moneda` | Opcional (ISO 4217): sin ella rige la que el servidor trae por omisión, pendiente de confirmar con el negocio |
 | `--primera-pc-nombre --primera-pc-tipo` | La PC cuyo código de activación se muestra al final |
+| `--respaldo-destino`, `--respaldo-hora`, `--respaldo-dias` | Respaldo programado (ver abajo) |
 | `--nombre-servicio`, `--base-datos`, `--mysql-anfitrion`, `--mysql-puerto`, `--mysql-admin-usuario`, `--paquete-mysql`, `--emitir-codigo` | Opcionales; ver `--ayuda` |
 
 **Linux** (descomprimir el paquete y, dentro de su carpeta):
@@ -81,14 +82,47 @@ Correr el instalador con **la misma versión** no cambia nada: ni archivos, ni c
 3. con el servicio detenido, el comando `migrar` aplica las migraciones y el servicio arranca en «solo verificar»;
 4. **si algo falla** (migración rota, el servidor no arranca, la verificación no pasa) el instalador detiene el servicio, **restaura los archivos y la base del respaldo**, arranca la versión anterior, la verifica y termina con error explicando qué pasó.
 
-Una misma versión con contenido distinto se rechaza: cambie el número de versión. Los respaldos no se borran solos (DP-23, el respaldo programado completo, sigue pendiente).
+Una misma versión con contenido distinto se rechaza: cambie el número de versión. Estos respaldos previos (`respaldos/*.sql.gz`) no se borran solos; no sustituyen al respaldo programado de la sección siguiente.
+
+## Respaldo programado y restauración (SPEC-INS-001 §2.1, DEC-121)
+
+Un respaldo completo **al día**, a la hora que se elija (02:00 por omisión), conservado **14 días**; nunca se borra el último respaldo correcto. Contenido: la base de datos, los archivos adjuntos (`<carpeta>/archivos`), la configuración y los secretos. Se programa con el instalador (también en una instalación que ya existe: se corre de nuevo con los parámetros nuevos, con la misma versión no cambia nada más):
+
+```bash
+sudo ./instalar.sh <los parámetros de siempre> --respaldo-destino /mnt/disco-respaldos --respaldo-hora 02:00 --respaldo-dias 14
+```
+```powershell
+.\instalar.ps1 <los parámetros de siempre> -RespaldoDestino E:\respaldos -RespaldoHora 02:00 -RespaldoDias 14
+```
+
+- **Destino:** una carpeta en **otra unidad de disco**, un disco externo o un recurso de red, ya conectada. El instalador se niega si está en el mismo volumen que los datos (un respaldo ahí no protege contra la falla del disco; DEC-121) y la ejecución diaria también. Se compara el volumen **real**, no la letra o la ruta: en Windows se resuelven uniones (junction), vínculos, `subst`, carpetas donde está montado otro disco, unidades de red que apuntan a este equipo y `\\localhost\c$`; en Linux, el sistema de archivos (`stat`). **Límite en btrfs (Linux):** sus subvolúmenes de un mismo disco se ven como volúmenes distintos y el instalador no puede saber que comparten el disco: ponga el destino en otro disco físico, no en otro subvolumen. Una unidad dentro del mismo equipo no protege contra robo, incendio, descarga eléctrica o un virus que cifre todo el equipo: se recomienda un disco externo o un recurso de red, y conservar además una copia fuera del local (NFR-RES-02).
+- **Clave de recuperación:** se genera una vez y **se muestra una sola vez** al terminar (64 caracteres en grupos de 8). Guárdela **fuera del servidor** (papel en lugar seguro, gestor de contraseñas). Sin ella un respaldo no se puede restaurar en otro equipo. El servidor conserva una copia protegida (`secretos/respaldo.clave`, 600; en Windows `respaldo.clave.dpapi`) solo para cifrar los respaldos diarios: esa copia no viaja en el respaldo, ni queda en el destino ni en los registros.
+- **Cifrado:** AES-256 con una etiqueta de autenticación HMAC-SHA256 (cifrar y luego autenticar), con OpenSSL en Linux y .NET en Windows (formato idéntico, ver `linux/lib/cifrado.sh`); no se incluye ningún paquete adicional. Un respaldo truncado, alterado o con otra clave se rechaza.
+- **Verificación:** al terminar, el respaldo escrito en el destino se vuelve a descifrar y se comprueba (manifiesto de sumas SHA-256, volcado completo). Solo entonces cuenta como correcto y se hace la conservación; si algo falla se registra como fallido, no se deja un archivo a medias y no se borra nada.
+- **Registro y semáforo:** cada ejecución informa al servidor con `registrar-respaldo --resultado correcto|fallido --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]` (el servidor guarda la ejecución de la tarea `respaldo`; el semáforo pasa a rojo si falló o tiene más de 26 horas). Si el servidor no pudo recibirlo, el resultado queda en `registro/respaldo-pendiente.txt` y se reintenta en el siguiente respaldo. Registro local: `registro/respaldo.log` (nunca lleva la clave).
+- **Programación:** temporizador de systemd `<servicio>-respaldo.timer` (con `Persistent=true`: si el equipo estaba apagado a esa hora, respalda al encenderse) · tarea del Programador de tareas `<servicio>-respaldo` (cuenta SYSTEM, `StartWhenAvailable`). A mano: `sudo <carpeta>/respaldo.sh` · `powershell -File <carpeta>\respaldo.ps1`. Comprobar un respaldo sin restaurar: `PLATAFORMA_CLAVE_RECUPERACION=… sudo <carpeta>/respaldo.sh --verificar ARCHIVO` · `respaldo.ps1 -Verificar ARCHIVO`.
+- **Conservación:** el nombre es `plataforma-<servicio>-<sucursal>-AAAAMMDD-HHMMSS.respaldo` y la conservación se calcula **por servicio y sucursal**: dos sucursales pueden compartir destino sin tocarse (aunque un código sea prefijo del otro, `S1` y `S10`). Se borran los de más de N días (por la fecha del nombre) solo después de un respaldo correcto y **dejando siempre los 7 más recientes**, pasen o no de N días (protege de un salto del reloj hacia adelante; por tanto el último respaldo correcto nunca se borra). Los archivos del destino que no son respaldos o son de otro servicio o sucursal no se tocan.
+- **Cortes y actualizaciones:** el instalador toma el mismo candado que el respaldo (`datos/respaldo.lock`, espera de hasta 30 minutos) para actualizar y reemplaza los guiones del respaldo con un archivo nuevo. Al iniciar, el respaldo borra, con el candado tomado, los temporales en claro que dejó un corte de luz.
+
+**Restaurar en un equipo nuevo** (sin instalación en la carpeta): descomprima el paquete de la **misma versión** (o una posterior), tenga a mano el respaldo y la clave de recuperación, y corra como administrador:
+
+```bash
+sudo PLATAFORMA_CLAVE_RECUPERACION='XXXXXXXX-…' ./restaurar.sh --respaldo /mnt/disco-respaldos/plataforma-plataforma-sucursal-20261201-020000.respaldo
+```
+```powershell
+$env:PLATAFORMA_CLAVE_RECUPERACION = 'XXXXXXXX-…'; .\restaurar.ps1 -Respaldo E:\respaldos\plataforma-PlataformaSucursal-20261201-020000.respaldo
+```
+
+La clave también puede ir en un archivo (`--clave-archivo` · `-ClaveArchivo`) o teclearse cuando se pide; **nunca como argumento**. El guion verifica y abre el respaldo (si no se puede, no cambia nada), se niega si el paquete es **más viejo** que la versión del respaldo (use la misma o una posterior) o si la carpeta ya tiene contenido o el servicio ya existe (una instalación previa nunca se toca),  devuelve los secretos, la autoridad local (las PCs siguen confiando) y los archivos, reinstala con los datos de la sucursal que trae el respaldo (se pueden cambiar con las opciones del instalador: `--carpeta`, `--puerto`, `--direccion`, `--mysql…`, `--respaldo-destino`), carga la base, aplica las migraciones pendientes, emite de nuevo el certificado del servidor para los nombres de ese equipo y comprueba la salud. Si la restauración falla a la mitad, quita solo lo que ella creó y se puede repetir. No crea otro administrador ni otro código de activación: los usuarios y las PCs activadas son los del respaldo. El equipo restaurado vuelve a programar su respaldo con la misma clave.
+
+Los respaldos de Linux y de Windows no son intercambiables (los secretos de Windows se protegen con DPAPI de cada equipo; dentro del respaldo viajan descifrados y se vuelven a proteger al restaurar).
 
 ## Primera configuración y comandos del servidor
 
 - **Código de la primera PC:** lo muestra el instalador. Para otra PC o si se perdió: `sudo <carpeta>/comando.sh codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal S1` (Windows: `<carpeta>\comando.ps1 codigo-primera-pc …`). Si la sucursal ya tiene una PC activa pide `--confirmar`, que sirve para recuperarse si se perdieron todas. También `instalar … --emitir-codigo`.
 - **Usuario bloqueado (DEC-101):** `sudo <carpeta>/comando.sh desbloquear-usuario --nombre-acceso ana`. Libera al bloqueado por intentos o por tres bloqueos en un día; no cambia su contraseña.
 
-Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc` y `desbloquear-usuario` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
+Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc`, `desbloquear-usuario` y `registrar-respaldo` corren el mismo ejecutable del servidor, con la configuración del servicio, sin abrir red (ver `src/backend/LEEME.md`).
 
 ## Desinstalar
 
@@ -98,7 +132,7 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc` y `desbloque
 
 | | Linux (`/opt/plataforma`) | Windows (`C:\Plataforma`) |
 |---|---|---|
-| Contraseñas generadas (base de datos, certificado, administrador de MySQL) | `secretos/*.clave`, permisos 600, solo `root` | `secretos\*.dpapi`, protegidas con DPAPI de la máquina; carpeta solo para SYSTEM y Administradores |
+| Contraseñas generadas (base de datos, certificado, administrador de MySQL) y clave de recuperación de los respaldos | `secretos/*.clave`, permisos 600, solo `root` | `secretos\*.dpapi`, protegidas con DPAPI de la máquina; carpeta solo para SYSTEM y Administradores |
 | Llave de la autoridad local | `secretos/autoridad-local.key` (600). **No sale del servidor** | `secretos\autoridad-local.pfx` (protegida con su contraseña DPAPI) |
 | Certificado público de la autoridad (lo que va a las PCs) | `pki/autoridad-local.crt` | `pki\autoridad-local.crt` |
 | Certificado del servidor | `pki/servidor.pfx` (640, `root:<servicio>`) | `pki\servidor.pfx` |
@@ -109,6 +143,8 @@ Los comandos `migrar`, `primera-configuracion`, `codigo-primera-pc` y `desbloque
 El servicio recibe su configuración por las variables `Plataforma__BaseDatos__CadenaConexion`, `Plataforma__Migraciones__Ruta`, `Plataforma__Migraciones__EjecutarAlArrancar`, `Plataforma__Https__Certificado`, `Plataforma__Https__Contrasena` y `Plataforma__Web__Ruta`, y `ASPNETCORE_ENVIRONMENT=Production`. MySQL escucha solo en `127.0.0.1`. La contraseña de MySQL, la del PFX y la llave de la autoridad **nunca** están en el repositorio ni en el paquete, y las contraseñas no salen en el registro de instalación.
 
 En Windows el servicio recibe su configuración del registro, en una clave que ni siquiera la cuenta del servicio (`LocalService`) puede leer: la lee el administrador de servicios (SYSTEM) al arrancarlo. Las copias de las contraseñas que necesita el instalador están protegidas con DPAPI de la máquina.
+
+**Ninguna contraseña ni clave pasa como argumento de un proceso** (se vería en la lista de procesos): van por archivos de credenciales temporales (600 · solo SYSTEM y Administradores), por la entrada estándar o por el entorno del servicio. La integración continua lo comprueba observando la lista de procesos durante la instalación, los respaldos y la restauración.
 
 ## Recuperación
 
@@ -122,6 +158,7 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 ## Pruebas
 
 - `pruebas/probar-linux.sh` y `pruebas/probar-windows.ps1` instalan **de verdad** un paquete y comprueban la instalación limpia, la negativa con el puerto ocupado, HTTPS con la autoridad local (por nombre y por IP), el guion de confianza, los permisos de los secretos, la reinstalación idempotente (archivos, proceso, certificado y datos idénticos), la recuperación tras caerse el proceso, la actualización con respaldo y la restauración cuando una migración falla, y la desinstalación que conserva los datos. Úselos solo en una máquina de prueba.
+- `pruebas/probar-respaldo-linux.sh` y `pruebas/probar-respaldo-windows.ps1` prueban el respaldo programado y la restauración: instalan, agregan el respaldo a una instalación existente, respaldan, comprueban el cifrado, la verificación (respaldo truncado o alterado), el destino en el mismo volumen o no disponible, el disco lleno, la conservación de 14 días y la lista de procesos; borran la instalación y restauran en un equipo limpio comparando los datos fila por fila, los archivos y la autoridad local. Las claves y contraseñas de prueba se generan al correr, nunca son literales.
 - La integración continua (`.github/workflows/instalador.yml`) revisa los guiones, arma los dos paquetes con el servidor real y los prueba: Linux (MySQL instalado por el guion y MySQL existente) siempre; Windows (PowerShell 5.1 y 7) cuando el pull request deja de ser borrador (DEC-109).
 - No se prueba en la integración continua: el reinicio real del equipo (se comprueba que el servicio esté habilitado para arrancar con el sistema y que se reponga solo si el proceso cae), distribuciones distintas de Ubuntu, ni Windows Server.
 
@@ -130,4 +167,6 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - Si el instalador se interrumpe después de `primera-configuracion` y antes de mostrar su contraseña, al repetirlo el servidor responde «ya estaba configurado» y no la vuelve a mostrar: use el restablecimiento de contraseña de un administrador, o `desinstalar --borrar-todo` y reinstale en una instalación aún vacía.
 - El servicio de Windows es el nativo (el anfitrión usa `UseWindowsService`); no se usa ninguna envoltura.
 - MySQL 8.4.13: la versión y la suma SHA-256 están en `comun/descargas.txt`; cuando Oracle retire esa versión de su sitio hay que actualizar la línea (bajar, calcular la suma, probar).
-- Actualización automática desde el central, consola central y respaldo programado completo: fuera de alcance (V1 y DP-23).
+- Actualización automática desde el central y consola central: fuera de alcance (V1).
+- Archivos adjuntos: el servidor los guarda en `<carpeta>/archivos` (`Plataforma__Archivos__Ruta`, que el instalador fija; por omisión el servidor usaría una carpeta dentro de `servidor/`, que cada actualización reemplaza). Una instalación hecha con una versión anterior al respaldo no tiene adjuntos que mover.
+- El respaldo no prueba el inicio de sesión de punta a punta (exige una PC activada con su par de claves): la restauración comprueba que la tabla de usuarios, con el resumen de contraseña, vuelve idéntica.

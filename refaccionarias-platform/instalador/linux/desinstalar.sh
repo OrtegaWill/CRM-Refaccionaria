@@ -15,7 +15,7 @@ done
 [ "$BORRAR" = 0 ] || [ "$CONFIRMO" = 1 ] || { echo "ERROR: --borrar-todo borra la base y los respaldos; confírmelo con --confirmo-borrar-todo." >&2; exit 1; }
 [[ "$CARPETA" = /* ]] && [ "$CARPETA" != / ] || { echo "ERROR: --carpeta debe ser una ruta absoluta distinta de /" >&2; exit 2; }
 
-for u in "$SERVICIO.service" "$SERVICIO-mysql.service"; do
+for u in "$SERVICIO-respaldo.timer" "$SERVICIO-respaldo.service" "$SERVICIO.service" "$SERVICIO-mysql.service"; do
   systemctl disable --now "$u" 2> /dev/null || true
   rm -f "/etc/systemd/system/$u"
 done
@@ -25,7 +25,7 @@ if [ "$BORRAR" = 1 ]; then
   userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
   echo "Se borró todo: $CARPETA."
 else
-  rm -rf "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" "$CARPETA/previa" "$CARPETA/comando.sh" "$CARPETA/VERSION" "$CARPETA/HUELLA"
+  rm -rf "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" "$CARPETA/previa" "$CARPETA/comando.sh" "$CARPETA/respaldo.sh" "${CARPETA:?}/lib" "$CARPETA/VERSION" "$CARPETA/HUELLA"
   echo "Servicios quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $CARPETA."
   echo "Para volver a instalar, corra instalar.sh con la misma carpeta."
 fi

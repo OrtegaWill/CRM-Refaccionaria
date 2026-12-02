@@ -16,7 +16,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-026 Restricción por tipo de PC y pendientes del servidor | programador-1 | `iter/IT-026-tipo-de-pc` | `/root/wt/IT-026` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
-| IT-025 Respaldo programado y restauración | programador-2 | `iter/IT-025-respaldo` | `/root/wt/IT-025` | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | 2026-12-01 |
+| IT-027 Restauración a prueba de bases con datos | programador-2 | `iter/IT-027-restauracion` | `/root/wt/IT-027` | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
@@ -46,6 +46,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-022 Instalador del servidor de sucursal | programador-2 | Integrada (pull request 22); Linux y Windows | 2026-12-01 |
 | IT-023 TER-001 y CAT-001 en el servidor | programador-1 | Integrada (pull request 25), tras 2 ciclos de revisión | 2026-12-02 |
 | IT-024 TER-001 y CAT-001 en la interfaz | programador-2 | Integrada (pull request 24), tras 2 ciclos de revisión; `terCat` encendida | 2026-12-02 |
+| IT-025 Respaldo programado y restauración | programador-2 | Integrada (pull request 26), tras 2 ciclos de revisión | 2026-12-02 |
 
 ## Cola
 
