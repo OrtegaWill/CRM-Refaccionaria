@@ -22,6 +22,8 @@ const SUBSECCIONES_TER: readonly DatosDeSubseccion[] = [
 const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
   { ruta: 'conceptos', titulo: 'Conceptos', permiso: PERMISOS_CAT.consultarConceptos },
   { ruta: 'clasificaciones', titulo: 'Clasificaciones', permiso: PERMISOS_CAT.consultarConceptos },
+  { ruta: 'impuestos', titulo: 'Impuestos', permiso: PERMISOS_CAT.consultarConceptos },
+  { ruta: 'margenes', titulo: 'Margen mínimo', permiso: PERMISOS_CAT.consultarCosto },
   { ruta: 'listas', titulo: 'Listas de precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'precios', titulo: 'Precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_CAT.administrarConceptos },
@@ -92,6 +94,23 @@ export const rutasTerCat: Routes = [
           guardiaDePermiso(PERMISOS_CAT.consultarConceptos, 'terCat', aSeccion('/catalogo')),
         ],
         loadComponent: () => import('../catalogo/clasificaciones').then((m) => m.Clasificaciones),
+      },
+      {
+        path: 'impuestos',
+        title: 'Impuestos',
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.consultarConceptos, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () => import('../catalogo/impuestos').then((m) => m.Impuestos),
+      },
+      {
+        path: 'margenes',
+        title: 'Margen mínimo',
+        // Revela el costo: sin `cat.costo.consultar` no se ofrece ni se abre.
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.consultarCosto, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () => import('../catalogo/margenes').then((m) => m.Margenes),
       },
       {
         path: 'listas',

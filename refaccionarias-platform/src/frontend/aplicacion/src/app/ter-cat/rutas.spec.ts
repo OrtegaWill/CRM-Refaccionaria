@@ -50,4 +50,23 @@ describe('Rutas de TER y CAT detrás de la bandera terCat (IT-024)', () => {
     const r = await ir('/catalogo/importacion', ['cat.producto.consultar'], true);
     expect(r.url()).not.toBe('/catalogo/importacion');
   });
+
+  it('IT-029 C6: el margen mínimo solo se ofrece con cat.costo.consultar; impuestos con consultar', async () => {
+    const sin = await ir('/catalogo', ['cat.producto.consultar'], true);
+    expect(sin.el.textContent).toContain('Impuestos');
+    expect(sin.el.textContent).not.toContain('Margen mínimo');
+    TestBed.resetTestingModule();
+    const con = await ir('/catalogo', ['cat.producto.consultar', 'cat.costo.consultar'], true);
+    expect(con.el.textContent).toContain('Margen mínimo');
+  });
+
+  it('IT-029 C6: por la dirección, /catalogo/margenes sin cat.costo.consultar no se abre', async () => {
+    const r = await ir('/catalogo/margenes', ['cat.producto.consultar'], true);
+    expect(r.url()).not.toBe('/catalogo/margenes');
+  });
+
+  it('IT-029 C1: Clasificaciones de clientes y tipos de unidad cuelgan de /clientes', async () => {
+    const r = await ir('/clientes', ['ter.tercero.consultar'], true);
+    expect(r.el.textContent).toContain('Clasificaciones');
+  });
 });

@@ -76,6 +76,40 @@ describe('Ficha del tercero (IT-024; SPEC-TER-001 §5.1)', () => {
     m.ctl.expectNone(`${T}/condiciones`);
   });
 
+  it('IT-029 C6: documentos del tercero por /core/archivos con la entidad ter_tercero; solo con ter.tercero.editar', async () => {
+    const m = await montar();
+    await irA(m, 'Documentos');
+    const q = m.ctl.expectOne(`${API}/core/archivos?entidad=ter_tercero&entidadId=t-1`);
+    q.flush([
+      {
+        id: 'd-1',
+        nombre: 'constancia.pdf',
+        tipo: 'application/pdf',
+        tamano: 4096,
+        creadoEn: '2026-12-01T10:00:00-06:00',
+      },
+    ]);
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('constancia.pdf');
+    expect(m.el.querySelector('input[type="file"]')).not.toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const sin = await montar(['ter.tercero.consultar']);
+    expect(boton(sin.el, 'Documentos')).toBeNull();
+    sin.ctl.expectNone((r) => r.url.includes('/core/archivos'));
+  });
+
+  it('IT-029 C6: un error al listar los documentos se dice y no se pinta como vacío', async () => {
+    const m = await montar();
+    await irA(m, 'Documentos');
+    m.ctl
+      .expectOne(`${API}/core/archivos?entidad=ter_tercero&entidadId=t-1`)
+      .flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+    expect(m.el.textContent).not.toContain('Todavía no hay documentos');
+  });
+
   it('contactos: el principal se reasigna con un PUT que lleva version y esPrincipal', async () => {
     const m = await montar();
     await irA(m, 'Contactos');
