@@ -14,7 +14,7 @@ public static partial class ValidadorModulos
     [GeneratedRegex("^[a-z][a-z0-9]{1,9}$")]
     private static partial Regex FormatoCodigo();
 
-    [GeneratedRegex(@"^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*)+$")]
+    [GeneratedRegex(@"^[a-z][a-z0-9]*(\.[a-z][a-z0-9-]*(_[a-z0-9-]+)*)+$")]
     private static partial Regex FormatoPermiso();
 
     /// <summary>

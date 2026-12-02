@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Finanzas.Dominio</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
+  </ItemGroup>
+</Project>

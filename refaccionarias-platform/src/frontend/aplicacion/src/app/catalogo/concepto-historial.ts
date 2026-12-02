@@ -19,7 +19,32 @@ const CAMPOS: Readonly<Record<string, string>> = {
   costoReferencia: 'Costo de referencia',
   estado: 'Estado',
   importe: 'Importe',
+  tipo: 'Tipo',
+  codigo: 'Código interno',
+  codigos: 'Códigos',
+  servicio: 'Servicio',
+  vigenteDesde: 'Vigente desde',
+  vigenteHasta: 'Vigente hasta',
+  impuestoIncluido: 'Impuesto incluido',
 };
+/** Lo que se dice de un campo que el servidor registra y esta lista aún no nombra: nunca su nombre interno. */
+const CAMPO_DESCONOCIDO = 'Otro dato';
+const TIPOS_DE_CODIGO: Readonly<Record<string, string>> = {
+  barras: 'Código de barras',
+  secundario: 'Código secundario',
+};
+const VALORES: Readonly<Record<string, string>> = {
+  true: 'Sí',
+  false: 'No',
+  producto: 'Producto',
+  servicio: 'Servicio',
+  concepto: 'Concepto',
+  activo: 'Activo',
+  descontinuado: 'Descontinuado',
+  sustituido: 'Sustituido',
+  inactivo: 'Inactivo',
+};
+const FECHA_ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/;
 const ES_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
@@ -107,15 +132,41 @@ export class ConceptoHistorial {
   }
 
   protected campo(r: RenglonDeHistorialDeConcepto): string {
-    return CAMPOS[r.campo] ?? r.campo;
+    return CAMPOS[r.campo] ?? CAMPO_DESCONOCIDO;
   }
 
   /** El valor tal como se lee: los identificadores (uno o varios) por su nombre; lo vacío, con guion. */
-  protected valor(_r: RenglonDeHistorialDeConcepto, v: string | null): string {
+  protected valor(r: RenglonDeHistorialDeConcepto, v: string | null): string {
     if (v === null || v === '') return '—';
+    if (r.campo === 'codigos') return this.codigos(v);
+    if (r.campo === 'servicio') return this.servicio(v);
+    if (FECHA_ISO.test(v)) return mostrarFecha(v);
+    if (VALORES[v] !== undefined) return VALORES[v];
     const ids = v.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi);
     if (!ids) return v;
     if (ES_ID.test(v.trim())) return this.nombre(v.trim());
     return ids.map((id) => this.nombre(id)).join(', ');
+  }
+
+  /** `barras:111;secundario:222` → «Código de barras 111, Código secundario 222». */
+  private codigos(v: string): string {
+    return v
+      .split(';')
+      .filter(Boolean)
+      .map((x) => {
+        const [tipo, ...resto] = x.split(':');
+        return `${TIPOS_DE_CODIGO[tipo] ?? 'Código'} ${resto.join(':')}`;
+      })
+      .join(', ');
+  }
+
+  /** `100|30` (precio mínimo y duración en minutos) → «precio mínimo 100, 30 min». */
+  private servicio(v: string): string {
+    const [precio, duracion] = v.split('|');
+    const partes = [
+      precio ? `precio mínimo ${precio}` : '',
+      duracion ? `${duracion} min` : '',
+    ].filter(Boolean);
+    return partes.length ? partes.join(', ') : '—';
   }
 }

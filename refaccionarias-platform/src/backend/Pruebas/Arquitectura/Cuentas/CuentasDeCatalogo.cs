@@ -1,0 +1,13 @@
+using Plataforma.Pruebas.Arquitectura.Reglas;
+
+namespace Plataforma.Pruebas.Arquitectura.Cuentas;
+
+/// <summary>Cuentas de Catalogo (cat): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
+public sealed record CuentasDeCatalogo() : CuentasDelModulo(
+    "cat",
+    Rutas: 40,
+    Permisos: 6,
+    Migraciones: [
+        "0001_conceptos_clasificaciones_precios:00e5b694836e",
+        "0002_importacion_en_segundo_plano:11e90daba1ae",
+    ]);

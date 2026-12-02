@@ -1,0 +1,32 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Caja.Aplicacion;
+using Plataforma.Caja.Contratos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Finanzas.Contratos;
+
+namespace Plataforma.Caja.Api;
+
+/// <summary>
+/// Entrada del módulo POS para el anfitrión (SPEC-POS-001; IT-037 lo deja registrado y vacío). Las iteraciones de POS agregan sus rutas en esta carpeta
+/// (un archivo <c>RutasDeX</c> por grupo y una línea en <see cref="MapearRutas"/>), sus servicios en <see cref="RegistrarServicios"/> y sus migraciones en
+/// <c>database/migrations/pos</c>; ningún otro archivo compartido cambia.
+/// </summary>
+public sealed class CajaModulo : IModulo
+{
+    public ModuloDeclaracion Declaracion => DeclaracionCaja.Declaracion;
+
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+
+        // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
+        servicios.AgregarIntegracionOpcional<IAbonos>("fin");
+    }
+
+    public void MapearRutas(IEndpointRouteBuilder grupo)
+    {
+        ArgumentNullException.ThrowIfNull(grupo);
+    }
+}
