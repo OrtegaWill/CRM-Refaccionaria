@@ -280,3 +280,12 @@ ella apagada nada cambia: el interceptor del 428 no actúa, no hay subsecciones 
 | Archivos            | `aplicacion/src/app/archivos/carga-archivo.ts` + `ArchivosServicio`                                                                 | `<app-carga-archivo entidad="…" [entidadId]="…" (subido)="…" />`: valida JPG, PNG y PDF de hasta 10 MB (valores de prueba) antes de subir                                                                                                                                      |
 
 Un prefijo de sección que empieza con `*` es un sufijo (`*.autorizar`): así quien solo puede autorizar entra a Administración, a la bandeja.
+
+## TER y CAT en la interfaz (IT-024)
+
+Pantallas de SPEC-TER-001 y SPEC-CAT-001 (§5.1, con DEC-115 y DEC-116), detrás de la bandera `terCat` (apagada en los dos entornos hasta que el servidor de IT-023 esté integrado; la protege `herramientas/banderas.prueba.mjs` como texto). Apagada, `/clientes` y `/catalogo` siguen siendo la pantalla pendiente (`coincideConBandera`, `canMatch`). El 428 del precio bajo el costo usa el diálogo de IT-020 y por eso necesita también `core002`.
+
+- Servicios: `@nucleo/terceros` y `@nucleo/catalogo` (solo desde código diferido; `bundle-inicial.prueba.mjs` lo vigila). Toda escritura lleva `Idempotency-Key` con un `IntentoLogico`; los errores conservan su cuerpo (`ErrorDeApi.cuerpo`).
+- Pantallas: `aplicacion/src/app/terceros/` (terceros, ficha con pestañas, unidades), `catalogo/` (conceptos, clasificaciones, listas, precios, cambio masivo, importación) y `ter-cat/` (rutas, permisos, marco de subsecciones).
+- Cambio masivo e importación: la simulación previa es obligatoria; «Aplicar» solo se habilita tras simular los mismos datos.
+- Producción (IT-024): `pcConParDeClaves` y `core002` encendidas; desarrollo: `core002` encendida y `pcConParDeClaves` apagada.

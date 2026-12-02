@@ -1,0 +1,323 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
+import { AtajosServicio, IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import type {
+  ErrorDeApi,
+  EstadoDeUnidad,
+  PropietarioDeUnidad,
+  TipoDeUnidad,
+  Unidad,
+} from '@nucleo/terceros';
+import { TercerosServicio } from '@nucleo/terceros';
+import { Aviso, Boton, EstadoVacio, NotificacionServicio, SuperposicionServicio, Tecla } from '@ui';
+import { Busqueda, ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
+import { confirmar } from '../administracion/compartido/confirmacion';
+import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
+import { mostrarFecha } from '../ter-cat/comun';
+import { PERMISOS_TER } from '../ter-cat/permisos';
+import { DatosDeFormularioDeUnidad, UnidadFormulario } from './unidad-formulario';
+import { PropietariosDeUnidad } from './propietarios';
+
+export const TAMANO_DE_PAGINA = 50;
+type Filtro = 'activa' | 'baja';
+
+/**
+ * Unidades de los clientes (IT-024; SPEC-TER-001 §5.1): lista con búsqueda y filtro por estado, alta, edición,
+ * baja y reactivación (DEC-116, decisión 13), y el historial de propietarios. El cambio de propietario es de E2
+ * y no se ofrece. Todo con `ter.unidad.administrar`. TER no sabe qué es la unidad: lo que agrega AUT va aparte.
+ */
+@Component({
+  selector: 'app-unidades',
+  imports: [Aviso, Boton, Busqueda, EstadoVacio, PiePaginacion, Segmentado, Tabla, Tecla],
+  template: `
+    <section class="pagina" aria-labelledby="titulo-unidades">
+      <header class="encabezado">
+        <h2 id="titulo-unidades">Unidades</h2>
+        <button
+          uiBoton
+          type="button"
+          variante="primario"
+          data-nueva
+          [disabled]="sinPermiso()"
+          (click)="abrir(null)"
+        >
+          Nueva unidad <kbd uiTecla>Alt N</kbd>
+        </button>
+      </header>
+      @if (sinPermiso()) {
+        <ui-estado-vacio variante="error" titulo="No tienes permiso para administrar unidades">
+          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+        </ui-estado-vacio>
+      } @else {
+        <div class="herramientas">
+          <ui-busqueda
+            etiqueta="Buscar unidad"
+            marcador="Identificador o descripción"
+            atajo="Alt B"
+            [(valor)]="texto"
+            (buscar)="buscar()"
+            (accion)="buscar()"
+          />
+          <ui-segmentado
+            etiqueta="Estado de la unidad"
+            [opciones]="opcionesEstado"
+            [valor]="estado()"
+            (valorChange)="cambiarEstado($event)"
+          />
+        </div>
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>
+            {{ e.mensaje }}
+            <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+          </ui-aviso>
+        }
+        <div class="contenedor-tabla">
+          <ui-tabla
+            etiqueta="Unidades"
+            [columnas]="columnas()"
+            [filas]="datos()"
+            [claveFila]="claveFila"
+            [cargando]="cargando()"
+            tituloVacio="No hay unidades"
+            descripcionVacio="Registra la primera o cambia el filtro."
+            varianteVacio="sin-datos"
+            accionVacio="Nueva unidad"
+            (accionVacioElegida)="abrir(null)"
+            (activar)="abrir($event)"
+          />
+        </div>
+        <app-pie-paginacion
+          [pagina]="pagina()"
+          [total]="total()"
+          [tamano]="tamano"
+          [cargando]="cargando()"
+          elementos="unidades"
+          (ir)="irA($event)"
+        />
+      }
+      <ng-template #celdaAcciones let-u>
+        <span class="acciones-fila">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            [attr.aria-label]="'Editar la unidad ' + u.identificador"
+            (click)="abrir(u)"
+          >
+            Editar
+          </button>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            [attr.aria-label]="'Propietarios de la unidad ' + u.identificador"
+            (click)="propietarios(u)"
+          >
+            Propietarios
+          </button>
+          @if (u.estado === 'activa') {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              data-baja
+              [attr.aria-label]="'Dar de baja la unidad ' + u.identificador"
+              (click)="cambiarEstadoDe(u, 'baja')"
+            >
+              Dar de baja
+            </button>
+          } @else {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              data-reactivar
+              [attr.aria-label]="'Reactivar la unidad ' + u.identificador"
+              (click)="cambiarEstadoDe(u, 'activa')"
+            >
+              Reactivar
+            </button>
+          }
+        </span>
+      </ng-template>
+    </section>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Unidades {
+  private readonly api = inject(TercerosServicio);
+  private readonly router = inject(Router);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly notificaciones = inject(NotificacionServicio);
+  private readonly busqueda = viewChild(Busqueda);
+
+  protected readonly tamano = TAMANO_DE_PAGINA;
+  protected readonly puedeVer = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_TER.unidades),
+  );
+  protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
+  protected readonly datos = signal<readonly Unidad[]>([]);
+  protected readonly cargando = signal(false);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly pagina = signal(1);
+  protected readonly total = signal(0);
+  protected readonly texto = signal('');
+  protected readonly estado = signal<Filtro>('activa');
+  private tipos: readonly TipoDeUnidad[] = [];
+
+  protected readonly opcionesEstado = [
+    { valor: 'activa' as Filtro, etiqueta: 'Activas' },
+    { valor: 'baja' as Filtro, etiqueta: 'De baja' },
+  ];
+  private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Unidad }>>('celdaAcciones');
+  protected readonly columnas = computed<ColumnaTabla<Unidad>[]>(() => [
+    { clave: 'identificador', encabezado: 'Identificador', tipo: 'codigo', peso: 2 },
+    { clave: 'tipo', encabezado: 'Tipo', valor: (u) => u.tipoUnidad.nombre },
+    { clave: 'descripcion', encabezado: 'Descripción', peso: 3, valor: (u) => u.descripcion ?? '' },
+    {
+      clave: 'propietario',
+      encabezado: 'Propietario',
+      peso: 2,
+      valor: (u) => u.propietarioActual.nombre,
+    },
+    {
+      clave: 'uso',
+      encabezado: 'Uso',
+      tipo: 'cifra',
+      valor: (u) =>
+        u.lecturaUso === null ? '' : `${u.lecturaUso} ${u.medidaUso === 'horas' ? 'h' : 'km'}`,
+    },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+  ]);
+  protected readonly claveFila = (u: Unidad) => u.id;
+  private consulta = 0;
+
+  constructor() {
+    const atajos = inject(AtajosServicio);
+    const destino = inject(DestroyRef);
+    destino.onDestroy(
+      atajos.registrar({
+        tecla: 'Alt+N',
+        alcance: 'pantalla',
+        descripcion: 'Nueva unidad',
+        accion: () => void this.abrir(null),
+      }),
+    );
+    destino.onDestroy(
+      atajos.registrar({
+        tecla: 'Alt+B',
+        alcance: 'pantalla',
+        descripcion: 'Buscar unidad',
+        accion: () => this.busqueda()?.enfocar(),
+      }),
+    );
+    effect(() => {
+      if (this.puedeVer()) untracked(() => void this.cargar());
+    });
+  }
+
+  protected async cargar(): Promise<void> {
+    const mia = ++this.consulta;
+    this.cargando.set(true);
+    this.error.set(null);
+    const r = await this.api.listarUnidades({
+      pagina: this.pagina(),
+      tamano: TAMANO_DE_PAGINA,
+      q: this.texto().trim() || undefined,
+      estado: this.estado() as EstadoDeUnidad,
+    });
+    if (mia !== this.consulta) return;
+    this.cargando.set(false);
+    if (r.ok) {
+      this.datos.set(r.valor.datos);
+      this.total.set(r.valor.total);
+    } else {
+      this.datos.set([]);
+      this.error.set(r.error);
+    }
+  }
+
+  protected buscar(): void {
+    this.pagina.set(1);
+    void this.cargar();
+  }
+
+  protected cambiarEstado(v: Filtro | null): void {
+    if (!v || v === this.estado()) return;
+    this.estado.set(v);
+    this.buscar();
+  }
+
+  protected irA(p: number): void {
+    if (p < 1 || p === this.pagina()) return;
+    this.pagina.set(p);
+    void this.cargar();
+  }
+
+  protected async abrir(unidad: Unidad | null): Promise<void> {
+    if (this.tipos.length === 0) {
+      const t = await this.api.listarTiposDeUnidad();
+      if (t.ok) this.tipos = t.valor.datos;
+    }
+    const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeUnidad>(
+      UnidadFormulario,
+      {
+        titulo: unidad ? `Unidad ${unidad.identificador}` : 'Nueva unidad',
+        datos: { tipos: this.tipos, unidad },
+      },
+    );
+    if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
+  }
+
+  protected async propietarios(u: Unidad): Promise<void> {
+    const r = await this.api.listarPropietarios(u.id);
+    const lista: readonly PropietarioDeUnidad[] = r.ok ? r.valor : [];
+    this.superposicion.abrirPanel(PropietariosDeUnidad, {
+      titulo: `Propietarios de ${u.identificador}`,
+      datos: { propietarios: lista, error: r.ok ? null : r.error.mensaje, fecha: mostrarFecha },
+    });
+  }
+
+  /** Baja o reactivación: `PUT` con el estado nuevo y `version`. La reactivación queda en bitácora (DEC-116). */
+  protected async cambiarEstadoDe(u: Unidad, nuevo: EstadoDeUnidad): Promise<void> {
+    const si = await confirmar(this.superposicion, {
+      titulo: nuevo === 'baja' ? 'Dar de baja la unidad' : 'Reactivar la unidad',
+      mensaje:
+        nuevo === 'baja'
+          ? `¿Dar de baja la unidad ${u.identificador}? Se conserva su historial y se puede reactivar.`
+          : `¿Reactivar la unidad ${u.identificador}? Queda en bitácora.`,
+      textoConfirmar: nuevo === 'baja' ? 'Dar de baja' : 'Reactivar',
+      destructiva: nuevo === 'baja',
+    });
+    if (!si) return;
+    this.error.set(null);
+    const cuerpo = { estado: nuevo, version: u.version };
+    const r = await new IntentoLogico().ejecutar(cuerpo, (k) =>
+      this.api.editarUnidad(u.id, cuerpo, k),
+    );
+    if (!r.ok) {
+      this.error.set(r.error);
+      return;
+    }
+    this.notificaciones.mostrar(nuevo === 'baja' ? 'Unidad dada de baja' : 'Unidad reactivada');
+    void this.cargar();
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
+  }
+}

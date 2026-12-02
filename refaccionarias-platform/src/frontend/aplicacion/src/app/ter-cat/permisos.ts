@@ -1,0 +1,22 @@
+/**
+ * Permisos de TER y CAT que habilitan cada subsección y cada acción (SPEC-TER-001 y SPEC-CAT-001 §5.1;
+ * DEC-115, punto 1). Viven aparte de las pantallas: las rutas y el menú los usan sin cargarlas. Ocultar es
+ * comodidad; el servidor sigue siendo la autoridad.
+ */
+export const PERMISOS_TER = {
+  consultar: 'ter.tercero.consultar',
+  crear: 'ter.tercero.crear',
+  editar: 'ter.tercero.editar',
+  condiciones: 'ter.tercero.condiciones',
+  inactivar: 'ter.tercero.inactivar',
+  bloquear: 'ter.tercero.bloquear',
+  unidades: 'ter.unidad.administrar',
+} as const;
+
+export const PERMISOS_CAT = {
+  consultarConceptos: 'cat.producto.consultar',
+  administrarConceptos: 'cat.producto.administrar',
+  consultarPrecios: 'cat.precio.consultar',
+  administrarPrecios: 'cat.precio.administrar',
+  consultarCosto: 'cat.costo.consultar',
+} as const;
