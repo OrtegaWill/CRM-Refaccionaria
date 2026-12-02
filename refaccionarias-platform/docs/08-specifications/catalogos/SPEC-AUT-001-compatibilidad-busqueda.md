@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | AUT |
 | Entrega | E1 (unidades pesadas en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-127) |
 | Depende de | SPEC-CAT-001, SPEC-TER-001 |
 | Decisiones | ADR-008; DEC-049 |
 
@@ -258,7 +258,7 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
 
 ## Dudas para la aprobación (2026-12-01)
 
@@ -271,3 +271,5 @@ Unitarias: normalización con tabla de casos por marca; ampliación por referenc
 4. De una pieza reemplazada de la que queda existencia se muestran las dos; la vieja primero, con aviso.
 5. La placa y el número de serie no son obligatorios al registrar una unidad.
 6. Datos de Eliseo, que no se inventan: 10 ejemplos reales de vehículos pesados y qué piezas cambian por motor; marcas cuyos ceros no cuentan; nombres de mostrador de las piezas.
+
+**Resueltas (DEC-127, Ortega, 2026-12-02):** las recomendaciones de las reglas de negocio quedan aceptadas. Los datos que debe dar el cliente siguen pendientes y se programan como parámetros, sin valores inventados.
