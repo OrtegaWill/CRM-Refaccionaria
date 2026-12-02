@@ -7,7 +7,7 @@ using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Sincronizacion.Api;
 
-/// <summary>Purga la bandeja de salida una vez al día y registra cada ejecución como tarea programada (SPEC-CORE-002 §8).</summary>
+/// <summary>Purga lo ya enviado de la bandeja de salida una vez al día y registra cada ejecución como tarea programada (SPEC-CORE-002 §8).</summary>
 internal sealed partial class PurgaPeriodicaDeBandeja(IServiceScopeFactory alcances, IOptions<OpcionesDeBandeja> opciones, ILogger<PurgaPeriodicaDeBandeja> registro)
     : BackgroundService
 {

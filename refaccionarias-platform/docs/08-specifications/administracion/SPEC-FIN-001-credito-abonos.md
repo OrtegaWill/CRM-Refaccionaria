@@ -242,3 +242,5 @@ Unitarias: disponible; bloqueo por vencido; aplicación por antigüedad. Integra
 **Dudas para la aprobación:** al final de SPEC-VEN-003. Las técnicas están resueltas en DEC-132 y SC-016.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+**Precisiones del contrato:** al final de SPEC-COM-001 (DEC-145). Prevalecen.

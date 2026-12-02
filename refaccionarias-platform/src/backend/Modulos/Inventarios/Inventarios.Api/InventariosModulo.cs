@@ -1,0 +1,51 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Inventarios.Aplicacion;
+using Plataforma.Inventarios.Contratos;
+
+namespace Plataforma.Inventarios.Api;
+
+/// <summary>Entrada del módulo INV para el anfitrión (SPEC-INV-001 y SPEC-INV-002; IT-031). El acceso a datos es SQL directo sobre la operación, como CAT y TER.</summary>
+public sealed class InventariosModulo : IModulo
+{
+    public ModuloDeclaracion Declaracion => DeclaracionInventarios.Declaracion;
+
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<LibroDeMovimientos>();
+        servicios.AddScoped<FoliosDeInventarios>();
+        servicios.AddScoped<AdministrarAlmacenes>();
+        servicios.AddScoped<ConsultarExistencias>();
+        servicios.AddScoped<RegistrarMovimientoManual>();
+        servicios.AddScoped<LiberarReservaManual>();
+        servicios.AddScoped<CargarApertura>();
+        servicios.AddScoped<AdministrarConteos>();
+        servicios.AddScoped<AdministrarAjustes>();
+        servicios.AddScoped<AdministrarTraspasos>();
+        servicios.AddScoped<AdministrarReposicion>();
+        servicios.AddScoped<TareasDeInventarios>();
+        servicios.AddHostedService<TareasPeriodicasDeInventarios>();
+        servicios.AddScoped<IResurtido>(p => p.GetRequiredService<AdministrarReposicion>());
+
+        // Contratos en proceso para VEN, COM y TAL (SPEC-INV-001 §5.1) y la pregunta de CAT (DEC-116 punto 7).
+        servicios.AddScoped<Reservas>();
+        servicios.AddScoped<IReservas>(p => p.GetRequiredService<Reservas>());
+        servicios.AddScoped<IMovimientosPorDocumento, MovimientosPorDocumento>();
+        servicios.AddScoped<IExistencias, ConsultaDeExistencias>();
+        servicios.AddScoped<IOperacionesDeConcepto, OperacionesDeInventarios>();
+    }
+
+    public void MapearRutas(IEndpointRouteBuilder grupo)
+    {
+        RutasDeAlmacenes.Mapear(grupo);
+        RutasDeExistencias.Mapear(grupo);
+        RutasDeApertura.Mapear(grupo);
+        RutasDeConteosYAjustes.Mapear(grupo);
+        RutasDeTraspasosYReposicion.Mapear(grupo);
+    }
+}

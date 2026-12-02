@@ -31,5 +31,29 @@
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Dominio/Plataforma.Terceros.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Aplicacion/Plataforma.Terceros.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Api/Plataforma.Terceros.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Dominio/Plataforma.Inventarios.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Aplicacion/Plataforma.Inventarios.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Api/Plataforma.Inventarios.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Dominio/Plataforma.Automotriz.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Aplicacion/Plataforma.Automotriz.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Api/Plataforma.Automotriz.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Ventas/Ventas.Dominio/Plataforma.Ventas.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Ventas/Ventas.Aplicacion/Plataforma.Ventas.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Ventas/Ventas.Api/Plataforma.Ventas.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Caja/Caja.Contratos/Plataforma.Caja.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Caja/Caja.Dominio/Plataforma.Caja.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Caja/Caja.Aplicacion/Plataforma.Caja.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Caja/Caja.Api/Plataforma.Caja.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Finanzas/Finanzas.Dominio/Plataforma.Finanzas.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Finanzas/Finanzas.Aplicacion/Plataforma.Finanzas.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Finanzas/Finanzas.Api/Plataforma.Finanzas.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Compras/Compras.Dominio/Plataforma.Compras.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Compras/Compras.Aplicacion/Plataforma.Compras.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Compras/Compras.Api/Plataforma.Compras.Api.csproj" />
   </ItemGroup>
 </Project>

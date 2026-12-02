@@ -1,0 +1,64 @@
+using Plataforma.Compartido.Modulos;
+
+namespace Plataforma.Inventarios.Contratos;
+
+/// <summary>Permisos que declara INV (SPEC-INV-001 §5.1 y SPEC-INV-002 §5.1). Todos con alcance de sucursal. Se registran en <c>core_permiso</c> al arrancar.</summary>
+public static class PermisosDeInventarios
+{
+    public const string ExistenciaConsultar = "inv.existencia.consultar";
+    public const string MovimientoRegistrar = "inv.movimiento.registrar";
+    public const string ReservaLiberar = "inv.reserva.liberar";
+    public const string NegativoAutorizar = "inv.negativo.autorizar";
+    public const string ConteoEjecutar = "inv.conteo.ejecutar";
+    public const string AjusteSolicitar = "inv.ajuste.solicitar";
+
+    /// <summary>Autorizar ajustes, mermas y las diferencias de un conteo. Admite un límite por rol (BR-CORE-004, duda N1: el valor real lo fija el negocio).</summary>
+    public const string AjusteAutorizar = "inv.ajuste.autorizar";
+
+    public const string TraspasoSolicitar = "inv.traspaso.solicitar";
+    public const string TraspasoAutorizar = "inv.traspaso.autorizar";
+    public const string TraspasoRecibir = "inv.traspaso.recibir";
+}
+
+/// <summary>Tipos de evento que publica INV en la misma transacción del cambio (regla dura 11). Los de conteo, ajuste y traspaso son propuesta (SPEC-INV-002 duda T9).</summary>
+public static class EventosDeInventarios
+{
+    public const string MovimientoRegistrado = "inv.movimiento.registrado";
+    public const string ReservaCreada = "inv.reserva.creada";
+    public const string ReservaConsumida = "inv.reserva.consumida";
+    public const string ReservaLiberada = "inv.reserva.liberada";
+    public const string SaldoBajoMinimo = "inv.saldo.bajo_minimo";
+    public const string ConteoCerrado = "inv.conteo.cerrado";
+    public const string ConteoAutorizado = "inv.conteo.autorizado";
+    public const string AjusteAutorizado = "inv.ajuste.autorizado";
+    public const string TraspasoEnviado = "inv.traspaso.enviado";
+    public const string TraspasoRecibido = "inv.traspaso.recibido";
+    public const string TraspasoCerrado = "inv.traspaso.cerrado";
+}
+
+/// <summary>Declaración del módulo INV: depende de CAT (y por él de CORE) y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos.</summary>
+public static class DeclaracionInventarios
+{
+    public const string Codigo = "inv";
+
+    public const string RolAdministradorDeEmpresa = "Administrador de empresa";
+
+    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+
+    public static ModuloDeclaracion Declaracion { get; } = new(
+        Codigo,
+        Dependencias: ["cat"],
+        Permisos:
+        [
+            new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.MovimientoRegistrar, "Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.ReservaLiberar, "Liberar una reserva a mano", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.NegativoAutorizar, "Autorizar una salida sin existencia disponible", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.ConteoEjecutar, "Abrir, capturar, cerrar y cancelar conteos físicos", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.AjusteSolicitar, "Solicitar ajustes y mermas", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.AjusteAutorizar, "Autorizar ajustes, mermas y diferencias de conteo, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.TraspasoSolicitar, "Solicitar y enviar traspasos entre almacenes", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.TraspasoAutorizar, "Autorizar o rechazar traspasos entre almacenes", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.TraspasoRecibir, "Recibir y cerrar traspasos entre almacenes", RolesSemilla: RolesSemilla),
+        ]);
+}

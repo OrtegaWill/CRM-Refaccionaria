@@ -23,6 +23,15 @@ public interface IConceptos
 
     /// <summary>Concepto cuyo código interno, de barras o secundario es exactamente <paramref name="codigo"/>.</summary>
     Task<ConceptoResumen?> BuscarPorCodigoAsync(Guid empresaId, string codigo, CancellationToken cancelacion);
+
+    /// <summary>Los conceptos de la empresa con esos identificadores, en una consulta (INV muestra código y nombre sin leer las tablas de CAT). Un identificador ajeno o inexistente no aparece.</summary>
+    Task<IReadOnlyDictionary<Guid, ConceptoResumen>> ObtenerVariosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Identificadores de los conceptos de la empresa cuyo código, código de barras o nombre contiene <paramref name="texto"/>, o que son de la categoría exacta, hasta
+    /// <paramref name="limite"/> (ordenados por código). Sin texto ni categoría devuelve todos hasta el límite. Es el filtro de INV para <c>q</c> y <c>categoriaId</c>.
+    /// </summary>
+    Task<IReadOnlyList<Guid>> BuscarIdsAsync(Guid empresaId, string? texto, Guid? categoriaId, int limite, CancellationToken cancelacion);
 }
 
 /// <summary>El precio de un concepto en una lista, vigente en una fecha (§6.1).</summary>

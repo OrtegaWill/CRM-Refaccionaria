@@ -6,6 +6,7 @@
   "include": [
     "src/**/*.d.ts",
     "src/**/*.spec.ts",
+    "src/pruebas/arranque.ts",
     "../bibliotecas/**/*.spec.ts",
     "../bibliotecas/**/*.d.ts"
   ]

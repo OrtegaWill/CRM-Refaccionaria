@@ -26,6 +26,9 @@ public interface IConfiguracionDeEmpresa
 {
     /// <returns>Verdadero si la empresa captura sus precios con impuesto; falso si no; nulo si la empresa no existe.</returns>
     Task<bool?> PreciosConImpuestoAsync(Guid empresaId, CancellationToken cancelacion);
+
+    /// <returns>La clave de la moneda de la empresa (por ejemplo la que presenta una valuación); nulo si la empresa no existe.</returns>
+    Task<string?> MonedaAsync(Guid empresaId, CancellationToken cancelacion);
 }
 
 /// <summary>Un renglón de la bitácora de una entidad, tal como lo ve el módulo dueño de la entidad.</summary>
@@ -48,4 +51,13 @@ public interface IConsultaDeHistorial
 {
     Task<(IReadOnlyList<RegistroDeHistorial> Registros, int Total)> ListarAsync(
         Guid empresaId, string entidad, Guid entidadId, DateTimeOffset? desde, DateTimeOffset? hasta, int saltar, int tomar, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Motivos del catálogo general de CORE para los módulos que piden uno (INV: todo movimiento manual y todo ajuste lleva un motivo, BR-INV-003). Los módulos no leen
+/// <c>core_motivo</c>. Un motivo de otra empresa o inactivo no existe para quien pregunta; uno sin empresa es de todas.
+/// </summary>
+public interface IMotivos
+{
+    Task<bool> ExisteActivoAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
 }

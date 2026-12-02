@@ -12,6 +12,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
+import { mostrarFecha } from '../ter-cat/comun';
 import { Pendientes } from './pendientes';
 
 const URL = `${POS}/pendientes-cobro?pagina=1&tamano=50`;
@@ -122,7 +123,8 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(aviso).toContain('ya no tiene saldo');
     expect(aviso).toContain('Cajero de la otra caja');
     expect(aviso).toContain('Caja dos');
-    expect(aviso).toContain('10:15');
+    // La pantalla muestra la hora en la zona local: lo esperado sale de la misma utilidad.
+    expect(aviso).toContain(mostrarFecha('2026-12-02T10:15:00-06:00').slice(11));
     expect(aviso).toContain('$0.00');
     expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
   });

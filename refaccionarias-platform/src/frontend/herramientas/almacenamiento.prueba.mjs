@@ -83,11 +83,16 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     };
 
     it('solo un archivo tiene la excepción de localStorage y sessionStorage: el diario común (cobros y compras no tocan el navegador)', () => {
-      const deDiario = EXCEPCIONES_POR_API.filter((e) => e.apis.includes('localStorage'));
+      // Aparte del arranque de las pruebas (que solo vacía el almacenamiento y no entra en la compilación).
+      const arranque = 'aplicacion/src/pruebas/arranque.ts';
+      const deDiario = EXCEPCIONES_POR_API.filter(
+        (e) => e.apis.includes('localStorage') && !e.ruta.test(arranque),
+      );
       expect(deDiario).toHaveLength(1);
       expect(deDiario[0].apis).toEqual(['localStorage', 'sessionStorage']);
       expect(deDiario[0].ruta.test(RUTA)).toBe(true);
-      expect(EXCEPCIONES_POR_API).toHaveLength(2);
+      expect(EXCEPCIONES_POR_API.filter((e) => e.ruta.test(arranque))).toHaveLength(1);
+      expect(EXCEPCIONES_POR_API).toHaveLength(3);
       for (const otro of [
         'bibliotecas/nucleo/pos/diario-de-cobro.ts',
         'bibliotecas/nucleo/compras/diario-de-compras.ts',
