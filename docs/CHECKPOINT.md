@@ -6,7 +6,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - Última comprobación del estado real: sesión detenida por el límite de uso. **Al retomar:**
-  1. **IT-021** (pull request 23, listo): revisor ciclo 1 **FALLA solo M7** (secuencia de la bandeja sin prueba concurrente). programador-1 está en el ciclo 2, el último: prueba concurrente sin bloqueo de folio y filtro de archivos por sucursal. Revisar su reporte y `gh pr checks 23`, y hacer la pasada corta con Haiku. Si vuelve a fallar, lo decide el coordinador.
+  1. **IT-021** (pull request 23, listo): ciclo 2 entregado (`f70ec0c`). La prueba concurrente de la bandeja hace que M7 muera; esa misma prueba reveló y corrigió un interbloqueo real al crear el contador. Los archivos se filtran también por sucursal. Se espera la CI en Ubuntu y Windows; después, la pasada corta del revisor con Haiku.
   2. **IT-022** (pull request 22, rama `-v2`, encadenada sobre IT-021): la CI del instalador está en verde en Linux y Windows (PowerShell 5.1 y 7). Falta su revisión acotada después de IT-021 y fusionar en orden: IT-021 y luego IT-022.
   3. **Cierre de la ola:** un solo aprobador, con una demo de instalación completa.
   4. **Después:** escribir el contrato detallado de TER-001 y CAT-001 (aprobadas, DEC-111) y lanzarlas.
