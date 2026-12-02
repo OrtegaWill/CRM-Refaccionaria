@@ -155,6 +155,7 @@ Restricciones lógicas: autorizada ≤ presupuestada; consumida ≤ autorizada (
 |---|---|---|---|
 | Cualquier tabla | `core_empresa`, `core_sucursal`, `core_usuario` | Obligatoria | Sí |
 | `ven_`, `com_`, `fin_`, `crm_`, `tal_` | `ter_tercero` | Obligatoria | Sí |
+| Cualquier módulo | catálogos de `core_` (`core_moneda`, `core_motivo`) | Obligatoria | Sí |
 | `inv_`, `ven_`, `com_`, `tal_`, `aut_` | `cat_concepto` | Obligatoria | Sí |
 | `tal_orden` | `ter_unidad` | Obligatoria | Sí |
 | `aut_unidad_vehiculo` | `ter_unidad` | Obligatoria | Sí |
