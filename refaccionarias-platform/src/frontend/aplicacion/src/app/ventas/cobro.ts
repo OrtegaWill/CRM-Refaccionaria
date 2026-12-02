@@ -1,0 +1,276 @@
+import { signal } from '@angular/core';
+import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
+import type { ResultadoApi } from '@nucleo/comun/llamar-api';
+import {
+  anotarCobro,
+  resolverCobro,
+  type CobroPeticion,
+  type CobroRegistrado,
+  type EntradaDeDiario,
+  type ErrorDeApi,
+  type PagoRegistrado,
+  type PosServicio,
+  type VentaConCobro,
+  type VentaConCobroPeticion,
+} from '@nucleo/pos';
+import type { ConfirmarVentaPeticion, VentaConfirmada, VentasServicio } from '@nucleo/ventas';
+
+/**
+ * Fases de un cobro (IT-033, criterio 3). `por-confirmar` es la más importante: la respuesta se perdió y **no se sabe** si el
+ * servidor lo registró. Ahí no se cobra otra vez, no se edita nada y no se recalcula: se repite ese mismo envío con la misma
+ * clave, o se consulta si quedó registrado.
+ */
+export type FaseDeCobro =
+  'captura' | 'enviando' | 'por-confirmar' | 'consultando' | 'registrado' | 'no-registrado';
+
+/** Lo que importa de un cobro ya registrado, venga de donde venga (la respuesta, o la consulta tras una respuesta perdida). */
+export interface CobroResuelto {
+  readonly documentoId: string;
+  readonly folio: string;
+  /** Faltan si el registro se encontró por consulta y no por la respuesta del cobro: el comprobante los trae. */
+  readonly total?: number;
+  readonly cambio?: number;
+  readonly saldoPorPagar?: number;
+  readonly pagos?: readonly PagoRegistrado[];
+}
+
+export type ModoDeCobro = 'venta' | 'documento' | 'pendiente';
+
+interface DatosDelEnvio {
+  readonly modo: ModoDeCobro;
+  readonly documentoId: string;
+  readonly pagoIds: readonly string[];
+}
+
+type RespuestaDeEnvio = ResultadoApi<VentaConCobro | CobroRegistrado | VentaConfirmada>;
+
+/** Códigos que significan «eso ya estaba registrado» y traen el folio al nivel del error. */
+const YA_REGISTRADO = new Set(['ven.documento.ya_confirmado', 'pos.pago.ya_registrado']);
+
+/**
+ * El cobro de una venta nueva, de un documento ya confirmado o de un documento que se deja pendiente de cobro. Envuelve el
+ * `EnvioCongelado` (misma clave y mismo cuerpo hasta tener respuesta definitiva), anota en el diario local **antes** de salir
+ * la clave, el documento y los pagos, y sabe consultar al servidor si el cobro quedó registrado.
+ */
+export class ControladorDeCobro {
+  readonly fase = signal<FaseDeCobro>('captura');
+  readonly error = signal<ErrorDeApi | null>(null);
+  readonly resuelto = signal<CobroResuelto | null>(null);
+  /** Qué se está cobrando: una venta nueva, un documento ya confirmado o un documento que se deja pendiente. */
+  readonly modo = signal<ModoDeCobro>('venta');
+
+  private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
+  private ultimo: DatosDelEnvio | null = null;
+
+  constructor(
+    private readonly pos: PosServicio,
+    private readonly ventas: VentasServicio,
+    private readonly usuarioId: () => string | null,
+  ) {}
+
+  /** Hay un envío congelado que se puede repetir tal cual (no es el caso tras recargar: ahí solo hay identificadores). */
+  get hayEnvio(): boolean {
+    return this.envio.porConfirmar();
+  }
+
+  /** ¿Hay un cobro sin respuesta? Mientras sea así, nada más sale (la pantalla bloquea la edición). */
+  get sinRespuesta(): boolean {
+    return this.fase() === 'por-confirmar' || this.fase() === 'consultando';
+  }
+
+  async cobrarVenta(cuerpo: VentaConCobroPeticion): Promise<void> {
+    await this.lanzar(
+      {
+        modo: 'venta',
+        documentoId: cuerpo.documentoId,
+        pagoIds: cuerpo.pagos.map((p) => p.pagoId),
+      },
+      (clave) => this.pos.cobrarVenta(cuerpo, clave),
+    );
+  }
+
+  async cobrarDocumento(cuerpo: CobroPeticion): Promise<void> {
+    await this.lanzar(
+      {
+        modo: 'documento',
+        documentoId: cuerpo.documentoId,
+        pagoIds: cuerpo.pagos.map((p) => p.pagoId),
+      },
+      (clave) => this.pos.cobrarDocumento(cuerpo, clave),
+    );
+  }
+
+  async dejarPendiente(cuerpo: ConfirmarVentaPeticion): Promise<void> {
+    await this.lanzar(
+      { modo: 'pendiente', documentoId: cuerpo.documentoId, pagoIds: [] },
+      (clave) => this.ventas.confirmarPendiente(cuerpo, clave),
+    );
+  }
+
+  private async lanzar(
+    datos: DatosDelEnvio,
+    llamada: (clave: string) => Promise<RespuestaDeEnvio>,
+  ): Promise<void> {
+    if (this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
+      return;
+    this.error.set(null);
+    this.fase.set('enviando');
+    this.modo.set(datos.modo);
+    this.ultimo = datos;
+    const resuelto = await this.envio.enviar(datos, (clave) => {
+      // Antes de salir (y en cada repetición): lo que permite saber, después de recargar, si quedó registrado.
+      this.anotar(datos, clave);
+      return llamada(clave);
+    });
+    if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
+  }
+
+  /** Repite el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. Nunca calcula nada. */
+  async reintentar(): Promise<void> {
+    if (!this.envio.porConfirmar() || this.fase() === 'enviando') return;
+    const datos = this.ultimo as DatosDelEnvio;
+    this.fase.set('enviando');
+    const resuelto = await this.envio.reintentar();
+    if (resuelto) this.aplicar(resuelto.destino, resuelto.resultado, datos);
+  }
+
+  /**
+   * Pregunta al servidor si el cobro quedó registrado: 200 es que sí (se descarta el envío y no se cobra de nuevo); 404 es
+   * que no (se puede repetir el mismo envío o cancelarlo). Cualquier otra respuesta deja todo como estaba.
+   */
+  async consultar(): Promise<void> {
+    const datos = this.ultimo;
+    if (!datos || this.fase() === 'consultando') return;
+    const antes = this.fase() === 'no-registrado' ? 'no-registrado' : 'por-confirmar';
+    this.fase.set('consultando');
+    this.error.set(null);
+    const existe = await this.existe(datos);
+    if (existe === 'si') {
+      this.envio.descartar();
+      resolverCobro(datos.documentoId);
+      this.fase.set('registrado');
+    } else if (existe === 'no') {
+      this.fase.set('no-registrado');
+    } else {
+      this.fase.set(antes);
+    }
+  }
+
+  /** Cancela un cobro que el servidor confirmó que no registró: la venta vuelve a capturarse. */
+  cancelarEnvio(): void {
+    if (this.ultimo) resolverCobro(this.ultimo.documentoId);
+    this.envio.descartar();
+    this.error.set(null);
+    this.fase.set('captura');
+  }
+
+  /** Después de recargar: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra de nuevo. */
+  async recuperar(e: EntradaDeDiario): Promise<void> {
+    this.ultimo = {
+      modo: e.tipo === 'venta' ? 'venta' : 'documento',
+      documentoId: e.documentoId,
+      pagoIds: e.pagoIds,
+    };
+    await this.consultar();
+    if (this.fase() === 'no-registrado') {
+      resolverCobro(e.documentoId);
+    }
+  }
+
+  /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
+  descartar(): void {
+    this.envio.descartar();
+    this.ultimo = null;
+    this.error.set(null);
+    this.resuelto.set(null);
+    this.fase.set('captura');
+  }
+
+  /** Una venta nueva: se olvida lo registrado, pero nunca un envío sin respuesta. */
+  nuevaVenta(): void {
+    if (this.sinRespuesta) return;
+    this.resuelto.set(null);
+    this.error.set(null);
+    this.fase.set('captura');
+  }
+
+  private async existe(d: DatosDelEnvio): Promise<'si' | 'no' | 'desconocido'> {
+    const r =
+      d.modo === 'documento' && d.pagoIds[0]
+        ? await this.pos.consultarPago(d.pagoIds[0])
+        : await this.ventas.obtenerDocumento(d.documentoId);
+    if (r.ok) {
+      const doc = 'folio' in r.valor ? r.valor : null;
+      this.resuelto.set({ documentoId: d.documentoId, folio: doc?.folio ?? '' });
+      if (doc && 'total' in doc)
+        this.resuelto.set({ documentoId: d.documentoId, folio: doc.folio, total: doc.total });
+      return 'si';
+    }
+    return r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+  }
+
+  private anotar(d: DatosDelEnvio, clave: string): void {
+    const usuario = this.usuarioId();
+    if (usuario === null) return;
+    anotarCobro({
+      usuarioId: usuario,
+      tipo: d.modo === 'documento' ? 'documento' : 'venta',
+      clave,
+      documentoId: d.documentoId,
+      pagoIds: d.pagoIds,
+    });
+  }
+
+  private aplicar(
+    destino: 'aplicado' | 'no-aplicado' | 'por-confirmar',
+    r: RespuestaDeEnvio,
+    d: DatosDelEnvio,
+  ): void {
+    if (destino === 'por-confirmar') {
+      this.fase.set('por-confirmar');
+      if (!r.ok) this.error.set(r.error);
+      return;
+    }
+    resolverCobro(d.documentoId);
+    if (destino === 'aplicado' && r.ok) {
+      this.resuelto.set(normalizar(r.valor, d));
+      this.error.set(null);
+      this.fase.set('registrado');
+      return;
+    }
+    if (!r.ok) {
+      // «Ya estaba registrado»: un envío anterior sí llegó. Es un éxito, no un error.
+      const folio = r.error.cuerpo?.['folio'];
+      if (r.error.codigo && YA_REGISTRADO.has(r.error.codigo) && typeof folio === 'string') {
+        this.resuelto.set({ documentoId: d.documentoId, folio });
+        this.error.set(null);
+        this.fase.set('registrado');
+        return;
+      }
+      this.error.set(r.error);
+    }
+    this.fase.set('captura');
+  }
+}
+
+function normalizar(
+  v: VentaConCobro | CobroRegistrado | VentaConfirmada,
+  d: DatosDelEnvio,
+): CobroResuelto {
+  if ('aplicado' in v)
+    return {
+      documentoId: v.documentoId,
+      folio: v.folio,
+      cambio: v.cambio,
+      saldoPorPagar: v.saldoPorPagar,
+      pagos: v.pagos,
+    };
+  return {
+    documentoId: d.documentoId,
+    folio: v.folio,
+    total: v.total,
+    cambio: v.cambio,
+    saldoPorPagar: v.saldoPorPagar,
+    ...('pagos' in v ? { pagos: v.pagos } : {}),
+  };
+}

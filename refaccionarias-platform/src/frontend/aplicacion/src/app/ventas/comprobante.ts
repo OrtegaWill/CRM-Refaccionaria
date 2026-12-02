@@ -1,0 +1,129 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { PosServicio } from '@nucleo/pos';
+import type { Comprobante, ErrorDeApi, FormatoDeComprobante } from '@nucleo/pos';
+import {
+  Aviso,
+  Boton,
+  DATOS_SUPERPOSICION,
+  Esqueleto,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
+import { Segmentado } from '@ui/pesados';
+import { ImpresionServicio, htmlDeImpresion, textoDeComprobante } from './impresion';
+
+export interface DatosDeComprobante {
+  readonly documentoId: string;
+  /** `false` solo en la primera impresión; toda reimpresión es `true` y queda en bitácora (`pos.comprobante.reimpreso`). */
+  readonly copia: boolean;
+}
+
+const FORMATOS = [
+  { valor: '58' as FormatoDeComprobante, etiqueta: '58 mm' },
+  { valor: '80' as FormatoDeComprobante, etiqueta: '80 mm' },
+];
+
+/**
+ * Comprobante (IT-033; SPEC-POS-001 §5.1): vista e impresión desde el navegador en 58 y 80 mm. Pide los datos una sola vez
+ * (cambiar el ancho no vuelve a pedirlos, porque cada pedido con `copia=true` queda en bitácora). La venta ya está
+ * registrada: si la impresión falla se dice y se puede reimprimir.
+ */
+@Component({
+  selector: 'app-comprobante',
+  imports: [Aviso, Boton, Esqueleto, Segmentado],
+  template: `
+    <div class="formulario">
+      @if (cargando()) {
+        <ui-esqueleto tipo="lineas" [cantidad]="6" texto="Cargando el comprobante" />
+      } @else if (error(); as e) {
+        <ui-aviso tono="peligro" data-error-comprobante>
+          {{ e.mensaje }} La venta ya está registrada.
+          <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+        </ui-aviso>
+      } @else if (texto(); as t) {
+        <ui-segmentado
+          etiqueta="Ancho del papel"
+          [opciones]="formatos"
+          [valor]="formato()"
+          (valorChange)="cambiarFormato($event)"
+        />
+        <pre class="papel" data-papel [attr.data-formato]="formato()">{{ t }}</pre>
+      }
+      @if (fallaImpresion()) {
+        <ui-aviso tono="advertencia" data-falla-impresion>
+          No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.
+        </ui-aviso>
+      }
+      <div class="acciones">
+        <button uiBoton type="button" variante="fantasma" data-cerrar (click)="ref.cerrar()">
+          Cerrar
+        </button>
+        <button
+          uiBoton
+          type="button"
+          variante="primario"
+          data-imprimir-ticket
+          [disabled]="!texto()"
+          (click)="imprimir()"
+        >
+          Imprimir
+        </button>
+      </div>
+    </div>
+  `,
+  styleUrl: './estilos.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class ComprobanteDialogo {
+  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeComprobante;
+  protected readonly ref = inject<RefSuperposicion<void>>(RefSuperposicion);
+  private readonly api = inject(PosServicio);
+  private readonly impresion = inject(ImpresionServicio);
+
+  protected readonly formatos = FORMATOS;
+  protected readonly formato = signal<FormatoDeComprobante>('80');
+  protected readonly cargando = signal(true);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly fallaImpresion = signal(false);
+  private readonly comprobante = signal<Comprobante | null>(null);
+  protected readonly texto = computed(() => {
+    const c = this.comprobante();
+    return c ? textoDeComprobante(c, this.formato()) : null;
+  });
+
+  constructor() {
+    void this.cargar();
+  }
+
+  protected async cargar(): Promise<void> {
+    this.cargando.set(true);
+    this.error.set(null);
+    const r = await this.api.comprobante(this.datos.documentoId, this.datos.copia, this.formato());
+    this.cargando.set(false);
+    if (r.ok) this.comprobante.set(r.valor);
+    else this.error.set(r.error);
+  }
+
+  protected cambiarFormato(f: FormatoDeComprobante | null): void {
+    if (f) this.formato.set(f);
+  }
+
+  protected imprimir(): void {
+    const t = this.texto();
+    if (!t) return;
+    this.fallaImpresion.set(!this.impresion.imprimir(htmlDeImpresion(t, this.formato())));
+  }
+}
+
+/** Abre el comprobante de un documento. */
+export function abrirComprobante(
+  superposicion: SuperposicionServicio,
+  documentoId: string,
+  copia: boolean,
+): RefSuperposicion<void> {
+  return superposicion.abrirDialogo<void, DatosDeComprobante>(ComprobanteDialogo, {
+    titulo: copia ? 'Reimprimir comprobante' : 'Comprobante',
+    datos: { documentoId, copia },
+    ancho: 'amplio',
+  });
+}

@@ -1,0 +1,838 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
+import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
+import { uuidV7 } from '@nucleo/comun/identificadores';
+import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
+import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
+import { PosServicio, cobrosSinResolver } from '@nucleo/pos';
+import type { DatosDeVentaEnEspera, ErrorDeApi, Turno } from '@nucleo/pos';
+import { BUSCADOR_DE_MOSTRADOR, VentasServicio } from '@nucleo/ventas';
+import type { CalculoDePrecios, LineaConFaltante, ResultadoDeMostrador } from '@nucleo/ventas';
+import {
+  Aviso,
+  Boton,
+  EstadoVacio,
+  Insignia,
+  NotificacionServicio,
+  SuperposicionServicio,
+  Tecla,
+  Campo,
+} from '@ui';
+import { Busqueda } from '@ui/pesados';
+import { confirmar } from '../administracion/compartido/confirmacion';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { crearBuscador } from './buscadores';
+import { CarritoDeVenta, LineaCapturada } from './carrito';
+import { ControladorDeCobro } from './cobro';
+import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { abrirComprobante } from './comprobante';
+import {
+  DatosDeAjuste,
+  DatosDeFaltantes,
+  DecisionesDeFaltante,
+  DialogoDeAjuste,
+  DialogoDeCliente,
+  DialogoDeEspera,
+  DialogoDeFaltantes,
+  ResultadoDeAjuste,
+  ResultadoDeCliente,
+} from './dialogos-venta';
+import { EnvioSinRespuesta } from './envio-sin-respuesta';
+import { PERMISOS_VEN } from './permisos';
+
+const CODIGO_DESACTUALIZADO = 'ven.calculo.desactualizado';
+const CODIGO_FALTANTE = 'BR-VEN-003';
+
+/**
+ * Venta de mostrador (IT-033; SPEC-VEN-001 §6.1 y SPEC-POS-001 §5.1; diseno-interfaz §6 y §7): una sola pantalla con lector y
+ * teclado. `F2` busca, Enter agrega el primer resultado, `F3` elige cliente, `F8` deja la venta en espera y `F9` cobra.
+ *
+ * - **La pantalla no decide dinero** (criterio 2): todo importe que se ve y el `totalEsperado` salen del cálculo del
+ *   servidor; si el servidor rechaza el total (422 `ven.calculo.desactualizado`) se explica la diferencia y se muestra el
+ *   cálculo nuevo.
+ * - **Respuesta perdida al cobrar** (criterio 3): el envío queda congelado, la pantalla no deja editar y solo ofrece repetir
+ *   ese mismo envío o consultar si se registró; al recargar, el diario local lo recupera por su identificador.
+ * - **Una venta a medias no pasa a otra persona** (criterio 9): al salir la sesión o entrar otra persona se borra; si solo
+ *   venció la sesión de la misma persona, la pantalla y lo capturado se conservan.
+ * - La búsqueda es un punto de extensión: sin palabras de ningún giro aquí.
+ */
+@Component({
+  selector: 'app-venta-mostrador',
+  imports: [
+    Aviso,
+    Boton,
+    Busqueda,
+    Campo,
+    EnvioSinRespuesta,
+    EstadoVacio,
+    Insignia,
+    RouterLink,
+    Tecla,
+  ],
+  providers: [],
+  template: `
+    <section class="pagina" aria-labelledby="titulo-venta">
+      <header class="encabezado">
+        <h2 id="titulo-venta">Venta de mostrador</h2>
+        <div class="fila-acciones">
+          <button
+            uiBoton
+            type="button"
+            data-cliente
+            [disabled]="carrito.congelado()"
+            (click)="elegirCliente()"
+          >
+            {{ carrito.cliente()?.nombre ?? 'Público en general' }} <kbd uiTecla>F3</kbd>
+          </button>
+          <button uiBoton type="button" data-en-espera (click)="verEnEspera()">
+            Ventas en espera
+          </button>
+        </div>
+      </header>
+
+      @if (sinPermiso()) {
+        <ui-estado-vacio variante="error" titulo="No tienes permiso para vender">
+          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+        </ui-estado-vacio>
+      } @else {
+        @if (avisoDeTurno(); as a) {
+          <ui-aviso tono="advertencia" data-aviso-turno>
+            {{ a }}
+            <a routerLink="/caja">Ir a Caja</a>
+            <button uiBoton type="button" (click)="revisarTurno()">Revisar de nuevo</button>
+          </ui-aviso>
+        }
+        @if (avisoDeRecuperacion(); as a) {
+          <ui-aviso tono="informacion" data-recuperacion>{{ a }}</ui-aviso>
+        }
+        <app-envio-sin-respuesta [controlador]="controlador" />
+        @if (diferenciaDeTotal(); as d) {
+          <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
+            El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revisa el
+            ticket y vuelve a cobrar.
+          </ui-aviso>
+        }
+        @if (ultima(); as u) {
+          <ui-aviso tono="correcto" data-ultima-venta>
+            {{ u.pendiente ? 'Documento pendiente de cobro' : 'Última venta' }}: folio
+            <code>{{ u.folio }}</code>
+            @if (u.cambio !== undefined && esMayor(u.cambio, 0)) {
+              · cambio {{ importe(u.cambio) }}
+            }
+            .
+            <button uiBoton type="button" data-reimprimir (click)="imprimirUltima()">
+              {{ yaImpreso(u.documentoId) ? 'Reimprimir comprobante' : 'Imprimir comprobante' }}
+            </button>
+          </ui-aviso>
+        }
+
+        <div class="mostrador">
+          <div class="columna">
+            <ui-busqueda
+              etiqueta="Buscar producto"
+              marcador="Código de barras, número de parte o texto"
+              tamano="principal"
+              atajo="F2"
+              [retardo]="250"
+              [deshabilitado]="carrito.congelado()"
+              [(valor)]="texto"
+              (buscar)="alEscribir($event)"
+              (accion)="alPulsarEnter($event)"
+            />
+            @if (errorDeBusqueda(); as e) {
+              <ui-aviso tono="peligro" data-error-busqueda>{{ e.mensaje }}</ui-aviso>
+            }
+            @if (sinResultados()) {
+              <ui-estado-vacio
+                variante="sin-resultados"
+                [titulo]="'No hay resultados para «' + sinResultados() + '»'"
+                descripcion="Revisa el código o busca por una parte del nombre."
+              />
+            }
+            @if (resultados().length > 0) {
+              <ul class="resultados" data-resultados aria-label="Resultados de la búsqueda">
+                @for (r of resultados(); track r.conceptoId) {
+                  <li>
+                    <span>
+                      <code>{{ r.codigo }}</code> {{ r.nombre }}
+                      @if (r.existencia !== undefined) {
+                        · hay {{ cantidad(r.existencia) }}
+                      }
+                      @if (r.nota) {
+                        · {{ r.nota }}
+                      }
+                    </span>
+                    <button
+                      uiBoton
+                      type="button"
+                      [disabled]="carrito.congelado()"
+                      [attr.aria-label]="'Agregar ' + r.nombre"
+                      (click)="agregar(r)"
+                    >
+                      Agregar
+                    </button>
+                  </li>
+                }
+              </ul>
+            }
+          </div>
+
+          <aside class="ticket" aria-labelledby="titulo-ticket">
+            <h3 id="titulo-ticket">Ticket</h3>
+            @if (carrito.lineas().length === 0) {
+              <p class="texto" data-ticket-vacio>
+                Escanea o escribe un código y pulsa Enter para agregar el primer resultado.
+              </p>
+            } @else {
+              <ul class="lineas" data-lineas>
+                @for (l of carrito.lineas(); track l.lineaId) {
+                  <li class="linea" [attr.data-linea]="l.lineaId">
+                    <span class="nombre">{{ l.nombre }}</span>
+                    <span class="importe" data-importe-linea>{{ importeDeLinea(l) }}</span>
+                    <span class="codigo">{{ l.codigo }}</span>
+                    <span class="fila-acciones">
+                      @if (etiquetaDeDescuento(l); as d) {
+                        <ui-insignia tono="informacion" [texto]="d" />
+                      }
+                      @if (pideAutorizacion(l)) {
+                        <ui-insignia tono="advertencia" texto="Pide autorización" />
+                      }
+                      @if (faltanteDe(l); as f) {
+                        <ui-insignia tono="peligro" [texto]="'Faltan ' + cantidad(f)" />
+                      }
+                    </span>
+                    <div class="controles">
+                      <ui-campo
+                        [etiqueta]="'Cantidad de ' + l.codigo"
+                        [valor]="textoDeCantidad(l)"
+                        [error]="erroresDeCantidad()[l.lineaId] ?? null"
+                        [deshabilitado]="carrito.congelado()"
+                        (valorChange)="cambiarCantidad(l, $event)"
+                      />
+                      @if (puedeAjustar()) {
+                        <button
+                          uiBoton
+                          type="button"
+                          data-ajuste
+                          [disabled]="carrito.congelado()"
+                          [attr.aria-label]="'Descuento o precio de ' + l.nombre"
+                          (click)="ajustar(l)"
+                        >
+                          Descuento o precio
+                        </button>
+                      }
+                      <button
+                        uiBoton
+                        type="button"
+                        variante="fantasma"
+                        data-quitar
+                        [disabled]="carrito.congelado()"
+                        [attr.aria-label]="'Quitar ' + l.nombre"
+                        (click)="carrito.quitar(l.lineaId)"
+                      >
+                        Quitar
+                      </button>
+                    </div>
+                  </li>
+                }
+              </ul>
+              @if (carrito.errorDeCalculo(); as e) {
+                <ui-aviso tono="peligro" data-error-calculo>{{ e.mensaje }}</ui-aviso>
+              }
+              @if (carrito.calculando()) {
+                <p class="texto" data-calculando role="status">Calculando…</p>
+              } @else if (totales(); as t) {
+                <dl class="totales" data-totales>
+                  <dt>Subtotal</dt>
+                  <dd>{{ importe(t.subtotal) }}</dd>
+                  <dt>Descuento</dt>
+                  <dd>{{ importe(t.descuentoTotal) }}</dd>
+                  <dt>Impuestos</dt>
+                  <dd>{{ importe(t.impuestos) }}</dd>
+                  <dt class="gran-total">Total</dt>
+                  <dd class="gran-total" data-total-venta>{{ importe(t.total) }}</dd>
+                </dl>
+              }
+            }
+            @if (errorDeAccion(); as e) {
+              <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
+            }
+            <div class="fila-acciones">
+              @if (puedeCobrar()) {
+                <button
+                  uiBoton
+                  type="button"
+                  variante="primario"
+                  tamano="principal"
+                  data-cobrar
+                  [disabled]="!cobrable()"
+                  (click)="cobrar()"
+                >
+                  Cobrar <kbd uiTecla>F9</kbd>
+                </button>
+              }
+              <button
+                uiBoton
+                type="button"
+                data-pendiente
+                [disabled]="!cobrable()"
+                (click)="dejarPendiente()"
+              >
+                Dejar pendiente de cobro
+              </button>
+              <button
+                uiBoton
+                type="button"
+                data-espera
+                [disabled]="!carrito.hayCaptura() || carrito.congelado()"
+                (click)="guardarEnEspera()"
+              >
+                En espera <kbd uiTecla>F8</kbd>
+              </button>
+              <button
+                uiBoton
+                type="button"
+                variante="fantasma"
+                data-cancelar-venta
+                [disabled]="!carrito.hayCaptura() || carrito.congelado()"
+                (click)="cancelarVenta()"
+              >
+                Cancelar venta
+              </button>
+            </div>
+          </aside>
+        </div>
+      }
+    </section>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class VentaMostrador {
+  private readonly sesion = inject(SesionServicio);
+  private readonly ventas = inject(VentasServicio);
+  private readonly pos = inject(PosServicio);
+  private readonly atajos = inject(AtajosServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly notificaciones = inject(NotificacionServicio);
+  private readonly router = inject(Router);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly buscador = inject(BUSCADOR_DE_MOSTRADOR, { optional: true }) ?? crearBuscador();
+  private readonly busqueda = viewChild(Busqueda);
+
+  protected readonly carrito = new CarritoDeVenta(this.ventas);
+  protected readonly controlador = new ControladorDeCobro(this.pos, this.ventas, () =>
+    this.sesion.usuario(),
+  );
+
+  protected readonly puedeVender = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
+  );
+  protected readonly sinPermiso = computed(
+    () => this.sesion.permisosListos() && !this.puedeVender(),
+  );
+  protected readonly puedeCobrar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
+  );
+  protected readonly puedeAjustar = computed(
+    () =>
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.descuentoManual) ||
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.precioManual),
+  );
+
+  protected readonly texto = signal('');
+  protected readonly resultados = signal<readonly ResultadoDeMostrador[]>([]);
+  protected readonly sinResultados = signal<string | null>(null);
+  protected readonly errorDeBusqueda = signal<ErrorDeApi | null>(null);
+  protected readonly errorDeAccion = signal<ErrorDeApi | null>(null);
+  protected readonly erroresDeCantidad = signal<Readonly<Record<string, string>>>({});
+  protected readonly diferenciaDeTotal = signal<{ antes: number; despues: number } | null>(null);
+  protected readonly avisoDeRecuperacion = signal<string | null>(null);
+  protected readonly turno = signal<Turno | null | 'desconocido'>('desconocido');
+  protected readonly ultima = signal<{
+    folio: string;
+    documentoId: string;
+    cambio?: number;
+    pendiente: boolean;
+  } | null>(null);
+
+  private numeroDeBusqueda = 0;
+  private readonly impresos = new Set<string>();
+  private esperaId = uuidV7();
+  private readonly intentoDeEspera = new IntentoLogico();
+
+  protected readonly cantidad = formatearCantidad;
+  protected readonly esMayor = esMayor;
+  protected readonly moneda = computed(() => this.carrito.calculo()?.moneda ?? 'MXN');
+  protected readonly importe = (n: number) => formatearImporte(n, this.moneda());
+  protected readonly totales = computed(() =>
+    this.carrito.listoParaCobrar() ? (this.carrito.calculo()?.totales ?? null) : null,
+  );
+
+  protected readonly avisoDeTurno = computed(() => {
+    const t = this.turno();
+    if (!this.puedeCobrar() || t === 'desconocido') return null;
+    if (t === null) return 'No tienes un turno abierto. Ábrelo en Caja para poder cobrar.';
+    if (t.deDiaAnterior)
+      return 'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de cobrar.';
+    return null;
+  });
+  protected readonly cobrable = computed(
+    () =>
+      this.carrito.listoParaCobrar() &&
+      this.controlador.fase() === 'captura' &&
+      this.avisoDeTurno() === null,
+  );
+
+  constructor() {
+    capturaDeLaSesion(
+      () => this.carrito.hayCaptura() || this.controlador.sinRespuesta,
+      () => {
+        this.carrito.limpiar();
+        this.controlador.descartar();
+        this.resultados.set([]);
+        this.texto.set('');
+        this.ultima.set(null);
+        this.erroresDeCantidad.set({});
+        this.diferenciaDeTotal.set(null);
+        this.errorDeAccion.set(null);
+      },
+    );
+    // Con un envío en curso o sin respuesta, nada del ticket se edita ni se recalcula (L27).
+    effect(() => {
+      const f = this.controlador.fase();
+      this.carrito.congelado.set(
+        f === 'enviando' || f === 'por-confirmar' || f === 'consultando' || f === 'no-registrado',
+      );
+    });
+    // La venta (o el documento pendiente) quedó registrada: el ticket se vacía y queda a la vista su folio.
+    effect(() => {
+      if (this.controlador.fase() !== 'registrado') return;
+      const r = this.controlador.resuelto();
+      const modo = this.controlador.modo();
+      untracked(() => {
+        if (r && modo !== 'documento') {
+          this.ultima.set({
+            folio: r.folio,
+            documentoId: r.documentoId,
+            ...(r.cambio !== undefined ? { cambio: r.cambio } : {}),
+            pendiente: modo === 'pendiente',
+          });
+        }
+        if (modo !== 'documento') {
+          this.carrito.limpiar();
+          this.texto.set('');
+          this.resultados.set([]);
+          this.diferenciaDeTotal.set(null);
+        }
+      });
+    });
+
+    const baja = [
+      this.atajos.registrar({
+        tecla: 'F2',
+        alcance: 'pantalla',
+        descripcion: 'Buscar',
+        accion: () => this.busqueda()?.enfocar(),
+      }),
+      this.atajos.registrar({
+        tecla: 'F3',
+        alcance: 'pantalla',
+        descripcion: 'Cliente',
+        accion: () => void this.elegirCliente(),
+      }),
+      this.atajos.registrar({
+        tecla: 'F8',
+        alcance: 'pantalla',
+        descripcion: 'En espera',
+        accion: () => void this.guardarEnEspera(),
+      }),
+      this.atajos.registrar({
+        tecla: 'F9',
+        alcance: 'pantalla',
+        descripcion: 'Cobrar',
+        accion: () => void this.cobrar(),
+      }),
+    ];
+    inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
+
+    void this.iniciar();
+  }
+
+  private async iniciar(): Promise<void> {
+    if (this.puedeCobrar()) await this.revisarTurno();
+    const usuario = this.sesion.usuario();
+    const pendiente = usuario ? cobrosSinResolver(usuario)[0] : undefined;
+    if (pendiente) {
+      this.avisoDeRecuperacion.set(
+        'Había un cobro sin confirmar. Consultando si quedó registrado…',
+      );
+      await this.controlador.recuperar(pendiente);
+      const f = this.controlador.fase();
+      const folio = this.controlador.resuelto()?.folio;
+      if (f === 'registrado') {
+        this.avisoDeRecuperacion.set(
+          `El cobro anterior sí quedó registrado${folio ? ` (folio ${folio})` : ''}. No se cobró de nuevo.`,
+        );
+        const r = this.controlador.resuelto();
+        if (r) this.ultima.set({ folio: r.folio, documentoId: r.documentoId, pendiente: false });
+      } else if (f === 'no-registrado') {
+        this.avisoDeRecuperacion.set(
+          'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+        );
+        this.controlador.cancelarEnvio();
+      } else {
+        this.avisoDeRecuperacion.set(null);
+      }
+    }
+    const recuperar = this.ruta.snapshot.queryParamMap.get('recuperar');
+    if (recuperar) await this.recuperarDeEspera(recuperar);
+  }
+
+  protected async revisarTurno(): Promise<void> {
+    const r = await this.pos.turnoActual();
+    this.turno.set(r.ok ? r.valor : 'desconocido');
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
+  }
+
+  // ---- búsqueda ----
+
+  protected async alEscribir(q: string): Promise<void> {
+    const mio = ++this.numeroDeBusqueda;
+    if (!q.trim()) {
+      this.resultados.set([]);
+      this.sinResultados.set(null);
+      return;
+    }
+    const r = await this.buscador.buscar(q);
+    if (mio !== this.numeroDeBusqueda) return;
+    this.mostrarResultados(r, q);
+  }
+
+  /** Enter: agrega el primer resultado (el lector de código de barras termina con Enter). */
+  protected async alPulsarEnter(q: string): Promise<void> {
+    if (!q.trim() || this.carrito.congelado()) return;
+    const mio = ++this.numeroDeBusqueda;
+    const r = await this.buscador.buscar(q);
+    if (mio !== this.numeroDeBusqueda) return;
+    this.mostrarResultados(r, q);
+    if (r.ok && r.valor.datos.length > 0) this.agregar(r.valor.datos[0]);
+  }
+
+  private mostrarResultados(r: Awaited<ReturnType<typeof this.buscador.buscar>>, q: string): void {
+    if (r.ok) {
+      this.errorDeBusqueda.set(null);
+      this.resultados.set(r.valor.datos);
+      this.sinResultados.set(r.valor.datos.length === 0 ? q : null);
+    } else {
+      this.resultados.set([]);
+      this.sinResultados.set(null);
+      this.errorDeBusqueda.set(r.error);
+    }
+  }
+
+  protected agregar(r: ResultadoDeMostrador): void {
+    if (this.carrito.congelado()) return;
+    this.carrito.agregar({ conceptoId: r.conceptoId, codigo: r.codigo, nombre: r.nombre });
+    this.resultados.set([]);
+    this.sinResultados.set(null);
+    this.texto.set('');
+    this.errorDeAccion.set(null);
+    this.diferenciaDeTotal.set(null);
+    this.ultima.set(null);
+    this.limpiarYEnfocar();
+  }
+
+  private limpiarYEnfocar(): void {
+    const entrada = document.querySelector<HTMLInputElement>(
+      'app-venta-mostrador ui-busqueda input',
+    );
+    if (entrada) entrada.value = '';
+    this.busqueda()?.enfocar();
+  }
+
+  // ---- ticket ----
+
+  protected textoDeCantidad(l: LineaCapturada): string {
+    return String(l.cantidad);
+  }
+
+  protected cambiarCantidad(l: LineaCapturada, texto: string): void {
+    const n = leerDecimal(texto);
+    const error =
+      n === null
+        ? texto.includes(',')
+          ? MENSAJE_COMA
+          : 'Escribe la cantidad con punto decimal (hasta cuatro decimales).'
+        : n === 0
+          ? 'La cantidad debe ser mayor que cero.'
+          : null;
+    this.erroresDeCantidad.update((m) => {
+      const { [l.lineaId]: _, ...resto } = m;
+      void _;
+      return error ? { ...resto, [l.lineaId]: error } : resto;
+    });
+    if (!error && n !== null && n !== l.cantidad) this.carrito.cambiarCantidad(l.lineaId, n);
+  }
+
+  protected importeDeLinea(l: LineaCapturada): string {
+    const c = this.carrito.calculada(l.lineaId);
+    return c && !this.carrito.calculando() ? this.importe(c.importe) : '';
+  }
+
+  protected etiquetaDeDescuento(l: LineaCapturada): string | null {
+    const d = this.carrito.calculada(l.lineaId)?.descuento;
+    if (!d || d.tipo === 'ninguno') return l.precioManual !== undefined ? 'Precio a mano' : null;
+    return `Descuento ${formatearCantidad(d.porcentaje)} % (${d.tipo})`;
+  }
+
+  protected pideAutorizacion(l: LineaCapturada): boolean {
+    return (this.carrito.calculada(l.lineaId)?.requiereAutorizacion?.length ?? 0) > 0;
+  }
+
+  protected faltanteDe(l: LineaCapturada): number | null {
+    const f = this.carrito.calculada(l.lineaId)?.faltante?.cantidad;
+    return f !== undefined && esMayor(f, 0) && !l.faltante ? f : null;
+  }
+
+  protected async ajustar(l: LineaCapturada): Promise<void> {
+    const permisos = this.sesion.permisos();
+    const datos: DatosDeAjuste = {
+      nombre: l.nombre,
+      puedeDescuento: tienePermiso(permisos, PERMISOS_VEN.descuentoManual),
+      puedePrecio: tienePermiso(permisos, PERMISOS_VEN.precioManual),
+      ...(l.precioManual !== undefined ? { precioManual: l.precioManual } : {}),
+      ...(l.descuentoManual !== undefined ? { descuentoManual: l.descuentoManual } : {}),
+    };
+    const ref = this.superposicion.abrirDialogo<ResultadoDeAjuste, DatosDeAjuste>(DialogoDeAjuste, {
+      titulo: 'Descuento o precio a mano',
+      datos,
+    });
+    const r = await firstResult(ref.cerrado);
+    if (r) this.carrito.fijarAjuste(l.lineaId, r);
+  }
+
+  protected async elegirCliente(): Promise<void> {
+    if (this.carrito.congelado()) return;
+    const ref = this.superposicion.abrirDialogo<ResultadoDeCliente>(DialogoDeCliente, {
+      titulo: 'Cliente',
+    });
+    const r = await firstResult(ref.cerrado);
+    if (r) this.carrito.fijarCliente(r.cliente);
+  }
+
+  protected async cancelarVenta(): Promise<void> {
+    const ok = await confirmar(this.superposicion, {
+      titulo: 'Cancelar la venta',
+      mensaje: 'Se borra todo lo capturado en este ticket. ¿Cancelar la venta?',
+      textoConfirmar: 'Cancelar venta',
+      destructiva: true,
+    });
+    if (!ok) return;
+    this.carrito.limpiar();
+    this.errorDeAccion.set(null);
+    this.diferenciaDeTotal.set(null);
+    this.busqueda()?.enfocar();
+  }
+
+  // ---- en espera ----
+
+  protected async guardarEnEspera(): Promise<void> {
+    if (!this.carrito.hayCaptura() || this.carrito.congelado()) return;
+    const cliente = this.carrito.cliente();
+    const cuerpo: DatosDeVentaEnEspera = {
+      id: this.esperaId,
+      ...(cliente ? { etiqueta: cliente.nombre, clienteId: cliente.id } : {}),
+      lineas: this.carrito.lineas().map((l) => ({
+        lineaId: l.lineaId,
+        conceptoId: l.conceptoId,
+        cantidad: l.cantidad,
+        ...(l.precioManual !== undefined ? { precioManual: l.precioManual } : {}),
+        ...(l.descuentoManual !== undefined ? { descuentoManual: l.descuentoManual } : {}),
+      })),
+    };
+    this.errorDeAccion.set(null);
+    const r = await this.intentoDeEspera.ejecutar(cuerpo, (k) =>
+      this.pos.guardarEnEspera(cuerpo, k),
+    );
+    if (!r.ok) {
+      this.errorDeAccion.set(r.error);
+      return;
+    }
+    this.esperaId = uuidV7();
+    this.carrito.limpiar();
+    this.notificaciones.mostrar('Venta en espera');
+    this.busqueda()?.enfocar();
+  }
+
+  protected async verEnEspera(): Promise<void> {
+    if (this.carrito.hayCaptura()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje:
+          'Ya hay una venta en curso. Cóbrala, déjala en espera o cancélala antes de recuperar otra.',
+        recargar: false,
+      });
+      return;
+    }
+    const ref = this.superposicion.abrirDialogo<import('@nucleo/pos').VentaEnEspera>(
+      DialogoDeEspera,
+      {
+        titulo: 'Ventas en espera',
+        ancho: 'amplio',
+      },
+    );
+    const v = await firstResult(ref.cerrado);
+    if (v) {
+      this.carrito.restaurar(v);
+      this.busqueda()?.enfocar();
+    }
+  }
+
+  private async recuperarDeEspera(id: string): Promise<void> {
+    if (this.carrito.hayCaptura()) return;
+    const r = await this.pos.recuperarDeEspera(id);
+    if (r.ok) this.carrito.restaurar(r.valor);
+    else
+      this.errorDeAccion.set(
+        r.error.clase === 'no-existe'
+          ? { ...r.error, mensaje: 'Otra terminal ya recuperó esa venta en espera.' }
+          : r.error,
+      );
+  }
+
+  // ---- cobro ----
+
+  protected cobrar(): void {
+    if (!this.puedeCobrar() || !this.cobrable()) return;
+    const total = this.carrito.total();
+    if (total === null) return;
+    this.errorDeAccion.set(null);
+    this.diferenciaDeTotal.set(null);
+    const datos: DatosDelDialogoDeCobro = {
+      controlador: this.controlador,
+      total,
+      moneda: this.moneda(),
+      etiquetaTotal: 'Total',
+      parcial: false,
+      enviar: async (pagos) => {
+        const base = this.carrito.peticionDeVenta();
+        if (!base) return;
+        const antes = base.totalEsperado;
+        await this.controlador.cobrarVenta({ ...base, pagos });
+        if (await this.atenderRechazo(antes)) ref.cerrar();
+      },
+      imprimir: (id) => this.imprimir(id),
+    };
+    const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
+      titulo: 'Cobrar',
+      datos,
+      ancho: 'amplio',
+    });
+    void firstResult(ref.cerrado).then(() => {
+      // Cerrar el diálogo con la venta registrada es empezar otra; con un envío sin respuesta no se pierde nada.
+      if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+      this.busqueda()?.enfocar();
+    });
+  }
+
+  protected async dejarPendiente(): Promise<void> {
+    if (!this.cobrable()) return;
+    const base = this.carrito.peticionDeVenta();
+    if (!base) return;
+    this.errorDeAccion.set(null);
+    await this.controlador.dejarPendiente(base);
+    await this.atenderRechazo(base.totalEsperado);
+    if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+  }
+
+  /**
+   * El servidor rechazó la venta con algo que se resuelve en esta pantalla. Devuelve `true` si hay que cerrar el diálogo de
+   * cobro: el total cambió (se explica y se muestra el cálculo nuevo) o hay faltantes (se decide qué hacer con cada uno).
+   */
+  private async atenderRechazo(totalQueSeVio: number): Promise<boolean> {
+    const e = this.controlador.error();
+    if (!e) return false;
+    if (e.codigo === CODIGO_DESACTUALIZADO) {
+      const calculo = e.cuerpo?.['calculo'] as CalculoDePrecios | undefined;
+      this.controlador.cancelarEnvio();
+      if (calculo) {
+        this.diferenciaDeTotal.set({ antes: totalQueSeVio, despues: calculo.totales.total });
+        this.carrito.aceptarCalculo(calculo);
+      } else {
+        await this.carrito.recalcular();
+      }
+      return true;
+    }
+    if (e.codigo === CODIGO_FALTANTE) {
+      const lineas = (e.cuerpo?.['lineas'] as readonly LineaConFaltante[] | undefined) ?? [];
+      this.controlador.cancelarEnvio();
+      void this.decidirFaltantes(lineas);
+      return true;
+    }
+    this.errorDeAccion.set(this.controlador.fase() === 'captura' ? null : e);
+    return false;
+  }
+
+  private async decidirFaltantes(lineas: readonly LineaConFaltante[]): Promise<void> {
+    const datos: DatosDeFaltantes = {
+      lineas: lineas.map((l) => ({
+        ...l,
+        nombre: this.carrito.lineas().find((x) => x.lineaId === l.lineaId)?.nombre ?? l.conceptoId,
+      })),
+    };
+    const ref = this.superposicion.abrirDialogo<DecisionesDeFaltante, DatosDeFaltantes>(
+      DialogoDeFaltantes,
+      { titulo: 'Productos sin existencia suficiente', datos, ancho: 'amplio' },
+    );
+    const decisiones = await firstResult(ref.cerrado);
+    if (!decisiones) return;
+    for (const l of lineas) {
+      const d = decisiones[l.lineaId];
+      if (d === 'quitar') this.carrito.quitar(l.lineaId);
+      else if (d === 'venderDisponible') {
+        // El total cambia: se vende lo disponible y el servidor vuelve a calcular (no se calcula aquí).
+        if (esMayor(l.disponible, 0)) this.carrito.cambiarCantidad(l.lineaId, l.disponible);
+        else this.carrito.quitar(l.lineaId);
+      } else if (d === 'autorizarNegativo') this.carrito.fijarFaltante(l.lineaId, d);
+    }
+  }
+
+  // ---- comprobante ----
+
+  protected yaImpreso(id: string): boolean {
+    return this.impresos.has(id);
+  }
+
+  protected imprimirUltima(): void {
+    const u = this.ultima();
+    if (u) this.imprimir(u.documentoId);
+  }
+
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private imprimir(documentoId: string): void {
+    const copia = this.impresos.has(documentoId);
+    this.impresos.add(documentoId);
+    abrirComprobante(this.superposicion, documentoId, copia);
+  }
+}
+
+import type { Observable } from 'rxjs';
+import { firstValueFrom } from 'rxjs';
+async function firstResult<R>(o: Observable<R | undefined>): Promise<R | undefined> {
+  return firstValueFrom(o);
+}
