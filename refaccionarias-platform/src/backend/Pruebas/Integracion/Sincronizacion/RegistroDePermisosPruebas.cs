@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -40,7 +41,7 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal(1, await e.ContarAsync(
             "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
             $"r.es_semilla = 1 AND r.nombre = 'Administrador de empresa' AND p.codigo = '{Codigo}' AND rp.limite IS NULL"));
-        Assert.Equal(9, await e.ContarAsync("core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", "r.es_semilla = 1")); // 3 + 5 de CORE-002 + 1 de SYN
+        Assert.Equal(22, await e.ContarAsync("core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id", "r.es_semilla = 1")); // 3 + 5 de CORE-002 + 1 de SYN + 7 de TER + 6 de CAT
     }
 
     [Fact(Timeout = 120_000)]
@@ -92,16 +93,22 @@ public sealed class RegistroDePermisosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task DEC_099_8_un_administrador_con_el_permiso_de_SYN_asignado_a_una_sucursal_no_lo_tiene_y_con_alcance_de_empresa_si()
+    public async Task DEC_099_8_un_rol_con_el_permiso_de_SYN_no_se_asigna_a_una_sucursal_se_rechaza_con_422_y_con_alcance_de_empresa_si()
     {
         using var e = await EscenarioAsync();
-        await e.CrearUsuarioConRolAsync("de-sucursal", [Codigo], Plataforma.Core.Dominio.TipoDeAlcance.Sucursal);
-        await e.CrearUsuarioConRolAsync("de-empresa", [Codigo]);
+        var (usuario, rol) = await e.CrearUsuarioConRolAsync("de-empresa", [Codigo]);
+        var otro = await e.CrearUsuarioAsync("de-sucursal", alcance: null);
 
-        var sucursal = await e.ObtenerAsync("/api/v1/core/sesiones/permisos", await e.TokenDeAsync("de-sucursal"));
+        var asignacion = await e.EnOperacionAsync(s => s.GetRequiredService<Plataforma.Core.Aplicacion.AsignarRol>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, otro.Id, rol.Id, Plataforma.Core.Dominio.TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId,
+            SolicitanteDePrueba.Con([Codigo]), Plataforma.Core.Dominio.OrigenDelCambio.Anonimo, CancellationToken.None));
+
+        Assert.False(asignacion.EsCorrecto);
+        Assert.Equal("core.asignacion.permiso_exige_alcance_de_empresa", asignacion.Error!.Codigo);
+        Assert.Contains(Codigo, asignacion.Error.Detalle[0].Mensaje, StringComparison.Ordinal);
+        Assert.Equal(0, await e.ContarAsync("core_asignacion_rol", $"usuario_id = UUID_TO_BIN('{otro.Id}')"));
         var empresa = await e.ObtenerAsync("/api/v1/core/sesiones/permisos", await e.TokenDeAsync("de-empresa"));
-
-        Assert.DoesNotContain(Codigo, sucursal.Texto, StringComparison.Ordinal);
         Assert.Contains(Codigo, empresa.Texto, StringComparison.Ordinal);
+        Assert.NotEqual(Guid.Empty, usuario.Id);
     }
 }

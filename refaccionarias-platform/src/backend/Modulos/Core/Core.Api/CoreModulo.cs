@@ -82,6 +82,8 @@ public sealed class CoreModulo : IModulo
 
         // SPEC-CORE-002 (IT-021): bitácora, folios, parámetros, catálogos, autorizaciones, módulos, archivos y tareas.
         servicios.AddScoped<IBitacora, ServicioDeBitacora>();
+        servicios.AddScoped<IUsuarios, ConsultaDeUsuarios>();
+        servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
         servicios.AddScoped<IFolios, ServicioDeFolios>();
         servicios.AddScoped<AdministrarSeries>();
@@ -96,6 +98,9 @@ public sealed class CoreModulo : IModulo
         servicios.TryAddSingleton<IMedidorDeDisco, MedidorDeDisco>();
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
+        servicios.AddOptions<OpcionesDePurgaDeIdempotencia>().Bind(configuracion.GetSection(OpcionesDePurgaDeIdempotencia.Seccion));
+        servicios.AddScoped<PurgarIdempotencia>();
+        servicios.AddHostedService<PurgaPeriodicaDeIdempotencia>();
         servicios.AddScoped<ConsultarEstadoDeRespaldo>();
 
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).

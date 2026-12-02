@@ -22,6 +22,7 @@ public static class ErroresCore
     public const string CodigoNombreDeRolRepetido = "core.rol.nombre_repetido";
     public const string CodigoAsignacionRepetida = "core.asignacion.repetida";
     public const string CodigoContrasenaNoCumplePolitica = "core.usuario.contrasena_no_cumple_politica";
+    public const string CodigoPermisoExigeEmpresa = "core.asignacion.permiso_exige_alcance_de_empresa";
     public const string CodigoAlcanceExcedeElPropio = "core.asignacion.alcance_excede_el_propio";
 
     public const string CodigoRolSemillaNoEditable = "core.rol.semilla_no_editable";
@@ -100,6 +101,13 @@ public static class ErroresCore
             CodigoPermisoDesconocido,
             "El rol incluye un permiso que no existe o un límite que ese permiso no admite (FR-CORE-008).",
             [new DetalleError("permisos", permiso)]);
+
+    /// <summary>Un rol con permisos de administración solo se asigna con alcance de toda la empresa (DEC-099, punto 8): se dice al asignar, no se acepta para dar 403 después.</summary>
+    public static ErrorRegla PermisoExigeAlcanceDeEmpresa(IReadOnlyList<string> permisos) =>
+        new(
+            CodigoPermisoExigeEmpresa,
+            "El rol tiene permisos que exigen alcance de toda la empresa; asígnelo con alcance de empresa, no de sucursal (DEC-099, punto 8).",
+            [new DetalleError("alcance", string.Join(", ", permisos))]);
 
     public static ErrorRegla AsignacionFueraDeLaEmpresa() =>
         new(CodigoAsignacionFueraDeLaEmpresa, "Un rol solo se asigna con alcance dentro de su empresa: la empresa o una de sus sucursales (DEC-080).");

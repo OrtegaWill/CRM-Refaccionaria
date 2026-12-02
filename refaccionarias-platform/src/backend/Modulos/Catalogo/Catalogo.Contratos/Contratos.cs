@@ -1,0 +1,95 @@
+namespace Plataforma.Catalogo.Contratos;
+
+/// <summary>
+/// Un concepto tal como lo ven los módulos que lo consultan por contrato en proceso (SPEC-CAT-001 §11). Tipo: <c>producto</c>,
+/// <c>servicio</c> o <c>concepto</c>. Estado: <c>activo</c>, <c>descontinuado</c>, <c>sustituido</c> o <c>inactivo</c>. Quien expone el costo
+/// de referencia por HTTP exige <c>cat.costo.consultar</c>; este contrato es de proceso a proceso.
+/// </summary>
+public sealed record ConceptoResumen(
+    Guid Id,
+    string Tipo,
+    string Codigo,
+    string Nombre,
+    string Estado,
+    bool ManejaExistencias,
+    Guid UnidadMedidaId,
+    Guid? SustitutoId,
+    decimal? CostoReferencia);
+
+/// <summary>Conceptos de la empresa. Una empresa distinta a la del concepto devuelve nulo, igual que un concepto inexistente.</summary>
+public interface IConceptos
+{
+    Task<ConceptoResumen?> ObtenerAsync(Guid empresaId, Guid conceptoId, CancellationToken cancelacion);
+
+    /// <summary>Concepto cuyo código interno, de barras o secundario es exactamente <paramref name="codigo"/>.</summary>
+    Task<ConceptoResumen?> BuscarPorCodigoAsync(Guid empresaId, string codigo, CancellationToken cancelacion);
+}
+
+/// <summary>El precio de un concepto en una lista, vigente en una fecha (§6.1).</summary>
+public sealed record PrecioVigente(
+    Guid PrecioId,
+    Guid ConceptoId,
+    Guid ListaPrecioId,
+    decimal Importe,
+    bool ImpuestoIncluido,
+    Guid MonedaId,
+    DateTimeOffset VigenteDesde,
+    DateTimeOffset? VigenteHasta);
+
+/// <summary>Un impuesto aplicado a un concepto, con su tasa en porcentaje.</summary>
+public sealed record ImpuestoDeConcepto(Guid Id, string Clave, string Nombre, decimal Tasa);
+
+/// <summary>
+/// Lo que una línea de venta o de orden guarda como copia de lo vendido (BR-VEN-007): el concepto y el precio tal como estaban en la fecha
+/// de la operación. Un cambio de precio posterior no toca esta copia (BR-CAT-002).
+/// </summary>
+public sealed record CopiaDeLoVendido(
+    Guid ConceptoId,
+    string Tipo,
+    string Codigo,
+    string Nombre,
+    Guid UnidadMedidaId,
+    bool ManejaExistencias,
+    PrecioVigente Precio,
+    IReadOnlyList<ImpuestoDeConcepto> Impuestos);
+
+/// <summary>
+/// Precio vigente por lista y copia de lo vendido, para VEN y TAL (no pasan por HTTP). La regla es la de §6.1: el registro activo cuya
+/// vigencia contiene la fecha, con el cierre excluido; sin registro, nulo.
+/// </summary>
+public interface IPrecios
+{
+    Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion);
+
+    /// <summary>La copia que debe guardar la línea; nula si el concepto no existe, está inactivo o no tiene precio vigente en la lista.</summary>
+    Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion);
+}
+
+/// <summary>Listas de precios, para quien necesita validar una referencia (TER valida la lista de las condiciones de un cliente, DEC-115 punto 3).</summary>
+public interface IListasPrecio
+{
+    Task<bool> ExisteActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion);
+}
+
+/// <summary>Un concepto que una fuente de búsqueda aporta, con el texto que explica por qué.</summary>
+public sealed record CoincidenciaDeFuente(Guid ConceptoId, string? Detalle);
+
+/// <summary>
+/// Punto de extensión de la búsqueda general (§6.3): una extensión (por ejemplo AUT) agrega sus propias fuentes al mismo resultado.
+/// CAT no interpreta lo que la fuente devuelve: solo la une al resultado con el nombre de la fuente como <c>coincidencia</c>.
+/// </summary>
+public interface IFuenteBusqueda
+{
+    string Nombre { get; }
+
+    Task<IReadOnlyList<CoincidenciaDeFuente>> BuscarAsync(Guid empresaId, string texto, int limite, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Un módulo dueño de movimientos de un concepto (INV) dice si ya tiene operaciones. Sin ninguno registrado, ningún concepto tiene
+/// (DEC-116 punto 7: sin cambio de unidad de medida si hay movimientos).
+/// </summary>
+public interface IOperacionesDeConcepto
+{
+    Task<bool> TieneOperacionesAsync(Guid empresaId, Guid conceptoId, CancellationToken cancelacion);
+}

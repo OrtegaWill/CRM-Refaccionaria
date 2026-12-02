@@ -31,7 +31,8 @@ public static class EscritorDeBitacora
         Guid? autorizacionId,
         CancellationToken cancelacion,
         Guid? empresaId = null,
-        Guid? sucursalId = null)
+        Guid? sucursalId = null,
+        DateTimeOffset? ahora = null)
     {
         ArgumentNullException.ThrowIfNull(operacion);
         if (operacion.Transaccion is null)
@@ -57,7 +58,7 @@ public static class EscritorDeBitacora
         Parametro(comando, "@nuevos", valoresNuevos);
         Parametro(comando, "@autorizacion", autorizacionId ?? auditoria.AutorizacionId);
         Parametro(comando, "@correlacion", string.IsNullOrWhiteSpace(auditoria.Correlacion) ? "sin-correlacion" : auditoria.Correlacion);
-        Parametro(comando, "@creado", DateTime.UtcNow);
+        Parametro(comando, "@creado", ahora?.UtcDateTime ?? DateTime.UtcNow);
         _ = await comando.ExecuteNonQueryAsync(cancelacion);
     }
 
