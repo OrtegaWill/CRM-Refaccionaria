@@ -23,7 +23,7 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005", "core:0006", "core:0007", "core:0008"], aplicadas);
+        Assert.Equal(MigracionesDelProducto.Codigos("core"), aplicadas);
         return cadena;
     }
 

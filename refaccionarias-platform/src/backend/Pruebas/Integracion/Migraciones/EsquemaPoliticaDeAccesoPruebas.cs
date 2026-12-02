@@ -62,7 +62,7 @@ public sealed class EsquemaPoliticaDeAccesoPruebas(MySqlDesechable mysql) : Prue
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
 
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005", "core:0006", "core:0007", "core:0008"], aplicadas);
+        Assert.Equal(MigracionesDelProducto.Codigos("core"), aplicadas);
         Assert.Equal(
             [
                 "bloqueado_por_intentos|tinyint(1)|NO|0",
@@ -141,7 +141,7 @@ public sealed class EsquemaPoliticaDeAccesoPruebas(MySqlDesechable mysql) : Prue
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
 
-        Assert.Equal(["core:0004", "core:0005", "core:0006", "core:0007", "core:0008"], aplicadas);
+        Assert.Equal(MigracionesDelProducto.Codigos("core", 4), aplicadas);
         Assert.Equal(
             [
                 "u1|00000000-0000-7000-8000-000000000003",

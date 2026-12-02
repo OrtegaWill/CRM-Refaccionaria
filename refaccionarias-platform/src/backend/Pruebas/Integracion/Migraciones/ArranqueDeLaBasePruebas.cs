@@ -134,7 +134,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
 
         // Los dos primeros intentos fallaron (con la base apagada), el tercero conectó y migró.
         Assert.Equal(2, esperas);
-        Assert.Equal(["core:0001", "core:0002", "core:0003", "core:0004", "core:0005", "core:0006", "core:0007", "core:0008"], aplicadas);
+        Assert.Equal(MigracionesDelProducto.Codigos("core"), aplicadas);
     }
 
     [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
@@ -227,7 +227,7 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
     {
         var destino = Directory.CreateTempSubdirectory("plataforma-core-sin-ultimo-").FullName;
         Directory.CreateDirectory(Path.Combine(destino, "core"));
-        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => !Path.GetFileName(g).StartsWith("0005_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0006_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0007_", StringComparison.Ordinal) && !Path.GetFileName(g).StartsWith("0008_", StringComparison.Ordinal)))
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => MigracionesDelProducto.Numero(g) <= 4))
         {
             File.Copy(guion, Path.Combine(destino, "core", Path.GetFileName(guion)));
         }
