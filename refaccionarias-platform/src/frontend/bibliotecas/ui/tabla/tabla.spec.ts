@@ -187,6 +187,24 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       expect(await violacionesAxe(el())).toEqual([]);
     });
 
+    it('H2: una columna de fechas con hora reserva el ancho de su valor más largo; las demás, no', async () => {
+      a.columnas.set([
+        { clave: 'codigo', encabezado: 'Código', tipo: 'codigo' },
+        { clave: 'desde', encabezado: 'Desde', valor: () => '2026-12-03 10:33' },
+        { clave: 'vence', encabezado: 'Vence', peso: 2, valor: () => '03/12/26, 10:33' },
+        { clave: 'texto', encabezado: 'Nota', valor: () => 'Ajuste de temporada' },
+      ]);
+      await estable();
+      const plantilla = rejilla().getAttribute('style') ?? '';
+      const columnas = plantilla.split('minmax(').slice(1);
+      expect(columnas).toHaveLength(4);
+      expect(columnas[0]).not.toContain('ch');
+      expect(columnas[1]).toContain('16ch');
+      expect(columnas[2]).toContain('15ch');
+      expect(columnas[2]).toContain('2fr');
+      expect(columnas[3]).not.toContain('ch');
+    });
+
     it('H-1: encabezado y visor reservan el mismo hueco de barra de desplazamiento', () => {
       const css = textoDeEstilos();
       expect(css).toMatch(/\.envoltura-encabezado[^{}]*\{[^}]*scrollbar-gutter:\s*stable/);
