@@ -15,6 +15,8 @@ public sealed class CatalogoModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<ActorDeProceso>();
+        servicios.AddScoped<PermisosDelActor>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<AdministrarClasificaciones>();
         servicios.AddScoped<AdministrarConceptos>();
@@ -25,6 +27,7 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<AdministrarEquivalencias>();
         servicios.AddScoped<ImportarConceptos>();
         servicios.AddScoped<ConsultarImportaciones>();
+        servicios.AddHostedService<ProcesadorDeImportaciones>();
 
         // Contratos en proceso para VEN, TAL, INV y TER (SPEC-CAT-001 §11).
         servicios.AddScoped<IConceptos, ConceptosEnProceso>();

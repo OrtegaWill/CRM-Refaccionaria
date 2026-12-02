@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using Plataforma.Catalogo.Contratos;
@@ -26,10 +27,10 @@ public sealed record ImportacionDto(
     IReadOnlyList<ErrorDeFila>? Errores,
     PersonaDto CreadoPor,
     DateTimeOffset CreadoEn,
-    DateTimeOffset? AplicadaEn);
-
-/// <summary>Una página de los errores de una importación (<c>GET /cat/importaciones/{id}</c>).</summary>
-public sealed record ImportacionConErrores(ImportacionDto Importacion, PaginaDeDatos<ErrorDeFila> Errores);
+    DateTimeOffset? AplicadaEn,
+    int Avance,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] int? TotalErrores = null,
+    [property: System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)] string? Huella = null);
 
 /// <summary>Lector de la plantilla CSV (RFC 4180): comillas, comillas dobles escapadas y separador coma o punto y coma según el encabezado.</summary>
 public static class LectorDePlantilla
@@ -117,7 +118,8 @@ public static class LectorDePlantilla
 /// <summary>
 /// Importación de conceptos desde la plantilla CSV propia (§6.2, FR-CAT-013; DEC-116 punto 10): carga, validación completa y reporte por fila.
 /// Sin errores y sin simulación se aplica todo en una sola transacción; con errores no se aplica nada. La fila que ya existe se identifica por
-/// el código y se actualiza (DEC-115 punto 6). Hasta 5 000 filas se procesan de inmediato; el proceso en segundo plano de más filas queda pendiente.
+/// el código y se actualiza (DEC-115 punto 6). Hasta 5 000 filas se procesan de inmediato; más, en segundo plano, con estado consultable (DEC-116 punto 10).
+/// Aplicar un archivo con precios o de más de 5 000 filas exige la huella de su simulación (DEC-116 punto 6).
 /// </summary>
 public sealed class ImportarConceptos(
     IConexionOperacion operacion,
@@ -125,12 +127,15 @@ public sealed class ImportarConceptos(
     FabricaDeOperaciones fabrica,
     AdministrarConceptos conceptos,
     AdministrarPrecios precios,
-    IPermisos permisos,
+    PermisosDelActor permisos,
     IUsuarios usuarios,
     IReloj reloj,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores,
+    ActorDeProceso actor)
 {
     public const int FilasMaximas = 5000;
+    public const int FilasMaximasEnSegundoPlano = 50_000;
+    public const string CodigoPrecioBajoCosto = "cat.precio.requiere_autorizacion";
     public const int BytesMaximos = 5 * 1024 * 1024;
     public const int ErroresEnLaRespuesta = 100;
     private const int ErroresGuardados = 10_000;
@@ -141,67 +146,85 @@ public sealed class ImportarConceptos(
     private sealed record Resolucion(
         Guid? ConceptoId, int? Version, Guid? UnidadId, Guid? CategoriaId, Guid? MarcaId, Guid? ListaId, decimal? Costo, decimal? Precio);
 
-    public Task<Resultado<ImportacionDto>> EjecutarAsync(SesionActual sesion, string? nombreArchivo, byte[]? contenido, bool simular, CancellationToken cancelacion)
+    private sealed record Preparado(string Nombre, List<Fila> Filas);
+
+    private static Resultado<Preparado> Preparar(string? nombreArchivo, byte[]? contenido)
+    {
+        if (contenido is null || contenido.Length == 0)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo está vacío."));
+        }
+
+        if (contenido.Length > BytesMaximos)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoGrande(FilasMaximasEnSegundoPlano));
+        }
+
+        var nombre = Path.GetFileName(nombreArchivo ?? string.Empty);
+        nombre = string.IsNullOrWhiteSpace(nombre) ? "importacion.csv" : (nombre.Length > 255 ? nombre[..255] : nombre);
+        if (!nombre.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("Solo se admite la plantilla CSV (se abre y se guarda desde Excel)."));
+        }
+
+        IReadOnlyList<IReadOnlyList<string>> celdas;
+        try
+        {
+            celdas = LectorDePlantilla.Leer(new UTF8Encoding(false, true).GetString(contenido));
+        }
+        catch (ArgumentException)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo debe estar en UTF-8."));
+        }
+
+        if (celdas.Count == 0)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo no trae encabezado."));
+        }
+
+        var encabezado = celdas[0].Select(c => c.Trim().ToLowerInvariant()).ToList();
+        var faltantes = encabezado.Contains("codigo") ? [] : new List<string> { "codigo" };
+        var desconocidas = encabezado.Where(c => !LectorDePlantilla.Columnas.Contains(c)).ToList();
+        if (faltantes.Count > 0 || desconocidas.Count > 0)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido(
+                faltantes.Count > 0 ? "Falta la columna «codigo»." : $"Columna desconocida: «{desconocidas[0]}». Columnas: {string.Join(", ", LectorDePlantilla.Columnas)}."));
+        }
+
+        if (celdas.Count - 1 > FilasMaximasEnSegundoPlano)
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoGrande(FilasMaximasEnSegundoPlano));
+        }
+
+        string? Valor(IReadOnlyList<string> f, string columna)
+        {
+            var i = encabezado.IndexOf(columna);
+            return i >= 0 && i < f.Count && !string.IsNullOrWhiteSpace(f[i]) ? f[i].Trim() : null;
+        }
+
+        return Resultado.Correcto(new Preparado(nombre, [.. celdas.Skip(1).Select((f, i) => new Fila(
+            i + 2, Valor(f, "codigo") ?? string.Empty, Valor(f, "nombre"), Valor(f, "tipo"), Valor(f, "unidad"), Valor(f, "categoria"), Valor(f, "marca"),
+            Valor(f, "descripcion"), Valor(f, "costo_referencia"), Valor(f, "codigo_barras"), Valor(f, "lista"), Valor(f, "precio")))]));
+    }
+
+    /// <summary>La huella de la simulación de un archivo: lo que se simuló es exactamente el archivo que se aplica.</summary>
+    private static string HuellaDe(byte[] contenido) => Convert.ToHexStringLower(SHA256.HashData(contenido));
+
+    public Task<Resultado<ImportacionDto>> EjecutarAsync(SesionActual sesion, string? nombreArchivo, byte[]? contenido, bool simular, string? huella, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         return operacion.EjecutarAsync(
             async ct =>
             {
-                if (contenido is null || contenido.Length == 0)
+                var preparado = Preparar(nombreArchivo, contenido);
+                if (!preparado.EsCorrecto)
                 {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo está vacío."));
+                    return Resultado.Fallo<ImportacionDto>(preparado.Error!);
                 }
 
-                if (contenido.Length > BytesMaximos)
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoGrande(FilasMaximas));
-                }
-
-                var nombre = Path.GetFileName(nombreArchivo ?? string.Empty);
-                nombre = string.IsNullOrWhiteSpace(nombre) ? "importacion.csv" : (nombre.Length > 255 ? nombre[..255] : nombre);
-                if (!nombre.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoNoValido("Solo se admite la plantilla CSV; la de Excel queda pendiente."));
-                }
-
-                IReadOnlyList<IReadOnlyList<string>> celdas;
-                try
-                {
-                    celdas = LectorDePlantilla.Leer(new UTF8Encoding(false, true).GetString(contenido));
-                }
-                catch (ArgumentException)
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo debe estar en UTF-8."));
-                }
-
-                if (celdas.Count == 0)
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo no trae encabezado."));
-                }
-
-                var encabezado = celdas[0].Select(c => c.Trim().ToLowerInvariant()).ToList();
-                var faltantes = encabezado.Contains("codigo") ? [] : new List<string> { "codigo" };
-                var desconocidas = encabezado.Where(c => !LectorDePlantilla.Columnas.Contains(c)).ToList();
-                if (faltantes.Count > 0 || desconocidas.Count > 0)
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoNoValido(
-                        faltantes.Count > 0 ? "Falta la columna «codigo»." : $"Columna desconocida: «{desconocidas[0]}». Columnas: {string.Join(", ", LectorDePlantilla.Columnas)}."));
-                }
-
-                if (celdas.Count - 1 > FilasMaximas)
-                {
-                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionArchivoGrande(FilasMaximas));
-                }
-
-                string? Valor(IReadOnlyList<string> f, string columna)
-                {
-                    var i = encabezado.IndexOf(columna);
-                    return i >= 0 && i < f.Count && !string.IsNullOrWhiteSpace(f[i]) ? f[i].Trim() : null;
-                }
-
-                var filas = celdas.Skip(1).Select((f, i) => new Fila(
-                    i + 2, Valor(f, "codigo") ?? string.Empty, Valor(f, "nombre"), Valor(f, "tipo"), Valor(f, "unidad"), Valor(f, "categoria"), Valor(f, "marca"),
-                    Valor(f, "descripcion"), Valor(f, "costo_referencia"), Valor(f, "codigo_barras"), Valor(f, "lista"), Valor(f, "precio"))).ToList();
+                var nombre = preparado.Valor.Nombre;
+                var filas = preparado.Valor.Filas;
+                var huellaDelArchivo = HuellaDe(contenido!);
 
                 var tienePrecios = filas.Any(f => f.Precio is not null || f.Lista is not null);
                 var tieneCosto = filas.Any(f => f.Costo is not null);
@@ -209,6 +232,20 @@ public sealed class ImportarConceptos(
                     || (tieneCosto && !await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct)))
                 {
                     return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.PermisoDenegado());
+                }
+
+                if (!simular && (tienePrecios || filas.Count > FilasMaximas))
+                {
+                    // La simulación previa es obligatoria y la exige el servidor (DEC-116 punto 6).
+                    if (string.IsNullOrWhiteSpace(huella))
+                    {
+                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionSimulacionRequerida());
+                    }
+
+                    if (!string.Equals(huella, huellaDelArchivo, StringComparison.Ordinal))
+                    {
+                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionSimulacionObsoleta());
+                    }
                 }
 
                 var errores = new List<ErrorDeFila>();
@@ -224,7 +261,7 @@ public sealed class ImportarConceptos(
                 {
                     if (simular)
                     {
-                        return Resultado.Correcto(await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, 0, 0, 0, null, sql, ct));
+                        return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, 0, 0, 0, null, sql, ct)) with { Huella = huellaDelArchivo });
                     }
 
                     // La carga real con errores no aplica nada y se revierte; su registro se guarda aparte para que se pueda consultar.
@@ -236,7 +273,7 @@ public sealed class ImportarConceptos(
                     _ = await propia.EjecutarAsync(
                         async c2 =>
                         {
-                            _ = await GuardarAsync(sesion, id, nombre, "con_errores", false, filas.Count, correctas, errores, 0, 0, 0, null, propiaSql, c2);
+                            _ = await GuardarAsync(sesion, id, nombre, "fallida", false, filas.Count, correctas, errores, 0, 0, 0, null, propiaSql, c2);
                             return Resultado.Correcto();
                         },
                         ct);
@@ -245,7 +282,13 @@ public sealed class ImportarConceptos(
 
                 if (simular)
                 {
-                    return Resultado.Correcto(await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, creados, actualizados, conPrecio, null, sql, ct));
+                    return Resultado.Correcto((await GuardarAsync(sesion, id, nombre, "simulada", true, filas.Count, correctas, errores, creados, actualizados, conPrecio, null, sql, ct)) with { Huella = huellaDelArchivo });
+                }
+
+                if (filas.Count > FilasMaximas)
+                {
+                    // Más de 5 000 filas: se encola y un proceso en segundo plano la aplica (todo o nada), con estado consultable.
+                    return Resultado.Correcto(await EncolarAsync(sesion, id, nombre, contenido!, huellaDelArchivo, filas.Count, ct));
                 }
 
                 var aplicado = await AplicarAsync(sesion, filas, resoluciones, ct);
@@ -267,14 +310,14 @@ public sealed class ImportarConceptos(
         var listas = (await sql.ListarAsync(
             "SELECT clave, id, activa FROM cat_lista_precio WHERE empresa_id = @e", l => (Clave: l.GetString(0), Id: l.GetGuid(1), Activa: l.GetBoolean(2)), ct, ("@e", empresaId)))
             .ToDictionary(x => x.Clave, x => (x.Id, x.Activa), StringComparer.Ordinal);
-        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo)>(StringComparer.OrdinalIgnoreCase);
+        var existentes = new Dictionary<string, (Guid Id, int Version, string Tipo, decimal? Costo)>(StringComparer.OrdinalIgnoreCase);
         foreach (var lote in filas.Select(f => f.Codigo).Where(c => c.Length > 0).Distinct(StringComparer.OrdinalIgnoreCase).Chunk(500))
         {
             foreach (var x in await sql.ListarAsync(
-                $"SELECT codigo, id, version, tipo FROM cat_concepto WHERE empresa_id = @e AND codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
-                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
+                $"SELECT codigo, id, version, tipo, costo_referencia FROM cat_concepto WHERE empresa_id = @e AND codigo IN ({Utiles.ListaDeParametros("@c", lote.Length)})",
+                l => (Codigo: l.GetString(0), Id: l.GetGuid(1), Version: l.GetInt32(2), Tipo: l.GetString(3), Costo: Lectura.DecimalONulo(l, 4)), ct, [("@e", empresaId), .. Utiles.Parametros("@c", lote)]))
             {
-                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo);
+                existentes[x.Codigo] = (x.Id, x.Version, x.Tipo, x.Costo);
             }
         }
 
@@ -415,6 +458,11 @@ public sealed class ImportarConceptos(
                     {
                         Error("precio", ErroresCatalogo.CodigoPrecioNegativo, "Un precio no puede ser negativo.");
                     }
+                    else if ((costo ?? (existe ? actual.Costo : null)) is { } costoVigente && p < costoVigente)
+                    {
+                        // Un precio bajo el costo exige autorización (DEC-116 punto 3) y una importación no la puede llevar.
+                        Error("precio", CodigoPrecioBajoCosto, "El precio queda por debajo del costo: se captura aparte, con autorización.");
+                    }
                     else
                     {
                         precio = p;
@@ -435,10 +483,18 @@ public sealed class ImportarConceptos(
         (await sql.ListarAsync($"SELECT clave, id FROM {tabla} WHERE empresa_id = @e AND activo = 1", l => (Clave: l.GetString(0), Id: l.GetGuid(1)), ct, ("@e", empresaId)))
             .ToDictionary(x => x.Clave, x => x.Id, StringComparer.Ordinal);
 
-    private async Task<ErrorRegla?> AplicarAsync(SesionActual sesion, List<Fila> filas, Dictionary<int, Resolucion> resoluciones, CancellationToken ct)
+    private async Task<ErrorRegla?> AplicarAsync(SesionActual sesion, List<Fila> filas, Dictionary<int, Resolucion> resoluciones, CancellationToken ct, Func<int, Task>? avance = null)
     {
+        var hechas = 0;
+        var paso = Math.Max(filas.Count / 100, 1);
         foreach (var f in filas)
         {
+            if (avance is not null && hechas > 0 && hechas % paso == 0)
+            {
+                await avance(Math.Min(hechas * 100 / filas.Count, 99));
+            }
+
+            hechas++;
             var r = resoluciones[f.Numero];
             Guid conceptoId;
             if (r.ConceptoId is null)
@@ -484,6 +540,127 @@ public sealed class ImportarConceptos(
         return null;
     }
 
+    private async Task<ImportacionDto> EncolarAsync(SesionActual sesion, Guid id, string nombre, byte[] contenido, string huella, int filas, CancellationToken ct)
+    {
+        var ahora = reloj.Ahora;
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO cat_importacion (id, empresa_id, sucursal_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, errores, contenido, huella, "
+            + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @s, @n, 'procesando', 0, @t, @t, 0, '[]', @c, @h, " + Utiles.ValoresDeCreacion + ")",
+            ct, Utiles.Origen(sesion, ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@n", nombre), ("@t", filas), ("@c", contenido), ("@h", huella)));
+        var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
+        return new ImportacionDto(
+            id, "procesando", nombre, false, filas, filas, 0, 0, 0, 0, [], nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty),
+            Utiles.Truncar(ahora), null, 0);
+    }
+
+    public const int IntentosMaximos = 3;
+
+    private sealed record Pendiente(Guid Id, Guid EmpresaId, Guid? SucursalId, Guid? UsuarioId, Guid? DispositivoId, int Intentos, string Nombre);
+
+    /// <summary>
+    /// Toma la importación más antigua en cola (o que quedó «procesando» porque el servidor se detuvo) y la aplica en una sola transacción: todo o nada.
+    /// Repetirla no duplica nada (la fila se identifica por el código y un precio igual no se vuelve a escribir). Tras <see cref="IntentosMaximos"/>
+    /// fallos queda «fallida». Devuelve falso si no había ninguna.
+    /// </summary>
+    public async Task<bool> ProcesarSiguienteAsync(CancellationToken cancelacion)
+    {
+        var pendiente = await sql.PrimeroAsync(
+            "SELECT id, empresa_id, sucursal_id, creado_por, dispositivo_id, intentos, nombre_archivo FROM cat_importacion WHERE estado IN ('procesando') ORDER BY creado_en, id LIMIT 1",
+            l => new Pendiente(l.GetGuid(0), l.GetGuid(1), Lectura.GuidONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), l.GetInt32(5), l.GetString(6)), cancelacion);
+        if (pendiente is null)
+        {
+            return false;
+        }
+
+        actor.EnSegundoPlano = true;
+        var auditoria = operacion.Auditoria;
+        auditoria.UsuarioId = pendiente.UsuarioId;
+        auditoria.DispositivoId = pendiente.DispositivoId;
+        auditoria.EmpresaId = pendiente.EmpresaId;
+        auditoria.SucursalId = pendiente.SucursalId;
+        var sesion = new SesionActual(Guid.Empty, pendiente.UsuarioId ?? Guid.Empty, Guid.Empty, pendiente.EmpresaId, pendiente.SucursalId ?? Guid.Empty, pendiente.DispositivoId ?? Guid.Empty, false);
+        _ = await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await sql.EjecutarAsync("UPDATE cat_importacion SET estado = 'procesando', intentos = intentos + 1 WHERE id = @i", ct, ("@i", pendiente.Id))),
+            cancelacion);
+
+        List<ErrorDeFila>? conErrores = null;
+        try
+        {
+            var resultado = await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    var contenido = (byte[]?)await sql.EscalarAsync("SELECT contenido FROM cat_importacion WHERE id = @i ", ct, ("@i", pendiente.Id));
+                    var preparado = Preparar(pendiente.Nombre, contenido);
+                    if (!preparado.EsCorrecto)
+                    {
+                        return Resultado.Fallo(preparado.Error!);
+                    }
+
+                    var filas = preparado.Valor.Filas;
+                    var errores = new List<ErrorDeFila>();
+                    var resoluciones = await ValidarAsync(pendiente.EmpresaId, filas, errores, ct);
+                    if (errores.Count > 0)
+                    {
+                        conErrores = errores;
+                        return Resultado.Fallo(ErroresCatalogo.ImportacionConErrores(pendiente.Id, []));
+                    }
+
+                    var fallo = await AplicarAsync(sesion, filas, resoluciones, ct, a => PublicarAvanceAsync(pendiente, a, cancelacion));
+                    if (fallo is not null)
+                    {
+                        return Resultado.Fallo(fallo);
+                    }
+
+                    var creados = resoluciones.Count(r => r.Value.ConceptoId is null);
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, conceptos_creados = @c, conceptos_actualizados = @a, precios_creados = @p, aplicada_en = @ahora, contenido = NULL, detalle = NULL WHERE id = @i",
+                        ct, ("@c", creados), ("@a", resoluciones.Count - creados), ("@p", resoluciones.Count(r => r.Value.Precio is not null)), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@i", pendiente.Id));
+                    return Resultado.Correcto();
+                },
+                cancelacion);
+            if (resultado.EsCorrecto)
+            {
+                return true;
+            }
+
+            await MarcarAsync(pendiente.Id, conErrores is not null ? "fallida" : "fallida", resultado.Error!.Codigo + ": " + resultado.Error.Mensaje, conErrores, cancelacion);
+        }
+#pragma warning disable CA1031 // Un fallo inesperado se reintenta (la transacción se revirtió) y, agotados los intentos, queda registrado.
+        catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+        {
+            await MarcarAsync(pendiente.Id, pendiente.Intentos + 1 >= IntentosMaximos ? "fallida" : "procesando", ex.GetType().Name, null, cancelacion);
+        }
+
+        return true;
+    }
+
+    /// <summary>El avance se escribe en una operación aparte para que se vea mientras la importación corre (la suya sigue sin confirmar).</summary>
+    private async Task PublicarAvanceAsync(Pendiente pendiente, int avance, CancellationToken cancelacion)
+    {
+        await using var propia = fabrica.Nueva();
+        var propiaSql = new ComandosSql(propia);
+        _ = await propia.EjecutarAsync(
+            async ct =>
+            {
+                _ = await propiaSql.EjecutarAsync("UPDATE cat_importacion SET avance = @a WHERE id = @i AND avance < @a", ct, ("@a", avance), ("@i", pendiente.Id));
+                return Resultado.Correcto();
+            },
+            cancelacion);
+    }
+
+    private async Task MarcarAsync(Guid id, string estado, string detalle, List<ErrorDeFila>? errores, CancellationToken cancelacion) =>
+        _ = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                _ = await sql.EjecutarAsync(
+                    "UPDATE cat_importacion SET estado = @s, detalle = @d, filas_con_error = @fe, errores = @e WHERE id = @i",
+                    ct, ("@s", estado), ("@d", detalle.Length > 500 ? detalle[..500] : detalle), ("@fe", errores?.Select(x => x.Fila).Distinct().Count() ?? 0),
+                    ("@e", JsonSerializer.Serialize((errores ?? []).Take(ErroresGuardados), RespuestasApi.OpcionesJson)), ("@i", id));
+                return Resultado.Correcto();
+            },
+            cancelacion);
+
     private async Task<ImportacionDto> GuardarAsync(
         SesionActual sesion, Guid id, string nombre, string estado, bool simular, int total, int correctas, List<ErrorDeFila> errores, int creados, int actualizados, int conPrecio,
         DateTimeOffset? aplicadaEn, ComandosSql destino, CancellationToken ct)
@@ -500,7 +677,7 @@ public sealed class ImportarConceptos(
         return new ImportacionDto(
             id, estado, nombre, simular, total, correctas, total - correctas, creados, actualizados, conPrecio, [.. errores.Take(ErroresEnLaRespuesta)],
             nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty), Utiles.Truncar(ahora),
-            aplicadaEn is { } a ? Utiles.Truncar(a) : null);
+            aplicadaEn is { } a ? Utiles.Truncar(a) : null, 100);
     }
 }
 
@@ -508,14 +685,14 @@ public sealed class ImportarConceptos(
 public sealed class ConsultarImportaciones(ComandosSql sql, IUsuarios usuarios)
 {
     private const string Seleccion =
-        "SELECT id, estado, nombre_archivo, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, creado_por, creado_en, aplicada_en FROM cat_importacion WHERE empresa_id = @e";
+        "SELECT id, estado, nombre_archivo, simular, total_filas, filas_correctas, filas_con_error, conceptos_creados, conceptos_actualizados, precios_creados, errores, creado_por, creado_en, aplicada_en, avance FROM cat_importacion WHERE empresa_id = @e";
 
     private sealed record Cruda(ImportacionDto Dto, string Errores, Guid? CreadoPor);
 
     private static Cruda Mapa(System.Data.Common.DbDataReader l) => new(
         new ImportacionDto(
             l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), l.GetInt32(4), l.GetInt32(5), l.GetInt32(6), l.GetInt32(7), l.GetInt32(8), l.GetInt32(9), null,
-            new PersonaDto(Guid.Empty, string.Empty), ComandosSql.Fecha(l, 12), ComandosSql.FechaONula(l, 13)),
+            new PersonaDto(Guid.Empty, string.Empty), ComandosSql.Fecha(l, 12), ComandosSql.FechaONula(l, 13), l.GetString(1) == "procesando" ? l.GetInt32(14) : 100),
         l.GetString(10), Lectura.GuidONulo(l, 11));
 
     private async Task<IReadOnlyList<ImportacionDto>> ConAutorAsync(IReadOnlyList<Cruda> crudas, CancellationToken ct)
@@ -532,17 +709,17 @@ public sealed class ConsultarImportaciones(ComandosSql sql, IUsuarios usuarios)
         return new PaginaDeDatos<ImportacionDto>(await ConAutorAsync(crudas, cancelacion), pagina.Pagina, pagina.Tamano, total);
     }
 
-    public async Task<Resultado<ImportacionConErrores>> ObtenerAsync(SesionActual sesion, Guid id, ParametrosDePagina pagina, CancellationToken cancelacion)
+    /// <summary>La importación con una página de sus errores en <c>errores</c> (<c>?pagina&amp;tamano</c>); <c>totalErrores</c> dice cuántos hay.</summary>
+    public async Task<Resultado<ImportacionDto>> ObtenerAsync(SesionActual sesion, Guid id, ParametrosDePagina pagina, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var cruda = await sql.PrimeroAsync(Seleccion + " AND id = @i", Mapa, cancelacion, ("@e", sesion.EmpresaId), ("@i", id));
         if (cruda is null)
         {
-            return Resultado.Fallo<ImportacionConErrores>(ErroresCatalogo.NoExiste("Importación"));
+            return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.NoExiste("Importación"));
         }
 
         var errores = JsonSerializer.Deserialize<List<ErrorDeFila>>(cruda.Errores, RespuestasApi.OpcionesJson) ?? [];
-        var dto = (await ConAutorAsync([cruda], cancelacion))[0] with { Errores = [.. errores.Take(ImportarConceptos.ErroresEnLaRespuesta)] };
-        return Resultado.Correcto(new ImportacionConErrores(dto, new PaginaDeDatos<ErrorDeFila>([.. errores.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, errores.Count)));
+        return Resultado.Correcto((await ConAutorAsync([cruda], cancelacion))[0] with { Errores = [.. errores.Skip(pagina.Saltar).Take(pagina.Tamano)], TotalErrores = errores.Count });
     }
 }

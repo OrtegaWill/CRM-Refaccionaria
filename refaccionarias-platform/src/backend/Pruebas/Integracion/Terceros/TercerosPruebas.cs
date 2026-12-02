@@ -360,4 +360,12 @@ public sealed class TercerosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         Assert.Equal(0, (await e.ObtenerAsync("/api/v1/ter/terceros?q=inexistente", admin)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(2, (await e.ObtenerAsync("/api/v1/ter/terceros?rol=cliente", admin)).Cuerpo.GetProperty("total").GetInt32());
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_115_3_el_modulo_TER_requiere_CAT_y_no_se_habilita_sin_el()
+    {
+        using var e = await EscenarioAsync();
+
+        Assert.Equal("core,cat", await e.ConsultarEscalarAsync<string>("SELECT requiere FROM core_modulo WHERE codigo = 'ter'"));
+    }
 }

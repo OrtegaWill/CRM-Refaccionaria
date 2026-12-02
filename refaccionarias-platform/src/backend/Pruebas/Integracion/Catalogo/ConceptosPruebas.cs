@@ -245,9 +245,9 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
 
         var filas = completo.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
         var costo = filas.Single(f => f.GetProperty("tipo").GetString() == "costo");
-        Assert.Equal(10m, costo.GetProperty("valorAnterior").GetDecimal());
-        Assert.Equal(12m, costo.GetProperty("valorNuevo").GetDecimal());
-        Assert.Contains(filas, f => f.GetProperty("tipo").GetString() == "precio" && f.GetProperty("valorNuevo").GetDecimal() == 30m);
+        Assert.Equal("10.0", costo.GetProperty("valorAnterior").GetString());
+        Assert.Equal("12.0", costo.GetProperty("valorNuevo").GetString());
+        Assert.Contains(filas, f => f.GetProperty("tipo").GetString() == "precio" && f.GetProperty("valorNuevo").GetString() == "30");
         Assert.DoesNotContain("costo", parcial.Texto.Replace("costoReferencia", "x", StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase);
         Assert.DoesNotContain("\"costoReferencia\"", parcial.Texto, StringComparison.Ordinal);
         Assert.Single(soloCosto.Cuerpo.GetProperty("datos").EnumerateArray());
@@ -269,13 +269,20 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(2, simulada.Cuerpo.GetProperty("conceptosCreados").GetInt32());
         Assert.Equal(0, await e.ContarAsync("cat_concepto"));
 
-        var conErrores = await Importar(e, admin, malo, simular: false);
+        var sinHuella = await Importar(e, admin, bueno, simular: false);
+        Assert.Equal("cat.importacion.simulacion_requerida", sinHuella.Codigo);
+        var otraHuella = await Importar(e, admin, bueno, simular: false, huella: simulada.Propiedad("huella") + "x");
+        Assert.Equal("cat.importacion.simulacion_obsoleta", otraHuella.Codigo);
+        Assert.Equal(0, await e.ContarAsync("cat_concepto"));
+        var huellaMala = (await Importar(e, admin, malo, simular: true)).Propiedad("huella");
+
+        var conErrores = await Importar(e, admin, malo, simular: false, huella: huellaMala);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, conErrores.Estado);
         Assert.Equal("cat.importacion.con_errores", conErrores.Codigo);
         Assert.Equal(0, await e.ContarAsync("cat_concepto"));
         Assert.Equal(0, await e.ContarAsync("cat_precio"));
         var detalle = await e.ObtenerAsync($"/api/v1/cat/importaciones/{conErrores.Propiedad("importacionId")}", admin);
-        var codigos = detalle.Cuerpo.GetProperty("errores").GetProperty("datos").EnumerateArray().Select(x => x.GetProperty("codigo").GetString()).ToList();
+        var codigos = detalle.Cuerpo.GetProperty("errores").EnumerateArray().Select(x => x.GetProperty("codigo").GetString()).ToList();
         Assert.Contains("cat.importacion.fila_repetida", codigos);
         Assert.Contains("cat.concepto.referencia_no_valida", codigos);
         Assert.Contains("cat.codigo.repetido", codigos);
@@ -285,19 +292,21 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(HttpStatusCode.Created, simuladaMala.Estado);
         Assert.Equal(4, simuladaMala.Cuerpo.GetProperty("filasConError").GetInt32());
 
-        var aplicada = await Importar(e, admin, bueno, simular: false);
+        var aplicada = await Importar(e, admin, bueno, simular: false, huella: simulada.Propiedad("huella"));
         Assert.Equal(HttpStatusCode.Created, aplicada.Estado);
         Assert.Equal("aplicada", aplicada.Propiedad("estado"));
         Assert.Equal(2, await e.ContarAsync("cat_concepto"));
         Assert.Equal(2, await e.ContarAsync("cat_precio"));
         e.Reloj.Avanzar(TimeSpan.FromMinutes(1));
-        var otraVez = await Importar(e, admin, bueno.Replace("90", "95", StringComparison.Ordinal), simular: false);
+        var csvNuevo = bueno.Replace("90", "95", StringComparison.Ordinal);
+        var huellaNueva = (await Importar(e, admin, csvNuevo, simular: true)).Propiedad("huella");
+        var otraVez = await Importar(e, admin, csvNuevo, simular: false, huella: huellaNueva);
         Assert.True(otraVez.Estado == HttpStatusCode.Created, otraVez.Texto);
         Assert.Equal(0, otraVez.Cuerpo.GetProperty("conceptosCreados").GetInt32());
         Assert.Equal(2, otraVez.Cuerpo.GetProperty("conceptosActualizados").GetInt32());
         Assert.Equal(2, await e.ContarAsync("cat_concepto"));
         Assert.Equal(3, await e.ContarAsync("cat_precio"));
-        Assert.Equal(5, await e.ContarAsync("cat_importacion"));
+        Assert.Equal(7, await e.ContarAsync("cat_importacion"));
     }
 
     [Fact(Timeout = 120_000)]
@@ -308,20 +317,25 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
 
         var columna = await Importar(e, admin, "codigo,cosa\nX,1\n", simular: true);
         var vacio = await Importar(e, admin, string.Empty, simular: true);
-        var grande = await Importar(e, admin, "codigo\n" + string.Concat(Enumerable.Range(0, 5001).Select(i => $"G-{i}\n")), simular: true);
+        var grande = await Importar(e, admin, "codigo\n" + string.Concat(Enumerable.Range(0, 50_001).Select(i => $"G-{i}\n")), simular: true);
 
         Assert.Equal("cat.importacion.archivo_no_valido", columna.Codigo);
         Assert.Equal("cat.importacion.archivo_no_valido", vacio.Codigo);
         Assert.Equal("cat.importacion.archivo_demasiado_grande", grande.Codigo);
     }
 
-    private static async Task<RespuestaHttp> Importar(EscenarioDeSesion e, string token, string csv, bool simular)
+    private static async Task<RespuestaHttp> Importar(EscenarioDeSesion e, string token, string csv, bool simular, string? huella = null)
     {
         using var contenido = new MultipartFormDataContent
         {
             { new ByteArrayContent(Encoding.UTF8.GetBytes(csv)), "archivo", "plantilla.csv" },
             { new StringContent(simular ? "true" : "false"), "simular" },
         };
+        if (huella is not null)
+        {
+            contenido.Add(new StringContent(huella), "huella");
+        }
+
         using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/cat/importaciones") { Content = contenido };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
@@ -358,6 +372,102 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal((1, "texto", "DISCO-1"), await Buscar("vent"));
         Assert.Equal((1, "extension", "MOT-1"), await Buscar("motor-especial"));
         Assert.Equal(0, (await Buscar("llanta")).Total);
+    }
+
+    [Fact(Timeout = 600_000)]
+    public async Task DEC_116_10_una_importacion_de_mas_de_5000_filas_se_aplica_en_segundo_plano_con_estado_y_sin_duplicar()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1" });
+        var admin = await e.UsuarioAsync("admin");
+        _ = await e.UnidadAsync(admin, "PZA");
+        _ = await e.ListaAsync(admin, "MOSTRADOR");
+        const int Filas = 5100;
+        var csv = "codigo,nombre,tipo,unidad,lista,precio\n" + string.Concat(Enumerable.Range(1, Filas).Select(i => $"BG-{i},Concepto {i},producto,PZA,{(i % 100 == 0 ? "MOSTRADOR" : string.Empty)},{(i % 100 == 0 ? "50" : string.Empty)}\n"));
+
+        var sinSimular = await Importar(e, admin, csv, simular: false);
+        var simulada = await Importar(e, admin, csv, simular: true);
+        var cola = await Importar(e, admin, csv, simular: false, huella: simulada.Propiedad("huella"));
+
+        Assert.Equal("cat.importacion.simulacion_requerida", sinSimular.Codigo);
+        Assert.Equal(HttpStatusCode.Created, simulada.Estado);
+        Assert.Equal(Filas, simulada.Cuerpo.GetProperty("conceptosCreados").GetInt32());
+        Assert.Equal(HttpStatusCode.Accepted, cola.Estado);
+        Assert.Equal("procesando", cola.Propiedad("estado"));
+        var id = cola.Propiedad("id");
+        string? estado = "procesando";
+        for (var i = 0; i < 280 && estado is "procesando"; i++)
+        {
+            await Task.Delay(1000);
+            estado = (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("estado").GetString();
+        }
+
+        Assert.Equal("aplicada", estado);
+        Assert.Equal(Filas, await e.ContarAsync("cat_concepto"));
+        Assert.Equal(Filas / 100, await e.ContarAsync("cat_precio"));
+        Assert.Equal(0, await e.ContarAsync("cat_importacion", $"id = UUID_TO_BIN('{id}') AND contenido IS NOT NULL"));
+        Assert.Equal("cat.importacion.archivo_demasiado_grande", (await Importar(e, admin, "codigo\n" + string.Concat(Enumerable.Range(0, 50_001).Select(i => $"G-{i}\n")), simular: true)).Codigo);
+    }
+
+    [Fact(Timeout = 600_000)]
+    public async Task DEC_116_10_una_importacion_en_cola_que_el_servidor_dejo_a_medias_se_retoma_y_no_duplica()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600", ["Plataforma:Catalogo:SegundosEntreImportaciones"] = "1" });
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin, "PZA");
+        for (var i = 1; i <= 10; i++)
+        {
+            _ = await e.ConceptoOkAsync(admin, unidad, "RT-" + i); // ya estaban de una carga anterior a medias
+        }
+
+        var csv = "codigo,nombre,tipo,unidad\n" + string.Concat(Enumerable.Range(1, 5001).Select(i => $"RT-{i},Concepto {i},producto,PZA\n"));
+        var huella = (await Importar(e, admin, csv, simular: true)).Propiedad("huella");
+        // Se simula un paro: la importación quedó «procesando» y ya había conceptos de la carga.
+        var cola = await Importar(e, admin, csv, simular: false, huella: huella);
+        var id = cola.Propiedad("id");
+        await e.EjecutarAsync($"UPDATE cat_importacion SET estado = 'procesando', intentos = 1 WHERE id = UUID_TO_BIN('{id}')");
+
+        string? estado = "procesando";
+        for (var i = 0; i < 280 && estado is "procesando"; i++)
+        {
+            await Task.Delay(1000);
+            estado = (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("estado").GetString();
+        }
+
+        Assert.Equal("aplicada", estado);
+        Assert.Equal(5001, await e.ContarAsync("cat_concepto"));
+        Assert.Equal(5001, await e.ContarAsync("cat_concepto", "codigo LIKE 'RT-%'"));
+        Assert.Equal(10, (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("conceptosActualizados").GetInt32());
+        Assert.Equal(100, (await e.ObtenerAsync($"/api/v1/cat/importaciones/{id}", admin)).Cuerpo.GetProperty("avance").GetInt32());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_116_6_un_precio_importado_bajo_el_costo_es_error_de_fila_porque_exige_autorizacion()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        _ = await e.UnidadAsync(admin, "PZA");
+        _ = await e.ListaAsync(admin, "MOSTRADOR");
+        var simulada = await Importar(e, admin, "codigo,nombre,tipo,unidad,costo_referencia,lista,precio\nC-1,Uno,producto,PZA,80,MOSTRADOR,70\n", simular: true);
+
+        Assert.Equal(1, simulada.Cuerpo.GetProperty("filasConError").GetInt32());
+        Assert.Equal("cat.precio.requiere_autorizacion", simulada.Cuerpo.GetProperty("errores")[0].GetProperty("codigo").GetString());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task DEC_099_8_administrar_el_catalogo_y_los_precios_y_autorizar_un_precio_exigen_alcance_de_empresa()
+    {
+        using var e = await EscenarioAsync();
+        var (_, rol) = await e.CrearUsuarioConRolAsync("dueno", [PermisosDeCatalogo.ProductoAdministrar, PermisosDeCatalogo.PrecioAdministrar, PermisosDeCatalogo.PrecioAutorizar]);
+        var otro = await e.CrearUsuarioAsync("de-sucursal", alcance: null);
+        var consulta = await e.CrearUsuarioConRolAsync("consulta", [PermisosDeCatalogo.ProductoConsultar, PermisosDeCatalogo.PrecioConsultar, PermisosDeCatalogo.CostoConsultar], Plataforma.Core.Dominio.TipoDeAlcance.Sucursal);
+
+        var asignacion = await e.EnOperacionAsync(s => s.GetRequiredService<Plataforma.Core.Aplicacion.AsignarRol>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, otro.Id, rol.Id, Plataforma.Core.Dominio.TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId,
+            SolicitanteDePrueba.Con([PermisosDeCatalogo.ProductoAdministrar, PermisosDeCatalogo.PrecioAdministrar, PermisosDeCatalogo.PrecioAutorizar]), Plataforma.Core.Dominio.OrigenDelCambio.Anonimo, CancellationToken.None));
+
+        Assert.Equal("core.asignacion.permiso_exige_alcance_de_empresa", asignacion.Error!.Codigo);
+        Assert.Contains("cat.producto.administrar", asignacion.Error.Detalle[0].Mensaje, StringComparison.Ordinal);
+        Assert.NotNull(consulta.Usuario);
     }
 
     [Fact(Timeout = 600_000)]

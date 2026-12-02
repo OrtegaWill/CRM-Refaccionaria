@@ -42,6 +42,8 @@ public static class ErroresCatalogo
     public const string CodigoCambioMasivoVacio = "cat.precio.cambio_masivo_vacio";
     public const string CodigoSimulacionRequerida = "cat.precio.simulacion_requerida";
     public const string CodigoSimulacionObsoleta = "cat.precio.simulacion_obsoleta";
+    public const string CodigoImportacionSimulacionRequerida = "cat.importacion.simulacion_requerida";
+    public const string CodigoImportacionSimulacionObsoleta = "cat.importacion.simulacion_obsoleta";
 
     public const string CodigoImportacionConErrores = "cat.importacion.con_errores";
     public const string CodigoImportacionArchivoNoValido = "cat.importacion.archivo_no_valido";
@@ -143,6 +145,12 @@ public static class ErroresCatalogo
     public static ErrorRegla SimulacionObsoleta() =>
         new(CodigoSimulacionObsoleta, "Los precios cambiaron desde la simulación: simule de nuevo antes de aplicar.", [new DetalleError("huellaDeSimulacion", "Ya no corresponde.")]);
 
+    public static ErrorRegla ImportacionSimulacionRequerida() =>
+        new(CodigoImportacionSimulacionRequerida, "Aplicar este archivo exige simularlo antes: envíe «huella» de la simulación (DEC-116 punto 6).", [new DetalleError("huella", "Es obligatoria para aplicar.")]);
+
+    public static ErrorRegla ImportacionSimulacionObsoleta() =>
+        new(CodigoImportacionSimulacionObsoleta, "El archivo no es el que se simuló: simule de nuevo antes de aplicar.", [new DetalleError("huella", "Ya no corresponde.")]);
+
     public static ErrorRegla ImportacionConErrores(Guid importacionId, IReadOnlyList<DetalleError> primeros) =>
         new(CodigoImportacionConErrores, "El archivo tiene errores: no se aplicó nada (§6.2).", primeros)
         {
@@ -153,7 +161,7 @@ public static class ErroresCatalogo
         new(CodigoImportacionArchivoNoValido, "El archivo no es una plantilla de importación válida (DEC-116 punto 10).", [new DetalleError("archivo", mensaje)]);
 
     public static ErrorRegla ImportacionArchivoGrande(int maximo) =>
-        new(CodigoImportacionArchivoGrande, $"El archivo pasa del máximo de {maximo} filas que se procesan de inmediato (DEC-116 punto 10).", [new DetalleError("archivo", "Demasiado grande.")]);
+        new(CodigoImportacionArchivoGrande, $"El archivo pasa del máximo de {maximo} filas (DEC-116 punto 10).", [new DetalleError("archivo", "Demasiado grande.")]);
 
     public static ErrorRegla EquivalenciaRepetida() =>
         new(CodigoEquivalenciaRepetida, "Esa equivalencia ya existe.", [new DetalleError("equivalenteId", "Ya existe.")]);

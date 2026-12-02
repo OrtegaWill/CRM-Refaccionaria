@@ -27,7 +27,7 @@ internal static class RutasDeImportaciones
             }
 
             var r = await caso.ObtenerAsync(c.SesionRequerida, id, pagina, ct);
-            return r.EsCorrecto ? RespuestasApi.Json(new { r.Valor.Importacion, errores = r.Valor.Errores }) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+            return RespuestasApi.Respuesta(http, r);
         }).ConPermiso(Administrar);
     }
 
@@ -64,7 +64,12 @@ internal static class RutasDeImportaciones
             contenido = memoria.ToArray();
         }
 
-        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, archivo.FileName, contenido, simular, ct);
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, archivo.FileName, contenido, simular, formulario["huella"].ToString(), ct);
+        if (resultado.EsCorrecto && resultado.Valor.Estado == "procesando")
+        {
+            return RespuestasApi.Json(resultado.Valor, StatusCodes.Status202Accepted);
+        }
+
         return resultado.EsCorrecto ? RespuestasApi.Creado($"/api/v1/cat/importaciones/{resultado.Valor.Id}", resultado.Valor) : RespuestasApi.ErrorDeRegla(http, resultado.Error!);
     }
 }

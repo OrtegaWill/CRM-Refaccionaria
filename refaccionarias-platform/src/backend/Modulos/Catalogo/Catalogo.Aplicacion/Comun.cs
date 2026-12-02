@@ -89,3 +89,15 @@ internal static class Lectura
 
     public static bool Bandera(System.Data.Common.DbDataReader l, int i) => l.GetBoolean(i);
 }
+
+/// <summary>Marca la operación que corre en segundo plano (la importación grande): no hay petición ni sesión, y los permisos se comprobaron al encolarla.</summary>
+public sealed class ActorDeProceso
+{
+    public bool EnSegundoPlano { get; set; }
+}
+
+/// <summary>Los permisos de quien opera. En segundo plano no hay sesión que consultar: la importación se encoló con los permisos que exige y se aplican tal cual.</summary>
+public sealed class PermisosDelActor(Plataforma.Core.Contratos.IPermisos permisos, ActorDeProceso actor)
+{
+    public Task<bool> TieneAsync(string permiso, CancellationToken cancelacion) => actor.EnSegundoPlano ? Task.FromResult(true) : permisos.TieneAsync(permiso, cancelacion);
+}

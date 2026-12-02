@@ -76,8 +76,8 @@ public sealed record RenglonDeHistorial(
     PersonaDto Usuario,
     string Tipo,
     string Campo,
-    object? ValorAnterior,
-    object? ValorNuevo,
+    string? ValorAnterior,
+    string? ValorNuevo,
     Guid? ListaPrecioId,
     string? Motivo);
 
@@ -155,7 +155,7 @@ public sealed class AdministrarConceptos(
     RegistroDeCambios registro,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IPermisos permisos,
+    PermisosDelActor permisos,
     IEnumerable<IOperacionesDeConcepto> operaciones)
 {
     private readonly LectorDeConceptos _lector = new(sql);
@@ -684,7 +684,7 @@ public sealed class AdministrarConceptos(
 /// <summary>Consultas de conceptos: lista con búsqueda (FR-CAT-016, §6.3), uno, e historial (FR-CAT-014).</summary>
 public sealed partial class ConsultarConceptos(
     ComandosSql sql,
-    IPermisos permisos,
+    PermisosDelActor permisos,
     IEnumerable<IFuenteBusqueda> fuentes,
     IConsultaDeHistorial historial,
     IUsuarios usuarios)
@@ -841,8 +841,10 @@ public sealed partial class ConsultarConceptos(
         return Resultado.Correcto(new PaginaDeDatos<RenglonDeHistorial>(renglones, pagina.Pagina, pagina.Tamano, total));
     }
 
-    private static JsonElement? Valor(JsonElement? json, string campo) =>
-        json is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty(campo, out var v) && v.ValueKind != JsonValueKind.Null ? v.Clone() : null;
+    private static string? Valor(JsonElement? json, string campo) =>
+        json is { ValueKind: JsonValueKind.Object } o && o.TryGetProperty(campo, out var v) && v.ValueKind != JsonValueKind.Null
+            ? (v.ValueKind == JsonValueKind.String ? v.GetString() : v.GetRawText())
+            : null;
 
     private static (string Condiciones, (string, object?)[] Parametros) Filtros(Guid empresaId, FiltroDeConceptos f)
     {

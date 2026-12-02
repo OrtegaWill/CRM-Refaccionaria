@@ -25,7 +25,7 @@ public static class EventosDeCatalogo
     public const string PrecioCambiado = "cat.precio.cambiado";
 }
 
-/// <summary>Declaración del módulo CAT: depende de CORE y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos.</summary>
+/// <summary>Declaración del módulo CAT: depende de CORE y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos. Administrar el catálogo y los precios, y autorizar un precio bajo el costo, afectan a todas las sucursales: exigen alcance de empresa (DEC-099 punto 8).</summary>
 public static class DeclaracionCatalogo
 {
     public const string Codigo = "cat";
@@ -41,10 +41,10 @@ public static class DeclaracionCatalogo
         Permisos:
         [
             new(PermisosDeCatalogo.ProductoConsultar, "Consultar el catálogo de conceptos y sus clasificaciones", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", RolesSemilla: RolesSemilla),
+            new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
             new(PermisosDeCatalogo.PrecioConsultar, "Consultar listas de precios y precios", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", RolesSemilla: RolesSemilla),
+            new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
             new(PermisosDeCatalogo.CostoConsultar, "Consultar y escribir el costo de referencia y el margen mínimo", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", RolesSemilla: RolesSemilla),
+            new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
         ]);
 }

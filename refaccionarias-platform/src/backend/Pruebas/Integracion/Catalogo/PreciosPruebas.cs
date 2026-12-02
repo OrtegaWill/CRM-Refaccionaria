@@ -194,7 +194,7 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
             ajuste = new { tipo = "porcentaje", valor, redondeo = "0.50" },
             motivo = "Aumento",
             simular,
-            huellaDeSimulacion = huella,
+            huella,
         };
 
         var simulada = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(true));
@@ -202,16 +202,19 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(5, simulada.Cuerpo.GetProperty("totales").GetProperty("cambiados").GetInt32());
         var previa = simulada.Cuerpo.GetProperty("previsualizacion");
         Assert.Equal(5, previa.GetArrayLength());
-        Assert.Equal(110m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-0").GetProperty("precioNuevo").GetDecimal());
-        Assert.Equal(111m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-1").GetProperty("precioNuevo").GetDecimal());
-        Assert.Equal(114.5m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-4").GetProperty("precioNuevo").GetDecimal());
+        Assert.Equal(110m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-0").GetProperty("importeNuevo").GetDecimal());
+        Assert.Equal(111m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-1").GetProperty("importeNuevo").GetDecimal());
+        Assert.Equal(114.5m, previa.EnumerateArray().Single(p => p.GetProperty("codigo").GetString() == "M-4").GetProperty("importeNuevo").GetDecimal());
         Assert.Equal(5, await e.ContarAsync("cat_precio"));
 
+        var sinHuella = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(false));
+        Assert.Equal("cat.precio.simulacion_requerida", sinHuella.Codigo);
+        Assert.Equal(5, await e.ContarAsync("cat_precio"));
         var obsoleta = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(false, "huella-que-no-es"));
         Assert.Equal("cat.precio.simulacion_obsoleta", obsoleta.Codigo);
         Assert.Equal(5, await e.ContarAsync("cat_precio"));
 
-        var aplicada = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(false, simulada.Propiedad("huellaDeSimulacion")));
+        var aplicada = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(false, simulada.Propiedad("huella")));
         Assert.Equal(HttpStatusCode.OK, aplicada.Estado);
         Assert.Equal(5, aplicada.Cuerpo.GetProperty("cambiados").GetInt32());
         Assert.Equal(10, await e.ContarAsync("cat_precio"));

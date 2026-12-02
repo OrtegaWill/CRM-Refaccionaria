@@ -1,0 +1,51 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
+using Plataforma.Catalogo.Aplicacion;
+
+namespace Plataforma.Catalogo.Api;
+
+/// <summary>
+/// Aplica en segundo plano las importaciones de más de 5 000 filas (DEC-116 punto 10): una a la vez, en orden, cada una en una sola transacción.
+/// Si el servidor se detiene a la mitad, lo que quedó «procesando» se retoma al volver; la importación es repetible sin duplicar.
+/// La espera entre revisiones sale de <c>Plataforma:Catalogo:SegundosEntreImportaciones</c> (por omisión 5).
+/// </summary>
+internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alcances, IConfiguration configuracion, ILogger<ProcesadorDeImportaciones> registro) : BackgroundService
+{
+    protected override async Task ExecuteAsync(CancellationToken detener)
+    {
+        var espera = TimeSpan.FromSeconds(Math.Max(configuracion.GetValue("Plataforma:Catalogo:SegundosEntreImportaciones", 5), 1));
+        try
+        {
+            using var temporizador = new PeriodicTimer(espera);
+            do
+            {
+                try
+                {
+                    bool hubo;
+                    do
+                    {
+                        await using var alcance = alcances.CreateAsyncScope();
+                        hubo = await alcance.ServiceProvider.GetRequiredService<ImportarConceptos>().ProcesarSiguienteAsync(detener);
+                    }
+                    while (hubo && !detener.IsCancellationRequested);
+                }
+#pragma warning disable CA1031 // Un fallo de una vuelta no detiene el proceso: se registra y se reintenta en la siguiente.
+                catch (Exception ex) when (ex is not OperationCanceledException)
+#pragma warning restore CA1031
+                {
+                    LogVueltaFallida(registro, ex);
+                }
+            }
+            while (await temporizador.WaitForNextTickAsync(detener));
+        }
+        catch (OperationCanceledException)
+        {
+            // El servidor se detiene.
+        }
+    }
+
+    [LoggerMessage(Level = LogLevel.Error, Message = "El proceso de importaciones en segundo plano falló en una vuelta.")]
+    private static partial void LogVueltaFallida(ILogger registro, Exception ex);
+}

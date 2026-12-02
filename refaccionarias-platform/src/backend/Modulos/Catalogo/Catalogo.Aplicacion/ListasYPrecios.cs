@@ -26,7 +26,8 @@ public sealed record PrecioDto(
     string Estado,
     string? Motivo,
     PersonaDto CreadoPor,
-    DateTimeOffset CreadoEn);
+    DateTimeOffset CreadoEn,
+    bool Cancelado = false);
 
 public sealed record PrecioAnteriorDto(Guid Id, decimal Importe, DateTimeOffset? VigenteHasta);
 
@@ -44,7 +45,7 @@ public sealed record AjusteDePrecio(string? Tipo, decimal? Valor, string? Redond
 
 /// <summary>
 /// Cuerpo del cambio masivo. <c>Simular</c> calcula sin escribir y devuelve la huella de lo que haría; aplicar exige esa huella
-/// (<c>HuellaDeSimulacion</c>): la simulación previa es obligatoria (DEC-116 punto 6).
+/// (<c>Huella</c>): la simulación previa es obligatoria (DEC-116 punto 6).
 /// </summary>
 public sealed record PeticionDeCambioMasivo(
     Guid? ListaPrecioId,
@@ -53,14 +54,14 @@ public sealed record PeticionDeCambioMasivo(
     DateTimeOffset? VigenteDesde,
     string? Motivo,
     bool? Simular,
-    string? HuellaDeSimulacion,
+    string? Huella,
     Guid? AutorizacionId);
 
 public sealed record OmitidoDelCambio(Guid ConceptoId, string Codigo, string Motivo);
 
 public sealed record AdvertenciaDeConcepto(Guid ConceptoId, string Codigo, string Mensaje);
 
-public sealed record MuestraDelCambio(Guid ConceptoId, string Codigo, decimal PrecioActual, decimal PrecioNuevo);
+public sealed record MuestraDelCambio(Guid ConceptoId, string Codigo, decimal ImporteActual, decimal ImporteNuevo);
 
 public sealed record TotalesDelCambio(int Cambiados, int Omitidos, int Advertencias);
 
@@ -70,7 +71,7 @@ public sealed record ResultadoDeCambioMasivo(
     IReadOnlyList<AdvertenciaDeConcepto> Advertencias,
     DateTimeOffset VigenteDesde,
     bool Simulacion,
-    string? HuellaDeSimulacion,
+    string? Huella,
     IReadOnlyList<MuestraDelCambio> Previsualizacion,
     TotalesDelCambio Totales);
 
@@ -229,7 +230,7 @@ public sealed class AdministrarPrecios(
     RegistroDeCambios registro,
     IReloj reloj,
     IGeneradorIdentificador identificadores,
-    IPermisos permisos,
+    PermisosDelActor permisos,
     IAutorizaciones autorizaciones,
     IUsuarios usuarios)
 {
@@ -249,7 +250,7 @@ public sealed class AdministrarPrecios(
         var nombres = await usuarios.ObtenerAsync(filas.Where(f => f.CreadoPor is not null).Select(f => f.CreadoPor!.Value), ct);
         return [.. filas.Select(f => new PrecioDto(
             f.Id, f.ConceptoId, f.ListaId, f.Importe, f.IncluyeImpuesto, f.Desde, f.Hasta, f.Estado, f.Motivo,
-            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn))];
+            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn, f.Estado == "cancelado"))];
     }
 
     // ---------- consulta ----------
@@ -584,16 +585,21 @@ public sealed class AdministrarPrecios(
                     cambios.Add((c, nuevo));
                 }
 
-                var huella = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, cambios);
+                var huellaCalculada = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, cambios);
                 var muestra = cambios.Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
                 var totales = new TotalesDelCambio(cambios.Count, omitidos.Count, advertencias.Count);
                 if (simular)
                 {
-                    return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, true, huella, muestra, totales));
+                    return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, true, huellaCalculada, muestra, totales));
                 }
 
-                // La huella es opcional (acuerdo con la interfaz): si viene, debe corresponder a lo que se aplicaría.
-                if (!string.IsNullOrWhiteSpace(datos.HuellaDeSimulacion) && !string.Equals(datos.HuellaDeSimulacion, huella, StringComparison.Ordinal))
+                // La simulación previa es obligatoria y la exige el servidor (DEC-116 punto 6): aplicar lleva la huella de la simulación.
+                if (string.IsNullOrWhiteSpace(datos.Huella))
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionRequerida());
+                }
+
+                if (!string.Equals(datos.Huella, huellaCalculada, StringComparison.Ordinal))
                 {
                     return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionObsoleta());
                 }
@@ -601,7 +607,7 @@ public sealed class AdministrarPrecios(
                 Guid? autorizacionUsada = null;
                 if (bajoCosto > 0)
                 {
-                    var documento = Documentos.IdentificadorDe($"cat_cambio_masivo|{huella}");
+                    var documento = Documentos.IdentificadorDe($"cat_cambio_masivo|{huellaCalculada}");
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoCosto, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo), ct);
                     if (!autorizada.EsCorrecto)
