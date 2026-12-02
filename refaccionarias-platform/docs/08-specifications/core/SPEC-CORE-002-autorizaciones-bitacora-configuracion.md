@@ -167,7 +167,8 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
    - El servidor lo guarda como motivo de la solicitud si estaba vacío. Si no, lo guarda como nota de quien resuelve.
 3. **«Esperar a otra persona».**
    - No hay reanudación automática: la operación original termina con el 428.
-   - Cuando la autorización está aprobada, la persona repite la operación con `autorizacionId`. La bandeja muestra el identificador para hacerlo.
+   - Cuando la autorización está aprobada, la persona repite la operación con los mismos datos. El servidor usa esa autorización si coinciden la persona, la acción, el documento, el valor y la unidad, aunque no venga `autorizacionId` (DEC-125).
+   - Si la solicitud sigue pendiente, el 428 devuelve el mismo `solicitudId`.
 4. **Unidad del valor.**
    - El 428 y cada autorización llevan `unidad`, que puede ser `porcentaje`, `importe` o `cantidad`.
    - El diálogo la muestra junto a `valorSolicitado` y `limiteUsuario`.

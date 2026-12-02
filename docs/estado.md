@@ -15,6 +15,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
+| IT-028 Cierre de TER y CAT en el servidor | programador-1 | `iter/IT-028-cierre-servidor` | `/root/wt/IT-028` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
+| IT-029 Cierre de TER y CAT en la interfaz | programador-2 | `iter/IT-029-cierre-ui` | `/root/wt/IT-029` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
