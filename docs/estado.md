@@ -17,6 +17,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-031 Inventarios en el servidor (encadenada sobre IT-028) | programador-1 | `iter/IT-031-inv-servidor` | `/root/wt/IT-031` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-033 Venta de mostrador y caja en la interfaz (encadenada sobre IT-032) | programador-2 | `iter/IT-033-ven-pos-ui` | `/root/wt/IT-033` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
+| IT-035 Hallazgos del aprobador en la interfaz (encadenada sobre IT-033) | programador-2 | `iter/IT-035-hallazgos-ui` | `/root/wt/IT-035` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
@@ -68,7 +69,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
 | 4l | **AUT-001 en el servidor** | AUT-001, aprobada (DEC-127) | — | IT-031 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
-| 4t | **Hallazgos H1 a H7** del aprobador (`docs/aceptacion/OLA-IT-023-a-IT-027.md`). H1 y H6 tocan el servidor; H1 es obligatorio antes de usarse con el negocio | IT-031 e IT-033 | — | Servidor: antes de VEN y POS. Pantallas: al terminar IT-033 |
+| 4t | **IT-034 Autorizaciones con nombre y código de la primera PC** (ficha lista), con programador-1 al reportarse IT-031 | IT-031 | — | IT-035. Antes de VEN y POS en el servidor |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-031 integrada | — | Aceptado (DEC-128); falta ajustar `CLAUDE.md` y las reservas por módulo |
 | 4p | **Instalar sobre un MySQL existente** (menores de IT-027): avisar y pedir confirmación si la base ya tiene datos de otra sucursal o de otra aplicación; no cambiar la contraseña de un usuario que ya existe; limpiar también si llega una señal del sistema. **Mientras tanto, con el cliente se usa el MySQL que pone el instalador** | IT-027 | — | Antes de usar `--mysql existente` con un cliente |
