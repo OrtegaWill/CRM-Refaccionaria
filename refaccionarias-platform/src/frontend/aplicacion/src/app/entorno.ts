@@ -9,13 +9,13 @@ import type { Entorno } from '@nucleo';
 export const entorno: Entorno = {
   urlApi: '/api/v1',
   tokenTerminal: null,
-  // Las dos primeras están encendidas desde IT-019: el servidor de IT-015 ya cumple su contrato. `pcConParDeClaves` sigue apagada hasta que SYN-001a esté integrado; para probarla en desarrollo, enciéndela aquí (ver LEEME).
+  // Las dos primeras están encendidas desde IT-019: el servidor de IT-015 ya cumple su contrato. En producción `pcConParDeClaves` y `core002` están encendidas (IT-024).
   banderas: {
     contrasenaInicialGeneradaPorServidor: true,
     verificarParaDesbloquear: true,
-    pcConParDeClaves: false,
-    // Apagada hasta que el servidor de SPEC-CORE-002 exista (IT-020).
-    core002: false,
+    pcConParDeClaves: true,
+    // Encendidas en producción (IT-024, a pedido del aprobador): sin token de terminal de desarrollo, la PC entra con su par de claves; el servidor de CORE-002 ya está integrado (IT-021).
+    core002: true,
     // Apagada hasta que el servidor de TER-001 y CAT-001 (IT-023) esté integrado (IT-024).
     terCat: false,
   },

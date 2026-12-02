@@ -15,8 +15,8 @@ export const entorno: Entorno = {
     contrasenaInicialGeneradaPorServidor: true,
     verificarParaDesbloquear: true,
     pcConParDeClaves: false,
-    // Apagada hasta que el servidor de SPEC-CORE-002 exista (IT-020).
-    core002: false,
+    // Desarrollo: core002 encendida (el servidor de CORE-002 ya está integrado, IT-021); pcConParDeClaves sigue apagada porque el desarrollo usa el token de terminal.
+    core002: true,
     // Apagada hasta que el servidor de TER-001 y CAT-001 (IT-023) esté integrado (IT-024).
     terCat: false,
   },
