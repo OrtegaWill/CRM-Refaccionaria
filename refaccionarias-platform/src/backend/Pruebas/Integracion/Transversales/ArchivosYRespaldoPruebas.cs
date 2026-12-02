@@ -161,6 +161,28 @@ public sealed class ArchivosYRespaldoPruebas(MySqlDesechable mysql) : PruebaDeIn
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task AC_IT021_3_un_archivo_de_otra_sucursal_no_se_ve_ni_se_lista_aunque_sea_de_la_misma_empresa()
+    {
+        var (e, token, _, _) = await EscenarioAsync();
+        using var _e = e;
+        var propio = (await Subir(e, token, Png)).Propiedad("id")!;
+        var ajeno = Guid.NewGuid();
+        var entidadId = "00000000-0000-7000-8000-0000000000e1";
+        await e.EjecutarAsync(
+            "INSERT INTO core_archivo (id, empresa_id, sucursal_id, nombre, tipo, tamano, resumen, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}'), 'ajeno.png', 'image/png', 4, UNHEX(REPEAT('00', 32)), UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO core_archivo_vinculo (id, archivo_id, entidad, entidad_id, creado_en) VALUES "
+            + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{ajeno}'), 'pruebat-documento', UUID_TO_BIN('{entidadId}'), UTC_TIMESTAMP(3))");
+
+        var lista = await e.ObtenerAsync($"/api/v1/core/archivos?entidad=pruebat-documento&entidadId={entidadId}", token);
+
+        Assert.Equal([propio], lista.Cuerpo.EnumerateArray().Select(x => x.GetProperty("id").GetString()));
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/core/archivos/{ajeno}", token)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/core/archivos/{propio}", token)).Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task AC_IT021_3_el_estado_del_respaldo_pone_el_semaforo_en_rojo_si_fallo_o_tiene_mas_de_24_horas()
     {
         var (e, token, disco, _) = await EscenarioAsync();

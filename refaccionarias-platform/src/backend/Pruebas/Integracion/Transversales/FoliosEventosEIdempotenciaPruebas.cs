@@ -53,7 +53,7 @@ public sealed class FoliosEventosEIdempotenciaPruebas(MySqlDesechable mysql) : P
         using var _e = e;
         var (_, token) = await e.UsuarioConLimitesAsync("capturista", (ModuloTransversalesPrueba.CrearDocumento, null));
 
-        var respuestas = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => Task.Run(async () =>
+        var respuestas = await Task.WhenAll(Enumerable.Range(0, 5).Select(numero => Task.Run(async () =>
         {
             var propias = new List<RespuestaHttp>();
             for (var i = 0; i < 10; i++)
@@ -92,6 +92,53 @@ public sealed class FoliosEventosEIdempotenciaPruebas(MySqlDesechable mysql) : P
         Assert.Equal(Enumerable.Range(1, 10).Select(n => $"D-{n:D6}"), buenas.Select(r => r.Propiedad("folio")!).Order(StringComparer.Ordinal));
         Assert.Equal(11, await e.ConsultarEscalarAsync<long>("SELECT siguiente FROM core_serie_folio"));
         Assert.Equal(10, await e.ContarAsync("syn_bandeja_salida", "estado = 'pendiente' AND tipo = 'pruebat.documento.creado' AND version_tipo = 1"));
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT021_6_veinte_publicaciones_concurrentes_sin_lock_de_folio_con_la_mitad_revertida_dejan_la_secuencia_1_a_10_sin_huecos_ni_duplicados()
+    {
+        var (e, _) = await EscenarioConSerieAsync();
+        using var _e = e;
+        const int Conexiones = 5;
+        const int Publicaciones = 20;
+        // Barrera: todas las transacciones abren y reservan su secuencia a la vez; nada más las serializa que la propia bandeja.
+        using var barrera = new Barrier(Conexiones);
+        var siguiente = -1;
+
+        await Task.WhenAll(Enumerable.Range(0, Conexiones).Select(numero => Task.Run(async () =>
+        {
+            var primera = true;
+            int i;
+            while ((i = Interlocked.Increment(ref siguiente)) < Publicaciones)
+            {
+                if (primera)
+                {
+                    barrera.SignalAndWait(TimeSpan.FromSeconds(30));
+                    primera = false;
+                }
+
+                await e.EnOperacionAsync(async s =>
+                {
+                    var operacion = s.GetRequiredService<Plataforma.Compartido.Datos.IConexionOperacion>();
+                    var eventos = s.GetRequiredService<IEventos>();
+                    var revertir = i % 2 == 1;
+                    var resultado = await operacion.EjecutarAsync(
+                        async ct =>
+                        {
+                            _ = await eventos.PublicarAsync(
+                                new EventoNuevo(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, "prueba.evento.publicado", 1, "{}", DateTimeOffset.UtcNow), ct);
+                            await Task.Delay(20, ct);
+                            return revertir ? Resultado.Fallo(new ErrorRegla("prueba.revertir", "Se revierte a propósito.")) : Resultado.Correcto();
+                        },
+                        CancellationToken.None);
+                    Assert.Equal(!revertir, resultado.EsCorrecto);
+                    return 0;
+                });
+            }
+        })));
+
+        Assert.Equal(Enumerable.Range(1, 10).Select(n => (long)n), await SecuenciasAsync(e));
+        Assert.Equal(10, await e.ConsultarEscalarAsync<long>("SELECT ultima_secuencia FROM syn_bandeja_contador"));
     }
 
     [Fact(Timeout = 120_000)]
