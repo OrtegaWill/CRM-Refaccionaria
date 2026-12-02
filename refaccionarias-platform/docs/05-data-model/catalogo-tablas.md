@@ -120,10 +120,14 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Es la lista de tablas con la respon
 | Tabla | Responsabilidad | Nivel | Entrega |
 |---|---|---|---|
 | `ven_cotizacion`, `ven_cotizacion_linea` | Cotización con vigencia | S | E1 |
+| `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` | Impuestos y excepciones autorizadas de cada línea de cotización (SC-015) | S | E1 |
 | `ven_documento` | Documento de venta confirmado | S | E1 |
 | `ven_documento_linea` | Líneas con copia de datos y descuento aplicado | S | E1 |
+| `ven_documento_linea_impuesto` | Impuestos de cada línea, con su copia (SC-015) | S | E1 |
+| `ven_documento_linea_autorizacion` | Excepciones autorizadas de cada línea, hasta tres (SC-015) | S | E1 |
 | `ven_cancelacion` | Cancelación de un documento | S | E1 |
 | `ven_devolucion`, `ven_devolucion_linea` | Devoluciones por folio | S | E1 |
+| `ven_devolucion_linea_impuesto` | Reparto de impuestos de lo devuelto, para la nota de crédito (SC-016) | S | E1 |
 | `ven_regla_descuento` | Descuentos por producto, categoría, volumen | E | E1 |
 | `ven_anticipo` | Dinero recibido antes de la venta | S | E2 |
 | `ven_anticipo_aplicacion` | Aplicación o devolución del anticipo | S | E2 |
@@ -138,7 +142,8 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Es la lista de tablas con la respon
 | `pos_turno` | Turno de un usuario en una caja | S | E1 |
 | `pos_pago` | Pago recibido o devuelto, por forma de pago | S | E1 |
 | `pos_movimiento_caja` | Entradas, salidas y retiros de efectivo | S | E1 |
-| `pos_corte` | Conteo declarado, esperado y diferencia | S | E1 |
+| `pos_corte` | Arqueos y cortes: conteo declarado, esperado y diferencia | S | E1 |
+| `pos_corte_forma` | Declarado, esperado y diferencia de cada forma de pago (SC-015) | S | E1 |
 | `pos_venta_espera` | Ventas en espera, sin efecto | S | E1 |
 
 ## FIN
@@ -148,7 +153,8 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Es la lista de tablas con la respon
 | `fin_linea_credito` | Límite y plazo por cliente | E | E1 |
 | `fin_documento_cobrar` | Adeudo por venta a crédito | S | E1 |
 | `fin_abono`, `fin_abono_aplicacion` | Abonos y su aplicación | S | E1 |
-| `fin_saldo_favor` | Saldos a favor de clientes y su uso | E | E1 |
+| `fin_saldo_favor` | Saldos a favor de clientes | E | E1 |
+| `fin_saldo_favor_aplicacion` | Uso de un saldo a favor y su reversa (SC-016) | E | E1 |
 | `fin_documento_pagar` | Adeudo con proveedor | S | V1 |
 | `fin_pago_proveedor`, `fin_pago_proveedor_aplicacion` | Pagos y su aplicación | S | V1 |
 | `fin_cuenta`, `fin_movimiento_cuenta` | Tesorería | E | V1 |
@@ -242,12 +248,12 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 | CAT | 15 | 4 |
 | INV | 14 | 1 |
 | COM | 8 | 7 |
-| VEN | 10 | 4 |
-| POS | 6 | 0 |
-| FIN | 5 | 6 |
+| VEN | 15 | 4 |
+| POS | 7 | 0 |
+| FIN | 6 | 6 |
 | CRM | 2 | 4 |
 | REP | 1 | 0 |
 | FIS | 8 | 0 |
 | AUT | 13 | 0 |
 | TAL | 23 | 4 |
-| **Total** | **143** | **36** |
+| **Total** | **150** | **36** |
