@@ -165,7 +165,12 @@ public static class RespuestasApi
         || codigo.EndsWith(".version_obsoleta", StringComparison.Ordinal)
         || codigo.EndsWith(".transicion_invalida", StringComparison.Ordinal)
         || codigo.EndsWith(".posible_duplicado", StringComparison.Ordinal)
-        || codigo.EndsWith(".identificador_fiscal_repetido", StringComparison.Ordinal);
+        || codigo.EndsWith(".identificador_fiscal_repetido", StringComparison.Ordinal)
+        || codigo.EndsWith(".ya_registrado", StringComparison.Ordinal)
+        || codigo.EndsWith(".ya_registrada", StringComparison.Ordinal)
+        || codigo.EndsWith(".ya_revertido", StringComparison.Ordinal)
+        || codigo.EndsWith(".ya_confirmado", StringComparison.Ordinal)
+        || codigo.EndsWith(".origen_con_datos_distintos", StringComparison.Ordinal);
 
     public static IResult Respuesta<T>(HttpContext http, Resultado<T> resultado, int estado = StatusCodes.Status200OK)
         where T : notnull
