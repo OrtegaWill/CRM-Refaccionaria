@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: 2026-12-02. **La ola IT-023 a IT-027 está integrada** (pull requests 24 a 28): clientes, catálogo y precios en servidor y pantalla, respaldo y restauración, y límite por tipo de PC. **El aprobador la aprobó con condiciones** (`docs/aceptacion/OLA-IT-023-a-IT-027.md`); las cierran **IT-028** (servidor, programador-1) e **IT-029** (pantallas, programador-2), en curso. Después, aceptación de Ortega. INV-001, INV-002 y AUT-001 tienen su contrato listo y **esperan la aprobación de Ortega** (preguntas al final de cada especificación), igual que el tercer programador. Las skills de los agentes (DEC-118) están completas. **La CI de GitHub volvió el 2026-12-02 a las 06:36,** porque el repositorio pasó a público (DEC-126). Las corridas de main que fallaron por el cupo se repiten. **Nada de datos reales, contactos ni secretos en el repositorio.** **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: 2026-12-02. **La ola IT-023 a IT-027 está integrada** (pull requests 24 a 28): clientes, catálogo y precios en servidor y pantalla, respaldo y restauración, y límite por tipo de PC. **El aprobador la aprobó con condiciones** (`docs/aceptacion/OLA-IT-023-a-IT-027.md`); las cierran **IT-028** (servidor, programador-1) e **IT-029** (pantallas, programador-2), en curso. Después, aceptación de Ortega. **INV-001, INV-002 y AUT-001, aprobadas (DEC-127).** IT-030 (inventario, pantallas) en curso con programador-2, encadenada sobre IT-029; IT-031 (inventario, servidor) se lanza con programador-1 al reportarse IT-028. El tercer programador espera respuesta de Ortega. Las skills de los agentes (DEC-118) están completas. **La CI de GitHub volvió el 2026-12-02 a las 06:36,** porque el repositorio pasó a público (DEC-126). Las corridas de main que fallaron por el cupo se repiten. **Nada de datos reales, contactos ni secretos en el repositorio.** **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -268,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (126 decisiones, DEC-001 a DEC-126).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (127 decisiones, DEC-001 a DEC-127).
 
 ### CONFIRMADO o APROBADO
 
