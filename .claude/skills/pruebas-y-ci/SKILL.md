@@ -32,6 +32,21 @@ dotnet build-server shutdown      # si no, el compilador puede retener el candad
 - **Toda prueba que pueda colgarse lleva su propio `Timeout`.** Una mutación detectada por cuelgue no cuenta.
 - **Con `uptime` por encima de 8,** no corras baterías: usa la CI.
 
+### Turno para compilar (L32)
+
+El servidor tiene 4 núcleos y lo comparten todos. Compilar, formatear y probar van con baja prioridad y por turno:
+
+```bash
+T="nice -n 10 flock -o -w 900 /tmp/claude-0/compilar.lock"
+$T dotnet build $R/Plataforma.sln --configuration Release -warnaserror -m:3      # compila solo el proyecto que tocas mientras escribes
+$T dotnet format $R/Plataforma.sln --verify-no-changes --no-restore              # una vez, al final
+nice -n 10 flock -o /tmp/claude-0/pruebas.lock timeout 600 dotnet test … --no-build --filter …
+```
+
+- Las pruebas van siempre con `--no-build`: se compila antes, en su turno. Nunca se toma un candado dentro del otro.
+- En el frontend, `ng test`, `ng lint`, `ng build` y `npm run verificar` usan el mismo turno de compilar.
+- `dotnet format` y `npm run verificar` corren una sola vez, al final: la CI los repite.
+
 ## Frontend (Angular, Node 26)
 
 Desde `refaccionarias-platform/src/frontend`:
