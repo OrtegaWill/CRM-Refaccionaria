@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | VEN |
 | Entrega | E1 (cancelación y devolución); E2 (anticipos y documentos de otro origen) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-VEN-001, SPEC-POS-001, SPEC-FIN-001 |
 | Decisiones | ADR-007; DEC-050, DEC-051 |
 
@@ -247,7 +247,7 @@ Integración: cancelación con reversa completa; devolución parcial con reingre
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-133) |
 
 ## Dudas para la aprobación (2026-12-02): devoluciones, crédito y compras
 
@@ -264,3 +264,5 @@ Integración: cancelación con reversa completa; devolución parcial con reingre
 8. Recibir más de lo comprado pide autorización. El costo de compra va sin IVA y no cambia después de recibir.
 9. Un anticipo del que el cliente desiste se devuelve completo (los anticipos son E2).
 10. **Datos del cliente, que no se inventan:** límites y plazos de crédito, motivos, piezas que no se aceptan en devolución y saldos iniciales.
+
+**Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.

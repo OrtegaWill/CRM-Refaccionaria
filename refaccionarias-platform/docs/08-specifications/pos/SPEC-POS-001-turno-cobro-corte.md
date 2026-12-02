@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | POS |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
 | Decisiones | ADR-011; DEC-053 |
 
@@ -232,6 +232,8 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-133) |
 
 **Dudas para la aprobación:** al final de SPEC-VEN-001. Las técnicas están resueltas en DEC-131 y SC-015.
+
+**Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.

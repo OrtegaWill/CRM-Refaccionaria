@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | VEN (usa INV y FIN por contrato; POS la orquesta para el cobro) |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-CAT-001, SPEC-TER-001, SPEC-INV-001, SPEC-CORE-002. Opcional: SPEC-FIN-001 (crédito). SPEC-POS-001 depende de esta, no al revés |
 | Decisiones | ADR-005, ADR-011; DEC-008 (descuentos, confirmada) |
 
@@ -317,7 +317,7 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-133) |
 
 ## Dudas para la aprobación (2026-12-02): ventas, cotizaciones y caja
 
@@ -333,3 +333,5 @@ Orden: 1) calculadora de precios con su tabla de casos; 2) documento y líneas; 
 7. La venta de mostrador sale de un almacén configurado por sucursal.
 8. Mientras el negocio no dé el dato: todo descuento o cambio de precio a mano pide autorización, toda diferencia del corte pide supervisor y no se revisa margen mínimo.
 9. **Datos del cliente, que no se inventan:** topes de descuento por puesto, tolerancia del corte, formas de pago y cuáles piden referencia, días de vigencia de la cotización, motivos, tope de retiro, leyendas del ticket y serie de folios.
+
+**Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
