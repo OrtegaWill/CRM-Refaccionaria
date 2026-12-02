@@ -282,7 +282,7 @@ public sealed class AutorizacionesYReglasDeVentaPruebas(MySqlDesechable mysql) :
         var producto = await e.ProductoAsync(t, "FAL-1", 100m, existencia: 2m);
         var sinPrecio = (await e.PublicarAsync("/api/v1/cat/conceptos", t.Admin, new { tipo = "producto", codigo = "FAL-SP", nombre = "Sin precio", unidadMedidaId = t.Unidad })).Propiedad("id")!;
         var bloqueado = await e.ClienteAsync(t, "Cliente Ficticio Bloqueado");
-        var bloqueo = await e.PublicarAsync($"/api/v1/ter/terceros/{bloqueado}/bloquear", t.Admin, new { bloqueadoVentas = true, motivo = "Prueba", version = 1 });
+        var bloqueo = await e.PublicarAsync($"/api/v1/ter/terceros/{bloqueado}/bloquear", t.Admin, new { bloqueadoVentas = true, bloqueadoCompras = false, motivo = "Prueba", version = 1 });
         Assert.True(bloqueo.Estado == HttpStatusCode.OK, bloqueo.Texto);
 
         // Dos líneas del mismo producto: el disponible no se cuenta dos veces. Solo la que no alcanza aparece como faltante.

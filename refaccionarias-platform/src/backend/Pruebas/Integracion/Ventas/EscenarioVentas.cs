@@ -363,9 +363,8 @@ internal sealed class CreditoDePrueba(ComandosSql sql, IConexionOperacion operac
         return Resultado.Correcto(new DocumentoPorCobrarCreado(documentoVentaId, DateOnly.FromDateTime(fechaOperacion.UtcDateTime).AddDays(30), importe, disponible - importe));
     }
 
-    public async Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, CancellationToken cancelacion) =>
-        _ = await sql.EjecutarAsync(
-            "UPDATE prueba_fin_documento SET folio = @f WHERE documento_venta_id = @d", cancelacion, ("@f", serie + numero.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("@d", documentoVentaId));
+    public async Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, string folio, CancellationToken cancelacion) =>
+        _ = await sql.EjecutarAsync("UPDATE prueba_fin_documento SET folio = @f WHERE documento_venta_id = @d", cancelacion, ("@f", folio), ("@d", documentoVentaId));
 
     public Task<SaldoDeDocumento?> SaldoDeDocumentoAsync(Guid documentoVentaId, CancellationToken cancelacion) => Task.FromResult<SaldoDeDocumento?>(null);
 

@@ -62,7 +62,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'ven_documento' AND entidad_id = UUID_TO_BIN('{documentoId}') AND accion = 'confirmar'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.confirmado'"));
         Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo IN ('ven.documento.pagado', 'ven.documento.saldo_actualizado')"));
-        var evento = JsonDocument.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.confirmado'")).RootElement;
+        var evento = JsonElement.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.confirmado'"));
         Assert.Equal(("S1V-000001", "S1V-", 1L, "confirmado", "principal", 193.17m, 193.17m, 0m), (
             evento.GetProperty("folio").GetString(), evento.GetProperty("folioSerie").GetString(), evento.GetProperty("folioNumero").GetInt64(), evento.GetProperty("estado").GetString(),
             evento.GetProperty("clase").GetString(), evento.GetProperty("total").GetDecimal(), evento.GetProperty("saldoPorPagar").GetDecimal(), evento.GetProperty("importePagado").GetDecimal()));
@@ -339,7 +339,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         // «pagado» sustituye a «saldo_actualizado» en el cambio que deja el saldo en cero: nunca los dos por el mismo cambio.
         Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.saldo_actualizado'"));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.pagado'"));
-        var pagado = JsonDocument.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.pagado'")).RootElement;
+        var pagado = JsonElement.Parse(await e.ConsultarEscalarAsync<string>("SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'ven.documento.pagado'"));
         Assert.Equal((300m, 0m, false, "pago", pagoDos.ToString(), 79.50m, 4), (
             pagado.GetProperty("importePagado").GetDecimal(), pagado.GetProperty("saldoPorPagar").GetDecimal(), pagado.GetProperty("cubiertoConCredito").GetBoolean(),
             pagado.GetProperty("causa").GetProperty("tipo").GetString(), pagado.GetProperty("causa").GetProperty("id").GetString(), pagado.GetProperty("causa").GetProperty("importe").GetDecimal(),
