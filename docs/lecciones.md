@@ -25,6 +25,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L19 | 2026-12-01 | Un VBCSCompiler heredó el descriptor de `flock` y retuvo el candado de pruebas después de terminar la corrida | Corridas bloqueadas | **Usar `flock -o`** (cierra el candado antes de ejecutar) **y `dotnet build-server shutdown` al terminar** |
 | L20 | 2026-12-02 | La integración del servidor pasó de 9 a más de 22 minutos con TER y CAT, y una corrida se canceló por el límite de 30 | Una vuelta de CI, y pruebas recortadas para que entraran | La integración corre en tres grupos en paralelo; el tercero recoge todo módulo nuevo |
 | L21 | 2026-12-02 | El formato de Guid fijado para todo el proceso volvió a tirar cientos de pruebas (426), ahora en IT-023; ya había pasado en IT-021 (L18) | Una vuelta de CI | Se repitió, así que no basta el aviso: el contexto de datos debe rechazar una conexión sin el formato correcto, en la siguiente iteración del servidor (cola, 4n) |
+| L22 | 2026-12-02 | En IT-023, las mutaciones del programador pasaron, pero las tres del revisor sobre dinero y aislamiento sobrevivieron | Un ciclo de revisión | **En dinero y autorización, la ficha lista las mutaciones que deben morir** (a qué se liga la autorización, qué cubre la huella, quitar la empresa de cada consulta) |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 

@@ -88,7 +88,7 @@ el resultado es "no verificado", no "aprobado".
 ## Modo acotado (DEC-105, prevalece sobre lo anterior)
 - **Qué lees:** solo el diff, la ficha y los archivos tocados.
 - **Qué corres:** solo `dotnet test --filter` del módulo afectado, o las pruebas del frontend de esos archivos. La batería completa la corre la CI de GitHub (`gh pr checks`).
-- **Integración .NET:** dentro de `flock /tmp/claude-0/pruebas.lock`, con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar.
+- **Integración .NET:** dentro de `flock -o /tmp/claude-0/pruebas.lock` (L19), con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar.
 - **Sin sondas ni demos.** Como máximo 3 mutaciones dirigidas.
 - **Reporte:** 20 líneas como máximo, con PASA o FALLA y `archivo:línea`.
 - **Como máximo 2 ciclos.** Al segundo fallo, escala al coordinador.
@@ -96,3 +96,6 @@ el resultado es "no verificado", no "aprobado".
 ## Paquetes (DEC-107)
 - Si el encargo trae varias iteraciones, haz **una sola** pasada: una copia y una corrida filtrada por la unión de los módulos tocados.
 - Entrega **un veredicto PASA o FALLA por iteración.** Una que falla no detiene a las demás.
+
+## Skills (DEC-118)
+Al empezar, carga `revision-acotada` (lista de comprobación, mutaciones y reporte) y, antes de correr pruebas, `pruebas-y-ci`.
