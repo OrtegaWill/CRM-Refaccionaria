@@ -55,3 +55,18 @@ escribir_si_cambia() {  # destino modo propietario contenido
   mv -f "$tmp" "$destino"
   return 0
 }
+
+# ---- Respaldos (SPEC-INS-001 §2.1): lo que comparten el respaldo previo a una actualización y el respaldo programado.
+# volcar_base CNF MYSQLDUMP BASE DESTINO.sql.gz: volcado completo (con rutinas, disparadores y eventos) comprimido; credenciales por archivo CNF.
+volcar_base() {
+  local rc=0
+  ( set -o pipefail; umask 077; "$2" --defaults-extra-file="$1" --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$3" | gzip > "$4" ) || rc=$?
+  if [ "$rc" -ne 0 ] || [ ! -s "$4" ]; then rm -f "$4"; return 1; fi
+}
+# cargar_base CNF MYSQL BASE ARCHIVO.sql.gz: recrea la base vacía y carga el volcado.
+cargar_base() {
+  "$2" --defaults-extra-file="$1" --default-character-set=utf8mb4 -e "DROP DATABASE IF EXISTS \`$3\`; CREATE DATABASE \`$3\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" \
+    && gunzip -c "$4" | "$2" --defaults-extra-file="$1" --default-character-set=utf8mb4 "$3"
+}
+# mismo_volumen RUTA RUTA: 0 si las dos rutas (que deben existir) están en el mismo sistema de archivos.
+mismo_volumen() { [ "$(stat -c %d "$1")" = "$(stat -c %d "$2")" ]; }
