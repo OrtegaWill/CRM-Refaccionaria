@@ -1,0 +1,190 @@
+using Plataforma.Compartido;
+
+namespace Plataforma.Inventarios.Dominio;
+
+/// <summary>
+/// Errores de regla de INV, todos aquí (modulo-backend). El código es estable y trazable al contrato (SPEC-INV-001 §5.1, SPEC-INV-002 §5.1, DEC-129): el de la
+/// regla (<c>BR-…</c>) cuando §8 lo define, y <c>inv.…</c> en los demás casos. Los datos extra de un error (<c>disponible</c>, <c>conteoId</c>) van al nivel del
+/// error, no dentro de <c>detalle</c> (DEC-129 punto 8). Ningún error lleva costos.
+/// </summary>
+public static class ErroresInventarios
+{
+    public const string CodigoDatosInvalidos = "core.datos_invalidos";
+    public const string CodigoNoExiste = "core.no_existe";
+    public const string CodigoVersionObsoleta = "core.version_obsoleta";
+    public const string CodigoPeticionMalFormada = "core.peticion_mal_formada";
+    public const string CodigoPermisoDenegado = "core.permiso.denegado";
+
+    public const string CodigoSinExistencias = "BR-CAT-005";
+    public const string CodigoMotivoNoValido = "BR-INV-003";
+    public const string CodigoReservaSinDisponible = "BR-INV-004";
+    public const string CodigoSinDisponible = "BR-INV-006";
+
+    public const string CodigoAlmacenClaveRepetida = "inv.almacen.clave_repetida";
+    public const string CodigoAlmacenNoVendible = "inv.almacen.no_vendible";
+    public const string CodigoAlmacenConExistencia = "inv.almacen.con_existencia";
+    public const string CodigoUbicacionClaveRepetida = "inv.ubicacion.clave_repetida";
+    public const string CodigoUbicacionCiclo = "inv.ubicacion.ciclo";
+    public const string CodigoUbicacionNivel = "inv.ubicacion.nivel_no_valido";
+
+    public const string CodigoCostoRequerido = "inv.movimiento.costo_requerido";
+    public const string CodigoOrigenConDatosDistintos = "inv.movimiento.origen_con_datos_distintos";
+    public const string CodigoMovimientoNoExiste = "inv.movimiento.no_existe";
+    public const string CodigoCompensacionExcede = "inv.compensacion.excede_original";
+
+    public const string CodigoReservaNoExiste = "inv.reserva.no_existe";
+    public const string CodigoReservaTransicion = "inv.reserva.transicion_invalida";
+    public const string CodigoReservaExcedePendiente = "inv.reserva.excede_pendiente";
+    public const string CodigoReservaMotivoRequerido = "inv.reserva.motivo_requerido";
+
+    public const string CodigoAperturaConErrores = "inv.apertura.con_errores";
+    public const string CodigoAperturaArchivoNoValido = "inv.apertura.archivo_no_valido";
+    public const string CodigoAperturaConceptoConMovimientos = "inv.apertura.concepto_con_movimientos";
+    public const string CodigoAperturaSimulacionRequerida = "inv.apertura.simulacion_requerida";
+    public const string CodigoAperturaSimulacionObsoleta = "inv.apertura.simulacion_obsoleta";
+
+    public const string CodigoConteoAlcanceVacio = "inv.conteo.alcance_vacio";
+    public const string CodigoConteoProductoEnOtro = "inv.conteo.producto_en_otro_conteo";
+    public const string CodigoConteoTransicion = "inv.conteo.transicion_invalida";
+    public const string CodigoConteoSinCapturas = "inv.conteo.sin_capturas";
+    public const string CodigoConteoAutorizacionDelContador = "inv.conteo.autorizacion_del_contador";
+    public const string CodigoConteoMotivoRequerido = "inv.conteo.motivo_requerido";
+
+    public const string CodigoAjusteSinLineas = "inv.ajuste.sin_lineas";
+    public const string CodigoAjusteTransicion = "inv.ajuste.transicion_invalida";
+    public const string CodigoAjusteAutoautorizacion = "inv.ajuste.autoautorizacion_no_permitida";
+    public const string CodigoAjusteMotivoRequerido = "inv.ajuste.motivo_requerido";
+
+    public const string CodigoTraspasoOrigenIgualDestino = "inv.traspaso.origen_igual_destino";
+    public const string CodigoTraspasoSinLineas = "inv.traspaso.sin_lineas";
+    public const string CodigoTraspasoConceptoRepetido = "inv.traspaso.concepto_repetido";
+    public const string CodigoTraspasoTransicion = "inv.traspaso.transicion_invalida";
+    public const string CodigoTraspasoMayorDisponible = "inv.traspaso.cantidad_mayor_disponible";
+    public const string CodigoTraspasoMayorSolicitada = "inv.traspaso.cantidad_mayor_solicitada";
+    public const string CodigoTraspasoRecibidoMayorEnviado = "inv.traspaso.recibido_mayor_enviado";
+    public const string CodigoTraspasoMotivoRequerido = "inv.traspaso.motivo_requerido";
+
+    public const string CodigoProductoAlmacenRango = "inv.producto_almacen.rango_invalido";
+
+    public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
+        new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-INV-001 §8).", detalle);
+
+    public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
+
+    public static ErrorRegla NoExiste() => new(CodigoNoExiste, "El recurso no existe en esta sucursal.");
+
+    public static ErrorRegla VersionObsoleta() => new(CodigoVersionObsoleta, "El registro cambió desde que lo leyó: vuelva a consultarlo.");
+
+    public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para esta operación en esta sucursal.");
+
+    /// <summary>BR-CAT-005: un concepto que no maneja existencias no tiene saldo ni movimientos.</summary>
+    public static ErrorRegla SinExistencias() => new(CodigoSinExistencias, "El concepto no maneja existencias (BR-CAT-005).");
+
+    public static ErrorRegla MotivoNoValido() =>
+        new(CodigoMotivoNoValido, "Todo movimiento manual lleva un motivo del catálogo de motivos (BR-INV-003).", [new DetalleError("motivoId", "Es obligatorio y debe ser del catálogo de motivos.")]);
+
+    public static ErrorRegla ReservaSinDisponible(decimal disponible) =>
+        new(CodigoReservaSinDisponible, "Una reserva no puede pasar del disponible (BR-INV-004).") { Datos = new Dictionary<string, object?> { ["disponible"] = disponible } };
+
+    /// <summary>BR-INV-006: sin existencia no se vende ni se surte, salvo excepción parametrizada, con permiso y registro.</summary>
+    public static ErrorRegla SinDisponible(decimal disponible) =>
+        new(CodigoSinDisponible, "No hay existencia disponible para esta salida (BR-INV-006).") { Datos = new Dictionary<string, object?> { ["disponible"] = disponible } };
+
+    public static ErrorRegla AlmacenClaveRepetida() =>
+        new(CodigoAlmacenClaveRepetida, "Ya hay un almacén con esa clave en la sucursal.", [new DetalleError("clave", "Ya existe.")]);
+
+    public static ErrorRegla AlmacenNoVendible() =>
+        new(CodigoAlmacenNoVendible, "Un almacén no vendible no vende, no consume órdenes ni reserva: use ajuste, merma, traspaso o devolución a proveedor.");
+
+    public static ErrorRegla AlmacenConExistencia() =>
+        new(CodigoAlmacenConExistencia, "El almacén tiene existencia, reservado o mercancía en tránsito: no se puede desactivar.");
+
+    public static ErrorRegla UbicacionClaveRepetida() =>
+        new(CodigoUbicacionClaveRepetida, "Ya hay una ubicación con esa clave dentro del mismo padre.", [new DetalleError("clave", "Ya existe.")]);
+
+    public static ErrorRegla UbicacionCiclo() => new(CodigoUbicacionCiclo, "La ubicación no puede ser su propio ancestro.");
+
+    public static ErrorRegla UbicacionNivel(string siguiente) =>
+        new(CodigoUbicacionNivel, $"El nivel debe ser el siguiente al del padre: «{siguiente}».", [new DetalleError("nivel", $"Debe ser «{siguiente}».")]);
+
+    public static ErrorRegla CostoRequerido() =>
+        new(CodigoCostoRequerido, "Toda entrada lleva el costo unitario.", [new DetalleError("costoUnitario", "Es obligatorio en una entrada.")]);
+
+    public static ErrorRegla OrigenConDatosDistintos() =>
+        new(CodigoOrigenConDatosDistintos, "Esa línea de origen ya produjo un movimiento con otro concepto, almacén o cantidad (BR-INV-009).");
+
+    public static ErrorRegla MovimientoNoExiste() => new(CodigoMovimientoNoExiste, "El movimiento no existe en esta sucursal.");
+
+    public static ErrorRegla CompensacionExcede() =>
+        new(CodigoCompensacionExcede, "Lo compensado no puede pasar de lo que el movimiento original movió (BR-INV-001).");
+
+    public static ErrorRegla ReservaNoExiste() => new(CodigoReservaNoExiste, "No hay una reserva para ese origen.");
+
+    public static ErrorRegla ReservaTransicion() => new(CodigoReservaTransicion, "La reserva ya está consumida o liberada.");
+
+    public static ErrorRegla ReservaExcedePendiente() => new(CodigoReservaExcedePendiente, "La cantidad excede lo pendiente de la reserva.");
+
+    public static ErrorRegla ReservaMotivoRequerido() =>
+        new(CodigoReservaMotivoRequerido, "Liberar una reserva exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla AperturaConErrores() => new(CodigoAperturaConErrores, "La carga trae errores: no se aplicó nada.");
+
+    public static ErrorRegla AperturaArchivoNoValido(string mensaje) =>
+        new(CodigoAperturaArchivoNoValido, mensaje, [new DetalleError("archivo", mensaje)]);
+
+    public static ErrorRegla AperturaSimulacionRequerida() =>
+        new(CodigoAperturaSimulacionRequerida, "Aplicar la existencia inicial exige simularla antes: envíe «huella» de la simulación (DEC-129 punto 5).", [new DetalleError("huella", "Es obligatoria para aplicar.")]);
+
+    public static ErrorRegla AperturaSimulacionObsoleta() =>
+        new(CodigoAperturaSimulacionObsoleta, "Lo que se carga no es lo que se simuló o el inventario cambió: simule de nuevo antes de aplicar.", [new DetalleError("huella", "Ya no corresponde.")]);
+
+    public static ErrorRegla ConteoAlcanceVacio() => new(CodigoConteoAlcanceVacio, "El alcance del conteo no alcanza ningún producto.");
+
+    public static ErrorRegla ConteoProductoEnOtro(Guid conteoId) =>
+        new(CodigoConteoProductoEnOtro, "Un producto del alcance ya está en otro conteo abierto de este almacén (SPEC-INV-002 §7).") { Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId } };
+
+    public static ErrorRegla ConteoTransicion() => new(CodigoConteoTransicion, "El conteo no está en un estado que admita esa acción.");
+
+    public static ErrorRegla ConteoSinCapturas() => new(CodigoConteoSinCapturas, "El conteo no tiene ninguna captura: no se puede cerrar.");
+
+    public static ErrorRegla ConteoAutorizacionDelContador() =>
+        new(CodigoConteoAutorizacionDelContador, "Quien cuenta no autoriza sus propias diferencias (SPEC-INV-002 §7).");
+
+    public static ErrorRegla ConteoMotivoRequerido() =>
+        new(CodigoConteoMotivoRequerido, "Cancelar un conteo exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla AjusteSinLineas() => new(CodigoAjusteSinLineas, "El ajuste necesita al menos una línea.", [new DetalleError("lineas", "Es obligatoria.")]);
+
+    public static ErrorRegla AjusteTransicion() => new(CodigoAjusteTransicion, "El ajuste no está en un estado que admita esa acción.");
+
+    public static ErrorRegla AjusteAutoautorizacion() =>
+        new(CodigoAjusteAutoautorizacion, "Quien solicitó el ajuste no puede autorizarlo: la autoautorización está apagada (BR-CORE-011).");
+
+    public static ErrorRegla AjusteMotivoRequerido() =>
+        new(CodigoAjusteMotivoRequerido, "Rechazar un ajuste exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla TraspasoOrigenIgualDestino() =>
+        new(CodigoTraspasoOrigenIgualDestino, "El almacén de origen y el de destino deben ser distintos.", [new DetalleError("almacenDestinoId", "Debe ser distinto del origen.")]);
+
+    public static ErrorRegla TraspasoSinLineas() => new(CodigoTraspasoSinLineas, "El traspaso necesita al menos una línea.", [new DetalleError("lineas", "Es obligatoria.")]);
+
+    public static ErrorRegla TraspasoConceptoRepetido() =>
+        new(CodigoTraspasoConceptoRepetido, "Un producto no puede repetirse en el traspaso.", [new DetalleError("lineas", "Hay un producto repetido.")]);
+
+    public static ErrorRegla TraspasoTransicion() => new(CodigoTraspasoTransicion, "El traspaso no está en un estado que admita esa acción.");
+
+    public static ErrorRegla TraspasoMayorDisponible(decimal disponible) =>
+        new(CodigoTraspasoMayorDisponible, "La cantidad a enviar es mayor que el disponible del almacén de origen (SPEC-INV-002 §7).") { Datos = new Dictionary<string, object?> { ["disponible"] = disponible } };
+
+    public static ErrorRegla TraspasoMayorSolicitada() =>
+        new(CodigoTraspasoMayorSolicitada, "La cantidad a enviar es mayor que la solicitada.");
+
+    public static ErrorRegla TraspasoRecibidoMayorEnviado() =>
+        new(CodigoTraspasoRecibidoMayorEnviado, "Lo recibido más lo dañado no puede pasar de lo enviado (SPEC-INV-002 §7).");
+
+    public static ErrorRegla TraspasoMotivoRequerido() =>
+        new(CodigoTraspasoMotivoRequerido, "Cerrar un traspaso con diferencia exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla ProductoAlmacenRango() =>
+        new(CodigoProductoAlmacenRango, "Se exige mínimo ≤ punto de reorden ≤ máximo.", [new DetalleError("minimo", "Debe cumplir mínimo ≤ punto de reorden ≤ máximo.")]);
+}

@@ -936,4 +936,40 @@ public sealed class ConceptosEnProceso(ComandosSql sql) : IConceptos
             ?? await sql.PrimeroAsync(
                 Seleccion + "id = (SELECT concepto_id FROM cat_codigo WHERE empresa_id = @e AND valor = @c)", Mapa, cancelacion, ("@e", empresaId), ("@c", codigo));
     }
+
+    public async Task<IReadOnlyDictionary<Guid, ConceptoResumen>> ObtenerVariosAsync(Guid empresaId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptoIds);
+        var resultado = new Dictionary<Guid, ConceptoResumen>();
+        foreach (var lote in conceptoIds.Distinct().Chunk(500))
+        {
+            var nombres = string.Join(", ", lote.Select((_, i) => "@p" + i));
+            foreach (var c in await sql.ListarAsync(
+                Seleccion + $"id IN ({nombres})", Mapa, cancelacion, [("@e", empresaId), .. lote.Select((id, i) => ("@p" + i, (object?)id))]))
+            {
+                resultado[c.Id] = c;
+            }
+        }
+
+        return resultado;
+    }
+
+    public async Task<IReadOnlyList<Guid>> BuscarIdsAsync(Guid empresaId, string? texto, Guid? categoriaId, int limite, CancellationToken cancelacion)
+    {
+        var condicion = "empresa_id = @e";
+        var parametros = new List<(string, object?)> { ("@e", empresaId), ("@n", Math.Clamp(limite, 1, 10_000)) };
+        if (!string.IsNullOrWhiteSpace(texto))
+        {
+            condicion += " AND (codigo LIKE @t OR nombre LIKE @t OR id IN (SELECT concepto_id FROM cat_codigo WHERE empresa_id = @e AND valor LIKE @t))";
+            parametros.Add(("@t", "%" + Utiles.EscaparLike(texto.Trim()) + "%"));
+        }
+
+        if (categoriaId is { } categoria)
+        {
+            condicion += " AND categoria_id = @cat";
+            parametros.Add(("@cat", categoria));
+        }
+
+        return await sql.ListarAsync($"SELECT id FROM cat_concepto WHERE {condicion} ORDER BY codigo, id LIMIT @n", l => l.GetGuid(0), cancelacion, [.. parametros]);
+    }
 }
