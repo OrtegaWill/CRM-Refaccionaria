@@ -7,4 +7,4 @@ public sealed record CuentasDeVentas() : CuentasDelModulo(
     "ven",
     Rutas: 8,
     Permisos: 14,
-    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:c7b6f77fa952"]);
+    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907"]);
