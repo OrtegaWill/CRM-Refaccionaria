@@ -34,7 +34,10 @@ import type {
 /** Un segmento de la ruta: se codifica para que un id raro no cambie la ruta. */
 const seg = encodeURIComponent;
 type Filtros = Record<string, string | number | boolean | null | undefined>;
-type Paginacion = { pagina: number; tamano: number };
+interface Paginacion {
+  pagina: number;
+  tamano: number;
+}
 
 /**
  * Cliente de la API de AUT (IT-032; SPEC-AUT-001 §5.1). Una petición por método, con el contrato exacto: `PUT` y
