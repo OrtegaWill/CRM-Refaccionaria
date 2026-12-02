@@ -90,6 +90,8 @@ export class Busqueda {
   protected alPulsarEnter(evento: Event): void {
     evento.preventDefault();
     this.cancelar();
+    // Lo que se acaba de actuar con Enter cuenta como emitido: borrar hasta el texto anterior vuelve a buscar.
+    this.ultimoEmitido = this.valor();
     this.accion.emit(this.valor());
   }
 

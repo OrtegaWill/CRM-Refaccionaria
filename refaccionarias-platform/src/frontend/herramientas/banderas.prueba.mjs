@@ -17,6 +17,8 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     expect(t).not.toMatch(/^\s*terCat:\s*false\b/m);
     // IT-030: INV apagada hasta que IT-031 esté integrada.
     expect(t).toMatch(/^\s*inv:\s*false\b/m);
+    // IT-032: AUT apagada hasta que su servidor esté integrado.
+    expect(t).toMatch(/^\s*aut:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
@@ -28,5 +30,6 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     expect(t).toMatch(/^\s*core002:\s*true\b/m);
     expect(t).toMatch(/^\s*terCat:\s*true\b/m);
     expect(t).toMatch(/^\s*inv:\s*false\b/m);
+    expect(t).toMatch(/^\s*aut:\s*false\b/m);
   });
 });

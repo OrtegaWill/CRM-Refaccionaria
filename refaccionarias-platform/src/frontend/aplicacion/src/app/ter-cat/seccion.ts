@@ -13,7 +13,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
 import type { DatosDeSubseccion } from './rutas';
 
@@ -63,12 +63,15 @@ export class SeccionConSubsecciones {
   };
 
   protected readonly titulo = this.datos.titulo;
+  private readonly banderas = inject(ENTORNO).banderas;
   protected readonly subsecciones = computed(() =>
-    this.datos.subsecciones.filter((s) =>
-      s.condicion
-        ? s.condicion(this.sesion.permisos())
-        : tienePermiso(this.sesion.permisos(), s.permiso),
-    ),
+    this.datos.subsecciones
+      .filter((s) => !s.bandera || this.banderas?.[s.bandera] === true)
+      .filter((s) =>
+        s.condicion
+          ? s.condicion(this.sesion.permisos())
+          : tienePermiso(this.sesion.permisos(), s.permiso),
+      ),
   );
 
   constructor() {

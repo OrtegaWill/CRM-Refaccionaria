@@ -29,6 +29,8 @@ import { mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { DatosDeFormularioDeUnidad, UnidadFormulario } from './unidad-formulario';
 import { PropietariosDeUnidad } from './propietarios';
+import { SECCIONES_DE_UNIDAD } from './secciones-de-unidad';
+import type { SeccionDeUnidad } from './secciones-de-unidad';
 
 export const TAMANO_DE_PAGINA = 50;
 type Filtro = 'activa' | 'baja';
@@ -128,6 +130,18 @@ type Filtro = 'activa' | 'baja';
           >
             Propietarios
           </button>
+          @for (s of visibles(); track s.id) {
+            <button
+              uiBoton
+              type="button"
+              variante="fantasma"
+              [attr.data-seccion]="s.id"
+              [attr.aria-label]="s.etiqueta + ' de la unidad ' + u.identificador"
+              (click)="s.abrir(u, superposicion)"
+            >
+              {{ s.etiqueta }}
+            </button>
+          }
           @if (u.estado === 'activa') {
             <button
               uiBoton
@@ -161,7 +175,13 @@ type Filtro = 'activa' | 'baja';
 export class Unidades {
   private readonly api = inject(TercerosServicio);
   private readonly router = inject(Router);
-  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly superposicion = inject(SuperposicionServicio);
+  /** Secciones que otros módulos agregan a la unidad; TER no sabe cuáles hay (IT-032). */
+  private readonly secciones: readonly SeccionDeUnidad[] =
+    inject(SECCIONES_DE_UNIDAD, { optional: true }) ?? [];
+  protected readonly visibles = computed(() =>
+    this.secciones.filter((s) => s.visible(this.sesion.permisos())),
+  );
   private readonly sesion = inject(SesionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly busqueda = viewChild(Busqueda);
