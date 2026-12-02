@@ -503,6 +503,7 @@ export class TraspasoDetalle {
     const ahora = (aCantidad(this.recibida()[linea.id] ?? '') ?? 0) + 1;
     this.poner(this.recibida, linea.id, String(ahora));
     this.aviso.set(`${linea.codigo}: ${cantidad(ahora)} recibidas ahora.`);
+    vaciarCampo(this.campoCodigo());
     this.codigo.set('');
     setTimeout(() =>
       (this.campoCodigo()?.nativeElement as HTMLElement | undefined)
