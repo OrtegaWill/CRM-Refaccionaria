@@ -1,6 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
+import { SesionServicio } from '@nucleo';
+import {
+  API,
+  asentar,
+  conSesion,
+  configurar,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { INTERVALO_RESPALDO_MS, IndicadorRespaldo, presentarRespaldo } from './indicador-respaldo';
 
 const URL = `${API}/core/respaldos/estado`;
@@ -55,6 +63,37 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     ctl.expectOne(URL).flush({ resultado: 'fallido', semaforo: 'rojo', ultimoRespaldoEn: null });
     await asentar(f);
     expect(el.querySelector('[data-semaforo="rojo"]')?.textContent).toContain('Respaldo fallido');
+  });
+
+  it('IT-029: con el cambio de contraseña pendiente no consulta; al cambiarla, consulta de inmediato', async () => {
+    const { f, ctl, el } = await montar();
+    ctl.expectOne(URL).flush(VERDE);
+    await asentar(f);
+    TestBed.inject(SesionServicio).exigirCambioDeContrasena();
+    await asentar(f);
+    const p = TestBed.inject(SesionServicio).cambiarContrasena('actual-123', 'nueva-123456');
+    ctl.expectOne(`${API}/core/sesiones/contrasena`).flush(null, { status: 204, statusText: 'x' });
+    await p;
+    await asentar(f);
+    ctl.expectOne(URL).flush({ ...VERDE, semaforo: 'rojo', resultado: 'fallido' });
+    await asentar(f);
+    expect(el.querySelector('[data-semaforo="rojo"]')).not.toBeNull();
+  });
+
+  it('IT-029: iniciar sesión con el cambio obligatorio pendiente no consulta el respaldo todavía', async () => {
+    const ctl = configurar([], { banderas: { core002: true } });
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'secreta-123');
+    ctl
+      .expectOne(`${API}/core/sesiones`)
+      .flush({ ...respuestaDeInicio(), debeCambiarContrasena: true });
+    await p;
+    ctl.expectOne(`${API}/core/sesiones/permisos`).flush({ permisos: PERMISO });
+    await Promise.resolve();
+    const f = TestBed.createComponent(IndicadorRespaldo);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectNone(URL);
   });
 
   it('se vuelve a consultar cada 15 minutos', async () => {

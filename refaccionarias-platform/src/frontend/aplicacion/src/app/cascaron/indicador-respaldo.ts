@@ -86,7 +86,9 @@ export class IndicadorRespaldo {
   constructor() {
     const destino = inject(DestroyRef);
     effect((alLimpiar) => {
-      if (!this.visible()) return;
+      // Con el cambio de contraseña obligatorio pendiente el servidor niega la consulta: se espera a que termine y
+      // entonces se consulta (IT-029): si no, el semáforo quedaba en «sin dato» hasta 15 minutos.
+      if (!this.visible() || this.sesion.debeCambiarContrasena()) return;
       untracked(() => void this.consultar());
       const reloj = setInterval(() => void this.consultar(), INTERVALO_RESPALDO_MS);
       alLimpiar(() => clearInterval(reloj));

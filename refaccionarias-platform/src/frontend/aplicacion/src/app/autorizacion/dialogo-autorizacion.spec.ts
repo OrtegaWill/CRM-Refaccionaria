@@ -73,7 +73,8 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
 
   it('muestra la acción, el valor solicitado y el límite del usuario; axe sin violaciones', async () => {
     const { d, ctl } = await montar();
-    expect(d.querySelector('[data-accion]')?.textContent).toContain('ven.descuento.autorizar');
+    expect(d.querySelector('[data-accion]')?.textContent).toContain('Descuento fuera de política');
+    expect(d.querySelector('[data-accion]')?.textContent).not.toContain('autorizar');
     expect(d.querySelector('[data-valor]')?.textContent).toContain('10');
     expect(d.querySelector('[data-limite]')?.textContent).toContain('5');
     expect(await violacionesAxe(capa())).toEqual([]);
@@ -233,6 +234,15 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     // La decisión es `pendiente` (no `cancelada`): la persona recibe el aviso de que quedó pendiente.
     expect(avisos).toEqual([MENSAJE_SOLICITUD_PENDIENTE]);
     expect(MENSAJE_SOLICITUD_PENDIENTE).toContain('vuelve a guardar con los mismos datos');
+  });
+
+  it('IT-029: «cat.precio.autorizar» se dice como «Precio bajo el costo»; una acción sin texto muestra su código', async () => {
+    const a = await montar({ ...SOLICITUD, accion: 'cat.precio.autorizar' });
+    expect(a.d.querySelector('[data-accion]')?.textContent?.trim()).toBe('Precio bajo el costo');
+    limpiar();
+    TestBed.resetTestingModule();
+    const b = await montar({ ...SOLICITUD, accion: 'otra.cosa.autorizar' });
+    expect(b.d.querySelector('[data-accion]')?.textContent?.trim()).toBe('otra.cosa.autorizar');
   });
 
   it('IT-029 C2: el diálogo dice qué hacer al esperar a otra persona', async () => {

@@ -6,6 +6,7 @@ import type {
 } from '@nucleo/autorizacion/autorizacion.tipos';
 import type { ErrorUi } from '@nucleo/administracion';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
+import { textoDeAccion } from '../administracion/compartido/acciones';
 import { textoDeValorConUnidad } from '../administracion/compartido/etiquetas';
 import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
 
@@ -32,7 +33,7 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
       <dl class="datos" data-solicitud>
         <div>
           <dt>Acción</dt>
-          <dd data-accion class="codigo">{{ solicitud.accion }}</dd>
+          <dd data-accion [attr.title]="solicitud.accion">{{ texto(solicitud.accion) }}</dd>
         </div>
         <div>
           <dt>Valor solicitado</dt>
@@ -132,6 +133,8 @@ export class DialogoDeAutorizacion implements OnDestroy {
   protected bloquearEscMientrasOcupa(evento: Event): void {
     if (this.ocupado()) evento.stopPropagation();
   }
+
+  protected readonly texto = textoDeAccion;
 
   protected valor(n: number): string {
     return textoDeValorConUnidad(n, this.solicitud.unidad);
