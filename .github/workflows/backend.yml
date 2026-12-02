@@ -64,8 +64,34 @@ jobs:
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Unitarias --configuration Release --no-build
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
+
+  # La integración se reparte en tres grupos en paralelo: junta pasaba de 22 minutos (L20). Los filtros se complementan:
+  # «modulos» corre todo lo que no está en los otros dos, así que un módulo nuevo entra solo y ninguna prueba queda fuera.
+  integracion:
+    name: "Servidor: integración (${{ matrix.grupo }})"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - grupo: core
+            filtro: "FullyQualifiedName~Integracion.Core."
+          - grupo: plataforma
+            filtro: "FullyQualifiedName~Integracion.Anfitrion.|FullyQualifiedName~Integracion.Base.|FullyQualifiedName~Integracion.Datos.|FullyQualifiedName~Integracion.Migraciones.|FullyQualifiedName~Integracion.Sincronizacion.|FullyQualifiedName~Integracion.Transversales."
+          - grupo: modulos
+            filtro: "FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales."
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Plataforma.sln --configuration Release -warnaserror
       - name: Pruebas de integración y de migración (MySQL 8.4 en contenedor)
-        run: dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build
+        env:
+          FILTRO: ${{ matrix.filtro }}
+        run: dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO"
 
   # IT-019 (NFR-COM-02, DEC-085): el servidor también se compila y se prueba en Windows. Corren las pruebas
   # unitarias y de arquitectura; las de integración y de migración necesitan Docker con contenedores Linux
