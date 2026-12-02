@@ -591,3 +591,13 @@ Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y su
 | CRM | Contenido de las interacciones | Seguimiento comercial |
 
 No se guardan datos de tarjetas: solo la referencia de aprobación de la terminal bancaria.
+
+## Precisiones de ventas, caja, crédito y compras (DEC-135)
+
+1. `pos_venta_espera.contenido`: JSON con las líneas del carrito. Al recuperarla, el servidor recalcula precios y existencias; no es una copia de lo vendido.
+2. `ven_cancelacion`, `ven_devolucion`, `ven_anticipo_aplicacion`, `fin_abono` y `com_devolucion` llevan `observaciones` (texto, opcional), `motivo_id` y `autorizacion_id` cuando su contrato los pide.
+3. `ven_devolucion` guarda su desglose en importes propios: `importe_pendiente`, `importe_credito`, `importe_caja`, `importe_saldo_favor` e `importe_anticipos`. Su suma es el total devuelto. No tiene estado: nace aplicada y no se edita.
+4. Una reversa es una fila nueva con `tipo` = `reversa` y `revierte_a_id` único. La original no se modifica.
+5. `com_recepcion` correctiva: `corrige_a_id`, `motivo_id` y `autorizacion_id`. Sus líneas guardan la **diferencia** en negativo, nunca el valor corregido.
+6. `ven_aplicacion_saldo_favor`: `id` (el `aplicacionId` de la terminal), `documento_id`, `importe` y `revierte_a_id`.
+7. Se confirman `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` y `ven_devolucion_linea_impuesto`.

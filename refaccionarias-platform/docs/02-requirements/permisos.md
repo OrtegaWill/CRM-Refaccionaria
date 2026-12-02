@@ -66,6 +66,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `cat.producto.administrar` | S | | | | | | S | | | | | |
 | `cat.precio.administrar` | S | L | | | | | | | | | | |
 | `cat.precio.consultar` | S | | | | | | | | | | | |
+| `ven.cotizacion.consultar_todas` | S | | | | | | | | | | | |
 | `cat.producto.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
 | `cat.costo.consultar` | S | S | | | | | S | S | | | | C |
 | `aut.catalogo.importar` | S | | | | | | | | | | | |
