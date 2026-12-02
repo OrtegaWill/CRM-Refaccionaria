@@ -1,14 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import {
-  asentar,
-  campoPorEtiqueta,
-  capa,
-  conSesion,
-  escribir,
-  limpiar,
-} from '../../pruebas/aplicacion';
+import { campoPorEtiqueta, capa, conSesion, escribir, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { POS, VEN, configurarVen, responderFormas } from '../../pruebas/ven';
 import { ControladorDeCobro } from './cobro';

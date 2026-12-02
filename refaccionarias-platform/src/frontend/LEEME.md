@@ -72,6 +72,29 @@ datos de las secciones sin iconos están en `cascaron/secciones.ts`. `herramient
 estas reglas. Medido (IT-016): 597.74 kB antes, 417.21 kB después.
 Cada módulo de negocio será otra carpeta de `bibliotecas/` con carga diferida.
 
+## Venta de mostrador y caja en la interfaz (IT-033)
+
+Todo detrás de la bandera `venPos` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de ventas y
+caja esté integrado): apagada, `/venta`, `/ventas` y `/caja` siguen siendo la pantalla pendiente. El contrato es SPEC-VEN-001
+§6.1 y SPEC-POS-001 §5.1 (`bibliotecas/nucleo/ventas/` y `bibliotecas/nucleo/pos/`: tipos, mensajes y servicios, solo desde
+código diferido; sin palabras del giro, lo vigila `herramientas/giro-ventas.prueba.mjs`). Pantallas en
+`aplicacion/src/app/ventas/`:
+
+| Pantalla               | Permiso                                                                                    | Notas                                                                                                    |
+| ---------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
+| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra. La búsqueda es un punto de extensión |
+| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                 |
+| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                              |
+| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                   |
+| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                       |
+
+Reglas que no se rompen: la pantalla **no decide dinero** (muestra lo que calcula el servidor y manda `totalEsperado`); con la
+respuesta perdida de un cobro el envío queda congelado (misma clave, mismo cuerpo) y solo se repite o se consulta; el diario
+local (`nucleo/pos/diario-de-cobro.ts`, única excepción de `localStorage`) guarda solo identificadores; formas de pago, motivos,
+topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. El comprobante se diseña para la térmica de 80 mm
+(DEC-136; 58 mm es opción) y se imprime por el controlador de Windows desde el navegador: sin comandos directos a la impresora
+ni al cajón.
+
 ## Inventarios en la interfaz (IT-030)
 
 Todo detrás de la bandera `inv` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de IT-031 esté
