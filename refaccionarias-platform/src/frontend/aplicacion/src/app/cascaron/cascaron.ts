@@ -25,6 +25,7 @@ import {
   EstadoConexion,
   SesionServicio,
   TemaServicio,
+  moduloAdmitido,
   seccionVisible,
 } from '@nucleo';
 import { CentralServicio } from '@nucleo/dispositivo';
@@ -36,7 +37,7 @@ import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { SECCIONES } from './menu';
-import { prefijosDe } from './secciones';
+import { moduloDeSeccion, prefijosDe } from './secciones';
 
 interface PresentacionConexion {
   readonly tono: TonoInsignia;
@@ -127,7 +128,11 @@ export class Cascaron {
 
   /** Solo las secciones cuyo módulo tiene algún permiso de la sesión (IT-014). */
   protected readonly secciones = computed(() =>
-    SECCIONES.filter((s) => seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno))),
+    SECCIONES.filter(
+      (s) =>
+        seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno)) &&
+        moduloAdmitido(this.sesion.modulosDeLaPc(), moduloDeSeccion(s)),
+    ),
   );
   /** La consulta de permisos terminó y no hay nada que mostrar: se dice, no se deja el riel mudo. */
   protected readonly sinSecciones = computed(

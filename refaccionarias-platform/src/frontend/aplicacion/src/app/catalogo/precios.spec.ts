@@ -34,6 +34,7 @@ const pasado = new Date(Date.now() - 10 * 86_400_000).toISOString();
 const PRECIO: Precio = {
   id: 'p-1',
   conceptoId: 'c-1',
+  concepto: { codigo: 'COD-c-1', nombre: 'Producto de prueba c-1' },
   listaPrecioId: 'l-1',
   importe: 100,
   impuestoIncluido: true,
@@ -50,7 +51,7 @@ const R428 = { status: 428, statusText: 'Precondition Required' };
 const SOLICITUD = {
   tipo: 'requiere-autorizacion',
   solicitudId: 'sol-1',
-  accion: 'cat.precio.bajo_costo.autorizar',
+  accion: 'cat.precio.autorizar',
   motivoRequerido: false,
   valorSolicitado: 40,
   unidad: 'importe',
@@ -80,6 +81,8 @@ async function conLista(m: Awaited<ReturnType<typeof montar>>, precios: Precio[]
   await asentar(m.f);
   m.ctl.expectOne(`${P}?pagina=1&tamano=50&listaPrecioId=l-1`).flush(pagina(precios));
   await asentar(m.f);
+  // El precio ya trae código y nombre: no se pide ningún concepto aparte.
+  m.ctl.expectNone((r) => r.url.startsWith(`${API}/cat/conceptos/`));
 }
 
 async function abrirNuevo(m: Awaited<ReturnType<typeof montar>>) {
@@ -105,10 +108,41 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     restaurar();
   });
 
+  it('IT-029: un error al listar precios se dice como error, nunca como «no hay precios»', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as { cambiarLista(v: string | null): void };
+    c.cambiarLista('l-1');
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${P}?pagina=1&tamano=50&listaPrecioId=l-1`)
+      .flush({ codigo: 'syn.dispositivo.modulo_no_admitido' }, { status: 403, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Esta PC no abre ese módulo');
+    expect(m.el.textContent).not.toContain('No hay precios');
+    expect(m.el.querySelector('ui-tabla')).toBeNull();
+  });
+
   it('sin lista ni concepto no consulta (el contrato exige uno) y lo dice', async () => {
     const m = await montar();
     expect(m.el.textContent).toContain('Elige una lista o un concepto');
     m.ctl.expectNone((r) => r.url === P);
+  });
+
+  it('IT-029 C3: cada precio dice de qué producto es: código y nombre, y la fecha con hora', async () => {
+    const m = await montar();
+    await conLista(m, [
+      PRECIO,
+      {
+        ...PROGRAMADO,
+        conceptoId: 'c-2',
+        concepto: { codigo: 'COD-c-2', nombre: 'Producto de prueba c-2' },
+      },
+    ]);
+    expect(m.el.textContent).toContain('COD-c-1');
+    expect(m.el.textContent).toContain('Producto de prueba c-1');
+    expect(m.el.textContent).toContain('COD-c-2');
+    expect(m.el.textContent).toContain('Producto de prueba c-2');
+    expect(m.el.textContent).toMatch(/\d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
   });
 
   it('BR-CAT-002: muestra el historial; solo el programado ofrece cancelar y no hay edición', async () => {
@@ -198,9 +232,7 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     for (let i = 0; i < 100 && !document.querySelector('.ui-dialogo'); i++) await esperar(5);
     await esperar(30);
     const d = document.querySelector('.ui-dialogo') as HTMLElement;
-    expect(d.querySelector('[data-accion]')?.textContent).toContain(
-      'cat.precio.bajo_costo.autorizar',
-    );
+    expect(d.querySelector('[data-accion]')?.textContent).toContain('Precio bajo el costo');
     escribir(campoPorEtiqueta(d, 'Acceso del autorizador'), 'jefe');
     escribir(campoPorEtiqueta(d, 'Contraseña del autorizador'), 'contrasena-del-jefe');
     boton(d, 'Autorizar')?.click();

@@ -3,10 +3,11 @@ import { toObservable } from '@angular/core/rxjs-interop';
 import { CanActivateFn, CanMatchFn, Router, UrlTree } from '@angular/router';
 import { filter, firstValueFrom } from 'rxjs';
 import { Banderas, ENTORNO, Entorno } from '@nucleo/configuracion/entorno';
-import { seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
+import { TODOS_LOS_MODULOS } from '@nucleo/sesion/permisos';
+import { moduloAdmitido, seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
-import { DATOS_SECCIONES, DatosSeccion, prefijosDe } from '../cascaron/secciones';
+import { DATOS_SECCIONES, DatosSeccion, moduloDeSeccion, prefijosDe } from '../cascaron/secciones';
 
 /**
  * Guardias de rutas por permiso (IT-017, alcance 7; pendiente del aprobador de IT-014). Ocultar un
@@ -34,9 +35,13 @@ export function destinoAlternativo(
   router: Router,
   rutaRechazada: string,
   entorno: Pick<Entorno, 'banderas'>,
+  modulos: readonly string[] = TODOS_LOS_MODULOS,
 ): UrlTree {
   const otra = DATOS_SECCIONES.find(
-    (s) => s.ruta !== rutaRechazada && seccionVisible(permisos, prefijosDe(s, entorno)),
+    (s) =>
+      s.ruta !== rutaRechazada &&
+      seccionVisible(permisos, prefijosDe(s, entorno)) &&
+      moduloAdmitido(modulos, moduloDeSeccion(s)),
   );
   return router.parseUrl(otra?.ruta ?? '/');
 }
@@ -48,8 +53,21 @@ export function guardiaDeSeccion(seccion: DatosSeccion): CanActivateFn {
     const entorno = inject(ENTORNO);
     const injector = inject(Injector);
     await permisosListos(sesion, injector);
-    if (seccionVisible(sesion.permisos(), prefijosDe(seccion, entorno))) return true;
-    return destinoAlternativo(sesion.permisos(), router, seccion.ruta, entorno);
+    if (seccionVisible(sesion.permisos(), prefijosDe(seccion, entorno))) {
+      // Con permiso pero en una PC cuyo tipo no admite el módulo: se dice, no se redirige en silencio (IT-029, C4).
+      if (!moduloAdmitido(sesion.modulosDeLaPc(), moduloDeSeccion(seccion)))
+        return router.createUrlTree(['/modulo-no-admitido'], {
+          queryParams: { seccion: seccion.id },
+        });
+      return true;
+    }
+    return destinoAlternativo(
+      sesion.permisos(),
+      router,
+      seccion.ruta,
+      entorno,
+      sesion.modulosDeLaPc(),
+    );
   };
 }
 

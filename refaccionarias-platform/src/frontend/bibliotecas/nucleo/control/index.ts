@@ -12,9 +12,11 @@ export {
   ArchivosServicio,
   MENSAJE_ARCHIVO_GRANDE,
   MENSAJE_ARCHIVO_VACIO,
+  MENSAJE_SOLO_IMAGENES,
   MENSAJE_TIPO_NO_PERMITIDO,
   TAMANO_MAXIMO_DE_ARCHIVO,
   TIPOS_DE_ARCHIVO_PERMITIDOS,
+  TIPOS_DE_IMAGEN_PERMITIDOS,
   motivoDeRechazoDeArchivo,
 } from '../archivos/archivos.servicio';
 export {

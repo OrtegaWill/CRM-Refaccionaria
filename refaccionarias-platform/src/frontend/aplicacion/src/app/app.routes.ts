@@ -106,6 +106,13 @@ export const routes: Routes = [
       },
     ],
   },
+  // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.
+  {
+    path: 'modulo-no-admitido',
+    title: 'Módulo no disponible en esta PC',
+    loadComponent: () =>
+      import('./modulo-no-admitido/modulo-no-admitido').then((m) => m.ModuloNoAdmitido),
+  },
   // IT-024: antes de las pantallas pendientes, detrás de la bandera `terCat` (apagada: no coinciden).
   ...rutasTerCat,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({

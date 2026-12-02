@@ -2,6 +2,7 @@ import { HttpClient, HttpErrorResponse, HttpHeaders, HttpResponse } from '@angul
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { ENTORNO } from '../configuracion/entorno';
+import { TODOS_LOS_MODULOS } from './permisos';
 import { motivosDePolitica } from './politica-contrasena';
 import { CapturaServicio } from '../captura/captura.servicio';
 import {
@@ -128,6 +129,7 @@ export class SesionServicio {
   private readonly _cierrePendiente = signal(false);
   private readonly _permisos = signal<readonly PermisoConcedido[]>([]);
   private readonly _permisosListos = signal(false);
+  private readonly _modulosDeLaPc = signal<readonly string[]>(TODOS_LOS_MODULOS);
   private readonly _motivoTerminal = signal<MotivoDePcNoAutorizada | null>(null);
 
   /** Sube con cada cierre o revocación: una respuesta en vuelo de otra época se descarta. */
@@ -155,6 +157,8 @@ export class SesionServicio {
   readonly cierrePendiente = this._cierrePendiente.asReadonly();
   /** Permisos de la sesión; vacío mientras se consultan o si la consulta falla. Solo en memoria. */
   readonly permisos = this._permisos.asReadonly();
+  /** Módulos que admite esta PC según su tipo (`["*"]`: todos). Se llena con los permisos (IT-029, C4). */
+  readonly modulosDeLaPc = this._modulosDeLaPc.asReadonly();
   /** Motivo del 403 que dejó la PC en `terminal-no-autorizada`; `null` si el servidor no lo dio. */
   readonly motivoTerminal = this._motivoTerminal.asReadonly();
   /** La consulta de permisos ya terminó (bien o mal): el menú puede decir que no hay secciones. */
@@ -398,9 +402,15 @@ export class SesionServicio {
       );
       if (epoca !== this.epoca) return;
       this._permisos.set(Array.isArray(r?.permisos) ? r.permisos : []);
+      this._modulosDeLaPc.set(
+        Array.isArray(r?.modulosDeLaPc)
+          ? r.modulosDeLaPc.filter((m): m is string => typeof m === 'string')
+          : TODOS_LOS_MODULOS,
+      );
     } catch (e) {
       if (epoca !== this.epoca) return;
       this._permisos.set([]);
+      this._modulosDeLaPc.set(TODOS_LOS_MODULOS);
       // Solo el estado HTTP: ni cuerpo ni cabeceras de la respuesta.
       console.error(
         'No se pudieron consultar los permisos de la sesión',
@@ -428,6 +438,7 @@ export class SesionServicio {
     this._debeCambiarContrasena.set(false);
     this.cambioPendiente = false;
     this._permisos.set([]);
+    this._modulosDeLaPc.set(TODOS_LOS_MODULOS);
     this._permisosListos.set(false);
     this._motivoTerminal.set(null);
     this._motivoCierre.set(motivo);

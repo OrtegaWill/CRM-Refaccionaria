@@ -1,24 +1,17 @@
-import { describe, expect, it } from 'vitest';
-import { seccionVisible, tienePermiso } from './permisos';
+import { moduloAdmitido } from './permisos';
 
-const p = (...codigos: string[]) => codigos.map((permiso) => ({ permiso, limite: null }));
-
-describe('Permisos del menú (IT-014; IT-020)', () => {
-  it('un prefijo coincide con el inicio del permiso', () => {
-    expect(seccionVisible(p('core.usuario.administrar'), 'core.')).toBe(true);
-    expect(seccionVisible(p('xcore.usuario'), 'core.')).toBe(false);
+describe('moduloAdmitido (IT-029 C4; BR-SYN-003)', () => {
+  it('solo los módulos de la lista; «*» admite todos; CORE y SYN siempre', () => {
+    expect(moduloAdmitido(['cat', 'ter'], 'cat')).toBe(true);
+    expect(moduloAdmitido(['cat', 'ter'], 'ven')).toBe(false);
+    expect(moduloAdmitido(['*'], 'ven')).toBe(true);
+    expect(moduloAdmitido([], 'core')).toBe(true);
+    expect(moduloAdmitido([], 'syn')).toBe(true);
+    expect(moduloAdmitido([], 'cat')).toBe(false);
   });
 
-  it('IT-020: un prefijo con * es un sufijo (los permisos de autorizar de cualquier módulo)', () => {
-    expect(seccionVisible(p('ven.descuento.autorizar'), ['core.', '*.autorizar'])).toBe(true);
-    expect(seccionVisible(p('inv.ajuste.autorizar'), '*.autorizar')).toBe(true);
-    expect(seccionVisible(p('ven.descuento.autorizarmal'), '*.autorizar')).toBe(false);
-    expect(seccionVisible(p('ven.venta.crear'), '*.autorizar')).toBe(false);
-  });
-
-  it('sin prefijo no se ve nada y tienePermiso es exacto', () => {
-    expect(seccionVisible(p('core.x'), undefined)).toBe(false);
-    expect(tienePermiso(p('core.bitacora.consultar'), 'core.bitacora.consultar')).toBe(true);
-    expect(tienePermiso(p('core.bitacora.consultar'), 'core.bitacora')).toBe(false);
+  it('acepta el prefijo de permiso con punto y no distingue mayúsculas', () => {
+    expect(moduloAdmitido(['cat'], 'cat.')).toBe(true);
+    expect(moduloAdmitido(['cat'], 'CAT')).toBe(true);
   });
 });

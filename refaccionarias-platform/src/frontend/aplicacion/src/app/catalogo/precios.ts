@@ -99,7 +99,9 @@ const TONO = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         }
-        @if (!hayCriterio()) {
+        @if (error()) {
+          <!-- El aviso de arriba ya lo dice: un error no se muestra como «no hay datos». -->
+        } @else if (!hayCriterio()) {
           <ui-estado-vacio
             variante="sin-datos"
             titulo="Elige una lista o un concepto"
@@ -192,25 +194,40 @@ export class Precios {
 
   private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Precio }>>('celdaEstado');
   private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Precio }>>('celdaAcciones');
-  protected readonly columnas = computed<ColumnaTabla<Precio>[]>(() => [
-    {
-      clave: 'importe',
-      encabezado: 'Importe',
-      tipo: 'cifra',
-      valor: (p) => formatearMoneda(p.importe),
-    },
-    {
-      clave: 'impuesto',
-      encabezado: 'Impuesto',
-      valor: (p) => (p.impuestoIncluido ? 'Incluido' : 'Aparte'),
-    },
-    { clave: 'desde', encabezado: 'Desde', valor: (p) => mostrarFecha(p.vigenteDesde) },
-    { clave: 'hasta', encabezado: 'Hasta', valor: (p) => mostrarFecha(p.vigenteHasta) },
-    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
-    { clave: 'motivo', encabezado: 'Motivo', peso: 2, valor: (p) => p.motivo ?? '' },
-    { clave: 'por', encabezado: 'Capturó', valor: (p) => p.creadoPor.nombre },
-    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
-  ]);
+  protected readonly columnas = computed<ColumnaTabla<Precio>[]>(() => {
+    return [
+      {
+        clave: 'codigo',
+        encabezado: 'Código',
+        tipo: 'codigo',
+        peso: 2,
+        valor: (p) => p.concepto.codigo,
+      },
+      {
+        clave: 'producto',
+        encabezado: 'Producto',
+        peso: 3,
+        valor: (p) => p.concepto.nombre,
+      },
+      {
+        clave: 'importe',
+        encabezado: 'Importe',
+        tipo: 'cifra',
+        valor: (p) => formatearMoneda(p.importe),
+      },
+      {
+        clave: 'impuesto',
+        encabezado: 'Impuesto',
+        valor: (p) => (p.impuestoIncluido ? 'Incluido' : 'Aparte'),
+      },
+      { clave: 'desde', encabezado: 'Desde', peso: 2, valor: (p) => mostrarFecha(p.vigenteDesde) },
+      { clave: 'hasta', encabezado: 'Hasta', peso: 2, valor: (p) => mostrarFecha(p.vigenteHasta) },
+      { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+      { clave: 'motivo', encabezado: 'Motivo', peso: 2, valor: (p) => p.motivo ?? '' },
+      { clave: 'por', encabezado: 'Capturó', valor: (p) => p.creadoPor.nombre },
+      { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+    ];
+  });
   protected readonly claveFila = (p: Precio) => p.id;
   protected dinero = (n: number) => formatearMoneda(n);
   protected estado = (p: Precio) => estadoDePrecio(p, this.ahora());

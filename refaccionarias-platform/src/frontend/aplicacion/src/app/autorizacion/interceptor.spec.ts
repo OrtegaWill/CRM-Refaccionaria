@@ -9,6 +9,7 @@ import {
   PresentadorDeAutorizacion,
   SolicitudDeAutorizacion,
 } from '@nucleo';
+import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { NotificacionServicio } from '@ui';
 import { API, configurar, limpiar } from '../../pruebas/aplicacion';
 
@@ -101,7 +102,53 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
     const e = await r;
     expect(e.status).toBe(428);
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain('quedó pendiente');
+    expect(avisos[0]).toBe(
+      'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+    );
+  });
+
+  it('IT-029 C2: tras esperar, repetir con los mismos datos viaja SIN autorizacionId y termina', async () => {
+    const { p, abiertas } = presentador([{ decision: 'pendiente' }]);
+    const { ctl, http } = montar(true, p);
+    const primero = firstValueFrom(http.post(RUTA, { precio: 10 })).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await primero).status).toBe(428);
+    // Otra persona la autorizó; la misma persona repite: el servidor usa esa autorización y no vuelve a pedir.
+    const repetido = firstValueFrom(http.post(RUTA, { precio: 10 }));
+    const q = await siguiente(ctl);
+    expect(q.request.body).toEqual({ precio: 10 });
+    q.flush({ ok: true });
+    expect(await repetido).toEqual({ ok: true });
+    expect(abiertas).toHaveLength(1);
+  });
+
+  it('IT-029 C2: repetir tras «Esperar a otra persona» manda una Idempotency-Key NUEVA y el mismo cuerpo', async () => {
+    const { p } = presentador([{ decision: 'pendiente' }]);
+    const { ctl, http } = montar(true, p);
+    const intento = new IntentoLogico();
+    const cuerpo = { precio: 10 };
+    const enviar = () =>
+      intento.ejecutar(cuerpo, (clave) =>
+        firstValueFrom(http.post(RUTA, cuerpo, { headers: { 'Idempotency-Key': clave } })).then(
+          () => ({ ok: true as const }),
+          (e: { status: number }) => ({
+            ok: false as const,
+            error: { clase: e.status === 428 ? 'autorizacion' : 'servidor' },
+          }),
+        ),
+      );
+    const primero = enviar();
+    const q1 = await siguiente(ctl);
+    const clave1 = q1.request.headers.get('Idempotency-Key');
+    q1.flush(SOLICITUD, R428);
+    expect((await primero).ok).toBe(false);
+    const segundo = enviar();
+    const q2 = await siguiente(ctl);
+    expect(q2.request.headers.get('Idempotency-Key')).toBeTruthy();
+    expect(q2.request.headers.get('Idempotency-Key')).not.toBe(clave1);
+    expect(q2.request.body).toEqual(cuerpo);
+    q2.flush({ ok: true });
+    expect((await segundo).ok).toBe(true);
   });
 
   it('cancelar: el 428 llega a quien llamó y no se reenvía nada', async () => {

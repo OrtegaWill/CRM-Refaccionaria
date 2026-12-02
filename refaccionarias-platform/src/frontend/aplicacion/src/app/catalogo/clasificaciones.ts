@@ -66,30 +66,31 @@ const SINGULAR: Readonly<Record<NombreDeClasificacion, string>> = {
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            [etiqueta]="'Lista de ' + etiquetaPlural()"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              [etiqueta]="'Lista de ' + etiquetaPlural()"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              [tituloVacio]="'Todavía no hay ' + etiquetaPlural()"
+              descripcionVacio="Los valores reales son del negocio: crea la primera cuando los tengas."
+              varianteVacio="sin-datos"
+              [accionVacio]="'Nueva ' + singular()"
+              (accionVacioElegida)="abrir(null)"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            [tituloVacio]="'Todavía no hay ' + etiquetaPlural()"
-            descripcionVacio="Los valores reales son del negocio: crea la primera cuando los tengas."
-            varianteVacio="sin-datos"
-            [accionVacio]="'Nueva ' + singular()"
-            (accionVacioElegida)="abrir(null)"
-            (activar)="abrir($event)"
+            [elementos]="etiquetaPlural()"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          [elementos]="etiquetaPlural()"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-c>
         <ui-insignia

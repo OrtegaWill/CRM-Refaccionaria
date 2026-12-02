@@ -18,6 +18,7 @@ import { Pestana, Pestanas } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { pedirMotivo } from '../ter-cat/motivo';
+import { ArchivosDeEntidad } from '../archivos/archivos-de-entidad';
 import { FichaCondiciones } from './ficha-condiciones';
 import { FichaContactos } from './ficha-contactos';
 import { FichaDirecciones } from './ficha-direcciones';
@@ -34,6 +35,7 @@ import { ROLES } from './tercero-formulario';
 @Component({
   selector: 'app-tercero-ficha',
   imports: [
+    ArchivosDeEntidad,
     Aviso,
     Boton,
     FichaCondiciones,
@@ -178,6 +180,16 @@ import { ROLES } from './tercero-formulario';
             @case ('condiciones') {
               <app-ficha-condiciones [terceroId]="t.id" [puedeEditar]="puedeCondiciones()" />
             }
+            @case ('documentos') {
+              <app-archivos-de-entidad
+                [entidad]="entidadDeDocumentos"
+                [entidadId]="t.id"
+                titulo="Documentos del tercero"
+                textoVacio="Todavía no hay documentos de este tercero."
+                etiquetaCarga="Documento"
+                [puedeSubir]="true"
+              />
+            }
             @case ('historial') {
               <app-ficha-historial [terceroId]="t.id" />
             }
@@ -198,6 +210,8 @@ export class TerceroFicha {
   /** El `:id` de la ruta; cambia si se navega de una ficha a otra. */
   protected readonly id = signal(this.ruta.snapshot.paramMap.get('id') ?? '');
 
+  /** Entidad con la que TER vincula los documentos de un tercero en `/core/archivos`. */
+  protected readonly entidadDeDocumentos = 'ter_tercero';
   protected readonly tercero = signal<Tercero | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
@@ -222,6 +236,8 @@ export class TerceroFicha {
     { clave: 'direcciones', etiqueta: 'Direcciones' },
     // Sin `ter.tercero.condiciones` la pestaña no existe: el servidor responde 403 a esa ruta.
     ...(this.puedeCondiciones() ? [{ clave: 'condiciones', etiqueta: 'Condiciones' }] : []),
+    // Llevan datos personales: ver y subir exigen `ter.tercero.editar` (SPEC-CORE-002 §5.1, DEC-125).
+    ...(this.puedeEditar() ? [{ clave: 'documentos', etiqueta: 'Documentos' }] : []),
     { clave: 'historial', etiqueta: 'Historial' },
   ]);
 

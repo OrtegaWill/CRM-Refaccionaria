@@ -10,7 +10,7 @@ import {
   untracked,
   viewChild,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   AtajosServicio,
@@ -24,6 +24,7 @@ import type {
   Concepto,
   ErrorDeApi,
   EstadoDeConcepto,
+  Impuesto,
   TipoDeConcepto,
 } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
@@ -41,7 +42,9 @@ import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 import { pedirMotivo } from '../ter-cat/motivo';
+import { ConceptoEquivalencias, DatosDeEquivalenciasDeConcepto } from './concepto-equivalencias';
 import { ConceptoFormulario, DatosDeFormularioDeConcepto } from './concepto-formulario';
+import { ConceptoImagenes, DatosDeImagenesDeConcepto } from './concepto-imagenes';
 import { ConceptoHistorial } from './concepto-historial';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -122,34 +125,35 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Conceptos"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Conceptos"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              [tituloVacio]="hayFiltro() ? 'Ningún concepto coincide' : 'Todavía no hay conceptos'"
+              [descripcionVacio]="
+                hayFiltro()
+                  ? 'Cambia la búsqueda o el filtro.'
+                  : 'Crea el primero o importa la plantilla.'
+              "
+              [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+              [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo concepto'"
+              (accionVacioElegida)="accionVacia()"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            [tituloVacio]="hayFiltro() ? 'Ningún concepto coincide' : 'Todavía no hay conceptos'"
-            [descripcionVacio]="
-              hayFiltro()
-                ? 'Cambia la búsqueda o el filtro.'
-                : 'Crea el primero o importa la plantilla.'
-            "
-            [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
-            [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo concepto'"
-            (accionVacioElegida)="accionVacia()"
-            (activar)="abrir($event)"
+            elementos="conceptos"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="conceptos"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-c>
         <ui-insignia [tono]="tonoEstado(c)" [texto]="textoEstado(c)" />
@@ -167,6 +171,26 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             (click)="historial(c)"
           >
             Historial
+          </button>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-imagenes
+            [attr.aria-label]="'Imágenes de ' + c.codigo"
+            (click)="imagenes(c)"
+          >
+            Imágenes
+          </button>
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-equivalencias
+            [attr.aria-label]="'Equivalencias de ' + c.codigo"
+            (click)="equivalencias(c)"
+          >
+            Equivalencias
           </button>
           @if (puedeAdministrar()) {
             <button
@@ -234,7 +258,8 @@ export class Conceptos {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
-  protected readonly texto = signal('');
+  /** `?q=` trae el código de un producto desde otra pantalla (la equivalencia inversa lo usa). */
+  protected readonly texto = signal(inject(ActivatedRoute).snapshot.queryParamMap.get('q') ?? '');
   protected readonly tipo = signal<FiltroTipo>('todos');
   protected readonly verInactivos = signal(false);
   protected readonly hayFiltro = computed(
@@ -244,6 +269,7 @@ export class Conceptos {
     categorias: readonly Clasificacion[];
     marcas: readonly Clasificacion[];
     unidades: readonly Clasificacion[];
+    impuestos: readonly Impuesto[];
   } | null = null;
 
   protected readonly opcionesTipo = [
@@ -362,15 +388,17 @@ export class Conceptos {
   private async leerClasificaciones() {
     if (this.clasificaciones) return this.clasificaciones;
     const p = { pagina: 1, tamano: 200 };
-    const [c, m, u] = await Promise.all([
+    const [c, m, u, i] = await Promise.all([
       this.api.listarClasificacion('categorias', p),
       this.api.listarClasificacion('marcas', p),
       this.api.listarClasificacion('unidades', p),
+      this.api.listarImpuestos(p),
     ]);
     this.clasificaciones = {
       categorias: c.ok ? c.valor.datos : [],
       marcas: m.ok ? m.valor.datos : [],
       unidades: u.ok ? u.valor.datos : [],
+      impuestos: i.ok ? i.valor.datos : [],
     };
     return this.clasificaciones;
   }
@@ -387,6 +415,23 @@ export class Conceptos {
       },
     );
     if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
+  }
+
+  /** Las imágenes del producto: se ven con `cat.producto.consultar` y se suben con `cat.producto.administrar`. */
+  protected imagenes(c: Concepto): void {
+    this.superposicion.abrirPanel<void, DatosDeImagenesDeConcepto>(ConceptoImagenes, {
+      titulo: `Imágenes de ${c.codigo}`,
+      datos: { conceptoId: c.id, puedeSubir: this.puedeAdministrar() },
+      ancho: 'amplio',
+    });
+  }
+
+  protected equivalencias(c: Concepto): void {
+    this.superposicion.abrirPanel<void, DatosDeEquivalenciasDeConcepto>(ConceptoEquivalencias, {
+      titulo: `Equivalencias de ${c.codigo}`,
+      datos: { conceptoId: c.id, codigo: c.codigo, puedeEscribir: this.puedeAdministrar() },
+      ancho: 'amplio',
+    });
   }
 
   protected historial(c: Concepto): void {

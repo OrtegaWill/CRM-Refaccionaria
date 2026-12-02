@@ -5,13 +5,17 @@ import { ENTORNO } from '../configuracion/entorno';
 import { Paginacion, ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
 import { MENSAJES_TER } from './terceros.mensajes';
 import type {
+  CambioDeClasificacionDeTercero,
   CambioDeCondiciones,
   CambioDeTercero,
+  CambioDeTipoDeUnidad,
   CambioDeUnidad,
   ClasificacionDeTercero,
   Coincidencia,
   Condiciones,
   ConsultaDeDuplicados,
+  DatosDeClasificacionDeTercero,
+  DatosDeTipoDeUnidad,
   ConsultaDeTerceros,
   ConsultaDeUnidades,
   Contacto,
@@ -157,11 +161,38 @@ export class TercerosServicio {
     );
   }
 
-  listarClasificaciones(): Promise<ResultadoApi<Pagina<ClasificacionDeTercero>>> {
+  listarClasificaciones(
+    p: Paginacion = { pagina: 1, tamano: 200 },
+  ): Promise<ResultadoApi<Pagina<ClasificacionDeTercero>>> {
     return this.llamar(
       this.http.get<Pagina<ClasificacionDeTercero>>(`${this.base}/clasificaciones`, {
-        params: parametros({ pagina: 1, tamano: 200 }),
+        params: parametros(p),
       }),
+    );
+  }
+
+  /** `POST /ter/clasificaciones` (`ter.tercero.editar`): clave y nombre. */
+  crearClasificacion(
+    d: DatosDeClasificacionDeTercero,
+    clave: string,
+  ): Promise<ResultadoApi<ClasificacionDeTercero>> {
+    return this.llamar(
+      this.http.post<ClasificacionDeTercero>(`${this.base}/clasificaciones`, d, conClave(clave)),
+    );
+  }
+
+  /** `PUT /ter/clasificaciones/{id}`: nombre, `activo` y `version`. Nunca se borra (se desactiva). */
+  editarClasificacion(
+    id: string,
+    c: CambioDeClasificacionDeTercero,
+    clave: string,
+  ): Promise<ResultadoApi<ClasificacionDeTercero>> {
+    return this.llamar(
+      this.http.put<ClasificacionDeTercero>(
+        `${this.base}/clasificaciones/${seg(id)}`,
+        c,
+        conClave(clave),
+      ),
     );
   }
 
@@ -330,11 +361,31 @@ export class TercerosServicio {
     );
   }
 
-  listarTiposDeUnidad(): Promise<ResultadoApi<Pagina<TipoDeUnidad>>> {
+  listarTiposDeUnidad(
+    p: Paginacion = { pagina: 1, tamano: 200 },
+  ): Promise<ResultadoApi<Pagina<TipoDeUnidad>>> {
     return this.llamar(
       this.http.get<Pagina<TipoDeUnidad>>(`${this.base}/tipos-unidad`, {
-        params: parametros({ pagina: 1, tamano: 200 }),
+        params: parametros(p),
       }),
+    );
+  }
+
+  /** `POST /ter/tipos-unidad` (`ter.unidad.administrar`): clave, nombre y medida de uso. */
+  crearTipoDeUnidad(d: DatosDeTipoDeUnidad, clave: string): Promise<ResultadoApi<TipoDeUnidad>> {
+    return this.llamar(
+      this.http.post<TipoDeUnidad>(`${this.base}/tipos-unidad`, d, conClave(clave)),
+    );
+  }
+
+  /** `PUT /ter/tipos-unidad/{id}`: nombre, medida, `activo` y `version`. */
+  editarTipoDeUnidad(
+    id: string,
+    c: CambioDeTipoDeUnidad,
+    clave: string,
+  ): Promise<ResultadoApi<TipoDeUnidad>> {
+    return this.llamar(
+      this.http.put<TipoDeUnidad>(`${this.base}/tipos-unidad/${seg(id)}`, c, conClave(clave)),
     );
   }
 }

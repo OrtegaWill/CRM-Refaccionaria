@@ -65,6 +65,14 @@
   text-decoration: none;
 }
 
+.rotulo {
+  max-width: 100%;
+  text-align: center;
+  /* «Administración» no cabe en la anchura del riel: se parte con guion en vez de cortarse (IT-029). */
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+
 .seccion:hover {
   background: var(--surface-3);
 }

@@ -68,6 +68,11 @@ export interface PermisoConcedido {
 
 export interface RespuestaPermisos {
   readonly permisos: readonly PermisoConcedido[];
+  /**
+   * Módulos que esta PC admite según su tipo (IT-026, DEC-125): códigos como `cat` o `ter`, o `["*"]` si admite todos.
+   * CORE y SYN no hace falta que aparezcan. Un servidor que no lo manda se trata como «todos».
+   */
+  readonly modulosDeLaPc?: readonly string[];
 }
 
 /** Por qué no se pudo cambiar la contraseña (`POST /core/sesiones/contrasena`). */

@@ -1,4 +1,14 @@
-import { ChangeDetectionStrategy, Component, inject } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injector,
+  effect,
+  inject,
+  untracked,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
+import type { SuperposicionServicio } from '@ui/superposicion/superposicion.servicio';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
@@ -12,7 +22,8 @@ import { InicioSesion } from './inicio-sesion/inicio-sesion';
  * sesión (401 sin renovación, terminal rechazada) vuelve al inicio de sesión. El cascarón se carga
  * con `@defer` al abrir la sesión: el paquete inicial solo necesita lo del inicio de sesión (IT-016,
  * bundle). Con la bandera `pcConParDeClaves`, una PC sin identidad ve «Activar esta computadora» en
- * lugar del inicio (IT-017).
+ * lugar del inicio (IT-017). Al cerrar la sesión la dirección vuelve al inicio: la siguiente persona no entra a la
+ * pantalla en la que estaba la anterior (IT-029).
  */
 @Component({
   selector: 'app-root',
@@ -49,7 +60,57 @@ export class App {
   protected readonly sesion = inject(SesionServicio);
   protected readonly dispositivo = inject(DispositivoServicio);
 
+  private readonly router = inject(Router);
+  private readonly injector = inject(Injector);
+  /**
+   * El servicio de superposiciones viene con el cascarón (carga diferida): importarlo aquí lo metería en el paquete
+   * inicial. Se obtiene en cuanto hay sesión, mucho antes de que haga falta cerrar algo.
+   */
+  private superposicion: SuperposicionServicio | null = null;
+  private readonly notificaciones = inject(NotificacionServicio);
+
   constructor() {
     inject(ConexionServicio).iniciar();
+    let hubo = false;
+    let fuera = false;
+    let bloqueo = false;
+    let pidiendo = false;
+    let usuarioPrevio: string | null = null;
+    effect(() => {
+      const estado = this.sesion.estado();
+      const usuario = this.sesion.usuario();
+      untracked(() => {
+        const salida = estado === 'sin-sesion' || estado === 'terminal-no-autorizada';
+        if (!salida) {
+          hubo = true;
+          if (!this.superposicion && !pidiendo) {
+            pidiendo = true;
+            void import('@ui/superposicion/superposicion.servicio').then((m) => {
+              const servicio = this.injector.get(m.SuperposicionServicio);
+              servicio.bloquear(bloqueo);
+              this.superposicion = servicio;
+            });
+          }
+        }
+        // TODA salida (cierre, PC revocada o suspendida, otro usuario): nada de lo abierto queda sobre la pantalla de
+        // acceso, ni siquiera un diálogo de confirmación; y nada que llegue tarde abre otra cosa (IT-029).
+        if (salida && hubo) {
+          this.superposicion?.cerrarTodo();
+          this.notificaciones.limpiar();
+          fuera = true;
+        }
+        if (usuarioPrevio && usuario && usuario !== usuarioPrevio) this.superposicion?.cerrarTodo();
+        usuarioPrevio = estado === 'sin-sesion' ? null : (usuario ?? usuarioPrevio);
+        if (estado === 'activa') fuera = false;
+        // Con la pantalla bloqueada o por reautenticar el contenido ya abierto queda inaccesible (lo cubre el cascarón);
+        // aquí además no se abre nada nuevo.
+        bloqueo = fuera || estado === 'bloqueada' || estado === 'reautenticacion';
+        this.superposicion?.bloquear(bloqueo);
+        if (estado === 'sin-sesion' && hubo) {
+          hubo = false;
+          void this.router.navigateByUrl('/', { replaceUrl: true });
+        }
+      });
+    });
   }
 }
