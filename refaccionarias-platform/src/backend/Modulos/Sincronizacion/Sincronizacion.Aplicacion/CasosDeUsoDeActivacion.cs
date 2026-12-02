@@ -305,6 +305,27 @@ public sealed class GenerarCodigoDeLaPrimeraPc(
                 }
 
                 var sucursal = activas[0];
+                // H6 (DEC-137): el mismo nombre de una PC pendiente, de esta sucursal y del mismo tipo, emite un código nuevo e invalida el anterior.
+                if (!string.IsNullOrWhiteSpace(nombre)
+                    && await dispositivos.BuscarNoRevocadaPorNombreParaModificarAsync(sucursal.Id, nombre.Trim(), ct) is { } existente)
+                {
+                    if (existente.Estado != EstadoDePc.Pendiente)
+                    {
+                        return Resultado.Fallo<ResultadoDePrimeraPc>(ErroresSincronizacion.PcYaActivada(existente.Nombre, Dispositivo.NombreDeEstado(existente.Estado)));
+                    }
+
+                    if (!string.Equals(existente.Tipo, tipo?.Trim(), StringComparison.Ordinal))
+                    {
+                        return Resultado.Fallo<ResultadoDePrimeraPc>(ErroresSincronizacion.NombreRepetido());
+                    }
+
+                    var nuevo = await GeneradorDeCodigos.GenerarAsync(existente, codigos, reloj.Ahora, identificadores, OrigenDelCambio.Servidor, ct);
+                    return nuevo.EsCorrecto
+                        ? Resultado.Correcto(ResultadoDePrimeraPc.Registrada(
+                            new PrimeraPcDto(existente.Id, existente.Nombre, existente.Tipo, sucursal.Codigo, nuevo.Valor.Codigo, nuevo.Valor.VenceEn)))
+                        : Resultado.Fallo<ResultadoDePrimeraPc>(nuevo.Error!);
+                }
+
                 var registrada = Dispositivo.Registrar(identificadores.Nuevo(), sucursal.EmpresaId, sucursal.Id, nombre, tipo, reloj.Ahora, OrigenDelCambio.Servidor);
                 if (!registrada.EsCorrecto)
                 {

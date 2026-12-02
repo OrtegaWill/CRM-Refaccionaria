@@ -214,7 +214,7 @@ public sealed class RutasDeInventariosPruebas(MySqlDesechable mysql) : PruebaDeI
         var pide = await e.PublicarAsync("/api/v1/inv/movimientos", bodega, new { tipo = "entrada_ajuste", conceptoId = producto, almacenId = almacen, cantidad = 4, costoUnitario = 10, motivoId = motivo });
         Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
         var solicitud = pide.Propiedad("solicitudId")!;
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", sup, new { })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", sup, new { motivo = "prueba" })).Estado);
 
         // Lo aprobado era a 10: a 99 no sirve.
         var otroCosto = await e.PublicarAsync("/api/v1/inv/movimientos", bodega, new { tipo = "entrada_ajuste", conceptoId = producto, almacenId = almacen, cantidad = 4, costoUnitario = 99, motivoId = motivo, autorizacionId = solicitud });

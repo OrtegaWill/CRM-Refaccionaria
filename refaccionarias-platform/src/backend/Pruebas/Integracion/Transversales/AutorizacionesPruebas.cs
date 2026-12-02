@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -27,7 +28,7 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
             clave is null ? [] : [("Idempotency-Key", clave)]);
 
     private static Task<RespuestaHttp> Resolver(EscenarioDeSesion e, string token, string solicitud, string accion, object? cuerpo = null) =>
-        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, cuerpo);
+        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, cuerpo ?? new { motivo = "prueba" });
 
     [Fact(Timeout = 120_000)]
     public async Task AC_IT021_5_una_operacion_fuera_de_politica_responde_428_y_la_aprueba_un_tercero_que_la_ve_en_su_bandeja()
@@ -172,7 +173,7 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var solicitud = (await Descuento(e, ana, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
         var sesionesAntes = await e.ContarAsync("core_sesion", "estado = 'activa'");
 
-        var aprobada = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
+        var aprobada = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
 
         Assert.Equal(HttpStatusCode.OK, aprobada.Estado);
         Assert.Equal(sup.Id.ToString(), aprobada.Cuerpo.GetProperty("autorizador").GetProperty("id").GetString());
@@ -188,8 +189,8 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var (sup, _) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
         var solicitud = (await Descuento(e, ana, Guid.NewGuid(), 10m)).Propiedad("solicitudId")!;
 
-        var mala = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
-        var inexistente = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "nadie", contrasena = "mala" } });
+        var mala = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
+        var inexistente = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "nadie", contrasena = "mala" } });
 
         Assert.Equal(HttpStatusCode.Unauthorized, mala.Estado);
         Assert.Equal("core.sesion.credenciales_o_acceso_no_validos", mala.Codigo);
@@ -199,10 +200,10 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         // Cinco fallos seguidos bloquean la cuenta, igual que en el inicio de sesión (DEC-085): ni con la contraseña buena entra.
         for (var i = 0; i < 4; i++)
         {
-            _ = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
+            _ = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = "mala" } });
         }
 
-        var buenaPeroBloqueada = await Resolver(e, ana, solicitud, "aprobar", new { credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
+        var buenaPeroBloqueada = await Resolver(e, ana, solicitud, "aprobar", new { motivo = "prueba", credenciales = new { nombreAcceso = "sup", contrasena = EscenarioDeSesion.Contrasena } });
         Assert.Equal(HttpStatusCode.Unauthorized, buenaPeroBloqueada.Estado);
         var inicio = await e.IniciarAsync("sup");
         Assert.NotEqual(Plataforma.Core.Aplicacion.RechazoDeInicio.Ninguno, inicio.Valor.Rechazo);
@@ -259,5 +260,49 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(HttpStatusCode.OK, repetida.Estado);
         Assert.Equal(reenvio.Texto, repetida.Texto);
         Assert.Equal("true", repetida.Original.Headers.GetValues("Idempotency-Replayed").Single());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_4_quien_resolvio_se_lee_en_la_misma_transaccion_que_la_consume_y_solo_de_esta_sucursal()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (sup, tokenSup) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
+        var documento = Guid.NewGuid();
+        var solicitud = (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId")!;
+        var pendiente = await e.ObtenerAsync($"/api/v1/pruebat/resolucion/{solicitud}", ana);
+        Assert.Equal(JsonValueKind.Null, pendiente.Cuerpo.GetProperty("resolucion").ValueKind);
+        _ = await Resolver(e, tokenSup, solicitud, "aprobar", new { motivo = "ok" });
+
+        var consumida = await Descuento(e, ana, documento, 10m, Guid.Parse(solicitud));
+
+        Assert.Equal(HttpStatusCode.OK, consumida.Estado);
+        var r = consumida.Cuerpo.GetProperty("resolucion");
+        Assert.Equal(sup.Id.ToString(), r.GetProperty("autorizadorId").GetString());
+        Assert.StartsWith("Persona sup", r.GetProperty("autorizadorNombre").GetString(), StringComparison.Ordinal);
+        Assert.True(r.GetProperty("resueltaEn").GetDateTimeOffset() > DateTimeOffset.UnixEpoch);
+        // Una autorización de otra sucursal no se ve, aunque se conozca su identificador.
+        var ajena = Guid.NewGuid();
+        await e.EjecutarAsync(
+            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, solicitante_id, autorizador_id, estado, solicitada_en, resuelta_en, vence_en, creado_en) "
+            + $"SELECT UUID_TO_BIN('{ajena}'), empresa_id, UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), accion, documento_tipo, documento_id, valor_solicitado, unidad, solicitante_id, autorizador_id, 'aprobada', solicitada_en, resuelta_en, vence_en, creado_en FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}')");
+        Assert.Equal(JsonValueKind.Null, (await e.ObtenerAsync($"/api/v1/pruebat/resolucion/{ajena}", ana)).Cuerpo.GetProperty("resolucion").ValueKind);
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("2026-12-03T05:30:00Z", "2026-12-02")]
+    [InlineData("2026-12-03T06:00:00Z", "2026-12-03")]
+    [InlineData("2026-12-03T05:59:59.999Z", "2026-12-02")]
+    public async Task AC_IT034_4_la_fecha_local_usa_la_zona_de_la_sucursal_tambien_cerca_de_la_medianoche(string instante, string esperada)
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        await e.EjecutarAsync("UPDATE core_empresa SET zona_horaria = 'America/Mexico_City'");
+
+        var r = await e.ObtenerAsync($"/api/v1/pruebat/fecha-local?instante={Uri.EscapeDataString(instante)}", ana);
+
+        Assert.Equal(HttpStatusCode.OK, r.Estado);
+        Assert.Equal("America/Mexico_City", r.Propiedad("zona"));
+        Assert.Equal(esperada, r.Propiedad("fecha"));
     }
 }
