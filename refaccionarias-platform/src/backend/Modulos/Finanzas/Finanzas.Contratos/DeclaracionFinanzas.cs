@@ -19,6 +19,10 @@ public static class PermisosDeFinanzas
 /// <summary>Tipos de evento que publica FIN en la misma transacción del cambio (regla dura 11; SPEC-FIN-001 §5.1).</summary>
 public static class EventosDeFinanzas
 {
+    public const string LineaCreditoActualizada = "fin.linea_credito.actualizada";
+    public const string DocumentoCobrarRegistrado = "fin.documento_cobrar.registrado";
+    public const string AplicacionRegistrada = "fin.aplicacion.registrada";
+    public const string SaldoFavorMovido = "fin.saldo_favor.movido";
     public const string AbonoRegistrado = "fin.abono.registrado";
     public const string AbonoRevertido = "fin.abono.revertido";
     public const string CreditoBloqueado = "fin.credito.bloqueado";

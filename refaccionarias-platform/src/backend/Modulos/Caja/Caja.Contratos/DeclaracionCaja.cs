@@ -20,11 +20,16 @@ public static class PermisosDeCaja
     public const string TurnoReabrir = "pos.turno.reabrir";
 }
 
-/// <summary>Tipos de evento que publica POS en la misma transacción del cambio (regla dura 11; SPEC-POS-001 §5.1). La reapertura, los movimientos y los arqueos no tienen evento.</summary>
+/// <summary>Tipos de evento que publica POS en la misma transacción del cambio (regla dura 11; SPEC-POS-001 §5.1). Nombres finales de DEC-139 (<c>catalogo-api.md</c> §7); no tienen evento la venta en espera ni las reglas de descuento.</summary>
 public static class EventosDeCaja
 {
+    public const string CajaRegistrada = "pos.caja.registrada";
+    public const string CajaActualizada = "pos.caja.actualizada";
     public const string TurnoAbierto = "pos.turno.abierto";
     public const string TurnoCerrado = "pos.turno.cerrado";
+    public const string TurnoReabierto = "pos.turno.reabierto";
+    public const string MovimientoRegistrado = "pos.movimiento.registrado";
+    public const string ArqueoRegistrado = "pos.arqueo.registrado";
     public const string PagoRegistrado = "pos.pago.registrado";
     public const string PagoDevuelto = "pos.pago.devuelto";
 }

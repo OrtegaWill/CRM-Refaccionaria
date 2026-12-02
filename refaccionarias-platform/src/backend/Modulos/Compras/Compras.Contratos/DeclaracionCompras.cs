@@ -19,11 +19,15 @@ public static class PermisosDeCompras
     public const string DevolucionRegistrar = "com.devolucion.registrar";
 }
 
-/// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). No hay evento de cancelación, cierre ni corrección.</summary>
+/// <summary>Tipos de evento que publica COM en la misma transacción del cambio (regla dura 11; SPEC-COM-001 §5.1). Nombres finales de DEC-139 (<c>catalogo-api.md</c> §7); no tienen evento los productos por proveedor.</summary>
 public static class EventosDeCompras
 {
     public const string CompraRegistrada = "com.compra.registrada";
+    public const string CompraActualizada = "com.compra.actualizada";
+    public const string CompraCancelada = "com.compra.cancelada";
+    public const string CompraCerrada = "com.compra.cerrada";
     public const string RecepcionRegistrada = "com.recepcion.registrada";
+    public const string RecepcionCorregida = "com.recepcion.corregida";
     public const string DevolucionRegistrada = "com.devolucion.registrada";
 }
 

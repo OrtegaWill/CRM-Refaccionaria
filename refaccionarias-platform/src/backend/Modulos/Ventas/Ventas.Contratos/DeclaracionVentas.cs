@@ -39,15 +39,18 @@ public static class PermisosDeVentas
 public static class EventosDeVentas
 {
     public const string CotizacionCreada = "ven.cotizacion.creada";
+    public const string CotizacionActualizada = "ven.cotizacion.actualizada";
     public const string CotizacionConvertida = "ven.cotizacion.convertida";
     public const string CotizacionVencida = "ven.cotizacion.vencida";
     public const string CotizacionPerdida = "ven.cotizacion.perdida";
     public const string DocumentoConfirmado = "ven.documento.confirmado";
+    public const string DocumentoSaldoActualizado = "ven.documento.saldo_actualizado";
     public const string DocumentoPagado = "ven.documento.pagado";
     public const string DocumentoCancelado = "ven.documento.cancelado";
     public const string DevolucionRegistrada = "ven.devolucion.registrada";
     public const string AnticipoRecibido = "ven.anticipo.recibido";
     public const string AnticipoAplicado = "ven.anticipo.aplicado";
+    public const string AnticipoRegresado = "ven.anticipo.regresado";
     public const string AnticipoDevuelto = "ven.anticipo.devuelto";
 }
 

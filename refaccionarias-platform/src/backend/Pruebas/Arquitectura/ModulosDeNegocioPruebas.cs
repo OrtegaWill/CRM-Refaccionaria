@@ -213,9 +213,17 @@ public sealed class ModulosDeNegocioPruebas
     [Fact]
     public void Los_eventos_de_cada_modulo_son_los_de_catalogo_api_y_llevan_su_prefijo()
     {
-        Assert.Equal(["pos.turno.abierto", "pos.turno.cerrado", "pos.pago.registrado", "pos.pago.devuelto"], Constantes(typeof(EventosDeCaja)));
-        Assert.Equal(["fin.abono.registrado", "fin.abono.revertido", "fin.credito.bloqueado"], Constantes(typeof(EventosDeFinanzas)));
-        Assert.Equal(["com.compra.registrada", "com.recepcion.registrada", "com.devolucion.registrada"], Constantes(typeof(EventosDeCompras)));
+        Assert.Equal([
+                "pos.caja.registrada", "pos.caja.actualizada", "pos.turno.abierto", "pos.turno.cerrado", "pos.turno.reabierto", "pos.movimiento.registrado", "pos.arqueo.registrado",
+                "pos.pago.registrado", "pos.pago.devuelto",
+            ], Constantes(typeof(EventosDeCaja)));
+        Assert.Equal([
+                "fin.linea_credito.actualizada", "fin.documento_cobrar.registrado", "fin.aplicacion.registrada", "fin.saldo_favor.movido", "fin.abono.registrado", "fin.abono.revertido",
+                "fin.credito.bloqueado",
+            ], Constantes(typeof(EventosDeFinanzas)));
+        Assert.Equal([
+                "com.compra.registrada", "com.compra.actualizada", "com.compra.cancelada", "com.compra.cerrada", "com.recepcion.registrada", "com.recepcion.corregida", "com.devolucion.registrada",
+            ], Constantes(typeof(EventosDeCompras)));
         Assert.Equal(
             [
                 "aut.aplicacion.registrada", "aut.aplicacion.actualizada", "aut.aplicacion.revisada", "aut.referencia_cruzada.registrada", "aut.referencia_cruzada.actualizada",
@@ -224,8 +232,8 @@ public sealed class ModulosDeNegocioPruebas
             Constantes(typeof(EventosDeAutomotriz)));
         Assert.Equal(
             [
-                "ven.cotizacion.creada", "ven.cotizacion.convertida", "ven.cotizacion.vencida", "ven.cotizacion.perdida", "ven.documento.confirmado", "ven.documento.pagado",
-                "ven.documento.cancelado", "ven.devolucion.registrada", "ven.anticipo.recibido", "ven.anticipo.aplicado", "ven.anticipo.devuelto",
+                "ven.cotizacion.creada", "ven.cotizacion.actualizada", "ven.cotizacion.convertida", "ven.cotizacion.vencida", "ven.cotizacion.perdida", "ven.documento.confirmado", "ven.documento.saldo_actualizado",
+                "ven.documento.pagado", "ven.documento.cancelado", "ven.devolucion.registrada", "ven.anticipo.recibido", "ven.anticipo.aplicado", "ven.anticipo.regresado", "ven.anticipo.devuelto",
             ],
             Constantes(typeof(EventosDeVentas)));
     }
