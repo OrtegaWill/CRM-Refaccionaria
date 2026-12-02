@@ -25,7 +25,7 @@ if [ "$BORRAR" = 1 ]; then
   userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
   echo "Se borró todo: $CARPETA."
 else
-  rm -rf "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" "$CARPETA/previa" "$CARPETA/comando.sh" "$CARPETA/respaldo.sh" "$CARPETA/lib" "$CARPETA/VERSION" "$CARPETA/HUELLA"
+  rm -rf "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" "$CARPETA/previa" "$CARPETA/comando.sh" "$CARPETA/respaldo.sh" "${CARPETA:?}/lib" "$CARPETA/VERSION" "$CARPETA/HUELLA"
   echo "Servicios quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $CARPETA."
   echo "Para volver a instalar, corra instalar.sh con la misma carpeta."
 fi

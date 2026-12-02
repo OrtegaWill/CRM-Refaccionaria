@@ -215,7 +215,7 @@ sed -i "s|^DESTINO=.*|DESTINO=$D_PEQUENO|" "$CARPETA/configuracion/respaldo.conf
 if "$CARPETA/respaldo.sh" > "$T/lleno.txt" 2>&1; then falla "el respaldo en un disco lleno terminó bien"; fi
 [[ "$(tail -1 "$T/registro-de-llamadas.txt")" == *"--resultado fallido"* ]] || falla "el disco lleno no se informó como fallido"
 [ "$(total_respaldos "$D_PEQUENO")" = 2 ] || falla "un respaldo fallido borró respaldos del destino (nunca se borra el último correcto)"
-[ -z "$(ls "$D_PEQUENO" | grep -E '\.parcial$' || true)" ] || falla "quedó un archivo parcial"
+[ -z "$(find "$D_PEQUENO" -name '*.parcial')" ] || falla "quedó un archivo parcial"
 pasa "criterio 3 y 5: el respaldo incompleto se registra como fallido, no deja parciales y no borra el último correcto aunque sea más viejo que la conservación"
 
 echo "== Conservación de 14 días (criterio 5)"

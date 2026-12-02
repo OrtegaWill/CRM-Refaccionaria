@@ -1,8 +1,9 @@
 name: instalador
 
-# Integración continua del instalador del servidor de sucursal (SPEC-INS-001, IT-022): revisa los guiones, arma los paquetes de
+# Integración continua del instalador del servidor de sucursal (SPEC-INS-001, IT-022 e IT-025): revisa los guiones, arma los paquetes de
 # Linux y de Windows con el servidor real y los instala de verdad (instalación limpia, reinstalación idempotente, HTTPS con la
-# autoridad local, confianza de la PC, actualización con respaldo y restauración si la migración falla).
+# autoridad local, confianza de la PC, actualización con respaldo y restauración si la migración falla) y prueba el respaldo
+# programado cifrado y su restauración en un equipo limpio (IT-025).
 # Linux corre siempre; Windows corre solo cuando el pull request no es borrador (DEC-109), con Windows PowerShell 5.1 y PowerShell 7.
 # Las acciones van fijadas por el SHA completo de su versión estable, con la versión en un comentario (como en backend.yml).
 
@@ -89,10 +90,10 @@ jobs:
           retention-days: 3
 
   linux:
-    name: "Linux: instalar, reinstalar, actualizar (MySQL ${{ matrix.mysql }})"
+    name: "Linux: instalar, reinstalar, actualizar, respaldar (MySQL ${{ matrix.mysql }})"
     needs: paquetes
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 45
     strategy:
       fail-fast: false
       matrix:
@@ -127,6 +128,13 @@ jobs:
           paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
           if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
           sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO "$INSTALADOR/pruebas/probar-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8443 "${adicional[@]}"
+      - name: Respaldo programado y restauración en un equipo limpio
+        env:
+          MODO: ${{ matrix.mysql }}
+        run: |
+          paquete="$(ls "$RUNNER_TEMP"/paquetes/plataforma-*-linux-x64.tar.gz)"
+          if [ "$MODO" = existente ]; then adicional=(--mysql-anfitrion 127.0.0.1 --mysql-puerto 3307); else adicional=(--mysql-puerto 3399); fi
+          sudo --preserve-env=PLATAFORMA_MYSQL_ADMIN_CONTRASENA,PRUEBA_MYSQL_ADMIN_USUARIO,PRUEBA_MYSQL_HOST_USUARIO "$INSTALADOR/pruebas/probar-respaldo-linux.sh" --paquete "$paquete" --mysql "$MODO" --puerto 8444 "${adicional[@]}"
       - name: Limpieza
         if: always()
         run: docker rm -f mysql-existente 2> /dev/null || true
@@ -137,7 +145,7 @@ jobs:
     # DEC-109: en borrador no corre; corre al marcar el pull request como listo.
     if: ${{ github.event_name != 'pull_request' || !github.event.pull_request.draft }}
     runs-on: windows-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     strategy:
       fail-fast: false
       matrix:
@@ -155,9 +163,21 @@ jobs:
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399
+      - name: Respaldo y restauración (Windows PowerShell 5.1)
+        if: matrix.shell == 'powershell'
+        shell: powershell
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-respaldo-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8444 -MysqlPuerto 3398
       - name: Prueba de punta a punta (PowerShell 7)
         if: matrix.shell == 'pwsh'
         shell: pwsh
         run: |
           $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
           & "$env:INSTALADOR\pruebas\probar-windows.ps1" -Paquete $paquete -Puerto 8443 -MysqlPuerto 3399
+      - name: Respaldo y restauración (PowerShell 7)
+        if: matrix.shell == 'pwsh'
+        shell: pwsh
+        run: |
+          $paquete = (Get-ChildItem "$env:RUNNER_TEMP\paquetes\plataforma-*-win-x64.zip").FullName
+          & "$env:INSTALADOR\pruebas\probar-respaldo-windows.ps1" -Paquete $paquete -RaizDestinos "$env:RUNNER_TEMP\respaldos" -Puerto 8444 -MysqlPuerto 3398
