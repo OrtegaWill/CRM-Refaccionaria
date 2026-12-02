@@ -35,7 +35,7 @@ CREATE TABLE ven_documento (
   importe_saldo_favor DECIMAL(14,2) NOT NULL DEFAULT 0,
   importe_devuelto DECIMAL(14,2) NOT NULL DEFAULT 0,
   saldo_por_pagar DECIMAL(14,2) NOT NULL,
-  fecha_local DATE NULL,
+  fecha_local DATE NOT NULL,
   autorizacion_credito_id BINARY(16) NULL,
   observaciones TEXT NULL,
   huella CHAR(64) COLLATE utf8mb4_bin NOT NULL,
@@ -148,8 +148,8 @@ CREATE TABLE ven_documento_linea_impuesto (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- La autorizacion que amparo cada excepcion de la linea (BR-VEN-007, DEC-137 punto 1: una por tipo de excepcion, repetida en cada linea que
--- amparo). excepcion distingue el precio a mano del margen, que comparten accion. autorizador_id queda nulo mientras CORE no exponga quien
--- resolvio una autorizacion (pendiente reportado en IT-040).
+-- amparo). excepcion distingue el precio a mano del margen, que comparten accion. autorizador_id es quien la resolvio, copiado al vender
+-- (sin llave foranea: lo entrega CORE por contrato).
 CREATE TABLE ven_documento_linea_autorizacion (
   id BINARY(16) NOT NULL,
   empresa_id BINARY(16) NOT NULL,
@@ -157,7 +157,7 @@ CREATE TABLE ven_documento_linea_autorizacion (
   accion VARCHAR(80) COLLATE utf8mb4_bin NOT NULL,
   excepcion VARCHAR(20) NOT NULL,
   autorizacion_id BINARY(16) NOT NULL,
-  autorizador_id BINARY(16) NULL,
+  autorizador_id BINARY(16) NOT NULL,
   heredada TINYINT(1) NOT NULL DEFAULT 0,
   PRIMARY KEY (id),
   CONSTRAINT uq_ven_documento_linea_autorizacion_linea_id_autorizacion_id UNIQUE (linea_id, autorizacion_id),
