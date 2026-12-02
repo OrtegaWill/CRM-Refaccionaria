@@ -234,8 +234,8 @@ public sealed class AdministrarPrecios(
     IUsuarios usuarios)
 {
     private const int Lote = 200;
-        private const string Columnas =
-        "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
+    private const string Columnas =
+    "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
 
     private sealed record FilaDePrecio(
         Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn);

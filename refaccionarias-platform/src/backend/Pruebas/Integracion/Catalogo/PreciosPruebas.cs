@@ -189,7 +189,12 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         using var _ = e;
         object Cuerpo(bool simular, string? huella = null, decimal valor = 10m) => new
         {
-            listaPrecioId = lista, alcance = new { conceptoIds = conceptos }, ajuste = new { tipo = "porcentaje", valor, redondeo = "0.50" }, motivo = "Aumento", simular, huellaDeSimulacion = huella,
+            listaPrecioId = lista,
+            alcance = new { conceptoIds = conceptos },
+            ajuste = new { tipo = "porcentaje", valor, redondeo = "0.50" },
+            motivo = "Aumento",
+            simular,
+            huellaDeSimulacion = huella,
         };
 
         var simulada = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, Cuerpo(true));
@@ -222,7 +227,11 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         var r = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, new
         {
-            listaPrecioId = lista, alcance = new { conceptoIds = conceptos }, ajuste = new { tipo = "importe", valor = -11m }, motivo = "Rebaja", simular = false,
+            listaPrecioId = lista,
+            alcance = new { conceptoIds = conceptos },
+            ajuste = new { tipo = "importe", valor = -11m },
+            motivo = "Rebaja",
+            simular = false,
         });
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
@@ -231,7 +240,11 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(4, await e.ContarAsync("cat_precio", "vigente_hasta IS NULL"));
         var vacio = await e.PublicarAsync("/api/v1/cat/precios/cambio-masivo", admin, new
         {
-            listaPrecioId = lista, alcance = new { marcaId = Guid.NewGuid() }, ajuste = new { tipo = "importe", valor = 1m }, motivo = "x", simular = true,
+            listaPrecioId = lista,
+            alcance = new { marcaId = Guid.NewGuid() },
+            ajuste = new { tipo = "importe", valor = 1m },
+            motivo = "x",
+            simular = true,
         });
         Assert.Equal("cat.precio.cambio_masivo_vacio", vacio.Codigo);
     }
