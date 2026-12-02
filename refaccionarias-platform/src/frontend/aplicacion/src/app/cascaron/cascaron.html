@@ -76,6 +76,13 @@
       {{ aviso.texto }}
     </ui-aviso>
   }
+  @if (actualizacion.hayVersionNueva()) {
+    <ui-aviso data-version-nueva tono="advertencia" titulo="Hay una versión nueva de la aplicación">
+      Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termina
+      lo que estás haciendo y luego recarga.
+      <button uiBoton type="button" data-recargar (click)="recargar()">Recargar</button>
+    </ui-aviso>
+  }
   <router-outlet />
 </main>
 <footer class="barra-estado" [attr.inert]="cubierto() ? '' : null">
