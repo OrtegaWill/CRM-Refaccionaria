@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { IntentoLogico } from '@nucleo';
 import type {
   CambioDeUnidad,
@@ -52,6 +53,14 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
           }
         </ui-aviso>
       }
+      @if (sinTipos) {
+        <ui-aviso tono="advertencia" data-sin-tipos>
+          Todavía no hay tipos de unidad activos y sin uno no se puede registrar una unidad.
+          <button uiBoton type="button" data-crear-tipos (click)="crearTipos()">
+            Crear tipos de unidad
+          </button>
+        </ui-aviso>
+      }
       <ui-selector
         etiqueta="Tipo de unidad"
         [opciones]="opcionesTipo"
@@ -97,6 +106,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
 })
 export class UnidadFormulario {
   private readonly api = inject(TercerosServicio);
+  private readonly router = inject(Router);
   private readonly notificaciones = inject(NotificacionServicio);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFormularioDeUnidad;
@@ -104,10 +114,10 @@ export class UnidadFormulario {
   private readonly u = this.datos.unidad;
 
   protected readonly medidas = MEDIDAS;
-  protected readonly opcionesTipo: OpcionSelector[] = this.datos.tipos.map((t) => ({
-    valor: t.id,
-    etiqueta: t.nombre,
-  }));
+  protected readonly opcionesTipo: OpcionSelector[] = this.datos.tipos
+    .filter((t) => t.activo !== false || t.id === this.u?.tipoUnidadId)
+    .map((t) => ({ valor: t.id, etiqueta: t.nombre }));
+  protected readonly sinTipos = this.opcionesTipo.length === 0;
   protected readonly tipoUnidadId = signal<string | null>(this.u?.tipoUnidadId ?? null);
   protected readonly identificador = signal(this.u?.identificador ?? '');
   protected readonly descripcion = signal(this.u?.descripcion ?? '');
@@ -123,6 +133,14 @@ export class UnidadFormulario {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly existente = signal<string | null>(null);
   protected readonly ocupado = signal(false);
+
+  /** Sin tipos no hay unidad posible: lleva a la pantalla donde se crean (IT-029, C1). */
+  protected crearTipos(): void {
+    this.ref.cerrar(false);
+    void this.router.navigate(['/clientes', 'clasificaciones'], {
+      queryParams: { vista: 'tipos' },
+    });
+  }
 
   protected async buscarPropietario(q: string): Promise<void> {
     const r = await this.api.listarTerceros({
