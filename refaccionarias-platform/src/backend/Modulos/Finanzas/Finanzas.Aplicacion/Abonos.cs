@@ -11,7 +11,7 @@ namespace Plataforma.Finanzas.Aplicacion;
 /// <summary>Un abono tal como está en la base.</summary>
 public sealed record AbonoFila(
     Guid Id, string FolioSerie, long FolioNumero, Guid TerceroId, decimal Importe, string? ExcedenteTipo, Guid? SaldoFavorId, string Estado, Guid? TurnoId, Guid? ReversaId, Guid? ReversaMotivoId,
-    Guid? ReversaAutorizacionId, DateTimeOffset? RevertidoEn, DateTimeOffset CreadoEn, Guid? CreadoPor, int Version, string Folio);
+    Guid? ReversaAutorizacionId, DateTimeOffset? RevertidoEn, DateTimeOffset CreadoEn, Guid? CreadoPor, int Version, string Folio, decimal Cambio, decimal SaldoRestanteDelCliente);
 
 /// <summary><see cref="IAbonos"/> (SPEC-FIN-001 §5.1, «Abono» y «Reversa de un abono»): POS abre la transacción; FIN bloquea y aplica sobre los saldos ya bloqueados.</summary>
 public sealed class Abonos(
@@ -22,12 +22,12 @@ public sealed class Abonos(
     public const string OrigenDeAbono = "fin.abono";
 
     public const string SeleccionDeAbono =
-        "SELECT id, folio_serie, folio_numero, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, reversa_id, reversa_motivo_id, reversa_autorizacion_id, revertido_en, creado_en, creado_por, version, folio "
+        "SELECT id, folio_serie, folio_numero, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, reversa_id, reversa_motivo_id, reversa_autorizacion_id, revertido_en, creado_en, creado_por, version, folio, cambio, saldo_restante_cliente "
         + "FROM fin_abono WHERE empresa_id = @e";
 
     public static AbonoFila MapaDeAbono(DbDataReader l) =>
         new(l.GetGuid(0), l.GetString(1), l.GetInt64(2), l.GetGuid(3), l.GetDecimal(4), Lectura.TextoONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetString(7), Lectura.GuidONulo(l, 8), Lectura.GuidONulo(l, 9),
-            Lectura.GuidONulo(l, 10), Lectura.GuidONulo(l, 11), Lectura.FechaONula(l, 12), ComandosSql.Fecha(l, 13), Lectura.GuidONulo(l, 14), l.GetInt32(15), l.GetString(16));
+            Lectura.GuidONulo(l, 10), Lectura.GuidONulo(l, 11), Lectura.FechaONula(l, 12), ComandosSql.Fecha(l, 13), Lectura.GuidONulo(l, 14), l.GetInt32(15), l.GetString(16), l.GetDecimal(17), l.GetDecimal(18));
 
     public async Task<Resultado<AbonoRegistrado>> RegistrarAsync(RegistrarAbonoComando comando, CancellationToken cancelacion)
     {
@@ -173,6 +173,7 @@ public sealed class Abonos(
 
         var abonoId = comando.AbonoId;
         var importe = comando.ImporteAbonado - cambio;
+        var restanteDelCliente = await libro.SaldoDelClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion) - aplicado;
         Guid? favorId = null;
         if (aFavor > 0m)
         {
@@ -189,11 +190,11 @@ public sealed class Abonos(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO fin_abono (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, observaciones, " + Utiles.ColumnasDeCreacion + ") "
-                + "VALUES (@id, @e, @s, @fs, @fn, @fo, @t, @imp, @ex, @sf, 'vigente', @turno, @obs, " + Utiles.ValoresDeCreacion + ")",
+                "INSERT INTO fin_abono (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, tercero_id, importe, excedente_tipo, saldo_favor_id, estado, turno_id, observaciones, cambio, saldo_restante_cliente, " + Utiles.ColumnasDeCreacion + ") "
+                + "VALUES (@id, @e, @s, @fs, @fn, @fo, @t, @imp, @ex, @sf, 'vigente', @turno, @obs, @cambio, @restante, " + Utiles.ValoresDeCreacion + ")",
                 cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(
                     ("@id", abonoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@fs", folio.Valor.Prefijo), ("@fn", folio.Valor.Numero), ("@fo", folio.Valor.Texto), ("@t", comando.TerceroId), ("@imp", importe),
-                    ("@ex", aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null), ("@sf", favorId), ("@turno", comando.TurnoId), ("@obs", observaciones)));
+                    ("@ex", aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null), ("@sf", favorId), ("@turno", comando.TurnoId), ("@obs", observaciones), ("@cambio", cambio), ("@restante", restanteDelCliente)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -216,7 +217,7 @@ public sealed class Abonos(
             respuesta.Add(new AplicacionDeAbono(documento.Id, documento.Folio, parte.Importe, estado.Saldo));
         }
 
-        var restante = await libro.SaldoDelClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
+        var restante = restanteDelCliente;
         await registro.BitacoraAsync(
             "fin_abono", abonoId, "crear", null,
             new Dictionary<string, object?>
@@ -416,16 +417,15 @@ public sealed class Abonos(
     public async Task<AbonoRegistrado> ArmarAsync(Guid empresaId, AbonoFila abono, CancellationToken cancelacion)
     {
         var filas = await sql.ListarAsync(
-            "SELECT a.documento_cobrar_id, a.importe, d.folio, d.saldo FROM fin_abono_aplicacion a JOIN fin_documento_cobrar d ON d.id = a.documento_cobrar_id AND d.empresa_id = a.empresa_id "
+            "SELECT a.documento_cobrar_id, a.importe, d.folio, a.saldo_despues FROM fin_abono_aplicacion a JOIN fin_documento_cobrar d ON d.id = a.documento_cobrar_id AND d.empresa_id = a.empresa_id "
             + "WHERE a.empresa_id = @e AND a.origen_tipo = @ot AND a.origen_id = @oi AND a.tipo = 'abono' ORDER BY a.creado_en, a.id",
             l => new AplicacionDeAbono(l.GetGuid(0), Lectura.TextoONulo(l, 2) ?? string.Empty, l.GetDecimal(1), l.GetDecimal(3)), cancelacion,
             ("@e", empresaId), ("@ot", OrigenDeAbono), ("@oi", abono.Id));
         var favorImporte = abono.SaldoFavorId is null
             ? 0m
             : Convert.ToDecimal(await sql.EscalarAsync("SELECT importe FROM fin_saldo_favor WHERE id = @id AND empresa_id = @e", cancelacion, ("@id", abono.SaldoFavorId), ("@e", empresaId)), System.Globalization.CultureInfo.InvariantCulture);
-        var saldo = await libro.SaldoDelClienteAsync(empresaId, abono.TerceroId, cancelacion);
         return new AbonoRegistrado(
-            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, filas, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, 0m, saldo);
+            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, filas, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, abono.Cambio, abono.SaldoRestanteDelCliente);
     }
 
     public Task<AbonoFila?> LeerAsync(Guid empresaId, Guid abonoId, CancellationToken cancelacion) =>

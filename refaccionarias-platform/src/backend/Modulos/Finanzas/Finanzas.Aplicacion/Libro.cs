@@ -105,11 +105,17 @@ public sealed class LibroDeCobranza(ComandosSql sql, IReloj reloj, IGeneradorIde
         ArgumentNullException.ThrowIfNull(documento);
         var id = identificadores.Nuevo();
         var ahora = Utiles.Truncar(reloj.Ahora);
+        var aplicadoAntes = Convert.ToDecimal(
+            await sql.EscalarAsync(
+                "SELECT COALESCE(SUM(CASE WHEN tipo = 'reversa' THEN -importe ELSE importe END), 0) FROM fin_abono_aplicacion WHERE empresa_id = @e AND documento_cobrar_id = @d", cancelacion,
+                ("@e", actor.EmpresaId), ("@d", documento.Id)),
+            System.Globalization.CultureInfo.InvariantCulture);
+        var saldoDespues = documento.Importe - aplicadoAntes - (tipo == "reversa" ? -importe : importe);
         _ = await sql.EjecutarAsync(
-            "INSERT INTO fin_abono_aplicacion (id, empresa_id, sucursal_id, documento_cobrar_id, origen_tipo, origen_id, tipo, importe, compensa_a_id, " + Utiles.ColumnasDeCreacion + ") "
-            + "VALUES (@id, @e, @s, @d, @ot, @oi, @tipo, @imp, @c, " + Utiles.ValoresDeCreacion + ")",
+            "INSERT INTO fin_abono_aplicacion (id, empresa_id, sucursal_id, documento_cobrar_id, origen_tipo, origen_id, tipo, importe, compensa_a_id, saldo_despues, " + Utiles.ColumnasDeCreacion + ") "
+            + "VALUES (@id, @e, @s, @d, @ot, @oi, @tipo, @imp, @c, @sd, " + Utiles.ValoresDeCreacion + ")",
             cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(
-                ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@ot", origen.Tipo), ("@oi", origen.Id), ("@tipo", tipo), ("@imp", importe), ("@c", compensaAId)));
+                ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@ot", origen.Tipo), ("@oi", origen.Id), ("@tipo", tipo), ("@imp", importe), ("@c", compensaAId), ("@sd", saldoDespues)));
         var estado = await RecalcularAsync(actor, documento, cancelacion);
         return (new AplicacionDeEvento(id, documento.Id, origen, tipo, importe, compensaAId, ahora), estado);
     }

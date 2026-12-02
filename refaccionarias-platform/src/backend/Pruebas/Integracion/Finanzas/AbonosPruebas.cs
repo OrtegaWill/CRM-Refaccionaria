@@ -120,12 +120,25 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         var primero = await e.AbonarAsync(admin, cliente, 200m, abonoId: id);
         var repetido = await e.AbonarAsync(admin, cliente, 200m, abonoId: id);
 
+        _ = await e.AbonarAsync(admin, cliente, 50m);
+        var tarde = await e.AbonarAsync(admin, cliente, 200m, abonoId: id);
+
         Assert.True(primero.EsCorrecto);
         Assert.Equal("fin.abono.ya_registrado", repetido.Error!.Codigo);
+        Assert.Equal("fin.abono.ya_registrado", tarde.Error!.Codigo);
         var registro = Assert.IsType<AbonoRegistrado>(repetido.Error.Datos!["abono"]);
         Assert.Equal(primero.Valor.Folio, registro.Folio);
-        Assert.Equal(300m, await e.SaldoAsync(doc.DocumentoPorCobrarId));
-        Assert.Equal(1, await e.ContarAsync("fin_abono"));
+
+        // Lo MISMO que la primera vez, incluido el saldo de aquel momento (se imprime en el recibo), aunque después haya habido otro abono.
+        var igual = Assert.IsType<AbonoRegistrado>(tarde.Error.Datos!["abono"]);
+        Assert.Equal(primero.Valor.SaldoRestanteDelCliente, igual.SaldoRestanteDelCliente);
+        Assert.Equal(300m, igual.SaldoRestanteDelCliente);
+        Assert.Equal(primero.Valor.Cambio, igual.Cambio);
+        Assert.Equal(primero.Valor.Importe, igual.Importe);
+        Assert.Equal(primero.Valor.Aplicaciones, igual.Aplicaciones);
+        Assert.Equal(300m, igual.Aplicaciones[0].SaldoDespues);
+        Assert.Equal(250m, await e.SaldoAsync(doc.DocumentoPorCobrarId));
+        Assert.Equal(2, await e.ContarAsync("fin_abono"));
     }
 
     [Fact(Timeout = 180_000)]

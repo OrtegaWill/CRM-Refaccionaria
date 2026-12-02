@@ -5,7 +5,8 @@
 -- Solo se actualizan los saldos derivados y el estado, dentro de la transaccion que mueve el libro; el libro de aplicaciones solo se inserta.
 -- La linea de credito no tiene valores iniciales: limite y plazo los asigna una persona (duda N1). No hay semilla de motivos (duda N5).
 
--- Una linea por cliente para toda la empresa (BR-FIN-001). Su fila es el bloqueo que serializa las ventas a credito de un cliente.
+-- Una linea por cliente para toda la empresa (BR-FIN-001). Su fila es el bloqueo que serializa las ventas a credito de un cliente. bloqueo_vencido recuerda
+-- si la tarea diaria ya aviso que el cliente tiene un documento vencido: fin.credito.bloqueado sale una sola vez por cambio de estado.
 CREATE TABLE fin_linea_credito (
   id BINARY(16) NOT NULL,
   empresa_id BINARY(16) NOT NULL,
@@ -13,6 +14,7 @@ CREATE TABLE fin_linea_credito (
   limite DECIMAL(14,2) NOT NULL,
   dias_plazo INT NOT NULL,
   estado VARCHAR(10) NOT NULL DEFAULT 'activa',
+  bloqueo_vencido TINYINT(1) NOT NULL DEFAULT 0,
   creado_en DATETIME(3) NOT NULL,
   creado_por BINARY(16) NULL,
   dispositivo_id BINARY(16) NULL,
@@ -148,6 +150,8 @@ CREATE TABLE fin_abono (
   estado VARCHAR(10) NOT NULL DEFAULT 'vigente',
   turno_id BINARY(16) NULL,
   observaciones VARCHAR(500) NULL,
+  cambio DECIMAL(14,2) NOT NULL DEFAULT 0,
+  saldo_restante_cliente DECIMAL(14,2) NOT NULL DEFAULT 0,
   reversa_id BINARY(16) NULL,
   reversa_motivo_id BINARY(16) NULL,
   reversa_autorizacion_id BINARY(16) NULL,
@@ -190,6 +194,7 @@ CREATE TABLE fin_abono_aplicacion (
   tipo VARCHAR(12) NOT NULL,
   importe DECIMAL(14,2) NOT NULL,
   compensa_a_id BINARY(16) NULL,
+  saldo_despues DECIMAL(14,2) NOT NULL,
   creado_en DATETIME(3) NOT NULL,
   creado_por BINARY(16) NULL,
   dispositivo_id BINARY(16) NULL,
@@ -208,6 +213,22 @@ CREATE TABLE fin_abono_aplicacion (
   CONSTRAINT ck_fin_abono_aplicacion_tipo CHECK (tipo IN ('abono', 'devolucion', 'cancelacion', 'saldoFavor', 'reversa')),
   CONSTRAINT ck_fin_abono_aplicacion_importe CHECK (importe > 0),
   CONSTRAINT ck_fin_abono_aplicacion_compensa CHECK ((tipo = 'reversa') = (compensa_a_id IS NOT NULL))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Verificacion diaria de saldos (como inv_verificacion): compara cada saldo derivado con la suma de su libro, detecta y reporta, nunca corrige.
+CREATE TABLE fin_verificacion (
+  id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  iniciada_en DATETIME(3) NOT NULL,
+  terminada_en DATETIME(3) NOT NULL,
+  saldos_revisados INT NOT NULL,
+  diferencias INT NOT NULL,
+  detalle JSON NULL,
+  PRIMARY KEY (id),
+  INDEX ix_fin_verificacion_empresa_id_iniciada_en (empresa_id, iniciada_en),
+  CONSTRAINT fk_fin_verificacion_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT ck_fin_verificacion_saldos_revisados CHECK (saldos_revisados >= 0),
+  CONSTRAINT ck_fin_verificacion_diferencias CHECK (diferencias >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Parametro de la empresa: dias de gracia despues del vencimiento antes de bloquear (BR-FIN-002, duda N3). Sin valor del negocio se toma 0.

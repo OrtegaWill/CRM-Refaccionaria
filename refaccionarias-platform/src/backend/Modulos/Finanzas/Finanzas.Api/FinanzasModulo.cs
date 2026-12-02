@@ -27,6 +27,8 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<ValidacionDeCliente>();
         servicios.AddScoped<AdministrarLineasDeCredito>();
         servicios.AddScoped<ConsultarFinanzas>();
+        servicios.AddScoped<TareasDeFinanzas>();
+        servicios.AddHostedService<TareasPeriodicasDeFinanzas>();
         servicios.AddScoped<ISeccionHistorialTercero, HistorialDeTercero>();
 
         // Contratos en proceso para VEN y POS (SPEC-FIN-001 §5.1). Sin FIN habilitado, el consumidor sigue la columna «Si falta» de la matriz.

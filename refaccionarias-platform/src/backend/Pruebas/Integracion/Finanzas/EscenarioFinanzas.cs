@@ -23,7 +23,7 @@ internal static class EscenarioFinanzas
         .. PermisosDeFin, .. EscenarioTerceros.Todos, PermisosDeCore.ParametroEditar, PermisosDeCore.FolioAdministrar, PermisosDeCore.SucursalAdministrar,
     ];
 
-    public static readonly IReadOnlyDictionary<string, string?> Ajustes = EscenarioInventarios.Ajustes;
+    public static readonly IReadOnlyDictionary<string, string?> Ajustes = new Dictionary<string, string?>(EscenarioInventarios.Ajustes) { ["Plataforma:Finanzas:TareasProgramadas"] = "false" };
 
     public static Task<EscenarioDeSesion> CrearAsync(Plataforma.Pruebas.Integracion.Base.MySqlDesechable mysql, string migraciones) => EscenarioDeSesion.CrearAsync(mysql, migraciones, Ajustes);
 

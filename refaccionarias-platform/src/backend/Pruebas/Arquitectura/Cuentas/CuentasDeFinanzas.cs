@@ -8,5 +8,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
     Rutas: 8,
     Permisos: 4,
     Migraciones: [
-        "0001_credito_documentos_abonos_saldos_favor:8928382dc1f7",
+        "0001_credito_documentos_abonos_saldos_favor:8dabaca04709",
     ]);
