@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Terceros.Aplicacion;
 using Plataforma.Terceros.Contratos;
 
@@ -25,6 +26,7 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<AdministrarClasificaciones>();
         servicios.AddScoped<AdministrarUnidades>();
         servicios.AddScoped<ConsultarHistorialDeTercero>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeTerceros>();
 
         // Contratos en proceso para VEN, COM, FIN, CRM, TAL y AUT (SPEC-TER-001 §11).
         servicios.AddScoped<ITerceros, TercerosEnProceso>();

@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Aplicacion;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Catalogo.Api;
 
@@ -25,6 +26,7 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<AdministrarPrecios>();
         servicios.AddScoped<AdministrarMargenes>();
         servicios.AddScoped<AdministrarEquivalencias>();
+        servicios.AddScoped<IEntidadConArchivos, ArchivosDeConceptos>();
         servicios.AddScoped<ImportarConceptos>();
         servicios.AddScoped<ConsultarImportaciones>();
         servicios.AddHostedService<ProcesadorDeImportaciones>();

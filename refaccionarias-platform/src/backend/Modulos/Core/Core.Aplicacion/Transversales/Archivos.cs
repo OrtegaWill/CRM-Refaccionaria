@@ -111,6 +111,11 @@ public sealed class AdministrarArchivos(
             return Resultado.Fallo<ArchivoDto>(ErroresDeCanal.PermisoDenegado());
         }
 
+        if (!await declarada.ExisteAsync(contexto.SesionRequerida.EmpresaId, entidadId!.Value, cancelacion))
+        {
+            return Resultado.Fallo<ArchivoDto>(ErroresCore.NoExiste("Entidad"));
+        }
+
         if (tipo is null || !Firmas.TryGetValue(tipo, out var firma))
         {
             return Resultado.Fallo<ArchivoDto>(ErroresTransversales.ArchivoTipoNoPermitido());
@@ -214,8 +219,8 @@ public sealed class AdministrarArchivos(
     {
         var sesion = contexto.SesionRequerida;
         var filas = await sql.ListarAsync(
-            "SELECT a.nombre, a.tipo, v.entidad FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s",
-            l => (Nombre: l.GetString(0), Tipo: l.GetString(1), Entidad: l.GetString(2)),
+            "SELECT a.nombre, a.tipo, v.entidad, v.entidad_id FROM core_archivo a JOIN core_archivo_vinculo v ON v.archivo_id = a.id WHERE a.id = @id AND a.empresa_id = @e AND a.sucursal_id = @s",
+            l => (Nombre: l.GetString(0), Tipo: l.GetString(1), Entidad: l.GetString(2), EntidadId: l.GetGuid(3)),
             cancelacion,
             ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         if (filas.Count == 0)
@@ -224,18 +229,28 @@ public sealed class AdministrarArchivos(
         }
 
         var permitido = false;
+        var existe = false;
         foreach (var vinculo in filas)
         {
             if (entidades.FirstOrDefault(e => e.Entidad == vinculo.Entidad) is { } e && await permisos.TieneAsync(e.PermisoDeLectura, cancelacion))
             {
                 permitido = true;
-                break;
+                if (await e.ExisteAsync(sesion.EmpresaId, vinculo.EntidadId, cancelacion))
+                {
+                    existe = true;
+                    break;
+                }
             }
         }
 
         if (!permitido)
         {
             return Resultado.Fallo<ArchivoParaLeer>(ErroresDeCanal.PermisoDenegado());
+        }
+
+        if (!existe)
+        {
+            return Resultado.Fallo<ArchivoParaLeer>(ErroresCore.NoExiste("Archivo"));
         }
 
         var ruta = Path.Combine(opciones.Value.Ruta, sesion.EmpresaId.ToString("N"), id.ToString("N"));
@@ -259,6 +274,11 @@ public sealed class AdministrarArchivos(
         if (!await permisos.TieneAsync(declarada.PermisoDeLectura, cancelacion))
         {
             return Resultado.Fallo<IReadOnlyList<ArchivoDto>>(ErroresDeCanal.PermisoDenegado());
+        }
+
+        if (!await declarada.ExisteAsync(contexto.SesionRequerida.EmpresaId, entidadId.Value, cancelacion))
+        {
+            return Resultado.Fallo<IReadOnlyList<ArchivoDto>>(ErroresCore.NoExiste("Entidad"));
         }
 
         var filas = await sql.ListarAsync(

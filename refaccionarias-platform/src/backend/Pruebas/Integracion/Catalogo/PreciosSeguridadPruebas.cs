@@ -187,7 +187,9 @@ public sealed class PreciosSeguridadPruebas(MySqlDesechable mysql) : PruebaDeInt
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, aplicada.Estado);
         Assert.Equal("cat.precio.simulacion_obsoleta", aplicada.Codigo);
-        Assert.DoesNotContain("95", aplicada.Texto, StringComparison.Ordinal);
+        // El costo no sale. Se busca como número JSON («:95», «95.»): un «95» suelto puede estar en la correlación, que es hexadecimal y aleatoria.
+        Assert.DoesNotContain(":95", aplicada.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("95.", aplicada.Texto, StringComparison.Ordinal);
         Assert.Equal(2, await e.ContarAsync("cat_precio"));
         var nueva = await e.PublicarAsync(Masivo, admin, Cuerpo(lista, conceptos, true, valor: -20m));
         Assert.NotEqual(huella, nueva.Propiedad("huella"));

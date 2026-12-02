@@ -18,6 +18,16 @@ public interface IUsuarios
     Task<IReadOnlyDictionary<Guid, UsuarioResumen>> ObtenerAsync(IEnumerable<Guid> usuarioIds, CancellationToken cancelacion);
 }
 
+/// <summary>
+/// Datos de la empresa que otro módulo necesita sin leer las tablas de CORE (DEC-125 punto 6): hoy, si sus precios llevan impuesto, que se
+/// decide en la primera configuración.
+/// </summary>
+public interface IConfiguracionDeEmpresa
+{
+    /// <returns>Verdadero si la empresa captura sus precios con impuesto; falso si no; nulo si la empresa no existe.</returns>
+    Task<bool?> PreciosConImpuestoAsync(Guid empresaId, CancellationToken cancelacion);
+}
+
 /// <summary>Un renglón de la bitácora de una entidad, tal como lo ve el módulo dueño de la entidad.</summary>
 public sealed record RegistroDeHistorial(
     Guid Id,

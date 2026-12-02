@@ -110,6 +110,9 @@ public interface IAdmisionDeModulosPorDispositivo
 {
     /// <returns>Verdadero si el tipo de la PC admite el módulo; falso si no lo admite o la PC no se conoce.</returns>
     Task<bool> AdmiteAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion);
+
+    /// <summary>Los módulos que admite el tipo de la PC (<c>*</c> = todos); nulo si la PC no se conoce (DEC-125 punto 3).</summary>
+    Task<IReadOnlyList<string>?> ModulosAdmitidosAsync(Guid dispositivoId, CancellationToken cancelacion);
 }
 
 /// <summary>Dice si un permiso de administración exige una asignación con alcance de toda la empresa (DEC-099, punto 8).</summary>

@@ -241,6 +241,9 @@ public sealed class ConsultaDeDispositivos(IRepositorioDispositivos dispositivos
 
     public Task<bool> AdmiteAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion) => AdmiteModuloAsync(dispositivoId, modulo, cancelacion);
 
+    public async Task<IReadOnlyList<string>?> ModulosAdmitidosAsync(Guid dispositivoId, CancellationToken cancelacion) =>
+        await dispositivos.BuscarPorIdAsync(dispositivoId, cancelacion) is { } pc ? await dispositivos.ModulosDelTipoAsync(pc.Tipo, cancelacion) : null;
+
     public async Task<bool> AdmiteModuloAsync(Guid dispositivoId, string modulo, CancellationToken cancelacion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(modulo);
