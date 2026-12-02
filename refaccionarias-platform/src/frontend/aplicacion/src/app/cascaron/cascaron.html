@@ -82,6 +82,12 @@
       {{ aviso.texto }}
     </ui-aviso>
   }
+  @if (actualizacion.sinConexion()) {
+    <ui-aviso data-sin-conexion tono="advertencia" titulo="Sin conexión">
+      No se pudo abrir esta pantalla porque no hay conexión. Se vuelve a intentar sola cuando
+      regrese.
+    </ui-aviso>
+  }
   @if (actualizacion.hayVersionNueva()) {
     <ui-aviso data-version-nueva tono="advertencia" titulo="Hay una versión nueva de la aplicación">
       Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termina

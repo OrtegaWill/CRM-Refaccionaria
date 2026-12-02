@@ -67,6 +67,27 @@ describe('Versión nueva con la aplicación abierta (IT-035, H4)', () => {
     expect(f).toBeTruthy();
   });
 
+  it('H4: sin conexión, el fragmento perdido no es versión nueva: lo dice de la conexión y reintenta al volver', async () => {
+    const { f, el, router, navegar } = await montar(false);
+    const enLinea = vi.spyOn(window.navigator, 'onLine', 'get').mockReturnValue(false);
+    await navegar('/rota');
+    expect(TestBed.inject(ActualizacionServicio).hayVersionNueva()).toBe(false);
+    expect(aviso(el)).toBeNull();
+    const sin = el.querySelector('[data-sin-conexion]') as HTMLElement;
+    expect(sin.textContent).toContain('Sin conexión');
+    expect(sin.textContent).toContain('vuelve a intentar');
+    expect(sin.textContent).not.toContain('versión nueva');
+    // Vuelve la red: reintenta la misma dirección; si ahora falla con red, sí es versión nueva.
+    enLinea.mockReturnValue(true);
+    window.dispatchEvent(new Event('online'));
+    await tick(30);
+    f.detectChanges();
+    expect(el.querySelector('[data-sin-conexion]')).toBeNull();
+    expect(TestBed.inject(ActualizacionServicio).hayVersionNueva()).toBe(true);
+    expect(router.url).toBe('/');
+    enLinea.mockRestore();
+  });
+
   it('H4: otro error de navegación no anuncia una versión nueva', async () => {
     const { el, navegar } = await montar(false);
     await navegar('/defectuosa');
