@@ -48,12 +48,12 @@ public sealed record EstadoDeRespaldoDto(DateTimeOffset? UltimoRespaldoEn, strin
 
 /// <summary>
 /// Estado del respaldo (SPEC-CORE-002 §5.1 y §8): el semáforo está en rojo si el último respaldo falló, si nunca hubo uno o si tiene más de
-/// 24 horas. Lo calcula el servidor; la interfaz no lo recalcula.
+/// 26 horas (DEC-121, SC-012). Lo calcula el servidor; la interfaz no lo recalcula.
 /// </summary>
 public sealed class ConsultarEstadoDeRespaldo(ComandosSql sql, IReloj reloj, IMedidorDeDisco disco, IOptions<OpcionesDeArchivos> archivos)
 {
     public const string Tarea = "respaldo";
-    public static readonly TimeSpan Antiguedad = TimeSpan.FromHours(24);
+    public static readonly TimeSpan Antiguedad = TimeSpan.FromHours(26);
 
     public async Task<EstadoDeRespaldoDto> EjecutarAsync(CancellationToken cancelacion)
     {

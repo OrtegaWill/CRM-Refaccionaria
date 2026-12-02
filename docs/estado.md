@@ -15,7 +15,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-023 TER-001 y CAT-001 en el servidor (encadenada sobre IT-021) | programador-1 | `iter/IT-023-ter-cat-servidor` | `/root/wt/IT-023` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
+| IT-026 Restricción por tipo de PC y pendientes del servidor | programador-1 | `iter/IT-026-tipo-de-pc` | `/root/wt/IT-026` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-024 TER-001 y CAT-001 en la interfaz | programador-2 | `iter/IT-024-ter-cat-ui` | `/root/wt/IT-024` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-01 |
 | IT-025 Respaldo programado y restauración | programador-2 | `iter/IT-025-respaldo` | `/root/wt/IT-025` | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | 2026-12-01 |
 
@@ -45,6 +45,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-018 SYN-001a en el servidor | programador-1 | Integrada (pull request 20); el servidor arranca en producción con PCs reales | 2026-12-01 |
 | IT-021 SPEC-CORE-002 en el servidor y bandeja de salida | programador-1 | Integrada (pull request 23) | 2026-12-01 |
 | IT-022 Instalador del servidor de sucursal | programador-2 | Integrada (pull request 22); Linux y Windows | 2026-12-01 |
+| IT-023 TER-001 y CAT-001 en el servidor | programador-1 | Integrada (pull request 25), tras 2 ciclos de revisión | 2026-12-02 |
 
 ## Cola
 
@@ -59,9 +60,8 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
 | 4k | **Skills de los agentes** (DEC-118). Hechas: `pruebas-y-ci`, `revision-acotada`, `CLAUDE.md` y `reglas-refaccionaria` más cortas. Faltan: `modulo-backend`, `pantalla-frontend` y actualizar `catalogo-partes` y `cfdi-40` | IT-023 e IT-024 integradas | — | Lo hace el coordinador |
-| 4l | **Preparar SPEC-INV-001, INV-002 y AUT-001** para la aprobación de Ortega: contrato detallado y una sola tanda de preguntas. En curso, con dos agentes de documentación | CAT-001 | — | Aprobación de Ortega |
+| 4l | **Preparar SPEC-INV-001, INV-002 y AUT-001** para la aprobación de Ortega: contrato detallado y una sola tanda de preguntas. Contratos listos (DEC-122 y DEC-123); preguntas enviadas | CAT-001 | — | Aprobación de Ortega |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-023 integrada; 4l aprobada | — | Confirmación de Ortega |
-| 4n | **Formato de Guid a prueba de errores** (L18 y L21): el contexto de datos falla al construirse si la conexión no trae `GuidFormat=Binary16`, en lugar de fijar otro formato para todo el proceso | IT-023 | — | Primera iteración del servidor que siga |
 | 4e | **Modo emergencia** (DEC-093, SC-009): ADR-015, que acepta Ortega; definir la entrega; especificación propia; ajustes a SPEC-SYN-001 | ADR-015 | — | Diseño; depende del central (V1) y de la sincronización |
 | 4c | **Cascarón, segunda parte** (DEC-088 a; la reautenticación la entrega IT-013). **Lo primero, antes de que el POS maneje dinero:** la terminal revocada (403) no descarta lo capturado: la pantalla queda bloqueada con el aviso de terminal no autorizada (DEC-090). Y la carrera de cierre (la sesión revive si se cierra con la reautenticación en vuelo; viene de `desbloquear`). Retirar el bloqueo por inactividad y su servicio; el bloqueo manual se queda (DEC-092). Le quedan además los menores del revisor de IT-013: la carrera de cierre con la reautenticación en vuelo, el vencimiento inmediato sin cabecera `Date`, las pruebas de M23, M24 y M27, y la bandera de cambio de contraseña. Por planear después de IT-012: al vencer la sesión, reautenticación sin perder lo capturado; mostrar intentos restantes al desbloquear; menú real con `GET /core/sesiones/permisos` (IT-011); servir la aplicación desde el servidor de sucursal; **pantalla de cambio de contraseña obligatorio** cuando el servidor marque `debeCambiarContrasena` (DEC-085, 1; hoy la marca se recibe y no se usa), que depende de la ruta de cambio de contraseña de 4p; nota en el LEEME de que `ng serve` escucha en `localhost` y no en `127.0.0.1` | SPEC-CORE-001, paso 7 | US-CORE-003 | Política de acceso |
 | 4w | **Integración continua en Windows** (NFR-COM-02, DEC-085): compilar y probar el servidor en un ejecutor Windows y verificar la zona horaria IANA con `InvariantGlobalization` | — | — | Cualquiera sin `.github/` en común |

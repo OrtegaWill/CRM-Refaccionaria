@@ -1,6 +1,8 @@
 using System.Globalization;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Core.Aplicacion;
+using Plataforma.Core.Aplicacion.Transversales;
+using Plataforma.Core.Contratos;
 using Plataforma.Sincronizacion.Aplicacion;
 
 namespace Plataforma.Anfitrion.Sucursal.Comandos;
@@ -16,6 +18,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <item><c>primera-configuracion --organizacion &lt;n&gt; --empresa &lt;razón social&gt; --rfc &lt;r&gt; --sucursal-codigo &lt;c&gt; --sucursal-nombre &lt;n&gt; --zona &lt;IANA&gt;
 /// --admin-nombre-acceso &lt;u&gt; --admin-nombre &lt;n&gt; [--moneda &lt;ISO&gt;] [--precios-con-impuesto &lt;true|false&gt;]</c>: crea la organización, la empresa, la sucursal y
 /// el primer administrador, sin repetir lo que ya existe; muestra la contraseña temporal una sola vez, en la consola.</item>
+/// <item><c>registrar-respaldo --resultado correcto|fallido --inicio &lt;ISO 8601&gt; --fin &lt;ISO 8601&gt; [--detalle &lt;texto&gt;]</c>: guarda la ejecución de la tarea <c>respaldo</c>
+/// que corrió el guion de respaldo fuera del servidor (SPEC-CORE-002 §8, DEC-121); no abre HTTP.</item>
 /// </list>
 /// Códigos de salida: 0 correcto; 1 la regla lo rechazó; 2 uso incorrecto; 3 pide confirmación (<c>--confirmar</c>); 4 ya estaba configurado (no se cambió nada).
 /// </summary>
@@ -25,6 +29,7 @@ public static class ComandosDelServidor
     public const string DesbloquearUsuario = "desbloquear-usuario";
     public const string Migrar = "migrar";
     public const string PrimeraConfiguracion = "primera-configuracion";
+    public const string RegistrarRespaldo = "registrar-respaldo";
 
     public const int Correcto = 0;
     public const int Rechazado = 1;
@@ -38,7 +43,7 @@ public static class ComandosDelServidor
     public static bool EsComando(string[] args)
     {
         ArgumentNullException.ThrowIfNull(args);
-        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion;
+        return args.Length > 0 && args[0] is PrimeraPc or DesbloquearUsuario or Migrar or PrimeraConfiguracion or RegistrarRespaldo;
     }
 
     /// <param name="args">El comando y sus opciones.</param>
@@ -54,7 +59,7 @@ public static class ComandosDelServidor
         ArgumentNullException.ThrowIfNull(errores);
         if (!EsComando(args))
         {
-            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ".");
+            await errores.WriteLineAsync("Comando desconocido. Comandos: " + PrimeraPc + ", " + DesbloquearUsuario + ", " + Migrar + ", " + PrimeraConfiguracion + ", " + RegistrarRespaldo + ".");
             return UsoIncorrecto;
         }
 
@@ -67,6 +72,7 @@ public static class ComandosDelServidor
                 PrimeraPc => ValidarPrimeraPc(opciones),
                 Migrar => Desconocidas(opciones, []),
                 PrimeraConfiguracion => ValidarPrimeraConfiguracion(opciones),
+                RegistrarRespaldo => ValidarRespaldo(opciones),
                 _ => ValidarDesbloqueo(opciones),
             };
         }
@@ -113,6 +119,8 @@ public static class ComandosDelServidor
                 registro.LogInformation("Comando {Comando}: migraciones al día", Migrar);
                 await salida.WriteLineAsync("Migraciones al día.");
                 return Correcto;
+            case RegistrarRespaldo:
+                return await EjecutarRespaldoAsync(alcance.ServiceProvider, opciones, salida, registro, cancelacion);
             case PrimeraConfiguracion:
                 return await EjecutarPrimeraConfiguracionAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
             case PrimeraPc:
@@ -120,6 +128,43 @@ public static class ComandosDelServidor
             default:
                 return await EjecutarDesbloqueoAsync(alcance.ServiceProvider, opciones, salida, errores, registro, cancelacion);
         }
+    }
+
+    private static async Task<int> EjecutarRespaldoAsync(
+        IServiceProvider servicios, Dictionary<string, string?> opciones, TextWriter salida, ILogger registro, CancellationToken cancelacion)
+    {
+        var correcta = opciones["--resultado"] == "correcto";
+        var inicio = FechaIso(opciones["--inicio"])!.Value;
+        var fin = FechaIso(opciones["--fin"])!.Value;
+        await servicios.GetRequiredService<ITareasProgramadas>().RegistrarAsync(
+            ConsultarEstadoDeRespaldo.Tarea, correcta, opciones.GetValueOrDefault("--detalle"), inicio, fin, cancelacion);
+        registro.LogInformation("Comando {Comando}: respaldo {Resultado} registrado", RegistrarRespaldo, opciones["--resultado"]);
+        await salida.WriteLineAsync("Respaldo registrado: " + opciones["--resultado"] + ".");
+        return Correcto;
+    }
+
+    private static DateTimeOffset? FechaIso(string? texto) =>
+        DateTimeOffset.TryParse(texto, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind | DateTimeStyles.AssumeUniversal, out var fecha) ? fecha : null;
+
+    private static string? ValidarRespaldo(Dictionary<string, string?> opciones)
+    {
+        var error = Falta(opciones, "--resultado") ?? Falta(opciones, "--inicio") ?? Falta(opciones, "--fin") ?? Desconocidas(opciones, ["--resultado", "--inicio", "--fin", "--detalle"]);
+        if (error is not null)
+        {
+            return error;
+        }
+
+        if (opciones["--resultado"] is not ("correcto" or "fallido"))
+        {
+            return "--resultado debe ser correcto o fallido.";
+        }
+
+        if (FechaIso(opciones["--inicio"]) is not { } inicio || FechaIso(opciones["--fin"]) is not { } fin)
+        {
+            return "--inicio y --fin deben ser fechas ISO 8601.";
+        }
+
+        return fin < inicio ? "--fin no puede ser anterior a --inicio." : null;
     }
 
     private static async Task<int> EjecutarPrimeraConfiguracionAsync(
@@ -257,6 +302,7 @@ public static class ComandosDelServidor
     {
         PrimeraPc => "Uso: codigo-primera-pc --nombre <nombre> --tipo <caja|mostrador|almacen|administracion|taller> [--sucursal <código>] [--confirmar]",
         Migrar => "Uso: migrar",
+        RegistrarRespaldo => "Uso: registrar-respaldo --resultado <correcto|fallido> --inicio <ISO 8601> --fin <ISO 8601> [--detalle <texto>]",
         PrimeraConfiguracion =>
             "Uso: primera-configuracion --organizacion <n> --empresa <razón social> --rfc <r> --sucursal-codigo <c> --sucursal-nombre <n> --zona <IANA> "
             + "--admin-nombre-acceso <u> --admin-nombre <n> [--moneda <ISO>] [--precios-con-impuesto <true|false>]",

@@ -1,0 +1,46 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Catalogo.Aplicacion;
+using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido.Modulos;
+
+namespace Plataforma.Catalogo.Api;
+
+/// <summary>Entrada del módulo CAT para el anfitrión (SPEC-CAT-001; IT-023). El acceso a datos es SQL directo sobre la operación, como los servicios transversales de CORE.</summary>
+public sealed class CatalogoModulo : IModulo
+{
+    public ModuloDeclaracion Declaracion => DeclaracionCatalogo.Declaracion;
+
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<ActorDeProceso>();
+        servicios.AddScoped<PermisosDelActor>();
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<AdministrarClasificaciones>();
+        servicios.AddScoped<AdministrarConceptos>();
+        servicios.AddScoped<ConsultarConceptos>();
+        servicios.AddScoped<AdministrarListas>();
+        servicios.AddScoped<AdministrarPrecios>();
+        servicios.AddScoped<AdministrarMargenes>();
+        servicios.AddScoped<AdministrarEquivalencias>();
+        servicios.AddScoped<ImportarConceptos>();
+        servicios.AddScoped<ConsultarImportaciones>();
+        servicios.AddHostedService<ProcesadorDeImportaciones>();
+
+        // Contratos en proceso para VEN, TAL, INV y TER (SPEC-CAT-001 §11).
+        servicios.AddScoped<IConceptos, ConceptosEnProceso>();
+        servicios.AddScoped<PreciosEnProceso>();
+        servicios.AddScoped<IPrecios>(p => p.GetRequiredService<PreciosEnProceso>());
+        servicios.AddScoped<IListasPrecio>(p => p.GetRequiredService<PreciosEnProceso>());
+    }
+
+    public void MapearRutas(IEndpointRouteBuilder grupo)
+    {
+        RutasDeConceptos.Mapear(grupo);
+        RutasDeClasificaciones.Mapear(grupo);
+        RutasDePrecios.Mapear(grupo);
+        RutasDeImportaciones.Mapear(grupo);
+    }
+}
