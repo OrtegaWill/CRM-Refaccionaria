@@ -289,3 +289,16 @@ Pantallas de SPEC-TER-001 y SPEC-CAT-001 (§5.1, con DEC-115 y DEC-116), detrás
 - Pantallas: `aplicacion/src/app/terceros/` (terceros, ficha con pestañas, unidades), `catalogo/` (conceptos, clasificaciones, listas, precios, cambio masivo, importación) y `ter-cat/` (rutas, permisos, marco de subsecciones).
 - Cambio masivo e importación: la simulación previa es obligatoria; «Aplicar» solo se habilita tras simular los mismos datos.
 - Producción (IT-024): `pcConParDeClaves` y `core002` encendidas; desarrollo: `core002` encendida y `pcConParDeClaves` apagada.
+
+## Cierre de TER y CAT en la interfaz (IT-029; DEC-125)
+
+Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantallas. Mismo contrato que IT-028 (servidor); la bandera sigue siendo `terCat`.
+
+- **C1:** `terceros/clasificaciones-ter.ts`, en `/clientes/clasificaciones`: clasificaciones de clientes (`ter.tercero.editar`) y tipos de unidad (`ter.unidad.administrar`). El formulario de unidad sin tipos lleva ahí (`?vista=tipos`).
+- **C2:** el mensaje del 428 y el diálogo dicen que, tras esperar a otra persona, se vuelve a guardar con los mismos datos; la repetición viaja sin `autorizacionId` y el servidor usa la autorización aprobada.
+- **C3:** la tabla de precios muestra código y nombre del producto. El precio solo trae `conceptoId`: se pide cada concepto una vez (de seis en seis). Si el servidor agrega `concepto` al precio, se usa sin pedir nada.
+- **C4:** `GET /core/sesiones/permisos` trae `modulosDeLaPc` (`SesionServicio.modulosDeLaPc`; sin el dato, todos). El menú, la paleta y `guardiaDeSeccion` lo siguen; por la dirección, `/modulo-no-admitido` dice que **esta PC** no abre el módulo. El 403 `syn.dispositivo.modulo_no_admitido` tiene su mensaje. Una lista con error ya no pinta «todavía no hay datos».
+- **C5:** importación con «Descargar plantilla» (`GET /cat/importaciones/plantilla`), columnas explicadas y solo `.csv` (cómo guardarlo desde Excel).
+- **C6:** `catalogo/impuestos.ts` y asignación en el formulario del concepto; `catalogo/margenes.ts` (solo con `cat.costo.consultar`: sin él no se ofrece, no se pide ni se envía); imágenes (`cat_concepto`) y equivalencias en paneles del concepto; documentos del tercero (`ter_tercero`, solo con `ter.tercero.editar`) en su ficha. Archivos: `archivos/archivos-de-entidad.ts`.
+- Lista nueva: propone «precios con impuesto» de la empresa si quien abre puede leerlo (`core.sucursal.administrar`); si no, no manda el campo y la empresa decide. Cambiarlo en una lista con precios pide confirmar.
+- Menores: el respaldo se consulta al terminar el primer cambio de contraseña; la autorización se dice en palabras (`administracion/compartido/acciones.ts`); el historial del concepto muestra nombres; al cerrar sesión la dirección vuelve al inicio; el rótulo del menú se parte con guion.
