@@ -38,7 +38,7 @@ CORE, TER, CAT. Opcionales: INV, FIN. Detalle y consecuencias de deshabilitar en
 
 ## 7. Eventos
 
-Publica `ven.cotizacion.*`, `ven.documento.confirmado|cancelado|pagado`, `ven.devolucion.registrada`, `ven.anticipo.*`.
+Publica `ven.cotizacion.*`, `ven.documento.confirmado|saldo_actualizado|pagado|cancelado`, `ven.devolucion.registrada`, `ven.anticipo.*`.
 
 ## 8. Configuración
 
