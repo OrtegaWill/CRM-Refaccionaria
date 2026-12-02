@@ -45,6 +45,20 @@ describe('Idempotencia en el cliente (IT-020, criterio 4; SPEC-CORE-002 §6.3, r
     expect(usadas[4]).not.toBe(usadas[3]);
   });
 
+  it('409 en_proceso: el envío original sigue corriendo; la clave se conserva (no es definitivo)', async () => {
+    const intento = new IntentoLogico();
+    const cuerpo = { a: 1 };
+    const r = await intento.ejecutar(cuerpo, async () => ({
+      ok: false,
+      error: { clase: 'conflicto', codigo: 'core.idempotencia.en_proceso' },
+    }));
+    expect(r.ok).toBe(false);
+    expect(intento.vigente).not.toBeNull();
+    const k = intento.vigente;
+    await intento.ejecutar(cuerpo, async (clave) => ({ ok: clave === k }));
+    expect(intento.vigente).toBeNull();
+  });
+
   it('422 cuerpo_distinto: descarta la clave y reenvía una sola vez con otra', async () => {
     const i = new IntentoLogico();
     const usadas: string[] = [];

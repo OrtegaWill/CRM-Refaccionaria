@@ -277,6 +277,44 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`);
   });
 
+  it('respuesta perdida, reintento 403, permiso restituido y reintento 2xx: el mismo envío, el servidor termina en 7', async () => {
+    const { m, clave } = await respuestaPerdida();
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q2 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    // El 403 del reintento sale del canal antes de mirar la clave: no dice nada del envío original.
+    q2.flush({ codigo: 'core.permiso.denegado' }, { status: 403, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+    expect((m.el.querySelector('[data-cerrar]') as HTMLButtonElement).disabled).toBe(true);
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    const q3 = m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`);
+    expect(q3.request.body).toEqual({ lineas: [{ conceptoId: 'c-1', cantidad: 7 }], version: 3 });
+    expect(q3.request.headers.get('Idempotency-Key')).toBe(clave);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(clave);
+    q3.flush({ ...base, version: 4 });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(URL)
+      .flush({ ...base, version: 4, lineas: [{ ...L1, cantidadContada: 7 }, L2] });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).toBeNull();
+    m.ctl.expectNone(`${INV}/conteos/ct-1/capturar`);
+  });
+
+  it('respuesta perdida y el reintento recibe 409 en_proceso: el original sigue corriendo; sigue por confirmar', async () => {
+    const { m } = await respuestaPerdida();
+    boton(m.el, 'Reintentar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos/ct-1/capturar`)
+      .flush({ codigo: 'core.idempotencia.en_proceso' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+  });
+
   it('respuesta perdida, caso B: la persona escanea otra pieza; no sale nada nuevo hasta confirmar y el servidor termina en 8', async () => {
     const { m, clave } = await respuestaPerdida();
     await capturar(m, 'COD-001'); // una pieza más, como pendiente nuevo y aparte

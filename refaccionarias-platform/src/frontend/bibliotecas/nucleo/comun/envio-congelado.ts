@@ -1,17 +1,20 @@
 import { signal } from '@angular/core';
-import { claveNueva } from '../idempotencia/idempotencia';
+import { CODIGO_EN_PROCESO, claveNueva } from '../idempotencia/idempotencia';
 
 /**
- * Envío sin respuesta (IT-030, revisión): cuando una escritura que mueve inventario no recibe respuesta (red caída, tiempo
- * agotado, 502, 503, 504), NO se sabe si el servidor la aplicó. Repetirla con otra clave, o recalculada, podría contarla
- * dos veces. Por eso el envío se **congela** con su cuerpo, su versión y su clave exactos, hasta tener una respuesta
- * definitiva:
- * - Sin respuesta: queda «por confirmar»; lo único que sale después es ESE MISMO envío con la MISMA clave. Nada lo
- *   recalcula ni lo edita, y no sale ningún envío nuevo mientras tanto.
- * - 2xx (también la respuesta guardada que devuelve el servidor para la misma clave): ya se aplicó; se descarta.
- * - Cualquier otra respuesta (409, 422, 403…): NO se aplicó; se descarta y quien lo envió recupera sus `datos`.
+ * Envío sin respuesta (IT-030, revisión): cuando una escritura que mueve inventario no recibe una respuesta que diga si se
+ * aplicó, NO se sabe si el servidor la aplicó. Repetirla con otra clave, o recalculada, podría contarla dos veces. Por eso
+ * el envío se **congela** con su cuerpo, su versión y su clave exactos, hasta tener una respuesta definitiva:
+ * - **Por confirmar** (no dice nada del envío original): red caída, tiempo agotado, 408, 429, cualquier 5xx (502, 503,
+ *   504…) y el 409 `core.idempotencia.en_proceso` (el envío original SIGUE CORRIENDO con esa clave). Además, en un
+ *   **reintento**, el 401 (`sesion` y `credenciales`) y el 403 (`permiso`): salen del canal antes de mirar la clave. En el
+ *   primer envío esos mismos 401 y 403 sí son definitivos: es la respuesta directa a lo que se mandó.
+ * - **Aplicado**: 2xx, también la respuesta guardada que devuelve el servidor para la misma clave.
+ * - **No aplicado** (definitivo, llegan después de mirar la clave): 404, 409 (salvo `en_proceso`), 422 y 428. Quien lo
+ *   envió recupera sus `datos`.
+ * Mientras hay uno por confirmar, lo único que sale es ESE MISMO envío con la MISMA clave; nada lo recalcula ni lo edita.
  * El servidor responde con lo guardado a la misma clave y el mismo cuerpo aunque la versión del documento ya haya
- * cambiado (`IdempotenciaMiddleware`: busca la clave antes de ejecutar nada), y una respuesta 5xx revierte la operación.
+ * cambiado (`IdempotenciaMiddleware` busca la clave antes de ejecutar nada), y una respuesta 5xx revierte la operación.
  */
 
 export interface ResultadoEnviable {
@@ -28,11 +31,18 @@ export interface EnvioResuelto<D, R> {
   readonly datos: D;
 }
 
-/** Las clases de error que no dicen si el servidor aplicó la escritura. */
+/** Las clases de error que no dicen si el servidor aplicó la escritura: red, tiempo, 408, 429 y 5xx. */
 const SIN_RESPUESTA = new Set(['sin-red', 'servidor']);
+/** 401 y 403: salen del canal antes de mirar la clave; en un reintento no dicen nada del envío original. */
+const ANTES_DE_LA_CLAVE = new Set(['sesion', 'credenciales', 'permiso']);
 
-export const esSinRespuesta = (r: ResultadoEnviable): boolean =>
-  !r.ok && SIN_RESPUESTA.has(r.error?.clase ?? '');
+/** ¿La respuesta deja sin saber si el envío original se aplicó? Un reintento es más estricto que el primer envío. */
+export function esSinRespuesta(r: ResultadoEnviable, reintento = false): boolean {
+  if (r.ok) return false;
+  const clase = r.error?.clase ?? '';
+  if (SIN_RESPUESTA.has(clase) || r.error?.codigo === CODIGO_EN_PROCESO) return true;
+  return reintento && ANTES_DE_LA_CLAVE.has(clase);
+}
 
 export class EnvioCongelado<D, R extends ResultadoEnviable> {
   private llamada: ((clave: string) => Promise<R>) | null = null;
@@ -54,13 +64,13 @@ export class EnvioCongelado<D, R extends ResultadoEnviable> {
     this.llamada = llamada;
     this.clave = claveNueva();
     this.congelados = datos;
-    return this.resolver(await llamada(this.clave));
+    return this.resolver(await llamada(this.clave), false);
   }
 
   /** Repite el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. */
   async reintentar(): Promise<EnvioResuelto<D, R> | null> {
     if (!this.llamada || this.clave === null) return null;
-    return this.resolver(await this.llamada(this.clave));
+    return this.resolver(await this.llamada(this.clave), true);
   }
 
   /** La sesión terminó o la pantalla se limpió: el envío no pasa a la siguiente persona. */
@@ -71,9 +81,9 @@ export class EnvioCongelado<D, R extends ResultadoEnviable> {
     this._porConfirmar.set(false);
   }
 
-  private resolver(r: R): EnvioResuelto<D, R> {
+  private resolver(r: R, reintento: boolean): EnvioResuelto<D, R> {
     const datos = this.congelados as D;
-    if (esSinRespuesta(r)) {
+    if (esSinRespuesta(r, reintento)) {
       this._porConfirmar.set(true);
       return { destino: 'por-confirmar', resultado: r, datos };
     }
