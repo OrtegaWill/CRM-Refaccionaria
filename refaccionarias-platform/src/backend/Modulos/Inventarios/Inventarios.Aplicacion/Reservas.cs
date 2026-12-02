@@ -1,0 +1,346 @@
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
+using Plataforma.Inventarios.Dominio;
+
+namespace Plataforma.Inventarios.Aplicacion;
+
+/// <summary>
+/// Reservas por línea de documento (BR-INV-004, BR-INV-010, BR-INV-012; SPEC-INV-001 §5.1). Una reserva no es una salida: solo mueve <c>reservado</c>. El saldo se
+/// bloquea antes que la fila de la reserva, en todas las operaciones. Se llama dentro de la transacción de quien la usa.
+/// </summary>
+public sealed class Reservas(
+    IContextoOperacion contexto, ComandosSql sql, IConexionOperacion operacion, IReloj reloj, IGeneradorIdentificador identificadores, LibroDeMovimientos libro, RegistroDeCambios registro) : IReservas
+{
+    private sealed record Fila(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, decimal Consumida, string Estado, int Version, string OrigenTipo, Guid OrigenId, Guid LineaId);
+
+    private const string Seleccion =
+        "SELECT id, concepto_id, almacen_id, cantidad, cantidad_consumida, estado, version, origen_tipo, origen_id, origen_linea_id FROM inv_reserva ";
+
+    private static Fila Mapa(System.Data.Common.DbDataReader l) =>
+        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetDecimal(4), l.GetString(5), l.GetInt32(6), l.GetString(7), l.GetGuid(8), l.GetGuid(9));
+
+    private Task<Fila?> PorOrigenAsync(Actor actor, OrigenDocumento o, bool bloquear, CancellationToken ct) =>
+        sql.PrimeroAsync(
+            Seleccion + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND origen_linea_id = @ol" + (bloquear ? " FOR UPDATE" : string.Empty),
+            Mapa, ct, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", o.Tipo), ("@oi", o.DocumentoId), ("@ol", o.LineaId));
+
+    public async Task<Resultado<ResultadoReserva>> ReservarAsync(
+        OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, DateTimeOffset? vigenteHasta, bool admiteParcial, CancellationToken cancelacion)
+    {
+        MovimientosPorDocumento.ExigirTransaccion(operacion);
+        var actor = Actor.De(contexto.SesionRequerida);
+        var errores = new List<DetalleError>();
+        ValidacionDeMovimientos.Origen("origen", origen, errores);
+        var objetivo = Validacion.CantidadPositiva("cantidad", cantidad, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatosInvalidos(errores));
+        }
+
+        var unidad = libro.Nueva(actor);
+        var bloqueo = await unidad.BloquearAsync([(conceptoId, almacenId)], false, cancelacion);
+        if (!bloqueo.EsCorrecto)
+        {
+            return Resultado.Fallo<ResultadoReserva>(bloqueo.Error!);
+        }
+
+        if (unidad.EsNoVendible(almacenId))
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.AlmacenNoVendible());
+        }
+
+        var saldo = unidad.Saldo(conceptoId, almacenId);
+        var fila = await PorOrigenAsync(actor, origen, true, cancelacion);
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        var vigencia = vigenteHasta is { } v ? Utiles.Truncar(v) : (DateTimeOffset?)null;
+
+        if (fila is null)
+        {
+            var toma = Tomar(objetivo, saldo.Disponible, admiteParcial);
+            if (toma.Error is not null)
+            {
+                return Resultado.Fallo<ResultadoReserva>(toma.Error);
+            }
+
+            if (toma.Cantidad <= 0)
+            {
+                return Resultado.Correcto(new ResultadoReserva(Guid.Empty, 0m, objetivo, "sinReserva"));
+            }
+
+            var id = identificadores.Nuevo();
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO inv_reserva (id, empresa_id, sucursal_id, concepto_id, almacen_id, cantidad, cantidad_consumida, vigente_hasta, estado, origen_tipo, origen_id, origen_linea_id, "
+                + Utiles.ColumnasDeCreacion + ", version) VALUES (@id, @e, @s, @c, @a, @q, 0, @vig, 'activa', @ot, @oi, @ol, " + Utiles.ValoresDeCreacion + ", 1)",
+                cancelacion,
+                Utiles.Origen(actor, ahora).Con(
+                    ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@c", conceptoId), ("@a", almacenId), ("@q", toma.Cantidad), ("@vig", vigencia),
+                    ("@ot", origen.Tipo), ("@oi", origen.DocumentoId), ("@ol", origen.LineaId)));
+            saldo.Reservado += toma.Cantidad;
+            saldo.Sucio = true;
+            await unidad.GuardarAsync(cancelacion);
+            await PublicarAsync(actor, EventosDeInventarios.ReservaCreada, id, conceptoId, almacenId, toma.Cantidad, 0m, EstadosDeReserva.Activa, origen, cancelacion);
+            return Resultado.Correcto(new ResultadoReserva(id, toma.Cantidad, objetivo - toma.Cantidad, EstadosDeReserva.Activa));
+        }
+
+        if (fila.ConceptoId != conceptoId || fila.AlmacenId != almacenId)
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.OrigenConDatosDistintos());
+        }
+
+        if (fila.Estado == EstadosDeReserva.Consumida)
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.ReservaTransicion());
+        }
+
+        if (objetivo < fila.Consumida)
+        {
+            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido("cantidad", "No puede ser menor que lo que ya se consumió."));
+        }
+
+        decimal nuevaCantidad;
+        string estado = EstadosDeReserva.Activa;
+        var reactivada = false;
+        if (fila.Estado == EstadosDeReserva.Activa)
+        {
+            var delta = objetivo - fila.Cantidad;
+            var toma = delta > 0 ? Tomar(delta, saldo.Disponible, admiteParcial) : (Cantidad: delta, Error: (ErrorRegla?)null);
+            if (toma.Error is not null)
+            {
+                return Resultado.Fallo<ResultadoReserva>(toma.Error);
+            }
+
+            nuevaCantidad = fila.Cantidad + toma.Cantidad;
+            saldo.Reservado += toma.Cantidad;
+            if (nuevaCantidad == fila.Consumida)
+            {
+                estado = EstadosDeReserva.Consumida;
+            }
+        }
+        else
+        {
+            var necesito = objetivo - fila.Consumida;
+            if (necesito <= 0)
+            {
+                return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido("cantidad", "Debe ser mayor que lo que ya se consumió para reactivar la reserva."));
+            }
+
+            var toma = Tomar(necesito, saldo.Disponible, admiteParcial);
+            if (toma.Error is not null)
+            {
+                return Resultado.Fallo<ResultadoReserva>(toma.Error);
+            }
+
+            if (toma.Cantidad <= 0)
+            {
+                return Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, EstadosDeReserva.Liberada));
+            }
+
+            nuevaCantidad = fila.Consumida + toma.Cantidad;
+            saldo.Reservado += toma.Cantidad;
+            reactivada = true;
+        }
+
+        saldo.Sucio = true;
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_reserva SET cantidad = @q, estado = @est, liberada_motivo = CASE WHEN @est = 'activa' THEN NULL ELSE liberada_motivo END, vigente_hasta = COALESCE(@vig, vigente_hasta), "
+            + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            cancelacion, Utiles.Origen(actor, ahora).Con(("@q", nuevaCantidad), ("@est", estado), ("@vig", vigencia), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        await unidad.GuardarAsync(cancelacion);
+        if (reactivada)
+        {
+            await PublicarAsync(actor, EventosDeInventarios.ReservaCreada, fila.Id, conceptoId, almacenId, nuevaCantidad, fila.Consumida, estado, origen, cancelacion);
+        }
+
+        return Resultado.Correcto(new ResultadoReserva(fila.Id, nuevaCantidad, objetivo - nuevaCantidad, estado));
+    }
+
+    /// <summary>Lo que se puede reservar de <paramref name="necesito"/>: todo, o el disponible si admite parcial; sin parcial y sin disponible, <c>BR-INV-004</c>.</summary>
+    private static (decimal Cantidad, ErrorRegla? Error) Tomar(decimal necesito, decimal disponible, bool admiteParcial)
+    {
+        if (necesito <= disponible)
+        {
+            return (necesito, null);
+        }
+
+        return admiteParcial ? (Math.Max(Math.Min(necesito, disponible), 0m), null) : (0m, ErroresInventarios.ReservaSinDisponible(disponible));
+    }
+
+    public async Task<Resultado<ResultadoMovimiento>> ConsumirReservaAsync(
+        OrigenDocumento origenReserva, OrigenDocumento origenMovimiento, string tipo, decimal cantidad, CancellationToken cancelacion)
+    {
+        MovimientosPorDocumento.ExigirTransaccion(operacion);
+        var actor = Actor.De(contexto.SesionRequerida);
+        var errores = new List<DetalleError>();
+        ValidacionDeMovimientos.Origen("origenReserva", origenReserva, errores);
+        ValidacionDeMovimientos.Origen("origenMovimiento", origenMovimiento, errores);
+        ValidacionDeMovimientos.Tipo("tipo", tipo, ValidacionDeMovimientos.TiposDeSalida, errores);
+        var q = Validacion.CantidadPositiva("cantidad", cantidad, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.DatosInvalidos(errores));
+        }
+
+        var sinBloqueo = await PorOrigenAsync(actor, origenReserva, false, cancelacion);
+        if (sinBloqueo is null)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.ReservaNoExiste());
+        }
+
+        var unidad = libro.Nueva(actor);
+        var bloqueo = await unidad.BloquearAsync([(sinBloqueo.ConceptoId, sinBloqueo.AlmacenId)], true, cancelacion);
+        if (!bloqueo.EsCorrecto)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(bloqueo.Error!);
+        }
+
+        // Repetir el consumo devuelve el movimiento que ya produjo y no vuelve a sumar lo consumido (BR-INV-009).
+        if (await unidad.BuscarRegistradoAsync(origenMovimiento, tipo, cancelacion) is { } ya)
+        {
+            return Resultado.Correcto(ya);
+        }
+
+        var fila = (await PorOrigenAsync(actor, origenReserva, true, cancelacion))!;
+        if (fila.Estado != EstadosDeReserva.Activa)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.ReservaTransicion());
+        }
+
+        if (q > fila.Cantidad - fila.Consumida)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.ReservaExcedePendiente());
+        }
+
+        var aplicado = await unidad.AplicarAsync(
+            new SolicitudDeMovimiento
+            {
+                Origen = origenMovimiento,
+                Tipo = tipo,
+                Sentido = -1,
+                ConceptoId = fila.ConceptoId,
+                AlmacenId = fila.AlmacenId,
+                Cantidad = q,
+                ValidaExistencia = true,
+                LiberaReservado = q,
+            },
+            cancelacion);
+        if (!aplicado.EsCorrecto)
+        {
+            return Resultado.Fallo<ResultadoMovimiento>(aplicado.Error!);
+        }
+
+        var consumida = fila.Consumida + q;
+        var estado = consumida >= fila.Cantidad ? EstadosDeReserva.Consumida : EstadosDeReserva.Activa;
+        _ = await sql.EjecutarAsync(
+            "UPDATE inv_reserva SET cantidad_consumida = @c, estado = @est, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@c", consumida), ("@est", estado), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+        await unidad.GuardarAsync(cancelacion);
+        if (estado == EstadosDeReserva.Consumida)
+        {
+            await PublicarAsync(actor, EventosDeInventarios.ReservaConsumida, fila.Id, fila.ConceptoId, fila.AlmacenId, fila.Cantidad, consumida, estado, origenReserva, cancelacion);
+        }
+
+        return Resultado.Correcto(aplicado.Valor.Resultado);
+    }
+
+    public async Task<Resultado<int>> LiberarReservaAsync(string origenTipo, Guid origenId, Guid? lineaId, string motivo, CancellationToken cancelacion)
+    {
+        MovimientosPorDocumento.ExigirTransaccion(operacion);
+        var actor = Actor.De(contexto.SesionRequerida);
+        var errores = new List<DetalleError>();
+        var texto = Validacion.Texto("motivo", motivo, 200, errores);
+        if (errores.Count > 0)
+        {
+            return Resultado.Fallo<int>(ErroresInventarios.ReservaMotivoRequerido());
+        }
+
+        var activas = await sql.ListarAsync(
+            Seleccion + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND (@ol IS NULL OR origen_linea_id = @ol) AND estado = 'activa'",
+            Mapa, cancelacion, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", origenTipo), ("@oi", origenId), ("@ol", lineaId));
+        return await LiberarAsync(actor, activas.Select(f => f.Id).ToList(), texto, null, cancelacion);
+    }
+
+    /// <summary>
+    /// Libera lo pendiente de las reservas activas dadas, con su saldo bloqueado antes que su fila. Devuelve cuántas liberó. Lo usan el contrato, la liberación manual
+    /// (con versión) y la tarea de reservas vencidas (BR-INV-012).
+    /// </summary>
+    internal async Task<Resultado<int>> LiberarAsync(Actor actor, IReadOnlyList<Guid> ids, string motivo, int? versionEsperada, CancellationToken cancelacion)
+    {
+        if (ids.Count == 0)
+        {
+            return Resultado.Correcto(0);
+        }
+
+        var filas = new List<Fila>();
+        foreach (var id in ids.Order(Comparer<Guid>.Create(Utiles.Comparar)))
+        {
+            if (await sql.PrimeroAsync(Seleccion + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", Mapa, cancelacion, ("@id", id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)) is { } f)
+            {
+                filas.Add(f);
+            }
+        }
+
+        var unidad = libro.Nueva(actor);
+        var bloqueo = await unidad.BloquearAsync(filas.Select(f => (f.ConceptoId, f.AlmacenId)), false, cancelacion);
+        if (!bloqueo.EsCorrecto)
+        {
+            return Resultado.Fallo<int>(bloqueo.Error!);
+        }
+
+        var liberadas = 0;
+        foreach (var inicial in filas)
+        {
+            var fila = (await sql.PrimeroAsync(Seleccion + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", Mapa, cancelacion, ("@id", inicial.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)))!;
+            if (versionEsperada is { } v && fila.Version != v)
+            {
+                return Resultado.Fallo<int>(ErroresInventarios.VersionObsoleta());
+            }
+
+            if (fila.Estado != EstadosDeReserva.Activa)
+            {
+                continue;
+            }
+
+            var pendiente = fila.Cantidad - fila.Consumida;
+            var saldo = unidad.Saldo(fila.ConceptoId, fila.AlmacenId);
+            saldo.Reservado -= pendiente;
+            saldo.Sucio = true;
+            _ = await sql.EjecutarAsync(
+                "UPDATE inv_reserva SET estado = 'liberada', liberada_motivo = @m, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+                cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@m", motivo), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            await PublicarAsync(
+                actor, EventosDeInventarios.ReservaLiberada, fila.Id, fila.ConceptoId, fila.AlmacenId, fila.Cantidad, fila.Consumida, EstadosDeReserva.Liberada,
+                new OrigenDocumento(fila.OrigenTipo, fila.OrigenId, fila.LineaId), cancelacion, motivo);
+            liberadas++;
+        }
+
+        await unidad.GuardarAsync(cancelacion);
+        return Resultado.Correcto(liberadas);
+    }
+
+    public async Task<ReservaConsultada?> ConsultarReservaAsync(OrigenDocumento origen, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(origen);
+        var f = await PorOrigenAsync(Actor.De(contexto.SesionRequerida), origen, false, cancelacion);
+        return f is null ? null : new ReservaConsultada(f.Id, f.Cantidad, f.Consumida, f.Cantidad - f.Consumida, f.Estado);
+    }
+
+    private Task PublicarAsync(
+        Actor actor, string evento, Guid id, Guid conceptoId, Guid almacenId, decimal cantidad, decimal consumida, string estado, OrigenDocumento origen, CancellationToken cancelacion, string? motivo = null) =>
+        registro.EventoAsync(
+            actor, evento,
+            new
+            {
+                reservaId = id,
+                conceptoId,
+                almacenId,
+                cantidad,
+                cantidadConsumida = consumida,
+                pendiente = cantidad - consumida,
+                estado,
+                motivo,
+                origen = new { tipo = origen.Tipo, documentoId = origen.DocumentoId, lineaId = origen.LineaId },
+            },
+            cancelacion);
+}
