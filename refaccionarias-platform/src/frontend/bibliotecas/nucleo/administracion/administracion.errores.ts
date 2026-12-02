@@ -50,7 +50,7 @@ export const MENSAJE_TRANSICION = 'Esta acción no es válida en el estado actua
 export const MENSAJE_REGLA_GENERICA =
   'No se pudo completar la operación porque no cumple una regla.';
 export const MENSAJE_REQUIERE_AUTORIZACION =
-  'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente.';
+  'Esta acción necesita la autorización de otra persona. La solicitud queda pendiente: cuando la autorice, vuelve a guardar con los mismos datos y la operación termina.';
 export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
 
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */

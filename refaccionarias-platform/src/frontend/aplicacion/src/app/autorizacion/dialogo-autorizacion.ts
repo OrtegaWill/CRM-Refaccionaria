@@ -68,6 +68,13 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
         </fieldset>
       }
 
+      @if (!terminada()) {
+        <p class="texto" data-ayuda-espera>
+          Si eliges «Esperar a otra persona», la solicitud queda en su bandeja. Cuando la autorice,
+          vuelve a guardar con los mismos datos y la operación termina.
+        </p>
+      }
+
       <div class="acciones">
         <button
           uiBoton

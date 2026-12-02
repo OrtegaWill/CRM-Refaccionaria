@@ -232,6 +232,14 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     ctl.expectNone(RUTA);
     // La decisión es `pendiente` (no `cancelada`): la persona recibe el aviso de que quedó pendiente.
     expect(avisos).toEqual([MENSAJE_SOLICITUD_PENDIENTE]);
+    expect(MENSAJE_SOLICITUD_PENDIENTE).toContain('vuelve a guardar con los mismos datos');
+  });
+
+  it('IT-029 C2: el diálogo dice qué hacer al esperar a otra persona', async () => {
+    const { d } = await montar(SOLICITUD);
+    expect(d.querySelector('[data-ayuda-espera]')?.textContent).toContain(
+      'vuelve a guardar con los mismos datos y la operación termina',
+    );
   });
 
   it('con la aprobación en vuelo, Cancelar está deshabilitado y Esc no cierra el diálogo', async () => {

@@ -101,7 +101,24 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
     const e = await r;
     expect(e.status).toBe(428);
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain('quedó pendiente');
+    expect(avisos[0]).toBe(
+      'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.',
+    );
+  });
+
+  it('IT-029 C2: tras esperar, repetir con los mismos datos viaja SIN autorizacionId y termina', async () => {
+    const { p, abiertas } = presentador([{ decision: 'pendiente' }]);
+    const { ctl, http } = montar(true, p);
+    const primero = firstValueFrom(http.post(RUTA, { precio: 10 })).catch((e) => e);
+    (await siguiente(ctl)).flush(SOLICITUD, R428);
+    expect((await primero).status).toBe(428);
+    // Otra persona la autorizó; la misma persona repite: el servidor usa esa autorización y no vuelve a pedir.
+    const repetido = firstValueFrom(http.post(RUTA, { precio: 10 }));
+    const q = await siguiente(ctl);
+    expect(q.request.body).toEqual({ precio: 10 });
+    q.flush({ ok: true });
+    expect(await repetido).toEqual({ ok: true });
+    expect(abiertas).toHaveLength(1);
   });
 
   it('cancelar: el 428 llega a quien llamó y no se reenvía nada', async () => {
