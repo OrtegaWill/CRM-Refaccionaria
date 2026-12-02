@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Automotriz.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
+    <ProjectReference Include="../Automotriz.Aplicacion/Plataforma.Automotriz.Aplicacion.csproj" />
+    <ProjectReference Include="../../Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../../Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+  </ItemGroup>
+</Project>

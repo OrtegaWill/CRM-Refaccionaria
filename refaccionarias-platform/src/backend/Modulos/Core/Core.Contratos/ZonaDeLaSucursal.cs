@@ -7,7 +7,7 @@ namespace Plataforma.Core.Contratos;
 /// </summary>
 public interface IZonaDeLaSucursal
 {
-    /// <summary>El identificador IANA de la zona de la sucursal de la sesión (por ejemplo <c>America/Mexico_City</c>).</summary>
+    /// <summary>El identificador IANA de la zona de la sucursal de la sesión (por ejemplo <c>America/Bogota</c>).</summary>
     Task<string> ZonaHorariaAsync(CancellationToken cancelacion);
 
     /// <summary>La fecha local de <paramref name="instante"/> en la zona de la sucursal de la sesión.</summary>

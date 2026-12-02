@@ -100,7 +100,7 @@ public sealed class EsquemaCore002Pruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
 
-        Assert.Equal(["core:0005", "core:0006", "core:0007", "core:0008", "core:0009", "syn:0002", "syn:0003"], aplicadas.Order());
+        Assert.Equal(["core:0005", "core:0006", "core:0007", "core:0008", "syn:0002", "syn:0003", "syn:0004"], aplicadas.Order());
         var despues = await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_usuario), (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM syn_dispositivo), (SELECT COUNT(*) - 5 FROM core_permiso)");
         Assert.Equal(antes, despues); // lo de antes sigue; solo los cinco permisos nuevos de CORE-002 se sumaron
         // Las nuevas tablas se relacionan con lo que ya había.
@@ -124,11 +124,11 @@ public sealed class EsquemaCore002Pruebas(MySqlDesechable mysql) : PruebaDeInteg
             $"INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, unidad, solicitante_id, estado, solicitada_en, vence_en, creado_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 'a', 'd', UUID_TO_BIN(UUID()), 'importe', {Usuario}, 'inventado', UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))"));
         await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena,
             $"INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, unidad, solicitante_id, solicitada_en, vence_en, creado_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 'a', 'd', UUID_TO_BIN(UUID()), 'importe', UUID_TO_BIN(UUID()), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3), UTC_TIMESTAMP(3))"));
-        await EjecutarAsync(cadena, $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 1, 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 1, UUID_TO_BIN(UUID()), 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3))");
         await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena,
-            $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 1, 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3))"));
+            $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 1, UUID_TO_BIN(UUID()), 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3))"));
         await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena,
-            $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en, estado) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 2, 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3), 'raro')"));
+            $"INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, operacion_id, tipo, version_tipo, cuerpo, ocurrio_en, estado) VALUES (UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 2, UUID_TO_BIN(UUID()), 'a.b.c', 1, '{{}}', UTC_TIMESTAMP(3), 'raro')"));
         await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "INSERT INTO core_moneda (id, empresa_id, clave, descripcion, creado_en) VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), 'X', 'Y', UTC_TIMESTAMP(3))"));
         await Assert.ThrowsAsync<MySqlException>(() => EjecutarAsync(cadena, "INSERT INTO core_modulo_habilitado (id, empresa_id, modulo, habilitado, creado_en) VALUES (UUID_TO_BIN(UUID()), " + Empresa + ", 'inventado', 1, UTC_TIMESTAMP(3))"));
     }

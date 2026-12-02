@@ -171,6 +171,13 @@ export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: s
           }
         </div>
 
+        @if (aplicando()) {
+          <ui-aviso tono="informacion" titulo="Aplicando la importación" data-aplicando>
+            Se están aplicando {{ aplicando() }} filas. Puede tardar unos segundos: no cierres esta
+            pantalla.
+          </ui-aviso>
+        }
+
         @if (resultado(); as r) {
           @if (r.estado === 'procesando') {
             <ui-aviso tono="informacion" titulo="Procesando en segundo plano" data-procesando>
@@ -266,6 +273,11 @@ export class Importacion {
   private huellaServidor: string | null = null;
   private readonly intervalo = inject(INTERVALO_AVANCE_MS);
   private temporizador: ReturnType<typeof setTimeout> | null = null;
+  /** Cuántas filas se están aplicando ahora (0 si no se aplica nada): la respuesta llega al terminar (IT-035, H7). */
+  protected readonly aplicando = computed(() =>
+    this.ocupado() && this.enviandoReal() ? (this.resultado()?.totalFilas ?? 0) : 0,
+  );
+  private readonly enviandoReal = signal(false);
   protected readonly puedeAplicar = computed(() => {
     const a = this.archivo();
     return !!a && this.simulado() === Importacion.huella(a);
@@ -360,6 +372,7 @@ export class Importacion {
     // La simulación previa es obligatoria: sin ella con este mismo archivo no se aplica nada.
     if (!simular && !this.puedeAplicar()) return;
     this.error.set(null);
+    this.enviandoReal.set(!simular);
     this.ocupado.set(true);
     const intento = simular ? this.intentoSimular : this.intentoAplicar;
     const huellaDelArchivo = `${Importacion.huella(a)}|${simular}`;
@@ -367,6 +380,7 @@ export class Importacion {
       this.api.importar(a, simular, k, simular ? undefined : (this.huellaServidor ?? undefined)),
     );
     this.ocupado.set(false);
+    this.enviandoReal.set(false);
     if (!r.ok) {
       this.error.set(r.error);
       // Sin huella o con datos distintos a los simulados: hay que simular otra vez.
