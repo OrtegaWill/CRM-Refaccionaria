@@ -11,7 +11,14 @@ public static class ErroresDeBloqueo
     public static bool Es(Exception ex)
     {
         ArgumentNullException.ThrowIfNull(ex);
-        return ex is MySqlException { ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.LockWaitTimeout }
-            || ex.InnerException is MySqlException { ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.LockWaitTimeout };
+        for (var actual = ex; actual is not null; actual = actual.InnerException)
+        {
+            if (actual is MySqlException { ErrorCode: MySqlErrorCode.LockDeadlock or MySqlErrorCode.LockWaitTimeout })
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

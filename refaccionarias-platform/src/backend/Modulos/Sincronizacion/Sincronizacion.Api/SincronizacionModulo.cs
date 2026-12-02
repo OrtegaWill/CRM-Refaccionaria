@@ -33,7 +33,7 @@ public sealed class SincronizacionModulo : IModulo
         servicios.AddScoped<EmitirDesafio>();
         servicios.AddScoped<GenerarCodigoDeLaPrimeraPc>();
 
-        // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga por antigüedad (DEC-096).
+        // Bandeja de salida (SYN-001b): implementa IEventos de CORE y se purga solo lo ya enviado (DEC-139).
         servicios.AddOptions<OpcionesDeBandeja>().Bind(configuracion.GetSection(OpcionesDeBandeja.Seccion));
         servicios.AddScoped<IEventos, BandejaDeSalida>();
         servicios.AddScoped<PurgarBandejaDeSalida>();
