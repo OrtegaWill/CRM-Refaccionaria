@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -259,5 +260,49 @@ public sealed class AutorizacionesPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(HttpStatusCode.OK, repetida.Estado);
         Assert.Equal(reenvio.Texto, repetida.Texto);
         Assert.Equal("true", repetida.Original.Headers.GetValues("Idempotency-Replayed").Single());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_4_quien_resolvio_se_lee_en_la_misma_transaccion_que_la_consume_y_solo_de_esta_sucursal()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (sup, tokenSup) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
+        var documento = Guid.NewGuid();
+        var solicitud = (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId")!;
+        var pendiente = await e.ObtenerAsync($"/api/v1/pruebat/resolucion/{solicitud}", ana);
+        Assert.Equal(JsonValueKind.Null, pendiente.Cuerpo.GetProperty("resolucion").ValueKind);
+        _ = await Resolver(e, tokenSup, solicitud, "aprobar", new { motivo = "ok" });
+
+        var consumida = await Descuento(e, ana, documento, 10m, Guid.Parse(solicitud));
+
+        Assert.Equal(HttpStatusCode.OK, consumida.Estado);
+        var r = consumida.Cuerpo.GetProperty("resolucion");
+        Assert.Equal(sup.Id.ToString(), r.GetProperty("autorizadorId").GetString());
+        Assert.StartsWith("Persona sup", r.GetProperty("autorizadorNombre").GetString(), StringComparison.Ordinal);
+        Assert.True(r.GetProperty("resueltaEn").GetDateTimeOffset() > DateTimeOffset.UnixEpoch);
+        // Una autorización de otra sucursal no se ve, aunque se conozca su identificador.
+        var ajena = Guid.NewGuid();
+        await e.EjecutarAsync(
+            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, solicitante_id, autorizador_id, estado, solicitada_en, resuelta_en, vence_en, creado_en) "
+            + $"SELECT UUID_TO_BIN('{ajena}'), empresa_id, UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), accion, documento_tipo, documento_id, valor_solicitado, unidad, solicitante_id, autorizador_id, 'aprobada', solicitada_en, resuelta_en, vence_en, creado_en FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}')");
+        Assert.Equal(JsonValueKind.Null, (await e.ObtenerAsync($"/api/v1/pruebat/resolucion/{ajena}", ana)).Cuerpo.GetProperty("resolucion").ValueKind);
+    }
+
+    [Theory(Timeout = 120_000)]
+    [InlineData("2026-12-03T05:30:00Z", "2026-12-02")]
+    [InlineData("2026-12-03T06:00:00Z", "2026-12-03")]
+    [InlineData("2026-12-03T05:59:59.999Z", "2026-12-02")]
+    public async Task AC_IT034_4_la_fecha_local_usa_la_zona_de_la_sucursal_tambien_cerca_de_la_medianoche(string instante, string esperada)
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        await e.EjecutarAsync("UPDATE core_empresa SET zona_horaria = 'America/Mexico_City'");
+
+        var r = await e.ObtenerAsync($"/api/v1/pruebat/fecha-local?instante={Uri.EscapeDataString(instante)}", ana);
+
+        Assert.Equal(HttpStatusCode.OK, r.Estado);
+        Assert.Equal("America/Mexico_City", r.Propiedad("zona"));
+        Assert.Equal(esperada, r.Propiedad("fecha"));
     }
 }

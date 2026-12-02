@@ -76,4 +76,16 @@ public interface IAutorizaciones
     /// puede volver a pedir, lanza <see cref="RequiereAutorizacionException"/> con una solicitud nueva.
     /// </summary>
     Task<Resultado<Guid>> ExigirAsync(PeticionDeAutorizacion peticion, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Quién resolvió una autorización de esta empresa y sucursal y cuándo (nula si no existe, es de otra empresa o sucursal, o aún no la resolvió nadie: pendiente o vencida
+    /// sin resolver). Se lee con la misma conexión de la operación: sirve dentro de la transacción en que se consumió la autorización.
+    /// </summary>
+    Task<ResolucionDeAutorizacion?> ResolucionAsync(Guid autorizacionId, CancellationToken cancelacion);
+
+    /// <summary>Lo mismo que <see cref="ResolucionAsync"/> para varias autorizaciones, en una consulta. Las que no tienen resolución no aparecen.</summary>
+    Task<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>> ResolucionesAsync(IReadOnlyCollection<Guid> autorizacionIds, CancellationToken cancelacion);
 }
+
+/// <summary>Quién resolvió una autorización (aprobó o rechazó) y cuándo.</summary>
+public sealed record ResolucionDeAutorizacion(Guid AutorizadorId, string AutorizadorNombre, DateTimeOffset ResueltaEn);

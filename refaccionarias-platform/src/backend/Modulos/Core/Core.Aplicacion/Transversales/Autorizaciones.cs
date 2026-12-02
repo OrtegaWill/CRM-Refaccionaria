@@ -188,6 +188,31 @@ public sealed class ServicioDeAutorizaciones(
         throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
     }
 
+    public async Task<ResolucionDeAutorizacion?> ResolucionAsync(Guid autorizacionId, CancellationToken cancelacion) =>
+        (await ResolucionesAsync([autorizacionId], cancelacion)).GetValueOrDefault(autorizacionId);
+
+    public async Task<IReadOnlyDictionary<Guid, ResolucionDeAutorizacion>> ResolucionesAsync(IReadOnlyCollection<Guid> autorizacionIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(autorizacionIds);
+        var sesion = contexto.SesionRequerida;
+        var resultado = new Dictionary<Guid, ResolucionDeAutorizacion>();
+        foreach (var lote in autorizacionIds.Distinct().Chunk(200))
+        {
+            var marcas = string.Join(", ", lote.Select((_, i) => "@i" + i));
+            (string, object?)[] parametros = [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. lote.Select((id, i) => ("@i" + i, (object?)id))];
+            foreach (var (id, resolucion) in await sql.ListarAsync(
+                "SELECT a.id, a.autorizador_id, u.nombre, a.resuelta_en FROM core_autorizacion a JOIN core_usuario u ON u.id = a.autorizador_id "
+                + $"WHERE a.empresa_id = @e AND a.sucursal_id = @s AND a.resuelta_en IS NOT NULL AND a.id IN ({marcas})",
+                l => (l.GetGuid(0), new ResolucionDeAutorizacion(l.GetGuid(1), l.GetString(2), ComandosSql.Fecha(l, 3))),
+                cancelacion, parametros))
+            {
+                resultado[id] = resolucion;
+            }
+        }
+
+        return resultado;
+    }
+
     private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
     {
         var consumidas = await sql.EjecutarAsync(
