@@ -213,6 +213,7 @@ try {
     Write-Host '== Restauración en un equipo limpio (criterio 1)'
     Copy-Item (Join-Path $T 'comando.real.ps1') $comando -Force
     [void](Diskpart "select vdisk file=`"$vhd`"`ndetach vdisk"); $letraPequena = $null
+    Set-Location $T   # el instalador deja esta sesión dentro de la carpeta de instalación y Windows no borra una carpeta en uso
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
     Afirmar (-not (Test-Path $Carpeta) -and -not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue) -and -not (Get-ScheduledTask -TaskName "$Servicio-respaldo" -ErrorAction SilentlyContinue)) 'equipo limpio: sin carpeta, sin servicios y sin tarea programada'
     $falloClave = $false; $env:PLATAFORMA_CLAVE_RECUPERACION = $otra
@@ -251,6 +252,7 @@ try {
     $ErrorActionPreference = 'Continue'
     if ($observador) { Stop-Job $observador -ErrorAction SilentlyContinue; Remove-Job $observador -Force -ErrorAction SilentlyContinue }
     Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue
+    Set-Location $env:SystemDrive\
     if (Test-Path $vhd) { [void](Diskpart "select vdisk file=`"$vhd`"`ndetach vdisk") }
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
     foreach ($d in @($D1, $DRet, $DNo)) { Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue }
