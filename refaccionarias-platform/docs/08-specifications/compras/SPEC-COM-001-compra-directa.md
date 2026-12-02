@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | COM |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
 | Depende de | SPEC-TER-001, SPEC-CAT-001, SPEC-INV-001 |
 | Decisiones | DEC-048 |
 
@@ -195,6 +195,8 @@ Integración: recepción total; parcial con pendiente; de más con y sin autoriz
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-133) |
 
 **Dudas para la aprobación:** al final de SPEC-VEN-003. Las técnicas están resueltas en DEC-132 y SC-016.
+
+**Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
