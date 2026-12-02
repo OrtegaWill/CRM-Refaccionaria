@@ -1,5 +1,7 @@
 import { ChangeDetectionStrategy, Component, effect, inject, untracked } from '@angular/core';
 import { Router } from '@angular/router';
+import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
+import { SuperposicionServicio } from '@ui/superposicion/superposicion.servicio';
 import { ConexionServicio } from '@nucleo/conexion/conexion.servicio';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
@@ -52,15 +54,36 @@ export class App {
   protected readonly dispositivo = inject(DispositivoServicio);
 
   private readonly router = inject(Router);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly notificaciones = inject(NotificacionServicio);
 
   constructor() {
     inject(ConexionServicio).iniciar();
     let hubo = false;
+    let fuera = false;
+    let usuarioPrevio: string | null = null;
     effect(() => {
-      const conAcceso = this.sesion.conAcceso();
+      const estado = this.sesion.estado();
+      const usuario = this.sesion.usuario();
       untracked(() => {
-        if (conAcceso) hubo = true;
-        else if (hubo) {
+        const salida = estado === 'sin-sesion' || estado === 'terminal-no-autorizada';
+        if (!salida) hubo = true;
+        // TODA salida (cierre, PC revocada o suspendida, otro usuario): nada de lo abierto queda sobre la pantalla de
+        // acceso, ni siquiera un diálogo de confirmación; y nada que llegue tarde abre otra cosa (IT-029).
+        if (salida && hubo) {
+          this.superposicion.cerrarTodo();
+          this.notificaciones.limpiar();
+          fuera = true;
+        }
+        if (usuarioPrevio && usuario && usuario !== usuarioPrevio) this.superposicion.cerrarTodo();
+        usuarioPrevio = estado === 'sin-sesion' ? null : (usuario ?? usuarioPrevio);
+        if (estado === 'activa') fuera = false;
+        // Con la pantalla bloqueada o por reautenticar el contenido ya abierto queda inaccesible (lo cubre el cascarón);
+        // aquí además no se abre nada nuevo.
+        this.superposicion.bloquear(
+          fuera || estado === 'bloqueada' || estado === 'reautenticacion',
+        );
+        if (estado === 'sin-sesion' && hubo) {
           hubo = false;
           void this.router.navigateByUrl('/', { replaceUrl: true });
         }

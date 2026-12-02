@@ -108,6 +108,20 @@ describe('Precios (IT-024; SPEC-CAT-001 §5.1 y §6.1)', () => {
     restaurar();
   });
 
+  it('IT-029: un error al listar precios se dice como error, nunca como «no hay precios»', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as { cambiarLista(v: string | null): void };
+    c.cambiarLista('l-1');
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${P}?pagina=1&tamano=50&listaPrecioId=l-1`)
+      .flush({ codigo: 'syn.dispositivo.modulo_no_admitido' }, { status: 403, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Esta PC no abre ese módulo');
+    expect(m.el.textContent).not.toContain('No hay precios');
+    expect(m.el.querySelector('ui-tabla')).toBeNull();
+  });
+
   it('sin lista ni concepto no consulta (el contrato exige uno) y lo dice', async () => {
     const m = await montar();
     expect(m.el.textContent).toContain('Elige una lista o un concepto');

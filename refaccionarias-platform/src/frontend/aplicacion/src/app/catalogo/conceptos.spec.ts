@@ -262,6 +262,29 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(texto).not.toContain('categoriaId');
   });
 
+  it('IT-029: un error al listar equivalencias o historial no se muestra como «no hay»', async () => {
+    const m = await montar();
+    boton(m.el, 'Equivalencias de P-001')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${L}/c-1/equivalencias?pagina=1&tamano=200`)
+      .flush({ codigo: 'x' }, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(panel().querySelector('[data-error]')).not.toBeNull();
+    expect(panel().textContent).not.toContain('todavía no tiene equivalencias');
+    limpiar();
+    TestBed.resetTestingModule();
+    const n = await montar();
+    boton(n.el, 'Historial de P-001')?.click();
+    await asentar(n.f);
+    n.ctl
+      .expectOne(`${L}/c-1/historial?pagina=1&tamano=50`)
+      .flush({ codigo: 'x' }, { status: 403, statusText: 'x' });
+    await asentar(n.f);
+    expect(panel().querySelector('[data-error]')).not.toBeNull();
+    expect(panel().textContent).not.toContain('Todavía no hay cambios');
+  });
+
   it('la búsqueda manda q al servidor y el tipo se filtra en el servidor', async () => {
     const m = await montar();
     const input = m.el.querySelector('ui-busqueda input') as HTMLInputElement;

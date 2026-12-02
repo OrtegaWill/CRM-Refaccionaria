@@ -90,6 +90,14 @@ describe('Cada tipo de PC ve solo sus módulos (IT-029 C4; BR-SYN-003, DEC-124)'
     expect(texto).not.toContain('No tienes permiso');
   });
 
+  it('al cerrar la sesión modulosDeLaPc se repone: la siguiente persona no hereda los módulos de la anterior', async () => {
+    await entrar(['ter']);
+    const sesion = TestBed.inject(SesionServicio);
+    expect(sesion.modulosDeLaPc()).toEqual(['ter']);
+    sesion.cerrarLocal('usuario');
+    expect(sesion.modulosDeLaPc()).toEqual(['*']);
+  });
+
   it('un módulo que la PC sí admite se abre', async () => {
     const ctl = await entrar(['ter']);
     const h = await RouterTestingHarness.create();

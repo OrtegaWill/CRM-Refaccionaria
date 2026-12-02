@@ -87,6 +87,7 @@ export class ArchivosDeEntidad {
   protected readonly miniaturas = signal<Readonly<Record<string, string>>>({});
   protected fecha = mostrarFecha;
   private consulta = 0;
+  private destruido = false;
 
   constructor() {
     effect(() => {
@@ -94,7 +95,11 @@ export class ArchivosDeEntidad {
       this.entidadId();
       untracked(() => void this.cargar());
     });
-    inject(DestroyRef).onDestroy(() => this.soltarMiniaturas());
+    inject(DestroyRef).onDestroy(() => {
+      this.destruido = true;
+      this.consulta++;
+      this.soltarMiniaturas();
+    });
   }
 
   protected tamano(bytes: number): string {
@@ -106,6 +111,8 @@ export class ArchivosDeEntidad {
   protected async cargar(): Promise<void> {
     const mia = ++this.consulta;
     this.error.set(null);
+    // Recargar o cambiar de entidad suelta las miniaturas de la anterior.
+    this.soltarMiniaturas();
     const r = await this.api.listar(this.entidad(), this.entidadId());
     if (mia !== this.consulta) return;
     this.cargado.set(true);
@@ -128,15 +135,18 @@ export class ArchivosDeEntidad {
     if (typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') return;
     for (const a of lista.filter((x) => x.tipo.startsWith('image/')).slice(0, 12)) {
       const r = await this.api.descargar(a.id);
-      if (consulta !== this.consulta || !r.ok) continue;
+      // Si llegó tarde (otra consulta, otra entidad o el componente ya se destruyó), no se crea ninguna URL.
+      if (this.destruido || consulta !== this.consulta || !r.ok) continue;
       const url = URL.createObjectURL(r.valor);
       this.miniaturas.update((m) => ({ ...m, [a.id]: url }));
     }
   }
 
   private soltarMiniaturas(): void {
+    const urls = Object.values(this.miniaturas());
+    this.miniaturas.set({});
     if (typeof URL === 'undefined' || typeof URL.revokeObjectURL !== 'function') return;
-    for (const url of Object.values(this.miniaturas())) URL.revokeObjectURL(url);
+    for (const url of urls) URL.revokeObjectURL(url);
   }
 
   protected async descargar(a: ArchivoGuardado): Promise<void> {
