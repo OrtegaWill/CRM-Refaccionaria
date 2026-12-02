@@ -13,6 +13,7 @@ CARPETA="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 . "$CARPETA/lib/cifrado.sh"
 
 [ "$(id -u)" -eq 0 ] || { echo "ERROR: use sudo." >&2; exit 1; }
+umask 077   # los respaldos y lo que se arma para hacerlos son solo de root
 
 # ---------------------------------------------------------------- comprobar un respaldo, sin tocar nada más
 if [ "${1:-}" = "--verificar" ]; then

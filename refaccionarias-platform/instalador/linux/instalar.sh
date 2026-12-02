@@ -157,13 +157,15 @@ if puerto_ocupado "$PUERTO" && ! { systemctl is-active --quiet "$UNIDAD" 2>/dev/
 fi
 
 mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
-mkdir -p "$SEC" "$PKI" "$CONF" "$RESP" "$CARPETA/registro" "$CARPETA/datos"
+mkdir -p "$SEC" "$PKI" "$CONF" "$RESP" "$CARPETA/registro" "$CARPETA/datos" "$CARPETA/archivos"
 chmod 700 "$SEC" "$CONF" "$RESP"
 ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
 info "Instalación $MODO de la versión $VERSION en $CARPETA (servicio $SERVICIO)"
 
 getent passwd "$SERVICIO" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$SERVICIO"
 chown root:"$SERVICIO" "$PKI"; chmod 750 "$PKI"
+# Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
+chown -R "$SERVICIO":"$SERVICIO" "$CARPETA/archivos"; chmod 750 "$CARPETA/archivos"
 
 # ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
 secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
@@ -352,7 +354,8 @@ Plataforma__Migraciones__Ruta=$CARPETA/migraciones
 Plataforma__Migraciones__EjecutarAlArrancar=$1
 Plataforma__Https__Certificado=$PKI/servidor.pfx
 Plataforma__Https__Contrasena=$PFX_CLAVE
-Plataforma__Web__Ruta=$CARPETA/wwwroot"
+Plataforma__Web__Ruta=$CARPETA/wwwroot
+Plataforma__Archivos__Ruta=$CARPETA/archivos"
   escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido"
 }
 escribir_unidad() {
