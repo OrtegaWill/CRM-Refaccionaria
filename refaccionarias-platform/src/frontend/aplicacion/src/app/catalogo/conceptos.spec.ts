@@ -223,6 +223,45 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(panel().textContent).toContain('100 → 110');
   });
 
+  it('IT-029: el historial muestra nombres, no identificadores', async () => {
+    const m = await montar();
+    boton(m.el, 'Historial de P-001')?.click();
+    await asentar(m.f);
+    const CAT_ID = '0190a1b2-0000-7000-8000-000000000001';
+    const OTRA_ID = '0190a1b2-0000-7000-8000-000000000002';
+    m.ctl.expectOne(`${L}/c-1/historial?pagina=1&tamano=50`).flush(
+      pagina([
+        {
+          id: 'h1',
+          creadoEn: '2026-12-01T10:00:00-06:00',
+          usuario: { id: 'u', nombre: 'Ana' },
+          tipo: 'concepto',
+          campo: 'categoriaId',
+          valorAnterior: CAT_ID,
+          valorNuevo: OTRA_ID,
+          listaPrecioId: null,
+          motivo: null,
+        },
+      ]),
+    );
+    await asentar(m.f);
+    m.ctl.expectOne(`${API}/cat/categorias?pagina=1&tamano=200`).flush(
+      pagina([
+        { id: CAT_ID, clave: 'A', nombre: 'Frenos de prueba', activo: true, version: 1 },
+        { id: OTRA_ID, clave: 'B', nombre: 'Motor de prueba', activo: true, version: 1 },
+      ]),
+    );
+    m.ctl.expectOne(`${API}/cat/marcas?pagina=1&tamano=200`).flush(pagina([]));
+    m.ctl.expectOne(`${API}/cat/unidades?pagina=1&tamano=200`).flush(pagina([]));
+    m.ctl.expectOne(`${API}/cat/impuestos?pagina=1&tamano=200`).flush(pagina([]));
+    m.ctl.expectNone(`${API}/cat/listas-precio?pagina=1&tamano=200`);
+    await asentar(m.f);
+    const texto = panel().textContent ?? '';
+    expect(texto).toContain('Categoría: Frenos de prueba → Motor de prueba');
+    expect(texto).not.toContain(CAT_ID);
+    expect(texto).not.toContain('categoriaId');
+  });
+
   it('la búsqueda manda q al servidor y el tipo se filtra en el servidor', async () => {
     const m = await montar();
     const input = m.el.querySelector('ui-busqueda input') as HTMLInputElement;

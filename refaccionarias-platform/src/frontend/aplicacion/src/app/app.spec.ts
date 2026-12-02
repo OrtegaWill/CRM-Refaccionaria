@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { MARGEN_RENOVACION_MS, SesionServicio } from '@nucleo';
 import { API, conSesion, configurar, limpiar, tokensDePrueba } from '../pruebas/aplicacion';
 import { App } from './app';
@@ -32,6 +33,20 @@ describe('App (IT-012)', () => {
     expect(el.querySelector('app-cascaron')).not.toBeNull();
     expect(el.querySelector('app-inicio-sesion')).toBeNull();
     expect(el.querySelectorAll('ui-notificaciones')).toHaveLength(1);
+  });
+
+  it('IT-029: al cerrar la sesión la dirección vuelve al inicio, para la siguiente persona', async () => {
+    const { f, ctl } = montar();
+    const ir = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    await conSesion(ctl);
+    f.detectChanges();
+    await f.whenStable();
+    expect(ir).not.toHaveBeenCalled();
+    TestBed.inject(SesionServicio).cerrarLocal('usuario');
+    f.detectChanges();
+    await f.whenStable();
+    expect(ir).toHaveBeenCalledWith('/', { replaceUrl: true });
+    expect(ir).toHaveBeenCalledTimes(1);
   });
 
   it('bloqueada sigue siendo el mismo cascarón (no se destruye)', async () => {
