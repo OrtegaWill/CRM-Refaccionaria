@@ -72,6 +72,7 @@ const MEDIDAS: OpcionSegmentada<MedidaDeUso>[] = [
           etiqueta="Buscar al propietario"
           marcador="Nombre, identificador fiscal o teléfono del cliente"
           (buscar)="buscarPropietario($event)"
+          (accion)="buscarPropietario($event)"
         />
         <ui-selector
           etiqueta="Propietario"

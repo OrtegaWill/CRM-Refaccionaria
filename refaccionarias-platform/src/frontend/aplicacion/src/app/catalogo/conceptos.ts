@@ -98,6 +98,7 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             atajo="Alt B"
             [(valor)]="texto"
             (buscar)="buscar()"
+            (accion)="buscar()"
           />
           <ui-segmentado
             etiqueta="Filtrar por tipo"

@@ -22,6 +22,7 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
       [etiqueta]="'Buscar ' + etiqueta().toLowerCase()"
       marcador="Código, código de barras o nombre"
       (buscar)="buscar($event)"
+      (accion)="buscar($event)"
     />
     <ui-selector
       [etiqueta]="etiqueta()"

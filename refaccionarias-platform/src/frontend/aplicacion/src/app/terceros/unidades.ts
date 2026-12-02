@@ -68,6 +68,7 @@ type Filtro = 'activa' | 'baja';
             atajo="Alt B"
             [(valor)]="texto"
             (buscar)="buscar()"
+            (accion)="buscar()"
           />
           <ui-segmentado
             etiqueta="Estado de la unidad"

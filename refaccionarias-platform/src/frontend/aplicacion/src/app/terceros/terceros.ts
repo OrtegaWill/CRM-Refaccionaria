@@ -55,6 +55,7 @@ type FiltroDeRol = 'todos' | RolDeTercero;
             atajo="Alt B"
             [(valor)]="texto"
             (buscar)="buscar()"
+            (accion)="buscar()"
           />
           <ui-segmentado
             etiqueta="Filtrar por rol"
