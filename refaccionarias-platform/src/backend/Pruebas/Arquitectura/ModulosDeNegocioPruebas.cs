@@ -160,9 +160,10 @@ public sealed class ModulosDeNegocioPruebas
         await using var alcance = aplicacion.Services.CreateAsyncScope();
         var p = alcance.ServiceProvider;
 
-        Assert.Null(await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<ICredito>>().ObtenerAsync(CancellationToken.None));
-        Assert.Null(await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<ISaldosFavor>>().ObtenerAsync(CancellationToken.None));
-        Assert.Null(await p.GetRequiredService<Plataforma.Caja.Aplicacion.IIntegracionOpcional<IAbonos>>().ObtenerAsync(CancellationToken.None));
+        // Nulo si y solo si no hay implementación registrada: sigue valiendo cuando FIN implemente sus contratos.
+        Assert.Equal(p.GetService<ICredito>() is not null, await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<ICredito>>().ObtenerAsync(CancellationToken.None) is not null);
+        Assert.Equal(p.GetService<ISaldosFavor>() is not null, await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<ISaldosFavor>>().ObtenerAsync(CancellationToken.None) is not null);
+        Assert.Equal(p.GetService<IAbonos>() is not null, await p.GetRequiredService<Plataforma.Caja.Aplicacion.IIntegracionOpcional<IAbonos>>().ObtenerAsync(CancellationToken.None) is not null);
 
         // INV sí está cargado: sin sesión se devuelve su implementación.
         Assert.NotNull(await p.GetRequiredService<Plataforma.Ventas.Aplicacion.IIntegracionOpcional<Plataforma.Inventarios.Contratos.IMovimientosPorDocumento>>().ObtenerAsync(CancellationToken.None));
@@ -249,6 +250,13 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal(["ConsultarDisponibleAsync", "ValidarYCrearDocumentoAsync", "FijarFolioAsync", "SaldoDeDocumentoAsync", "ReducirSaldoDeDocumentoAsync", "CancelarDocumentoPorCobrarAsync"], Metodos(typeof(ICredito)));
         Assert.Equal(["RegistrarAsync", "AplicarAsync", "RevertirAplicacionAsync", "ConsultarAsync"], Metodos(typeof(ISaldosFavor)));
         Assert.Equal(["RegistrarAsync", "RevertirAsync"], Metodos(typeof(IAbonos)));
+        Assert.Equal(
+            ["abonoId", "motivoId", "autorizacionId", "origen", "fechaOperacion", "cancelacion"],
+            typeof(IAbonos).GetMethod("RevertirAsync")!.GetParameters().Select(p => p.Name));
+        // Un documento sin cuenta por cobrar es un error tipado, no una excepción (Resultado<…>).
+        Assert.All(
+            new[] { typeof(ICredito).GetMethod("ReducirSaldoDeDocumentoAsync")!, typeof(ICredito).GetMethod("CancelarDocumentoPorCobrarAsync")!, typeof(ISaldosFavor).GetMethod("RevertirAplicacionAsync")! },
+            m => Assert.StartsWith("Resultado`1", m.ReturnType.GetGenericArguments()[0].Name, StringComparison.Ordinal));
         Assert.Equal(
             ["terceroId", "documentoVentaId", "importe", "fechaOperacion", "autorizacionId", "cancelacion"],
             typeof(ICredito).GetMethod("ValidarYCrearDocumentoAsync")!.GetParameters().Select(p => p.Name));

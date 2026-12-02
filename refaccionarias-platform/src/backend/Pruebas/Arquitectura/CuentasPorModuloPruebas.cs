@@ -51,7 +51,9 @@ public sealed class CuentasPorModuloPruebas : IDisposable
     [Fact]
     public void AC_IT037_2_la_regla_no_es_vacia_sobre_el_codigo_real_hay_rutas_permisos_y_migraciones_declarados()
     {
-        Assert.Equal(183, CuentasDeLosModulos.Reales.Sum(c => c.Rutas)); // 57 de CORE, 10 de SYN, 40 de CAT, 34 de TER y 42 de INV; los cinco módulos nuevos aún sin rutas
+        var descubiertas = RutasDeLosModulos.De(ModulosDeSucursal.Todos).Select(r => r.ToString()).Distinct().Count();
+        Assert.True(descubiertas > 0);
+        Assert.Equal(descubiertas, CuentasDeLosModulos.Reales.Sum(c => c.Rutas));
         Assert.True(CuentasDeLosModulos.Reales.Sum(c => c.Migraciones.Count) >= 15);
         Assert.Equal(ModulosDeSucursal.Todos.Select(m => m.Declaracion.Codigo).Order(StringComparer.Ordinal), CuentasDeLosModulos.Reales.Select(c => c.Codigo));
     }
