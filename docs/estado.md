@@ -16,8 +16,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-028 Cierre de TER y CAT en el servidor | programador-1 | `iter/IT-028-cierre-servidor` | `/root/wt/IT-028` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
+| IT-031 Inventarios en el servidor (encadenada sobre IT-028) | programador-1 | `iter/IT-031-inv-servidor` | `/root/wt/IT-031` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-029 Cierre de TER y CAT en la interfaz | programador-2 | `iter/IT-029-cierre-ui` | `/root/wt/IT-029` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 | IT-030 Inventarios en la interfaz (encadenada sobre IT-029) | programador-2 | `iter/IT-030-inv-ui` | `/root/wt/IT-030` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
+| IT-032 Catálogo automotriz en la interfaz (encadenada sobre IT-030) | programador-2 | `iter/IT-032-aut-ui` | `/root/wt/IT-032` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
@@ -63,7 +65,9 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4g | **Al integrar IT-015:** encender `contrasenaInicialGeneradaPorServidor` y `verificarParaDesbloquear`, y repetir la demo (condición del aprobador de IT-016); pedir `q` en `GET /core/usuarios` para la búsqueda. **Guía del largo de contraseña en el cliente** (C2 del aprobador de IT-014): al integrarse IT-015, decidir si la interfaz vuelve a validar de 4 a 8 o deja solo el mensaje del servidor | IT-015 | — | Menos de 1 hora; puede ir en IT-016 si IT-015 llega antes |
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
-| 4l | **IT-031 Inventarios en el servidor** (ficha lista), con programador-1 al reportarse IT-028. **Después, AUT-001** en servidor y pantallas | INV-001, INV-002 y AUT-001, aprobadas (DEC-127) | — | IT-030 |
+| 4l | **AUT-001 en el servidor** | AUT-001, aprobada (DEC-127) | — | IT-031 |
+| 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
+| 4r | **Catálogo de API al día** con TER, CAT, plantilla, `modulosDeLaPc`, `concepto`, `inversa` e INV | IT-028 e IT-031 | — | Lo hace el coordinador al cerrar la ola |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-031 integrada | — | Aceptado (DEC-128); falta ajustar `CLAUDE.md` y las reservas por módulo |
 | 4p | **Instalar sobre un MySQL existente** (menores de IT-027): avisar y pedir confirmación si la base ya tiene datos de otra sucursal o de otra aplicación; no cambiar la contraseña de un usuario que ya existe; limpiar también si llega una señal del sistema. **Mientras tanto, con el cliente se usa el MySQL que pone el instalador** | IT-027 | — | Antes de usar `--mysql existente` con un cliente |
 | 4e | **Modo emergencia** (DEC-093, SC-009): ADR-015, que acepta Ortega; definir la entrega; especificación propia; ajustes a SPEC-SYN-001 | ADR-015 | — | Diseño; depende del central (V1) y de la sincronización |

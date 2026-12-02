@@ -37,3 +37,5 @@ Cada una en una copia propia bajo `/tmp/claude-0/`, y con una falla limpia, no p
 - `Limpieza: sin procesos ni contenedores propios`.
 
 No corriges código, no haces demos (son del aprobador) y no tocas `/root/wt/`.
+
+**Tu copia (L26):** `git worktree add --detach /tmp/claude-0/<tu-carpeta> <commit>`; al terminar, `git worktree remove <tu-carpeta>`. Nunca uses `checkout`, `switch`, `stash` ni `restore` en `/root/CRM-Refaccionaria`: es la carpeta de trabajo del coordinador.
