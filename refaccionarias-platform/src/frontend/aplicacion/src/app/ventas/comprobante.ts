@@ -18,9 +18,11 @@ export interface DatosDeComprobante {
   readonly copia: boolean;
 }
 
+// La impresora del negocio es térmica de 80 mm (DEC-136): es el ancho por omisión y 58 queda como opción. Se imprime por el
+// controlador de Windows desde el navegador; no hay comandos directos a la impresora ni al cajón.
 const FORMATOS = [
-  { valor: '58' as FormatoDeComprobante, etiqueta: '58 mm' },
   { valor: '80' as FormatoDeComprobante, etiqueta: '80 mm' },
+  { valor: '58' as FormatoDeComprobante, etiqueta: '58 mm' },
 ];
 
 /**

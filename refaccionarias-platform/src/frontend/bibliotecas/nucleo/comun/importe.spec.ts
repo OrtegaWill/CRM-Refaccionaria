@@ -39,6 +39,8 @@ describe('Importes escritos (IT-033, criterio 6; L27)', () => {
   it('se muestra con dos decimales y se manda sin separador de miles', () => {
     expect(formatearImporte(1234.5)).toBe('$1,234.50');
     expect(formatearImporte(10, 'USD')).toBe('10.00 USD');
+    // La pantalla no redondea: muestra los decimales que mande el servidor (DEC-136).
+    expect(formatearImporte(7.6128)).toBe('$7.6128');
     expect(importeComoTexto(1234.5)).toBe('1234.50');
   });
 });

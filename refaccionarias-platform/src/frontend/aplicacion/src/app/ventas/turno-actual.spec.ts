@@ -1,0 +1,303 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  contieneTexto,
+  componenteDe,
+  escribir,
+  limpiar,
+} from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import {
+  FORMA_EFECTIVO,
+  FORMA_TARJETA,
+  FORMAS_URL,
+  MOTIVOS_URL,
+  POS,
+  TURNO_ABIERTO,
+  PERMISOS_DE_CAJA,
+} from '../../pruebas/ven';
+import { TurnoActual } from './turno-actual';
+
+const ESPERADO = 1234.56;
+const CON_ESPERADO = {
+  ...TURNO_ABIERTO,
+  resumen: { ...TURNO_ABIERTO.resumen, esperado: [{ formaPagoId: 'EFE', importe: ESPERADO }] },
+};
+
+async function montar(p: string[] = PERMISOS_DE_CAJA, turno: object | null = TURNO_ABIERTO) {
+  const ctl = configurar([], { banderas: { venPos: true } });
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(TurnoActual);
+  f.detectChanges();
+  if (turno) {
+    ctl.expectOne(`${POS}/turnos/actual`).flush(turno);
+    await asentar(f);
+    ctl.expectOne((r) => r.url === `${POS}/turnos/t-1/movimientos`).flush(pagina([]));
+  } else {
+    ctl
+      .expectOne(`${POS}/turnos/actual`)
+      .flush({ codigo: 'pos.turno.no_abierto' }, { status: 404, statusText: 'x' });
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === `${POS}/cajas`)
+      .flush(
+        pagina([
+          {
+            id: 'cj-1',
+            clave: 'C1',
+            nombre: 'Caja de prueba',
+            activa: true,
+            turnoAbierto: false,
+            dispositivoId: null,
+            version: 1,
+          },
+        ]),
+      );
+  }
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+type M = Awaited<ReturnType<typeof montar>>;
+const formas = (m: M) => {
+  m.ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([FORMA_EFECTIVO, FORMA_TARJETA], 200));
+};
+
+describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-007)', () => {
+  afterEach(() => {
+    limpiar();
+  });
+
+  it('sin turno: elige caja y declara el fondo; manda cajaId y fondoInicial, nada de empresa, sucursal ni cajero', async () => {
+    const m = await montar(PERMISOS_DE_CAJA, null);
+    expect(m.el.querySelector('[data-abrir-turno]')).not.toBeNull();
+    await elegirOpcion(() => asentar(m.f), m.el, 'Caja', 'C1');
+    escribir(campoPorEtiqueta(m.el, 'Fondo inicial'), '500');
+    await asentar(m.f);
+    (m.el.querySelector('[data-abrir]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${POS}/turnos`);
+    expect(q.request.body).toEqual({ cajaId: 'cj-1', fondoInicial: 500 });
+    q.flush(TURNO_ABIERTO);
+    await asentar(m.f);
+    m.ctl.match((r) => r.url.includes('/movimientos'));
+    expect(m.el.querySelector('[data-turno-abierto]')).not.toBeNull();
+  });
+
+  it('el fondo con coma no se acepta', async () => {
+    const m = await montar(PERMISOS_DE_CAJA, null);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Caja', 'C1');
+    escribir(campoPorEtiqueta(m.el, 'Fondo inicial'), '1,5');
+    await asentar(m.f);
+    (m.el.querySelector('[data-abrir]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${POS}/turnos`);
+    expect(m.el.textContent).toContain('punto decimal');
+  });
+
+  it('criterio 7: sin cajas configuradas lo dice y no deja abrir', async () => {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos(...PERMISOS_DE_CAJA));
+    const f = TestBed.createComponent(TurnoActual);
+    f.detectChanges();
+    ctl
+      .expectOne(`${POS}/turnos/actual`)
+      .flush({ codigo: 'pos.turno.no_abierto' }, { status: 404, statusText: 'x' });
+    await asentar(f);
+    ctl.expectOne((r) => r.url === `${POS}/cajas`).flush(pagina([]));
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-sin-cajas]')?.textContent).toContain(
+      'Todavía no hay cajas configuradas',
+    );
+    expect((el.querySelector('[data-abrir]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  describe('criterio 5: corte a ciegas', () => {
+    it('aunque el servidor mande lo esperado con el turno abierto, no está en la pantalla ni en la memoria', async () => {
+      const m = await montar(PERMISOS_DE_CAJA, CON_ESPERADO);
+      expect(m.el.textContent).not.toContain('1,234.56');
+      expect(m.el.textContent).not.toContain('1234.56');
+      expect(
+        contieneTexto(componenteDe(m.el.parentElement?.firstElementChild ?? m.el), '1234.56'),
+      ).toBe(false);
+      expect(
+        JSON.stringify((m.f.componentInstance as unknown as { turno(): unknown }).turno()),
+      ).not.toContain('1234.56');
+      // Solo conteos.
+      expect(m.el.querySelector('[data-cobros]')?.textContent).toContain('3');
+    });
+
+    it('el arqueo es a ciegas: la respuesta con esperado y diferencia no llega a la pantalla', async () => {
+      const m = await montar();
+      boton(m.el, 'Arqueo')?.click();
+      await asentar(m.f);
+      formas(m);
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Contado en Efectivo'), '10');
+      await asentar(m.f);
+      (capa().querySelector('[data-guardar-arqueo]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${POS}/turnos/t-1/arqueo`);
+      expect(q.request.body).toEqual({
+        arqueoId: expect.any(String),
+        declarado: [
+          { formaPagoId: 'EFE', importe: 10 },
+          { formaPagoId: 'TAR', importe: 0 },
+        ],
+      });
+      q.flush({
+        id: 'aq-1',
+        tipo: 'arqueo',
+        declaradoEn: '2026-12-02T10:00:00-06:00',
+        declarado: [],
+        esperado: [{ formaPagoId: 'EFE', importe: ESPERADO }],
+        diferencia: [{ formaPagoId: 'EFE', importe: -1224.56 }],
+      });
+      await asentar(m.f);
+      expect(capa().textContent).toContain('Arqueo registrado');
+      expect(capa().textContent).not.toMatch(/1,?234\.56|1,?224\.56/);
+      expect(contieneTexto(m.f.componentInstance as object, '1224.56')).toBe(false);
+    });
+
+    it('al cerrar, la respuesta del corte trae lo esperado y recién entonces se muestra, con la advertencia de pendientes', async () => {
+      const m = await montar();
+      boton(m.el, 'Cerrar turno')?.click();
+      await asentar(m.f);
+      formas(m);
+      await asentar(m.f);
+      expect(capa().textContent).not.toContain('1,234.56');
+      escribir(campoPorEtiqueta(capa(), 'Contado en Efectivo'), '1234.56');
+      await asentar(m.f);
+      (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
+      expect(q.request.body).toMatchObject({
+        declarado: [
+          { formaPagoId: 'EFE', importe: 1234.56 },
+          { formaPagoId: 'TAR', importe: 0 },
+        ],
+        version: 2,
+      });
+      expect(q.request.body.corteId).toBeTruthy();
+      q.flush({
+        corte: {
+          id: 'ct-1',
+          tipo: 'corte',
+          estado: 'vigente',
+          declarado: [
+            { formaPagoId: 'EFE', importe: 1234.56 },
+            { formaPagoId: 'TAR', importe: 0 },
+          ],
+          esperado: [
+            { formaPagoId: 'EFE', importe: 1234.56 },
+            { formaPagoId: 'TAR', importe: 0 },
+          ],
+          diferencia: [
+            { formaPagoId: 'EFE', importe: 0 },
+            { formaPagoId: 'TAR', importe: 0 },
+          ],
+          diferenciaTotal: 0,
+          tolerancia: 0,
+          realizadoPor: { id: 'u', nombre: 'n' },
+          realizadoEn: '2026-12-02T18:00:00-06:00',
+          declaraciones: 1,
+        },
+        turno: { ...TURNO_ABIERTO, estado: 'cerrado' },
+        advertencias: [{ codigo: 'pos.corte.pendientes_de_cobro', cantidad: 2 }],
+      });
+      await asentar(m.f);
+      expect(capa().querySelector('[data-corte-cerrado]')).not.toBeNull();
+      expect(capa().textContent).toContain('$1,234.56');
+      expect(capa().querySelector('[data-advertencia-corte]')?.textContent).toContain(
+        '2 documentos pendientes',
+      );
+    });
+
+    it('una diferencia fuera de tolerancia queda pendiente de supervisor: se dice y se repite con el mismo corteId', async () => {
+      const m = await montar();
+      boton(m.el, 'Cerrar turno')?.click();
+      await asentar(m.f);
+      formas(m);
+      await asentar(m.f);
+      escribir(campoPorEtiqueta(capa(), 'Contado en Efectivo'), '10');
+      await asentar(m.f);
+      (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q1 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
+      q1.flush(
+        {
+          tipo: 'requiere-autorizacion',
+          solicitudId: 's',
+          accion: 'pos.corte.autorizar_diferencia',
+          motivoRequerido: true,
+          valorSolicitado: 5,
+          unidad: 'importe',
+          limiteUsuario: 0,
+        },
+        { status: 428, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(capa().querySelector('[data-corte-pendiente]')).not.toBeNull();
+      (capa().querySelector('[data-cerrar-turno]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const q2 = m.ctl.expectOne(`${POS}/turnos/t-1/corte`);
+      expect(q2.request.body.corteId).toBe(q1.request.body.corteId);
+      q2.flush({}, { status: 500, statusText: 'x' });
+    });
+  });
+
+  it('movimiento: sin motivos configurados lo dice; con motivo manda movimientoId, tipo, importe y motivoId', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === MOTIVOS_URL)
+      .flush(
+        pagina(
+          [
+            {
+              id: 'mo-1',
+              clave: 'M1',
+              descripcion: 'Motivo de prueba',
+              activo: true,
+              tipo: 'movimientoCaja',
+            },
+          ],
+          200,
+        ),
+      );
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Importe'), '200');
+    await elegirOpcion(() => asentar(m.f), capa(), 'Motivo', 'Motivo de prueba');
+    (capa().querySelector('[data-guardar-movimiento]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${POS}/turnos/t-1/movimientos`);
+    expect(q.request.method).toBe('POST');
+    expect(q.request.body).toEqual({
+      movimientoId: expect.any(String),
+      tipo: 'retiro',
+      importe: 200,
+      motivoId: 'mo-1',
+    });
+    q.flush({ id: 'mv-1' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(capa().querySelector('[data-error-movimiento]')).not.toBeNull();
+  });
+
+  it('un turno de un día anterior lo dice', async () => {
+    const m = await montar(PERMISOS_DE_CAJA, { ...TURNO_ABIERTO, deDiaAnterior: true });
+    expect(m.el.querySelector('[data-dia-anterior]')?.textContent).toContain('día anterior');
+  });
+
+  it('axe', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+  });
+});

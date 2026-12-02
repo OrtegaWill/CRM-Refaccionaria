@@ -27,7 +27,8 @@ export function leerPrecio(texto: string): number | null {
 
 const FORMATO = new Intl.NumberFormat('es-MX', {
   minimumFractionDigits: 2,
-  maximumFractionDigits: 2,
+  // Muestra los decimales que mande el servidor (el redondeo de impuestos está por confirmar, DEC-136): la pantalla no redondea.
+  maximumFractionDigits: 4,
 });
 
 /** Un importe para mostrar, con dos decimales y su moneda (`$` para MXN). */

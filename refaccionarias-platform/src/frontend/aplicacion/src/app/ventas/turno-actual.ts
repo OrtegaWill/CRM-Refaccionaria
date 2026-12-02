@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
@@ -158,6 +158,7 @@ export class TurnoActual {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly router = inject(Router);
 
   protected readonly puedeAbrir = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.abrirTurno),
@@ -195,6 +196,10 @@ export class TurnoActual {
 
   constructor() {
     void this.cargar();
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
   }
 
   protected async cargar(): Promise<void> {

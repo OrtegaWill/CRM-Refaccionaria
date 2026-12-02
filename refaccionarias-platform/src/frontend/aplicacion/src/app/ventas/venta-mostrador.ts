@@ -158,7 +158,11 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                 variante="sin-resultados"
                 [titulo]="'No hay resultados para «' + sinResultados() + '»'"
                 descripcion="Revisa el código o busca por una parte del nombre."
-              />
+              >
+                <button uiBoton accion type="button" (click)="buscarOtro()">
+                  Buscar otra cosa
+                </button>
+              </ui-estado-vacio>
             }
             @if (resultados().length > 0) {
               <ul class="resultados" data-resultados aria-label="Resultados de la búsqueda">
@@ -436,6 +440,8 @@ export class VentaMostrador {
           this.resultados.set([]);
           this.diferenciaDeTotal.set(null);
         }
+        // Un documento pendiente no abre diálogo: queda a la vista y la pantalla sigue con otra venta.
+        if (modo === 'pendiente') this.controlador.nuevaVenta();
       });
     });
 
@@ -554,6 +560,12 @@ export class VentaMostrador {
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
     this.ultima.set(null);
+    this.limpiarYEnfocar();
+  }
+
+  protected buscarOtro(): void {
+    this.sinResultados.set(null);
+    this.texto.set('');
     this.limpiarYEnfocar();
   }
 
@@ -757,7 +769,6 @@ export class VentaMostrador {
     this.errorDeAccion.set(null);
     await this.controlador.dejarPendiente(base);
     await this.atenderRechazo(base.totalEsperado);
-    if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
   }
 
   /**

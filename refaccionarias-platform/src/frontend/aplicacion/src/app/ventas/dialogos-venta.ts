@@ -58,7 +58,16 @@ export interface ResultadoDeCliente {
           }
         </ul>
       } @else if (buscado()) {
-        <ui-estado-vacio variante="sin-resultados" titulo="No hay clientes con ese dato" />
+        <ui-estado-vacio variante="sin-resultados" titulo="No hay clientes con ese dato">
+          <button
+            uiBoton
+            accion
+            type="button"
+            (click)="texto.set(''); resultados.set([]); buscado.set(false)"
+          >
+            Buscar de nuevo
+          </button>
+        </ui-estado-vacio>
       }
       <div class="acciones">
         <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar()">Cancelar</button>
@@ -336,7 +345,9 @@ export class DialogoDeFaltantes {
           variante="sin-datos"
           titulo="No hay ventas en espera"
           descripcion="Con F8 dejas la venta en espera y la recuperas aquí, tú o quien cobre."
-        />
+        >
+          <button uiBoton accion type="button" (click)="ref.cerrar()">Cerrar</button>
+        </ui-estado-vacio>
       } @else {
         <ul class="resultados" data-espera>
           @for (v of lista(); track v.id) {

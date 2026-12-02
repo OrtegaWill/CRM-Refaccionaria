@@ -1,14 +1,12 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  ElementRef,
   Injector,
   afterNextRender,
   computed,
   effect,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { esMayor, restar, sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -78,7 +76,6 @@ export type ResultadoDeCobro = 'nueva';
             Imprimir comprobante
           </button>
           <button
-            #nueva
             uiBoton
             type="button"
             variante="primario"
@@ -173,7 +170,6 @@ export class CobroDialogo {
   protected readonly ref = inject<RefSuperposicion<ResultadoDeCobro>>(RefSuperposicion);
   protected readonly formas = inject(FormasDePago);
   private readonly inyector = inject(Injector);
-  private readonly nueva = viewChild<ElementRef<HTMLButtonElement>>('nueva');
 
   protected readonly controlador = this.datos.controlador;
   protected readonly fase = this.controlador.fase;
@@ -277,7 +273,13 @@ export class CobroDialogo {
     });
     effect(() => {
       if (this.fase() === 'registrado')
-        afterNextRender(() => this.nueva()?.nativeElement.focus(), { injector: this.inyector });
+        afterNextRender(
+          () =>
+            document
+              .querySelector<HTMLButtonElement>('app-cobro-dialogo [data-nueva-venta]')
+              ?.focus(),
+          { injector: this.inyector },
+        );
     });
     // Mientras se envía o se consulta no se puede cerrar: la respuesta debe llegar a esta pantalla.
     this.ref.guardia = () => this.fase() !== 'enviando' && this.fase() !== 'consultando';
