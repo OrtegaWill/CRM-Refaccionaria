@@ -103,6 +103,22 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task BR_INV_009_la_base_rechaza_un_segundo_movimiento_con_el_mismo_origen_linea_y_tipo()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        var producto = await e.ProductoAsync(admin, unidad, "UNI-1");
+        Assert.True((await e.EntradaAsync(admin, producto, almacen, 3m, 5m)).EsCorrecto);
+
+        // Una copia del movimiento con otro identificador y el mismo origen: la llave única de la base la rechaza, sin pasar por la aplicación.
+        var copia = await Assert.ThrowsAsync<MySqlException>(() => e.EjecutarAsync(
+            "INSERT INTO inv_movimiento (id, empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en) "
+            + "SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, concepto_id, almacen_id, tipo, sentido, cantidad, costo_unitario, origen_tipo, origen_id, origen_linea_id, existencia_resultante, costo_promedio_resultante, creado_en FROM inv_movimiento"));
+        Assert.Equal(MySqlErrorCode.DuplicateKeyEntry, copia.ErrorCode);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento"));
+    }
+
     [Fact(Timeout = 180_000)]
     public async Task BR_INV_006_muchas_salidas_a_la_vez_sobre_la_ultima_pieza_solo_una_pasa()
     {
