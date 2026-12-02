@@ -14,7 +14,7 @@ using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Transversales;
 
-internal sealed record PeticionDeDescuento(Guid DocumentoId, decimal Valor, Guid? AutorizacionId);
+internal sealed record PeticionDeDescuento(Guid DocumentoId, decimal Valor, Guid? AutorizacionId, string? Unidad = null);
 
 internal sealed record PeticionDeDocumento(bool Falla);
 
@@ -55,7 +55,7 @@ internal sealed class ModuloTransversalesPrueba : IModulo
                         if (peticion.Valor > LimiteDelUsuario)
                         {
                             var r = await autorizaciones.ExigirAsync(
-                                new PeticionDeAutorizacion(Autorizar, "documento", peticion.DocumentoId, peticion.Valor, UnidadDeValor.Porcentaje, LimiteDelUsuario, true, peticion.AutorizacionId), c);
+                                new PeticionDeAutorizacion(Autorizar, "documento", peticion.DocumentoId, peticion.Valor, peticion.Unidad == "importe" ? UnidadDeValor.Importe : UnidadDeValor.Porcentaje, LimiteDelUsuario, true, peticion.AutorizacionId), c);
                             if (!r.EsCorrecto)
                             {
                                 return Resultado.Fallo(r.Error!);

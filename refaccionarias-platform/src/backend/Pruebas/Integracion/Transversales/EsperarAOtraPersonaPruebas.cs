@@ -21,8 +21,8 @@ public sealed class EsperarAOtraPersonaPruebas(MySqlDesechable mysql) : PruebaDe
 
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
 
-    private static Task<RespuestaHttp> Descuento(EscenarioDeSesion e, string token, Guid documento, decimal valor, Guid? autorizacion = null) =>
-        e.EnviarAsync(HttpMethod.Post, "/api/v1/pruebat/descuento", token, new { documentoId = documento, valor, autorizacionId = autorizacion }, EscenarioDeSesion.LaDeDesarrollo, []);
+    private static Task<RespuestaHttp> Descuento(EscenarioDeSesion e, string token, Guid documento, decimal valor, Guid? autorizacion = null, string? unidad = null) =>
+        e.EnviarAsync(HttpMethod.Post, "/api/v1/pruebat/descuento", token, new { documentoId = documento, valor, autorizacionId = autorizacion, unidad }, EscenarioDeSesion.LaDeDesarrollo, []);
 
     private static Task<RespuestaHttp> Resolver(EscenarioDeSesion e, string token, string solicitud, string accion) =>
         e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, null);
@@ -116,5 +116,93 @@ public sealed class EsperarAOtraPersonaPruebas(MySqlDesechable mysql) : PruebaDe
         var trasRechazo = await Descuento(e, ana, documento, 10m);
         Assert.Equal(HttpStatusCode.PreconditionRequired, trasRechazo.Estado);
         Assert.NotEqual(rechazable, trasRechazo.Propiedad("solicitudId"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT028_3_misma_accion_documento_y_valor_con_otra_unidad_no_se_usa_con_ni_sin_autorizacion_id()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (_, sup) = await e.UsuarioConLimitesAsync("sup", (Autorizar, 20m));
+        var documento = Guid.NewGuid();
+        var solicitud = (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId")!;
+        _ = await Resolver(e, sup, solicitud, "aprobar");
+
+        // Sin identificador: 10 importe no es 10 porcentaje; pide la suya y la aprobada sigue sin usar.
+        var sinId = await Descuento(e, ana, documento, 10m, unidad: "importe");
+        Assert.Equal(HttpStatusCode.PreconditionRequired, sinId.Estado);
+        Assert.NotEqual(solicitud, sinId.Propiedad("solicitudId"));
+        Assert.Equal("importe", sinId.Propiedad("unidad"));
+
+        // Con el identificador de la de porcentaje: tampoco.
+        var conId = await Descuento(e, ana, documento, 10m, Guid.Parse(solicitud), unidad: "importe");
+        Assert.Equal("core.autorizacion.no_valida", conId.Propiedad("codigo"));
+        Assert.Equal("aprobada", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM core_autorizacion WHERE id = UUID_TO_BIN('{solicitud}')"));
+
+        // La de la unidad correcta sí termina.
+        Assert.Equal(HttpStatusCode.OK, (await Descuento(e, ana, documento, 10m)).Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT028_3_otra_persona_no_recibe_ni_reutiliza_la_pendiente_de_la_primera()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (_, beto) = await e.UsuarioConLimitesAsync("beto", (Aplicar, null));
+        var documento = Guid.NewGuid();
+        var deAna = (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId")!;
+
+        var deBeto = await Descuento(e, beto, documento, 10m);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, deBeto.Estado);
+        Assert.NotEqual(deAna, deBeto.Propiedad("solicitudId"));
+        Assert.Equal(2, await e.ContarAsync("core_autorizacion", $"documento_id = UUID_TO_BIN('{documento}') AND estado = 'pendiente'"));
+        // Y cada una repite con la suya.
+        Assert.Equal(deAna, (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId"));
+        Assert.Equal(deBeto.Propiedad("solicitudId"), (await Descuento(e, beto, documento, 10m)).Propiedad("solicitudId"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT028_1_peticiones_iguales_a_la_vez_dejan_una_sola_pendiente_con_el_mismo_solicitud_id_y_no_estorban_a_otros()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var (_, beto) = await e.UsuarioConLimitesAsync("beto", (Aplicar, null));
+
+        for (var ronda = 0; ronda < 3; ronda++)
+        {
+            var documento = Guid.NewGuid();
+            var otroDocumento = Guid.NewGuid();
+            var iguales = Enumerable.Range(0, 8).Select(_ => Descuento(e, ana, documento, 10m)).ToList();
+            var ajenas = new[] { Descuento(e, beto, documento, 10m), Descuento(e, ana, otroDocumento, 10m), Descuento(e, ana, documento, 12m) };
+
+            var respuestas = await Task.WhenAll(iguales);
+            var otras = await Task.WhenAll(ajenas);
+
+            Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.PreconditionRequired, r.Estado));
+            Assert.Single(respuestas.Select(r => r.Propiedad("solicitudId")).Distinct());
+            Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"documento_id = UUID_TO_BIN('{documento}') AND valor_solicitado = 10 AND estado = 'pendiente' AND solicitante_id <> (SELECT id FROM core_usuario WHERE nombre_acceso = 'beto')"));
+            // Otra persona, otro documento y otro valor no se estorban: cada uno tiene su solicitud, distinta de la de las ocho.
+            Assert.All(otras, r => Assert.Equal(HttpStatusCode.PreconditionRequired, r.Estado));
+            Assert.Equal(4, new[] { respuestas[0], otras[0], otras[1], otras[2] }.Select(r => r.Propiedad("solicitudId")).Distinct().Count());
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT028_1_una_pendiente_vencida_no_impide_una_nueva_y_las_peticiones_a_la_vez_comparten_la_nueva()
+    {
+        using var e = await EscenarioAsync();
+        var (_, ana) = await e.UsuarioConLimitesAsync("ana", (Aplicar, null));
+        var documento = Guid.NewGuid();
+        var vieja = (await Descuento(e, ana, documento, 10m)).Propiedad("solicitudId")!;
+
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(31));
+        var respuestas = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Descuento(e, ana, documento, 10m)));
+
+        Assert.All(respuestas, r => Assert.Equal(HttpStatusCode.PreconditionRequired, r.Estado));
+        var nueva = Assert.Single(respuestas.Select(r => r.Propiedad("solicitudId")).Distinct());
+        Assert.NotEqual(vieja, nueva);
+        Assert.Equal("vencida", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM core_autorizacion WHERE id = UUID_TO_BIN('{vieja}')"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"documento_id = UUID_TO_BIN('{documento}') AND estado = 'pendiente'"));
     }
 }

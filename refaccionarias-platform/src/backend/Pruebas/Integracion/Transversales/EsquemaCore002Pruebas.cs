@@ -100,7 +100,7 @@ public sealed class EsquemaCore002Pruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
 
-        Assert.Equal(["core:0005", "core:0006", "syn:0002", "syn:0003"], aplicadas.Order());
+        Assert.Equal(["core:0005", "core:0006", "core:0007", "syn:0002", "syn:0003"], aplicadas.Order());
         var despues = await Leer(cadena, "SELECT (SELECT COUNT(*) FROM core_usuario), (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM syn_dispositivo), (SELECT COUNT(*) - 5 FROM core_permiso)");
         Assert.Equal(antes, despues); // lo de antes sigue; solo los cinco permisos nuevos de CORE-002 se sumaron
         // Las nuevas tablas se relacionan con lo que ya había.

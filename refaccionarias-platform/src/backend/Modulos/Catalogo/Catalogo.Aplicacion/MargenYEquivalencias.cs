@@ -113,7 +113,7 @@ public sealed record PeticionDeEquivalencia(Guid? EquivalenteId, string? Direcci
 public sealed class AdministrarEquivalencias(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
 {
     private const string Seleccion =
-        "SELECT q.id, q.concepto_id, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.equivalente_id WHERE q.empresa_id = @e";
+        "SELECT q.id, q.concepto_id, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.equivalente_id AND e.empresa_id = q.empresa_id WHERE q.empresa_id = @e";
 
     private static EquivalenciaDto Mapa(DbDataReader l) => Mapa(l, false);
 
@@ -134,7 +134,7 @@ public sealed class AdministrarEquivalencias(IConexionOperacion operacion, Coman
         var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@c", conceptoId), ("@a", activa) };
         var directas = await sql.ListarAsync(Directas + " ORDER BY e.codigo", Mapa, cancelacion, p);
         var inversas = await sql.ListarAsync(
-            "SELECT q.id, @c, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.concepto_id "
+            "SELECT q.id, @c, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.concepto_id AND e.empresa_id = q.empresa_id "
             + "WHERE q.empresa_id = @e AND q.equivalente_id = @c AND q.direccion = 'bidireccional' AND (@a IS NULL OR q.activa = @a) ORDER BY e.codigo",
             l => Mapa(l, true), cancelacion, p);
         var todas = directas.Concat(inversas).ToList();
