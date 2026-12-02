@@ -13,19 +13,19 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 /// <summary>
 /// El canal comprueba que el tipo de la PC admita el módulo de la ruta (BR-SYN-003, SC-011, DEC-095, DEC-112 punto 6; IT-026, criterios 1 a 3).
-/// Los módulos que cada tipo admite están en <see cref="Admitidos"/>, con los literales de DEC-095 y de la tabla de syn/0001: cuando se
-/// confirme qué tipos admiten clientes (TER) y catálogo (CAT), se cambia esa tabla y la migración syn/0004 en un solo lugar. Datos ficticios.
+/// Los módulos que cada tipo admite están en <see cref="Admitidos"/>, con los literales de DEC-095 y DEC-124 (syn/0001 y syn/0003): si cambia
+/// qué tipos admiten clientes (TER) y catálogo (CAT), se cambia esa tabla y una migración nueva. Datos ficticios.
 /// </summary>
 public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string CodigoNoAdmitido = "syn.dispositivo.modulo_no_admitido";
 
-    /// <summary>Módulos de negocio que admite cada tipo (DEC-095; <c>*</c> = todos). CORE y SYN se admiten siempre y no van aquí.</summary>
+    /// <summary>Módulos de negocio que admite cada tipo (DEC-095 y DEC-124; <c>*</c> = todos). CORE y SYN se admiten siempre y no van aquí.</summary>
     private static readonly Dictionary<string, string[]> Admitidos = new()
     {
-        ["caja"] = ["ven", "pos"],
-        ["mostrador"] = ["ven", "cat", "inv"],
-        ["almacen"] = ["inv", "com"],
+        ["caja"] = ["ven", "pos", "ter", "cat"],
+        ["mostrador"] = ["ven", "cat", "inv", "ter"],
+        ["almacen"] = ["inv", "com", "cat", "ter"],
         ["administracion"] = ["*"],
         ["taller"] = ["tal"],
     };
@@ -87,12 +87,12 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
     public async Task AC_IT026_1_el_rechazo_por_tipo_va_antes_de_ejecutar_y_no_consume_la_clave_de_idempotencia()
     {
         using var e = await EscenarioAsync();
-        var (caja, accesoCaja) = await PcConSesionAsync(e, "caja", "caja");
+        var (taller, accesoTaller) = await PcConSesionAsync(e, "taller", "taller");
         var (admin, accesoAdmin) = await PcConSesionAsync(e, "administracion", "admin");
         var cuerpo = new { clave = "PZA", nombre = "Pieza" };
         var antes = await e.ContarAsync("core_idempotencia");
 
-        var rechazada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/cat/unidades", accesoCaja, cuerpo, caja.Id.ToString(), ("Idempotency-Key", "clave-1"));
+        var rechazada = await e.EnviarAsync(HttpMethod.Post, "/api/v1/cat/unidades", accesoTaller, cuerpo, taller.Id.ToString(), ("Idempotency-Key", "clave-1"));
 
         Assert.Equal(HttpStatusCode.Forbidden, rechazada.Estado);
         Assert.Equal(CodigoNoAdmitido, rechazada.Codigo);
@@ -112,7 +112,7 @@ public sealed class TipoDePcEnElCanalPruebas(MySqlDesechable mysql) : PruebaDeIn
         using var e = await EscenarioAsync();
         var registrador = await e.AdministradorAsync();
         var admin = await e.NuevaPcActivaAsync(registrador, "PC admin", "administracion");
-        var caja = await e.NuevaPcActivaAsync(registrador, "PC caja", "caja");
+        var caja = await e.NuevaPcActivaAsync(registrador, "PC taller", "taller");
         await e.CrearUsuarioConRolAsync("sin-permiso", [PermisosDeCatalogo.PrecioConsultar]);
         await e.CrearUsuarioConRolAsync("con-permiso", PermisosDelUsuario);
         var (sinPermisoEnAdmin, _) = await e.SesionConPcAsync("sin-permiso", admin);

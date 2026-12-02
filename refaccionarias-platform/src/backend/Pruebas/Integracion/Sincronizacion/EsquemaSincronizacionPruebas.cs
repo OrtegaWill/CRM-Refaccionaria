@@ -85,7 +85,7 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
             ["syn_bandeja_contador", "syn_bandeja_salida", "syn_codigo_activacion", "syn_desafio", "syn_dispositivo", "syn_intento_activacion", "syn_migracion", "syn_tipo_dispositivo", "syn_tipo_dispositivo_modulo"],
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'syn\\_%' ORDER BY table_name"));
         Assert.Equal(
-            ["administracion|*", "almacen|com", "almacen|inv", "caja|pos", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ven", "taller|tal"],
+            ["administracion|*", "almacen|cat", "almacen|com", "almacen|inv", "almacen|ter", "caja|cat", "caja|pos", "caja|ter", "caja|ven", "mostrador|cat", "mostrador|inv", "mostrador|ter", "mostrador|ven", "taller|tal"],
             await Leer(cadena, "SELECT t.codigo, m.modulo FROM syn_tipo_dispositivo_modulo m JOIN syn_tipo_dispositivo t ON t.id = m.tipo_id ORDER BY t.codigo, m.modulo"));
         Assert.Equal(["administracion", "almacen", "caja", "mostrador", "taller"], await Leer(cadena, "SELECT codigo FROM syn_tipo_dispositivo ORDER BY codigo"));
         Assert.Equal(["3"], await Leer(cadena, "SELECT COUNT(*) FROM syn_migracion")); // syn/0001, syn/0002 (bandeja de salida) y syn/0003 (nombre único entre las no revocadas)
