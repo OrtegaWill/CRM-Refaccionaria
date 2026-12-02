@@ -166,6 +166,34 @@ public sealed class PreciosSeguridadPruebas(MySqlDesechable mysql) : PruebaDeInt
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task DEC_116_3_si_despues_de_autorizar_otro_producto_queda_bajo_el_costo_la_huella_es_obsoleta_y_no_se_aplica_nada()
+    {
+        var (e, admin, lista, _, unidad) = await PreparadoAsync(0);
+        using var _e = e;
+        var sup = await e.UsuarioAsync("sup", PermisosDeCatalogo.PrecioAutorizar);
+        var a = await e.ConceptoOkAsync(admin, unidad, "BC-A", costo: 90m);
+        var b = await e.ConceptoOkAsync(admin, unidad, "BC-B", costo: 50m);
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(admin, a, lista, 100m)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await e.PrecioAsync(admin, b, lista, 100m)).Estado);
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
+        string[] conceptos = [a, b];
+        var simulada = await e.PublicarAsync(Masivo, admin, Cuerpo(lista, conceptos, true, valor: -20m));
+        var huella = simulada.Propiedad("huella");
+        var solicitud = await AprobarAsync(e, await e.PublicarAsync(Masivo, admin, Cuerpo(lista, conceptos, false, huella, valor: -20m)), sup);
+
+        // Después de autorizar sube el costo de OTRO producto: ahora también queda bajo el costo y nadie lo autorizó.
+        Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync($"/api/v1/cat/conceptos/{b}", admin, new { costoReferencia = 95m, version = 1 })).Estado);
+        var aplicada = await e.PublicarAsync(Masivo, admin, Cuerpo(lista, conceptos, false, huella, valor: -20m, autorizacionId: solicitud));
+
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, aplicada.Estado);
+        Assert.Equal("cat.precio.simulacion_obsoleta", aplicada.Codigo);
+        Assert.DoesNotContain("95", aplicada.Texto, StringComparison.Ordinal);
+        Assert.Equal(2, await e.ContarAsync("cat_precio"));
+        var nueva = await e.PublicarAsync(Masivo, admin, Cuerpo(lista, conceptos, true, valor: -20m));
+        Assert.NotEqual(huella, nueva.Propiedad("huella"));
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task CP_CAT_dos_cambios_masivos_a_la_vez_sobre_los_mismos_productos_solo_uno_se_aplica()
     {
         var (e, admin, lista, conceptos, _) = await PreparadoAsync(6);

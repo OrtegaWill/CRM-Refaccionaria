@@ -540,7 +540,7 @@ public sealed class AdministrarPrecios(
                 var omitidos = new List<OmitidoDelCambio>();
                 var advertencias = new List<AdvertenciaDeConcepto>();
                 var cambios = new List<(Candidato Candidato, decimal Nuevo)>();
-                var bajoCosto = 0;
+                var bajoElCosto = new List<Guid>();
                 foreach (var c in candidatos)
                 {
                     if (c.Importe is not { } actual)
@@ -570,7 +570,7 @@ public sealed class AdministrarPrecios(
                     {
                         if (nuevo < costo)
                         {
-                            bajoCosto++;
+                            bajoElCosto.Add(c.ConceptoId);
                             if (verCosto)
                             {
                                 advertencias.Add(new AdvertenciaDeConcepto(c.ConceptoId, c.Codigo, "El importe queda por debajo del costo de referencia."));
@@ -585,7 +585,7 @@ public sealed class AdministrarPrecios(
                     cambios.Add((c, nuevo));
                 }
 
-                var huellaCalculada = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, alcance!, datos.VigenteDesde is { } vd ? Utiles.Truncar(vd).ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "ahora", motivo, cambios);
+                var huellaCalculada = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, alcance!, datos.VigenteDesde is { } vd ? Utiles.Truncar(vd).ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "ahora", motivo, cambios, bajoElCosto);
                 var muestra = cambios.Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
                 var totales = new TotalesDelCambio(cambios.Count, omitidos.Count, advertencias.Count);
                 if (simular)
@@ -605,11 +605,11 @@ public sealed class AdministrarPrecios(
                 }
 
                 Guid? autorizacionUsada = null;
-                if (bajoCosto > 0)
+                if (bajoElCosto.Count > 0)
                 {
                     var documento = Documentos.IdentificadorDe($"cat_cambio_masivo|{huellaCalculada}");
                     var autorizada = await autorizaciones.ExigirAsync(
-                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoCosto, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo), ct);
+                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoElCosto.Count, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<ResultadoDeCambioMasivo>(autorizada.Error!);
@@ -709,7 +709,8 @@ public sealed class AdministrarPrecios(
     /// autorización de un precio bajo el costo va ligada a ella.
     /// </summary>
     private static string Huella(
-        Guid listaId, TipoDeAjuste tipo, decimal valor, Redondeo redondeo, AlcanceDeCambio alcance, string vigencia, string motivo, List<(Candidato Candidato, decimal Nuevo)> cambios)
+        Guid listaId, TipoDeAjuste tipo, decimal valor, Redondeo redondeo, AlcanceDeCambio alcance, string vigencia, string motivo, List<(Candidato Candidato, decimal Nuevo)> cambios,
+        List<Guid> bajoElCosto)
     {
         var texto = new StringBuilder();
         var ids = string.Join(',', (alcance.ConceptoIds ?? []).Distinct().Order());
@@ -719,6 +720,9 @@ public sealed class AdministrarPrecios(
             _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"\n{c.ConceptoId}:{c.PrecioId}:{c.Importe}:{nuevo}");
         }
 
+        // Los conceptos que quedan bajo el costo (sus ids, no el costo, que no se revela sin cat.costo.consultar): si el conjunto cambia, la autorización
+        // que se pidió para el anterior ya no ampara este cambio.
+        _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"\nbajo-el-costo:{string.Join(',', bajoElCosto.Order())}");
         return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto.ToString())));
     }
 
