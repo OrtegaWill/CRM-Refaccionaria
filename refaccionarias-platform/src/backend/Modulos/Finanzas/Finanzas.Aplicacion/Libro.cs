@@ -11,9 +11,9 @@ public sealed record LineaFila(Guid Id, Guid TerceroId, decimal Limite, int Dias
 
 /// <summary>Un documento por cobrar tal como está en la base.</summary>
 public sealed record DocumentoFila(
-    Guid Id, Guid SucursalId, Guid TerceroId, Guid DocumentoVentaId, string? FolioSerie, long? FolioNumero, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, string Estado, int Version)
+    Guid Id, Guid SucursalId, Guid TerceroId, Guid DocumentoVentaId, string? FolioSerie, long? FolioNumero, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, string Estado, int Version, string? FolioGuardado)
 {
-    public string Folio => ReglasDeFinanzas.FolioTexto(FolioSerie, FolioNumero);
+    public string Folio => FolioGuardado ?? ReglasDeFinanzas.FolioTexto(FolioSerie, FolioNumero);
 }
 
 /// <summary>Una fila del libro de aplicaciones de un documento por cobrar.</summary>
@@ -33,10 +33,10 @@ public sealed record SaldoPorCobrar(Guid DocumentoPorCobrarId, decimal Saldo, st
 public sealed class LibroDeCobranza(ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores)
 {
     public const string SeleccionDeDocumento =
-        "SELECT id, sucursal_id, tercero_id, documento_venta_id, folio_serie, folio_numero, fecha_documento, importe, saldo, vence, estado, version FROM fin_documento_cobrar WHERE empresa_id = @e";
+        "SELECT id, sucursal_id, tercero_id, documento_venta_id, folio_serie, folio_numero, fecha_documento, importe, saldo, vence, estado, version, folio FROM fin_documento_cobrar WHERE empresa_id = @e";
 
     public static DocumentoFila MapaDeDocumento(DbDataReader l) =>
-        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), Lectura.TextoONulo(l, 4), Lectura.LargoONulo(l, 5), Lectura.Dia(l, 6), l.GetDecimal(7), l.GetDecimal(8), Lectura.Dia(l, 9), l.GetString(10), l.GetInt32(11));
+        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), Lectura.TextoONulo(l, 4), Lectura.LargoONulo(l, 5), Lectura.Dia(l, 6), l.GetDecimal(7), l.GetDecimal(8), Lectura.Dia(l, 9), l.GetString(10), l.GetInt32(11), Lectura.TextoONulo(l, 12));
 
     public const string SeleccionDeLinea =
         "SELECT id, tercero_id, limite, dias_plazo, estado, version, creado_en, actualizado_en FROM fin_linea_credito WHERE empresa_id = @e";

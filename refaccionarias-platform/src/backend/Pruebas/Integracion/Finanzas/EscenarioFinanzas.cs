@@ -61,7 +61,7 @@ internal static class EscenarioFinanzas
             var creado = await credito.ValidarYCrearDocumentoAsync(Guid.Parse(tercero), id, importe, fecha ?? DateTimeOffset.UtcNow, null, CancellationToken.None);
             if (creado.EsCorrecto)
             {
-                await credito.FijarFolioAsync(id, "S1V-", numero, fecha ?? DateTimeOffset.UtcNow, CancellationToken.None);
+                await credito.FijarFolioAsync(id, "S1V-", numero, fecha ?? DateTimeOffset.UtcNow, CancellationToken.None, "S1V-" + numero.ToString("D4", System.Globalization.CultureInfo.InvariantCulture));
             }
 
             return creado;
@@ -88,6 +88,40 @@ internal static class EscenarioFinanzas
         var r = await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", tokenSupervisor, new { motivo = "prueba" });
         Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
     }
+
+    public static async Task SerieDeAbonosAsync(this EscenarioDeSesion e, string token) => await e.SerieAsync(token, "fin.abono");
+
+    public static Task<Resultado<AbonoRegistrado>> AbonarAsync(
+        this EscenarioDeSesion e, string token, string tercero, decimal importe, decimal? efectivo = null, IReadOnlyList<AplicacionDeAbonoSolicitada>? aplicaciones = null, ExcedenteDeAbono? excedente = null, Guid? abonoId = null) =>
+        e.ComoAsync(token, s => s.GetRequiredService<IAbonos>().RegistrarAsync(
+            new RegistrarAbonoComando(abonoId ?? Guid.CreateVersion7(), Guid.Parse(tercero), aplicaciones, excedente, null, importe, efectivo ?? importe, [Guid.CreateVersion7()], Guid.CreateVersion7(), DateTimeOffset.UtcNow),
+            CancellationToken.None));
+
+    public static async Task<string> MotivoDeReversaAsync(this EscenarioDeSesion e, string token)
+    {
+        var r = await e.PublicarAsync("/api/v1/core/catalogos/motivos", token, new { clave = "REV", descripcion = "Abono capturado por error", tipo = "reversaAbono" });
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return r.Propiedad("id")!;
+    }
+
+    /// <summary>La reversa como la haría POS: consume la autorización en la misma transacción y llama a FIN con su identificador.</summary>
+    public static Task<Resultado<AbonoRevertido>> RevertirAsync(this EscenarioDeSesion e, string token, Guid abono, string motivo, Guid? autorizacion, Guid? reversaId = null, int? version = null) =>
+        e.ComoAsync(token, async s =>
+        {
+            if (autorizacion is { } a)
+            {
+                var consumida = await s.GetRequiredService<IAutorizaciones>().ExigirAsync(
+                    new PeticionDeAutorizacion(PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abono, await ImporteDeAsync(e, abono), UnidadDeValor.Importe, 0m, true, a), CancellationToken.None);
+                if (!consumida.EsCorrecto)
+                {
+                    return Resultado.Fallo<AbonoRevertido>(consumida.Error!);
+                }
+            }
+
+            return await s.GetRequiredService<IAbonos>().RevertirAsync(abono, Guid.Parse(motivo), autorizacion, new OrigenDeOperacion("fin.abono", reversaId ?? Guid.CreateVersion7()), DateTimeOffset.UtcNow, CancellationToken.None, version);
+        });
+
+    public static Task<decimal> ImporteDeAsync(EscenarioDeSesion e, Guid abono) => e.ConsultarEscalarAsync<decimal>($"SELECT importe FROM fin_abono WHERE id = UUID_TO_BIN('{abono}')");
 
     public static Task<decimal> SaldoAsync(this EscenarioDeSesion e, Guid documento) =>
         e.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_documento_cobrar WHERE id = UUID_TO_BIN('{documento}')");

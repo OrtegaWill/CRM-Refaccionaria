@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
+using Plataforma.Terceros.Contratos;
 
 namespace Plataforma.Finanzas.Api;
 
@@ -25,6 +26,8 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<CalculoDeCredito>();
         servicios.AddScoped<ValidacionDeCliente>();
         servicios.AddScoped<AdministrarLineasDeCredito>();
+        servicios.AddScoped<ConsultarFinanzas>();
+        servicios.AddScoped<ISeccionHistorialTercero, HistorialDeTercero>();
 
         // Contratos en proceso para VEN y POS (SPEC-FIN-001 §5.1). Sin FIN habilitado, el consumidor sigue la columna «Si falta» de la matriz.
         servicios.AddScoped<ICredito, Credito>();
@@ -37,5 +40,6 @@ public sealed class FinanzasModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(grupo);
         RutasDeCreditos.Mapear(grupo);
+        RutasDeConsultas.Mapear(grupo);
     }
 }

@@ -34,6 +34,7 @@ CREATE TABLE fin_linea_credito (
   CONSTRAINT ck_fin_linea_credito_version CHECK (version >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- folio es el texto tal como lo formo CORE al asignarlo (la longitud de la serie es configurable, DEC-143); folio_serie y folio_numero son sus partes.
 -- Un documento por cobrar por documento de venta (llave unica). documento_venta_id no tiene llave foranea: FIN no conoce a VEN. saldo es derivado
 -- (importe menos aplicaciones vigentes) y nunca negativo; vence se copia al vender y no se mueve despues.
 CREATE TABLE fin_documento_cobrar (
@@ -44,6 +45,7 @@ CREATE TABLE fin_documento_cobrar (
   documento_venta_id BINARY(16) NOT NULL,
   folio_serie VARCHAR(20) COLLATE utf8mb4_bin NULL,
   folio_numero BIGINT NULL,
+  folio VARCHAR(40) COLLATE utf8mb4_bin NULL,
   fecha_documento DATE NOT NULL,
   importe DECIMAL(14,2) NOT NULL,
   saldo DECIMAL(14,2) NOT NULL,
@@ -138,6 +140,7 @@ CREATE TABLE fin_abono (
   sucursal_id BINARY(16) NOT NULL,
   folio_serie VARCHAR(20) COLLATE utf8mb4_bin NOT NULL,
   folio_numero BIGINT NOT NULL,
+  folio VARCHAR(40) COLLATE utf8mb4_bin NOT NULL,
   tercero_id BINARY(16) NOT NULL,
   importe DECIMAL(14,2) NOT NULL,
   excedente_tipo VARCHAR(10) NULL,

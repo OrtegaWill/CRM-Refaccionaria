@@ -55,8 +55,8 @@ public interface ICredito
     Task<Resultado<DocumentoPorCobrarCreado>> ValidarYCrearDocumentoAsync(
         Guid terceroId, Guid documentoVentaId, decimal importe, DateTimeOffset fechaOperacion, Guid? autorizacionId, CancellationToken cancelacion);
 
-    /// <summary>VEN la llama después de asignar el folio (segunda llamada en la misma transacción) para que el estado de cuenta lo muestre sin consultar a VEN. No altera saldos.</summary>
-    Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, CancellationToken cancelacion);
+    /// <summary>VEN la llama después de asignar el folio (segunda llamada en la misma transacción) para que el estado de cuenta lo muestre sin consultar a VEN. No altera saldos. <paramref name="folio"/> es el texto del folio tal como lo formó CORE (<c>FolioAsignado.Texto</c>); FIN lo guarda y lo muestra tal cual. Sin él, lo arma con la serie y el número a seis cifras.</summary>
+    Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, CancellationToken cancelacion, string? folio = null);
 
     /// <summary>Lectura para el desglose de una devolución. Nulo si el documento no tiene documento por cobrar.</summary>
     Task<SaldoDeDocumento?> SaldoDeDocumentoAsync(Guid documentoVentaId, CancellationToken cancelacion);

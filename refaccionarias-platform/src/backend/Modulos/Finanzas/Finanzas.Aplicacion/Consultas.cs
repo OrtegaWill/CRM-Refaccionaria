@@ -137,14 +137,14 @@ public sealed class ConsultarFinanzas(
 
         // Cada documento es un cargo por su importe y cada fila del libro, un abono (o un cargo si es una reversa). Se ordenan por hora, y a igual hora el cargo va primero.
         var cargos = await sql.ListarAsync(
-            "SELECT creado_en, id, folio_serie, folio_numero, importe FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t", l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Folio: ReglasDeFinanzas.FolioTexto(Lectura.TextoONulo(l, 2), Lectura.LargoONulo(l, 3)), Importe: l.GetDecimal(4)), cancelacion,
+            "SELECT creado_en, id, folio, importe FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t", l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Folio: Lectura.TextoONulo(l, 2) ?? string.Empty, Importe: l.GetDecimal(3)), cancelacion,
             ("@e", sesion.EmpresaId), ("@t", terceroId));
         var libroDeAplicaciones = await sql.ListarAsync(
-            "SELECT a.creado_en, a.id, a.tipo, a.importe, a.documento_cobrar_id, d.folio_serie, d.folio_numero, a.origen_tipo, a.origen_id, ab.folio_serie, ab.folio_numero "
+            "SELECT a.creado_en, a.id, a.tipo, a.importe, a.documento_cobrar_id, d.folio, a.origen_tipo, a.origen_id, ab.folio "
             + "FROM fin_abono_aplicacion a JOIN fin_documento_cobrar d ON d.id = a.documento_cobrar_id AND d.empresa_id = a.empresa_id "
             + "LEFT JOIN fin_abono ab ON ab.id = a.origen_id AND ab.empresa_id = a.empresa_id AND a.origen_tipo = 'fin.abono' WHERE a.empresa_id = @e AND d.tercero_id = @t",
-            l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Tipo: l.GetString(2), Importe: l.GetDecimal(3), Documento: l.GetGuid(4), Folio: ReglasDeFinanzas.FolioTexto(Lectura.TextoONulo(l, 5), Lectura.LargoONulo(l, 6)),
-                OrigenTipo: l.GetString(7), OrigenId: l.GetGuid(8), FolioDeAbono: ReglasDeFinanzas.FolioTexto(Lectura.TextoONulo(l, 9), Lectura.LargoONulo(l, 10))),
+            l => (Fecha: ComandosSql.Fecha(l, 0), Id: l.GetGuid(1), Tipo: l.GetString(2), Importe: l.GetDecimal(3), Documento: l.GetGuid(4), Folio: Lectura.TextoONulo(l, 5) ?? string.Empty,
+                OrigenTipo: l.GetString(6), OrigenId: l.GetGuid(7), FolioDeAbono: Lectura.TextoONulo(l, 8) ?? string.Empty),
             cancelacion, ("@e", sesion.EmpresaId), ("@t", terceroId));
         var todos = cargos.Select(c => (c.Fecha, Orden: 0, c.Id, Movimiento: ("cargo", new DocumentoDeMovimiento(c.Id, c.Folio), (string?)null, c.Importe, 0m)))
             .Concat(libroDeAplicaciones.Select(a => (a.Fecha, Orden: 1, a.Id, Movimiento: (a.Tipo, new DocumentoDeMovimiento(a.Documento, a.Folio), (string?)(a.FolioDeAbono.Length > 0 ? a.FolioDeAbono : a.OrigenTipo),
@@ -186,7 +186,7 @@ public sealed class ConsultarFinanzas(
             return Resultado.Fallo<PaginaDeDatos<AbonoDto>>(ErroresFinanzas.PermisoDenegado());
         }
 
-        const string Filtro = " AND (@t IS NULL OR tercero_id = @t) AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en < @hasta) AND (@folio IS NULL OR CONCAT(folio_serie, LPAD(folio_numero, 6, '0')) = @folio)";
+        const string Filtro = " AND (@t IS NULL OR tercero_id = @t) AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en < @hasta) AND (@folio IS NULL OR folio = @folio)";
         (string, object?)[] p = [("@e", sesion.EmpresaId), ("@t", filtro.TerceroId), ("@desde", filtro.Desde?.UtcDateTime), ("@hasta", filtro.Hasta?.UtcDateTime), ("@folio", filtro.Folio)];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM fin_abono WHERE empresa_id = @e" + Filtro, cancelacion, p);
         var filas = await sql.ListarAsync(Abonos.SeleccionDeAbono + Filtro + " ORDER BY creado_en DESC, id DESC LIMIT @n OFFSET @o", Abonos.MapaDeAbono, cancelacion, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
@@ -257,9 +257,9 @@ public sealed class HistorialDeTercero(ComandosSql sql) : ISeccionHistorialTerce
     public async Task<PaginaDeSeccion> ObtenerAsync(Guid empresaId, Guid terceroId, DateTimeOffset? desde, DateTimeOffset? hasta, int pagina, int tamano, CancellationToken cancelacion)
     {
         const string Union =
-            "SELECT 'documento_cobrar' AS tipo, id, CONCAT(COALESCE(folio_serie, ''), COALESCE(LPAD(folio_numero, 6, '0'), '')) AS folio, creado_en, CONCAT('Saldo ', saldo) AS resumen, importe, estado "
+            "SELECT 'documento_cobrar' AS tipo, id, COALESCE(folio, '') AS folio, creado_en, CONCAT('Saldo ', saldo) AS resumen, importe, estado "
             + "FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en < @hasta) "
-            + "UNION ALL SELECT 'abono', id, CONCAT(folio_serie, LPAD(folio_numero, 6, '0')), creado_en, 'Abono', importe, CASE estado WHEN 'revertido' THEN 'revertido' ELSE 'vigente' END "
+            + "UNION ALL SELECT 'abono', id, folio, creado_en, 'Abono', importe, CASE estado WHEN 'revertido' THEN 'revertido' ELSE 'vigente' END "
             + "FROM fin_abono WHERE empresa_id = @e AND tercero_id = @t AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en < @hasta)";
         (string, object?)[] p = [("@e", empresaId), ("@t", terceroId), ("@desde", desde?.UtcDateTime), ("@hasta", hasta?.UtcDateTime)];
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM (" + Union + ") u", cancelacion, p);
