@@ -3,6 +3,7 @@ using System.Net;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -19,8 +20,14 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
 {
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
 
-    private static Action<WebApplicationBuilder> Entorno(string cadena) => constructor =>
+    /// <summary>El comando usa el reloj del escenario: lo que escribe (por ejemplo, el vencimiento del código) se lee después con ese reloj, no con la hora real.</summary>
+    private static Action<WebApplicationBuilder> Entorno(string cadena, Plataforma.Compartido.IReloj? reloj) => constructor =>
     {
+        if (reloj is not null)
+        {
+            constructor.Services.AddSingleton(reloj);
+        }
+
         constructor.Environment.EnvironmentName = "Production";
         constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
         {
@@ -30,11 +37,11 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         });
     };
 
-    private static async Task<(int Salida, string Texto, string Errores)> CorrerAsync(string cadena, params string[] args)
+    private static async Task<(int Salida, string Texto, string Errores)> CorrerAsync(string cadena, Plataforma.Compartido.IReloj? reloj, params string[] args)
     {
         var salida = new StringWriter();
         var errores = new StringWriter();
-        var codigo = await ComandosDelServidor.EjecutarAsync(args, salida, errores, Entorno(cadena));
+        var codigo = await ComandosDelServidor.EjecutarAsync(args, salida, errores, Entorno(cadena, reloj));
         return (codigo, salida.ToString(), errores.ToString());
     }
 
@@ -47,7 +54,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioAsync();
 
-        var (salida, texto, errores) = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+        var (salida, texto, errores) = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
 
         Assert.True(salida == 0, errores + texto);
         Assert.Equal(string.Empty, errores);
@@ -69,8 +76,8 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         using var e = await EscenarioAsync();
         using var existente = await e.NuevaPcActivaAsync(await e.AdministradorAsync(), "Caja 1");
 
-        var sin = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1");
-        var conConfirmar = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
+        var sin = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1");
+        var conConfirmar = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 2", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
 
         Assert.Equal(ComandosDelServidor.NecesitaConfirmacion, sin.Salida);
         Assert.Contains("--confirmar", sin.Errores, StringComparison.Ordinal);
@@ -86,9 +93,9 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioAsync();
 
-        var ambigua = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
-        var inexistente = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "NOHAY");
-        var buena = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre=Caja 1", "--tipo=caja", "--sucursal=s2");
+        var ambigua = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
+        var inexistente = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "NOHAY");
+        var buena = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre=Caja 1", "--tipo=caja", "--sucursal=s2");
 
         Assert.Equal(ComandosDelServidor.Rechazado, ambigua.Salida);
         Assert.Contains("S1", ambigua.Errores, StringComparison.Ordinal);
@@ -104,7 +111,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         using var e = await EscenarioAsync();
         await e.EjecutarAsync("UPDATE core_sucursal SET estado = 'suspendida'");
 
-        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja");
 
         Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
         Assert.Contains("sucursal", r.Errores, StringComparison.Ordinal);
@@ -118,7 +125,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioAsync();
 
-        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", nombre, "--tipo", tipo, "--sucursal", "S1");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", nombre, "--tipo", tipo, "--sucursal", "S1");
 
         Assert.NotEqual(0, r.Salida);
         Assert.NotEqual(string.Empty, r.Errores);
@@ -130,9 +137,9 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     public async Task SPEC_SYN_001_7_un_nombre_repetido_en_la_sucursal_se_rechaza()
     {
         using var e = await EscenarioAsync();
-        await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+        await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
 
-        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
 
         Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
@@ -149,7 +156,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     public async Task SPEC_SYN_001_6_un_uso_incorrecto_da_codigo_2_con_el_uso_y_no_toca_la_base(params string[] args)
     {
         // Sin base: un uso incorrecto no debe llegar a conectarse.
-        var r = await CorrerAsync(MySqlDesechable.CadenaBaseCaida(), args);
+        var r = await CorrerAsync(MySqlDesechable.CadenaBaseCaida(), null, args);
 
         Assert.Equal(ComandosDelServidor.UsoIncorrecto, r.Salida);
         Assert.Contains("Uso:", r.Errores, StringComparison.Ordinal);
@@ -208,7 +215,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ConsultarEscalarAsync<long>("SELECT bloqueado_por_intentos FROM core_usuario WHERE nombre_acceso = 'ana'"));
         Assert.NotEqual(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
 
-        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ANA");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "ANA");
 
         Assert.True(r.Salida == 0, r.Errores);
         Assert.Contains("ana", r.Texto, StringComparison.Ordinal);
@@ -235,7 +242,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         var ana = await e.CrearUsuarioAsync("ana");
         await e.EjecutarAsync("UPDATE core_usuario SET estado = 'bloqueado', bloqueado_por_intentos = 1, intentos_fallidos = 5, bloqueos_del_dia = 3, dia_de_bloqueos = '2026-11-30' WHERE nombre_acceso = 'ana'");
 
-        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "ana");
 
         Assert.Equal(0, r.Salida);
         Assert.Equal(1, await e.ContarAsync("core_sesion", $"estado = 'rechazada' AND motivo = 'desbloqueo_por_comando' AND usuario_id = UUID_TO_BIN('{ana.Id}')"));
@@ -252,7 +259,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         }
 
         Assert.NotEqual(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
-        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "ana");
 
         Assert.Equal(0, r.Salida);
         Assert.Equal(RechazoDeInicioPrueba.Ninguno, await IntentarAsync(e, "ana"));
@@ -269,10 +276,10 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
         await e.EjecutarAsync("UPDATE core_usuario SET estado = 'desactivado' WHERE nombre_acceso = 'desactivado'");
         var antes = await e.VolcarAsync("core_usuario");
 
-        var manual = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "manual");
-        var desactivado = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "desactivado");
-        var libre = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "libre");
-        var inexistente = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "nadie");
+        var manual = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "manual");
+        var desactivado = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "desactivado");
+        var libre = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "libre");
+        var inexistente = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "nadie");
 
         foreach (var r in new[] { manual, desactivado, libre, inexistente })
         {
@@ -297,7 +304,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
             + "SET FOREIGN_KEY_CHECKS = 1");
         var antes = await e.VolcarAsync("core_usuario");
 
-        var r = await CorrerAsync(e.Cadena, "desbloquear-usuario", "--nombre-acceso", "ana");
+        var r = await CorrerAsync(e.Cadena, e.Reloj, "desbloquear-usuario", "--nombre-acceso", "ana");
 
         Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
         Assert.Equal(antes, await e.VolcarAsync("core_usuario"));
@@ -310,8 +317,8 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioAsync();
 
-        var (ok, texto, errores) = await CorrerAsync(e.Cadena, "registrar-respaldo", "--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T02:07:30-06:00", "--detalle", "copia de 1.2 GB");
-        var (mal, _, _) = await CorrerAsync(e.Cadena, "registrar-respaldo", "--resultado=fallido", "--inicio=2026-12-02T02:00:00Z", "--fin=2026-12-02T02:01:00Z");
+        var (ok, texto, errores) = await CorrerAsync(e.Cadena, e.Reloj, "registrar-respaldo", "--resultado", "correcto", "--inicio", "2026-12-01T02:00:00Z", "--fin", "2026-12-01T02:07:30-06:00", "--detalle", "copia de 1.2 GB");
+        var (mal, _, _) = await CorrerAsync(e.Cadena, e.Reloj, "registrar-respaldo", "--resultado=fallido", "--inicio=2026-12-02T02:00:00Z", "--fin=2026-12-02T02:01:00Z");
 
         Assert.True(ok == 0, errores + texto);
         Assert.Equal(0, mal);
@@ -330,7 +337,7 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     {
         using var e = await EscenarioAsync();
 
-        var (salida, _, errores) = await CorrerAsync(e.Cadena, ["registrar-respaldo", .. opciones]);
+        var (salida, _, errores) = await CorrerAsync(e.Cadena, e.Reloj, ["registrar-respaldo", .. opciones]);
 
         Assert.Equal(2, salida);
         Assert.Contains("Uso: registrar-respaldo", errores, StringComparison.Ordinal);

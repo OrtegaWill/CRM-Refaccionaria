@@ -79,11 +79,11 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
     {
         using var e = await EscenarioAsync();
         using var pc = await e.NuevaPcActivaAsync(await e.AdministradorAsync(), "Caja 1");
+        // Un desafío viejo, fechado con el reloj del escenario (no con la hora real de la base): ya venció hace semanas.
+        var viejo = e.Reloj.Ahora.AddDays(-29).UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture);
         await e.EjecutarAsync(
             "INSERT INTO syn_desafio (id, pc_id, resumen, creado_en, vence_en) VALUES "
-            + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{pc.Id}'), UNHEX(SHA2('viejo', 256)), UTC_TIMESTAMP(3) - INTERVAL 3 DAY, UTC_TIMESTAMP(3) - INTERVAL 3 DAY)");
-        // El reloj de la prueba es de 2026: el desafío viejo se insertó con la hora real de la base, así que se vence a mano.
-        await e.EjecutarAsync("UPDATE syn_desafio SET vence_en = '2026-11-01 00:00:00.000', creado_en = '2026-11-01 00:00:00.000'");
+            + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{pc.Id}'), UNHEX(SHA2('viejo', 256)), '{viejo}', '{viejo}')");
 
         for (var i = 0; i < 25; i++)
         {
@@ -91,7 +91,7 @@ public sealed class PosesionYCanalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         }
 
         Assert.Equal(20, await e.ContarAsync("syn_desafio"));
-        Assert.Equal(0, await e.ContarAsync("syn_desafio", "vence_en < '2026-11-30'"));
+        Assert.Equal(0, await e.ContarAsync("syn_desafio", $"vence_en < '{e.Reloj.Ahora.UtcDateTime.ToString("yyyy-MM-dd HH:mm:ss.fff", System.Globalization.CultureInfo.InvariantCulture)}'"));
     }
 
     // ---- iniciar sesión ----
