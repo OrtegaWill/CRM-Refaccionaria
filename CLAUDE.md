@@ -131,8 +131,12 @@ Cinco agentes (ver `.claude/agents/` y `docs/estrategia-agentes.md`):
 | aprobador | Opus | Verifica trazabilidad y aceptación de negocio | Aceptar por el cliente |
 
 ### Regla de exclusividad (obligatoria)
-**Los dos programadores nunca trabajan en lo mismo ni en los mismos
-archivos al mismo tiempo.**
+**Dos programadores nunca trabajan en lo mismo ni en los mismos
+archivos al mismo tiempo.** Cuántos trabajan a la vez lo ajusta el
+coordinador (DEC-141); un tercero o un cuarto usa el archivo de agente
+de programador-1 (servidor) o programador-2 (pantallas) y sigue estas
+mismas reglas. Con más de uno en el servidor, la reserva es por módulo:
+su carpeta, sus migraciones y sus pruebas.
 
 1. Una tarea, una historia y una iteración tienen un solo programador.
    Nunca se asigna el mismo trabajo a los dos.
@@ -151,8 +155,8 @@ archivos al mismo tiempo.**
    módulos, arranque de la aplicación, rutas, contratos entre módulos,
    archivos de dependencias del proyecto) los tiene un solo
    programador a la vez.
-7. Si no hay una segunda tarea con archivos disjuntos, el segundo
-   programador espera. No se fuerza el paralelismo.
+7. Si no hay otra tarea con archivos disjuntos, ese programador
+   espera. No se fuerza el paralelismo.
 8. Las ramas se integran de una en una. La segunda se actualiza con la
    rama principal antes de pasar a revisión.
 9. El revisor rechaza toda iteración cuyo cambio toque archivos fuera
