@@ -199,7 +199,9 @@ public sealed class ArranqueDeLaBasePruebas(MySqlDesechable mysql) : PruebaDeInt
         await aparece;
 
         Assert.True(proxy.Encendida);
-        Assert.Equal(["1", "2", "3", "4", "5", "6", "7"], await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
+        // Los guiones de CORE que trae el producto (no una cuenta fija): todos aplicados, en orden y sin huecos.
+        var guionesDeCore = Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Count();
+        Assert.Equal(Enumerable.Range(1, guionesDeCore).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture)), await Leer(cadena, "SELECT orden FROM core_migracion ORDER BY orden"));
     }
 
     [Fact(Timeout = 60_000)] // DEC-103: si se cuelga (p. ej. con reintentos sin tope), falla por su cuenta a los 60 s
