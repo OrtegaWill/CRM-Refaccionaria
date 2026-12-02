@@ -22,7 +22,14 @@ const VINCULO = {
   activo: true,
   version: 2,
 };
-const ALTERNO = { id: 'na-1', conceptoId: 'k-1', numero: 'ALT 0001', numeroNormalizado: 'ALT0001', activo: true, version: 5 };
+const ALTERNO = {
+  id: 'na-1',
+  conceptoId: 'k-1',
+  numero: 'ALT 0001',
+  numeroNormalizado: 'ALT0001',
+  activo: true,
+  version: 5,
+};
 
 async function montar(p = ['aut.compatibilidad.revisar']) {
   const ctl = configurarAut();
@@ -33,7 +40,9 @@ async function montar(p = ['aut.compatibilidad.revisar']) {
   const el = f.nativeElement as HTMLElement;
   if (p.includes('aut.compatibilidad.revisar')) {
     expect(el.querySelector('[data-falta-filtro]')).not.toBeNull();
-    (f.componentInstance as unknown as { conceptoId: WritableSignal<string> }).conceptoId.set('k-1');
+    (f.componentInstance as unknown as { conceptoId: WritableSignal<string> }).conceptoId.set(
+      'k-1',
+    );
     await asentar(f);
     peticion(ctl, 'vinculos', { conceptoId: 'k-1' }).flush(pagina([VINCULO]));
     peticion(ctl, 'numeros-alternos', { conceptoId: 'k-1' }).flush(pagina([ALTERNO]));

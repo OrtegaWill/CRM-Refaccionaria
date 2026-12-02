@@ -225,7 +225,10 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
 
   it('criterio 2: sin motor el servidor responde 422 y la pantalla pide el motor; nunca lo rellena', async () => {
     const m = await montar();
-    await elegirVehiculoPorDialogo(m.f, m.ctl, m.el, 'Sin motor registrado', [CONFIG_A, CONFIG_SIN_MOTOR]);
+    await elegirVehiculoPorDialogo(m.f, m.ctl, m.el, 'Sin motor registrado', [
+      CONFIG_A,
+      CONFIG_SIN_MOTOR,
+    ]);
     peticion(m.ctl, 'busqueda', { configuracionId: 'cf-3' }).flush(
       {
         codigo: 'aut.configuracion.motor_requerido',
@@ -244,7 +247,9 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     // Elegir el motor repite la búsqueda con esa configuración, y solo con esa.
     const { elegirOpcion } = await import('../../pruebas/inv');
     await elegirOpcion(() => asentar(m.f), aviso, 'Motor del vehículo', 'Motor de prueba 2.0');
-    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-2' }).flush(respuestaDeBusqueda([RES_APLICA]));
+    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-2' }).flush(
+      respuestaDeBusqueda([RES_APLICA]),
+    );
     await asentar(m.f);
     expect(m.el.textContent).toContain('COD-A1');
     expect(m.el.querySelector('[data-motor-requerido]')).toBeNull();
@@ -255,7 +260,9 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     await buscar(
       m,
       'pieza',
-      respuestaDeBusqueda([RES_APLICA], { avisos: [{ codigo: 'aut.motor_requerido', tipoParteIds: ['t-1'] }] }),
+      respuestaDeBusqueda([RES_APLICA], {
+        avisos: [{ codigo: 'aut.motor_requerido', tipoParteIds: ['t-1'] }],
+      }),
     );
     expect(m.el.querySelector('[data-aviso-motor]')).not.toBeNull();
   });
@@ -263,12 +270,16 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
   it('criterio 7: sin resultados ofrece quitar el vehículo, buscar más amplio, navegar por vehículo y cotizar', async () => {
     const m = await montar();
     await elegirVehiculoPorDialogo(m.f, m.ctl, m.el);
-    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-1' }).flush(respuestaDeBusqueda([RES_APLICA]));
+    peticion(m.ctl, 'busqueda', { configuracionId: 'cf-1' }).flush(
+      respuestaDeBusqueda([RES_APLICA]),
+    );
     await asentar(m.f);
     escribir(m.campo, 'zz9999');
     await pausa();
     peticion(m.ctl, 'busqueda', { q: 'zz9999', configuracionId: 'cf-1' }).flush(
-      respuestaDeBusqueda([], { sugerencias: [{ tipo: 'navegarPorVehiculo' }, { tipo: 'busquedaAmplia' }] }),
+      respuestaDeBusqueda([], {
+        sugerencias: [{ tipo: 'navegarPorVehiculo' }, { tipo: 'busquedaAmplia' }],
+      }),
     );
     await asentar(m.f);
     const vacio = m.el.querySelector('[data-sin-resultados]') as HTMLElement;
@@ -279,7 +290,9 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     expect(vacio.textContent).toContain('cotízala');
     (vacio.querySelector('[data-ampliar]') as HTMLElement).click();
     await asentar(m.f);
-    peticion(m.ctl, 'busqueda', { q: 'zz9999', amplia: 'true' }).flush(respuestaDeBusqueda([RES_APLICA]));
+    peticion(m.ctl, 'busqueda', { q: 'zz9999', amplia: 'true' }).flush(
+      respuestaDeBusqueda([RES_APLICA]),
+    );
     await asentar(m.f);
     expect(m.el.textContent).toContain('COD-A1');
   });
@@ -308,7 +321,9 @@ describe('Búsqueda de mostrador (IT-032; SPEC-AUT-001 §5.1, FR-AUT-008)', () =
     );
     (m.el.querySelector('[data-marca-id="mc-2"]') as HTMLElement).click();
     await asentar(m.f);
-    peticion(m.ctl, 'busqueda', { q: 'ddnc9911', marcaId: 'mc-2' }).flush(respuestaDeBusqueda([RES_APLICA]));
+    peticion(m.ctl, 'busqueda', { q: 'ddnc9911', marcaId: 'mc-2' }).flush(
+      respuestaDeBusqueda([RES_APLICA]),
+    );
     await asentar(m.f);
     expect(m.el.textContent).toContain('Marca: Marca dos');
   });

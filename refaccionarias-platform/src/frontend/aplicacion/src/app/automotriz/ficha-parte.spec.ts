@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, capa, conSesion, limpiar } from '../../pruebas/aplicacion';
+import { boton, capa, conSesion, limpiar } from '../../pruebas/aplicacion';
 import { FICHA_A, PERMISOS_BUSQUEDA, configurarAut, peticion } from '../../pruebas/aut';
 import { permisos } from '../../pruebas/ter-cat';
 import { DatosDeFicha, FichaDeParte } from './ficha-parte';
@@ -53,7 +53,12 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
   });
 
   it('criterio 3: un precio sin la confirmación de existencia tampoco se muestra', async () => {
-    const m = await abrir({ ...FICHA_A, disponibilidad: undefined, precio: 321.0, accion: 'vender' });
+    const m = await abrir({
+      ...FICHA_A,
+      disponibilidad: undefined,
+      precio: 321.0,
+      accion: 'vender',
+    });
     expect(m.texto()).not.toContain('321');
   });
 
@@ -74,7 +79,13 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
 
   it('criterio 1: la compatibilidad con el vehículo se dice con palabras', async () => {
     const m = await abrir(
-      { ...FICHA_A, compatibilidad: { estado: 'verificar', aplicacion: { id: 'a-9', posicion: 'trasera', lado: 'derecho', revisada: false } } },
+      {
+        ...FICHA_A,
+        compatibilidad: {
+          estado: 'verificar',
+          aplicacion: { id: 'a-9', posicion: 'trasera', lado: 'derecho', revisada: false },
+        },
+      },
       { configuracionId: 'cf-1' },
     );
     expect(m.texto()).toContain('Verificar');
@@ -99,7 +110,10 @@ describe('Ficha de la parte (IT-032; SPEC-AUT-001 §5.1, FR-AUT-010, BR-AUT-006)
     const m = await abrir({ ...FICHA_A, aplicaciones: { ...FICHA_A.aplicaciones, total: 45 } });
     boton(capa(), 'Siguiente')?.click();
     await new Promise((r) => setTimeout(r, 20));
-    const q = peticion(m.ctl, 'partes/k-1/ficha', { aplicacionesPagina: '2', aplicacionesTamano: '20' });
+    const q = peticion(m.ctl, 'partes/k-1/ficha', {
+      aplicacionesPagina: '2',
+      aplicacionesTamano: '20',
+    });
     q.flush(FICHA_A);
   });
 

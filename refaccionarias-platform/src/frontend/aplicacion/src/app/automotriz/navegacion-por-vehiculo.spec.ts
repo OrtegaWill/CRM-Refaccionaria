@@ -24,9 +24,30 @@ import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { NavegacionPorVehiculo } from './navegacion-por-vehiculo';
 
-const CATEGORIA = { id: 't-0', clave: 'C0', nombre: 'Categoría de prueba', nivel: 'categoria', padreId: null, dependeDeMotor: false };
-const TIPO_LIBRE = { id: 't-1', clave: 'T1', nombre: 'Tipo sin motor', nivel: 'tipo', padreId: 't-0', dependeDeMotor: false };
-const TIPO_MOTOR = { id: 't-2', clave: 'T2', nombre: 'Tipo con motor', nivel: 'tipo', padreId: 't-0', dependeDeMotor: true };
+const CATEGORIA = {
+  id: 't-0',
+  clave: 'C0',
+  nombre: 'Categoría de prueba',
+  nivel: 'categoria',
+  padreId: null,
+  dependeDeMotor: false,
+};
+const TIPO_LIBRE = {
+  id: 't-1',
+  clave: 'T1',
+  nombre: 'Tipo sin motor',
+  nivel: 'tipo',
+  padreId: 't-0',
+  dependeDeMotor: false,
+};
+const TIPO_MOTOR = {
+  id: 't-2',
+  clave: 'T2',
+  nombre: 'Tipo con motor',
+  nivel: 'tipo',
+  padreId: 't-0',
+  dependeDeMotor: true,
+};
 
 async function montar(configs: object[] = [CONFIG_A], motor = 'Motor de prueba 1.0') {
   const ctl = configurarAut();
@@ -36,7 +57,9 @@ async function montar(configs: object[] = [CONFIG_A], motor = 'Motor de prueba 1
   await asentar(f);
   const el = f.nativeElement as HTMLElement;
   // La navegación empieza por los pasos del vehículo, sin diálogo.
-  peticion(ctl, 'vehiculos/marcas').flush(pagina([{ id: 'm-1', clave: 'MA', nombre: 'Marca de prueba', origen: 'empresa' }], 200));
+  peticion(ctl, 'vehiculos/marcas').flush(
+    pagina([{ id: 'm-1', clave: 'MA', nombre: 'Marca de prueba', origen: 'empresa' }], 200),
+  );
   await asentar(f);
   await elegirOpcion(() => asentar(f), el, 'Marca', 'Marca de prueba');
   peticion(ctl, 'vehiculos/modelos', { marcaId: 'm-1' }).flush(
@@ -47,7 +70,9 @@ async function montar(configs: object[] = [CONFIG_A], motor = 'Motor de prueba 1
   peticion(ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1' }).flush(pagina(configs, 200));
   await asentar(f);
   await elegirOpcion(() => asentar(f), el, 'Año', '2020');
-  peticion(ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', anio: '2020' }).flush(pagina(configs, 200));
+  peticion(ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', anio: '2020' }).flush(
+    pagina(configs, 200),
+  );
   await asentar(f);
   await elegirOpcion(() => asentar(f), el, 'Motor', motor);
   return { f, ctl, el };
@@ -65,17 +90,23 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     const m = await montar();
     peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1' }).flush(pagina([CATEGORIA], 200));
     await asentar(m.f);
-    expect(m.el.querySelector('[data-vehiculo]')?.textContent).toContain('Marca de prueba Modelo de prueba 2020');
+    expect(m.el.querySelector('[data-vehiculo]')?.textContent).toContain(
+      'Marca de prueba Modelo de prueba 2020',
+    );
     (m.el.querySelector('[data-tipo]') as HTMLElement).click();
     await asentar(m.f);
-    peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1', padreId: 't-0' }).flush(pagina([TIPO_LIBRE, TIPO_MOTOR], 200));
+    peticion(m.ctl, 'tipos-parte', { configuracionId: 'cf-1', padreId: 't-0' }).flush(
+      pagina([TIPO_LIBRE, TIPO_MOTOR], 200),
+    );
     await asentar(m.f);
     expect(m.el.textContent).toContain('Depende del motor');
     boton(m.el, 'Elegir Tipo sin motor')?.click();
     await asentar(m.f);
-    peticion(m.ctl, 'configuraciones/cf-1/partes', { tipoParteId: 't-1', pagina: '1', tamano: '50' }).flush(
-      respuestaDeBusqueda([RES_APLICA, RES_VERIFICAR]),
-    );
+    peticion(m.ctl, 'configuraciones/cf-1/partes', {
+      tipoParteId: 't-1',
+      pagina: '1',
+      tamano: '50',
+    }).flush(respuestaDeBusqueda([RES_APLICA, RES_VERIFICAR]));
     await asentar(m.f);
     expect(m.el.textContent).toContain('COD-A1');
     expect(m.el.textContent).toContain('Verificar');
@@ -100,7 +131,10 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     boton(m.el, 'Elegir Tipo sin motor')?.click();
     await asentar(m.f);
     peticion(m.ctl, 'configuraciones/cf-1/partes').flush(
-      { codigo: 'aut.configuracion.motor_requerido', motores: [{ configuracionId: 'cf-9', motor: 'Motor de prueba 9.0' }] },
+      {
+        codigo: 'aut.configuracion.motor_requerido',
+        motores: [{ configuracionId: 'cf-9', motor: 'Motor de prueba 9.0' }],
+      },
       { status: 422, statusText: 'Unprocessable Entity' },
     );
     await asentar(m.f);
@@ -138,7 +172,11 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     await asentar(m.f);
     const q = peticion(m.ctl, 'configuraciones/cf-1/partes');
     expect(q.request.params.has('tipoParteId')).toBe(false);
-    q.flush(respuestaDeBusqueda([RES_APLICA], { avisos: [{ codigo: 'aut.motor_requerido', tipoParteIds: ['t-2'] }] }));
+    q.flush(
+      respuestaDeBusqueda([RES_APLICA], {
+        avisos: [{ codigo: 'aut.motor_requerido', tipoParteIds: ['t-2'] }],
+      }),
+    );
     await asentar(m.f);
     expect(m.el.querySelector('[data-aviso-motor]')).not.toBeNull();
   });
@@ -166,5 +204,4 @@ describe('Navegación por vehículo (IT-032; SPEC-AUT-001 §5.1, FR-AUT-009, UC-
     await asentar(f);
     expect((f.nativeElement as HTMLElement).textContent).toContain('No tienes permiso');
   });
-
 });

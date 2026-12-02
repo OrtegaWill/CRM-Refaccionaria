@@ -25,9 +25,15 @@ async function montar(p = ['aut.compatibilidad.revisar'], filas: object[] = [APL
   const el = f.nativeElement as HTMLElement;
   if (p.includes('aut.compatibilidad.revisar')) {
     expect(el.querySelector('[data-falta-filtro]')).not.toBeNull();
-    (f.componentInstance as unknown as { conceptoId: WritableSignal<string> }).conceptoId.set('k-1');
+    (f.componentInstance as unknown as { conceptoId: WritableSignal<string> }).conceptoId.set(
+      'k-1',
+    );
     await asentar(f);
-    peticion(ctl, 'aplicaciones', { conceptoId: 'k-1', revisada: 'false', estado: 'vigente' }).flush(pagina(filas));
+    peticion(ctl, 'aplicaciones', {
+      conceptoId: 'k-1',
+      revisada: 'false',
+      estado: 'vigente',
+    }).flush(pagina(filas));
     await asentar(f);
   }
   return { f, ctl, el };
@@ -62,7 +68,9 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
     await asentar(m.f);
     const nota = campoPorEtiqueta(capa(), 'Nota');
     escribir(nota, 'Confirmada con el catálogo impreso');
-    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
     await asentar(m.f);
     const q = m.ctl.expectOne(`${AUT}/aplicaciones/ap-1/revisar`);
     expect(q.request.method).toBe('POST');
@@ -87,7 +95,9 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
     await asentar(m.f);
     await elegirOpcion(() => asentar(m.f), capa(), 'Lado', 'Derecho');
     expect(capa().querySelector('[data-aviso-revision]')).not.toBeNull();
-    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
     await asentar(m.f);
     const q = m.ctl.expectOne(`${AUT}/aplicaciones/ap-1`);
     expect(q.request.method).toBe('PUT');
@@ -117,7 +127,9 @@ describe('Aplicaciones y su revisión (IT-032; SPEC-AUT-001 §5.1, BR-AUT-007)',
     boton(m.el, 'Nueva aplicación')?.click();
     await asentar(m.f);
     // Sin datos: los errores van en su campo y no se envía nada.
-    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+    (capa().querySelector('form') as HTMLFormElement).dispatchEvent(
+      new Event('submit', { cancelable: true }),
+    );
     await asentar(m.f);
     expect(capa().textContent).toContain('Elige la parte.');
     expect(capa().textContent).toContain('Elige el vehículo.');

@@ -21,13 +21,17 @@ async function montar(p = ['aut.compatibilidad.revisar'], filas: object[] = [CRU
   const f = TestBed.createComponent(ReferenciasCruzadas);
   f.detectChanges();
   if (p.includes('aut.compatibilidad.revisar'))
-    peticion(ctl, 'referencias-cruzadas', { pagina: '1', tamano: '50', estado: 'vigente' }).flush(pagina(filas));
+    peticion(ctl, 'referencias-cruzadas', { pagina: '1', tamano: '50', estado: 'vigente' }).flush(
+      pagina(filas),
+    );
   await asentar(f);
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
 const enviar = (el: Element) =>
-  (el.querySelector('form') as HTMLFormElement).dispatchEvent(new Event('submit', { cancelable: true }));
+  (el.querySelector('form') as HTMLFormElement).dispatchEvent(
+    new Event('submit', { cancelable: true }),
+  );
 
 describe('Referencias cruzadas (IT-032; SPEC-AUT-001 §5.1, BR-AUT-004)', () => {
   let restaurar: () => void;
@@ -44,7 +48,10 @@ describe('Referencias cruzadas (IT-032; SPEC-AUT-001 §5.1, BR-AUT-004)', () => 
   });
 
   it('la sustitución dice quién sustituye a quién; la equivalencia, que vale en los dos sentidos', async () => {
-    const m = await montar(undefined, [CRUCE_A, { ...CRUCE_A, id: 'rc-2', tipo: 'equivalente', direccion: 'bidireccional' }]);
+    const m = await montar(undefined, [
+      CRUCE_A,
+      { ...CRUCE_A, id: 'rc-2', tipo: 'equivalente', direccion: 'bidireccional' },
+    ]);
     const t = m.el.textContent ?? '';
     expect(t).toContain('DEST-002 sustituye a ORIG-001');
     expect(t).toContain('Equivalente (ambos sentidos)');
@@ -66,13 +73,20 @@ describe('Referencias cruzadas (IT-032; SPEC-AUT-001 §5.1, BR-AUT-004)', () => 
     escribir(campoPorEtiqueta(capa(), 'Número de origen'), 'AB-1');
     escribir(campoPorEtiqueta(capa(), 'Número de destino'), 'CD-2');
     await elegirOpcion(() => asentar(m.f), capa(), 'Tipo', 'Sustitución');
-    expect(capa().querySelector('[data-direccion]')?.textContent).toContain('CD-2 sustituye a AB-1');
+    expect(capa().querySelector('[data-direccion]')?.textContent).toContain(
+      'CD-2 sustituye a AB-1',
+    );
     escribir(campoPorEtiqueta(capa(), 'Fuente'), 'Fuente de prueba');
     enviar(capa());
     await asentar(m.f);
     const q = m.ctl.expectOne(`${AUT}/referencias-cruzadas`);
     expect(q.request.method).toBe('POST');
-    expect(q.request.body).toEqual({ numeroOrigen: 'AB-1', numeroDestino: 'CD-2', tipo: 'sustitucion', fuente: 'Fuente de prueba' });
+    expect(q.request.body).toEqual({
+      numeroOrigen: 'AB-1',
+      numeroDestino: 'CD-2',
+      tipo: 'sustitucion',
+      fuente: 'Fuente de prueba',
+    });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     q.flush({ codigo: 'aut.referencia.ciclo_de_sustitucion' }, { status: 422, statusText: 'x' });
     await asentar(m.f);
