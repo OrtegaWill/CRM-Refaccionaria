@@ -32,7 +32,8 @@ public sealed class RegistrarMovimientoManual(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var actor = Actor.De(sesion);

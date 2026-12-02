@@ -38,7 +38,7 @@ public sealed record FiltroDeTraspasos(string? Estado, Guid? AlmacenOrigenId, Gu
 /// tránsito que no llegó y crea un ajuste por autorizar. El costo viaja con la mercancía (SC-013).
 /// </summary>
 public sealed class AdministrarTraspasos(
-    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IFolios folios, IPermisos permisos, LibroDeMovimientos libro, RegistroDeCambios registro,
+    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, FoliosDeInventarios folios, IPermisos permisos, LibroDeMovimientos libro, RegistroDeCambios registro,
     IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private const string Seleccion =
@@ -128,7 +128,8 @@ public sealed class AdministrarTraspasos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -237,7 +238,8 @@ public sealed class AdministrarTraspasos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -286,7 +288,8 @@ public sealed class AdministrarTraspasos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (datos.Version is null)
@@ -398,7 +401,8 @@ public sealed class AdministrarTraspasos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -530,7 +534,8 @@ public sealed class AdministrarTraspasos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();

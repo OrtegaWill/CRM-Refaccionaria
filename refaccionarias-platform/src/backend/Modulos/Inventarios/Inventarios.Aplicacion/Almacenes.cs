@@ -71,7 +71,8 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))
@@ -116,7 +117,8 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))
@@ -197,7 +199,8 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))
@@ -281,7 +284,8 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (!await permisos.TieneAsync(PermisosDeCore.SucursalAdministrar, ct))

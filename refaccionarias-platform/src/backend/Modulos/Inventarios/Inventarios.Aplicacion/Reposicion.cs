@@ -81,7 +81,8 @@ public sealed class AdministrarReposicion(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();

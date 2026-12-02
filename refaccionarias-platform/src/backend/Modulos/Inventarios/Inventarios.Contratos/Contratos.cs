@@ -41,6 +41,8 @@ public sealed record SalidaDeInventario(OrigenDocumento Origen, string Tipo, Gui
 /// <summary>
 /// Movimientos por documento (SPEC-INV-001 §5.1). Se llaman <b>dentro de la transacción del documento que los usa</b>: INV nunca abre ni cierra una
 /// transacción propia. Un error de regla es un fallo del resultado; el llamador devuelve su propio fallo y su transacción se revierte completa (todo o nada).
+/// <b>Bloqueos de la base:</b> un bloqueo mutuo (1213) o una espera agotada (1205) de MySQL sube como excepción de MySqlConnector, sin reintento: dentro de la transacción de VEN, COM o TAL
+/// la reintenta su dueño, repitiendo todo el documento (INV solo reintenta lo que él mismo abre).
 /// Una salida sin disponible con el parámetro <c>inv.negativo_permitido</c> encendido lanza <c>RequiereAutorizacionException</c> de CORE, que el canal traduce a 428.
 /// </summary>
 public interface IMovimientosPorDocumento

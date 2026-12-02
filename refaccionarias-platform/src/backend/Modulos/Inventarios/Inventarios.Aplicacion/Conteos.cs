@@ -50,7 +50,7 @@ public sealed record FiltroDeConteos(Guid? AlmacenId, string? Estado, DateTimeOf
 /// Lo no contado no genera diferencia (DEC-127 punto 1). Quien cuenta no autoriza sus diferencias (§7).
 /// </summary>
 public sealed class AdministrarConteos(
-    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IFolios folios, IPermisos permisos, IAutorizaciones autorizaciones,
+    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, FoliosDeInventarios folios, IPermisos permisos, IAutorizaciones autorizaciones,
     LibroDeMovimientos libro, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private const string Seleccion =
@@ -166,7 +166,8 @@ public sealed class AdministrarConteos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -321,7 +322,8 @@ public sealed class AdministrarConteos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -440,7 +442,8 @@ public sealed class AdministrarConteos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 if (datos.Version is null)
@@ -508,7 +511,8 @@ public sealed class AdministrarConteos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -553,7 +557,8 @@ public sealed class AdministrarConteos(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();

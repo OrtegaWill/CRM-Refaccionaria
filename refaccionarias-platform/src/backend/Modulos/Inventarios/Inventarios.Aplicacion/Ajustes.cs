@@ -31,7 +31,7 @@ public sealed record FiltroDeAjustes(string? Estado, string? Clase, Guid? Almace
 /// documenta una pérdida que ya salió del inventario y no genera movimientos (DEC-122 punto 3).
 /// </summary>
 public sealed class AdministrarAjustes(
-    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IFolios folios, IPermisos permisos, IAutorizaciones autorizaciones, IParametros parametros, IMotivos motivos,
+    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, FoliosDeInventarios folios, IPermisos permisos, IAutorizaciones autorizaciones, IParametros parametros, IMotivos motivos,
     LibroDeMovimientos libro, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private const string Seleccion =
@@ -121,7 +121,8 @@ public sealed class AdministrarAjustes(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -252,7 +253,8 @@ public sealed class AdministrarAjustes(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -377,7 +379,8 @@ public sealed class AdministrarAjustes(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return Reintento.EjecutarAsync(
+            operacion,
             async ct =>
             {
                 var errores = new List<DetalleError>();
