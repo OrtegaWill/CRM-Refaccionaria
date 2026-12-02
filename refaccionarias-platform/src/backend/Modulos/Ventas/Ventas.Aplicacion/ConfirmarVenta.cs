@@ -1,0 +1,610 @@
+using System.Globalization;
+using System.Text;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
+using Plataforma.Inventarios.Contratos;
+using Plataforma.Ventas.Contratos;
+using Plataforma.Ventas.Dominio;
+
+namespace Plataforma.Ventas.Aplicacion;
+
+/// <summary>
+/// Confirmación del documento de venta (SPEC-VEN-001 §6.1, pasos 4 a 9; BR-VEN-008; regla dura 11). <b>Nunca abre ni cierra una transacción:</b> participa de la de quien recibe la
+/// petición (VEN en <c>POST /ven/documentos</c>; POS en <c>POST /pos/ventas</c>), de modo que salida de inventario, documento por cobrar, folio, documento, bitácora y eventos se confirman
+/// juntos o no existe nada. No reintenta bloqueos: un 1205/1213 sube a su dueño.
+/// <para>Orden: 1) forma y documento ya existente; 2) cálculo (el servidor recalcula siempre) y <c>totalEsperado</c>; 3) pagos contra total y crédito; 4) faltantes; 5) autorizaciones,
+/// una por tipo de excepción (DEC-137); 6) efectos, en el orden de bloqueo común: INV, FIN, folio, documento y líneas, bitácora y eventos. El folio se pide casi al final: una venta que no
+/// pasa sus validaciones nunca lo toca.</para>
+/// </summary>
+public sealed class ConfirmarVenta(
+    IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, CalcularPrecios calculo, ConsultarDocumentos consulta, IAutorizaciones autorizaciones, IParametros parametros,
+    IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IFolios folios, IZonaDeLaSucursal zona, RegistroDeVentas registro,
+    IGeneradorIdentificador identificadores)
+    : IConfirmacionVentas
+{
+    public const string TipoDeFolio = "ven.venta";
+    public const string OrigenDeLinea = "ven.documento_linea";
+    public const string DocumentoDeAutorizacion = "ven.documento";
+    public const string TipoDeSalida = "salida_venta";
+    public const int ObservacionesMaximo = 2000;
+
+    public async Task<Resultado<VentaConfirmada>> ConfirmarAsync(ConfirmarVentaComando comando, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(comando);
+        if (operacion.Transaccion is null)
+        {
+            throw new InvalidOperationException("La venta se confirma dentro de la transacción de quien recibe la petición (SPEC-VEN-001 §6.1; ADR-005).");
+        }
+
+        var sesion = contexto.SesionRequerida;
+        var actor = Actor.De(sesion);
+        if (Forma(comando) is { } mal)
+        {
+            return Resultado.Fallo<VentaConfirmada>(mal);
+        }
+
+        var lineas = comando.Lineas
+            .Select(l => new LineaSolicitada(l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante == DecisionDeFaltante.AutorizarNegativo))
+            .ToList();
+        var huella = Huella(comando, lineas);
+
+        // Paso 2: el documentoId lo genera la terminal. Repetirlo con el mismo contenido devuelve la misma venta; con otro, 409. Nunca dos folios.
+        if (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is { } existente)
+        {
+            return existente.Huella == huella
+                ? Resultado.Correcto(ConPagos(existente.Venta, comando))
+                : Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, existente.Folio));
+        }
+
+        if (lineas.Count == 0)
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.SinLineas());
+        }
+
+        // Pasos 4 y 5: cliente, conceptos, almacén y cálculo. El servidor nunca confía en el precio de la terminal: compara el total que la persona vio.
+        var preparacion = await calculo.PrepararAsync(comando.ClienteId, lineas, paraConfirmar: true, cancelacion);
+        if (!preparacion.EsCorrecto)
+        {
+            return Resultado.Fallo<VentaConfirmada>(preparacion.Error!);
+        }
+
+        var venta = preparacion.Valor;
+        var total = venta.Totales.Total;
+        if (comando.TotalEsperado != total)
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.Desactualizado(venta.ACalculo(incluirExistencia: true)));
+        }
+
+        // Paso 6: pagos contra total. Sin pagos y sin crédito el documento queda pendiente de cobro, completo y con saldo.
+        var pagado = comando.ImportePagado;
+        var importeACredito = 0m;
+        ICredito? finanzas = null;
+        if (comando.ACredito)
+        {
+            finanzas = await credito.ObtenerAsync(cancelacion);
+            if (finanzas is null)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.CreditoNoDisponible());
+            }
+
+            if (venta.Cliente.EsPublicoGeneral)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.CreditoSinCliente());
+            }
+
+            if (pagado >= total)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.PagosNoCubren());
+            }
+
+            importeACredito = total - pagado;
+        }
+        else if (pagado > 0)
+        {
+            if (pagado < total)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.PagosNoCubren());
+            }
+
+            if (pagado - total > comando.ImporteEnEfectivo)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.CambioExcedeEfectivo());
+            }
+        }
+
+        // Paso 7: faltantes. Sin decisión, BR-VEN-003 con las líneas; con «autorizar negativo» y el parámetro apagado, BR-INV-006 sin ofrecer autorización.
+        var conFaltante = venta.Lineas.Where(l => l.MueveInventario && l.Faltante > 0).ToList();
+        if (conFaltante.Where(l => !l.Solicitud.AutorizaNegativo).ToList() is { Count: > 0 } sinDecidir)
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)));
+        }
+
+        if (conFaltante.Count > 0 && !await NegativoPermitidoAsync(cancelacion))
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.NegativoNoPermitido(LineasConFaltante(conFaltante)));
+        }
+
+        // Paso 8: autorizaciones de VEN (descuento, precio y margen), una por tipo y ligada a la huella de sus líneas. Se consumen en esta transacción:
+        // si la venta falla después, siguen sin usarse.
+        var (autorizadas, errorDeAutorizacion, raizUsada) = await ExigirAutorizacionesAsync(comando, venta, conFaltante.Count > 0 || comando.ACredito, cancelacion);
+        if (errorDeAutorizacion is not null)
+        {
+            return Resultado.Fallo<VentaConfirmada>(errorDeAutorizacion);
+        }
+
+        // Paso 9, efecto 2: INV, todas las salidas en una sola llamada. INV bloquea en su orden (costo y saldo, por identificador) y serializa la última pieza.
+        var costos = new Dictionary<Guid, decimal>();
+        var conSalida = venta.Lineas.Where(l => l.MueveInventario).ToList();
+        if (conSalida.Count > 0 && await movimientos.ObtenerAsync(cancelacion) is { } inventario)
+        {
+            var salidas = conSalida
+                .Select(l => new SalidaDeInventario(new OrigenDocumento(OrigenDeLinea, comando.DocumentoId, l.Solicitud.LineaId), TipoDeSalida, l.Copia.ConceptoId, l.AlmacenId!.Value, l.Solicitud.Cantidad))
+                .ToList();
+            Resultado<IReadOnlyList<ResultadoMovimiento>> registradas;
+            try
+            {
+                registradas = await inventario.RegistrarSalidasAsync(salidas, cancelacion);
+            }
+            catch (RequiereAutorizacionException) when (!lineas.Any(l => l.AutorizaNegativo))
+            {
+                // Otra terminal tomó la pieza entre el cálculo y la salida, y nadie pidió vender en negativo: no es una autorización, es un faltante sin decidir.
+                return Resultado.Fallo<VentaConfirmada>(await FaltantesAlMomentoAsync(comando, lineas, cancelacion));
+            }
+
+            if (!registradas.EsCorrecto)
+            {
+                return Resultado.Fallo<VentaConfirmada>(
+                    registradas.Error!.Codigo == ErroresVentas.SinExistencia ? await FaltantesAlMomentoAsync(comando, lineas, cancelacion) : await ONuestroAsync(comando, huella, registradas.Error!, cancelacion));
+            }
+
+            for (var i = 0; i < conSalida.Count; i++)
+            {
+                costos[conSalida[i].Solicitud.LineaId] = registradas.Valor[i].CostoUnitario;
+            }
+        }
+
+        // Efecto 3: FIN valida el crédito y crea el documento por cobrar. Sin disponible lanza la autorización de crédito (428), que revierte todo.
+        Guid? autorizacionDeCredito = comando.AutorizacionCreditoId ?? (comando.ACredito && !raizUsada && conFaltante.Count == 0 ? comando.AutorizacionId : null);
+        if (importeACredito > 0)
+        {
+            var porCobrar = await finanzas!.ValidarYCrearDocumentoAsync(venta.Cliente.Id, comando.DocumentoId, importeACredito, venta.Fecha, autorizacionDeCredito, cancelacion);
+            if (!porCobrar.EsCorrecto)
+            {
+                return Resultado.Fallo<VentaConfirmada>(porCobrar.Error!);
+            }
+        }
+
+        // Efecto 4: el folio, casi al final, para sostener el bloqueo de la serie el menor tiempo posible (BR-CORE-006).
+        var folio = await folios.SiguienteAsync(sesion.SucursalId, TipoDeFolio, cancelacion);
+        if (!folio.EsCorrecto)
+        {
+            return Resultado.Fallo<VentaConfirmada>(folio.Error!);
+        }
+
+        if (importeACredito > 0)
+        {
+            await finanzas!.FijarFolioAsync(comando.DocumentoId, folio.Valor.Prefijo, folio.Valor.Numero, venta.Fecha, cancelacion);
+        }
+
+        // Efecto 5: el documento y sus líneas, con la copia de lo vendido (BR-VEN-007).
+        var saldo = total - importeACredito;
+        var origen = Utiles.Origen(actor, venta.Fecha);
+        var fechaLocal = await zona.FechaLocalAsync(venta.Fecha, cancelacion);
+
+        // Quién resolvió cada autorización: se copia a la línea al vender (BR-VEN-007). CORE lo entrega dentro de esta misma transacción.
+        var resoluciones = await autorizaciones.ResolucionesAsync([.. autorizadas.Select(a => a.AutorizacionId).Distinct()], cancelacion);
+        if (autorizadas.FirstOrDefault(a => !resoluciones.ContainsKey(a.AutorizacionId)) is not null)
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.AutorizacionNoValida());
+        }
+
+        try
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, vendedor_id, turno_id, moneda, precios_con_impuesto, "
+                + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, saldo_por_pagar, fecha_local, autorizacion_credito_id, observaciones, huella, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', 'principal', @u, @turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, "
+                + $"@saldo, @local, @autcred, @obs, @huella, {Utiles.ValoresDeCreacion})",
+                cancelacion,
+                origen.Con(
+                    ("@id", comando.DocumentoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
+                    ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@turno", comando.TurnoId), ("@moneda", venta.Moneda), ("@con", venta.PreciosConImpuesto),
+                    ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", total), ("@acred", importeACredito > 0),
+                    ("@cred", importeACredito), ("@saldo", saldo), ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@autcred", importeACredito > 0 ? autorizacionDeCredito : null), ("@obs", Limpio(comando.Observaciones)), ("@huella", huella)));
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            // Otra petición con el mismo documentoId se confirmó mientras esta trabajaba: gana la primera y esta no deja nada.
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion))?.Folio));
+        }
+
+        try
+        {
+            await InsertarLineasAsync(actor, comando.DocumentoId, venta, costos, autorizadas, resoluciones, cancelacion);
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.DatoInvalido("lineas", "Un lineaId ya pertenece a otro documento."));
+        }
+
+        // Efecto 6: bitácora (sin costos) y eventos, en la misma transacción.
+        await registro.BitacoraAsync(
+            "ven_documento", comando.DocumentoId, "confirmar", null,
+            new Dictionary<string, object?>
+            {
+                ["folio"] = folio.Valor.Texto,
+                ["clienteId"] = venta.Cliente.Id,
+                ["total"] = total,
+                ["aCredito"] = importeACredito > 0,
+                ["importeACredito"] = importeACredito,
+                ["lineas"] = venta.Lineas.Count,
+            },
+            cancelacion);
+        foreach (var a in autorizadas)
+        {
+            await registro.BitacoraAsync(
+                "ven_documento", comando.DocumentoId, "excepcion_autorizada", null,
+                new Dictionary<string, object?> { ["accion"] = a.Excepcion.Accion, ["excepcion"] = Nombre(a.Excepcion.Tipo), ["valor"] = a.Excepcion.Valor, ["lineas"] = a.Lineas.Select(l => l.Solicitud.LineaId).ToList() },
+                cancelacion, a.AutorizacionId);
+        }
+
+        var saldos = new SaldosDelEvento(importeACredito, 0m, 0m, 0m, 0m, saldo);
+        await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, saldos, costos, autorizadas, resoluciones), cancelacion);
+        if (saldo == 0)
+        {
+            // Nació sin saldo (todo a crédito): «pagado» va inmediatamente después de «confirmado», con su misma versión y sin causa.
+            await registro.EventoAsync(
+                actor, EventosDeVentas.DocumentoPagado,
+                new
+                {
+                    documentoId = comando.DocumentoId,
+                    folio = folio.Valor.Texto,
+                    clienteId = venta.Cliente.Id,
+                    total,
+                    cubiertoConCredito = importeACredito > 0,
+                    estado = "confirmado",
+                    causa = (object?)null,
+                    saldos.ImporteACredito,
+                    saldos.ImportePagado,
+                    saldos.ImporteAnticipos,
+                    saldos.ImporteSaldoFavor,
+                    saldos.ImporteDevuelto,
+                    saldos.SaldoPorPagar,
+                    version = 1,
+                },
+                cancelacion);
+        }
+
+        // La respuesta sale de lo guardado, igual que al repetir: la misma venta responde siempre lo mismo, con los mismos decimales.
+        var confirmada = (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion))!.Value.Venta;
+        return Resultado.Correcto(ConPagos(confirmada, comando));
+    }
+
+    private sealed record SaldosDelEvento(decimal ImporteACredito, decimal ImportePagado, decimal ImporteAnticipos, decimal ImporteSaldoFavor, decimal ImporteDevuelto, decimal SaldoPorPagar);
+
+    internal sealed record ExcepcionAutorizada(ExcepcionDeDocumento Excepcion, Guid AutorizacionId, IReadOnlyList<LineaPreparada> Lineas);
+
+    /// <summary>Una excepción de toda la venta: su tipo, el mayor valor de sus líneas, el límite de quien vende y el identificador que sale de la huella de esas líneas.</summary>
+    internal sealed record ExcepcionDeDocumento(
+        TipoDeExcepcion Tipo, string Accion, decimal Valor, UnidadDeValor Unidad, decimal Limite, Guid HuellaId, string Descripcion, IReadOnlyList<DetalleDeAutorizacion> Detalles);
+
+    /// <summary>
+    /// Lo que POS entregó, sobre el documento: lo pagado que le toca (sin el cambio) y el cambio cuando no hay crédito. <c>SaldoPorPagar</c> es el del documento guardado; los pagos los
+    /// aplica POS después con <c>IPagosDeDocumento</c>.
+    /// </summary>
+    private static VentaConfirmada ConPagos(VentaConfirmada venta, ConfirmarVentaComando comando) => comando.ImportePagado <= 0
+        ? venta
+        : venta with
+        {
+            ImportePagado = Math.Max(venta.ImportePagado, Math.Min(comando.ImportePagado, venta.Total)),
+            Cambio = venta.ACredito ? 0m : Math.Max(0m, comando.ImportePagado - venta.Total),
+        };
+
+    private static ErrorRegla? Forma(ConfirmarVentaComando c)
+    {
+        var errores = new List<DetalleError>();
+        if (c.DocumentoId == Guid.Empty)
+        {
+            errores.Add(new DetalleError("documentoId", "Es obligatorio: lo genera la terminal."));
+        }
+
+        if (c.Lineas is null)
+        {
+            errores.Add(new DetalleError("lineas", "Es obligatorio."));
+        }
+
+        if (c.TotalEsperado < 0 || Utiles.PasaDe(c.TotalEsperado, 2))
+        {
+            errores.Add(new DetalleError("totalEsperado", "Es el total que se vio, con dos decimales como máximo."));
+        }
+
+        if (c.ImportePagado < 0 || c.ImporteEnEfectivo < 0 || c.ImporteEnEfectivo > c.ImportePagado || Utiles.PasaDe(c.ImportePagado, 2) || Utiles.PasaDe(c.ImporteEnEfectivo, 2))
+        {
+            errores.Add(new DetalleError("importePagado", "Lo pagado y lo pagado en efectivo no son válidos."));
+        }
+
+        if (c.Observaciones is { Length: > ObservacionesMaximo })
+        {
+            errores.Add(new DetalleError("observaciones", $"Admite hasta {ObservacionesMaximo} caracteres."));
+        }
+
+        return errores.Count > 0 ? ErroresVentas.DatosInvalidos(errores) : null;
+    }
+
+    private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
+
+    /// <summary>La huella de lo que se pidió confirmar: con ella se sabe si repetir un <c>documentoId</c> es la misma venta u otra. No incluye los pagos (son de POS) ni las autorizaciones.</summary>
+    private static string Huella(ConfirmarVentaComando c, IReadOnlyList<LineaSolicitada> lineas)
+    {
+        var texto = new StringBuilder();
+        _ = texto.Append(CultureInfo.InvariantCulture, $"{c.DocumentoId}|{c.ClienteId}|{c.ACredito}|{Utiles.Texto(c.TotalEsperado)}|{Limpio(c.Observaciones)}");
+        foreach (var l in lineas)
+        {
+            _ = texto.Append(
+                CultureInfo.InvariantCulture,
+                $"\n{l.LineaId}|{l.ConceptoId}|{Utiles.Texto(l.Cantidad)}|{l.AlmacenId}|{Utiles.Texto(l.PrecioManual)}|{Utiles.Texto(l.DescuentoManual)}|{l.AutorizaNegativo}");
+        }
+
+        return Utiles.Sha256(texto.ToString());
+    }
+
+    private static string Nombre(TipoDeExcepcion tipo) => tipo switch
+    {
+        TipoDeExcepcion.Descuento => "descuento",
+        TipoDeExcepcion.Precio => "precio",
+        _ => "margen",
+    };
+
+    /// <summary>
+    /// Las excepciones de la venta, una por tipo (DEC-137 punto 1): el valor es el mayor de sus líneas y el documento de la autorización sale de la huella de <b>todas</b> las líneas
+    /// con esa excepción (documento, línea, producto, cantidad, precio y descuento). Cambiar cualquiera da otra huella y la autorización anterior ya no sirve.
+    /// </summary>
+    internal static IReadOnlyList<(ExcepcionDeDocumento Excepcion, IReadOnlyList<LineaPreparada> Lineas)> ExcepcionesDe(Guid documentoId, IReadOnlyList<LineaPreparada> lineas)
+    {
+        var resultado = new List<(ExcepcionDeDocumento, IReadOnlyList<LineaPreparada>)>();
+        foreach (var tipo in new[] { TipoDeExcepcion.Descuento, TipoDeExcepcion.Precio, TipoDeExcepcion.Margen })
+        {
+            var afectadas = lineas.Where(l => l.Importes.Excepciones.Any(x => x.Tipo == tipo)).ToList();
+            if (afectadas.Count == 0)
+            {
+                continue;
+            }
+
+            var deLinea = afectadas.Select(l => l.Importes.Excepciones.First(x => x.Tipo == tipo)).ToList();
+            var texto = new StringBuilder();
+            _ = texto.Append(CultureInfo.InvariantCulture, $"{DocumentoDeAutorizacion}|{Nombre(tipo)}|{documentoId}");
+            foreach (var l in afectadas.OrderBy(l => l.Solicitud.LineaId))
+            {
+                _ = texto.Append(
+                    CultureInfo.InvariantCulture,
+                    $"\n{l.Solicitud.LineaId}|{l.Copia.ConceptoId}|{Utiles.Texto(l.Importes.Cantidad)}|{Utiles.Texto(l.Importes.PrecioLista)}|{Utiles.Texto(l.Importes.PrecioUsado)}|{Utiles.Texto(l.Importes.Descuento.Porcentaje)}");
+            }
+
+            resultado.Add((
+                new ExcepcionDeDocumento(
+                    tipo, deLinea[0].Accion, deLinea.Max(x => x.Valor), deLinea[0].Unidad, deLinea[0].Limite, Utiles.IdentificadorDe(texto.ToString()), Descripcion(tipo, afectadas.Count),
+                    Detalles(tipo, afectadas)),
+                afectadas));
+        }
+
+        return resultado;
+    }
+
+    /// <summary>Qué se autoriza, en palabras (DEC-137). Nunca dice el costo ni el margen.</summary>
+    private static string Descripcion(TipoDeExcepcion tipo, int lineas)
+    {
+        var cuantas = lineas == 1 ? "un producto" : $"{lineas} productos";
+        return tipo switch
+        {
+            TipoDeExcepcion.Descuento => $"Descuento a mano sobre el límite de quien vende, en {cuantas} de una venta.",
+            TipoDeExcepcion.Precio => $"Precio cambiado a mano, distinto del de lista, en {cuantas} de una venta.",
+            _ => $"Precio por debajo del mínimo permitido, en {cuantas} de una venta.",
+        };
+    }
+
+    /// <summary>Hasta doce pares (el tope de CORE): once líneas y, si hay más, cuántas faltan.</summary>
+    private static List<DetalleDeAutorizacion> Detalles(TipoDeExcepcion tipo, List<LineaPreparada> afectadas)
+    {
+        const int Tope = 12;
+        var visibles = afectadas.Count > Tope ? afectadas.Take(Tope - 1) : afectadas;
+        var detalles = visibles.Select(l => new DetalleDeAutorizacion($"{l.Copia.Codigo} {l.Copia.Nombre}", Detalle(tipo, l))).ToList();
+        if (afectadas.Count > Tope)
+        {
+            detalles.Add(new DetalleDeAutorizacion("Además", $"{afectadas.Count - (Tope - 1)} productos más"));
+        }
+
+        return detalles;
+    }
+
+    private static string Detalle(TipoDeExcepcion tipo, LineaPreparada l)
+    {
+        var i = l.Importes;
+        var cantidad = $"Cantidad {Utiles.Texto(i.Cantidad)} {l.Copia.UnidadClave}; precio de lista {i.PrecioLista.ToString("0.00##", CultureInfo.InvariantCulture)}";
+        return tipo switch
+        {
+            TipoDeExcepcion.Descuento => $"{cantidad}; descuento pedido {Utiles.Texto(i.Descuento.Porcentaje)} %",
+            TipoDeExcepcion.Precio => $"{cantidad}; precio pedido {i.PrecioUsado.ToString("0.00##", CultureInfo.InvariantCulture)}",
+            _ => $"{cantidad}; precio de venta {i.PrecioAplicado.ToString("0.00##", CultureInfo.InvariantCulture)}",
+        };
+    }
+
+    /// <summary>
+    /// Un 428 por vez, en el orden descuento, precio y margen. La autorización de la raíz (<c>autorizacionId</c>) se prueba primero con cada tipo; las demás ya aprobadas del mismo
+    /// documento se usan solas (DEC-125). Una autorización de la raíz que no ampara ninguna excepción de esta venta es 422 <c>core.autorizacion.no_valida</c>, salvo que la venta tenga
+    /// además excepciones de otro módulo (existencia negativa o crédito), que la reciben ellos.
+    /// </summary>
+    private async Task<(IReadOnlyList<ExcepcionAutorizada> Autorizadas, ErrorRegla? Error, bool RaizUsada)> ExigirAutorizacionesAsync(
+        ConfirmarVentaComando comando, VentaPreparada venta, bool hayExcepcionesDeOtros, CancellationToken cancelacion)
+    {
+        var excepciones = ExcepcionesDe(comando.DocumentoId, venta.Lineas);
+        var consumidas = new Dictionary<TipoDeExcepcion, Guid>();
+        var raizUsada = false;
+        PeticionDeAutorizacion Peticion(ExcepcionDeDocumento x, Guid? id) =>
+            new(x.Accion, DocumentoDeAutorizacion, x.HuellaId, x.Valor, x.Unidad, x.Limite, MotivoRequerido: true, AutorizacionId: id, Descripcion: x.Descripcion, Detalles: x.Detalles);
+
+        if (comando.AutorizacionId is { } raiz)
+        {
+            foreach (var (excepcion, _) in excepciones)
+            {
+                var conRaiz = await autorizaciones.ExigirAsync(Peticion(excepcion, raiz), cancelacion);
+                if (conRaiz.EsCorrecto)
+                {
+                    consumidas[excepcion.Tipo] = conRaiz.Valor;
+                    raizUsada = true;
+                    break;
+                }
+            }
+
+            if (!raizUsada && excepciones.Count > 0 && !hayExcepcionesDeOtros)
+            {
+                return ([], ErroresVentas.AutorizacionNoValida(), false);
+            }
+        }
+
+        foreach (var (excepcion, _) in excepciones.Where(x => !consumidas.ContainsKey(x.Excepcion.Tipo)))
+        {
+            // Sin identificador: usa la aprobada de esta misma persona para esta misma huella o deja la solicitud y lanza el 428.
+            var sola = await autorizaciones.ExigirAsync(Peticion(excepcion, null), cancelacion);
+            if (!sola.EsCorrecto)
+            {
+                return ([], sola.Error, raizUsada);
+            }
+
+            consumidas[excepcion.Tipo] = sola.Valor;
+        }
+
+        return ([.. excepciones.Select(x => new ExcepcionAutorizada(x.Excepcion, consumidas[x.Excepcion.Tipo], x.Lineas))], null, raizUsada);
+    }
+
+    private async Task<bool> NegativoPermitidoAsync(CancellationToken cancelacion)
+    {
+        var parametro = await parametros.ObtenerAsync(ParametrosDeVentas.NegativoPermitido, cancelacion);
+        return parametro.EsCorrecto && parametro.Valor.EsVerdadero;
+    }
+
+    private static List<object> LineasConFaltante(IEnumerable<LineaPreparada> lineas) =>
+        [.. lineas.Select(l => (object)new { lineaId = l.Solicitud.LineaId, conceptoId = l.Copia.ConceptoId, solicitada = l.Solicitud.Cantidad, disponible = l.Disponible ?? 0m, almacenId = l.AlmacenId })];
+
+    /// <summary>
+    /// INV ya tiene bloqueados los saldos de esta venta y dijo que no alcanza: se vuelve a leer el disponible y se responde con <b>solo</b> las líneas que faltan (última pieza).
+    /// Sin decisión, BR-VEN-003; si todas pedían vender en negativo, BR-INV-006. No se guarda ninguna de las demás: todo o nada.
+    /// </summary>
+    private async Task<ErrorRegla> FaltantesAlMomentoAsync(ConfirmarVentaComando comando, IReadOnlyList<LineaSolicitada> lineas, CancellationToken cancelacion)
+    {
+        var otraVez = await calculo.PrepararAsync(comando.ClienteId, lineas, paraConfirmar: true, cancelacion);
+        if (!otraVez.EsCorrecto)
+        {
+            return otraVez.Error!;
+        }
+
+        var faltan = otraVez.Valor.Lineas.Where(l => l.MueveInventario && l.Faltante > 0).ToList();
+        var sinDecidir = faltan.Where(l => !l.Solicitud.AutorizaNegativo).ToList();
+        return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : ErroresVentas.NegativoNoPermitido(LineasConFaltante(faltan));
+    }
+
+    /// <summary>Si mientras tanto otra petición confirmó este mismo documento, el error es que ya está confirmado; si no, el que dio el otro módulo.</summary>
+    private async Task<ErrorRegla> ONuestroAsync(ConfirmarVentaComando comando, string huella, ErrorRegla error, CancellationToken cancelacion) =>
+        await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is { } existente && existente.Huella != huella ? ErroresVentas.YaConfirmado(comando.DocumentoId, existente.Folio) : error;
+
+    private async Task InsertarLineasAsync(
+        Actor actor, Guid documentoId, VentaPreparada venta, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
+        IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, CancellationToken cancelacion)
+    {
+        var numero = 0;
+        foreach (var l in venta.Lineas)
+        {
+            numero++;
+            var i = l.Importes;
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, "
+                + "cantidad, lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, costo_unitario, "
+                + "surtida_por_origen, almacen_id, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
+                + "@costo, 0, @alm, @ahora)",
+                cancelacion,
+                ("@id", l.Solicitud.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documentoId), ("@n", numero), ("@c", l.Copia.ConceptoId), ("@tipo", l.Copia.Tipo),
+                ("@codigo", l.Copia.Codigo), ("@desc", l.Copia.Nombre), ("@uc", l.Copia.UnidadClave), ("@un", l.Copia.UnidadNombre), ("@cat", l.Copia.CategoriaNombre), ("@marca", l.Copia.MarcaNombre),
+                ("@cant", i.Cantidad), ("@lista", l.Copia.Precio.ListaPrecioId), ("@pl", i.PrecioLista), ("@pm", i.PrecioEsManual ? i.PrecioUsado : null), ("@pa", i.PrecioAplicado),
+                ("@dt", i.Descuento.Tipo), ("@dp", i.Descuento.Porcentaje), ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe),
+                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@ahora", venta.Fecha));
+            for (var n = 0; n < i.Impuestos.Count; n++)
+            {
+                var impuesto = i.Impuestos[n];
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO ven_documento_linea_impuesto (id, empresa_id, linea_id, numero, clave, nombre, tasa, monto) VALUES (@id, @e, @l, @n, @clave, @nombre, @tasa, @monto)",
+                    cancelacion,
+                    ("@id", identificadores.Nuevo()), ("@e", actor.EmpresaId), ("@l", l.Solicitud.LineaId), ("@n", n + 1), ("@clave", impuesto.Clave), ("@nombre", impuesto.Nombre),
+                    ("@tasa", impuesto.Tasa), ("@monto", impuesto.Monto));
+            }
+        }
+
+        foreach (var a in autorizadas)
+        {
+            foreach (var l in a.Lineas)
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO ven_documento_linea_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id, heredada) VALUES (@id, @e, @l, @accion, @x, @aut, @quien, 0)",
+                    cancelacion,
+                    ("@id", identificadores.Nuevo()), ("@e", actor.EmpresaId), ("@l", l.Solicitud.LineaId), ("@accion", a.Excepcion.Accion), ("@x", Nombre(a.Excepcion.Tipo)),
+                    ("@aut", a.AutorizacionId), ("@quien", resoluciones[a.AutorizacionId].AutorizadorId));
+            }
+        }
+    }
+
+    /// <summary>Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia.</summary>
+    private static object CuerpoDeConfirmado(
+        Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
+        IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) => new
+        {
+            documentoId = comando.DocumentoId,
+            folio = folio.Texto,
+            folioSerie = folio.Prefijo,
+            folioNumero = folio.Numero,
+            estado = "confirmado",
+            clase = "principal",
+            clienteId = venta.Cliente.Id,
+            clienteNombre = venta.Cliente.Nombre,
+            vendedorId = actor.UsuarioId,
+            turnoId = comando.TurnoId,
+            origen = (object?)null,
+            moneda = venta.Moneda,
+            preciosConImpuesto = venta.PreciosConImpuesto,
+            subtotal = venta.Totales.Subtotal,
+            descuentoTotal = venta.Totales.DescuentoTotal,
+            impuestos = venta.Totales.Impuestos,
+            total = venta.Totales.Total,
+            aCredito = saldos.ImporteACredito > 0,
+            saldos.ImporteACredito,
+            saldos.ImportePagado,
+            saldos.ImporteAnticipos,
+            saldos.ImporteSaldoFavor,
+            saldos.ImporteDevuelto,
+            saldos.SaldoPorPagar,
+            version = 1,
+            creadoEn = venta.Fecha,
+            lineas = venta.Lineas.Select(l => new
+            {
+                lineaId = l.Solicitud.LineaId,
+                conceptoId = l.Copia.ConceptoId,
+                tipo = l.Copia.Tipo,
+                codigo = l.Copia.Codigo,
+                descripcion = l.Copia.Nombre,
+                unidad = new UnidadCopiada(l.Copia.UnidadClave, l.Copia.UnidadNombre),
+                cantidad = l.Importes.Cantidad,
+                listaPrecioId = l.Copia.Precio.ListaPrecioId,
+                precioLista = l.Importes.PrecioLista,
+                precioAplicado = l.Importes.PrecioAplicado,
+                descuento = l.Importes.Descuento,
+                @base = l.Importes.Base,
+                impuestos = l.Importes.Impuestos,
+                importe = l.Importes.Importe,
+                costoUnitario = costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : (decimal?)null,
+                almacenId = l.MueveInventario ? l.AlmacenId : null,
+                surtidaPorOrigen = false,
+                origenLineaId = (Guid?)null,
+                autorizaciones = autorizadas.Where(a => a.Lineas.Contains(l)).Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId, autorizadorId = resoluciones[a.AutorizacionId].AutorizadorId, heredada = false }).ToList(),
+            }).ToList(),
+        };
+}
