@@ -1,0 +1,502 @@
+#!/usr/bin/env bash
+# Instalador del servidor de sucursal para Linux (SPEC-INS-001). Repetible: con la misma versión no cambia nada; con otra,
+# respalda, migra y reinicia, y si la migración falla restaura el respaldo. Corre desde la carpeta del paquete, como administrador.
+# Ayuda: ./instalar.sh --ayuda
+set -euo pipefail
+PAQUETE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=lib/comun.sh
+. "$PAQUETE/lib/comun.sh"
+
+ayuda() { cat <<'AYUDA'
+Uso: sudo ./instalar.sh --sucursal-nombre N --sucursal-codigo C --direccion D \
+        --organizacion O --razon-social R --identificador-fiscal F --zona-horaria Z --precios-con-impuesto si|no \
+        --admin-nombre-acceso U --admin-nombre N --primera-pc-nombre N --primera-pc-tipo T [opciones]
+
+Parámetros de SPEC-INS-001 §4:
+  --sucursal-nombre N    nombre de la sucursal
+  --direccion D          nombre y/o IP con que las PCs abren la aplicación; varios separados por coma ("servidor,192.168.1.10").
+                         El certificado los lleva todos (más localhost y 127.0.0.1)
+  --puerto P             puerto HTTPS (443 por omisión)
+  --mysql existente|instalar   usar un MySQL 8.4 que ya existe o instalarlo (por omisión: instalar)
+  --carpeta C            carpeta de la instalación (/opt/plataforma por omisión)
+Datos del negocio (no se inventan; se piden siempre, aunque solo se usan en la primera instalación, con el comando
+primera-configuracion del servidor):
+  --organizacion --razon-social --identificador-fiscal --zona-horaria --precios-con-impuesto --sucursal-codigo
+  --admin-nombre-acceso --admin-nombre   primer administrador (su contraseña temporal de 48 horas se muestra al final)
+  --moneda ISO           opcional: sin ella rige la del servidor
+Primera PC (el instalador la registra y muestra su código de activación):
+  --primera-pc-nombre N --primera-pc-tipo T     --emitir-codigo   (también en una reinstalación o actualización)
+Otras opciones:
+  --nombre-servicio S    nombre del servicio de systemd (plataforma-sucursal)
+  --base-datos B         nombre de la base (plataforma)
+  --mysql-anfitrion H --mysql-puerto P           (existente: dónde está; instalar: puerto en que queda, 3306)
+  --mysql-admin-usuario U                        (existente, solo la primera vez) y la contraseña en la variable de entorno
+                                                  PLATAFORMA_MYSQL_ADMIN_CONTRASENA (nunca como argumento)
+  --paquete-mysql ARCHIVO   archivo de MySQL ya descargado (sin internet)
+  --mysql-host-usuario H    (o "H1 H2") desde dónde se conecta el usuario de la aplicación (existente remoto)
+AYUDA
+}
+
+# ---------------------------------------------------------------- parámetros
+CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-sucursal; BASE=plataforma
+DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
+PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --ayuda|-h|--help) ayuda; exit 0;;
+    --emitir-codigo) EMITIR=1; shift; continue;;
+  esac
+  [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
+  case "$1" in
+    --carpeta) CARPETA="$2";; --puerto) PUERTO="$2";; --mysql) MYSQL_MODO="$2";; --nombre-servicio) SERVICIO="$2";;
+    --base-datos) BASE="$2";; --direccion) DIRECCION="$2";; --sucursal-nombre) SUC_NOMBRE="$2";; --sucursal-codigo) SUC_CODIGO="$2";;
+    --organizacion) ORG="$2";; --razon-social) RAZON="$2";; --identificador-fiscal) FISCAL="$2";; --moneda) MONEDA="$2";;
+    --zona-horaria) ZONA="$2";; --precios-con-impuesto) PRECIOS="$2";; --primera-pc-nombre) PC_NOMBRE="$2";; --primera-pc-tipo) PC_TIPO="$2";; --admin-nombre-acceso) ADMIN_USU="$2";; --admin-nombre) ADMIN_NOM="$2";;
+    --mysql-anfitrion) MYSQL_ANF="$2";; --mysql-puerto) MYSQL_PUERTO="$2";; --mysql-admin-usuario) MYSQL_ADMIN_USU="$2";;
+    --paquete-mysql) PAQUETE_MYSQL="$2";; --mysql-host-usuario) MYSQL_HOST_USU="$2";;
+    *) echo "Opción desconocida: $1 (use --ayuda)" >&2; exit 2;;
+  esac
+  shift 2
+done
+
+faltan=""
+for par in SUC_NOMBRE:--sucursal-nombre SUC_CODIGO:--sucursal-codigo DIRECCION:--direccion ORG:--organizacion RAZON:--razon-social \
+           FISCAL:--identificador-fiscal ZONA:--zona-horaria PRECIOS:--precios-con-impuesto ADMIN_USU:--admin-nombre-acceso ADMIN_NOM:--admin-nombre \
+           PC_NOMBRE:--primera-pc-nombre PC_TIPO:--primera-pc-tipo; do
+  nombre_variable="${par%%:*}"
+  [ -n "${!nombre_variable}" ] || faltan="$faltan ${par#*:}"
+done
+[ -z "$faltan" ] || { echo "Faltan parámetros:$faltan (use --ayuda)" >&2; exit 2; }
+[[ "$PUERTO" =~ ^[0-9]+$ ]] && [ "$PUERTO" -ge 1 ] && [ "$PUERTO" -le 65535 ] || { echo "--puerto no es válido" >&2; exit 2; }
+case "$MYSQL_MODO" in existente|instalar) ;; *) echo "--mysql debe ser existente o instalar" >&2; exit 2;; esac
+case "$PRECIOS" in si) PRECIOS_TXT=true;; no) PRECIOS_TXT=false;; *) echo "--precios-con-impuesto debe ser si o no" >&2; exit 2;; esac
+[ -z "$MONEDA" ] || [[ "$MONEDA" =~ ^[A-Z]{3}$ ]] || { echo "--moneda debe ser un código de tres letras mayúsculas (ISO 4217)" >&2; exit 2; }
+[[ "$SERVICIO" =~ ^[a-z][a-z0-9-]{1,24}$ ]] || { echo "--nombre-servicio: minúsculas, números y guion (2 a 25)" >&2; exit 2; }
+[[ "$BASE" =~ ^[A-Za-z][A-Za-z0-9_]{0,40}$ ]] || { echo "--base-datos: letras, números y guion bajo" >&2; exit 2; }
+[[ "$CARPETA" = /* ]] || { echo "--carpeta debe ser una ruta absoluta" >&2; exit 2; }
+[[ "$CARPETA" =~ ^[A-Za-z0-9_./-]+$ ]] || { echo "--carpeta: solo letras, números y . _ / -" >&2; exit 2; }
+[[ "$CARPETA" != *'..'* ]] || { echo "--carpeta no admite '..'" >&2; exit 2; }
+if [ -z "$MYSQL_PUERTO" ]; then MYSQL_PUERTO=3306; fi
+[[ "$MYSQL_PUERTO" =~ ^[0-9]+$ ]] || { echo "--mysql-puerto no es válido" >&2; exit 2; }
+if [ "$MYSQL_MODO" = instalar ]; then MYSQL_ANF=127.0.0.1; elif [ -z "$MYSQL_ANF" ]; then MYSQL_ANF=127.0.0.1; fi
+FISCAL="$(printf '%s' "$FISCAL" | tr -d '[:space:]' | tr '[:lower:]' '[:upper:]')"
+
+# Direcciones del certificado: las dadas, más localhost y 127.0.0.1.
+SAN_DNS=(); SAN_IP=()
+IFS=',' read -ra dadas <<< "$DIRECCION"
+for d in "${dadas[@]}"; do
+  d="$(printf '%s' "$d" | tr -d '[:space:]')"; [ -n "$d" ] || continue
+  [[ "$d" =~ ^[A-Za-z0-9.:-]+$ ]] || { echo "--direccion: '$d' no es un nombre ni una IP" >&2; exit 2; }
+  if es_ip "$d"; then SAN_IP+=("$d"); else SAN_DNS+=("$d"); fi
+done
+[ $(( ${#SAN_DNS[@]} + ${#SAN_IP[@]} )) -gt 0 ] || { echo "--direccion está vacía" >&2; exit 2; }
+HOSTS_VERIFICACION=("${SAN_DNS[@]}" "${SAN_IP[@]}")
+SAN_DNS+=(localhost); SAN_IP+=(127.0.0.1)
+SAN_TEXTO="$(printf 'DNS:%s\n' "${SAN_DNS[@]}" | sort -u | tr '\n' ',')$(printf 'IP:%s\n' "${SAN_IP[@]}" | sort -u | tr '\n' ',')"
+
+# ---------------------------------------------------------------- validaciones del sistema (§5)
+[ "$(id -u)" -eq 0 ] || die "Se necesitan permisos de administrador (root): use sudo."
+[ "$(uname -s)" = Linux ] && [ "$(uname -m)" = x86_64 ] || die "Sistema no soportado: este paquete es para Linux x86_64."
+[ -d /run/systemd/system ] || die "Sistema no soportado: se necesita systemd."
+for c in openssl curl tar sha256sum ss runuser gzip; do
+  command -v "$c" > /dev/null || die "Falta el programa '$c'."
+done
+if [ "$MYSQL_MODO" = existente ]; then
+  for c in mysql mysqldump; do command -v "$c" > /dev/null || die "Falta el programa '$c' (cliente de MySQL 8.4)."; done
+fi
+[ -f "$PAQUETE/VERSION" ] && [ -f "$PAQUETE/HUELLA" ] && [ -d "$PAQUETE/servidor" ] || die "Esto no es la carpeta de un paquete del instalador."
+VERSION="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"; HUELLA="$(tr -d '[:space:]' < "$PAQUETE/HUELLA")"
+[ "$(calcular_huella "$PAQUETE")" = "$HUELLA" ] || die "El paquete está alterado o incompleto (la huella no coincide)."
+
+DB_USU="$SERVICIO"; DB_SISTEMA="$SERVICIO-db"; UNIDAD="$SERVICIO.service"; UNIDAD_MYSQL="$SERVICIO-mysql.service"
+[ ${#DB_SISTEMA} -le 32 ] || die "--nombre-servicio es demasiado largo (el usuario de MySQL del sistema pasa de 32 caracteres)."
+SEC="$CARPETA/secretos"; PKI="$CARPETA/pki"; CONF="$CARPETA/configuracion"; RESP="$CARPETA/respaldos"
+ARCHIVO_ENTORNO="$CONF/servidor.env"; CA_CRT="$PKI/autoridad-local.crt"
+SERVIDOR_BIN="$CARPETA/servidor/Plataforma.Anfitrion.Sucursal"
+APP_USUARIO="plataforma_app"
+
+INSTALADO_VERSION=""; INSTALADO_HUELLA=""
+[ -f "$CARPETA/VERSION" ] && INSTALADO_VERSION="$(tr -d '[:space:]' < "$CARPETA/VERSION")"
+[ -f "$CARPETA/HUELLA" ] && INSTALADO_HUELLA="$(tr -d '[:space:]' < "$CARPETA/HUELLA")"
+if [ -z "$INSTALADO_VERSION" ]; then MODO=nueva
+elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
+  [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
+  MODO=igual
+else MODO=actualizar; fi
+
+# Puerto: debe estar libre, salvo que ya lo use este mismo servicio.
+if puerto_ocupado "$PUERTO" && ! { systemctl is-active --quiet "$UNIDAD" 2>/dev/null && grep -qs "ASPNETCORE_URLS=.*:$PUERTO\$" "$ARCHIVO_ENTORNO" 2>/dev/null; }; then
+  die "El puerto $PUERTO está ocupado por otro programa. Elija otro con --puerto."
+fi
+
+mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
+mkdir -p "$SEC" "$PKI" "$CONF" "$RESP" "$CARPETA/registro" "$CARPETA/datos"
+chmod 700 "$SEC" "$CONF" "$RESP"
+ARCHIVO_REGISTRO="$CARPETA/registro/instalacion.log"
+info "Instalación $MODO de la versión $VERSION en $CARPETA (servicio $SERVICIO)"
+
+getent passwd "$SERVICIO" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$SERVICIO"
+chown root:"$SERVICIO" "$PKI"; chmod 750 "$PKI"
+
+# ---------------------------------------------------------------- secretos (nunca en el paquete ni en el repositorio)
+secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
+  if [ ! -s "$SEC/$1" ]; then ( umask 077; aleatorio "$2" > "$SEC/$1" ); fi
+  chmod 600 "$SEC/$1"
+  cat "$SEC/$1"
+}
+APP_CLAVE="$(secreto mysql-aplicacion.clave 32)"
+PFX_CLAVE="$(secreto certificado.clave 32)"
+
+# ---------------------------------------------------------------- MySQL
+TMP_MYSQL="$(mktemp -d)"; chmod 700 "$TMP_MYSQL"
+trap 'rm -rf "$TMP_MYSQL"' EXIT
+MY_ADMIN="$TMP_MYSQL/admin.cnf"; MY_APP="$TMP_MYSQL/aplicacion.cnf"
+( umask 077
+  printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$APP_USUARIO" "$APP_CLAVE" > "$MY_APP" )
+mysql_app() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" --default-character-set=utf8mb4 "$@"; }
+mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" --default-character-set=utf8mb4 "$@"; }
+CLIENTE_MYSQL="$(command -v mysql || true)"; DUMP_MYSQL="$(command -v mysqldump || true)"
+
+esperar_mysql() {  # comando de prueba, segundos
+  local i; for i in $(seq 1 "$2"); do "${@:1:1}" "${@:3}" > /dev/null 2>&1 && return 0; sleep 1; done; return 1
+}
+
+instalar_mysql_local() {
+  local mdir="$CARPETA/mysql" ddir="$CARPETA/datos/mysql" err="$CARPETA/datos/mysql-error.log" sock clave_root
+  sock="$ddir/mysql.sock"
+  clave_root="$(secreto mysql-administrador.clave 32)"
+  if [ ! -x "$mdir/bin/mysqld" ]; then
+    local linea archivo url suma origen
+    linea="$(descarga mysql-linux "$PAQUETE/descargas.txt")"; IFS='|' read -r archivo url suma <<< "$linea"
+    if [ -n "$PAQUETE_MYSQL" ]; then origen="$PAQUETE_MYSQL"; [ -f "$origen" ] || die "No existe $PAQUETE_MYSQL"
+    else
+      origen="$CARPETA/descargas/$archivo"; mkdir -p "$CARPETA/descargas"
+      [ -f "$origen" ] || { info "Descargando MySQL ($archivo)..."; curl -fsSL --retry 4 --retry-delay 5 --retry-all-errors -o "$origen.parcial" "$url" || die "No se pudo descargar MySQL. Sin internet, use --paquete-mysql con el archivo $archivo."; mv "$origen.parcial" "$origen"; }
+    fi
+    verificar_suma "$origen" "$suma"
+    info "Instalando MySQL en $mdir"
+    rm -rf "$mdir.parcial"; mkdir -p "$mdir.parcial"; tar -xJf "$origen" -C "$mdir.parcial" --strip-components=1; mv "$mdir.parcial" "$mdir"
+  fi
+  if ldd "$mdir/bin/mysqld" 2>/dev/null | grep -q 'not found'; then
+    die "A MySQL le faltan bibliotecas del sistema: $(ldd "$mdir/bin/mysqld" | grep 'not found' | awk '{print $1}' | tr '\n' ' '). Instálelas con el gestor de paquetes."
+  fi
+  getent passwd "$DB_SISTEMA" > /dev/null || useradd --system --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin "$DB_SISTEMA"
+  local cnf
+  cnf="[mysqld]
+basedir=$mdir
+datadir=$ddir
+socket=$sock
+pid-file=$ddir/mysql.pid
+log-error=$err
+port=$MYSQL_PUERTO
+bind-address=127.0.0.1
+mysqlx=OFF
+character-set-server=utf8mb4"
+  escribir_si_cambia "$mdir/my.cnf" 644 root:root "$cnf" || true
+  touch "$err"; chown "$DB_SISTEMA" "$err"; chmod 640 "$err"
+  chown root:"$DB_SISTEMA" "$CARPETA/datos"; chmod 750 "$CARPETA/datos"
+  local nuevo=0
+  if [ ! -d "$ddir/mysql" ]; then
+    info "Inicializando la base de datos de MySQL"
+    rm -rf "$ddir"; mkdir -p "$ddir"; chown "$DB_SISTEMA" "$ddir"; chmod 750 "$ddir"
+    runuser -u "$DB_SISTEMA" -- "$mdir/bin/mysqld" --defaults-file="$mdir/my.cnf" --initialize-insecure --user="$DB_SISTEMA" \
+      || { tail -20 "$err" >&2; die "No se pudo inicializar MySQL."; }
+    nuevo=1
+  fi
+  local unidad
+  unidad="[Unit]
+Description=MySQL de la plataforma ($SERVICIO)
+After=network.target
+
+[Service]
+User=$DB_SISTEMA
+ExecStart=$mdir/bin/mysqld --defaults-file=$mdir/my.cnf
+Restart=on-failure
+LimitNOFILE=65535
+TimeoutSec=600
+NoNewPrivileges=true
+PrivateTmp=true
+
+[Install]
+WantedBy=multi-user.target"
+  escribir_si_cambia "/etc/systemd/system/$UNIDAD_MYSQL" 644 root:root "$unidad" && systemctl daemon-reload
+  systemctl enable "$UNIDAD_MYSQL" > /dev/null 2>&1
+  systemctl is-active --quiet "$UNIDAD_MYSQL" || systemctl start "$UNIDAD_MYSQL"
+  CLIENTE_MYSQL="$mdir/bin/mysql"; DUMP_MYSQL="$mdir/bin/mysqldump"
+  esperar_mysql "$mdir/bin/mysqladmin" 90 --socket="$sock" -uroot ping || esperar_mysql "$mdir/bin/mysqladmin" 5 --socket="$sock" -uroot --password="$clave_root" ping \
+    || { tail -20 "$err" >&2; die "MySQL no arrancó."; }
+  if [ "$nuevo" = 1 ]; then
+    "$CLIENTE_MYSQL" --socket="$sock" -uroot -e "ALTER USER 'root'@'localhost' IDENTIFIED BY '$clave_root';" || die "No se pudo proteger la cuenta administradora de MySQL."
+  fi
+  ( umask 077; printf '[client]\nsocket=%s\nuser=root\npassword=%s\n' "$sock" "$clave_root" > "$MY_ADMIN" )
+}
+
+preparar_base() {
+  local anfitrion_usuario
+  if mysql_app -e "SELECT 1" "$BASE" > /dev/null 2>&1; then info "La base '$BASE' y su usuario ya existen."; return; fi
+  if [ "$MYSQL_MODO" = existente ]; then
+    [ -n "$MYSQL_ADMIN_USU" ] && [ -n "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" ] \
+      || die "Para preparar la base en un MySQL existente use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA."
+    ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$MY_ADMIN" )
+  fi
+  local intento
+  for intento in 1 2 3 4 5 6 7 8 9 10; do mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 && break; sleep 3; done
+  mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
+  local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
+  [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
+  info "Creando la base '$BASE' y el usuario '$APP_USUARIO'"
+  local sql="CREATE DATABASE IF NOT EXISTS \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+  if [ -n "$MYSQL_HOST_USU" ]; then anfitrion_usuario="$MYSQL_HOST_USU"; else anfitrion_usuario=""; fi
+  for h in ${anfitrion_usuario:-localhost 127.0.0.1}; do
+    sql="$sql CREATE USER IF NOT EXISTS '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE'; ALTER USER '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE';
+         GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"
+  done
+  mysql_admin -e "$sql" || die "No se pudo crear la base ni el usuario de la aplicación."
+  mysql_app -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "El usuario de la aplicación no puede conectarse a '$BASE'."
+}
+
+if [ "$MYSQL_MODO" = instalar ]; then
+  puerto_ocupado "$MYSQL_PUERTO" && ! systemctl is-active --quiet "$UNIDAD_MYSQL" 2>/dev/null && die "El puerto $MYSQL_PUERTO (MySQL) está ocupado. Use --mysql-puerto."
+  instalar_mysql_local
+else
+  [ -n "$CLIENTE_MYSQL" ] || die "Falta el cliente mysql."
+fi
+preparar_base
+
+# ---------------------------------------------------------------- certificado local (ADR-016 §10)
+emitir_certificado_servidor() {
+  local cfg="$PKI/.servidor.cnf" cn="${SAN_DNS[0]}"
+  local alt="" i=1 d ip
+  for d in $(printf '%s\n' "${SAN_DNS[@]}" | sort -u); do alt="${alt}DNS.$i = $d"$'\n'; i=$((i+1)); done
+  i=1; for ip in $(printf '%s\n' "${SAN_IP[@]}" | sort -u); do alt="${alt}IP.$i = $ip"$'\n'; i=$((i+1)); done
+  ( umask 077
+    printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=@alt\n[alt]\n%s' "$cn" "$alt" > "$cfg"
+    openssl genrsa -out "$PKI/.servidor.key" 2048 2> /dev/null
+    openssl req -new -key "$PKI/.servidor.key" -out "$PKI/.servidor.csr" -config "$cfg"
+    openssl x509 -req -in "$PKI/.servidor.csr" -CA "$CA_CRT" -CAkey "$SEC/autoridad-local.key" -CAcreateserial -CAserial "$SEC/autoridad-local.srl" \
+      -out "$PKI/servidor.crt" -days 730 -sha256 -extfile "$cfg" -extensions ext 2> /dev/null
+    openssl pkcs12 -export -inkey "$PKI/.servidor.key" -in "$PKI/servidor.crt" -certfile "$CA_CRT" -out "$PKI/servidor.pfx" -passout "pass:$PFX_CLAVE" )
+  rm -f "$PKI/.servidor.key" "$PKI/.servidor.csr" "$cfg"
+  printf '%s\n' "$SAN_TEXTO" > "$PKI/servidor.san"
+  chown root:"$SERVICIO" "$PKI/servidor.pfx"; chmod 640 "$PKI/servidor.pfx"; chmod 644 "$PKI/servidor.crt"
+  CERT_CAMBIO=1
+}
+CERT_CAMBIO=0
+if [ ! -s "$SEC/autoridad-local.key" ] || [ ! -s "$CA_CRT" ]; then
+  info "Creando la autoridad local de la sucursal (la llave no sale de este servidor)"
+  ( umask 077
+    openssl genrsa -out "$SEC/autoridad-local.key" 3072 2> /dev/null
+    openssl req -x509 -new -key "$SEC/autoridad-local.key" -sha256 -days 3650 -out "$CA_CRT" -subj "/CN=Autoridad local - $SUC_NOMBRE" \
+      -addext "basicConstraints=critical,CA:true,pathlen:0" -addext "keyUsage=critical,keyCertSign,cRLSign" -addext "subjectKeyIdentifier=hash" )
+  chmod 644 "$CA_CRT"; rm -f "$PKI/servidor.pfx" "$PKI/servidor.crt"
+fi
+renovar=0
+[ -s "$PKI/servidor.pfx" ] || renovar=1
+[ "$(cat "$PKI/servidor.san" 2>/dev/null || true)" = "$SAN_TEXTO" ] || renovar=1
+if [ "$renovar" = 0 ] && ! openssl x509 -in "$PKI/servidor.crt" -noout -checkend $((30*86400)) > /dev/null; then renovar=1; fi
+if [ "$renovar" = 1 ]; then info "Emitiendo el certificado del servidor para: $SAN_TEXTO"; emitir_certificado_servidor; fi
+HUELLA_CA="$(openssl x509 -in "$CA_CRT" -noout -fingerprint -sha256 | cut -d= -f2)"
+
+# ---------------------------------------------------------------- cortafuegos: solo el puerto elegido
+abrir_puerto() {
+  if command -v ufw > /dev/null && ufw status 2>/dev/null | grep -q '^Status: active'; then
+    ufw allow "$PUERTO/tcp" comment "$SERVICIO" > /dev/null && info "ufw: puerto $PUERTO abierto."
+  elif command -v firewall-cmd > /dev/null && firewall-cmd --state > /dev/null 2>&1; then
+    firewall-cmd --permanent --add-port="$PUERTO/tcp" > /dev/null && firewall-cmd --reload > /dev/null && info "firewalld: puerto $PUERTO abierto."
+  else
+    info "No hay un cortafuegos activo (ufw o firewalld); no se cambió nada."
+  fi
+}
+abrir_puerto
+
+# ---------------------------------------------------------------- configuración y servicio
+CADENA="Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$APP_USUARIO;Password=$APP_CLAVE;"
+escribir_entorno() {  # true|false: ejecutar las migraciones al arrancar (el instalador siempre pasa false)
+  local contenido
+  contenido="ASPNETCORE_ENVIRONMENT=Production
+ASPNETCORE_URLS=https://*:$PUERTO
+DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
+Plataforma__BaseDatos__CadenaConexion=\"$CADENA\"
+Plataforma__Migraciones__Ruta=$CARPETA/migraciones
+Plataforma__Migraciones__EjecutarAlArrancar=$1
+Plataforma__Https__Certificado=$PKI/servidor.pfx
+Plataforma__Https__Contrasena=$PFX_CLAVE
+Plataforma__Web__Ruta=$CARPETA/wwwroot"
+  escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido"
+}
+escribir_unidad() {
+  local despues="network.target"
+  [ "$MYSQL_MODO" = instalar ] && despues="network.target $UNIDAD_MYSQL"
+  local unidad="[Unit]
+Description=Servidor de sucursal de la plataforma ($SERVICIO)
+After=$despues
+$( [ "$MYSQL_MODO" = instalar ] && echo "Requires=$UNIDAD_MYSQL" )
+
+[Service]
+User=$SERVICIO
+WorkingDirectory=$CARPETA/servidor
+EnvironmentFile=$ARCHIVO_ENTORNO
+ExecStart=$SERVIDOR_BIN
+Restart=on-failure
+RestartSec=5
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target"
+  escribir_si_cambia "/etc/systemd/system/$UNIDAD" 644 root:root "$unidad" && systemctl daemon-reload && return 0
+  return 1
+}
+
+comando_servidor() {  # el comando del servidor (codigo-primera-pc, desbloquear-usuario) con la configuración del servicio
+  local contenido="#!/usr/bin/env bash
+# Corre un comando del servidor con la configuración del servicio. Uso: sudo $CARPETA/comando.sh codigo-primera-pc --nombre ... (ver LEEME)
+set -euo pipefail
+[ \"\$(id -u)\" -eq 0 ] || { echo 'Use sudo.' >&2; exit 1; }
+set -a; . \"$ARCHIVO_ENTORNO\"; set +a
+cd \"$CARPETA/servidor\"
+exec runuser -u $SERVICIO -- \"$SERVIDOR_BIN\" \"\$@\""
+  escribir_si_cambia "$CARPETA/comando.sh" 700 root:root "$contenido" || true
+}
+
+# ---------------------------------------------------------------- verificación (§5)
+curl_ca() { curl -fsS --max-time 10 --cacert "$CA_CRT" "$@"; }
+esperar_salud() {  # segundos
+  local i salud
+  for i in $(seq 1 "$1"); do
+    # Un servidor que se cae al arrancar (migración rota, configuración mala) y se reinicia varias veces no se espera más.
+    [ "$(systemctl show -p NRestarts --value "$UNIDAD" 2>/dev/null || echo 0)" -ge 2 ] && return 1
+    systemctl is-active --quiet "$UNIDAD" || { sleep 1; continue; }
+    salud="$(curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/api/v1/core/salud" 2>/dev/null || true)"
+    printf '%s' "$salud" | grep -q '"estado":"ok"' && return 0
+    sleep 1
+  done
+  return 1
+}
+verificar_instalacion() {
+  local h
+  esperar_salud 60 || { journalctl -u "$UNIDAD" -n 30 --no-pager >&2 || true; return 1; }
+  for h in "${HOSTS_VERIFICACION[@]}"; do
+    curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || { echo "Salud no responde ok en $h (¿el certificado lleva ese nombre?)" >&2; return 1; }
+    curl_ca --connect-to "$h:$PUERTO:127.0.0.1:$PUERTO" "https://$h:$PUERTO/" | grep -qi '<html' || { echo "La aplicación web no responde en $h" >&2; return 1; }
+  done
+  curl_ca --connect-to "localhost:$PUERTO:127.0.0.1:$PUERTO" "https://localhost:$PUERTO/una/ruta/de/la/aplicacion" | grep -qi '<html' || { echo "La aplicación web no cae a index.html" >&2; return 1; }
+  systemctl is-enabled --quiet "$UNIDAD" || { echo "El servicio no está habilitado para arrancar con el sistema" >&2; return 1; }
+  [ "$MYSQL_MODO" = existente ] || systemctl is-enabled --quiet "$UNIDAD_MYSQL" || { echo "MySQL no está habilitado para arrancar con el sistema" >&2; return 1; }
+  return 0
+}
+
+# ---------------------------------------------------------------- despliegue de archivos
+copiar_version() {  # deja el contenido del paquete en la carpeta; lo anterior queda en "previa"
+  local nuevo="$CARPETA/.nuevo" previa="$CARPETA/previa" x
+  rm -rf "$nuevo" "$previa"; mkdir -p "$nuevo" "$previa"
+  cp -a "$PAQUETE/servidor" "$nuevo/servidor"; cp -a "$PAQUETE/wwwroot" "$nuevo/wwwroot"; cp -a "$PAQUETE/migraciones" "$nuevo/migraciones"
+  for x in servidor wwwroot migraciones VERSION HUELLA; do [ -e "$CARPETA/$x" ] && mv "$CARPETA/$x" "$previa/$x"; done
+  for x in servidor wwwroot migraciones; do mv "$nuevo/$x" "$CARPETA/$x"; done
+  rmdir "$nuevo"
+  chown -R root:root "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones"
+  chmod 755 "$SERVIDOR_BIN"
+}
+anotar_version() { printf '%s\n' "$VERSION" > "$CARPETA/VERSION"; printf '%s\n' "$HUELLA" > "$CARPETA/HUELLA"; }
+
+respaldar_base() {  # imprime la ruta del respaldo
+  local destino="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$INSTALADO_VERSION.sql.gz"
+  ( umask 077; "$DUMP_MYSQL" --defaults-extra-file="$MY_APP" --single-transaction --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$BASE" | gzip > "$destino" ) \
+    || { rm -f "$destino"; return 1; }
+  [ -s "$destino" ] || return 1
+  printf '%s\n' "$destino"
+}
+restaurar_base() {  # ruta del respaldo
+  mysql_app -e "DROP DATABASE \`$BASE\`; CREATE DATABASE \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" \
+    && gunzip -c "$1" | mysql_app "$BASE"
+}
+restaurar_archivos() {
+  local previa="$CARPETA/previa" x
+  for x in servidor wwwroot migraciones; do rm -rf "${CARPETA:?}/$x"; mv "$previa/$x" "$CARPETA/$x"; done
+  for x in VERSION HUELLA; do [ -e "$previa/$x" ] && mv -f "$previa/$x" "$CARPETA/$x"; done
+}
+
+migrar_base() {  # comando "migrar" del servidor: aplica las migraciones pendientes y termina (el servicio sigue en solo verificar)
+  "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; return 1; }
+  registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
+}
+configurar_primera_vez() {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
+  local args=(primera-configuracion --organizacion "$ORG" --empresa "$RAZON" --rfc "$FISCAL" --sucursal-codigo "$SUC_CODIGO" --sucursal-nombre "$SUC_NOMBRE"
+              --zona "$ZONA" --admin-nombre-acceso "$ADMIN_USU" --admin-nombre "$ADMIN_NOM" --precios-con-impuesto "$PRECIOS_TXT")
+  [ -z "$MONEDA" ] || args+=(--moneda "$MONEDA")
+  local rc=0
+  echo
+  echo "== Primer administrador (la contraseña temporal sale solo por pantalla, no se guarda en el registro) =="
+  "$CARPETA/comando.sh" "${args[@]}" || rc=$?
+  case "$rc" in
+    0) registrar "primera-configuracion: creada";;
+    4) registrar "primera-configuracion: ya estaba configurado";;
+    *) die "No se pudo crear la configuración inicial (código $rc); vea el mensaje del servidor.";;
+  esac
+}
+
+# ---------------------------------------------------------------- flujo
+# El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
+HUBO_CAMBIO_DE_CONFIGURACION=0
+escribir_unidad && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
+escribir_entorno false && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
+comando_servidor
+
+arrancar_y_verificar() { systemctl enable "$UNIDAD" > /dev/null 2>&1; systemctl restart "$UNIDAD"; verificar_instalacion; }
+
+CODIGO_PENDIENTE=0
+case "$MODO" in
+  nueva)
+    systemctl stop "$UNIDAD" 2> /dev/null || true
+    copiar_version
+    migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
+    configurar_primera_vez
+    arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }
+    anotar_version
+    CODIGO_PENDIENTE=1
+    ;;
+  igual)
+    info "Misma versión ($VERSION): no se cambian archivos ni datos."
+    cambios=$HUBO_CAMBIO_DE_CONFIGURACION
+    [ "$CERT_CAMBIO" = 1 ] && cambios=1
+    systemctl enable "$UNIDAD" > /dev/null 2>&1
+    if ! systemctl is-active --quiet "$UNIDAD"; then systemctl start "$UNIDAD"; elif [ "$cambios" = 1 ]; then systemctl restart "$UNIDAD"; fi
+    verificar_instalacion || die "La verificación falló."
+    ;;
+  actualizar)
+    info "Actualizando de $INSTALADO_VERSION a $VERSION"
+    RESPALDO="$(respaldar_base)" || die "No se pudo hacer el respaldo previo; no se cambió nada."
+    info "Respaldo previo: $RESPALDO"
+    systemctl stop "$UNIDAD" 2> /dev/null || true
+    copiar_version
+    if migrar_base && arrancar_y_verificar; then
+      anotar_version
+      info "Actualización a $VERSION terminada."
+    else
+      journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true
+      info "La actualización falló: se restaura el respaldo previo y la versión $INSTALADO_VERSION."
+      systemctl stop "$UNIDAD" 2> /dev/null || true
+      restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa)."
+      restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
+      systemctl restart "$UNIDAD"
+      verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
+      die "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."
+    fi
+    ;;
+esac
+
+# ---------------------------------------------------------------- primera configuración (DEC-101)
+if [ "$CODIGO_PENDIENTE" = 1 ] || [ "$EMITIR" = 1 ]; then
+  echo
+  echo "== Código de activación de la primera PC (un solo uso, 15 minutos; no se guarda en el registro) =="
+  "$CARPETA/comando.sh" codigo-primera-pc --nombre "$PC_NOMBRE" --tipo "$PC_TIPO" --sucursal "$SUC_CODIGO" \
+    || die "El servidor no entregó el código (ver su mensaje). Repita con: sudo $CARPETA/comando.sh codigo-primera-pc --nombre ... --tipo ... --sucursal $SUC_CODIGO [--confirmar]"
+fi
+
+echo
+info "Instalación terminada. Versión $VERSION, servicio $SERVICIO, https://${HOSTS_VERIFICACION[0]}:$PUERTO/"
+echo "Autoridad local (copie a las PCs el archivo, nunca la llave): $CA_CRT"
+echo "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $HUELLA_CA"
+echo "Siguiente paso en cada PC: confiar-pc (ver LEEME.md)."

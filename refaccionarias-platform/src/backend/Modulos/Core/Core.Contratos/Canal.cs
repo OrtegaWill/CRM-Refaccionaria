@@ -12,8 +12,8 @@ public interface IValidadorDeSesion
 }
 
 /// <summary>
-/// Paso «módulo habilitado» del canal (arquitectura-core §3, paso 5). Hoy deja pasar todo; la habilitación por empresa y
-/// sucursal llega con SPEC-CORE-002, que registra su propia implementación en lugar de la de omisión.
+/// Paso «módulo habilitado» del canal (arquitectura-core §3, paso 5). SPEC-CORE-002 (IT-021) lo resuelve con el estado de cada
+/// módulo por empresa; un módulo sin estado explícito está habilitado.
 /// </summary>
 public interface IModulosHabilitados
 {

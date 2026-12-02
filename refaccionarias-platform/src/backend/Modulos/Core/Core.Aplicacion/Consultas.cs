@@ -61,8 +61,8 @@ public sealed class ConsultaDeSucursales(IRepositorioSucursales sucursales) : IS
 public sealed class ConsultasDeUsuarios(IRepositorioUsuarios usuarios, IRepositorioAsignaciones asignaciones)
 {
     public async Task<PaginaDeDatos<UsuarioDto>> ListarAsync(
-        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion) =>
-        (await usuarios.ListarDeEmpresaPaginaAsync(organizacionId, empresaId, estado, pagina, cancelacion)).Convertir(UsuarioDto.De);
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, string? busqueda, ParametrosDePagina pagina, CancellationToken cancelacion) =>
+        (await usuarios.ListarDeEmpresaPaginaAsync(organizacionId, empresaId, estado, string.IsNullOrWhiteSpace(busqueda) ? null : busqueda.Trim(), pagina, cancelacion)).Convertir(UsuarioDto.De);
 
     public async Task<Resultado<UsuarioDto>> ObtenerAsync(Guid organizacionId, Guid empresaId, Guid usuarioId, CancellationToken cancelacion) =>
         await usuarios.BuscarDeEmpresaAsync(organizacionId, empresaId, usuarioId, cancelacion) is { } u

@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Desinstala el servidor de sucursal (SPEC-INS-001 §2). Por omisión CONSERVA los datos: la base, los respaldos, los secretos y la autoridad local.
+# Solo con --borrar-todo y --confirmo-borrar-todo se borra la carpeta entera (incluida la base que instaló este guion).
+# Uso: sudo ./desinstalar.sh [--carpeta /opt/plataforma] [--nombre-servicio plataforma-sucursal] [--borrar-todo --confirmo-borrar-todo]
+set -euo pipefail
+CARPETA=/opt/plataforma; SERVICIO=plataforma-sucursal; BORRAR=0; CONFIRMO=0
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --carpeta) CARPETA="$2"; shift 2;; --nombre-servicio) SERVICIO="$2"; shift 2;;
+    --borrar-todo) BORRAR=1; shift;; --confirmo-borrar-todo) CONFIRMO=1; shift;;
+    *) echo "Opción desconocida: $1" >&2; exit 2;;
+  esac
+done
+[ "$(id -u)" -eq 0 ] || { echo "ERROR: use sudo." >&2; exit 1; }
+[ "$BORRAR" = 0 ] || [ "$CONFIRMO" = 1 ] || { echo "ERROR: --borrar-todo borra la base y los respaldos; confírmelo con --confirmo-borrar-todo." >&2; exit 1; }
+[[ "$CARPETA" = /* ]] && [ "$CARPETA" != / ] || { echo "ERROR: --carpeta debe ser una ruta absoluta distinta de /" >&2; exit 2; }
+
+for u in "$SERVICIO.service" "$SERVICIO-mysql.service"; do
+  systemctl disable --now "$u" 2> /dev/null || true
+  rm -f "/etc/systemd/system/$u"
+done
+systemctl daemon-reload
+if [ "$BORRAR" = 1 ]; then
+  rm -rf "$CARPETA"
+  userdel "$SERVICIO" 2> /dev/null || true; userdel "$SERVICIO-db" 2> /dev/null || true
+  echo "Se borró todo: $CARPETA."
+else
+  rm -rf "$CARPETA/servidor" "$CARPETA/wwwroot" "$CARPETA/migraciones" "$CARPETA/previa" "$CARPETA/comando.sh" "$CARPETA/VERSION" "$CARPETA/HUELLA"
+  echo "Servicios quitados. Se conservan los datos, los respaldos, los secretos y la autoridad local en $CARPETA."
+  echo "Para volver a instalar, corra instalar.sh con la misma carpeta."
+fi
+echo "El puerto del cortafuegos que abrió el instalador no se cierra solo: ciérrelo con ufw delete allow <puerto>/tcp o firewall-cmd --remove-port."

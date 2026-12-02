@@ -1,0 +1,221 @@
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.RegularExpressions;
+using MySqlConnector;
+using Plataforma.Anfitrion.Sucursal.Canal;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
+
+/// <summary>
+/// Filtro de idempotencia (SPEC-CORE-002 §5.1 y §6.3, ADR-011, regla dura 11). Actúa sobre las rutas marcadas con <c>.Idempotente()</c> que
+/// reciben el encabezado <c>Idempotency-Key</c> (de 1 a 64 caracteres; vale por usuario y ruta durante 24 horas):
+/// <list type="bullet">
+/// <item>Misma clave y mismo cuerpo: se devuelve la respuesta guardada, con el mismo código y el mismo cuerpo, sin ejecutar nada.</item>
+/// <item>Misma clave y otro cuerpo: 422 <c>core.idempotencia.cuerpo_distinto</c>.</item>
+/// <item>La operación corre dentro de una transacción en la que se reserva la clave: dos peticiones simultáneas con la misma clave no
+/// se ejecutan las dos. Con una respuesta 2xx se guarda la respuesta y se confirma todo junto (negocio, evento y clave); con cualquier otra,
+/// se revierte la operación y, salvo el 428 y los 5xx, se guarda la respuesta bajo la clave.</item>
+/// </list>
+/// Un 428 no se guarda: el reenvío con <c>autorizacionId</c> es una petición nueva (precisión 1).
+/// </summary>
+public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
+{
+    public const string Encabezado = "Idempotency-Key";
+    private const int LimiteDeCuerpo = 1024 * 1024;
+    private static readonly TimeSpan Vigencia = TimeSpan.FromHours(24);
+
+    [GeneratedRegex("^[\\x21-\\x7E]{1,64}$")]
+    private static partial Regex FormatoDeClave();
+
+    private sealed record Guardada(byte[] Resumen, int? Estado, string? TipoDeContenido, byte[]? Cuerpo);
+
+    public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var peticion = contexto.Request;
+        if (contexto.GetEndpoint()?.Metadata.GetMetadata<MetadatoIdempotente>() is null
+            || !(HttpMethods.IsPost(peticion.Method) || HttpMethods.IsPut(peticion.Method) || HttpMethods.IsPatch(peticion.Method) || HttpMethods.IsDelete(peticion.Method))
+            || !peticion.Headers.TryGetValue(Encabezado, out var valores)
+            || sesionActual.Sesion is not { } sesion)
+        {
+            await siguiente(contexto);
+            return;
+        }
+
+        var clave = valores.ToString();
+        if (!FormatoDeClave().IsMatch(clave))
+        {
+            await RespuestaDeError.EscribirAsync(
+                contexto, StatusCodes.Status400BadRequest, "peticion-mal-formada",
+                new ErrorRegla("core.peticion_mal_formada", "Idempotency-Key debe ser un texto de 1 a 64 caracteres imprimibles (SPEC-CORE-002 §5.1)."));
+            return;
+        }
+
+        peticion.EnableBuffering();
+        using var memoria = new MemoryStream();
+        await peticion.Body.CopyToAsync(memoria, contexto.RequestAborted);
+        if (memoria.Length > LimiteDeCuerpo)
+        {
+            contexto.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
+            return;
+        }
+
+        peticion.Body.Position = 0;
+        var resumen = SHA256.HashData([.. Encoding.UTF8.GetBytes(peticion.QueryString.Value ?? string.Empty), (byte)'\n', .. memoria.ToArray()]);
+        var ruta = (peticion.Method + " " + peticion.Path.Value);
+        ruta = ruta.Length > 255 ? ruta[..255] : ruta;
+        var cancelacion = contexto.RequestAborted;
+
+        for (var intento = 0; intento < 3; intento++)
+        {
+            if (await BuscarAsync(sql, sesion.UsuarioId, ruta, clave, reloj.Ahora, cancelacion) is { } previa)
+            {
+                await ResponderGuardadaAsync(contexto, previa, resumen);
+                return;
+            }
+
+            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, ruta, clave, resumen);
+            if (terminada)
+            {
+                return;
+            }
+
+            // Otra petición con la misma clave se confirmó mientras esta esperaba: se responde con lo que guardó.
+        }
+
+        await RespuestaDeError.EscribirAsync(
+            contexto, StatusCodes.Status409Conflict, "conflicto", new ErrorRegla("core.idempotencia.en_proceso", "Otra petición con la misma clave está en proceso; reintente."));
+    }
+
+    /// <returns>Falso si la clave la ganó otra petición y hay que leer su respuesta.</returns>
+    private async Task<bool> EjecutarAsync(
+        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string ruta, string clave, byte[] resumen)
+    {
+        var cancelacion = contexto.RequestAborted;
+        var original = contexto.Response.Body;
+        using var capturada = new MemoryStream();
+        contexto.Response.Body = capturada;
+        var perdida = false;
+        int? estado = null;
+        try
+        {
+            var resultado = await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    var ahora = reloj.Ahora;
+
+                    // Una clave vencida ya no protege nada: se retira para que la misma clave pueda usarse de nuevo.
+                    _ = await sql.EjecutarAsync(
+                        "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
+                        ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
+                    try
+                    {
+                        _ = await sql.EjecutarAsync(
+                            "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @ahora, @vence)",
+                            ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@ahora", ahora), ("@vence", ahora + Vigencia));
+                    }
+                    catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                    {
+                        perdida = true;
+                        return Resultado.Fallo(new ErrorRegla("core.idempotencia.en_proceso", "La clave ya la tomó otra petición."));
+                    }
+
+                    await siguiente(contexto);
+                    estado = contexto.Response.StatusCode;
+                    if (estado is >= 200 and < 300)
+                    {
+                        _ = await sql.EjecutarAsync(
+                            "UPDATE core_idempotencia SET estado_http = @e, tipo_contenido = @t, respuesta = @b WHERE usuario_id = @u AND ruta = @r AND clave = @c",
+                            ct, ("@e", estado), ("@t", contexto.Response.ContentType), ("@b", capturada.ToArray()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave));
+                        return Resultado.Correcto();
+                    }
+
+                    return Resultado.Fallo(new ErrorRegla("core.idempotencia.revertida", "La operación no terminó bien: se revierte."));
+                },
+                cancelacion);
+
+            if (perdida)
+            {
+                return false;
+            }
+
+            // Una respuesta que no es 2xx revirtió la operación; salvo el 428 y los 5xx, queda guardada bajo la clave.
+            if (!resultado.EsCorrecto && estado is { } e && e != StatusCodes.Status428PreconditionRequired && e < 500)
+            {
+                var tipo = contexto.Response.ContentType;
+                var cuerpo = capturada.ToArray();
+                _ = await operacion.EjecutarAsync(
+                    async ct =>
+                    {
+                        try
+                        {
+                            var ahora = reloj.Ahora;
+                            _ = await sql.EjecutarAsync(
+                                "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
+                                ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
+                            _ = await sql.EjecutarAsync(
+                                "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, estado_http, tipo_contenido, respuesta, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @e, @t, @b, @ahora, @vence)",
+                                ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@e", e), ("@t", tipo), ("@b", cuerpo),
+                                ("@ahora", ahora), ("@vence", ahora + Vigencia));
+                        }
+                        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                        {
+                            // Otra petición la guardó primero: vale la suya.
+                        }
+
+                        return Resultado.Correcto();
+                    },
+                    cancelacion);
+            }
+        }
+        finally
+        {
+            contexto.Response.Body = original;
+        }
+
+        if (!perdida)
+        {
+            capturada.Position = 0;
+            await capturada.CopyToAsync(original, cancelacion);
+        }
+
+        return true;
+    }
+
+    private static async Task<Guardada?> BuscarAsync(ComandosSql sql, Guid usuarioId, string ruta, string clave, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT resumen_cuerpo, estado_http, tipo_contenido, respuesta FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en > @ahora",
+            l => new Guardada((byte[])l[0], l.IsDBNull(1) ? null : l.GetInt32(1), ComandosSql.TextoONulo(l, 2), l.IsDBNull(3) ? null : (byte[])l[3]),
+            cancelacion,
+            ("@u", usuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
+        return filas.Count > 0 && filas[0].Estado is not null ? filas[0] : null;
+    }
+
+    private static async Task ResponderGuardadaAsync(HttpContext contexto, Guardada previa, byte[] resumen)
+    {
+        if (!previa.Resumen.AsSpan().SequenceEqual(resumen))
+        {
+            await RespuestaDeError.EscribirAsync(
+                contexto, StatusCodes.Status422UnprocessableEntity, "regla-negocio",
+                new ErrorRegla("core.idempotencia.cuerpo_distinto", "La clave de idempotencia ya se usó con otro cuerpo (ADR-011; SPEC-CORE-002 §6.3)."));
+            return;
+        }
+
+        contexto.Response.StatusCode = previa.Estado!.Value;
+        contexto.Response.Headers["Idempotency-Replayed"] = "true";
+        if (previa.TipoDeContenido is not null)
+        {
+            contexto.Response.ContentType = previa.TipoDeContenido;
+        }
+
+        if (previa.Cuerpo is { Length: > 0 })
+        {
+            await contexto.Response.Body.WriteAsync(previa.Cuerpo, contexto.RequestAborted);
+        }
+    }
+}

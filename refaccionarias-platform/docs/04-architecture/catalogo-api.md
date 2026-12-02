@@ -95,7 +95,7 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/usuarios` | `GET ?estado&pagina&tamano`; `POST` alta con `{ nombreAcceso, nombre }`, que responde 201 con `contrasenaTemporal` y `venceEn` (si el cuerpo trae `contrasena`, 422); `GET`, `PUT /{id}`; `POST /{id}/bloquear`, `/desbloquear` (también libera el bloqueo por 3 bloqueos en un día), `/desactivar`, `/reactivar` (reinicia el contador de intentos); `POST /{id}/restablecer-contrasena`, que responde 200 `{ contrasenaTemporal, venceEn }`, se muestra una sola vez, cierra las sesiones del usuario, desbloquea la cuenta y levanta solo los bloqueos por intentos; `GET`, `POST /{id}/asignaciones`; `DELETE /{id}/asignaciones/{asignacionId}`. Solo usuarios de la empresa de la sesión (DEC-091); un usuario sin asignaciones solo es visible para su `empresa_origen_id`; las asignaciones listadas se acotan a esa empresa. Los 422 de política (`core.usuario.contrasena_no_cumple_politica`, en alta, cambio y restablecimiento) llevan `detalle: [{ campo: "contrasenaNueva", mensaje }]`, con `mensaje` `largo`, `contiene-usuario`, `comun` o `repetida` | `core.usuario.administrar`, con alcance de toda la empresa (DEC-099) |
 | `/core/roles` | `GET` (los de la empresa y los semilla), `POST`; `GET`, `PUT /{id}`; `POST /{id}/copiar`. El semilla no se edita; nadie concede lo que no tiene (DEC-091) | `core.rol.administrar` |
 | `/core/permisos` | `GET` | `core.rol.administrar` |
-| `/core/autorizaciones` | `GET` pendientes; `POST /{id}/aprobar`, `/rechazar` | El de la acción |
+| `/core/autorizaciones` | `GET` pendientes; `GET /{id}`; `POST /{id}/aprobar`, `/rechazar` | El de la acción |
 | `/core/bitacora` | `GET` con filtros | `core.bitacora.consultar` |
 | `/core/parametros` | `GET`, `PUT` | `core.parametro.editar` |
 | `/core/catalogos/{nombre}` | `GET`, `POST`, `PUT` | `core.parametro.editar` |
@@ -104,12 +104,15 @@ La terminal presenta la solicitud; el autorizador la aprueba con `POST /core/aut
 | `/core/archivos` | `POST` (multiparte), `GET /{id}`, `GET ?entidad=&entidadId=` | El de la entidad |
 | `/core/avisos` | `GET` propios; `POST /{id}/leer` | — |
 | `/core/salud` | `GET` | Sin sesión; sin datos de negocio. Responde 200 siempre que el servidor atiende, con `estado` (`ok` o `degradado`), `servidor` y `baseDatos` (`ok` o `no-disponible`). Con la base caída el código sigue siendo 200 y `estado` es `degradado`: quien consulta debe leer el cuerpo (SC-002) |
+| `/core/respaldos/estado` | `GET` | `core.respaldo.consultar`. Estado del respaldo (IT-021) |
 | `/syn/dispositivos` | `GET ?pagina&tamano&estado&tipo` (paginado); `POST` `{ nombre, tipo }` → 201 en estado `pendiente`; `GET /{id}`; `POST /{id}/codigo` → 201 `{ codigo, venceEn }`; `POST /{id}/suspender`, `/reactivar`, `/revocar` (definitiva) → 200, con cuerpo opcional `{ version }`. Una PC: `{ id, nombre, tipo, estado, sucursalId, descripcion: { navegador, sistema }, activadaEn, ultimaActividadEn, version }`; `estado` vale `pendiente`, `activa`, `suspendida` o `revocada`. No se suspende ni se revoca la PC de la sesión (422 `syn.dispositivo.es_el_de_la_sesion`) | `syn.dispositivo.administrar`, con alcance de toda la empresa (DEC-099) |
 | `/syn/activacion` | `POST` `{ codigo, clavePublica (JWK EC P-256: kty, crv, x, y), descripcion: { nombre?, navegador, sistema } }` → 201 `{ dispositivoId, sucursal: { id, codigo, nombre }, tipo }`. Código inválido, vencido, usado o con demasiados intentos: el mismo 422 `syn.activacion.no_valida`. Sustituye a `/syn/enrolamiento` | Sin sesión |
 | `/syn/desafios` | `POST` `{ dispositivoId }` → 200 `{ desafio, venceEn }`. El desafío son 32 bytes aleatorios en base64url, de un solo uso, con vida de 60 segundos. PC desconocida, suspendida o revocada: 403 `core.sesion.dispositivo_no_autorizado` | Sin sesión |
 | `/syn/estado` | `GET` → `{ internet, central }`. `internet` llega como cadena (la ficha de IT-018 reporta `desconocido`); `central` vale `no-configurado` | Sesión |
 
 Notas de IT-011: las listas responden `{ datos, pagina, tamano, total }` con tamaño máximo 200; `PUT` exige `version`; los valores enumerados viajan como texto en camelCase (por ejemplo, `tipoAlcance: "sucursal"`); la idempotencia (`Idempotency-Key`) llega con SPEC-CORE-002.
+
+Notas de IT-021: el 428 lleva el campo `unidad` (`porcentaje`, `importe` o `cantidad`, según `UnidadDeValor`), junto a `valorSolicitado` y `limiteUsuario`. Un 428 no se guarda bajo la clave de idempotencia: el reenvío con `autorizacionId` es una petición nueva. Una respuesta repetida con la misma clave lleva el encabezado `Idempotency-Replayed: true`. `GET /core/archivos?entidad=&entidadId=` lista los archivos de la entidad, filtrados por empresa y por sucursal. `/core/bitacora` solo tiene lectura: cualquier otro método responde 405, con el encabezado `Allow`.
 ## 3. Terceros, catálogo y automotriz
 
 | Recurso | Operaciones | Permiso |

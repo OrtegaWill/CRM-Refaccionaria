@@ -18,6 +18,6 @@ public static class ConfiguracionDeDatos
         ArgumentNullException.ThrowIfNull(operacion);
         return opciones
             .UseMySql(operacion.Conexion, new MySqlServerVersion(VersionMySql.Servidor))
-            .AddInterceptors(Interceptor);
+            .AddInterceptors(Interceptor, ReglasDeBitacoraDeCore.Interceptor);
     }
 }

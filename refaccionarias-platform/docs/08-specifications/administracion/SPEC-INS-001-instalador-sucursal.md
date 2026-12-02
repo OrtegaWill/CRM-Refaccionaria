@@ -29,6 +29,9 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
   - Kestrel sirve por HTTPS;
   - la aplicación web se sirve desde el mismo servidor (mismo origen).
 - **Confianza en las PCs:** un guion por sistema operativo que instala la autoridad local en el almacén de confianza de la PC, y su instructivo.
+- **Comandos del servidor que usa el instalador** (DEC-117):
+  - `migrar`: aplica las migraciones pendientes y termina; el servicio arranca siempre en «solo verificar»;
+  - `primera-configuracion`: crea la organización, la empresa, la sucursal y el primer administrador, con una contraseña temporal de 48 horas que se muestra solo en pantalla; si ya estaba configurado, no cambia nada.
 - **Primera configuración:**
   - el instalador llama a `codigo-primera-pc` y muestra el código;
   - `desbloquear-usuario` queda documentado (DEC-101).
@@ -46,13 +49,26 @@ NFR-COM-02 (Windows y Linux); ADR-016 §10 (HTTPS local); `04-architecture/arqui
 
 ## 4. Parámetros del instalador
 
-- `--sucursal-nombre`
-- `--direccion` (nombre o IP en la red local)
-- `--puerto` (443 por omisión)
-- `--mysql existente|instalar`
-- `--carpeta`
+Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux `--…` · Windows `-…`):
 
-Los datos del negocio (organización, empresa y sucursal) **no se inventan**: se capturan al instalar o vienen del asistente de primera configuración, que está pendiente en SPEC-CORE-001.
+| Parámetro | Qué es |
+|---|---|
+| `--organizacion` · `-Organizacion` | Organización |
+| `--razon-social` · `-RazonSocial` | Razón social de la empresa |
+| `--identificador-fiscal` · `-IdentificadorFiscal` | Identificador fiscal de la empresa |
+| `--sucursal-nombre` · `-SucursalNombre` | Nombre de la sucursal |
+| `--sucursal-codigo` · `-SucursalCodigo` | Código corto de la sucursal (ejemplo `S1`) |
+| `--zona-horaria` · `-ZonaHoraria` | Zona horaria (ejemplo `America/Mexico_City`) |
+| `--precios-con-impuesto si\|no` · `-PreciosConImpuesto si\|no` | Si los precios incluyen impuesto |
+| `--admin-nombre-acceso` · `-AdminNombreAcceso`; `--admin-nombre` · `-AdminNombre` | Primer administrador de la empresa |
+| `--moneda` | Opcional (ISO 4217). Sin ella rige la que el servidor trae por omisión, pendiente de confirmar con el negocio |
+| `--direccion` · `-Direccion` | Nombres y/o IP con que las PCs abren la aplicación, separados por coma (el certificado los lleva todos) |
+| `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
+| `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
+| `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
+| `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
+
+Los datos del negocio (organización, empresa, sucursal y administrador) **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor (DEC-117), que los crea. El asistente de primera configuración de SPEC-CORE-001 se entrega así.
 
 ## 5. Validaciones
 

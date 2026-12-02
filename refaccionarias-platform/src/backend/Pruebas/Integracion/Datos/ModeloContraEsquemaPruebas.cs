@@ -14,13 +14,23 @@ namespace Plataforma.Pruebas.Integracion.Datos;
 /// </summary>
 public sealed class ModeloContraEsquemaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
+    /// <summary>
+    /// Tablas de SPEC-CORE-002 (core/0005) que CORE accede con SQL directo y no mapea en el ORM (ADR-014 D2 pide comparar lo que el modelo
+    /// mapea). Su esquema lo verifica <c>EsquemaCore002Pruebas</c>, y cada columna se usa en las pruebas de su servicio.
+    /// </summary>
+    public static readonly string[] TablasDeSqlDirecto =
+    [
+        "core_bitacora", "core_idempotencia", "core_autorizacion", "core_parametro_definicion", "core_parametro_valor", "core_moneda", "core_forma_pago",
+        "core_motivo", "core_division_territorial", "core_serie_folio", "core_modulo", "core_modulo_habilitado", "core_archivo", "core_archivo_vinculo", "core_tarea_ejecucion",
+    ];
+
     private static async Task<IReadOnlyList<string>> CompararAsync(EscenarioCore escenario)
     {
         await using var alcance = escenario.Servicios.CreateAsyncScope();
         var contexto = alcance.ServiceProvider.GetRequiredService<CoreContexto>();
         await using var conexion = new MySqlConnection(escenario.Cadena);
         await conexion.OpenAsync();
-        return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "core_", "core_migracion");
+        return await ComparadorModeloEsquema.CompararAsync(contexto, conexion, "core_", ["core_migracion", .. TablasDeSqlDirecto]);
     }
 
     private static async Task EjecutarAsync(EscenarioCore escenario, string sql)

@@ -20,21 +20,21 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-CORE-006 | E1 | — | US-CORE-003 | SPEC-CORE-001 | CP-CORE-52, CP-CORE-53 | IT-015 (servidor); IT-016 (cliente) | `Modulos/Core/Core.Dominio/`, `database/migrations/core/0004`; `aplicacion/src/app/administracion/usuarios/` |
 | FR-CORE-007 | E1 | — | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-008 | E1 | BR-CORE-003 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
-| FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | | |
-| FR-CORE-010 | E1 | BR-CORE-003, BR-CORE-012 | US-CORE-006 | SPEC-CORE-002 | CP-CORE-05 | | |
-| FR-CORE-011 | E1 | BR-CORE-013 | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | | |
-| FR-CORE-012 | E1 | — | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | | |
-| FR-CORE-013 | E1 | BR-CORE-006 | US-CORE-008 | SPEC-CORE-002 | CP-CORE-06 | | |
-| FR-CORE-014 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | | |
-| FR-CORE-015 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | | |
-| FR-CORE-016 | E1 | BR-CORE-005 | US-CORE-010 | SPEC-CORE-002 | CP-CORE-55 | | |
-| FR-CORE-017 | E2 | — | US-CORE-013 | SPEC-CORE-002 | CP-CORE-58 | | |
+| FR-CORE-009 | E1 | BR-CORE-004, BR-CORE-011 | US-CORE-005 | SPEC-CORE-002 | CP-CORE-03, CP-CORE-04 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-010 | E1 | BR-CORE-003, BR-CORE-012 | US-CORE-006 | SPEC-CORE-002 | CP-CORE-05 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-011 | E1 | BR-CORE-013 | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-012 | E1 | — | US-CORE-007 | SPEC-CORE-002 | CP-CORE-54 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-013 | E1 | BR-CORE-006 | US-CORE-008 | SPEC-CORE-002 | CP-CORE-06 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-014 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-015 | E1 | BR-CORE-008 | US-CORE-009 | SPEC-CORE-002 | CP-CORE-07, CP-CORE-08 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-016 | E1 | BR-CORE-005 | US-CORE-010 | SPEC-CORE-002 | CP-CORE-55 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-017 | E2 | — | US-CORE-013 | SPEC-CORE-002 | CP-CORE-58 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
 | FR-CORE-018 | E1 | BR-CORE-001, BR-CORE-002 | US-CORE-004 | SPEC-CORE-001 | CP-CORE-01, CP-CORE-02 | IT-011 | `Anfitrion.Sucursal/Canal/`, `Core.Aplicacion/PermisosDeLaSesion.cs`, `Core.Dominio/EvaluadorDePermisos.cs`, `Core.Api/Rutas*.cs`, `core/0003` |
 | FR-CORE-019 | V1 | — | US-SYN-014 | — | — | | |
 | FR-CORE-020 | V1 | BR-CORE-009 | US-SYN-012 | — | — | | |
-| FR-CORE-021 | E1 | BR-CORE-007 | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | | |
-| FR-CORE-022 | E1 | — | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | | |
-| FR-CORE-023 | E1 | — | US-CORE-012 | SPEC-CORE-002 | CP-CORE-57 | | |
+| FR-CORE-021 | E1 | BR-CORE-007 | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-022 | E1 | — | US-CORE-011 | SPEC-CORE-002 | CP-CORE-56, CP-INV-05 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
+| FR-CORE-023 | E1 | — | US-CORE-012 | SPEC-CORE-002 | CP-CORE-57 | IT-021 (servidor), IT-020 (cliente) | `Modulos/Core/Core.Aplicacion/Transversales/`, `database/migrations/core/0005`, `database/migrations/syn/0002` |
 
 ## SYN
 
@@ -399,4 +399,5 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | DEC-085 y DEC-099 (8 a 11) en el servidor: política de contraseña, temporal y restablecimiento, bloqueos por día, alcance para administrar, usuarios sin asignaciones, verificación para desbloquear, tope de sesión de 10 horas y arranque con reintentos; DEC-101 (único administrador bloqueado) | IT-015 | `Modulos/Core/` (`Core.Dominio`, `Core.Api`), `database/migrations/core/0004` | `AC_IT015_*` (unitarias e integración); 16 de 16 mutaciones detectadas (revisor) | Integrada (PR 16, `8708c8d`); el aprobador la revisa al cierre de la ola |
 | SPEC-SYN-001 §2 y §5 a §9 en el servidor (SYN-001a, ADR-016): activación, prueba de posesión, canal, administración de PC, comandos `codigo-primera-pc` y `desbloquear-usuario` (DEC-101), acciones sobre usuarios con roles en varias empresas (DEC-102) y registro de permisos por módulo (hueco 5 de SC-010) | IT-018 | `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos en el ejecutable del anfitrión | Pruebas de arquitectura (166), unitarias e integración de IT-018; 22 mutaciones detectadas (ficha del programador) | Integrada (PR 20, `82fcebe`, Windows y Ubuntu en verde); el aprobador la revisa al cierre de la ola; la bandeja de salida (SYN-001b) queda fuera |
 | NFR-COM-02 (Windows y Linux, DEC-085): CI en Windows y Ubuntu; banderas de IT-015 encendidas (`contrasenaInicialGeneradaPorServidor`, `verificarParaDesbloquear`) | IT-019 | `.github/workflows/frontend.yml`, `.github/workflows/backend.yml`; `src/frontend/aplicacion/`, `src/frontend/herramientas/` | Matrices de CI de Windows y Ubuntu; 13 de 13 mutaciones aplicables detectadas (revisor); demo contra el servidor de IT-015 (aprobador) | Integrada (PR 18, `321dc93`); el aprobador la revisa al cierre de la ola. En Windows el backend corre solo pruebas unitarias y de arquitectura |
+| NFR-COM-02 / ADR-016 §10 / SPEC-INS-001: instalador del servidor (Windows y Linux), HTTPS con autoridad local y guion de confianza de las PCs | IT-022 | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | Pruebas de la CI del instalador (Linux con MySQL instalado y existente; Windows con PowerShell 5.1 y 7); `instalador/pruebas/probar-linux.sh` y `probar-windows.ps1` | Integrada (PR 22). Revisor, ciclo 1: 7 trabajos de la CI en verde. El reporte de programador-2 deja pendiente el trabajo de la CI del servidor de IT-021. El aprobador la revisa al cierre de la ola |
 

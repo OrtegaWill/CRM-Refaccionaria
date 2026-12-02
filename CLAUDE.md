@@ -186,7 +186,7 @@ Ajusta DEC-098 y DEC-104. Si se contradicen, vale esta.
    - **Hay como máximo 2 ciclos.** Al segundo fallo, escala al coordinador y no hay un tercero.
 3. **Pruebas acotadas.**
    - Solo en tareas complejas, con un tope de 10 minutos.
-   - **Una sola corrida de integración .NET a la vez en todo el servidor**, con el candado `flock /tmp/claude-0/pruebas.lock`.
+   - **Una sola corrida de integración .NET a la vez en todo el servidor**, con el candado `flock -o /tmp/claude-0/pruebas.lock` (L19) y `dotnet build-server shutdown` al terminar.
    - **Un MySQL reutilizable compartido:** el contenedor `plataforma-mysql-pruebas` lo levanta el coordinador. Cada corrida usa una base propia y la borra al terminar. Se baja al cerrar la ola.
    - **La batería completa la corre solo la CI de GitHub.** En local, solo lo filtrado.
    - Mutaciones: el programador hace una por criterio y el revisor, como máximo 3.

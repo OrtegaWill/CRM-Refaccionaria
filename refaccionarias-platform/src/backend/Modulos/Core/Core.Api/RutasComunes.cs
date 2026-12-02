@@ -90,7 +90,9 @@ internal static class RutasComunes
     public static IResult ErrorDeRegla(HttpContext http, ErrorRegla error) => error.Codigo switch
     {
         ErroresCore.CodigoNoExiste => Error(http, StatusCodes.Status404NotFound, TipoNoEncontrado, error),
+        ErroresDeCanal.CodigoPermisoDenegado => Error(http, StatusCodes.Status403Forbidden, TipoAcceso, error),
         ErroresCore.CodigoVersionObsoleta
+            or ErroresTransversales.CodigoTransicionDeAutorizacionInvalida
             or ErroresCore.CodigoTransicionInvalida
             or ErroresCore.CodigoTransicionDeUsuarioInvalida
             or ErroresCore.CodigoRolSemillaNoEditable => Error(http, StatusCodes.Status409Conflict, TipoConflicto, error),

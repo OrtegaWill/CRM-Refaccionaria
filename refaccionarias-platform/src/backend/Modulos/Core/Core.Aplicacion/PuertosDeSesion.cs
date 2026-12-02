@@ -53,8 +53,9 @@ public interface IRepositorioUsuarios
     /// <summary>Como <see cref="BuscarDeEmpresaAsync"/>, pero la entidad queda seguida para modificarla.</summary>
     Task<Usuario?> BuscarDeEmpresaParaModificarAsync(Guid organizacionId, Guid empresaId, Guid id, CancellationToken cancelacion);
 
+    // La búsqueda (IT-021, pendiente 4g) es el texto que debe contener el nombre o el nombre de acceso, sin distinguir mayúsculas; nulo no filtra.
     Task<PaginaDeDatos<Usuario>> ListarDeEmpresaPaginaAsync(
-        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, ParametrosDePagina pagina, CancellationToken cancelacion);
+        Guid organizacionId, Guid empresaId, EstadoDeUsuario? estado, string? busqueda, ParametrosDePagina pagina, CancellationToken cancelacion);
 }
 
 /// <summary>

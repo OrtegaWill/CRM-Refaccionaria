@@ -1,0 +1,159 @@
+﻿<#
+Prueba de punta a punta del instalador de Windows (SPEC-INS-001 §7; criterios 1 a 5 y 7 de IT-022). Instala de verdad y confía en la
+autoridad en el almacén de la máquina: úsela en un equipo de prueba (la integración continua usa el ejecutor windows-latest).
+Uso (como administrador): .\probar-windows.ps1 -Paquete plataforma-X-win-x64.zip [-Puerto 8443] [-MysqlPuerto 3399]
+#>
+param(
+    [Parameter(Mandatory)][string]$Paquete,
+    [int]$Puerto = 8443,
+    [int]$MysqlPuerto = 3399,
+    [string]$Carpeta = 'C:\PruebaPlataforma',
+    [string]$Servicio = 'PruebaPlataforma',
+    [string]$PaqueteMysql = ''
+)
+$ErrorActionPreference = 'Stop'
+$base = 'prueba_plataforma'
+$aqui = Split-Path -Parent $MyInvocation.MyCommand.Path
+$T = Join-Path ([IO.Path]::GetTempPath()) ("prueba-" + [Guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $T | Out-Null
+function Pasa([string]$t) { Write-Host "PASA   $t" }
+function Falla([string]$t) { throw "FALLA  $t" }
+function Afirmar([bool]$condicion, [string]$t) { if (-not $condicion) { Falla $t } else { Pasa $t } }
+
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+[IO.Compression.ZipFile]::ExtractToDirectory((Resolve-Path $Paquete).Path, (Join-Path $T 'v1'))
+$V1 = (Get-ChildItem (Join-Path $T 'v1') -Directory | Select-Object -First 1).FullName
+. (Join-Path $V1 'lib\comun.ps1')
+$ver1 = (Get-Content (Join-Path $V1 'VERSION') -Raw).Trim()
+$ca = Join-Path $Carpeta 'pki\autoridad-local.crt'
+$huellaCa = $null
+
+function Variante([string]$Origen, [string]$Version, [string]$Salida, [hashtable]$Migraciones) {
+    Copy-Item -Recurse $Origen $Salida
+    [IO.File]::WriteAllText((Join-Path $Salida 'VERSION'), "$Version`n")
+    foreach ($k in $Migraciones.Keys) { [IO.File]::WriteAllText((Join-Path $Salida "migraciones\core\$k"), $Migraciones[$k] + "`n") }
+    [IO.File]::WriteAllText((Join-Path $Salida 'HUELLA'), (Huella-Carpeta $Salida) + "`n")
+}
+Variante $V1 "$ver1-b" (Join-Path $T 'v2') @{ '9001_prueba_instalador.sql' = 'CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+
+$args1 = @{
+    SucursalNombre = 'Sucursal de prueba'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
+    BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'; AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'
+    ZonaHoraria = 'America/Mexico_City'; PreciosConImpuesto = 'si'; PrimeraPcNombre = 'Caja de prueba'; PrimeraPcTipo = 'caja'; Mysql = 'instalar'; MysqlPuerto = $MysqlPuerto
+}
+if ($PaqueteMysql) { $args1['PaqueteMysql'] = $PaqueteMysql }
+
+function Instalar([string]$Dir, [hashtable]$Extra = @{}) {
+    $p = $args1.Clone(); foreach ($k in $Extra.Keys) { $p[$k] = $Extra[$k] }
+    $salida = & (Join-Path $Dir 'instalar.ps1') @p *>&1 | ForEach-Object { Write-Host "$_"; "$_" }
+    $script:UltimaSalida = ($salida | Out-String)
+}
+function Consulta([string]$Sql) {
+    $cnf = Join-Path $T 'q.cnf'
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    $f = Join-Path $T 'q.sql'; [IO.File]::WriteAllText($f, $Sql, (New-Object Text.UTF8Encoding($false)))
+    $r = Invoke-Nativo (Join-Path $Carpeta 'mysql\bin\mysql.exe') @("--defaults-extra-file=$cnf", '-N', $base, '-e', ('source ' + $f.Replace('\', '/')))
+    if ($r.Codigo -ne 0) { throw "consulta falló: $($r.Salida)" }
+    return $r.Salida
+}
+function Salud { try { return ((Obtener-Https 'localhost' $Puerto '/api/v1/core/salud' $ca) -match '"estado":"ok"') } catch { return $false } }
+function Instantanea {
+    $arch = Get-ChildItem $Carpeta -Recurse -File | Where-Object { $_.FullName -notmatch '\\(registro|datos|respaldos|mysql|descargas)\\' }
+    $h = ($arch | Sort-Object FullName | ForEach-Object { "$($_.FullName) $((Get-FileHash $_.FullName).Hash)" }) -join "`n"
+    $p = (Get-Process -Name 'Plataforma.Anfitrion.Sucursal' -ErrorAction SilentlyContinue | ForEach-Object { "$($_.Id) $($_.StartTime.Ticks)" }) -join ','
+    return "$h`n$p`n" + (Consulta 'SELECT (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal)')
+}
+
+try {
+    Write-Host '== Validaciones previas (SPEC-INS-001 5)'
+    $oyente = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, ($Puerto + 1)); $oyente.Start()
+    $msg = ''
+    try { Instalar $V1 @{ Puerto = ($Puerto + 1) } } catch { $msg = "$_" }
+    $oyente.Stop()
+    Afirmar ($msg -match 'ocupado') 'se niega si el puerto está ocupado'
+    Afirmar (-not (Test-Path (Join-Path $Carpeta 'VERSION'))) 'una validación fallida no deja una instalación'
+
+    Write-Host "== Instalación limpia"
+    Instalar $V1
+    Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
+    $temporal = [regex]::Match($script:UltimaSalida, 'temporal: (\S{8})').Groups[1].Value
+    Afirmar ($script:UltimaSalida -match 'Código de activación: \d{8}') 'AC4: la instalación mostró el código de activación'
+    $codigo = [regex]::Match($script:UltimaSalida, 'activación: (\d{8})').Groups[1].Value
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) 'AC1: instalación limpia (servicio de Windows + MySQL)'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM core_sucursal WHERE codigo='S1' AND nombre='Sucursal de prueba'") -eq '1') 'organización, empresa y sucursal desde parámetros'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM core_usuario WHERE nombre_acceso='admin' AND debe_cambiar_contrasena=1") -eq '1') 'primer administrador con contraseña temporal'
+    $entorno = (Get-ItemProperty "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment
+    Afirmar ($entorno -contains 'Plataforma__Migraciones__EjecutarAlArrancar=false') 'en operación normal el servidor solo verifica (ADR-014 D5)'
+    $svc = Get-CimInstance Win32_Service -Filter "Name='$Servicio'"
+    Afirmar ($svc.StartMode -eq 'Auto' -and $svc.State -eq 'Running') 'el servicio queda en inicio automático y ejecutándose'
+
+    Write-Host '== HTTPS y certificado (AC2)'
+    $sinConfianza = $false; try { Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing | Out-Null } catch { $sinConfianza = $true }
+    Afirmar $sinConfianza 'sin la autoridad, el navegador advertiría (la petición se rechaza)'
+    Afirmar (Salud) 'GET /core/salud por HTTPS con la autoridad local'
+    $cert = New-Object Security.Cryptography.X509Certificates.X509Certificate2 (Join-Path $Carpeta 'pki\servidor.pfx'), (Leer-Protegido (Join-Path $Carpeta 'secretos\certificado.clave.dpapi'))
+    $san = ($cert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.17' }).Format($true)
+    Afirmar ($san -match 'localhost' -and $san -match '127\.0\.0\.1') 'el certificado lleva el nombre y la IP'
+    Afirmar ((Obtener-Https 'localhost' $Puerto '/inventario/lista' $ca) -match '(?i)<html') 'la aplicación web responde por HTTPS (respaldo a index.html)'
+    & (Join-Path $V1 'confiar-pc.ps1') -Archivo $ca -Si | Out-Null
+    $r = Invoke-WebRequest "https://localhost:$Puerto/api/v1/core/salud" -UseBasicParsing
+    Afirmar ($r.Content -match '"estado":"ok"') 'confiar-pc.ps1: HTTPS sin advertencias (almacén de la máquina)'
+    $llave = Join-Path $T 'llave.pem'; # La llave se arma en la prueba (nunca literal en el repositorio): solo importa la marca PEM de llave privada.
+    ('-----BEGIN ' + 'PRIVATE KEY-----') + "`n" + [Convert]::ToBase64String((New-Object byte[] 32)) + "`n" + ('-----END ' + 'PRIVATE KEY-----') | Set-Content $llave
+    $rechazo = $false; try { & (Join-Path $V1 'confiar-pc.ps1') -Archivo $llave -Si | Out-Null } catch { $rechazo = $true }
+    Afirmar $rechazo 'confiar-pc.ps1 rechaza un archivo con llave privada'
+
+    Write-Host '== Secretos (AC3)'
+    $tipos = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Paquete).Path).Entries.FullName | Where-Object { $_ -match '\.(pfx|key|pem|env)$|appsettings\.' }
+    Afirmar (-not $tipos) 'el paquete no lleva archivos de secretos'
+    $clave = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')
+    $enPaquete = Get-ChildItem $V1 -Recurse -File | Where-Object { $_.Length -lt 5MB } | Select-String -SimpleMatch -Pattern $clave -List -ErrorAction SilentlyContinue
+    Afirmar (-not $enPaquete) 'la contraseña de MySQL no aparece en el paquete'
+    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $codigo, $temporal -List -ErrorAction SilentlyContinue
+    Afirmar (-not $reg) 'ni la contraseña de MySQL ni el código de activación quedaron en el registro'
+    $acl = (Get-Acl (Join-Path $Carpeta 'secretos')).Access | ForEach-Object { $_.IdentityReference.Value }
+    Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
+    Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
+
+    Write-Host '== Reinstalación idempotente (AC1)'
+    $antes = Instantanea
+    Instalar $V1
+    $despues = Instantanea
+    Afirmar ($antes -ceq $despues) 'reinstalar la misma versión no cambia archivos, proceso, certificado ni datos'
+    Afirmar ($script:UltimaSalida -match 'no se cambian archivos' -and $script:UltimaSalida -notmatch 'Código de activación|Contraseña temporal') 'la reinstalación avisa que no cambia nada y no emite otro código'
+
+    Write-Host '== Reinicio del proceso'
+    Get-Process -Name 'Plataforma.Anfitrion.Sucursal' | Stop-Process -Force
+    $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { Start-Sleep -Seconds 1; $volvio = Salud }
+    Afirmar $volvio 'el servicio vuelve solo tras caerse'
+
+    Write-Host '== Actualización con respaldo previo (AC1)'
+    Instalar (Join-Path $T 'v2')
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la versión cambió'
+    $resp = Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter "*-v$ver1.sql.gz"
+    Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
+    Afirmar ((Consulta 'SELECT COUNT(*) FROM core_prueba_instalador') -eq '0') 'la migración nueva se aplicó'
+    Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen'
+    Afirmar (Salud) 'salud tras actualizar'
+
+    Write-Host '== Actualización cuya migración falla (AC5)'
+    [void](Consulta 'INSERT INTO core_prueba_instalador VALUES (7)')
+    $fallo = $false; try { Instalar (Join-Path $T 'v3') } catch { $fallo = $true; Write-Host "$_" }
+    Afirmar $fallo 'la actualización con migración rota termina con error'
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la versión volvió a la anterior'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_prueba_antes'") -eq '0') 'la base no conserva lo que la migración fallida alcanzó a hacer'
+    Afirmar ((Consulta 'SELECT id FROM core_prueba_instalador') -eq '7') 'la base restaurada conserva los datos'
+    Afirmar (Salud) 'AC5: tras restaurar el servicio responde con la versión anterior'
+
+    Write-Host '== Desinstalación conserva los datos'
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
+    Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
+    Write-Host 'RESULTADO: todo pasa'
+} finally {
+    $ErrorActionPreference = 'Continue'
+    try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
+    Get-ChildItem Cert:\LocalMachine\Root | Where-Object { $_.Subject -like 'CN=Autoridad local - Sucursal de prueba*' } | Remove-Item -ErrorAction SilentlyContinue
+    Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
+}

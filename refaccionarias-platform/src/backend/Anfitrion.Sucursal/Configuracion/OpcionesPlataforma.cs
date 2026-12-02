@@ -11,6 +11,30 @@ public sealed class OpcionesPlataforma
     public OpcionesBaseDatos BaseDatos { get; set; } = new();
 
     public OpcionesMigraciones Migraciones { get; set; } = new();
+
+    public OpcionesHttps Https { get; set; } = new();
+
+    public OpcionesWeb Web { get; set; } = new();
+}
+
+/// <summary>HTTPS de Kestrel (SPEC-INS-001 §8). Sin ninguno de los dos orígenes del certificado, el comportamiento no cambia.</summary>
+public sealed class OpcionesHttps
+{
+    /// <summary>Ruta del archivo PFX del certificado (<c>Plataforma__Https__Certificado</c>).</summary>
+    public string? Certificado { get; set; }
+
+    /// <summary>Contraseña del PFX (<c>Plataforma__Https__Contrasena</c>). Nunca va en el repositorio.</summary>
+    public string? Contrasena { get; set; }
+
+    /// <summary>Alternativa al PFX: huella de un certificado del almacén de la máquina (Windows).</summary>
+    public string? Huella { get; set; }
+}
+
+/// <summary>La aplicación web que el anfitrión sirve en el mismo origen que la API.</summary>
+public sealed class OpcionesWeb
+{
+    /// <summary>Carpeta con la aplicación web (<c>Plataforma__Web__Ruta</c>). Por omisión, <c>wwwroot</c> junto al ejecutable. Si no existe, no se sirve nada.</summary>
+    public string? Ruta { get; set; }
 }
 
 public sealed class OpcionesBaseDatos

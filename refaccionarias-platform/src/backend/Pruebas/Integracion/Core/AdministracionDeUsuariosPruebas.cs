@@ -18,7 +18,10 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
     private async Task<(EscenarioDeSesion Escenario, UsuarioDto Admin, RolDetalleDto RolAdmin, string Token)> NuevoAsync()
     {
         var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var (admin, rol, token) = await e.AdministradorConSesionAsync("admin", null, Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar);
+        var (admin, rol, token) = await e.AdministradorConSesionAsync(
+            "admin",
+            null,
+            [Plataforma.Sincronizacion.Contratos.PermisosDeSincronizacion.DispositivoAdministrar, .. Transversales.EscenarioTransversal.PermisosDeCore002]);
         return (e, admin, rol, token);
     }
 
@@ -338,7 +341,7 @@ public sealed class AdministracionDeUsuariosPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(UltimoAdministrador, sinPermisos.Codigo);
         Assert.Equal(UltimoAdministrador, soloSucursales.Codigo);
         Assert.Equal(antes, await FotografiaAsync(e));
-        Assert.Equal(4, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{rol.Id}')")); // los tres de CORE y el de SYN (IT-018)
+        Assert.Equal(9, await e.ContarAsync("core_rol_permiso", $"rol_id = UUID_TO_BIN('{rol.Id}')")); // los tres de CORE, los cinco de CORE-002 (IT-021) y el de SYN (IT-018)
     }
 
     [Fact]
