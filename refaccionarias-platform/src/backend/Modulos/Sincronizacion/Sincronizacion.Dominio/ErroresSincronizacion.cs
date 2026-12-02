@@ -10,6 +10,7 @@ public static class ErroresSincronizacion
     public const string CodigoVersionObsoleta = "core.version_obsoleta";
     public const string CodigoEsElDeLaSesion = "syn.dispositivo.es_el_de_la_sesion";
     public const string CodigoNombreRepetido = "syn.dispositivo.nombre_repetido";
+    public const string CodigoPcYaActivada = "syn.dispositivo.ya_activada";
     public const string CodigoTipoNoValido = "syn.dispositivo.tipo_no_valido";
     public const string CodigoTransicionInvalida = "syn.dispositivo.transicion_invalida";
     public const string CodigoActivacionNoValida = "syn.activacion.no_valida";
@@ -29,6 +30,13 @@ public static class ErroresSincronizacion
 
     public static ErrorRegla NombreRepetido() =>
         new(CodigoNombreRepetido, "Ya existe una PC con ese nombre en la sucursal (SPEC-SYN-001 §7).");
+
+    /// <summary>H6 (DEC-137): el nombre es de una PC que ya se activó; no se le emite otro código, y el mensaje dice qué hacer.</summary>
+    public static ErrorRegla PcYaActivada(string nombre, string estadoActual) =>
+        new(
+            CodigoPcYaActivada,
+            $"La PC «{nombre}» ya está {estadoActual}: no se le puede emitir otro código. Si es otro equipo, use otro nombre. "
+            + "Si debe volver a activarse, primero revóquela en Administración de PCs y repita el comando con el mismo nombre (SPEC-SYN-001 §6.1.5).");
 
     public static ErrorRegla TipoNoValido() =>
         new(CodigoTipoNoValido, "El tipo de PC no existe (DEC-095).");

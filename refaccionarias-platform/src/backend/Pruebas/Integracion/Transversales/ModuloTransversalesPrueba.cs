@@ -49,6 +49,7 @@ internal sealed class ModuloTransversalesPrueba : IModulo
             async (PeticionDeDescuento peticion, IConexionOperacion operacion, IAutorizaciones autorizaciones, CancellationToken ct) =>
             {
                 Guid? autorizacionUsada = null;
+                ResolucionDeAutorizacion? resolucion = null;
                 var resultado = await operacion.EjecutarAsync(
                     async c =>
                     {
@@ -62,15 +63,28 @@ internal sealed class ModuloTransversalesPrueba : IModulo
                             }
 
                             autorizacionUsada = r.Valor;
+                            // IT-034: quién la resolvió se lee dentro de la misma transacción en que se consumió.
+                            resolucion = await autorizaciones.ResolucionAsync(r.Valor, c);
                         }
 
                         return Resultado.Correcto();
                     },
                     ct);
                 return resultado.EsCorrecto
-                    ? Results.Json(new { aplicado = true, autorizacionId = autorizacionUsada })
+                    ? Results.Json(new { aplicado = true, autorizacionId = autorizacionUsada, resolucion })
                     : Results.Json(new { codigo = resultado.Error!.Codigo }, statusCode: StatusCodes.Status422UnprocessableEntity);
             }).ConPermiso(Aplicar).Idempotente();
+
+        grupo.MapGet(
+            "/resolucion/{id:guid}",
+            async (Guid id, IAutorizaciones autorizaciones, CancellationToken ct) => Results.Json(new { resolucion = await autorizaciones.ResolucionAsync(id, ct) }))
+            .ConPermiso(Aplicar);
+
+        grupo.MapGet(
+            "/fecha-local",
+            async (DateTimeOffset instante, IZonaDeLaSucursal zona, CancellationToken ct) =>
+                Results.Json(new { zona = await zona.ZonaHorariaAsync(ct), fecha = (await zona.FechaLocalAsync(instante, ct)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }))
+            .ConPermiso(Aplicar);
 
         grupo.MapPost(
             "/documento",

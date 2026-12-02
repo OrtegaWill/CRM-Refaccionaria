@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Plataforma.Catalogo.Aplicacion;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 
 namespace Plataforma.Catalogo.Api;
@@ -17,6 +18,7 @@ internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alc
     protected override async Task ExecuteAsync(CancellationToken detener)
     {
         var espera = TimeSpan.FromSeconds(Math.Max(configuracion.GetValue("Plataforma:Catalogo:SegundosEntreImportaciones", 5), 1));
+        var arranque = DateTimeOffset.MinValue;
         try
         {
             using var temporizador = new PeriodicTimer(espera);
@@ -24,7 +26,20 @@ internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alc
             {
                 try
                 {
-                    while (await HayPendientesAsync(detener) && !detener.IsCancellationRequested)
+                    await using (var alcanceDeCierre = alcances.CreateAsyncScope())
+                    {
+                        if (arranque == DateTimeOffset.MinValue)
+                        {
+                            arranque = alcanceDeCierre.ServiceProvider.GetRequiredService<IReloj>().Ahora;
+                        }
+
+                        if (await HayPendientesAsync("contenido IS NULL", detener))
+                        {
+                            _ = await alcanceDeCierre.ServiceProvider.GetRequiredService<ImportarConceptos>().CerrarInterrumpidasAsync(arranque, detener);
+                        }
+                    }
+
+                    while (await HayPendientesAsync("contenido IS NOT NULL", detener) && !detener.IsCancellationRequested)
                     {
                         await using var alcance = alcances.CreateAsyncScope();
                         if (!await alcance.ServiceProvider.GetRequiredService<ImportarConceptos>().ProcesarSiguienteAsync(detener))
@@ -52,12 +67,12 @@ internal sealed partial class ProcesadorDeImportaciones(IServiceScopeFactory alc
     /// Revisa con una consulta mínima si hay algo en cola, sin construir el resto de los servicios (el acceso a datos del ORM, por ejemplo): si la base
     /// aún no está lista o no existe la tabla, no hay nada que procesar y no se hace ruido.
     /// </summary>
-    private async Task<bool> HayPendientesAsync(CancellationToken cancelacion)
+    private async Task<bool> HayPendientesAsync(string condicion, CancellationToken cancelacion)
     {
         try
         {
             await using var alcance = alcances.CreateAsyncScope();
-            return await alcance.ServiceProvider.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM cat_importacion WHERE estado = 'procesando'", cancelacion) > 0;
+            return await alcance.ServiceProvider.GetRequiredService<ComandosSql>().ContarAsync("SELECT COUNT(*) FROM cat_importacion WHERE estado = 'procesando' AND " + condicion, cancelacion) > 0;
         }
 #pragma warning disable CA1031 // Sin base o sin tabla (el servidor aún migra, o es una prueba sin base) simplemente no hay nada en cola.
         catch (Exception ex) when (ex is not OperationCanceledException)

@@ -232,7 +232,8 @@ public sealed class ImportarConceptos(
     /// <summary>La huella de la simulación de un archivo: lo que se simuló es exactamente el archivo que se aplica.</summary>
     private static string HuellaDe(byte[] contenido) => Convert.ToHexStringLower(SHA256.HashData(contenido));
 
-    public Task<Resultado<ImportacionDto>> EjecutarAsync(SesionActual sesion, string? nombreArchivo, byte[]? contenido, bool simular, string? huella, CancellationToken cancelacion)
+    public Task<Resultado<ImportacionDto>> EjecutarAsync(
+        SesionActual sesion, string? nombreArchivo, byte[]? contenido, bool simular, string? huella, CancellationToken cancelacion, Guid? idSolicitado = null)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         return operacion.EjecutarAsync(
@@ -276,7 +277,8 @@ public sealed class ImportarConceptos(
                 var creados = resoluciones.Count(r => r.Value.ConceptoId is null);
                 var actualizados = resoluciones.Count - creados;
                 var conPrecio = resoluciones.Count(r => r.Value.Precio is not null);
-                var id = identificadores.Nuevo();
+                // DEC-137, H7: quien aplica puede elegir el identificador para consultar el avance mientras la petición sigue abierta.
+                var id = !simular && idSolicitado is { } elegido && elegido != Guid.Empty ? elegido : identificadores.Nuevo();
                 var ahora = reloj.Ahora;
 
                 if (errores.Count > 0)
@@ -313,13 +315,34 @@ public sealed class ImportarConceptos(
                     return Resultado.Correcto(await EncolarAsync(sesion, id, nombre, contenido!, huellaDelArchivo, filas.Count, ct));
                 }
 
-                var aplicado = await AplicarAsync(sesion, filas, resoluciones, ct);
-                if (aplicado is not null)
+                // Hasta 5 000 filas se aplican en esta misma petición (DEC-116 punto 10), pero el avance se ve desde otra: el registro se confirma
+                // aparte antes de empezar, como «procesando» y sin contenido (el proceso en segundo plano solo toma los que tienen archivo).
+                if (!await PublicarInicioAsync(sesion, id, nombre, filas.Count, ct))
                 {
-                    return Resultado.Fallo<ImportacionDto>(aplicado);
+                    return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.DatosInvalidos([new DetalleError("id", "Ya se usó.")]));
                 }
 
-                return Resultado.Correcto(await GuardarAsync(sesion, id, nombre, "aplicada", false, filas.Count, correctas, errores, creados, actualizados, conPrecio, ahora, sql, ct));
+                var concluida = false;
+                try
+                {
+                    var aplicado = await AplicarAsync(sesion, filas, resoluciones, ct, a => PublicarAvanceAsync(id, a, ct));
+                    if (aplicado is not null)
+                    {
+                        return Resultado.Fallo<ImportacionDto>(aplicado);
+                    }
+
+                    var dto = await ConcluirInmediataAsync(sesion, id, nombre, filas.Count, correctas, creados, actualizados, conPrecio, ahora, ct);
+                    concluida = true;
+                    return Resultado.Correcto(dto);
+                }
+                finally
+                {
+                    if (!concluida)
+                    {
+                        // La operación se revierte y el registro de avance, que ya estaba confirmado, no puede quedar «procesando» para siempre.
+                        await MarcarFallidaAparteAsync(sesion, id, CancellationToken.None);
+                    }
+                }
             },
             cancelacion);
     }
@@ -577,6 +600,30 @@ public sealed class ImportarConceptos(
 
     public const int IntentosMaximos = 3;
 
+    /// <summary>Minutos tras los que una importación inmediata «procesando» se da por interrumpida (<c>Plataforma:Catalogo:MinutosMaximosInmediata</c>, 30).</summary>
+    private int MinutosMaximosInmediata => int.TryParse(configuracion["Plataforma:Catalogo:MinutosMaximosInmediata"], out var m) && m > 0 ? m : 30;
+
+    /// <summary>
+    /// Una importación inmediata (sin archivo guardado) que sigue «procesando» y es anterior al arranque de este proceso, o lleva más del tope, quedó a medias por una
+    /// caída: su transacción no se confirmó, así que no se aplicó nada. Pasa a «fallida» con ese mensaje, para que nadie la espere para siempre.
+    /// </summary>
+    public async Task<int> CerrarInterrumpidasAsync(DateTimeOffset arranque, CancellationToken cancelacion)
+    {
+        var limite = Utiles.Truncar(reloj.Ahora).AddMinutes(-MinutosMaximosInmediata);
+        var cerradas = 0;
+        _ = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                cerradas = await sql.EjecutarAsync(
+                    "UPDATE cat_importacion SET estado = 'fallida', detalle = @d WHERE estado = 'procesando' AND contenido IS NULL AND (creado_en < @arranque OR creado_en < @limite)",
+                    ct, ("@d", "Se interrumpió antes de terminar (el servidor se detuvo o tardó demasiado): no se aplicó nada. Envíe el archivo otra vez."),
+                    ("@arranque", Utiles.Truncar(arranque)), ("@limite", limite));
+                return Resultado.Correcto();
+            },
+            cancelacion);
+        return cerradas;
+    }
+
     /// <summary>Filas hasta las que se aplica de inmediato (5 000, DEC-116 punto 10); <c>Plataforma:Catalogo:FilasInmediatas</c> la cambia (las pruebas la bajan).</summary>
     private int FilasInmediatas => int.TryParse(configuracion["Plataforma:Catalogo:FilasInmediatas"], out var filas) ? filas : FilasMaximas;
 
@@ -590,7 +637,7 @@ public sealed class ImportarConceptos(
     public async Task<bool> ProcesarSiguienteAsync(CancellationToken cancelacion)
     {
         var pendiente = await sql.PrimeroAsync(
-            "SELECT id, empresa_id, sucursal_id, creado_por, dispositivo_id, intentos, nombre_archivo FROM cat_importacion WHERE estado IN ('procesando') ORDER BY creado_en, id LIMIT 1",
+            "SELECT id, empresa_id, sucursal_id, creado_por, dispositivo_id, intentos, nombre_archivo FROM cat_importacion WHERE estado IN ('procesando') AND contenido IS NOT NULL ORDER BY creado_en, id LIMIT 1",
             l => new Pendiente(l.GetGuid(0), l.GetGuid(1), Lectura.GuidONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), l.GetInt32(5), l.GetString(6)), cancelacion);
         if (pendiente is null)
         {
@@ -630,7 +677,7 @@ public sealed class ImportarConceptos(
                         return Resultado.Fallo(ErroresCatalogo.ImportacionConErrores(pendiente.Id, []));
                     }
 
-                    var fallo = await AplicarAsync(sesion, filas, resoluciones, ct, a => PublicarAvanceAsync(pendiente, a, cancelacion));
+                    var fallo = await AplicarAsync(sesion, filas, resoluciones, ct, a => PublicarAvanceAsync(pendiente.Id, a, cancelacion));
                     if (fallo is not null)
                     {
                         return Resultado.Fallo(fallo);
@@ -660,15 +707,78 @@ public sealed class ImportarConceptos(
         return true;
     }
 
+    /// <summary>Confirma, en una operación aparte, el registro de una importación que se aplica en la misma petición. Falso si el identificador ya existe.</summary>
+    private async Task<bool> PublicarInicioAsync(SesionActual sesion, Guid id, string nombre, int filas, CancellationToken cancelacion)
+    {
+        await using var propia = fabrica.Nueva();
+        propia.Auditoria.UsuarioId = sesion.UsuarioId;
+        propia.Auditoria.DispositivoId = sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId;
+        propia.Auditoria.EmpresaId = sesion.EmpresaId;
+        propia.Auditoria.SucursalId = sesion.SucursalId;
+        var propiaSql = new ComandosSql(propia);
+        var ahora = reloj.Ahora;
+        var nueva = true;
+        _ = await propia.EjecutarAsync(
+            async ct =>
+            {
+                try
+                {
+                    _ = await propiaSql.EjecutarAsync(
+                        "INSERT INTO cat_importacion (id, empresa_id, sucursal_id, nombre_archivo, estado, simular, total_filas, filas_correctas, filas_con_error, errores, avance, "
+                        + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @s, @n, 'procesando', 0, @t, @t, 0, '[]', 0, " + Utiles.ValoresDeCreacion + ")",
+                        ct, Utiles.Origen(sesion, ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@n", nombre), ("@t", filas)));
+                }
+                catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                {
+                    nueva = false;
+                }
+
+                return Resultado.Correcto();
+            },
+            cancelacion);
+        return nueva;
+    }
+
+    private async Task MarcarFallidaAparteAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
+    {
+        await using var propia = fabrica.Nueva();
+        propia.Auditoria.UsuarioId = sesion.UsuarioId;
+        propia.Auditoria.EmpresaId = sesion.EmpresaId;
+        propia.Auditoria.SucursalId = sesion.SucursalId;
+        var propiaSql = new ComandosSql(propia);
+        _ = await propia.EjecutarAsync(
+            async ct =>
+            {
+                _ = await propiaSql.EjecutarAsync(
+                    "UPDATE cat_importacion SET estado = 'fallida', detalle = 'No se aplicó: la operación se revirtió.' WHERE id = @i AND empresa_id = @e AND estado = 'procesando'",
+                    ct, ("@i", id), ("@e", sesion.EmpresaId));
+                return Resultado.Correcto();
+            },
+            cancelacion);
+    }
+
+    private async Task<ImportacionDto> ConcluirInmediataAsync(
+        SesionActual sesion, Guid id, string nombre, int total, int correctas, int creados, int actualizados, int conPrecio, DateTimeOffset ahora, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync(
+            "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, filas_correctas = @c, filas_con_error = @fe, conceptos_creados = @cr, conceptos_actualizados = @ac, precios_creados = @pc, aplicada_en = @ap "
+            + "WHERE id = @id AND empresa_id = @e",
+            ct, ("@c", correctas), ("@fe", total - correctas), ("@cr", creados), ("@ac", actualizados), ("@pc", conPrecio), ("@ap", Utiles.Truncar(ahora)), ("@id", id), ("@e", sesion.EmpresaId));
+        var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
+        return new ImportacionDto(
+            id, "aplicada", nombre, false, total, correctas, total - correctas, creados, actualizados, conPrecio, [],
+            nombres.TryGetValue(sesion.UsuarioId, out var u) ? new PersonaDto(u.Id, u.Nombre) : new PersonaDto(sesion.UsuarioId, string.Empty), Utiles.Truncar(ahora), Utiles.Truncar(ahora), 100);
+    }
+
     /// <summary>El avance se escribe en una operación aparte para que se vea mientras la importación corre (la suya sigue sin confirmar).</summary>
-    private async Task PublicarAvanceAsync(Pendiente pendiente, int avance, CancellationToken cancelacion)
+    private async Task PublicarAvanceAsync(Guid id, int avance, CancellationToken cancelacion)
     {
         await using var propia = fabrica.Nueva();
         var propiaSql = new ComandosSql(propia);
         _ = await propia.EjecutarAsync(
             async ct =>
             {
-                _ = await propiaSql.EjecutarAsync("UPDATE cat_importacion SET avance = @a WHERE id = @i AND avance < @a", ct, ("@a", avance), ("@i", pendiente.Id));
+                _ = await propiaSql.EjecutarAsync("UPDATE cat_importacion SET avance = @a WHERE id = @i AND avance < @a", ct, ("@a", avance), ("@i", id));
                 return Resultado.Correcto();
             },
             cancelacion);
