@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Terceros.Dominio</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+  </ItemGroup>
+</Project>

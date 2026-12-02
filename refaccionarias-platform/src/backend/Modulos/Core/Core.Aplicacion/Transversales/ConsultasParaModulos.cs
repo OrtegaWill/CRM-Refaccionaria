@@ -1,0 +1,61 @@
+using System.Text.Json;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Core.Aplicacion.Transversales;
+
+/// <summary>Implementa <see cref="IUsuarios"/> sobre las tablas de CORE, para los módulos que no pueden leerlas.</summary>
+public sealed class ConsultaDeUsuarios(ComandosSql sql) : IUsuarios
+{
+    public async Task<bool> ExisteActivoEnEmpresaAsync(Guid empresaId, Guid usuarioId, CancellationToken cancelacion) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_usuario u JOIN core_empresa e ON e.organizacion_id = u.organizacion_id WHERE u.id = @u AND e.id = @e AND u.estado = 'activo'",
+            cancelacion, ("@u", usuarioId), ("@e", empresaId)) > 0;
+
+    public async Task<IReadOnlyDictionary<Guid, UsuarioResumen>> ObtenerAsync(IEnumerable<Guid> usuarioIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(usuarioIds);
+        var resultado = new Dictionary<Guid, UsuarioResumen>();
+        foreach (var lote in usuarioIds.Distinct().Chunk(200))
+        {
+            var nombres = string.Join(", ", lote.Select((_, i) => "@p" + i));
+            var parametros = lote.Select((id, i) => ("@p" + i, (object?)id)).ToArray();
+            foreach (var u in await sql.ListarAsync(
+                $"SELECT id, nombre FROM core_usuario WHERE id IN ({nombres})", l => new UsuarioResumen(l.GetGuid(0), l.GetString(1)), cancelacion, parametros))
+            {
+                resultado[u.Id] = u;
+            }
+        }
+
+        return resultado;
+    }
+}
+
+/// <summary>Implementa <see cref="IConsultaDeHistorial"/>: lee <c>core_bitacora</c> de una entidad, de la empresa que se pide.</summary>
+public sealed class ConsultaDeHistorial(ComandosSql sql) : IConsultaDeHistorial
+{
+    public async Task<(IReadOnlyList<RegistroDeHistorial> Registros, int Total)> ListarAsync(
+        Guid empresaId, string entidad, Guid entidadId, DateTimeOffset? desde, DateTimeOffset? hasta, int saltar, int tomar, CancellationToken cancelacion)
+    {
+        const string Filtro =
+            " FROM core_bitacora WHERE empresa_id = @e AND entidad = @n AND entidad_id = @i AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en <= @hasta)";
+        var parametros = new (string, object?)[] { ("@e", empresaId), ("@n", entidad), ("@i", entidadId), ("@desde", desde), ("@hasta", hasta) };
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + Filtro, cancelacion, parametros);
+        var filas = await sql.ListarAsync(
+            "SELECT id, creado_en, usuario_id, entidad, entidad_id, accion, valores_anteriores, valores_nuevos, autorizacion_id" + Filtro
+            + " ORDER BY creado_en DESC, id DESC LIMIT @tomar OFFSET @saltar",
+            l => new RegistroDeHistorial(
+                l.GetGuid(0),
+                ComandosSql.Fecha(l, 1),
+                ComandosSql.GuidONulo(l, 2),
+                l.GetString(3),
+                l.GetGuid(4),
+                l.GetString(5),
+                l.IsDBNull(6) ? null : JsonElement.Parse(l.GetString(6)),
+                l.IsDBNull(7) ? null : JsonElement.Parse(l.GetString(7)),
+                ComandosSql.GuidONulo(l, 8)),
+            cancelacion,
+            [.. parametros, ("@tomar", tomar), ("@saltar", saltar)]);
+        return (filas, total);
+    }
+}

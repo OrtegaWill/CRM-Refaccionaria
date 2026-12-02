@@ -23,4 +23,7 @@ public sealed record ErrorRegla
     public string Mensaje { get; }
 
     public IReadOnlyList<DetalleError> Detalle { get; }
+
+    /// <summary>Campos extra que la respuesta lleva al nivel del error (por ejemplo, <c>coincidencias</c> o <c>existente</c>).</summary>
+    public IReadOnlyDictionary<string, object?>? Datos { get; init; }
 }
