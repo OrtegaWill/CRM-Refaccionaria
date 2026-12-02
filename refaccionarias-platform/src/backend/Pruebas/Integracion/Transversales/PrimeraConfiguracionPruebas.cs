@@ -41,6 +41,10 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         return (codigo, salida.ToString(), errores.ToString());
     }
 
+    /// <summary>Cuántos guiones tiene un módulo en la carpeta de migraciones del producto: agregar una migración no obliga a editar esta prueba (IT-037).</summary>
+    private static string GuionesDe(string modulo) =>
+        Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, modulo), "*.sql").Count().ToString(System.Globalization.CultureInfo.InvariantCulture);
+
     private static async Task<string> EscalarAsync(string cadena, string sql)
     {
         await using var conexion = new MySqlConnection(cadena);
@@ -69,11 +73,11 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
 
         Assert.True(salida == 0, errores);
         Assert.Contains("Migraciones al día", texto, StringComparison.Ordinal);
-        Assert.Equal("7", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
-        Assert.Equal("3", await EscalarAsync(cadena, "SELECT COUNT(*) FROM syn_migracion"));
+        Assert.Equal(GuionesDe("core"), await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
+        Assert.Equal(GuionesDe("syn"), await EscalarAsync(cadena, "SELECT COUNT(*) FROM syn_migracion"));
         var otraVez = await CorrerAsync(cadena, "migrar");
         Assert.Equal(0, otraVez.Salida);
-        Assert.Equal("7", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
+        Assert.Equal(GuionesDe("core"), await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_migracion"));
         Assert.Equal(ComandosDelServidor.UsoIncorrecto, (await CorrerAsync(cadena, "migrar", "--algo", "x")).Salida);
     }
 

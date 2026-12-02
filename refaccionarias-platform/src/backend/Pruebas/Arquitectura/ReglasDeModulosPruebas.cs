@@ -86,7 +86,24 @@ public sealed class ReglasDeModulosPruebas
     {
         Assert.Empty(TablaDeModulos.Permitidos(Modulo("Core")));
         Assert.Contains("core", TablaDeModulos.Permitidos(Modulo("Taller")));
-        Assert.DoesNotContain("inv", TablaDeModulos.Permitidos(Modulo("Taller")));
+        Assert.DoesNotContain("pos", TablaDeModulos.Permitidos(Modulo("Taller")));
+    }
+
+    [Fact]
+    public void La_tabla_con_las_integraciones_opcionales_tampoco_tiene_ciclos()
+    {
+        // Una integración opcional también es una referencia de código: no puede cerrar un ciclo (arquitectura-modular §2, regla 2).
+        var declaraciones = TablaDeModulos.Todos.Select(m => new Plataforma.Compartido.Modulos.ModuloDeclaracion(m.Codigo, [.. m.Dependencias, .. m.IntegracionesOpcionales], []));
+        Plataforma.Compartido.Modulos.ValidadorModulos.Validar(declaraciones);
+    }
+
+    [Fact]
+    public void Una_integracion_opcional_se_permite_pero_no_arrastra_las_opcionales_de_la_otra()
+    {
+        var permitidos = TablaDeModulos.Permitidos(Modulo("Taller"));
+        Assert.Contains("inv", permitidos);
+        Assert.Contains("aut", permitidos);
+        Assert.DoesNotContain("fin", permitidos);
     }
 
     // ---- (a) solo contratos ajenos ----

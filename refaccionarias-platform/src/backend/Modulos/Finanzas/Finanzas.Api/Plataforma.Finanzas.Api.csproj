@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Finanzas.Api</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
+    <ProjectReference Include="../Finanzas.Aplicacion/Plataforma.Finanzas.Aplicacion.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+  </ItemGroup>
+</Project>
