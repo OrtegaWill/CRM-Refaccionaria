@@ -206,8 +206,18 @@ public sealed class Credito(
             actor, EventosDeFinanzas.DocumentoCobrarRegistrado,
             new
             {
-                documentoPorCobrarId = documento.Id, terceroId = documento.TerceroId, documentoVentaId, folio, folioSerie = serie, folioNumero = numero,
-                fechaDocumento = documento.FechaDocumento, importe = documento.Importe, saldo = documento.Saldo, vence = documento.Vence, estado = "abierto", creadoEn = Utiles.Truncar(reloj.Ahora),
+                documentoPorCobrarId = documento.Id,
+                terceroId = documento.TerceroId,
+                documentoVentaId,
+                folio,
+                folioSerie = serie,
+                folioNumero = numero,
+                fechaDocumento = documento.FechaDocumento,
+                importe = documento.Importe,
+                saldo = documento.Saldo,
+                vence = documento.Vence,
+                estado = "abierto",
+                creadoEn = Utiles.Truncar(reloj.Ahora),
             },
             cancelacion);
     }

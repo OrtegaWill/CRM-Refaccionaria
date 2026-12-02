@@ -222,17 +222,32 @@ public sealed class Abonos(
             "fin_abono", abonoId, "crear", null,
             new Dictionary<string, object?>
             {
-                ["tercero_id"] = comando.TerceroId, ["folio"] = folio.Valor.Texto, ["importe"] = importe, ["excedente_tipo"] = aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null,
-                ["aplicado"] = aplicado, ["cambio"] = cambio,
+                ["tercero_id"] = comando.TerceroId,
+                ["folio"] = folio.Valor.Texto,
+                ["importe"] = importe,
+                ["excedente_tipo"] = aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null,
+                ["aplicado"] = aplicado,
+                ["cambio"] = cambio,
             },
             cancelacion);
         await registro.EventoAsync(
             actor, EventosDeFinanzas.AbonoRegistrado,
             new
             {
-                abonoId, folio = folio.Valor.Texto, folioSerie = folio.Valor.Prefijo, folioNumero = folio.Valor.Numero, terceroId = comando.TerceroId, importe,
-                excedenteTipo = aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null, excedenteSaldoFavor = aFavor, saldoFavorId = favorId, estado = "vigente", turnoId = comando.TurnoId,
-                creadoEn = Utiles.Truncar(reloj.Ahora), aplicaciones, documentos,
+                abonoId,
+                folio = folio.Valor.Texto,
+                folioSerie = folio.Valor.Prefijo,
+                folioNumero = folio.Valor.Numero,
+                terceroId = comando.TerceroId,
+                importe,
+                excedenteTipo = aFavor > 0m ? "saldoFavor" : cambio > 0m ? "cambio" : null,
+                excedenteSaldoFavor = aFavor,
+                saldoFavorId = favorId,
+                estado = "vigente",
+                turnoId = comando.TurnoId,
+                creadoEn = Utiles.Truncar(reloj.Ahora),
+                aplicaciones,
+                documentos,
             },
             cancelacion);
         return Resultado.Correcto(new AbonoRegistrado(
