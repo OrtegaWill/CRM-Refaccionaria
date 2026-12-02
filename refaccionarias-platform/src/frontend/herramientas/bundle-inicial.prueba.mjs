@@ -18,6 +18,9 @@ const ARRANQUE = [
   // IT-024: las rutas y los permisos de TER y CAT van en el paquete inicial; las pantallas se cargan al entrar.
   'aplicacion/src/app/ter-cat/rutas.ts',
   'aplicacion/src/app/ter-cat/permisos.ts',
+  // IT-030: las rutas y los permisos de INV van en el paquete inicial; las pantallas se cargan al entrar.
+  'aplicacion/src/app/inventarios/rutas.ts',
+  'aplicacion/src/app/inventarios/permisos.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
   'aplicacion/src/app/activar-pc/activar-pc.ts',
   'bibliotecas/nucleo/dispositivo/dispositivo.servicio.ts',
@@ -38,6 +41,7 @@ const DIFERIDO = [
   /^aplicacion\/src\/app\/terceros\//,
   /^aplicacion\/src\/app\/catalogo\//,
   /^aplicacion\/src\/app\/ter-cat\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/inventarios\/(?!rutas\.ts$|permisos\.ts$)/,
 ];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
@@ -71,6 +75,7 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     '@nucleo/control',
     '@nucleo/terceros',
     '@nucleo/catalogo',
+    '@nucleo/inventarios',
   ]) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos
@@ -112,6 +117,7 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     expect(indice).not.toContain('./control/');
     expect(indice).not.toContain('./terceros/');
     expect(indice).not.toContain('./catalogo/');
+    expect(indice).not.toContain('./inventarios/');
     expect(indice).not.toContain('autorizaciones.servicio');
   });
 });
