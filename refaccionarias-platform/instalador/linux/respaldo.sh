@@ -85,7 +85,10 @@ CNF="$TMP/aplicacion.cnf"
 DUMP="$CARPETA/mysql/bin/mysqldump"; [ -x "$DUMP" ] || DUMP="$(command -v mysqldump || true)"
 [ -n "$DUMP" ] || fallar "Falta mysqldump."
 CONT="$TMP/contenido"; mkdir -p "$CONT"
-volcar_base "$CNF" "$DUMP" "$BASE" "$CONT/base.sql.gz" || fallar "No se pudo volcar la base de datos."
+volcar_base "$CNF" "$DUMP" "$BASE" "$CONT/base.sql.gz" || {
+  registrar "Opciones de mysqldump: $("$DUMP" --defaults-extra-file="$CNF" --print-defaults 2>&1 | sed -E 's/--password=[^ ]*/--password=***/')"
+  fallar "No se pudo volcar la base de datos."
+}
 cp -a "$SEC" "$CONT/secretos"; rm -f "$CONT/secretos/respaldo.clave"   # la clave de recuperación no viaja en el respaldo
 cp -a "$CARPETA/pki" "$CONT/pki"
 cp -a "$CARPETA/configuracion" "$CONT/configuracion"
