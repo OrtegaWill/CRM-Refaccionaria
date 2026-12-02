@@ -21,4 +21,19 @@ public sealed class ContextoDeAuditoria
 
     /// <summary>La autorización que respalda lo que esta operación hace (BR-CORE-004); nula si no hay.</summary>
     public Guid? AutorizacionId { get; set; }
+
+    /// <summary>Una copia del estado actual, para devolverlo después con <see cref="Restaurar"/>.</summary>
+    public ContextoDeAuditoria Copiar() => (ContextoDeAuditoria)MemberwiseClone();
+
+    /// <summary>Devuelve todo el estado al de <paramref name="copia"/>: lo que un intento revertido anotó no llega al siguiente (SPEC-SYN-002 §13.1).</summary>
+    public void Restaurar(ContextoDeAuditoria copia)
+    {
+        ArgumentNullException.ThrowIfNull(copia);
+        UsuarioId = copia.UsuarioId;
+        DispositivoId = copia.DispositivoId;
+        EmpresaId = copia.EmpresaId;
+        SucursalId = copia.SucursalId;
+        Correlacion = copia.Correlacion;
+        AutorizacionId = copia.AutorizacionId;
+    }
 }

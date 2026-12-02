@@ -296,23 +296,28 @@ public sealed class FoliosEventosEIdempotenciaPruebas(MySqlDesechable mysql) : P
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_IT021_3_la_purga_borra_los_eventos_de_mas_de_90_dias_y_la_secuencia_no_se_reinicia()
+    public async Task AC_IT021_3_la_purga_borra_lo_enviado_de_mas_de_90_dias_conserva_lo_no_enviado_por_viejo_que_sea_y_la_secuencia_no_se_reinicia()
     {
         var (e, _) = await EscenarioConSerieAsync();
         using var _e = e;
         var (_, token) = await e.UsuarioConLimitesAsync("capturista", (ModuloTransversalesPrueba.CrearDocumento, null));
         _ = await Documento(e, token);
         _ = await Documento(e, token);
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 91 DAY WHERE secuencia = 1");
+        _ = await Documento(e, token);
 
-        // El reloj de la prueba está en 2026-11-30; el evento 2 se escribió con la hora real: se purga lo anterior a 90 días del reloj.
+        // DEC-139 (sustituye a DEC-096): el 1 ya se envió y es viejo, se purga; el 2 es todavía más viejo pero no se ha enviado, se conserva; el 3 es reciente.
+        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 91 DAY, ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 91 DAY WHERE secuencia = 1");
+        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 500 DAY WHERE secuencia = 2");
+
+        // El reloj de la prueba está en 2026-11-30; los eventos se escribieron con la hora real: se purga lo anterior a 90 días del reloj.
         e.Reloj.Ahora = DateTimeOffset.UtcNow;
         var borrados = await e.EnOperacionAsync(s => s.GetRequiredService<PurgarBandejaDeSalida>().EjecutarAsync(CancellationToken.None));
 
         Assert.Equal(1, borrados);
-        Assert.Equal([2L], await SecuenciasAsync(e));
-        _ = await Documento(e, await e.TokenDeAsync("capturista"));
         Assert.Equal([2L, 3L], await SecuenciasAsync(e));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "secuencia = 2 AND estado = 'pendiente'"));
+        _ = await Documento(e, await e.TokenDeAsync("capturista"));
+        Assert.Equal([2L, 3L, 4L], await SecuenciasAsync(e));
     }
 
     [Fact]
