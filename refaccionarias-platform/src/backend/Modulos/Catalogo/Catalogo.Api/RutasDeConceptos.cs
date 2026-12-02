@@ -67,8 +67,8 @@ internal static class RutasDeConceptos
 
     private static async Task<IResult> EditarAsync(Guid id, HttpContext http, IContextoOperacion contexto, AdministrarConceptos caso, CancellationToken ct)
     {
-        var peticion = await RespuestasApi.LeerAsync<PeticionDeConcepto>(http, ct);
-        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.EditarAsync(contexto.SesionRequerida, id, peticion, ct));
+        var (peticion, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeConcepto>(http, ct);
+        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.EditarAsync(contexto.SesionRequerida, id, peticion with { Presentes = campos }, ct));
     }
 
     private static async Task<IResult> DesactivarAsync(Guid id, HttpContext http, IContextoOperacion contexto, AdministrarConceptos caso, CancellationToken ct)

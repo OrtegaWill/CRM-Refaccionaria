@@ -31,7 +31,8 @@ public sealed record PeticionDeContacto(
     string? PreferenciaContacto,
     bool? EsPrincipal,
     bool? ConsentimientoComunicaciones,
-    int? Version);
+    int? Version,
+    [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlySet<string>? Presentes = null);
 
 public sealed record DireccionDto(
     Guid Id,
@@ -59,7 +60,8 @@ public sealed record PeticionDeDireccion(
     string? CodigoPostal,
     string? Pais,
     string? Referencias,
-    int? Version);
+    int? Version,
+    [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlySet<string>? Presentes = null);
 
 /// <summary>
 /// Contactos y direcciones de un tercero (SPEC-TER-001 §5.1; FR-TER-003, 004). El tercero va en la ruta y debe ser de la empresa. Un solo contacto
@@ -185,11 +187,11 @@ public sealed class AdministrarContactosYDirecciones(
 
                 var errores = new List<DetalleError>();
                 var nombre = datos.Nombre is null ? actual.Nombre : Validacion.Texto("nombre", datos.Nombre, 200, errores);
-                var puesto = datos.Puesto is null ? actual.Puesto : Validacion.TextoOpcional("puesto", datos.Puesto, 100, errores);
-                var telefono = datos.Telefono is null ? actual.Telefono : Validacion.TextoOpcional("telefono", datos.Telefono, 30, errores);
-                var alterno = datos.TelefonoAlterno is null ? actual.TelefonoAlterno : Validacion.TextoOpcional("telefonoAlterno", datos.TelefonoAlterno, 30, errores);
-                var correo = datos.Correo is null ? actual.Correo : Validacion.TextoOpcional("correo", datos.Correo, 200, errores);
-                var preferencia = datos.PreferenciaContacto is null ? actual.PreferenciaContacto : Validacion.TextoOpcional("preferenciaContacto", datos.PreferenciaContacto, 100, errores);
+                var puesto = Utiles.Presente(datos.Presentes, "puesto") || datos.Puesto is not null ? Validacion.TextoOpcional("puesto", datos.Puesto, 100, errores) : actual.Puesto;
+                var telefono = Utiles.Presente(datos.Presentes, "telefono") || datos.Telefono is not null ? Validacion.TextoOpcional("telefono", datos.Telefono, 30, errores) : actual.Telefono;
+                var alterno = Utiles.Presente(datos.Presentes, "telefonoAlterno") || datos.TelefonoAlterno is not null ? Validacion.TextoOpcional("telefonoAlterno", datos.TelefonoAlterno, 30, errores) : actual.TelefonoAlterno;
+                var correo = Utiles.Presente(datos.Presentes, "correo") || datos.Correo is not null ? Validacion.TextoOpcional("correo", datos.Correo, 200, errores) : actual.Correo;
+                var preferencia = Utiles.Presente(datos.Presentes, "preferenciaContacto") || datos.PreferenciaContacto is not null ? Validacion.TextoOpcional("preferenciaContacto", datos.PreferenciaContacto, 100, errores) : actual.PreferenciaContacto;
                 if (errores.Count > 0)
                 {
                     return Resultado.Fallo<ContactoDto>(ErroresTerceros.DatosInvalidos(errores));
@@ -442,7 +444,8 @@ public sealed class AdministrarContactosYDirecciones(
 
     private static (string, object?)[] Campos(PeticionDeDireccion d, DireccionDto? actual, List<DetalleError> errores)
     {
-        string? Campo(string nombre, string? nuevo, string? anterior, int maximo) => nuevo is null ? anterior : Validacion.TextoOpcional(nombre, nuevo, maximo, errores);
+        string? Campo(string nombre, string? nuevo, string? anterior, int maximo) =>
+            Utiles.Presente(d.Presentes, nombre) || nuevo is not null ? Validacion.TextoOpcional(nombre, nuevo, maximo, errores) : anterior;
         return
         [
             ("@ca", Campo("calle", d.Calle, actual?.Calle, 200)),

@@ -80,6 +80,40 @@ public static class RespuestasApi
         }
     }
 
+    /// <summary>
+    /// Lee el cuerpo y dice qué campos trajo: un campo ausente no cambia y uno con <c>null</c> se borra (la interfaz manda <c>null</c> para vaciar un dato).
+    /// </summary>
+    public static async Task<(T? Valor, IReadOnlySet<string> Campos)> LeerConCamposAsync<T>(HttpContext http, CancellationToken cancelacion)
+        where T : class
+    {
+        ArgumentNullException.ThrowIfNull(http);
+        var vacios = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        if (!http.Request.HasJsonContentType())
+        {
+            return (null, vacios);
+        }
+
+        try
+        {
+            using var documento = await JsonDocument.ParseAsync(http.Request.Body, cancellationToken: cancelacion);
+            if (documento.RootElement.ValueKind != JsonValueKind.Object)
+            {
+                return (null, vacios);
+            }
+
+            var campos = new HashSet<string>(documento.RootElement.EnumerateObject().Select(p => p.Name), StringComparer.OrdinalIgnoreCase);
+            return (documento.RootElement.Deserialize<T>(OpcionesJson), campos);
+        }
+        catch (JsonException)
+        {
+            return (null, vacios);
+        }
+        catch (BadHttpRequestException)
+        {
+            return (null, vacios);
+        }
+    }
+
     public static IResult Json(object cuerpo, int estado = StatusCodes.Status200OK) => Results.Json(cuerpo, OpcionesJson, statusCode: estado);
 
     public static IResult Creado(string ubicacion, object cuerpo) => new ResultadoCreado(cuerpo, ubicacion);

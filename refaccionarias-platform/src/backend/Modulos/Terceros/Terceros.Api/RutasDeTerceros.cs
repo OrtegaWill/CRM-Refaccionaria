@@ -29,7 +29,7 @@ internal static class RutasDeTerceros
             RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(Consultar);
         grupo.MapPost("/terceros", CrearAsync).ConPermiso(Crear).Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
-            Cuerpo(http, ((PeticionDeTercero p) => caso.EditarAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            CuerpoConCampos(http, (PeticionDeTercero p, IReadOnlySet<string> campos) => caso.EditarAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapPost("/terceros/{id:guid}/roles", (Guid id, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
             Cuerpo(http, ((PeticionDeRol p) => caso.AgregarRolAsync(c.SesionRequerida, id, p, ct)), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/roles/{rol}", async (Guid id, string rol, HttpContext http, IContextoOperacion c, AdministrarTerceros caso, CancellationToken ct) =>
@@ -98,7 +98,7 @@ internal static class RutasDeTerceros
             return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/ter/terceros/{id}/contactos", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
         }).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}/contactos/{contactoId:guid}", (Guid id, Guid contactoId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
-            Cuerpo(http, ((PeticionDeContacto p) => caso.EditarContactoAsync(c.SesionRequerida, id, contactoId, p, ct)), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            CuerpoConCampos(http, (PeticionDeContacto p, IReadOnlySet<string> campos) => caso.EditarContactoAsync(c.SesionRequerida, id, contactoId, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/contactos/{contactoId:guid}", async (Guid id, Guid contactoId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             if (!ParametrosDeConsulta.TryEntero(http, "version", out var version))
@@ -126,7 +126,7 @@ internal static class RutasDeTerceros
             return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/ter/terceros/{id}/direcciones", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
         }).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/terceros/{id:guid}/direcciones/{direccionId:guid}", (Guid id, Guid direccionId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
-            Cuerpo(http, ((PeticionDeDireccion p) => caso.EditarDireccionAsync(c.SesionRequerida, id, direccionId, p, ct)), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
+            CuerpoConCampos(http, (PeticionDeDireccion p, IReadOnlySet<string> campos) => caso.EditarDireccionAsync(c.SesionRequerida, id, direccionId, p with { Presentes = campos }, ct), ct)).ConPermiso(Editar).Idempotente().WithMetadata(limite);
         grupo.MapDelete("/terceros/{id:guid}/direcciones/{direccionId:guid}", async (Guid id, Guid direccionId, HttpContext http, IContextoOperacion c, AdministrarContactosYDirecciones caso, CancellationToken ct) =>
         {
             if (!ParametrosDeConsulta.TryEntero(http, "version", out var version))
@@ -146,6 +146,15 @@ internal static class RutasDeTerceros
     {
         var peticion = await RespuestasApi.LeerAsync<T>(http, ct);
         return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso(peticion));
+    }
+
+    /// <summary>Como <see cref="Cuerpo{T, TResultado}"/>, pero también entrega los campos que trajo el cuerpo (un <c>null</c> explícito borra el dato).</summary>
+    private static async Task<IResult> CuerpoConCampos<T, TResultado>(HttpContext http, Func<T, IReadOnlySet<string>, Task<Resultado<TResultado>>> caso, CancellationToken ct)
+        where T : class
+        where TResultado : notnull
+    {
+        var (peticion, campos) = await RespuestasApi.LeerConCamposAsync<T>(http, ct);
+        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso(peticion, campos));
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, ConsultarTerceros caso, CancellationToken ct)

@@ -62,7 +62,8 @@ public sealed record PeticionDeConcepto(
     IReadOnlyList<Guid>? ImpuestoIds,
     string? Estado,
     Guid? SustitutoId,
-    int? Version);
+    int? Version,
+    [property: JsonIgnore] IReadOnlySet<string>? Presentes = null);
 
 public sealed record CambioDeEstadoDeConcepto(string? Motivo, int? Version);
 
@@ -287,7 +288,7 @@ public sealed class AdministrarConceptos(
 
                 var errores = new List<DetalleError>();
                 var nombre = datos.Nombre is null ? actual.Nombre : Validacion.Texto("nombre", datos.Nombre, 200, errores);
-                var descripcion = datos.Descripcion is null ? actual.Descripcion : Validacion.TextoOpcional("descripcion", datos.Descripcion, 5000, errores);
+                var descripcion = Utiles.Presente(datos.Presentes, "descripcion") || datos.Descripcion is not null ? Validacion.TextoOpcional("descripcion", datos.Descripcion, 5000, errores) : actual.Descripcion;
                 ValidarCosto(datos.CostoReferencia, errores);
                 var codigos = datos.Codigos is null ? null : ValidarCodigos(datos.Codigos, actual.Codigo, errores);
                 if (datos.Servicio is not null && actual.Tipo != "servicio")
@@ -366,9 +367,10 @@ public sealed class AdministrarConceptos(
                     sustituto = null;
                 }
 
-                var categoria = datos.CategoriaId ?? actual.CategoriaId;
-                var marca = datos.MarcaId ?? actual.MarcaId;
-                var costo = datos.CostoReferencia ?? actual.CostoReferencia;
+                // Un campo con null explícito se borra; sin el permiso del costo, un null no lo borra (quien no lo ve no lo cambia).
+                var categoria = Utiles.Presente(datos.Presentes, "categoriaId") ? datos.CategoriaId : datos.CategoriaId ?? actual.CategoriaId;
+                var marca = Utiles.Presente(datos.Presentes, "marcaId") ? datos.MarcaId : datos.MarcaId ?? actual.MarcaId;
+                var costo = Utiles.Presente(datos.Presentes, "costoReferencia") && verCosto ? datos.CostoReferencia : datos.CostoReferencia ?? actual.CostoReferencia;
                 _ = await sql.EjecutarAsync(
                     "UPDATE cat_concepto SET nombre = @nom, descripcion = @des, categoria_id = @cat, marca_id = @mar, unidad_medida_id = @uni, maneja_existencias = @man, "
                     + "costo_referencia = @costo, estado = @est, sustituto_id = @sus, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",

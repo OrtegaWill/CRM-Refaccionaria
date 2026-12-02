@@ -38,7 +38,8 @@ public sealed record PeticionDeTercero(
     IReadOnlyList<string>? Roles,
     string? Telefono,
     bool? ConfirmaDistinto,
-    int? Version);
+    int? Version,
+    [property: System.Text.Json.Serialization.JsonIgnore] IReadOnlySet<string>? Presentes = null);
 
 public sealed record PeticionDeRol(string? Rol, int? Version);
 
@@ -340,8 +341,10 @@ public sealed class AdministrarTerceros(
             {
                 var errores = new List<DetalleError>();
                 var nombre = datos.Nombre is null ? actual.Nombre : Validacion.Texto("nombre", datos.Nombre, 200, errores);
-                var comercial = datos.NombreComercial is null ? actual.NombreComercial : Validacion.TextoOpcional("nombreComercial", datos.NombreComercial, 200, errores);
-                var identificador = datos.IdentificadorFiscal is null ? actual.IdentificadorFiscal : Validacion.IdentificadorFiscal(datos.IdentificadorFiscal);
+                var tocaComercial = Utiles.Presente(datos.Presentes, "nombreComercial");
+                var tocaIdentificador = Utiles.Presente(datos.Presentes, "identificadorFiscal");
+                var comercial = tocaComercial || datos.NombreComercial is not null ? Validacion.TextoOpcional("nombreComercial", datos.NombreComercial, 200, errores) : actual.NombreComercial;
+                var identificador = tocaIdentificador || datos.IdentificadorFiscal is not null ? Validacion.IdentificadorFiscal(datos.IdentificadorFiscal) : actual.IdentificadorFiscal;
                 if (identificador is { Length: > 20 })
                 {
                     errores.Add(new DetalleError("identificadorFiscal", "No puede pasar de 20 caracteres."));
@@ -358,13 +361,13 @@ public sealed class AdministrarTerceros(
                 }
 
                 if (actual.EsPublicoGeneral
-                    && ((datos.IdentificadorFiscal is not null && identificador != actual.IdentificadorFiscal) || (datos.TipoPersona is not null && datos.TipoPersona != actual.TipoPersona)))
+                    && (((tocaIdentificador || datos.IdentificadorFiscal is not null) && identificador != actual.IdentificadorFiscal) || (datos.TipoPersona is not null && datos.TipoPersona != actual.TipoPersona)))
                 {
                     return ErroresTerceros.PublicoNoEditable();
                 }
 
-                var clasificacion = datos.ClasificacionId ?? actual.ClasificacionId;
-                if (datos.ClasificacionId is { } c && c != actual.ClasificacionId && !await ClasificacionActivaAsync(sesion.EmpresaId, c, ct))
+                var clasificacion = Utiles.Presente(datos.Presentes, "clasificacionId") ? datos.ClasificacionId : datos.ClasificacionId ?? actual.ClasificacionId;
+                if (clasificacion is { } c && c != actual.ClasificacionId && !await ClasificacionActivaAsync(sesion.EmpresaId, c, ct))
                 {
                     return ErroresTerceros.ClasificacionNoValida();
                 }

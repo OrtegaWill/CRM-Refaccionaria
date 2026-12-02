@@ -60,6 +60,9 @@ internal static class Utiles
     public static (string, object?)[] Parametros<T>(string prefijo, IEnumerable<T> valores) =>
         [.. valores.Select((v, i) => (prefijo + i, (object?)v))];
 
+    /// <summary>El cuerpo trajo ese campo (aunque sea <c>null</c>, que lo borra). Sin la lista de campos, solo cuenta el valor.</summary>
+    public static bool Presente(IReadOnlySet<string>? campos, string nombre) => campos is not null && campos.Contains(nombre);
+
     public static string Estado(bool activo) => activo ? "activo" : "inactivo";
 
     /// <summary>Columnas y valores de origen de una fila nueva (modelo-logico §1).</summary>
