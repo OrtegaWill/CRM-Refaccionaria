@@ -83,6 +83,16 @@ total_respaldos() { ls -1 "$1"/plataforma-"$SERVICIO"-*.respaldo 2> /dev/null | 
 esperar_salud() { for _ in $(seq 1 40); do curl -fsS --cacert "$CARPETA/pki/autoridad-local.crt" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && return 0; sleep 1; done; return 1; }
 
 # ---- Observador de la lista de procesos (criterio 6): guarda cada 20 ms los argumentos de todos los procesos, con control positivo.
+echo "== Nombres de respaldo por código de sucursal (IT-027)"
+nombre_suc() { ( . "$V1/lib/comun.sh"; sucursal_para_archivo "$1" ); }
+SUC1="$(nombre_suc S1)"; SUC10="$(nombre_suc S10)"
+# Valores calculados con otra implementación (Python): la parte legible más 8 hexadecimales del SHA-256 del código exacto; son los mismos en Windows.
+declare -A ESPERADO=([S-1]=S_1_6636c92b [S.1]=S_1_dee438fb [S_1]=S_1_7f37d047 [S1]=S1_3696ad59 [S10]=S10_3d16e901 ["Ávila 2"]=_vila_2_557c35e2 ["Ñandú-3"]=_and_3_efd0ff60)
+for codigo in "${!ESPERADO[@]}"; do
+  [ "$(nombre_suc "$codigo")" = "${ESPERADO[$codigo]}" ] || falla "el código '$codigo' dio '$(nombre_suc "$codigo")' y se esperaba '${ESPERADO[$codigo]}'"
+done
+pasa "S-1, S.1 y S_1 dan nombres distintos, también con acentos, y son los mismos valores que en Windows"
+
 echo "== Observador de procesos"
 ( set +e +o pipefail; while :; do cat /proc/[0-9]*/cmdline 2> /dev/null | tr '\0' ' ' >> "$T/procesos.txt"; echo >> "$T/procesos.txt"; sleep 0.01; done ) &
 SAMPLER_PID=$!
@@ -234,7 +244,7 @@ CLAVE_VECTOR="$(printf '%s' 'clave-ficticia-solo-para-el-vector-de-prueba' | sha
   [ "$(llave_etiqueta "$CLAVE_VECTOR")" = "$esperada" ] && [ "$esperada" != "$CLAVE_VECTOR" ] || exit 3 ) || falla "el vector fijo no se descifra como espera el formato (código $?)"
 pasa "criterio 2: el vector fijo calculado con otra implementación se descifra y la llave de la etiqueta es HMAC(clave, texto fijo), separada de la clave"
 # Un respaldo que se escribe incompleto (disco lleno) se informa como fallido, no deja basura y no borra respaldos viejos (nunca el último correcto).
-for v in 100 50; do : > "$D_PEQUENO/plataforma-$SERVICIO-S1-$(date -u -d "-$v days" +%Y%m%d-%H%M%S).respaldo"; done
+for v in 100 50; do : > "$D_PEQUENO/plataforma-$SERVICIO-$SUC1-$(date -u -d "-$v days" +%Y%m%d-%H%M%S).respaldo"; done
 sed -i "s|^DESTINO=.*|DESTINO=$D_PEQUENO|" "$CARPETA/configuracion/respaldo.conf"
 if "$CARPETA/respaldo.sh" > "$T/lleno.txt" 2>&1; then falla "el respaldo en un disco lleno terminó bien"; fi
 [[ "$(tail -1 "$T/registro-de-llamadas.txt")" == *"--resultado fallido"* ]] || falla "el disco lleno no se informó como fallido"
@@ -247,23 +257,23 @@ mkdir -p "$D_RETENCION"; mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"   # el 
 nombre_viejo() { echo "plataforma-$1-$2-$(date -u -d "-$3 days -$4 hours" +%Y%m%d-%H%M%S).respaldo"; }
 declare -A VIEJO=()   # los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente
 # S1 (esta sucursal): 5 de más de 14 días y 3 recientes; con el nuevo son 9: se quedan los 7 más recientes (3 viejos de 15, 20 y 30 días).
-for v in 40 35 30 20 15; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" S1 $v 0)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
-for v in 13 5 1; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" S1 $v 1)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+for v in 40 35 30 20 15; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" "$SUC1" $v 0)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+for v in 13 5 1; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" "$SUC1" $v 1)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
 # Ajenos que comparten destino y NO se tocan: otra sucursal con un código que empieza igual (S10), otro servicio que empieza igual y un archivo cualquiera.
 AJENOS=()
-for v in 60 50 45; do AJENOS+=("$(nombre_viejo "$SERVICIO" S10 $v 0)" "$(nombre_viejo "$SERVICIO-norte" S1 $v 0)"); done
+for v in 60 50 45; do AJENOS+=("$(nombre_viejo "$SERVICIO" "$SUC10" $v 0)" "$(nombre_viejo "$SERVICIO-norte" "$SUC1" $v 0)"); done
 for f in "${AJENOS[@]}"; do echo x > "$D_RETENCION/$f"; done
 echo x > "$D_RETENCION/otro-archivo-del-usuario.txt"
 sed -i "s|^DESTINO=.*|DESTINO=$D_RETENCION|" "$CARPETA/configuracion/respaldo.conf"
 "$CARPETA/respaldo.sh" > "$T/ret.txt" 2>&1 || { cat "$T/ret.txt"; falla "el respaldo con conservación falló"; }
-propios="$(find "$D_RETENCION" -maxdepth 1 -name "plataforma-$SERVICIO-S1-*.respaldo" | wc -l)"
+propios="$(find "$D_RETENCION" -maxdepth 1 -name "plataforma-$SERVICIO-$SUC1-*.respaldo" | wc -l)"
 [ "$propios" = 7 ] || { ls "$D_RETENCION"; falla "la conservación no dejó los 7 más recientes de S1 (quedaron $propios)"; }
 for v in 40 35; do [ ! -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "no se borró el de $v días, que no está entre los 7 más recientes"; done
 for v in 30 20 15 13 5 1; do [ -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "se borró el de $v días, que está entre los 7 más recientes"; done
 for f in "${AJENOS[@]}" otro-archivo-del-usuario.txt; do [ -e "$D_RETENCION/$f" ] || falla "se tocó $f, que es de otra sucursal, de otro servicio o no es un respaldo"; done
 pasa "criterio 5: se borran los de más de 14 días solo si no son de los 7 más recientes; S10, otro servicio de nombre parecido y los archivos ajenos no se tocan"
 # Salto del reloj hacia adelante: todos los respaldos parecen viejos; aun así quedan los 7 más recientes.
-for v in 29 28 27 26 25 24 23 22 21 20; do echo x > "$D_SALTO/$(nombre_viejo "$SERVICIO" S1 $v 0)"; done
+for v in 29 28 27 26 25 24 23 22 21 20; do echo x > "$D_SALTO/$(nombre_viejo "$SERVICIO" "$SUC1" $v 0)"; done
 sed -i "s|^DESTINO=.*|DESTINO=$D_SALTO|" "$CARPETA/configuracion/respaldo.conf"
 "$CARPETA/respaldo.sh" > "$T/salto.txt" 2>&1 || { cat "$T/salto.txt"; falla "el respaldo con salto de reloj falló"; }
 [ "$(total_respaldos "$D_SALTO")" = 7 ] || { ls "$D_SALTO"; falla "con todos los respaldos viejos no quedaron exactamente los 7 más recientes"; }
@@ -314,6 +324,29 @@ if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$V1/restaurar.sh" --respaldo
 [ ! -e "$CARPETA/VERSION" ] || falla "restaurar un respaldo alterado dejó una instalación"
 pasa "criterio 3: restaurar un respaldo alterado se niega"
 
+# Una base con datos previos (solo con --mysql existente) no se toca: ni con tablas ni con solo una rutina.
+restaurar_con() {  # paquete [opciones extra]: restaura el respaldo de la prueba con la clave buena
+  local paquete="$1"; shift
+  PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$paquete/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" "$@"
+}
+if [ "$MODO" = existente ]; then
+  CNF_ADMIN="$T/admin.cnf"; mysql_cnf "$CNF_ADMIN" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA"
+  huella_base() { mysqldump --defaults-extra-file="$CNF_ADMIN" --skip-comments --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$BASE" | sha256sum | cut -d' ' -f1; }
+  for previo in "con tablas:CREATE TABLE datos_previos (id INT PRIMARY KEY, nota VARCHAR(30)); INSERT INTO datos_previos VALUES (1, 'datos de otro sistema')" \
+                "solo con una rutina:CREATE PROCEDURE rutina_previa() SELECT 1" \
+                "solo con un evento:CREATE EVENT evento_previo ON SCHEDULE EVERY 1 YEAR DO SELECT 1"; do
+    mysql --defaults-extra-file="$CNF_ADMIN" -e "DROP DATABASE IF EXISTS $BASE; CREATE DATABASE $BASE CHARACTER SET utf8mb4; USE $BASE; ${previo#*:}" || falla "no se pudo preparar la base ${previo%%:*}"
+    antes="$(huella_base)"
+    if restaurar_con "$V1" > "$T/previa-base.txt" 2>&1; then falla "se restauró encima de una base ${previo%%:*}"; fi
+    grep -q 'no está vacía' "$T/previa-base.txt" || falla "la negativa no dijo que la base no está vacía (${previo%%:*}): $(tail -3 "$T/previa-base.txt")"
+    [ "$(huella_base)" = "$antes" ] || falla "la base ${previo%%:*} cambió tras la restauración negada"
+    [ ! -e "$CARPETA" ] || falla "la restauración negada (${previo%%:*}) dejó la carpeta"
+    pasa "una base ${previo%%:*} se niega sin tocarla (volcado completo idéntico antes y después) y no deja rastros"
+  done
+  borrar_mysql_existente
+else
+  echo "NO APLICA en modo 'instalar': la base es la propia de la instalación y vive dentro de la carpeta; los dos caminos con --mysql existente corren en la matriz 'existente'."
+fi
 # Un paquete más viejo que el respaldo se niega antes de tocar nada.
 cp -a "$V1" "$T/paquete-viejo"; echo 0.0.0 > "$T/paquete-viejo/VERSION"; "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/paquete-viejo" --escribir > /dev/null
 if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$T/paquete-viejo/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" > "$T/vieja.txt" 2>&1; then falla "se restauró con un paquete más viejo que el respaldo"; fi
@@ -333,6 +366,31 @@ kill "$PID_OCUPANTE" 2> /dev/null; PID_OCUPANTE=0
 grep -q 'ocupado' "$T/a-medias.txt" || falla "la falla no fue por el puerto ocupado: $(tail -3 "$T/a-medias.txt")"
 [ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "la restauración fallida dejó rastros (carpeta o servicios)"
 pasa "una restauración que falla a la mitad limpia lo que creó; se repite en seguida"
+
+# Una falla DESPUÉS de cargar la base (una migración rota): la base queda vacía, la carpeta limpia y la restauración se repite con éxito.
+variante_roto() {  # destino versión archivo=contenido...
+  local destino="$1" version="$2"; shift 2
+  cp -a "$V1" "$destino"; echo "$version" > "$destino/VERSION"
+  local par; for par in "$@"; do printf '%s\n' "${par#*=}" > "$destino/migraciones/core/${par%%=*}"; done
+  "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$destino" --escribir > /dev/null
+}
+cuenta_objetos_base() { mysql --defaults-extra-file="$CNF_ADMIN" -N -e "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$BASE')"; }
+VER_RESPALDO="$(cat "$V1/VERSION")"
+variante_roto "$T/paquete-roto" "$VER_RESPALDO-c" "9003_prueba_falla.sql=ESTO NO ES SQL;"
+if restaurar_con "$T/paquete-roto" > "$T/tras-carga.txt" 2>&1; then falla "la restauración con una migración rota terminó bien"; fi
+grep -q 'Cargando la base de datos del respaldo' "$T/tras-carga.txt" || falla "la falla no ocurrió después de cargar la base: $(tail -3 "$T/tras-carga.txt")"
+[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "la restauración fallida tras cargar la base dejó rastros"
+if [ "$MODO" = existente ]; then [ "$(cuenta_objetos_base)" = 0 ] || falla "la base quedó con datos tras fallar la restauración (debía quedar vacía)"; fi
+pasa "una falla después de cargar la base la deja vacía (en MySQL existente se comprueba en el servidor), limpia la carpeta y deja repetir"
+# Falla en la comprobación final: el mensaje dice qué quedó en la base y cómo seguir; seguirlo funciona.
+variante_roto "$T/paquete-sin-sucursal" "$VER_RESPALDO-d" "9004_vacia_sucursales.sql=SET FOREIGN_KEY_CHECKS=0; DELETE FROM core_sucursal;"
+if restaurar_con "$T/paquete-sin-sucursal" > "$T/final.txt" 2>&1; then falla "la comprobación final no falló con la base sin sucursales"; fi
+grep -q 'no tiene sucursales' "$T/final.txt" && grep -q 'Nada se borró por su cuenta' "$T/final.txt" && grep -q 'desinstalar.sh' "$T/final.txt" || falla "el mensaje de la comprobación final no dice qué quedó ni cómo seguir: $(tail -8 "$T/final.txt")"
+if [ "$MODO" = existente ]; then grep -q "base '$BASE' del MySQL existente" "$T/final.txt" && grep -q 'DROP DATABASE' "$T/final.txt" || falla "con MySQL existente el mensaje no dice qué quedó en la base ni cómo vaciarla"; fi
+pasa "si falla la comprobación final el mensaje dice qué quedó en la base y cómo seguir"
+"$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1 || falla "no se pudo seguir el paso 1 del mensaje (desinstalar)"
+borrar_mysql_existente
+pasa "se siguen los pasos del mensaje (desinstalar y vaciar la base) y queda el equipo limpio para repetir"
 
 PLATAFORMA_CLAVE_RECUPERACION="$(printf '%s' "$CLAVE_MOSTRADA" | tr 'a-f' 'A-F' | sed 's/.\{8\}/&-/g; s/-$//')" \
   "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" > "$T/restaurar.txt" 2>&1 || { cat "$T/restaurar.txt"; falla "la restauración falló"; }

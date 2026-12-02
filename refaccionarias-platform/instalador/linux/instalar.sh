@@ -183,9 +183,7 @@ BASE_CARGADA=0
 # para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
 al_salir() {
   local rc=$?
-  if [ "$rc" -ne 0 ] && [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_APP" ]; then
-    "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" -e "DROP DATABASE IF EXISTS \`$BASE\`; CREATE DATABASE \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1 || true
-  fi
+  [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_APP" ] && vaciar_si_cargada "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$rc"
   rm -rf "$TMP_MYSQL"
   return $rc
 }
@@ -564,11 +562,14 @@ case "$MODO" in
     copiar_version
     if [ -n "$RESTAURAR_BASE" ]; then
       # Equipo nuevo desde un respaldo (restaurar.sh): la base debe estar vacía; el volcado ya trae la configuración inicial.
-      [ "$(mysql_app -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE'")" = 0 ] \
-        || die "La base '$BASE' ya tiene tablas: no se restaura encima de datos existentes."
       info "Cargando la base de datos del respaldo"
-      BASE_CARGADA=1
-      cargar_base "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || die "No se pudo cargar la base de datos del respaldo."
+      rc_carga=0; cargar_en_base_vacia "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || rc_carga=$?
+      case "$rc_carga" in
+        0) ;;
+        1) die "La base '$BASE' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con --base-datos." ;;
+        2) die "No se pudo comprobar si la base '$BASE' está vacía; no se tocó." ;;
+        *) die "No se pudo cargar la base de datos del respaldo." ;;
+      esac
     fi
     migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
     [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez

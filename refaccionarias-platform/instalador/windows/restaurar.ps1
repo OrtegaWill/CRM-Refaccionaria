@@ -145,7 +145,20 @@ try {
     $sql = Join-Path $tmp 'c.sql'; [IO.File]::WriteAllText($sql, 'SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_usuario);')
     $r = Invoke-Nativo $clienteMysql @("--defaults-extra-file=$cnf", '-N', $a['BaseDatos'], '-e', ('source ' + $sql.Replace('\', '/')))
     $cuentas = ($r.Salida -split '\s+')
-    if ($r.Codigo -ne 0 -or [int]$cuentas[0] -lt 1) { Fallar 'La base restaurada no tiene sucursales.' }
+    # Si esta comprobación falla, la instalación ya está hecha: se dice qué quedó en la base y cómo seguir (no se borra nada por su cuenta).
+    if ($r.Codigo -ne 0 -or $cuentas[0] -notmatch '^\d+$' -or [int]$cuentas[0] -lt 1) {
+        $motivo = $(if ($r.Codigo -ne 0) { 'no se pudo consultar la base restaurada.' } else { 'la base restaurada no tiene sucursales.' })
+        $tabs = Invoke-Nativo $clienteMysql @("--defaults-extra-file=$cnf", '-N', '-e', "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$($a['BaseDatos'])'")
+        $tablas = $(if ($tabs.Codigo -eq 0) { $tabs.Salida.Trim() } else { '?' })
+        $quitar = "quite la instalación: $Paquete\desinstalar.ps1 -Carpeta $Carpeta -NombreServicio $nombreServicioRestaurado -BorrarTodo -ConfirmoBorrarTodo"
+        if ($a['Mysql'] -eq 'existente') {
+            Fallar ("$motivo`nLa instalación quedó hecha y la base '$($a['BaseDatos'])' del MySQL existente ($anf`:$($a['MysqlPuerto'])) quedó con lo que cargó el respaldo ($tablas tablas). Nada se borró por su cuenta.`n" +
+                "Para repetir la restauración: 1) $quitar; 2) vacíe la base con una cuenta administradora de MySQL: DROP DATABASE ``$($a['BaseDatos'])``; CREATE DATABASE ``$($a['BaseDatos'])``; 3) vuelva a correr restaurar.ps1 con el mismo respaldo y la clave.")
+        } else {
+            Fallar ("$motivo`nLa instalación quedó hecha y los datos restaurados están en $Carpeta\datos\mysql ($tablas tablas). Nada se borró por su cuenta.`n" +
+                "Para repetir la restauración: $quitar y vuelva a correr restaurar.ps1 con el mismo respaldo y la clave.")
+        }
+    }
     Write-Host "Restauración terminada: $($cuentas[0]) sucursal(es) y $($cuentas[1]) usuario(s) restaurados; el servicio responde por HTTPS."
     Write-Host 'Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación.'
 } finally {

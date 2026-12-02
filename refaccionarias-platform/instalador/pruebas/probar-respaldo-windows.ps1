@@ -78,13 +78,19 @@ function Poner-Destino([string]$Dir) {
     $nuevo = ([IO.File]::ReadAllLines($ruta) | ForEach-Object { if ($_ -like 'Destino=*') { "Destino=$Dir" } else { $_ } }) -join "`n"
     [IO.File]::WriteAllText($ruta, $nuevo + "`n")
 }
-function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = 'S1', [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
+function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = (Sucursal-ParaArchivo 'S1'), [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
 # Las muestras las escribe otro proceso mientras se leen: se abren con permiso de lectura y escritura compartidos.
 function Leer-Muestras { $fs = [IO.File]::Open($muestras, 'Open', 'Read', 'ReadWrite'); try { return ([IO.StreamReader]::new($fs).ReadToEnd() -split "`r?`n") } finally { $fs.Dispose() } }
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
 try {
+    Write-Host '== Nombres de respaldo por código de sucursal (IT-027)'
+    # Valores calculados con otra implementación (Python): la parte legible más 8 hexadecimales del SHA-256 del código exacto; son los mismos en Linux.
+    $esperado = [ordered]@{ 'S-1' = 'S_1_6636c92b'; 'S.1' = 'S_1_dee438fb'; 'S_1' = 'S_1_7f37d047'; 'S1' = 'S1_3696ad59'; 'S10' = 'S10_3d16e901'; ([string][char]0xC1 + 'vila 2') = '_vila_2_557c35e2'; ([string][char]0xD1 + 'and' + [char]0xFA + '-3') = '_and_3_efd0ff60' }
+    foreach ($codigo in $esperado.Keys) { Afirmar ((Sucursal-ParaArchivo $codigo) -ceq $esperado[$codigo]) "el código '$codigo' da '$($esperado[$codigo])'" }
+    Afirmar (((Sucursal-ParaArchivo 'S-1'), (Sucursal-ParaArchivo 'S.1'), (Sucursal-ParaArchivo 'S_1') | Select-Object -Unique).Count -eq 3) 'S-1, S.1 y S_1 dan nombres distintos, también con acentos, y son los mismos valores que en Linux'
+
     Write-Host '== Observador de procesos'
     $observador = Start-Job -ArgumentList $muestras -ScriptBlock {
         param($f)
@@ -237,12 +243,12 @@ try {
     foreach ($v in 13, 5, 1) { $viejo[$v] = Nombre-Viejo $v 1; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
     # Ajenos que comparten destino y NO se tocan: otra sucursal con un código que empieza igual (S10), otro servicio de nombre que empieza igual y un archivo cualquiera.
     $ajenos = @()
-    foreach ($v in 60, 50, 45) { $ajenos += (Nombre-Viejo $v 0 'S10'); $ajenos += (Nombre-Viejo $v 0 'S1' "$Servicio-norte") }
+    foreach ($v in 60, 50, 45) { $ajenos += (Nombre-Viejo $v 0 (Sucursal-ParaArchivo 'S10')); $ajenos += (Nombre-Viejo $v 0 (Sucursal-ParaArchivo 'S1') "$Servicio-norte") }
     foreach ($f in $ajenos) { [IO.File]::WriteAllText((Join-Path $DRet $f), 'x') }
     [IO.File]::WriteAllText((Join-Path $DRet 'otro-archivo-del-usuario.txt'), 'x')
     Poner-Destino $DRet
     $r = Respaldar
-    Afirmar ($r.Codigo -eq 0 -and (Listar-Respaldos $DRet $Servicio 'S1').Count -eq 7) 'la conservación deja exactamente los 7 más recientes de S1'
+    Afirmar ($r.Codigo -eq 0 -and (Listar-Respaldos $DRet $Servicio (Sucursal-ParaArchivo 'S1')).Count -eq 7) 'la conservación deja exactamente los 7 más recientes de S1'
     Afirmar (-not ((40, 35) | Where-Object { Test-Path (Join-Path $DRet $viejo[$_]) })) 'criterio 5: se borran los de más de 14 días que no están entre los 7 más recientes'
     Afirmar (-not ((30, 20, 15, 13, 5, 1) | Where-Object { -not (Test-Path (Join-Path $DRet $viejo[$_])) })) 'criterio 5: se conservan los 7 más recientes aunque pasen de 14 días'
     Afirmar (-not (($ajenos + 'otro-archivo-del-usuario.txt') | Where-Object { -not (Test-Path (Join-Path $DRet $_)) })) 'S10, otro servicio de nombre parecido y los archivos ajenos no se tocan'
@@ -268,6 +274,28 @@ try {
     $sujeta.WaitForExit()
     Afirmar ($espera -ge 5) "actualizar espera a que termine el respaldo en curso (esperó $([int]$espera) s) en lugar de pisarlo"
     Afirmar (-not (Select-String -LiteralPath (Join-Path $Carpeta 'respaldo.ps1') -SimpleMatch 'marca de prueba' -Quiet)) 'los guiones del respaldo se reemplazaron por los del paquete'
+
+    Write-Host '== Bases con datos previos (IT-027)'
+    # En Windows la CI no tiene un MySQL existente aparte: el camino completo con -Mysql existente solo se prueba en Linux. Aquí se prueban, contra el MySQL propio
+    # de la instalación, las mismas funciones que usan el instalador y la restauración.
+    $mysqlExe = Join-Path $Carpeta 'mysql\bin\mysql.exe'; $cnfAdmin = Join-Path $T 'admin.cnf'
+    [IO.File]::WriteAllText($cnfAdmin, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=root`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi'))`n")
+    function Admin([string]$Sql) { $r = Invoke-Nativo $mysqlExe @("--defaults-extra-file=$cnfAdmin", '-N', '-e', $Sql); if ($r.Codigo -ne 0) { throw "admin falló: $($r.Salida)" }; return $r.Salida }
+    $gz = Join-Path $T 'vivo.sql.gz'; Afirmar (Volcar-Base (Cnf-App) (Join-Path $Carpeta 'mysql\bin\mysqldump.exe') $base $gz) 'volcado de prueba'
+    [void](Admin 'DROP DATABASE IF EXISTS previa_vacia; DROP DATABASE IF EXISTS previa_rutina; DROP DATABASE IF EXISTS previa_evento; DROP DATABASE IF EXISTS previa_tablas; CREATE DATABASE previa_vacia; CREATE DATABASE previa_rutina; CREATE DATABASE previa_evento; CREATE DATABASE previa_tablas')
+    [void](Admin 'CREATE PROCEDURE previa_rutina.rutina_previa() SELECT 1; CREATE EVENT previa_evento.evento_previo ON SCHEDULE EVERY 1 YEAR DO SELECT 1; CREATE TABLE previa_tablas.datos_previos (id INT PRIMARY KEY); INSERT INTO previa_tablas.datos_previos VALUES (1)')
+    Afirmar ((Base-Vacia $cnfAdmin $mysqlExe 'previa_vacia') -eq 0) 'una base sin nada es vacía'
+    foreach ($b2 in 'previa_rutina', 'previa_evento', 'previa_tablas', $base) { Afirmar ((Base-Vacia $cnfAdmin $mysqlExe $b2) -eq 1) "la base $b2 (con una rutina, un evento, tablas o datos) no es vacía" }
+    Afirmar ((Base-Vacia $cnfAdmin $mysqlExe 'no_existe_nunca') -eq 0) 'una base que no existe no tiene nada'
+    $antesRutina = Admin "SELECT ROUTINE_DEFINITION FROM information_schema.routines WHERE routine_schema='previa_rutina'"
+    foreach ($b2 in 'previa_rutina', 'previa_evento', 'previa_tablas') {
+        Afirmar ((Cargar-EnBaseVacia $cnfAdmin $mysqlExe $b2 $gz $T) -eq 1) "cargar el respaldo encima de $b2 se niega"
+    }
+    Afirmar (((Admin "SELECT ROUTINE_DEFINITION FROM information_schema.routines WHERE routine_schema='previa_rutina'") -eq $antesRutina) -and ((Admin 'SELECT COUNT(*) FROM previa_tablas.datos_previos') -eq '1') -and ((Admin "SELECT COUNT(*) FROM information_schema.events WHERE event_schema='previa_evento'") -eq '1')) 'las bases con rutina, evento o datos previos quedaron intactas tras la negativa'
+    $script:baseCargada = $false
+    Afirmar ((Cargar-EnBaseVacia $cnfAdmin $mysqlExe 'previa_vacia' $gz $T) -eq 0 -and $script:baseCargada -and [int](Admin "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='previa_vacia'") -gt 5) 'una base vacía recibe la carga y queda marcada como cargada'
+    Afirmar ((Vaciar-Base $cnfAdmin $mysqlExe 'previa_vacia') -and (Base-Vacia $cnfAdmin $mysqlExe 'previa_vacia') -eq 0) 'vaciar la base cargada la deja sin nada (el camino que se usa si algo falla después de cargarla)'
+    [void](Admin 'DROP DATABASE previa_vacia; DROP DATABASE previa_rutina; DROP DATABASE previa_evento; DROP DATABASE previa_tablas')
 
     Write-Host '== Restauración en un equipo limpio (criterio 1)'
     Copy-Item (Join-Path $T 'comando.real.ps1') $comando -Force
@@ -298,6 +326,24 @@ try {
     try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra | Out-Null } catch { $msgMedias = "$_" }
     $oyente.Stop()
     Afirmar ($msgMedias -match 'ocupado' -and -not (Test-Path $Carpeta) -and -not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'una restauración que falla a la mitad limpia lo que creó; se repite en seguida'
+    # Una falla DESPUÉS de cargar la base (una migración rota): la carpeta queda limpia y la restauración se repite con éxito.
+    function Variante-Rota([string]$Destino, [string]$Version, [string]$Archivo, [string]$Sql) {
+        Copy-Item -Recurse $V1 $Destino; [IO.File]::WriteAllText((Join-Path $Destino 'VERSION'), "$Version`n"); [IO.File]::WriteAllText((Join-Path $Destino "migraciones\core\$Archivo"), "$Sql`n")
+        [IO.File]::WriteAllText((Join-Path $Destino 'HUELLA'), (Huella-Carpeta $Destino) + "`n")
+    }
+    $verRespaldo = (Get-Content (Join-Path $V1 'VERSION') -Raw).Trim()
+    Variante-Rota (Join-Path $T 'paquete-roto') "$verRespaldo-c" '9003_prueba_falla.sql' 'ESTO NO ES SQL;'
+    $env:PLATAFORMA_CLAVE_RECUPERACION = $clave; $msgRoto = ''
+    try { & (Join-Path $T 'paquete-roto\restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra | Out-Null } catch { $msgRoto = "$_" }
+    Afirmar ($msgRoto -match 'migraci' -and -not (Test-Path $Carpeta) -and -not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'una falla después de cargar la base limpia la carpeta y deja repetir'
+    # Falla en la comprobación final: el mensaje dice qué quedó en la base y cómo seguir; seguirlo funciona.
+    Variante-Rota (Join-Path $T 'paquete-sin-sucursal') "$verRespaldo-d" '9004_vacia_sucursales.sql' 'SET FOREIGN_KEY_CHECKS=0; DELETE FROM core_sucursal;'
+    $msgFinal = ''
+    try { & (Join-Path $T 'paquete-sin-sucursal\restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra | Out-Null } catch { $msgFinal = "$_" }
+    Afirmar ($msgFinal -match 'no tiene sucursales' -and $msgFinal -match 'Nada se borró por su cuenta' -and $msgFinal -match 'desinstalar\.ps1') 'si falla la comprobación final el mensaje dice qué quedó en la base y cómo seguir'
+    Set-Location $T
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
+    Afirmar (-not (Test-Path $Carpeta)) 'se siguen los pasos del mensaje (desinstalar) y queda el equipo limpio para repetir'
     $env:PLATAFORMA_CLAVE_RECUPERACION = (Clave-ParaMostrar $clave)
     try { $salidaRestaurar = & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra *>&1 | ForEach-Object { Write-Host "$_"; "$_" } | Out-String }
     finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }

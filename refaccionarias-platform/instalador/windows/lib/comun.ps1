@@ -285,9 +285,16 @@ function Mismo-Volumen([string]$A, [string]$B) {
     try { return ((Identidad-Volumen $A) -ceq (Identidad-Volumen $B)) } catch { return $true }
 }
 
+# Código de sucursal para un nombre de archivo: la parte legible (letras y números; lo demás, un _) más los 8 primeros hexadecimales del SHA-256 del código
+# exacto. Así S-1, S.1 y S_1 dan nombres distintos, también con acentos o mayúsculas, e iguales en Linux y Windows.
 # ---- Nombres y conservación de los respaldos: plataforma-<servicio>-<sucursal>-AAAAMMDD-HHMMSS.respaldo; todo se calcula por servicio y sucursal.
 $script:MinimoRespaldos = 7   # la conservación deja siempre al menos estos respaldos recientes, pasen o no de los días: protege de un salto del reloj
-function Sucursal-ParaArchivo([string]$Codigo) { return ($Codigo -replace '[^A-Za-z0-9_]', '_') }
+function Sucursal-ParaArchivo([string]$Codigo) {
+    $legible = [regex]::Replace($Codigo, '[^A-Za-z0-9]+', '_')
+    $sha = [System.Security.Cryptography.SHA256]::Create()
+    $hash = ((($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Codigo))) | ForEach-Object { $_.ToString('x2') }) -join '').Substring(0, 8)
+    return "${legible}_$hash"
+}
 # Respaldos válidos de ese servicio y sucursal, del más viejo al más reciente. El nombre se ancla con el servicio y la sucursal ESCAPADOS.
 function Listar-Respaldos([string]$Destino, [string]$Servicio, [string]$Sucursal) {
     $patron = '^' + [regex]::Escape("plataforma-$Servicio-$Sucursal-") + '\d{8}-\d{6}\.respaldo$'
@@ -315,4 +322,28 @@ function Version-Menor([string]$A, [string]$B) {
         return ([string]::CompareOrdinal($ta[$i], $tb[$i]) -lt 0)
     }
     return ($ta.Count -lt $tb.Count)
+}
+
+# ---- Bases de datos (SPEC-INS-001 §2.1): una base es "vacía" solo si no tiene NADA, y solo una base vacía recibe una restauración.
+# Devuelve 0 si no tiene tablas, vistas, rutinas, eventos ni disparadores; 1 si tiene algo; 2 si no se pudo comprobar.
+function Base-Vacia([string]$Cnf, [string]$Mysql, [string]$Base) {
+    $q = "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$Base') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$Base') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$Base') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$Base')"
+    $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-N', '-e', $q)
+    if ($r.Codigo -ne 0 -or $r.Salida.Trim() -notmatch '^\d+$') { return 2 }
+    if ([int]$r.Salida.Trim() -eq 0) { return 0 }
+    return 1
+}
+# Deja la base recién creada y sin nada.
+function Vaciar-Base([string]$Cnf, [string]$Mysql, [string]$Base) {
+    $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '-e', "DROP DATABASE IF EXISTS ``$Base``; CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
+    return ($r.Codigo -eq 0)
+}
+# Comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos casos no se toca) y solo entonces marca
+# $script:baseCargada (el instalador la vaciará si algo falla después) y carga el volcado. 3: no se pudo cargar. 0: cargada.
+function Cargar-EnBaseVacia([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Gz, [string]$Temporal) {
+    $rc = Base-Vacia $Cnf $Mysql $Base
+    if ($rc -ne 0) { return $rc }
+    $script:baseCargada = $true
+    if (-not (Cargar-Base $Cnf $Mysql $Base $Gz $Temporal)) { return 3 }
+    return 0
 }
