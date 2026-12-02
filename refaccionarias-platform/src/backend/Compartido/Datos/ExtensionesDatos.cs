@@ -18,6 +18,8 @@ public static class ExtensionesDatos
                 proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion])));
         servicios.AddSingleton<FabricaDeOperaciones>();
         servicios.AddScoped<ComandosSql>();
+        servicios.AddSingleton(new ContextosDeDatos(servicios));
+        servicios.AddScoped<ReintentoDeOperacion>();
         return servicios;
     }
 

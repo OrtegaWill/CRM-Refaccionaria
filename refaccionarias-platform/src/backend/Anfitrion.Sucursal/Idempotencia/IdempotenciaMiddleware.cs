@@ -21,6 +21,12 @@ namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 /// se revierte la operación y, salvo el 428 y los 5xx, se guarda la respuesta bajo la clave.</item>
 /// </list>
 /// Un 428 no se guarda: el reenvío con <c>autorizacionId</c> es una petición nueva (precisión 1).
+/// <para>
+/// El filtro es el dueño externo de la transacción, así que es quien repite la operación ante un bloqueo mutuo o una espera agotada de la base (1213 y 1205;
+/// SPEC-SYN-002 §13.1, DEC-139): la base ya revirtió todo, y la operación corre otra vez completa, desde cero, con el cuerpo de la petición rebobinado, la respuesta
+/// capturada vacía y el estado en memoria limpio (<see cref="ReintentoDeOperacion"/>). Una operación que ya empezó a escribir su respuesta al cliente no se repite.
+/// Agotados los intentos responde 409 <c>core.operacion.reintentable</c> sin guardar nada bajo la clave.
+/// </para>
 /// </summary>
 public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 {
@@ -33,7 +39,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 
     private sealed record Guardada(byte[] Resumen, int? Estado, string? TipoDeContenido, byte[]? Cuerpo);
 
-    public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores)
+    public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores, ReintentoDeOperacion reintento)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         var peticion = contexto.Request;
@@ -78,7 +84,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                 return;
             }
 
-            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, ruta, clave, resumen);
+            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, reintento, ruta, clave, resumen);
             if (terminada)
             {
                 return;
@@ -93,10 +99,12 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 
     /// <returns>Falso si la clave la ganó otra petición y hay que leer su respuesta.</returns>
     private async Task<bool> EjecutarAsync(
-        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string ruta, string clave, byte[] resumen)
+        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, ReintentoDeOperacion reintento, string ruta, string clave, byte[] resumen)
     {
         var cancelacion = contexto.RequestAborted;
         var original = contexto.Response.Body;
+        var estadoInicial = contexto.Response.StatusCode;
+        var encabezadosIniciales = contexto.Response.Headers.ToArray();
         using var capturada = new MemoryStream();
         contexto.Response.Body = capturada;
         var perdida = false;
@@ -104,39 +112,63 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         int? estado = null;
         try
         {
-            var resultado = await operacion.EjecutarAsync(
-                async ct =>
+            var resultado = await reintento.EjecutarAsync(
+                contexto.Request.Method + " " + ((contexto.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "ruta"),
+                (numero, cancelacionDelIntento) =>
                 {
-                    var ahora = reloj.Ahora;
+                    if (numero > 1)
+                    {
+                        // El intento anterior se revirtió completo en la base. Este empieza desde cero: el cuerpo de la petición rebobinado, y la respuesta
+                        // (código, encabezados y cuerpo capturado) como estaba antes de ejecutar.
+                        contexto.Request.Body.Position = 0;
+                        contexto.Response.StatusCode = estadoInicial;
+                        contexto.Response.Headers.Clear();
+                        foreach (var (nombre, valor) in encabezadosIniciales)
+                        {
+                            contexto.Response.Headers[nombre] = valor;
+                        }
 
-                    // Una clave vencida ya no protege nada: se retira para que la misma clave pueda usarse de nuevo.
-                    _ = await sql.EjecutarAsync(
-                        "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
-                        ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
-                    try
-                    {
-                        _ = await sql.EjecutarAsync(
-                            "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @ahora, @vence)",
-                            ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@ahora", ahora), ("@vence", ahora + Vigencia));
-                    }
-                    catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
-                    {
-                        perdida = true;
-                        return Resultado.Fallo(new ErrorRegla("core.idempotencia.en_proceso", "La clave ya la tomó otra petición."));
-                    }
-
-                    await siguiente(contexto);
-                    estado = contexto.Response.StatusCode;
-                    if (estado is >= 200 and < 300)
-                    {
-                        _ = await sql.EjecutarAsync(
-                            "UPDATE core_idempotencia SET estado_http = @e, tipo_contenido = @t, respuesta = @b WHERE usuario_id = @u AND ruta = @r AND clave = @c",
-                            ct, ("@e", estado), ("@t", contexto.Response.ContentType), ("@b", capturada.ToArray()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave));
-                        return Resultado.Correcto();
+                        capturada.SetLength(0);
+                        perdida = false;
+                        estado = null;
                     }
 
-                    return Resultado.Fallo(new ErrorRegla("core.idempotencia.revertida", "La operación no terminó bien: se revierte."));
+                    return operacion.EjecutarAsync(
+                        async ct =>
+                        {
+                            var ahora = reloj.Ahora;
+
+                            // Una clave vencida ya no protege nada: se retira para que la misma clave pueda usarse de nuevo.
+                            _ = await sql.EjecutarAsync(
+                                "DELETE FROM core_idempotencia WHERE usuario_id = @u AND ruta = @r AND clave = @c AND vence_en <= @ahora",
+                                ct, ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@ahora", ahora));
+                            try
+                            {
+                                _ = await sql.EjecutarAsync(
+                                    "INSERT INTO core_idempotencia (id, usuario_id, ruta, clave, resumen_cuerpo, creado_en, vence_en) VALUES (@id, @u, @r, @c, @h, @ahora, @vence)",
+                                    ct, ("@id", identificadores.Nuevo()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave), ("@h", resumen), ("@ahora", ahora), ("@vence", ahora + Vigencia));
+                            }
+                            catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                            {
+                                perdida = true;
+                                return Resultado.Fallo(new ErrorRegla("core.idempotencia.en_proceso", "La clave ya la tomó otra petición."));
+                            }
+
+                            await siguiente(contexto);
+                            estado = contexto.Response.StatusCode;
+                            if (estado is >= 200 and < 300)
+                            {
+                                _ = await sql.EjecutarAsync(
+                                    "UPDATE core_idempotencia SET estado_http = @e, tipo_contenido = @t, respuesta = @b WHERE usuario_id = @u AND ruta = @r AND clave = @c",
+                                    ct, ("@e", estado), ("@t", contexto.Response.ContentType), ("@b", capturada.ToArray()), ("@u", sesion.UsuarioId), ("@r", ruta), ("@c", clave));
+                                return Resultado.Correcto();
+                            }
+
+                            return Resultado.Fallo(new ErrorRegla("core.idempotencia.revertida", "La operación no terminó bien: se revierte."));
+                        },
+                        cancelacionDelIntento);
                 },
+                () => !contexto.Response.HasStarted,
                 cancelacion);
 
             if (perdida)
@@ -173,9 +205,10 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                     cancelacion);
             }
         }
-        catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
+        catch (Exception ex) when (ErroresDeBloqueo.Es(ex) && !contexto.Response.HasStarted)
         {
-            // La base revirtió la operación por un bloqueo mutuo o una espera agotada: no se guardó nada bajo la clave y repetirla con la misma clave es seguro.
+            // La base revirtió la operación por un bloqueo mutuo o una espera agotada y se agotaron los intentos: no se guardó nada bajo la clave y repetirla con
+            // la misma clave es seguro. Si la respuesta ya había empezado a salir, no hay nada que responder y el error sube tal cual.
             reintentable = true;
         }
         finally

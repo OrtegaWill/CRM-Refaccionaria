@@ -20,10 +20,34 @@ public interface IConexionOperacion : IAsyncDisposable
     DbTransaction? Transaccion { get; }
 
     /// <summary>
+    /// El identificador de la operación en curso: uno por transacción, igual para todo lo que se escribe en ella (los eventos lo llevan en <c>operacion_id</c>,
+    /// SPEC-SYN-002 §13.1). Lo pone la operación, no el módulo. Nulo fuera de <see cref="EjecutarAsync{TResultado}"/>; una operación que se reintenta recibe otro.
+    /// </summary>
+    Guid? OperacionId { get; }
+
+    /// <summary>
+    /// Inscribe a quien tiene trabajo que hacer justo antes de confirmar (la bandeja de salida escribe ahí sus eventos). Solo dentro de la transacción y antes de que
+    /// empiece a confirmar: fuera de ella, o cuando ya está confirmando, falla. Inscribir dos veces al mismo participante no lo repite.
+    /// </summary>
+    void Inscribir(IParticipanteDeOperacion participante);
+
+    /// <summary>
     /// Ejecuta <paramref name="trabajo"/> dentro de la transacción de la operación: la confirma si el resultado es correcto
     /// y la revierte si es un fallo o si el trabajo lanza una excepción (que se vuelve a lanzar). Si ya hay una transacción
     /// en curso, el trabajo se une a ella y quien la abrió decide: ningún módulo abre una transacción dentro de otra.
     /// </summary>
     Task<TResultado> EjecutarAsync<TResultado>(Func<CancellationToken, Task<TResultado>> trabajo, CancellationToken cancelacion)
         where TResultado : Resultado;
+}
+
+/// <summary>
+/// Quien deja trabajo para el final de la operación (SPEC-SYN-002 §13.1). La operación llama a <see cref="AntesDeConfirmarAsync"/> una sola vez, dentro de la
+/// transacción, cuando el trabajo terminó bien y justo antes de confirmar, en el orden en que se inscribieron; y a <see cref="AlTerminar"/> siempre, se haya
+/// confirmado o revertido, para que suelte lo que acumuló.
+/// </summary>
+public interface IParticipanteDeOperacion
+{
+    Task AntesDeConfirmarAsync(Guid operacionId, CancellationToken cancelacion);
+
+    void AlTerminar(bool confirmada);
 }
