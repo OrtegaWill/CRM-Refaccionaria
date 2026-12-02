@@ -6,13 +6,16 @@ import {
   inject,
   untracked,
 } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import {
   ActivatedRoute,
+  NavigationEnd,
   Router,
   RouterLink,
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
+import { filter, map } from 'rxjs';
 import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
 import type { DatosDeSubseccion } from './rutas';
@@ -74,9 +77,19 @@ export class SeccionConSubsecciones {
       ),
   );
 
+  /** La dirección vigente: pulsar en el menú la sección donde ya se está vuelve a pedir la raíz (IT-035, H3). */
+  private readonly direccion = toSignal(
+    this.router.events.pipe(
+      filter((e) => e instanceof NavigationEnd),
+      map(() => this.router.url),
+    ),
+    { initialValue: this.router.url },
+  );
+
   constructor() {
     effect(() => {
       const primera = this.subsecciones()[0];
+      this.direccion();
       if (!primera) return;
       untracked(() => {
         const ruta = this.router.url.split(/[?#]/)[0].replace(/\/+$/, '');
