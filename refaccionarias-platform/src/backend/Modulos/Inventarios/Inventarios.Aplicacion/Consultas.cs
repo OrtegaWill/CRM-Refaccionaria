@@ -141,7 +141,7 @@ public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, 
 
     private const string ColumnasDeMovimiento =
         "m.id, m.creado_en, m.tipo, m.sentido, m.cantidad, m.costo_unitario, m.existencia_resultante, m.origen_tipo, m.origen_id, m.origen_linea_id, m.compensa_a_id, "
-        + "(SELECT c.id FROM inv_movimiento c WHERE c.compensa_a_id = m.id ORDER BY c.secuencia LIMIT 1), m.creado_por, m.autorizacion_id";
+        + "(SELECT MIN(c.id) FROM inv_movimiento c WHERE c.compensa_a_id = m.id), m.creado_por, m.autorizacion_id";
 
     private sealed record FilaDeMovimiento(
         Guid Id, DateTimeOffset CreadoEn, string Tipo, int Sentido, decimal Cantidad, decimal Costo, decimal Existencia, string OrigenTipo, Guid OrigenId, Guid LineaId,
