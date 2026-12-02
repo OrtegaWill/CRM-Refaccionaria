@@ -1,0 +1,206 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { InventariosServicio } from '@nucleo/inventarios';
+import type { ErrorDeApi, Traspaso } from '@nucleo/inventarios';
+import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
+import { SelectorConcepto } from '../catalogo/selector-concepto';
+import { AlmacenesDeInv } from './almacenes.servicio';
+import { aCantidad, cantidad } from './comun-inv';
+import { ConceptosDeInv } from './conceptos.servicio';
+import { PERMISOS_INV } from './permisos';
+import { SelectorAlmacen } from './selector-almacen';
+
+interface LineaEnCaptura {
+  readonly conceptoId: string;
+  readonly cantidad: number;
+  readonly texto: string;
+}
+
+/**
+ * Solicitud de un traspaso entre almacenes de la sucursal (IT-030; SPEC-INV-002 §5.1, FR-INV-013). Nace `solicitado` y no
+ * mueve nada: autorizar tampoco reserva (DEC-122, punto 7); la disponibilidad se valida al enviar. Origen y destino son
+ * distintos y un producto aparece una sola vez. El traspaso entre sucursales no existe en E1. Con menos de dos almacenes
+ * activos no hay a dónde traspasar y la pantalla lo dice (DEC-127, punto 3).
+ */
+@Component({
+  selector: 'app-traspaso-formulario',
+  imports: [Aviso, Boton, Campo, SelectorAlmacen, SelectorConcepto],
+  template: `
+    <form class="formulario" novalidate (submit)="solicitar($event)">
+      @if (pocosAlmacenes()) {
+        <ui-aviso tono="advertencia" data-pocos-almacenes>
+          Para traspasar se necesitan al menos dos almacenes activos en la sucursal.
+        </ui-aviso>
+      }
+      @if (!puedeBuscarConceptos()) {
+        <ui-aviso tono="advertencia" data-sin-catalogo>
+          Para elegir productos necesitas el permiso de consultar el catálogo.
+        </ui-aviso>
+      }
+      @if (error(); as e) {
+        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+      }
+      <app-selector-almacen
+        etiqueta="Almacén de origen"
+        [error]="errorOrigen()"
+        [(valor)]="origen"
+      />
+      <app-selector-almacen
+        etiqueta="Almacén de destino"
+        [excepto]="origen()"
+        [error]="errorDestino()"
+        [(valor)]="destino"
+      />
+      <ui-campo etiqueta="Motivo (opcional)" [(valor)]="motivo" />
+
+      <section class="seccion" aria-labelledby="titulo-lineas-traspaso">
+        <h3 id="titulo-lineas-traspaso">Productos</h3>
+        @if (puedeBuscarConceptos()) {
+          <app-selector-concepto etiqueta="Producto" [(valor)]="concepto" />
+        }
+        <ui-campo etiqueta="Cantidad" [(valor)]="cantidadTexto" [error]="errorLinea()" />
+        <button uiBoton type="button" data-agregar-linea (click)="agregarLinea()">
+          Agregar producto
+        </button>
+        @if (lineas().length) {
+          <table class="tabla-simple" aria-label="Productos del traspaso" data-lineas>
+            <thead>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="cifra">Cantidad</th>
+                <th scope="col">Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (l of lineas(); track l.conceptoId) {
+                <tr data-linea>
+                  <td>{{ l.texto }}</td>
+                  <td class="cifra">{{ cant(l.cantidad) }}</td>
+                  <td>
+                    <button
+                      uiBoton
+                      type="button"
+                      variante="fantasma"
+                      [attr.aria-label]="'Quitar ' + l.texto"
+                      (click)="quitar(l.conceptoId)"
+                    >
+                      Quitar
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (errorLineas()) {
+          <p class="ayuda" role="alert" data-error-lineas>{{ errorLineas() }}</p>
+        }
+      </section>
+
+      <div class="acciones">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
+          Cancelar
+        </button>
+        <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">
+          Solicitar traspaso
+        </button>
+      </div>
+    </form>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TraspasoFormulario {
+  private readonly api = inject(InventariosServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly conceptos = inject(ConceptosDeInv);
+  private readonly almacenes = inject(AlmacenesDeInv);
+  private readonly notificaciones = inject(NotificacionServicio);
+  protected readonly ref = inject<RefSuperposicion<Traspaso | false>>(RefSuperposicion);
+  private readonly intento = new IntentoLogico();
+
+  protected readonly puedeBuscarConceptos = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_INV.consultarConceptos),
+  );
+  protected readonly pocosAlmacenes = computed(
+    () => this.almacenes.cargando() === false && this.almacenes.activos().length < 2,
+  );
+  protected readonly origen = signal<string | null>(null);
+  protected readonly destino = signal<string | null>(null);
+  protected readonly motivo = signal('');
+  protected readonly concepto = signal<string | null>(null);
+  protected readonly cantidadTexto = signal('');
+  protected readonly lineas = signal<readonly LineaEnCaptura[]>([]);
+  protected readonly errorOrigen = signal<string | null>(null);
+  protected readonly errorDestino = signal<string | null>(null);
+  protected readonly errorLinea = signal<string | null>(null);
+  protected readonly errorLineas = signal<string | null>(null);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly ocupado = signal(false);
+  protected cant = cantidad;
+
+  constructor() {
+    void this.almacenes.asegurar();
+  }
+
+  protected async agregarLinea(): Promise<void> {
+    this.errorLinea.set(null);
+    this.errorLineas.set(null);
+    const id = this.concepto();
+    const n = aCantidad(this.cantidadTexto());
+    if (!id) {
+      this.errorLineas.set('Elige el producto.');
+      return;
+    }
+    if (n === null || n <= 0) {
+      this.errorLinea.set('La cantidad debe ser mayor que cero.');
+      return;
+    }
+    if (this.lineas().some((l) => l.conceptoId === id)) {
+      this.errorLineas.set('Un producto aparece dos veces en el traspaso.');
+      return;
+    }
+    const texto = await this.conceptos.etiqueta(id);
+    this.lineas.update((l) => [...l, { conceptoId: id, cantidad: n, texto }]);
+    this.concepto.set(null);
+    this.cantidadTexto.set('');
+  }
+
+  protected quitar(id: string): void {
+    this.lineas.update((l) => l.filter((x) => x.conceptoId !== id));
+  }
+
+  protected async solicitar(evento: Event): Promise<void> {
+    evento.preventDefault();
+    if (this.ocupado()) return;
+    this.error.set(null);
+    const origen = this.origen();
+    const destino = this.destino();
+    this.errorOrigen.set(origen ? null : 'Elige el almacén de origen.');
+    this.errorDestino.set(
+      !destino
+        ? 'Elige el almacén de destino.'
+        : destino === origen
+          ? 'El origen y el destino deben ser distintos.'
+          : null,
+    );
+    this.errorLineas.set(this.lineas().length ? null : 'Agrega al menos un producto.');
+    if (!origen || !destino || this.errorDestino() || this.lineas().length === 0) return;
+    const motivo = this.motivo().trim();
+    const cuerpo = {
+      almacenOrigenId: origen,
+      almacenDestinoId: destino,
+      ...(motivo ? { motivo } : {}),
+      lineas: this.lineas().map((l) => ({ conceptoId: l.conceptoId, cantidad: l.cantidad })),
+    };
+    this.ocupado.set(true);
+    const r = await this.intento.ejecutar(cuerpo, (k) => this.api.solicitarTraspaso(cuerpo, k));
+    this.ocupado.set(false);
+    if (!r.ok) {
+      this.error.set(r.error);
+      return;
+    }
+    this.notificaciones.mostrar(`Traspaso ${r.valor.folio} solicitado`);
+    this.ref.cerrar(r.valor);
+  }
+}

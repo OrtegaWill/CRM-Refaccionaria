@@ -27,7 +27,7 @@ import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, cantidad, persona } from './comun-inv';
+import { aCantidad, cantidad, persona, textoDelCampo, vaciarCampo } from './comun-inv';
 import { ETIQUETA_DE_CONTEO, TONO_DE_CONTEO } from './conteos';
 import { PERMISOS_INV } from './permisos';
 
@@ -471,7 +471,7 @@ export class ConteoDetalle {
   }
 
   private async resolverCodigo(): Promise<void> {
-    const t = this.codigo().trim();
+    const t = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
     this.aviso.set(null);
     if (!t) {
       this.errorCodigo.set('Escanea o escribe un código.');
@@ -542,6 +542,7 @@ export class ConteoDetalle {
       { conceptoId: s.conceptoId, codigo: s.codigo, nombre: s.nombre, cantidad: n },
     ]);
     this.seleccion.set(null);
+    vaciarCampo(this.campoCodigo());
     this.codigo.set('');
     this.cantidadTexto.set('');
     this.enfocar(this.campoCodigo());

@@ -104,3 +104,21 @@ export const TIPOS_PARA_FILTRAR: readonly string[] = [
   'salida_ajuste',
   'ajuste_conteo',
 ];
+
+/**
+ * Lo que hay escrito en el campo de un `ui-campo`, leído del elemento. Un lector de código de barras escribe en el
+ * elemento y pulsa Enter: leerlo de ahí no depende de que el valor del modelo ya se haya sincronizado.
+ */
+export function textoDelCampo(
+  campo: { nativeElement: unknown } | undefined,
+  respaldo: string,
+): string {
+  const entrada = (campo?.nativeElement as HTMLElement | undefined)?.querySelector('input');
+  return entrada ? entrada.value : respaldo;
+}
+
+/** Vacía el campo (el elemento y su modelo) para la siguiente lectura. */
+export function vaciarCampo(campo: { nativeElement: unknown } | undefined): void {
+  const entrada = (campo?.nativeElement as HTMLElement | undefined)?.querySelector('input');
+  if (entrada) entrada.value = '';
+}

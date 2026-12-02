@@ -1,0 +1,372 @@
+import { TestBed } from '@angular/core/testing';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import { CONCEPTO_A, INV, elegirOpcion, responderAlmacenes } from '../../pruebas/inv';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { Traspasos } from './traspasos';
+
+const URL = `${INV}/traspasos?pagina=1&tamano=50`;
+const L1 = {
+  id: 'tl-1',
+  conceptoId: 'c-1',
+  codigo: 'COD-001',
+  nombre: 'Concepto de prueba uno',
+  cantidadSolicitada: 5,
+  cantidadEnviada: 0,
+  cantidadRecibida: 0,
+  cantidadDanada: 0,
+  diferencia: 0,
+};
+const L2 = {
+  ...L1,
+  id: 'tl-2',
+  conceptoId: 'c-2',
+  codigo: 'COD-002',
+  nombre: 'Concepto de prueba dos',
+  cantidadSolicitada: 3,
+};
+const TRASPASO = {
+  id: 'tp-1',
+  folio: 'TP-0001',
+  almacenOrigenId: 'al-1',
+  almacenDestinoId: 'al-2',
+  estado: 'solicitado',
+  motivo: 'Motivo de prueba',
+  solicitadoPor: { id: 'u-1', nombre: 'Usuaria de prueba' },
+  autorizadoPor: null,
+  enviadoPor: null,
+  enviadoEn: null,
+  cerradoEn: null,
+  ajusteId: null,
+  lineas: [L1, L2],
+  version: 2,
+};
+const enviado = {
+  ...TRASPASO,
+  estado: 'enviado',
+  version: 4,
+  enviadoEn: '2026-12-01T10:00:00-06:00',
+  lineas: [
+    { ...L1, cantidadEnviada: 5 },
+    { ...L2, cantidadEnviada: 3 },
+  ],
+};
+const dialogo = () => document.querySelector('[role="alertdialog"]') as HTMLElement;
+const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
+const TODOS = [
+  'inv.traspaso.solicitar',
+  'inv.traspaso.autorizar',
+  'inv.traspaso.recibir',
+  'inv.existencia.consultar',
+  'cat.producto.consultar',
+];
+
+async function montar(p = TODOS, filas: object[] = [TRASPASO]) {
+  const ctl = configurar();
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(Traspasos);
+  f.detectChanges();
+  responderAlmacenes(ctl);
+  if (p.some((x) => x.startsWith('inv.traspaso'))) ctl.expectOne(URL).flush(pagina(filas));
+  await asentar(f);
+  const esperar = () => asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement, esperar };
+}
+
+async function abrirDetalle(m: Awaited<ReturnType<typeof montar>>, t: object = TRASPASO) {
+  boton(m.el, 'Ver traspaso TP-0001')?.click();
+  await m.esperar();
+  m.ctl.expectOne(`${INV}/traspasos/tp-1`).flush(t);
+  await m.esperar();
+}
+
+describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  it('lista folio, origen → destino y estado', async () => {
+    const m = await montar();
+    const t = m.el.textContent ?? '';
+    expect(t).toContain('TP-0001');
+    expect(t).toContain('AL1 · Almacén de prueba uno → AL2 · Almacén de prueba dos');
+    expect(t).toContain('Solicitado');
+  });
+
+  it('solicitar: valida origen, destino y productos; no se envía incompleto', async () => {
+    const m = await montar();
+    boton(m.el, 'Solicitar traspaso')?.click();
+    await m.esperar();
+    (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await m.esperar();
+    const t = panel().textContent ?? '';
+    expect(t).toContain('Elige el almacén de origen');
+    expect(t).toContain('Elige el almacén de destino');
+    expect(t).toContain('Agrega al menos un producto');
+    m.ctl.expectNone(`${INV}/traspasos`);
+  });
+
+  it('solicitar: cuerpo exacto con Idempotency-Key; el destino no ofrece el origen', async () => {
+    const m = await montar();
+    boton(m.el, 'Solicitar traspaso')?.click();
+    await m.esperar();
+    await elegirOpcion(m.esperar, panel(), 'Almacén de origen', 'AL1');
+    (
+      panel().querySelectorAll('ui-selector')[1].querySelector('[role="combobox"]') as HTMLElement
+    ).click();
+    await m.esperar();
+    const opciones = Array.from(capa().querySelectorAll('[role="option"]')).map((o) =>
+      o.textContent?.trim(),
+    );
+    expect(opciones.some((o) => o?.startsWith('AL1'))).toBe(false);
+    (capa().querySelector('[role="option"]') as HTMLElement).click();
+    await m.esperar();
+    escribir(panel().querySelector('app-selector-concepto ui-busqueda input'), 'COD');
+    await new Promise((r) => setTimeout(r, 400));
+    await m.esperar();
+    m.ctl
+      .expectOne(`${API}/cat/conceptos?pagina=1&tamano=20&q=COD`)
+      .flush(pagina([CONCEPTO_A], 20));
+    await m.esperar();
+    await elegirOpcion(
+      m.esperar,
+      panel().querySelector('app-selector-concepto') as HTMLElement,
+      'Producto',
+      'COD-001',
+    );
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '5');
+    boton(panel(), 'Agregar producto')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
+    await m.esperar();
+    (panel().querySelector('button[type="submit"]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos`);
+    expect(q.request.body).toEqual({
+      almacenOrigenId: 'al-1',
+      almacenDestinoId: 'al-2',
+      lineas: [{ conceptoId: 'c-1', cantidad: 5 }],
+    });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('con un solo almacén activo dice que no hay a dónde traspasar', async () => {
+    const ctl = configurar();
+    await conSesion(ctl, permisos(...TODOS));
+    const f = TestBed.createComponent(Traspasos);
+    f.detectChanges();
+    responderAlmacenes(ctl, [
+      { id: 'al-1', clave: 'AL1', nombre: 'Único', tipo: 'vendible', activo: true, version: 1 },
+    ]);
+    ctl.expectOne(URL).flush(pagina([]));
+    await asentar(f);
+    boton(f.nativeElement, 'Solicitar traspaso')?.click();
+    await asentar(f);
+    expect(panel().querySelector('[data-pocos-almacenes]')).not.toBeNull();
+  });
+
+  it('autorizar no mueve nada: manda solo la version; rechazar pide motivo', async () => {
+    const m = await montar();
+    await abrirDetalle(m);
+    (panel().querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos/tp-1/autorizar`);
+    expect(q.request.body).toEqual({ version: 2 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({ ...TRASPASO, estado: 'autorizado', version: 3 });
+    await m.esperar();
+    expect(panel().textContent).toContain('Autorizado');
+  });
+
+  it('rechazar: motivo obligatorio y cuerpo exacto', async () => {
+    const m = await montar();
+    await abrirDetalle(m);
+    (panel().querySelector('[data-rechazar]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(campoPorEtiqueta(capa(), 'Motivo'), 'no hay necesidad');
+    await m.esperar();
+    boton(capa(), 'Rechazar traspaso')?.click();
+    await m.esperar();
+    expect(m.ctl.expectOne(`${INV}/traspasos/tp-1/rechazar`).request.body).toEqual({
+      motivo: 'no hay necesidad',
+      version: 2,
+    });
+  });
+
+  it('enviar lo solicitado no manda líneas; enviar menos manda solo esas; más de lo solicitado no se envía', async () => {
+    const aut = { ...TRASPASO, estado: 'autorizado', version: 3 };
+    const m = await montar();
+    await abrirDetalle(m, aut);
+    (panel().querySelector('[data-enviar]') as HTMLButtonElement).click();
+    await m.esperar();
+    (panel().querySelector('[data-confirmar-envio]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos/tp-1/enviar`);
+    expect(q.request.body).toEqual({ version: 3 });
+    q.flush(
+      { codigo: 'inv.traspaso.cantidad_mayor_disponible', detalle: { disponible: 1 } },
+      { status: 422, statusText: 'x' },
+    );
+    await m.esperar();
+    expect(panel().querySelector('[data-error]')?.textContent).toContain('mayor que el disponible');
+
+    const campos = panel().querySelectorAll('[data-enviar-linea]');
+    escribir(campos[0], '2');
+    escribir(campos[1], '9');
+    (panel().querySelector('[data-confirmar-envio]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectNone(`${INV}/traspasos/tp-1/enviar`);
+    expect(panel().querySelector('[data-error-modo]')?.textContent).toContain(
+      'mayor que la solicitada',
+    );
+    escribir(campos[1], '0');
+    (panel().querySelector('[data-confirmar-envio]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(m.ctl.expectOne(`${INV}/traspasos/tp-1/enviar`).request.body).toEqual({
+      lineas: [{ lineaId: 'tl-1', cantidad: 2 }],
+      version: 3,
+    });
+  });
+
+  it('recibir con lector: cada código suma una pieza; solo viajan las líneas tocadas, de forma incremental', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    for (let i = 0; i < 2; i++) {
+      escribir(campoPorEtiqueta(panel(), 'Código de barras'), 'cod-001');
+      (panel().querySelector('[data-lectura]') as HTMLFormElement).dispatchEvent(
+        new Event('submit'),
+      );
+      await m.esperar();
+    }
+    expect(panel().querySelector('[data-aviso-lectura]')?.textContent).toContain('2 recibidas');
+    escribir(panel().querySelectorAll('[data-danada-linea]')[0], '1');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`);
+    expect(q.request.body).toEqual({
+      lineas: [{ lineaId: 'tl-1', cantidadRecibida: 2, cantidadDanada: 1 }],
+      version: 4,
+    });
+    expect(JSON.stringify(q.request.body)).not.toContain('tl-2');
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('recibir: un código ajeno se dice; más de lo que falta no se envía; sin nada capturado tampoco', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(panel().querySelector('[data-error-modo]')?.textContent).toContain('al menos una pieza');
+    escribir(campoPorEtiqueta(panel(), 'Código de barras'), 'ZZZ');
+    (panel().querySelector('[data-lectura]') as HTMLFormElement).dispatchEvent(new Event('submit'));
+    await m.esperar();
+    m.ctl.expectOne(`${API}/cat/conceptos?pagina=1&tamano=5&codigo=ZZZ`).flush(pagina([], 5));
+    await m.esperar();
+    expect(panel().textContent).toContain('Ese código no está en este traspaso');
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '4');
+    escribir(panel().querySelectorAll('[data-danada-linea]')[0], '2');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(panel().querySelector('[data-error-modo]')?.textContent).toContain('no puede exceder');
+    m.ctl.expectNone(`${INV}/traspasos/tp-1/recibir`);
+  });
+
+  it('cerrar con diferencia exige motivo y avisa del ajuste; sin diferencia cierra sin motivo', async () => {
+    const parcial = {
+      ...enviado,
+      estado: 'recibidoParcial',
+      version: 6,
+      lineas: [
+        { ...L1, cantidadEnviada: 5, cantidadRecibida: 3, cantidadDanada: 1, diferencia: 1 },
+        { ...L2, cantidadEnviada: 3, cantidadRecibida: 3, diferencia: 0 },
+      ],
+    };
+    const m = await montar();
+    await abrirDetalle(m, parcial);
+    (panel().querySelector('[data-cerrar]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(boton(dialogo(), 'Cerrar traspaso')?.disabled).toBe(true);
+    escribir(campoPorEtiqueta(capa(), 'Motivo'), 'faltó una pieza');
+    await m.esperar();
+    boton(dialogo(), 'Cerrar traspaso')?.click();
+    await m.esperar();
+    const q = m.ctl.expectOne(`${INV}/traspasos/tp-1/cerrar`);
+    expect(q.request.body).toEqual({ motivo: 'faltó una pieza', version: 6 });
+    q.flush({ ...parcial, estado: 'cerrado', ajusteId: 'aj-9', version: 7 });
+    await m.esperar();
+    expect(panel().querySelector('[data-ajuste]')?.textContent).toContain('ajuste por autorizar');
+
+    limpiar();
+    TestBed.resetTestingModule();
+    const n = await montar();
+    await abrirDetalle(n, {
+      ...enviado,
+      estado: 'recibido',
+      version: 8,
+      lineas: [{ ...L1, cantidadEnviada: 5, cantidadRecibida: 5 }],
+    });
+    (panel().querySelector('[data-cerrar]') as HTMLButtonElement).click();
+    await n.esperar();
+    boton(dialogo(), 'Cerrar traspaso')?.click();
+    await n.esperar();
+    expect(n.ctl.expectOne(`${INV}/traspasos/tp-1/cerrar`).request.body).toEqual({ version: 8 });
+  });
+
+  it('una acción fuera de estado se dice con su texto', async () => {
+    const m = await montar();
+    await abrirDetalle(m);
+    (panel().querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${INV}/traspasos/tp-1/autorizar`)
+      .flush({ codigo: 'inv.traspaso.transicion_invalida' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'no es válida en el estado actual',
+    );
+  });
+
+  it('quien solo recibe no autoriza ni solicita; quien solo solicita no recibe; sin permisos no se pide nada', async () => {
+    const a = await montar(['inv.traspaso.recibir'], [TRASPASO]);
+    expect(a.el.querySelector('[data-nuevo]')).toBeNull();
+    await abrirDetalle(a);
+    expect(panel().querySelector('[data-autorizar]')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const b = await montar(['inv.traspaso.solicitar'], [TRASPASO]);
+    await abrirDetalle(b, enviado);
+    expect(panel().querySelector('[data-recibir]')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const c = await montar(['inv.existencia.consultar']);
+    expect(c.el.textContent).toContain('No tienes permiso');
+    c.ctl.expectNone((r) => r.url.startsWith(`${INV}/traspasos`));
+  });
+
+  it('axe: lista, formulario y detalle en recepción', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
