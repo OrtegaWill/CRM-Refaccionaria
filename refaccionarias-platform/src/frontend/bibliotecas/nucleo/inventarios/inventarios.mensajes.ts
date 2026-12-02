@@ -21,6 +21,10 @@ export const MENSAJES_INV: Readonly<Record<string, string>> = {
   'inv.apertura.archivo_no_valido': 'El archivo no es válido. Usa la plantilla.',
   'inv.apertura.concepto_con_movimientos':
     'Una existencia inicial solo entra a un producto sin movimientos en ese almacén.',
+  'inv.apertura.simulacion_requerida':
+    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+  'inv.apertura.simulacion_obsoleta':
+    'El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
   'inv.reserva.motivo_requerido': 'Escribe el motivo.',
   'inv.reserva.transicion_invalida': 'La reserva ya fue consumida o liberada.',
   'inv.reserva.no_existe': 'La reserva no existe.',

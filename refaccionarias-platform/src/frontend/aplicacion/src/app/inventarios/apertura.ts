@@ -12,10 +12,9 @@ import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
 /**
- * Las columnas de la plantilla de existencia inicial (DEC-127, punto 4: plantilla propia, con cantidad y costo). El
- * formato exacto, el tamaño máximo y el número de filas son valor del negocio pendiente (duda N6): esta pantalla no los
- * inventa; lo que no cumple lo dice el servidor por fila. Los nombres siguen los campos de las líneas del contrato
- * (`codigo`, `cantidad`, `costoUnitario`), en la escritura de la plantilla de CAT.
+ * Las columnas de la plantilla de existencia inicial (DEC-127, punto 4; DEC-129, punto 5). La plantilla la da el servidor
+ * (`GET /inv/aperturas/plantilla`); aquí solo se explican. Acepta UTF-8 y Windows-1252, con 5,000 filas por archivo como
+ * máximo; lo que no cumple lo dice el servidor por fila.
  */
 export const COLUMNAS_DE_APERTURA: readonly { nombre: string; descripcion: string }[] = [
   { nombre: 'codigo', descripcion: 'Código interno del producto, tal como está en el catálogo.' },
@@ -64,12 +63,19 @@ export const COLUMNAS_DE_APERTURA: readonly { nombre: string; descripcion: strin
         }
         <section class="seccion" aria-labelledby="titulo-plantilla-apertura">
           <h3 id="titulo-plantilla-apertura">Plantilla</h3>
-          <button uiBoton type="button" data-plantilla (click)="descargarPlantilla()">
+          <button
+            uiBoton
+            type="button"
+            data-plantilla
+            [disabled]="ocupado()"
+            (click)="descargarPlantilla()"
+          >
             Descargar plantilla
           </button>
           <p class="texto" data-como-guardar>
-            Solo se acepta un archivo <strong>.csv</strong>. En Excel: Archivo, Guardar como, «CSV
-            UTF-8 (delimitado por comas)». No lo guardes como libro de Excel (.xlsx).
+            Solo se acepta un archivo <strong>.csv</strong> (UTF-8 o Windows-1252, hasta 5,000
+            filas). En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)». No lo
+            guardes como libro de Excel (.xlsx).
           </p>
           <table class="tabla-simple" aria-label="Columnas de la plantilla" data-columnas>
             <thead>
@@ -207,10 +213,16 @@ export class Apertura {
   protected readonly resultado = signal<DatosDeApertura | null>(null);
   /** El archivo y el almacén que se simularon sin errores. */
   private readonly simulado = signal<string | null>(null);
-  private huellaServidor: string | null = null;
+  /** La huella de la simulación: aplicar la exige (DEC-129, punto 5). */
+  private readonly huellaServidor = signal<string | null>(null);
   protected readonly puedeAplicar = computed(() => {
     const a = this.archivo();
-    return !!a && !!this.almacen() && this.simulado() === Apertura.huella(a, this.almacen());
+    return (
+      !!a &&
+      !!this.almacen() &&
+      this.huellaServidor() !== null &&
+      this.simulado() === Apertura.huella(a, this.almacen())
+    );
   });
   protected persona = persona;
   protected fecha = mostrarFecha;
@@ -230,14 +242,15 @@ export class Apertura {
       : [];
   }
 
-  /** La plantilla solo lleva los encabezados; se arma aquí porque el contrato no tiene ruta para pedirla. */
-  protected descargarPlantilla(): void {
-    const encabezado = COLUMNAS_DE_APERTURA.map((c) => c.nombre).join(',');
-    guardarArchivo(
-      new Blob(['﻿', `${encabezado}\n`], { type: 'text/csv;charset=utf-8' }),
-      'plantilla-existencia-inicial.csv',
-      this.documento,
-    );
+  /** La plantilla es del servidor: CSV con BOM y solo los encabezados (DEC-129, punto 5). */
+  protected async descargarPlantilla(): Promise<void> {
+    this.error.set(null);
+    const r = await this.api.descargarPlantillaDeApertura();
+    if (!r.ok) {
+      this.error.set(r.error);
+      return;
+    }
+    guardarArchivo(r.valor, 'plantilla-existencia-inicial.csv', this.documento);
   }
 
   protected elegir(archivos: FileList | null): void {
@@ -256,7 +269,7 @@ export class Apertura {
     this.resultado.set(null);
     this.error.set(null);
     this.simulado.set(null);
-    this.huellaServidor = null;
+    this.huellaServidor.set(null);
   }
 
   protected async enviar(simular: boolean): Promise<void> {
@@ -277,21 +290,28 @@ export class Apertura {
         almacen,
         simular,
         k,
-        simular ? undefined : (this.huellaServidor ?? undefined),
+        simular ? undefined : (this.huellaServidor() ?? undefined),
       ),
     );
     this.ocupado.set(false);
     if (!r.ok) {
       this.error.set(r.error);
+      // Sin huella o con datos distintos a los simulados: hay que simular otra vez.
+      if (/simulacion_(requerida|obsoleta)$/.test(r.error.codigo ?? '')) {
+        this.simulado.set(null);
+        this.huellaServidor.set(null);
+      }
       return;
     }
     this.resultado.set(r.valor);
     if (simular) {
-      this.huellaServidor = r.valor.huella ?? null;
-      this.simulado.set(r.valor.filasConError === 0 ? Apertura.huella(a, almacen) : null);
+      this.huellaServidor.set(r.valor.huella ?? null);
+      this.simulado.set(
+        r.valor.filasConError === 0 && r.valor.huella ? Apertura.huella(a, almacen) : null,
+      );
     } else {
       this.simulado.set(null);
-      this.huellaServidor = null;
+      this.huellaServidor.set(null);
       this.notificaciones.mostrar('Existencia inicial aplicada');
     }
   }

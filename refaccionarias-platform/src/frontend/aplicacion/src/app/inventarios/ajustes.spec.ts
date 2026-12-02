@@ -15,6 +15,9 @@ import {
 import {
   CONCEPTO_A,
   INV,
+  atender428,
+  configurarInv,
+  solicitud428,
   MOTIVO_A,
   elegirOpcion,
   responderAlmacenes,
@@ -56,8 +59,12 @@ const AJUSTE = {
 const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
 const SOLICITA = ['inv.ajuste.solicitar', 'inv.existencia.consultar', 'cat.producto.consultar'];
 
-async function montar(p = [...SOLICITA, 'inv.ajuste.autorizar'], filas: object[] = [AJUSTE]) {
-  const ctl = configurar();
+async function montar(
+  p = [...SOLICITA, 'inv.ajuste.autorizar'],
+  filas: object[] = [AJUSTE],
+  con428 = false,
+) {
+  const ctl = configurarInv(con428);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(Ajustes);
   f.detectChanges();
@@ -216,6 +223,30 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     expect(panel().querySelector('[data-error]')?.textContent).toContain(
       'Quien solicitó el ajuste no puede autorizarlo',
     );
+  });
+
+  it('428 por límite de autorización: abre la autorización en la misma terminal y reenvía con autorizacionId y la MISMA clave', async () => {
+    const m = await montar(undefined, [AJUSTE], true);
+    boton(m.el, 'Ver ajuste AJ-0001')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/ajustes/aj-1`).flush(AJUSTE);
+    responderMotivos(m.ctl);
+    await m.esperar();
+    (panel().querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await m.esperar();
+    boton(capa(), 'Autorizar ajuste')?.click();
+    await m.esperar();
+    const r = await atender428(
+      m.ctl,
+      `${INV}/ajustes/aj-1/autorizar`,
+      solicitud428('inv.ajuste.autorizar', 2),
+    );
+    expect(r.reenvio.request.body).toEqual({ version: 5, autorizacionId: 'sol-1' });
+    expect(r.reenvio.request.headers.get('Idempotency-Key')).toBe(r.clave);
+    r.reenvio.flush({ ...AJUSTE, estado: 'autorizado', version: 6 });
+    await m.esperar();
+    expect(panel()).toBeNull();
+    m.ctl.expectOne(URL).flush(pagina([AJUSTE]));
   });
 
   it('detalle con permiso de costo muestra el costo unitario; rechazar pide motivo', async () => {

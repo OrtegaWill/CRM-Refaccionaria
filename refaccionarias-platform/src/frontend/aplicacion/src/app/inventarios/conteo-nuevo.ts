@@ -116,8 +116,8 @@ export class ConteoNuevo {
       .map((u) => ({ valor: u.id, etiqueta: `${u.clave} · ${u.nombre}` })),
   ]);
   protected readonly conteoEnCurso = computed<string | null>(() => {
-    const d = this.error()?.cuerpo?.['detalle'] as { id?: unknown } | undefined;
-    return typeof d?.id === 'string' ? d.id : null;
+    const id = this.error()?.cuerpo?.['conteoId'];
+    return typeof id === 'string' ? id : null;
   });
 
   constructor() {

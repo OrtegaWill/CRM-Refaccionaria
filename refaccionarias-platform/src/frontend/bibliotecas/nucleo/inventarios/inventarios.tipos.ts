@@ -5,6 +5,12 @@
  * `cat.costo.consultar`: no vienen en `null`, y por eso aquí son opcionales. Los costos llevan 4 decimales.
  */
 
+/** Las personas viajan siempre como `{ id, nombre }` (DEC-129, punto 3). */
+export interface Persona {
+  readonly id: string;
+  readonly nombre: string;
+}
+
 // ---- almacenes y ubicaciones ----
 
 export type TipoDeAlmacen = 'vendible' | 'noVendible';
@@ -109,7 +115,7 @@ export interface Movimiento {
   readonly origen: OrigenDeMovimiento;
   readonly compensaAId: string | null;
   readonly compensadoPorId: string | null;
-  readonly usuario: { readonly id: string; readonly nombre: string };
+  readonly usuario: Persona;
   readonly autorizacionId: string | null;
 }
 
@@ -154,9 +160,9 @@ export interface Apertura {
   readonly filasConError: number;
   readonly movimientosCreados: number;
   readonly errores: readonly ErrorDeFilaDeApertura[];
-  readonly creadoPor: { readonly id: string; readonly nombre: string } | string;
+  readonly creadoPor: Persona;
   readonly creadoEn: string;
-  /** Si el servidor la da al simular, aplicar la devuelve (misma regla que CAT). */
+  /** La da la simulación; aplicar la devuelve y es obligatoria (DEC-129, punto 5). */
   readonly huella?: string;
 }
 
@@ -167,9 +173,9 @@ export type EstadoDeReserva = 'activa' | 'consumida' | 'liberada';
 export interface Reserva {
   readonly id: string;
   readonly conceptoId: string;
-  /** El contrato no los lista; si el servidor los manda, la pantalla los muestra (ver «Contrato por confirmar»). */
-  readonly codigo?: string;
-  readonly nombre?: string;
+  /** Viajan en la misma consulta (DEC-129, punto 2). */
+  readonly codigo: string;
+  readonly nombre: string;
   readonly almacenId: string;
   readonly cantidad: number;
   readonly cantidadConsumida: number;
@@ -178,7 +184,7 @@ export interface Reserva {
   readonly estado: EstadoDeReserva;
   readonly origen: OrigenDeMovimiento;
   readonly liberadaMotivo: string | null;
-  readonly creadaPor: { readonly id: string; readonly nombre: string };
+  readonly creadaPor: Persona;
   readonly creadaEn: string;
   readonly version: number;
 }
@@ -199,8 +205,8 @@ export type EstadoDeNegativo = 'pendiente' | 'regularizado';
 export interface Negativo {
   readonly id: string;
   readonly conceptoId: string;
-  readonly codigo?: string;
-  readonly nombre?: string;
+  readonly codigo: string;
+  readonly nombre: string;
   readonly almacenId: string;
   readonly cantidad: number;
   readonly cantidadRegularizada: number;
@@ -283,16 +289,18 @@ export interface Conteo {
     readonly conceptoIds: readonly string[] | null;
   };
   readonly estado: EstadoDeConteo;
-  readonly abiertoPor: string | { readonly id: string; readonly nombre: string };
+  readonly abiertoPor: Persona;
   readonly abiertoEn: string;
-  readonly cerradoPor: string | { readonly id: string; readonly nombre: string } | null;
+  readonly cerradoPor: Persona | null;
   readonly cerradoEn: string | null;
-  readonly autorizadoPor: string | { readonly id: string; readonly nombre: string } | null;
+  readonly autorizadoPor: Persona | null;
   readonly autorizadoEn: string | null;
   readonly ajusteId: string | null;
   readonly lineas?: readonly LineaDeConteo[];
-  /** Total de líneas, para paginarlas (las líneas se paginan con `pagina` y `tamano`). */
-  readonly totalLineas?: number;
+  /** Las líneas se paginan (DEC-129, punto 4). */
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly totalLineas: number;
   /** Solo en la respuesta de autorizar. */
   readonly ajuste?: { readonly id: string; readonly folio: string };
   readonly version: number;
@@ -335,7 +343,7 @@ export interface LineaDeAjuste {
   readonly id: string;
   readonly conceptoId: string;
   readonly codigo: string;
-  readonly nombre?: string;
+  readonly nombre: string;
   readonly sentido: 1 | -1;
   readonly cantidad: number;
   readonly costoUnitario?: number;
@@ -352,9 +360,9 @@ export interface Ajuste {
   readonly estado: EstadoDeAjuste;
   readonly conteoId: string | null;
   readonly traspasoId: string | null;
-  readonly solicitadoPor: string | { readonly id: string; readonly nombre: string };
+  readonly solicitadoPor: Persona;
   readonly solicitadoEn: string;
-  readonly autorizadoPor: string | { readonly id: string; readonly nombre: string } | null;
+  readonly autorizadoPor: Persona | null;
   readonly autorizadoEn: string | null;
   readonly autoautorizada: boolean;
   readonly lineas: readonly LineaDeAjuste[];
@@ -418,9 +426,9 @@ export interface Traspaso {
   readonly almacenDestinoId: string;
   readonly estado: EstadoDeTraspaso;
   readonly motivo: string | null;
-  readonly solicitadoPor: string | { readonly id: string; readonly nombre: string };
-  readonly autorizadoPor: string | { readonly id: string; readonly nombre: string } | null;
-  readonly enviadoPor: string | { readonly id: string; readonly nombre: string } | null;
+  readonly solicitadoPor: Persona;
+  readonly autorizadoPor: Persona | null;
+  readonly enviadoPor: Persona | null;
   readonly enviadoEn: string | null;
   readonly cerradoEn: string | null;
   readonly ajusteId: string | null;
@@ -470,9 +478,8 @@ export interface ProductoAlmacen {
   readonly puntoReorden: number | null;
   readonly ubicacionId: string | null;
   readonly version?: number;
-  /** Los elementos de la lista pueden traer el concepto para mostrarlo. */
-  readonly codigo?: string;
-  readonly nombre?: string;
+  readonly codigo: string;
+  readonly nombre: string;
 }
 
 export interface ConsultaDeProductosAlmacen {

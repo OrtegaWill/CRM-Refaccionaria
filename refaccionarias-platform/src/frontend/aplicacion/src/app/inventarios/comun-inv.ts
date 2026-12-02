@@ -25,10 +25,9 @@ export const importe = (n: number | null | undefined, moneda = 'MXN'): string =>
       ? IMPORTE.format(n)
       : `${new Intl.NumberFormat('es-MX', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(n)} ${moneda}`;
 
-/** El nombre de una persona que el servidor manda como texto o como `{ id, nombre }`. */
-export function persona(u: string | { readonly nombre: string } | null | undefined): string {
-  if (u === null || u === undefined) return '';
-  return typeof u === 'string' ? u : u.nombre;
+/** El nombre de una persona, que el servidor manda siempre como `{ id, nombre }` (DEC-129). */
+export function persona(u: { readonly nombre: string } | null | undefined): string {
+  return u?.nombre ?? '';
 }
 
 /** `codigo · nombre` si el servidor los manda; si no, el identificador del concepto: no se inventa ningún nombre. */

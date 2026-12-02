@@ -11,7 +11,17 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { INV, MOTIVO_A, SALDO_A, responderAlmacenes, responderMotivos } from '../../pruebas/inv';
+import {
+  INV,
+  MOTIVO_A,
+  SALDO_A,
+  atender428,
+  configurarInv,
+  elegirOpcion,
+  responderAlmacenes,
+  responderMotivos,
+  solicitud428,
+} from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { Existencias } from './existencias';
 
@@ -35,8 +45,9 @@ const MOV = {
 async function montar(
   p = ['inv.existencia.consultar', 'inv.movimiento.registrar', 'cat.costo.consultar'],
   filas: object[] = [SALDO_A],
+  con428 = false,
 ) {
-  const ctl = configurar();
+  const ctl = configurarInv(con428);
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(Existencias);
   f.detectChanges();
@@ -184,7 +195,7 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
       motivoId: MOTIVO_A.id,
     });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
-    q.flush({ codigo: 'BR-INV-006', detalle: { disponible: 7 } }, { status: 422, statusText: 'x' });
+    q.flush({ codigo: 'BR-INV-006', disponible: 7 }, { status: 422, statusText: 'x' });
     await asentar(m.f);
     // Con el negativo apagado no se ofrece autorización (AC-INV-06): solo el error y el disponible.
     expect(panel().querySelector('[data-error]')?.textContent).toContain(
@@ -217,6 +228,74 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     await asentar(m.f);
     const q2 = m.ctl.expectOne(`${INV}/movimientos`);
     expect(q2.request.headers.get('Idempotency-Key')).toBe(k1);
+  });
+
+  it('DEC-129 punto 9: una entrada de ajuste lleva su costo unitario; sin cat.costo.consultar no se ofrece', async () => {
+    const m = await montar();
+    boton(m.el, 'Registrar movimiento de Concepto de prueba uno')?.click();
+    await asentar(m.f);
+    responderMotivos(m.ctl);
+    await asentar(m.f);
+    const esperar = () => asentar(m.f);
+    await elegirOpcion(esperar, panel(), 'Tipo de movimiento', 'Ajuste de entrada');
+    await elegirOpcion(esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '3');
+    boton(panel(), 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Escribe el costo unitario');
+    m.ctl.expectNone(`${INV}/movimientos`);
+    escribir(campoPorEtiqueta(panel(), 'Costo unitario'), '4.5');
+    boton(panel(), 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/movimientos`).request.body).toEqual({
+      tipo: 'entrada_ajuste',
+      conceptoId: 'c-1',
+      almacenId: 'al-1',
+      cantidad: 3,
+      costoUnitario: 4.5,
+      motivoId: MOTIVO_A.id,
+    });
+    limpiar();
+    TestBed.resetTestingModule();
+    const s = await montar(['inv.existencia.consultar', 'inv.movimiento.registrar']);
+    boton(s.el, 'Registrar movimiento de Concepto de prueba uno')?.click();
+    await asentar(s.f);
+    responderMotivos(s.ctl);
+    await asentar(s.f);
+    (
+      panel().querySelectorAll('ui-selector')[0].querySelector('[role="combobox"]') as HTMLElement
+    ).click();
+    await asentar(s.f);
+    const opciones = Array.from(capa().querySelectorAll('[role="option"]')).map((o) =>
+      o.textContent?.trim(),
+    );
+    expect(opciones).toEqual(['Ajuste de salida', 'Merma']);
+  });
+
+  it('DEC-129 punto 9 y CP-INV 428: una salida sin límite para autorizar abre la autorización y reenvía con autorizacionId y la MISMA clave', async () => {
+    const m = await montar(undefined, [SALDO_A], true);
+    boton(m.el, 'Registrar movimiento de Concepto de prueba uno')?.click();
+    await asentar(m.f);
+    responderMotivos(m.ctl);
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), panel(), 'Motivo', 'Motivo de prueba uno');
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+    boton(panel(), 'Registrar movimiento')?.click();
+    await asentar(m.f);
+    const r = await atender428(
+      m.ctl,
+      `${INV}/movimientos`,
+      solicitud428('inv.ajuste.autorizar', 2),
+    );
+    expect(r.reenvio.request.body).toEqual({
+      ...(r.cuerpoOriginal as object),
+      autorizacionId: 'sol-1',
+    });
+    expect(r.reenvio.request.headers.get('Idempotency-Key')).toBe(r.clave);
+    r.reenvio.flush({ id: 'mv-9' });
+    await asentar(m.f);
+    expect(panel()).toBeNull();
+    m.ctl.expectOne(URL).flush(pagina([SALDO_A]));
   });
 
   it('sin motivos configurados la pantalla lo dice y no deja registrar', async () => {

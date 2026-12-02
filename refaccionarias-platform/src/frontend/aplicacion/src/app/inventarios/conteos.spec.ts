@@ -85,7 +85,7 @@ describe('Conteos (IT-030; SPEC-INV-002 §5.1, FR-INV-008)', () => {
     expect(q.request.body).toEqual({ almacenId: 'al-1', tipo: 'completo' });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
     q.flush(
-      { codigo: 'inv.conteo.producto_en_otro_conteo', detalle: { id: 'ct-0' } },
+      { codigo: 'inv.conteo.producto_en_otro_conteo', conteoId: 'ct-0' },
       { status: 422, statusText: 'x' },
     );
     await asentar(m.f);

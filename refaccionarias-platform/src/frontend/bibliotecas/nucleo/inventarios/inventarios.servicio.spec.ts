@@ -120,6 +120,14 @@ describe('InventariosServicio: rutas y cuerpos de SPEC-INV-001 y SPEC-INV-002 §
     r.flush({});
   });
 
+  it('apertura: la plantilla es del servidor', () => {
+    void api.descargarPlantillaDeApertura();
+    const q = ctl.expectOne(`${BASE}/aperturas/plantilla`);
+    expect(q.request.method).toBe('GET');
+    expect(q.request.responseType).toBe('blob');
+    q.flush(new Blob(['codigo']));
+  });
+
   it('reservas: filtros, liberar con motivo y version; negativos y valuación con fecha', () => {
     void api.listarReservas({ pagina: 1, tamano: 50, estado: 'activa', vencidas: true });
     const r = ctl.expectOne((x) => x.url === `${BASE}/reservas`);
@@ -142,9 +150,10 @@ describe('InventariosServicio: rutas y cuerpos de SPEC-INV-001 y SPEC-INV-002 §
   it('conteos: abrir, capturar, cerrar, autorizar y cancelar con su cuerpo y version', () => {
     void api.abrirConteo({ almacenId: 'a1', tipo: 'ciclico', conceptoIds: ['c1'] }, K);
     escritura(`${BASE}/conteos`, 'POST', { almacenId: 'a1', tipo: 'ciclico', conceptoIds: ['c1'] });
-    void api.obtenerConteo('t1', { pagina: 2, tamano: 100 });
+    void api.obtenerConteo('t1', { pagina: 2, tamano: 100, q: 'abc' });
     const g = ctl.expectOne((x) => x.url === `${BASE}/conteos/t1`);
     expect(g.request.params.get('pagina')).toBe('2');
+    expect(g.request.params.get('q')).toBe('abc');
     g.flush({});
     void api.capturarConteo('t1', [{ conceptoId: 'c1', cantidad: 0 }], 2, K);
     escritura(`${BASE}/conteos/t1/capturar`, 'POST', {

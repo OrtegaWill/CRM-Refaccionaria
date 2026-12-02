@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { IntentoLogico } from '@nucleo';
+import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { ErrorDeApi, Saldo } from '@nucleo/inventarios';
 import {
@@ -12,15 +12,17 @@ import {
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { aCantidad, cantidad, etiquetaDeMovimiento } from './comun-inv';
+import { aCantidad, aCosto, cantidad, etiquetaDeMovimiento } from './comun-inv';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
+import { PERMISOS_INV } from './permisos';
 
 /**
- * Los tipos del movimiento manual. SPEC-INV-001 §5.1, duda T2: mientras no se resuelva, el manual admite `salida_merma`;
- * las entradas se hacen con un ajuste (SPEC-INV-002) o con la existencia inicial. Cuando el servidor admita más tipos,
- * se agregan aquí (una entrada pedirá además el costo unitario, solo con `cat.costo.consultar`).
+ * Los tipos del movimiento manual (DEC-129, punto 9): `entrada_ajuste`, `salida_ajuste` y `salida_merma`. No es un atajo
+ * del ajuste: quien no tenga `inv.ajuste.autorizar` con límite suficiente recibe 428 y el interceptor abre la autorización
+ * en la misma terminal. Una entrada lleva su costo unitario, y escribir un costo exige `cat.costo.consultar`: sin ese
+ * permiso la entrada no se ofrece.
  */
-const TIPOS_MANUALES: readonly string[] = ['salida_merma'];
+const TIPOS_MANUALES: readonly string[] = ['entrada_ajuste', 'salida_ajuste', 'salida_merma'];
 
 /**
  * Movimiento manual (IT-030; SPEC-INV-001 §5.1, BR-INV-003 y BR-INV-006): crea un movimiento nuevo con su motivo del
@@ -54,8 +56,11 @@ const TIPOS_MANUALES: readonly string[] = ['salida_merma'];
           }
         </ui-aviso>
       }
-      <ui-selector etiqueta="Tipo de movimiento" [opciones]="tipos" [(valor)]="tipo" />
+      <ui-selector etiqueta="Tipo de movimiento" [opciones]="tipos()" [(valor)]="tipo" />
       <ui-campo etiqueta="Cantidad" [(valor)]="cantidadTexto" [error]="errorCantidad()" />
+      @if (esEntrada()) {
+        <ui-campo etiqueta="Costo unitario" [(valor)]="costoTexto" [error]="errorCosto()" />
+      }
       <ui-selector
         etiqueta="Motivo"
         marcador="Elige un motivo"
@@ -85,6 +90,7 @@ const TIPOS_MANUALES: readonly string[] = ['salida_merma'];
 export class MovimientoFormulario {
   private readonly api = inject(InventariosServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly sesion = inject(SesionServicio);
   protected readonly almacenes = inject(AlmacenesDeInv);
   protected readonly motivos = inject(MotivosDeInv);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
@@ -93,11 +99,20 @@ export class MovimientoFormulario {
 
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly cant = cantidad;
-  protected readonly tipos: OpcionSelector[] = TIPOS_MANUALES.map((t) => ({
-    valor: t,
-    etiqueta: etiquetaDeMovimiento(t),
-  }));
-  protected readonly tipo = signal<string | null>(TIPOS_MANUALES[0]);
+  /** Sin `cat.costo.consultar` no se puede escribir un costo y por eso no se ofrece la entrada. */
+  protected readonly puedeCosto = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_INV.costo),
+  );
+  protected readonly tipos = computed<OpcionSelector[]>(() =>
+    TIPOS_MANUALES.filter((t) => this.puedeCosto() || !t.startsWith('entrada_')).map((t) => ({
+      valor: t,
+      etiqueta: etiquetaDeMovimiento(t),
+    })),
+  );
+  protected readonly tipo = signal<string | null>('salida_merma');
+  protected readonly esEntrada = computed(() => this.tipo()?.startsWith('entrada_') === true);
+  protected readonly costoTexto = signal('');
+  protected readonly errorCosto = signal<string | null>(null);
   protected readonly cantidadTexto = signal('');
   protected readonly motivoId = signal<string | null>(null);
   protected readonly observaciones = signal('');
@@ -105,10 +120,10 @@ export class MovimientoFormulario {
   protected readonly errorMotivo = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
-  /** `BR-INV-006` trae el disponible en su `detalle`. */
+  /** `BR-INV-006` trae el disponible al nivel del error (DEC-129, punto 8). */
   protected readonly disponibleDelError = computed<number | null>(() => {
-    const d = this.error()?.cuerpo?.['detalle'] as { disponible?: unknown } | undefined;
-    return typeof d?.disponible === 'number' ? d.disponible : null;
+    const d = this.error()?.cuerpo?.['disponible'];
+    return typeof d === 'number' ? d : null;
   });
 
   constructor() {
@@ -125,7 +140,22 @@ export class MovimientoFormulario {
     this.errorMotivo.set(this.motivoId() ? null : 'Elige un motivo.');
     const tipo = this.tipo();
     const motivoId = this.motivoId();
-    if (this.errorCantidad() || this.errorMotivo() || n === null || !tipo || !motivoId) return;
+    // Una entrada lleva su costo unitario (hasta cuatro decimales); una salida lo toma del promedio vigente y no lo manda.
+    const costo = this.esEntrada() ? aCosto(this.costoTexto()) : undefined;
+    this.errorCosto.set(
+      this.esEntrada() && costo === null
+        ? 'Escribe el costo unitario (hasta cuatro decimales).'
+        : null,
+    );
+    if (
+      this.errorCantidad() ||
+      this.errorMotivo() ||
+      this.errorCosto() ||
+      n === null ||
+      !tipo ||
+      !motivoId
+    )
+      return;
 
     const obs = this.observaciones().trim();
     const cuerpo = {
@@ -133,6 +163,9 @@ export class MovimientoFormulario {
       conceptoId: this.datos.saldo.conceptoId,
       almacenId: this.datos.saldo.almacenId,
       cantidad: n,
+      ...(this.esEntrada() && costo !== undefined && costo !== null
+        ? { costoUnitario: costo }
+        : {}),
       motivoId,
       ...(obs ? { observaciones: obs } : {}),
     };

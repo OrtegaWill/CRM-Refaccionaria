@@ -172,7 +172,7 @@ export class InventariosServicio {
 
   // ---- apertura ----
 
-  /** Multiparte con `archivo`, `almacenId` y `simular` (obligatorio, sin valor por omisión). */
+  /** Multiparte con `archivo`, `almacenId` y `simular` (obligatorio); aplicar exige la `huella` de la simulación. */
   cargarApertura(
     archivo: File,
     almacenId: string,
@@ -186,6 +186,11 @@ export class InventariosServicio {
     datos.append('simular', String(simular));
     if (huella) datos.append('huella', huella);
     return this.llamar(this.http.post<Apertura>(`${this.base}/aperturas`, datos, conClave(clave)));
+  }
+
+  /** `GET /inv/aperturas/plantilla`: CSV con BOM, solo con los encabezados (DEC-129, punto 5). */
+  descargarPlantillaDeApertura(): Promise<ResultadoApi<Blob>> {
+    return this.llamar(this.http.get(`${this.base}/aperturas/plantilla`, { responseType: 'blob' }));
   }
 
   // ---- reservas, negativos y valuación ----
@@ -244,9 +249,15 @@ export class InventariosServicio {
     });
   }
 
-  obtenerConteo(id: string, p: { pagina: number; tamano: number }): Promise<ResultadoApi<Conteo>> {
+  /** `q` busca por código, código de barras o nombre dentro del conteo, sin pedir el catálogo (DEC-129, punto 4). */
+  obtenerConteo(
+    id: string,
+    p: { pagina: number; tamano: number; q?: string },
+  ): Promise<ResultadoApi<Conteo>> {
     return this.llamar(
-      this.http.get<Conteo>(`${this.base}/conteos/${seg(id)}`, { params: parametros(p) }),
+      this.http.get<Conteo>(`${this.base}/conteos/${seg(id)}`, {
+        params: parametros(p, { q: p.q }),
+      }),
     );
   }
 

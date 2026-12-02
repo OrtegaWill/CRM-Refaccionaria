@@ -311,11 +311,9 @@ export class TraspasoDetalle {
   protected readonly puedeAutorizar = this.permiso(PERMISOS_INV.autorizarTraspaso);
   protected readonly puedeRecibir = this.permiso(PERMISOS_INV.recibirTraspaso);
   private readonly puedeSolicitar = this.permiso(PERMISOS_INV.solicitarTraspaso);
-  /** Enviar y cerrar no tienen permiso propio en el contrato: se ofrecen a quien solicita, autoriza o recibe (ver «Contrato por confirmar»). */
-  protected readonly puedeEnviar = computed(() => this.puedeSolicitar() || this.puedeAutorizar());
-  protected readonly puedeCerrar = computed(
-    () => this.puedeSolicitar() || this.puedeAutorizar() || this.puedeRecibir(),
-  );
+  /** Enviar pide `inv.traspaso.solicitar`; rechazar, `.autorizar`; cerrar, `.recibir` (DEC-129, punto 7). */
+  protected readonly puedeEnviar = this.puedeSolicitar;
+  protected readonly puedeCerrar = this.puedeRecibir;
 
   protected etiqueta = (e: EstadoDeTraspaso) => ETIQUETA_DE_TRASPASO[e];
   protected tono = (e: EstadoDeTraspaso) => TONO_DE_TRASPASO[e];

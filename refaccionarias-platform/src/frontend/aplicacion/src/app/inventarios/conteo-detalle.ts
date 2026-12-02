@@ -22,6 +22,7 @@ import {
   NotificacionServicio,
   SuperposicionServicio,
 } from '@ui';
+import { Busqueda } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { mostrarFecha } from '../ter-cat/comun';
@@ -56,7 +57,7 @@ interface Pendiente {
  */
 @Component({
   selector: 'app-conteo-detalle',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Insignia, PiePaginacion, RouterLink],
+  imports: [Aviso, Boton, Busqueda, Campo, EstadoVacio, Insignia, PiePaginacion, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-conteo">
       @if (sinPermiso()) {
@@ -118,40 +119,29 @@ interface Pendiente {
               marcador="Escanea o escribe y pulsa Enter"
               [(valor)]="codigo"
               [error]="errorCodigo()"
-              [deshabilitado]="seleccion() !== null"
             />
-            @if (seleccion(); as s) {
-              <p class="texto" data-seleccion>
-                <strong>{{ s.codigo }}</strong> · {{ s.nombre }}
-              </p>
-              <ui-campo
-                #campoCantidad
-                etiqueta="Cantidad contada"
-                marcador="Escribe la cantidad y pulsa Enter"
-                [(valor)]="cantidadTexto"
-                [error]="errorCantidad()"
-              />
-              <div class="acciones">
-                <button
-                  uiBoton
-                  type="button"
-                  variante="fantasma"
-                  data-descartar-seleccion
-                  (click)="descartarSeleccion()"
-                >
-                  Descartar
-                </button>
-                <button uiBoton type="submit" variante="primario" data-agregar-captura>
-                  Agregar a la captura
-                </button>
-              </div>
-            } @else {
-              <div class="acciones">
-                <button uiBoton type="submit" data-buscar-codigo [disabled]="buscando()">
-                  Buscar código
-                </button>
-              </div>
-            }
+            <ui-campo
+              #campoCantidad
+              etiqueta="Cantidad contada (opcional)"
+              marcador="Vacío: cada lectura suma una pieza"
+              [(valor)]="cantidadTexto"
+              [error]="errorCantidad()"
+            />
+            <p class="ayuda" data-ayuda-captura>
+              Cada lectura del lector suma una pieza al total del producto. Si escribes una
+              cantidad, reemplaza ese total. Lo que se guarda reemplaza lo contado antes.
+            </p>
+            <div class="acciones">
+              <button
+                uiBoton
+                type="submit"
+                variante="primario"
+                data-agregar-captura
+                [disabled]="buscando()"
+              >
+                Agregar a la captura
+              </button>
+            </div>
             @if (aviso()) {
               <p class="ayuda" role="status" data-aviso-captura>{{ aviso() }}</p>
             }
@@ -159,12 +149,16 @@ interface Pendiente {
           @if (pendientes().length) {
             <section class="seccion" aria-labelledby="titulo-pendientes">
               <h3 id="titulo-pendientes">Por guardar</h3>
+              <p class="ayuda" data-total-aviso>
+                Estos totales son los que se enviarán y reemplazan lo contado antes de cada
+                producto.
+              </p>
               <table class="tabla-simple" aria-label="Capturas por guardar" data-pendientes>
                 <thead>
                   <tr>
                     <th scope="col">Código</th>
                     <th scope="col">Producto</th>
-                    <th scope="col" class="cifra">Contado</th>
+                    <th scope="col" class="cifra">Total a guardar</th>
                     <th scope="col">Acciones</th>
                   </tr>
                 </thead>
@@ -175,7 +169,17 @@ interface Pendiente {
                         <code>{{ p.codigo }}</code>
                       </td>
                       <td>{{ p.nombre }}</td>
-                      <td class="cifra">{{ cant(p.cantidad) }}</td>
+                      <td class="cifra">
+                        <input
+                          class="entrada-cantidad"
+                          type="text"
+                          inputmode="decimal"
+                          data-total-pendiente
+                          [attr.aria-label]="'Total a guardar de ' + p.nombre"
+                          [value]="p.cantidad"
+                          (change)="fijarTotal(p.conceptoId, $any($event.target).value)"
+                        />
+                      </td>
                       <td>
                         <button
                           uiBoton
@@ -215,6 +219,13 @@ interface Pendiente {
         } @else {
           <section class="seccion" aria-labelledby="titulo-lineas">
             <h3 id="titulo-lineas">Productos del conteo</h3>
+            <ui-busqueda
+              etiqueta="Buscar en el conteo"
+              marcador="Código, código de barras o nombre"
+              [(valor)]="textoTabla"
+              (buscar)="buscarEnConteo()"
+              (accion)="buscarEnConteo()"
+            />
             @if (lineas().length === 0) {
               <p class="texto" data-vacio>Este conteo no tiene productos en esta página.</p>
             } @else {
@@ -384,11 +395,9 @@ export class ConteoDetalle {
   // captura
   protected readonly codigo = signal('');
   protected readonly cantidadTexto = signal('');
-  protected readonly seleccion = signal<{
-    conceptoId: string;
-    codigo: string;
-    nombre: string;
-  } | null>(null);
+  /** Búsqueda dentro del conteo (`q`): código, código de barras o nombre, sin pedir el catálogo. */
+  protected readonly textoTabla = signal('');
+  protected readonly qTabla = signal('');
   protected readonly pendientes = signal<readonly Pendiente[]>([]);
   protected readonly errorCodigo = signal<string | null>(null);
   protected readonly errorCantidad = signal<string | null>(null);
@@ -433,6 +442,7 @@ export class ConteoDetalle {
     const r = await this.api.obtenerConteo(this.id, {
       pagina: this.pagina(),
       tamano: TAMANO_DE_LINEAS,
+      q: this.qTabla() || undefined,
     });
     this.cargando.set(false);
     if (!r.ok) {
@@ -446,8 +456,14 @@ export class ConteoDetalle {
     this.conteo.set(c);
     const lineas = c.lineas ?? [];
     this.lineas.set(lineas);
-    this.total.set(c.totalLineas ?? lineas.length);
+    this.total.set(c.totalLineas);
     this.seleccionadas.set(new Set(lineas.filter((l) => this.hayDiferencia(l)).map((l) => l.id)));
+  }
+
+  protected buscarEnConteo(): void {
+    this.qTabla.set(this.textoTabla().trim());
+    this.pagina.set(1);
+    void this.cargar();
   }
 
   protected irA(p: number): void {
@@ -466,86 +482,106 @@ export class ConteoDetalle {
 
   protected enviarCaptura(evento: Event): void {
     evento.preventDefault();
-    if (this.seleccion()) this.agregarPendiente();
-    else void this.resolverCodigo();
+    void this.resolverCodigo();
   }
 
+  /** El producto del código: primero lo que ya se ve, luego el conteo mismo (`q`) y al final el catálogo, si hay permiso. */
+  private async buscarProducto(
+    t: string,
+  ): Promise<{ conceptoId: string; codigo: string; nombre: string; base: number } | null> {
+    const minus = t.toLowerCase();
+    const deLinea = (l: LineaDeConteo) => ({
+      conceptoId: l.conceptoId,
+      codigo: l.codigo,
+      nombre: l.nombre,
+      base: l.cantidadContada ?? 0,
+    });
+    const enPantalla = this.lineas().find((l) => l.codigo.toLowerCase() === minus);
+    if (enPantalla) return deLinea(enPantalla);
+    this.buscando.set(true);
+    try {
+      const r = await this.api.obtenerConteo(this.id, { pagina: 1, tamano: 5, q: t });
+      if (r.ok) {
+        const l = r.valor.lineas ?? [];
+        const hallada =
+          l.find((x) => x.codigo.toLowerCase() === minus) ?? (l.length === 1 ? l[0] : undefined);
+        if (hallada) return deLinea(hallada);
+      }
+      if (this.puedeBuscarConceptos()) {
+        const c = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: t });
+        if (c.ok) {
+          const x =
+            c.valor.datos.find(
+              (y) =>
+                y.codigo.toLowerCase() === minus ||
+                y.codigos.some((k) => k.codigo.toLowerCase() === minus),
+            ) ?? (c.valor.datos.length === 1 ? c.valor.datos[0] : undefined);
+          // Un producto que no estaba en la foto se agrega con existencia 0: no hay captura previa.
+          if (x) return { conceptoId: x.id, codigo: x.codigo, nombre: x.nombre, base: 0 };
+        }
+      }
+      return null;
+    } finally {
+      this.buscando.set(false);
+    }
+  }
+
+  /**
+   * Cada lectura suma una pieza al total del producto en pantalla; escribir una cantidad la reemplaza (DEC-129, punto 10).
+   * Al servidor viaja el total, que reemplaza lo contado antes: por eso el total por guardar se ve siempre.
+   */
   private async resolverCodigo(): Promise<void> {
     const t = textoDelCampo(this.campoCodigo(), this.codigo()).trim();
+    const escrita = textoDelCampo(this.campoCantidad(), this.cantidadTexto()).trim();
     this.aviso.set(null);
+    this.errorCantidad.set(null);
     if (!t) {
       this.errorCodigo.set('Escanea o escribe un código.');
       return;
     }
+    const reemplazo = escrita ? aCantidad(escrita) : undefined;
+    if (reemplazo === null) {
+      this.errorCantidad.set('Escribe una cantidad válida; el cero también se escribe.');
+      return;
+    }
     this.errorCodigo.set(null);
-    const minus = t.toLowerCase();
-    const enLinea = this.lineas().find((l) => l.codigo.toLowerCase() === minus);
-    if (enLinea) {
-      this.elegir({
-        conceptoId: enLinea.conceptoId,
-        codigo: enLinea.codigo,
-        nombre: enLinea.nombre,
-      });
+    const p = await this.buscarProducto(t);
+    if (!p) {
+      this.errorCodigo.set('No se encontró ese código. Revisa el código o escanéalo de nuevo.');
+      this.enfocar(this.campoCodigo());
       return;
     }
-    if (this.puedeBuscarConceptos()) {
-      this.buscando.set(true);
-      const r = await this.catalogo.listarConceptos({ pagina: 1, tamano: 5, codigo: t });
-      this.buscando.set(false);
-      if (r.ok) {
-        const c =
-          r.valor.datos.find(
-            (x) =>
-              x.codigo.toLowerCase() === minus ||
-              x.codigos.some((k) => k.codigo.toLowerCase() === minus),
-          ) ?? (r.valor.datos.length === 1 ? r.valor.datos[0] : undefined);
-        if (c) {
-          this.elegir({ conceptoId: c.id, codigo: c.codigo, nombre: c.nombre });
-          return;
-        }
-      }
-    }
-    this.errorCodigo.set('No se encontró ese código. Revisa el código o escanéalo de nuevo.');
-    this.enfocar(this.campoCodigo());
-  }
-
-  private elegir(s: { conceptoId: string; codigo: string; nombre: string }): void {
-    this.seleccion.set(s);
-    this.cantidadTexto.set('');
-    setTimeout(() => this.enfocar(this.campoCantidad()));
-  }
-
-  protected descartarSeleccion(): void {
-    this.seleccion.set(null);
-    this.codigo.set('');
-    this.cantidadTexto.set('');
-    this.errorCantidad.set(null);
-    this.enfocar(this.campoCodigo());
-  }
-
-  /** Una captura nueva de un producto reemplaza la anterior (SPEC-INV-002 §5.1, duda T3). */
-  private agregarPendiente(): void {
-    const s = this.seleccion();
-    if (!s) return;
-    const n = aCantidad(this.cantidadTexto());
-    if (n === null) {
-      this.errorCantidad.set('Escribe la cantidad contada; el cero también se escribe.');
-      return;
-    }
-    this.errorCantidad.set(null);
-    const previa = this.pendientes().find((p) => p.conceptoId === s.conceptoId);
-    this.aviso.set(
-      previa ? `Se reemplazó la captura de ${s.nombre} (era ${cantidad(previa.cantidad)}).` : null,
-    );
+    const previa = this.pendientes().find((x) => x.conceptoId === p.conceptoId);
+    const total = reemplazo !== undefined ? reemplazo : (previa?.cantidad ?? p.base) + 1;
     this.pendientes.update((l) => [
-      ...l.filter((p) => p.conceptoId !== s.conceptoId),
-      { conceptoId: s.conceptoId, codigo: s.codigo, nombre: s.nombre, cantidad: n },
+      ...l.filter((x) => x.conceptoId !== p.conceptoId),
+      { conceptoId: p.conceptoId, codigo: p.codigo, nombre: p.nombre, cantidad: total },
     ]);
-    this.seleccion.set(null);
+    this.aviso.set(
+      reemplazo !== undefined
+        ? `${p.nombre}: el total a guardar es ${cantidad(total)} (reemplaza lo anterior).`
+        : `${p.nombre}: total a guardar ${cantidad(total)}.`,
+    );
     vaciarCampo(this.campoCodigo());
+    vaciarCampo(this.campoCantidad());
     this.codigo.set('');
     this.cantidadTexto.set('');
     this.enfocar(this.campoCodigo());
+  }
+
+  /** Escribir un total en la tabla reemplaza el de ese producto. */
+  protected fijarTotal(conceptoId: string, texto: string): void {
+    const n = aCantidad(texto);
+    if (n === null) {
+      this.aviso.set('Escribe una cantidad válida; el cero también se escribe.');
+      this.pendientes.update((l) => [...l]);
+      return;
+    }
+    this.pendientes.update((l) =>
+      l.map((p) => (p.conceptoId === conceptoId ? { ...p, cantidad: n } : p)),
+    );
+    const p = this.pendientes().find((x) => x.conceptoId === conceptoId);
+    this.aviso.set(p ? `${p.nombre}: el total a guardar es ${cantidad(n)}.` : null);
   }
 
   protected quitarPendiente(conceptoId: string): void {

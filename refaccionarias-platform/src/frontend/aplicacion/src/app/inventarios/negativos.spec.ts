@@ -16,6 +16,8 @@ const URL = `${INV}/negativos?pagina=1&tamano=50&estado=pendiente`;
 const NEGATIVO = {
   id: 'ng-1',
   conceptoId: 'c-1',
+  codigo: 'COD-001',
+  nombre: 'Concepto de prueba uno',
   almacenId: 'al-1',
   cantidad: 4,
   cantidadRegularizada: 1,
@@ -50,8 +52,7 @@ describe('Negativos pendientes (IT-030; SPEC-INV-001 §5.1, BR-INV-006)', () => 
     expect(m.el.textContent).toContain('Pendiente');
     expect(m.el.textContent).toContain('Autorizado');
     expect(boton(m.el, 'Regularizar')).toBeNull();
-    // El contrato no trae el nombre del producto: se muestra el identificador, sin inventar uno.
-    expect(m.el.textContent).toContain('c-1');
+    expect(m.el.textContent).toContain('COD-001 · Concepto de prueba uno');
   });
 
   it('los regularizados se piden por estado', async () => {

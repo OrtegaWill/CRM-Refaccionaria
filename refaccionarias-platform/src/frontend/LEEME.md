@@ -85,7 +85,7 @@ diferidas). Las pantallas viven en `aplicacion/src/app/inventarios/`:
 | Reservas, negativos       | `inv.existencia.consultar`                                            | Liberar pide `inv.reserva.liberar` y motivo                                                      |
 | Valuación                 | `cat.costo.consultar`                                                 | Sin el permiso no se pide ni se muestra                                                          |
 | Almacenes y ubicaciones   | leer `inv.existencia.consultar`; escribir `core.sucursal.administrar` | Hay tipo «no vendible»                                                                           |
-| Existencia inicial        | `inv.movimiento.registrar` y `cat.costo.consultar`                    | Simular y aplicar con plantilla `.csv`                                                           |
+| Existencia inicial        | `inv.movimiento.registrar` y `cat.costo.consultar`                    | Plantilla del servidor; simular y aplicar con su huella                                          |
 | Conteos                   | `inv.conteo.ejecutar` o `inv.ajuste.autorizar`                        | A ciegas, captura con lector o teclado; lo no contado es «Sin contar», nunca cero                |
 | Ajustes y mermas          | `inv.ajuste.solicitar` o `inv.ajuste.autorizar`                       |                                                                                                  |
 | Traspasos                 | `inv.traspaso.solicitar`, `.autorizar` o `.recibir`                   | Recepción incremental con lector                                                                 |

@@ -87,6 +87,42 @@ describe('Existencia inicial (IT-030; SPEC-INV-001 §5.1, FR-INV-014, DEC-122 y 
     expect(m.el.textContent).toContain('Existencia inicial aplicada');
   });
 
+  it('la plantilla la da el servidor: GET /inv/aperturas/plantilla', async () => {
+    const m = await montar();
+    boton(m.el, 'Descargar plantilla')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${INV}/aperturas/plantilla`);
+    expect(q.request.method).toBe('GET');
+    q.flush(new Blob(['codigo,cantidad,costo_unitario']));
+  });
+
+  it('DEC-129 punto 5: sin la huella de la simulación no se puede aplicar', async () => {
+    const m = await montar();
+    await elegirAlmacenYArchivo(m);
+    (m.el.querySelector('[data-simular]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/aperturas`).flush(resultado());
+    await asentar(m.f);
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('una simulación obsoleta se dice y obliga a simular otra vez', async () => {
+    const m = await montar();
+    await elegirAlmacenYArchivo(m);
+    (m.el.querySelector('[data-simular]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/aperturas`).flush(resultado({ huella: 'h-1' }));
+    await asentar(m.f);
+    (m.el.querySelector('[data-aplicar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/aperturas`)
+      .flush({ codigo: 'inv.apertura.simulacion_obsoleta' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')?.textContent).toContain('Simula de nuevo');
+    expect((m.el.querySelector('[data-aplicar]') as HTMLButtonElement).disabled).toBe(true);
+  });
+
   it('con errores por fila no se puede aplicar y se listan fila, columna y error', async () => {
     const m = await montar();
     await elegirAlmacenYArchivo(m);

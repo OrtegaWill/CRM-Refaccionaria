@@ -10,7 +10,14 @@ import {
   escribir,
   limpiar,
 } from '../../pruebas/aplicacion';
-import { INV, responderAlmacenes } from '../../pruebas/inv';
+import {
+  CON_AUTORIZACION,
+  INV,
+  PRESENTADOR_REAL,
+  atender428,
+  responderAlmacenes,
+  solicitud428,
+} from '../../pruebas/inv';
 import { configurarConRuta, pagina, permisos } from '../../pruebas/ter-cat';
 import { ConteoDetalle } from './conteo-detalle';
 
@@ -45,6 +52,8 @@ const base = {
   autorizadoEn: null,
   ajusteId: null,
   version: 3,
+  pagina: 1,
+  tamano: 100,
   totalLineas: 2,
   lineas: [L1, L2],
 };
@@ -79,8 +88,10 @@ const cerrado = {
 };
 const TODOS = ['inv.conteo.ejecutar', 'inv.ajuste.autorizar', 'inv.existencia.consultar'];
 
-async function montar(conteo: object = base, p = TODOS) {
-  const ctl = configurarConRuta('ct-1');
+async function montar(conteo: object = base, p = TODOS, con428 = false) {
+  const ctl = con428
+    ? configurarConRuta('ct-1', CON_AUTORIZACION, [PRESENTADOR_REAL])
+    : configurarConRuta('ct-1');
   await conSesion(ctl, permisos(...p));
   const f = TestBed.createComponent(ConteoDetalle);
   f.detectChanges();
@@ -90,11 +101,10 @@ async function montar(conteo: object = base, p = TODOS) {
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
-async function capturar(m: Awaited<ReturnType<typeof montar>>, codigo: string, cantidad: string) {
+/** Una lectura del lector (o una cantidad escrita, que reemplaza el total) y «Agregar a la captura». */
+async function capturar(m: Awaited<ReturnType<typeof montar>>, codigo: string, cantidad?: string) {
   escribir(campoPorEtiqueta(m.el, 'Código de barras'), codigo);
-  boton(m.el, 'Buscar código')?.click();
-  await asentar(m.f);
-  escribir(campoPorEtiqueta(m.el, 'Cantidad contada'), cantidad);
+  escribir(campoPorEtiqueta(m.el, 'Cantidad contada'), cantidad ?? '');
   boton(m.el, 'Agregar a la captura')?.click();
   await asentar(m.f);
 }
@@ -157,17 +167,12 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(celdas).toEqual(['4', 'Sin contar']);
   });
 
-  it('un cero contado de verdad se escribe y se envía como 0; una cantidad vacía no se acepta', async () => {
+  it('un cero contado de verdad se escribe y se envía como 0; una cantidad mal escrita no se acepta', async () => {
     const m = await montar();
-    escribir(campoPorEtiqueta(m.el, 'Código de barras'), 'COD-002');
-    boton(m.el, 'Buscar código')?.click();
-    await asentar(m.f);
-    boton(m.el, 'Agregar a la captura')?.click();
-    await asentar(m.f);
-    expect(m.el.textContent).toContain('Escribe la cantidad contada');
-    escribir(campoPorEtiqueta(m.el, 'Cantidad contada'), '0');
-    boton(m.el, 'Agregar a la captura')?.click();
-    await asentar(m.f);
+    await capturar(m, 'COD-002', 'abc');
+    expect(m.el.textContent).toContain('Escribe una cantidad válida');
+    expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(0);
+    await capturar(m, 'COD-002', '0');
     boton(m.el, 'Guardar captura')?.click();
     await asentar(m.f);
     expect(m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`).request.body).toEqual({
@@ -199,35 +204,71 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     expect(q3.request.headers.get('Idempotency-Key')).not.toBe(k1);
   });
 
-  it('capturar el mismo producto dos veces reemplaza la captura anterior y lo dice', async () => {
-    const m = await montar();
-    await capturar(m, 'COD-001', '4');
-    await capturar(m, 'COD-001', '6');
+  it('DEC-129 punto 10: cada lectura suma una pieza; escribir una cantidad la reemplaza; se ve el total que se guarda', async () => {
+    const m = await montar({ ...base, lineas: [{ ...L1, cantidadContada: 4 }, L2] });
+    for (let i = 0; i < 3; i++) await capturar(m, 'cod-001');
+    // Parte de lo contado antes (4) y suma tres lecturas.
+    expect(m.el.querySelector('[data-aviso-captura]')?.textContent).toContain('total a guardar 7');
+    expect(m.el.querySelector('[data-total-aviso]')?.textContent).toContain(
+      'reemplazan lo contado antes',
+    );
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('7');
+    await capturar(m, 'COD-001', '10');
+    expect((m.el.querySelector('[data-total-pendiente]') as HTMLInputElement).value).toBe('10');
     expect(m.el.querySelectorAll('[data-pendiente]').length).toBe(1);
-    expect(m.el.querySelector('[data-aviso-captura]')?.textContent).toContain('Se reemplazó');
+    const t = m.el.querySelector('[data-total-pendiente]') as HTMLInputElement;
+    t.value = '9';
+    t.dispatchEvent(new Event('change'));
+    await asentar(m.f);
     boton(m.el, 'Guardar captura')?.click();
     await asentar(m.f);
     expect(m.ctl.expectOne(`${INV}/conteos/ct-1/capturar`).request.body).toEqual({
-      lineas: [{ conceptoId: 'c-1', cantidad: 6 }],
+      lineas: [{ conceptoId: 'c-1', cantidad: 9 }],
       version: 3,
     });
   });
 
-  it('un código que no está en el conteo se busca en el catálogo con permiso; sin permiso se dice', async () => {
+  it('un código que no está en la página se busca en el conteo con q, sin pedir el catálogo', async () => {
+    const m = await montar();
+    escribir(campoPorEtiqueta(m.el, 'Código de barras'), '7501234');
+    boton(m.el, 'Agregar a la captura')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=7501234`).flush({
+      ...base,
+      lineas: [
+        {
+          ...L1,
+          id: 'l-9',
+          conceptoId: 'c-9',
+          codigo: 'COD-009',
+          nombre: 'Hallazgo en el conteo',
+        },
+      ],
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-pendiente]')?.textContent).toContain('Hallazgo en el conteo');
+    m.ctl.expectNone((r) => r.url.startsWith(`${API}/cat/`));
+  });
+
+  it('un producto que no está en el conteo se busca en el catálogo solo con permiso; sin permiso se dice', async () => {
     const m = await montar(base, [...TODOS, 'cat.producto.consultar']);
     escribir(campoPorEtiqueta(m.el, 'Código de barras'), 'ZZ-9');
-    boton(m.el, 'Buscar código')?.click();
+    boton(m.el, 'Agregar a la captura')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=ZZ-9`).flush({ ...base, lineas: [] });
     await asentar(m.f);
     m.ctl
       .expectOne(`${API}/cat/conceptos?pagina=1&tamano=5&codigo=ZZ-9`)
       .flush(pagina([{ id: 'c-9', codigo: 'ZZ-9', nombre: 'Hallazgo de prueba', codigos: [] }], 5));
     await asentar(m.f);
-    expect(m.el.querySelector('[data-seleccion]')?.textContent).toContain('Hallazgo de prueba');
+    expect(m.el.querySelector('[data-pendiente]')?.textContent).toContain('Hallazgo de prueba');
     limpiar();
     TestBed.resetTestingModule();
     const s = await montar();
     escribir(campoPorEtiqueta(s.el, 'Código de barras'), 'ZZ-9');
-    boton(s.el, 'Buscar código')?.click();
+    boton(s.el, 'Agregar a la captura')?.click();
+    await asentar(s.f);
+    s.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=5&q=ZZ-9`).flush({ ...base, lineas: [] });
     await asentar(s.f);
     expect(s.el.textContent).toContain('No se encontró ese código');
     s.ctl.expectNone((r) => r.url.startsWith(`${API}/cat/`));
@@ -288,6 +329,39 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
       motivo: 'revisado',
       version: 4,
     });
+  });
+
+  it('428 por límite de autorización del conteo: reenvía con autorizacionId y la MISMA clave', async () => {
+    const m = await montar(cerrado, TODOS, true);
+    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    boton(capa(), 'Autorizar diferencias')?.click();
+    await asentar(m.f);
+    const r = await atender428(
+      m.ctl,
+      `${INV}/conteos/ct-1/autorizar`,
+      solicitud428('inv.ajuste.autorizar', 2),
+    );
+    expect(r.reenvio.request.body).toEqual({ version: 4, autorizacionId: 'sol-1' });
+    expect(r.reenvio.request.headers.get('Idempotency-Key')).toBe(r.clave);
+    r.reenvio.flush({
+      ...cerrado,
+      estado: 'autorizado',
+      version: 5,
+      ajuste: { id: 'aj-1', folio: 'AJ-0001' },
+    });
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush({ ...cerrado, estado: 'autorizado', version: 5 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-ajuste]')?.textContent).toContain('AJ-0001');
+  });
+
+  it('buscar en el conteo pide q y vuelve a la página 1', async () => {
+    const m = await montar();
+    escribir(m.el.querySelector('ui-busqueda input'), 'tuerca');
+    await new Promise((r) => setTimeout(r, 400));
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/conteos/ct-1?pagina=1&tamano=100&q=tuerca`).flush(base);
   });
 
   it('quien contó no puede autorizar: el error se dice con su texto', async () => {

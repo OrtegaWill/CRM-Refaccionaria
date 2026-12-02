@@ -361,6 +361,36 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     c.ctl.expectNone((r) => r.url.startsWith(`${INV}/traspasos`));
   });
 
+  it('DEC-129 punto 7: enviar pide solicitar, rechazar pide autorizar, cerrar pide recibir', async () => {
+    const aut = { ...TRASPASO, estado: 'autorizado', version: 3 };
+    const recibido = {
+      ...enviado,
+      estado: 'recibido',
+      version: 8,
+      lineas: [{ ...L1, cantidadEnviada: 5, cantidadRecibida: 5 }],
+    };
+    const casos: [string, object, string, boolean][] = [
+      ['inv.traspaso.solicitar', aut, '[data-enviar]', true],
+      ['inv.traspaso.autorizar', aut, '[data-enviar]', false],
+      ['inv.traspaso.recibir', aut, '[data-enviar]', false],
+      ['inv.traspaso.recibir', recibido, '[data-cerrar]', true],
+      ['inv.traspaso.solicitar', recibido, '[data-cerrar]', false],
+      ['inv.traspaso.autorizar', recibido, '[data-cerrar]', false],
+      ['inv.traspaso.autorizar', TRASPASO, '[data-rechazar]', true],
+      ['inv.traspaso.solicitar', TRASPASO, '[data-rechazar]', false],
+    ];
+    for (const [i, [permiso, t, selector, visible]] of casos.entries()) {
+      const m = await montar([permiso], [TRASPASO]);
+      await abrirDetalle(m, t);
+      expect(panel().querySelector(selector) !== null, `${permiso} ${selector}`).toBe(visible);
+      // El último caso lo limpia afterEach.
+      if (i < casos.length - 1) {
+        limpiar();
+        TestBed.resetTestingModule();
+      }
+    }
+  });
+
   it('axe: lista, formulario y detalle en recepción', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);
