@@ -1,0 +1,48 @@
+/* Estilos de las pantallas de COM (IT-038); solo tokens. */
+:host {
+  display: block;
+}
+
+.entrada-cantidad {
+  width: calc(var(--space-12) * 2);
+  min-height: var(--control-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.entrada-cantidad:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.entrada-cantidad:disabled {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.recepciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.recepciones li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
