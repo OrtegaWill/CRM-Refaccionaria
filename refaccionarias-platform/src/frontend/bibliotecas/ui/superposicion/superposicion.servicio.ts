@@ -115,11 +115,11 @@ export class SuperposicionServicio {
     dialogRef.keydownEvents.subscribe((evento) => {
       if (evento.key === 'Escape' && !evento.altKey && !evento.ctrlKey && !evento.metaKey) {
         evento.preventDefault();
-        ref.cerrar();
+        void ref.intentarCerrar();
       }
     });
     dialogRef.backdropClick.subscribe(() => {
-      if (cerrarConFondo) ref.cerrar();
+      if (cerrarConFondo) void ref.intentarCerrar();
     });
     return ref;
   }

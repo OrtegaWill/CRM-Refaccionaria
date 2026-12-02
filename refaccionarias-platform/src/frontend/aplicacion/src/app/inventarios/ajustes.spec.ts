@@ -299,6 +299,62 @@ describe('Ajustes y mermas (IT-030; SPEC-INV-002 §5.1, FR-INV-010)', () => {
     expect((f.nativeElement as HTMLElement).querySelector('[data-error]')).not.toBeNull();
   });
 
+  it('revisión 1: la cantidad con coma no se acepta en el ajuste ni su costo', async () => {
+    const m = await montar([...SOLICITA, 'cat.costo.consultar']);
+    await abrirFormulario(m);
+    await elegirOpcion(m.esperar, panel(), 'Sentido', 'Entrada');
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '1,5');
+    escribir(campoPorEtiqueta(panel(), 'Costo unitario'), '2,5');
+    await elegirProducto(m);
+    boton(panel(), 'Agregar línea')?.click();
+    await m.esperar();
+    expect(panel().textContent).toContain('punto decimal y sin separador de miles');
+    expect(panel().querySelectorAll('[data-linea]').length).toBe(0);
+  });
+
+  it('revisión 4: con líneas capturadas, Esc pregunta antes de descartar', async () => {
+    const m = await montar();
+    await abrirFormulario(m);
+    await elegirProducto(m);
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '2');
+    boton(panel(), 'Agregar línea')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${API}/cat/conceptos/c-1`).flush(CONCEPTO_A);
+    await m.esperar();
+    panel().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+    await m.esperar();
+    expect(document.querySelector('[role="alertdialog"]')?.textContent).toContain(
+      'Hay una captura sin guardar',
+    );
+    expect(panel()).not.toBeNull();
+  });
+
+  it('revisión 3: un 409 al autorizar relee el ajuste y no reenvía solo', async () => {
+    const m = await montar();
+    boton(m.el, 'Ver ajuste AJ-0001')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/ajustes/aj-1`).flush(AJUSTE);
+    responderMotivos(m.ctl);
+    await m.esperar();
+    (panel().querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await m.esperar();
+    boton(capa(), 'Autorizar ajuste')?.click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${INV}/ajustes/aj-1/autorizar`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/ajustes/aj-1`).flush({ ...AJUSTE, estado: 'autorizado', version: 6 });
+    await m.esperar();
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'Otra persona ya cambió este ajuste',
+    );
+    expect(panel().querySelector('[data-autorizar]')).toBeNull();
+    m.ctl.expectNone(`${INV}/ajustes/aj-1/autorizar`);
+  });
+
   it('axe: lista, formulario y detalle', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);

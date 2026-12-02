@@ -5,10 +5,11 @@ import type { Ajuste, ClaseDeAjuste, ErrorDeApi, LineaDeAjusteNueva } from '@nuc
 import { Aviso, Boton, Campo, NotificacionServicio, RefSuperposicion } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
-import { aCantidad, aCosto, cantidad, costoUnitario } from './comun-inv';
+import { esMayor } from '@nucleo/comun/decimal';
+import { aCantidad, aCosto, cantidad, costoUnitario, errorDeCantidad } from './comun-inv';
 import { ConceptosDeInv } from './conceptos.servicio';
 import { MENSAJE_SIN_MOTIVOS, MotivosDeInv } from './motivos.servicio';
-import { capturaDeLaSesion } from './captura-sesion';
+import { capturaDeLaSesion, guardarCierreDelPanel } from './captura-sesion';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -119,7 +120,7 @@ const CLASES: OpcionSelector<ClaseDeAjuste>[] = [
       </section>
 
       <div class="acciones">
-        <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
+        <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar(false)">
           Cancelar
         </button>
         <button
@@ -183,6 +184,7 @@ export class AjusteFormulario {
       () => this.lineas().length > 0,
       () => this.lineas.set([]),
     );
+    guardarCierreDelPanel(this.ref, () => this.lineas().length > 0);
   }
 
   protected async agregarLinea(): Promise<void> {
@@ -190,14 +192,14 @@ export class AjusteFormulario {
     this.errorLineas.set(null);
     const id = this.concepto();
     const n = aCantidad(this.cantidadTexto());
-    if (!id) {
-      this.errorLineas.set('Elige el producto.');
+    if (!id) this.errorLineas.set('Elige el producto.');
+    if (n === null || !esMayor(n, 0)) {
+      this.errorLinea.set(
+        errorDeCantidad(this.cantidadTexto(), 'La cantidad debe ser mayor que cero.'),
+      );
       return;
     }
-    if (n === null || n <= 0) {
-      this.errorLinea.set('La cantidad debe ser mayor que cero.');
-      return;
-    }
+    if (!id) return;
     // Una merma solo admite salidas.
     const sentido = this.clase() === 'merma' ? -1 : this.sentido();
     if (sentido === null) return;
@@ -205,7 +207,12 @@ export class AjusteFormulario {
     if (sentido === 1 && this.puedeCosto() && this.costoTexto().trim()) {
       const c = aCosto(this.costoTexto());
       if (c === null) {
-        this.errorLinea.set('El costo debe ser un número con hasta cuatro decimales.');
+        this.errorLinea.set(
+          errorDeCantidad(
+            this.costoTexto(),
+            'El costo debe ser un número con hasta cuatro decimales.',
+          ),
+        );
         return;
       }
       costo = c;

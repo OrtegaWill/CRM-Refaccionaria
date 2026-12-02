@@ -1,6 +1,7 @@
 /** Utilidades de las pantallas de INV (IT-030): cantidades, costos, personas y fechas. */
 
-const CANTIDAD = new Intl.NumberFormat('es-MX', { maximumFractionDigits: 4 });
+import { esIgual, formatearCantidad, leerDecimal } from '@nucleo/comun/decimal';
+
 const COSTO = new Intl.NumberFormat('es-MX', {
   style: 'currency',
   currency: 'MXN',
@@ -11,7 +12,7 @@ const IMPORTE = new Intl.NumberFormat('es-MX', { style: 'currency', currency: 'M
 
 /** Una cantidad, con hasta cuatro decimales; vacía si no hay. */
 export const cantidad = (n: number | null | undefined): string =>
-  n === null || n === undefined ? '' : CANTIDAD.format(n);
+  n === null || n === undefined ? '' : formatearCantidad(n);
 
 /** Un costo unitario con cuatro decimales (SC-013). */
 export const costoUnitario = (n: number | null | undefined): string =>
@@ -35,17 +36,21 @@ export function concepto(c: { codigo?: string; nombre?: string; conceptoId?: str
   return [c.codigo, c.nombre].filter(Boolean).join(' · ') || (c.conceptoId ?? '');
 }
 
-/** Un número no negativo con hasta cuatro decimales, como se captura una cantidad; `null` si no lo es. */
-export function aCantidad(texto: string): number | null {
-  const t = texto.trim().replace(/,/g, '');
-  return /^\d+(\.\d{1,4})?$/.test(t) ? Number(t) : null;
-}
+/**
+ * Una cantidad escrita: punto decimal, hasta cuatro decimales y sin separador de miles. **La coma no se acepta**: «1,5»
+ * no se lee como 15 ni como 1.5 (IT-030). `null` si no es válida.
+ */
+export const aCantidad = (texto: string): number | null => leerDecimal(texto);
 
-/** Un costo unitario con hasta cuatro decimales; `null` si no lo es. */
-export function aCosto(texto: string): number | null {
-  const t = texto.trim();
-  return /^\d+(\.\d{1,4})?$/.test(t) ? Number(t) : null;
-}
+/** Un costo unitario con hasta cuatro decimales, con la misma regla que las cantidades. */
+export const aCosto = (texto: string): number | null => leerDecimal(texto);
+
+export const MENSAJE_COMA =
+  'Escribe el número con punto decimal y sin separador de miles (por ejemplo 1.5, no 1,5).';
+
+/** El mensaje de una cantidad mal escrita: si trae coma pide el punto decimal; si no, el mensaje de la pantalla. */
+export const errorDeCantidad = (texto: string, general: string): string =>
+  texto.includes(',') ? MENSAJE_COMA : general;
 
 /** Hoy, `AAAA-MM-DD`, en la hora local. */
 export function hoy(): string {
@@ -120,4 +125,25 @@ export function textoDelCampo(
 export function vaciarCampo(campo: { nativeElement: unknown } | undefined): void {
   const entrada = (campo?.nativeElement as HTMLElement | undefined)?.querySelector('input');
   if (entrada) entrada.value = '';
+}
+
+/** ¿Cambió un valor opcional? `null` es «sin definir»; dos números se comparan como decimales, no como coma flotante. */
+export function distintoDecimal(
+  a: number | null | undefined,
+  b: number | null | undefined,
+): boolean {
+  if (a === null || a === undefined || b === null || b === undefined)
+    return (a ?? null) !== (b ?? null);
+  return !esIgual(a, b);
+}
+
+/**
+ * Un `core.version_obsoleta` (409) dicho para la pantalla: qué pasó, qué ya se hizo y qué sigue. Los demás errores no cambian.
+ * El texto general de CORE manda recargar; aquí la pantalla ya releyó por su cuenta.
+ */
+export function conMensajeDeConflicto<E extends { codigo?: string; mensaje: string }>(
+  error: E,
+  texto: string,
+): E {
+  return error.codigo === 'core.version_obsoleta' ? { ...error, mensaje: texto } : error;
 }

@@ -107,6 +107,66 @@ describe('Mínimos, puntos de reorden y máximos (IT-030; SPEC-INV-002 §5.1, FR
     expect(panel().querySelector('[data-error]')?.textContent).toContain('en ese orden');
   });
 
+  it('revisión 1: un umbral con coma no se acepta', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar umbrales de COD-001')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Máximo'), '1,000');
+    boton(panel(), 'Guardar')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('punto decimal y sin separador de miles');
+    m.ctl.expectNone(`${INV}/productos-almacen`);
+  });
+
+  it('revisión 2: el orden mínimo ≤ reorden ≤ máximo se compara en decimales', async () => {
+    const m = await montar(undefined, [
+      { ...REGISTRO, minimo: 0.1, puntoReorden: 0.2, maximo: null },
+    ]);
+    boton(m.el, 'Editar umbrales de COD-001')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Máximo'), '0.3');
+    boton(panel(), 'Guardar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/productos-almacen`).request.body).toEqual({
+      conceptoId: 'c-1',
+      almacenId: 'al-1',
+      maximo: 0.3,
+      version: 7,
+    });
+  });
+
+  it('revisión 3: un 409 relee los umbrales, muestra los nuevos, conserva lo escrito y no reenvía solo', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar umbrales de COD-001')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Máximo'), '10');
+    boton(panel(), 'Guardar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/productos-almacen`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/productos-almacen?pagina=1&tamano=1&conceptoId=c-1&almacenId=al-1`)
+      .flush(pagina([{ ...REGISTRO, minimo: 3, version: 8 }], 1));
+    await asentar(m.f);
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'Otra persona cambió estos umbrales',
+    );
+    expect(panel().querySelector('[data-ahora]')?.textContent).toContain('mínimo 3');
+    expect(campoPorEtiqueta(panel(), 'Máximo')?.value).toBe('10');
+    m.ctl.expectNone(`${INV}/productos-almacen`);
+    boton(panel(), 'Guardar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/productos-almacen`).request.body).toEqual({
+      conceptoId: 'c-1',
+      almacenId: 'al-1',
+      minimo: 2,
+      maximo: 10,
+      version: 8,
+    });
+  });
+
   it('sin inv.movimiento.registrar no se pide nada; un error al listar se dice como error', async () => {
     const s = await montar([]);
     expect(s.el.textContent).toContain('No tienes permiso');

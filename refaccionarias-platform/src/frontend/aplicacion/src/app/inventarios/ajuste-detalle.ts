@@ -14,7 +14,7 @@ import {
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { AlmacenesDeInv } from './almacenes.servicio';
-import { cantidad, costoUnitario, persona } from './comun-inv';
+import { cantidad, conMensajeDeConflicto, costoUnitario, persona } from './comun-inv';
 import { MotivosDeInv } from './motivos.servicio';
 import { PERMISOS_INV } from './permisos';
 
@@ -230,11 +230,19 @@ export class AjusteDetalle {
     this.error.set(null);
     this.ocupado.set(true);
     const r = await llamada();
-    this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      // Otra persona ya resolvió o cambió el ajuste: se vuelve a leer para ver su estado; no se reenvía nada.
+      if (r.error.codigo === 'core.version_obsoleta') await this.cargar();
+      this.ocupado.set(false);
+      this.error.set(
+        conMensajeDeConflicto(
+          r.error,
+          'Otra persona ya cambió este ajuste. Ya se volvió a leer: revisa su estado antes de decidir.',
+        ),
+      );
       return;
     }
+    this.ocupado.set(false);
     this.notificaciones.mostrar(exito);
     this.ref.cerrar(true);
   }

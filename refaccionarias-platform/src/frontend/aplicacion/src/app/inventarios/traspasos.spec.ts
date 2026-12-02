@@ -406,6 +406,125 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     expect(panel()?.querySelector('[data-recibida-linea]') ?? null).toBeNull();
   });
 
+  it('revisión 1: una cantidad con coma no se acepta al solicitar, enviar ni recibir', async () => {
+    const m = await montar();
+    boton(m.el, 'Solicitar traspaso')?.click();
+    await m.esperar();
+    escribir(campoPorEtiqueta(panel(), 'Cantidad'), '1,5');
+    boton(panel(), 'Agregar producto')?.click();
+    await m.esperar();
+    expect(panel().textContent).toContain('punto decimal y sin separador de miles');
+    limpiar();
+    TestBed.resetTestingModule();
+    const aut = { ...TRASPASO, estado: 'autorizado', version: 3 };
+    const e = await montar();
+    await abrirDetalle(e, aut);
+    (panel().querySelector('[data-enviar]') as HTMLButtonElement).click();
+    await e.esperar();
+    escribir(panel().querySelectorAll('[data-enviar-linea]')[0], '1,500');
+    (panel().querySelector('[data-confirmar-envio]') as HTMLButtonElement).click();
+    await e.esperar();
+    expect(panel().querySelector('[data-error-modo]')?.textContent).toContain('punto decimal');
+    e.ctl.expectNone(`${INV}/traspasos/tp-1/enviar`);
+    limpiar();
+    TestBed.resetTestingModule();
+    const r = await montar();
+    await abrirDetalle(r, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await r.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '1,5');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await r.esperar();
+    expect(panel().querySelector('[data-error-modo]')?.textContent).toContain('punto decimal');
+    r.ctl.expectNone(`${INV}/traspasos/tp-1/recibir`);
+  });
+
+  it('revisión 2: lo recibido más lo dañado se compara en decimales (0.1 + 0.2 cabe en 0.3)', async () => {
+    const m = await montar();
+    await abrirDetalle(m, {
+      ...enviado,
+      lineas: [
+        { ...L1, cantidadEnviada: 0.3 },
+        { ...L2, cantidadEnviada: 3 },
+      ],
+    });
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '0.1');
+    escribir(panel().querySelectorAll('[data-danada-linea]')[0], '0.2');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`).request.body).toEqual({
+      lineas: [{ lineaId: 'tl-1', cantidadRecibida: 0.1, cantidadDanada: 0.2 }],
+      version: 4,
+    });
+  });
+
+  it('revisión 3: un 409 al recibir relee el traspaso, conserva lo capturado y no reenvía solo', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '2');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl
+      .expectOne(`${INV}/traspasos/tp-1/recibir`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne(`${INV}/traspasos/tp-1`).flush({ ...enviado, version: 5 });
+    await m.esperar();
+    expect(panel().querySelector('[data-error]')?.textContent).toContain(
+      'Otra persona cambió este traspaso',
+    );
+    expect((panel().querySelectorAll('[data-recibida-linea]')[0] as HTMLInputElement).value).toBe(
+      '2',
+    );
+    m.ctl.expectNone(`${INV}/traspasos/tp-1/recibir`);
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    expect(m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`).request.body).toEqual({
+      lineas: [{ lineaId: 'tl-1', cantidadRecibida: 2 }],
+      version: 5,
+    });
+  });
+
+  it('revisión 4: un doble envío al recibir manda una sola petición', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '2');
+    const confirmar = panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement;
+    confirmar.click();
+    confirmar.click();
+    await m.esperar();
+    expect(m.ctl.match(`${INV}/traspasos/tp-1/recibir`)).toHaveLength(1);
+  });
+
+  it('revisión 4: cerrar con Esc una recepción a medias pregunta y no pierde nada hasta confirmar', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '2');
+    panel().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+    await m.esperar();
+    expect(dialogo().textContent).toContain('Hay una captura sin guardar');
+    boton(dialogo(), 'Cancelar')?.click();
+    await m.esperar();
+    expect(panel()).not.toBeNull();
+    panel().dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Escape', keyCode: 27, bubbles: true, cancelable: true }),
+    );
+    await m.esperar();
+    boton(dialogo(), 'Salir y descartar')?.click();
+    await m.esperar();
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+  });
+
   it('axe: lista, formulario y detalle en recepción', async () => {
     const m = await montar();
     expect(await violacionesAxe(m.el)).toEqual([]);
