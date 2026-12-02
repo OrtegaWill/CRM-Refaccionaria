@@ -53,6 +53,9 @@ public interface IRepositorioDispositivos
 
     Task<bool> ExisteNombreAsync(Guid sucursalId, string nombre, CancellationToken cancelacion);
 
+    /// <summary>La PC no revocada de la sucursal con ese nombre, para modificar y con su fila bloqueada (H6, DEC-137).</summary>
+    Task<Dispositivo?> BuscarNoRevocadaPorNombreParaModificarAsync(Guid sucursalId, string nombre, CancellationToken cancelacion);
+
     Task<bool> HayActivaAsync(Guid sucursalId, CancellationToken cancelacion);
 
     Task<bool> ExisteTipoAsync(string codigo, CancellationToken cancelacion);

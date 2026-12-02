@@ -364,7 +364,15 @@ public sealed class AdministrarPrecios(
                     // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
                     var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
                     var autorizada = await autorizaciones.ExigirAsync(
-                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo), ct);
+                        new PeticionDeAutorizacion(
+                            PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo,
+                            "Precio bajo el costo",
+                            [
+                                // DEC-137: quien decide ve qué se vende, en qué lista y a cuánto. Nunca el costo ni el margen, aunque no vea costos.
+                                new DetalleDeAutorizacion("Producto", $"{concepto.Value.Codigo} · {concepto.Value.Nombre}"),
+                                new DetalleDeAutorizacion("Lista de precios", lista.Value.Nombre),
+                                new DetalleDeAutorizacion("Precio pedido", "$" + importe.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture)),
+                            ]), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<ResultadoDePrecio>(autorizada.Error!);
@@ -620,7 +628,17 @@ public sealed class AdministrarPrecios(
                 {
                     var documento = Documentos.IdentificadorDe($"cat_cambio_masivo|{huellaCalculada}");
                     var autorizada = await autorizaciones.ExigirAsync(
-                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoElCosto.Count, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo), ct);
+                        new PeticionDeAutorizacion(
+                            PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoElCosto.Count, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo,
+                            "Cambio masivo de precios con artículos bajo el costo",
+                            [
+                                new DetalleDeAutorizacion("Lista de precios", lista.Value.Nombre),
+                                new DetalleDeAutorizacion(
+                                    "Ajuste",
+                                    (tipoAjuste == TipoDeAjuste.Porcentaje ? "porcentaje " : "importe ") + datos.Ajuste!.Valor!.Value.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)),
+                                new DetalleDeAutorizacion("Artículos que cambian de precio", cambios.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                                new DetalleDeAutorizacion("Artículos que quedan bajo el costo", bajoElCosto.Count.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+                            ]), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<ResultadoDeCambioMasivo>(autorizada.Error!);
@@ -739,17 +757,18 @@ public sealed class AdministrarPrecios(
 
     // ---------- lecturas internas ----------
 
-    private async Task<(bool Activa, bool IncluyeImpuesto)?> ListaAsync(Guid empresaId, Guid listaId, CancellationToken ct)
+    private async Task<(bool Activa, bool IncluyeImpuesto, string Nombre)?> ListaAsync(Guid empresaId, Guid listaId, CancellationToken ct)
     {
         var filas = await sql.ListarAsync(
-            "SELECT activa, incluye_impuesto FROM cat_lista_precio WHERE id = @i AND empresa_id = @e", l => (l.GetBoolean(0), l.GetBoolean(1)), ct, ("@i", listaId), ("@e", empresaId));
+            "SELECT activa, incluye_impuesto, nombre FROM cat_lista_precio WHERE id = @i AND empresa_id = @e", l => (l.GetBoolean(0), l.GetBoolean(1), l.GetString(2)), ct, ("@i", listaId), ("@e", empresaId));
         return filas.Count > 0 ? filas[0] : null;
     }
 
-    private async Task<(string Estado, decimal? Costo, Guid? CategoriaId)?> ConceptoAsync(Guid empresaId, Guid conceptoId, CancellationToken ct)
+    private async Task<(string Estado, decimal? Costo, Guid? CategoriaId, string Codigo, string Nombre)?> ConceptoAsync(Guid empresaId, Guid conceptoId, CancellationToken ct)
     {
         var filas = await sql.ListarAsync(
-            "SELECT estado, costo_referencia, categoria_id FROM cat_concepto WHERE id = @i AND empresa_id = @e", l => (l.GetString(0), Lectura.DecimalONulo(l, 1), Lectura.GuidONulo(l, 2)), ct,
+            "SELECT estado, costo_referencia, categoria_id, codigo, nombre FROM cat_concepto WHERE id = @i AND empresa_id = @e",
+            l => (l.GetString(0), Lectura.DecimalONulo(l, 1), Lectura.GuidONulo(l, 2), l.GetString(3), l.GetString(4)), ct,
             ("@i", conceptoId), ("@e", empresaId));
         return filas.Count > 0 ? filas[0] : null;
     }

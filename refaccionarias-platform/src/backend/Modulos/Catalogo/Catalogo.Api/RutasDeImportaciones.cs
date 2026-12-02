@@ -65,7 +65,19 @@ internal static class RutasDeImportaciones
             contenido = memoria.ToArray();
         }
 
-        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, archivo.FileName, contenido, simular, formulario["huella"].ToString(), ct);
+        // Opcional: el identificador que la terminal elige para consultar el avance mientras la petición sigue abierta (DEC-137, H7).
+        Guid? idSolicitado = null;
+        if (!string.IsNullOrWhiteSpace(formulario["id"].ToString()))
+        {
+            if (!Guid.TryParse(formulario["id"].ToString(), out var elegido))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            idSolicitado = elegido;
+        }
+
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, archivo.FileName, contenido, simular, formulario["huella"].ToString(), ct, idSolicitado);
         if (resultado.EsCorrecto && resultado.Valor.Estado == "procesando")
         {
             return RespuestasApi.Json(resultado.Valor, StatusCodes.Status202Accepted);
