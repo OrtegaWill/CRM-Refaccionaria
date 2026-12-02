@@ -29,15 +29,19 @@ if [ "${1:-}" = "--verificar" ]; then
 fi
 
 # shellcheck source=/dev/null
-. "$CARPETA/configuracion/respaldo.conf"   # SERVICIO, BASE, DESTINO, DIAS, MYSQL_ANF, MYSQL_PUERTO
+. "$CARPETA/configuracion/respaldo.conf"   # SERVICIO, SUCURSAL, BASE, DESTINO, DIAS, MYSQL_ANF, MYSQL_PUERTO
+SUC_ARCHIVO="$(sucursal_para_archivo "$SUCURSAL")"
 ARCHIVO_REGISTRO="$CARPETA/registro/respaldo.log"
 SEC="$CARPETA/secretos"
 ahora() { date -u +%Y-%m-%dT%H:%M:%SZ; }
 INICIO="$(ahora)"
 DETALLE=""; TMP=""; PARCIAL=""
 
+# Un solo respaldo a la vez; el instalador toma este mismo candado para actualizar. Espera acotada (30 min): no se salta el respaldo del día.
 exec 9> "$CARPETA/datos/respaldo.lock"
-flock -n 9 || { echo "Ya hay un respaldo en curso." >&2; exit 0; }
+flock -w 1800 9 || { echo "ERROR: otro respaldo o una actualización lleva más de 30 minutos en curso." >&2; exit 1; }
+# Con el candado tomado nadie más trabaja: lo que quede en claro de un corte de luz o de un fallo se borra (copias de los secretos y de la base).
+find "$CARPETA/datos" -maxdepth 1 -type d -name 'respaldo.??????' -exec rm -rf {} + 2> /dev/null || true
 
 limpiar() { [ -z "$PARCIAL" ] || rm -f "$PARCIAL"; [ -z "$TMP" ] || rm -rf "$TMP"; }
 trap limpiar EXIT
@@ -101,7 +105,8 @@ tar -C "$CONT" -czf "$TMP/contenido.tgz" . || fallar "No se pudo empaquetar el r
 rm -rf "$CONT"
 
 # ---------------------------------------------------------------- escribir en el destino, verificar y solo entonces dar por bueno
-NOMBRE="plataforma-$SERVICIO-$(date -u +%Y%m%d-%H%M%S).respaldo"
+NOMBRE="plataforma-$SERVICIO-$SUC_ARCHIVO-$(date -u +%Y%m%d-%H%M%S).respaldo"
+find "$DESTINO" -maxdepth 1 -type f -name "plataforma-$SERVICIO-$SUC_ARCHIVO-*.respaldo.parcial" -delete 2> /dev/null || true   # restos de un corte anterior
 PARCIAL="$DESTINO/$NOMBRE.parcial"
 cifrar_archivo "$TMP/contenido.tgz" "$PARCIAL" "$CLAVE" || fallar "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?)."
 rm -f "$TMP/contenido.tgz"
@@ -116,18 +121,9 @@ TAMANO="$(stat -c %s "$DESTINO/$NOMBRE")"
 registrar "Respaldo correcto: $NOMBRE ($TAMANO bytes)"
 
 # ---------------------------------------------------------------- conservación: solo después de un respaldo correcto
-# Se borran los de más de DIAS días (por la fecha de su nombre) y nunca el más reciente que exista.
-BORRADOS=0
-mapfile -t TODOS < <(find "$DESTINO" -maxdepth 1 -type f -name "plataforma-$SERVICIO-*.respaldo" -printf '%f\n' | LC_ALL=C sort)
-LIMITE="$(date -u -d "-$DIAS days" +%Y%m%d-%H%M%S)"
-for ((i = 0; i < ${#TODOS[@]} - 1; i++)); do
-  f="${TODOS[$i]}"
-  marca="${f#plataforma-"$SERVICIO"-}"; marca="${marca%.respaldo}"
-  [[ "$marca" =~ ^[0-9]{8}-[0-9]{6}$ ]] || continue
-  if [[ "$marca" < "$LIMITE" ]]; then rm -f "$DESTINO/$f" && BORRADOS=$((BORRADOS + 1)); fi
-done
+# Se borran los de más de DIAS días (por la fecha de su nombre), de este servicio y esta sucursal, salvo los MINIMO_RESPALDOS más recientes.
+BORRADOS="$(aplicar_conservacion "$DESTINO" "$SERVICIO" "$SUC_ARCHIVO" "$DIAS" "$MINIMO_RESPALDOS")"
 [ "$BORRADOS" -eq 0 ] || registrar "Conservación: $BORRADOS respaldo(s) de más de $DIAS días borrados."
-find "$DESTINO" -maxdepth 1 -type f -name "plataforma-$SERVICIO-*.respaldo.parcial" -delete 2> /dev/null || true
 
 informar correcto "$INICIO" "$(ahora)" "$NOMBRE" || true
 echo "Respaldo correcto: $DESTINO/$NOMBRE"

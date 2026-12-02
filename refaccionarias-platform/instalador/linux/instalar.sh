@@ -178,7 +178,18 @@ PFX_CLAVE="$(secreto certificado.clave 32)"
 
 # ---------------------------------------------------------------- MySQL
 TMP_MYSQL="$(mktemp -d)"; chmod 700 "$TMP_MYSQL"
-trap 'rm -rf "$TMP_MYSQL"' EXIT
+BASE_CARGADA=0
+# Al salir: temporales fuera; y si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se vacía
+# para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
+al_salir() {
+  local rc=$?
+  if [ "$rc" -ne 0 ] && [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_APP" ]; then
+    "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" -e "DROP DATABASE IF EXISTS \`$BASE\`; CREATE DATABASE \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1 || true
+  fi
+  rm -rf "$TMP_MYSQL"
+  return $rc
+}
+trap al_salir EXIT
 MY_ADMIN="$TMP_MYSQL/admin.cnf"; MY_APP="$TMP_MYSQL/aplicacion.cnf"
 ( umask 077
   printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$APP_USUARIO" "$APP_CLAVE" > "$MY_APP" )
@@ -300,7 +311,9 @@ emitir_certificado_servidor() {
   local alt="" i=1 d ip
   for d in $(printf '%s\n' "${SAN_DNS[@]}" | sort -u); do alt="${alt}DNS.$i = $d"$'\n'; i=$((i+1)); done
   i=1; for ip in $(printf '%s\n' "${SAN_IP[@]}" | sort -u); do alt="${alt}IP.$i = $ip"$'\n'; i=$((i+1)); done
-  ( umask 077
+  # Los temporales con llave o contraseña se borran al salir de este bloque aunque openssl falle a la mitad.
+  ( trap 'rm -f "$PKI/.pfx.clave" "$PKI/.servidor.key" "$PKI/.servidor.csr" "$cfg"' EXIT
+    umask 077
     printf '[req]\ndistinguished_name=dn\nprompt=no\n[dn]\nCN=%s\n[ext]\nbasicConstraints=critical,CA:false\nkeyUsage=critical,digitalSignature,keyEncipherment\nextendedKeyUsage=serverAuth\nsubjectKeyIdentifier=hash\nauthorityKeyIdentifier=keyid\nsubjectAltName=@alt\n[alt]\n%s' "$cn" "$alt" > "$cfg"
     openssl genrsa -out "$PKI/.servidor.key" 2048 2> /dev/null
     openssl req -new -key "$PKI/.servidor.key" -out "$PKI/.servidor.csr" -config "$cfg"
@@ -487,12 +500,16 @@ configurar_respaldo() {
   fi
   mkdir -p "$CARPETA/lib"; chmod 755 "$CARPETA/lib"
   local f
+  # Se reemplazan con un archivo nuevo y mv (otro inodo): un respaldo que esté leyendo el guion anterior no lo ve cambiar a medias.
   for f in respaldo.sh lib/comun.sh lib/cifrado.sh; do
-    if ! cmp -s "$PAQUETE/$f" "$CARPETA/$f" 2> /dev/null; then cp "$PAQUETE/$f" "$CARPETA/$f"; RESPALDO_CAMBIO=1; fi
+    if ! cmp -s "$PAQUETE/$f" "$CARPETA/$f" 2> /dev/null; then
+      cp "$PAQUETE/$f" "$CARPETA/$f.nuevo"; chown root:root "$CARPETA/$f.nuevo"; chmod 700 "$CARPETA/$f.nuevo"; mv -f "$CARPETA/$f.nuevo" "$CARPETA/$f"; RESPALDO_CAMBIO=1
+    fi
     chown root:root "$CARPETA/$f"; chmod 700 "$CARPETA/$f"
   done
   local conf
   conf="SERVICIO=$(printf '%q' "$SERVICIO")
+SUCURSAL=$(printf '%q' "$SUC_CODIGO")
 BASE=$(printf '%q' "$BASE")
 DESTINO=$(printf '%q' "$RESP_DESTINO")
 DIAS=$RESP_DIAS
@@ -530,6 +547,10 @@ WantedBy=timers.target"
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 HUBO_CAMBIO_DE_CONFIGURACION=0
+# El respaldo y esta instalación o actualización no pueden coincidir (un respaldo a media actualización sería de una base a medias): se toma el
+# candado del respaldo con espera acotada y se suelta antes del primer respaldo.
+exec 8> "$CARPETA/datos/respaldo.lock"
+flock -w 1800 8 || die "Hay un respaldo en curso desde hace más de 30 minutos. Espere a que termine y repita."
 escribir_unidad && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
 escribir_entorno false && HUBO_CAMBIO_DE_CONFIGURACION=1 || true
 comando_servidor
@@ -546,6 +567,7 @@ case "$MODO" in
       [ "$(mysql_app -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE'")" = 0 ] \
         || die "La base '$BASE' ya tiene tablas: no se restaura encima de datos existentes."
       info "Cargando la base de datos del respaldo"
+      BASE_CARGADA=1
       cargar_base "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || die "No se pudo cargar la base de datos del respaldo."
     fi
     migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
@@ -587,6 +609,7 @@ esac
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 guardar_parametros
 configurar_respaldo
+flock -u 8; exec 8>&-
 PRIMER_RESPALDO_FALLO=0
 if [ -n "$RESP_DESTINO" ] && [ "$RESPALDO_CAMBIO" = 1 ]; then
   info "Haciendo el primer respaldo para comprobar el destino y la clave."

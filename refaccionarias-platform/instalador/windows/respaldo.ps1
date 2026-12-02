@@ -41,15 +41,19 @@ if ($Verificar) {
 # ---------------------------------------------------------------- configuración
 $conf = @{}
 foreach ($l in [IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\respaldo.conf'))) { $i = $l.IndexOf('='); if ($i -gt 0) { $conf[$l.Substring(0, $i)] = $l.Substring($i + 1) } }
-$servicio = $conf['Servicio']; $base = $conf['Base']; $destino = $conf['Destino']; $dias = [int]$conf['Dias']
+$servicio = $conf['Servicio']; $sucursal = Sucursal-ParaArchivo $conf['Sucursal']; $base = $conf['Base']; $destino = $conf['Destino']; $dias = [int]$conf['Dias']
 $sec = Join-Path $Carpeta 'secretos'
 $script:ArchivoRegistro = Join-Path $Carpeta 'registro\respaldo.log'
 $utc = { [DateTime]::UtcNow.ToString('yyyy-MM-ddTHH:mm:ssZ') }
 $inicio = & $utc
 
-# Un solo respaldo a la vez.
+# Un solo respaldo a la vez; el instalador toma este mismo candado para actualizar. Espera acotada (30 min): no se salta el respaldo del día.
 $mutex = New-Object System.Threading.Mutex($false, "Global\plataforma-respaldo-$servicio")
-if (-not $mutex.WaitOne(0)) { Write-Host 'Ya hay un respaldo en curso.'; exit 0 }
+$tomado = $false
+try { $tomado = $mutex.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $tomado = $true }   # quien lo tenía murió: ahora es nuestro
+if (-not $tomado) { Write-Host 'ERROR: otro respaldo o una actualización lleva más de 30 minutos en curso.'; exit 1 }
+# Con el candado tomado nadie más trabaja: lo que quede en claro de un corte de luz o de un fallo se borra (copias de los secretos y de la base).
+Get-ChildItem -LiteralPath (Join-Path $Carpeta 'datos') -Directory -Filter 'respaldo-*' -ErrorAction SilentlyContinue | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 
 $pendiente = Join-Path $Carpeta 'registro\respaldo-pendiente.txt'
 # Informa al servidor. Si no se puede (servidor sin esa orden, base caída), queda pendiente y se reintenta en el siguiente respaldo.
@@ -124,7 +128,8 @@ try {
     Remove-Item -LiteralPath $cont -Recurse -Force
 
     # ------------------------------------------------------------ escribir en el destino, verificar y solo entonces dar por bueno
-    $nombre = 'plataforma-{0}-{1}.respaldo' -f $servicio, [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
+    $nombre = 'plataforma-{0}-{1}-{2}.respaldo' -f $servicio, $sucursal, [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss')
+    Get-ChildItem -LiteralPath $destino -File -Filter "plataforma-$servicio-$sucursal-*.respaldo.parcial" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue   # restos de un corte anterior
     $parcial = Join-Path $destino "$nombre.parcial"
     try { Cifrar-Archivo $zip $parcial $clave } catch { Fallar-Respaldo "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?): $($_.Exception.Message)" }
     Remove-Item -LiteralPath $zip -Force
@@ -134,16 +139,9 @@ try {
     Escribir-Registro ("Respaldo correcto: $nombre ({0} bytes)" -f (Get-Item -LiteralPath (Join-Path $destino $nombre)).Length)
 
     # ------------------------------------------------------------ conservación: solo después de un respaldo correcto
-    # Se borran los de más de $dias días (por la fecha de su nombre) y nunca el más reciente que exista.
-    $limite = [DateTime]::UtcNow.AddDays(-$dias).ToString('yyyyMMdd-HHmmss')
-    $todos = @(Get-ChildItem -LiteralPath $destino -File -Filter "plataforma-$servicio-*.respaldo" | Sort-Object { $_.Name } -CaseSensitive)
-    $borrados = 0
-    for ($i = 0; $i -lt $todos.Count - 1; $i++) {
-        $m = [regex]::Match($todos[$i].Name, '^plataforma-.+-(?<f>\d{8}-\d{6})\.respaldo$')
-        if ($m.Success -and [string]::CompareOrdinal($m.Groups['f'].Value, $limite) -lt 0) { Remove-Item -LiteralPath $todos[$i].FullName -Force; $borrados++ }
-    }
+    # Se borran los de más de $dias días (por la fecha de su nombre), de este servicio y esta sucursal, salvo los $script:MinimoRespaldos más recientes.
+    $borrados = Aplicar-Conservacion $destino $servicio $sucursal $dias $script:MinimoRespaldos
     if ($borrados -gt 0) { Escribir-Registro "Conservación: $borrados respaldo(s) de más de $dias días borrados." }
-    Get-ChildItem -LiteralPath $destino -File -Filter "plataforma-$servicio-*.respaldo.parcial" -ErrorAction SilentlyContinue | Remove-Item -Force -ErrorAction SilentlyContinue
 
     [void](Informar 'correcto' $inicio (& $utc) $nombre)
     Write-Host "Respaldo correcto: $(Join-Path $destino $nombre)"

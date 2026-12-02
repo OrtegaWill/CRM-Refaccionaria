@@ -54,11 +54,12 @@ descifrar_archivo() {
   clave_valida "$clave" || { echo "La clave de recuperación no tiene el formato esperado (64 caracteres hexadecimales)." >&2; return 1; }
   tam="$(stat -c %s "$entrada" 2> /dev/null || echo 0)"
   [ "$tam" -ge 64 ] || { echo "El respaldo está incompleto: es demasiado corto." >&2; return 1; }
-  [ "$(head -c 8 "$entrada")" = "Salted__" ] || { echo "El archivo no es un respaldo de la plataforma." >&2; return 1; }
+  # La etiqueta cubre TODO lo anterior (encabezado, sal y texto): se comprueba antes de leer cualquier otra cosa del archivo.
   local guardada calculada
   guardada="$(tail -c 32 "$entrada" | binario_a_hex)"
   calculada="$(head -c -32 "$entrada" | hmac_sha256 "$(llave_etiqueta "$clave")")"
   [ "$guardada" = "$calculada" ] || { echo "El respaldo está alterado o truncado, o la clave de recuperación no es la suya (la etiqueta de autenticación no coincide)." >&2; return 1; }
+  [ "$(head -c 8 "$entrada")" = "Salted__" ] || { echo "El archivo no es un respaldo de la plataforma." >&2; return 1; }
   local pf rc=0; pf="$(mktemp)"; chmod 600 "$pf"; printf '%s' "$clave" > "$pf"
   head -c -32 "$entrada" | openssl enc -d -aes-256-cbc -pbkdf2 -iter 1 -md sha256 -pass "file:$pf" -out "$salida" 2> /dev/null || rc=$?
   rm -f "$pf"

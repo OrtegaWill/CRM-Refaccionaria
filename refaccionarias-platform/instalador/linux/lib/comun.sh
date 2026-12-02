@@ -70,3 +70,31 @@ cargar_base() {
 }
 # mismo_volumen RUTA RUTA: 0 si las dos rutas (que deben existir) están en el mismo sistema de archivos.
 mismo_volumen() { [ "$(stat -c %d "$1")" = "$(stat -c %d "$2")" ]; }
+
+# Los respaldos se nombran plataforma-<servicio>-<sucursal>-AAAAMMDD-HHMMSS.respaldo: la conservación y "el último correcto" se calculan por
+# servicio y sucursal, así que dos sucursales (o dos servicios) pueden compartir destino sin tocarse, aunque un código sea prefijo del otro (S1, S10).
+MINIMO_RESPALDOS=7   # la conservación deja siempre al menos estos respaldos recientes, pasen o no de los días: protege de un salto del reloj
+# Código de sucursal en forma segura para un nombre de archivo (solo letras, números y _).
+sucursal_para_archivo() { printf '%s' "$1" | tr -c 'A-Za-z0-9_' '_'; }
+# listar_respaldos DESTINO SERVICIO SUCURSAL_ARCHIVO: nombres válidos de ese servicio y sucursal, del más viejo al más reciente.
+listar_respaldos() {
+  local f
+  find "$1" -maxdepth 1 -type f -name "plataforma-$2-$3-*.respaldo" -printf '%f\n' | LC_ALL=C sort | while IFS= read -r f; do
+    if [[ "$f" =~ ^plataforma-"$2"-"$3"-[0-9]{8}-[0-9]{6}\.respaldo$ ]]; then printf '%s\n' "$f"; fi
+  done
+}
+# aplicar_conservacion DESTINO SERVICIO SUCURSAL_ARCHIVO DIAS MINIMO: borra los de más de DIAS días (por la fecha del nombre) que no estén entre
+# los MINIMO más recientes; imprime cuántos borró. Nunca toca archivos de otro servicio o sucursal ni los que no son respaldos.
+aplicar_conservacion() {
+  local limite n i f marca borrados=0; local -a todos
+  limite="$(date -u -d "-$4 days" +%Y%m%d-%H%M%S)"
+  mapfile -t todos < <(listar_respaldos "$1" "$2" "$3")
+  n=${#todos[@]}
+  for ((i = 0; i < n - $5; i++)); do
+    f="${todos[$i]}"; marca="${f%.respaldo}"; marca="${marca: -15}"
+    if [[ "$marca" < "$limite" ]]; then rm -f "$1/$f" && borrados=$((borrados + 1)); fi
+  done
+  printf '%s\n' "$borrados"
+}
+# version_menor A B: 0 si la versión A es estrictamente menor que B (orden natural de números y letras; "1.0" < "1.0-ci.1").
+version_menor() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | LC_ALL=C sort -V | head -1)" = "$1" ]; }

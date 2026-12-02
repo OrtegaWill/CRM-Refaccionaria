@@ -22,8 +22,8 @@ T="$(mktemp -d)"; chmod 755 "$T"
 IP_PRUEBA="$(hostname -I 2>/dev/null | awk '{print $1}')"; IP_PRUEBA="${IP_PRUEBA:-127.0.0.1}"
 NOMBRE_PRUEBA="servidor-respaldo.local"
 CA="$CARPETA/pki/autoridad-local.crt"
-D1="$T/disco-respaldos"; D_PEQUENO="$T/disco-pequeno"; D_RETENCION="$T/disco-retencion"
-SAMPLER_PID=0
+D1="$T/disco-respaldos"; D_PEQUENO="$T/disco-pequeno"; D_RETENCION="$T/disco-retencion"; D_SALTO="$T/disco-salto"
+SAMPLER_PID=0; PID_OCUPANTE=0
 
 pasa() { echo "PASA   $*"; }
 falla() { echo "FALLA  $*" >&2; journalctl -u "$SERVICIO.service" -n 20 --no-pager 2> /dev/null || true; tail -15 "$CARPETA/registro/respaldo.log" 2> /dev/null || true; exit 1; }
@@ -39,21 +39,23 @@ borrar_mysql_existente() {
 limpiar() {
   set +e
   [ "$SAMPLER_PID" -gt 0 ] && kill "$SAMPLER_PID" 2> /dev/null
+  [ "$PID_OCUPANTE" -gt 0 ] && kill "$PID_OCUPANTE" 2> /dev/null
   d="$(ls -d "$T"/v1/*/ 2> /dev/null | head -1)"
   [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
   borrar_mysql_existente
-  for m in "$D1" "$D_PEQUENO" "$D_RETENCION"; do mountpoint -q "$m" 2> /dev/null && { mount -o remount,rw "$m" 2> /dev/null; umount "$m"; }; done
+  for m in "$D1" "$D_PEQUENO" "$D_RETENCION" "$D_SALTO"; do mountpoint -q "$m" 2> /dev/null && { mount -o remount,rw "$m" 2> /dev/null; umount "$m"; }; done
   command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
   rm -rf "$T"
 }
 trap limpiar EXIT
 
-mkdir -p "$T/v1" "$D1" "$D_PEQUENO" "$D_RETENCION"; tar -xzf "$PAQUETE_TGZ" -C "$T/v1"
+mkdir -p "$T/v1" "$D1" "$D_PEQUENO" "$D_RETENCION" "$D_SALTO"; tar -xzf "$PAQUETE_TGZ" -C "$T/v1"
 V1="$(ls -d "$T"/v1/*/)"; V1="${V1%/}"
 # Los "discos" de respaldo son sistemas de archivos propios (otro volumen que los datos).
 mount -t tmpfs -o size=256m tmpfs "$D1"
 mount -t tmpfs -o size=96k tmpfs "$D_PEQUENO"
 mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"
+mount -t tmpfs -o size=64m tmpfs "$D_SALTO"
 
 ARGS=(--sucursal-nombre "Sucursal de respaldo" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
@@ -212,8 +214,27 @@ for malo in truncado truncado1 alterado alterado-etiqueta; do
   if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$CARPETA/respaldo.sh" --verificar "$T/$malo.respaldo" > /dev/null 2>&1; then falla "el respaldo $malo se dio por válido"; fi
 done
 pasa "criterio 3: un respaldo truncado (a la mitad o por un byte) o alterado (en el contenido o en la etiqueta) no pasa la verificación"
+# La etiqueta cubre encabezado, sal y texto: alterar cada parte por separado debe fallar EN LA ETIQUETA, con su mensaje, no después al descifrar.
+for parte in encabezado:3 sal:10 texto:$((tam / 2)); do
+  cp "$RESPALDO_RESTAURAR" "$T/alt-${parte%:*}.respaldo"; printf '\x5a' | dd of="$T/alt-${parte%:*}.respaldo" bs=1 seek="${parte##*:}" conv=notrunc 2> /dev/null
+  salida="$(PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$CARPETA/respaldo.sh" --verificar "$T/alt-${parte%:*}.respaldo" 2>&1 || true)"
+  grep -q 'etiqueta de autenticación' <<< "$salida" || falla "alterar el ${parte%:*} no falló en la etiqueta: $salida"
+done
+pasa "criterio 3: alterar por separado el encabezado, la sal y el texto falla en la etiqueta de autenticación, con su mensaje"
+# Vector fijo con entradas ficticias, calculado con otra implementación (PBKDF2, HMAC y AES de Python y OpenSSL con llave e IV explícitos):
+# fija el formato y la separación de llaves. La clave se deriva de un texto evidente; no hay ningún secreto literal.
+VECTOR="53616c7465645f5f01020304050607087ff08acd6b99578dc1db1a7bcbeaad068d1ba3eac96491aa553acb64dad9cb8ed5518e15efd47286dcfa96b84faf16e5f9087a775f23671c47c610da0df0627a74bac1c20ca1be64e13d1cfcf10098f1"
+CLAVE_VECTOR="$(printf '%s' 'clave-ficticia-solo-para-el-vector-de-prueba' | sha256sum | cut -d' ' -f1)"
+( . "$V1/lib/cifrado.sh"
+  hex_a_binario "$VECTOR" > "$T/vector.respaldo"
+  descifrar_archivo "$T/vector.respaldo" "$T/vector.txt" "$CLAVE_VECTOR" || exit 1
+  [ "$(cat "$T/vector.txt")" = "contenido ficticio del vector de prueba" ] || exit 2
+  # La llave de la etiqueta es HMAC(clave, texto fijo), distinta de la clave y de la contraseña de AES: se compara con el HMAC de OpenSSL.
+  esperada="$(printf '%s' 'plataforma-respaldo-etiqueta-v1' | openssl dgst -sha256 -mac HMAC -macopt "hexkey:$CLAVE_VECTOR" -r | cut -d' ' -f1)"
+  [ "$(llave_etiqueta "$CLAVE_VECTOR")" = "$esperada" ] && [ "$esperada" != "$CLAVE_VECTOR" ] || exit 3 ) || falla "el vector fijo no se descifra como espera el formato (código $?)"
+pasa "criterio 2: el vector fijo calculado con otra implementación se descifra y la llave de la etiqueta es HMAC(clave, texto fijo), separada de la clave"
 # Un respaldo que se escribe incompleto (disco lleno) se informa como fallido, no deja basura y no borra respaldos viejos (nunca el último correcto).
-for v in 100 50; do : > "$D_PEQUENO/plataforma-$SERVICIO-$(date -u -d "-$v days" +%Y%m%d-%H%M%S).respaldo"; done
+for v in 100 50; do : > "$D_PEQUENO/plataforma-$SERVICIO-S1-$(date -u -d "-$v days" +%Y%m%d-%H%M%S).respaldo"; done
 sed -i "s|^DESTINO=.*|DESTINO=$D_PEQUENO|" "$CARPETA/configuracion/respaldo.conf"
 if "$CARPETA/respaldo.sh" > "$T/lleno.txt" 2>&1; then falla "el respaldo en un disco lleno terminó bien"; fi
 [[ "$(tail -1 "$T/registro-de-llamadas.txt")" == *"--resultado fallido"* ]] || falla "el disco lleno no se informó como fallido"
@@ -221,20 +242,59 @@ if "$CARPETA/respaldo.sh" > "$T/lleno.txt" 2>&1; then falla "el respaldo en un d
 [ -z "$(find "$D_PEQUENO" -name '*.parcial')" ] || falla "quedó un archivo parcial"
 pasa "criterio 3 y 5: el respaldo incompleto se registra como fallido, no deja parciales y no borra el último correcto aunque sea más viejo que la conservación"
 
-echo "== Conservación de 14 días (criterio 5)"
-mount -t tmpfs -o size=64m tmpfs "$D_RETENCION" 2> /dev/null || { mkdir -p "$D_RETENCION"; mount -t tmpfs -o size=64m tmpfs "$D_RETENCION"; }
-nombre_viejo() { echo "plataforma-$SERVICIO-$(date -u -d "-$1 days -$2 hours" +%Y%m%d-%H%M%S).respaldo"; }
+echo "== Conservación de 14 días, mínimo de 7, por servicio y sucursal (criterio 5)"
+nombre_viejo() { echo "plataforma-$1-$2-$(date -u -d "-$3 days -$4 hours" +%Y%m%d-%H%M%S).respaldo"; }
 declare -A VIEJO=()   # los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente
-for v in 40 20 15; do VIEJO[$v]="$(nombre_viejo $v 0)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
-for v in 13 5 1; do VIEJO[$v]="$(nombre_viejo $v 1)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+# S1 (esta sucursal): 5 de más de 14 días y 3 recientes; con el nuevo son 9: se quedan los 7 más recientes (3 viejos de 15, 20 y 30 días).
+for v in 40 35 30 20 15; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" S1 $v 0)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+for v in 13 5 1; do VIEJO[$v]="$(nombre_viejo "$SERVICIO" S1 $v 1)"; echo x > "$D_RETENCION/${VIEJO[$v]}"; done
+# Ajenos que comparten destino y NO se tocan: otra sucursal con un código que empieza igual (S10), otro servicio que empieza igual y un archivo cualquiera.
+AJENOS=()
+for v in 60 50 45; do AJENOS+=("$(nombre_viejo "$SERVICIO" S10 $v 0)" "$(nombre_viejo "$SERVICIO-norte" S1 $v 0)"); done
+for f in "${AJENOS[@]}"; do echo x > "$D_RETENCION/$f"; done
 echo x > "$D_RETENCION/otro-archivo-del-usuario.txt"
 sed -i "s|^DESTINO=.*|DESTINO=$D_RETENCION|" "$CARPETA/configuracion/respaldo.conf"
 "$CARPETA/respaldo.sh" > "$T/ret.txt" 2>&1 || { cat "$T/ret.txt"; falla "el respaldo con conservación falló"; }
-[ "$(total_respaldos "$D_RETENCION")" = 4 ] || { ls "$D_RETENCION"; falla "la conservación no dejó 3 recientes + el nuevo"; }
-for v in 40 20 15; do [ ! -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "no se borró el de $v días"; done
-for v in 13 5 1; do [ -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "se borró el de $v días, que debía conservarse"; done
-[ -e "$D_RETENCION/otro-archivo-del-usuario.txt" ] || falla "se borró un archivo que no es un respaldo"
-pasa "criterio 5: se borran los de más de 14 días, se conservan los de menos y los archivos ajenos; el nuevo queda"
+propios="$(find "$D_RETENCION" -maxdepth 1 -name "plataforma-$SERVICIO-S1-*.respaldo" | wc -l)"
+[ "$propios" = 7 ] || { ls "$D_RETENCION"; falla "la conservación no dejó los 7 más recientes de S1 (quedaron $propios)"; }
+for v in 40 35; do [ ! -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "no se borró el de $v días, que no está entre los 7 más recientes"; done
+for v in 30 20 15 13 5 1; do [ -e "$D_RETENCION/${VIEJO[$v]}" ] || falla "se borró el de $v días, que está entre los 7 más recientes"; done
+for f in "${AJENOS[@]}" otro-archivo-del-usuario.txt; do [ -e "$D_RETENCION/$f" ] || falla "se tocó $f, que es de otra sucursal, de otro servicio o no es un respaldo"; done
+pasa "criterio 5: se borran los de más de 14 días solo si no son de los 7 más recientes; S10, otro servicio de nombre parecido y los archivos ajenos no se tocan"
+# Salto del reloj hacia adelante: todos los respaldos parecen viejos; aun así quedan los 7 más recientes.
+for v in 29 28 27 26 25 24 23 22 21 20; do echo x > "$D_SALTO/$(nombre_viejo "$SERVICIO" S1 $v 0)"; done
+sed -i "s|^DESTINO=.*|DESTINO=$D_SALTO|" "$CARPETA/configuracion/respaldo.conf"
+"$CARPETA/respaldo.sh" > "$T/salto.txt" 2>&1 || { cat "$T/salto.txt"; falla "el respaldo con salto de reloj falló"; }
+[ "$(total_respaldos "$D_SALTO")" = 7 ] || { ls "$D_SALTO"; falla "con todos los respaldos viejos no quedaron exactamente los 7 más recientes"; }
+pasa "criterio 5: aunque todos pasen de 14 días (salto del reloj), quedan siempre los 7 más recientes"
+sed -i "s|^DESTINO=.*|DESTINO=$D1|" "$CARPETA/configuracion/respaldo.conf"
+
+echo "== Actualizar con el respaldo en curso, guiones nuevos, restos en claro y temporales"
+# Restos en claro de un corte de luz: el siguiente respaldo los borra.
+mkdir -p "$CARPETA/datos/respaldo.AbC123"; echo secreto-de-prueba > "$CARPETA/datos/respaldo.AbC123/clave.txt"
+"$CARPETA/respaldo.sh" > /dev/null 2>&1 || falla "el respaldo tras un corte falló"
+[ ! -e "$CARPETA/datos/respaldo.AbC123" ] || falla "el respaldo no borró los restos en claro de un corte"
+pasa "al iniciar, el respaldo borra los temporales en claro que dejó un corte (con el candado tomado)"
+# El instalador espera el candado del respaldo (acotado) y reemplaza los guiones con un archivo nuevo.
+echo '# marca de prueba' >> "$CARPETA/respaldo.sh"
+exec 7< "$CARPETA/respaldo.sh"
+( exec 9> "$CARPETA/datos/respaldo.lock"; flock 9; sleep 8 ) &
+PID_CANDADO=$!
+sleep 1; inicio_espera="$(date +%s)"
+instalar "$V1" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14 > "$T/lock.txt" 2>&1 || { cat "$T/lock.txt"; falla "la reinstalación con el candado tomado falló"; }
+espera=$(( $(date +%s) - inicio_espera )); wait "$PID_CANDADO"
+[ "$espera" -ge 5 ] || falla "el instalador no esperó el candado del respaldo (tardó $espera s)"
+pasa "actualizar espera a que termine el respaldo en curso (esperó $espera s) en lugar de pisarlo"
+grep -q 'marca de prueba' /proc/self/fd/7 && ! grep -q 'marca de prueba' "$CARPETA/respaldo.sh" || falla "el guion no se reemplazó con un archivo nuevo (se escribió sobre el mismo)"
+exec 7<&-
+pasa "los guiones del respaldo se reemplazan con archivo nuevo y mv: quien tenía abierto el anterior sigue viendo el suyo completo"
+# Una falla de openssl a la mitad no deja la contraseña del certificado en disco.
+mkdir -p "$T/falso"; printf '#!/bin/sh\ncase " $* " in *" pkcs12 "*) exit 1;; esac\nexec %s "$@"\n' "$(command -v openssl)" > "$T/falso/openssl"; chmod 755 "$T/falso/openssl"
+rm -f "$CARPETA/pki/servidor.pfx"
+if ( cd "$V1" && PATH="$T/falso:$PATH" ./instalar.sh "${ARGS[@]}" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14 > "$T/pfx.txt" 2>&1 ); then falla "el instalador terminó bien con openssl roto"; fi
+[ ! -e "$CARPETA/pki/.pfx.clave" ] && [ ! -e "$CARPETA/pki/.servidor.key" ] || falla "quedó la contraseña del certificado o su llave privada en disco tras fallar openssl"
+instalar "$V1" --respaldo-destino "$D1" --respaldo-hora 03:15 --respaldo-dias 14 > /dev/null 2>&1 || falla "no se pudo recuperar la instalación tras la prueba de openssl roto"
+pasa "si openssl falla a la mitad, no queda la contraseña del certificado ni su llave en disco, y se puede repetir"
 sed -i "s|^DESTINO=.*|DESTINO=$D1|" "$CARPETA/configuracion/respaldo.conf"
 
 echo "== Restauración del contrato real y restauración en un equipo limpio (criterio 1)"
@@ -252,6 +312,26 @@ pasa "criterio 2: sin la clave correcta no se restaura y no queda nada"
 if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$V1/restaurar.sh" --respaldo "$T/alterado.respaldo" --carpeta "$CARPETA" > "$T/alt-rest.txt" 2>&1; then falla "se restauró un respaldo alterado"; fi
 [ ! -e "$CARPETA/VERSION" ] || falla "restaurar un respaldo alterado dejó una instalación"
 pasa "criterio 3: restaurar un respaldo alterado se niega"
+
+# Un paquete más viejo que el respaldo se niega antes de tocar nada.
+cp -a "$V1" "$T/paquete-viejo"; echo 0.0.0 > "$T/paquete-viejo/VERSION"; "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/paquete-viejo" --escribir > /dev/null
+if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$T/paquete-viejo/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" > "$T/vieja.txt" 2>&1; then falla "se restauró con un paquete más viejo que el respaldo"; fi
+grep -q 'más vieja' "$T/vieja.txt" && [ ! -e "$CARPETA" ] || falla "el paquete viejo no se negó antes de tocar nada: $(tail -3 "$T/vieja.txt")"
+pasa "restaurar con un paquete más viejo que el respaldo se niega, antes de tocar nada"
+# Nunca toca una instalación previa.
+mkdir -p "$CARPETA"; echo previa > "$CARPETA/marca-previa.txt"; echo 9.9.9 > "$CARPETA/VERSION"
+if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" > "$T/previa.txt" 2>&1; then falla "se restauró encima de una instalación previa"; fi
+[ "$(cat "$CARPETA/marca-previa.txt")" = previa ] && [ "$(cat "$CARPETA/VERSION")" = 9.9.9 ] && [ "$(ls "$CARPETA" | wc -l)" = 2 ] || falla "la restauración tocó la carpeta de una instalación previa"
+rm -rf "$CARPETA"
+pasa "una carpeta con contenido (instalación previa) se niega y queda intacta"
+# Una restauración que falla a la mitad (puerto ocupado) limpia lo que creó y se puede repetir.
+python3 -c "import socket,time; s=socket.socket(); s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR,1); s.bind(('0.0.0.0',$PUERTO)); s.listen(); time.sleep(120)" &
+PID_OCUPANTE=$!; sleep 1
+if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" > "$T/a-medias.txt" 2>&1; then falla "la restauración con el puerto ocupado terminó bien"; fi
+kill "$PID_OCUPANTE" 2> /dev/null; PID_OCUPANTE=0
+grep -q 'ocupado' "$T/a-medias.txt" || falla "la falla no fue por el puerto ocupado: $(tail -3 "$T/a-medias.txt")"
+[ ! -e "$CARPETA" ] && ! systemctl list-unit-files 2> /dev/null | grep -q "^$SERVICIO" || falla "la restauración fallida dejó rastros (carpeta o servicios)"
+pasa "una restauración que falla a la mitad limpia lo que creó; se repite en seguida"
 
 PLATAFORMA_CLAVE_RECUPERACION="$(printf '%s' "$CLAVE_MOSTRADA" | tr 'a-f' 'A-F' | sed 's/.\{8\}/&-/g; s/-$//')" \
   "$V1/restaurar.sh" --respaldo "$T/para-restaurar.respaldo" --carpeta "$CARPETA" --respaldo-destino "$D1" "${RESTAURAR_EXTRA[@]}" --puerto "$PUERTO" > "$T/restaurar.txt" 2>&1 || { cat "$T/restaurar.txt"; falla "la restauración falló"; }

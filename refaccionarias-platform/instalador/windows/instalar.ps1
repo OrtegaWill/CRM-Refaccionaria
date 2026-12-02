@@ -525,11 +525,12 @@ function Configurar-Respaldo {
     foreach ($par in @(@('respaldo.ps1', 'respaldo.ps1'), @('lib\comun.ps1', 'lib\comun.ps1'), @('lib\cifrado.ps1', 'lib\cifrado.ps1'))) {
         $origen = Join-Path $Paquete $par[0]; $destino = Join-Path $Carpeta $par[1]
         if (-not (Test-Path $destino) -or (Get-FileHash $origen -Algorithm SHA256).Hash -ne (Get-FileHash $destino -Algorithm SHA256).Hash) {
-            Copy-Item -LiteralPath $origen -Destination $destino -Force; $script:respaldoCambio = $true
+            # Archivo nuevo y reemplazo: un respaldo que esté leyendo el guion anterior no lo ve cambiar a medias.
+            Copy-Item -LiteralPath $origen -Destination "$destino.nuevo" -Force; Move-Item -LiteralPath "$destino.nuevo" -Destination $destino -Force; $script:respaldoCambio = $true
         }
     }
     Proteger-Ruta (Join-Path $Carpeta 'respaldo.ps1') @() 'F'
-    $conf = "Servicio=$NombreServicio`nBase=$BaseDatos`nDestino=$RespaldoDestino`nDias=$RespaldoDias`nMysqlAnfitrion=$MysqlAnfitrion`nMysqlPuerto=$MysqlPuerto`n"
+    $conf = "Servicio=$NombreServicio`nSucursal=$SucursalCodigo`nBase=$BaseDatos`nDestino=$RespaldoDestino`nDias=$RespaldoDias`nMysqlAnfitrion=$MysqlAnfitrion`nMysqlPuerto=$MysqlPuerto`n"
     if (Escribir-SiCambia (Join-Path $Carpeta 'configuracion\respaldo.conf') $conf) { $script:respaldoCambio = $true }
     $nombreTarea = "$NombreServicio-respaldo"
     if ($script:respaldoCambio -or -not (Get-ScheduledTask -TaskName $nombreTarea -ErrorAction SilentlyContinue)) {
@@ -546,6 +547,12 @@ function Configurar-Respaldo {
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 $codigoPendiente = $false
+# El respaldo y esta instalación o actualización no pueden coincidir (un respaldo a media actualización sería de una base a medias): se toma el
+# candado del respaldo con espera acotada y se suelta antes del primer respaldo.
+$candadoRespaldo = New-Object System.Threading.Mutex($false, "Global\plataforma-respaldo-$NombreServicio")
+$candadoTomado = $false
+try { $candadoTomado = $candadoRespaldo.WaitOne([TimeSpan]::FromMinutes(30)) } catch [System.Threading.AbandonedMutexException] { $candadoTomado = $true }
+if (-not $candadoTomado) { Fallar 'Hay un respaldo en curso desde hace más de 30 minutos. Espere a que termine y repita.' }
 Asegurar-Servicio
 $cfgCambio = Escribir-Servicio
 Escribir-Comando
@@ -560,6 +567,7 @@ switch ($modo) {
             $n = Invoke-Sql $cnfApp "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BaseDatos';" ''
             if ($n.Salida.Trim() -ne '0') { Fallar "La base '$BaseDatos' ya tiene tablas: no se restaura encima de datos existentes." }
             Info 'Cargando la base de datos del respaldo'
+            $script:baseCargada = $true
             if (-not (Restaurar-Base $RestaurarBase)) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
         }
         if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
@@ -600,6 +608,7 @@ switch ($modo) {
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 Guardar-Parametros
 Configurar-Respaldo
+$candadoRespaldo.ReleaseMutex(); $candadoTomado = $false
 $primerRespaldoFallo = $false
 if ($RespaldoDestino -and $script:respaldoCambio) {
     Info 'Haciendo el primer respaldo para comprobar el destino y la clave.'
@@ -629,6 +638,13 @@ if ($script:claveRecuperacionNueva) {
     Write-Host ('   ' + (Clave-ParaMostrar $script:claveRecuperacionNueva))
     Write-Host 'Guárdela FUERA de este servidor (papel en un lugar seguro, gestor de contraseñas). Sin ella un respaldo no se puede restaurar en otro equipo.'
 }
+$script:instalacionTerminada = $true
 } finally {
+    if ($candadoTomado) { try { $candadoRespaldo.ReleaseMutex() } catch { } }
+    # Si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se vacía para que la
+    # restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
+    if ($script:baseCargada -and -not $script:instalacionTerminada -and (Test-Path $cnfApp)) {
+        try { [void](Invoke-Sql $cnfApp "DROP DATABASE IF EXISTS ``$BaseDatos``; CREATE DATABASE ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" '') } catch { }
+    }
     if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
 }

@@ -29,8 +29,8 @@ $V1 = (Get-ChildItem (Join-Path $T 'v1') -Directory | Select-Object -First 1).Fu
 $ca = Join-Path $Carpeta 'pki\autoridad-local.crt'
 if (Mismo-Volumen $RaizDestinos $Carpeta) { Falla "-RaizDestinos ($RaizDestinos) está en la misma unidad que -Carpeta ($Carpeta): se necesitan dos unidades." }
 
-$D1 = Join-Path $RaizDestinos 'disco-respaldos'; $DRet = Join-Path $RaizDestinos 'disco-retencion'; $DNo = Join-Path $RaizDestinos 'disco-que-desaparece'
-foreach ($d in @($D1, $DRet, $DNo)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d }; New-Item -ItemType Directory $d | Out-Null }
+$D1 = Join-Path $RaizDestinos 'disco-respaldos'; $DRet = Join-Path $RaizDestinos 'disco-retencion'; $DNo = Join-Path $RaizDestinos 'disco-que-desaparece'; $DSalto = Join-Path $RaizDestinos 'disco-salto'
+foreach ($d in @($D1, $DRet, $DNo, $DSalto)) { if (Test-Path $d) { Remove-Item -Recurse -Force $d }; New-Item -ItemType Directory $d | Out-Null }
 $vhd = Join-Path $T 'pequeno.vhd'; $letraPequena = $null
 
 $args1 = @{
@@ -78,7 +78,7 @@ function Poner-Destino([string]$Dir) {
     $nuevo = ([IO.File]::ReadAllLines($ruta) | ForEach-Object { if ($_ -like 'Destino=*') { "Destino=$Dir" } else { $_ } }) -join "`n"
     [IO.File]::WriteAllText($ruta, $nuevo + "`n")
 }
-function Nombre-Viejo([int]$Dias, [int]$Horas) { return ('plataforma-{0}-{1}.respaldo' -f $Servicio, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
+function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = 'S1', [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
@@ -100,6 +100,21 @@ try {
     Remove-Item (Join-Path (Split-Path $Carpeta) 'disco-mismo-volumen') -Force
     Afirmar ($msg -match 'mismo volumen') 'el destino en el mismo volumen que los datos se rechaza'
     Afirmar (-not (Test-Path (Join-Path $Carpeta 'VERSION'))) 'el rechazo no deja una instalación'
+
+    Write-Host '== Mismo volumen real (uniones, subst, \\localhost\c$)'
+    $objetivo = Join-Path (Split-Path $Carpeta) 'PruebaVolumenObjetivo'; New-Item -ItemType Directory $objetivo -Force | Out-Null
+    $union = Join-Path $RaizDestinos 'union-hacia-c'; if (Test-Path $union) { Remove-Item $union -Force }
+    New-Item -ItemType Junction -Path $union -Target $objetivo | Out-Null
+    Afirmar (Mismo-Volumen $union $Carpeta) 'una unión (junction) en otra unidad que apunta a la unidad de los datos cuenta como el mismo volumen'
+    Remove-Item $union -Force
+    $letraSubst = [char[]]'JKLMNOPQ' | Where-Object { -not (Test-Path "${_}:\") } | Select-Object -First 1
+    & subst.exe "${letraSubst}:" $objetivo | Out-Null
+    try { Afirmar (Mismo-Volumen "${letraSubst}:\" $Carpeta) 'una unidad creada con subst hacia la unidad de los datos cuenta como el mismo volumen' }
+    finally { & subst.exe "${letraSubst}:" /d | Out-Null }
+    if (Test-Path "\\localhost\c$\PruebaVolumenObjetivo") { Afirmar (Mismo-Volumen '\\localhost\c$\PruebaVolumenObjetivo' $Carpeta) '\\localhost\c$ cuenta como el mismo volumen que C:' }
+    else { Write-Host 'PENDIENTE (no verificado): \\localhost\c$ no es accesible en este equipo.' }
+    Remove-Item $objetivo -Force
+    Afirmar (-not (Mismo-Volumen $RaizDestinos $Carpeta)) 'dos unidades distintas no son el mismo volumen'
 
     Write-Host '== Instalación sin respaldo y luego se agrega (instalación existente)'
     Instalar
@@ -182,11 +197,28 @@ try {
     foreach ($malo in 'truncado', 'truncado1', 'alterado', 'alterado-etiqueta') {
         Afirmar ((Verificar (Join-Path $T "$malo.respaldo") $clave).Codigo -ne 0) "criterio 3: el respaldo $malo no pasa la verificación"
     }
+    # La etiqueta cubre encabezado, sal y texto: alterar cada parte por separado debe fallar EN LA ETIQUETA, con su mensaje, no después al descifrar.
+    foreach ($parte in @(@('encabezado', 3), @('sal', 10), @('texto', [int]($b.Length / 2)))) {
+        $c = [byte[]]$b.Clone(); $c[$parte[1]] = [byte]($c[$parte[1]] -bxor 0x5a); $f = Join-Path $T ("alt-" + $parte[0] + '.respaldo'); [IO.File]::WriteAllBytes($f, $c)
+        $v = Verificar $f $clave
+        Afirmar ($v.Codigo -ne 0 -and $v.Salida -match 'etiqueta de autenticaci') "criterio 3: alterar el $($parte[0]) falla en la etiqueta de autenticación, con su mensaje"
+    }
+    # Vector fijo con entradas ficticias, calculado con otra implementación (PBKDF2, HMAC y AES de Python y OpenSSL con llave e IV explícitos): fija el
+    # formato y la separación de llaves. La clave se deriva de un texto evidente; no hay ningún secreto literal.
+    $vector = '53616c7465645f5f01020304050607087ff08acd6b99578dc1db1a7bcbeaad068d1ba3eac96491aa553acb64dad9cb8ed5518e15efd47286dcfa96b84faf16e5f9087a775f23671c47c610da0df0627a74bac1c20ca1be64e13d1cfcf10098f1'
+    $claveVector = ((New-Object Security.Cryptography.SHA256Managed).ComputeHash([Text.Encoding]::UTF8.GetBytes('clave-ficticia-solo-para-el-vector-de-prueba')) | ForEach-Object { $_.ToString('x2') }) -join ''
+    [IO.File]::WriteAllBytes((Join-Path $T 'vector.respaldo'), (Hex-ABytes $vector))
+    Descifrar-Archivo (Join-Path $T 'vector.respaldo') (Join-Path $T 'vector.txt') $claveVector
+    Afirmar (([IO.File]::ReadAllText((Join-Path $T 'vector.txt'))).Trim() -eq 'contenido ficticio del vector de prueba') 'criterio 2: el vector fijo calculado con otra implementación se descifra con el formato esperado'
+    Afirmar ((Bytes-AHex (Llave-Etiqueta $claveVector)) -ne $claveVector) 'la llave de la etiqueta es distinta de la clave de recuperación'
     # Un disco que se llena a media escritura: se informa como fallido, no deja parciales y no borra respaldos viejos (nunca el último correcto).
     $letraPequena = [char[]]'RSTUVWXYZ' | Where-Object { -not (Test-Path "${_}:\") } | Select-Object -First 1
     [void](Diskpart "create vdisk file=`"$vhd`" maximum=8 type=fixed`nselect vdisk file=`"$vhd`"`nattach vdisk`ncreate partition primary`nformat fs=ntfs quick label=PEQ`nassign letter=$letraPequena")
     $peq = "${letraPequena}:\"
     Afirmar (Test-Path $peq) 'disco pequeño de prueba creado (VHD de 8 MB en otra unidad)'
+    $montaje = Join-Path (Split-Path $Carpeta) 'PruebaMontaje'; New-Item -ItemType Directory $montaje -Force | Out-Null
+    [void](Diskpart "select vdisk file=`"$vhd`"`nselect partition 1`nassign mount=`"$montaje`"")
+    Afirmar ((-not (Mismo-Volumen $montaje $Carpeta)) -and (Mismo-Volumen $montaje $peq)) 'una carpeta donde está montado otro disco no cuenta como el volumen de la unidad que la contiene'
     foreach ($v in 100, 50) { [IO.File]::WriteAllText((Join-Path $peq (Nombre-Viejo $v 0)), 'x') }
     $libre = ([IO.DriveInfo]$peq).AvailableFreeSpace
     & fsutil.exe file createnew (Join-Path $peq 'relleno.bin') ($libre - 40000) | Out-Null
@@ -196,19 +228,44 @@ try {
     Afirmar ((Get-Content $llamadas | Where-Object { $_ -like 'registrar-respaldo*' } | Select-Object -Last 1) -match '--resultado fallido') 'criterio 3: el respaldo incompleto se registra como fallido'
     Afirmar ((Respaldos $peq).Count -eq 2 -and -not (Get-ChildItem $peq -Filter '*.parcial')) 'criterio 3 y 5: no deja parciales y no borra el último correcto aunque sea más viejo que la conservación'
 
-    Write-Host '== Conservación de 14 días (criterio 5)'
+    Write-Host '== Conservación de 14 días, mínimo de 7, por servicio y sucursal (criterio 5)'
     # Los nombres se calculan una sola vez: la hora cambia entre una comprobación y la siguiente.
     $viejo = @{}
-    foreach ($v in 40, 20, 15) { $viejo[$v] = Nombre-Viejo $v 0; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
+    foreach ($v in 40, 35, 30, 20, 15) { $viejo[$v] = Nombre-Viejo $v 0; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
     foreach ($v in 13, 5, 1) { $viejo[$v] = Nombre-Viejo $v 1; [IO.File]::WriteAllText((Join-Path $DRet $viejo[$v]), 'x') }
+    # Ajenos que comparten destino y NO se tocan: otra sucursal con un código que empieza igual (S10), otro servicio de nombre que empieza igual y un archivo cualquiera.
+    $ajenos = @()
+    foreach ($v in 60, 50, 45) { $ajenos += (Nombre-Viejo $v 0 'S10'); $ajenos += (Nombre-Viejo $v 0 'S1' "$Servicio-norte") }
+    foreach ($f in $ajenos) { [IO.File]::WriteAllText((Join-Path $DRet $f), 'x') }
     [IO.File]::WriteAllText((Join-Path $DRet 'otro-archivo-del-usuario.txt'), 'x')
     Poner-Destino $DRet
     $r = Respaldar
-    Afirmar ($r.Codigo -eq 0 -and (Respaldos $DRet).Count -eq 4) 'la conservación deja 3 recientes y el nuevo'
-    Afirmar (-not ((40, 20, 15) | Where-Object { Test-Path (Join-Path $DRet $viejo[$_]) })) 'criterio 5: se borran los de más de 14 días'
-    Afirmar (-not ((13, 5, 1) | Where-Object { -not (Test-Path (Join-Path $DRet $viejo[$_])) })) 'criterio 5: se conservan los de menos de 14 días'
-    Afirmar (Test-Path (Join-Path $DRet 'otro-archivo-del-usuario.txt')) 'un archivo que no es respaldo no se toca'
+    Afirmar ($r.Codigo -eq 0 -and (Listar-Respaldos $DRet $Servicio 'S1').Count -eq 7) 'la conservación deja exactamente los 7 más recientes de S1'
+    Afirmar (-not ((40, 35) | Where-Object { Test-Path (Join-Path $DRet $viejo[$_]) })) 'criterio 5: se borran los de más de 14 días que no están entre los 7 más recientes'
+    Afirmar (-not ((30, 20, 15, 13, 5, 1) | Where-Object { -not (Test-Path (Join-Path $DRet $viejo[$_])) })) 'criterio 5: se conservan los 7 más recientes aunque pasen de 14 días'
+    Afirmar (-not (($ajenos + 'otro-archivo-del-usuario.txt') | Where-Object { -not (Test-Path (Join-Path $DRet $_)) })) 'S10, otro servicio de nombre parecido y los archivos ajenos no se tocan'
+    # Salto del reloj hacia adelante: todos los respaldos parecen viejos; aun así quedan los 7 más recientes.
+    foreach ($v in 29, 28, 27, 26, 25, 24, 23, 22, 21, 20) { [IO.File]::WriteAllText((Join-Path $DSalto (Nombre-Viejo $v 0)), 'x') }
+    Poner-Destino $DSalto
+    $r = Respaldar
+    Afirmar ($r.Codigo -eq 0 -and (Respaldos $DSalto).Count -eq 7) 'criterio 5: aunque todos pasen de 14 días (salto del reloj), quedan siempre los 7 más recientes'
     Poner-Destino $D1
+
+    Write-Host '== Actualizar con el respaldo en curso, guiones nuevos y restos en claro'
+    New-Item -ItemType Directory (Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte') | Out-Null
+    [IO.File]::WriteAllText((Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte\clave.txt'), 'secreto-de-prueba')
+    $r = Respaldar
+    Afirmar ($r.Codigo -eq 0 -and -not (Test-Path (Join-Path $Carpeta 'datos\respaldo-restos-de-un-corte'))) 'al iniciar, el respaldo borra los temporales en claro que dejó un corte (con el candado tomado)'
+    Add-Content -LiteralPath (Join-Path $Carpeta 'respaldo.ps1') -Value '# marca de prueba'
+    $nombreCandado = "Global\plataforma-respaldo-$Servicio"
+    $sujeta = Start-Process powershell.exe -PassThru -WindowStyle Hidden -ArgumentList '-NoProfile', '-Command', "`$m = New-Object System.Threading.Mutex(`$false, '$nombreCandado'); [void]`$m.WaitOne(); Start-Sleep -Seconds 12; `$m.ReleaseMutex()"
+    Start-Sleep -Seconds 4
+    $t0 = Get-Date
+    Instalar @{ RespaldoDestino = $D1; RespaldoHora = '03:15'; RespaldoDias = 14 }
+    $espera = ((Get-Date) - $t0).TotalSeconds
+    $sujeta.WaitForExit()
+    Afirmar ($espera -ge 5) "actualizar espera a que termine el respaldo en curso (esperó $([int]$espera) s) en lugar de pisarlo"
+    Afirmar (-not (Select-String -LiteralPath (Join-Path $Carpeta 'respaldo.ps1') -SimpleMatch 'marca de prueba' -Quiet)) 'los guiones del respaldo se reemplazaron por los del paquete'
 
     Write-Host '== Restauración en un equipo limpio (criterio 1)'
     Copy-Item (Join-Path $T 'comando.real.ps1') $comando -Force
@@ -223,6 +280,22 @@ try {
     try { & (Join-Path $V1 'restaurar.ps1') -Respaldo (Join-Path $T 'alterado.respaldo') -Carpeta $Carpeta | Out-Null } catch { $falloAlt = $true }
     Afirmar ($falloAlt -and -not (Test-Path (Join-Path $Carpeta 'VERSION'))) 'criterio 3: restaurar un respaldo alterado se niega'
 
+    # Un paquete más viejo que el respaldo se niega antes de tocar nada.
+    Copy-Item -Recurse $V1 (Join-Path $T 'paquete-viejo'); [IO.File]::WriteAllText((Join-Path $T 'paquete-viejo\VERSION'), "0.0.0`n")
+    [IO.File]::WriteAllText((Join-Path $T 'paquete-viejo\HUELLA'), (Huella-Carpeta (Join-Path $T 'paquete-viejo')) + "`n")
+    $env:PLATAFORMA_CLAVE_RECUPERACION = $clave; $msgVieja = ''
+    try { & (Join-Path $T 'paquete-viejo\restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta | Out-Null } catch { $msgVieja = "$_" }
+    Afirmar ($msgVieja -match 'm.s vieja' -and -not (Test-Path $Carpeta)) 'restaurar con un paquete más viejo que el respaldo se niega, antes de tocar nada'
+    # Nunca toca una instalación previa.
+    New-Item -ItemType Directory $Carpeta | Out-Null; [IO.File]::WriteAllText((Join-Path $Carpeta 'marca-previa.txt'), 'previa'); [IO.File]::WriteAllText((Join-Path $Carpeta 'VERSION'), "9.9.9`n")
+    $rechazada = $false; try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta | Out-Null } catch { $rechazada = $true }
+    Afirmar ($rechazada -and (Get-Content (Join-Path $Carpeta 'marca-previa.txt') -Raw) -eq 'previa' -and @(Get-ChildItem $Carpeta).Count -eq 2) 'una carpeta con contenido (instalación previa) se niega y queda intacta'
+    Remove-Item -Recurse -Force $Carpeta
+    # Una restauración que falla a la mitad (puerto ocupado) limpia lo que creó y se puede repetir.
+    $oyente = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, $Puerto); $oyente.Start(); $msgMedias = ''
+    try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra | Out-Null } catch { $msgMedias = "$_" }
+    $oyente.Stop()
+    Afirmar ($msgMedias -match 'ocupado' -and -not (Test-Path $Carpeta) -and -not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'una restauración que falla a la mitad limpia lo que creó; se repite en seguida'
     $env:PLATAFORMA_CLAVE_RECUPERACION = (Clave-ParaMostrar $clave)
     try { $salidaRestaurar = & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraRestaurar -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra *>&1 | ForEach-Object { Write-Host "$_"; "$_" } | Out-String }
     finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
@@ -255,6 +328,7 @@ try {
     Set-Location $env:SystemDrive\
     if (Test-Path $vhd) { [void](Diskpart "select vdisk file=`"$vhd`"`ndetach vdisk") }
     try { & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo *> $null } catch { Write-Host "Limpieza: $_" }
-    foreach ($d in @($D1, $DRet, $DNo)) { Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue }
+    Remove-Item (Join-Path (Split-Path $Carpeta) 'PruebaMontaje') -Force -ErrorAction SilentlyContinue
+    foreach ($d in @($D1, $DRet, $DNo, $DSalto)) { Remove-Item -Recurse -Force $d -ErrorAction SilentlyContinue }
     Remove-Item -Recurse -Force $T -ErrorAction SilentlyContinue
 }

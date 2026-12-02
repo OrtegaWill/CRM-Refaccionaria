@@ -88,17 +88,19 @@ function Descifrar-Archivo([string]$Entrada, [string]$Salida, [string]$Clave) {
     if (-not (Clave-Valida $Clave)) { throw 'La clave de recuperación no tiene el formato esperado (64 caracteres hexadecimales).' }
     $largo = (Get-Item -LiteralPath $Entrada).Length
     if ($largo -lt 64) { throw 'El respaldo está incompleto: es demasiado corto.' }
+    # La etiqueta cubre TODO lo anterior (encabezado, sal y texto): se comprueba antes de leer cualquier otra cosa del archivo.
+    $fs = [IO.File]::OpenRead($Entrada)
+    try { $guardada = New-Object byte[] 32; [void]$fs.Seek(-32, 'End'); [void]$fs.Read($guardada, 0, 32) } finally { $fs.Dispose() }
+    $calculada = Etiqueta-Archivo $Entrada ($largo - 32) (Llave-Etiqueta $Clave)
+    if ((Bytes-AHex $guardada) -cne (Bytes-AHex $calculada)) {
+        throw 'El respaldo está alterado o truncado, o la clave de recuperación no es la suya (la etiqueta de autenticación no coincide).'
+    }
     $fs = [IO.File]::OpenRead($Entrada)
     try {
         $cab = New-Object byte[] 16; [void]$fs.Read($cab, 0, 16)
         if ($script:Enc.GetString($cab, 0, 8) -cne 'Salted__') { throw 'El archivo no es un respaldo de la plataforma.' }
         $sal = New-Object byte[] 8; [Array]::Copy($cab, 8, $sal, 0, 8)
-        $guardada = New-Object byte[] 32; [void]$fs.Seek(-32, 'End'); [void]$fs.Read($guardada, 0, 32)
     } finally { $fs.Dispose() }
-    $calculada = Etiqueta-Archivo $Entrada ($largo - 32) (Llave-Etiqueta $Clave)
-    if ((Bytes-AHex $guardada) -cne (Bytes-AHex $calculada)) {
-        throw 'El respaldo está alterado o truncado, o la clave de recuperación no es la suya (la etiqueta de autenticación no coincide).'
-    }
     $k = Llave-Aes $Clave $sal
     $aes = [System.Security.Cryptography.Aes]::Create()
     $aes.KeySize = 256; $aes.Mode = 'CBC'; $aes.Padding = 'PKCS7'; $aes.Key = $k.Llave; $aes.IV = $k.Iv

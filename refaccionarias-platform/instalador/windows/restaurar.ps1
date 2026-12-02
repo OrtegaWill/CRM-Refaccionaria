@@ -41,7 +41,6 @@ $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIden
 if (-not $esAdmin) { Fallar 'Se necesitan permisos de administrador: abra PowerShell con "Ejecutar como administrador".' }
 if (-not (Test-Path -LiteralPath $Respaldo)) { Fallar "No existe el respaldo: $Respaldo" }
 $Carpeta = $Carpeta.TrimEnd('\')
-if ((Test-Path (Join-Path $Carpeta 'VERSION')) -or (Test-Path (Join-Path $Carpeta 'secretos'))) { Fallar "$Carpeta ya tiene una instalación. La restauración es para un equipo limpio." }
 
 if ($ClaveArchivo) { $clave = Get-Content -LiteralPath $ClaveArchivo -Raw }
 elseif ($env:PLATAFORMA_CLAVE_RECUPERACION) { $clave = $env:PLATAFORMA_CLAVE_RECUPERACION }
@@ -52,14 +51,20 @@ else {
 $clave = Clave-Normalizar $clave
 if (-not (Clave-Valida $clave)) { Fallar 'La clave de recuperación no tiene el formato esperado (64 caracteres hexadecimales, con o sin guiones).' }
 
-if (-not (Test-Path $Carpeta)) { New-Item -ItemType Directory $Carpeta | Out-Null }
-$tmp = Join-Path $Carpeta '.restaurando'
-if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp }
+# Lo que se descifra (con secretos en claro) va a una carpeta temporal propia, no a la de la instalación: abrir el respaldo no toca nada.
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ('plataforma-restaurar-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory $tmp | Out-Null; Proteger-Ruta $tmp @() 'F'
+# Si la restauración falla a la mitad, limpia SOLO lo que ella creó ($creado se marca tras comprobar que no había nada) y se puede repetir.
+$creado = $false; $exito = $false; $carpetaExistia = $false; $nombreServicioRestaurado = $NombreServicio
 try {
     Write-Host '== Verificando y abriendo el respaldo'
     try { Abrir-Respaldo (Resolve-Path -LiteralPath $Respaldo).Path $clave $tmp }
     catch { Fallar "El respaldo no se puede restaurar: $($_.Exception.Message) No se cambió nada." }
+    # El paquete no puede ser más viejo que el respaldo: una versión anterior no sabe leer lo que escribió una posterior.
+    $versionRespaldo = (Get-Content -LiteralPath (Join-Path $tmp 'VERSION') -Raw).Trim(); $versionPaquete = (Get-Content -LiteralPath (Join-Path $Paquete 'VERSION') -Raw).Trim()
+    if (Version-Menor $versionPaquete $versionRespaldo) {
+        Fallar "El respaldo es de la versión $versionRespaldo y este paquete es la $versionPaquete, más vieja. Use un paquete de la $versionRespaldo o posterior. No se cambió nada."
+    }
     $archivoParametros = Join-Path $tmp 'configuracion\parametros-instalacion.env'
     if (-not (Test-Path $archivoParametros)) { Fallar 'El respaldo no trae los parámetros de la instalación.' }
 
@@ -70,6 +75,19 @@ try {
         $i = $l.IndexOf('='); if ($i -le 0) { continue }
         $k = $l.Substring(0, $i); if ($permitidas -contains $k) { $P[$k] = $l.Substring($i + 1) }
     }
+
+    if (-not $nombreServicioRestaurado) { $nombreServicioRestaurado = $P['SERVICIO'] }
+    # Equipo limpio: sin servicio con ese nombre y con la carpeta inexistente o vacía. Una instalación previa nunca se toca.
+    if ((Get-Service -Name $nombreServicioRestaurado -ErrorAction SilentlyContinue) -or (Get-Service -Name "$nombreServicioRestaurado-mysql" -ErrorAction SilentlyContinue)) {
+        Fallar "Ya existe el servicio $nombreServicioRestaurado en este equipo. La restauración es para un equipo limpio; no se cambió nada."
+    }
+    if (Test-Path -LiteralPath $Carpeta) {
+        if (-not (Test-Path -LiteralPath $Carpeta -PathType Container) -or @(Get-ChildItem -LiteralPath $Carpeta -Force).Count -gt 0) {
+            Fallar "$Carpeta ya tiene contenido (¿una instalación?). La restauración es para un equipo limpio; no se cambió nada."
+        }
+        $carpetaExistia = $true
+    } else { New-Item -ItemType Directory $Carpeta | Out-Null }
+    $creado = $true
 
     # Devuelve secretos (protegidos de nuevo con DPAPI de ESTE equipo), autoridad local y archivos.
     Write-Host '== Devolviendo secretos, autoridad local y archivos'
@@ -91,7 +109,7 @@ try {
         SucursalNombre = $P['SUC_NOMBRE']; SucursalCodigo = $P['SUC_CODIGO']; Direccion = (Valor $Direccion 'DIRECCION'); Organizacion = $P['ORG']; RazonSocial = $P['RAZON']
         IdentificadorFiscal = $P['FISCAL']; ZonaHoraria = $P['ZONA']; PreciosConImpuesto = $P['PRECIOS']; AdminNombreAcceso = $P['ADMIN_USU']; AdminNombre = $P['ADMIN_NOM']
         PrimeraPcNombre = $P['PC_NOMBRE']; PrimeraPcTipo = $P['PC_TIPO']; Carpeta = $Carpeta
-        Puerto = $(if ($Puerto) { $Puerto } else { [int]$P['PUERTO'] }); NombreServicio = (Valor $NombreServicio 'SERVICIO'); BaseDatos = (Valor $BaseDatos 'BASE')
+        Puerto = $(if ($Puerto) { $Puerto } else { [int]$P['PUERTO'] }); NombreServicio = $nombreServicioRestaurado; BaseDatos = (Valor $BaseDatos 'BASE')
         Mysql = (Valor $Mysql 'MYSQL_MODO'); MysqlPuerto = $(if ($MysqlPuerto) { $MysqlPuerto } else { [int]$P['MYSQL_PUERTO'] })
     }
     if ($P['MONEDA']) { $a['Moneda'] = $P['MONEDA'] }
@@ -115,6 +133,7 @@ try {
 
     Write-Host '== Instalando y cargando la base de datos'
     & (Join-Path $Paquete 'instalar.ps1') @a
+    $exito = $true
 
     # Comprobación final: la sucursal y los usuarios del respaldo están en la base.
     Write-Host '== Comprobando lo restaurado'
@@ -130,6 +149,11 @@ try {
     Write-Host "Restauración terminada: $($cuentas[0]) sucursal(es) y $($cuentas[1]) usuario(s) restaurados; el servicio responde por HTTPS."
     Write-Host 'Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación.'
 } finally {
-    Set-Location $Carpeta
+    Set-Location ([IO.Path]::GetTempPath())   # el instalador deja esta sesión dentro de la carpeta de instalación
     if (Test-Path $tmp) { Remove-Item -Recurse -Force $tmp -ErrorAction SilentlyContinue }
+    if ($creado -and -not $exito) {
+        Write-Warning 'La restauración no terminó: se quita lo que creó (la carpeta estaba vacía y no había servicio) para poder repetirla.'
+        try { & (Join-Path $Paquete 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $nombreServicioRestaurado -BorrarTodo -ConfirmoBorrarTodo | Out-Null } catch { Write-Warning "Limpieza: $_" }
+        if ($carpetaExistia -and -not (Test-Path $Carpeta)) { New-Item -ItemType Directory $Carpeta | Out-Null }
+    }
 }

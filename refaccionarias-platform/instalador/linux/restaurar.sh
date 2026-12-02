@@ -43,8 +43,6 @@ done
 for c in openssl tar gzip sha256sum od sed; do command -v "$c" > /dev/null || { echo "ERROR: falta el programa '$c'." >&2; exit 1; }; done
 
 CARPETA="${SOBRE[--carpeta]:-/opt/plataforma}"
-[ ! -e "$CARPETA/VERSION" ] && [ ! -d "$CARPETA/secretos" ] || { echo "ERROR: $CARPETA ya tiene una instalación. La restauración es para un equipo limpio." >&2; exit 1; }
-
 if [ -n "$CLAVE_ARCHIVO" ]; then CLAVE="$(cat "$CLAVE_ARCHIVO")"
 elif [ -n "${PLATAFORMA_CLAVE_RECUPERACION:-}" ]; then CLAVE="$PLATAFORMA_CLAVE_RECUPERACION"
 elif [ -t 0 ]; then read -rsp "Clave de recuperación: " CLAVE; echo
@@ -52,20 +50,47 @@ else echo "ERROR: falta la clave de recuperación (PLATAFORMA_CLAVE_RECUPERACION
 CLAVE="$(clave_normalizar "$CLAVE")"
 clave_valida "$CLAVE" || { echo "ERROR: la clave de recuperación no tiene el formato esperado (64 caracteres hexadecimales, con o sin guiones)." >&2; exit 2; }
 
-mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
-TMP="$CARPETA/.restaurando"; rm -rf "$TMP"; mkdir -p "$TMP"; chmod 700 "$TMP"
-trap 'rm -rf "$TMP"' EXIT
+# Lo que se descifra (con secretos en claro) va a una carpeta temporal propia, no a la de la instalación: abrir el respaldo no toca nada.
+TMP="$(mktemp -d /var/tmp/plataforma-restaurar.XXXXXX)"; chmod 700 "$TMP"
+CREADO=0; EXITO=0; CARPETA_EXISTIA=0
+# Si la restauración falla a la mitad, limpia SOLO lo que ella creó (CREADO=1 se marca tras comprobar que no había nada) y se puede repetir.
+limpiar() {
+  local rc=$?
+  rm -rf "$TMP"
+  if [ "$EXITO" = 0 ] && [ "$CREADO" = 1 ]; then
+    echo "La restauración no terminó: se quita lo que creó (la carpeta estaba vacía y no había servicio) para poder repetirla." >&2
+    "$PAQUETE/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$NOMBRE_SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1 || true
+    [ "$CARPETA_EXISTIA" = 0 ] || mkdir -p "$CARPETA"
+  fi
+  return $rc
+}
+trap limpiar EXIT
 
 echo "== Verificando y abriendo el respaldo"
 abrir_respaldo "$RESPALDO" "$CLAVE" "$TMP" || { echo "ERROR: el respaldo no se puede restaurar (ver arriba). No se cambió nada." >&2; exit 1; }
 PARAMETROS="$TMP/configuracion/parametros-instalacion.env"
 [ -f "$PARAMETROS" ] || { echo "ERROR: el respaldo no trae los parámetros de la instalación." >&2; exit 1; }
+# El paquete no puede ser más viejo que el respaldo: una versión anterior no sabe leer lo que escribió una posterior.
+VERSION_RESPALDO="$(tr -d '[:space:]' < "$TMP/VERSION")"; VERSION_PAQUETE="$(tr -d '[:space:]' < "$PAQUETE/VERSION")"
+if version_menor "$VERSION_PAQUETE" "$VERSION_RESPALDO"; then
+  echo "ERROR: el respaldo es de la versión $VERSION_RESPALDO y este paquete es la $VERSION_PAQUETE, más vieja. Use un paquete de la $VERSION_RESPALDO o posterior. No se cambió nada." >&2; exit 1
+fi
 
 # Parámetros del respaldo (lista cerrada de claves; no se ejecuta nada de lo que traiga el archivo).
 declare -A P=()
 while IFS='=' read -r k v; do
   case "$k" in SUC_NOMBRE|SUC_CODIGO|DIRECCION|ORG|RAZON|FISCAL|MONEDA|ZONA|PRECIOS|PC_NOMBRE|PC_TIPO|ADMIN_USU|ADMIN_NOM|PUERTO|MYSQL_MODO|SERVICIO|BASE|MYSQL_PUERTO|MYSQL_ANF|RESP_DESTINO|RESP_HORA|RESP_DIAS) P["$k"]="$v";; esac
 done < "$PARAMETROS"
+NOMBRE_SERVICIO="${SOBRE[--nombre-servicio]:-${P[SERVICIO]:-plataforma-sucursal}}"
+# Equipo limpio: sin servicio con ese nombre y con la carpeta inexistente o vacía. Una instalación previa nunca se toca.
+if systemctl cat "$NOMBRE_SERVICIO.service" > /dev/null 2>&1 || systemctl cat "$NOMBRE_SERVICIO-mysql.service" > /dev/null 2>&1; then
+  echo "ERROR: ya existe el servicio $NOMBRE_SERVICIO en este equipo. La restauración es para un equipo limpio; no se cambió nada." >&2; exit 1
+fi
+if [ -e "$CARPETA" ]; then
+  [ -d "$CARPETA" ] && [ -z "$(ls -A "$CARPETA")" ] || { echo "ERROR: $CARPETA ya tiene contenido (¿una instalación?). La restauración es para un equipo limpio; no se cambió nada." >&2; exit 1; }
+  CARPETA_EXISTIA=1
+fi
+mkdir -p "$CARPETA"; chmod 755 "$CARPETA"; CREADO=1
 RESP_DESTINO_GUARDADO="${P[RESP_DESTINO]:-}"; RESP_DIAS_GUARDADO="${P[RESP_DIAS]:-}"; RESP_HORA_GUARDADA="${P[RESP_HORA]:-}"
 
 # Devuelve secretos, autoridad local y archivos de la sucursal; el instalador los reutiliza (mismas contraseñas, misma autoridad).
@@ -86,7 +111,7 @@ ARGS=(--sucursal-nombre "${P[SUC_NOMBRE]:-}" --sucursal-codigo "${P[SUC_CODIGO]:
       --organizacion "${P[ORG]:-}" --razon-social "${P[RAZON]:-}" --identificador-fiscal "${P[FISCAL]:-}" --zona-horaria "${P[ZONA]:-}"
       --precios-con-impuesto "${P[PRECIOS]:-}" --admin-nombre-acceso "${P[ADMIN_USU]:-}" --admin-nombre "${P[ADMIN_NOM]:-}"
       --primera-pc-nombre "${P[PC_NOMBRE]:-}" --primera-pc-tipo "${P[PC_TIPO]:-}"
-      --puerto "$(valor --puerto PUERTO)" --carpeta "$CARPETA" --nombre-servicio "$(valor --nombre-servicio SERVICIO)" --base-datos "$(valor --base-datos BASE)"
+      --puerto "$(valor --puerto PUERTO)" --carpeta "$CARPETA" --nombre-servicio "$NOMBRE_SERVICIO" --base-datos "$(valor --base-datos BASE)"
       --mysql "$(valor --mysql MYSQL_MODO)" --mysql-puerto "$(valor --mysql-puerto MYSQL_PUERTO)")
 [ -z "${P[MONEDA]:-}" ] || ARGS+=(--moneda "${P[MONEDA]}")
 [ -z "${SOBRE[--mysql-anfitrion]:-}" ] || ARGS+=(--mysql-anfitrion "${SOBRE[--mysql-anfitrion]}")
@@ -105,6 +130,7 @@ fi
 echo "== Instalando y cargando la base de datos"
 cp "$TMP/base.sql.gz" "$TMP/restaurar.sql.gz"
 "$PAQUETE/instalar.sh" "${ARGS[@]}" --restaurar-base "$TMP/restaurar.sql.gz"
+EXITO=1
 
 # Comprobación final: la sucursal y los usuarios del respaldo están en la base y el servicio responde.
 echo "== Comprobando lo restaurado"
