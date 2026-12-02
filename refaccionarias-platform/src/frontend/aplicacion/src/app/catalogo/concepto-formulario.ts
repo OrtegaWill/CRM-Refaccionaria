@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { Router } from '@angular/router';
 import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
 import type {
   CambioDeConcepto,
@@ -115,6 +116,17 @@ interface RenglonDeCodigo {
         [error]="errorUnidad()"
         [(valor)]="unidadMedidaId"
       />
+      <p class="ayuda" data-crear-unidades>
+        @if (unidades.length === 0) {
+          Todavía no hay unidades de medida: sin una no se puede guardar el producto.
+        } @else {
+          ¿No está la unidad que necesitas?
+        }
+        Se crean en Catálogo, Clasificaciones, Unidades de medida:
+        <a href="/catalogo/clasificaciones?clasificacion=unidades" (click)="irAUnidades($event)"
+          >crear una unidad de medida</a
+        >.
+      </p>
       @if (tipo() === 'producto') {
         <label class="casilla-fila">
           <input
@@ -237,6 +249,7 @@ export class ConceptoFormulario {
   protected readonly categorias = this.opciones(this.datos.categorias);
   protected readonly marcas = this.opciones(this.datos.marcas);
   protected readonly unidades = this.opciones(this.datos.unidades);
+  private readonly router = inject(Router);
   protected readonly semillaSustituto: OpcionSelector | null = this.c?.sustituto
     ? {
         valor: this.c.sustituto.id,
@@ -335,6 +348,15 @@ export class ConceptoFormulario {
     const v = convertir(texto);
     error(v === null ? mensaje : null);
     return v === null ? 'mal' : v;
+  }
+
+  /** Va a crear las unidades de medida; cierra este panel antes de salir (IT-035, H7). */
+  protected irAUnidades(evento: Event): void {
+    evento.preventDefault();
+    this.ref.cerrar(false);
+    void this.router.navigate(['/catalogo/clasificaciones'], {
+      queryParams: { clasificacion: 'unidades' },
+    });
   }
 
   protected async guardar(evento: Event): Promise<void> {

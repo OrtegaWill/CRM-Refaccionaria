@@ -1,0 +1,123 @@
+import { DOCUMENT } from '@angular/common';
+import { Injectable, inject } from '@angular/core';
+import { formatearCantidad } from '@nucleo/comun/decimal';
+import { formatearImporte } from '@nucleo/comun/importe';
+import type { Comprobante, FormatoDeComprobante } from '@nucleo/pos';
+
+/** Caracteres por renglón de una impresora térmica de 58 y de 80 mm con la letra común. */
+export const ANCHO_EN_CARACTERES: Readonly<Record<FormatoDeComprobante, number>> = {
+  '58': 32,
+  '80': 48,
+};
+
+const cortar = (t: string, n: number) => (t.length > n ? t.slice(0, Math.max(0, n - 1)) + '…' : t);
+const centrar = (t: string, n: number) =>
+  ' '.repeat(Math.max(0, Math.floor((n - t.length) / 2))) + t;
+const derecha = (izq: string, der: string, n: number) =>
+  cortar(izq, Math.max(0, n - der.length - 1)).padEnd(Math.max(0, n - der.length)) + der;
+
+/** Las leyendas del negocio (nombre comercial, aviso, pie) que el servidor mande: si no mandó nada, no hay ninguna. */
+function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
+  const l = c.leyendas;
+  if (!l) return { arriba: [], abajo: [] };
+  if (Array.isArray(l))
+    return { arriba: [], abajo: l.filter((x): x is string => typeof x === 'string') };
+  const o = l as Readonly<Record<string, string | undefined>>;
+  const v = (k: string) => (o[k] ? [o[k] as string] : []);
+  return { arriba: v('nombreComercial'), abajo: [...v('aviso'), ...v('pie')] };
+}
+
+/**
+ * El comprobante como texto de ancho fijo (SPEC-POS-001 §5.1, «Comprobante»): todo sale de lo que el servidor guardó con la
+ * venta (BR-VEN-007), nunca del catálogo vivo, y no lleva costo ni margen. La plantilla de 58 y de 80 mm es de la interfaz;
+ * la marca de copia es de la reimpresión.
+ */
+export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante): string {
+  const n = ANCHO_EN_CARACTERES[formato];
+  const m = c.documento.moneda;
+  const importe = (x: number) => formatearImporte(x, m);
+  const { arriba, abajo } = leyendasDe(c);
+  const filas: string[] = [];
+  for (const t of arriba) filas.push(centrar(cortar(t, n), n));
+  const empresa = c.empresa?.nombre;
+  if (typeof empresa === 'string' && empresa) filas.push(centrar(cortar(empresa, n), n));
+  const sucursal = c.sucursal?.nombre;
+  if (typeof sucursal === 'string' && sucursal) filas.push(centrar(cortar(sucursal, n), n));
+  if (c.esCopia) filas.push(centrar('*** COPIA ***', n));
+  filas.push('-'.repeat(n));
+  filas.push(`Folio: ${c.documento.folio}`);
+  filas.push(`Fecha: ${c.documento.creadoEn.replace('T', ' ').slice(0, 16)}`);
+  filas.push(cortar(`Cliente: ${c.documento.cliente.nombre}`, n));
+  if (c.cajero?.nombre) filas.push(cortar(`Atendió: ${c.cajero.nombre}`, n));
+  if (c.caja?.nombre ?? c.caja?.clave)
+    filas.push(cortar(`Caja: ${c.caja?.nombre ?? c.caja?.clave}`, n));
+  filas.push('-'.repeat(n));
+  for (const l of c.documento.lineas) {
+    filas.push(cortar(l.descripcion, n));
+    const detalle = `${formatearCantidad(l.cantidad)}${l.precioAplicado !== undefined ? ' x ' + importe(l.precioAplicado) : ''}`;
+    filas.push(derecha(detalle, importe(l.importe), n));
+  }
+  filas.push('-'.repeat(n));
+  filas.push(derecha('Subtotal', importe(c.documento.subtotal), n));
+  filas.push(derecha('Impuestos', importe(c.documento.impuestos), n));
+  filas.push(derecha('TOTAL', importe(c.documento.total), n));
+  if (c.pagos.length > 0) {
+    filas.push('-'.repeat(n));
+    for (const p of c.pagos) {
+      filas.push(derecha(p.descripcion, importe(p.importe), n));
+      if (p.referencia) filas.push(cortar(`  Ref: ${p.referencia}`, n));
+      if (p.cambio) filas.push(derecha('  Cambio', importe(p.cambio), n));
+    }
+  }
+  if (c.saldoPorPagar) filas.push(derecha('Saldo por pagar', importe(c.saldoPorPagar), n));
+  for (const t of abajo) filas.push(centrar(cortar(t, n), n));
+  return filas.join('\n');
+}
+
+const ESCAPES: Readonly<Record<string, string>> = {
+  '&': '&amp;',
+  '<': '&lt;',
+  '>': '&gt;',
+  '"': '&quot;',
+  "'": '&#39;',
+};
+export const escaparHtml = (t: string): string => t.replace(/[&<>"']/g, (c) => ESCAPES[c]);
+
+/** La página que se imprime: ancho del papel, sin márgenes y el texto escapado. */
+export function htmlDeImpresion(texto: string, formato: FormatoDeComprobante): string {
+  return `<!doctype html><html lang="es-MX"><head><meta charset="utf-8"><title>Comprobante</title><style>@page{size:${formato}mm auto;margin:0}html,body{margin:0}body{width:${formato}mm}pre{margin:0;padding:2mm;font:12px/1.3 monospace;white-space:pre-wrap}</style></head><body><pre>${escaparHtml(texto)}</pre></body></html>`;
+}
+
+/**
+ * Imprime desde el navegador, en un marco oculto: el cajón y la impresora directa quedan fuera hasta conocer el equipo
+ * (SPEC-POS-001, N13). Una falla al imprimir nunca afecta a la venta: ya está registrada.
+ */
+@Injectable({ providedIn: 'root' })
+export class ImpresionServicio {
+  private readonly documento = inject(DOCUMENT);
+
+  imprimir(html: string): boolean {
+    try {
+      const marco = this.documento.createElement('iframe');
+      marco.setAttribute('aria-hidden', 'true');
+      marco.setAttribute('tabindex', '-1');
+      marco.hidden = true;
+      this.documento.body.appendChild(marco);
+      const ventana = marco.contentWindow;
+      const doc = marco.contentDocument;
+      if (!ventana || !doc) {
+        marco.remove();
+        return false;
+      }
+      doc.open();
+      doc.write(html);
+      doc.close();
+      ventana.addEventListener('afterprint', () => marco.remove());
+      ventana.focus();
+      ventana.print();
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}
