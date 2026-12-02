@@ -9,11 +9,13 @@ import {
   signal,
   untracked,
 } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { Router } from '@angular/router';
 import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi, ErrorDeFila, Importacion as DatosDeImportacion } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { Aviso, Boton, EstadoVacio, NotificacionServicio } from '@ui';
+import { guardarArchivo } from '../archivos/guardar-archivo';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PERMISOS_CAT } from '../ter-cat/permisos';
 
@@ -23,6 +25,41 @@ export const FILAS_INMEDIATAS = 5000;
 export const INTERVALO_AVANCE_MS = new InjectionToken<number>('INTERVALO_AVANCE_MS', {
   factory: () => 2000,
 });
+
+/**
+ * Las columnas de la plantilla CSV tal como las lee el servidor (SPEC-CAT-001 §6.2; `LectorDePlantilla.Columnas`). Solo
+ * `codigo` es obligatoria en el archivo; lo demás depende de si el concepto es nuevo o ya existe.
+ */
+export const COLUMNAS_DE_LA_PLANTILLA: readonly { nombre: string; descripcion: string }[] = [
+  {
+    nombre: 'codigo',
+    descripcion: 'Código interno del concepto. Obligatorio; no se repite en el archivo.',
+  },
+  { nombre: 'nombre', descripcion: 'Nombre. Obligatorio en un concepto nuevo.' },
+  {
+    nombre: 'tipo',
+    descripcion: '«producto» o «servicio». Obligatorio en un concepto nuevo; no cambia después.',
+  },
+  {
+    nombre: 'unidad',
+    descripcion:
+      'Clave de la unidad de medida, tal como está en Clasificaciones. Obligatoria en un concepto nuevo.',
+  },
+  { nombre: 'categoria', descripcion: 'Clave de la categoría. Opcional.' },
+  { nombre: 'marca', descripcion: 'Clave de la marca. Opcional.' },
+  { nombre: 'descripcion', descripcion: 'Texto libre. Opcional.' },
+  {
+    nombre: 'costo_referencia',
+    descripcion:
+      'Costo, con cuatro decimales como máximo. Solo si tienes el permiso de consultar costos.',
+  },
+  { nombre: 'codigo_barras', descripcion: 'Código de barras. Opcional.' },
+  { nombre: 'lista', descripcion: 'Clave de la lista de precios. Va junto con «precio».' },
+  {
+    nombre: 'precio',
+    descripcion: 'Precio en esa lista. Solo si tienes el permiso de administrar precios.',
+  },
+];
 
 /**
  * Importación de conceptos y precios con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2, FR-CAT-013). Siempre se
@@ -57,15 +94,55 @@ export const INTERVALO_AVANCE_MS = new InjectionToken<number>('INTERVALO_AVANCE_
             }
           </ui-aviso>
         }
+        <section class="seccion" aria-labelledby="titulo-plantilla">
+          <h3 id="titulo-plantilla">Plantilla</h3>
+          <button
+            uiBoton
+            type="button"
+            data-plantilla
+            [disabled]="ocupado()"
+            (click)="descargarPlantilla()"
+          >
+            Descargar plantilla
+          </button>
+          <p class="texto" data-como-guardar>
+            La importación solo acepta archivos <strong>.csv</strong>. Si trabajas en Excel: abre la
+            plantilla, llena las filas y elige Archivo, Guardar como, «CSV UTF-8 (delimitado por
+            comas)». No la guardes como libro de Excel (.xlsx).
+          </p>
+          <table class="tabla-simple" aria-label="Columnas de la plantilla" data-columnas>
+            <thead>
+              <tr>
+                <th scope="col">Columna</th>
+                <th scope="col">Qué lleva</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (c of columnas; track c.nombre) {
+                <tr>
+                  <th scope="row">
+                    <code>{{ c.nombre }}</code>
+                  </th>
+                  <td>{{ c.descripcion }}</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </section>
         <div class="formulario">
-          <label for="archivo-importacion">Archivo de la plantilla</label>
+          <label for="archivo-importacion">Archivo de la plantilla (.csv)</label>
           <input
             id="archivo-importacion"
             type="file"
             data-archivo
-            accept=".csv,.xlsx"
+            accept=".csv,text/csv"
+            [attr.aria-describedby]="rechazo() ? 'rechazo-archivo' : null"
+            [attr.aria-invalid]="rechazo() ? 'true' : null"
             (change)="elegir($any($event.target).files)"
           />
+          @if (rechazo(); as r) {
+            <p class="ayuda" id="rechazo-archivo" role="alert" data-rechazo>{{ r }}</p>
+          }
           <div class="acciones">
             <button
               uiBoton
@@ -176,6 +253,9 @@ export class Importacion {
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
   protected readonly archivo = signal<File | null>(null);
+  protected readonly rechazo = signal<string | null>(null);
+  protected readonly columnas = COLUMNAS_DE_LA_PLANTILLA;
+  private readonly documento = inject(DOCUMENT);
   protected readonly ocupado = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly resultado = signal<DatosDeImportacion | null>(null);
@@ -214,8 +294,26 @@ export class Importacion {
       : [];
   }
 
+  /** Descarga la plantilla del servidor (solo con los encabezados) como `plantilla-catalogo.csv`. */
+  protected async descargarPlantilla(): Promise<void> {
+    this.error.set(null);
+    const r = await this.api.descargarPlantilla();
+    if (!r.ok) {
+      this.error.set(r.error);
+      return;
+    }
+    guardarArchivo(r.valor, 'plantilla-catalogo.csv', this.documento);
+  }
+
   protected elegir(archivos: FileList | null): void {
-    this.archivo.set(archivos?.[0] ?? null);
+    const elegido = archivos?.[0] ?? null;
+    const rechazado = elegido !== null && !/\.csv$/i.test(elegido.name);
+    this.rechazo.set(
+      rechazado
+        ? 'Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».'
+        : null,
+    );
+    this.archivo.set(rechazado ? null : elegido);
     this.resultado.set(null);
     this.error.set(null);
     this.simulado.set(null);

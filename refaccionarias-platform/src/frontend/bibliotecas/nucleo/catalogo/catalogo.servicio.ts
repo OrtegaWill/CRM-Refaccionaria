@@ -228,6 +228,13 @@ export class CatalogoServicio {
     );
   }
 
+  /** `GET /cat/importaciones/plantilla` (`cat.producto.administrar`): CSV en UTF-8 con BOM, solo con los encabezados. */
+  descargarPlantilla(): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http.get(`${this.base}/importaciones/plantilla`, { responseType: 'blob' }),
+    );
+  }
+
   listarImportaciones(p: {
     pagina: number;
     tamano: number;
