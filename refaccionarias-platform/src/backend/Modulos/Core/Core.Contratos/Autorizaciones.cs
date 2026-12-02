@@ -22,10 +22,10 @@ public enum UnidadDeValor
 /// <param name="Motivo">Motivo del solicitante, si ya lo tiene.</param>
 /// <param name="Descripcion">
 /// Una frase para una persona que dice qué se autoriza, por ejemplo «Precio bajo el costo» (DEC-137, H1). La arma el módulo que pide y se
-/// guarda al pedir: no cambia si después cambia el producto. Sin identificadores, sin costo y sin margen. Máximo 300 caracteres.
+/// guarda al pedir: no cambia si después cambia el artículo. Sin identificadores, sin costo y sin margen. Máximo 300 caracteres.
 /// </param>
 /// <param name="Detalles">
-/// Lo necesario para decidir sin abrir otra pantalla, en pares etiqueta y valor (producto, lista, importe pedido…). Los ve quien pueda resolver la
+/// Lo necesario para decidir sin abrir otra pantalla, en pares etiqueta y valor (artículo, lista, importe pedido…). Los ve quien pueda resolver la
 /// autorización, que no necesariamente puede ver costos: nunca llevan costo ni margen. Hasta 12 pares.
 /// </param>
 public sealed record PeticionDeAutorizacion(
