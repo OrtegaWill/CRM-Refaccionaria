@@ -65,6 +65,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
 | `cat.producto.administrar` | S | | | | | | S | | | | | |
 | `cat.precio.administrar` | S | L | | | | | | | | | | |
+| `cat.precio.consultar` | S | | | | | | | | | | | |
 | `cat.producto.consultar` | S | S | S | S | S | S | S | S | S | S | S | C |
 | `cat.costo.consultar` | S | S | | | | | S | S | | | | C |
 | `aut.catalogo.importar` | S | | | | | | | | | | | |
@@ -87,6 +88,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `com.compra.registrar` | | S | | | | | S | | | | | |
 | `com.compra.autorizar` | A | L | | | | | | | | | | |
 | `com.recepcion.registrar` | | S | | | | S | S | | | | | |
+| `com.recepcion.autorizar` | S | | | | | | | | | | | |
 | `com.devolucion.registrar` | | S | | | | | S | | | | | |
 | `ven.cotizacion.crear` | | S | S | S | | | | | S | | | |
 | `ven.venta.crear` | | S | S | S | S | | | | | | | |
@@ -98,7 +100,9 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ven.cancelacion.autorizar` | A | A | A | | | | | | | | | |
 | `ven.devolucion.registrar` | | S | S | | S | | | | | | | |
 | `ven.devolucion.autorizar` | A | A | A | | | | | | | | | |
+| `ven.devolucion.autorizar_fuera_de_plazo` | S | | | | | | | | | | | |
 | `ven.anticipo.recibir` | | S | S | | S | | | | | | | |
+| `ven.anticipo.autorizar` | S | | | | | | | | | | | |
 | `pos.turno.abrir` | | S | S | | S | | | | | | | |
 | `pos.cobro.registrar` | | S | S | | P | | | | | | | |
 | `pos.movimiento.registrar` (retiros, entradas) | | S | S | | P | | | | | | | |
@@ -108,6 +112,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `fin.credito.administrar` | S | | | | | | | S | | | | |
 | `fin.credito.autorizar_excedente` | A | A | | | | | | L | | | | |
 | `fin.abono.registrar` | | S | S | | S | | | S | | | | |
+| `fin.abono.autorizar_reversa` | S | | | | | | | | | | | |
 | `fin.cxp.administrar` | S | | | | | | | S | | | | |
 | `fis.factura.emitir` | | S | S | S | S | | | S | S | | | |
 | `fis.factura.cancelar` | A | L | | | | | | S | | | | |
@@ -165,3 +170,5 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 Los límites concretos (porcentaje de descuento por rol, monto de autorización de compras, tolerancia de diferencias de caja) son datos de configuración que debe dar el negocio (DP-26).
 
 Nota (DEC-099): se retiró el rol semilla «Administrador de plataforma», cuyo alcance de organización contradice DEC-080. Los demás roles semilla se crean cuando existan sus módulos.
+
+Nota (SC-016, DEC-132; SC-014, DEC-115): se agregan `cat.precio.consultar`, `ven.devolucion.autorizar_fuera_de_plazo`, `ven.anticipo.autorizar`, `fin.abono.autorizar_reversa` y `com.recepcion.autorizar`, con «S» solo para el Administrador de empresa. Qué otros roles los llevan, y con qué límite, lo decide Ortega.

@@ -18,7 +18,26 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `ven_cotizacion.estado` | `abierta`, `convertida`, `vencida`, `perdida` |
 | `ven_documento.estado` | `confirmado`, `cancelado` |
 | `ven_documento_linea.descuento_tipo` | `ninguno`, `cliente`, `producto`, `categoria`, `volumen`, `promocion`, `manual` |
-| `pos_pago.estado` | `confirmado`, `devuelto` |
+| `pos_pago.estado` | `confirmado`, `devuelto` (la fila de un pago no se actualiza: «devuelto» se deriva de los pagos que lo compensan y solo viaja en las respuestas, SPEC-VEN-003 T6) |
+| `ven_documento_linea.tipo_concepto` | `producto`, `servicio`, `concepto` (los de `cat_concepto.tipo`) |
+| `ven_regla_descuento.tipo` | `producto`, `categoria`, `volumen`, `promocion` |
+| `ven_devolucion.resolucion` | `reembolso`, `saldoFavor` |
+| `ven_devolucion_linea.destino` | `vendible`, `noVendible`, `noReingresa` |
+| `ven_anticipo_aplicacion.tipo` | `aplicacion`, `devolucion` (una reversa es otra fila con `compensa_a_id`) |
+| `pos_turno.estado` | `abierto`, `cerrado` |
+| `pos_movimiento_caja.tipo` | `entrada`, `salida`, `retiro` |
+| `pos_corte.tipo` | `arqueo`, `corte` |
+| `pos_corte.estado` | `vigente`, `anulado` |
+| `core_forma_pago.tipo` | `efectivo`, `electronico`, `otro` (SC-015) |
+| `fin_linea_credito.estado` | `activa`, `cancelada` |
+| `fin_documento_cobrar.estado` | `abierto`, `saldado`, `cancelado` |
+| `fin_abono.estado` | `vigente`, `revertido` |
+| `fin_abono.excedente_tipo` | `saldoFavor`, `cambio`; nulo si no hubo excedente |
+| `fin_abono_aplicacion.tipo` | `abono`, `devolucion`, `cancelacion`, `saldoFavor`, `reversa` |
+| `fin_abono_aplicacion.origen_tipo` | `fin.abono`, `ven.devolucion`, `ven.cancelacion`, `fin.saldo_favor` |
+| `com_compra.estado` | `registrada`, `parcial`, `recibida`, `cerrada`, `cancelada` |
+| `com_recepcion.tipo` | `recepcion`, `correccion` |
+| `com_devolucion_linea.origen` | `vendible`, `danada` |
 | `core_autorizacion.estado` | `pendiente`, `aprobada`, `rechazada`, `vencida`, `usada` |
 | `syn_dispositivo.estado` | `pendiente`, `activo`, `bloqueado` |
 | `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` |
@@ -117,54 +136,265 @@ Disponible no se guarda: es `existencia − reservado`.
 
 ## 8. `ven_documento`
 
+Importes a dos decimales (`modelo-fisico.md` §2). El `id` es el `documentoId` que genera la terminal (SPEC-VEN-001 §6.1, T1): es la llave primaria y por eso la base impide repetir un documento aunque cambie la clave de idempotencia (SC-015).
+
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
-| `folio_serie`, `folio_numero` | Texto, entero | Sí | | |
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `ven.venta`; se asigna casi al final de la transacción | |
 | `cliente_id` | Identificador | Sí | | |
 | `cliente_nombre` | Texto 200 | Sí | Copia al confirmar | Sí |
 | `estado` | Clave | Sí | Ver valores | |
 | `clase` | Clave | Sí | `principal` o `complementario` | |
-| `origen_tipo`, `origen_id` | | No | Cotización, pedido u orden de servicio | |
-| `vendedor_id` | Identificador | Sí | | |
-| `turno_id` | Identificador | No | Turno en que se confirmó | |
-| `subtotal`, `descuento_total`, `impuestos`, `total` | Importe | Sí | | |
-| `a_credito` | Lógico | Sí | | |
-| `saldo_por_pagar` | Importe | Sí | Total menos pagos confirmados y anticipos aplicados | |
-| `moneda` | Clave | Sí | | |
-| `precios_con_impuesto` | Lógico | Sí | Copia de la configuración de la empresa | |
+| `origen_tipo`, `origen_id` | Texto 50, identificador | No | Texto opaco `modulo.entidad`: cotización, pedido u orden de servicio | |
+| `vendedor_id` | Identificador | Sí | El usuario de la sesión | |
+| `turno_id` | Identificador | No | Turno en que se confirmó; dato opaco que entrega POS, sin llave foránea | |
+| `subtotal`, `descuento_total`, `impuestos`, `total` | Importe | Sí | Suma de las líneas; nunca se recalculan sobre el documento (BR-CAT-006) | |
+| `a_credito` | Lógico | Sí | Verdadero si `importe_a_credito` es mayor que cero | |
+| `importe_a_credito` | Importe | Sí | Lo que quedó a crédito (SC-015, VEN-001 T6 y T11) | |
+| `importe_pagado` | Importe | Sí | Pagado neto en caja: pagos aplicados menos reembolsos (`IPagosDeDocumento`; SC-016) | |
+| `importe_anticipos` | Importe | Sí | Anticipos aplicados, menos los regresados (SC-016) | |
+| `importe_saldo_favor` | Importe | Sí | Saldo a favor aplicado, menos el regresado (SC-016) | |
+| `importe_devuelto` | Importe | Sí | Importe de las devoluciones registradas (SC-016) | |
+| `saldo_por_pagar` | Importe | Sí | **`total − importe_devuelto − importe_pagado − importe_anticipos − importe_saldo_favor − crédito vigente`**, nunca negativo; la identidad la garantiza la aplicación, no una restricción de base (SC-016, VEN-003 T2) | |
+| `moneda` | Clave | Sí | MXN en E1 | |
+| `precios_con_impuesto` | Lógico | Sí | Copia del valor de **la lista de precios** usada; la empresa solo da el valor por omisión (SC-015, DEC-116 y DEC-125; BR-CAT-007) | |
+
+Un documento usa una sola lista, por eso guarda un solo valor. «Pendiente de cobro» y «pagado» no son estados: se derivan del saldo. La cancelación y las devoluciones se consultan en `ven_cancelacion` y `ven_devolucion`.
 
 ## 9. `ven_documento_linea`
+
+El `id` es el `lineaId` que genera la terminal; es la llave primaria y el origen del movimiento de inventario (`ven.documento_linea`).
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
 | `documento_id` | Identificador | Sí | |
 | `concepto_id` | Identificador | Sí | |
-| `codigo`, `descripcion`, `unidad` | Texto | Sí | Copia al confirmar (BR-VEN-007) |
+| `tipo_concepto` | Clave | Sí | Copia del tipo del concepto (SC-015) |
+| `codigo`, `descripcion` | Texto 50, texto 200 | Sí | Copia al confirmar (BR-VEN-007) |
+| `unidad_clave`, `unidad_nombre` | Texto 20, texto 200 | Sí | Copia de la unidad (SC-015); reemplaza a la columna `unidad` |
 | `cantidad` | Cantidad | Sí | |
+| `lista_precio_id` | Identificador | Sí | Lista de la que salió el precio (copia, sin llave foránea) |
 | `precio_lista` | Precio | Sí | |
-| `precio_aplicado` | Precio | Sí | |
+| `precio_aplicado` | Precio | Sí | Informativo: `importe ÷ cantidad`. El importe es el que manda |
 | `descuento_tipo` | Clave | Sí | Ver valores |
-| `descuento_porcentaje`, `descuento_monto` | | Sí | Cero si no hay |
-| `impuesto_tasa`, `impuesto_monto` | | Sí | Copia |
-| `importe` | Importe | Sí | |
-| `costo_unitario` | Costo | No | Costo promedio al vender; base del margen |
-| `autorizacion_id` | Identificador | No | Excepción de precio |
+| `descuento_porcentaje` | Porcentaje | Sí | Cero si no hay |
+| `descuento_monto` | Importe | Sí | Cero si no hay |
+| `base` | Importe | Sí | Base gravable de la línea; `base + Σ impuestos = importe` |
+| `importe` | Importe | Sí | Lo que paga el cliente por la línea |
+| `costo_unitario` | Costo | No | Costo promedio al vender, el que devuelve INV; base del margen. Solo se lee con `cat.costo.consultar` |
 | `surtida_por_origen` | Lógico | Sí | Verdadero: no genera movimiento (BR-VEN-011) |
 | `almacen_id` | Identificador | No | Almacén de salida |
-| `cantidad_devuelta` | Cantidad | Sí | |
-| `origen_linea_id` | Identificador | No | Línea del documento de origen |
+| `cantidad_devuelta` | Cantidad | Sí | Suma de las devoluciones registradas |
+| `origen_linea_id` | Identificador | No | Línea del documento de origen (la de la cotización o de la orden) |
+
+Los impuestos y las autorizaciones de una línea son varios; ya no viven en la línea (SC-015, VEN-001 T11):
+
+**`ven_documento_linea_impuesto`**: `linea_id`; `clave` (Texto 20) y `nombre` (Texto 200) del impuesto, copia; `tasa` (Porcentaje) y `monto` (Importe), copia. Llave única `linea_id, clave`. El centavo sobrante del redondeo va en el primer impuesto.
+
+**`ven_documento_linea_autorizacion`**: `linea_id`; `accion` (Texto 80; `ven.descuento.autorizar`, `ven.precio.autorizar`, `inv.negativo.autorizar`); `autorizacion_id` y `autorizador_id` (Identificador); `heredada` (Lógico; verdadero si la venta recibió la referencia de la autorización de su cotización sin consumir otra, DEC-131 punto 7). Hasta tres por línea (descuento, precio y margen) y el precio y el margen comparten la acción: la llave única es `linea_id, autorizacion_id`. La autorización de crédito va en el documento, no en la línea; su rastro es la bitácora.
 
 ## 10. `pos_pago`
+
+El `id` es el `pagoId` que genera la terminal; es la llave primaria, así que un reintento con otra clave no duplica dinero (409 `pos.pago.ya_registrado`). Solo se inserta: ni se edita ni se borra.
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `turno_id` | Identificador | Sí | El turno abierto del usuario de la sesión; en un reembolso, el de quien atiende |
+| `forma_pago_id` | Clave | Sí | La **clave** de `core_forma_pago` (Texto 20), no su identificador |
+| `importe` | Importe | Sí | Lo que entrega la persona. Positivo: cobro. Negativo: reembolso |
+| `cambio` | Importe | Sí | Parte devuelta como cambio; solo en efectivo y se asigna al renglón de efectivo. Lo aplicado al documento es `importe − cambio` (SC-015) |
+| `referencia` | Texto 50 | Según forma | Obligatoria si la forma lo pide (BR-POS-002). Folio de aprobación de la terminal; nunca un número de tarjeta |
+| `estado` | Clave | Sí | Ver valores |
+| `pagado_tipo`, `pagado_id` | Texto 50, identificador | Sí | `ven.documento`, `fin.abono` o `ven.anticipo`; sin llave foránea |
+| `compensa_a_id` | Identificador | No | Pago que este revierte; obligatorio en un reembolso |
+
+`reembolsable = importe − cambio − Σ reembolsos que lo compensan`. Una restricción de verificación exige `cambio >= 0` y `cambio <= importe`. `core_forma_pago` agrega `tipo` (Clave; `efectivo`, `electronico` u `otro`) y `requiere_referencia` (Lógico), sin filas sembradas (SC-015).
+
+## 10b. VEN: cotización, reglas de descuento, cancelación, devolución y anticipo (SC-015, SC-016)
+
+Columnas comunes en `modelo-logico.md` §1. Los identificadores que genera la terminal (`cotizacionId`, `lineaId`, `cancelacionId`, `devolucionId`, `anticipoId`, `aplicacionId`) son el `id` de su fila y llave primaria. Importes a dos decimales; precios, costos y cantidades a cuatro; porcentajes `DECIMAL(7,4)`.
+
+**`ven_cotizacion`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción | DP |
+|---|---|---|---|---|
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `ven.cotizacion` | |
+| `cliente_id` | Identificador | Sí | Puede ser un prospecto | |
+| `cliente_nombre` | Texto 200 | Sí | Copia al crear | Sí |
+| `unidad_id` | Identificador | No | Unidad genérica de TER | |
+| `estado` | Clave | Sí | Ver valores | |
+| `vigente_hasta` | Fecha | Sí | Último día vigente, inclusive, en la zona de la empresa | |
+| `moneda`, `precios_con_impuesto` | Clave, lógico | Sí | Copia de la lista usada | |
+| `subtotal`, `descuento_total`, `impuestos`, `total` | Importe | Sí | | |
+| `perdida_motivo_id` | Identificador | No | Motivo de `core_motivo` con tipo `perdidaCotizacion` | |
+| `perdida_comentario` | Texto 300 | No | | |
+| `observaciones` | Texto largo | No | | |
+
+Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la cotización.
+
+**`ven_cotizacion_linea`**: `cotizacion_id`; las mismas columnas de copia de `ven_documento_linea` (`concepto_id`, `tipo_concepto`, `codigo`, `descripcion`, `unidad_clave`, `unidad_nombre`, `cantidad`, `lista_precio_id`, `precio_lista`, `precio_aplicado`, `descuento_tipo`, `descuento_porcentaje`, `descuento_monto`, `base`, `importe`) y `cantidad_convertida` (Cantidad). No lleva costo, margen ni almacén. Sus impuestos y autorizaciones van en `ven_cotizacion_linea_impuesto` y `ven_cotizacion_linea_autorizacion`, con las columnas de las tablas hijas de la línea de venta. Se reemplazan completas al editar la cotización.
+
+**`ven_regla_descuento`** (empresa)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `tipo` | Clave | Sí | Ver valores |
+| `nombre` | Texto 200 | Sí | |
+| `concepto_id` | Identificador | Según tipo | Tipo `producto` |
+| `categoria_id` | Identificador | Según tipo | Tipo `categoria` |
+| `cantidad_minima` | Cantidad | Según tipo | Solo tipo `volumen` |
+| `porcentaje` | Porcentaje | Sí | Mayor que 0 y hasta 100 |
+| `vigente_desde`, `vigente_hasta` | Fecha | Sí, no | `vigente_hasta` no es anterior a `vigente_desde` |
+| `activa` | Lógico | Sí | Se desactiva; no se borra |
+
+**`ven_cancelacion`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `documento_id` | Identificador | Sí | Llave única: un documento se cancela una vez |
+| `motivo_id` | Identificador | Sí | Motivo de `core_motivo` con tipo `cancelacionVenta` |
+| `autorizacion_id` | Identificador | Sí | Acción `ven.cancelacion.autorizar` |
+| `importe` | Importe | Sí | Total del documento cancelado |
+| `importe_reembolsado` | Importe | Sí | Dinero devuelto por caja |
+| `saldo_favor_generado` | Importe | Sí | Lo abonado a crédito que pasó a saldo a favor |
+
+**`ven_devolucion`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `ven.devolucion` |
+| `documento_id` | Identificador | Sí | Documento devuelto; varias devoluciones por documento |
+| `motivo_id` | Identificador | Sí | Motivo con tipo `devolucionVenta` |
+| `resolucion` | Clave | Sí | Ver valores |
+| `importe` | Importe | Sí | Suma de las líneas |
+| `importe_reembolsado` | Importe | Sí | Pagos negativos de caja |
+| `importe_saldo_favor` | Importe | Sí | Registrado como saldo a favor |
+| `importe_credito` | Importe | Sí | Descontado del documento por cobrar |
+| `autorizacion_id` | Identificador | Sí | Acción `ven.devolucion.autorizar` |
+| `autorizacion_plazo_id` | Identificador | No | Acción `ven.devolucion.autorizar_fuera_de_plazo`; solo si estaba fuera de plazo |
+
+**`ven_devolucion_linea`**: `devolucion_id`; `linea_id` (la del documento); `cantidad` (Cantidad); `importe` y `base` (Importe); `destino` (Clave); `almacen_id` (nulo si `noReingresa`); `costo_unitario` (Costo; el costo original de la salida); `movimiento_id` (Identificador del movimiento de INV; nulo si `noReingresa`). Llave única `devolucion_id, linea_id`. **`ven_devolucion_linea_impuesto`**: `devolucion_linea_id`, `clave`, `nombre`, `tasa`, `monto` (el reparto de lo devuelto; `base + Σ monto = importe`).
+
+**`ven_anticipo`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción | DP |
+|---|---|---|---|---|
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `ven.anticipo` | |
+| `cliente_id` | Identificador | Sí | Nunca el «público en general» | |
+| `origen_tipo`, `origen_id` | Texto 50, identificador | No | Opacos; con ellos el anticipo solo se aplica a documentos de ese origen | |
+| `importe` | Importe | Sí | Lo pagado menos el cambio; mayor que cero | |
+| `moneda` | Clave | Sí | | |
+| `version` | Número de versión | Sí | Sube con cada aplicación o devolución | |
+
+El saldo y el estado (`vigente`, `aplicado`, `devuelto`) no se guardan: `saldo = importe − aplicado − devuelto`, derivado de `ven_anticipo_aplicacion`.
+
+**`ven_anticipo_aplicacion`**: `anticipo_id`; `tipo` (Clave); `documento_id` (nulo en una devolución); `importe` (Importe); `compensa_a_id` (Identificador; la fila que revierte, por ejemplo al cancelar el documento). Solo se inserta. El `id` es el `aplicacionId` o el `devolucionId` de la terminal.
+
+## 10c. POS: cajas, turnos, movimientos, cortes y ventas en espera (SC-015)
+
+Columnas comunes en `modelo-logico.md` §1. Todas son de sucursal. `pos_pago` está en §10.
+
+**`pos_caja`**: `clave` (Texto 20) y `nombre` (Texto 200); `dispositivo_id` (Identificador de la PC de SYN, nulo si no tiene; sin llave foránea, DEC-094); `activa` (Lógico). Llaves únicas `sucursal_id, clave` y `sucursal_id, dispositivo_id` (una PC en una sola caja; los nulos no chocan). La `clave` no se edita.
+
+**`pos_turno`**
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `caja_id` | Identificador | Sí | |
+| `usuario_id` | Identificador | Sí | El cajero |
+| `estado` | Clave | Sí | Ver valores |
+| `abierto_en`, `cerrado_en` | Fecha y hora | Sí, no | |
+| `fondo_inicial` | Importe | Sí | Cero o mayor |
+| `reaperturas` | Entero | Sí | Cuántas veces se reabrió |
+| `caja_abierta_id`, `usuario_abierto_id` | Identificador | Generadas | Valen `caja_id` o `usuario_id` mientras `estado = 'abierto'` y son nulas si no; cada una con llave única (BR-POS-005 y un turno abierto por usuario) |
+
+**`pos_movimiento_caja`**: `turno_id`; `tipo` (Clave); `importe` (Importe, mayor que cero); `motivo_id` (Identificador; motivo con tipo `movimientoCaja`); `observaciones` (Texto largo, no). Solo se inserta; se corrige con el movimiento contrario.
+
+**`pos_corte`** (arqueos y cortes)
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
 | `turno_id` | Identificador | Sí | |
-| `forma_pago_id` | Clave | Sí | |
-| `importe` | Importe | Sí | Positivo: cobro. Negativo: devolución |
-| `referencia` | Texto 50 | Según forma | Obligatoria en pagos electrónicos (BR-POS-002) |
-| `estado` | Clave | Sí | |
-| `pagado_tipo`, `pagado_id` | | Sí | Documento de venta, abono o anticipo |
-| `compensa_a_id` | Identificador | No | Pago que este revierte |
+| `tipo` | Clave | Sí | `arqueo` o `corte` |
+| `estado` | Clave | Sí | `vigente` o `anulado`; un arqueo es siempre `vigente` |
+| `diferencia_total` | Importe | No | Solo en el corte; suma con signo de las diferencias |
+| `tolerancia` | Importe | No | La vigente al cortar (`pos.tolerancia_diferencia`) |
+| `autorizacion_id` | Identificador | No | Acción `pos.corte.autorizar_diferencia`, ligada a `pos.turno` |
+| `declaraciones` | Entero | Sí | Intentos de declarar que terminaron en 428, más el que se guardó |
+| `observaciones` | Texto largo | No | |
+| `anulado_por`, `anulado_en`, `anulado_motivo` | Identificador, fecha y hora, texto 300 | No | Al reabrir el turno; el corte no se borra |
+| `turno_corte_vigente_id` | Identificador | Generada | Vale `turno_id` si `tipo = 'corte'` y `estado = 'vigente'`; llave única: un corte vigente por turno |
+
+**`pos_corte_forma`**: `corte_id`; `forma_pago_id` (Clave); `declarado`, `esperado` y `diferencia` (Importe; el arqueo guarda solo el declarado). Llave única `corte_id, forma_pago_id`.
+
+**`pos_venta_espera`**: `etiqueta` (Texto 200, no); `cliente_id` y `cotizacion_id` (Identificador, no); `id` lo genera la terminal. Es el carrito: sin precios, sin folio y sin efecto en inventario. Cómo se guardan sus líneas no lo define SPEC-POS-001 §5.1; queda pendiente de decisión del coordinador.
+
+## 10d. FIN: crédito, documentos por cobrar, abonos y saldos a favor (SC-016)
+
+Columnas comunes en `modelo-logico.md` §1. El crédito y los saldos son de la empresa (BR-FIN-001); los documentos por cobrar, abonos y aplicaciones llevan además la sucursal que los originó. **Ninguna tabla se actualiza**, salvo el `saldo` derivado y su estado, en la misma transacción; la verificación diaria lo comprueba.
+
+**`fin_linea_credito`** (empresa): `tercero_id`; `limite` (Importe, cero o mayor); `dias_plazo` (Entero, cero o mayor); `estado` (Clave); `version`. Llave única `empresa_id, tercero_id`. No tiene valores iniciales.
+
+**`fin_documento_cobrar`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `tercero_id` | Identificador | Sí | |
+| `documento_venta_id` | Identificador | Sí | Sin llave foránea (FIN no conoce a VEN). Llave única: un documento por cobrar por documento de venta |
+| `folio_serie`, `folio_numero` | Texto, entero | No | Copia que VEN da con `FijarFolioAsync`, para el estado de cuenta |
+| `fecha_documento` | Fecha | Sí | Fecha local del documento de venta |
+| `importe` | Importe | Sí | Solo lo que quedó a crédito |
+| `saldo` | Importe | Sí | Derivado: `importe − Σ aplicaciones`; nunca negativo |
+| `vence` | Fecha | Sí | `fecha_documento + dias_plazo` de la línea al vender; no se mueve después |
+| `estado` | Clave | Sí | Se deriva del saldo y de la cancelación de la venta |
+
+**`fin_abono`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `fin.abono` |
+| `tercero_id` | Identificador | Sí | |
+| `importe` | Importe | Sí | `Σ pagos − cambio`; mayor que cero |
+| `excedente_tipo` | Clave | No | Ver valores |
+| `saldo_favor_id` | Identificador | No | El saldo que generó el excedente |
+| `estado` | Clave | Sí | `revertido` tras la reversa total |
+| `turno_id` | Identificador | No | Opaco, de POS |
+
+**`fin_abono_aplicacion`** (libro de todo lo que mueve el saldo de un documento por cobrar): `documento_cobrar_id`; `origen_tipo` y `origen_id` (qué lo originó; sin llave foránea); `tipo` (Clave); `importe` (Importe); `compensa_a_id` (Identificador; la aplicación que revierte; llave única, una reversa por aplicación). Solo se inserta. Índice por `origen_tipo, origen_id` para la idempotencia por origen.
+
+**`fin_saldo_favor`** (empresa): `tercero_id`; `origen_tipo` y `origen_id` (devolución, excedente de abono o cancelación de una venta a crédito; llave única `origen_tipo, origen_id`, que sostiene la idempotencia de `RegistrarAsync`); `importe` (Importe); `saldo` (Importe derivado; el estado `vigente` o `agotado` se deriva y no se guarda). No caduca.
+
+**`fin_saldo_favor_aplicacion`**: `saldo_favor_id`; `destino_tipo` y `destino_id` (a qué se aplicó, por ejemplo `ven.documento`; sin llave foránea); `importe`; `compensa_a_id` (la reversa de una aplicación). Solo se inserta; se consume del saldo más antiguo al más reciente.
+
+## 10e. COM: productos por proveedor, compras, recepciones y devoluciones (SC-016)
+
+Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimales; importes a dos (el total de la compra es la suma de los importes de línea). Los costos solo se leen y se escriben con `cat.costo.consultar`.
+
+**`com_producto_proveedor`** (empresa): `proveedor_id` (tercero con rol de proveedor); `concepto_id`; `codigo_proveedor` (Texto 50, no); `es_principal` y `activo` (Lógico); `version`. Llaves únicas: `empresa_id, proveedor_id, concepto_id`; `empresa_id, proveedor_id, codigo_proveedor` (los nulos no chocan); y, con una columna generada que vale `concepto_id` cuando `es_principal` es verdadero, un solo proveedor principal por concepto.
+
+**`com_compra`** (sucursal)
+
+| Columna | Tipo | Ob. | Descripción |
+|---|---|---|---|
+| `folio_serie`, `folio_numero` | Texto, entero | Sí | Serie `com.compra` |
+| `proveedor_id` | Identificador | Sí | |
+| `documento_proveedor` | Texto 50 | Sí | |
+| `fecha_documento` | Fecha | No | |
+| `almacen_id` | Identificador | No | Destino de lo vendible |
+| `estado` | Clave | Sí | Ver valores; se recalcula con cada recepción |
+| `importe_total` | Importe | Sí | |
+| `moneda` | Clave | Sí | MXN en E1 |
+| `observaciones` | Texto largo | No | |
+| `cerrada_motivo`, `cancelada_motivo` | Texto 300 | No | |
+| `documento_vigente` | Texto 50 | Generada | Vale `documento_proveedor` mientras `estado <> 'cancelada'`; con `sucursal_id, proveedor_id` forma la llave única |
+
+**`com_compra_linea`**: `compra_id`; `concepto_id`; `cantidad`; `costo_unitario` (Costo); `importe` (`redondear2(cantidad × costo_unitario)`); `producto_proveedor_id` (no). Lo recibido, lo dañado y lo pendiente se derivan de las recepciones.
+
+**`com_recepcion`** (sucursal): `folio_serie` y `folio_numero` (serie `com.recepcion`); `compra_id`; `tipo` (Clave); `recepcion_origen_id` (la original, solo en una corrección); `almacen_id`; `observaciones` (Texto largo, no). **`com_recepcion_linea`**: `recepcion_id`; `compra_linea_id`; `cantidad_recibida` y `cantidad_danada`; `costo_unitario` (Costo; el de la línea de la compra); `movimiento_id` y `movimiento_danados_id` (Identificador del movimiento de INV, no); `exceso` (Cantidad); `autorizacion_id` (no; acción `com.recepcion.autorizar`). Una recepción no se edita ni se borra.
+
+**`com_devolucion`** (sucursal): `folio_serie` y `folio_numero` (serie `com.devolucion`); `recepcion_id`; `motivo_id` (motivo con tipo `devolucionProveedor`). **`com_devolucion_linea`**: `devolucion_id`; `recepcion_linea_id`; `origen` (Clave); `cantidad`; `almacen_id`; `movimiento_id`; `costo_unitario` (Costo; el de la salida, promedio vigente); `costo_recepcion` (Costo; el de compra, base del saldo a favor informativo).
+
+**`com_costo_historial`** (empresa): `proveedor_id`; `concepto_id`; `costo_unitario` (Costo); `recepcion_linea_id`; `corregido` (Lógico; una corrección lo marca sin borrarlo). Una fila por línea recibida; solo se escribe en la transacción de una recepción. La fecha es `creado_en`.
 
 ## 11. `core_autorizacion`
 
