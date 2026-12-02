@@ -523,7 +523,7 @@ public sealed class AdministrarUnidades(
                 var cierre = ahora < actual.PropietarioActual.Desde ? actual.PropietarioActual.Desde : ahora;
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE ter_unidad_propietario SET hasta = @cierre, {Utiles.AsignacionDeCambio} WHERE unidad_id = @u AND hasta IS NULL", ct, origen.Con(("@cierre", cierre), ("@u", id)));
+                    $"UPDATE ter_unidad_propietario SET hasta = @cierre, {Utiles.AsignacionDeCambio} WHERE unidad_id = @un AND hasta IS NULL", ct, origen.Con(("@cierre", cierre), ("@un", id)));
                 var motivo = string.IsNullOrWhiteSpace(datos.Motivo) ? null : datos.Motivo.Trim();
                 await AbrirVigenciaAsync(sesion, id, datos.NuevoPropietarioId.Value, motivo, origen, ct, cierre);
                 _ = await sql.EjecutarAsync($"UPDATE ter_unidad SET {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", id)));
@@ -544,8 +544,8 @@ public sealed class AdministrarUnidades(
 
     private async Task AbrirVigenciaAsync(SesionActual sesion, Guid unidadId, Guid terceroId, string? motivo, (string, object?)[] origen, CancellationToken ct, DateTimeOffset? desde = null) =>
         _ = await sql.EjecutarAsync(
-            $"INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @u, @t, @desde, @m, {Utiles.ValoresDeCreacion})",
-            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@u", unidadId), ("@t", terceroId), ("@desde", desde ?? Utiles.Truncar(reloj.Ahora)), ("@m", motivo)));
+            $"INSERT INTO ter_unidad_propietario (id, empresa_id, unidad_id, tercero_id, desde, motivo, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @un, @t, @desde, @m, {Utiles.ValoresDeCreacion})",
+            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@un", unidadId), ("@t", terceroId), ("@desde", desde ?? Utiles.Truncar(reloj.Ahora)), ("@m", motivo)));
 
     private async Task<UnidadDto?> UnoAsync(Guid empresaId, Guid id, bool bloquear, CancellationToken ct) =>
         await sql.PrimeroAsync(Seleccion + " AND u.id = @i" + (bloquear ? " FOR UPDATE OF u" : string.Empty), Mapa, ct, ("@e", empresaId), ("@i", id));

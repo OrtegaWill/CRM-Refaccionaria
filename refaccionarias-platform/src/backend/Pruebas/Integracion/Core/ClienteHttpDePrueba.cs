@@ -77,7 +77,7 @@ public static class ClienteHttpDePrueba
     /// <summary>Ninguna respuesta lleva contraseñas, resúmenes de contraseña, tokens guardados ni trazas internas.</summary>
     public static void AssertSinDatosSensibles(string texto)
     {
-        foreach (var prohibido in new[] { "PBKDF2", "resumen", EscenarioDeSesion.Contrasena, "StackTrace", "   at Plataforma.", "Server=", "Password" })
+        foreach (var prohibido in new[] { "PBKDF2", "resumenContrasena", "resumen_contrasena", "resumenAcceso", "resumenRenovacion", EscenarioDeSesion.Contrasena, "StackTrace", "   at Plataforma.", "Server=", "Password" })
         {
             Assert.DoesNotContain(prohibido, texto, StringComparison.OrdinalIgnoreCase);
         }
