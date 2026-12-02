@@ -40,6 +40,9 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
   },
 ];
 
+/** El código del módulo de la sección (`cat` en `cat.`): lo que `modulosDeLaPc` lista (IT-029, C4). */
+export const moduloDeSeccion = (s: DatosSeccion): string => s.prefijo.replace(/\.$/, '');
+
 /** Los prefijos que habilitan la sección con las banderas del entorno: el propio y los de banderas encendidas. */
 export function prefijosDe(seccion: DatosSeccion, entorno: Pick<Entorno, 'banderas'>): string[] {
   return [

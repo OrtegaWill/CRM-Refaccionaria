@@ -252,6 +252,8 @@ internal static class RutasTransversales
     private static async Task<IResult> LeerArchivoAsync(Guid id, HttpContext http, AdministrarArchivos caso, CancellationToken ct)
     {
         var resultado = await caso.ObtenerAsync(id, ct);
+        // El navegador no adivina otro tipo: lo que se descarga es lo que se subió (imagen o PDF) y se baja como adjunto.
+        http.Response.Headers["X-Content-Type-Options"] = "nosniff";
         return resultado.EsCorrecto
             ? Results.File(resultado.Valor.RutaFisica, resultado.Valor.Tipo, resultado.Valor.Nombre)
             : RutasComunes.ErrorDeRegla(http, resultado.Error!);

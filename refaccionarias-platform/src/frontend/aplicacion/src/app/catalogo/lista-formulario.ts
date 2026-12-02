@@ -9,8 +9,10 @@ import {
   DATOS_SUPERPOSICION,
   NotificacionServicio,
   RefSuperposicion,
+  SuperposicionServicio,
 } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
+import { confirmar } from '../administracion/compartido/confirmacion';
 import { sinVacio } from '../ter-cat/comun';
 
 export interface DatosDeFormularioDeLista {
@@ -18,6 +20,11 @@ export interface DatosDeFormularioDeLista {
   readonly lista: ListaDePrecios | null;
   /** Monedas del catálogo general de CORE; en E1 solo hay MXN. */
   readonly monedas: readonly OpcionSelector[];
+  /**
+   * Lo que la empresa eligió en su primera configuración («precios con impuesto»), si quien abre puede leerlo
+   * (`core.sucursal.administrar`); `null` si no. Una lista nueva lo propone (DEC-125, punto 6).
+   */
+  readonly propuestaDeImpuesto?: boolean | null;
 }
 
 /**
@@ -53,10 +60,21 @@ export interface DatosDeFormularioDeLista {
           type="checkbox"
           data-impuesto
           [checked]="impuestoIncluido()"
-          (change)="impuestoIncluido.set($any($event.target).checked)"
+          (change)="cambiarImpuesto($any($event.target).checked)"
         />
         El precio incluye impuesto
       </label>
+      @if (!datos.lista) {
+        <p class="ayuda" data-propuesta>
+          @if (propuesta !== null) {
+            La empresa eligió que los precios {{ propuesta ? 'incluyen' : 'no incluyen' }} impuesto;
+            se propone ese valor.
+          } @else {
+            Si no lo cambias, la lista toma el valor que la empresa eligió en su primera
+            configuración.
+          }
+        </p>
+      }
       @if (datos.lista) {
         <label class="casilla-fila">
           <input
@@ -87,8 +105,12 @@ export class ListaFormulario {
   private readonly notificaciones = inject(NotificacionServicio);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeFormularioDeLista;
+  private readonly superposicion = inject(SuperposicionServicio);
   private readonly intento = new IntentoLogico();
   private readonly l = this.datos.lista;
+  /** El valor de la empresa, si se pudo leer. */
+  protected readonly propuesta = this.datos.propuestaDeImpuesto ?? null;
+  private readonly tocado = signal(false);
 
   protected readonly clave = signal(this.l?.clave ?? '');
   protected readonly nombre = signal(this.l?.nombre ?? '');
@@ -96,13 +118,20 @@ export class ListaFormulario {
   protected readonly monedaId = signal<string | null>(
     this.l?.monedaId ?? this.datos.monedas[0]?.valor ?? null,
   );
-  protected readonly impuestoIncluido = signal(this.l?.impuestoIncluido ?? false);
+  protected readonly impuestoIncluido = signal(
+    this.l?.impuestoIncluido ?? this.datos.propuestaDeImpuesto ?? false,
+  );
   protected readonly activa = signal(this.l?.activa ?? true);
   protected readonly errorClave = signal<string | null>(null);
   protected readonly errorNombre = signal<string | null>(null);
   protected readonly errorMoneda = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
+
+  protected cambiarImpuesto(valor: boolean): void {
+    this.impuestoIncluido.set(valor);
+    this.tocado.set(true);
+  }
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
@@ -120,11 +149,39 @@ export class ListaFormulario {
         nombre: this.nombre().trim(),
         descripcion: sinVacio(this.descripcion()),
         monedaId: this.monedaId() as string,
-        impuestoIncluido: this.impuestoIncluido(),
+        // Sin propuesta y sin tocar, no viaja: el servidor toma el valor de la empresa.
+        ...(this.propuesta !== null || this.tocado()
+          ? { impuestoIncluido: this.impuestoIncluido() }
+          : {}),
       };
       r = await this.intento.ejecutar(cuerpo, (k) => this.api.crearLista(cuerpo, k));
     } else {
       const l = this.l;
+      if (this.impuestoIncluido() !== (l.impuestoIncluido ?? false)) {
+        // Cambiarlo en una lista con precios afecta a toda la lista: se avisa y se pide confirmar.
+        const precios = await this.api.listarPrecios({
+          pagina: 1,
+          tamano: 1,
+          listaPrecioId: l.id,
+        });
+        if (!precios.ok) {
+          this.ocupado.set(false);
+          this.error.set(precios.error);
+          return;
+        }
+        if (precios.valor.total > 0) {
+          const si = await confirmar(this.superposicion, {
+            titulo: 'Cambiar cómo se expresan los precios',
+            mensaje: `Esta lista ya tiene ${precios.valor.total} precios. Cambiar si incluyen impuesto afecta a toda la lista: los importes capturados se leerán de otra forma. ¿Cambiarlo de todos modos?`,
+            textoConfirmar: 'Cambiar',
+            destructiva: true,
+          });
+          if (!si) {
+            this.ocupado.set(false);
+            return;
+          }
+        }
+      }
       const cuerpo: CambioDeLista = {
         ...(this.nombre().trim() !== l.nombre ? { nombre: this.nombre().trim() } : {}),
         ...(this.descripcion().trim() !== (l.descripcion ?? '')

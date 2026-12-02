@@ -247,7 +247,7 @@ public sealed class AdministrarPrecios(
 
     // El concepto sale en la misma consulta, con la empresa en el JOIN: una sola consulta aunque la lista tenga más filas.
     private const string Origen =
-        " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id JOIN cat_concepto c ON c.id = p.concepto_id AND c.empresa_id = p.empresa_id";
+        " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id JOIN cat_concepto c ON c.id = p.concepto_id AND c.empresa_id = p.empresa_id";
 
     private sealed record FilaDePrecio(
         Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn, string ConceptoCodigo, string ConceptoNombre);
@@ -362,7 +362,7 @@ public sealed class AdministrarPrecios(
                 if (concepto.Value.Costo is { } costo && importe < costo)
                 {
                     // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
-                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo), ct);
                     if (!autorizada.EsCorrecto)
@@ -677,7 +677,7 @@ public sealed class AdministrarPrecios(
 
         return await sql.ListarAsync(
             "SELECT c.id, c.codigo, c.costo_referencia, c.categoria_id, p.id, p.importe, p.vigente_desde FROM cat_concepto c "
-            + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
+            + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.empresa_id = c.empresa_id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
             l => new Candidato(l.GetGuid(0), l.GetString(1), Lectura.DecimalONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), Lectura.DecimalONulo(l, 5), ComandosSql.FechaONula(l, 6)),
             ct, [.. parametros]);
     }
@@ -776,7 +776,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
 {
     private const string SeleccionDePrecio =
         "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
-        + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
+        + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id AND l.empresa_id = p.empresa_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
         + "ORDER BY p.vigente_desde DESC LIMIT 1";
 
     public async Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion) =>
@@ -797,7 +797,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
         }
 
         var impuestos = await sql.ListarAsync(
-            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
+            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id AND i.empresa_id = ci.empresa_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
             l => new ImpuestoDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), cancelacion, ("@c", conceptoId));
         return new CopiaDeLoVendido(conceptoId, concepto.Value.Tipo, concepto.Value.Codigo, concepto.Value.Nombre, concepto.Value.Unidad, concepto.Value.Existencias, precio, impuestos);
     }

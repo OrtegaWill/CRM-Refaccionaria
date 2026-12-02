@@ -19,5 +19,9 @@ export const entorno: Entorno = {
     core002: true,
     // Encendida: el servidor de TER-001 y CAT-001 (IT-023) ya está integrado (IT-024).
     terCat: true,
+    // Apagada hasta que el servidor de INV-001 e INV-002 (IT-031) esté integrado (IT-030).
+    inv: false,
+    // Apagada hasta que el servidor de AUT-001 esté integrado (IT-032).
+    aut: false,
   },
 };

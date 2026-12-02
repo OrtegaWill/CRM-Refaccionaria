@@ -96,6 +96,16 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     expect(css).toMatch(/grid-template-columns:\s*var\(--rail-width\)/);
   });
 
+  it('IT-029: el rótulo de una sección larga («Administración») se parte con guion y no se corta', async () => {
+    await montar();
+    const css = textoDeEstilos();
+    const regla = /\.rotulo[^{]*\{[^}]*\}/.exec(css)?.[0] ?? '';
+    expect(regla).toMatch(/hyphens:\s*auto/);
+    expect(regla).toMatch(/overflow-wrap:\s*break-word/);
+    expect(regla).not.toMatch(/text-overflow|overflow:\s*hidden|white-space:\s*nowrap/);
+    expect(document.documentElement.lang || 'es-MX').toMatch(/^es/);
+  });
+
   it('el botón de tema tiene nombre accesible y cambia el tema', async () => {
     const { f, el } = await montar();
     const boton = el.querySelector(

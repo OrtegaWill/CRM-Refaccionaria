@@ -1,0 +1,55 @@
+/** Textos de los errores de INV por código (SPEC-INV-001 §5.1 y SPEC-INV-002 §5.1). */
+export const MENSAJES_INV: Readonly<Record<string, string>> = {
+  'inv.almacen.clave_repetida': 'Ya existe un almacén con esa clave en esta sucursal.',
+  'inv.almacen.con_existencia':
+    'No se puede desactivar: el almacén tiene existencia, reservas o mercancía en tránsito.',
+  'inv.ubicacion.clave_repetida':
+    'Ya existe una ubicación con esa clave dentro del mismo nivel superior.',
+  'inv.ubicacion.ciclo': 'La ubicación superior no puede ser una descendiente de ella misma.',
+  'inv.ubicacion.nivel_no_valido': 'El nivel debe ser el siguiente al de la ubicación superior.',
+  'BR-CAT-005': 'Ese concepto no maneja existencias.',
+  'BR-INV-003': 'Elige un motivo del catálogo.',
+  'BR-INV-004': 'No hay disponible suficiente para reservar esa cantidad.',
+  'BR-INV-006':
+    'No hay existencia disponible suficiente y la sucursal no permite existencia negativa.',
+  'inv.movimiento.costo_requerido': 'Una entrada necesita su costo unitario.',
+  'inv.movimiento.origen_con_datos_distintos':
+    'Ese documento ya generó un movimiento con otros datos.',
+  'inv.movimiento.no_existe': 'El movimiento no existe.',
+  'inv.compensacion.excede_original': 'Lo compensado no puede exceder el movimiento original.',
+  'inv.apertura.con_errores': 'El archivo tiene errores: no se aplicó nada.',
+  'inv.apertura.archivo_no_valido': 'El archivo no es válido. Usa la plantilla.',
+  'inv.apertura.concepto_con_movimientos':
+    'Una existencia inicial solo entra a un producto sin movimientos en ese almacén.',
+  'inv.apertura.simulacion_requerida':
+    'Falta la simulación previa. Simula de nuevo antes de aplicar.',
+  'inv.apertura.simulacion_obsoleta':
+    'El archivo o los datos cambiaron desde la simulación. Simula de nuevo antes de aplicar.',
+  'inv.reserva.motivo_requerido': 'Escribe el motivo.',
+  'inv.reserva.transicion_invalida': 'La reserva ya fue consumida o liberada.',
+  'inv.reserva.no_existe': 'La reserva no existe.',
+  'inv.reserva.excede_pendiente': 'La cantidad excede lo pendiente de la reserva.',
+  'inv.conteo.alcance_vacio': 'El alcance elegido no tiene ningún producto con existencia.',
+  'inv.conteo.producto_en_otro_conteo':
+    'Un producto ya está en otro conteo abierto de este almacén.',
+  'inv.conteo.transicion_invalida': 'Esta acción no es válida en el estado actual del conteo.',
+  'inv.conteo.sin_capturas': 'No se puede cerrar un conteo sin ninguna captura.',
+  'inv.conteo.autorizacion_del_contador':
+    'Quien contó no puede autorizar las diferencias de su propio conteo.',
+  'inv.conteo.motivo_requerido': 'Escribe el motivo.',
+  'inv.ajuste.sin_lineas': 'Agrega al menos una línea.',
+  'inv.ajuste.transicion_invalida': 'Esta acción no es válida en el estado actual del ajuste.',
+  'inv.ajuste.autoautorizacion_no_permitida': 'Quien solicitó el ajuste no puede autorizarlo.',
+  'inv.traspaso.origen_igual_destino': 'El origen y el destino deben ser almacenes distintos.',
+  'inv.traspaso.sin_lineas': 'Agrega al menos una línea.',
+  'inv.traspaso.concepto_repetido': 'Un producto aparece dos veces en el traspaso.',
+  'inv.traspaso.cantidad_mayor_disponible':
+    'La cantidad a enviar es mayor que el disponible en el almacén de origen.',
+  'inv.traspaso.cantidad_mayor_solicitada': 'No se puede enviar más de lo solicitado.',
+  'inv.traspaso.recibido_mayor_enviado': 'Lo recibido más lo dañado no puede exceder lo enviado.',
+  'inv.traspaso.motivo_requerido': 'Con diferencia, escribe el motivo del cierre.',
+  'inv.traspaso.transicion_invalida': 'Esta acción no es válida en el estado actual del traspaso.',
+  'inv.producto_almacen.rango_invalido': 'Se exige mínimo, punto de reorden y máximo en ese orden.',
+  'core.autorizacion.no_valida': 'La autorización no es válida o venció. Vuelve a intentarlo.',
+  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+};

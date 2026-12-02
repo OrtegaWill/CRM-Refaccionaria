@@ -37,6 +37,21 @@ export interface Banderas {
    * pantalla pendiente y nada cambia. El 428 del precio bajo el costo también necesita `core002`.
    */
   readonly terCat: boolean;
+  /**
+   * La interfaz de INV-001 e INV-002 (IT-030): almacenes y ubicaciones, existencias, kardex, movimiento manual,
+   * existencia inicial, reservas, negativos, valuación, conteos, ajustes, traspasos, mínimos, resurtido y sin
+   * movimiento. Apagada hasta que el servidor de IT-031 esté integrado: con ella apagada, `/existencias` sigue
+   * siendo la pantalla pendiente y nada cambia. El 428 del negativo y de los límites también necesita `core002`.
+   */
+  readonly inv: boolean;
+  /**
+   * La interfaz de AUT (IT-032; SPEC-AUT-001 §5.1): búsqueda de mostrador por número, texto o vehículo, navegación por
+   * vehículo, ficha de la parte, aplicaciones y su revisión, referencias cruzadas, vínculos, números alternos,
+   * versiones del catálogo y el vehículo de la unidad. Apagada hasta que el servidor de AUT esté integrado: con ella
+   * apagada, `/catalogo` y las unidades no cambian en nada. Las pantallas viven en `/catalogo`, así que también
+   * necesitan `terCat`.
+   */
+  readonly aut: boolean;
 }
 
 export interface Entorno {

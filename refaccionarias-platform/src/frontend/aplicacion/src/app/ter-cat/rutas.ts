@@ -1,6 +1,9 @@
 import { Router, Routes } from '@angular/router';
+import type { Banderas } from '@nucleo/configuracion/entorno';
+import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
+import { HIJAS_AUT, SUBSECCIONES_AUT } from '../automotriz/rutas';
 import { PERMISOS_CAT, PERMISOS_TER } from './permisos';
 
 /** Una subsección de `/clientes` o `/catalogo`: su ruta, su título y el permiso que la habilita. */
@@ -8,6 +11,10 @@ export interface DatosDeSubseccion {
   readonly ruta: string;
   readonly titulo: string;
   readonly permiso: string;
+  /** IT-030: si viene, decide en lugar del permiso simple (por ejemplo, cualquiera de varios). */
+  readonly condicion?: (permisos: readonly PermisoConcedido[]) => boolean;
+  /** IT-032: si viene, la subsección solo existe con esa bandera encendida. */
+  readonly bandera?: keyof Banderas;
 }
 
 const seccion = (id: string) => DATOS_SECCIONES.find((s) => s.id === id) as DatosSeccion;
@@ -16,14 +23,19 @@ const cargar = () => import('./seccion').then((m) => m.SeccionConSubsecciones);
 const SUBSECCIONES_TER: readonly DatosDeSubseccion[] = [
   { ruta: 'terceros', titulo: 'Terceros', permiso: PERMISOS_TER.consultar },
   { ruta: 'unidades', titulo: 'Unidades', permiso: PERMISOS_TER.unidades },
+  { ruta: 'clasificaciones', titulo: 'Clasificaciones', permiso: PERMISOS_TER.consultar },
 ];
 
 const SUBSECCIONES_CAT: readonly DatosDeSubseccion[] = [
   { ruta: 'conceptos', titulo: 'Conceptos', permiso: PERMISOS_CAT.consultarConceptos },
   { ruta: 'clasificaciones', titulo: 'Clasificaciones', permiso: PERMISOS_CAT.consultarConceptos },
+  { ruta: 'impuestos', titulo: 'Impuestos', permiso: PERMISOS_CAT.consultarConceptos },
+  { ruta: 'margenes', titulo: 'Margen mínimo', permiso: PERMISOS_CAT.consultarCosto },
   { ruta: 'listas', titulo: 'Listas de precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'precios', titulo: 'Precios', permiso: PERMISOS_CAT.consultarPrecios },
   { ruta: 'importacion', titulo: 'Importación', permiso: PERMISOS_CAT.administrarConceptos },
+  // IT-032: las de AUT, solo con la bandera `aut`.
+  ...SUBSECCIONES_AUT,
 ];
 
 const aSeccion = (ruta: string) => (router: Router) => router.parseUrl(ruta);
@@ -59,6 +71,13 @@ export const rutasTerCat: Routes = [
         canActivate: [guardiaDePermiso(PERMISOS_TER.unidades, 'terCat', aSeccion('/clientes'))],
         loadComponent: () => import('../terceros/unidades').then((m) => m.Unidades),
       },
+      {
+        path: 'clasificaciones',
+        title: 'Clasificaciones y tipos de unidad',
+        canActivate: [guardiaDePermiso(PERMISOS_TER.consultar, 'terCat', aSeccion('/clientes'))],
+        loadComponent: () =>
+          import('../terceros/clasificaciones-ter').then((m) => m.ClasificacionesTer),
+      },
     ],
   },
   {
@@ -86,6 +105,23 @@ export const rutasTerCat: Routes = [
         loadComponent: () => import('../catalogo/clasificaciones').then((m) => m.Clasificaciones),
       },
       {
+        path: 'impuestos',
+        title: 'Impuestos',
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.consultarConceptos, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () => import('../catalogo/impuestos').then((m) => m.Impuestos),
+      },
+      {
+        path: 'margenes',
+        title: 'Margen mínimo',
+        // Revela el costo: sin `cat.costo.consultar` no se ofrece ni se abre.
+        canActivate: [
+          guardiaDePermiso(PERMISOS_CAT.consultarCosto, 'terCat', aSeccion('/catalogo')),
+        ],
+        loadComponent: () => import('../catalogo/margenes').then((m) => m.Margenes),
+      },
+      {
         path: 'listas',
         title: 'Listas de precios',
         canActivate: [
@@ -109,6 +145,7 @@ export const rutasTerCat: Routes = [
         ],
         loadComponent: () => import('../catalogo/importacion').then((m) => m.Importacion),
       },
+      ...HIJAS_AUT,
     ],
   },
 ];

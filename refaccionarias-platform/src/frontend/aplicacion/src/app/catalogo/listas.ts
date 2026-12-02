@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi, ListaDePrecios } from '@nucleo/catalogo';
 import { CatalogoServicio } from '@nucleo/catalogo';
+import { AdministracionServicio } from '@nucleo/administracion';
 import { ControlServicio } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { ColumnaTabla, Tabla } from '@ui/pesados';
@@ -54,30 +55,31 @@ export const TAMANO_DE_PAGINA = 50;
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Listas de precios"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Listas de precios"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              tituloVacio="Todavía no hay listas de precios"
+              descripcionVacio="Qué listas existen lo define el negocio: crea la primera cuando lo sepas."
+              varianteVacio="sin-datos"
+              accionVacio="Nueva lista"
+              (accionVacioElegida)="abrir(null)"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            tituloVacio="Todavía no hay listas de precios"
-            descripcionVacio="Qué listas existen lo define el negocio: crea la primera cuando lo sepas."
-            varianteVacio="sin-datos"
-            accionVacio="Nueva lista"
-            (accionVacioElegida)="abrir(null)"
-            (activar)="abrir($event)"
+            elementos="listas"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="listas"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-l>
         <ui-insignia
@@ -106,6 +108,7 @@ export const TAMANO_DE_PAGINA = 50;
 export class Listas {
   private readonly api = inject(CatalogoServicio);
   private readonly control = inject(ControlServicio);
+  private readonly admin = inject(AdministracionServicio);
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
@@ -180,9 +183,15 @@ export class Listas {
     const monedas = m.ok
       ? m.valor.datos.map((x) => ({ valor: x.id, etiqueta: x.descripcion || x.clave }))
       : [];
+    // El valor de la empresa solo lo lee quien tiene `core.sucursal.administrar`; sin él, no se pide (daría 403).
+    let propuestaDeImpuesto: boolean | null = null;
+    if (!lista && tienePermiso(this.sesion.permisos(), 'core.sucursal.administrar')) {
+      const e = await this.admin.obtenerEmpresaPropia();
+      if (e.ok && e.valor) propuestaDeImpuesto = e.valor.preciosConImpuesto;
+    }
     const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeLista>(ListaFormulario, {
       titulo: lista ? `Lista ${lista.nombre}` : 'Nueva lista de precios',
-      datos: { lista, monedas },
+      datos: { lista, monedas, propuestaDeImpuesto },
     });
     if ((await firstValueFrom(ref.cerrado)) === true) void this.cargar();
   }

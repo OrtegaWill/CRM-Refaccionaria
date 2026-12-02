@@ -10,6 +10,7 @@ import {
 } from './administracion/compartido/permisos';
 import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
+import { rutasInv } from './inventarios/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
@@ -106,8 +107,17 @@ export const routes: Routes = [
       },
     ],
   },
+  // IT-029 (C4): a donde lleva la guardia de sección cuando el tipo de esta PC no admite el módulo.
+  {
+    path: 'modulo-no-admitido',
+    title: 'Módulo no disponible en esta PC',
+    loadComponent: () =>
+      import('./modulo-no-admitido/modulo-no-admitido').then((m) => m.ModuloNoAdmitido),
+  },
   // IT-024: antes de las pantallas pendientes, detrás de la bandera `terCat` (apagada: no coinciden).
   ...rutasTerCat,
+  // IT-030: detrás de la bandera `inv` (apagada: no coinciden y `/existencias` sigue pendiente).
+  ...rutasInv,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),
     title: s.titulo,

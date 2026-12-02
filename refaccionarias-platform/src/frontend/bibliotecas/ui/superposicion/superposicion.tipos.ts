@@ -39,7 +39,20 @@ export class RefSuperposicion<R = unknown> {
     this.cerrado = ref.closed;
   }
 
+  /**
+   * Quien tiene algo capturado sin guardar fija aquí una pregunta: devuelve `true` para dejar cerrar. Solo la consultan
+   * los cierres de quien descarta (Esc, la X, el fondo y «Cancelar» vía `intentarCerrar`); `cerrar` con un resultado, que
+   * es un cierre porque se terminó, no la consulta.
+   */
+  guardia: (() => boolean | Promise<boolean>) | null = null;
+
   cerrar(resultado?: R): void {
+    this.ref.close(resultado);
+  }
+
+  /** Cierra como descartando: si hay guardia y no deja cerrar, no hace nada. */
+  async intentarCerrar(resultado?: R): Promise<void> {
+    if (this.guardia && !(await this.guardia())) return;
     this.ref.close(resultado);
   }
 }

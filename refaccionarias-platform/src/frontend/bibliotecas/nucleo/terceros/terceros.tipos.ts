@@ -188,6 +188,35 @@ export interface ClasificacionDeTercero {
   readonly id: string;
   readonly clave: string;
   readonly nombre: string;
+  /** El servidor la manda en `activa` (SPEC-TER-001 §5.1). */
+  readonly activa?: boolean;
+  readonly version?: number;
+}
+
+/** Alta de una clasificación de cliente: clave y nombre. */
+export interface DatosDeClasificacionDeTercero {
+  readonly clave: string;
+  readonly nombre: string;
+}
+
+/** Cambio de una clasificación de cliente; `activo` (no `activa`) desactiva o reactiva. */
+export interface CambioDeClasificacionDeTercero {
+  readonly nombre?: string;
+  readonly activo?: boolean;
+  readonly version: number;
+}
+
+export interface DatosDeTipoDeUnidad {
+  readonly clave: string;
+  readonly nombre: string;
+  readonly medidaUso: MedidaDeUso;
+}
+
+export interface CambioDeTipoDeUnidad {
+  readonly nombre?: string;
+  readonly medidaUso?: MedidaDeUso;
+  readonly activo?: boolean;
+  readonly version: number;
 }
 
 export type MedidaDeUso = 'kilometros' | 'horas';
@@ -195,8 +224,11 @@ export type EstadoDeUnidad = 'activa' | 'baja';
 
 export interface TipoDeUnidad {
   readonly id: string;
+  readonly clave?: string;
   readonly nombre: string;
   readonly medidaUso?: MedidaDeUso;
+  readonly activo?: boolean;
+  readonly version?: number;
 }
 
 export interface Unidad {

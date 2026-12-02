@@ -7,6 +7,8 @@ import { MENSAJES_CAT } from './catalogo.mensajes';
 import type {
   CambioDeClasificacion,
   CambioDeConcepto,
+  CambioDeEquivalencia,
+  CambioDeImpuesto,
   CambioDeLista,
   CambioMasivo,
   Clasificacion,
@@ -15,10 +17,16 @@ import type {
   ConsultaDePrecios,
   DatosDeClasificacion,
   DatosDeConceptoNuevo,
+  DatosDeEquivalencia,
+  DatosDeImpuesto,
   DatosDeLista,
+  DatosDeMargen,
   DatosDePrecio,
+  Equivalencia,
+  Impuesto,
   Importacion,
   ListaDePrecios,
+  MargenMinimo,
   NombreDeClasificacion,
   Precio,
   RenglonDeHistorialDeConcepto,
@@ -146,6 +154,95 @@ export class CatalogoServicio {
     );
   }
 
+  // ---- impuestos (`/cat/impuestos`) ----
+
+  listarImpuestos(p: {
+    pagina: number;
+    tamano: number;
+    activo?: boolean | null;
+  }): Promise<ResultadoApi<Pagina<Impuesto>>> {
+    return this.llamar(
+      this.http.get<Pagina<Impuesto>>(`${this.base}/impuestos`, {
+        params: parametros(p, { activo: p.activo }),
+      }),
+    );
+  }
+
+  crearImpuesto(d: DatosDeImpuesto, clave: string): Promise<ResultadoApi<Impuesto>> {
+    return this.llamar(this.http.post<Impuesto>(`${this.base}/impuestos`, d, conClave(clave)));
+  }
+
+  editarImpuesto(id: string, c: CambioDeImpuesto, clave: string): Promise<ResultadoApi<Impuesto>> {
+    return this.llamar(
+      this.http.put<Impuesto>(`${this.base}/impuestos/${seg(id)}`, c, conClave(clave)),
+    );
+  }
+
+  // ---- margen mínimo (`/cat/margenes-minimos`, solo con `cat.costo.consultar`) ----
+
+  listarMargenes(p: {
+    pagina: number;
+    tamano: number;
+    conceptoId?: string | null;
+    categoriaId?: string | null;
+  }): Promise<ResultadoApi<Pagina<MargenMinimo>>> {
+    return this.llamar(
+      this.http.get<Pagina<MargenMinimo>>(`${this.base}/margenes-minimos`, {
+        params: parametros(p, { conceptoId: p.conceptoId, categoriaId: p.categoriaId }),
+      }),
+    );
+  }
+
+  /** `PUT`: crea el margen o, si ya existe, lo cambia (con `version`). */
+  fijarMargen(d: DatosDeMargen, clave: string): Promise<ResultadoApi<MargenMinimo>> {
+    return this.llamar(
+      this.http.put<MargenMinimo>(`${this.base}/margenes-minimos`, d, conClave(clave)),
+    );
+  }
+
+  // ---- equivalencias de un concepto (`/cat/conceptos/{id}/equivalencias`) ----
+
+  listarEquivalencias(
+    conceptoId: string,
+    p: { pagina: number; tamano: number },
+  ): Promise<ResultadoApi<Pagina<Equivalencia>>> {
+    return this.llamar(
+      this.http.get<Pagina<Equivalencia>>(
+        `${this.base}/conceptos/${seg(conceptoId)}/equivalencias`,
+        { params: parametros(p) },
+      ),
+    );
+  }
+
+  crearEquivalencia(
+    conceptoId: string,
+    d: DatosDeEquivalencia,
+    clave: string,
+  ): Promise<ResultadoApi<Equivalencia>> {
+    return this.llamar(
+      this.http.post<Equivalencia>(
+        `${this.base}/conceptos/${seg(conceptoId)}/equivalencias`,
+        d,
+        conClave(clave),
+      ),
+    );
+  }
+
+  editarEquivalencia(
+    conceptoId: string,
+    id: string,
+    c: CambioDeEquivalencia,
+    clave: string,
+  ): Promise<ResultadoApi<Equivalencia>> {
+    return this.llamar(
+      this.http.put<Equivalencia>(
+        `${this.base}/conceptos/${seg(conceptoId)}/equivalencias/${seg(id)}`,
+        c,
+        conClave(clave),
+      ),
+    );
+  }
+
   // ---- listas de precios ----
 
   listarListas(p: {
@@ -225,6 +322,13 @@ export class CatalogoServicio {
     if (huella) datos.append('huella', huella);
     return this.llamar(
       this.http.post<Importacion>(`${this.base}/importaciones`, datos, conClave(clave)),
+    );
+  }
+
+  /** `GET /cat/importaciones/plantilla` (`cat.producto.administrar`): CSV en UTF-8 con BOM, solo con los encabezados. */
+  descargarPlantilla(): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http.get(`${this.base}/importaciones/plantilla`, { responseType: 'blob' }),
     );
   }
 

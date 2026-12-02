@@ -443,6 +443,18 @@ describe('SesionServicio (IT-012)', () => {
       expect(sesion.tokenDeAcceso()).toBeNull();
     });
 
+    it('IT-029 C4: el 403 modulo_no_admitido avisa que ESTA PC no abre el módulo, no que falte permiso', async () => {
+      const { http, sesion, ctl } = await iniciada();
+      http.get(`${API}/x`).subscribe({ error: () => undefined });
+      ctl
+        .expectOne(`${API}/x`)
+        .flush({ codigo: 'syn.dispositivo.modulo_no_admitido' }, { status: 403, statusText: 'x' });
+      expect(sesion.estado()).toBe('activa');
+      expect(TestBed.inject(NotificacionServicio).actual()?.texto).toBe(
+        'Esta PC no abre ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.',
+      );
+    });
+
     it('403 por permiso no cierra la sesión: avisa que no tiene permiso', async () => {
       const { http, sesion, ctl } = await iniciada();
       http.get(`${API}/x`).subscribe({ error: () => undefined });

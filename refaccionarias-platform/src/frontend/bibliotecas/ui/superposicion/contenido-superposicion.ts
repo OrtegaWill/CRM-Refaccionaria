@@ -54,6 +54,6 @@ export class ContenidoSuperposicion implements AfterViewInit {
   }
 
   protected cerrar(): void {
-    this.config.ref.cerrar();
+    void this.config.ref.intentarCerrar();
   }
 }

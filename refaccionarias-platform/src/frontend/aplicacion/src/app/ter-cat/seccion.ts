@@ -13,7 +13,7 @@ import {
   RouterLinkActive,
   RouterOutlet,
 } from '@angular/router';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { ENTORNO, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
 import type { DatosDeSubseccion } from './rutas';
 
@@ -59,11 +59,19 @@ export class SeccionConSubsecciones {
   private readonly datos = inject(ActivatedRoute).snapshot.data as {
     titulo: string;
     subsecciones: readonly DatosDeSubseccion[];
+    raiz?: string;
   };
 
   protected readonly titulo = this.datos.titulo;
+  private readonly banderas = inject(ENTORNO).banderas;
   protected readonly subsecciones = computed(() =>
-    this.datos.subsecciones.filter((s) => tienePermiso(this.sesion.permisos(), s.permiso)),
+    this.datos.subsecciones
+      .filter((s) => !s.bandera || this.banderas?.[s.bandera] === true)
+      .filter((s) =>
+        s.condicion
+          ? s.condicion(this.sesion.permisos())
+          : tienePermiso(this.sesion.permisos(), s.permiso),
+      ),
   );
 
   constructor() {
@@ -72,7 +80,8 @@ export class SeccionConSubsecciones {
       if (!primera) return;
       untracked(() => {
         const ruta = this.router.url.split(/[?#]/)[0].replace(/\/+$/, '');
-        const raiz = this.router.url.startsWith('/clientes') ? '/clientes' : '/catalogo';
+        const raiz =
+          this.datos.raiz ?? (this.router.url.startsWith('/clientes') ? '/clientes' : '/catalogo');
         if (ruta === raiz) void this.router.navigate([raiz, primera.ruta], { replaceUrl: true });
       });
     });

@@ -130,6 +130,30 @@ describe('Busqueda (IT-006 T3, criterio 6; diseno-interfaz.md §4 y §5)', () =>
     expect(a.buscadas).toEqual([]);
   });
 
+  it('Enter cuenta como emitido: volver al texto anterior después de Enter vuelve a emitir', () => {
+    vi.useFakeTimers();
+    const { a, escribir, enter } = montar((x) => (x.retardo = 300));
+    escribir('ab');
+    vi.advanceTimersByTime(300);
+    expect(a.buscadas).toEqual(['ab']);
+    // «abc» queda con el retardo pendiente y Enter lo actúa: lo último actuado es «abc», no «ab».
+    escribir('abc');
+    enter();
+    escribir('ab');
+    vi.advanceTimersByTime(300);
+    expect(a.acciones).toEqual(['abc']);
+    expect(a.buscadas).toEqual(['ab', 'ab']);
+  });
+
+  it('Enter y después el mismo texto: no se vuelve a emitir lo que ya se actuó', () => {
+    const { a, escribir, enter } = montar();
+    escribir('xyz');
+    enter();
+    escribir('xyz');
+    expect(a.buscadas).toEqual([]);
+    expect(a.acciones).toEqual(['xyz']);
+  });
+
   it('Enter con la búsqueda vacía emite texto vacío (la pantalla decide)', () => {
     const { enter, a } = montar();
     enter();

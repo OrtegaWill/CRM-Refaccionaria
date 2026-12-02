@@ -13,7 +13,11 @@ import { ConexionServicio } from '../conexion/conexion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
 import { DispositivoServicio, motivoDeError } from '../dispositivo/dispositivo.servicio';
 import { CREDENCIALES_DE_TERCERO } from './credenciales-de-tercero';
-import { MENSAJE_SIN_PERMISO } from './mensajes';
+import {
+  CODIGO_MODULO_NO_ADMITIDO,
+  MENSAJE_MODULO_NO_ADMITIDO,
+  MENSAJE_SIN_PERMISO,
+} from './mensajes';
 import {
   CODIGO_DEBE_CAMBIAR_CONTRASENA,
   CODIGO_TERMINAL_NO_AUTORIZADA,
@@ -113,6 +117,8 @@ export const interceptorSesion: HttpInterceptorFn = (req, siguiente) => {
             sesion.revocarTerminal(motivoDeError(e));
           else if (codigoDeError(e) === CODIGO_DEBE_CAMBIAR_CONTRASENA)
             sesion.exigirCambioDeContrasena();
+          else if (codigoDeError(e) === CODIGO_MODULO_NO_ADMITIDO)
+            notificaciones.mostrar(MENSAJE_MODULO_NO_ADMITIDO);
           else notificaciones.mostrar(MENSAJE_SIN_PERMISO);
         }
         return throwError(() => e);

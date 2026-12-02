@@ -7,6 +7,7 @@ import type {
   Concepto,
   DatosDeConceptoNuevo,
   ErrorDeApi,
+  Impuesto,
   TipoDeCodigo,
   TipoDeConcepto,
 } from '@nucleo/catalogo';
@@ -30,6 +31,8 @@ export interface DatosDeFormularioDeConcepto {
   readonly categorias: readonly Clasificacion[];
   readonly marcas: readonly Clasificacion[];
   readonly unidades: readonly Clasificacion[];
+  /** Los impuestos del catálogo, para asignarlos al concepto (FR-CAT-008). */
+  readonly impuestos: readonly Impuesto[];
 }
 
 export const TIPOS_DE_CONCEPTO: OpcionSelector<TipoDeConcepto>[] = [
@@ -47,6 +50,10 @@ const TIPOS_DE_CODIGO: OpcionSelector<TipoDeCodigo>[] = [
   { valor: 'secundario', etiqueta: 'Código secundario' },
 ];
 
+/** ¿Los dos conjuntos tienen los mismos identificadores, sin importar el orden? */
+const mismosIds = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((x) => b.includes(x));
+
 interface RenglonDeCodigo {
   readonly clave: number;
   readonly codigo: string;
@@ -57,8 +64,8 @@ interface RenglonDeCodigo {
  * Alta y edición de un concepto (IT-024; SPEC-CAT-001 §5.1). El código interno y el tipo no se editan
  * (DEC-115, punto 4). El costo de referencia solo lo ve y lo escribe quien tiene `cat.costo.consultar`: sin ese
  * permiso el campo ni aparece. La duración del servicio se captura en minutos (DEC-116, decisión 8). Los
- * impuestos del concepto no tienen aún ruta de consulta en el contrato (duda 17): no se tocan aquí. Reemplazar
- * los códigos manda el conjunto completo.
+ * impuestos se eligen del catálogo de impuestos (IT-029, C6) y, igual que los códigos, reemplazar manda el
+ * conjunto completo; solo viajan si cambiaron.
  */
 @Component({
   selector: 'app-concepto-formulario',
@@ -131,6 +138,26 @@ interface RenglonDeCodigo {
           [error]="errorDuracion()"
         />
       }
+
+      <fieldset class="seccion" data-impuestos>
+        <legend class="titulo-seccion">Impuestos</legend>
+        @for (i of impuestosOfrecidos; track i.id) {
+          <label class="casilla-fila">
+            <input
+              class="casilla"
+              type="checkbox"
+              [attr.data-impuesto]="i.clave"
+              [checked]="impuestoIds().includes(i.id)"
+              (change)="alternarImpuesto(i.id, $any($event.target).checked)"
+            />
+            {{ i.nombre }} ({{ i.tasa }} %){{ i.activo ? '' : ' · inactivo' }}
+          </label>
+        } @empty {
+          <p class="ayuda" data-sin-impuestos>
+            Todavía no hay impuestos. Créalos en Catálogo, Impuestos.
+          </p>
+        }
+      </fieldset>
 
       <fieldset class="seccion">
         <legend class="titulo-seccion">Códigos de barras y secundarios</legend>
@@ -244,6 +271,11 @@ export class ConceptoFormulario {
     this.c && this.c.estado !== 'inactivo' ? this.c.estado : 'activo',
   );
   protected readonly sustitutoId = signal<string | null>(this.c?.sustitutoId ?? null);
+  /** Los activos y, de los inactivos, solo los que el concepto ya tiene (para poder quitarlos). */
+  protected readonly impuestosOfrecidos = this.datos.impuestos.filter(
+    (i) => i.activo || (this.c?.impuestoIds ?? []).includes(i.id),
+  );
+  protected readonly impuestoIds = signal<readonly string[]>(this.c?.impuestoIds ?? []);
   protected readonly codigos = signal<readonly RenglonDeCodigo[]>(
     (this.c?.codigos ?? []).map((x: CodigoDeConcepto) => ({
       clave: this.siguienteCodigo++,
@@ -264,6 +296,12 @@ export class ConceptoFormulario {
 
   private opciones(l: readonly Clasificacion[]): OpcionSelector[] {
     return l.filter((x) => x.activo).map((x) => ({ valor: x.id, etiqueta: x.nombre }));
+  }
+
+  protected alternarImpuesto(id: string, marcado: boolean): void {
+    this.impuestoIds.update((l) =>
+      marcado ? (l.includes(id) ? l : [...l, id]) : l.filter((x) => x !== id),
+    );
   }
 
   protected agregarCodigo(): void {
@@ -365,6 +403,7 @@ export class ConceptoFormulario {
         ...(costo !== undefined ? { costoReferencia: costo as number } : {}),
         ...(codigos.length ? { codigos } : {}),
         ...(servicio ? { servicio } : {}),
+        ...(this.impuestoIds().length ? { impuestoIds: this.impuestoIds() } : {}),
       };
       r = await this.intento.ejecutar(cuerpo, (k) => this.api.crearConcepto(cuerpo, k));
     } else {
@@ -401,6 +440,10 @@ export class ConceptoFormulario {
         ...(JSON.stringify(codigos) !==
         JSON.stringify(c.codigos.map((x) => ({ codigo: x.codigo, tipo: x.tipo })))
           ? { codigos }
+          : {}),
+        // Los impuestos, si viajan, reemplazan el conjunto completo.
+        ...(!mismosIds(this.impuestoIds(), c.impuestoIds)
+          ? { impuestoIds: this.impuestoIds() }
           : {}),
         ...(esServicio && Object.keys(servicioCambiado).length
           ? { servicio: servicioCambiado }

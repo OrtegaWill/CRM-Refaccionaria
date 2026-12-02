@@ -98,4 +98,22 @@ public sealed class PreciosYEquivalenciasPruebas(MySqlDesechable mysql) : Prueba
         var desdeQuienLaDeclaro = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{a}/equivalencias/{id}", admin, new { nota = "x", version = 1 });
         Assert.Equal(HttpStatusCode.OK, desdeQuienLaDeclaro.Estado);
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT028_el_documento_de_la_autorizacion_de_un_precio_no_distingue_90_de_90_00()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin);
+        var lista = await e.ListaAsync(admin);
+        var concepto = await e.ConceptoOkAsync(admin, unidad, "DOC-1", costo: 100m);
+
+        var primera = await e.PrecioAsync(admin, concepto, lista, 90m);
+        var segunda = await e.PrecioAsync(admin, concepto, lista, 90.00m);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, primera.Estado);
+        Assert.Equal(HttpStatusCode.PreconditionRequired, segunda.Estado);
+        Assert.Equal(primera.Propiedad("solicitudId"), segunda.Propiedad("solicitudId"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", "estado = 'pendiente'"));
+    }
 }

@@ -1,6 +1,7 @@
 import { Dialog, DialogRef } from '@angular/cdk/dialog';
 import { ComponentType, Overlay } from '@angular/cdk/overlay';
 import { Injectable, TemplateRef, inject } from '@angular/core';
+import { of } from 'rxjs';
 import { ContenidoSuperposicion } from './contenido-superposicion';
 import {
   CONFIG_SUPERPOSICION,
@@ -46,11 +47,27 @@ export class SuperposicionServicio {
     this.dialogo.closeAll();
   }
 
+  private bloqueado = false;
+
+  /**
+   * Con `true` no se abre nada: lo que se pida (por ejemplo, la respuesta tardía de una petición de la sesión que ya
+   * terminó) recibe una referencia ya cerrada, que emite `undefined` como si se hubiera cancelado (IT-029).
+   */
+  bloquear(valor: boolean): void {
+    this.bloqueado = valor;
+  }
+
   private abrir<R, D>(
     tipo: 'panel' | 'dialogo',
     contenido: ComponentType<unknown> | TemplateRef<ContextoSuperposicion<D, R>>,
     opciones: OpcionesSuperposicion<D>,
   ): RefSuperposicion<R> {
+    if (this.bloqueado) {
+      return new RefSuperposicion<R>({
+        closed: of(undefined),
+        close: () => undefined,
+      } as unknown as DialogRef<R, unknown>);
+    }
     const idTitulo = `ui-superposicion-titulo-${siguiente++}`;
     const cerrarConFondo = opciones.cerrarConFondo ?? tipo === 'panel';
     const ancho =
@@ -98,11 +115,11 @@ export class SuperposicionServicio {
     dialogRef.keydownEvents.subscribe((evento) => {
       if (evento.key === 'Escape' && !evento.altKey && !evento.ctrlKey && !evento.metaKey) {
         evento.preventDefault();
-        ref.cerrar();
+        void ref.intentarCerrar();
       }
     });
     dialogRef.backdropClick.subscribe(() => {
-      if (cerrarConFondo) ref.cerrar();
+      if (cerrarConFondo) void ref.intentarCerrar();
     });
     return ref;
   }

@@ -50,6 +50,76 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     expect(m.el.textContent).toContain('No tienes permiso para importar');
   });
 
+  it('IT-029 C5: descarga la plantilla del servidor como CSV y la entrega al navegador', async () => {
+    const m = await montar();
+    const crear = vi.fn(() => 'blob:prueba');
+    const soltar = vi.fn();
+    vi.stubGlobal('URL', Object.assign(URL, { createObjectURL: crear, revokeObjectURL: soltar }));
+    const pulsado: string[] = [];
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      pulsado.push(this.download);
+    });
+    (m.el.querySelector('[data-plantilla]') as HTMLElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${I}/plantilla`);
+    expect(q.request.method).toBe('GET');
+    expect(q.request.responseType).toBe('blob');
+    q.flush(new Blob(['\uFEFFcodigo,nombre'], { type: 'text/csv; charset=utf-8' }));
+    await asentar(m.f);
+    expect(crear).toHaveBeenCalledOnce();
+    expect(pulsado).toEqual(['plantilla-catalogo.csv']);
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('IT-029 C5: un error al bajar la plantilla se dice, no se calla', async () => {
+    const m = await montar();
+    (m.el.querySelector('[data-plantilla]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${I}/plantilla`).flush(new Blob(['x']), { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error]')).not.toBeNull();
+  });
+
+  it('IT-029 C5: explica las columnas de la plantilla y cómo guardarla desde Excel', async () => {
+    const m = await montar();
+    const filas = Array.from(m.el.querySelectorAll('[data-columnas] tbody th')).map((t) =>
+      (t.textContent ?? '').trim(),
+    );
+    expect(filas).toEqual([
+      'codigo',
+      'nombre',
+      'tipo',
+      'unidad',
+      'categoria',
+      'marca',
+      'descripcion',
+      'costo_referencia',
+      'codigo_barras',
+      'lista',
+      'precio',
+    ]);
+    expect(m.el.querySelector('[data-como-guardar]')?.textContent).toContain('CSV UTF-8');
+  });
+
+  it('IT-029 C5: solo acepta .csv; un libro de Excel se rechaza con la explicación', async () => {
+    const m = await montar();
+    const input = m.el.querySelector('[data-archivo]') as HTMLInputElement;
+    expect(input.getAttribute('accept')).toBe('.csv,text/csv');
+    elegirArchivo(m, 'plantilla.xlsx');
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-rechazo]')?.textContent).toContain(
+      'Solo se acepta un archivo .csv',
+    );
+    expect((m.el.querySelector('[data-simular]') as HTMLButtonElement).disabled).toBe(true);
+    elegirArchivo(m, 'MAYUSCULAS.CSV');
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-rechazo]')).toBeNull();
+    expect((m.el.querySelector('[data-simular]') as HTMLButtonElement).disabled).toBe(false);
+  });
+
   it('la simulación es previa: sin simular el archivo, Aplicar no envía nada', async () => {
     const m = await montar();
     elegirArchivo(m);

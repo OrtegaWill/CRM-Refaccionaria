@@ -19,7 +19,7 @@ export const PRESENTADOR_DE_AUTORIZACION = new InjectionToken<PresentadorDeAutor
 
 export const CODIGO_AUTORIZACION_NO_VALIDA = 'core.autorizacion.no_valida';
 export const MENSAJE_SOLICITUD_PENDIENTE =
-  'La solicitud quedó pendiente. Otra persona puede autorizarla desde su bandeja; cuando lo haga, repite la operación.';
+  'La solicitud quedó pendiente. Cuando otra persona la autorice, vuelve a guardar con los mismos datos y la operación termina.';
 /** Tope de autorizaciones seguidas para una misma operación: evita un ciclo si el servidor sigue pidiendo. */
 export const MAXIMO_DE_RONDAS = 3;
 

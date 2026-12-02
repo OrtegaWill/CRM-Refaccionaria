@@ -12,6 +12,10 @@ export const MENSAJE_SERVIDOR =
   'No se pudo completar la operación por un problema del servidor. Inténtalo de nuevo; si sigue, avisa al administrador.';
 export const MENSAJE_SESION_VENCIDA = 'Tu sesión terminó. Inicia sesión de nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para realizar esta acción.';
+/** 403 `syn.dispositivo.modulo_no_admitido` (BR-SYN-003): no es falta de permiso de la persona, es el tipo de esta PC. */
+export const CODIGO_MODULO_NO_ADMITIDO = 'syn.dispositivo.modulo_no_admitido';
+export const MENSAJE_MODULO_NO_ADMITIDO =
+  'Esta PC no abre ese módulo. Úsalo desde otra PC de la sucursal o pide al administrador que cambie el tipo de esta PC.';
 export const MENSAJE_CONTRASENA_ACTUAL = 'La contraseña actual no es correcta.';
 export const MENSAJE_BLOQUEO_TEMPORAL =
   'Tu cuenta está bloqueada de forma temporal. Inténtalo más tarde.';

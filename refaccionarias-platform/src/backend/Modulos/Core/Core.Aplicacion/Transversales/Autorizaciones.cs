@@ -1,4 +1,5 @@
 using Microsoft.Extensions.Options;
+using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -95,7 +96,7 @@ public sealed class ServicioDeAutorizaciones(
         }
 
         var filas = await sql.ListarAsync(
-            "SELECT estado, solicitante_id, accion, documento_tipo, documento_id, vence_en, valor_solicitado, unidad FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            "SELECT estado, solicitante_id, accion, documento_tipo, documento_id, vence_en, valor_solicitado, unidad FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             l => (Estado: l.GetString(0), Solicitante: l.GetGuid(1), Accion: l.GetString(2), Tipo: l.GetString(3), Doc: l.GetGuid(4), Vence: ComandosSql.Fecha(l, 5),
                 Valor: l.IsDBNull(6) ? (decimal?)null : l.GetDecimal(6), Unidad: l.GetString(7)),
             cancelacion,
@@ -157,7 +158,7 @@ public sealed class ServicioDeAutorizaciones(
     private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
     {
         var consumidas = await sql.EjecutarAsync(
-            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada'",
+            "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada' AND vence_en > @ahora",
             cancelacion, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", id));
         if (consumidas != 1)
         {
@@ -170,11 +171,27 @@ public sealed class ServicioDeAutorizaciones(
         return Resultado.Correcto(id);
     }
 
+    /// <summary>
+    /// Deja una sola solicitud pendiente por persona, acción, documento, valor y unidad, aunque lleguen varias peticiones iguales a la vez: la
+    /// garantía es el índice único de <c>clave_pendiente</c> (core/0007). Quien pierde la carrera recibe la solicitud que ganó, con el mismo
+    /// identificador. Una pendiente vencida se marca «vencida» antes de insertar para que no impida la nueva; se busca y se marca por clave
+    /// primaria, sin bloqueos de rango, y la lectura de la ganadora es con bloqueo compartido (lee lo último confirmado).
+    /// </summary>
     private async Task<SolicitudDeAutorizacion> SolicitarAsync(PeticionDeAutorizacion p, SesionActual sesion, CancellationToken cancelacion)
     {
         var minutos = (await parametros.ObtenerAsync("core.autorizacion.vigencia_minutos", cancelacion)).Valor.Entero;
-        var id = identificadores.Nuevo();
         var ahora = reloj.Ahora;
+        var unidad = NombreDeUnidad(p.Unidad);
+        var valor = Math.Round(p.ValorSolicitado, 4, MidpointRounding.AwayFromZero);
+        const string MismaClave =
+            "empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt AND documento_id = @di AND valor_solicitado = @v AND unidad = @un";
+        (string, object?)[] clave =
+        [
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId),
+            ("@v", valor), ("@un", unidad),
+        ];
+        var id = identificadores.Nuevo();
+        var resultadoId = id;
         await using var propia = fabrica.Nueva();
         propia.Auditoria.UsuarioId = sesion.UsuarioId;
         propia.Auditoria.DispositivoId = sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId;
@@ -185,21 +202,52 @@ public sealed class ServicioDeAutorizaciones(
         _ = await propia.EjecutarAsync(
             async ct =>
             {
-                _ = await propiaSql.EjecutarAsync(
-                    "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version) "
-                    + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1)",
-                    ct,
-                    ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", p.ValorSolicitado),
-                    ("@un", NombreDeUnidad(p.Unidad)), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
-                    ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
-                await EscritorDeBitacora.EscribirAsync(
-                    propia, "autorizacion", id, "solicitar", null,
-                    EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["accion"] = p.Accion, ["documentoTipo"] = p.DocumentoTipo, ["valorSolicitado"] = p.ValorSolicitado }),
-                    null, null, null, ct);
-                return Resultado.Correcto();
+                for (var intento = 0; intento < 3; intento++)
+                {
+                    foreach (var vieja in await propiaSql.ListarAsync(
+                        $"SELECT id FROM core_autorizacion WHERE {MismaClave} AND estado = 'pendiente' AND vence_en <= @ahora", l => l.GetGuid(0), ct, [.. clave, ("@ahora", ahora)]))
+                    {
+                        _ = await propiaSql.EjecutarAsync(
+                            "UPDATE core_autorizacion SET estado = 'vencida', version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'pendiente'",
+                            ct, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", vieja));
+                    }
+
+                    try
+                    {
+                        _ = await propiaSql.EjecutarAsync(
+                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version) "
+                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1)",
+                            ct,
+                            ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", valor),
+                            ("@un", unidad), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
+                            ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                    }
+                    catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
+                    {
+                        // Otra petición igual ganó: se devuelve su solicitud, la misma para todas.
+                        var ganadora = await propiaSql.ListarAsync(
+                            $"SELECT id FROM core_autorizacion WHERE {MismaClave} AND estado = 'pendiente' AND vence_en > @ahora ORDER BY solicitada_en, id LIMIT 1 FOR SHARE",
+                            l => l.GetGuid(0), ct, [.. clave, ("@ahora", ahora)]);
+                        if (ganadora is [var existente])
+                        {
+                            resultadoId = existente;
+                            return Resultado.Correcto();
+                        }
+
+                        continue;
+                    }
+
+                    await EscritorDeBitacora.EscribirAsync(
+                        propia, "autorizacion", id, "solicitar", null,
+                        EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["accion"] = p.Accion, ["documentoTipo"] = p.DocumentoTipo, ["valorSolicitado"] = p.ValorSolicitado }),
+                        null, null, null, ct);
+                    return Resultado.Correcto();
+                }
+
+                throw new InvalidOperationException("No se pudo dejar una sola solicitud pendiente (SPEC-CORE-002 §6.1).");
             },
             cancelacion);
-        return new SolicitudDeAutorizacion(id, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario);
+        return new SolicitudDeAutorizacion(resultadoId, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario);
     }
 
     public static string NombreDeUnidad(UnidadDeValor unidad) => unidad switch

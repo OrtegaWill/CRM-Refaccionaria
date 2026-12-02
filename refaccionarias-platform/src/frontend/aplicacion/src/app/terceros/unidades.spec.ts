@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Unidad } from '@nucleo/terceros';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -207,6 +208,25 @@ describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
     await asentar(m.f);
     expect(panel().querySelector('[data-existente]')?.textContent).toContain('Beto Ruiz');
     expect(panel().querySelector('[data-error]')?.textContent).toContain('Ya existe una unidad');
+  });
+
+  it('sin tipos de unidad, el formulario lo dice y lleva a crearlos (IT-029 C1)', async () => {
+    const m = await montar();
+    boton(m.el, 'Nueva unidad')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`).flush(pagina([]));
+    await asentar(m.f);
+    expect(panel().querySelector('[data-sin-tipos]')?.textContent).toContain(
+      'no hay tipos de unidad',
+    );
+    const ruta = TestBed.inject(Router);
+    const ir = vi.spyOn(ruta, 'navigate').mockResolvedValue(true);
+    boton(panel(), 'Crear tipos de unidad')?.click();
+    await asentar(m.f);
+    expect(ir).toHaveBeenCalledWith(['/clientes', 'clasificaciones'], {
+      queryParams: { vista: 'tipos' },
+    });
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
   });
 
   it('axe: la lista y el panel de alta', async () => {

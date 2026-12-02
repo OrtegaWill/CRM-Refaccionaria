@@ -36,6 +36,14 @@ Ejemplo aprobado para copiar: `aplicacion/src/app/catalogo/` y `terceros/`, con 
 
 Tabla, selector, búsqueda, segmentado, pestañas y contador se importan de `@ui/pesados`, y solo desde código diferido. El arranque no importa `@ui` ni `@nucleo` completos. Límite del paquete inicial: 500 kB.
 
+## Cantidades, importes y dos personas a la vez (L27)
+
+- Una coma no se acepta ni se borra: «1,5» no es 15. Se pide punto decimal.
+- Nunca `+`, `-` ni comparaciones directas con decimales: usa la utilidad decimal común.
+- Un 409 no se resuelve reenviando: se vuelve a leer y se recalcula sobre lo nuevo. Si el usuario escribió un valor que otra persona cambió, se le pregunta.
+- **Respuesta perdida no es «no se guardó».** El envío queda congelado y se repite igual, con la misma clave, antes de recalcular o editar nada. Solo un 2xx, 409 o 422 lo resuelve.
+- Pruebas obligatorias: 0.1 + 0.2, «1,5», A y B guardando a la vez, y una respuesta perdida de algo que sí se guardó.
+
 ## Teclado y accesibilidad
 
 Todo se hace sin ratón: foco visible, orden lógico, Escape cierra, y el foco regresa a donde estaba. Los errores van en su campo y se anuncian. Cada pantalla pasa `violacionesAxe`, con sus paneles abiertos.

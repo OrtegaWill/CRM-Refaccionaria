@@ -11,6 +11,7 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
+import { textoDeAccion } from '../compartido/acciones';
 import {
   ETIQUETA_ESTADO_AUTORIZACION,
   TONO_ESTADO_AUTORIZACION,
@@ -47,7 +48,7 @@ import {
       <dl class="datos" data-datos>
         <div>
           <dt>Acción</dt>
-          <dd class="codigo">{{ a().accion }}</dd>
+          <dd [attr.title]="a().accion">{{ accionEnPalabras() }}</dd>
         </div>
         <div>
           <dt>Documento</dt>
@@ -141,6 +142,7 @@ export class AutorizacionDetalle {
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly ocupado = signal(false);
 
+  protected readonly accionEnPalabras = computed(() => textoDeAccion(this.a().accion));
   protected readonly pendiente = computed(() => this.a().estado === 'pendiente');
   protected readonly etiquetaEstado = computed(() => ETIQUETA_ESTADO_AUTORIZACION[this.a().estado]);
   protected readonly tono = computed(() => TONO_ESTADO_AUTORIZACION[this.a().estado]);

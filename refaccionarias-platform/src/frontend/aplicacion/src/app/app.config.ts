@@ -19,12 +19,20 @@ import { TemaServicio } from '@nucleo/tema/tema.servicio';
 import { crearPresentador } from './autorizacion/presentador';
 import { routes } from './app.routes';
 import { entorno } from './entorno';
+import { seccionVehiculoDeUnidad } from './automotriz/seccion-de-unidad';
+import { SECCIONES_DE_UNIDAD } from './terceros/secciones-de-unidad';
 
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
     provideRouter(routes),
     { provide: ENTORNO, useValue: entorno },
+    // IT-032: la sección «Vehículo» de la unidad la conecta AUT desde fuera; apagada la bandera, no aparece.
+    {
+      provide: SECCIONES_DE_UNIDAD,
+      multi: true,
+      useFactory: () => seccionVehiculoDeUnidad(inject(ENTORNO)),
+    },
     // El diálogo del 428 (IT-020) se carga solo cuando hace falta; con la bandera `core002` apagada nunca.
     {
       provide: PRESENTADOR_DE_AUTORIZACION,

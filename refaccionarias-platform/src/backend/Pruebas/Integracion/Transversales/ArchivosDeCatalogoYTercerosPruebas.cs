@@ -135,4 +135,39 @@ public sealed class ArchivosDeCatalogoYTercerosPruebas(MySqlDesechable mysql) : 
         await e.EjecutarAsync($"UPDATE core_archivo_vinculo SET entidad_id = UUID_TO_BIN('{ajeno}') WHERE archivo_id = UUID_TO_BIN('{id}')");
         Assert.Equal(HttpStatusCode.NotFound, await Descargar(e, admin, id));
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT028_la_descarga_lleva_nosniff_y_un_nombre_con_comillas_rutas_y_salto_de_linea_no_inyecta_encabezados()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await UsuarioAsync(e, "admin", [.. EscenarioCatalogo.TodosLosPermisos]);
+        var concepto = await e.ConceptoOkAsync(admin, await e.UnidadAsync(admin), "NOM-1");
+        const string Nombre = "a\"b/..\\c\r\nX-Evil: 1.png";
+        using var formulario = new MultipartFormDataContent();
+        var archivo = new ByteArrayContent(Png);
+        archivo.Headers.ContentType = new MediaTypeHeaderValue("image/png");
+        archivo.Headers.ContentDisposition = new ContentDispositionHeaderValue("form-data") { Name = "\"archivo\"", FileNameStar = Nombre };
+        formulario.Add(archivo);
+        formulario.Add(new StringContent("cat_concepto"), "entidad");
+        formulario.Add(new StringContent(concepto), "entidadId");
+        using var subida = Peticion(HttpMethod.Post, "/api/v1/core/archivos", admin, formulario);
+        var subido = await e.Cliente.SendAsync(subida);
+        Assert.True(subido.StatusCode is HttpStatusCode.Created or HttpStatusCode.UnprocessableEntity or HttpStatusCode.BadRequest, "Estado: " + subido.StatusCode);
+        if (subido.StatusCode != HttpStatusCode.Created)
+        {
+            return;
+        }
+
+        var id = System.Text.Json.JsonElement.Parse(await subido.Content.ReadAsStringAsync()).GetProperty("id").GetString()!;
+        using var peticion = Peticion(HttpMethod.Get, $"/api/v1/core/archivos/{id}", admin);
+        var descarga = await e.Cliente.SendAsync(peticion);
+
+        Assert.Equal(HttpStatusCode.OK, descarga.StatusCode);
+        Assert.Equal("nosniff", descarga.Headers.GetValues("X-Content-Type-Options").Single());
+        Assert.False(descarga.Headers.Contains("X-Evil"));
+        Assert.DoesNotContain('\n', descarga.Content.Headers.ContentDisposition?.ToString() ?? string.Empty);
+        Assert.DoesNotContain('\r', descarga.Content.Headers.ContentDisposition?.ToString() ?? string.Empty);
+        Assert.Equal("attachment", descarga.Content.Headers.ContentDisposition?.DispositionType);
+        Assert.DoesNotContain('/', descarga.Content.Headers.ContentDisposition?.FileName ?? string.Empty);
+    }
 }

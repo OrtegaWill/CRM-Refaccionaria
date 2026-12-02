@@ -1,5 +1,6 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { Provider } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, convertToParamMap, provideRouter } from '@angular/router';
 import { of } from 'rxjs';
@@ -42,9 +43,14 @@ export const permisos = (...nombres: string[]) =>
  * Como `configurar`, pero con una ruta activada que trae `id` (las fichas leen su `:id` de ahí). Va en esta carpeta
  * porque `configurar` crea el módulo de pruebas y ya no admite cambiar la ruta activada después.
  */
-export function configurarConRuta(id: string, entorno: Partial<Entorno> = {}) {
+export function configurarConRuta(
+  id: string,
+  entorno: Partial<Entorno> = {},
+  proveedores: Provider[] = [],
+) {
   TestBed.configureTestingModule({
     providers: [
+      ...proveedores,
       provideRouter([]),
       {
         provide: ENTORNO,
