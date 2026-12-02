@@ -196,7 +196,9 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
       );
     },
     deOtraPestana(usuarioId, ahora = Date.now(), donde = () => true) {
-      return leer(ahora).filter((e) => e.usuarioId === usuarioId && deOtraViva(e, ahora) && donde(e));
+      return leer(ahora).filter(
+        (e) => e.usuarioId === usuarioId && deOtraViva(e, ahora) && donde(e),
+      );
     },
     pendientesDe(usuarioId, ahora = Date.now(), donde = () => true) {
       return leer(ahora).filter((e) => e.usuarioId === usuarioId && donde(e));

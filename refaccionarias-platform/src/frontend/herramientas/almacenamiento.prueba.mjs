@@ -78,7 +78,8 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     const diario = archivos.find((a) => a.ruta === RUTA);
     const entradas = (ruta, nombre) => {
       const texto = archivos.find((a) => a.ruta === ruta)?.texto ?? '';
-      const interfaz = new RegExp(`export interface ${nombre}[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(texto)?.[1] ?? '';
+      const interfaz =
+        new RegExp(`export interface ${nombre}[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(texto)?.[1] ?? '';
       return [...interfaz.matchAll(/readonly (\w+):/g)].map((m) => m[1]);
     };
 
@@ -128,12 +129,18 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     it('lo que se guarda son solo identificadores: sin tokens, importes, productos ni datos de tarjeta', () => {
       const base = entradas(RUTA, 'EntradaBase');
       expect(
-        [...base, ...entradas('bibliotecas/nucleo/pos/diario-de-cobro.ts', 'EntradaDeDiario')].sort(),
+        [
+          ...base,
+          ...entradas('bibliotecas/nucleo/pos/diario-de-cobro.ts', 'EntradaDeDiario'),
+        ].sort(),
       ).toEqual(['clave', 'documentoId', 'dueno', 'latido', 'pagoIds', 'tipo', 'usuarioId']);
       expect(
         [
           ...base,
-          ...entradas('bibliotecas/nucleo/compras/diario-de-compras.ts', 'EntradaDeDiarioDeCompras'),
+          ...entradas(
+            'bibliotecas/nucleo/compras/diario-de-compras.ts',
+            'EntradaDeDiarioDeCompras',
+          ),
         ].sort(),
       ).toEqual(['clave', 'compraId', 'dueno', 'latido', 'operacionId', 'tipo', 'usuarioId']);
     });

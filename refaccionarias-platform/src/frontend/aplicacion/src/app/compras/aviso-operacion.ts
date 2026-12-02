@@ -44,8 +44,8 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'Otra pestaña tiene una ' + que() + ' en curso'"
           data-otra-pestana
         >
-          Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía
-          podría recibirse dos veces.
+          Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la
+          mercancía podría recibirse dos veces.
           <span class="acciones-aviso">
             <button uiBoton type="button" data-comprobar-otra (click)="consultar.emit()">
               Comprobar de nuevo

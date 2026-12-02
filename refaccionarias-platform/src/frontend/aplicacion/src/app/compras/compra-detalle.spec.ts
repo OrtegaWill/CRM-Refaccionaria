@@ -439,9 +439,7 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     const m = await montar();
     boton(m.el, 'Ver compra CP-0001')?.click();
     await m.esperar();
-    m.ctl
-      .expectOne(`${COM}/recepciones/rc-dudosa`)
-      .flush({}, { status: 500, statusText: 'x' });
+    m.ctl.expectOne(`${COM}/recepciones/rc-dudosa`).flush({}, { status: 500, statusText: 'x' });
     await m.esperar();
     m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
     m.ctl.expectOne(RECEPCIONES).flush(pagina([RECEPCION], 200));

@@ -12,7 +12,7 @@ import {
  * proveedor ni costo, y jamás un token. Permite, tras recargar, preguntar al servidor si la operación quedó registrada
  * (`GET /com/recepciones/{recepcionId}`: 200 sí, 404 no) en lugar de repetirla.
  *
- * La mecánica (identidad de pestaña que sobrevive a la recarga, latido, entradas de otra pestaña viva) es la del diario
+ * El funcionamiento (identidad de pestaña que sobrevive a la recarga, latido, entradas de otra pestaña viva) es la del diario
  * común `comun/diario-de-envios.ts`, la misma de cobros: aquí solo viven los campos propios y la clave de almacenamiento.
  */
 

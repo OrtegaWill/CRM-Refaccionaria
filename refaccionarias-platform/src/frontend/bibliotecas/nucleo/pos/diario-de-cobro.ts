@@ -14,7 +14,7 @@ import {
 /**
  * Diario local de cobros (IT-033; SPEC-POS-001 §5.1, «Si se pierde la respuesta», punto 3). Antes de enviar un cobro la
  * terminal anota la clave de idempotencia, el identificador del documento y los de sus pagos: **solo identificadores**,
- * ningún importe, producto, cliente ni dato de tarjeta, y jamás un token. La mecánica (dueño de pestaña, latido, entradas de
+ * ningún importe, producto, cliente ni dato de tarjeta, y jamás un token. El funcionamiento (dueño de pestaña, latido, entradas de
  * otra pestaña viva) es la del diario común `comun/diario-de-envios.ts`; aquí solo viven los campos propios y su clave.
  */
 
@@ -59,16 +59,22 @@ export const renovarLatido = (documentoId: string, ahora = Date.now()): void =>
   diario.renovarLatido(documentoId, ahora);
 
 /** Lo que `usuarioId` dejó sin resolver y esta pestaña puede recuperar: propio o de una pestaña que ya no da señales. */
-export const cobrosSinResolver = (usuarioId: string, ahora = Date.now()): readonly EntradaDeDiario[] =>
-  diario.sinResolver(usuarioId, ahora);
+export const cobrosSinResolver = (
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora);
 
 /** Los cobros de `usuarioId` que sigue teniendo en curso OTRA pestaña viva: esta no los toca. */
-export const cobrosDeOtraPestana = (usuarioId: string, ahora = Date.now()): readonly EntradaDeDiario[] =>
-  diario.deOtraPestana(usuarioId, ahora);
+export const cobrosDeOtraPestana = (
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] => diario.deOtraPestana(usuarioId, ahora);
 
 /** Todo cobro sin resolver de `usuarioId`, de cualquier pestaña: con alguno no se cierra el turno. */
-export const cobrosPendientesDe = (usuarioId: string, ahora = Date.now()): readonly EntradaDeDiario[] =>
-  diario.pendientesDe(usuarioId, ahora);
+export const cobrosPendientesDe = (
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiario[] => diario.pendientesDe(usuarioId, ahora);
 
 /** Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). */
 export const tomarCobro = (documentoId: string, ahora = Date.now()): boolean =>
