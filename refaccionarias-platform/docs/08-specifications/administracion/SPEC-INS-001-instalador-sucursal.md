@@ -46,12 +46,12 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
 ### 2.1 Respaldo programado (SC-012, DEC-121)
 
 - **Contenido:** base de datos, archivos adjuntos, configuración y secretos.
-- **Frecuencia y conservación:** uno completo al día, a una hora configurable (02:00 por omisión), conservado 14 días. Nunca se borra el último respaldo correcto, aunque sea más viejo.
+- **Frecuencia y conservación:** uno completo al día, a una hora configurable (02:00 por omisión), conservado 14 días. Siempre se conservan al menos los 7 respaldos correctos más recientes, aunque sean más viejos. El nombre lleva el código de la sucursal y la conservación se calcula por sucursal.
 - **Destino:** una carpeta configurable en **otra unidad de disco**, en un disco externo o en un recurso de red. El instalador comprueba que no sea el mismo volumen que los datos y, si lo es, se niega.
 - **Cifrado** (NFR-PRO-03): con una **clave de recuperación** que la instalación genera y muestra una sola vez. Se guarda fuera del servidor: sin ella, un respaldo no se puede restaurar en otro equipo.
 - **Verificación:** al terminar, se comprueba que el respaldo se puede descifrar y que está completo. Solo entonces cuenta como correcto.
 - **Registro:** el resultado se informa al servidor con `registrar-respaldo`, que alimenta el semáforo. Si el destino no está disponible, se registra como fallido.
-- **Restauración:** un guion por sistema que recupera en un equipo nuevo con el paquete, el respaldo y la clave, y verifica la salud al terminar.
+- **Restauración:** un guion por sistema que recupera en un equipo nuevo con el paquete, el respaldo y la clave, y verifica la salud al terminar. Se niega si el paquete es más viejo que el respaldo o si el equipo ya tiene una instalación.
 
 ## 3. Requisitos y reglas
 
