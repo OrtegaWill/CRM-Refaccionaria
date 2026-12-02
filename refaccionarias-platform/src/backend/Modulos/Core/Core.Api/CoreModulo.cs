@@ -98,6 +98,9 @@ public sealed class CoreModulo : IModulo
         servicios.TryAddSingleton<IMedidorDeDisco, MedidorDeDisco>();
         servicios.AddScoped<AdministrarArchivos>();
         servicios.AddScoped<ITareasProgramadas, TareasProgramadas>();
+        servicios.AddOptions<OpcionesDePurgaDeIdempotencia>().Bind(configuracion.GetSection(OpcionesDePurgaDeIdempotencia.Seccion));
+        servicios.AddScoped<PurgarIdempotencia>();
+        servicios.AddHostedService<PurgaPeriodicaDeIdempotencia>();
         servicios.AddScoped<ConsultarEstadoDeRespaldo>();
 
         // Un solo limitador para todo el servidor: el tope de rechazos es por terminal, no por petición (IT-005, m1).

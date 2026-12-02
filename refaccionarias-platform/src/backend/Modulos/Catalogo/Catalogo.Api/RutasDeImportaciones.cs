@@ -1,0 +1,70 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Plataforma.Catalogo.Aplicacion;
+using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Catalogo.Api;
+
+/// <summary>Importación de conceptos (SPEC-CAT-001 §5.1): multiparte con <c>archivo</c> y <c>simular</c> (obligatorio, sin valor por omisión).</summary>
+internal static class RutasDeImportaciones
+{
+    public static void Mapear(IEndpointRouteBuilder grupo)
+    {
+        const string Administrar = PermisosDeCatalogo.ProductoAdministrar;
+        grupo.MapPost("/importaciones", CrearAsync).ConPermiso(Administrar).Idempotente().WithMetadata(new RequestSizeLimitAttribute(ImportarConceptos.BytesMaximos + 4096));
+        grupo.MapGet("/importaciones", async (HttpContext http, IContextoOperacion c, ConsultarImportaciones caso, CancellationToken ct) =>
+            !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Json(await caso.ListarAsync(c.SesionRequerida, pagina, ct))).ConPermiso(Administrar);
+        grupo.MapGet("/importaciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, ConsultarImportaciones caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.ObtenerAsync(c.SesionRequerida, id, pagina, ct);
+            return r.EsCorrecto ? RespuestasApi.Json(new { r.Valor.Importacion, errores = r.Valor.Errores }) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Administrar);
+    }
+
+    private static async Task<IResult> CrearAsync(HttpContext http, IContextoOperacion contexto, ImportarConceptos caso, CancellationToken ct)
+    {
+        if (!http.Request.HasFormContentType)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        IFormCollection formulario;
+        try
+        {
+            formulario = await http.Request.ReadFormAsync(ct);
+        }
+        catch (InvalidDataException)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+        catch (BadHttpRequestException)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        if (!bool.TryParse(formulario["simular"].ToString(), out var simular) || formulario.Files["archivo"] is not { } archivo)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        byte[] contenido;
+        using (var memoria = new MemoryStream())
+        {
+            await archivo.CopyToAsync(memoria, ct);
+            contenido = memoria.ToArray();
+        }
+
+        var resultado = await caso.EjecutarAsync(contexto.SesionRequerida, archivo.FileName, contenido, simular, ct);
+        return resultado.EsCorrecto ? RespuestasApi.Creado($"/api/v1/cat/importaciones/{resultado.Valor.Id}", resultado.Valor) : RespuestasApi.ErrorDeRegla(http, resultado.Error!);
+    }
+}

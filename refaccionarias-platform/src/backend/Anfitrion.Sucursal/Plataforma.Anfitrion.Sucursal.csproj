@@ -9,5 +9,7 @@
     <ProjectReference Include="../Modulos/Core/Core.Api/Plataforma.Core.Api.csproj" />
     <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Contratos/Plataforma.Sincronizacion.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Sincronizacion/Sincronizacion.Api/Plataforma.Sincronizacion.Api.csproj" />
+    <ProjectReference Include="../Modulos/Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Catalogo/Catalogo.Api/Plataforma.Catalogo.Api.csproj" />
   </ItemGroup>
 </Project>

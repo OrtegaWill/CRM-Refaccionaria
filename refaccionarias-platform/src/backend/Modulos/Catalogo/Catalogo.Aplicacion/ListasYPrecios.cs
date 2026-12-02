@@ -1,0 +1,785 @@
+using System.Data.Common;
+using System.Security.Cryptography;
+using System.Text;
+using Plataforma.Catalogo.Contratos;
+using Plataforma.Catalogo.Dominio;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+
+namespace Plataforma.Catalogo.Aplicacion;
+
+/// <summary>Una lista de precios (SPEC-CAT-001 §5.1). <c>IncluyeImpuesto</c>: cada lista dice si su precio incluye impuesto (DEC-116 punto 1).</summary>
+public sealed record ListaDto(Guid Id, string Clave, string Nombre, string? Descripcion, Guid MonedaId, bool IncluyeImpuesto, bool Activa, int Version);
+
+public sealed record PeticionDeLista(string? Clave, string? Nombre, string? Descripcion, Guid? MonedaId, bool? IncluyeImpuesto, bool? Activa, int? Version);
+
+public sealed record PrecioDto(
+    Guid Id,
+    Guid ConceptoId,
+    Guid ListaPrecioId,
+    decimal Importe,
+    bool ImpuestoIncluido,
+    DateTimeOffset VigenteDesde,
+    DateTimeOffset? VigenteHasta,
+    string Estado,
+    string? Motivo,
+    PersonaDto CreadoPor,
+    DateTimeOffset CreadoEn);
+
+public sealed record PrecioAnteriorDto(Guid Id, decimal Importe, DateTimeOffset? VigenteHasta);
+
+public sealed record AdvertenciaDto(string Codigo, string Mensaje);
+
+public sealed record ResultadoDePrecio(PrecioDto Precio, PrecioAnteriorDto? Anterior, IReadOnlyList<AdvertenciaDto> Advertencias);
+
+public sealed record PeticionDePrecio(Guid? ConceptoId, Guid? ListaPrecioId, decimal? Importe, DateTimeOffset? VigenteDesde, string? Motivo, Guid? AutorizacionId);
+
+public sealed record CancelacionDePrecio(string? Motivo);
+
+public sealed record AlcanceDeCambio(Guid? CategoriaId, Guid? MarcaId, IReadOnlyList<Guid>? ConceptoIds, string? Tipo);
+
+public sealed record AjusteDePrecio(string? Tipo, decimal? Valor, string? Redondeo);
+
+/// <summary>
+/// Cuerpo del cambio masivo. <c>Simular</c> calcula sin escribir y devuelve la huella de lo que haría; aplicar exige esa huella
+/// (<c>HuellaDeSimulacion</c>): la simulación previa es obligatoria (DEC-116 punto 6).
+/// </summary>
+public sealed record PeticionDeCambioMasivo(
+    Guid? ListaPrecioId,
+    AlcanceDeCambio? Alcance,
+    AjusteDePrecio? Ajuste,
+    DateTimeOffset? VigenteDesde,
+    string? Motivo,
+    bool? Simular,
+    string? HuellaDeSimulacion,
+    Guid? AutorizacionId);
+
+public sealed record OmitidoDelCambio(Guid ConceptoId, string Codigo, string Motivo);
+
+public sealed record AdvertenciaDeConcepto(Guid ConceptoId, string Codigo, string Mensaje);
+
+public sealed record MuestraDelCambio(Guid ConceptoId, string Codigo, decimal ImporteAnterior, decimal ImporteNuevo);
+
+public sealed record ResultadoDeCambioMasivo(
+    int Cambiados,
+    IReadOnlyList<OmitidoDelCambio> Omitidos,
+    IReadOnlyList<AdvertenciaDeConcepto> Advertencias,
+    DateTimeOffset VigenteDesde,
+    bool Simulacion,
+    string? HuellaDeSimulacion,
+    IReadOnlyList<MuestraDelCambio> Muestra);
+
+public static class MonedasDeCatalogo
+{
+    /// <summary>La moneda MXN de la plataforma (<c>core_moneda</c>, core/0005): en E1 es la única (DEC-116 punto 2).</summary>
+    public static readonly Guid Mxn = Guid.Parse("00000000-0000-7000-8000-000000d10001");
+}
+
+internal static class Documentos
+{
+    /// <summary>Identificador estable de lo que una autorización respalda: la misma operación da el mismo identificador al reenviarla.</summary>
+    public static Guid IdentificadorDe(string texto) => new(SHA256.HashData(Encoding.UTF8.GetBytes(texto))[..16]);
+}
+
+/// <summary>Listas de precios (FR-CAT-007). Nunca se borran: se desactivan con <c>activa: false</c>.</summary>
+public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+{
+    private const string Seleccion = "SELECT id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, version FROM cat_lista_precio WHERE empresa_id = @e";
+
+    private static ListaDto Mapa(DbDataReader l) =>
+        new(l.GetGuid(0), l.GetString(1), l.GetString(2), Lectura.TextoONulo(l, 3), l.GetGuid(4), l.GetBoolean(5), l.GetBoolean(6), l.GetInt32(7));
+
+    public async Task<PaginaDeDatos<ListaDto>> ListarAsync(SesionActual sesion, bool? activa, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        const string Filtro = " AND (@a IS NULL OR activa = @a)";
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM cat_lista_precio WHERE empresa_id = @e" + Filtro, cancelacion, ("@e", sesion.EmpresaId), ("@a", activa));
+        var datos = await sql.ListarAsync(
+            Seleccion + Filtro + " ORDER BY clave, id LIMIT @t OFFSET @s", Mapa, cancelacion, ("@e", sesion.EmpresaId), ("@a", activa), ("@t", pagina.Tamano), ("@s", pagina.Saltar));
+        return new PaginaDeDatos<ListaDto>(datos, pagina.Pagina, pagina.Tamano, total);
+    }
+
+    public async Task<Resultado<ListaDto>> ObtenerAsync(SesionActual sesion, Guid id, CancellationToken cancelacion) =>
+        await BuscarAsync(sesion.EmpresaId, id, false, cancelacion) is { } l ? Resultado.Correcto(l) : Resultado.Fallo<ListaDto>(ErroresCatalogo.NoExiste("Lista de precios"));
+
+    public Task<Resultado<ListaDto>> CrearAsync(SesionActual sesion, PeticionDeLista datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var errores = new List<DetalleError>();
+                var clave = Validacion.Texto("clave", datos.Clave, 50, errores);
+                var nombre = Validacion.Texto("nombre", datos.Nombre, 200, errores);
+                var descripcion = Validacion.TextoOpcional("descripcion", datos.Descripcion, 500, errores);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.DatosInvalidos(errores));
+                }
+
+                if ((datos.MonedaId ?? MonedasDeCatalogo.Mxn) != MonedasDeCatalogo.Mxn)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaMonedaNoValida());
+                }
+
+                var id = identificadores.Nuevo();
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @c, @n, @d, @m, @i, 1, {Utiles.ValoresDeCreacion})",
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", datos.IncluyeImpuesto ?? true)));
+                }
+                catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.ClaveRepetida(ErroresCatalogo.CodigoListaClaveRepetida, "una lista de precios"));
+                }
+
+                var creada = (await BuscarAsync(sesion.EmpresaId, id, false, ct))!;
+                await registro.BitacoraAsync("cat_lista_precio", id, "alta", null, Foto(creada), ct);
+                return Resultado.Correcto(creada);
+            },
+            cancelacion);
+    }
+
+    public Task<Resultado<ListaDto>> EditarAsync(SesionActual sesion, Guid id, PeticionDeLista datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (datos.Version is null)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.DatoInvalido("version", "Es obligatoria."));
+                }
+
+                var actual = await BuscarAsync(sesion.EmpresaId, id, true, ct);
+                if (actual is null)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.NoExiste("Lista de precios"));
+                }
+
+                if (actual.Version != datos.Version)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.VersionObsoleta("Lista de precios"));
+                }
+
+                var errores = new List<DetalleError>();
+                var clave = datos.Clave is null ? actual.Clave : Validacion.Texto("clave", datos.Clave, 50, errores);
+                var nombre = datos.Nombre is null ? actual.Nombre : Validacion.Texto("nombre", datos.Nombre, 200, errores);
+                var descripcion = datos.Descripcion is null ? actual.Descripcion : Validacion.TextoOpcional("descripcion", datos.Descripcion, 500, errores);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.DatosInvalidos(errores));
+                }
+
+                if ((datos.MonedaId ?? actual.MonedaId) != MonedasDeCatalogo.Mxn)
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaMonedaNoValida());
+                }
+
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        $"UPDATE cat_lista_precio SET clave = @c, nombre = @n, descripcion = @d, incluye_impuesto = @i, activa = @a, {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e",
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(
+                            ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@i", datos.IncluyeImpuesto ?? actual.IncluyeImpuesto), ("@a", datos.Activa ?? actual.Activa), ("@id", id), ("@e", sesion.EmpresaId)));
+                }
+                catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                {
+                    return Resultado.Fallo<ListaDto>(ErroresCatalogo.ClaveRepetida(ErroresCatalogo.CodigoListaClaveRepetida, "una lista de precios"));
+                }
+
+                var cambiada = (await BuscarAsync(sesion.EmpresaId, id, false, ct))!;
+                var (antes, despues) = RegistroDeCambios.Diferencia(Foto(actual), Foto(cambiada));
+                await registro.BitacoraAsync("cat_lista_precio", id, "cambio", antes, despues, ct);
+                return Resultado.Correcto(cambiada);
+            },
+            cancelacion);
+    }
+
+    private async Task<ListaDto?> BuscarAsync(Guid empresaId, Guid id, bool bloquear, CancellationToken ct) =>
+        await sql.PrimeroAsync(Seleccion + " AND id = @i" + (bloquear ? " FOR UPDATE" : string.Empty), Mapa, ct, ("@e", empresaId), ("@i", id));
+
+    private static Dictionary<string, object?> Foto(ListaDto l) => new()
+    {
+        ["clave"] = l.Clave,
+        ["nombre"] = l.Nombre,
+        ["descripcion"] = l.Descripcion,
+        ["monedaId"] = l.MonedaId,
+        ["incluyeImpuesto"] = l.IncluyeImpuesto,
+        ["activa"] = l.Activa,
+    };
+}
+
+/// <summary>
+/// Define y cancela precios y los cambia en bloque (§6.1, §8; BR-CAT-002, BR-CAT-006). Un precio nunca se edita: un cambio inserta un registro
+/// nuevo y cierra la vigencia del anterior; un precio programado se cancela antes de entrar en vigor (DEC-116 punto 4). Ninguna operación
+/// toca un documento: cada línea guarda copia de lo vendido (BR-VEN-007).
+/// </summary>
+public sealed class AdministrarPrecios(
+    IConexionOperacion operacion,
+    ComandosSql sql,
+    RegistroDeCambios registro,
+    IReloj reloj,
+    IGeneradorIdentificador identificadores,
+    IPermisos permisos,
+    IAutorizaciones autorizaciones,
+    IUsuarios usuarios)
+{
+    private const int Lote = 200;
+    private const int MuestraMaxima = 50;
+    private const string Columnas =
+        "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
+
+    private sealed record FilaDePrecio(
+        Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn);
+
+    private static FilaDePrecio Fila(DbDataReader l) => new(
+        l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), ComandosSql.Fecha(l, 5), ComandosSql.FechaONula(l, 6), l.GetString(7),
+        Lectura.TextoONulo(l, 8), Lectura.GuidONulo(l, 9), ComandosSql.Fecha(l, 10));
+
+    private async Task<IReadOnlyList<PrecioDto>> ADtoAsync(IReadOnlyList<FilaDePrecio> filas, CancellationToken ct)
+    {
+        var nombres = await usuarios.ObtenerAsync(filas.Where(f => f.CreadoPor is not null).Select(f => f.CreadoPor!.Value), ct);
+        return [.. filas.Select(f => new PrecioDto(
+            f.Id, f.ConceptoId, f.ListaId, f.Importe, f.IncluyeImpuesto, f.Desde, f.Hasta, f.Estado, f.Motivo,
+            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn))];
+    }
+
+    // ---------- consulta ----------
+
+    public async Task<Resultado<PaginaDeDatos<PrecioDto>>> ListarAsync(
+        SesionActual sesion, Guid? conceptoId, Guid? listaId, DateTimeOffset? vigenteEn, DateTimeOffset? desde, DateTimeOffset? hasta, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        if (conceptoId is null && listaId is null)
+        {
+            return Resultado.Fallo<PaginaDeDatos<PrecioDto>>(ErroresCatalogo.DatoInvalido("conceptoId", "Indique conceptoId o listaPrecioId."));
+        }
+
+        var filtro =
+            " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND (@c IS NULL OR p.concepto_id = @c) AND (@l IS NULL OR p.lista_precio_id = @l)"
+            + " AND (@d IS NULL OR p.vigente_desde >= @d) AND (@h IS NULL OR p.vigente_desde <= @h)"
+            + (vigenteEn is null ? string.Empty : " AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta)");
+        var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@c", conceptoId), ("@l", listaId), ("@d", desde), ("@h", hasta), ("@f", vigenteEn) };
+        var total = (int)await sql.ContarAsync("SELECT COUNT(*)" + filtro, cancelacion, p);
+        var filas = await sql.ListarAsync(
+            "SELECT " + Columnas + filtro + " ORDER BY p.vigente_desde DESC, p.id DESC LIMIT @t OFFSET @s", Fila, cancelacion, [.. p, ("@t", pagina.Tamano), ("@s", pagina.Saltar)]);
+        return Resultado.Correcto(new PaginaDeDatos<PrecioDto>(await ADtoAsync(filas, cancelacion), pagina.Pagina, pagina.Tamano, total));
+    }
+
+    // ---------- un precio ----------
+
+    public Task<Resultado<ResultadoDePrecio>> DefinirAsync(SesionActual sesion, PeticionDePrecio datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var errores = new List<DetalleError>();
+                if (datos.ConceptoId is null)
+                {
+                    errores.Add(new DetalleError("conceptoId", "Es obligatorio."));
+                }
+
+                if (datos.ListaPrecioId is null)
+                {
+                    errores.Add(new DetalleError("listaPrecioId", "Es obligatoria."));
+                }
+
+                var importe = Validacion.Importe("importe", datos.Importe, errores);
+                var motivo = Validacion.TextoOpcional("motivo", datos.Motivo, 500, errores);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.DatosInvalidos(errores));
+                }
+
+                if (importe < 0m)
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioNegativo());
+                }
+
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                var desde = datos.VigenteDesde is { } v ? Utiles.Truncar(v) : ahora;
+                if (desde < ahora)
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioVigenciaPasado());
+                }
+
+                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct);
+                if (lista is null)
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.NoExiste("Lista de precios"));
+                }
+
+                if (!lista.Value.Activa)
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.ListaInactiva());
+                }
+
+                var concepto = await ConceptoAsync(sesion.EmpresaId, datos.ConceptoId!.Value, ct);
+                if (concepto is null || concepto.Value.Estado == "inactivo")
+                {
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioConceptoNoValido());
+                }
+
+                var abierto = await AbiertoAsync(datos.ConceptoId.Value, datos.ListaPrecioId.Value, ct);
+                if (abierto is not null)
+                {
+                    if (desde <= abierto.Desde)
+                    {
+                        return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioVigenciaTraslape());
+                    }
+
+                    if (abierto.Importe == importe)
+                    {
+                        return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioSinCambio());
+                    }
+                }
+
+                var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
+                var advertencias = new List<AdvertenciaDto>();
+                Guid? autorizacionUsada = null;
+                if (concepto.Value.Costo is { } costo && importe < costo)
+                {
+                    // Un precio bajo el costo exige autorización (DEC-116 punto 3, BR-CORE-004). El cuerpo del 428 no lleva el costo.
+                    var documento = Documentos.IdentificadorDe($"cat_precio|{datos.ConceptoId}|{datos.ListaPrecioId}|{importe.ToString(System.Globalization.CultureInfo.InvariantCulture)}");
+                    var autorizada = await autorizaciones.ExigirAsync(
+                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_precio", documento, importe, UnidadDeValor.Importe, 0m, true, datos.AutorizacionId, motivo), ct);
+                    if (!autorizada.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ResultadoDePrecio>(autorizada.Error!);
+                    }
+
+                    autorizacionUsada = autorizada.Valor;
+                    if (verCosto)
+                    {
+                        advertencias.Add(new AdvertenciaDto("cat.precio.bajo_el_costo", "El importe es menor que el costo de referencia."));
+                    }
+                }
+
+                if (verCosto && concepto.Value.Costo is { } c2 && importe >= c2 && await MargenMinimoAsync(sesion.EmpresaId, datos.ConceptoId.Value, concepto.Value.CategoriaId, ct) is { } minimo
+                    && importe > 0m && (importe - c2) / importe * 100m < minimo)
+                {
+                    advertencias.Add(new AdvertenciaDto("cat.precio.bajo_el_margen_minimo", "El margen sobre el precio queda por debajo del margen mínimo."));
+                }
+
+                var id = identificadores.Nuevo();
+                try
+                {
+                    if (abierto is not null)
+                    {
+                        _ = await sql.EjecutarAsync(
+                            $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE id = @i", ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@desde", desde), ("@i", abierto.Id)));
+                    }
+
+                    _ = await sql.EjecutarAsync(
+                        $"INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, estado, motivo, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @c, @l, @imp, @desde, 'activo', @m, {Utiles.ValoresDeCreacion})",
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", datos.ConceptoId), ("@l", datos.ListaPrecioId), ("@imp", importe), ("@desde", desde), ("@m", motivo)));
+                }
+                catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                {
+                    // Otra operación tomó el mismo hueco de vigencia entre la lectura y la escritura.
+                    return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioVigenciaTraslape());
+                }
+
+                await EscribirRastroAsync(sesion, id, datos.ConceptoId.Value, datos.ListaPrecioId.Value, abierto?.Importe, importe, desde, motivo, autorizacionUsada, ct);
+                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
+                return Resultado.Correcto(new ResultadoDePrecio(creado, abierto is null ? null : new PrecioAnteriorDto(abierto.Id, abierto.Importe, desde), advertencias));
+            },
+            cancelacion);
+    }
+
+    private async Task EscribirRastroAsync(
+        SesionActual sesion, Guid precioId, Guid conceptoId, Guid listaId, decimal? anterior, decimal nuevo, DateTimeOffset desde, string? motivo, Guid? autorizacionId, CancellationToken ct)
+    {
+        await registro.BitacoraAsync(
+            "cat_concepto", conceptoId, "precio",
+            anterior is null ? null : new Dictionary<string, object?> { ["importe"] = anterior },
+            new Dictionary<string, object?> { ["importe"] = nuevo, ["listaPrecioId"] = listaId, ["vigenteDesde"] = desde, ["motivo"] = motivo }, ct, autorizacionId);
+        await registro.EventoAsync(
+            sesion, EventosDeCatalogo.PrecioCambiado, new { precioId, conceptoId, listaPrecioId = listaId, importe = nuevo, importeAnterior = anterior, vigenteDesde = desde, cancelado = false }, ct);
+    }
+
+    public Task<Resultado<PrecioDto>> CancelarAsync(SesionActual sesion, Guid id, CancelacionDePrecio datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (string.IsNullOrWhiteSpace(datos.Motivo))
+                {
+                    return Resultado.Fallo<PrecioDto>(ErroresCatalogo.MotivoRequerido());
+                }
+
+                var fila = await sql.PrimeroAsync(
+                    "SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
+                if (fila is null)
+                {
+                    return Resultado.Fallo<PrecioDto>(ErroresCatalogo.NoExiste("Precio"));
+                }
+
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                if (fila.Estado != "activo" || fila.Desde <= ahora)
+                {
+                    return Resultado.Fallo<PrecioDto>(ErroresCatalogo.PrecioNoCancelable());
+                }
+
+                var origen = Utiles.Origen(sesion, reloj.Ahora);
+                var motivo = datos.Motivo.Trim();
+                _ = await sql.EjecutarAsync(
+                    $"UPDATE cat_precio SET estado = 'cancelado', cancelado_en = @ahora, cancelado_por = @u, motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @i",
+                    ct, origen.Con(("@m", motivo), ("@i", id)));
+                _ = await sql.EjecutarAsync(
+                    $"UPDATE cat_precio SET vigente_hasta = @hasta, {Utiles.AsignacionDeCambio} WHERE concepto_id = @c AND lista_precio_id = @l AND estado = 'activo' AND vigente_hasta = @desde AND id <> @i",
+                    ct, origen.Con(("@hasta", fila.Hasta), ("@c", fila.ConceptoId), ("@l", fila.ListaId), ("@desde", fila.Desde), ("@i", id)));
+                await registro.BitacoraAsync(
+                    "cat_concepto", fila.ConceptoId, "precio_cancelado",
+                    new Dictionary<string, object?> { ["importe"] = fila.Importe, ["vigenteDesde"] = fila.Desde },
+                    new Dictionary<string, object?> { ["estado"] = "cancelado", ["listaPrecioId"] = fila.ListaId, ["motivo"] = motivo }, ct);
+                await registro.EventoAsync(
+                    sesion, EventosDeCatalogo.PrecioCambiado,
+                    new { precioId = id, conceptoId = fila.ConceptoId, listaPrecioId = fila.ListaId, importe = fila.Importe, vigenteDesde = fila.Desde, cancelado = true }, ct);
+                var cancelado = await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id));
+                return Resultado.Correcto((await ADtoAsync(cancelado, ct))[0]);
+            },
+            cancelacion);
+    }
+
+    // ---------- cambio masivo ----------
+
+    private sealed record Candidato(Guid ConceptoId, string Codigo, decimal? Costo, Guid? CategoriaId, Guid? PrecioId, decimal? Importe, DateTimeOffset? Desde);
+
+    public Task<Resultado<ResultadoDeCambioMasivo>> CambiarMasivoAsync(SesionActual sesion, PeticionDeCambioMasivo datos, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(datos);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var errores = new List<DetalleError>();
+                if (datos.ListaPrecioId is null)
+                {
+                    errores.Add(new DetalleError("listaPrecioId", "Es obligatoria."));
+                }
+
+                var alcance = datos.Alcance;
+                if (alcance is null || (alcance.CategoriaId is null && alcance.MarcaId is null && alcance.Tipo is null && (alcance.ConceptoIds is null || alcance.ConceptoIds.Count == 0)))
+                {
+                    errores.Add(new DetalleError("alcance", "Indique al menos un criterio: categoría, marca, tipo o conceptos."));
+                }
+
+                if (alcance?.Tipo is not null && alcance.Tipo is not ("producto" or "servicio" or "concepto"))
+                {
+                    errores.Add(new DetalleError("alcance.tipo", "No es un tipo de concepto."));
+                }
+
+                TipoDeAjuste tipoAjuste = default;
+                if (datos.Ajuste?.Tipo is not ("porcentaje" or "importe"))
+                {
+                    errores.Add(new DetalleError("ajuste.tipo", "Debe ser «porcentaje» o «importe»."));
+                }
+                else
+                {
+                    tipoAjuste = datos.Ajuste.Tipo == "porcentaje" ? TipoDeAjuste.Porcentaje : TipoDeAjuste.Importe;
+                }
+
+                if (datos.Ajuste?.Valor is null)
+                {
+                    errores.Add(new DetalleError("ajuste.valor", "Es obligatorio."));
+                }
+
+                var redondeo = datos.Ajuste?.Redondeo switch
+                {
+                    null or "centavo" => Redondeo.Centavo,
+                    "entero" => Redondeo.Entero,
+                    "medio" => Redondeo.Medio,
+                    _ => (Redondeo?)null,
+                };
+                if (redondeo is null)
+                {
+                    errores.Add(new DetalleError("ajuste.redondeo", "Debe ser «centavo», «entero» (.00) o «medio» (.50)."));
+                }
+
+                var motivo = Validacion.Texto("motivo", datos.Motivo, 500, errores);
+                if (errores.Count > 0)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.DatosInvalidos(errores));
+                }
+
+                var simular = datos.Simular ?? false;
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                var desde = datos.VigenteDesde is { } v ? Utiles.Truncar(v) : ahora;
+                if (desde < ahora)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.PrecioVigenciaPasado());
+                }
+
+                var lista = await ListaAsync(sesion.EmpresaId, datos.ListaPrecioId!.Value, ct);
+                if (lista is null)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.NoExiste("Lista de precios"));
+                }
+
+                if (!lista.Value.Activa)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.ListaInactiva());
+                }
+
+                var candidatos = await CandidatosAsync(sesion.EmpresaId, datos.ListaPrecioId.Value, alcance!, !simular, ct);
+                if (candidatos.Count == 0)
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.CambioMasivoVacio());
+                }
+
+                var verCosto = await permisos.TieneAsync(PermisosDeCatalogo.CostoConsultar, ct);
+                var omitidos = new List<OmitidoDelCambio>();
+                var advertencias = new List<AdvertenciaDeConcepto>();
+                var cambios = new List<(Candidato Candidato, decimal Nuevo)>();
+                var bajoCosto = 0;
+                foreach (var c in candidatos)
+                {
+                    if (c.Importe is not { } actual)
+                    {
+                        omitidos.Add(new OmitidoDelCambio(c.ConceptoId, c.Codigo, "sin_precio"));
+                        continue;
+                    }
+
+                    var nuevo = ReglasDePrecio.Ajustar(actual, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value);
+                    if (nuevo < 0m)
+                    {
+                        return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.PrecioNegativo("ajuste.valor"));
+                    }
+
+                    if (desde <= c.Desde)
+                    {
+                        return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.PrecioVigenciaTraslape());
+                    }
+
+                    if (nuevo == actual)
+                    {
+                        omitidos.Add(new OmitidoDelCambio(c.ConceptoId, c.Codigo, "sin_cambio"));
+                        continue;
+                    }
+
+                    if (c.Costo is { } costo)
+                    {
+                        if (nuevo < costo)
+                        {
+                            bajoCosto++;
+                            if (verCosto)
+                            {
+                                advertencias.Add(new AdvertenciaDeConcepto(c.ConceptoId, c.Codigo, "El importe queda por debajo del costo de referencia."));
+                            }
+                        }
+                        else if (verCosto && nuevo > 0m && await MargenMinimoAsync(sesion.EmpresaId, c.ConceptoId, c.CategoriaId, ct) is { } minimo && (nuevo - costo) / nuevo * 100m < minimo)
+                        {
+                            advertencias.Add(new AdvertenciaDeConcepto(c.ConceptoId, c.Codigo, "El margen queda por debajo del margen mínimo."));
+                        }
+                    }
+
+                    cambios.Add((c, nuevo));
+                }
+
+                var huella = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, cambios);
+                var muestra = cambios.Take(MuestraMaxima).Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
+                if (simular)
+                {
+                    return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, true, huella, muestra));
+                }
+
+                if (string.IsNullOrWhiteSpace(datos.HuellaDeSimulacion))
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionRequerida());
+                }
+
+                if (!string.Equals(datos.HuellaDeSimulacion, huella, StringComparison.Ordinal))
+                {
+                    return Resultado.Fallo<ResultadoDeCambioMasivo>(ErroresCatalogo.SimulacionObsoleta());
+                }
+
+                Guid? autorizacionUsada = null;
+                if (bajoCosto > 0)
+                {
+                    var documento = Documentos.IdentificadorDe($"cat_cambio_masivo|{huella}");
+                    var autorizada = await autorizaciones.ExigirAsync(
+                        new PeticionDeAutorizacion(PermisosDeCatalogo.PrecioAutorizar, "cat_cambio_masivo", documento, bajoCosto, UnidadDeValor.Cantidad, 0m, true, datos.AutorizacionId, motivo), ct);
+                    if (!autorizada.EsCorrecto)
+                    {
+                        return Resultado.Fallo<ResultadoDeCambioMasivo>(autorizada.Error!);
+                    }
+
+                    autorizacionUsada = autorizada.Valor;
+                }
+
+                await AplicarAsync(sesion, datos.ListaPrecioId.Value, cambios, desde, motivo, autorizacionUsada, ct);
+                await registro.BitacoraAsync(
+                    "cat_lista_precio", datos.ListaPrecioId.Value, "cambio_masivo", null,
+                    new Dictionary<string, object?>
+                    {
+                        ["cambiados"] = cambios.Count,
+                        ["omitidos"] = omitidos.Count,
+                        ["ajusteTipo"] = datos.Ajuste.Tipo,
+                        ["ajusteValor"] = datos.Ajuste.Valor,
+                        ["redondeo"] = datos.Ajuste.Redondeo ?? "centavo",
+                        ["vigenteDesde"] = desde,
+                        ["motivo"] = motivo,
+                    }, ct, autorizacionUsada);
+                return Resultado.Correcto(new ResultadoDeCambioMasivo(cambios.Count, omitidos, advertencias, desde, false, null, muestra));
+            },
+            cancelacion);
+    }
+
+    private async Task<IReadOnlyList<Candidato>> CandidatosAsync(Guid empresaId, Guid listaId, AlcanceDeCambio alcance, bool bloquear, CancellationToken ct)
+    {
+        var condiciones = "c.empresa_id = @e AND c.estado <> 'inactivo'";
+        var parametros = new List<(string, object?)> { ("@e", empresaId), ("@l", listaId) };
+        if (alcance.CategoriaId is { } cat)
+        {
+            condiciones += " AND c.categoria_id = @cat";
+            parametros.Add(("@cat", cat));
+        }
+
+        if (alcance.MarcaId is { } mar)
+        {
+            condiciones += " AND c.marca_id = @mar";
+            parametros.Add(("@mar", mar));
+        }
+
+        if (alcance.Tipo is not null)
+        {
+            condiciones += " AND c.tipo = @tipo";
+            parametros.Add(("@tipo", alcance.Tipo));
+        }
+
+        if (alcance.ConceptoIds is { Count: > 0 } ids)
+        {
+            condiciones += $" AND c.id IN ({Utiles.ListaDeParametros("@k", ids.Count)})";
+            parametros.AddRange(Utiles.Parametros("@k", ids));
+        }
+
+        return await sql.ListarAsync(
+            "SELECT c.id, c.codigo, c.costo_referencia, c.categoria_id, p.id, p.importe, p.vigente_desde FROM cat_concepto c "
+            + "LEFT JOIN cat_precio p ON p.concepto_id = c.id AND p.lista_precio_id = @l AND p.abierto = 1 WHERE " + condiciones + " ORDER BY c.id" + (bloquear ? " FOR UPDATE OF p" : string.Empty),
+            l => new Candidato(l.GetGuid(0), l.GetString(1), Lectura.DecimalONulo(l, 2), Lectura.GuidONulo(l, 3), Lectura.GuidONulo(l, 4), Lectura.DecimalONulo(l, 5), ComandosSql.FechaONula(l, 6)),
+            ct, [.. parametros]);
+    }
+
+    private async Task AplicarAsync(
+        SesionActual sesion, Guid listaId, List<(Candidato Candidato, decimal Nuevo)> cambios, DateTimeOffset desde, string motivo, Guid? autorizacionId, CancellationToken ct)
+    {
+        var origen = Utiles.Origen(sesion, reloj.Ahora);
+        foreach (var lote in cambios.Chunk(Lote))
+        {
+            _ = await sql.EjecutarAsync(
+                $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE id IN ({Utiles.ListaDeParametros("@o", lote.Length)})",
+                ct, origen.Con(("@desde", desde)).Con(Utiles.Parametros("@o", lote.Select(x => x.Candidato.PrecioId!.Value))));
+            var valores = new List<string>();
+            var parametros = new List<(string, object?)>(origen) { ("@e", sesion.EmpresaId), ("@l", listaId), ("@desde", desde), ("@m", motivo) };
+            var nuevosIds = new List<Guid>();
+            for (var i = 0; i < lote.Length; i++)
+            {
+                var id = identificadores.Nuevo();
+                nuevosIds.Add(id);
+                valores.Add($"(@id{i}, @e, @c{i}, @l, @i{i}, @desde, 'activo', @m, {Utiles.ValoresDeCreacion})");
+                parametros.Add(("@id" + i, id));
+                parametros.Add(("@c" + i, lote[i].Candidato.ConceptoId));
+                parametros.Add(("@i" + i, lote[i].Nuevo));
+            }
+
+            _ = await sql.EjecutarAsync(
+                $"INSERT INTO cat_precio (id, empresa_id, concepto_id, lista_precio_id, importe, vigente_desde, estado, motivo, {Utiles.ColumnasDeCreacion}) VALUES {string.Join(", ", valores)}",
+                ct, [.. parametros]);
+            for (var i = 0; i < lote.Length; i++)
+            {
+                await EscribirRastroAsync(sesion, nuevosIds[i], lote[i].Candidato.ConceptoId, listaId, lote[i].Candidato.Importe, lote[i].Nuevo, desde, motivo, autorizacionId, ct);
+            }
+        }
+    }
+
+    private static string Huella(Guid listaId, TipoDeAjuste tipo, decimal valor, Redondeo redondeo, List<(Candidato Candidato, decimal Nuevo)> cambios)
+    {
+        var texto = new StringBuilder();
+        _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"{listaId}|{tipo}|{valor}|{redondeo}");
+        foreach (var (c, nuevo) in cambios.OrderBy(x => x.Candidato.ConceptoId))
+        {
+            _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"\n{c.ConceptoId}:{c.PrecioId}:{c.Importe}:{nuevo}");
+        }
+
+        return Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(texto.ToString())));
+    }
+
+    // ---------- lecturas internas ----------
+
+    private async Task<(bool Activa, bool IncluyeImpuesto)?> ListaAsync(Guid empresaId, Guid listaId, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT activa, incluye_impuesto FROM cat_lista_precio WHERE id = @i AND empresa_id = @e", l => (l.GetBoolean(0), l.GetBoolean(1)), ct, ("@i", listaId), ("@e", empresaId));
+        return filas.Count > 0 ? filas[0] : null;
+    }
+
+    private async Task<(string Estado, decimal? Costo, Guid? CategoriaId)?> ConceptoAsync(Guid empresaId, Guid conceptoId, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT estado, costo_referencia, categoria_id FROM cat_concepto WHERE id = @i AND empresa_id = @e", l => (l.GetString(0), Lectura.DecimalONulo(l, 1), Lectura.GuidONulo(l, 2)), ct,
+            ("@i", conceptoId), ("@e", empresaId));
+        return filas.Count > 0 ? filas[0] : null;
+    }
+
+    private sealed record Abierto(Guid Id, decimal Importe, DateTimeOffset Desde);
+
+    /// <summary>El precio sin cierre de un concepto y lista, con su fila bloqueada: dos cambios del mismo precio se ejecutan uno tras otro.</summary>
+    private async Task<Abierto?> AbiertoAsync(Guid conceptoId, Guid listaId, CancellationToken ct) =>
+        await sql.PrimeroAsync(
+            "SELECT id, importe, vigente_desde FROM cat_precio WHERE concepto_id = @c AND lista_precio_id = @l AND abierto = 1 FOR UPDATE",
+            l => new Abierto(l.GetGuid(0), l.GetDecimal(1), ComandosSql.Fecha(l, 2)), ct, ("@c", conceptoId), ("@l", listaId));
+
+    private async Task<decimal?> MargenMinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken ct)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT porcentaje FROM cat_margen_minimo WHERE empresa_id = @e AND (concepto_id = @c OR (@k IS NOT NULL AND categoria_id = @k)) ORDER BY concepto_id IS NULL LIMIT 1",
+            l => l.GetDecimal(0), ct, ("@e", empresaId), ("@c", conceptoId), ("@k", categoriaId));
+        return filas.Count > 0 ? filas[0] : null;
+    }
+}
+
+/// <summary>Contratos en proceso de precios y listas para VEN, TAL y TER (SPEC-CAT-001 §11): la misma regla de §6.1, sin pasar por HTTP.</summary>
+public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio
+{
+    private const string SeleccionDePrecio =
+        "SELECT p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, l.moneda_id, p.vigente_desde, p.vigente_hasta FROM cat_precio p "
+        + "JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND p.concepto_id = @c AND p.lista_precio_id = @l AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta) "
+        + "ORDER BY p.vigente_desde DESC LIMIT 1";
+
+    public async Task<PrecioVigente?> VigenteAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion) =>
+        await sql.PrimeroAsync(
+            SeleccionDePrecio,
+            l => new PrecioVigente(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), l.GetGuid(5), ComandosSql.Fecha(l, 6), ComandosSql.FechaONula(l, 7)),
+            cancelacion, ("@e", empresaId), ("@c", conceptoId), ("@l", listaPrecioId), ("@f", Utiles.Truncar(fecha)));
+
+    public async Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT tipo, codigo, nombre, unidad_medida_id, maneja_existencias FROM cat_concepto WHERE id = @i AND empresa_id = @e AND estado <> 'inactivo'",
+            l => (Tipo: l.GetString(0), Codigo: l.GetString(1), Nombre: l.GetString(2), Unidad: l.GetGuid(3), Existencias: l.GetBoolean(4)), cancelacion, ("@i", conceptoId), ("@e", empresaId));
+        var concepto = filas.Count > 0 ? filas[0] : ((string Tipo, string Codigo, string Nombre, Guid Unidad, bool Existencias)?)null;
+        if (concepto is null || await VigenteAsync(empresaId, conceptoId, listaPrecioId, fecha, cancelacion) is not { } precio)
+        {
+            return null;
+        }
+
+        var impuestos = await sql.ListarAsync(
+            "SELECT i.id, i.clave, i.nombre, i.tasa FROM cat_concepto_impuesto ci JOIN cat_impuesto i ON i.id = ci.impuesto_id WHERE ci.concepto_id = @c AND i.activo = 1 ORDER BY i.clave",
+            l => new ImpuestoDeConcepto(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetDecimal(3)), cancelacion, ("@c", conceptoId));
+        return new CopiaDeLoVendido(conceptoId, concepto.Value.Tipo, concepto.Value.Codigo, concepto.Value.Nombre, concepto.Value.Unidad, concepto.Value.Existencias, precio, impuestos);
+    }
+
+    public async Task<bool> ExisteActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion) =>
+        await sql.ContarAsync("SELECT COUNT(*) FROM cat_lista_precio WHERE id = @i AND empresa_id = @e AND activa = 1", cancelacion, ("@i", listaPrecioId), ("@e", empresaId)) > 0;
+}
