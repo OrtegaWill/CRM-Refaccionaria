@@ -53,6 +53,27 @@ public class ValidadorModulosPruebas
         Assert.Throws<DeclaracionModuloInvalidaException>(() => ValidadorModulos.Validar([Mod(codigo)]));
     }
 
+    [Theory]
+    [InlineData("ven.devolucion.autorizar_fuera_de_plazo")]
+    [InlineData("pos.corte.autorizar_diferencia")]
+    public void IT037_un_permiso_con_guion_bajo_dentro_de_un_segmento_es_valido(string permiso)
+    {
+        var modulo = new ModuloDeclaracion(permiso[..3], [], [permiso]);
+        ValidadorModulos.Validar([modulo]);
+    }
+
+    [Theory]
+    [InlineData("ven.cosa._accion")]
+    [InlineData("ven.cosa.accion_")]
+    [InlineData("ven.cosa.una__accion")]
+    [InlineData("ven.cosa.Una_accion")]
+    [InlineData("ven.cosa._")]
+    public void IT037_un_guion_bajo_al_inicio_al_final_doble_o_con_mayusculas_se_rechaza(string permiso)
+    {
+        var modulo = new ModuloDeclaracion("ven", [], [permiso]);
+        Assert.Throws<DeclaracionModuloInvalidaException>(() => ValidadorModulos.Validar([modulo]));
+    }
+
     [Fact]
     public void Un_permiso_ajeno_al_modulo_se_rechaza()
     {
