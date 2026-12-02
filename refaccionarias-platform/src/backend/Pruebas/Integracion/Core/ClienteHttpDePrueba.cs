@@ -124,7 +124,18 @@ public static class ClienteHttpDePrueba
         var destino = alcanceId ?? (alcance == TipoDeAlcance.Empresa ? empresa : EscenarioDeSesion.SucursalId);
         var asignada = await e.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
             EscenarioDeSesion.OrganizacionId, empresa, usuario.Id, rol.Id, alcance, destino, SolicitanteDePrueba.Con(permisos), OrigenDelCambio.Anonimo, CancellationToken.None));
-        Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        if (!asignada.EsCorrecto && asignada.Error!.Codigo == "core.asignacion.permiso_exige_alcance_de_empresa")
+        {
+            // Desde IT-023 la API ya no asigna un rol con permisos de empresa a una sucursal; estas pruebas necesitan ese dato anterior a la regla
+            // (como en DEC-080, la fila se siembra a mano) para seguir probando que la evaluación lo niega (DEC-099, punto 8).
+            await e.EjecutarAsync(
+                "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+                + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{usuario.Id}'), UUID_TO_BIN('{rol.Id}'), '{(alcance == TipoDeAlcance.Sucursal ? "sucursal" : "empresa")}', UUID_TO_BIN('{destino}'), UTC_TIMESTAMP(3))");
+        }
+        else
+        {
+            Assert.True(asignada.EsCorrecto, asignada.Error?.Mensaje);
+        }
         if (liberarDelCambioDeContrasena)
         {
             await e.LiberarDelCambioDeContrasenaAsync(usuario.Id);
