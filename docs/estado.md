@@ -15,7 +15,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-022 Instalador del servidor de sucursal (SPEC-INS-001) | programador-2 | `iter/IT-022-instalador-v2` (pull request 22) | `/root/wt/IT-022` | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | 2026-12-01 |
 | IT-023 TER-001 y CAT-001 en el servidor (encadenada sobre IT-021) | programador-1 | `iter/IT-023-ter-cat-servidor` | `/root/wt/IT-023` | `refaccionarias-platform/src/backend/` (todo menos `.github/`), `refaccionarias-platform/database/migrations/` | 2026-12-01 |
 | IT-024 TER-001 y CAT-001 en la interfaz | programador-2 | `iter/IT-024-ter-cat-ui` | `/root/wt/IT-024` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-01 |
 
@@ -44,6 +43,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-020 SPEC-CORE-002 en la interfaz | programador-2 | Integrada (pull request 19); detrás de la bandera `core002` | 2026-12-01 |
 | IT-018 SYN-001a en el servidor | programador-1 | Integrada (pull request 20); el servidor arranca en producción con PCs reales | 2026-12-01 |
 | IT-021 SPEC-CORE-002 en el servidor y bandeja de salida | programador-1 | Integrada (pull request 23) | 2026-12-01 |
+| IT-022 Instalador del servidor de sucursal | programador-2 | Integrada (pull request 22); Linux y Windows | 2026-12-01 |
 
 ## Cola
 
@@ -57,6 +57,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4g | **Al integrar IT-015:** encender `contrasenaInicialGeneradaPorServidor` y `verificarParaDesbloquear`, y repetir la demo (condición del aprobador de IT-016); pedir `q` en `GET /core/usuarios` para la búsqueda. **Guía del largo de contraseña en el cliente** (C2 del aprobador de IT-014): al integrarse IT-015, decidir si la interfaz vuelve a validar de 4 a 8 o deja solo el mensaje del servidor | IT-015 | — | Menos de 1 hora; puede ir en IT-016 si IT-015 llega antes |
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
+| 4j | **Instalador, menor:** las contraseñas de MySQL y del PFX se pasan por archivo o por la entrada estándar, no como argumento (IT-022) | — | — | Bajo |
 | 4e | **Modo emergencia** (DEC-093, SC-009): ADR-015, que acepta Ortega; definir la entrega; especificación propia; ajustes a SPEC-SYN-001 | ADR-015 | — | Diseño; depende del central (V1) y de la sincronización |
 | 4c | **Cascarón, segunda parte** (DEC-088 a; la reautenticación la entrega IT-013). **Lo primero, antes de que el POS maneje dinero:** la terminal revocada (403) no descarta lo capturado: la pantalla queda bloqueada con el aviso de terminal no autorizada (DEC-090). Y la carrera de cierre (la sesión revive si se cierra con la reautenticación en vuelo; viene de `desbloquear`). Retirar el bloqueo por inactividad y su servicio; el bloqueo manual se queda (DEC-092). Le quedan además los menores del revisor de IT-013: la carrera de cierre con la reautenticación en vuelo, el vencimiento inmediato sin cabecera `Date`, las pruebas de M23, M24 y M27, y la bandera de cambio de contraseña. Por planear después de IT-012: al vencer la sesión, reautenticación sin perder lo capturado; mostrar intentos restantes al desbloquear; menú real con `GET /core/sesiones/permisos` (IT-011); servir la aplicación desde el servidor de sucursal; **pantalla de cambio de contraseña obligatorio** cuando el servidor marque `debeCambiarContrasena` (DEC-085, 1; hoy la marca se recibe y no se usa), que depende de la ruta de cambio de contraseña de 4p; nota en el LEEME de que `ng serve` escucha en `localhost` y no en `127.0.0.1` | SPEC-CORE-001, paso 7 | US-CORE-003 | Política de acceso |
 | 4w | **Integración continua en Windows** (NFR-COM-02, DEC-085): compilar y probar el servidor en un ejecutor Windows y verificar la zona horaria IANA con `InvariantGlobalization` | — | — | Cualquiera sin `.github/` en común |
