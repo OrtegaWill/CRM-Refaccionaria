@@ -97,7 +97,9 @@ public sealed class RegistrarMovimientoManual(
                 if (concedido is null || (concedido.Limite is { } limite && limite < cantidad))
                 {
                     var peticion = new PeticionDeAutorizacion(
-                        AccionDeAjuste, DocumentoTipo, DocumentoDe(tipo, conceptoId, almacenId, entrada ? costo : null), cantidad, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId);
+                        AccionDeAjuste, DocumentoTipo, DocumentoDe(tipo, conceptoId, almacenId, entrada ? costo : null), cantidad, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, null,
+                        entrada ? "Entrada manual de inventario" : "Salida manual de inventario",
+                        [new DetalleDeAutorizacion("Piezas", Utiles.Texto(cantidad))]);
                     var saldo = unidad.Saldo(conceptoId, almacenId);
                     var faltaDisponible = !entrada && Saldos.Faltante(cantidad, saldo.Disponible) > 0;
                     var autorizada = await autorizaciones.ExigirAsync(peticion, ct);

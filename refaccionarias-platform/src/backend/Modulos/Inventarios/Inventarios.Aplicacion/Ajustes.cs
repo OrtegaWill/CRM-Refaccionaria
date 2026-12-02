@@ -305,7 +305,10 @@ public sealed class AdministrarAjustes(
                 {
                     var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))));
                     var autorizada = await autorizaciones.ExigirAsync(
-                        new PeticionDeAutorizacion(PermisosDeInventarios.AjusteAutorizar, "inv.ajuste", documento, total, UnidadDeValor.Cantidad, limite, true, datos.AutorizacionId, motivo), ct);
+                        new PeticionDeAutorizacion(
+                            PermisosDeInventarios.AjusteAutorizar, "inv.ajuste", documento, total, UnidadDeValor.Cantidad, limite, true, datos.AutorizacionId, motivo,
+                            "Ajuste de inventario",
+                            [new DetalleDeAutorizacion("Piezas que se mueven", Utiles.Texto(total)), new DetalleDeAutorizacion("Líneas del ajuste", lineas.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))]), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<AjusteDto>(autorizada.Error!);

@@ -605,7 +605,10 @@ public sealed class AdministrarConteos(
                     {
                         var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))));
                         var autorizada = await autorizaciones.ExigirAsync(
-                            new PeticionDeAutorizacion(PermisosDeInventarios.AjusteAutorizar, "inv.conteo", documento, total, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, motivo), ct);
+                            new PeticionDeAutorizacion(
+                                PermisosDeInventarios.AjusteAutorizar, "inv.conteo", documento, total, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, motivo,
+                                "Ajuste por las diferencias de un conteo",
+                                [new DetalleDeAutorizacion("Piezas de diferencia", Utiles.Texto(total)), new DetalleDeAutorizacion("Líneas con diferencia", elegidas.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))]), ct);
                         if (!autorizada.EsCorrecto)
                         {
                             return Resultado.Fallo<ConteoDto>(autorizada.Error!);

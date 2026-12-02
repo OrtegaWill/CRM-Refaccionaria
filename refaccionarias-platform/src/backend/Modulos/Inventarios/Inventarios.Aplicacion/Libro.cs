@@ -391,7 +391,10 @@ public sealed class UnidadDeLibro(
 
         var documento = Utiles.IdentificadorDe($"{s.Origen.Tipo}|{s.Origen.DocumentoId}|{s.Origen.LineaId}|{s.Tipo}|{s.ConceptoId}|{s.AlmacenId}");
         var autorizado = await autorizaciones.ExigirAsync(
-            new PeticionDeAutorizacion(PermisosDeInventarios.NegativoAutorizar, "inv.salida_sin_disponible", documento, faltante, UnidadDeValor.Cantidad, 0m, true, s.AutorizacionId), cancelacion);
+            new PeticionDeAutorizacion(
+                PermisosDeInventarios.NegativoAutorizar, "inv.salida_sin_disponible", documento, faltante, UnidadDeValor.Cantidad, 0m, true, s.AutorizacionId, null,
+                "Salida sin existencia disponible",
+                [new DetalleDeAutorizacion("Piezas que faltan", Utiles.Texto(faltante))]), cancelacion);
         return autorizado.EsCorrecto ? (null, autorizado.Valor) : (autorizado.Error, null);
     }
 
