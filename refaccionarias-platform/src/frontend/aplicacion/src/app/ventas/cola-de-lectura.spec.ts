@@ -1,5 +1,6 @@
+import { signal } from '@angular/core';
 import type { ResultadoApi, RespuestaDeMostrador, ResultadoDeMostrador } from '@nucleo/ventas';
-import { ColaDeLectura } from './cola-de-lectura';
+import { ColaDeLectura, MENSAJE_BUSQUEDA_LENTA } from './cola-de-lectura';
 
 const P = (n: number): ResultadoDeMostrador => ({
   conceptoId: `c-${n}`,
@@ -23,23 +24,42 @@ const tick = () => new Promise((r) => setTimeout(r, 0));
 
 /** Un buscador de respuesta diferida: cada búsqueda queda esperando hasta que la prueba la resuelve. */
 function buscadorDiferido() {
-  const pendientes: { q: string; resolver: (r: ResultadoApi<RespuestaDeMostrador>) => void }[] = [];
+  const pendientes: {
+    q: string;
+    signal?: AbortSignal;
+    resolver: (r: ResultadoApi<RespuestaDeMostrador>) => void;
+  }[] = [];
   return {
     pendientes,
     buscador: {
-      buscar: (q: string) =>
+      buscar: (q: string, o?: { signal?: AbortSignal }) =>
         new Promise<ResultadoApi<RespuestaDeMostrador>>((resolver) =>
-          pendientes.push({ q, resolver }),
+          pendientes.push({ q, signal: o?.signal, resolver }),
         ),
     },
   };
 }
 
-function nueva() {
+function nueva(topeMs?: number) {
   const d = buscadorDiferido();
   const agregados: string[] = [];
-  const cola = new ColaDeLectura(d.buscador, (r) => agregados.push(r.codigo));
-  return { ...d, cola, agregados };
+  // En la aplicación la identidad del ticket es una señal (su documentoId): aquí también.
+  const s = signal('ticket-1');
+  const ticket = {
+    get actual() {
+      return s();
+    },
+    set actual(v: string) {
+      s.set(v);
+    },
+  };
+  const cola = new ColaDeLectura(
+    d.buscador,
+    (r) => agregados.push(r.codigo),
+    () => ticket.actual,
+    topeMs,
+  );
+  return { ...d, cola, agregados, ticket };
 }
 
 describe('Cola de lectura del mostrador (IT-033, revisión; lector rápido)', () => {
@@ -140,8 +160,10 @@ describe('Cola de lectura del mostrador (IT-033, revisión; lector rápido)', ()
 
   it('un buscador que lanza una excepción se trata como error de búsqueda, no se pierde la lectura', async () => {
     const agregados: string[] = [];
-    const cola = new ColaDeLectura({ buscar: () => Promise.reject(new Error('boom')) }, (r) =>
-      agregados.push(r.codigo),
+    const cola = new ColaDeLectura(
+      { buscar: () => Promise.reject(new Error('boom')) },
+      (r) => agregados.push(r.codigo),
+      () => 't',
     );
     cola.encolar('COD-1');
     await tick();
@@ -172,6 +194,83 @@ describe('Cola de lectura del mostrador (IT-033, revisión; lector rápido)', ()
     await tick();
     expect(agregados).toEqual([]);
     expect(cola.ocupada()).toBe(false);
+  });
+
+  describe('la cola es de UN ticket (revisión ciclo 2)', () => {
+    it('un resultado de un ticket que ya no es el actual se descarta SIEMPRE, aunque nadie vaciara la cola', async () => {
+      const { cola, pendientes, agregados, ticket } = nueva();
+      cola.encolar('COD-1');
+      ticket.actual = 'ticket-2'; // cancelar, espera, cobrar, recuperar… cambian de ticket sin tocar la cola
+      pendientes[0].resolver(uno(P(1)));
+      await tick();
+      expect(agregados).toEqual([]);
+      expect(cola.ocupada()).toBe(false);
+    });
+
+    it('lo leído en el ticket nuevo sí entra, y lo del anterior no se mezcla', async () => {
+      const { cola, pendientes, agregados, ticket } = nueva();
+      cola.encolar('COD-1');
+      ticket.actual = 'ticket-2';
+      cola.encolar('COD-2');
+      pendientes[0].resolver(uno(P(1)));
+      pendientes[1].resolver(uno(P(2)));
+      await tick();
+      expect(agregados).toEqual(['COD-2']);
+    });
+
+    it('lo sin atender de un ticket viejo no se ve en el nuevo ni bloquea el cobro', async () => {
+      const { cola, pendientes, ticket } = nueva();
+      cola.encolar('NO-EXISTE');
+      pendientes[0].resolver(nada);
+      await tick();
+      expect(cola.ocupada()).toBe(true);
+      ticket.actual = 'ticket-2';
+      expect(cola.lecturas()).toEqual([]);
+      expect(cola.ocupada()).toBe(false);
+    });
+
+    it('vaciar ABORTA la búsqueda en curso, y una petición colgada no detiene las lecturas del ticket nuevo', async () => {
+      const { cola, pendientes, agregados, ticket } = nueva();
+      cola.encolar('COLGADA');
+      const senal = pendientes[0].signal as AbortSignal;
+      expect(senal.aborted).toBe(false);
+      ticket.actual = 'ticket-2';
+      cola.vaciar();
+      expect(senal.aborted).toBe(true);
+      cola.encolar('COD-2'); // la primera nunca responde
+      pendientes[1].resolver(uno(P(2)));
+      await tick();
+      expect(agregados).toEqual(['COD-2']);
+    });
+
+    it('una búsqueda que tarda más del tope avisa, no detiene a las siguientes y se puede reintentar', async () => {
+      const { cola, pendientes, agregados } = nueva(30);
+      cola.encolar('LENTA');
+      cola.encolar('COD-2');
+      pendientes[1].resolver(uno(P(2)));
+      await new Promise((r) => setTimeout(r, 80));
+      expect(agregados).toEqual(['COD-2']);
+      const l = cola.porAtender()[0];
+      expect(l.estado).toBe('error');
+      expect(l.error?.mensaje).toBe(MENSAJE_BUSQUEDA_LENTA);
+      expect(pendientes[0].signal?.aborted).toBe(true);
+      cola.reintentar(l.id);
+      pendientes[2].resolver(uno(P(1)));
+      await tick();
+      expect(agregados).toEqual(['COD-2', 'COD-1']);
+    });
+
+    it('alTerminar espera a que no quede ninguna lectura en camino', async () => {
+      const { cola, pendientes } = nueva();
+      cola.encolar('COD-1');
+      let listo = false;
+      void cola.alTerminar().then(() => (listo = true));
+      await tick();
+      expect(listo).toBe(false);
+      pendientes[0].resolver(uno(P(1)));
+      await tick();
+      expect(listo).toBe(true);
+    });
   });
 
   it('20 códigos seguidos con respuesta diferida y revuelta: los 20 entran, en orden', async () => {

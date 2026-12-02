@@ -16,8 +16,17 @@ import { formatearCantidad, leerDecimal, esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
-import { PosServicio, cobrosDeOtraPestana, cobrosSinResolver, diarioDisponible } from '@nucleo/pos';
-import type { DatosDeVentaEnEspera, ErrorDeApi, Turno } from '@nucleo/pos';
+import {
+  PosServicio,
+  cobrosDeOtraPestana,
+  cobrosSinResolver,
+  diarioDisponible,
+  duenoDeEstaPestana,
+  pestanaLista,
+  pestanaViva,
+} from '@nucleo/pos';
+import type { EntradaDeDiario } from '@nucleo/pos';
+import type { DatosDeVentaEnEspera, ErrorDeApi, Turno, VentaEnEspera } from '@nucleo/pos';
 import { BUSCADOR_DE_MOSTRADOR, VentasServicio } from '@nucleo/ventas';
 import type { CalculoDePrecios, LineaConFaltante, ResultadoDeMostrador } from '@nucleo/ventas';
 import {
@@ -382,7 +391,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                 uiBoton
                 type="button"
                 data-espera
-                [disabled]="!carrito.hayCaptura() || carrito.congelado()"
+                [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
                 (click)="guardarEnEspera()"
               >
                 En espera <kbd uiTecla>F8</kbd>
@@ -392,7 +401,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                 type="button"
                 variante="fantasma"
                 data-cancelar-venta
-                [disabled]="!carrito.hayCaptura() || carrito.congelado()"
+                [disabled]="(!carrito.hayCaptura() && !cola.ocupada()) || carrito.congelado()"
                 (click)="cancelarVenta()"
               >
                 Cancelar venta
@@ -420,7 +429,11 @@ export class VentaMostrador {
   private readonly busquedaEl = viewChild(Busqueda, { read: ElementRef<HTMLElement> });
 
   protected readonly carrito = new CarritoDeVenta(this.ventas);
-  protected readonly cola = new ColaDeLectura(this.buscador, (r) => this.alAgregar(r));
+  protected readonly cola = new ColaDeLectura(
+    this.buscador,
+    (r) => this.alAgregar(r),
+    () => this.carrito.documentoId(),
+  );
   protected readonly controlador = new ControladorDeCobro(this.pos, this.ventas, () =>
     this.sesion.usuario(),
   );
@@ -461,6 +474,7 @@ export class VentaMostrador {
   private numeroDeBusqueda = 0;
   private readonly impresos = new Set<string>();
   private esperaId = uuidV7();
+  private guardandoEspera = false;
   private readonly intentoDeEspera = new IntentoLogico();
 
   protected readonly cantidad = formatearCantidad;
@@ -491,8 +505,7 @@ export class VentaMostrador {
     capturaDeLaSesion(
       () => this.carrito.hayCaptura() || this.controlador.sinRespuesta || this.cola.ocupada(),
       () => {
-        this.cola.vaciar();
-        this.carrito.limpiar();
+        this.empezarTicketNuevo();
         this.controlador.descartar();
         this.resultados.set([]);
         this.texto.set('');
@@ -524,7 +537,7 @@ export class VentaMostrador {
           });
         }
         if (modo !== 'documento') {
-          this.carrito.limpiar();
+          this.empezarTicketNuevo();
           this.texto.set('');
           this.resultados.set([]);
           this.diferenciaDeTotal.set(null);
@@ -567,9 +580,18 @@ export class VentaMostrador {
 
   private async iniciar(): Promise<void> {
     if (this.puedeCobrar()) await this.revisarTurno();
+    // Ya se sabe si esta pestaña es una recarga (conserva su dueño) o un duplicado (tiene el suyo).
+    await pestanaLista();
     const usuario = this.sesion.usuario();
-    this.cobroEnOtraPestana.set(usuario !== null && cobrosDeOtraPestana(usuario).length > 0);
-    const pendiente = usuario ? cobrosSinResolver(usuario)[0] : undefined;
+    let otraViva = usuario !== null && cobrosDeOtraPestana(usuario).length > 0;
+    let pendiente: EntradaDeDiario | undefined;
+    for (const e of usuario ? cobrosSinResolver(usuario) : []) {
+      // Con Web Locks, la vida la dice el candado: una pestaña en segundo plano con el reloj limitado no está muerta.
+      if (e.dueno !== duenoDeEstaPestana() && (await pestanaViva(e.dueno)) === true)
+        otraViva = true;
+      else pendiente ??= e;
+    }
+    this.cobroEnOtraPestana.set(otraViva);
     if (pendiente) {
       this.avisoDeRecuperacion.set(
         'Había un cobro sin confirmar. Consultando si quedó registrado…',
@@ -772,16 +794,60 @@ export class VentaMostrador {
       destructiva: true,
     });
     if (!ok) return;
-    this.carrito.limpiar();
+    this.empezarTicketNuevo();
     this.errorDeAccion.set(null);
     this.diferenciaDeTotal.set(null);
     this.busqueda()?.enfocar();
   }
 
+  // ---- ticket ----
+
+  /**
+   * UNA sola operación para empezar un ticket nuevo: vacía el ticket y la cola de lectura (con sus búsquedas en curso).
+   * Cancelar, dejar en espera, cobrar, cambiar de persona y salir de la sesión pasan por aquí; aun así la cola descarta por
+   * identidad todo resultado de un ticket que ya no es el actual.
+   */
+  private empezarTicketNuevo(): void {
+    this.cola.vaciar();
+    this.carrito.limpiar();
+    this.cola.vaciar();
+  }
+
+  /** Carga una venta recuperada como ticket nuevo: lo que había en vuelo no entra a ella. */
+  private cargarTicket(v: VentaEnEspera): void {
+    this.cola.vaciar();
+    this.carrito.restaurar(v);
+    this.cola.vaciar();
+  }
+
   // ---- en espera ----
 
   protected async guardarEnEspera(): Promise<void> {
-    if (!this.carrito.hayCaptura() || this.carrito.congelado()) return;
+    if ((!this.carrito.hayCaptura() && !this.cola.ocupada()) || this.carrito.congelado()) return;
+    if (this.guardandoEspera) return;
+    const ticket = this.carrito.documentoId();
+    this.guardandoEspera = true;
+    try {
+      // Con códigos todavía en camino se espera a que terminen (cada búsqueda tiene su tope de tiempo): nada se pierde.
+      await this.cola.alTerminar();
+      if (ticket !== this.carrito.documentoId()) return;
+      if (this.cola.porAtender().length > 0) {
+        this.errorDeAccion.set({
+          clase: 'regla',
+          mensaje:
+            'Hay códigos sin agregar (sin resultado, con varios o con error). Atiéndelos o descártalos antes de dejar la venta en espera: no se pierde ninguno sin decirlo.',
+          recargar: false,
+        });
+        return;
+      }
+      await this.guardarEnEsperaYa();
+    } finally {
+      this.guardandoEspera = false;
+    }
+  }
+
+  private async guardarEnEsperaYa(): Promise<void> {
+    if (!this.carrito.hayCaptura()) return;
     const cliente = this.carrito.cliente();
     const cuerpo: DatosDeVentaEnEspera = {
       id: this.esperaId,
@@ -803,13 +869,13 @@ export class VentaMostrador {
       return;
     }
     this.esperaId = uuidV7();
-    this.carrito.limpiar();
+    this.empezarTicketNuevo();
     this.notificaciones.mostrar('Venta en espera');
     this.busqueda()?.enfocar();
   }
 
   protected async verEnEspera(): Promise<void> {
-    if (this.carrito.hayCaptura()) {
+    if (this.carrito.hayCaptura() || this.cola.ocupada()) {
       this.errorDeAccion.set({
         clase: 'regla',
         mensaje:
@@ -818,16 +884,13 @@ export class VentaMostrador {
       });
       return;
     }
-    const ref = this.superposicion.abrirDialogo<import('@nucleo/pos').VentaEnEspera>(
-      DialogoDeEspera,
-      {
-        titulo: 'Ventas en espera',
-        ancho: 'amplio',
-      },
-    );
+    const ref = this.superposicion.abrirDialogo<VentaEnEspera>(DialogoDeEspera, {
+      titulo: 'Ventas en espera',
+      ancho: 'amplio',
+    });
     const v = await firstResult(ref.cerrado);
     if (v) {
-      this.carrito.restaurar(v);
+      this.cargarTicket(v);
       this.busqueda()?.enfocar();
     }
   }
@@ -835,7 +898,7 @@ export class VentaMostrador {
   private async recuperarDeEspera(id: string): Promise<void> {
     if (this.carrito.hayCaptura()) return;
     const r = await this.pos.recuperarDeEspera(id);
-    if (r.ok) this.carrito.restaurar(r.valor);
+    if (r.ok) this.cargarTicket(r.valor);
     else
       this.errorDeAccion.set(
         r.error.clase === 'no-existe'

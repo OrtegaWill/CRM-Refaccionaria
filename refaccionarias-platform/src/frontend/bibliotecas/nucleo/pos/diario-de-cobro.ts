@@ -1,4 +1,5 @@
 import { uuidV7 } from '../comun/identificadores';
+import { CandadosLike, Pestana, crearPestana } from './pestana';
 
 /**
  * Diario local de cobros (IT-033; SPEC-POS-001 §5.1, «Si se pierde la respuesta», punto 3). Antes de enviar un cobro la
@@ -29,15 +30,57 @@ export interface EntradaDeDiario {
 }
 
 const CLAVE = 'pos.diario-de-cobros';
-/** Cuánto sin latido para considerar muerta a la pestaña dueña. El latido se refresca mucho más seguido. */
-export const VIGENCIA_DEL_LATIDO_MS = 30_000;
+/**
+ * Cuánto sin latido para considerar muerta a la pestaña dueña. El latido se refresca cada 5 s, pero un navegador limita los
+ * temporizadores de una pestaña en segundo plano a uno por minuto: la vigencia tolera tres de esos retrasos.
+ */
+export const VIGENCIA_DEL_LATIDO_MS = 180_000;
 export const INTERVALO_DEL_LATIDO_MS = 5_000;
 /** Una entrada más vieja que esto se borra, sea de quien sea: la clave de idempotencia ya caducó (T8). */
 export const ANTIGUEDAD_MAXIMA_MS = 7 * 24 * 3_600_000;
 
-/** Esta pestaña. */
-const DUENO = uuidV7();
-export const duenoDeEstaPestana = (): string => DUENO;
+function candados() {
+  try {
+    return (globalThis.navigator as unknown as { locks?: CandadosLike } | undefined)?.locks ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function almacenDeSesion() {
+  try {
+    return globalThis.sessionStorage ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Esta pestaña: su dueño sobrevive a recargarla y no se hereda al duplicarla (ver `pestana.ts`). Se crea la primera vez que
+ * hace falta, no al cargar el módulo: nada se escribe en el navegador hasta que hay un cobro de por medio.
+ */
+let pestana: Pestana | null = null;
+function laPestana(): Pestana {
+  return (pestana ??= crearPestana({
+    sesion: almacenDeSesion(),
+    compartido: almacen(),
+    candados: candados(),
+    ahora: () => Date.now(),
+    nuevoId: uuidV7,
+    alDescargar: (f) => globalThis.addEventListener?.('pagehide', f),
+  }));
+}
+export const duenoDeEstaPestana = (): string => laPestana().dueno();
+/** Ya se sabe cuál es el dueño de esta pestaña (si era un duplicado, ya tiene el suyo). */
+export const pestanaLista = (): Promise<void> => laPestana().lista;
+/** ¿Sigue viva la pestaña de ese dueño? Con Web Locks lo dice el candado; sin ellos, `null`. */
+export const pestanaViva = (dueno: string): Promise<boolean | null> => laPestana().vivaDe(dueno);
+/** Solo para pruebas: otra identidad de pestaña. Devuelve la anterior para restaurarla. */
+export function usarPestana(p: Pestana): Pestana {
+  const anterior = laPestana();
+  pestana = p;
+  return anterior;
+}
 
 function almacen() {
   try {
@@ -112,7 +155,7 @@ export function anotarCobro(
   e: Omit<EntradaDeDiario, 'dueno' | 'latido'>,
   ahora = Date.now(),
 ): boolean {
-  const entrada: EntradaDeDiario = { ...e, dueno: DUENO, latido: ahora };
+  const entrada: EntradaDeDiario = { ...e, dueno: duenoDeEstaPestana(), latido: ahora };
   // Lo que esta pestaña vuelve a anotar sobre un documento ajeno vivo no se pisa.
   if (leer(ahora).some((x) => x.documentoId === e.documentoId && esDeOtraPestanaViva(x, ahora)))
     return false;
@@ -120,12 +163,12 @@ export function anotarCobro(
 }
 
 const esDeOtraPestanaViva = (e: EntradaDeDiario, ahora: number): boolean =>
-  e.dueno !== DUENO && ahora - e.latido < VIGENCIA_DEL_LATIDO_MS;
+  e.dueno !== duenoDeEstaPestana() && ahora - e.latido < VIGENCIA_DEL_LATIDO_MS;
 
 /** Esta pestaña sigue con el cobro en curso: refresca su latido. */
 export function renovarLatido(documentoId: string, ahora = Date.now()): void {
   const todas = leer(ahora);
-  if (!todas.some((e) => e.documentoId === documentoId && e.dueno === DUENO)) return;
+  if (!todas.some((e) => e.documentoId === documentoId && e.dueno === duenoDeEstaPestana())) return;
   escribir(todas.map((e) => (e.documentoId === documentoId ? { ...e, latido: ahora } : e)));
 }
 
@@ -158,11 +201,13 @@ export function tomarCobro(documentoId: string, ahora = Date.now()): boolean {
   const todas = leer(ahora);
   const e = todas.find((x) => x.documentoId === documentoId);
   if (!e || esDeOtraPestanaViva(e, ahora)) return false;
-  return escribir(todas.map((x) => (x === e ? { ...x, dueno: DUENO, latido: ahora } : x)));
+  return escribir(
+    todas.map((x) => (x === e ? { ...x, dueno: duenoDeEstaPestana(), latido: ahora } : x)),
+  );
 }
 
 /** El cobro quedó resuelto (registrado o no registrado): se borra del diario, pero solo si es de esta pestaña. */
 export function resolverCobro(documentoId: string, ahora = Date.now()): void {
   const todas = leer(ahora);
-  escribir(todas.filter((e) => e.documentoId !== documentoId || e.dueno !== DUENO));
+  escribir(todas.filter((e) => e.documentoId !== documentoId || e.dueno !== duenoDeEstaPestana()));
 }

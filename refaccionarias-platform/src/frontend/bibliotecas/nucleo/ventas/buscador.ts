@@ -23,7 +23,14 @@ export interface RespuestaDeMostrador {
 }
 
 export interface BuscadorDeMostrador {
-  buscar(q: string): Promise<ResultadoApi<RespuestaDeMostrador>>;
+  /**
+   * `signal` se aborta cuando la lectura ya no importa (se empezó otro ticket o se acabó el tiempo): quien pueda cancelar la
+   * petición lo hace; quien no, la termina sola y su respuesta se descarta.
+   */
+  buscar(
+    q: string,
+    opciones?: { readonly signal?: AbortSignal },
+  ): Promise<ResultadoApi<RespuestaDeMostrador>>;
 }
 
 export const BUSCADOR_DE_MOSTRADOR = new InjectionToken<BuscadorDeMostrador>(

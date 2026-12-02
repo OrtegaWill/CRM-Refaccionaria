@@ -72,7 +72,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - conceptos activos y con precio vigente (422 `ven.concepto.inactivo`, `ven.precio.sin_precio`); al menos una línea (422 `ven.documento.sin_lineas`);
   - parámetro de vigencia sin configurar, 422 `ven.cotizacion.vigencia_no_configurada` (no se inventa una vigencia, duda N1).
 - **Errores de excepciones de precio:** 428 con las acciones de VEN-001 (`ven.descuento.autorizar`, `ven.precio.autorizar`); 403 `core.permiso.denegado` si usa descuento o precio manual sin `ven.descuento.manual` o `ven.precio.modificar`.
-- **Evento:** `ven.cotizacion.creada` `{ cotizacionId, folio, clienteId, total, vigenteHasta, creadaPor }`.
+- **Evento:** `ven.cotizacion.creada` (cuerpo en «Eventos publicados»).
 
 **Consultar** (`ven.cotizacion.crear`; alcance en «Visibilidad»)
 - **`GET /ven/cotizaciones?folio&clienteId&estado&porVencer&desde&hasta&creadaPor&pagina&tamano&orden`;** por omisión de lo más reciente a lo más antiguo. `porVencer=true` trae las abiertas cuya `vigenteHasta` es hoy o mañana. Elemento: `{ id, folio, estado, cliente: { id, nombre }, total, vigenteHasta, creadaPor, creadaEn }`.
@@ -83,7 +83,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Cuerpo:** `{ clienteId?, unidadId?, lineas, totalEsperado, observaciones?, version }`. `lineas` **reemplaza** el conjunto completo.
 - **Efecto:** solo en estado `abierta` y sin conversiones. **Recalcula todo a los precios vigentes**, renueva `vigenteHasta` desde hoy y deja el valor anterior en bitácora; el folio no cambia (duda N3). Con conversiones, 409 `ven.cotizacion.con_conversiones`.
 - **Errores:** los de crear; 409 `core.version_obsoleta`; 409 `ven.cotizacion.transicion_invalida`.
-- No hay evento de edición (duda T6).
+- **Evento:** `ven.cotizacion.actualizada` (cuerpo en «Eventos publicados»; DEC-139).
 
 **Convertir** (`POST /ven/cotizaciones/{id}/convertir`; `ven.venta.crear`) es una **preparación sin efecto**: no cambia la cotización ni crea documento, y no pide idempotencia. La cotización cambia de estado solo cuando la venta se confirma (abajo). Así una venta que falla, o que se queda en espera, no deja una cotización «convertida».
 - **Cuerpo:** `{ lineas: [ { cotizacionLineaId, cantidad } ] }`; sin `lineas` convierte todo lo pendiente.
@@ -95,16 +95,16 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Bloquea la fila de la cotización (`FOR UPDATE`) antes que cualquier otro bloqueo.** Dos terminales convirtiendo la misma cotización se serializan: la segunda ve la `cantidadConvertida` ya sumada y, si no alcanza, recibe 422 `ven.cotizacion.cantidad_excede`; si la primera ya la convirtió toda, 409 `ven.cotizacion.transicion_invalida`.
 - **Precio firme (BR-VEN-001, BR-VEN-002):** mientras la cotización esté vigente (`hoy ≤ vigenteHasta` en la zona de la empresa) el precio de lista, la lista, el descuento (tipo y porcentaje) y las tasas de impuesto son los **copiados en la cotización**, aunque el precio haya cambiado en el catálogo o el descuento del cliente haya vencido. Con esos datos, el servidor vuelve a calcular el importe de la cantidad que se convierte con el algoritmo de VEN-001 (no prorratea el importe anterior), de modo que 3 de 10 piezas dan lo mismo que una cotización de 3. En esas líneas no se aceptan `precioManual` ni `descuentoManual` (422 `ven.cotizacion.linea_con_precio_propio`).
 - **Autorizaciones:** la excepción que se autorizó al cotizar no se pide otra vez mientras el precio y el descuento sean los de la cotización. La línea de la venta guarda la referencia con `heredada: true`; no consume una autorización nueva, porque una autorización sirve una sola vez (SPEC-CORE-002 §6.1; duda T2). Cambiar la cantidad convertida no cambia el porcentaje ni el precio unitario, así que sigue cubierta; cambiar cualquiera de los dos obliga a tratarla como línea nueva.
-- **Estado:** suma `cantidadConvertida` por línea; con todas las líneas completas pasa a `convertida` y guarda la referencia al documento; con una parte, sigue `abierta` y su `vigenteHasta` no se renueva (duda N4). Publica `ven.cotizacion.convertida` `{ cotizacionId, folio, documentoId, documentoFolio, completa }` en la misma transacción. Si la venta se revierte por cualquier motivo, la cotización queda como estaba.
+- **Estado:** suma `cantidadConvertida` por línea; con todas las líneas completas pasa a `convertida` y guarda la referencia al documento; con una parte, sigue `abierta` y su `vigenteHasta` no se renueva (duda N4). Publica `ven.cotizacion.convertida` en la misma transacción (cuerpo en «Eventos publicados»). Si la venta se revierte por cualquier motivo, la cotización queda como estaba.
 - **Sin existencia al convertir:** rige el manejo de faltantes de la venta (UC-VEN-02 EX2).
 
 **Perder** (`POST /ven/cotizaciones/{id}/perder`; `ven.cotizacion.crear`)
 - **Cuerpo:** `{ motivoId, comentario?, version }`. `motivoId` es del catálogo `motivos` de CORE con `tipo: "perdidaCotizacion"` (el texto de `tipo` es libre hasta que se enumere, SPEC-CORE-002 §5.1 precisión 5); sus valores son pendientes del negocio (duda N5). `comentario` hasta 300 caracteres.
-- **Efecto:** `abierta` o `vencida` pasa a `perdida`; responde 200 con la cotización. Bitácora y evento `ven.cotizacion.perdida` `{ cotizacionId, folio, clienteId, motivoId, comentario }`.
+- **Efecto:** `abierta` o `vencida` pasa a `perdida`; responde 200 con la cotización. Bitácora y evento `ven.cotizacion.perdida` (cuerpo en «Eventos publicados»).
 - **Errores:** 422 `ven.cotizacion.motivo_requerido` (falta, o no es del catálogo); 409 `ven.cotizacion.transicion_invalida`; 409 `core.version_obsoleta`.
 
 **Vencimiento** (tarea diaria `VencerCotizaciones`, por `ITareasProgramadas`)
-- Pasa a `vencida` toda cotización `abierta` con `vigenteHasta` anterior a la fecha local de hoy, en la zona de la empresa, y publica `ven.cotizacion.vencida` `{ cotizacionId, folio, clienteId, vigenteHasta }` por cada una, cada una en su propia transacción, en lotes. Repetir la tarea no cambia nada. La hora de ejecución es parámetro de CORE (duda T5).
+- Pasa a `vencida` toda cotización `abierta` con `vigenteHasta` anterior a la fecha local de hoy, en la zona de la empresa, y publica `ven.cotizacion.vencida` (cuerpo en «Eventos publicados») por cada una, cada una en su propia transacción, en lotes. Repetir la tarea no cambia nada. La hora de ejecución es parámetro de CORE (duda T5).
 - **La vigencia se evalúa por fecha al convertir; la tarea no es la que decide.** Si la tarea no corrió, una cotización vencida igual se rechaza al convertir (422 `ven.cotizacion.vencida`).
 - «Cotización vencida: se duplica como nueva con precios actuales» (§8) lo hace la interfaz: lee la cotización y crea una nueva con `POST`. No hay ruta de duplicar (duda T8).
 
@@ -115,6 +115,18 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 **Contrato en proceso.** VEN-002 no ofrece un contrato nuevo a otros módulos: `ICalculoPrecios` e `IConfirmacionVentas` son los de VEN-001 §6.1. Aporta cotizaciones a la vista única del cliente por `ISeccionHistorialTercero` (la misma implementación de VEN).
 
+**Eventos publicados** (sobre y reglas comunes en `catalogo-api.md` §7; completados por DEC-139)
+
+| Evento | Cuándo y en qué transacción | Cuerpo |
+|---|---|---|
+| `ven.cotizacion.creada` | `POST`, en su transacción, después del folio y de guardar la copia | `{ cotizacionId, folio, folioSerie, folioNumero, estado: "abierta", clienteId, clienteNombre, unidadId, vigenteHasta, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, observaciones, creadaPor, version, creadoEn, lineas: [ LineaDeCotizacion ] }` |
+| `ven.cotizacion.actualizada` | `PUT`, en su transacción, con la copia recalculada | El mismo cuerpo, con el conjunto **completo** de líneas: sustituye al anterior. `folio` y `creadoEn` no cambian |
+| `ven.cotizacion.convertida` | En la transacción de la venta que la usa (VEN-001, «Confirmar»), después de `ven.documento.confirmado`. Una vez por venta, también si la conversión es parcial | `{ cotizacionId, folio, documentoId, documentoFolio, completa, estado: "abierta"\|"convertida", version, lineas: [ { cotizacionLineaId, cantidadConvertida } ] }`. Van las líneas que cambiaron, con el **acumulado** convertido |
+| `ven.cotizacion.vencida` | La tarea diaria, en la transacción de cada cotización. Sin usuario ni PC en el sobre | `{ cotizacionId, folio, clienteId, vigenteHasta, estado: "vencida", version }` |
+| `ven.cotizacion.perdida` | `POST …/perder`, en su transacción | `{ cotizacionId, folio, clienteId, motivoId, comentario, estado: "perdida", version }` |
+
+`LineaDeCotizacion` es la `LineaDeEvento` de VEN-001 **sin** `costoUnitario`, `almacenId`, `surtidaPorOrigen` ni `origenLineaId`, y con `cantidadConvertida`. Su `lineaId` es el de la fila de `ven_cotizacion_linea`. `convertir` no publica nada: es una preparación sin efecto.
+
 **Permisos y parámetros.** Permisos: `ven.cotizacion.crear` (de `permisos.md`), `ven.venta.crear` para convertir y el permiso nuevo `ven.cotizacion.consultar_todas` (propuesto, duda T4). Parámetros propuestos (códigos pendientes de confirmar, duda T5): `ven.cotizacion_vigencia_dias` (entero mayor que cero, sin valor sembrado), `ven.cotizacion_publico_general` (lógico, apagado) y la hora de la tarea de vencimiento.
 
 **Pendientes del contrato**
@@ -123,7 +135,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **T3.** Un prospecto no es cliente: no puede comprar. Recomendación: al convertir, el vendedor le agrega el rol de cliente en TER antes de confirmar; la interfaz lo ofrece en el mismo paso.
 - **T4.** «Un vendedor ve las suyas; el supervisor, todas» no tiene permiso en `permisos.md`. Recomendación: `ven.cotizacion.consultar_todas` para supervisor, gerente y administrador.
 - **T5.** Códigos de parámetros y hora de la tarea.
-- **T6.** El catálogo de eventos no tiene «actualizada». Recomendación: no crear el evento; la bitácora guarda el cambio.
+- **T6.** (cerrada por DEC-139) Editar publica `ven.cotizacion.actualizada`: sin él, el central se quedaría con la primera versión.
 - **T7.** Biblioteca para generar el PDF: debe correr en Windows y Linux (NFR-COM-02) y su licencia se revisa antes de adoptarla.
 - **T8.** Duplicar una cotización vencida no tiene ruta. Recomendación: la hace la interfaz; no se agrega ruta.
 - **T9.** BR-AUT-008 pide el vehículo en la cotización cuando la búsqueda fue por vehículo, pero AUT no depende de VEN y VEN no conoce AUT. Recomendación: `unidadId` genérico; la obligación vive en la interfaz y en la búsqueda de AUT; verificar propiedad del cliente.
@@ -171,7 +183,7 @@ Integración: conversión total y parcial; precio firme tras cambio de lista; ve
 | Entidades | `Cotizacion`, `CotizacionLinea` |
 | Casos de uso | `CrearCotizacion`, `EditarCotizacion`, `ConvertirCotizacion`, `PerderCotizacion`, `VencerCotizaciones` |
 | Rutas (DEC-067) | grupo `Cotizaciones` |
-| Eventos | `ven.cotizacion.creada`, `.convertida`, `.vencida`, `.perdida` |
+| Eventos | `ven.cotizacion.creada`, `.actualizada`, `.convertida`, `.vencida`, `.perdida` |
 | Migraciones | Dos tablas; serie; parámetro de vigencia; motivos de pérdida |
 | Interfaz | Reutiliza la pantalla de venta en modo cotización; lista de cotizaciones; impresión |
 | Orden | 1) cotización sobre la calculadora; 2) impresión; 3) conversión; 4) vencimiento; 5) pérdida |
