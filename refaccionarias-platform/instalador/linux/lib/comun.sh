@@ -74,8 +74,14 @@ mismo_volumen() { [ "$(stat -c %d "$1")" = "$(stat -c %d "$2")" ]; }
 # Los respaldos se nombran plataforma-<servicio>-<sucursal>-AAAAMMDD-HHMMSS.respaldo: la conservación y "el último correcto" se calculan por
 # servicio y sucursal, así que dos sucursales (o dos servicios) pueden compartir destino sin tocarse, aunque un código sea prefijo del otro (S1, S10).
 MINIMO_RESPALDOS=7   # la conservación deja siempre al menos estos respaldos recientes, pasen o no de los días: protege de un salto del reloj
-# Código de sucursal en forma segura para un nombre de archivo (solo letras, números y _).
-sucursal_para_archivo() { printf '%s' "$1" | tr -c 'A-Za-z0-9_' '_'; }
+# Código de sucursal para un nombre de archivo: la parte legible (letras y números; lo demás, un _) más los 8 primeros hexadecimales del SHA-256 del código
+# exacto. Así S-1, S.1 y S_1 dan nombres distintos, también con acentos o mayúsculas, e iguales en Linux y Windows.
+sucursal_para_archivo() {
+  local legible hash
+  legible="$(printf '%s' "$1" | tr -cs 'A-Za-z0-9' '_')"
+  hash="$(printf '%s' "$1" | sha256sum | cut -c1-8)"
+  printf '%s_%s' "$legible" "$hash"
+}
 # listar_respaldos DESTINO SERVICIO SUCURSAL_ARCHIVO: nombres válidos de ese servicio y sucursal, del más viejo al más reciente.
 listar_respaldos() {
   local f
@@ -98,3 +104,30 @@ aplicar_conservacion() {
 }
 # version_menor A B: 0 si la versión A es estrictamente menor que B (orden natural de números y letras; "1.0" < "1.0-ci.1").
 version_menor() { [ "$1" != "$2" ] && [ "$(printf '%s\n%s\n' "$1" "$2" | LC_ALL=C sort -V | head -1)" = "$1" ]; }
+
+# ---- Bases de datos (SPEC-INS-001 §2.1): una base es "vacía" solo si no tiene NADA, y solo una base vacía recibe una restauración.
+# base_vacia CNF MYSQL BASE: 0 si no tiene tablas, vistas, rutinas, eventos ni disparadores; 1 si tiene algo; 2 si no se pudo comprobar.
+base_vacia() {
+  local n
+  n="$("$2" --defaults-extra-file="$1" -N -e "SELECT (SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$3') + (SELECT COUNT(*) FROM information_schema.routines WHERE routine_schema='$3') + (SELECT COUNT(*) FROM information_schema.events WHERE event_schema='$3') + (SELECT COUNT(*) FROM information_schema.triggers WHERE trigger_schema='$3')" 2> /dev/null)" || return 2
+  [[ "$n" =~ ^[0-9]+$ ]] || return 2
+  [ "$n" -eq 0 ]
+}
+# vaciar_base CNF MYSQL BASE: deja la base recién creada y sin nada.
+vaciar_base() {
+  "$2" --defaults-extra-file="$1" -e "DROP DATABASE IF EXISTS \`$3\`; CREATE DATABASE \`$3\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" > /dev/null 2>&1
+}
+# cargar_en_base_vacia CNF MYSQL BASE ARCHIVO.sql.gz: comprueba que la base está vacía ANTES de tocarla (1: tiene algo; 2: no se pudo comprobar; en ambos
+# casos no se toca) y solo entonces marca BASE_CARGADA=1 (el instalador la vaciará si algo falla después) y carga el volcado.
+cargar_en_base_vacia() {
+  local rc=0
+  base_vacia "$1" "$2" "$3" || rc=$?
+  [ "$rc" -eq 0 ] || return "$rc"
+  BASE_CARGADA=1
+  cargar_base "$1" "$2" "$3" "$4" || return 3
+}
+# vaciar_si_cargada CNF MYSQL BASE CODIGO_DE_SALIDA: si el instalador cargó la base y terminó con error, la deja vacía (en un MySQL existente la base no se
+# va con la carpeta, y una base a medias haría fallar la repetición).
+vaciar_si_cargada() {
+  if [ "$4" -ne 0 ] && [ "${BASE_CARGADA:-0}" = 1 ]; then vaciar_base "$1" "$2" "$3" || true; fi
+}

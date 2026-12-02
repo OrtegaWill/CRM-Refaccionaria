@@ -137,8 +137,29 @@ echo "== Comprobando lo restaurado"
 CNF="$TMP/c.cnf"; MY="$CARPETA/mysql/bin/mysql"; [ -x "$MY" ] || MY="$(command -v mysql)"
 BASE_R="$(valor --base-datos BASE)"; ANF="$(valor --mysql-anfitrion MYSQL_ANF)"; ANF="${ANF:-127.0.0.1}"
 ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$ANF" "$(valor --mysql-puerto MYSQL_PUERTO)" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$CNF" ); chmod 600 "$CNF"
-SUC="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_sucursal')"
-USU="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_usuario')"
-[ "$SUC" -ge 1 ] || { echo "ERROR: la base restaurada no tiene sucursales." >&2; exit 1; }
+PUERTO_MYSQL="$(valor --mysql-puerto MYSQL_PUERTO)"
+# Si esta comprobación falla, la instalación ya está hecha: se dice qué quedó en la base y cómo seguir (no se borra nada por su cuenta).
+fallo_comprobacion() {
+  local tablas
+  tablas="$("$MY" --defaults-extra-file="$CNF" -N -e "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE_R'" 2> /dev/null || echo '?')"
+  {
+    echo "ERROR: $1"
+    if [ "$(valor --mysql MYSQL_MODO)" = existente ]; then
+      echo "La instalación quedó hecha y la base '$BASE_R' del MySQL existente ($ANF:$PUERTO_MYSQL) quedó con lo que cargó el respaldo ($tablas tablas). Nada se borró por su cuenta."
+      echo "Para repetir la restauración:"
+      echo "  1) quite la instalación: sudo $PAQUETE/desinstalar.sh --carpeta $CARPETA --nombre-servicio $NOMBRE_SERVICIO --borrar-todo --confirmo-borrar-todo"
+      echo "  2) vacíe la base con una cuenta administradora de MySQL: DROP DATABASE \`$BASE_R\`; CREATE DATABASE \`$BASE_R\`;"
+      echo "  3) vuelva a correr restaurar.sh con el mismo respaldo y la clave."
+    else
+      echo "La instalación quedó hecha y los datos restaurados están en $CARPETA/datos/mysql ($tablas tablas). Nada se borró por su cuenta."
+      echo "Para repetir la restauración: sudo $PAQUETE/desinstalar.sh --carpeta $CARPETA --nombre-servicio $NOMBRE_SERVICIO --borrar-todo --confirmo-borrar-todo y vuelva a correr restaurar.sh con el mismo respaldo y la clave."
+    fi
+  } >&2
+  exit 1
+}
+SUC="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_sucursal' 2> /dev/null || true)"
+USU="$("$MY" --defaults-extra-file="$CNF" -N "$BASE_R" -e 'SELECT COUNT(*) FROM core_usuario' 2> /dev/null || true)"
+[[ "$SUC" =~ ^[0-9]+$ ]] || fallo_comprobacion "no se pudo consultar la base restaurada."
+[ "$SUC" -ge 1 ] || fallo_comprobacion "la base restaurada no tiene sucursales."
 echo "Restauración terminada: $SUC sucursal(es) y $USU usuario(s) restaurados; el servicio responde por HTTPS."
 echo "Las PCs siguen confiando en la autoridad local (es la misma). Si este equipo tiene otra dirección, actualice el nombre o la IP con que las PCs abren la aplicación."

@@ -564,11 +564,11 @@ switch ($modo) {
         Copiar-Version
         if ($RestaurarBase) {
             # Equipo nuevo desde un respaldo (restaurar.ps1): la base debe estar vacía; el volcado ya trae la configuración inicial.
-            $n = Invoke-Sql $cnfApp "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BaseDatos';" ''
-            if ($n.Salida.Trim() -ne '0') { Fallar "La base '$BaseDatos' ya tiene tablas: no se restaura encima de datos existentes." }
             Info 'Cargando la base de datos del respaldo'
-            $script:baseCargada = $true
-            if (-not (Restaurar-Base $RestaurarBase)) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
+            $rcCarga = Cargar-EnBaseVacia $cnfApp $clienteMysql $BaseDatos $RestaurarBase $tmpMysql
+            if ($rcCarga -eq 1) { Fallar "La base '$BaseDatos' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con -BaseDatos." }
+            if ($rcCarga -eq 2) { Fallar "No se pudo comprobar si la base '$BaseDatos' está vacía; no se tocó." }
+            if ($rcCarga -ne 0) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
         }
         if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         if (-not $RestaurarBase) { Configurar-PrimeraVez }
@@ -644,7 +644,7 @@ $script:instalacionTerminada = $true
     # Si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se vacía para que la
     # restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
     if ($script:baseCargada -and -not $script:instalacionTerminada -and (Test-Path $cnfApp)) {
-        try { [void](Invoke-Sql $cnfApp "DROP DATABASE IF EXISTS ``$BaseDatos``; CREATE DATABASE ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" '') } catch { }
+        try { [void](Vaciar-Base $cnfApp $clienteMysql $BaseDatos) } catch { }
     }
     if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
 }
