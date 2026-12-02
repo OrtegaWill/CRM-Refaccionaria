@@ -99,7 +99,9 @@ const TONO = {
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
         }
-        @if (!hayCriterio()) {
+        @if (error()) {
+          <!-- El aviso de arriba ya lo dice: un error no se muestra como «no hay datos». -->
+        } @else if (!hayCriterio()) {
           <ui-estado-vacio
             variante="sin-datos"
             titulo="Elige una lista o un concepto"

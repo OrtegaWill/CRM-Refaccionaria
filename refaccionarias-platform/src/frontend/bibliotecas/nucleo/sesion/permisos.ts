@@ -22,6 +22,21 @@ export function seccionVisible(
   return permisos.some((p) => prefijos.some((x) => coincide(p.permiso, x)));
 }
 
+/** Módulos que toda PC abre, sin importar su tipo: no aparecen en `modulosDeLaPc`. */
+const MODULOS_DE_TODA_PC: readonly string[] = ['core', 'syn'];
+
+/** Todos los módulos: lo que se asume si el servidor no dice cuáles admite la PC. */
+export const TODOS_LOS_MODULOS: readonly string[] = ['*'];
+
+/**
+ * ¿Esta PC abre el módulo `codigo` (`cat`, `ter`, `ven`…)? Sí si admite todos (`*`), si es CORE o SYN, o si está en
+ * la lista (IT-029, C4; BR-SYN-003). Ocultar es comodidad: el servidor responde 403 `syn.dispositivo.modulo_no_admitido`.
+ */
+export function moduloAdmitido(modulos: readonly string[], codigo: string): boolean {
+  const c = codigo.replace(/\.$/, '').toLowerCase();
+  return modulos.includes('*') || MODULOS_DE_TODA_PC.includes(c) || modulos.includes(c);
+}
+
 /** El usuario tiene exactamente ese permiso (por ejemplo `core.usuario.administrar`). El servidor sigue siendo la autoridad. */
 export function tienePermiso(permisos: readonly PermisoConcedido[], permiso: string): boolean {
   return permisos.some((p) => p.permiso === permiso);

@@ -1,6 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import {
+  CODIGO_MODULO_NO_ADMITIDO,
   MENSAJE_CREDENCIALES,
+  MENSAJE_MODULO_NO_ADMITIDO,
   MENSAJE_SERVIDOR,
   MENSAJE_SESION_VENCIDA,
   MENSAJE_SIN_PERMISO,
@@ -189,6 +191,8 @@ export function errorUi(e: unknown): ErrorUi {
         return { clase: 'credenciales', codigo, mensaje: MENSAJE_CREDENCIALES, recargar: false };
       return { clase: 'sesion', codigo, mensaje: MENSAJE_SESION_VENCIDA, recargar: false };
     case 403:
+      if (codigo === CODIGO_MODULO_NO_ADMITIDO)
+        return { clase: 'permiso', codigo, mensaje: MENSAJE_MODULO_NO_ADMITIDO, recargar: false };
       return { clase: 'permiso', codigo, mensaje: MENSAJE_SIN_PERMISO, recargar: false };
     case 404:
       return { clase: 'no-existe', codigo, mensaje: MENSAJE_NO_EXISTE, recargar: false };

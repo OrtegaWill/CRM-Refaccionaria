@@ -54,30 +54,31 @@ export const TAMANO_DE_PAGINA = 50;
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Listas de precios"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Listas de precios"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              tituloVacio="Todavía no hay listas de precios"
+              descripcionVacio="Qué listas existen lo define el negocio: crea la primera cuando lo sepas."
+              varianteVacio="sin-datos"
+              accionVacio="Nueva lista"
+              (accionVacioElegida)="abrir(null)"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            tituloVacio="Todavía no hay listas de precios"
-            descripcionVacio="Qué listas existen lo define el negocio: crea la primera cuando lo sepas."
-            varianteVacio="sin-datos"
-            accionVacio="Nueva lista"
-            (accionVacioElegida)="abrir(null)"
-            (activar)="abrir($event)"
+            elementos="listas"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="listas"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-l>
         <ui-insignia

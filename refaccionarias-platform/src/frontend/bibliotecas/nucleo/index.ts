@@ -54,7 +54,7 @@ export {
   INTERVALO_SALUD_MS,
 } from './conexion/conexion.servicio';
 export type { EstadoConexion, RespuestaSalud } from './conexion/conexion.servicio';
-export { seccionVisible, tienePermiso } from './sesion/permisos';
+export { TODOS_LOS_MODULOS, moduloAdmitido, seccionVisible, tienePermiso } from './sesion/permisos';
 export { ComandosServicio, simplificar } from './comandos/comandos.servicio';
 export type { Comando } from './comandos/comandos.servicio';
 export {

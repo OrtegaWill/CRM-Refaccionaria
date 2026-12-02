@@ -122,34 +122,35 @@ const COINCIDENCIA: Readonly<Record<string, string>> = {
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Conceptos"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Conceptos"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              [tituloVacio]="hayFiltro() ? 'Ningún concepto coincide' : 'Todavía no hay conceptos'"
+              [descripcionVacio]="
+                hayFiltro()
+                  ? 'Cambia la búsqueda o el filtro.'
+                  : 'Crea el primero o importa la plantilla.'
+              "
+              [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+              [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo concepto'"
+              (accionVacioElegida)="accionVacia()"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            [tituloVacio]="hayFiltro() ? 'Ningún concepto coincide' : 'Todavía no hay conceptos'"
-            [descripcionVacio]="
-              hayFiltro()
-                ? 'Cambia la búsqueda o el filtro.'
-                : 'Crea el primero o importa la plantilla.'
-            "
-            [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
-            [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo concepto'"
-            (accionVacioElegida)="accionVacia()"
-            (activar)="abrir($event)"
+            elementos="conceptos"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="conceptos"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-c>
         <ui-insignia [tono]="tonoEstado(c)" [texto]="textoEstado(c)" />

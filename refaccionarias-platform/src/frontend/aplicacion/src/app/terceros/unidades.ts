@@ -82,30 +82,31 @@ type Filtro = 'activa' | 'baja';
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Unidades"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Unidades"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              tituloVacio="No hay unidades"
+              descripcionVacio="Registra la primera o cambia el filtro."
+              varianteVacio="sin-datos"
+              accionVacio="Nueva unidad"
+              (accionVacioElegida)="abrir(null)"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            tituloVacio="No hay unidades"
-            descripcionVacio="Registra la primera o cambia el filtro."
-            varianteVacio="sin-datos"
-            accionVacio="Nueva unidad"
-            (accionVacioElegida)="abrir(null)"
-            (activar)="abrir($event)"
+            elementos="unidades"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="unidades"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaAcciones let-u>
         <span class="acciones-fila">

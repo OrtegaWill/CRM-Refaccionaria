@@ -80,33 +80,33 @@ type FiltroDeRol = 'todos' | RolDeTercero;
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="cargar()">Reintentar</button>
           </ui-aviso>
-        }
-
-        <div class="contenedor-tabla">
-          <ui-tabla
-            etiqueta="Terceros"
-            [columnas]="columnas()"
-            [filas]="datos()"
-            [claveFila]="claveFila"
+        } @else {
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Terceros"
+              [columnas]="columnas()"
+              [filas]="datos()"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              [tituloVacio]="hayFiltro() ? 'Ningún tercero coincide' : 'Todavía no hay terceros'"
+              [descripcionVacio]="
+                hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
+              "
+              [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
+              [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo tercero'"
+              (accionVacioElegida)="accionVacia()"
+              (activar)="abrir($event)"
+            />
+          </div>
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
             [cargando]="cargando()"
-            [tituloVacio]="hayFiltro() ? 'Ningún tercero coincide' : 'Todavía no hay terceros'"
-            [descripcionVacio]="
-              hayFiltro() ? 'Cambia la búsqueda o el filtro.' : 'Crea el primero para empezar.'
-            "
-            [varianteVacio]="hayFiltro() ? 'sin-resultados' : 'sin-datos'"
-            [accionVacio]="hayFiltro() ? 'Quitar filtros' : 'Nuevo tercero'"
-            (accionVacioElegida)="accionVacia()"
-            (activar)="abrir($event)"
+            elementos="terceros"
+            (ir)="irA($event)"
           />
-        </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="terceros"
-          (ir)="irA($event)"
-        />
+        }
       }
       <ng-template #celdaEstado let-t>
         <span class="insignias">
