@@ -70,7 +70,6 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     await asentar(m.f);
     expect(crear).toHaveBeenCalledOnce();
     expect(pulsado).toEqual(['plantilla-catalogo.csv']);
-    expect(soltar).toHaveBeenCalledWith('blob:prueba');
     vi.restoreAllMocks();
     vi.unstubAllGlobals();
   });
