@@ -627,7 +627,7 @@ public sealed class ImportarConceptos(
                 return true;
             }
 
-            await MarcarAsync(pendiente.Id, conErrores is not null ? "fallida" : "fallida", resultado.Error!.Codigo + ": " + resultado.Error.Mensaje, conErrores, cancelacion);
+            await MarcarAsync(pendiente.Id, "fallida", resultado.Error!.Codigo + ": " + resultado.Error.Mensaje, conErrores, cancelacion);
         }
 #pragma warning disable CA1031 // Un fallo inesperado se reintenta (la transacción se revirtió) y, agotados los intentos, queda registrado.
         catch (Exception ex) when (ex is not OperationCanceledException)

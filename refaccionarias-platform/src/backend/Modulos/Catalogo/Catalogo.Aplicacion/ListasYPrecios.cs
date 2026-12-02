@@ -331,7 +331,7 @@ public sealed class AdministrarPrecios(
                     return Resultado.Fallo<ResultadoDePrecio>(ErroresCatalogo.PrecioConceptoNoValido());
                 }
 
-                var abierto = await AbiertoAsync(datos.ConceptoId.Value, datos.ListaPrecioId.Value, ct);
+                var abierto = await AbiertoAsync(sesion.EmpresaId, datos.ConceptoId.Value, datos.ListaPrecioId.Value, ct);
                 if (abierto is not null)
                 {
                     if (desde <= abierto.Desde)
@@ -378,7 +378,7 @@ public sealed class AdministrarPrecios(
                     if (abierto is not null)
                     {
                         _ = await sql.EjecutarAsync(
-                            $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE id = @i", ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@desde", desde), ("@i", abierto.Id)));
+                            $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e", ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@desde", desde), ("@i", abierto.Id), ("@e", sesion.EmpresaId)));
                     }
 
                     _ = await sql.EjecutarAsync(
@@ -432,11 +432,11 @@ public sealed class AdministrarPrecios(
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
                 var motivo = string.IsNullOrWhiteSpace(datos.Motivo) ? null : datos.Motivo.Trim();
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_precio SET estado = 'cancelado', cancelado_en = @ahora, cancelado_por = @u, motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @i",
-                    ct, origen.Con(("@m", motivo), ("@i", id)));
+                    $"UPDATE cat_precio SET estado = 'cancelado', cancelado_en = @ahora, cancelado_por = @u, motivo_cancelacion = @m, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e",
+                    ct, origen.Con(("@m", motivo), ("@i", id), ("@e", sesion.EmpresaId)));
                 _ = await sql.EjecutarAsync(
-                    $"UPDATE cat_precio SET vigente_hasta = @hasta, {Utiles.AsignacionDeCambio} WHERE concepto_id = @c AND lista_precio_id = @l AND estado = 'activo' AND vigente_hasta = @desde AND id <> @i",
-                    ct, origen.Con(("@hasta", fila.Hasta), ("@c", fila.ConceptoId), ("@l", fila.ListaId), ("@desde", fila.Desde), ("@i", id)));
+                    $"UPDATE cat_precio SET vigente_hasta = @hasta, {Utiles.AsignacionDeCambio} WHERE concepto_id = @c AND lista_precio_id = @l AND estado = 'activo' AND vigente_hasta = @desde AND id <> @i AND empresa_id = @e",
+                    ct, origen.Con(("@e", sesion.EmpresaId), ("@hasta", fila.Hasta), ("@c", fila.ConceptoId), ("@l", fila.ListaId), ("@desde", fila.Desde), ("@i", id)));
                 await registro.BitacoraAsync(
                     "cat_concepto", fila.ConceptoId, "precio_cancelado",
                     new Dictionary<string, object?> { ["importe"] = fila.Importe, ["vigenteDesde"] = fila.Desde },
@@ -585,7 +585,7 @@ public sealed class AdministrarPrecios(
                     cambios.Add((c, nuevo));
                 }
 
-                var huellaCalculada = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, cambios);
+                var huellaCalculada = Huella(datos.ListaPrecioId.Value, tipoAjuste, datos.Ajuste!.Valor!.Value, redondeo!.Value, alcance!, datos.VigenteDesde is { } vd ? Utiles.Truncar(vd).ToString("O", System.Globalization.CultureInfo.InvariantCulture) : "ahora", motivo, cambios);
                 var muestra = cambios.Select(x => new MuestraDelCambio(x.Candidato.ConceptoId, x.Candidato.Codigo, x.Candidato.Importe!.Value, x.Nuevo)).ToList();
                 var totales = new TotalesDelCambio(cambios.Count, omitidos.Count, advertencias.Count);
                 if (simular)
@@ -678,8 +678,8 @@ public sealed class AdministrarPrecios(
         foreach (var lote in cambios.Chunk(Lote))
         {
             _ = await sql.EjecutarAsync(
-                $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE id IN ({Utiles.ListaDeParametros("@o", lote.Length)})",
-                ct, origen.Con(("@desde", desde)).Con(Utiles.Parametros("@o", lote.Select(x => x.Candidato.PrecioId!.Value))));
+                $"UPDATE cat_precio SET vigente_hasta = @desde, {Utiles.AsignacionDeCambio} WHERE empresa_id = @e AND id IN ({Utiles.ListaDeParametros("@o", lote.Length)})",
+                ct, origen.Con(("@desde", desde), ("@e", sesion.EmpresaId)).Con(Utiles.Parametros("@o", lote.Select(x => x.Candidato.PrecioId!.Value))));
             var valores = new List<string>();
             var parametros = new List<(string, object?)>(origen) { ("@e", sesion.EmpresaId), ("@l", listaId), ("@desde", desde), ("@m", motivo) };
             var nuevosIds = new List<Guid>();
@@ -703,10 +703,17 @@ public sealed class AdministrarPrecios(
         }
     }
 
-    private static string Huella(Guid listaId, TipoDeAjuste tipo, decimal valor, Redondeo redondeo, List<(Candidato Candidato, decimal Nuevo)> cambios)
+    /// <summary>
+    /// Huella de lo que el cambio masivo aplicaría: todo lo que se escribe o decide entra en ella (lista, ajuste, redondeo, alcance, vigencia, motivo y,
+    /// por concepto, el precio abierto que se cierra, el importe actual y el nuevo). Cambiar cualquiera después de simular la vuelve obsoleta, y la
+    /// autorización de un precio bajo el costo va ligada a ella.
+    /// </summary>
+    private static string Huella(
+        Guid listaId, TipoDeAjuste tipo, decimal valor, Redondeo redondeo, AlcanceDeCambio alcance, string vigencia, string motivo, List<(Candidato Candidato, decimal Nuevo)> cambios)
     {
         var texto = new StringBuilder();
-        _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"{listaId}|{tipo}|{valor}|{redondeo}");
+        var ids = string.Join(',', (alcance.ConceptoIds ?? []).Distinct().Order());
+        _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"{listaId}|{tipo}|{valor}|{redondeo}|{alcance.CategoriaId}|{alcance.MarcaId}|{alcance.Tipo}|{ids}|{vigencia}|{motivo}");
         foreach (var (c, nuevo) in cambios.OrderBy(x => x.Candidato.ConceptoId))
         {
             _ = texto.Append(System.Globalization.CultureInfo.InvariantCulture, $"\n{c.ConceptoId}:{c.PrecioId}:{c.Importe}:{nuevo}");
@@ -735,10 +742,10 @@ public sealed class AdministrarPrecios(
     private sealed record Abierto(Guid Id, decimal Importe, DateTimeOffset Desde);
 
     /// <summary>El precio sin cierre de un concepto y lista, con su fila bloqueada: dos cambios del mismo precio se ejecutan uno tras otro.</summary>
-    private async Task<Abierto?> AbiertoAsync(Guid conceptoId, Guid listaId, CancellationToken ct) =>
+    private async Task<Abierto?> AbiertoAsync(Guid empresaId, Guid conceptoId, Guid listaId, CancellationToken ct) =>
         await sql.PrimeroAsync(
-            "SELECT id, importe, vigente_desde FROM cat_precio WHERE concepto_id = @c AND lista_precio_id = @l AND abierto = 1 FOR UPDATE",
-            l => new Abierto(l.GetGuid(0), l.GetDecimal(1), ComandosSql.Fecha(l, 2)), ct, ("@c", conceptoId), ("@l", listaId));
+            "SELECT id, importe, vigente_desde FROM cat_precio WHERE empresa_id = @e AND concepto_id = @c AND lista_precio_id = @l AND abierto = 1 FOR UPDATE",
+            l => new Abierto(l.GetGuid(0), l.GetDecimal(1), ComandosSql.Fecha(l, 2)), ct, ("@e", empresaId), ("@c", conceptoId), ("@l", listaId));
 
     private async Task<decimal?> MargenMinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken ct)
     {
