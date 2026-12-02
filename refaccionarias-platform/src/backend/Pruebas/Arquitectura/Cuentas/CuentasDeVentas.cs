@@ -5,6 +5,6 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Ventas (ven): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
 public sealed record CuentasDeVentas() : CuentasDelModulo(
     "ven",
-    Rutas: 0,
+    Rutas: 8,
     Permisos: 14,
-    Migraciones: []);
+    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:c7b6f77fa952"]);
