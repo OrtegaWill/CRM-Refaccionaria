@@ -5,7 +5,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
-- Última comprobación del estado real: IT-021 (`eeeedbb`) e IT-022 (`773fae8`) integradas y **aceptadas por Ortega (DEC-119)**, con las condiciones C1 a C3 cumplidas. IT-023 (programador-1, pull request 25 en borrador) en recta final. IT-024 (pull request 24, `d33aeea`) entregada; se revisa en paquete con IT-023 (DEC-107). Al terminar IT-023, las skills de DEC-118. Respaldo diario, 2 semanas, en otra unidad (DEC-121, SC-012): IT-025 en curso con programador-2. Datos pendientes de Ortega o Eliseo: motivos, divisiones territoriales y PAC. **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
+- Última comprobación del estado real: IT-021 (`eeeedbb`) e IT-022 (`773fae8`) integradas y **aceptadas por Ortega (DEC-119)**, con las condiciones C1 a C3 cumplidas. IT-023 (programador-1, pull request 25 en borrador) en recta final. IT-024 (pull request 24, `d33aeea`) entregada; se revisa en paquete con IT-023 (DEC-107). Al terminar IT-023, las skills de DEC-118. Respaldo diario, 2 semanas, en otra unidad (DEC-121, SC-012): IT-025 en curso con programador-2. Datos pendientes de Ortega o Eliseo: motivos, divisiones territoriales y PAC. INV-001, INV-002 y AUT-001 tienen su contrato listo y **esperan la aprobación de Ortega** (preguntas al final de cada especificación). **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
 ## Dónde estamos, en una frase
@@ -268,7 +268,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (122 decisiones, DEC-001 a DEC-122).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (123 decisiones, DEC-001 a DEC-123).
 
 ### CONFIRMADO o APROBADO
 
