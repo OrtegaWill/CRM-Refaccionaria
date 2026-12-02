@@ -193,3 +193,5 @@ Integración: conteo con diferencia positiva y negativa; conteo con movimientos 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
+
+**Precisiones del contrato:** al final de SPEC-INV-001 (DEC-129). Prevalecen sobre §5.1.
