@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { Concepto } from '@nucleo/catalogo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -260,6 +261,38 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(texto).toContain('Categoría: Frenos de prueba → Motor de prueba');
     expect(texto).not.toContain(CAT_ID);
     expect(texto).not.toContain('categoriaId');
+  });
+
+  it('H7: el formulario del producto dice dónde se crean las unidades de medida y lleva allí', async () => {
+    const m = await montar();
+    const ir = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
+    await abrir(m, 'Nuevo concepto');
+    const pista = panel().querySelector('[data-crear-unidades]') as HTMLElement;
+    expect(pista.textContent).toContain('Catálogo, Clasificaciones, Unidades de medida');
+    (pista.querySelector('a') as HTMLElement).click();
+    await asentar(m.f);
+    expect(ir).toHaveBeenCalledWith(['/catalogo/clasificaciones'], {
+      queryParams: { clasificacion: 'unidades' },
+    });
+    expect(panel()).toBeNull();
+  });
+
+  it('H7: sin ninguna unidad de medida, el formulario lo dice con todas sus letras', async () => {
+    const m = await montar();
+    boton(m.el, 'Nuevo concepto')?.click();
+    await asentar(m.f);
+    for (const n of ['categorias', 'marcas', 'unidades'])
+      m.ctl.expectOne(`${API}/cat/${n}?pagina=1&tamano=200`).flush(pagina([]));
+    m.ctl.expectOne(`${API}/cat/impuestos?pagina=1&tamano=200`).flush(pagina([IVA]));
+    await asentar(m.f);
+    expect(panel().querySelector('[data-crear-unidades]')?.textContent).toContain(
+      'Todavía no hay unidades de medida',
+    );
+  });
+
+  it('H7: sin permiso para administrar el catálogo no hay enlace (el formulario ni se abre)', async () => {
+    const m = await montar(['cat.producto.consultar']);
+    expect(boton(m.el, 'Nuevo concepto')).toBeNull();
   });
 
   it('H7: el historial dice los nombres de campo en español, también los que no tenían nombre', async () => {
