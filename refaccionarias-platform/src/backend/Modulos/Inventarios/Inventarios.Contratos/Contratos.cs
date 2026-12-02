@@ -52,8 +52,10 @@ public interface IMovimientosPorDocumento
     /// <summary>
     /// Crea el movimiento contrario con <c>compensa_a_id</c> (BR-INV-001). Sin <paramref name="cantidad"/>, compensa el resto. Una entrada compensatoria va al costo
     /// del original y una salida compensatoria, al costo promedio vigente. El tipo lo pone el llamador y debe tener el sentido contrario al original.
+    /// <paramref name="almacenDestinoId"/> (DEC-132, SC-016) solo vale cuando la compensación es una entrada: otro almacén activo de la sucursal, vendible o no (por omisión, el del original).
+    /// Lo compensado, sumando todas las partes aunque vayan a almacenes distintos, no puede pasar de lo original.
     /// </summary>
-    Task<Resultado<ResultadoMovimiento>> CompensarAsync(Guid movimientoOriginalId, OrigenDocumento origenQueCompensa, string tipo, decimal? cantidad, CancellationToken cancelacion);
+    Task<Resultado<ResultadoMovimiento>> CompensarAsync(Guid movimientoOriginalId, OrigenDocumento origenQueCompensa, string tipo, decimal? cantidad, CancellationToken cancelacion, Guid? almacenDestinoId = null);
 
     /// <summary>Los movimientos de una línea de un documento, o de todas sus líneas si <paramref name="lineaId"/> es nulo. Nunca devuelve los de otra sucursal.</summary>
     Task<IReadOnlyList<ResultadoMovimiento>> PorOrigenAsync(string origenTipo, Guid documentoId, Guid? lineaId, CancellationToken cancelacion);

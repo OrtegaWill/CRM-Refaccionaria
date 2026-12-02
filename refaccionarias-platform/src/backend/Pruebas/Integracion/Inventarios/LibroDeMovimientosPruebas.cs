@@ -285,4 +285,46 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("BR-INV-006", baja.Error!.Codigo);
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_INV_001_una_compensacion_que_es_entrada_puede_ir_a_otro_almacen_al_costo_del_original_sin_pasar_de_lo_original()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, vendible, unidad) = await BaseAsync(e);
+        var danados = await e.AlmacenAsync(admin, "DANADOS", "noVendible");
+        var inactivo = await e.AlmacenAsync(admin, "INACTIVO");
+        Assert.Equal(HttpStatusCode.OK, (await e.ReemplazarAsync($"/api/v1/inv/almacenes/{inactivo}", admin, new { activo = false, version = 1 })).Estado);
+        var p = await e.ProductoAsync(admin, unidad, "DEV-1");
+        Assert.True((await e.EntradaAsync(admin, p, vendible, 10m, 6m)).EsCorrecto);
+        var venta = (await e.SalidaAsync(admin, p, vendible, 4m)).Valor[0];
+
+        Task<Resultado<ResultadoMovimiento>> Compensa(decimal? cantidad, string tipo, Guid? destino) =>
+            e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(venta.MovimientoId, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, cantidad, CancellationToken.None, destino));
+
+        // Una salida no puede ir a otro almacén; un almacén inactivo o ajeno no existe para el contrato.
+        Assert.Equal("core.datos_invalidos", (await Compensa(1m, "salida_devolucion_proveedor", Guid.Parse(danados))).Error!.Codigo);
+        Assert.Equal("core.no_existe", (await Compensa(1m, "entrada_devolucion_cliente", Guid.Parse(inactivo))).Error!.Codigo);
+        Assert.Equal("core.no_existe", (await Compensa(1m, "entrada_devolucion_cliente", Guid.NewGuid())).Error!.Codigo);
+
+        // Tres de las cuatro vendidas regresan, dañadas, al almacén no vendible: al costo de la venta, y no cuentan como disponible para vender.
+        var danada = await Compensa(3m, "entrada_devolucion_cliente", Guid.Parse(danados));
+        Assert.True(danada.EsCorrecto, danada.Error?.Mensaje);
+        Assert.Equal(3m, await e.ExistenciaAsync(p, danados));
+        Assert.Equal(6m, await e.ExistenciaAsync(p, vendible));
+        Assert.Equal(6m, danada.Valor.CostoUnitario);
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", $"almacen_id = UUID_TO_BIN('{danados}') AND compensa_a_id = UUID_TO_BIN('{venta.MovimientoId}') AND costo_unitario = 6"));
+        var consulta = await e.ComoAsync(admin, s => s.GetRequiredService<IExistencias>().ConsultarAsync(Guid.Parse(p), Guid.Parse(vendible), CancellationToken.None));
+        Assert.Equal(6m, consulta.Valor.Disponible);
+
+        // Lo compensado suma todas las partes aunque vayan a almacenes distintos.
+        Assert.Equal("inv.compensacion.excede_original", (await Compensa(2m, "entrada_devolucion_cliente", null)).Error!.Codigo);
+        Assert.Equal("inv.compensacion.excede_original", (await Compensa(2m, "entrada_devolucion_cliente", Guid.Parse(danados))).Error!.Codigo);
+
+        // Dos compensaciones a la vez de lo que queda (1): solo una pasa, a cualquier almacén.
+        var carrera = await Task.WhenAll(Enumerable.Range(0, 10).Select(i => Compensa(1m, "entrada_devolucion_cliente", i % 2 == 0 ? Guid.Parse(danados) : null)));
+        Assert.Equal(1, carrera.Count(r => r.EsCorrecto));
+        Assert.All(carrera.Where(r => !r.EsCorrecto), r => Assert.Equal("inv.compensacion.excede_original", r.Error!.Codigo));
+        Assert.Equal(4m, await e.ConsultarEscalarAsync<decimal>($"SELECT SUM(cantidad) FROM inv_movimiento WHERE compensa_a_id = UUID_TO_BIN('{venta.MovimientoId}')"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
 }

@@ -132,7 +132,7 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         return Resultado.Correcto<IReadOnlyList<ResultadoMovimiento>>(resultados);
     }
 
-    public async Task<Resultado<ResultadoMovimiento>> CompensarAsync(Guid movimientoOriginalId, OrigenDocumento origenQueCompensa, string tipo, decimal? cantidad, CancellationToken cancelacion)
+    public async Task<Resultado<ResultadoMovimiento>> CompensarAsync(Guid movimientoOriginalId, OrigenDocumento origenQueCompensa, string tipo, decimal? cantidad, CancellationToken cancelacion, Guid? almacenDestinoId = null)
     {
         ExigirTransaccion(operacion);
         var actor = Actor.De(contexto.SesionRequerida);
@@ -147,6 +147,11 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         if (sentido is null || tipo == TiposDeMovimiento.AjusteConteo)
         {
             errores.Add(new DetalleError("tipo", "El tipo de movimiento no es válido para compensar."));
+        }
+
+        if (almacenDestinoId is not null && sentido != 1)
+        {
+            errores.Add(new DetalleError("almacenDestinoId", "Solo una compensación que es una entrada puede ir a otro almacén."));
         }
 
         if (errores.Count > 0)
@@ -169,7 +174,8 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         }
 
         var unidad = libro.Nueva(actor);
-        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, original.AlmacenId)], true, cancelacion);
+        var destino = almacenDestinoId ?? original.AlmacenId;
+        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, original.AlmacenId), (original.ConceptoId, destino)], true, cancelacion);
         if (!bloqueo.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoMovimiento>(bloqueo.Error!);
@@ -203,7 +209,7 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
                 Tipo = tipo!,
                 Sentido = sentido!.Value,
                 ConceptoId = original.ConceptoId,
-                AlmacenId = original.AlmacenId,
+                AlmacenId = destino,
                 Cantidad = cantidadACompensar,
 
                 // Una entrada compensatoria va al costo del original; una salida compensatoria, al promedio vigente (DEC-122 punto 5).
