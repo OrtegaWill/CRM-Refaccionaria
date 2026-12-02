@@ -262,6 +262,59 @@ describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
     expect(texto).not.toContain('categoriaId');
   });
 
+  it('H7: el historial dice los nombres de campo en español, también los que no tenían nombre', async () => {
+    const m = await montar();
+    boton(m.el, 'Historial de P-001')?.click();
+    await asentar(m.f);
+    const r = (campo: string, tipo: string, anterior: string | null, nuevo: string | null) => ({
+      id: `h-${campo}`,
+      creadoEn: '2026-12-01T10:00:00-06:00',
+      usuario: { id: 'u', nombre: 'Ana' },
+      tipo,
+      campo,
+      valorAnterior: anterior,
+      valorNuevo: nuevo,
+      listaPrecioId: null,
+      motivo: null,
+    });
+    m.ctl
+      .expectOne(`${L}/c-1/historial?pagina=1&tamano=50`)
+      .flush(
+        pagina([
+          r('tipo', 'concepto', 'producto', 'servicio'),
+          r('codigo', 'concepto', 'P-001', 'P-002'),
+          r('codigos', 'concepto', 'barras:111', 'barras:111;secundario:222'),
+          r('servicio', 'concepto', '100|30', '120|45'),
+          r('manejaExistencias', 'concepto', 'true', 'false'),
+          r('vigenteDesde', 'precio', null, '2026-12-05T00:00:00-06:00'),
+          r('campoQueNadieNombro', 'concepto', 'a', 'b'),
+        ]),
+      );
+    await asentar(m.f);
+    const texto = panel().textContent ?? '';
+    for (const interno of [
+      'tipo:',
+      'codigo:',
+      'codigos',
+      'servicio:',
+      'manejaExistencias',
+      'vigenteDesde',
+      'campoQueNadieNombro',
+      'true',
+      'false',
+    ])
+      expect(texto, interno).not.toContain(interno);
+    expect(texto).toContain('Tipo: Producto → Servicio');
+    expect(texto).toContain('Código interno: P-001 → P-002');
+    expect(texto).toContain(
+      'Códigos: Código de barras 111 → Código de barras 111, Código secundario 222',
+    );
+    expect(texto).toContain('Servicio: precio mínimo 100, 30 min → precio mínimo 120, 45 min');
+    expect(texto).toContain('Maneja existencias: Sí → No');
+    expect(texto).toContain('Vigente desde');
+    expect(texto).toContain('Otro dato: a → b');
+  });
+
   it('IT-029: un error al listar equivalencias o historial no se muestra como «no hay»', async () => {
     const m = await montar();
     boton(m.el, 'Equivalencias de P-001')?.click();
