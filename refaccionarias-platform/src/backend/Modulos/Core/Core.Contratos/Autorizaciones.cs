@@ -20,6 +20,14 @@ public enum UnidadDeValor
 /// <param name="MotivoRequerido">La terminal debe capturar un motivo al resolver.</param>
 /// <param name="AutorizacionId">La autorización con que se reenvía la operación original; nula en el primer intento.</param>
 /// <param name="Motivo">Motivo del solicitante, si ya lo tiene.</param>
+/// <param name="Descripcion">
+/// Una frase para una persona que dice qué se autoriza, por ejemplo «Precio bajo el costo» (DEC-137, H1). La arma el módulo que pide y se
+/// guarda al pedir: no cambia si después cambia el producto. Sin identificadores, sin costo y sin margen. Máximo 300 caracteres.
+/// </param>
+/// <param name="Detalles">
+/// Lo necesario para decidir sin abrir otra pantalla, en pares etiqueta y valor (producto, lista, importe pedido…). Los ve quien pueda resolver la
+/// autorización, que no necesariamente puede ver costos: nunca llevan costo ni margen. Hasta 12 pares.
+/// </param>
 public sealed record PeticionDeAutorizacion(
     string Accion,
     string DocumentoTipo,
@@ -29,7 +37,12 @@ public sealed record PeticionDeAutorizacion(
     decimal LimiteUsuario,
     bool MotivoRequerido,
     Guid? AutorizacionId = null,
-    string? Motivo = null);
+    string? Motivo = null,
+    string? Descripcion = null,
+    IReadOnlyList<DetalleDeAutorizacion>? Detalles = null);
+
+/// <summary>Un par etiqueta y valor que acompaña a la solicitud (DEC-137). Texto para una persona, nunca identificadores, costo ni margen.</summary>
+public sealed record DetalleDeAutorizacion(string Etiqueta, string Valor);
 
 /// <summary>Cuerpo del 428 <c>requiere-autorizacion</c> (catalogo-api §1; SPEC-CORE-002 §5.1).</summary>
 public sealed record SolicitudDeAutorizacion(

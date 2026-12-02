@@ -21,7 +21,10 @@ public sealed record AutorizacionDto(
     DateTimeOffset VenceEn,
     DateTimeOffset? ResueltaEn,
     PersonaDto? Autorizador,
-    bool Autoautorizada);
+    bool Autoautorizada,
+    string Descripcion,
+    IReadOnlyList<DetalleDeAutorizacion> Detalles,
+    bool MotivoRequerido);
 
 /// <summary>Cuerpo de <c>aprobar</c> y <c>rechazar</c>: un motivo opcional y, si autoriza otra persona en la misma terminal, sus credenciales.</summary>
 public sealed record CuerpoDeResolucion(string? Motivo, CredencialesDeAutorizador? Credenciales);
@@ -41,7 +44,8 @@ internal static class FilasDeAutorizacion
     public const string Seleccion =
         "SELECT a.id, a.accion, a.documento_tipo, a.documento_id, a.valor_solicitado, a.unidad, a.motivo, a.solicitante_id, s.nombre, "
         + "CASE WHEN a.estado IN ('pendiente', 'aprobada') AND a.vence_en <= @ahora THEN 'vencida' ELSE a.estado END, "
-        + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion "
+        + "a.solicitada_en, a.vence_en, a.resuelta_en, a.autorizador_id, u.nombre, a.autoautorizada, a.version, a.estado, a.nota_resolucion, "
+        + "a.descripcion, a.detalles, a.motivo_requerido "
         + "FROM core_autorizacion a JOIN core_usuario s ON s.id = a.solicitante_id LEFT JOIN core_usuario u ON u.id = a.autorizador_id ";
 
     public static AutorizacionDto Mapa(System.Data.Common.DbDataReader l) => new(
@@ -58,7 +62,36 @@ internal static class FilasDeAutorizacion
         ComandosSql.Fecha(l, 11),
         ComandosSql.FechaONula(l, 12),
         l.IsDBNull(13) ? null : new PersonaDto(l.GetGuid(13), l.GetString(14)),
-        l.GetBoolean(15));
+        l.GetBoolean(15),
+        l.IsDBNull(19) ? DescripcionPorOmision : l.GetString(19),
+        LeerDetalles(l.IsDBNull(20) ? null : l.GetString(20)),
+        l.GetBoolean(21));
+
+    /// <summary>Lo que se muestra de una solicitud anterior a core/0008, que no guardó su descripción.</summary>
+    public const string DescripcionPorOmision = "Excepción a la política que necesita autorización";
+
+    private static readonly System.Text.Json.JsonSerializerOptions OpcionesJson = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    public static IReadOnlyList<DetalleDeAutorizacion> LeerDetalles(string? json) =>
+        string.IsNullOrWhiteSpace(json) ? [] : System.Text.Json.JsonSerializer.Deserialize<List<DetalleDeAutorizacion>>(json, OpcionesJson) ?? [];
+
+    /// <summary>La descripción y los detalles se guardan recortados a lo que cabe en pantalla; sin descripción se guarda la frase por omisión.</summary>
+    public static (string Descripcion, string? DetallesJson) Preparar(PeticionDeAutorizacion p)
+    {
+        var descripcion = string.IsNullOrWhiteSpace(p.Descripcion) ? DescripcionPorOmision : Recortar(p.Descripcion, 300);
+        var detalles = (p.Detalles ?? [])
+            .Where(d => !string.IsNullOrWhiteSpace(d.Etiqueta) && !string.IsNullOrWhiteSpace(d.Valor))
+            .Take(12)
+            .Select(d => new DetalleDeAutorizacion(Recortar(d.Etiqueta, 60), Recortar(d.Valor, 200)))
+            .ToList();
+        return (descripcion, detalles.Count == 0 ? null : System.Text.Json.JsonSerializer.Serialize(detalles, OpcionesJson));
+    }
+
+    private static string Recortar(string texto, int maximo)
+    {
+        var limpio = texto.Trim();
+        return limpio.Length <= maximo ? limpio : limpio[..maximo];
+    }
 }
 
 /// <summary>
@@ -190,6 +223,7 @@ public sealed class ServicioDeAutorizaciones(
             ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId),
             ("@v", valor), ("@un", unidad),
         ];
+        var (descripcion, detallesJson) = FilasDeAutorizacion.Preparar(p);
         var id = identificadores.Nuevo();
         var resultadoId = id;
         await using var propia = fabrica.Nueva();
@@ -215,12 +249,13 @@ public sealed class ServicioDeAutorizaciones(
                     try
                     {
                         _ = await propiaSql.EjecutarAsync(
-                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version) "
-                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1)",
+                            "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, motivo, solicitante_id, estado, solicitada_en, vence_en, autoautorizada, creado_en, creado_por, dispositivo_id, version, descripcion, detalles, motivo_requerido) "
+                            + "VALUES (@id, @e, @s, @a, @dt, @di, @v, @un, @m, @u, 'pendiente', @ahora, @vence, 0, @ahora, @u, @d, 1, @desc, @det, @mr)",
                             ct,
                             ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", p.Accion), ("@dt", p.DocumentoTipo), ("@di", p.DocumentoId), ("@v", valor),
                             ("@un", unidad), ("@m", string.IsNullOrWhiteSpace(p.Motivo) ? null : p.Motivo.Trim()), ("@u", sesion.UsuarioId), ("@ahora", ahora),
-                            ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId));
+                            ("@vence", ahora.AddMinutes(minutos)), ("@d", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId),
+                            ("@desc", descripcion), ("@det", detallesJson), ("@mr", p.MotivoRequerido));
                     }
                     catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                     {
@@ -344,6 +379,12 @@ public sealed class ResolverAutorizacion(
         if (cuerpo.Motivo is { Length: > 300 })
         {
             return Resultado.Fallo<ResultadoDeResolucion>(ErroresCore.DatosInvalidos([new DetalleError("motivo", "Máximo 300 caracteres.")]));
+        }
+
+        // H1 (DEC-137): si la solicitud exige motivo, se exige también desde la bandeja, al aprobar y al rechazar.
+        if (solicitud.MotivoRequerido && string.IsNullOrWhiteSpace(cuerpo.Motivo))
+        {
+            return Resultado.Fallo<ResultadoDeResolucion>(ErroresTransversales.MotivoRequerido());
         }
 
         // Quién autoriza y qué permisos tiene.
