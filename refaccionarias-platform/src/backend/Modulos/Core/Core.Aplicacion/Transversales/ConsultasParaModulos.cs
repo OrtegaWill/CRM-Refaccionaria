@@ -31,6 +31,13 @@ public sealed class ConsultaDeUsuarios(ComandosSql sql) : IUsuarios
     }
 }
 
+/// <summary>Implementa <see cref="IConfiguracionDeEmpresa"/> sobre <c>core_empresa</c>.</summary>
+public sealed class ConsultaDeConfiguracionDeEmpresa(ComandosSql sql) : IConfiguracionDeEmpresa
+{
+    public async Task<bool?> PreciosConImpuestoAsync(Guid empresaId, CancellationToken cancelacion) =>
+        await sql.ListarAsync("SELECT precios_con_impuesto FROM core_empresa WHERE id = @e", l => l.GetBoolean(0), cancelacion, ("@e", empresaId)) is [var valor] ? valor : null;
+}
+
 /// <summary>Implementa <see cref="IConsultaDeHistorial"/>: lee <c>core_bitacora</c> de una entidad, de la empresa que se pide.</summary>
 public sealed class ConsultaDeHistorial(ComandosSql sql) : IConsultaDeHistorial
 {

@@ -106,6 +106,8 @@ internal sealed class ModuloTransversalesPrueba : IModulo
         public string PermisoDeCarga => CargarArchivo;
 
         public string PermisoDeLectura => LeerArchivo;
+
+        public Task<bool> ExisteAsync(Guid empresaId, Guid entidadId, CancellationToken cancelacion) => Task.FromResult(true);
     }
 }
 

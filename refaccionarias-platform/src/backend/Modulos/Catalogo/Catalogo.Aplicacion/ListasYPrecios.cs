@@ -88,7 +88,8 @@ internal static class Documentos
 }
 
 /// <summary>Listas de precios (FR-CAT-007). Nunca se borran: se desactivan con <c>activa: false</c>.</summary>
-public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores)
+public sealed class AdministrarListas(
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IConfiguracionDeEmpresa empresa)
 {
     private const string Seleccion = "SELECT id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, version FROM cat_lista_precio WHERE empresa_id = @e";
 
@@ -129,12 +130,14 @@ public sealed class AdministrarListas(IConexionOperacion operacion, ComandosSql 
                     return Resultado.Fallo<ListaDto>(ErroresCatalogo.ListaMonedaNoValida());
                 }
 
+                // DEC-125 punto 6: sin «impuestoIncluido», la lista toma lo que la empresa decidió en su primera configuración.
+                var incluyeImpuesto = datos.ImpuestoIncluido ?? await empresa.PreciosConImpuestoAsync(sesion.EmpresaId, ct) ?? true;
                 var id = identificadores.Nuevo();
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         $"INSERT INTO cat_lista_precio (id, empresa_id, clave, nombre, descripcion, moneda_id, incluye_impuesto, activa, {Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @c, @n, @d, @m, @i, 1, {Utiles.ValoresDeCreacion})",
-                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", datos.ImpuestoIncluido ?? true)));
+                        ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@c", clave), ("@n", nombre), ("@d", descripcion), ("@m", MonedasDeCatalogo.Mxn), ("@i", incluyeImpuesto)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {

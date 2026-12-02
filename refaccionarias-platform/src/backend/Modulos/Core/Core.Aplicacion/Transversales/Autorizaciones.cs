@@ -81,24 +81,29 @@ public sealed class ServicioDeAutorizaciones(
         ArgumentException.ThrowIfNullOrWhiteSpace(peticion.Accion);
         ArgumentException.ThrowIfNullOrWhiteSpace(peticion.DocumentoTipo);
         var sesion = contexto.SesionRequerida;
-        if (peticion.AutorizacionId is not { } id)
-        {
-            throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
-        }
-
         if (operacion.Transaccion is null)
         {
             throw new InvalidOperationException("Una autorización se consume dentro de la transacción de la operación (SPEC-CORE-002 §6.1).");
         }
 
         var ahora = reloj.Ahora;
+        var unidad = NombreDeUnidad(peticion.Unidad);
+        var valor = Math.Round(peticion.ValorSolicitado, 4, MidpointRounding.AwayFromZero);
+        if (peticion.AutorizacionId is not { } id)
+        {
+            return await ExigirSinIdentificadorAsync(peticion, sesion, unidad, valor, ahora, cancelacion);
+        }
+
         var filas = await sql.ListarAsync(
-            "SELECT estado, solicitante_id, accion, documento_tipo, documento_id, vence_en FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
-            l => (Estado: l.GetString(0), Solicitante: l.GetGuid(1), Accion: l.GetString(2), Tipo: l.GetString(3), Doc: l.GetGuid(4), Vence: ComandosSql.Fecha(l, 5)),
+            "SELECT estado, solicitante_id, accion, documento_tipo, documento_id, vence_en, valor_solicitado, unidad FROM core_autorizacion WHERE id = @id AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            l => (Estado: l.GetString(0), Solicitante: l.GetGuid(1), Accion: l.GetString(2), Tipo: l.GetString(3), Doc: l.GetGuid(4), Vence: ComandosSql.Fecha(l, 5),
+                Valor: l.IsDBNull(6) ? (decimal?)null : l.GetDecimal(6), Unidad: l.GetString(7)),
             cancelacion,
             ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        // BR-CORE-004: una autorización sirve solo para lo que autoriza: acción, documento, valor y unidad exactos, y de quien la pidió.
         if (filas is not [var a]
             || a.Solicitante != sesion.UsuarioId || a.Accion != peticion.Accion || a.Tipo != peticion.DocumentoTipo || a.Doc != peticion.DocumentoId
+            || a.Valor != valor || a.Unidad != unidad
             || a.Estado is not ("aprobada" or "pendiente"))
         {
             return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
@@ -115,6 +120,42 @@ public sealed class ServicioDeAutorizaciones(
             return Resultado.Fallo<Guid>(ErroresTransversales.AutorizacionNoValida());
         }
 
+        return await ConsumirAsync(id, sesion, ahora, cancelacion);
+    }
+
+    /// <summary>
+    /// Repetir la operación sin <c>autorizacionId</c> (SPEC-CORE-002 §5.1, DEC-125): usa la autorización aprobada, vigente y sin usar de esta
+    /// misma persona con la misma acción, documento, valor y unidad; si hay una pendiente igual, responde con la misma solicitud; si no, pide otra.
+    /// </summary>
+    private async Task<Resultado<Guid>> ExigirSinIdentificadorAsync(
+        PeticionDeAutorizacion peticion, SesionActual sesion, string unidad, decimal valor, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
+        const string Igual =
+            "FROM core_autorizacion WHERE empresa_id = @e AND sucursal_id = @s AND solicitante_id = @u AND accion = @a AND documento_tipo = @dt AND documento_id = @di "
+            + "AND valor_solicitado = @v AND unidad = @un AND vence_en > @ahora AND estado = ";
+        (string, object?)[] parametros =
+        [
+            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@a", peticion.Accion), ("@dt", peticion.DocumentoTipo),
+            ("@di", peticion.DocumentoId), ("@v", valor), ("@un", unidad), ("@ahora", ahora),
+        ];
+        var aprobadas = await sql.ListarAsync("SELECT id " + Igual + "'aprobada' ORDER BY solicitada_en, id LIMIT 1 FOR UPDATE", l => l.GetGuid(0), cancelacion, parametros);
+        if (aprobadas is [var aprobada])
+        {
+            return await ConsumirAsync(aprobada, sesion, ahora, cancelacion);
+        }
+
+        var pendientes = await sql.ListarAsync("SELECT id " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1", l => l.GetGuid(0), cancelacion, parametros);
+        if (pendientes is [var pendiente])
+        {
+            throw new RequiereAutorizacionException(
+                new SolicitudDeAutorizacion(pendiente, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario));
+        }
+
+        throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
+    }
+
+    private async Task<Resultado<Guid>> ConsumirAsync(Guid id, SesionActual sesion, DateTimeOffset ahora, CancellationToken cancelacion)
+    {
         var consumidas = await sql.EjecutarAsync(
             "UPDATE core_autorizacion SET estado = 'usada', usada_en = @ahora, version = version + 1, actualizado_en = @ahora, actualizado_por = @u WHERE id = @id AND estado = 'aprobada'",
             cancelacion, ("@ahora", ahora), ("@u", sesion.UsuarioId), ("@id", id));

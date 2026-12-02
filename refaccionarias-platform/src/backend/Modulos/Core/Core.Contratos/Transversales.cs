@@ -88,6 +88,12 @@ public interface IEntidadConArchivos
     string PermisoDeCarga { get; }
 
     string PermisoDeLectura { get; }
+
+    /// <summary>
+    /// Dice si la entidad existe y es de la empresa. CORE lo pregunta al subir, listar y descargar: una entidad que no existe o es de otra
+    /// empresa responde 404, nunca se vincula un archivo a ella (BR-CORE-001).
+    /// </summary>
+    Task<bool> ExisteAsync(Guid empresaId, Guid entidadId, CancellationToken cancelacion);
 }
 
 /// <summary>Un módulo indica si un elemento de un catálogo general está en uso, para impedir desactivarlo (<c>core.catalogo.en_uso</c>).</summary>

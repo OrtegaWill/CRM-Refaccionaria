@@ -38,6 +38,26 @@ public static class LectorDePlantilla
     public static IReadOnlyList<string> Columnas { get; } =
         ["codigo", "nombre", "tipo", "unidad", "categoria", "marca", "descripcion", "costo_referencia", "codigo_barras", "lista", "precio"];
 
+    /// <summary>La plantilla vacía: solo los encabezados, en UTF-8 con marca BOM para que Excel respete los acentos (DEC-125 punto 5).</summary>
+    public static byte[] Plantilla() => [.. new UTF8Encoding(true).GetPreamble(), .. new UTF8Encoding(false).GetBytes(string.Join(',', Columnas) + "\r\n")];
+
+    /// <summary>
+    /// UTF-8, con o sin marca BOM; si los bytes no son UTF-8 válido, Windows-1252, que es lo que guarda Excel en español como «CSV»
+    /// (DEC-125 punto 5). Un archivo UTF-8 válido nunca se lee como Windows-1252.
+    /// </summary>
+    public static string Decodificar(byte[] contenido)
+    {
+        ArgumentNullException.ThrowIfNull(contenido);
+        try
+        {
+            return new UTF8Encoding(false, true).GetString(contenido);
+        }
+        catch (ArgumentException)
+        {
+            return CodePagesEncodingProvider.Instance.GetEncoding(1252)!.GetString(contenido);
+        }
+    }
+
     public static IReadOnlyList<IReadOnlyList<string>> Leer(string texto)
     {
         ArgumentNullException.ThrowIfNull(texto);
@@ -149,6 +169,8 @@ public sealed class ImportarConceptos(
 
     private sealed record Preparado(string Nombre, List<Fila> Filas);
 
+    public const string MensajeDeExcel = "Excel directo no se lee: abra el archivo en Excel y guárdelo como «CSV (delimitado por comas)», luego súbalo.";
+
     private static Resultado<Preparado> Preparar(string? nombreArchivo, byte[]? contenido)
     {
         if (contenido is null || contenido.Length == 0)
@@ -163,20 +185,19 @@ public sealed class ImportarConceptos(
 
         var nombre = Path.GetFileName(nombreArchivo ?? string.Empty);
         nombre = string.IsNullOrWhiteSpace(nombre) ? "importacion.csv" : (nombre.Length > 255 ? nombre[..255] : nombre);
+        // Un .xlsx (o cualquier archivo comprimido, que empieza con «PK») no se lee: se pide guardarlo como CSV (DEC-125 punto 5).
+        if (nombre.EndsWith(".xlsx", StringComparison.OrdinalIgnoreCase) || nombre.EndsWith(".xls", StringComparison.OrdinalIgnoreCase)
+            || (contenido.Length >= 2 && contenido[0] == (byte)'P' && contenido[1] == (byte)'K'))
+        {
+            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido(MensajeDeExcel));
+        }
+
         if (!nombre.EndsWith(".csv", StringComparison.OrdinalIgnoreCase))
         {
             return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("Solo se admite la plantilla CSV (se abre y se guarda desde Excel)."));
         }
 
-        IReadOnlyList<IReadOnlyList<string>> celdas;
-        try
-        {
-            celdas = LectorDePlantilla.Leer(new UTF8Encoding(false, true).GetString(contenido));
-        }
-        catch (ArgumentException)
-        {
-            return Resultado.Fallo<Preparado>(ErroresCatalogo.ImportacionArchivoNoValido("El archivo debe estar en UTF-8."));
-        }
+        var celdas = LectorDePlantilla.Leer(LectorDePlantilla.Decodificar(contenido));
 
         if (celdas.Count == 0)
         {

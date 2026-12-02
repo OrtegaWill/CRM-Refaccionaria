@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Aplicacion;
@@ -31,7 +32,12 @@ internal sealed record RespuestaDeTokens(
 internal sealed record RespuestaDeInicio(Guid SesionId, Guid UsuarioId, Guid SucursalId, bool DebeCambiarContrasena, RespuestaDeTokens Tokens);
 
 /// <summary>Los permisos de la sesión: nunca viajan en el token (ADR-010), se piden a esta ruta.</summary>
-internal sealed record RespuestaDePermisos(IReadOnlyList<PermisoConcedido> Permisos);
+/// <param name="Permisos">Los permisos concedidos.</param>
+/// <param name="ModulosDeLaPc">
+/// Códigos de los módulos que admite el tipo de la PC de la sesión, o <c>["*"]</c> si admite todos (DEC-125 punto 3). CORE y SYN no aparecen.
+/// Una PC que SYN no conoce solo llega aquí si es la terminal de desarrollo, que el canal admite en todo: <c>["*"]</c>.
+/// </param>
+internal sealed record RespuestaDePermisos(IReadOnlyList<PermisoConcedido> Permisos, IReadOnlyList<string> ModulosDeLaPc);
 
 /// <summary>
 /// Rutas de sesión (catalogo-api: /core/sesiones). Iniciar y renovar van <c>.SinSesion()</c>: verifican ellas mismas la terminal,
@@ -115,8 +121,17 @@ internal static class RutasDeSesion
             : RutasComunes.Error(http, StatusCodes.Status401Unauthorized, TipoAutenticacion, ErroresCore.SesionNoValida());
     }
 
-    private static async Task<IResult> PermisosAsync(IPermisos permisos, CancellationToken cancelacion) =>
-        RutasComunes.Json(new RespuestaDePermisos((await permisos.DeLaSesionAsync(cancelacion)).Concedidos));
+    private static async Task<IResult> PermisosAsync(IPermisos permisos, IContextoOperacion contexto, IServiceProvider servicios, CancellationToken cancelacion)
+    {
+        var concedidos = (await permisos.DeLaSesionAsync(cancelacion)).Concedidos;
+        var modulos = servicios.GetService<IAdmisionDeModulosPorDispositivo>() is { } admision
+            ? await admision.ModulosAdmitidosAsync(contexto.SesionRequerida.DispositivoId, cancelacion)
+            : [];
+        IReadOnlyList<string> lista = modulos is null || modulos.Contains("*")
+            ? ["*"]
+            : [.. modulos.Where(m => m is not ("core" or "syn")).Order(StringComparer.Ordinal)];
+        return RutasComunes.Json(new RespuestaDePermisos(concedidos, lista));
+    }
 
     private static async Task<IResult> CambiarContrasenaAsync(
         HttpContext http, IContextoOperacion contexto, CambiarContrasena caso, CancellationToken cancelacion)
