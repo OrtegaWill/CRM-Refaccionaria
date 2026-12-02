@@ -600,6 +600,30 @@ public sealed class ImportarConceptos(
 
     public const int IntentosMaximos = 3;
 
+    /// <summary>Minutos tras los que una importación inmediata «procesando» se da por interrumpida (<c>Plataforma:Catalogo:MinutosMaximosInmediata</c>, 30).</summary>
+    private int MinutosMaximosInmediata => int.TryParse(configuracion["Plataforma:Catalogo:MinutosMaximosInmediata"], out var m) && m > 0 ? m : 30;
+
+    /// <summary>
+    /// Una importación inmediata (sin archivo guardado) que sigue «procesando» y es anterior al arranque de este proceso, o lleva más del tope, quedó a medias por una
+    /// caída: su transacción no se confirmó, así que no se aplicó nada. Pasa a «fallida» con ese mensaje, para que nadie la espere para siempre.
+    /// </summary>
+    public async Task<int> CerrarInterrumpidasAsync(DateTimeOffset arranque, CancellationToken cancelacion)
+    {
+        var limite = Utiles.Truncar(reloj.Ahora).AddMinutes(-MinutosMaximosInmediata);
+        var cerradas = 0;
+        _ = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                cerradas = await sql.EjecutarAsync(
+                    "UPDATE cat_importacion SET estado = 'fallida', detalle = @d WHERE estado = 'procesando' AND contenido IS NULL AND (creado_en < @arranque OR creado_en < @limite)",
+                    ct, ("@d", "Se interrumpió antes de terminar (el servidor se detuvo o tardó demasiado): no se aplicó nada. Envíe el archivo otra vez."),
+                    ("@arranque", Utiles.Truncar(arranque)), ("@limite", limite));
+                return Resultado.Correcto();
+            },
+            cancelacion);
+        return cerradas;
+    }
+
     /// <summary>Filas hasta las que se aplica de inmediato (5 000, DEC-116 punto 10); <c>Plataforma:Catalogo:FilasInmediatas</c> la cambia (las pruebas la bajan).</summary>
     private int FilasInmediatas => int.TryParse(configuracion["Plataforma:Catalogo:FilasInmediatas"], out var filas) ? filas : FilasMaximas;
 

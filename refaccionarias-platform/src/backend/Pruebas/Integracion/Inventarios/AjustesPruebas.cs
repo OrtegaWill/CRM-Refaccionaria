@@ -115,6 +115,12 @@ public sealed class AjustesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
         Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen));
         var solicitud = pide.Propiedad("solicitudId")!;
+        // IT-034 (DEC-137): la solicitud dice en palabras qué se autoriza: almacén, motivo y el artículo con su cantidad.
+        var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{solicitud}", jefe);
+        Assert.Equal("Merma de inventario", detalle.Cuerpo.GetProperty("descripcion").GetString());
+        var pares = detalle.Cuerpo.GetProperty("detalles").EnumerateArray().Select(d => (d.GetProperty("etiqueta").GetString()!, d.GetProperty("valor").GetString()!)).ToList();
+        Assert.Contains(pares, p => p.Item1 == "Almacén" && p.Item2.StartsWith("Almacén ", StringComparison.Ordinal));
+        Assert.Contains(pares, p => p.Item1.Contains(" · ", StringComparison.Ordinal) && p.Item2 == "-5");
         Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { motivo = "prueba" })).Estado);
 
         // Es de ese ajuste: en otro ajuste, aunque pida lo mismo, no sirve.

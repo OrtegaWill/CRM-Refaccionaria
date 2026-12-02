@@ -609,11 +609,17 @@ public sealed class AdministrarConteos(
                     if (concedido is null || (concedido.Limite is { } limite && limite < total))
                     {
                         var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))));
+                        var detalles = await DetallesDeAutorizacion.ArmarAsync(
+                            conceptos, sesion.EmpresaId,
+                            [
+                                new DetalleDeAutorizacion("Almacén", await DetallesDeAutorizacion.NombreDeAlmacenAsync(sql, sesion.EmpresaId, sesion.SucursalId, conteo.AlmacenId, ct)),
+                                new DetalleDeAutorizacion("Motivo", motivo ?? string.Empty),
+                            ],
+                            elegidas.Select(l => (l.ConceptoId, l.Diferencia!.Value)), true, ct);
                         var autorizada = await autorizaciones.ExigirAsync(
                             new PeticionDeAutorizacion(
                                 PermisosDeInventarios.AjusteAutorizar, "inv.conteo", documento, total, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, motivo,
-                                "Ajuste por las diferencias de un conteo",
-                                [new DetalleDeAutorizacion("Piezas de diferencia", Utiles.Texto(total)), new DetalleDeAutorizacion("Líneas con diferencia", elegidas.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))]), ct);
+                                "Ajuste por las diferencias de un conteo", detalles), ct);
                         if (!autorizada.EsCorrecto)
                         {
                             return Resultado.Fallo<ConteoDto>(autorizada.Error!);

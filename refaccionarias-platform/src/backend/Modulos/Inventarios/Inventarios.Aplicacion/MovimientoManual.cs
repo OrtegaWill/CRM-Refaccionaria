@@ -17,7 +17,7 @@ public sealed record PeticionDeMovimiento(
 /// (BR-CORE-004, BR-INV-005), y se usa una sola vez. Además, una salida sin disponible pide la excepción de existencia negativa (BR-INV-006).
 /// </summary>
 public sealed class RegistrarMovimientoManual(
-    IConexionOperacion operacion, LibroDeMovimientos libro, IPermisos permisos, IAutorizaciones autorizaciones, IMotivos motivos, RegistroDeCambios registro,
+    IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, LibroDeMovimientos libro, IPermisos permisos, IAutorizaciones autorizaciones, IMotivos motivos, RegistroDeCambios registro,
     IGeneradorIdentificador identificadores, ConsultarExistencias consultas)
 {
     public const string AccionDeAjuste = PermisosDeInventarios.AjusteAutorizar;
@@ -97,10 +97,16 @@ public sealed class RegistrarMovimientoManual(
                 var concedido = (await permisos.DeLaSesionAsync(ct)).De(AccionDeAjuste);
                 if (concedido is null || (concedido.Limite is { } limite && limite < cantidad))
                 {
+                    var detalles = await DetallesDeAutorizacion.ArmarAsync(
+                        conceptos, sesion.EmpresaId,
+                        [
+                            new DetalleDeAutorizacion("Almacén", await DetallesDeAutorizacion.NombreDeAlmacenAsync(sql, sesion.EmpresaId, sesion.SucursalId, almacenId, ct)),
+                            new DetalleDeAutorizacion("Motivo", await motivos.DescripcionAsync(sesion.EmpresaId, motivoId, ct) ?? string.Empty),
+                        ],
+                        [(conceptoId, entrada ? cantidad : -cantidad)], true, ct);
                     var peticion = new PeticionDeAutorizacion(
                         AccionDeAjuste, DocumentoTipo, DocumentoDe(tipo, conceptoId, almacenId, entrada ? costo : null), cantidad, UnidadDeValor.Cantidad, concedido?.Limite ?? 0m, true, datos.AutorizacionId, null,
-                        entrada ? "Entrada manual de inventario" : "Salida manual de inventario",
-                        [new DetalleDeAutorizacion("Piezas", Utiles.Texto(cantidad))]);
+                        tipo == "salida_merma" ? "Merma de inventario" : entrada ? "Entrada manual de inventario" : "Salida manual de inventario", detalles);
                     var saldo = unidad.Saldo(conceptoId, almacenId);
                     var faltaDisponible = !entrada && Saldos.Faltante(cantidad, saldo.Disponible) > 0;
                     var autorizada = await autorizaciones.ExigirAsync(peticion, ct);

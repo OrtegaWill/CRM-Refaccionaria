@@ -306,11 +306,17 @@ public sealed class AdministrarAjustes(
                 if (concedido?.Limite is { } limite && limite < total)
                 {
                     var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))));
+                    var detalles = await DetallesDeAutorizacion.ArmarAsync(
+                        conceptos, sesion.EmpresaId,
+                        [
+                            new DetalleDeAutorizacion("Almacén", await DetallesDeAutorizacion.NombreDeAlmacenAsync(sql, sesion.EmpresaId, sesion.SucursalId, ajuste.AlmacenId, ct)),
+                            new DetalleDeAutorizacion("Motivo", (ajuste.MotivoId is { } mid ? await motivos.DescripcionAsync(sesion.EmpresaId, mid, ct) : null) ?? string.Empty),
+                        ],
+                        lineas.Select(l => (l.ConceptoId, l.Cantidad * l.Sentido)), true, ct);
                     var autorizada = await autorizaciones.ExigirAsync(
                         new PeticionDeAutorizacion(
                             PermisosDeInventarios.AjusteAutorizar, "inv.ajuste", documento, total, UnidadDeValor.Cantidad, limite, true, datos.AutorizacionId, motivo,
-                            "Ajuste de inventario",
-                            [new DetalleDeAutorizacion("Piezas que se mueven", Utiles.Texto(total)), new DetalleDeAutorizacion("Líneas del ajuste", lineas.Count.ToString(System.Globalization.CultureInfo.InvariantCulture))]), ct);
+                            ajuste.Clase == "merma" ? "Merma de inventario" : "Ajuste de inventario", detalles), ct);
                     if (!autorizada.EsCorrecto)
                     {
                         return Resultado.Fallo<AjusteDto>(autorizada.Error!);
