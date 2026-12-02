@@ -15,7 +15,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-034 Autorizaciones con nombre y código de la primera PC (encadenada sobre IT-031) | programador-1 | `iter/IT-034-autorizaciones` | `/root/wt/IT-034` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
 | IT-044 Cobro en el servidor (encadenada sobre IT-041) | programador-1 | `iter/IT-044-pos-cobro` | `/root/wt/IT-044` | `Modulos/Caja`, sus pruebas, `migrations/pos`, `migrations/core/0010` y los archivos de CORE de su ficha | 2026-12-02 |
 | IT-039 Series de folio desde la primera instalación (encadenada sobre IT-034) | programador-1 | `iter/IT-039-series` | `/root/wt/IT-039` | `src/backend/Modulos/Core` (series y primera configuración), su migración, `instalador/` y el prefijo en `Inventarios` | 2026-12-02 |
