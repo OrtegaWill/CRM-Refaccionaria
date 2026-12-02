@@ -161,7 +161,8 @@ public static class RespuestasApi
     }
 
     private static bool EsConflicto(string codigo) =>
-        codigo.EndsWith(".version_obsoleta", StringComparison.Ordinal)
+        codigo.EndsWith(".reintentable", StringComparison.Ordinal)
+        || codigo.EndsWith(".version_obsoleta", StringComparison.Ordinal)
         || codigo.EndsWith(".transicion_invalida", StringComparison.Ordinal)
         || codigo.EndsWith(".posible_duplicado", StringComparison.Ordinal)
         || codigo.EndsWith(".identificador_fiscal_repetido", StringComparison.Ordinal);

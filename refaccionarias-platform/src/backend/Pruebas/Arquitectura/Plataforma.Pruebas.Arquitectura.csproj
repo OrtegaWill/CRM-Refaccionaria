@@ -31,5 +31,9 @@
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Dominio/Plataforma.Terceros.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Aplicacion/Plataforma.Terceros.Aplicacion.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Api/Plataforma.Terceros.Api.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Dominio/Plataforma.Inventarios.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Aplicacion/Plataforma.Inventarios.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Api/Plataforma.Inventarios.Api.csproj" />
   </ItemGroup>
 </Project>
