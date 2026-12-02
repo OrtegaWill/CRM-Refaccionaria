@@ -102,7 +102,7 @@ public sealed class AdministrarMargenes(IConexionOperacion operacion, ComandosSq
 }
 
 public sealed record EquivalenciaDto(
-    Guid Id, Guid ConceptoId, Guid EquivalenteId, string EquivalenteCodigo, string EquivalenteNombre, string Direccion, string? Nota, bool Activa, int Version);
+    Guid Id, Guid ConceptoId, Guid EquivalenteId, string EquivalenteCodigo, string EquivalenteNombre, string Direccion, string? Nota, bool Activa, int Version, bool Inversa = false);
 
 public sealed record PeticionDeEquivalencia(Guid? EquivalenteId, string? Direccion, string? Nota, bool? Activa, int? Version);
 
@@ -115,8 +115,11 @@ public sealed class AdministrarEquivalencias(IConexionOperacion operacion, Coman
     private const string Seleccion =
         "SELECT q.id, q.concepto_id, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.equivalente_id WHERE q.empresa_id = @e";
 
-    private static EquivalenciaDto Mapa(DbDataReader l) =>
-        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), Lectura.TextoONulo(l, 6), l.GetBoolean(7), l.GetInt32(8));
+    private static EquivalenciaDto Mapa(DbDataReader l) => Mapa(l, false);
+
+    /// <summary><paramref name="inversa"/>: la declaró el otro concepto; solo se edita desde él (IT-028).</summary>
+    private static EquivalenciaDto Mapa(DbDataReader l, bool inversa) =>
+        new(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), Lectura.TextoONulo(l, 6), l.GetBoolean(7), l.GetInt32(8), inversa);
 
     /// <summary>Las equivalencias del concepto: las que él declara y, de las demás, las bidireccionales que lo nombran (vistas desde él).</summary>
     public async Task<Resultado<PaginaDeDatos<EquivalenciaDto>>> ListarAsync(SesionActual sesion, Guid conceptoId, bool? activa, ParametrosDePagina pagina, CancellationToken cancelacion)
@@ -133,7 +136,7 @@ public sealed class AdministrarEquivalencias(IConexionOperacion operacion, Coman
         var inversas = await sql.ListarAsync(
             "SELECT q.id, @c, e.id, e.codigo, e.nombre, q.direccion, q.nota, q.activa, q.version FROM cat_equivalencia q JOIN cat_concepto e ON e.id = q.concepto_id "
             + "WHERE q.empresa_id = @e AND q.equivalente_id = @c AND q.direccion = 'bidireccional' AND (@a IS NULL OR q.activa = @a) ORDER BY e.codigo",
-            Mapa, cancelacion, p);
+            l => Mapa(l, true), cancelacion, p);
         var todas = directas.Concat(inversas).ToList();
         return Resultado.Correcto(new PaginaDeDatos<EquivalenciaDto>([.. todas.Skip(pagina.Saltar).Take(pagina.Tamano)], pagina.Pagina, pagina.Tamano, todas.Count));
     }

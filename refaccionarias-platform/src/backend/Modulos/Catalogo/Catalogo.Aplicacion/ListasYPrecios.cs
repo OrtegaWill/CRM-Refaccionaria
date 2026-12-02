@@ -27,7 +27,11 @@ public sealed record PrecioDto(
     string? Motivo,
     PersonaDto CreadoPor,
     DateTimeOffset CreadoEn,
-    bool Cancelado = false);
+    bool Cancelado = false,
+    ConceptoDePrecioDto? Concepto = null);
+
+/// <summary>El concepto de un precio, para que la pantalla no pida cada uno por separado (IT-028).</summary>
+public sealed record ConceptoDePrecioDto(string Codigo, string Nombre);
 
 public sealed record PrecioAnteriorDto(Guid Id, decimal Importe, DateTimeOffset? VigenteHasta);
 
@@ -239,21 +243,25 @@ public sealed class AdministrarPrecios(
 {
     private const int Lote = 200;
     private const string Columnas =
-    "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en";
+    "p.id, p.concepto_id, p.lista_precio_id, p.importe, l.incluye_impuesto, p.vigente_desde, p.vigente_hasta, p.estado, p.motivo, p.creado_por, p.creado_en, c.codigo, c.nombre";
+
+    // El concepto sale en la misma consulta, con la empresa en el JOIN: una sola consulta aunque la lista tenga más filas.
+    private const string Origen =
+        " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id JOIN cat_concepto c ON c.id = p.concepto_id AND c.empresa_id = p.empresa_id";
 
     private sealed record FilaDePrecio(
-        Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn);
+        Guid Id, Guid ConceptoId, Guid ListaId, decimal Importe, bool IncluyeImpuesto, DateTimeOffset Desde, DateTimeOffset? Hasta, string Estado, string? Motivo, Guid? CreadoPor, DateTimeOffset CreadoEn, string ConceptoCodigo, string ConceptoNombre);
 
     private static FilaDePrecio Fila(DbDataReader l) => new(
         l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetDecimal(3), l.GetBoolean(4), ComandosSql.Fecha(l, 5), ComandosSql.FechaONula(l, 6), l.GetString(7),
-        Lectura.TextoONulo(l, 8), Lectura.GuidONulo(l, 9), ComandosSql.Fecha(l, 10));
+        Lectura.TextoONulo(l, 8), Lectura.GuidONulo(l, 9), ComandosSql.Fecha(l, 10), l.GetString(11), l.GetString(12));
 
     private async Task<IReadOnlyList<PrecioDto>> ADtoAsync(IReadOnlyList<FilaDePrecio> filas, CancellationToken ct)
     {
         var nombres = await usuarios.ObtenerAsync(filas.Where(f => f.CreadoPor is not null).Select(f => f.CreadoPor!.Value), ct);
         return [.. filas.Select(f => new PrecioDto(
             f.Id, f.ConceptoId, f.ListaId, f.Importe, f.IncluyeImpuesto, f.Desde, f.Hasta, f.Estado, f.Motivo,
-            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn, f.Estado == "cancelado"))];
+            f.CreadoPor is { } u && nombres.TryGetValue(u, out var n) ? new PersonaDto(n.Id, n.Nombre) : new PersonaDto(Guid.Empty, "Sistema"), f.CreadoEn, f.Estado == "cancelado", new ConceptoDePrecioDto(f.ConceptoCodigo, f.ConceptoNombre)))];
     }
 
     // ---------- consulta ----------
@@ -268,7 +276,7 @@ public sealed class AdministrarPrecios(
         }
 
         var filtro =
-            " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.empresa_id = @e AND (@c IS NULL OR p.concepto_id = @c) AND (@l IS NULL OR p.lista_precio_id = @l)"
+            Origen + " WHERE p.empresa_id = @e AND (@c IS NULL OR p.concepto_id = @c) AND (@l IS NULL OR p.lista_precio_id = @l)"
             + " AND (@d IS NULL OR p.vigente_desde >= @d) AND (@h IS NULL OR p.vigente_desde <= @h)"
             + (vigenteEn is null ? string.Empty : " AND p.estado = 'activo' AND p.vigente_desde <= @f AND (p.vigente_hasta IS NULL OR @f < p.vigente_hasta)");
         var p = new (string, object?)[] { ("@e", sesion.EmpresaId), ("@c", conceptoId), ("@l", listaId), ("@d", desde), ("@h", hasta), ("@f", vigenteEn) };
@@ -395,7 +403,7 @@ public sealed class AdministrarPrecios(
                 }
 
                 await EscribirRastroAsync(sesion, id, datos.ConceptoId.Value, datos.ListaPrecioId.Value, abierto?.Importe, importe, desde, motivo, autorizacionUsada, ct);
-                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
+                var creado = (await ADtoAsync(await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id)), ct))[0];
                 return Resultado.Correcto(new ResultadoDePrecio(creado, abierto is null ? null : new PrecioAnteriorDto(abierto.Id, abierto.Importe, desde), advertencias));
             },
             cancelacion);
@@ -420,7 +428,7 @@ public sealed class AdministrarPrecios(
             async ct =>
             {
                 var fila = await sql.PrimeroAsync(
-                    "SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
+                    "SELECT " + Columnas + Origen + " WHERE p.id = @i AND p.empresa_id = @e FOR UPDATE", Fila, ct, ("@i", id), ("@e", sesion.EmpresaId));
                 if (fila is null)
                 {
                     return Resultado.Fallo<PrecioDto>(ErroresCatalogo.NoExiste("Precio"));
@@ -447,7 +455,7 @@ public sealed class AdministrarPrecios(
                 await registro.EventoAsync(
                     sesion, EventosDeCatalogo.PrecioCambiado,
                     new { precioId = id, conceptoId = fila.ConceptoId, listaPrecioId = fila.ListaId, importe = fila.Importe, vigenteDesde = fila.Desde, cancelado = true }, ct);
-                var cancelado = await sql.ListarAsync("SELECT " + Columnas + " FROM cat_precio p JOIN cat_lista_precio l ON l.id = p.lista_precio_id WHERE p.id = @i", Fila, ct, ("@i", id));
+                var cancelado = await sql.ListarAsync("SELECT " + Columnas + Origen + " WHERE p.id = @i", Fila, ct, ("@i", id));
                 return Resultado.Correcto((await ADtoAsync(cancelado, ct))[0]);
             },
             cancelacion);
