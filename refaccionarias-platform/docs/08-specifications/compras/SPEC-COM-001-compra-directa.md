@@ -216,3 +216,15 @@ Integración: recepción total; parcial con pendiente; de más con y sin autoriz
 **Dudas para la aprobación:** al final de SPEC-VEN-003. Las técnicas están resueltas en DEC-132 y SC-016.
 
 **Aprobada (DEC-133, Ortega, 2026-12-02),** con las recomendaciones de negocio. Los datos del cliente siguen pendientes y van como parámetros.
+
+## Precisiones del contrato de compras y crédito (DEC-145, 2026-12-02)
+
+Salen de construir las pantallas (IT-038). **Prevalecen** sobre los contratos detallados de COM-001 y FIN-001.
+
+1. **Recibir de más:** una autorización por recepción, como `autorizacionId` en la raíz, ligada a la huella de las líneas excedidas (igual que DEC-137).
+2. **Motivo** de una corrección de recepción: catálogo `motivos`, tipo `correccionRecepcion`.
+3. **Recepción inmediata:** cada línea recibida usa el `lineaId` de la compra nueva como `compraLineaId`.
+4. **Identificador repetido:** 409 `com.recepcion.ya_registrada`, `com.compra.ya_registrada` o `com.devolucion.ya_registrada`, con el `id` al nivel del error.
+5. **Abono:** el objeto trae `version`, y su reversa la exige. El servidor decide cuánto se aplica, el cambio y el excedente; la caja muestra lo que responde.
+6. **Comprobante de abono:** lo da caja, `GET /pos/comprobantes/{abonoId}`, con `tipo: "abono"`.
+7. **Antigüedad de saldos** por rangos: fuera de E1. Se muestran días vencidos y saldo vencido.
