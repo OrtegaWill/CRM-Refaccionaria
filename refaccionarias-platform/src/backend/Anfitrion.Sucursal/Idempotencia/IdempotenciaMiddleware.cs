@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using System.Text.RegularExpressions;
 using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Canal;
@@ -39,7 +40,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 
     private sealed record Guardada(byte[] Resumen, int? Estado, string? TipoDeContenido, byte[]? Cuerpo);
 
-    public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores, ReintentoDeOperacion reintento)
+    public async Task InvokeAsync(HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, IContextoOperacion sesionActual, IReloj reloj, IGeneradorIdentificador identificadores)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         var peticion = contexto.Request;
@@ -84,7 +85,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                 return;
             }
 
-            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, reintento, ruta, clave, resumen);
+            var terminada = await EjecutarAsync(contexto, operacion, sql, sesion, reloj, identificadores, ruta, clave, resumen);
             if (terminada)
             {
                 return;
@@ -99,7 +100,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 
     /// <returns>Falso si la clave la ganó otra petición y hay que leer su respuesta.</returns>
     private async Task<bool> EjecutarAsync(
-        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, ReintentoDeOperacion reintento, string ruta, string clave, byte[] resumen)
+        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string ruta, string clave, byte[] resumen)
     {
         var cancelacion = contexto.RequestAborted;
         var original = contexto.Response.Body;
@@ -112,7 +113,8 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         int? estado = null;
         try
         {
-            var resultado = await reintento.EjecutarAsync(
+            var resultado = await ReintentoDeOperacion.EjecutarAsync(
+                operacion,
                 contexto.Request.Method + " " + ((contexto.GetEndpoint() as RouteEndpoint)?.RoutePattern.RawText ?? "ruta"),
                 (numero, cancelacionDelIntento) =>
                 {
@@ -176,8 +178,9 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
                 return false;
             }
 
-            // Una respuesta que no es 2xx revirtió la operación; salvo el 428 y los 5xx, queda guardada bajo la clave.
-            if (!resultado.EsCorrecto && estado is { } e && e != StatusCodes.Status428PreconditionRequired && e < 500)
+            // Una respuesta que no es 2xx revirtió la operación; salvo el 428, los 5xx y el 409 «reintentable», queda guardada bajo la clave. Un «reintentable»
+            // dice que la base estaba ocupada y pide volver a enviar con la misma clave: guardarlo haría que el reenvío recibiera el mismo rechazo para siempre.
+            if (!resultado.EsCorrecto && estado is { } e && e != StatusCodes.Status428PreconditionRequired && e < 500 && !EsReintentable(e, capturada))
             {
                 var tipo = contexto.Response.ContentType;
                 var cuerpo = capturada.ToArray();
@@ -230,6 +233,28 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         }
 
         return true;
+    }
+
+    /// <summary>Un 409 cuyo código termina en <c>.reintentable</c> (<c>core.operacion.reintentable</c>, <c>inv.operacion.reintentable</c>).</summary>
+    private static bool EsReintentable(int estado, MemoryStream cuerpo)
+    {
+        if (estado != StatusCodes.Status409Conflict || cuerpo.Length == 0)
+        {
+            return false;
+        }
+
+        try
+        {
+            using var json = JsonDocument.Parse(cuerpo.GetBuffer().AsMemory(0, (int)cuerpo.Length));
+            return json.RootElement.ValueKind == JsonValueKind.Object
+                && json.RootElement.TryGetProperty("codigo", out var codigo)
+                && codigo.ValueKind == JsonValueKind.String
+                && codigo.GetString()!.EndsWith(".reintentable", StringComparison.Ordinal);
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
     }
 
     private static async Task<Guardada?> BuscarAsync(ComandosSql sql, Guid usuarioId, string ruta, string clave, DateTimeOffset ahora, CancellationToken cancelacion)

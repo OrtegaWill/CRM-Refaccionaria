@@ -324,6 +324,34 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(2, ModuloDeMostradorDePrueba.Intentos[documento]);
     }
 
+    [Fact(Timeout = 120_000)]
+    public async Task CP_IT036_3_un_409_reintentable_nunca_queda_guardado_bajo_la_clave_y_un_409_de_negocio_si()
+    {
+        const string Ruta = "/api/v1/pruebab/conflicto";
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAsync();
+        var ocupada = Guid.NewGuid();
+        var negocio = Guid.NewGuid();
+
+        // «Reintentable»: el reenvío con la misma clave vuelve a ejecutar la operación; nada quedó guardado.
+        var primera = await VentaAsync(e, admin, Ruta, new { documentoId = ocupada, reintentable = true }, "k-ocupada");
+        var segunda = await VentaAsync(e, admin, Ruta, new { documentoId = ocupada, reintentable = true }, "k-ocupada");
+        Assert.Equal(HttpStatusCode.Conflict, primera.Estado);
+        Assert.Equal("pruebab.operacion.reintentable", segunda.Codigo);
+        Assert.False(segunda.Original.Headers.Contains("Idempotency-Replayed"));
+        Assert.Equal(2, ModuloDeMostradorDePrueba.Intentos[ocupada]);
+        Assert.Equal(0, await e.ContarAsync("core_idempotencia", "clave = 'k-ocupada'"));
+
+        // Un conflicto de negocio sí se guarda: el reenvío recibe la misma respuesta sin ejecutar.
+        _ = await VentaAsync(e, admin, Ruta, new { documentoId = negocio, reintentable = false }, "k-negocio");
+        var repetida = await VentaAsync(e, admin, Ruta, new { documentoId = negocio, reintentable = false }, "k-negocio");
+        Assert.Equal(HttpStatusCode.Conflict, repetida.Estado);
+        Assert.Equal("pruebab.documento.en_conflicto", repetida.Codigo);
+        Assert.True(repetida.Original.Headers.Contains("Idempotency-Replayed"));
+        Assert.Equal(1, ModuloDeMostradorDePrueba.Intentos[negocio]);
+        Assert.Equal(1, await e.ContarAsync("core_idempotencia", "clave = 'k-negocio' AND estado_http = 409"));
+    }
+
     private sealed class PublicaAlConfirmar(IEventos eventos, EventoNuevo evento) : IParticipanteDeOperacion
     {
         public bool Terminada { get; private set; }

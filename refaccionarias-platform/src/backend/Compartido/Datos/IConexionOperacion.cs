@@ -32,6 +32,13 @@ public interface IConexionOperacion : IAsyncDisposable
     void Inscribir(IParticipanteDeOperacion participante);
 
     /// <summary>
+    /// Deja la operación como estaba antes del intento que la base revirtió, para repetirla desde cero (<see cref="ReintentoDeOperacion"/>): limpia lo que los
+    /// contextos de datos del alcance guardaron en memoria y devuelve la autorización anotada para la bitácora a la que había al empezar ese intento. Solo fuera
+    /// de una transacción.
+    /// </summary>
+    void PrepararReintento();
+
+    /// <summary>
     /// Ejecuta <paramref name="trabajo"/> dentro de la transacción de la operación: la confirma si el resultado es correcto
     /// y la revierte si es un fallo o si el trabajo lanza una excepción (que se vuelve a lanzar). Si ya hay una transacción
     /// en curso, el trabajo se une a ella y quien la abrió decide: ningún módulo abre una transacción dentro de otra.

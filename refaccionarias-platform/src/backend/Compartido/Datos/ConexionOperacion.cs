@@ -16,16 +16,21 @@ public sealed class ConexionOperacion : IConexionOperacion
 
     private readonly MySqlConnection _conexion;
     private readonly List<IParticipanteDeOperacion> _participantes = [];
+    private readonly Action? _limpiarEstado;
     private DbTransaction? _transaccion;
     private bool _confirmando;
+    private Guid? _autorizacionAlEmpezar;
 
     /// <summary>
     /// La cadena debe venir ya normalizada por <c>CadenaConexionPlataforma.Normalizar</c>. Se le agregan las dos opciones
     /// que el proveedor del ORM exige a toda conexión que se le entrega (<c>AllowUserVariables=True</c> y
     /// <c>UseAffectedRows=False</c>): si faltan, el proveedor intenta cambiarlas y falla porque la conexión ya está abierta.
     /// </summary>
-    public ConexionOperacion(string cadenaNormalizada)
+    /// <param name="cadenaNormalizada">La cadena de conexión, ya normalizada.</param>
+    /// <param name="limpiarEstado">Limpia lo que el alcance de la operación guarda en memoria (los contextos de datos); se usa antes de repetir una operación revertida.</param>
+    public ConexionOperacion(string cadenaNormalizada, Action? limpiarEstado = null)
     {
+        _limpiarEstado = limpiarEstado;
         var constructor = new MySqlConnectionStringBuilder(cadenaNormalizada)
         {
             AllowUserVariables = true,
@@ -69,6 +74,17 @@ public sealed class ConexionOperacion : IConexionOperacion
     public static IConexionOperacion? De(DbConnection? conexion) =>
         conexion is not null && PorConexion.TryGetValue(conexion, out var operacion) ? operacion : null;
 
+    public void PrepararReintento()
+    {
+        if (_transaccion is not null)
+        {
+            throw new InvalidOperationException("Una operación solo se repite completa: no se prepara un reintento con la transacción en curso (SPEC-SYN-002 §13.1).");
+        }
+
+        Auditoria.AutorizacionId = _autorizacionAlEmpezar;
+        _limpiarEstado?.Invoke();
+    }
+
     public async Task<TResultado> EjecutarAsync<TResultado>(Func<CancellationToken, Task<TResultado>> trabajo, CancellationToken cancelacion)
         where TResultado : Resultado
     {
@@ -86,6 +102,7 @@ public sealed class ConexionOperacion : IConexionOperacion
         var transaccion = await _conexion.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancelacion);
         _transaccion = transaccion;
         OperacionId = Guid.CreateVersion7();
+        _autorizacionAlEmpezar = Auditoria.AutorizacionId;
         var confirmada = false;
         try
         {

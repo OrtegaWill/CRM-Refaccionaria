@@ -119,7 +119,8 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
         var intentos = 0;
         var operaciones = new List<Guid?>();
 
-        var resultado = await s.GetRequiredService<ReintentoDeOperacion>().EjecutarAsync(
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(
+            operacion,
             "prueba",
             async (numero, ct) =>
             {
@@ -170,7 +171,8 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
             {
                 var s = alcance.ServiceProvider;
                 var intentos = 0;
-                var error = await Assert.ThrowsAnyAsync<Exception>(() => s.GetRequiredService<ReintentoDeOperacion>().EjecutarAsync(
+                var error = await Assert.ThrowsAnyAsync<Exception>(() => ReintentoDeOperacion.EjecutarAsync(
+                    s.GetRequiredService<IConexionOperacion>(),
                     "prueba",
                     (_, ct) =>
                     {
@@ -188,7 +190,8 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
             {
                 var s = alcance.ServiceProvider;
                 var intentos = 0;
-                _ = await Assert.ThrowsAnyAsync<Exception>(() => s.GetRequiredService<ReintentoDeOperacion>().EjecutarAsync(
+                _ = await Assert.ThrowsAnyAsync<Exception>(() => ReintentoDeOperacion.EjecutarAsync(
+                    s.GetRequiredService<IConexionOperacion>(),
                     "prueba",
                     (_, ct) =>
                     {
@@ -205,16 +208,17 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
             {
                 var s = alcance.ServiceProvider;
                 var operacion = s.GetRequiredService<IConexionOperacion>();
-                var reintento = s.GetRequiredService<ReintentoDeOperacion>();
                 var externos = 0;
                 var internos = 0;
-                _ = await Assert.ThrowsAnyAsync<Exception>(() => reintento.EjecutarAsync(
+                _ = await Assert.ThrowsAnyAsync<Exception>(() => ReintentoDeOperacion.EjecutarAsync(
+                    operacion,
                     "externa",
                     (_, ct) =>
                     {
                         externos++;
                         return operacion.EjecutarAsync(
-                            c => reintento.EjecutarAsync(
+                            c => ReintentoDeOperacion.EjecutarAsync(
+                                operacion,
                                 "interna",
                                 (_, c2) =>
                                 {

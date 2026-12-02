@@ -5,14 +5,14 @@ using Plataforma.Core.Contratos;
 namespace Plataforma.Inventarios.Aplicacion;
 
 /// <summary>
-/// Reintento de la operación completa ante un bloqueo mutuo o una espera agotada de MySQL (1213 y 1205). Solo donde INV es dueño de la transacción: cada intento corre entero en una
-/// transacción nueva (la anterior ya se revirtió, así que nada se repite), con un tope de intentos y una espera corta creciente. Si se agota, el resultado es
-/// <c>inv.operacion.reintentable</c> (409): quien llama puede volver a enviarla. Dentro de la transacción de otro módulo (VEN, COM o TAL) no se reintenta nada: el error sube tal cual
-/// para que lo reintente su dueño, que es el único que puede repetir todo el documento.
+/// Reintento de la operación completa ante un bloqueo mutuo o una espera agotada de MySQL (1213 y 1205) donde INV es dueño de la transacción. El mecanismo es el común de la
+/// plataforma (<see cref="ReintentoDeOperacion"/>, SPEC-SYN-002 §13.1): cada intento corre entero en una transacción nueva, con estado limpio y con tope. Aquí solo se traduce
+/// el agotamiento a <c>inv.operacion.reintentable</c> (409): quien llama puede volver a enviarla. Dentro de la transacción de otro (el filtro de idempotencia, VEN, COM o TAL)
+/// no se reintenta nada: el error sube tal cual para que lo reintente su dueño, que es el único que puede repetirlo todo.
 /// </summary>
 public static class Reintento
 {
-    public const int Intentos = 3;
+    public const int Intentos = ReintentoDeOperacion.Intentos;
 
     public const string CodigoReintentable = "inv.operacion.reintentable";
 
@@ -26,21 +26,13 @@ public static class Reintento
             return await operacion.EjecutarAsync(trabajo, cancelacion);
         }
 
-        for (var intento = 1; ; intento++)
+        try
         {
-            try
-            {
-                return await operacion.EjecutarAsync(trabajo, cancelacion);
-            }
-            catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
-            {
-                if (intento >= Intentos)
-                {
-                    return Agotado<TResultado>();
-                }
-
-                await Task.Delay(TimeSpan.FromMilliseconds((50 * intento) + Random.Shared.Next(0, 50)), cancelacion);
-            }
+            return await ReintentoDeOperacion.EjecutarAsync(operacion, "inv", (_, ct) => operacion.EjecutarAsync(trabajo, ct), null, cancelacion);
+        }
+        catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
+        {
+            return Agotado<TResultado>();
         }
     }
 

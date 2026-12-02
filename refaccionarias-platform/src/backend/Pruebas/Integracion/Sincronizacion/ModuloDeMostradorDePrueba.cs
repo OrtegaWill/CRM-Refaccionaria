@@ -16,6 +16,8 @@ internal sealed record PeticionDeVentaDePrueba(Guid? ConceptoId, Guid? AlmacenId
 
 internal sealed record PeticionDeOperacionCompleta(Guid DocumentoId, Guid PrimerConceptoId, Guid SegundoConceptoId, Guid AlmacenId, Guid? AutorizacionId);
 
+internal sealed record PeticionDeConflicto(Guid DocumentoId, bool Reintentable);
+
 internal sealed record PeticionDeMuchosEventos(int Cuantos, bool OtraSucursal = false);
 
 /// <summary>
@@ -53,6 +55,17 @@ internal sealed class ModuloDeMostradorDePrueba : IModulo
 
         grupo.MapPost("/operacion-completa", OperacionCompletaAsync).ConSesion().Idempotente();
         grupo.MapPost("/muchos-eventos", MuchosEventosAsync).ConSesion().Idempotente();
+
+        // Un rechazo 409 que la propia operación decide: con «reintentable» pide volver a enviar; con otro código es un conflicto de negocio.
+        grupo.MapPost(
+            "/conflicto",
+            async (PeticionDeConflicto peticion, IConexionOperacion operacion, CancellationToken ct) =>
+            {
+                _ = Intentos.AddOrUpdate(peticion.DocumentoId, 1, (_, n) => n + 1);
+                var codigo = peticion.Reintentable ? "pruebab.operacion.reintentable" : "pruebab.documento.en_conflicto";
+                _ = await operacion.EjecutarAsync(_ => Task.FromResult(Resultado.Fallo(new ErrorRegla(codigo, "Rechazo pedido por la prueba."))), ct);
+                return Results.Json(new { codigo }, statusCode: StatusCodes.Status409Conflict);
+            }).ConSesion().Idempotente();
     }
 
     /// <summary>

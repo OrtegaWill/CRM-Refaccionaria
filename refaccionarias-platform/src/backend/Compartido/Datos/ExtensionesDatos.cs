@@ -13,13 +13,13 @@ public static class ExtensionesDatos
     /// </summary>
     public static IServiceCollection AgregarConexionDeOperacion(this IServiceCollection servicios)
     {
+        var contextos = new ContextosDeDatos(servicios);
         servicios.AddScoped<IConexionOperacion>(proveedor =>
-            new ConexionOperacion(CadenaConexionPlataforma.Normalizar(
-                proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion])));
+            new ConexionOperacion(
+                CadenaConexionPlataforma.Normalizar(proveedor.GetRequiredService<IConfiguration>()[ClavesConfiguracion.CadenaConexion]),
+                () => contextos.Limpiar(proveedor)));
         servicios.AddSingleton<FabricaDeOperaciones>();
         servicios.AddScoped<ComandosSql>();
-        servicios.AddSingleton(new ContextosDeDatos(servicios));
-        servicios.AddScoped<ReintentoDeOperacion>();
         return servicios;
     }
 
