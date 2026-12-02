@@ -20,4 +20,12 @@ internal static class MigracionesDelProducto
                 .Select(g => modulo + ":" + Path.GetFileName(g)[..4])
                 .Order(StringComparer.Ordinal),
         ];
+
+    /// <summary>Los módulos que instala el producto, como los declara el anfitrión de la sucursal.</summary>
+    public static IReadOnlyList<Plataforma.Compartido.Modulos.ModuloDeclaracion> DeclaracionesDelProducto { get; } =
+        [.. Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.DelProducto.Select(m => m.Declaracion)];
+
+    /// <summary>Los <c>orden</c> que deja <c>core_migracion</c> cuando se aplicaron todas las migraciones de CORE: <c>"1"</c> a <c>"N"</c>.</summary>
+    public static string[] OrdenesDeCore() =>
+        [.. Enumerable.Range(1, Codigos("core").Length).Select(n => n.ToString(System.Globalization.CultureInfo.InvariantCulture))];
 }
