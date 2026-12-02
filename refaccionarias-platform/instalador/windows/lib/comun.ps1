@@ -170,3 +170,37 @@ function Obtener-Https([string]$Nombre, [int]$Puerto, [string]$Ruta, [string]$Ar
     $ca = Certificado-DePem $ArchivoAutoridad
     return [Plataforma.VerificadorHttps]::Obtener($Nombre, $Puerto, $Ruta, $ca)
 }
+
+# ---- Respaldos (SPEC-INS-001 §2.1): lo que comparten el respaldo previo a una actualización y el respaldo programado.
+# Volcado completo (con rutinas, disparadores y eventos) comprimido en Destino (.sql.gz). Credenciales por archivo CNF. Devuelve $true si salió bien.
+function Volcar-Base([string]$Cnf, [string]$Mysqldump, [string]$Base, [string]$Destino) {
+    $sql = [IO.Path]::ChangeExtension($Destino, $null).TrimEnd('.') + '.parcial.sql'
+    $r = Invoke-Nativo $Mysqldump @("--defaults-extra-file=$Cnf", '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$sql", $Base)
+    if ($r.Codigo -ne 0 -or -not (Test-Path -LiteralPath $sql) -or (Get-Item -LiteralPath $sql).Length -eq 0) {
+        if (Test-Path -LiteralPath $sql) { Remove-Item -LiteralPath $sql -Force }
+        return $false
+    }
+    $ent = [IO.File]::OpenRead($sql); $sal = [IO.File]::Create($Destino)
+    try {
+        $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress); $ent.CopyTo($z); $z.Close()
+    } finally { $ent.Dispose(); $sal.Dispose(); Remove-Item -LiteralPath $sql -Force }
+    return $true
+}
+# Recrea la base vacía y carga el volcado .sql.gz. Credenciales por archivo CNF; Temporal es una carpeta protegida para el SQL descomprimido.
+function Cargar-Base([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Gz, [string]$Temporal) {
+    $sql = Join-Path $Temporal ('carga-' + [Guid]::NewGuid().ToString('N') + '.sql')
+    $ent = [IO.File]::OpenRead($Gz); $sal = [IO.File]::Create($sql)
+    try { $z = New-Object IO.Compression.GZipStream($ent, [IO.Compression.CompressionMode]::Decompress); $z.CopyTo($sal); $z.Close() }
+    finally { $sal.Dispose(); $ent.Dispose() }
+    try {
+        $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-e', "DROP DATABASE IF EXISTS ``$Base``; CREATE DATABASE ``$Base`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;")
+        if ($r.Codigo -ne 0) { return $false }
+        $r = Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', $Base, '-e', ('source ' + $sql.Replace('\', '/')))
+        return ($r.Codigo -eq 0)
+    } finally { Remove-Item -LiteralPath $sql -Force -ErrorAction SilentlyContinue }
+}
+# $true si las dos rutas están en el mismo volumen (la misma letra de unidad); un recurso de red (\\servidor\recurso) es siempre otro volumen.
+function Mismo-Volumen([string]$A, [string]$B) {
+    if ($A.StartsWith('\\') -or $B.StartsWith('\\')) { return $false }
+    return ([IO.Path]::GetPathRoot($A).TrimEnd('\') -ieq [IO.Path]::GetPathRoot($B).TrimEnd('\'))
+}

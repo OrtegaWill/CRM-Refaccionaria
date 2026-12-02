@@ -38,11 +38,18 @@ param(
     [string]$MysqlBin = '',
     [string]$MysqlHostUsuario = '',
     [string]$PaqueteMysql = '',
-    [switch]$EmitirCodigo
+    [switch]$EmitirCodigo,
+    # Respaldo programado (SPEC-INS-001 §2.1): destino en OTRA unidad o recurso de red; sin él no se programa respaldo.
+    [string]$RespaldoDestino = '',
+    [string]$RespaldoHora = '02:00',
+    [int]$RespaldoDias = 14,
+    # Lo usa restaurar.ps1: carga este volcado en la base nueva y no crea la configuración inicial.
+    [string]$RestaurarBase = ''
 )
 $ErrorActionPreference = 'Stop'
 $Paquete = Split-Path -Parent $MyInvocation.MyCommand.Path
 . (Join-Path $Paquete 'lib\comun.ps1')
+. (Join-Path $Paquete 'lib\cifrado.ps1')
 
 # ---------------------------------------------------------------- validaciones (§5)
 $esAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -56,6 +63,14 @@ if ($NombreServicio -notmatch '^[A-Za-z][A-Za-z0-9]{1,24}$') { Fallar '-NombreSe
 if ($BaseDatos -notmatch '^[A-Za-z][A-Za-z0-9_]{0,40}$') { Fallar '-BaseDatos: letras, números y guion bajo.' }
 if ($Carpeta -notmatch '^[A-Za-z]:\\[A-Za-z0-9_.\\-]+$' -or $Carpeta -match '\.\.') { Fallar '-Carpeta debe ser una ruta absoluta sin espacios (por ejemplo C:\Plataforma).' }
 $Carpeta = $Carpeta.TrimEnd('\')
+if ($RespaldoHora -cnotmatch '^([01][0-9]|2[0-3]):[0-5][0-9]$') { Fallar '-RespaldoHora debe ser HH:MM (24 horas).' }
+if ($RespaldoDias -lt 1 -or $RespaldoDias -gt 3650) { Fallar '-RespaldoDias debe ser un número de 1 a 3650.' }
+if ($RestaurarBase -and -not (Test-Path -LiteralPath $RestaurarBase)) { Fallar "-RestaurarBase: no existe $RestaurarBase" }
+if ($RespaldoDestino) {
+    $RespaldoDestino = $RespaldoDestino.TrimEnd('\')
+    if ($RespaldoDestino -notmatch '^([A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)' -or $RespaldoDestino -match '\.\.') { Fallar '-RespaldoDestino debe ser una ruta absoluta (unidad o recurso de red).' }
+    if ($RespaldoDestino -match '[''"`$;&|<>]') { Fallar '-RespaldoDestino tiene caracteres que no se admiten.' }
+}
 $IdentificadorFiscal = ($IdentificadorFiscal -replace '\s', '').ToUpperInvariant()
 $preciosTxt = 'false'; if ($PreciosConImpuesto -eq 'si') { $preciosTxt = 'true' }
 if ($Mysql -eq 'instalar') { $MysqlAnfitrion = '127.0.0.1' }
@@ -95,17 +110,29 @@ elseif ($versionInstalada -eq $version) {
     $modo = 'igual'
 } else { $modo = 'actualizar' }
 
+# Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
+if ($RespaldoDestino) {
+    if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Fallar "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
+    $prueba = Join-Path $RespaldoDestino ('.escritura-' + [Guid]::NewGuid().ToString('N'))
+    try { [IO.File]::WriteAllText($prueba, 'x'); Remove-Item -LiteralPath $prueba -Force } catch { Fallar "-RespaldoDestino: no se puede escribir en $RespaldoDestino." }
+    if (Mismo-Volumen $RespaldoDestino $Carpeta) {
+        Fallar "-RespaldoDestino: $RespaldoDestino está en el mismo volumen que los datos ($Carpeta). Un respaldo ahí no protege contra la falla del disco: use otra unidad, un disco externo o un recurso de red (DEC-121)."
+    }
+}
+
 $servicioActual = Get-Service -Name $NombreServicio -ErrorAction SilentlyContinue
 if ((Puerto-Ocupado $Puerto) -and -not ($servicioActual -and $servicioActual.Status -eq 'Running')) {
     Fallar "El puerto $Puerto está ocupado por otro programa. Elija otro con -Puerto."
 }
 
-foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'))) {
+foreach ($d in @($Carpeta, $sec, $pki, $resp, (Join-Path $Carpeta 'registro'), (Join-Path $Carpeta 'datos'), (Join-Path $Carpeta 'archivos'))) {
     if (-not (Test-Path $d)) { New-Item -ItemType Directory -Path $d | Out-Null }
 }
 $script:ArchivoRegistro = Join-Path $Carpeta 'registro\instalacion.log'
 Info "Instalación $modo de la versión $version en $Carpeta (servicio $NombreServicio)"
 Proteger-Ruta $sec @() 'F'; Proteger-Ruta $resp @() 'F'
+# Los archivos adjuntos (core_archivo) viven fuera de "servidor", que cambia en cada actualización; el respaldo los incluye.
+$r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*${SID_LOCALSERVICE}:(OI)(CI)M", '/T', '/C', '/Q')
 
 # ---------------------------------------------------------------- secretos (DPAPI de la máquina; nunca en el paquete)
 $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
@@ -201,7 +228,10 @@ function Instalar-MysqlLocal {
     }
     if (-not $listo) { Fallar 'MySQL no arrancó (ver datos\mysql-error.log).' }
     if ($nuevo) {
-        $r = Invoke-Nativo $script:clienteMysql @('-h', '127.0.0.1', '-P', "$MysqlPuerto", '-uroot', '-e', "ALTER USER 'root'@'localhost' IDENTIFIED BY '$claveRoot'")
+        # La contraseña va en un archivo de credenciales, nunca como argumento (se vería en la lista de procesos).
+        $cnfRootVacio = Join-Path $tmpMysql 'root-inicial.cnf'
+        Escribir-Cnf $cnfRootVacio '127.0.0.1' $MysqlPuerto 'root' ''
+        $r = Invoke-Sql $cnfRootVacio "ALTER USER 'root'@'localhost' IDENTIFIED BY '$claveRoot';" ''
         if ($r.Codigo -ne 0) { Fallar "No se pudo proteger la cuenta administradora de MySQL: $($r.Salida)" }
     }
     Escribir-Cnf $cnfAdmin '127.0.0.1' $MysqlPuerto 'root' $claveRoot
@@ -319,6 +349,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Https__Certificado' = $pfxServidor
         'Plataforma__Https__Contrasena' = $pfxClave
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
+        'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
     }
     $lineas = [string[]]@($vars.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
     $actual = $null
@@ -418,24 +449,11 @@ function Anotar-Version {
     [IO.File]::WriteAllText((Join-Path $Carpeta 'VERSION'), "$version`n"); [IO.File]::WriteAllText((Join-Path $Carpeta 'HUELLA'), "$huella`n")
 }
 function Respaldar-Base {
-    $destino = Join-Path $resp ("{0}-v{1}.sql" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
-    $r = Invoke-Nativo $dumpMysql @("--defaults-extra-file=$cnfApp", '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$destino", $BaseDatos)
-    if ($r.Codigo -ne 0 -or -not (Test-Path $destino) -or (Get-Item $destino).Length -eq 0) { return $null }
-    $gz = "$destino.gz"
-    $ent = [IO.File]::OpenRead($destino); $sal = [IO.File]::Create($gz)
-    $z = New-Object IO.Compression.GZipStream($sal, [IO.Compression.CompressionMode]::Compress); $ent.CopyTo($z); $z.Close(); $sal.Close(); $ent.Close()
-    Remove-Item $destino -Force
-    return $gz
+    $destino = Join-Path $resp ("{0}-v{1}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
+    if (Volcar-Base $cnfApp $dumpMysql $BaseDatos $destino) { return $destino }
+    return $null
 }
-function Restaurar-Base([string]$Gz) {
-    $sql = Join-Path $tmpMysql 'restaurar.sql'
-    $ent = [IO.File]::OpenRead($Gz); $z = New-Object IO.Compression.GZipStream($ent, [IO.Compression.CompressionMode]::Decompress); $sal = [IO.File]::Create($sql)
-    $z.CopyTo($sal); $sal.Close(); $z.Close(); $ent.Close()
-    $r = Invoke-Sql $cnfApp "DROP DATABASE ``$BaseDatos``; CREATE DATABASE ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;" ''
-    if ($r.Codigo -ne 0) { return $false }
-    $r = Invoke-Nativo $clienteMysql @("--defaults-extra-file=$cnfApp", '--default-character-set=utf8mb4', $BaseDatos, '-e', ('source ' + $sql.Replace('\', '/')))
-    return ($r.Codigo -eq 0)
-}
+function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfApp $clienteMysql $BaseDatos $Gz $tmpMysql) }
 
 # Comando del servidor (migrar, primera-configuracion, codigo-primera-pc, desbloquear-usuario) con la configuración del servicio.
 function Escribir-Comando {
@@ -479,6 +497,52 @@ function Configurar-PrimeraVez {  # comando "primera-configuracion": organizaci�
     else { Fallar "No se pudo crear la configuración inicial (código $rc); vea el mensaje del servidor." }
 }
 
+# ---------------------------------------------------------------- respaldo programado (SPEC-INS-001 §2.1, DEC-121)
+# Parámetros de la instalación (sin secretos): con ellos restaurar.ps1 reinstala un equipo nuevo sin volver a pedirlos.
+function Guardar-Parametros {
+    $p = [ordered]@{
+        SUC_NOMBRE = $SucursalNombre; SUC_CODIGO = $SucursalCodigo; DIRECCION = $Direccion; ORG = $Organizacion; RAZON = $RazonSocial; FISCAL = $IdentificadorFiscal
+        MONEDA = $Moneda; ZONA = $ZonaHoraria; PRECIOS = $PreciosConImpuesto; PC_NOMBRE = $PrimeraPcNombre; PC_TIPO = $PrimeraPcTipo; ADMIN_USU = $AdminNombreAcceso
+        ADMIN_NOM = $AdminNombre; PUERTO = "$Puerto"; MYSQL_MODO = $Mysql; SERVICIO = $NombreServicio; BASE = $BaseDatos; MYSQL_PUERTO = "$MysqlPuerto"
+        MYSQL_ANF = $MysqlAnfitrion; RESP_DESTINO = $RespaldoDestino; RESP_HORA = $RespaldoHora; RESP_DIAS = "$RespaldoDias"
+    }
+    $conf = Join-Path $Carpeta 'configuracion'
+    if (-not (Test-Path $conf)) { New-Item -ItemType Directory $conf | Out-Null; Proteger-Ruta $conf @() 'F' }
+    [void](Escribir-SiCambia (Join-Path $conf 'parametros-instalacion.env') ((($p.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" }) -join "`n") + "`n"))
+}
+$script:respaldoCambio = $false; $script:claveRecuperacionNueva = ''
+function Configurar-Respaldo {
+    if (-not $RespaldoDestino) { Info 'Sin -RespaldoDestino: no se programa respaldo. Agréguelo corriendo el instalador de nuevo con ese parámetro.'; return }
+    $archivoClave = Join-Path $sec 'respaldo.clave.dpapi'
+    if (-not (Test-Path $archivoClave)) {
+        $clave = Clave-Nueva; Guardar-Protegido $archivoClave $clave
+        $script:claveRecuperacionNueva = $clave; $script:respaldoCambio = $true
+    }
+    $libDestino = Join-Path $Carpeta 'lib'
+    if (-not (Test-Path $libDestino)) { New-Item -ItemType Directory $libDestino | Out-Null }
+    # Lo que corre como SYSTEM solo lo pueden cambiar SYSTEM y los administradores.
+    Proteger-Ruta $libDestino @() 'F'
+    foreach ($par in @(@('respaldo.ps1', 'respaldo.ps1'), @('lib\comun.ps1', 'lib\comun.ps1'), @('lib\cifrado.ps1', 'lib\cifrado.ps1'))) {
+        $origen = Join-Path $Paquete $par[0]; $destino = Join-Path $Carpeta $par[1]
+        if (-not (Test-Path $destino) -or (Get-FileHash $origen -Algorithm SHA256).Hash -ne (Get-FileHash $destino -Algorithm SHA256).Hash) {
+            Copy-Item -LiteralPath $origen -Destination $destino -Force; $script:respaldoCambio = $true
+        }
+    }
+    Proteger-Ruta (Join-Path $Carpeta 'respaldo.ps1') @() 'F'
+    $conf = "Servicio=$NombreServicio`nBase=$BaseDatos`nDestino=$RespaldoDestino`nDias=$RespaldoDias`nMysqlAnfitrion=$MysqlAnfitrion`nMysqlPuerto=$MysqlPuerto`n"
+    if (Escribir-SiCambia (Join-Path $Carpeta 'configuracion\respaldo.conf') $conf) { $script:respaldoCambio = $true }
+    $nombreTarea = "$NombreServicio-respaldo"
+    if ($script:respaldoCambio -or -not (Get-ScheduledTask -TaskName $nombreTarea -ErrorAction SilentlyContinue)) {
+        $accion = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument ('-NoProfile -ExecutionPolicy Bypass -File "' + (Join-Path $Carpeta 'respaldo.ps1') + '"')
+        $disparador = New-ScheduledTaskTrigger -Daily -At $RespaldoHora
+        $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+        $ajustes = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit (New-TimeSpan -Hours 6)
+        [void](Register-ScheduledTask -TaskName $nombreTarea -Action $accion -Trigger $disparador -Principal $principal -Settings $ajustes -Description 'Respaldo cifrado diario de la plataforma' -Force)
+        $script:respaldoCambio = $true
+    }
+    Info "Respaldo diario a las $RespaldoHora en $RespaldoDestino, conservado $RespaldoDias días."
+}
+
 # ---------------------------------------------------------------- flujo
 # El servicio siempre queda en "solo verificar" (ADR-014 D5); las migraciones las aplica el comando "migrar" con el servicio detenido.
 $codigoPendiente = $false
@@ -491,11 +555,18 @@ switch ($modo) {
     'nueva' {
         Detener-Servicio
         Copiar-Version
+        if ($RestaurarBase) {
+            # Equipo nuevo desde un respaldo (restaurar.ps1): la base debe estar vacía; el volcado ya trae la configuración inicial.
+            $n = Invoke-Sql $cnfApp "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BaseDatos';" ''
+            if ($n.Salida.Trim() -ne '0') { Fallar "La base '$BaseDatos' ya tiene tablas: no se restaura encima de datos existentes." }
+            Info 'Cargando la base de datos del respaldo'
+            if (-not (Restaurar-Base $RestaurarBase)) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
+        }
         if (-not (Migrar-Base)) { Fallar 'Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible).' }
-        Configurar-PrimeraVez
+        if (-not $RestaurarBase) { Configurar-PrimeraVez }
         if (-not (Arrancar-Y-Verificar)) { Mostrar-RegistroDelServicio; Fallar 'El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible).' }
         Anotar-Version
-        $codigoPendiente = $true
+        if (-not $RestaurarBase) { $codigoPendiente = $true }
     }
     'igual' {
         Info "Misma versión ($version): no se cambian archivos ni datos."
@@ -526,6 +597,18 @@ switch ($modo) {
     }
 }
 
+# ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
+Guardar-Parametros
+Configurar-Respaldo
+$primerRespaldoFallo = $false
+if ($RespaldoDestino -and $script:respaldoCambio) {
+    Info 'Haciendo el primer respaldo para comprobar el destino y la clave.'
+    # En un proceso aparte y con Windows PowerShell 5.1, igual que lo correrá el Programador de tareas.
+    $r = Invoke-Nativo 'powershell.exe' @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $Carpeta 'respaldo.ps1'))
+    Write-Host $r.Salida
+    if ($r.Codigo -ne 0) { $primerRespaldoFallo = $true }
+}
+
 # ---------------------------------------------------------------- primera configuración (DEC-101)
 if ($codigoPendiente -or $EmitirCodigo) {
     Write-Host ''
@@ -539,6 +622,13 @@ Info "Instalación terminada. Versión $version, servicio $NombreServicio, https
 Write-Host "Autoridad local (copie a las PCs el archivo, nunca la llave): $caCrt"
 Write-Host "Huella SHA-256 de la autoridad (compárela en la PC antes de confiar): $huellaCa"
 Write-Host 'Siguiente paso en cada PC: confiar-pc.ps1 (ver LEEME.md).'
+if ($primerRespaldoFallo) { Write-Warning "El primer respaldo falló (ver arriba). Corrija el destino y pruebe con: powershell -File $Carpeta\respaldo.ps1" }
+if ($script:claveRecuperacionNueva) {
+    Write-Host ''
+    Write-Host '== CLAVE DE RECUPERACIÓN DE LOS RESPALDOS (se muestra una sola vez; no se guarda en el registro) =='
+    Write-Host ('   ' + (Clave-ParaMostrar $script:claveRecuperacionNueva))
+    Write-Host 'Guárdela FUERA de este servidor (papel en un lugar seguro, gestor de contraseñas). Sin ella un respaldo no se puede restaurar en otro equipo.'
+}
 } finally {
     if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
 }
