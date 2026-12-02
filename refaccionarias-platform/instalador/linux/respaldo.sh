@@ -104,6 +104,7 @@ NOMBRE="plataforma-$SERVICIO-$(date -u +%Y%m%d-%H%M%S).respaldo"
 PARCIAL="$DESTINO/$NOMBRE.parcial"
 cifrar_archivo "$TMP/contenido.tgz" "$PARCIAL" "$CLAVE" || fallar "No se pudo escribir el respaldo cifrado en el destino (¿falta espacio?)."
 rm -f "$TMP/contenido.tgz"
+chmod 600 "$PARCIAL"
 sync "$PARCIAL" 2> /dev/null || sync
 VER="$TMP/verificacion"; mkdir -p "$VER"; chmod 700 "$VER"
 if ! errores="$(abrir_respaldo "$PARCIAL" "$CLAVE" "$VER" 2>&1)"; then
