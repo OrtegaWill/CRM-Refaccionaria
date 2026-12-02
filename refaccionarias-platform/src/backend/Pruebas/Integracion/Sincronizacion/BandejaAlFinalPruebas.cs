@@ -5,12 +5,12 @@ using MySqlConnector;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
-using Plataforma.Pruebas.Integracion.Transversales;
-using Plataforma.Sincronizacion.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Transversales;
+using Plataforma.Sincronizacion.Aplicacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Sincronizacion;
