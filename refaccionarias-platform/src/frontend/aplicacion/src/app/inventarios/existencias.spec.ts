@@ -240,10 +240,26 @@ describe('Existencias y kardex (IT-030; SPEC-INV-001 §5.1, FR-005)', () => {
     const k1 = q1.request.headers.get('Idempotency-Key');
     q1.error(new ProgressEvent('error'));
     await asentar(m.f);
-    boton(panel(), 'Registrar movimiento')?.click();
+    // Sin respuesta: queda por confirmar, no se puede registrar otro y lo único que sale es lo mismo.
+    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
+    expect(boton(panel(), 'Registrar movimiento')?.disabled).toBe(true);
+    boton(panel(), 'Reintentar')?.click();
     await asentar(m.f);
     const q2 = m.ctl.expectOne(`${INV}/movimientos`);
     expect(q2.request.headers.get('Idempotency-Key')).toBe(k1);
+    expect(q2.request.body).toEqual(q1.request.body);
+    q2.error(new ProgressEvent('error')); // vuelve a perderse
+    await asentar(m.f);
+    expect(panel().querySelector('[data-por-confirmar]')).not.toBeNull();
+    boton(panel(), 'Reintentar')?.click();
+    await asentar(m.f);
+    const q3 = m.ctl.expectOne(`${INV}/movimientos`);
+    expect(q3.request.headers.get('Idempotency-Key')).toBe(k1);
+    q3.flush({ id: 'mv-1' }); // el servidor devuelve lo guardado
+    await asentar(m.f);
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
   });
 
   it('DEC-129 punto 9: una entrada de ajuste lleva su costo unitario; sin cat.costo.consultar no se ofrece', async () => {

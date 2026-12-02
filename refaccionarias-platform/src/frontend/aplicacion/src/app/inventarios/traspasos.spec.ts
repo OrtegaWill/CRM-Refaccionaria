@@ -489,6 +489,63 @@ describe('Traspasos (IT-030; SPEC-INV-002 §5.1, FR-INV-013, BR-INV-007)', () =>
     });
   });
 
+  it('respuesta perdida al recibir: queda por confirmar, no deja otra acción y el reintento es el mismo envío', async () => {
+    const m = await montar();
+    await abrirDetalle(m, enviado);
+    (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
+    await m.esperar();
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '2');
+    (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q1 = m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`);
+    const clave = q1.request.headers.get('Idempotency-Key');
+    q1.error(new ProgressEvent('error'));
+    await m.esperar();
+    expect(panel().querySelector('[data-por-confirmar]')?.textContent).toContain(
+      'No sabemos si se guardó',
+    );
+    expect(
+      (panel().querySelector('[data-confirmar-recepcion]') as HTMLButtonElement).disabled,
+    ).toBe(true);
+    // Cambiar lo capturado no cambia lo congelado.
+    escribir(panel().querySelectorAll('[data-recibida-linea]')[0], '3');
+    boton(panel(), 'Reintentar')?.click();
+    await m.esperar();
+    const q2 = m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`);
+    expect(q2.request.body).toEqual(q1.request.body);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(clave);
+    q2.error(new ProgressEvent('error'));
+    await m.esperar();
+    boton(panel(), 'Reintentar')?.click();
+    await m.esperar();
+    const q3 = m.ctl.expectOne(`${INV}/traspasos/tp-1/recibir`);
+    expect(q3.request.headers.get('Idempotency-Key')).toBe(clave);
+    q3.flush({ ...enviado, estado: 'recibidoParcial', version: 5 });
+    await m.esperar();
+    expect(panel().querySelector('[data-por-confirmar]')).toBeNull();
+  });
+
+  it('respuesta perdida al enviar: lo mismo, con la misma clave', async () => {
+    const aut = { ...TRASPASO, estado: 'autorizado', version: 3 };
+    const m = await montar();
+    await abrirDetalle(m, aut);
+    (panel().querySelector('[data-enviar]') as HTMLButtonElement).click();
+    await m.esperar();
+    (panel().querySelector('[data-confirmar-envio]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q1 = m.ctl.expectOne(`${INV}/traspasos/tp-1/enviar`);
+    q1.error(new ProgressEvent('error'));
+    await m.esperar();
+    expect(panel().querySelector('[data-por-confirmar]')).not.toBeNull();
+    boton(panel(), 'Reintentar')?.click();
+    await m.esperar();
+    const q2 = m.ctl.expectOne(`${INV}/traspasos/tp-1/enviar`);
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
+    expect(q2.request.body).toEqual(q1.request.body);
+  });
+
   it('revisión 4: un doble envío al recibir manda una sola petición', async () => {
     const m = await montar();
     await abrirDetalle(m, enviado);

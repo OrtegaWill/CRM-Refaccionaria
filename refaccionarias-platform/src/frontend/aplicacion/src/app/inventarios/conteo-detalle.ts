@@ -9,6 +9,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { CapturaDeConteo, Conteo, ErrorDeApi, LineaDeConteo } from '@nucleo/inventarios';
@@ -60,6 +61,8 @@ interface Pendiente {
   /** Lo que otra persona dejó en este producto cuando el modo es «reemplazar» y cambió; pide confirmar. */
   readonly conflicto: number | null;
 }
+
+type ResultadoDeCaptura = Awaited<ReturnType<InventariosServicio['capturarConteo']>>;
 
 /** El total que se enviaría de un pendiente con la última lectura. */
 const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.n) : p.n);
@@ -114,6 +117,22 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
         </dl>
         @if (errorAccion(); as e) {
           <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
+        }
+        @if (porConfirmar()) {
+          <ui-aviso tono="advertencia" data-por-confirmar>
+            No sabemos si se guardó la última captura. Reintenta: se vuelve a enviar exactamente lo
+            mismo. Mientras no se confirme no se puede guardar otra captura, cerrar, autorizar ni
+            cancelar el conteo.
+            <button
+              uiBoton
+              type="button"
+              data-reintentar
+              [disabled]="ocupado()"
+              (click)="reintentarEnvio()"
+            >
+              Reintentar
+            </button>
+          </ui-aviso>
         }
         @if (ajuste(); as a) {
           <ui-aviso tono="correcto" data-ajuste
@@ -244,7 +263,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
                   type="button"
                   variante="primario"
                   data-guardar
-                  [disabled]="ocupado() || hayConflicto()"
+                  [disabled]="ocupado() || hayConflicto() || porConfirmar()"
                   (click)="guardarCaptura()"
                 >
                   Guardar captura
@@ -349,7 +368,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               uiBoton
               type="button"
               data-cerrar
-              [disabled]="ocupado() || pendientes().length > 0"
+              [disabled]="ocupado() || pendientes().length > 0 || porConfirmar()"
               (click)="cerrar()"
             >
               Cerrar conteo
@@ -361,7 +380,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               type="button"
               variante="destructivo"
               data-cancelar
-              [disabled]="ocupado()"
+              [disabled]="ocupado() || porConfirmar()"
               (click)="cancelar()"
             >
               Cancelar conteo
@@ -373,7 +392,7 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
               type="button"
               variante="primario"
               data-autorizar
-              [disabled]="ocupado() || seleccionadas().size === 0"
+              [disabled]="ocupado() || porConfirmar() || seleccionadas().size === 0"
               (click)="autorizar()"
             >
               Autorizar diferencias
@@ -404,7 +423,15 @@ export class ConteoDetalle {
   private readonly notificaciones = inject(NotificacionServicio);
   protected readonly almacenes = inject(AlmacenesDeInv);
   private readonly id = inject(ActivatedRoute).snapshot.paramMap.get('id') ?? '';
-  private readonly intentoCaptura = new IntentoLogico();
+  /**
+   * La captura enviada de la que no se sabe si se guardó queda congelada con su cuerpo, versión y clave exactos hasta tener
+   * respuesta: lo único que sale es ese mismo envío. Lo capturado mientras tanto va aparte, en `pendientes`.
+   */
+  private readonly envio = new EnvioCongelado<
+    readonly Pendiente[],
+    ReturnType<InventariosServicio['capturarConteo']> extends Promise<infer R> ? R : never
+  >();
+  protected readonly porConfirmar = this.envio.porConfirmar;
   private readonly intentoCierre = new IntentoLogico();
   private readonly intentoAutorizar = new IntentoLogico();
   private readonly intentoCancelar = new IntentoLogico();
@@ -461,8 +488,9 @@ export class ConteoDetalle {
   constructor() {
     void this.almacenes.asegurar();
     capturaDeLaSesion(
-      () => this.pendientes().length > 0,
+      () => this.pendientes().length > 0 || this.porConfirmar(),
       () => {
+        this.envio.descartar();
         this.pendientes.set([]);
         this.codigo.set('');
         this.cantidadTexto.set('');
@@ -719,32 +747,78 @@ export class ConteoDetalle {
   protected async guardarCaptura(): Promise<void> {
     const c = this.conteo();
     if (!c || this.pendientes().length === 0 || this.ocupado() || this.hayConflicto()) return;
-    const lineas: CapturaDeConteo[] = this.pendientes().map((p) => ({
+    if (this.porConfirmar()) return;
+    const congeladas = this.pendientes();
+    const lineas: CapturaDeConteo[] = congeladas.map((p) => ({
       conceptoId: p.conceptoId,
       cantidad: totalDe(p),
     }));
+    const { id, version } = c;
+    // Lo que se envía sale de «por guardar»: lo que se capture desde aquí es un pendiente nuevo y aparte.
+    this.pendientes.set([]);
     this.errorAccion.set(null);
     this.ocupado.set(true);
-    const r = await this.intentoCaptura.ejecutar({ lineas, v: c.version }, (k) =>
-      this.api.capturarConteo(c.id, lineas, c.version, k),
+    const e = await this.envio.enviar(congeladas, (k) =>
+      this.api.capturarConteo(id, lineas, version, k),
     );
-    if (!r.ok) {
-      if (r.error.codigo === 'core.version_obsoleta') await this.releerTrasConflicto();
+    await this.alResolverEnvio(e);
+  }
+
+  /** Repite exactamente el envío congelado (misma clave, mismo cuerpo, misma versión). */
+  protected async reintentarEnvio(): Promise<void> {
+    if (this.ocupado() || !this.porConfirmar()) return;
+    this.errorAccion.set(null);
+    this.ocupado.set(true);
+    await this.alResolverEnvio(await this.envio.reintentar());
+  }
+
+  private async alResolverEnvio(
+    e: EnvioResuelto<readonly Pendiente[], ResultadoDeCaptura> | null,
+  ): Promise<void> {
+    if (!e) {
       this.ocupado.set(false);
-      this.errorAccion.set(
-        conMensajeDeConflicto(
-          r.error,
-          'Otra persona guardó cambios en este conteo mientras capturabas. Ya se volvió a leer: revisa los totales (lo que sumaste se recalculó) y guarda de nuevo.',
-        ),
-      );
       return;
     }
+    if (e.destino === 'por-confirmar') {
+      this.ocupado.set(false);
+      return;
+    }
+    if (e.destino === 'aplicado') {
+      this.ocupado.set(false);
+      this.aviso.set(null);
+      this.notificaciones.mostrar('Captura guardada');
+      // La lectura nueva recalcula lo capturado mientras tanto; lo congelado ya está en ella y se descarta.
+      await this.cargar();
+      this.enfocar(this.campoCodigo());
+      return;
+    }
+    // No se aplicó (409, 422…): lo congelado vuelve a ser pendiente, unido a lo capturado desde entonces.
+    this.restaurar(e.datos);
+    const error = (e.resultado as { ok: false; error: ErrorDeApi }).error;
+    if (error.codigo === 'core.version_obsoleta') await this.releerTrasConflicto();
     this.ocupado.set(false);
-    this.pendientes.set([]);
-    this.aviso.set(null);
-    this.notificaciones.mostrar('Captura guardada');
-    await this.cargar();
-    this.enfocar(this.campoCodigo());
+    this.errorAccion.set(
+      conMensajeDeConflicto(
+        error,
+        'Otra persona guardó cambios en este conteo mientras capturabas. Ya se volvió a leer: revisa los totales (lo que sumaste se recalculó) y guarda de nuevo.',
+      ),
+    );
+  }
+
+  /** Une lo que no se aplicó con lo capturado después: sumar con sumar suma; lo escrito manda sobre lo sumado. */
+  private restaurar(congeladas: readonly Pendiente[]): void {
+    this.pendientes.update((nuevas) => {
+      const unidas = congeladas.map((f) => {
+        const n = nuevas.find((x) => x.conceptoId === f.conceptoId);
+        if (!n) return f;
+        if (n.modo === 'reemplazar') return n;
+        return { ...f, n: sumar(f.n, n.n) };
+      });
+      return [
+        ...unidas,
+        ...nuevas.filter((n) => !congeladas.some((f) => f.conceptoId === n.conceptoId)),
+      ];
+    });
   }
 
   /** Lee de nuevo lo contado de cada producto pendiente (aunque no esté en esta página) y después la página actual. */

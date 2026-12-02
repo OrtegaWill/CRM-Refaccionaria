@@ -7,7 +7,8 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
-import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { EnvioCongelado, EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import { InventariosServicio } from '@nucleo/inventarios';
 import type { ErrorDeApi, EstadoDeTraspaso, LineaDeTraspaso, Traspaso } from '@nucleo/inventarios';
@@ -60,6 +61,7 @@ export const TONO_DE_TRASPASO: Readonly<
 };
 
 type Modo = 'ver' | 'enviar' | 'recibir';
+type ResultadoDeTraspaso = Awaited<ReturnType<InventariosServicio['autorizarTraspaso']>>;
 
 /**
  * Seguimiento de un traspaso (IT-030; SPEC-INV-002 §5.1, FR-INV-013; BR-INV-007; DEC-122, puntos 3 y 7; DEC-127, punto 2).
@@ -107,6 +109,21 @@ type Modo = 'ver' | 'enviar' | 'recibir';
           }
         </dl>
 
+        @if (porConfirmar()) {
+          <ui-aviso tono="advertencia" data-por-confirmar>
+            No sabemos si se guardó. Reintenta: se vuelve a enviar exactamente lo mismo. Mientras no
+            se confirme no se puede autorizar, enviar, recibir ni cerrar.
+            <button
+              uiBoton
+              type="button"
+              data-reintentar
+              [disabled]="ocupado()"
+              (click)="reintentar()"
+            >
+              Reintentar
+            </button>
+          </ui-aviso>
+        }
         @if (modo() === 'recibir') {
           <form
             class="formulario"
@@ -205,7 +222,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
             uiBoton
             type="button"
             variante="fantasma"
-            (click)="modo() === 'ver' ? ref.cerrar(huboCambio()) : cancelarModo()"
+            (click)="modo() === 'ver' ? ref.intentarCerrar(huboCambio()) : cancelarModo()"
           >
             {{ modo() === 'ver' ? 'Cerrar' : 'Cancelar' }}
           </button>
@@ -216,7 +233,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
                 type="button"
                 variante="destructivo"
                 data-rechazar
-                [disabled]="ocupado()"
+                [disabled]="ocupado() || porConfirmar()"
                 (click)="rechazar()"
               >
                 Rechazar
@@ -226,7 +243,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
                 type="button"
                 variante="primario"
                 data-autorizar
-                [disabled]="ocupado()"
+                [disabled]="ocupado() || porConfirmar()"
                 (click)="autorizar()"
               >
                 Autorizar
@@ -238,7 +255,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
                 type="button"
                 variante="primario"
                 data-enviar
-                [disabled]="ocupado()"
+                [disabled]="ocupado() || porConfirmar()"
                 (click)="prepararEnvio()"
               >
                 Enviar
@@ -250,14 +267,20 @@ type Modo = 'ver' | 'enviar' | 'recibir';
                 type="button"
                 variante="primario"
                 data-recibir
-                [disabled]="ocupado()"
+                [disabled]="ocupado() || porConfirmar()"
                 (click)="prepararRecepcion()"
               >
                 Recibir
               </button>
             }
             @if ((t.estado === 'recibido' || t.estado === 'recibidoParcial') && puedeCerrar()) {
-              <button uiBoton type="button" data-cerrar [disabled]="ocupado()" (click)="cerrar()">
+              <button
+                uiBoton
+                type="button"
+                data-cerrar
+                [disabled]="ocupado() || porConfirmar()"
+                (click)="cerrar()"
+              >
                 Cerrar traspaso
               </button>
             }
@@ -267,7 +290,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
               type="button"
               variante="primario"
               data-confirmar-envio
-              [disabled]="ocupado()"
+              [disabled]="ocupado() || porConfirmar()"
               (click)="enviar()"
             >
               Confirmar envío
@@ -278,7 +301,7 @@ type Modo = 'ver' | 'enviar' | 'recibir';
               type="button"
               variante="primario"
               data-confirmar-recepcion
-              [disabled]="ocupado()"
+              [disabled]="ocupado() || porConfirmar()"
               (click)="recibir()"
             >
               Confirmar recepción
@@ -302,7 +325,12 @@ export class TraspasoDetalle {
   protected readonly almacenes = inject(AlmacenesDeInv);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   private readonly datos = inject(DATOS_SUPERPOSICION) as { id: string };
-  private readonly intentos = new Map<string, IntentoLogico>();
+  /**
+   * Un envío (autorizar, rechazar, enviar, recibir o cerrar) sin respuesta queda congelado con su cuerpo, versión y clave
+   * exactos: repetirlo recalculado o con otra clave movería el inventario dos veces. Solo sale ese mismo envío.
+   */
+  private readonly congelado = new EnvioCongelado<string, ResultadoDeTraspaso>();
+  protected readonly porConfirmar = this.congelado.porConfirmar;
 
   protected readonly traspaso = signal<Traspaso | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
@@ -334,10 +362,11 @@ export class TraspasoDetalle {
 
   /** Hay un envío o una recepción a medias (algo escrito en las cantidades de esta vez). */
   private readonly hayCaptura = () =>
-    this.modo() !== 'ver' &&
-    [this.envio(), this.recibida(), this.danada()].some((m) =>
-      Object.values(m).some((v) => v.trim() !== ''),
-    );
+    this.porConfirmar() ||
+    (this.modo() !== 'ver' &&
+      [this.envio(), this.recibida(), this.danada()].some((m) =>
+        Object.values(m).some((v) => v.trim() !== ''),
+      ));
 
   constructor() {
     void this.almacenes.asegurar();
@@ -354,12 +383,6 @@ export class TraspasoDetalle {
       this.aviso.set(null);
       this.traspaso.set(null);
     });
-  }
-
-  private intento(nombre: string): IntentoLogico {
-    let i = this.intentos.get(nombre);
-    if (!i) this.intentos.set(nombre, (i = new IntentoLogico()));
-    return i;
   }
 
   private async cargar(): Promise<void> {
@@ -388,18 +411,35 @@ export class TraspasoDetalle {
   }
 
   private async aplicar(
-    nombre: string,
-    cuerpo: unknown,
-    llamada: (clave: string) => ReturnType<InventariosServicio['autorizarTraspaso']>,
+    _nombre: string,
+    _cuerpo: unknown,
+    llamada: (clave: string) => Promise<ResultadoDeTraspaso>,
     exito: string,
   ): Promise<void> {
+    if (this.porConfirmar()) return;
     this.error.set(null);
     this.errorModo.set(null);
     this.ocupado.set(true);
-    const r = await this.intento(nombre).ejecutar(cuerpo, llamada);
+    await this.alResolver(await this.congelado.enviar(exito, llamada));
+  }
+
+  /** Repite exactamente el envío del que no se sabe si se aplicó. */
+  protected async reintentar(): Promise<void> {
+    if (this.ocupado() || !this.porConfirmar()) return;
+    this.error.set(null);
+    this.ocupado.set(true);
+    await this.alResolver(await this.congelado.reintentar());
+  }
+
+  private async alResolver(e: EnvioResuelto<string, ResultadoDeTraspaso> | null): Promise<void> {
+    if (!e || e.destino === 'por-confirmar') {
+      this.ocupado.set(false);
+      return;
+    }
+    const r = e.resultado;
     if (!r.ok) {
-      // Otra persona cambió el traspaso: se vuelve a leer y lo capturado (cantidades de esta vez, que no dependen de
-      // totales viejos) se conserva para revisarlo contra lo nuevo; nada se reenvía solo.
+      // No se aplicó. Otra persona cambió el traspaso: se vuelve a leer y lo capturado (cantidades de esta vez, que no
+      // dependen de totales viejos) se conserva para revisarlo contra lo nuevo; nada se reenvía solo.
       if (r.error.codigo === 'core.version_obsoleta') await this.cargar();
       this.ocupado.set(false);
       this.error.set(
@@ -411,7 +451,7 @@ export class TraspasoDetalle {
       return;
     }
     this.ocupado.set(false);
-    this.notificaciones.mostrar(exito);
+    this.notificaciones.mostrar(e.datos);
     this.traspaso.set(r.valor);
     this.huboCambio.set(true);
     this.modo.set('ver');
