@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CORE (`core_licencia` y sus efectos); SYN la transporta; el portal la emite |
 | Entrega | V1. La verificación en la sucursal puede adelantarse: no necesita el central |
-| Estado | **Borrador**, 2026-12-02. Es solo diseño: no se programa (DEC-138) |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-140); **no se programa hasta V1** |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002, SPEC-SYN-001; SPEC-SYN-002 y 003 para la emisión desde el portal |
 | Decisiones | DEC-040, DEC-095, DEC-117, DEC-134 y DEC-138; ADR-016; DP-27 **abierta** |
 

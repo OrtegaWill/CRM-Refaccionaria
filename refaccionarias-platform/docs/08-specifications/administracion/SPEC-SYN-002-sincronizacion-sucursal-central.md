@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | SYN (cada módulo aplica y exporta sus propios datos por contrato) |
 | Entrega | V1. Lo de §13 se corrige **antes**, en E1 |
-| Estado | **Borrador**, 2026-12-02. Es solo diseño: no se programa (DEC-138) |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-140); **no se programa hasta V1** |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002, SPEC-SYN-001, SPEC-INS-001 |
 | La usan | SPEC-SYN-003 (portal central), SPEC-SYN-004 (licencias) |
 | Decisiones | ADR-002, ADR-004, ADR-009, ADR-011, ADR-012, ADR-014, ADR-016; DEC-037, DEC-040, DEC-093, DEC-096 y DEC-138 |

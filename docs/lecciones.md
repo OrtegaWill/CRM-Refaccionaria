@@ -34,6 +34,7 @@ Registro breve que mantiene el coordinador. Cada lección dice qué pasó, qué 
 | L28 | 2026-12-02 | Dos sesiones del servidor esperaron 30 minutos una a la otra por el candado de pruebas, con la corrección de IT-028 ya lista y sin subir | 30 minutos de una iteración que detiene a otras dos | Con la CI sin costo (DEC-126), en local solo corre la clase que se está escribiendo; lo demás se sube y lo prueba la CI. Si el candado está ocupado más de 5 minutos, se sube |
 | L29 | 2026-12-02 | El buscador simulado respondía al instante y las pruebas no vieron que el lector rápido perdía productos | Un ciclo de revisión | Toda prueba de captura rápida usa respuestas diferidas y fuera de orden |
 | L30 | 2026-12-02 | Una migración de inventario creaba disparadores: la CI del servidor pasó porque usa la cuenta administradora de MySQL, pero la instalación real habría fallado (1419). La CI del instalador no corre cuando cambian las migraciones | Ninguno en producción; se detectó en revisión | La CI del instalador corre también al cambiar `database/migrations/`, y una prueba aplica todas las migraciones con los privilegios reales del instalador |
+| L31 | 2026-12-02 | Cinco agentes a la vez agotaron el límite semanal de uso en plena corrección; quedó trabajo sin confirmar y sin reporte | Poco más de dos días de espera | Con el límite renovado se empieza con dos o tres agentes, se cierra lo abierto antes de lanzar lo nuevo, y el tercer programador entra solo si el consumo de la primera ola lo permite |
 
 ## Medición de la ola IT-015 a IT-020 (cerrada el 2026-12-01)
 

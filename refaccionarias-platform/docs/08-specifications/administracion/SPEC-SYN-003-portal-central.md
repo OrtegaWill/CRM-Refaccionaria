@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | SYN (enlace, estado y versiones) y CORE (organización, acceso y bitácora); las consultas son de cada módulo y las compone REP |
 | Entrega | V1 |
-| Estado | **Borrador**, 2026-12-02. Es solo diseño: no se programa (DEC-138) |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-140); **no se programa hasta V1** |
 | Depende de | SPEC-SYN-002, SPEC-CORE-001, SPEC-CORE-002, SPEC-CAT-001, SPEC-REP-001 |
 | Se relaciona con | SPEC-SYN-004 (licencias) |
 | Decisiones | ADR-002, ADR-009, ADR-016; DEC-037, DEC-040, DEC-053, DEC-085, DEC-086 y DEC-138 |
