@@ -1,0 +1,109 @@
+import { TestBed } from '@angular/core/testing';
+import { VentasServicio } from '@nucleo/ventas';
+import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { asentar, configurar } from '../../pruebas/aplicacion';
+import { VEN, calculoDePrueba, responderCalculos } from '../../pruebas/ven';
+import { CarritoDeVenta } from './carrito';
+
+function nuevo() {
+  const ctl = configurar([], { banderas: { venPos: true } });
+  return { ctl, c: new CarritoDeVenta(TestBed.inject(VentasServicio)) };
+}
+const A = { conceptoId: 'c-1', codigo: 'COD-001', nombre: 'Uno' };
+const tick = () => new Promise((r) => setTimeout(r, 5));
+
+describe('Ticket de venta (IT-033; SPEC-VEN-001 §6.1)', () => {
+  it('el documento y las líneas llevan identificadores UUID v7 que se conservan mientras sea la misma venta', async () => {
+    const { ctl, c } = nuevo();
+    const doc = c.documentoId();
+    c.agregar(A);
+    c.agregar({ conceptoId: 'c-2', codigo: 'COD-002', nombre: 'Dos' });
+    const ids = c.lineas().map((l) => l.lineaId);
+    expect(esUuidV7(doc) && ids.every(esUuidV7) && new Set(ids).size === 2).toBe(true);
+    c.cambiarCantidad(ids[0], 3);
+    expect(c.documentoId()).toBe(doc);
+    expect(c.lineas().map((l) => l.lineaId)).toEqual(ids);
+    ctl.match(`${VEN}/precios/calcular`);
+    c.limpiar();
+    expect(c.documentoId()).not.toBe(doc);
+  });
+
+  it('un mismo producto suma la cantidad con decimales exactos (0.1 + 0.2 = 0.3)', () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A, 0.1);
+    c.agregar(A, 0.2);
+    expect(c.lineas()).toHaveLength(1);
+    expect(c.lineas()[0].cantidad).toBe(0.3);
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('precio a mano y descuento a mano nunca van juntos (BR-VEN-004)', () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A);
+    const id = c.lineas()[0].lineaId;
+    c.fijarAjuste(id, { descuentoManual: 10 });
+    c.fijarAjuste(id, { precioManual: 90, descuentoManual: 10 });
+    expect(c.lineas()[0].precioManual).toBe(90);
+    expect(c.lineas()[0].descuentoManual).toBeUndefined();
+    c.fijarAjuste(id, {});
+    expect(c.lineas()[0].precioManual).toBeUndefined();
+    ctl.match(`${VEN}/precios/calcular`);
+  });
+
+  it('la petición de venta lleva el total del servidor y ningún precio, descuento ni importe calculado aquí', async () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A, 3);
+    expect(c.peticionDeVenta()).toBeNull();
+    const q = ctl.expectOne(`${VEN}/precios/calcular`);
+    expect(q.request.body.lineas[0]).toEqual({
+      lineaId: c.lineas()[0].lineaId,
+      conceptoId: 'c-1',
+      cantidad: 3,
+    });
+    q.flush(calculoDePrueba(q.request.body.lineas));
+    await tick();
+    const p = c.peticionDeVenta();
+    expect(p?.totalEsperado).toBe(348);
+    expect(JSON.stringify(p)).not.toMatch(/precioUnitario|importe|precioAplicado|"descuento"/);
+    expect(p?.aCredito).toBe(false);
+  });
+
+  it('cambiar el ticket invalida el total: no se puede cobrar con un cálculo viejo', async () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A);
+    responderCalculos(ctl);
+    await tick();
+    expect(c.total()).toBe(116);
+    c.agregar(A);
+    expect(c.total()).toBeNull();
+    expect(c.peticionDeVenta()).toBeNull();
+    responderCalculos(ctl);
+    await tick();
+    expect(c.total()).toBe(232);
+  });
+
+  it('un error del cálculo (sin precio) se dice y no hay total', async () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A);
+    ctl
+      .expectOne(`${VEN}/precios/calcular`)
+      .flush({ codigo: 'ven.precio.sin_precio' }, { status: 422, statusText: 'x' });
+    await tick();
+    expect(c.errorDeCalculo()?.mensaje).toContain('no tiene precio vigente');
+    expect(c.listoParaCobrar()).toBe(false);
+    void asentar;
+  });
+
+  it('congelado: nada se edita ni se pide', () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A);
+    ctl.match(`${VEN}/precios/calcular`);
+    c.congelado.set(true);
+    c.agregar(A);
+    c.quitar(c.lineas()[0].lineaId);
+    c.cambiarCantidad(c.lineas()[0].lineaId, 9);
+    expect(c.lineas()).toHaveLength(1);
+    expect(c.lineas()[0].cantidad).toBe(1);
+    ctl.expectNone(`${VEN}/precios/calcular`);
+  });
+});

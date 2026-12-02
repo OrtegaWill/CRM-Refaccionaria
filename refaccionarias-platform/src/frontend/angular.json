@@ -83,6 +83,7 @@
             "tsConfig": "aplicacion/tsconfig.spec.json",
             "buildTarget": "aplicacion:build:development",
             "runner": "vitest",
+            "setupFiles": ["aplicacion/src/pruebas/arranque.ts"],
             "include": ["**/*.spec.ts", "../../bibliotecas/**/*.spec.ts"]
           }
         },

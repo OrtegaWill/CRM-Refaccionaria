@@ -52,6 +52,13 @@ export interface Banderas {
    * necesitan `terCat`.
    */
   readonly aut: boolean;
+  /**
+   * La interfaz de SPEC-VEN-001 y SPEC-POS-001 (IT-033): venta de mostrador, cobro, ventas en espera, documentos, reglas de
+   * descuento, cajas, turnos, movimientos, arqueo, corte a ciegas, reapertura, pendientes de cobro y comprobante. Apagada
+   * hasta que el servidor de ventas y caja esté integrado: con ella apagada, `/venta`, `/ventas` y `/caja` siguen siendo la
+   * pantalla pendiente y nada cambia. El 428 de las excepciones también necesita `core002`.
+   */
+  readonly venPos: boolean;
 }
 
 export interface Entorno {
