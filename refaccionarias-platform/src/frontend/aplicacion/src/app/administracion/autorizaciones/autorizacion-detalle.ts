@@ -11,7 +11,7 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
-import { textoDeAccion } from '../compartido/acciones';
+import { textoDeSolicitud } from '../compartido/acciones';
 import {
   ETIQUETA_ESTADO_AUTORIZACION,
   TONO_ESTADO_AUTORIZACION,
@@ -48,14 +48,14 @@ import {
       <dl class="datos" data-datos>
         <div>
           <dt>Acción</dt>
-          <dd [attr.title]="a().accion">{{ accionEnPalabras() }}</dd>
+          <dd data-accion>{{ accionEnPalabras() }}</dd>
         </div>
-        <div>
-          <dt>Documento</dt>
-          <dd>
-            {{ a().documentoTipo }} <span class="codigo">{{ a().documentoId }}</span>
-          </dd>
-        </div>
+        @for (d of a().detalles ?? []; track $index) {
+          <div data-detalle>
+            <dt>{{ d.etiqueta }}</dt>
+            <dd>{{ d.valor }}</dd>
+          </div>
+        }
         <div>
           <dt>Valor solicitado</dt>
           <dd>{{ valor() }}</dd>
@@ -94,7 +94,7 @@ import {
 
       @if (pendiente()) {
         <form class="formulario" novalidate (submit)="$event.preventDefault()">
-          <ui-campo etiqueta="Motivo" [(valor)]="motivo" [error]="errorMotivo()" />
+          <ui-campo [etiqueta]="etiquetaMotivo()" [(valor)]="motivo" [error]="errorMotivo()" />
           <div class="acciones">
             <button uiBoton type="button" variante="fantasma" (click)="cerrar()">Cerrar</button>
             <button
@@ -142,7 +142,10 @@ export class AutorizacionDetalle {
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly ocupado = signal(false);
 
-  protected readonly accionEnPalabras = computed(() => textoDeAccion(this.a().accion));
+  protected readonly accionEnPalabras = computed(() => textoDeSolicitud(this.a()));
+  protected readonly etiquetaMotivo = computed(() =>
+    this.a().motivoRequerido ? 'Motivo (obligatorio)' : 'Motivo',
+  );
   protected readonly pendiente = computed(() => this.a().estado === 'pendiente');
   protected readonly etiquetaEstado = computed(() => ETIQUETA_ESTADO_AUTORIZACION[this.a().estado]);
   protected readonly tono = computed(() => TONO_ESTADO_AUTORIZACION[this.a().estado]);
@@ -166,6 +169,10 @@ export class AutorizacionDetalle {
     this.error.set(null);
     if (accion === 'rechazar' && !motivo) {
       this.errorMotivo.set('Escribe el motivo del rechazo.');
+      return;
+    }
+    if (accion === 'aprobar' && this.a().motivoRequerido && !motivo) {
+      this.errorMotivo.set('Escribe el motivo de la autorización.');
       return;
     }
     this.errorMotivo.set(null);

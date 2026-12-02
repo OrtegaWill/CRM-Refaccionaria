@@ -72,6 +72,92 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     expect(m.el.textContent).toContain('$1,250.00');
   });
 
+  const DESC = {
+    descripcion: 'Vender bajo el costo: Balata delantera Ficticia',
+    detalles: [
+      { etiqueta: 'Producto', valor: 'Balata delantera Ficticia' },
+      { etiqueta: 'Lista de precios', valor: 'Mostrador' },
+      { etiqueta: 'Precio pedido', valor: '$90.00' },
+    ],
+  };
+
+  it('H1: la bandeja y el detalle dicen qué se autoriza (descripción y detalles) y no muestran identificadores', async () => {
+    const m = await montar();
+    m.ctl
+      .expectOne(`${LISTA}?estado=pendiente&pagina=1&tamano=50`)
+      .flush(pagina([{ ...A1, ...DESC, motivoRequerido: false }]));
+    await asentar(m.f);
+    const tabla = m.el.textContent ?? '';
+    expect(tabla).toContain('Vender bajo el costo: Balata delantera Ficticia');
+    expect(tabla).toContain('Lista de precios: Mostrador');
+    expect(tabla).toContain('Precio pedido: $90.00');
+    expect(tabla).not.toContain('v-1');
+    expect(tabla).not.toContain('ven.descuento.autorizar');
+    boton(m.el, 'Abrir la solicitud de Beto')?.click();
+    await asentar(m.f);
+    const detalle = ficha().textContent ?? '';
+    expect(detalle).toContain('Vender bajo el costo: Balata delantera Ficticia');
+    expect(detalle).toContain('Lista de precios');
+    expect(detalle).toContain('Mostrador');
+    expect(detalle).not.toContain('v-1');
+    expect(detalle).not.toContain('ven.descuento.autorizar');
+  });
+
+  it('H1: sin descripción ni detalles del servidor, un texto genérico y nunca el identificador', async () => {
+    const { f, el } = await conLista();
+    expect(el.textContent).not.toContain('v-1');
+    boton(el, 'Abrir la solicitud de Beto')?.click();
+    await asentar(f);
+    expect(ficha().textContent).toContain('Otra acción que necesita autorización');
+    expect(ficha().textContent).not.toContain('v-1');
+  });
+
+  it('H1: con motivo obligatorio, aprobar sin motivo no envía nada y lo pide', async () => {
+    const m = await montar();
+    m.ctl
+      .expectOne(`${LISTA}?estado=pendiente&pagina=1&tamano=50`)
+      .flush(pagina([{ ...A1, ...DESC, motivoRequerido: true }]));
+    await asentar(m.f);
+    boton(m.el, 'Abrir la solicitud de Beto')?.click();
+    await asentar(m.f);
+    boton(ficha(), 'Aprobar')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${LISTA}/au-1/aprobar`);
+    expect(ficha().textContent).toContain('Escribe el motivo de la autorización.');
+    escribir(campoPorEtiqueta(ficha(), 'Motivo'), 'Cliente frecuente');
+    boton(ficha(), 'Aprobar')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${LISTA}/au-1/aprobar`);
+    expect(q.request.body).toEqual({ motivo: 'Cliente frecuente' });
+    q.flush({ ...A1, estado: 'aprobada' });
+  });
+
+  it('H1: sin motivo obligatorio, aprobar sin motivo sigue mandando {}', async () => {
+    const m = await montar();
+    m.ctl
+      .expectOne(`${LISTA}?estado=pendiente&pagina=1&tamano=50`)
+      .flush(pagina([{ ...A1, motivoRequerido: false }]));
+    await asentar(m.f);
+    boton(m.el, 'Abrir la solicitud de Beto')?.click();
+    await asentar(m.f);
+    boton(ficha(), 'Aprobar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${LISTA}/au-1/aprobar`).request.body).toEqual({});
+  });
+
+  it('H1: el 422 motivo_requerido del servidor se dice en palabras', async () => {
+    const { f, ctl, el } = await conLista();
+    boton(el, 'Abrir la solicitud de Beto')?.click();
+    await asentar(f);
+    boton(ficha(), 'Aprobar')?.click();
+    await asentar(f);
+    ctl
+      .expectOne(`${LISTA}/au-1/aprobar`)
+      .flush({ codigo: 'core.autorizacion.motivo_requerido' }, { status: 422, statusText: 'x' });
+    await asentar(f);
+    expect(ficha().querySelector('[data-error]')?.textContent).toContain('Escribe el motivo');
+  });
+
   it('el filtro de estado vuelve a pedir ?estado= y regresa a la página 1', async () => {
     const { f, ctl, el } = await conLista();
     componenteDe<{ cambiarEstado(e: string): void }>(el).cambiarEstado('aprobada');

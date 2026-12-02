@@ -51,7 +51,12 @@
 >
   @if (sinSecciones()) {
     <p class="sin-secciones" data-sin-secciones>
-      Todavía no hay secciones disponibles para tu usuario
+      @if (sinSeccionesPorLaPc()) {
+        Esta PC no incluye los módulos de tus permisos. Úsala desde otra PC de la sucursal o pide al
+        administrador que cambie el tipo de esta PC.
+      } @else {
+        Todavía no hay secciones disponibles para tu usuario
+      }
     </p>
   }
   <ul class="secciones">
@@ -62,9 +67,10 @@
           [routerLink]="s.ruta"
           routerLinkActive="activa"
           ariaCurrentWhenActive="page"
+          [attr.aria-label]="s.titulo"
         >
           <svg [lucideIcon]="s.icono" size="1.4em" aria-hidden="true"></svg>
-          <span class="rotulo">{{ s.titulo }}</span>
+          <span class="rotulo">{{ s.rotulo }}</span>
         </a>
       </li>
     }
@@ -74,6 +80,13 @@
   @if (avisoConexion(); as aviso) {
     <ui-aviso data-conexion-aviso [tono]="aviso.tono" [titulo]="aviso.titulo">
       {{ aviso.texto }}
+    </ui-aviso>
+  }
+  @if (actualizacion.hayVersionNueva()) {
+    <ui-aviso data-version-nueva tono="advertencia" titulo="Hay una versión nueva de la aplicación">
+      Esta pantalla no se pudo abrir porque la aplicación se actualizó. No se recarga sola: termina
+      lo que estás haciendo y luego recarga.
+      <button uiBoton type="button" data-recargar (click)="recargar()">Recargar</button>
     </ui-aviso>
   }
   <router-outlet />

@@ -87,6 +87,7 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
     'No puedes autorizar tu propia solicitud. Pide a otra persona que la autorice.',
   'core.autorizacion.transicion_invalida':
     'Esta solicitud ya fue resuelta, venció o ya se usó. Actualiza la lista.',
+  'core.autorizacion.motivo_requerido': 'Escribe el motivo de la autorización.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otra operación.',
   'core.parametro.fuera_de_rango': 'El valor está fuera del rango permitido para este parámetro.',
