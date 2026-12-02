@@ -4,7 +4,13 @@
  */
 export { VentasServicio } from './ventas.servicio';
 export { MENSAJES_VEN } from './ventas.mensajes';
+export { CotizacionesServicio } from './cotizaciones.servicio';
+export { MENSAJES_COTIZACION } from './cotizaciones.mensajes';
+export { DevolucionesServicio } from './devoluciones.servicio';
+export { MENSAJES_DEVOLUCION } from './devoluciones.mensajes';
 export { BUSCADOR_DE_MOSTRADOR } from './buscador';
 export type { BuscadorDeMostrador, RespuestaDeMostrador, ResultadoDeMostrador } from './buscador';
 export type * from './ventas.tipos';
+export type * from './cotizaciones.tipos';
+export type * from './devoluciones.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
