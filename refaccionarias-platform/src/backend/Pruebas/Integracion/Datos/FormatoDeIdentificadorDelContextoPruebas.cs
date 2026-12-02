@@ -70,8 +70,15 @@ public sealed class FormatoDeIdentificadorDelContextoPruebas(MySqlDesechable mys
         var id = Guid.CreateVersion7();
         await using (var contexto = new ContextoDePieza(opciones.Options))
         {
-            contexto.Piezas.Add(new Pieza { Id = id });
-            await contexto.SaveChangesAsync();
+            var guardado = await buena.EjecutarAsync(
+                async ct =>
+                {
+                    contexto.Piezas.Add(new Pieza { Id = id });
+                    _ = await contexto.SaveChangesAsync(ct);
+                    return Plataforma.Compartido.Resultado.Correcto();
+                },
+                CancellationToken.None);
+            Assert.True(guardado.EsCorrecto);
         }
 
         await using var lectura = new MySqlConnection(CadenaConexionPlataforma.Normalizar(cadena));
