@@ -7,11 +7,12 @@ import { describe, expect, it } from 'vitest';
 const leer = (nombre) =>
   readFileSync(fileURLToPath(new URL(`../aplicacion/src/app/${nombre}`, import.meta.url)), 'utf8');
 
-describe('Bandera pcConParDeClaves apagada en los dos entornos (IT-017)', () => {
-  for (const archivo of ['entorno.ts', 'entorno.desarrollo.ts']) {
-    it(`${archivo} declara pcConParDeClaves: false`, () => {
-      expect(leer(archivo)).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
-      expect(leer(archivo)).not.toMatch(/^\s*pcConParDeClaves:\s*true\b/m);
-    });
-  }
+describe('Bandera pcConParDeClaves (IT-017, IT-024)', () => {
+  it('entorno.ts (producción) la declara encendida: sin token de desarrollo, la PC entra con su par de claves', () => {
+    expect(leer('entorno.ts')).toMatch(/^\s*pcConParDeClaves:\s*true\b/m);
+    expect(leer('entorno.ts')).not.toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
+  });
+  it('entorno.desarrollo.ts la deja apagada: el desarrollo usa el token de terminal', () => {
+    expect(leer('entorno.desarrollo.ts')).toMatch(/^\s*pcConParDeClaves:\s*false\b/m);
+  });
 });

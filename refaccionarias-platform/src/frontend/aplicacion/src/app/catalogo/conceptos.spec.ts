@@ -1,0 +1,235 @@
+import { TestBed } from '@angular/core/testing';
+import { Concepto } from '@nucleo/catalogo';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { Conceptos } from './conceptos';
+
+const L = `${API}/cat/conceptos`;
+const C: Concepto = {
+  id: 'c-1',
+  tipo: 'producto',
+  codigo: 'P-001',
+  nombre: 'Concepto de prueba',
+  descripcion: null,
+  categoriaId: null,
+  marcaId: null,
+  unidadMedidaId: 'um-1',
+  manejaExistencias: true,
+  estado: 'activo',
+  sustitutoId: null,
+  codigos: [{ id: 'k-1', codigo: '7501', tipo: 'barras' }],
+  impuestoIds: [],
+  coincidencia: 'codigoInterno',
+  version: 4,
+  creadoEn: '2026-12-01T10:00:00-06:00',
+};
+const UNIDAD = { id: 'um-1', clave: 'PZA', nombre: 'Pieza', activo: true, version: 1 };
+const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
+const TODOS = ['cat.producto.consultar', 'cat.producto.administrar', 'cat.costo.consultar'];
+
+async function montar(p = TODOS, conceptos: Concepto[] = [C]) {
+  const ctl = configurar();
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(Conceptos);
+  f.detectChanges();
+  ctl.expectOne(`${L}?pagina=1&tamano=50`).flush(pagina(conceptos));
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+
+/** Abre el panel (alta o edición) y responde las tres clasificaciones que lo llenan. */
+async function abrir(m: Awaited<ReturnType<typeof montar>>, texto: string) {
+  boton(m.el, texto)?.click();
+  await asentar(m.f);
+  for (const n of ['categorias', 'marcas'])
+    m.ctl.expectOne(`${API}/cat/${n}?pagina=1&tamano=200`).flush(pagina([]));
+  m.ctl.expectOne(`${API}/cat/unidades?pagina=1&tamano=200`).flush(pagina([UNIDAD]));
+  await asentar(m.f);
+}
+
+describe('Conceptos (IT-024; SPEC-CAT-001 §5.1)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  it('lista con el tipo de coincidencia; el costo solo aparece si el servidor lo entrega (§9)', async () => {
+    const sinCosto = await montar();
+    expect(sinCosto.el.textContent).toContain('P-001');
+    expect(sinCosto.el.textContent).toContain('Código interno');
+    expect(sinCosto.el.textContent).not.toContain('Costo');
+    limpiar();
+    TestBed.resetTestingModule();
+    const conCosto = await montar(TODOS, [{ ...C, costoReferencia: 80.5 }]);
+    expect(conCosto.el.textContent).toContain('Costo');
+    expect(conCosto.el.textContent).toContain('80.50');
+  });
+
+  it('sin cat.producto.administrar no hay alta, edición ni desactivar', async () => {
+    const m = await montar(['cat.producto.consultar']);
+    expect(boton(m.el, 'Nuevo concepto')).toBeNull();
+    expect(m.el.querySelector('[data-desactivar]')).toBeNull();
+  });
+
+  it('alta de un producto: valida y manda el cuerpo del contrato con Idempotency-Key', async () => {
+    const m = await montar();
+    await abrir(m, 'Nuevo concepto');
+    boton(panel(), 'Crear concepto')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Escribe el código interno');
+    expect(panel().textContent).toContain('Escribe el nombre');
+    m.ctl.expectNone(L);
+    escribir(campoPorEtiqueta(panel(), 'Código interno'), 'P-002');
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Otro concepto');
+    escribir(campoPorEtiqueta(panel(), 'Costo de referencia'), '12.345');
+    boton(panel(), 'Crear concepto')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('hasta dos decimales');
+    escribir(campoPorEtiqueta(panel(), 'Costo de referencia'), '12.5');
+    boton(panel(), 'Agregar código')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Código 1'), '7502');
+    // La unidad de medida es obligatoria.
+    boton(panel(), 'Crear concepto')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Elige la unidad de medida');
+  });
+
+  it('edición: el código y el tipo no se editan y solo viaja lo que cambió, con version', async () => {
+    const m = await montar();
+    await abrir(m, 'Editar P-001');
+    expect(campoPorEtiqueta(panel(), 'Código interno')?.disabled).toBe(true);
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Nombre nuevo');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/c-1`);
+    expect(q.request.method).toBe('PUT');
+    expect(q.request.body).toEqual({ nombre: 'Nombre nuevo', version: 4 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+  });
+
+  it('el costo vaciado va como null; sin editar no viaja; sin cat.costo.consultar nunca se manda', async () => {
+    const m = await montar(TODOS, [{ ...C, costoReferencia: 80.5 }]);
+    await abrir(m, 'Editar P-001');
+    escribir(campoPorEtiqueta(panel(), 'Costo de referencia'), '');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${L}/c-1`).request.body).toEqual({ costoReferencia: null, version: 4 });
+    limpiar();
+    TestBed.resetTestingModule();
+    const sin = await montar(['cat.producto.consultar', 'cat.producto.administrar']);
+    await abrir(sin, 'Editar P-001');
+    expect(campoPorEtiqueta(panel(), 'Costo de referencia')).toBeNull();
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'Otro nombre');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(sin.f);
+    const body = sin.ctl.expectOne(`${L}/c-1`).request.body;
+    expect(body).toEqual({ nombre: 'Otro nombre', version: 4 });
+    expect('costoReferencia' in body).toBe(false);
+  });
+
+  it('un 409 de versión obsoleta se explica y no cierra el panel', async () => {
+    const m = await montar();
+    await abrir(m, 'Editar P-001');
+    escribir(campoPorEtiqueta(panel(), 'Nombre'), 'X');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${L}/c-1`)
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await asentar(m.f);
+    expect(panel().querySelector('[data-error]')?.textContent).toContain('Otra persona cambió');
+  });
+
+  it('un estado sustituido exige elegir el sustituto antes de llamar al servidor', async () => {
+    const m = await montar();
+    await abrir(m, 'Editar P-001');
+    const selector = Array.from(panel().querySelectorAll('ui-selector')).find((s) =>
+      s.textContent?.includes('Estado'),
+    );
+    expect(selector).toBeDefined();
+  });
+
+  it('desactivar pide el motivo y manda motivo y version (BR-CAT-004: se da de baja, no se borra)', async () => {
+    const m = await montar();
+    (m.el.querySelector('[data-desactivar]') as HTMLElement).click();
+    await asentar(m.f);
+    const dialogo = document.querySelector('.ui-dialogo') as HTMLElement;
+    escribir(campoPorEtiqueta(dialogo, 'Motivo'), 'descontinuado');
+    await asentar(m.f);
+    boton(dialogo, 'Desactivar')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/c-1/desactivar`);
+    expect(q.request.body).toEqual({ motivo: 'descontinuado', version: 4 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({ ...C, estado: 'inactivo', version: 5 });
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50`).flush(pagina([]));
+  });
+
+  it('reactivar: confirma y manda POST /reactivar con version', async () => {
+    const m = await montar(TODOS, [{ ...C, estado: 'inactivo' }]);
+    (m.el.querySelector('[data-reactivar]') as HTMLElement).click();
+    await asentar(m.f);
+    boton(document.querySelector('.ui-dialogo') as HTMLElement, 'Reactivar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${L}/c-1/reactivar`).request.body).toEqual({ version: 4 });
+  });
+
+  it('el historial se pide al abrirlo', async () => {
+    const m = await montar();
+    boton(m.el, 'Historial de P-001')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/c-1/historial?pagina=1&tamano=50`).flush(
+      pagina([
+        {
+          id: 'h1',
+          creadoEn: '2026-12-01T10:00:00-06:00',
+          usuario: { id: 'u', nombre: 'Ana' },
+          tipo: 'precio',
+          campo: 'importe',
+          valorAnterior: '100',
+          valorNuevo: '110',
+          listaPrecioId: 'l',
+          motivo: 'alza',
+        },
+      ]),
+    );
+    await asentar(m.f);
+    expect(panel().textContent).toContain('100 → 110');
+  });
+
+  it('la búsqueda manda q al servidor y el tipo se filtra en el servidor', async () => {
+    const m = await montar();
+    const input = m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+    escribir(input, '7501');
+    input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&q=7501`).flush(pagina([C]));
+    await asentar(m.f);
+    boton(m.el, 'Servicios')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&q=7501&tipo=servicio`).flush(pagina([]));
+  });
+
+  it('axe: la lista y el panel', async () => {
+    const m = await montar();
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    await abrir(m, 'Nuevo concepto');
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});

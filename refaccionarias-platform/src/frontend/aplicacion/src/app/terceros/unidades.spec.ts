@@ -1,0 +1,222 @@
+import { TestBed } from '@angular/core/testing';
+import { Unidad } from '@nucleo/terceros';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import { pagina, permisos } from '../../pruebas/ter-cat';
+import { Unidades } from './unidades';
+
+const L = `${API}/ter/unidades`;
+const U: Unidad = {
+  id: 'u-1',
+  tipoUnidadId: 'tu-1',
+  tipoUnidad: { id: 'tu-1', nombre: 'Tipo de prueba' },
+  identificador: 'AB-123',
+  descripcion: 'Unidad de prueba',
+  medidaUso: 'kilometros',
+  lecturaUso: 1500,
+  estado: 'activa',
+  propietarioActual: { terceroId: 't-1', nombre: 'Ana Pérez', desde: '2026-11-01T10:00:00-06:00' },
+  version: 7,
+};
+const panel = () => document.querySelector('.ui-panel-lateral') as HTMLElement;
+
+async function montar(estado: 'activas' | 'baja' = 'activas') {
+  const ctl = configurar();
+  await conSesion(ctl, permisos('ter.unidad.administrar'));
+  const f = TestBed.createComponent(Unidades);
+  f.detectChanges();
+  ctl
+    .expectOne(`${L}?pagina=1&tamano=50&estado=activa`)
+    .flush(pagina([estado === 'baja' ? { ...U, estado: 'baja' } : U]));
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+
+describe('Unidades (IT-024; SPEC-TER-001 §5.1, BR-TER-004)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  it('lista las unidades activas con su propietario vigente y su lectura de uso', async () => {
+    const { el } = await montar();
+    expect(el.textContent).toContain('AB-123');
+    expect(el.textContent).toContain('Ana Pérez');
+    expect(el.textContent).toContain('1500 km');
+  });
+
+  it('sin ter.unidad.administrar no se consulta nada', async () => {
+    const ctl = configurar();
+    await conSesion(ctl, permisos('ter.tercero.consultar'));
+    const f = TestBed.createComponent(Unidades);
+    f.detectChanges();
+    await asentar(f);
+    expect((f.nativeElement as HTMLElement).textContent).toContain('No tienes permiso');
+    ctl.expectNone((r) => r.url.startsWith(L));
+  });
+
+  it('dar de baja: confirma y manda PUT con estado baja y version; reactivar manda estado activa (DEC-116)', async () => {
+    const m = await montar();
+    (m.el.querySelector('[data-baja]') as HTMLElement).click();
+    await asentar(m.f);
+    boton(document.querySelector('.ui-dialogo') as HTMLElement, 'Dar de baja')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/u-1`);
+    expect(q.request.method).toBe('PUT');
+    expect(q.request.body).toEqual({ estado: 'baja', version: 7 });
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({ ...U, estado: 'baja', version: 8 });
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}?pagina=1&tamano=50&estado=activa`).flush(pagina([]));
+    // Filtro de bajas y reactivación.
+    boton(m.el, 'De baja')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${L}?pagina=1&tamano=50&estado=baja`)
+      .flush(pagina([{ ...U, estado: 'baja', version: 8 }]));
+    await asentar(m.f);
+    (m.el.querySelector('[data-reactivar]') as HTMLElement).click();
+    await asentar(m.f);
+    boton(document.querySelector('.ui-dialogo') as HTMLElement, 'Reactivar')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${L}/u-1`).request.body).toEqual({ estado: 'activa', version: 8 });
+  });
+
+  it('el historial de propietarios se pide al abrirlo y no ofrece cambiar de propietario (E2)', async () => {
+    const m = await montar();
+    boton(m.el, 'Propietarios')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/u-1/propietarios`).flush([
+      { terceroId: 't-1', nombre: 'Ana Pérez', desde: '2026-11-01T10:00:00-06:00', hasta: null },
+      {
+        terceroId: 't-0',
+        nombre: 'Beto Ruiz',
+        desde: '2026-01-01T10:00:00-06:00',
+        hasta: '2026-11-01T10:00:00-06:00',
+      },
+    ]);
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Beto Ruiz');
+    expect(panel().textContent).toContain('propietario actual');
+    expect(document.body.textContent).not.toContain('Cambiar propietario');
+  });
+
+  it('alta: pide tipo, identificador y propietario; el propietario sale de una búsqueda de clientes', async () => {
+    const m = await montar();
+    boton(m.el, 'Nueva unidad')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    boton(panel(), 'Crear unidad')?.click();
+    await asentar(m.f);
+    expect(panel().textContent).toContain('Elige el tipo de unidad');
+    expect(panel().textContent).toContain('Elige al propietario');
+    m.ctl.expectNone(L);
+    const buscar = panel().querySelector('ui-busqueda input') as HTMLInputElement;
+    escribir(buscar, 'Ana');
+    buscar.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/terceros?pagina=1&tamano=20&q=Ana&rol=cliente`)
+      .flush(pagina([{ id: 't-1', nombre: 'Ana Pérez' }]));
+    await asentar(m.f);
+    expect(panel().querySelector('ui-selector')).not.toBeNull();
+  });
+
+  it('§8 el servidor manda `existente` junto al código: también se lee', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar la unidad AB-123')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Identificador'), 'ZZ-999');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${L}/u-1`).flush(
+      {
+        codigo: 'ter.unidad.identificador_repetido',
+        existente: { id: 'u-2', propietarioActual: { terceroId: 't-5', nombre: 'Carla Soto' } },
+        ofreceCambioPropietario: true,
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(panel().querySelector('[data-existente]')?.textContent).toContain('Carla Soto');
+  });
+
+  it('la descripción es obligatoria: vacía no deja guardar, lo dice y nunca manda descripcion null', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar la unidad AB-123')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Descripción'), '   ');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${L}/u-1`);
+    expect(panel().textContent).toContain('Escribe la descripción');
+    escribir(campoPorEtiqueta(panel(), 'Descripción'), 'Otra descripción');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const body = m.ctl.expectOne(`${L}/u-1`).request.body;
+    expect(body).toEqual({ descripcion: 'Otra descripción', version: 7 });
+  });
+
+  it('§8 un identificador repetido a nombre de otro cliente lo explica y remite a E2', async () => {
+    const m = await montar();
+    boton(m.el, 'Editar la unidad AB-123')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo de prueba' }]));
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(panel(), 'Identificador'), 'ZZ-999');
+    boton(panel(), 'Guardar cambios')?.click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${L}/u-1`);
+    expect(q.request.body).toEqual({ identificador: 'ZZ-999', version: 7 });
+    q.flush(
+      {
+        codigo: 'ter.unidad.identificador_repetido',
+        detalle: {
+          existente: { id: 'u-2', propietarioActual: { terceroId: 't-5', nombre: 'Beto Ruiz' } },
+          ofreceCambioPropietario: true,
+        },
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(panel().querySelector('[data-existente]')?.textContent).toContain('Beto Ruiz');
+    expect(panel().querySelector('[data-error]')?.textContent).toContain('Ya existe una unidad');
+  });
+
+  it('axe: la lista y el panel de alta', async () => {
+    const m = await montar();
+    boton(m.el, 'Nueva unidad')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${API}/ter/tipos-unidad?pagina=1&tamano=200`)
+      .flush(pagina([{ id: 'tu-1', nombre: 'Tipo' }]));
+    await asentar(m.f);
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});

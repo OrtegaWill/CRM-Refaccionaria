@@ -30,6 +30,13 @@ export interface Banderas {
    * hasta que el servidor de CORE-002 esté integrado: con ella apagada, nada cambia.
    */
   readonly core002: boolean;
+  /**
+   * La interfaz de TER-001 y CAT-001 (IT-024): terceros, contactos, direcciones, condiciones, historial,
+   * unidades, conceptos, clasificaciones, listas y precios, cambio masivo e importación. Apagada hasta que
+   * el servidor de IT-023 esté integrado: con ella apagada, `/clientes` y `/catalogo` siguen siendo la
+   * pantalla pendiente y nada cambia. El 428 del precio bajo el costo también necesita `core002`.
+   */
+  readonly terCat: boolean;
 }
 
 export interface Entorno {

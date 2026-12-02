@@ -1,0 +1,102 @@
+/* Estilos comunes de las pantallas de TER y CAT (IT-024); solo tokens. */
+:host {
+  display: block;
+}
+
+.rejilla {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 5), 1fr));
+  gap: var(--space-3);
+  align-items: end;
+}
+
+.ficha-cabecera {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.ficha-cabecera h2 {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.insignias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
+.coincidencias {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.coincidencias li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.conversion {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: end;
+}
+
+.ayuda {
+  margin: 0;
+  color: var(--text-2);
+  font: var(--text-small);
+}
+
+.tabla-simple {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.tabla-simple th,
+.tabla-simple td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+.tabla-simple td.cifra,
+.tabla-simple th.cifra {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.region-pestana {
+  padding-top: var(--space-4);
+}
+
+.datos {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: var(--space-2) var(--space-4);
+  margin: 0;
+}
+
+.datos dt {
+  color: var(--text-2);
+  font: var(--text-label);
+}
+
+.datos dd {
+  margin: 0;
+}
