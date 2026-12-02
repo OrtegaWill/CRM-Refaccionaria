@@ -91,7 +91,8 @@ Fase 3 — 2026-11-29 — Estado: PROPUESTO. Es la lista de tablas con la respon
 | `inv_ubicacion` | Ubicaciones jerárquicas | S | E1 |
 | `inv_producto_almacen` | Mínimo, máximo, reorden y ubicación por producto y almacén | S | E1 |
 | `inv_movimiento` | Libro de movimientos, solo inserción | S | E1 |
-| `inv_saldo` | Existencia, reservado, en tránsito y costo promedio por producto y almacén | S | E1 |
+| `inv_saldo` | Existencia, reservado y en tránsito por producto y almacén | S | E1 |
+| `inv_costo` | Costo promedio por producto y sucursal (SC-013) | S | E1 |
 | `inv_reserva` | Cantidad comprometida para la línea de un documento | S | E1 |
 | `inv_ajuste`, `inv_ajuste_linea` | Documento de ajuste o merma | S | E1 |
 | `inv_conteo`, `inv_conteo_linea` | Conteo físico y sus diferencias | S | E1 |
@@ -188,10 +189,10 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 | Tabla | Responsabilidad | Nivel | Entrega |
 |---|---|---|---|
-| `aut_marca_vehiculo`, `aut_modelo_vehiculo` | Taxonomía | P | E1 |
-| `aut_configuracion` | Combinación de modelo, año y motor | P | E1 |
-| `aut_tipo_parte` | Categorías, grupos y tipos de parte | P | E1 |
-| `aut_parte_referencia` | Parte original de referencia | P | E1 |
+| `aut_marca_vehiculo`, `aut_modelo_vehiculo` | Taxonomía | P o E | E1 |
+| `aut_configuracion` | Combinación de modelo, año y motor | P o E | E1 |
+| `aut_tipo_parte` | Categorías, grupos y tipos de parte | P o E | E1 |
+| `aut_parte_referencia` | Parte original de referencia | P o E | E1 |
 | `aut_aplicacion` | Qué parte aplica a qué configuración, con posición y lado | P o E | E1 |
 | `aut_vinculo_concepto` | Relación entre concepto comercial y parte de referencia | E | E1 |
 | `aut_numero_alterno` | Números de parte alternos, normalizados | E | E1 |

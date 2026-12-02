@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | INV |
 | Entrega | E1 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-127) |
 | Depende de | SPEC-CORE-001, SPEC-CORE-002, SPEC-CAT-001 |
 | Decisiones | ADR-006, ADR-011; DEC-044, DEC-045 |
 
@@ -262,7 +262,7 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
 
 ## Dudas para la aprobación (2026-12-01)
 
@@ -278,3 +278,6 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 7. Datos que no se inventan: topes de ajuste por rol y tolerancia de conteo, motivos de merma y ajuste, mínimos y máximos.
 
 El promedio ponderado y la venta en negativo apagada ya están confirmados (DEC-044, DEC-045 y DEC-058).
+
+**Resueltas (DEC-127, Ortega, 2026-12-02):** las recomendaciones de las reglas de negocio quedan aceptadas. Los datos que debe dar el cliente siguen pendientes y se programan como parámetros, sin valores inventados.
+**Precisión de costo (SC-013):** el costo promedio vive en `inv_costo`, una fila por sucursal y concepto, y no en `inv_saldo`. El promedio se calcula con la existencia de **todos los almacenes de la sucursal**. Los costos unitarios se guardan y viajan con 4 decimales (`modelo-fisico.md` §2); los importes, con 2. La entrada de un traspaso usa el costo de su salida. Orden de bloqueo: primero `inv_costo` y después `inv_saldo`, siempre por identificador.

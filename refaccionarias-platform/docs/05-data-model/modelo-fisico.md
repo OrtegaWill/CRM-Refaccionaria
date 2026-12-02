@@ -74,7 +74,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Consulta frecuente | Índice |
 |---|---|
 | Buscar concepto por código o código de barras | `cat_codigo (empresa_id, valor)` |
-| Buscar por número de parte normalizado | `aut_numero_alterno (empresa_id, numero_normalizado)`, `aut_parte_referencia (numero_normalizado)` |
+| Buscar por número de parte normalizado | `aut_numero_alterno (empresa_id, numero_normalizado)`, `aut_parte_referencia (numero_normalizado, marca)` (SC-014) |
 | Buscar por texto | Índice de texto completo sobre nombre y descripción de `cat_concepto` |
 | Partes de una configuración vehicular | `aut_aplicacion (configuracion_id, tipo_parte_id)` |
 | Kardex | `inv_movimiento (concepto_id, almacen_id, creado_en)` |

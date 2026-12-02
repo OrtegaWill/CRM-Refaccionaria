@@ -63,7 +63,7 @@ No hay borrado físico de operaciones ni de maestras con uso. Las maestras se de
 | Equivalencia | tipo (equivalente, sustituye a) | → concepto (dos veces) | par + tipo |
 | Configuración vehicular | año, motor, región | → modelo → marca de vehículo | modelo + año + motor + región |
 | Parte de referencia | número, número normalizado, descripción | → tipo de parte | número normalizado + marca |
-| Aplicación | posición, lado, fuente, revisada, versión de catálogo | → parte de referencia, → configuración | parte + configuración + posición + lado |
+| Aplicación | posición, lado, fuente, revisada, versión de catálogo | → parte de referencia, → configuración, → tipo de parte | parte + configuración + posición + lado |
 | Vínculo concepto–parte | tipo de opción (original, equivalente, genérica) | → concepto, → parte de referencia | concepto + parte |
 | Número alterno | número, número normalizado | → concepto | — |
 | Referencia cruzada | dirección de sustitución | → parte o número (dos veces) | par |
@@ -77,7 +77,8 @@ Regla de modelo: `aut_` referencia a `cat_` y a `ter_`; nunca al revés.
 |---|---|---|---|
 | Almacén | código, nombre, tipo (vendible, no vendible, tránsito), estado | → sucursal | código por sucursal |
 | Movimiento | tipo, sentido (entrada o salida), cantidad, costo unitario, documento de origen (tipo, identificador, línea), movimiento compensado, momento | → concepto, → almacén | origen tipo + origen identificador + línea + tipo de movimiento |
-| Saldo | existencia, reservado, en tránsito, costo promedio | → concepto, → almacén | concepto + almacén |
+| Saldo | existencia, reservado, en tránsito | → concepto, → almacén | concepto + almacén |
+| Costo | costo promedio | → concepto, → sucursal | concepto + sucursal |
 | Reserva | cantidad, cantidad consumida, vigente hasta, estado (activa, consumida, liberada), documento de origen | → concepto, → almacén | origen tipo + origen identificador + línea |
 | Ajuste | motivo, estado, autorización | → almacén | folio |
 | Conteo | tipo, zona, estado (abierto, capturado, autorizado, aplicado), quien cuenta, quien autoriza | → almacén | folio |
