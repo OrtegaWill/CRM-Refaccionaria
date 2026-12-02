@@ -30,6 +30,9 @@ import type {
 
 type Recurso = 'contactos' | 'direcciones';
 
+/** Un segmento de la ruta: se codifica para que un id raro no cambie la ruta. */
+const seg = encodeURIComponent;
+
 /**
  * Cliente de la API de TER (IT-024; SPEC-TER-001 §5.1). Cada método hace una sola petición con el
  * contrato exacto: rutas y cuerpos de §5.1, `PUT` con `version`, acciones con `version` en el cuerpo y el
@@ -65,7 +68,7 @@ export class TercerosServicio {
   }
 
   obtenerTercero(id: string): Promise<ResultadoApi<Tercero>> {
-    return this.llamar(this.http.get<Tercero>(`${this.base}/terceros/${id}`));
+    return this.llamar(this.http.get<Tercero>(`${this.base}/terceros/${seg(id)}`));
   }
 
   crearTercero(datos: DatosDeTerceroNuevo, clave: string): Promise<ResultadoApi<Tercero>> {
@@ -78,7 +81,7 @@ export class TercerosServicio {
     clave: string,
   ): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
-      this.http.put<Tercero>(`${this.base}/terceros/${id}`, cambio, conClave(clave)),
+      this.http.put<Tercero>(`${this.base}/terceros/${seg(id)}`, cambio, conClave(clave)),
     );
   }
 
@@ -90,7 +93,7 @@ export class TercerosServicio {
   ): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
       this.http.post<Tercero>(
-        `${this.base}/terceros/${id}/roles`,
+        `${this.base}/terceros/${seg(id)}/roles`,
         { rol, version },
         conClave(clave),
       ),
@@ -105,7 +108,7 @@ export class TercerosServicio {
     clave: string,
   ): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
-      this.http.delete<Tercero>(`${this.base}/terceros/${id}/roles/${rol}`, {
+      this.http.delete<Tercero>(`${this.base}/terceros/${seg(id)}/roles/${seg(rol)}`, {
         params: { version },
         ...conClave(clave),
       }),
@@ -120,7 +123,7 @@ export class TercerosServicio {
   ): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
       this.http.post<Tercero>(
-        `${this.base}/terceros/${id}/inactivar`,
+        `${this.base}/terceros/${seg(id)}/inactivar`,
         { motivo, version },
         conClave(clave),
       ),
@@ -131,7 +134,7 @@ export class TercerosServicio {
   reactivar(id: string, version: number, clave: string): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
       this.http.post<Tercero>(
-        `${this.base}/terceros/${id}/reactivar`,
+        `${this.base}/terceros/${seg(id)}/reactivar`,
         { version },
         conClave(clave),
       ),
@@ -150,7 +153,7 @@ export class TercerosServicio {
     clave: string,
   ): Promise<ResultadoApi<Tercero>> {
     return this.llamar(
-      this.http.post<Tercero>(`${this.base}/terceros/${id}/bloquear`, cuerpo, conClave(clave)),
+      this.http.post<Tercero>(`${this.base}/terceros/${seg(id)}/bloquear`, cuerpo, conClave(clave)),
     );
   }
 
@@ -225,10 +228,14 @@ export class TercerosServicio {
 
   private listar<T>(id: string, r: Recurso, activo?: boolean): Promise<ResultadoApi<Pagina<T>>> {
     const params = parametros({ pagina: 1, tamano: 200 }, { activo });
-    return this.llamar(this.http.get<Pagina<T>>(`${this.base}/terceros/${id}/${r}`, { params }));
+    return this.llamar(
+      this.http.get<Pagina<T>>(`${this.base}/terceros/${seg(id)}/${r}`, { params }),
+    );
   }
   private crear<T>(id: string, r: Recurso, d: object, clave: string): Promise<ResultadoApi<T>> {
-    return this.llamar(this.http.post<T>(`${this.base}/terceros/${id}/${r}`, d, conClave(clave)));
+    return this.llamar(
+      this.http.post<T>(`${this.base}/terceros/${seg(id)}/${r}`, d, conClave(clave)),
+    );
   }
   private editar<T>(
     id: string,
@@ -238,7 +245,7 @@ export class TercerosServicio {
     clave: string,
   ): Promise<ResultadoApi<T>> {
     return this.llamar(
-      this.http.put<T>(`${this.base}/terceros/${id}/${r}/${hijo}`, d, conClave(clave)),
+      this.http.put<T>(`${this.base}/terceros/${seg(id)}/${r}/${seg(hijo)}`, d, conClave(clave)),
     );
   }
   private borrar(
@@ -249,7 +256,7 @@ export class TercerosServicio {
     clave: string,
   ): Promise<ResultadoApi<void>> {
     return this.llamar(
-      this.http.delete<void>(`${this.base}/terceros/${id}/${r}/${hijo}`, {
+      this.http.delete<void>(`${this.base}/terceros/${seg(id)}/${r}/${seg(hijo)}`, {
         params: { version },
         ...conClave(clave),
       }),
@@ -259,7 +266,7 @@ export class TercerosServicio {
   // ---- condiciones ----
 
   obtenerCondiciones(id: string): Promise<ResultadoApi<Condiciones>> {
-    return this.llamar(this.http.get<Condiciones>(`${this.base}/terceros/${id}/condiciones`));
+    return this.llamar(this.http.get<Condiciones>(`${this.base}/terceros/${seg(id)}/condiciones`));
   }
 
   editarCondiciones(
@@ -269,7 +276,7 @@ export class TercerosServicio {
   ): Promise<ResultadoApi<Condiciones>> {
     return this.llamar(
       this.http.put<Condiciones>(
-        `${this.base}/terceros/${id}/condiciones`,
+        `${this.base}/terceros/${seg(id)}/condiciones`,
         cambio,
         conClave(clave),
       ),
@@ -284,7 +291,7 @@ export class TercerosServicio {
   ): Promise<ResultadoApi<Historial>> {
     const params = parametros(p, { modulo: p.modulo, desde: p.desde, hasta: p.hasta });
     return this.llamar(
-      this.http.get<Historial>(`${this.base}/terceros/${id}/historial`, { params }),
+      this.http.get<Historial>(`${this.base}/terceros/${seg(id)}/historial`, { params }),
     );
   }
 
@@ -302,7 +309,7 @@ export class TercerosServicio {
   }
 
   obtenerUnidad(id: string): Promise<ResultadoApi<Unidad>> {
-    return this.llamar(this.http.get<Unidad>(`${this.base}/unidades/${id}`));
+    return this.llamar(this.http.get<Unidad>(`${this.base}/unidades/${seg(id)}`));
   }
 
   crearUnidad(d: DatosDeUnidadNueva, clave: string): Promise<ResultadoApi<Unidad>> {
@@ -310,12 +317,16 @@ export class TercerosServicio {
   }
 
   editarUnidad(id: string, c: CambioDeUnidad, clave: string): Promise<ResultadoApi<Unidad>> {
-    return this.llamar(this.http.put<Unidad>(`${this.base}/unidades/${id}`, c, conClave(clave)));
+    return this.llamar(
+      this.http.put<Unidad>(`${this.base}/unidades/${seg(id)}`, c, conClave(clave)),
+    );
   }
 
   listarPropietarios(id: string): Promise<ResultadoApi<readonly PropietarioDeUnidad[]>> {
     return this.llamar(
-      this.http.get<readonly PropietarioDeUnidad[]>(`${this.base}/unidades/${id}/propietarios`),
+      this.http.get<readonly PropietarioDeUnidad[]>(
+        `${this.base}/unidades/${seg(id)}/propietarios`,
+      ),
     );
   }
 

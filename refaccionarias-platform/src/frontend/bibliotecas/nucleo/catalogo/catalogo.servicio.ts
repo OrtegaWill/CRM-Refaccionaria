@@ -26,6 +26,9 @@ import type {
   RespuestaDePrecio,
 } from './catalogo.tipos';
 
+/** Un segmento de la ruta: se codifica para que un id raro no cambie la ruta. */
+const seg = encodeURIComponent;
+
 /**
  * Cliente de la API de CAT (IT-024; SPEC-CAT-001 §5.1). Una petición por método, con el contrato exacto:
  * `PUT` con `version`, las acciones con `version` en el cuerpo, listas con `datos`. Empresa y sucursal
@@ -61,7 +64,7 @@ export class CatalogoServicio {
   }
 
   obtenerConcepto(id: string): Promise<ResultadoApi<Concepto>> {
-    return this.llamar(this.http.get<Concepto>(`${this.base}/conceptos/${id}`));
+    return this.llamar(this.http.get<Concepto>(`${this.base}/conceptos/${seg(id)}`));
   }
 
   crearConcepto(d: DatosDeConceptoNuevo, clave: string): Promise<ResultadoApi<Concepto>> {
@@ -69,7 +72,9 @@ export class CatalogoServicio {
   }
 
   editarConcepto(id: string, c: CambioDeConcepto, clave: string): Promise<ResultadoApi<Concepto>> {
-    return this.llamar(this.http.put<Concepto>(`${this.base}/conceptos/${id}`, c, conClave(clave)));
+    return this.llamar(
+      this.http.put<Concepto>(`${this.base}/conceptos/${seg(id)}`, c, conClave(clave)),
+    );
   }
 
   desactivarConcepto(
@@ -80,7 +85,7 @@ export class CatalogoServicio {
   ): Promise<ResultadoApi<Concepto>> {
     return this.llamar(
       this.http.post<Concepto>(
-        `${this.base}/conceptos/${id}/desactivar`,
+        `${this.base}/conceptos/${seg(id)}/desactivar`,
         { motivo, version },
         conClave(clave),
       ),
@@ -91,7 +96,7 @@ export class CatalogoServicio {
   reactivarConcepto(id: string, version: number, clave: string): Promise<ResultadoApi<Concepto>> {
     return this.llamar(
       this.http.post<Concepto>(
-        `${this.base}/conceptos/${id}/reactivar`,
+        `${this.base}/conceptos/${seg(id)}/reactivar`,
         { version },
         conClave(clave),
       ),
@@ -104,7 +109,7 @@ export class CatalogoServicio {
   ): Promise<ResultadoApi<Pagina<RenglonDeHistorialDeConcepto>>> {
     return this.llamar(
       this.http.get<Pagina<RenglonDeHistorialDeConcepto>>(
-        `${this.base}/conceptos/${id}/historial`,
+        `${this.base}/conceptos/${seg(id)}/historial`,
         {
           params: parametros(p),
         },
@@ -137,7 +142,7 @@ export class CatalogoServicio {
     clave: string,
   ): Promise<ResultadoApi<Clasificacion>> {
     return this.llamar(
-      this.http.put<Clasificacion>(`${this.base}/${nombre}/${id}`, c, conClave(clave)),
+      this.http.put<Clasificacion>(`${this.base}/${nombre}/${seg(id)}`, c, conClave(clave)),
     );
   }
 
@@ -163,7 +168,7 @@ export class CatalogoServicio {
 
   editarLista(id: string, c: CambioDeLista, clave: string): Promise<ResultadoApi<ListaDePrecios>> {
     return this.llamar(
-      this.http.put<ListaDePrecios>(`${this.base}/listas-precio/${id}`, c, conClave(clave)),
+      this.http.put<ListaDePrecios>(`${this.base}/listas-precio/${seg(id)}`, c, conClave(clave)),
     );
   }
 
@@ -189,7 +194,7 @@ export class CatalogoServicio {
   cancelarPrecio(id: string, motivo: string | null, clave: string): Promise<ResultadoApi<Precio>> {
     return this.llamar(
       this.http.post<Precio>(
-        `${this.base}/precios/${id}/cancelar`,
+        `${this.base}/precios/${seg(id)}/cancelar`,
         motivo ? { motivo } : {},
         conClave(clave),
       ),
@@ -231,7 +236,9 @@ export class CatalogoServicio {
     p: { pagina: number; tamano: number },
   ): Promise<ResultadoApi<Importacion>> {
     return this.llamar(
-      this.http.get<Importacion>(`${this.base}/importaciones/${id}`, { params: parametros(p) }),
+      this.http.get<Importacion>(`${this.base}/importaciones/${seg(id)}`, {
+        params: parametros(p),
+      }),
     );
   }
 }
