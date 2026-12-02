@@ -120,7 +120,7 @@ public sealed class ConcurrenciaYAtomicidadDeVentaPruebas(MySqlDesechable mysql)
             Assert.Equal(("fin.credito.autorizar_excedente", 600m, 400m, "importe"), (v.Propiedad("accion"), v.Cuerpo.GetProperty("valorSolicitado").GetDecimal(), v.Cuerpo.GetProperty("limiteUsuario").GetDecimal(), v.Propiedad("unidad")));
         });
         Assert.Equal(600m, await e.ConsultarEscalarAsync<decimal>("SELECT saldo FROM prueba_fin_linea"));
-        Assert.Equal(1, await e.ContarAsync("prueba_fin_documento", "folio = 'S1V-1'"));
+        Assert.Equal(1, await e.ContarAsync("prueba_fin_documento", "folio = 'S1V-000001'"));
         Assert.Equal(49m, await e.ExistenciaAsync(producto, t.Almacen));
         Assert.Equal(2L, await e.FolioSiguienteAsync());
         Assert.Equal((true, 600m, 0m), (confirmada.Cuerpo.GetProperty("aCredito").GetBoolean(), confirmada.Cuerpo.GetProperty("importeACredito").GetDecimal(), confirmada.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
