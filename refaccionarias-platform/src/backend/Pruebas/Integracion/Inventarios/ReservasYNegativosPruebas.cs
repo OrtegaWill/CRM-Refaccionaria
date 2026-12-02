@@ -215,6 +215,24 @@ public sealed class ReservasYNegativosPruebas(MySqlDesechable mysql) : PruebaDeI
     }
 
     [Fact(Timeout = 180_000)]
+    public async Task AC_IT034_1_la_solicitud_de_una_salida_sin_existencia_no_lleva_el_costo_en_los_detalles()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, _) = await BaseAsync(e, 2m);
+        var sup = await e.UsuarioAsync("sup", PermisosDeInventarios.NegativoAutorizar);
+        await e.NegativoPermitidoAsync(admin, true);
+        var caro = await e.ProductoAsync(admin, await e.UnidadAsync(admin, "CARO"), "NEG-CARO");
+        Assert.True((await e.EntradaAsync(admin, caro, almacen, 2m, 73.17m)).EsCorrecto);
+
+        var pide = await Assert.ThrowsAsync<RequiereAutorizacionException>(() => e.SalidaAsync(admin, caro, almacen, 5m, EscenarioInventarios.Linea("ven.documento_linea")));
+        var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Solicitud.SolicitudId}", sup);
+
+        Assert.NotEmpty(pide.Solicitud.Detalles);
+        EscenarioInventarios.AssertSinCosto(string.Join(" ", pide.Solicitud.Detalles.Select(d => d.Etiqueta + " " + d.Valor)) + " " + pide.Solicitud.Descripcion, EscenarioInventarios.CostoDistintivo);
+        EscenarioInventarios.AssertSinCosto(detalle.Texto, EscenarioInventarios.CostoDistintivo);
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task BR_INV_006_con_el_parametro_encendido_pide_autorizacion_ligada_a_la_cantidad_faltante_y_la_siguiente_entrada_regulariza()
     {
         using var e = await EscenarioAsync();

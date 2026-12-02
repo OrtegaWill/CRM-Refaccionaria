@@ -178,11 +178,16 @@ public sealed class ServicioDeAutorizaciones(
             return await ConsumirAsync(aprobada, sesion, ahora, cancelacion);
         }
 
-        var pendientes = await sql.ListarAsync("SELECT id " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1", l => l.GetGuid(0), cancelacion, parametros);
+        var pendientes = await sql.ListarAsync(
+            "SELECT id, descripcion, detalles " + Igual + "'pendiente' ORDER BY solicitada_en, id LIMIT 1",
+            l => (Id: l.GetGuid(0), Descripcion: l.IsDBNull(1) ? FilasDeAutorizacion.DescripcionPorOmision : l.GetString(1), Detalles: FilasDeAutorizacion.LeerDetalles(l.IsDBNull(2) ? null : l.GetString(2))),
+            cancelacion,
+            parametros);
         if (pendientes is [var pendiente])
         {
+            // Lo guardado al pedir, no lo de este intento: la solicitud es la misma (DEC-137).
             throw new RequiereAutorizacionException(
-                new SolicitudDeAutorizacion(pendiente, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario));
+                new SolicitudDeAutorizacion(pendiente.Id, peticion.Accion, peticion.MotivoRequerido, peticion.ValorSolicitado, peticion.Unidad, peticion.LimiteUsuario, pendiente.Descripcion, pendiente.Detalles));
         }
 
         throw new RequiereAutorizacionException(await SolicitarAsync(peticion, sesion, cancelacion));
@@ -307,7 +312,7 @@ public sealed class ServicioDeAutorizaciones(
                 throw new InvalidOperationException("No se pudo dejar una sola solicitud pendiente (SPEC-CORE-002 §6.1).");
             },
             cancelacion);
-        return new SolicitudDeAutorizacion(resultadoId, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario);
+        return new SolicitudDeAutorizacion(resultadoId, p.Accion, p.MotivoRequerido, p.ValorSolicitado, p.Unidad, p.LimiteUsuario, descripcion, FilasDeAutorizacion.LeerDetalles(detallesJson));
     }
 
     public static string NombreDeUnidad(UnidadDeValor unidad) => unidad switch
