@@ -240,3 +240,9 @@ CREATE TABLE pos_corte_intento (
   PRIMARY KEY (id),
   INDEX ix_pos_corte_intento_turno_id (turno_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Tolerancia de la diferencia del corte, por forma de pago y por sucursal (DP-24, SPEC-POS-001 duda N1). El valor lo da el negocio; mientras no lo de, rige 0:
+-- toda diferencia distinta de cero pide la autorizacion de quien tenga pos.corte.autorizar_diferencia. Es el valor por omision, no un dato inventado.
+INSERT INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, niveles_permitidos, valor_por_omision, creado_en) VALUES
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000c20101'), 'pos.tolerancia_diferencia', 'pos',
+   'Importe de diferencia que el corte perdona por forma de pago antes de pedir autorizacion (BR-POS-003). Sin valor del negocio rige 0.', 'decimal', NULL, 0, NULL, 'sucursal', '0', UTC_TIMESTAMP(3));
