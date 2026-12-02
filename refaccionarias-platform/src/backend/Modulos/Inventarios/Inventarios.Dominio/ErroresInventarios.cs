@@ -21,6 +21,7 @@ public static class ErroresInventarios
     public const string CodigoSinDisponible = "BR-INV-006";
 
     public const string CodigoAlmacenClaveRepetida = "inv.almacen.clave_repetida";
+    public const string CodigoAlmacenNoVendible = "inv.almacen.no_vendible";
     public const string CodigoAlmacenConExistencia = "inv.almacen.con_existencia";
     public const string CodigoUbicacionClaveRepetida = "inv.ubicacion.clave_repetida";
     public const string CodigoUbicacionCiclo = "inv.ubicacion.ciclo";
@@ -91,6 +92,9 @@ public static class ErroresInventarios
 
     public static ErrorRegla AlmacenClaveRepetida() =>
         new(CodigoAlmacenClaveRepetida, "Ya hay un almacén con esa clave en la sucursal.", [new DetalleError("clave", "Ya existe.")]);
+
+    public static ErrorRegla AlmacenNoVendible() =>
+        new(CodigoAlmacenNoVendible, "Un almacén no vendible no vende, no consume órdenes ni reserva: use ajuste, merma, traspaso o devolución a proveedor.");
 
     public static ErrorRegla AlmacenConExistencia() =>
         new(CodigoAlmacenConExistencia, "El almacén tiene existencia, reservado o mercancía en tránsito: no se puede desactivar.");

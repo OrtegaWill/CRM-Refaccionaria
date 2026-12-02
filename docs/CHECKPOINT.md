@@ -256,10 +256,7 @@ Solo planeado, sin hacer: todo lo de la sección F.
 
 Cabos sueltos al guardar:
 
-1. **Limpieza pendiente.** Hay worktrees y ramas que ya no se usan. No se borran sin autorización expresa de Ortega:
-   - worktrees `/root/wt/IT-001` a `/root/wt/IT-004`;
-   - ramas `iter/IT-001` a `iter/IT-004`, locales y remotas;
-   - la rama local `expediente-ingenieria`.
+1. **Limpieza hecha el 2026-12-02** (DEC-142): carpetas y ramas de IT-001 a IT-030 e IT-032. Queda la rama local `expediente-ingenieria`, que no es de una iteración.
 2. **Push de ramas de iteración.** El sistema de permisos bloquea el push a los programadores, así que lo hace el coordinador. Es el flujo vigente.
 3. **Permisos de Claude Code** (DEC-081). Por instrucción expresa de Ortega, `.claude/settings.json` permite sin aviso los comandos de rutina de la construcción: git, push a `iter/*` y a `main`, gh de consulta y creación de pull requests, dotnet, npm, docker, python3 y curl. Siguen pidiendo confirmación la fusión de pull requests, el push forzado, borrar ramas o worktrees y `reset --hard`. El clasificador automático puede seguir bloqueando el push de los programadores; si pasa, lo hace el coordinador.
 4. **Dato pendiente del cliente:** el sistema operativo del servidor de sucursal (DEC-075, pregunta 5).
@@ -268,7 +265,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (141 decisiones, DEC-001 a DEC-141).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (143 decisiones, DEC-001 a DEC-143).
 
 ### CONFIRMADO o APROBADO
 

@@ -38,7 +38,7 @@ CORE, CAT. Detalle y consecuencias de deshabilitar en `04-architecture/arquitect
 
 ## 7. Eventos
 
-Publica `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`.
+Publica `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada`, `inv.producto_almacen.actualizado` y los de conteos, ajustes y traspasos (SPEC-INV-002).
 
 ## 8. Configuración
 

@@ -219,12 +219,10 @@ CREATE TABLE inv_movimiento (
   CONSTRAINT ck_inv_movimiento_origen_tipo CHECK (CHAR_LENGTH(TRIM(origen_tipo)) > 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- BR-INV-001 y modelo-fisico §6: un movimiento no se edita ni se borra por ninguna via, tampoco por el SQL de la aplicacion. La cuenta de la
--- aplicacion tampoco tiene esos privilegios; estos dos disparadores cierran el paso aunque la cuenta los tuviera. Un error se compensa con un
--- movimiento contrario.
-CREATE TRIGGER tr_inv_movimiento_sin_cambios BEFORE UPDATE ON inv_movimiento FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR-INV-001: un movimiento de inventario no se edita; se compensa con un movimiento contrario';
-
-CREATE TRIGGER tr_inv_movimiento_sin_borrado BEFORE DELETE ON inv_movimiento FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'BR-INV-001: un movimiento de inventario no se borra; se compensa con un movimiento contrario';
+-- BR-INV-001: un movimiento no se edita ni se borra. No hay disparadores (ADR-014 D4: la cuenta del instalador solo tiene GRANT ALL sobre su base y MySQL con
+-- binlog rechaza crear disparadores con el error 1419). La inmutabilidad la sostienen: ninguna ruta de la API, ningun UPDATE ni DELETE de inv_movimiento en el codigo
+-- (una prueba de arquitectura recorre el SQL de todos los modulos) y, despues, el control por privilegios de la cuenta de la aplicacion que lleva el instalador.
+-- Un error se compensa con un movimiento contrario.
 
 -- Reserva por linea de documento (BR-INV-004, BR-INV-010). Una reserva no es una salida. pendiente = cantidad - cantidad_consumida y solo cuenta
 -- para inv_saldo.reservado mientras la reserva esta activa. Las reservas de ordenes de servicio no llevan vigencia.
