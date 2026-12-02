@@ -10,7 +10,7 @@ Lista de la funcionalidad del sistema, los módulos de los que consta y las opci
 
 - **Mínimo (MVP):** debe estar en la primera versión. Una sucursal: catálogo + punto de venta + inventario + facturación.
 - **Posterior:** no va en la primera versión. Se lista solo para delimitar el alcance completo.
-- **Posterior — Fase 2 taller:** posterior, el taller es central para el cliente (Juquilita).
+- **Posterior — Fase 2 taller:** posterior, el taller es central para el cliente.
 - **Prioridad (P0–P6):** orden de desarrollo para arrancar operaciones lo antes posible, por dependencia entre módulos; ver sección 14.
 
 ## 1. Funcionalidad del sistema
@@ -641,8 +641,8 @@ Concebir la base así desde el día 1
 ### 12.1 Jerarquía
 
 - Empresa → Sucursal → todo lo demás
-- Empresa: el cliente que compra el sistema; Juquilita es la Empresa 1; cada refaccionaria cliente nueva es otra empresa, con sus propios datos, usuarios y catálogo
-- Sucursal: cada tienda de la empresa; Juquilita hoy tiene 1, mañana puede tener 2 o 3
+- Empresa: el cliente que compra el sistema; el primero es la Empresa 1; cada refaccionaria cliente nueva es otra empresa, con sus propios datos, usuarios y catálogo
+- Sucursal: cada tienda de la empresa; el cliente hoy tiene 1, mañana puede tener 2 o 3
 
 ### 12.2 EmpresaId y SucursalId en las tablas
 

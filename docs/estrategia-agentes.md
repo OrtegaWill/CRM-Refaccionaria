@@ -121,7 +121,7 @@ APROBACIÓN (aprobador)
   └─ Aceptado → integrar a la principal, liberar reservas, actualizar estado
   └─ No aceptado → vuelve al coordinador con la razón de negocio
         │
-CIERRE DE ETAPA / ENTREGA (coordinador + tú + Eliseo)
+CIERRE DE ETAPA / ENTREGA (coordinador + tú + el representante del cliente)
   └─ Demo, acta de aceptación, pendientes
   └─ Retrospectiva: qué frenó y qué se cambia
 ```
@@ -242,13 +242,13 @@ aceptas, no cuando se acaban los días.
 1. El coordinador congela la cola: solo se cierran iteraciones en curso.
 2. El aprobador corre la demo completa y arma el acta en
    `docs/aceptacion/` (plantilla en esa carpeta).
-3. Demo ante ti, y ante Eliseo si es cierre de entrega.
+3. Demo ante ti, y ante el representante del cliente si es cierre de entrega.
 4. Acta: aceptado, aceptado con pendientes o no aceptado, con la lista
    exacta de pendientes.
 5. Retrospectiva escrita por el coordinador.
 
 La liberación de una entrega sigue `EXP/10-sdd/checklist-liberacion.md`.
-La firma es humana: Ortega y Eliseo. Ningún agente firma por el cliente
+La firma es humana: Ortega y el representante del cliente. Ningún agente firma por el cliente
 ni activa un pago. No se empieza una entrega sobre otra sin aceptar.
 
 La propuesta comercial vigente con el cliente tiene tres fases que no

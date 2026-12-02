@@ -52,8 +52,7 @@ puede aceptar.
 
 ## Límite importante
 Tú preparas la aceptación y das el visto bueno interno. **La
-aceptación final es humana:** Ortega, y Eliseo por el cliente de
-validación. Ningún agente puede aceptar por el cliente ni activar un
+aceptación final es humana:** Ortega, y el representante del cliente de validación. Ningún agente puede aceptar por el cliente ni activar un
 pago por sí solo.
 
 ## Límites de tiempo y limpieza (DEC-103)

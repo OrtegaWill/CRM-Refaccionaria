@@ -14,7 +14,7 @@ D-15 §8 pide evaluar si el flujo de taller (18 pasos) y el flujo comercial (9 p
 |---|---|---|
 | Dependencias | El taller necesita clientes, catálogo, inventario, ventas, caja y fiscal funcionando | Se construye en el orden natural de dependencias |
 | Tiempo hasta el primer uso real | Largo: nada se usa hasta que todo esté | El mostrador opera antes |
-| Compromiso con Juquilita | Rompe la Fase 1 pactada | La respeta |
+| Compromiso con el cliente | Rompe la Fase 1 pactada | La respeta |
 | Riesgo de rehacer | Bajo | Medio: se mitiga diseñando el modelo completo antes de la Entrega 1 |
 | Validación de la separación OS / consumo / cobro | En una sola pasada | Requiere que la Entrega 1 ya soporte líneas de servicio y reservas por documento |
 

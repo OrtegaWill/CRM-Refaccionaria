@@ -271,7 +271,7 @@ Orden: 1) almacenes; 2) movimiento y saldo con bloqueo; 3) idempotencia; 4) cost
 **De negocio, para Ortega,** con la recomendación del coordinador:
 1. Lo que no se contó en un conteo: no se ajusta ni se toma como cero.
 2. Faltantes o daños en un traspaso: se registran como merma, con autorización.
-3. Almacenes que tiene Juquilita: dato del cliente. Si solo hay uno, los traspasos esperan.
+3. Almacenes que tiene el cliente: dato del cliente. Si solo hay uno, los traspasos esperan.
 4. Almacén «no vendible» para dañados y devoluciones: sí, como tipo de almacén.
 5. Existencia inicial: plantilla propia, como la del catálogo (DEC-116), con cantidad y costo.
 6. Días sin venta para considerar un producto «sin movimiento»: dato del negocio.
