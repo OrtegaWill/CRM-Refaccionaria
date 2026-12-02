@@ -19,7 +19,7 @@ public sealed class ConexionOperacion : IConexionOperacion
     private readonly Action? _limpiarEstado;
     private DbTransaction? _transaccion;
     private bool _confirmando;
-    private Guid? _autorizacionAlEmpezar;
+    private ContextoDeAuditoria? _auditoriaAlEmpezar;
 
     /// <summary>
     /// La cadena debe venir ya normalizada por <c>CadenaConexionPlataforma.Normalizar</c>. Se le agregan las dos opciones
@@ -81,7 +81,11 @@ public sealed class ConexionOperacion : IConexionOperacion
             throw new InvalidOperationException("Una operación solo se repite completa: no se prepara un reintento con la transacción en curso (SPEC-SYN-002 §13.1).");
         }
 
-        Auditoria.AutorizacionId = _autorizacionAlEmpezar;
+        if (_auditoriaAlEmpezar is not null)
+        {
+            Auditoria.Restaurar(_auditoriaAlEmpezar);
+        }
+
         _limpiarEstado?.Invoke();
     }
 
@@ -102,7 +106,7 @@ public sealed class ConexionOperacion : IConexionOperacion
         var transaccion = await _conexion.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancelacion);
         _transaccion = transaccion;
         OperacionId = Guid.CreateVersion7();
-        _autorizacionAlEmpezar = Auditoria.AutorizacionId;
+        _auditoriaAlEmpezar = Auditoria.Copiar();
         var confirmada = false;
         try
         {

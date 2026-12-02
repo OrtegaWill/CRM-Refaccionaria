@@ -295,6 +295,10 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(999m, await e.ExistenciaAsync(productos[0], almacen));
         Assert.Equal(999m, await e.ExistenciaAsync(productos[1], almacen));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'pruebab-documento' AND accion = 'vender' AND entidad_id = UUID_TO_BIN('{documento}')"));
+
+        // La bitácora de la venta lleva la autorización que la respalda y ningún renglón quedó con otra: el contexto de auditoría no arrastró nada del intento revertido.
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'pruebab-documento' AND entidad_id = UUID_TO_BIN('{documento}') AND autorizacion_id = UUID_TO_BIN('{solicitud}')"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{solicitud}') AND estado = 'usada'"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", $"entidad = 'autorizacion' AND accion = 'usar' AND autorizacion_id = UUID_TO_BIN('{solicitud}')"));
         Assert.Equal("usada", (await e.ObtenerAsync($"/api/v1/core/autorizaciones/{solicitud}", admin)).Propiedad("estado"));
         var eventos = await FilasAsync(e, $"SELECT tipo, BIN_TO_UUID(operacion_id) FROM syn_bandeja_salida WHERE secuencia > {eventosAntes} ORDER BY secuencia");

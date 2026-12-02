@@ -114,6 +114,9 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
         await using var alcance = servicios.CreateAsyncScope();
         var s = alcance.ServiceProvider;
         var operacion = s.GetRequiredService<IConexionOperacion>();
+        var usuario = Guid.NewGuid();
+        operacion.Auditoria.UsuarioId = usuario;
+        operacion.Auditoria.Correlacion = "corr-inicial";
         operacion.Auditoria.AutorizacionId = null;
         var retenida = await RetenerAsync(cadena);
         var intentos = 0;
@@ -130,6 +133,11 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
                     // El primer intento ya falló por la espera agotada: se suelta la fila para que este termine.
                     _ = await new MySqlCommand("ROLLBACK", retenida).ExecuteNonQueryAsync(CancellationToken.None);
                     Assert.Null(operacion.Auditoria.AutorizacionId);
+                    Assert.Equal(usuario, operacion.Auditoria.UsuarioId);
+                    Assert.Null(operacion.Auditoria.DispositivoId);
+                    Assert.Null(operacion.Auditoria.EmpresaId);
+                    Assert.Null(operacion.Auditoria.SucursalId);
+                    Assert.Equal("corr-inicial", operacion.Auditoria.Correlacion);
                 }
 
                 return await operacion.EjecutarAsync(
@@ -138,7 +146,17 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
                         operaciones.Add(operacion.OperacionId);
 
                         // Lo que un intento anota para la bitácora no llega al siguiente.
+                        // Todo el contexto de auditoría vuelve al de antes del primer intento.
                         operacion.Auditoria.AutorizacionId = Guid.NewGuid();
+                        if (intentos == 1)
+                        {
+                            operacion.Auditoria.UsuarioId = Guid.NewGuid();
+                            operacion.Auditoria.DispositivoId = Guid.NewGuid();
+                            operacion.Auditoria.EmpresaId = Guid.NewGuid();
+                            operacion.Auditoria.SucursalId = Guid.NewGuid();
+                            operacion.Auditoria.Correlacion = "corr-del-intento";
+                        }
+
                         return await TrabajoAsync(s, c);
                     },
                     ct);

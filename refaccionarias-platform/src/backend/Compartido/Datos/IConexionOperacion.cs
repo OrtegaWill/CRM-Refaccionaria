@@ -33,7 +33,7 @@ public interface IConexionOperacion : IAsyncDisposable
 
     /// <summary>
     /// Deja la operación como estaba antes del intento que la base revirtió, para repetirla desde cero (<see cref="ReintentoDeOperacion"/>): limpia lo que los
-    /// contextos de datos del alcance guardaron en memoria y devuelve la autorización anotada para la bitácora a la que había al empezar ese intento. Solo fuera
+    /// contextos de datos del alcance guardaron en memoria y devuelve todo el contexto de auditoría (quién, dónde, correlación y autorización) al que había al empezar ese intento. Solo fuera
     /// de una transacción.
     /// </summary>
     void PrepararReintento();
