@@ -8,6 +8,12 @@ export type UnidadDeValor = 'porcentaje' | 'importe' | 'cantidad';
 
 export type EstadoAutorizacion = 'pendiente' | 'aprobada' | 'rechazada' | 'vencida' | 'usada';
 
+/** Un dato de lo que se autoriza, ya en palabras («Producto», «Balata delantera»). Nunca trae costo ni margen. */
+export interface DetalleDeAutorizacion {
+  readonly etiqueta: string;
+  readonly valor: string;
+}
+
 export interface PersonaRef {
   readonly id: string;
   readonly nombre: string;
@@ -22,6 +28,11 @@ export interface Autorizacion {
   readonly valorSolicitado: number;
   readonly unidad?: UnidadDeValor | null;
   readonly motivo?: string | null;
+  /** Una frase que dice qué se autoriza (DEC-137, IT-034). Sin ella, un texto genérico. */
+  readonly descripcion?: string | null;
+  readonly detalles?: readonly DetalleDeAutorizacion[] | null;
+  /** `true` si aprobar o rechazar exige motivo (422 `core.autorizacion.motivo_requerido`). */
+  readonly motivoRequerido?: boolean | null;
   readonly solicitante: PersonaRef;
   readonly estado: EstadoAutorizacion;
   readonly solicitadaEn: string;
@@ -38,6 +49,8 @@ export interface SolicitudDeAutorizacion {
   readonly solicitudId: string;
   readonly accion: string;
   readonly motivoRequerido: boolean;
+  readonly descripcion?: string | null;
+  readonly detalles?: readonly DetalleDeAutorizacion[] | null;
   readonly valorSolicitado: number;
   readonly unidad?: UnidadDeValor | null;
   readonly limiteUsuario: number;

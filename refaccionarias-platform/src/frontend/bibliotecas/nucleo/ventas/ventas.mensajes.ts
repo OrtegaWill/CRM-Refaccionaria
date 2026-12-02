@@ -1,0 +1,33 @@
+/** Textos de los errores de VEN por código (SPEC-VEN-001 §6.1). Ninguno revela el costo ni datos internos. */
+export const MENSAJES_VEN: Readonly<Record<string, string>> = {
+  'ven.documento.ya_confirmado': 'Esta venta ya estaba registrada.',
+  'ven.calculo.desactualizado':
+    'El total cambió desde que lo viste. Revisa el nuevo total y vuelve a cobrar.',
+  'BR-VEN-003': 'Hay productos sin existencia suficiente. Decide qué hacer con cada uno.',
+  'BR-VEN-004': 'Una línea no puede tener precio y descuento a mano a la vez.',
+  'BR-INV-006':
+    'No hay existencia suficiente y la sucursal no permite vender sin existencia. Vende lo disponible o quita la línea.',
+  'ven.cliente.no_valido': 'El cliente no existe, está inactivo o no es cliente.',
+  'ven.cliente.bloqueado': 'El cliente está bloqueado para ventas.',
+  'ven.concepto.no_valido': 'Uno de los productos no es válido.',
+  'ven.concepto.inactivo': 'Uno de los productos está inactivo y no se puede vender.',
+  'ven.precio.sin_precio': 'Un producto no tiene precio vigente. Avisa al administrador.',
+  'ven.documento.sin_lineas': 'Agrega al menos un producto.',
+  'ven.almacen.no_definido':
+    'No hay almacén de venta configurado para esta sucursal. Avisa al administrador.',
+  'ven.documento.pagos_distintos_del_total': 'Lo pagado no cubre el total de la venta.',
+  'ven.documento.cambio_mayor_al_efectivo':
+    'El cambio no puede ser mayor que el efectivo recibido. Un pago que no es efectivo no puede pasar de lo que falta.',
+  'ven.documento.cancelado': 'El documento está cancelado.',
+  'ven.documento.sin_saldo': 'El documento ya no tiene saldo por cobrar.',
+  'ven.documento.pago_excede_saldo': 'El pago es mayor que el saldo del documento.',
+  'ven.credito.cliente_no_identificado': 'No se puede dar crédito al público en general.',
+  'ven.credito.modulo_no_disponible': 'El crédito no está disponible.',
+  'ven.regla.referencia_no_valida': 'El producto o la categoría no existe o está inactivo.',
+  'core.autorizacion.no_valida':
+    'La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.',
+  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.version_obsoleta':
+    'Otra persona cambió este registro mientras lo editabas. Se recargó; revisa y vuelve a guardar.',
+  'core.ruta.metodo_no_permitido': 'Un documento confirmado no se edita ni se borra.',
+};

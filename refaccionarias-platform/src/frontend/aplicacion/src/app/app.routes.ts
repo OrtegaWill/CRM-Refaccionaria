@@ -11,6 +11,7 @@ import {
 import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardias/guardias';
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
+import { rutasVenPos } from './ventas/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
@@ -118,6 +119,8 @@ export const routes: Routes = [
   ...rutasTerCat,
   // IT-030: detrás de la bandera `inv` (apagada: no coinciden y `/existencias` sigue pendiente).
   ...rutasInv,
+  // IT-033: detrás de la bandera `venPos` (apagada: no coinciden y `/venta`, `/ventas` y `/caja` siguen pendientes).
+  ...rutasVenPos,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),
     title: s.titulo,

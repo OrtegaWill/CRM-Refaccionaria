@@ -162,6 +162,32 @@ describe('Importación con plantilla (IT-024; SPEC-CAT-001 §5.1 y §6.2)', () =
     m.ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
   });
 
+  it('H7: mientras se aplica, dice cuántas filas y que no cierre la pantalla; al terminar se quita', async () => {
+    const m = await montar();
+    elegirArchivo(m);
+    await asentar(m.f);
+    (m.el.querySelector('[data-simular]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne(I).flush(BASE, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-aplicando]')).toBeNull();
+    (m.el.querySelector('[data-aplicar]') as HTMLElement).click();
+    await asentar(m.f);
+    const aviso = m.el.querySelector('[data-aplicando]');
+    expect(aviso?.textContent).toContain('Aplicando la importación');
+    expect(aviso?.textContent).toContain('3 filas');
+    expect(aviso?.textContent).toContain('no cierres');
+    m.ctl
+      .expectOne(I)
+      .flush(
+        { ...BASE, estado: 'aplicada', simular: false },
+        { status: 201, statusText: 'Created' },
+      );
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-aplicando]')).toBeNull();
+    m.ctl.expectOne(`${I}?pagina=1&tamano=20`).flush(pagina([]));
+  });
+
   it('una simulación con errores muestra fila, columna y mensaje y no habilita aplicar', async () => {
     const m = await montar();
     elegirArchivo(m);

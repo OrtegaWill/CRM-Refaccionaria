@@ -13,7 +13,14 @@ import { DATOS_SECCIONES, DatosSeccion } from './secciones';
 
 export interface SeccionMenu extends DatosSeccion {
   readonly icono: LucideIconInput;
+  /** El título con guiones blandos donde una palabra larga puede partirse: no depende del diccionario del navegador. */
+  readonly rotulo: string;
 }
+
+/** «Administra-ción» cabe en dos renglones del riel; sin guion, el navegador la cortaba a media sílaba (IT-035, H7). */
+const GUIONES_BLANDOS: Readonly<Record<string, string>> = {
+  administracion: 'Admi\u00ADnis\u00ADtra\u00ADción',
+};
 
 const ICONOS: Readonly<Record<string, LucideIconInput>> = {
   venta: LucideShoppingCart,
@@ -33,4 +40,5 @@ const ICONOS: Readonly<Record<string, LucideIconInput>> = {
 export const SECCIONES: readonly SeccionMenu[] = DATOS_SECCIONES.map((s) => ({
   ...s,
   icono: ICONOS[s.id],
+  rotulo: GUIONES_BLANDOS[s.id] ?? s.titulo,
 }));
