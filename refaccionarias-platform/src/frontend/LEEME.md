@@ -349,3 +349,7 @@ Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantalla
 - **C6:** `catalogo/impuestos.ts` y asignación en el formulario del concepto; `catalogo/margenes.ts` (solo con `cat.costo.consultar`: sin él no se ofrece, no se pide ni se envía); imágenes (`cat_concepto`) y equivalencias en paneles del concepto; documentos del tercero (`ter_tercero`, solo con `ter.tercero.editar`) en su ficha. Archivos: `archivos/archivos-de-entidad.ts`.
 - Lista nueva: propone «precios con impuesto» de la empresa si quien abre puede leerlo (`core.sucursal.administrar`); si no, no manda el campo y la empresa decide. Cambiarlo en una lista con precios pide confirmar.
 - Menores: el respaldo se consulta al terminar el primer cambio de contraseña; la autorización se dice en palabras (`administracion/compartido/acciones.ts`); el historial del concepto muestra nombres; al cerrar sesión la dirección vuelve al inicio; el rótulo del menú se parte con guion.
+
+## Versión nueva con la aplicación abierta (IT-035, H4)
+
+Si se publica una versión mientras una pestaña sigue abierta, los fragmentos viejos ya no existen. `ActualizacionServicio` (en `bibliotecas/nucleo/actualizacion/`) lo detecta en el router y en el manejador global de errores: el cascarón avisa «Hay una versión nueva» y ofrece «Recargar». Nunca recarga solo; con una captura abierta pregunta antes. El diario de cobros vive en `localStorage` y no se toca.
