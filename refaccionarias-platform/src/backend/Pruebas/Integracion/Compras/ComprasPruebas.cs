@@ -312,4 +312,40 @@ public sealed class ComprasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(1, await e.ContarAsync("com_costo_historial", "costo_unitario = 41.2345"));
         Assert.Equal(1, await e.ContarAsync("inv_movimiento", "costo_unitario = 41.2345 AND origen_tipo = 'com.recepcion_linea'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task SPEC_COM_001_dos_lineas_del_mismo_producto_guardan_cada_una_el_promedio_que_dejo_su_entrada_y_la_compra_trae_la_unidad()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var (l1, l2) = (Guid.CreateVersion7(), Guid.CreateVersion7());
+        var compraId = Guid.CreateVersion7();
+        var creada = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new
+        {
+            compraId,
+            proveedorId = m.Proveedor,
+            documentoProveedor = "FAC-DOS",
+            almacenId = m.Almacen,
+            lineas = new[] { MarcoDeCompras.LineaDeCompra(l1, m.Producto, 10m, 100m), MarcoDeCompras.LineaDeCompra(l2, m.Producto, 10m, 200m) },
+        });
+        Assert.Equal(HttpStatusCode.Created, creada.Estado);
+        Assert.Equal("PZA", creada.Cuerpo.GetProperty("lineas")[0].GetProperty("unidad").GetProperty("clave").GetString());
+        Assert.Equal("Pieza PZA", creada.Cuerpo.GetProperty("lineas")[0].GetProperty("unidad").GetProperty("nombre").GetString());
+
+        var cuerpo = new
+        {
+            recepcionId = Guid.CreateVersion7(),
+            lineas = new[]
+            {
+                new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = l1.ToString(), cantidadRecibida = 10m, cantidadDanada = 0m },
+                new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = l2.ToString(), cantidadRecibida = 10m, cantidadDanada = 0m },
+            },
+        };
+        var r = await m.RecibirAsync(m.Admin, compraId.ToString(), cuerpo);
+
+        Assert.Equal(HttpStatusCode.Created, r.Estado);
+        var promedioDe = (Guid l) => r.Cuerpo.GetProperty("lineas").EnumerateArray().Single(x => x.GetProperty("compraLineaId").GetString() == l.ToString()).GetProperty("costoPromedioResultante").GetDecimal();
+        Assert.Equal(100m, promedioDe(l1));
+        Assert.Equal(150m, promedioDe(l2));
+    }
 }

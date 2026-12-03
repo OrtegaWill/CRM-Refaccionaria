@@ -218,6 +218,7 @@ public sealed class RecibirCompras(
         }
 
         var movimientosPorLinea = new Dictionary<(Guid Linea, bool Danada), Guid>();
+        var promedios = new Dictionary<Guid, decimal?>();
         if (entradas.Count > 0)
         {
             var registradas = await inv.RegistrarEntradasAsync(entradas, ct);
@@ -229,14 +230,12 @@ public sealed class RecibirCompras(
             for (var i = 0; i < entradas.Count; i++)
             {
                 movimientosPorLinea[(entradas[i].Origen.LineaId, entradas[i].Origen.Tipo == OrigenesDeCompras.LineaDeRecepcionDanada)] = registradas.Valor[i].MovimientoId;
+                if (entradas[i].Origen.Tipo == OrigenesDeCompras.LineaDeRecepcion)
+                {
+                    // El promedio que dejó esa entrada (INV ya lo calculó bajo bloqueo), no el final de la recepción.
+                    promedios[entradas[i].Origen.LineaId] = registradas.Valor[i].CostoPromedioResultante;
+                }
             }
-        }
-
-        var promedios = new Dictionary<Guid, decimal?>();
-        foreach (var l in lineas.Where(l => l.Recibida > 0m))
-        {
-            var e = await inventario.ConsultarAsync(l.DeCompra.ConceptoId, almacenId.Value, ct);
-            promedios[l.RecepcionLineaId] = e.EsCorrecto ? e.Valor.CostoPromedio : null;
         }
 
         var folio = await folios.SiguienteAsync(sesion.SucursalId, FoliosDeCompras.Recepcion, ct);

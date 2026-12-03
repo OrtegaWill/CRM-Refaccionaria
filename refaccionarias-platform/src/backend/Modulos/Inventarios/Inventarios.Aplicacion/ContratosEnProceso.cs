@@ -184,14 +184,14 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         // Repetir la compensación (con cantidad o sin ella) devuelve el movimiento que ya produjo, antes de volver a medir lo que queda por compensar (BR-INV-009). Si lo que
         // se repite es otro original, otro almacén o otra cantidad, no es la misma operación.
         var previo = await sql.PrimeroAsync(
-            "SELECT id, compensa_a_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante FROM inv_movimiento "
+            "SELECT id, compensa_a_id, almacen_id, cantidad, sentido, costo_unitario, existencia_resultante, costo_promedio_resultante FROM inv_movimiento "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND origen_linea_id = @ol AND tipo = @t",
-            l => new Previo(l.GetGuid(0), Lectura.GuidONulo(l, 1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6)),
+            l => new Previo(l.GetGuid(0), Lectura.GuidONulo(l, 1), l.GetGuid(2), l.GetDecimal(3), l.GetInt32(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7)),
             cancelacion, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", origenQueCompensa.Tipo), ("@oi", origenQueCompensa.DocumentoId), ("@ol", origenQueCompensa.LineaId), ("@t", tipo!));
         if (previo is not null)
         {
             return previo.CompensaAId == movimientoOriginalId && previo.AlmacenId == destino && (cantidad is null || cantidad == previo.Cantidad)
-                ? Resultado.Correcto(new ResultadoMovimiento(previo.Id, tipo!, previo.Sentido, previo.Cantidad, previo.Costo, previo.Existencia, true))
+                ? Resultado.Correcto(new ResultadoMovimiento(previo.Id, tipo!, previo.Sentido, previo.Cantidad, previo.Costo, previo.Existencia, true, previo.Promedio))
                 : Resultado.Fallo<ResultadoMovimiento>(ErroresInventarios.OrigenConDatosDistintos());
         }
 
@@ -239,13 +239,13 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         ArgumentException.ThrowIfNullOrWhiteSpace(origenTipo);
         var sesion = contexto.SesionRequerida;
         return await sql.ListarAsync(
-            "SELECT id, tipo, sentido, cantidad, costo_unitario, existencia_resultante FROM inv_movimiento "
+            "SELECT id, tipo, sentido, cantidad, costo_unitario, existencia_resultante, costo_promedio_resultante FROM inv_movimiento "
             + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND (@ol IS NULL OR origen_linea_id = @ol) ORDER BY secuencia",
-            l => new ResultadoMovimiento(l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), true),
+            l => new ResultadoMovimiento(l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), true, l.GetDecimal(6)),
             cancelacion, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ot", origenTipo), ("@oi", documentoId), ("@ol", lineaId));
     }
 
-    private sealed record Previo(Guid Id, Guid? CompensaAId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal Costo, decimal Existencia);
+    private sealed record Previo(Guid Id, Guid? CompensaAId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal Costo, decimal Existencia, decimal Promedio);
 
     private sealed record Original(Guid ConceptoId, Guid AlmacenId, int Sentido, decimal Cantidad, decimal Costo);
 

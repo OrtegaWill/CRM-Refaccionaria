@@ -407,4 +407,23 @@ public sealed class LibroDeMovimientosPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.True((await e.SalidaAsync(admin, p, vendible, 1m)).EsCorrecto);
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task SPEC_COM_001_cada_movimiento_devuelve_el_promedio_que_dejo_y_la_repeticion_el_mismo()
+    {
+        using var e = await EscenarioAsync();
+        var (admin, almacen, unidad) = await BaseAsync(e);
+        var producto = await e.ProductoAsync(admin, unidad, "P-PROM");
+        var o1 = EscenarioInventarios.Linea();
+
+        var a = (await e.EntradaAsync(admin, producto, almacen, 10m, 100m, o1)).Valor[0];
+        var b = (await e.EntradaAsync(admin, producto, almacen, 10m, 200m)).Valor[0];
+        var repetida = (await e.EntradaAsync(admin, producto, almacen, 10m, 100m, o1)).Valor[0];
+
+        Assert.Equal(100m, a.CostoPromedioResultante);
+        Assert.Equal(150m, b.CostoPromedioResultante);
+        Assert.True(repetida.YaExistia);
+        Assert.Equal(100m, repetida.CostoPromedioResultante);
+        Assert.Equal(150m, await e.CostoAsync(producto));
+    }
 }

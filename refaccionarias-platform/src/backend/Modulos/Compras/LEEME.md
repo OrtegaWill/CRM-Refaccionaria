@@ -27,7 +27,7 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 
 ## Trampas
 - `.ya_registrada` ya es 409 en `RespuestasApi`.
-- La unidad de medida viaja solo como `id` (`UnidadDto.Clave` y `Nombre` se omiten): el contrato con clave y nombre viene en `Catalogo.Contratos` con IT-040; al fusionarla, se llena `UnidadDto` en `Compras.cs`.
+- La unidad sale de `IConceptos.ObtenerVariosAsync` (`UnidadClave` y `UnidadNombre`, una consulta por lote). El promedio de cada fila del historial y de cada línea de recepción es `ResultadoMovimiento.CostoPromedioResultante` de su entrada (INV lo guarda por movimiento; la repetición idempotente devuelve el mismo). Dos líneas del mismo producto: cada una su promedio.
 - El tipo de movimiento de la compensación de una corrección (`salida_ajuste`) lo eligió COM: SPEC-INV-001 deja el tipo al llamador y no fija cuál.
 - La ruta del historial no declara `cat.costo.consultar` (el arranque exige que el módulo declare los permisos de sus rutas): lo comprueba el caso de uso.
 - Un `RecepcionDto.version` es la de la compra (cambia con cada recepción o corrección).

@@ -121,7 +121,7 @@ public sealed class AdministrarCompras(
                     var c = nombres[l.Linea.ConceptoId];
                     var r = recibido.GetValueOrDefault(l.Linea.Id);
                     return new LineaDeCompraDto(
-                        l.Linea.Id, l.Linea.ConceptoId, c.Codigo, c.Nombre, new UnidadDto(c.UnidadMedidaId, null, null), l.Linea.Cantidad, r?.Recibida ?? 0m, r?.Danada ?? 0m,
+                        l.Linea.Id, l.Linea.ConceptoId, c.Codigo, c.Nombre, new UnidadDto(c.UnidadMedidaId, c.UnidadClave, c.UnidadNombre), l.Linea.Cantidad, r?.Recibida ?? 0m, r?.Danada ?? 0m,
                         ReglasDeCompra.Pendiente(l.Linea.Cantidad, r?.Recibida ?? 0m), verCosto ? l.Linea.Costo : null, verCosto ? l.Linea.Importe : null, l.Linea.ProductoProveedorId);
                 })],
                 verCosto ? f.ImporteTotal : null, f.Version, Utiles.Persona(personas, f.CreadoPor), f.CreadoEn)),
