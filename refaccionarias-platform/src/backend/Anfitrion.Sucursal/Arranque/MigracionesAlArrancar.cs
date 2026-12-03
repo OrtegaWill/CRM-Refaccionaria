@@ -1,6 +1,9 @@
 using Microsoft.Extensions.Options;
+using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Configuracion;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Configuracion;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
@@ -22,6 +25,7 @@ public sealed class MigracionesAlArrancar(
     IHostEnvironment entorno,
     IVerificadorDeEsquema verificador,
     IServiceProvider servicios,
+    IConfiguration configuracionDelProceso,
     ILogger<MigracionesAlArrancar> registro) : IHostedService
 {
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -51,7 +55,10 @@ public sealed class MigracionesAlArrancar(
 
         var reintentos = new ReintentosDeConexion(
             configuracion.Migraciones.ReintentosDeConexion, TimeSpan.FromSeconds(Math.Max(0, configuracion.Migraciones.EsperaEntreReintentosSegundos)));
-        var ejecutor = new EjecutorMigraciones(configuracion.BaseDatos.CadenaConexion, raiz, reloj, reintentos);
+        // Dos cuentas (IT-055): migrar con la de migrar si hay una; con una sola cadena todo sigue como antes.
+        var cadenaMigrar = configuracionDelProceso[CuentasDeBaseDeDatos.CadenaMigrar];
+        var conDosCuentas = !string.IsNullOrWhiteSpace(cadenaMigrar);
+        var ejecutor = new EjecutorMigraciones(conDosCuentas ? cadenaMigrar! : configuracion.BaseDatos.CadenaConexion, raiz, reloj, reintentos);
         // Los módulos cargados también son del producto aunque la lista del producto no los nombre.
         var declaraciones = delProducto.Select(m => m.Declaracion)
             .Concat(modulos.Select(m => m.Declaracion))
@@ -68,7 +75,43 @@ public sealed class MigracionesAlArrancar(
         var aplicadas = await ejecutor.EjecutarAsync(declaraciones, cancellationToken);
         var cantidad = aplicadas.Count;
         registro.LogInformation("Migraciones aplicadas: {Cantidad}", cantidad);
+        if (conDosCuentas)
+        {
+            await ConcederPrivilegiosAsync(cadenaMigrar!, reintentos, declaraciones, cancellationToken);
+        }
+
         await RegistrarPermisosAsync(declaraciones, cancellationToken);
+    }
+
+    /// <summary>
+    /// Concede a la cuenta de operar sus privilegios tabla por tabla, ya terminada la migración (IT-055). La cuenta es la de la cadena de operar
+    /// (la principal, o <see cref="CuentasDeBaseDeDatos.CadenaOperar"/> si un comando cambió a la de migrar). Si la migración falló no se llega aquí.
+    /// Los mensajes nunca llevan cadenas de conexión.
+    /// </summary>
+    private async Task ConcederPrivilegiosAsync(
+        string cadenaMigrar, ReintentosDeConexion reintentos, IReadOnlyList<ModuloDeclaracion> declaraciones, CancellationToken cancelacion)
+    {
+        var cadenaOperar = configuracionDelProceso[CuentasDeBaseDeDatos.CadenaOperar] is { Length: > 0 } o ? o : opciones.Value.BaseDatos.CadenaConexion;
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaMigrar).Database;
+        try
+        {
+            string usuario;
+            string anfitrion;
+            await using (var comoOperar = await reintentos.AbrirAsync(CadenaConexionPlataforma.Normalizar(cadenaOperar), cancelacion))
+            {
+                (usuario, anfitrion) = await ConcesionDePrivilegios.CuentaDeLaConexionAsync(comoOperar, cancelacion);
+            }
+
+            await using var comoMigrar = await reintentos.AbrirAsync(CadenaConexionPlataforma.Normalizar(cadenaMigrar), cancelacion);
+            var resumen = await ConcesionDePrivilegios.ConcederAsync(
+                comoMigrar, baseDatos, usuario, anfitrion, CuentasDeBaseDeDatos.Declaraciones, declaraciones.Select(d => d.Codigo), cancelacion);
+            registro.LogInformation(
+                "Privilegios de la cuenta de operar: {Concedidos} concedidos, {Quitados} quitados, {SinDeclarar} tablas sin declarar", resumen.Concedidos, resumen.Quitados, resumen.TablasSinDeclarar);
+        }
+        catch (MySqlException ex)
+        {
+            throw new ArranqueInvalidoException([$"No se pudieron conceder los privilegios de la cuenta de operar: {ex.Message}"]);
+        }
     }
 
     /// <summary>
