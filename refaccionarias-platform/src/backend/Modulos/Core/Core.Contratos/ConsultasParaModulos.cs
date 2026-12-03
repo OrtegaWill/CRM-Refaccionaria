@@ -63,4 +63,7 @@ public interface IMotivos
 
     /// <summary>La descripción del motivo, para decir en palabras qué se autoriza (DEC-137). Nula si no existe o es de otra empresa.</summary>
     Task<string?> DescripcionAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
+
+    /// <summary>Verdadero si el motivo existe, está activo y es del <paramref name="tipo"/> pedido (por ejemplo <c>movimientoCaja</c>). Uno de otro tipo no existe para quien pregunta.</summary>
+    Task<bool> ExisteActivoDeTipoAsync(Guid empresaId, Guid motivoId, string tipo, CancellationToken cancelacion);
 }

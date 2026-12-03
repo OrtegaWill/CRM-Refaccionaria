@@ -65,6 +65,7 @@ public sealed class PreciosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         Assert.Equal(100m, copia.Precio.Importe);
         Assert.Equal("BAL-2", copia.Codigo);
+        Assert.Equal(("PZA", "Pieza PZA", null, null, null), (copia.UnidadClave, copia.UnidadNombre, copia.CategoriaId, copia.CategoriaNombre, copia.MarcaNombre)); // SC-015
         var nueva = (await precios.CopiaParaLaLineaAsync(Empresa, Guid.Parse(concepto), Guid.Parse(lista), e.Reloj.Ahora, default))!;
         Assert.Equal(150m, nueva.Precio.Importe);
         Assert.Equal(100m, (await precios.VigenteAsync(Empresa, Guid.Parse(concepto), Guid.Parse(lista), e.Reloj.Ahora.AddHours(-1), default))!.Importe);

@@ -12,6 +12,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0002_bandeja_de_salida:0798ee4651a5",
         "0003_nombre_de_pc_unico_entre_no_revocadas:567782b74060",
         "0004_operacion_de_cada_evento:d1b0abc7602f",
+        "0005_modulos_aut_y_fin_por_tipo_de_pc:4ed5c5e64fc8",
     ],
     EscriturasSinIdempotencia:
     [

@@ -10,7 +10,7 @@ using Plataforma.Ventas.Contratos;
 namespace Plataforma.Ventas.Api;
 
 /// <summary>
-/// Entrada del módulo VEN para el anfitrión (SPEC-VEN-001 a 003; IT-037 lo deja registrado y vacío). Las iteraciones de VEN agregan sus rutas en esta carpeta
+/// Entrada del módulo VEN para el anfitrión (SPEC-VEN-001 a 003; IT-037 lo registró e IT-040 le da la venta de mostrador). Las iteraciones de VEN agregan sus rutas en esta carpeta
 /// (un archivo <c>RutasDeX</c> por grupo y una línea en <see cref="MapearRutas"/>), sus servicios en <see cref="RegistrarServicios"/> y sus migraciones en
 /// <c>database/migrations/ven</c>; ningún otro archivo compartido cambia.
 /// </summary>
@@ -28,10 +28,22 @@ public sealed class VentasModulo : IModulo
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICredito>("fin");
         servicios.AgregarIntegracionOpcional<ISaldosFavor>("fin");
+
+        // Venta de mostrador (SPEC-VEN-001, IT-040). Los contratos en proceso que usa POS: cálculo, confirmación, pagos aplicados y consulta.
+        servicios.AddScoped<RegistroDeVentas>();
+        servicios.AddScoped<CalcularPrecios>();
+        servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());
+        servicios.AddScoped<ConsultarDocumentos>();
+        servicios.AddScoped<IConsultaDeDocumentos>(p => p.GetRequiredService<ConsultarDocumentos>());
+        servicios.AddScoped<IConfirmacionVentas, ConfirmarVenta>();
+        servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
+        servicios.AddScoped<AdministrarReglasDeDescuento>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeVentas.Mapear(grupo);
+        RutasDeReglasDeDescuento.Mapear(grupo);
     }
 }
