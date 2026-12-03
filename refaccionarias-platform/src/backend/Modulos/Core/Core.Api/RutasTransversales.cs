@@ -36,7 +36,7 @@ internal static class RutasTransversales
         // Parámetros y catálogos.
         grupo.MapGet("/parametros", ListarParametrosAsync).ConPermiso(PermisosDeCore.ParametroEditar);
         grupo.MapPut("/parametros/{codigo}", EditarParametroAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
-        grupo.MapGet("/catalogos/{nombre}", ListarCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar);
+        grupo.MapGet("/catalogos/{nombre}", ListarCatalogoAsync).ConSesion();
         grupo.MapPost("/catalogos/{nombre}", CrearEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/catalogos/{nombre}/{id:guid}", EditarEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
 

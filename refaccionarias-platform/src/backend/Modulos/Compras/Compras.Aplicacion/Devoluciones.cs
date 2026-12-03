@@ -36,6 +36,9 @@ public sealed class DevolverAProveedores(
     IConexionOperacion operacion, ComandosSql sql, IUsuarios usuarios, ITerceros terceros, IPermisos permisos, IMotivos motivos, FoliosDeCompras folios,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IExistencias> existencias, IIntegracionOpcional<IAlmacenes> almacenesDeInv, RegistroDeCambios registro, IReloj reloj)
 {
+    /// <summary>Tipo del catálogo de motivos que vale para devolver a un proveedor (SPEC-COM-001).</summary>
+    public const string TipoDeMotivo = "devolucionProveedor";
+
     private sealed record Existente(Guid Id, Guid RecepcionId, string Huella);
 
     private sealed record Pedida(Guid DevolucionLineaId, LineaOriginal Linea, bool Danada, decimal Cantidad, Guid AlmacenId);
@@ -114,9 +117,9 @@ public sealed class DevolverAProveedores(
         }
 
         var motivoId = Validacion.Identificador("motivoId", datos.MotivoId, errores);
-        if (motivoId != Guid.Empty && !await motivos.ExisteActivoAsync(sesion.EmpresaId, motivoId, ct))
+        if (motivoId != Guid.Empty && !await motivos.ExisteActivoDeTipoAsync(sesion.EmpresaId, motivoId, TipoDeMotivo, ct))
         {
-            errores.Add(new DetalleError("motivoId", "No es un motivo activo del catálogo."));
+            errores.Add(new DetalleError("motivoId", "No es un motivo activo del tipo devolucionProveedor del catálogo."));
         }
 
         var observaciones = Validacion.Observaciones("observaciones", datos.Observaciones, 1000, errores);

@@ -29,7 +29,14 @@ internal sealed class MarcoDeCompras
     /// <summary>Recibe y devuelve, pero sin <c>cat.costo.consultar</c>: ningún costo le sale.</summary>
     public required string SinCosto { get; init; }
 
+    /// <summary>Motivo del tipo <c>devolucionProveedor</c>.</summary>
     public required string Motivo { get; init; }
+
+    /// <summary>Motivo del tipo <c>correccionRecepcion</c>.</summary>
+    public required string MotivoDeCorreccion { get; init; }
+
+    /// <summary>Motivo de otro tipo (<c>inventario</c>): no vale ni para corregir ni para devolver.</summary>
+    public required string MotivoDeOtroTipo { get; init; }
 
     public static readonly string[] PermisosDeCom = [PermisosDeCompras.CompraRegistrar, PermisosDeCompras.RecepcionRegistrar, PermisosDeCompras.RecepcionAutorizar, PermisosDeCompras.DevolucionRegistrar];
 
@@ -57,8 +64,17 @@ internal sealed class MarcoDeCompras
             Almacen = almacen,
             Producto = producto,
             SinCosto = await e.TokenDeAsync("devuelve"),
-            Motivo = await e.MotivoAsync(admin),
+            Motivo = await MotivoDeTipoAsync(e, admin, "DEV", "devolucionProveedor"),
+            MotivoDeCorreccion = await MotivoDeTipoAsync(e, admin, "COR", "correccionRecepcion"),
+            MotivoDeOtroTipo = await e.MotivoAsync(admin),
         };
+    }
+
+    private static async Task<string> MotivoDeTipoAsync(EscenarioDeSesion e, string token, string clave, string tipo)
+    {
+        var r = await e.PublicarAsync("/api/v1/core/catalogos/motivos", token, new { clave, descripcion = "Motivo " + clave, tipo });
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return r.Propiedad("id")!;
     }
 
     public static object LineaDeCompra(Guid linea, string concepto, decimal cantidad, decimal costo) => new { lineaId = linea, conceptoId = concepto, cantidad, costoUnitario = costo };
@@ -111,7 +127,7 @@ internal sealed class MarcoDeCompras
     public async Task<int> VersionDeCompraAsync(string compra) => (await E.ObtenerAsync($"/api/v1/com/compras/{compra}", Admin)).Cuerpo.GetProperty("version").GetInt32();
 
     public object CuerpoDeCorreccion(Guid correccionId, string recepcionLinea, decimal recibida, decimal danada, int version, string? autorizacion = null, string? motivo = null) =>
-        new { correccionId, motivoId = motivo ?? Motivo, lineas = new[] { new { recepcionLineaId = recepcionLinea, cantidadRecibidaCorrecta = recibida, cantidadDanadaCorrecta = danada } }, autorizacionId = autorizacion, version };
+        new { correccionId, motivoId = motivo ?? MotivoDeCorreccion, lineas = new[] { new { recepcionLineaId = recepcionLinea, cantidadRecibidaCorrecta = recibida, cantidadDanadaCorrecta = danada } }, autorizacionId = autorizacion, version };
 
     public Task<RespuestaHttp> CorregirAsync(string token, string recepcion, object cuerpo, string? clave = null) =>
         E.ConClaveAsync(HttpMethod.Post, $"/api/v1/com/recepciones/{recepcion}/corregir", token, cuerpo, clave ?? Guid.NewGuid().ToString());

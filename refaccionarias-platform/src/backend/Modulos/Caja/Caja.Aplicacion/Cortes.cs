@@ -201,23 +201,49 @@ public sealed class AdministrarCortes(
 
     // ---- corte ----
 
-    public async Task<Resultado<RespuestaDeCorteDto>> CortarAsync(SesionActual sesion, Guid turnoId, PeticionDeCorte datos, CancellationToken cancelacion)
+    public Task<Resultado<RespuestaDeCorteDto>> CortarAsync(SesionActual sesion, Guid turnoId, PeticionDeCorte datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        try
-        {
-            return await operacion.EjecutarAsync(ct => CortarEnOperacionAsync(sesion, turnoId, datos, ct), cancelacion);
-        }
-        catch (RequiereAutorizacionException ex)
-        {
-            // La operación ya se revirtió y el turno sigue abierto. El rastro de cada declaración va en su propia transacción (T10).
-            await RastrearDeclaracionAsync(sesion, turnoId, ex.Solicitud.ValorSolicitado, cancelacion);
-            throw;
-        }
+        return operacion.EjecutarAsync(ct => CortarEnOperacionAsync(sesion, turnoId, datos, ct), cancelacion);
     }
 
-    private async Task RastrearDeclaracionAsync(SesionActual sesion, Guid turnoId, decimal valor, CancellationToken cancelacion)
+    /// <summary>
+    /// La declaración del corte, sin nada del esperado: sale del turno y de lo declarado por forma de pago (DEC-157). Dos declaraciones iguales tienen la misma huella aunque cambie
+    /// el <c>corteId</c> o la clave de idempotencia.
+    /// </summary>
+    internal static Guid HuellaDeLaDeclaracion(Guid turnoId, IEnumerable<RenglonDeCorte> renglones)
+    {
+        var texto = new System.Text.StringBuilder();
+        _ = texto.Append(CultureInfo.InvariantCulture, $"pos.corte.declaracion|{turnoId}");
+        foreach (var r in renglones.OrderBy(r => r.FormaPagoId, StringComparer.Ordinal))
+        {
+            _ = texto.Append(CultureInfo.InvariantCulture, $"\n{r.FormaPagoId}|{r.Declarado.ToString("0.######", CultureInfo.InvariantCulture)}");
+        }
+
+        return new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto.ToString()))[..16]);
+    }
+
+    private sealed record IntentoFila(decimal Valor, Guid? Huella, DateTimeOffset CreadoEn);
+
+    /// <summary>
+    /// Los intentos del turno se leen y se escriben en una conexión aparte, con su propia transacción: el 428 deshace la del corte, y la lectura de esta no vería los intentos que
+    /// otra confirmó después de abrir su instantánea. El turno está bloqueado <c>FOR UPDATE</c> durante todo el corte, así que dos declaraciones simultáneas se ordenan: la segunda ve
+    /// el intento de la primera. La tabla no tiene llaves foráneas, por eso la conexión aparte no espera al bloqueo del turno.
+    /// </summary>
+    private async Task<IReadOnlyList<IntentoFila>> IntentosAsync(SesionActual sesion, Guid turnoId, CancellationToken cancelacion)
+    {
+        await using var conexion = fabrica.Nueva();
+        var propio = new ComandosSql(conexion);
+        var leidos = await conexion.EjecutarAsync(
+            async ct => Resultado.Correcto(await propio.ListarAsync(
+                "SELECT valor_solicitado, huella_declaracion, creado_en FROM pos_corte_intento WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s",
+                l => new IntentoFila(l.GetDecimal(0), Lectura.GuidONulo(l, 1), ComandosSql.Fecha(l, 2)), ct, ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))),
+            cancelacion);
+        return leidos.Valor;
+    }
+
+    private async Task RastrearDeclaracionAsync(SesionActual sesion, Guid turnoId, decimal valor, Guid huella, CancellationToken cancelacion)
     {
         await using var conexion = fabrica.Nueva();
         var propio = new ComandosSql(conexion);
@@ -225,8 +251,8 @@ public sealed class AdministrarCortes(
             async ct =>
             {
                 _ = await propio.EjecutarAsync(
-                    "INSERT INTO pos_corte_intento (id, empresa_id, sucursal_id, turno_id, valor_solicitado, creado_en, creado_por) VALUES (@id, @e, @s, @t, @v, @ahora, @u)", ct,
-                    ("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@v", valor), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@u", sesion.UsuarioId));
+                    "INSERT INTO pos_corte_intento (id, empresa_id, sucursal_id, turno_id, valor_solicitado, huella_declaracion, creado_en, creado_por) VALUES (@id, @e, @s, @t, @v, @h, @ahora, @u)", ct,
+                    ("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@v", valor), ("@h", huella), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@u", sesion.UsuarioId));
                 return Resultado.Correcto();
             },
             cancelacion);
@@ -296,28 +322,49 @@ public sealed class AdministrarCortes(
         var fuera = CalculoDelCorte.FueraDeTolerancia(renglones, tolerancia);
 
         // Fuera de tolerancia pide autorización (BR-POS-003, BR-CORE-004). Con la tolerancia sin definir vale 0: toda diferencia la pide (criterio 5).
+        // DEC-157: tras una declaración con diferencia, otra distinta en el turno también la pide aunque cuadre, salvo a quien ya puede autorizar; si no, se podría tantear
+        // hasta que el sistema aceptara una y deducir el esperado. La misma declaración ya autorizada no cambia. La regla es del turno, no del corteId ni de la clave de idempotencia.
+        var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeCaja.CorteAutorizarDiferencia);
+        var huellaDeclarada = HuellaDeLaDeclaracion(turnoId, renglones);
+        // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta (y la regla de DEC-157: reabrir es un acto de quien tiene permiso, con motivo).
+        var desde = (await sql.ListarAsync(
+            "SELECT MAX(anulado_en) FROM pos_corte WHERE turno_id = @t AND tipo = 'corte' AND estado = 'anulado' AND empresa_id = @e AND sucursal_id = @s", l => (DateTimeOffset?)Lectura.FechaONula(l, 0), ct,
+            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).SingleOrDefault();
+        var intentos = await IntentosAsync(sesion, turnoId, ct);
+        var tanteo = fuera == 0 && concedido is null && intentos.Any(i => i.Valor > 0 && i.Huella != huellaDeclarada && (desde is null || i.CreadoEn > desde));
         Guid? autorizacionId = null;
-        if (fuera > 0)
+        if (fuera > 0 || tanteo)
         {
-            var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeCaja.CorteAutorizarDiferencia);
             if (concedido is null || (concedido.Limite is { } limite && limite < fuera))
             {
-                // Para quien resuelve: caja, cajero, formas de pago con diferencia e importe. Quien corta sin poder autorizar no lee nada de eso (corte a ciegas, DEC-153): va reservada.
+                // Para quien resuelve: caja, cajero, formas de pago con diferencia e importe. Quien corta sin poder autorizar no lee nada de eso (corte a ciegas, DEC-153): va reservada,
+                // y la del tanteo (sin diferencia) es idéntica por fuera: mismo permiso, mismo documento, misma forma de 428.
                 var nombreDeCaja = await sql.EscalarAsync("SELECT nombre FROM pos_caja WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", turno.CajaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) as string ?? string.Empty;
                 var cajero = (await usuarios.ObtenerAsync([turno.UsuarioId], ct)).GetValueOrDefault(turno.UsuarioId)?.Nombre ?? string.Empty;
                 var formasConDiferencia = string.Join(", ", renglones.Where(r => Math.Abs(r.Diferencia) > (tolerancia ?? 0m)).Select(r => r.FormaPagoId));
-                var autorizada = await autorizaciones.ExigirAsync(
-                    new PeticionDeAutorizacion(
-                        PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", HuellaDeLaDiferencia(turnoId, renglones, tolerancia ?? 0m), fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
-                        "Diferencia en el corte de caja",
-                        [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)],
-                        ReservadoParaQuienAutoriza: concedido is null), ct);
-                if (!autorizada.EsCorrecto)
+                var huellaPedida = fuera > 0 ? HuellaDeLaDiferencia(turnoId, renglones, tolerancia ?? 0m) : huellaDeclarada;
+                try
                 {
-                    return Resultado.Fallo<RespuestaDeCorteDto>(autorizada.Error!);
-                }
+                    var autorizada = await autorizaciones.ExigirAsync(
+                        new PeticionDeAutorizacion(
+                            PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", huellaPedida, fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
+                            "Diferencia en el corte de caja",
+                            [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)],
+                            ReservadoParaQuienAutoriza: concedido is null), ct);
+                    if (!autorizada.EsCorrecto)
+                    {
+                        return Resultado.Fallo<RespuestaDeCorteDto>(autorizada.Error!);
+                    }
 
-                autorizacionId = autorizada.Valor;
+                    autorizacionId = autorizada.Valor;
+                }
+                catch (RequiereAutorizacionException ex)
+                {
+                    // El 428 deshace esta transacción: el rastro de cada declaración se escribe antes, en su propia transacción y con el turno aún bloqueado, así que otra declaración
+                    // simultánea, con otro corteId o con otra clave, ya lo ve.
+                    await RastrearDeclaracionAsync(sesion, turnoId, ex.Solicitud.ValorSolicitado, huellaDeclarada, ct);
+                    throw;
+                }
             }
         }
 
@@ -325,14 +372,8 @@ public sealed class AdministrarCortes(
         var ahora = Utiles.Truncar(reloj.Ahora);
         motivo = ajeno ? motivo : null;
 
-        // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta.
-        var desde = (await sql.ListarAsync(
-            "SELECT MAX(anulado_en) FROM pos_corte WHERE turno_id = @t AND tipo = 'corte' AND estado = 'anulado' AND empresa_id = @e AND sucursal_id = @s", l => (DateTimeOffset?)Lectura.FechaONula(l, 0), ct,
-            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).SingleOrDefault();
-        var intentos = (int)await sql.ContarAsync(
-            "SELECT COUNT(*) FROM pos_corte_intento WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s AND (@d IS NULL OR creado_en > @d)", ct,
-            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", desde as object));
-        var declaraciones = intentos + 1;
+        var previos = intentos.Count(i => desde is null || i.CreadoEn > desde);
+        var declaraciones = previos + 1;
         var diferenciaTotal = renglones.Sum(r => r.Diferencia);
         _ = await sql.EjecutarAsync(
             "INSERT INTO pos_corte (id, empresa_id, sucursal_id, turno_id, tipo, estado, diferencia_total, tolerancia, autorizacion_id, declaraciones, observaciones, motivo, " + Utiles.ColumnasDeCreacion
