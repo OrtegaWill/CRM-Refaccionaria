@@ -237,7 +237,7 @@ public sealed class UnidadDeLibro(
     /// <summary>El movimiento que esa línea de origen ya produjo con ese tipo, si lo hay (BR-INV-009).</summary>
     public async Task<ResultadoMovimiento?> BuscarRegistradoAsync(OrigenDocumento origen, string tipo, CancellationToken cancelacion) =>
         await BuscarExistenteAsync(origen, tipo, cancelacion) is { } e
-            ? new ResultadoMovimiento(e.Id, tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true)
+            ? new ResultadoMovimiento(e.Id, tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true, e.CostoPromedioResultante)
             : null;
 
     private sealed record Existente(Guid Id, Guid ConceptoId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal CostoUnitario, decimal ExistenciaResultante, decimal CostoPromedioResultante, Guid? CompensaAId);
@@ -381,14 +381,14 @@ public sealed class UnidadDeLibro(
         }
 
         return Resultado.Correcto(new MovimientoAplicado(
-            new ResultadoMovimiento(id, solicitud.Tipo, solicitud.Sentido, solicitud.Cantidad, costoDelMovimiento, existenciaResultante, false), promedioResultante, negativoId));
+            new ResultadoMovimiento(id, solicitud.Tipo, solicitud.Sentido, solicitud.Cantidad, costoDelMovimiento, existenciaResultante, false, promedioResultante), promedioResultante, negativoId));
     }
 
     private static Resultado<MovimientoAplicado> Existe(Existente e, SolicitudDeMovimiento s) =>
         e.ConceptoId == s.ConceptoId && e.AlmacenId == s.AlmacenId && e.Cantidad == s.Cantidad && e.Sentido == s.Sentido && e.CompensaAId == s.CompensaAId
             && (s.Sentido < 0 || s.CostoUnitario is null || e.CostoUnitario == s.CostoUnitario)
             ? Resultado.Correcto(new MovimientoAplicado(
-                new ResultadoMovimiento(e.Id, s.Tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true), e.CostoPromedioResultante, null))
+                new ResultadoMovimiento(e.Id, s.Tipo, e.Sentido, e.Cantidad, e.CostoUnitario, e.ExistenciaResultante, true, e.CostoPromedioResultante), e.CostoPromedioResultante, null))
             : Resultado.Fallo<MovimientoAplicado>(ErroresInventarios.OrigenConDatosDistintos());
 
     private async Task<(ErrorRegla? Error, Guid? Autorizacion)> ExcepcionDeNegativoAsync(SolicitudDeMovimiento s, decimal disponible, decimal faltante, CancellationToken cancelacion)
