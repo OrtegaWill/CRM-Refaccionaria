@@ -154,10 +154,10 @@ public sealed class ConsultasCajaParaReportes(ComandosSql sql) : IConsultasCaja
         ArgumentNullException.ThrowIfNull(alcance);
         ArgumentNullException.ThrowIfNull(periodo);
         ArgumentNullException.ThrowIfNull(filtro);
-        static (long, decimal, decimal, decimal, decimal, decimal, decimal) Leer(System.Data.Common.DbDataReader l, int o) =>
-            (l.GetInt64(o), l.GetDecimal(o + 1), l.GetDecimal(o + 2), l.GetDecimal(o + 3), l.GetDecimal(o + 4), l.GetDecimal(o + 5), l.GetDecimal(o + 5));
+        static (long, decimal, decimal, decimal, decimal, decimal) Leer(System.Data.Common.DbDataReader l, int o) =>
+            (l.GetInt64(o), l.GetDecimal(o + 1), l.GetDecimal(o + 2), l.GetDecimal(o + 3), l.GetDecimal(o + 4), l.GetDecimal(o + 5));
         var filas = new List<FilaDeCobro>();
-        FilaDeCobro Fila(string? clave, Guid? id, string? grupo, DateOnly? dia, DateTimeOffset? abierto, (long, decimal, decimal, decimal, decimal, decimal, decimal) m) =>
+        FilaDeCobro Fila(string? clave, Guid? id, string? grupo, DateOnly? dia, DateTimeOffset? abierto, (long, decimal, decimal, decimal, decimal, decimal) m) =>
             new(clave, id, grupo, dia, abierto, m.Item1, m.Item2, m.Item3, m.Item2 - m.Item3, m.Item4, m.Item5, m.Item6);
         if (filtro.Agrupar == AgrupacionDeCobros.Dia)
         {
