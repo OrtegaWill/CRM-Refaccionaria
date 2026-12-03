@@ -34,7 +34,8 @@ function leyendasDe(c: Comprobante): { arriba: string[]; abajo: string[] } {
  */
 export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante): string {
   const n = ANCHO_EN_CARACTERES[formato];
-  const m = c.documento.moneda;
+  // El abono no trae moneda: el cobro de abonos de la pantalla es siempre en la moneda de la empresa (MXN, como el diálogo de cobro).
+  const m = c.documento?.moneda ?? 'MXN';
   const importe = (x: number) => formatearImporte(x, m);
   const { arriba, abajo } = leyendasDe(c);
   const filas: string[] = [];
@@ -45,6 +46,7 @@ export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante
   if (typeof sucursal === 'string' && sucursal) filas.push(centrar(cortar(sucursal, n), n));
   if (c.esCopia) filas.push(centrar('*** COPIA ***', n));
   filas.push('-'.repeat(n));
+  if (!c.documento) return textoDeAbono(c, n, filas, importe, abajo);
   filas.push(`Folio: ${c.documento.folio}`);
   filas.push(`Fecha: ${c.documento.creadoEn.replace('T', ' ').slice(0, 16)}`);
   filas.push(cortar(`Cliente: ${c.documento.cliente.nombre}`, n));
@@ -70,6 +72,43 @@ export function textoDeComprobante(c: Comprobante, formato: FormatoDeComprobante
     }
   }
   if (c.saldoPorPagar) filas.push(derecha('Saldo por pagar', importe(c.saldoPorPagar), n));
+  for (const t of abajo) filas.push(centrar(cortar(t, n), n));
+  return filas.join('\n');
+}
+
+/** El resto del comprobante de un abono: cliente, a qué se aplicó, lo cobrado y lo que aún debe. Todo viene del servidor. */
+function textoDeAbono(
+  c: Comprobante,
+  n: number,
+  filas: string[],
+  importe: (x: number) => string,
+  abajo: string[],
+): string {
+  const a = c.abono;
+  if (a) {
+    filas.push(centrar('COMPROBANTE DE ABONO', n));
+    filas.push(`Folio: ${a.folio}`);
+    filas.push(`Fecha: ${a.creadoEn.replace('T', ' ').slice(0, 16)}`);
+    filas.push(cortar(`Cliente: ${a.terceroNombre}`, n));
+  }
+  if (c.cajero?.nombre) filas.push(cortar(`Atendió: ${c.cajero.nombre}`, n));
+  if (c.caja?.nombre ?? c.caja?.clave)
+    filas.push(cortar(`Caja: ${c.caja?.nombre ?? c.caja?.clave}`, n));
+  filas.push('-'.repeat(n));
+  for (const x of a?.aplicaciones ?? []) {
+    filas.push(derecha(`Abono a ${x.folio}`, importe(x.importe), n));
+    filas.push(derecha('  Saldo del documento', importe(x.saldoDespues), n));
+  }
+  if (a) filas.push(derecha('ABONO', importe(a.importe), n));
+  if (c.pagos.length > 0) {
+    filas.push('-'.repeat(n));
+    for (const p of c.pagos) {
+      filas.push(derecha(p.descripcion, importe(p.importe), n));
+      if (p.referencia) filas.push(cortar(`  Ref: ${p.referencia}`, n));
+      if (p.cambio) filas.push(derecha('  Cambio', importe(p.cambio), n));
+    }
+  }
+  if (a) filas.push(derecha('Saldo del cliente', importe(a.saldoRestanteDelCliente), n));
   for (const t of abajo) filas.push(centrar(cortar(t, n), n));
   return filas.join('\n');
 }

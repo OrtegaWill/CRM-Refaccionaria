@@ -19,7 +19,7 @@ import {
  */
 
 export interface EntradaDeDiario extends EntradaBase {
-  readonly tipo: 'venta' | 'documento';
+  readonly tipo: 'venta' | 'documento' | 'abono';
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
 }
@@ -38,7 +38,7 @@ const diario = crearDiario<EntradaDeDiario>({
   claveDeAlmacen: 'pos.diario-de-cobros',
   idDe: (e) => e.documentoId,
   validar: (x) =>
-    (x['tipo'] === 'venta' || x['tipo'] === 'documento') &&
+    (x['tipo'] === 'venta' || x['tipo'] === 'documento' || x['tipo'] === 'abono') &&
     esTexto(x['documentoId'], 64) &&
     Array.isArray(x['pagoIds']) &&
     x['pagoIds'].length <= 20 &&

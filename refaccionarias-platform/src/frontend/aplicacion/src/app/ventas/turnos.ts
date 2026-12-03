@@ -8,16 +8,18 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import { firstValueFrom } from 'rxjs';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { PosServicio } from '@nucleo/pos';
-import type { ErrorDeApi, Turno } from '@nucleo/pos';
+import type { ErrorDeApi, RespuestaDeCorte, Turno } from '@nucleo/pos';
 import { Aviso, Boton, Insignia, NotificacionServicio, SuperposicionServicio } from '@ui';
 import { Segmentado } from '@ui/pesados';
 import { ListaInv } from '../inventarios/lista-inv';
 import { mostrarFecha } from '../ter-cat/comun';
 import { pedirMotivo } from '../ter-cat/motivo';
 import { PERMISOS_VEN, cualquiera } from './permisos';
+import { CorteDialogo, DatosDeCorteDialogo } from './turno-dialogos';
 
 type Filtro = '' | 'abierto' | 'cerrado';
 const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
@@ -69,6 +71,19 @@ const ESTADOS: readonly { valor: Filtro; etiqueta: string }[] = [
       />
     </ng-template>
     <ng-template #celdaAcciones let-t>
+      @if (puedeCortarAjenos() && t.estado === 'abierto' && t.id !== miTurnoId()) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-cortar-ajeno
+          [attr.aria-label]="'Cerrar el turno de ' + t.cajero.nombre"
+          [disabled]="ocupado()"
+          (click)="cortarAjeno(t)"
+        >
+          Cerrar turno
+        </button>
+      }
       @if (puedeReabrir() && t.estado === 'cerrado') {
         <button
           uiBoton
@@ -108,6 +123,14 @@ export class Turnos {
     )(this.sesion.permisos()),
   );
   protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
+  /** Cerrar el turno de otra persona exige los dos permisos de cierre (DEC-149); sin ellos el servidor responde 404. */
+  protected readonly puedeCortarAjenos = computed(
+    () =>
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.corte) &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.autorizarDiferencia),
+  );
+  /** El turno propio de quien mira, para no ofrecer como «ajeno» el suyo: ese se cierra en «Mi turno». */
+  protected readonly miTurnoId = signal<string | null>(null);
   protected readonly puedeReabrir = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.reabrir),
   );
@@ -139,6 +162,29 @@ export class Turnos {
   protected readonly claveFila = (t: Turno) => t.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
     this.api.listarTurnos({ ...p, estado: this.estado() || null });
+
+  constructor() {
+    void this.cargarMiTurno();
+  }
+
+  private async cargarMiTurno(): Promise<void> {
+    const r = await this.api.turnoActual();
+    this.miTurnoId.set(r.ok && r.valor ? r.valor.id : null);
+  }
+
+  protected async cortarAjeno(t: Turno): Promise<void> {
+    if (!this.puedeCortarAjenos() || this.ocupado()) return;
+    const ref = this.superposicion.abrirDialogo<RespuestaDeCorte, DatosDeCorteDialogo>(
+      CorteDialogo,
+      {
+        titulo: `Cerrar el turno de ${t.cajero.nombre}`,
+        datos: { turno: t, ajeno: true },
+        ancho: 'amplio',
+      },
+    );
+    const r = await firstValueFrom(ref.cerrado);
+    if (r) this.lista()?.recargar();
+  }
 
   protected cambiarEstado(v: Filtro | null): void {
     if (v !== null) this.estado.set(v);

@@ -147,6 +147,8 @@ export interface DatosDeCorte {
   readonly declarado: readonly ImporteDeForma[];
   readonly observaciones?: string;
   readonly autorizacionId?: string;
+  /** Obligatorio al cortar el turno de otra persona (DEC-149; 422 `pos.turno.motivo_requerido`), hasta 300 caracteres. */
+  readonly motivo?: string;
   readonly version: number;
 }
 
@@ -165,9 +167,12 @@ export interface Corte {
   readonly diferenciaTotal: number;
   readonly tolerancia: number;
   readonly autorizacionId?: string | null;
+  /** Quien hizo el corte: puede ser distinta de `turno.cajero` si lo cortó un supervisor (DEC-149). */
   readonly realizadoPor: PersonaRef;
   readonly realizadoEn: string;
   readonly declaraciones: number;
+  /** Solo en el corte de un turno ajeno. */
+  readonly motivo?: string | null;
 }
 
 export interface AdvertenciaDeCorte {
@@ -326,12 +331,30 @@ export interface LineaDeComprobante {
   readonly importe: number;
 }
 
+export interface ComprobanteDeAbono {
+  readonly id: string;
+  readonly folio: string;
+  readonly creadoEn: string;
+  readonly terceroId: string;
+  readonly terceroNombre: string;
+  readonly importe: number;
+  readonly cambio: number;
+  readonly aplicaciones: readonly {
+    readonly documentoPorCobrarId: string;
+    readonly folio: string;
+    readonly importe: number;
+    readonly saldoDespues: number;
+  }[];
+  readonly saldoRestanteDelCliente: number;
+}
+
 export interface Comprobante {
   readonly esCopia: boolean;
   readonly formato?: FormatoDeComprobante;
   readonly empresa?: { readonly nombre?: string; readonly [k: string]: unknown } | null;
   readonly sucursal?: { readonly nombre?: string; readonly [k: string]: unknown } | null;
-  readonly documento: {
+  /** Ausente en el comprobante de un abono: ese trae `abono` (SPEC-FIN-001 §5.1). */
+  readonly documento?: {
     readonly folio: string;
     readonly creadoEn: string;
     readonly cliente: { readonly nombre: string };
@@ -350,6 +373,8 @@ export interface Comprobante {
     readonly referencia?: string | null;
   }[];
   readonly saldoPorPagar: number;
+  /** El abono tal como se guardó al cobrarlo: el nombre del cliente es el de ese momento. */
+  readonly abono?: ComprobanteDeAbono;
   readonly cajero?: PersonaRef | null;
   readonly caja?: { readonly clave?: string; readonly nombre?: string } | null;
   /** Nombre comercial, aviso y pie: del negocio, pendientes (N10). Si no vienen no se inventan. */

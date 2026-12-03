@@ -19,11 +19,10 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     expect(t).toMatch(/^\s*inv:\s*true\b/m);
     // IT-032: AUT apagada hasta que su servidor esté integrado.
     expect(t).toMatch(/^\s*aut:\s*false\b/m);
-    // IT-033: ventas y caja apagadas hasta que su servidor esté integrado.
-    expect(t).toMatch(/^\s*venPos:\s*false\b/m);
-    // IT-038: compras y crédito apagadas hasta que sus servidores estén integrados.
-    expect(t).toMatch(/^\s*com:\s*false\b/m);
-    expect(t).toMatch(/^\s*fin:\s*false\b/m);
+    // IT-052: ventas y caja, compras, crédito y cotizaciones encendidas; devoluciones sigue apagada.
+    for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
+      expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
+    expect(t).toMatch(/^\s*devoluciones:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
@@ -36,8 +35,8 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     expect(t).toMatch(/^\s*terCat:\s*true\b/m);
     expect(t).toMatch(/^\s*inv:\s*true\b/m);
     expect(t).toMatch(/^\s*aut:\s*false\b/m);
-    expect(t).toMatch(/^\s*venPos:\s*false\b/m);
-    expect(t).toMatch(/^\s*com:\s*false\b/m);
-    expect(t).toMatch(/^\s*fin:\s*false\b/m);
+    for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
+      expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
+    expect(t).toMatch(/^\s*devoluciones:\s*false\b/m);
   });
 });

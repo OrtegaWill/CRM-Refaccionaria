@@ -60,6 +60,17 @@ export interface Banderas {
    */
   readonly venPos: boolean;
   /**
+   * Cotizaciones (SPEC-VEN-002, IT-042): la pantalla, guardar una venta como cotización, convertir y corregir. Apagada hasta que
+   * su servidor esté integrado: sin ella no hay ruta, menú, botón ni dirección que lleve a una cotización, aunque `venPos`
+   * esté encendida (IT-049).
+   */
+  readonly cotizaciones: boolean;
+  /**
+   * Cancelación, devolución y saldo a favor de una venta (IT-049): los botones de «Cancelar la venta» y «Devolver» del documento
+   * y aplicar saldo a favor a un pendiente. Apagada hasta que su servidor esté integrado, aunque `venPos` esté encendida.
+   */
+  readonly devoluciones: boolean;
+  /**
    * La interfaz de SPEC-COM-001 (IT-038): compras, recepción completa o en partes con lector, dañados, recibir de más con
    * autorización, corregir hacia menos, cerrar, cancelar, devolver a proveedor e historial de costos. Apagada hasta que el
    * servidor de compras esté integrado: con ella apagada, `/compras` sigue siendo la pantalla pendiente y nada cambia. El 428

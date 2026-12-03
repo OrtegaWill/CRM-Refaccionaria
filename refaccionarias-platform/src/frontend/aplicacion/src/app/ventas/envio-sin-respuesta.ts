@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
+import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
 import { Aviso, Boton } from '@ui';
 import type { ControladorDeCobro } from './cobro';
 
@@ -17,8 +17,13 @@ import type { ControladorDeCobro } from './cobro';
           titulo="No sabemos si el cobro quedó registrado"
           data-por-confirmar
         >
-          No se recibió respuesta. No vuelvas a cobrar: reintenta con los mismos datos o consulta si
-          ya está registrado.
+          @if (controlador().hayEnvio) {
+            No se recibió respuesta. No vuelvas a cobrar: reintenta con los mismos datos o consulta
+            si ya está registrado.
+          } @else {
+            Al recargar no se pudo confirmar. No vuelvas a cobrar lo mismo: solo se puede consultar
+            si ya está registrado, porque esta pantalla ya no tiene esos datos para repetirlo.
+          }
           <span class="acciones">
             @if (controlador().hayEnvio) {
               <button
@@ -42,8 +47,12 @@ import type { ControladorDeCobro } from './cobro';
       }
       @case ('no-registrado') {
         <ui-aviso tono="advertencia" titulo="El cobro no quedó registrado" data-no-registrado>
-          El servidor confirmó que no recibió ese cobro. Puedes repetirlo con los mismos datos o
-          cancelarlo para volver a capturar.
+          @if (controlador().hayEnvio) {
+            El servidor confirmó que no recibió ese cobro. Puedes repetirlo con los mismos datos o
+            cancelarlo para volver a capturar.
+          } @else {
+            El servidor confirmó que no recibió ese cobro. Ciérralo para volver a capturar.
+          }
           <span class="acciones">
             @if (controlador().hayEnvio) {
               <button uiBoton type="button" variante="primario" data-repetir (click)="reintentar()">
@@ -56,11 +65,38 @@ import type { ControladorDeCobro } from './cobro';
               data-cancelar-envio
               (click)="controlador().cancelarEnvio()"
             >
-              Cancelar el cobro
+              {{ controlador().hayEnvio ? 'Cancelar el cobro' : 'Cerrar el aviso' }}
             </button>
           </span>
         </ui-aviso>
       }
+    }
+    @for (x of controlador().sinConfirmar(); track x.documentoId) {
+      <ui-aviso
+        tono="advertencia"
+        [titulo]="x.abono ? 'Un abono anterior sin confirmar' : 'Un cobro anterior sin confirmar'"
+        data-sin-confirmar
+      >
+        No se pudo saber si quedó registrado y esta pantalla ya no tiene sus datos: solo se puede
+        consultar. No vuelvas a {{ x.abono ? 'cobrar ese abono' : 'cobrar esa misma venta' }} hasta
+        saberlo.
+        @if (sigueSinSaber()) {
+          <span data-sigue-sin-saber>
+            Sigue sin respuesta del servidor (¿sin red?). Puedes seguir con otra operación distinta
+            y consultar más tarde.
+          </span>
+        }
+        <span class="acciones">
+          <button
+            uiBoton
+            type="button"
+            data-consultar-anterior
+            (click)="consultarAnterior(x.documentoId)"
+          >
+            Consultar si ya se registró
+          </button>
+        </span>
+      </ui-aviso>
     }
   `,
   styles: `
@@ -82,6 +118,16 @@ export class EnvioSinRespuesta {
   protected reintentar(): void {
     void this.controlador().reintentar();
   }
+  /** Una operación apartada se resolvió: `si` quedó registrada, `no` no existe y se liberó. */
+  readonly resuelta = output<{ documentoId: string; existe: 'si' | 'no' }>();
+  protected readonly sigueSinSaber = signal(false);
+
+  protected async consultarAnterior(documentoId: string): Promise<void> {
+    const r = await this.controlador().consultarSinConfirmar(documentoId);
+    this.sigueSinSaber.set(r === 'desconocido');
+    if (r !== 'desconocido') this.resuelta.emit({ documentoId, existe: r });
+  }
+
   protected consultar(): void {
     void this.controlador().consultar();
   }

@@ -85,7 +85,7 @@ export class CostosHistorial {
       tipo: 'cifra',
       valor: (c) => costoUnitario(c.costoUnitario),
     },
-    { clave: 'recepcion', encabezado: 'Recepción', valor: (c) => c.recepcion.folio },
+    { clave: 'recepcion', encabezado: 'Recepción', valor: (c) => c.recepcion?.folio ?? '' },
     { clave: 'corregido', encabezado: 'Corregido', valor: (c) => (c.corregido ? 'Sí' : '') },
   ]);
   protected readonly claveFila = (c: CostoHistorial) => c.id;

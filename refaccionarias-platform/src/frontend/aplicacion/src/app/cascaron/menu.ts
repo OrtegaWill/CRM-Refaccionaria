@@ -22,6 +22,8 @@ export interface SeccionMenu extends DatosSeccion {
 /** «Administra-ción» cabe en dos renglones del riel; sin guion, el navegador la cortaba a media sílaba (IT-035, H7). */
 const GUIONES_BLANDOS: Readonly<Record<string, string>> = {
   administracion: 'Admi\u00ADnis\u00ADtra\u00ADción',
+  // En negrita (sección activa) «Existencias» mide más que el riel y se cortaba en «Existencia» y «s» (IT-052, menús por rol).
+  existencias: 'Existen\u00ADcias',
 };
 
 const ICONOS: Readonly<Record<string, LucideIconInput>> = {

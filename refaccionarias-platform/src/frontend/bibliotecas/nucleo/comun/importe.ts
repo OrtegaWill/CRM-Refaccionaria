@@ -34,7 +34,9 @@ const FORMATO = new Intl.NumberFormat('es-MX', {
 /** Un importe para mostrar, con dos decimales y su moneda (`$` para MXN). */
 export function formatearImporte(n: number, moneda = 'MXN'): string {
   const texto = FORMATO.format(n);
-  return moneda === 'MXN' ? `$${texto}` : `${texto} ${moneda}`;
+  if (moneda !== 'MXN') return `${texto} ${moneda}`;
+  // El signo va antes del símbolo: «-$2.00», no «$-2.00» (una diferencia de caja negativa se leía mal; IT-049).
+  return texto.startsWith('-') ? `-$${texto.slice(1)}` : `$${texto}`;
 }
 
 /** El importe como lo pide una captura: dos decimales, sin separador de miles. */

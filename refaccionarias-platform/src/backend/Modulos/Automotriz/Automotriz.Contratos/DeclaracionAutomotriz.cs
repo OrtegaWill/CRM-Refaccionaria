@@ -39,15 +39,16 @@ public static class DeclaracionAutomotriz
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Comprador = "Comprador";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["cat", "ter"],
         Permisos:
         [
-            new(PermisosDeAutomotriz.CatalogoImportar, "Cargar, activar y descartar versiones del catálogo de compatibilidad", RolesSemilla: RolesSemilla),
-            new(PermisosDeAutomotriz.CompatibilidadRevisar, "Revisar aplicaciones y administrar referencias cruzadas, vínculos y números alternos", RolesSemilla: RolesSemilla),
+            new(PermisosDeAutomotriz.CatalogoImportar, "Cargar, activar y descartar versiones del catálogo de compatibilidad", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeAutomotriz.CompatibilidadRevisar, "Revisar aplicaciones y administrar referencias cruzadas, vínculos y números alternos", RolesSemilla: [RolAdministradorDeEmpresa, Comprador]),
         ]);
 }
 

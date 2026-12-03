@@ -81,6 +81,17 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
     expect(ctl).toBeTruthy();
   });
 
+  it('IT-052: con el diálogo más alto que la ventana, los botones quedan pegados abajo (el cuerpo se desplaza)', async () => {
+    const { d } = await montar();
+    const acciones = d.querySelector('.acciones') as HTMLElement;
+    expect(getComputedStyle(acciones).position).toBe('sticky');
+    expect(boton(d, 'Autorizar')).toBeTruthy();
+    expect(acciones.contains(boton(d, 'Autorizar') as HTMLElement)).toBe(true);
+    expect(
+      getComputedStyle(d.querySelector('.ui-superposicion__cuerpo') as HTMLElement).overflow,
+    ).toContain('auto');
+  });
+
   it('H1: dice en una frase qué se autoriza y lista sus detalles', async () => {
     const { d } = await montar({
       ...SOLICITUD,

@@ -90,8 +90,13 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
                 ? 'Una cancelación anterior sí quedó registrada: no se devolvió dinero otra vez.'
                 : r.existe === 'no'
                   ? 'Una cancelación anterior no llegó a registrarse; puedes capturarla de nuevo.'
-                  : 'No se pudo comprobar una cancelación anterior. Vuelve a intentarlo antes de capturar otra.'
+                  : 'No se pudo comprobar una cancelación anterior: solo se puede consultar, no repetir. No se captura otra cancelación hasta saberlo; sin red puedes seguir con otra operación.'
             }}
+            @if (r.existe === 'desconocido') {
+              <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
+                Consultar si ya se registró
+              </button>
+            }
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -338,6 +343,12 @@ export class CancelacionPanel implements OnInit {
 
   protected async reintentar(): Promise<void> {
     await this.alResolver(await this.op.reintentar());
+  }
+
+  /** Vuelve a preguntar por lo que quedó sin saberse al recargar: si sí quedó, la pantalla se pone al día. */
+  protected async consultarAnteriores(): Promise<void> {
+    await this.op.consultarRecuperadas();
+    if (this.op.recuperadas().some((r) => r.existe === 'si')) this.recargar.emit();
   }
 
   /** `si`: el servidor sí la registró; se muestra el registro y **no se devuelve de nuevo**. */

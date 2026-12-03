@@ -50,15 +50,16 @@ const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
 const RESPUESTA_DE_COBRO = {
   documentoTipo: 'fin.abono',
   documentoId: 'x',
-  folio: 'P-0001',
+  folio: 'AB-0001',
   aplicado: 600,
   cambio: 0,
-  pagos: [],
+  pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 600, cambio: 0 }],
   turnoId: 't-1',
   abono: {
     id: 'x',
     folio: 'AB-0001',
     terceroId: 't-1',
+    terceroNombre: 'Cliente de prueba',
     importe: 600,
     aplicaciones: [],
     saldoRestanteDelCliente: 200,
@@ -347,22 +348,33 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(q.request.params.get('formato')).toBe('80');
     q.flush({
       esCopia: false,
-      documento: {
+      formato: '80',
+      empresa: { nombre: 'Empresa de prueba', identificadorFiscal: 'XXX010101XXX' },
+      sucursal: { codigo: 'S1', nombre: 'Sucursal de prueba' },
+      pagos: [
+        { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 600, cambio: 0, referencia: null },
+      ],
+      saldoPorPagar: 0,
+      cajero: { id: 'u-1', nombre: 'Cajera de prueba' },
+      caja: { clave: 'C1', nombre: 'Caja de prueba' },
+      leyendas: [],
+      abono: {
+        id: ABONO.id,
         folio: 'AB-DEL-SERVIDOR',
         creadoEn: '2026-12-02T10:15:00-06:00',
-        cliente: { nombre: 'Cliente de prueba' },
-        moneda: 'MXN',
-        preciosConImpuesto: false,
-        lineas: [],
-        subtotal: 600,
-        impuestos: 0,
-        total: 600,
+        terceroId: 't-1',
+        terceroNombre: 'Cliente de prueba',
+        importe: 600,
+        cambio: 0,
+        aplicaciones: [
+          { documentoPorCobrarId: 'd-1', folio: 'A-000001', importe: 600, saldoDespues: 0 },
+        ],
+        saldoRestanteDelCliente: 200,
       },
-      pagos: [],
-      saldoPorPagar: 0,
     });
     await m.esperar();
     expect(impresion.mock.calls[0][0]).toContain('AB-DEL-SERVIDOR');
+    expect(impresion.mock.calls[0][0]).toContain('Cliente de prueba');
     // Segunda impresión: es copia y, si el servidor falla, se dice.
     (panel().querySelector('[data-imprimir-abono]') as HTMLButtonElement).click();
     await m.esperar();
@@ -383,6 +395,72 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       .flush({ codigo: 'BR-POS-001' }, { status: 422, statusText: 'x' });
     await m.esperar();
     expect(capa().querySelector('[data-error-cobro]')?.textContent).toContain('turno abierto');
+  });
+
+  describe('IT-049 punto 5: un abono sin confirmar tras recargar', () => {
+    /** Respuesta perdida, y «recargar»: se cierra todo (el diario queda) y se abre el abono otra vez. */
+    async function recargarConAbonoEnDuda() {
+      const m = await montar();
+      await abrirAbono(m);
+      escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+      await cobrar(m);
+      const q1 = m.ctl.expectOne(`${POS}/cobros`);
+      q1.error(new ProgressEvent('error'));
+      await m.esperar();
+      boton(capa(), 'Cerrar')?.click();
+      await m.esperar();
+      (panel().querySelector('[data-cancelar]') as HTMLButtonElement).click();
+      await m.esperar();
+      const confirmar =
+        boton(capa(), 'Descartar') ?? boton(capa(), 'Salir') ?? boton(capa(), 'Cerrar');
+      confirmar?.click();
+      await m.esperar();
+      (m.el.querySelector('[data-nuevo]') as HTMLButtonElement).click();
+      await m.esperar();
+      const cuerpo = q1.request.body as { documentoId: string; pagos: { pagoId: string }[] };
+      return { m, cuerpo, pagoId: cuerpo.pagos[0].pagoId };
+    }
+
+    it('AC-FIN-03: al abrir consulta el pago del mismo abono; si sí quedó, lo muestra y no cobra otra vez', async () => {
+      const { m, cuerpo, pagoId } = await recargarConAbonoEnDuda();
+      m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({
+        pagoId,
+        formaPagoId: 'EFE',
+        importe: 600,
+        cambio: 0,
+        documentoTipo: 'fin.abono',
+        documentoId: cuerpo.documentoId,
+      });
+      await m.esperar();
+      m.ctl.expectOne(`${FIN}/abonos/${cuerpo.documentoId}`).flush(ABONO);
+      await m.esperar();
+      expect(panel().querySelector('[data-abono-registrado]')).not.toBeNull();
+      m.ctl.expectNone(`${POS}/cobros`);
+      expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
+
+    it('sin red al consultar: «Cobrar abono» queda bloqueado, se explica y se libera al saber que no existe (404)', async () => {
+      const { m, pagoId } = await recargarConAbonoEnDuda();
+      m.ctl.expectOne(`${POS}/pagos/${pagoId}`).error(new ProgressEvent('error'));
+      await m.esperar();
+      expect(panel().querySelector('[data-sin-confirmar]')?.textContent).toContain(
+        'solo se puede consultar',
+      );
+      expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+      boton(panel(), 'Consultar si ya se registró')?.click();
+      await m.esperar();
+      m.ctl.expectOne(`${POS}/pagos/${pagoId}`).error(new ProgressEvent('error'));
+      await m.esperar();
+      expect(panel().querySelector('[data-sigue-sin-saber]')).not.toBeNull();
+      expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+      boton(panel(), 'Consultar si ya se registró')?.click();
+      await m.esperar();
+      m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({}, { status: 404, statusText: 'x' });
+      await m.esperar();
+      expect(panel().querySelector('[data-sin-confirmar]')).toBeNull();
+      expect((panel().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(false);
+      expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
   });
 
   it('axe: la lista y el formulario de abono', async () => {

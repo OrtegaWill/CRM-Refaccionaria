@@ -17,6 +17,7 @@ export const PERMISOS_VEN = {
   devolver: 'ven.devolucion.registrar',
   cotizar: 'ven.cotizacion.crear',
   cotizacionesTodas: 'ven.cotizacion.consultar_todas',
+  verCredito: 'fin.credito.administrar',
   saldoFavor: 'fin.abono.registrar',
   abrirTurno: 'pos.turno.abrir',
   movimiento: 'pos.movimiento.registrar',

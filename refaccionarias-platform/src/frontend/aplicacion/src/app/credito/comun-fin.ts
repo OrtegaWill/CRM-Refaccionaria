@@ -3,7 +3,10 @@ import { formatearImporte } from '@nucleo/comun/importe';
 
 /** Utilidades de las pantallas de crédito (IT-038). Los importes se muestran como los dice el servidor: no se recalculan. */
 
-export const importeFin = (n: number | null | undefined, moneda = 'MXN'): string =>
+/** La moneda de la empresa cuando el servidor no manda la del documento (la sesión no la trae todavía). */
+export const MONEDA_DE_LA_EMPRESA = 'MXN';
+
+export const importeFin = (n: number | null | undefined, moneda = MONEDA_DE_LA_EMPRESA): string =>
   n === null || n === undefined ? '' : formatearImporte(n, moneda);
 
 export const ETIQUETA_DE_DOCUMENTO: Readonly<Record<EstadoDeDocumento, string>> = {

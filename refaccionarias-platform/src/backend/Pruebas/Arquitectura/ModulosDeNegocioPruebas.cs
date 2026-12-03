@@ -189,7 +189,7 @@ public sealed class ModulosDeNegocioPruebas
 
         Assert.Equal(permisos, declarados.Select(p => p.Codigo));
         Assert.All(declarados, p => Assert.StartsWith(codigo + ".", p.Codigo, StringComparison.Ordinal));
-        Assert.All(declarados, p => Assert.Equal(["Administrador de empresa"], p.RolesDeOrigen));
+        Assert.All(declarados, p => Assert.Contains("Administrador de empresa", p.RolesDeOrigen));
         Assert.All(declarados, p => Assert.False(string.IsNullOrWhiteSpace(p.Descripcion)));
     }
 
