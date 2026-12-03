@@ -120,6 +120,22 @@ repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el 
 **Rodeos.** `herramientas/recorrido/rodeos.mjs` reúne, marcados, los dos errores del servidor que corrige IT-051 (la serie `ven.venta`
 y el permiso `core.parametro.editar` del cajero). `--sin-rodeos` corre sin ellos; con IT-051 integrada ese archivo se borra.
 
+### Recorridos de compras y cotizaciones (IT-052)
+
+`recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [opciones]`. Sin
+nombres corre los tres, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
+nombre: `navegador/<nombre>.mjs` (el guion que opera la pantalla, sin `page.goto`) y `<nombre>.mjs` (`preparar` siembra lo propio y
+`comprobar` verifica al centavo contra su cálculo, la API y la base). Las banderas `com` y `cotizaciones` se encienden solo en la
+copia de la aplicación; `entorno.ts` no se toca.
+
+| Recorrido      | Qué hace                                                                                                                                                                                                                                       | Qué prueba                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compras`      | Compra, recepción parcial con dañados y corte de red al recibir, excedente que autoriza otra persona, corrección, devolución al proveedor, historial de costo y existencia. Se corre con y sin costo: un almacenista sin `cat.costo.consultar` | Sin duplicar la recepción tras el corte, costo promedio y existencia al centavo, y ningún costo en pantalla, aviso ni PDF sin el permiso                  |
+| `cotizaciones` | Cotiza con 10 % de descuento autorizado por otra persona, baja el PDF y lo convierte a imagen, convierte 1 pieza y la cobra, sube la lista a 130.00 y convierte el resto, pierde una con motivo y encuentra una vencida                        | El precio firme (104.40) con la lista en 130.00, total, base e IVA al centavo, sin ventas duplicadas, PDF con folio, cliente y total, sin costo ni margen |
+
+La autorización del descuento se hace en el diálogo «Autorizar aquí», que a 1280×720 mide más que la ventana: su cuerpo se desplaza y
+los botones quedan pegados al borde de abajo (`dialogo-autorizacion.ts`, con su prueba).
+
 ## Inventarios en la interfaz (IT-030)
 
 Todo detrás de la bandera `inv` (apagada en `entorno.ts` y `entorno.desarrollo.ts` hasta que el servidor de IT-031 esté
