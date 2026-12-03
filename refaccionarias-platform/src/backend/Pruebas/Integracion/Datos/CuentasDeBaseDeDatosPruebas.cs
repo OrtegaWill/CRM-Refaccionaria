@@ -119,8 +119,8 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
 
         await using var fabrica = await CrearAnfitrionAsync(RutaDeMigracionesDelProducto);
         var configuracion = fabrica.Services.GetRequiredService<IConfiguration>();
-        var operar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexion"]);
-        var migrar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexionMigrar"]);
+        var operar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexion"]!);
+        var migrar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexionMigrar"]!);
 
         Assert.StartsWith("op_", operar.UserID, StringComparison.Ordinal);
         Assert.StartsWith("mg_", migrar.UserID, StringComparison.Ordinal);
