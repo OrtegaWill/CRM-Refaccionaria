@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**15:48: IT-057 integrada** (PR 61). IT-061 actualizándose con `main`. Revisión por lectura: IT-065 e IT-066 pasan condicionadas a CI (a IT-065 le falta la mutación y la ficha); IT-067 pasa en código, reserva ampliada a sus dos LEEME. IT-071 espera CI.
+
 **DEC-179 (reparto del centavo) aprobada** y escrita en las especificaciones y el cuestionario. IT-069 continúa cuando IT-070 entregue `ven/0007`; con Opus. IT-074 va después de IT-069.
 
 **15:45:** IT-064 revisada, PASA (`0b05d36f`); se marca lista cuando haya turno de CI (DEC-178: dos corridas de servidor). Pendientes en IT-075 e IT-073. IT-061 unida sobre IT-057 (`6782da51`). En curso: IT-070, IT-071 y revisión por lectura de IT-065, 066 y 067. Fichas listas: IT-072 a IT-075. Servidor saturado (carga 12 a 15).
