@@ -169,6 +169,8 @@ internal static class RutasDeVentas
         ["importeACredito"] = d.ImporteACredito,
         ["saldoPorPagar"] = d.SaldoPorPagar,
         ["lineas"] = d.Lineas.Select(l => Linea(l, verCosto)).ToList(),
+        ["cancelacion"] = d.Cancelacion,
+        ["devuelto"] = d.Devuelto,
         ["version"] = d.Version,
         ["creadoEn"] = d.CreadoEn,
     };

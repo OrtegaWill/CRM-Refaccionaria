@@ -175,7 +175,8 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
 
         var unidad = libro.Nueva(actor);
         var destino = almacenDestinoId ?? original.AlmacenId;
-        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, original.AlmacenId), (original.ConceptoId, destino)], true, cancelacion);
+        // Hacia otro almacén solo se bloquea (y exige activo) el destino: el original puede haberse desactivado. Sin destino, todo igual.
+        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, destino)], true, cancelacion);
         if (!bloqueo.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoMovimiento>(bloqueo.Error!);
