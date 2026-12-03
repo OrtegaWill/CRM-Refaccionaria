@@ -112,7 +112,7 @@ public sealed record LineaParaNotaDeCredito(
 public sealed record GrupoDeVenta(string Impuesto, string TipoFactor, decimal Tasa, decimal Base, decimal Importe);
 
 /// <summary>Una venta que entra a la global: totales a centavos del documento y sus grupos de impuesto a seis decimales.</summary>
-public sealed record VentaParaGlobal(string Folio, decimal Subtotal, decimal Impuestos, decimal Total, IReadOnlyList<GrupoDeVenta> Grupos);
+public sealed record VentaParaGlobal(string Folio, decimal Subtotal, decimal Impuestos, decimal Total, IReadOnlyList<GrupoDeVenta> Grupos, string? ObjetoImpSinImpuestos = null);
 
 public sealed record VentaExcluida(string Folio, string Motivo);
 

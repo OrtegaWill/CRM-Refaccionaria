@@ -93,13 +93,38 @@ public sealed class ArmadoDeGlobalPruebas
     [Fact]
     public void T10_los_archivos_oficiales_del_sat_guardados_son_los_de_origen_md_byte_a_byte()
     {
-        var lineas = File.ReadAllLines(Path.Combine(ResolvedorDelSat.Raiz, "ORIGEN.md")).Where(l => l.Length > 66 && l[64] == ' ' && l[65] == ' ').ToList();
+        var hojas = Huellas(File.ReadAllLines(Path.Combine(ResolvedorDelSat.Raiz, "ORIGEN.md")));
+        using var origen = new StreamReader(ValidadorDeEsquema.Abrir("ORIGEN.md"));
+        var esquemas = Huellas(origen.ReadToEnd().Split('\n'));
 
-        Assert.True(lineas.Count >= 37);
-        foreach (var l in lineas)
+        Assert.True(hojas.Count >= 33);
+        Assert.Equal(4, esquemas.Count);
+        foreach (var (huella, ruta) in hojas)
         {
-            var archivo = Path.Combine(ResolvedorDelSat.Raiz, l[68..].Replace('/', Path.DirectorySeparatorChar));
-            Assert.Equal(l[..64], Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(archivo))));
+            Assert.Equal(huella, Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(Path.Combine(ResolvedorDelSat.Raiz, ruta.Replace('/', Path.DirectorySeparatorChar))))));
         }
+
+        foreach (var (huella, ruta) in esquemas)
+        {
+            using var archivo = ValidadorDeEsquema.Abrir(ruta);
+            Assert.Equal(huella, Convert.ToHexStringLower(SHA256.HashData(archivo)));
+        }
+    }
+
+    private static List<(string Huella, string Ruta)> Huellas(IEnumerable<string> lineas) =>
+        [.. lineas.Select(l => l.TrimEnd('\r')).Where(l => l.Length > 68 && l[64] == ' ' && l[65] == ' ').Select(l => (l[..64], l[68..]))];
+
+    [Fact]
+    public void BR_FIS_005_en_la_global_una_venta_sin_impuestos_toma_su_objeto_de_impuesto_de_los_datos_o_se_excluye()
+    {
+        var con = new VentaParaGlobal("F-1", 100m, 0m, 100m, [], "03");
+        var sin = new VentaParaGlobal("F-2", 100m, 0m, 100m, []);
+
+        var r = ArmadorDeGlobal.Armar(Global(), [con, sin]);
+
+        Assert.Equal("03", Assert.Single(r.Comprobante!.Conceptos).ObjetoImp);
+        var excluida = Assert.Single(r.Excluidas);
+        Assert.Equal("F-2", excluida.Folio);
+        Assert.StartsWith("BR-FIS-005", excluida.Motivo, StringComparison.Ordinal);
     }
 }

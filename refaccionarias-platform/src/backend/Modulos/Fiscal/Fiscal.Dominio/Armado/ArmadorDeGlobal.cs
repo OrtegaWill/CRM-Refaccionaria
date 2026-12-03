@@ -13,12 +13,31 @@ public static class ArmadorDeGlobal
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(ventas);
+        if (TextosDelComprobante.Limpiar(encabezado, out var errorDeEncabezado) is not { } limpio)
+        {
+            return new ResultadoDeGlobal(null, [], new ErrorFiscal(ArmadorDeIngreso.ErrorDeTexto, errorDeEncabezado!));
+        }
+
         var conceptos = new List<ConceptoFiscal>();
         var incluidas = new List<VentaParaGlobal>();
         var excluidas = new List<VentaExcluida>();
         foreach (var v in ventas)
         {
-            var concepto = ConceptoDeVenta(v);
+            var folio = TextoFiscal.Limpiar(v.Folio, TextoFiscal.MaxNoIdentificacion, out var motivoDelFolio);
+            if (folio is null || !v.Grupos.All(g => TextoFiscal.EsClave(g.Impuesto) && TextoFiscal.EsClave(g.TipoFactor)))
+            {
+                excluidas.Add(new VentaExcluida(v.Folio, folio is null ? "Folio: " + motivoDelFolio : "Una clave de impuesto no es válida."));
+                continue;
+            }
+
+            // Sin impuestos, ObjetoImp sale de los datos de la venta (punto 9, [CONT]); no hay valor de respaldo.
+            if (v.Grupos.Count == 0 && !TextoFiscal.EsClave(v.ObjetoImpSinImpuestos))
+            {
+                excluidas.Add(new VentaExcluida(v.Folio, "BR-FIS-005: la venta no tiene impuestos y no está definido su objeto de impuesto."));
+                continue;
+            }
+
+            var concepto = ConceptoDeVenta(v with { Folio = folio });
             var errores = Validacion.ValidadorDeComprobante.ValidarConcepto(concepto, DecimalesEscritos.Global);
             if (errores.Count > 0 || v.Subtotal + v.Impuestos != v.Total)
             {
@@ -42,9 +61,9 @@ public static class ArmadorDeGlobal
             .ToList();
         var subtotal = conceptos.Sum(c => c.Importe);
         var impuestos = grupos.Where(g => g.Importe is not null).Sum(g => g.Importe!.Value);
-        var comprobante = new Comprobante(encabezado, conceptos, subtotal, null, grupos, grupos.Any(g => g.Importe is not null) ? impuestos : null, subtotal + impuestos);
+        var comprobante = new Comprobante(limpio, conceptos, subtotal, null, grupos, grupos.Any(g => g.Importe is not null) ? impuestos : null, subtotal + impuestos);
         var totalDeVentas = incluidas.Sum(v => v.Total);
-        var final = Validacion.ValidadorDeComprobante.Validar(comprobante, totalDeVentas);
+        var final = Validacion.ValidadorDeComprobante.ValidarCuentas(comprobante, totalDeVentas);
         return final.Count > 0
             ? new ResultadoDeGlobal(null, excluidas, new ErrorFiscal(MotivoNoPasaElValidador, final[0].Mensaje))
             : new ResultadoDeGlobal(comprobante, excluidas, null);
@@ -55,7 +74,8 @@ public static class ArmadorDeGlobal
         var grupos = v.Grupos.OrderBy(g => g.Impuesto, StringComparer.Ordinal).ThenBy(g => g.Tasa).ToList();
         var subtotal = Micros.De(v.Subtotal) / Micros.Centavo;
 
-        // Los centavos de la base se reparten entre las tasas de cada impuesto. El impuesto que cubre toda la venta suma el subtotal del documento; otro (un IEPS, por ejemplo) suma lo suyo.
+        // Los centavos de la base se reparten entre las tasas de cada impuesto. Si lo suyo, a centavos, queda a un centavo o menos del subtotal, cubre toda la venta y suma el subtotal del
+        // documento, que VEN no obtiene redondeando esa suma; otro (un IEPS sobre parte de la venta) suma lo suyo (punto 10).
         var bases = new long[grupos.Count];
         foreach (var impuesto in grupos.Select(g => g.Impuesto).Distinct(StringComparer.Ordinal))
         {
@@ -83,7 +103,7 @@ public static class ArmadorDeGlobal
 
         return new ConceptoFiscal(
             ValoresDeLaGlobal.ClaveProdServ, v.Folio, 1m, ValoresDeLaGlobal.ClaveUnidad, null, ValoresDeLaGlobal.Descripcion, v.Subtotal, v.Subtotal, null,
-            traslados.Count > 0 ? "02" : "01", traslados);
+            traslados.Count > 0 ? "02" : v.ObjetoImpSinImpuestos!, traslados);
     }
 
     /// <summary>Reparte <paramref name="centavos"/> entre los grupos por el mayor residuo de sus sumas en millonésimas; en empate, la tasa menor primero.</summary>

@@ -17,12 +17,17 @@ public static class ArmadorDeIngreso
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(lineas);
+        if (TextosDelComprobante.Limpiar(encabezado, out var errorDeEncabezado) is not { } limpio)
+        {
+            return ResultadoDeArmado.Falla(ErrorDeTexto, errorDeEncabezado!);
+        }
+
         var metas = new List<MetaDeLinea>();
         var trabajo = new List<LineaEnTrabajo>();
         for (var n = 0; n < lineas.Count; n++)
         {
             var l = lineas[n];
-            var meta = Limpiar(l.ClaveProdServ, l.NoIdentificacion, l.ClaveUnidad, l.Unidad, l.Descripcion, l.ObjetoImpSinImpuestos, out var error);
+            var meta = Limpiar(l.ClaveProdServ, l.NoIdentificacion, l.ClaveUnidad, l.Unidad, l.Descripcion, l.ObjetoImpSinImpuestos, l.Impuestos, out var error);
             if (meta is null)
             {
                 return ResultadoDeArmado.Falla(ErrorDeTexto, error!);
@@ -60,7 +65,7 @@ public static class ArmadorDeIngreso
             });
         }
 
-        return Cerrar(encabezado, metas, trabajo, totalDeVenta, topeDeCentavos);
+        return Cerrar(limpio, metas, trabajo, totalDeVenta, topeDeCentavos);
     }
 
     internal static ResultadoDeArmado Cerrar(EncabezadoDeComprobante encabezado, List<MetaDeLinea> metas, List<LineaEnTrabajo> trabajo, decimal totalDeVenta, int? topeDeCentavos)
@@ -73,13 +78,19 @@ public static class ArmadorDeIngreso
         }
 
         var comprobante = Ensamblado.Armar(encabezado, metas, trabajo, cuadre.ErrorEnCentavos);
-        var errores = Validacion.ValidadorDeComprobante.Validar(comprobante, totalDeVenta);
+        var errores = Validacion.ValidadorDeComprobante.ValidarCuentas(comprobante, totalDeVenta);
         return errores.Count > 0 ? ResultadoDeArmado.Falla(ErrorDeCuadre, errores[0].Mensaje) : ResultadoDeArmado.Ok(comprobante);
     }
 
-    internal static MetaDeLinea? Limpiar(string clave, string? noIdentificacion, string claveUnidad, string? unidad, string descripcion, string objetoImp, out string? error)
+    internal static MetaDeLinea? Limpiar(string clave, string? noIdentificacion, string claveUnidad, string? unidad, string descripcion, string objetoImp, IReadOnlyList<ImpuestoDeLinea> impuestos, out string? error)
     {
         error = null;
+        if (!TextoFiscal.EsClave(clave) || !TextoFiscal.EsClave(claveUnidad) || !TextoFiscal.EsClave(objetoImp) || !impuestos.All(i => TextoFiscal.EsClave(i.Impuesto) && TextoFiscal.EsClave(i.TipoFactor)))
+        {
+            error = "Una clave de la línea no es válida.";
+            return null;
+        }
+
         var d = TextoFiscal.Limpiar(descripcion, TextoFiscal.MaxDescripcion, out var md);
         if (d is null)
         {

@@ -19,7 +19,7 @@ public sealed class XmlYSelloPruebas
 {
     private const string Cuerpo = "http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd";
 
-    private static Comprobante Ingreso()
+    internal static Comprobante Ingreso()
     {
         var lineas = new[]
         {
@@ -50,12 +50,20 @@ public sealed class XmlYSelloPruebas
 
     private static Comprobante De(string nombre) => nombre switch { nameof(Ingreso) => Ingreso(), nameof(Egreso) => Egreso(), _ => Global() };
 
-    private static X509Certificate2 Certificado()
+    private static ComprobanteSellado Sellado(Comprobante comprobante, X509Certificate2 certificado)
+    {
+        var r = Sellador.Sellar(comprobante, certificado);
+        Assert.Empty(r.Errores);
+        return r.Sellado!;
+    }
+
+    // El número de serie 30001000000500003416 y el RFC EKU9003173C9 son datos de prueba que publica el SAT; la fuente no se leyó en esta iteración. El certificado y su llave se generan aquí.
+    internal static X509Certificate2 Certificado(string numeroDeSerie = "30001000000500003416")
     {
         using var rsa = RSA.Create(2048);
         var nombre = new X500DistinguishedName("CN=ESCUELA KEMPER URGATE, O=ESCUELA KEMPER URGATE, OID.2.5.4.45=EKU9003173C9");
         var peticion = new CertificateRequest(nombre, rsa, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1);
-        var serie = Encoding.ASCII.GetBytes("30001000000500003416");
+        var serie = Encoding.ASCII.GetBytes(numeroDeSerie);
         var publico = peticion.Create(nombre, X509SignatureGenerator.CreateForRSA(rsa, RSASignaturePadding.Pkcs1), DateTimeOffset.UtcNow.AddDays(-1), DateTimeOffset.UtcNow.AddYears(2), serie);
         return publico.CopyWithPrivateKey(rsa);
     }
@@ -103,7 +111,7 @@ public sealed class XmlYSelloPruebas
     {
         var resolvedor = new ResolvedorDelSat();
         using var certificado = Certificado();
-        var xml = Sellador.Sellar(De(nombre), certificado).Xml;
+        var xml = Sellado(De(nombre), certificado).Xml;
 
         ValidarContraElEsquema(xml, resolvedor);
 
@@ -154,7 +162,7 @@ public sealed class XmlYSelloPruebas
     public void S1_el_sello_se_verifica_con_el_certificado_sobre_la_cadena_de_la_hoja_oficial(string nombre)
     {
         using var certificado = Certificado();
-        var sellado = Sellador.Sellar(De(nombre), certificado);
+        var sellado = Sellado(De(nombre), certificado);
         var resolvedor = new ResolvedorDelSat();
 
         var cadenaOficial = CadenaConLaHojaOficial(sellado.Xml, resolvedor);
@@ -171,7 +179,7 @@ public sealed class XmlYSelloPruebas
     public void S1_cambiar_el_total_despues_de_sellar_hace_fallar_la_verificacion()
     {
         using var certificado = Certificado();
-        var sellado = Sellador.Sellar(Ingreso(), certificado);
+        var sellado = Sellado(Ingreso(), certificado);
         var alterado = sellado.Xml.Replace("Total=\"1050.78\"", "Total=\"1050.79\"", StringComparison.Ordinal);
 
         var cadena = CadenaConLaHojaOficial(alterado, new ResolvedorDelSat());
@@ -185,7 +193,7 @@ public sealed class XmlYSelloPruebas
     {
         using var certificado = Certificado();
         using var otro = Certificado();
-        var sellado = Sellador.Sellar(Ingreso(), certificado);
+        var sellado = Sellado(Ingreso(), certificado);
 
         Assert.False(Sellador.Verificar(sellado.CadenaOriginal, sellado.Sello, otro));
     }

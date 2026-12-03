@@ -4,7 +4,8 @@ namespace Plataforma.Fiscal.Dominio.Validacion;
 
 /// <summary>
 /// Validador propio del comprobante (SPEC-FIS-001 §6.1 punto 10; S1, validaciones de <c>Concepto</c> y <c>Traslado</c>; S3, pregunta 41). Función pura, independiente del armado:
-/// calcula con <c>decimal</c> y sus propias funciones, no comparte ninguna con el cuadre. Corre antes de sellar y en el simulador. La validación contra el esquema XML es aparte.
+/// calcula con <c>decimal</c> y sus propias funciones, no comparte ninguna con el cuadre. Corre antes de sellar y en el simulador: <see cref="Validar"/> revisa textos, cuentas y
+/// el XML contra el esquema; <see cref="ValidarCuentas"/> es la parte que usan los armadores (el sellador comprueba el esquema antes de firmar).
 /// </summary>
 public static class ValidadorDeComprobante
 {
@@ -14,8 +15,14 @@ public static class ValidadorDeComprobante
 
     public static IReadOnlyList<ErrorFiscal> Validar(Comprobante comprobante, decimal totalDeVenta)
     {
+        var errores = ValidarCuentas(comprobante, totalDeVenta);
+        return errores.Count > 0 ? errores : ValidadorDeEsquema.Validar(comprobante);
+    }
+
+    public static IReadOnlyList<ErrorFiscal> ValidarCuentas(Comprobante comprobante, decimal totalDeVenta)
+    {
         ArgumentNullException.ThrowIfNull(comprobante);
-        var errores = new List<ErrorFiscal>();
+        var errores = new List<ErrorFiscal>(TextosDelComprobante.Validar(comprobante));
         var d = comprobante.Decimales;
         for (var n = 0; n < comprobante.Conceptos.Count; n++)
         {

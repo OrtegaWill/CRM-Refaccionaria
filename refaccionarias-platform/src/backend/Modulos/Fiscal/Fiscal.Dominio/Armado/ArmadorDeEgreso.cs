@@ -11,6 +11,11 @@ public static class ArmadorDeEgreso
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(lineas);
+        if (TextosDelComprobante.Limpiar(encabezado, out var errorDeEncabezado) is not { } limpio)
+        {
+            return ResultadoDeArmado.Falla(ArmadorDeIngreso.ErrorDeTexto, errorDeEncabezado!);
+        }
+
         var metas = new List<MetaDeLinea>();
         var trabajo = new List<LineaEnTrabajo>();
         foreach (var l in lineas)
@@ -20,7 +25,7 @@ public static class ArmadorDeEgreso
                 continue;
             }
 
-            var meta = ArmadorDeIngreso.Limpiar(l.ClaveProdServ, l.NoIdentificacion, l.ClaveUnidad, l.Unidad, l.Descripcion, l.ObjetoImpSinImpuestos, out var error);
+            var meta = ArmadorDeIngreso.Limpiar(l.ClaveProdServ, l.NoIdentificacion, l.ClaveUnidad, l.Unidad, l.Descripcion, l.ObjetoImpSinImpuestos, l.Impuestos, out var error);
             if (meta is null)
             {
                 return ResultadoDeArmado.Falla(ArmadorDeIngreso.ErrorDeTexto, error!);
@@ -72,6 +77,6 @@ public static class ArmadorDeEgreso
             return ResultadoDeArmado.Falla(ArmadorDeIngreso.ErrorLineaEnCero, "La devolución no trae importe.");
         }
 
-        return ArmadorDeIngreso.Cerrar(encabezado, metas, trabajo, totalDeDevolucion, topeDeCentavos);
+        return ArmadorDeIngreso.Cerrar(limpio, metas, trabajo, totalDeDevolucion, topeDeCentavos);
     }
 }

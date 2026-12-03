@@ -16,6 +16,8 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
 {
     private const int VentasPorCombinacion = 10_000;
     private const int Tope = 2;
+    private const int MuestraDeEsquema = 500;
+    private const int ExcluidasMaximas = 10;
     private static readonly TimeSpan Plazo = TimeSpan.FromSeconds(100);
 
     public static IEnumerable<object[]> Combinaciones() => GeneradorDeVentas.Combinaciones.Select(c => new object[] { c });
@@ -39,12 +41,17 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
             var c = r.Comprobante!;
             Assert.Equal(venta.Total, c.Total);
             Assert.True(Math.Abs(c.AjusteTotal) <= 0.02m);
-            Assert.Empty(ValidadorDeComprobante.Validar(c, venta.Total));
+            Assert.Empty(ValidadorDeComprobante.ValidarCuentas(c, venta.Total));
             var movido = c.Conceptos.Count(k => k.Ajuste != 0m);
             Assert.True(movido <= 1);
             foreach (var k in c.Conceptos)
             {
                 mayor = Math.Max(mayor, Math.Abs(k.Ajuste));
+            }
+
+            if (n % MuestraDeEsquema == 0)
+            {
+                Assert.Empty(ValidadorDeEsquema.Validar(c));
             }
 
             if (c.AjusteTotal == 0m)
@@ -67,8 +74,10 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
     {
         var azar = new Random(Semilla(combinacion) + 1);
         var egresos = 0;
-        for (var n = 0; n < 2_000; n++)
+        var reloj = Stopwatch.StartNew();
+        for (var n = 0; n < VentasPorCombinacion; n++)
         {
+            Assert.True(reloj.Elapsed < Plazo, "La simulación excedió su plazo.");
             var venta = GeneradorDeVentas.Generar(azar, combinacion);
             var yaDevuelto = venta.Calculo.Lineas.Select(l => (Cantidad: 0m, Importe: 0m, Base: 0m, Impuestos: new decimal[l.Impuestos.Count])).ToArray();
             for (var devolucion = 0; devolucion < 3; devolucion++)
@@ -102,7 +111,7 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
 
                 Assert.True(r.Error is null, $"{combinacion} venta {n} devolución {devolucion}: {r.Error?.Mensaje}");
                 Assert.Equal(total, r.Comprobante!.Total);
-                Assert.Empty(ValidadorDeComprobante.Validar(r.Comprobante, total));
+                Assert.Empty(ValidadorDeComprobante.ValidarCuentas(r.Comprobante, total));
                 Assert.True(Math.Abs(r.Comprobante.AjusteTotal) <= 0.02m);
                 egresos++;
             }
@@ -118,8 +127,10 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
         var azar = new Random(Semilla(combinacion) + 2);
         var incluidas = 0;
         var excluidas = 0;
-        for (var n = 0; n < 20; n++)
+        var reloj = Stopwatch.StartNew();
+        for (var n = 0; n < VentasPorCombinacion / 100; n++)
         {
+            Assert.True(reloj.Elapsed < Plazo, "La simulación excedió su plazo.");
             var ventas = new List<VentaParaGlobal>();
             for (var v = 0; v < 100; v++)
             {
@@ -137,7 +148,7 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
                 var folios = c.Conceptos.Select(k => k.NoIdentificacion).ToHashSet();
                 var total = ventas.Where(x => folios.Contains(x.Folio)).Sum(x => x.Total);
                 Assert.Equal(total, c.Total);
-                Assert.Empty(ValidadorDeComprobante.Validar(c, total));
+                Assert.Empty(ValidadorDeComprobante.ValidarCuentas(c, total));
                 incluidas += c.Conceptos.Count;
             }
 
@@ -145,6 +156,10 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
         }
 
         salida.WriteLine($"{combinacion}: {incluidas} incluidas, {excluidas} excluidas");
+        Assert.Equal(VentasPorCombinacion, incluidas + excluidas);
+
+        // Solo se excluyen ventas de unos centavos que no pasan el validador (punto 10).
+        Assert.True(excluidas <= ExcluidasMaximas, $"{combinacion}: {excluidas} ventas excluidas de {VentasPorCombinacion}.");
     }
 
     [Fact]

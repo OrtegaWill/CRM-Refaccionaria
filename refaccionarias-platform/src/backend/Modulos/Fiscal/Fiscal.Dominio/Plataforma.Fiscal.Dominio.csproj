@@ -2,4 +2,12 @@
   <PropertyGroup>
     <AssemblyName>Plataforma.Fiscal.Dominio</AssemblyName>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- Esquemas oficiales del SAT: el validador los lee del ensamblado, sin red (Sat/ORIGEN.md). -->
+    <EmbeddedResource Include="Sat/sitio_internet/cfd/4/cfdv40.xsd" LogicalName="sitio_internet/cfd/4/cfdv40.xsd" />
+    <EmbeddedResource Include="Sat/sitio_internet/cfd/catalogos/catCFDI.xsd" LogicalName="sitio_internet/cfd/catalogos/catCFDI.xsd" />
+    <EmbeddedResource Include="Sat/sitio_internet/cfd/tipoDatos/tdCFDI/tdCFDI.xsd" LogicalName="sitio_internet/cfd/tipoDatos/tdCFDI/tdCFDI.xsd" />
+    <EmbeddedResource Include="Sat/sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" LogicalName="sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd" />
+    <EmbeddedResource Include="Sat/ORIGEN.md" LogicalName="ORIGEN.md" />
+  </ItemGroup>
 </Project>

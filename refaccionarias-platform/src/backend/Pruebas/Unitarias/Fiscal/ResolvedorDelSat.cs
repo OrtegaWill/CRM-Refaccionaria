@@ -1,4 +1,5 @@
 using System.Xml;
+using Plataforma.Fiscal.Dominio.Validacion;
 
 namespace Plataforma.Pruebas.Unitarias.Fiscal;
 
@@ -22,7 +23,9 @@ internal sealed class ResolvedorDelSat : XmlResolver
 
         Pedidas.Add(absoluteUri);
         var ruta = Path.Combine(Raiz, absoluteUri.AbsolutePath.TrimStart('/').Replace('/', Path.DirectorySeparatorChar));
-        return File.OpenRead(ruta);
+
+        // Los esquemas son los incrustados en producción; las hojas de transformación, las guardadas para pruebas.
+        return ruta.EndsWith(".xsd", StringComparison.Ordinal) ? ValidadorDeEsquema.Abrir(absoluteUri.AbsolutePath.TrimStart('/')) : File.OpenRead(ruta);
     }
 
     public static Uri Direccion(string rutaDelSat) => new("http://www.sat.gob.mx/" + rutaDelSat);

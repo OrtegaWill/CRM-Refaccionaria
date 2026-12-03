@@ -4,9 +4,8 @@ using Plataforma.Ventas.Dominio;
 namespace Plataforma.Pruebas.Unitarias.Fiscal;
 
 /// <summary>
-/// Datos de prueba de FIS. Todo es inventado: el RFC del emisor es el genérico de pruebas del SAT para personas morales (EKU9003173C9, publicado en la
-/// documentación de los PAC del SAT y de uso general en ejemplos), y el receptor es «público en general» (XAXX010101000, guía de llenado S4). Los demás nombres son ficticios.
-/// Las claves de impuesto (002 IVA, 003 IEPS) y de producto son las del catálogo público del SAT usadas solo como datos de la prueba.
+/// Datos de prueba de FIS. El RFC del emisor (EKU9003173C9) es un dato de prueba que publica el SAT; la fuente no se leyó en esta iteración. El receptor es «público en general»
+/// (XAXX010101000, guía de llenado S4). Los demás nombres son ficticios. Las claves de impuesto (002 IVA, 003 IEPS) y de producto se usan solo como datos de la prueba.
 /// </summary>
 internal static class DatosDePrueba
 {

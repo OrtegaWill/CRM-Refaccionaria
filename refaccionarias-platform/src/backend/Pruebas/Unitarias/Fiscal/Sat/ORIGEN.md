@@ -1,19 +1,17 @@
-# Esquemas y hojas oficiales del SAT usados por las pruebas (IT-063, T10)
+# Hojas oficiales del SAT usadas por las pruebas (IT-063, T10)
 
-Descargados el 2026-12-03, una sola vez y sin cambios, de `http://www.sat.gob.mx/` en la misma ruta que aquí (carpeta `sitio_internet/cfd/…`). Son los de SPEC-FIS-001 §6.1 punto 2 (S2): `cfdv40.xsd`, `tdCFDI.xsd`, `catCFDI.xsd`, `TimbreFiscalDigitalv11.xsd` y `cadenaoriginal_4_0.xslt` con las hojas de complementos que incluye. Nunca se descargan al ejecutar: la prueba resuelve toda dirección `http://www.sat.gob.mx/` contra esta carpeta y falla si falta una. Contenido público del SAT, sin datos personales.
+Descargados el 2026-12-03, una sola vez y sin cambios, de `http://www.sat.gob.mx/` en la misma ruta que aquí (carpeta `sitio_internet/cfd/…`). Son `cadenaoriginal_4_0.xslt` y las hojas de complementos que incluye. Los esquemas `.xsd` son recursos de producción: `Modulos/Fiscal/Fiscal.Dominio/Sat` (con su propio `ORIGEN.md`). Nunca se descargan al ejecutar: la prueba resuelve toda dirección `http://www.sat.gob.mx/` contra esta carpeta y falla si falta una. Contenido público del SAT, sin datos personales.
 
 Huellas SHA-256 (ruta relativa a esta carpeta):
 
 ```
 1f7e9c9c04b2239cdf0928e6471d4f48165535c4d4d3ea445ec310b65cdf6c2c  ./sitio_internet/cfd/2/cadenaoriginal_2_0/utilerias.xslt
 b0559b380e73b850ca8a3da53b077a6051a09d87068d8d98e82dfd4acfba7565  ./sitio_internet/cfd/4/cadenaoriginal_4_0/cadenaoriginal_4_0.xslt
-2489b5b535f5cbc6a6c2db6132620de1833f85372512d01deea62880e700e276  ./sitio_internet/cfd/4/cfdv40.xsd
 b197afab9535802b04d5e614a2320c10b8b67180e97f120b51d7bb60e61e028d  ./sitio_internet/cfd/aerolineas/aerolineas.xslt
 0823ab4e0ad86ffc6b674680981f4471a60c8ab72431b8dedacd08b1e61ba8e8  ./sitio_internet/cfd/arteantiguedades/obrasarteantiguedades.xslt
 0f8fa95e65eaf1fbfaba34ee7c0b78396dd04c920b1b54facddd178fad55add5  ./sitio_internet/cfd/CartaPorte/CartaPorte20.xslt
 3da384b7797ab037c0fc37d79716e0f4eb7704c6a585353aa2d73c6f76892e35  ./sitio_internet/cfd/CartaPorte/CartaPorte30.xslt
 6ef3db6a004a7b27014bf8f03b9762f337479f0694525b193eaa9e3ff058fa0f  ./sitio_internet/cfd/CartaPorte/CartaPorte31.xslt
-6c58936cb77576f839a4d7915953ceaf252b9eb9319f9458fe5bb67ae2bb0bb1  ./sitio_internet/cfd/catalogos/catCFDI.xsd
 e4b09099c1453b47bb286a69b05e60d5a5bccaaac466a4a2aebf788601f69349  ./sitio_internet/cfd/certificadodestruccion/certificadodedestruccion.xslt
 6f47783bfeafa3920cbb452a3adee0239efd2250c13b9d91d242930416d1dee2  ./sitio_internet/cfd/cfdiregistrofiscal/cfdiregistrofiscal.xslt
 c96afd3f14e8c1802a653ffe71d7147f2f74eb4f5daf9e0b21afca0b2c80c7f7  ./sitio_internet/cfd/ComercioExterior11/ComercioExterior11.xslt
@@ -37,8 +35,6 @@ f99e91c983b7a43b72dc41129afca7342a30e6e45de71b34f7d4e5b6154439d4  ./sitio_intern
 5f18f835cf6007e92b156ad4cc65ab9167becdcfb1742f6cd655fd2f173e8b1b  ./sitio_internet/cfd/pfic/pfic.xslt
 1cda351ecbe8c4ddb4c6bb6508e7ea9c36b11627317870f04939765274979aba  ./sitio_internet/cfd/renovacionysustitucionvehiculos/renovacionysustitucionvehiculos.xslt
 692f0470dd0fd57e4c6ea87012296b78d67c31b00c3120eaba446d29219b29e4  ./sitio_internet/cfd/servicioparcialconstruccion/servicioparcialconstruccion.xslt
-fb3d061fe9914500bef8beb3ea2e8722ee8a8224fa3af63643877a64c0ea05f7  ./sitio_internet/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd
-b3b81fe4017b95d5477f23a32f47e8b0571683cfddfff1330508c75e02b504cd  ./sitio_internet/cfd/tipoDatos/tdCFDI/tdCFDI.xsd
 5a65dd5bd8d340fdc547b92ff2797199a97674bf2c78feacb69186c91338a68b  ./sitio_internet/cfd/TuristaPasajeroExtranjero/TuristaPasajeroExtranjero.xslt
 dff69b6c188c1332b6908936767050121571952a09b99f881c39e41773392b92  ./sitio_internet/cfd/valesdedespensa/valesdedespensa.xslt
 683b2a66cfd07d67f3c19c48499692e648079d663475f2f04f14d37131a29235  ./sitio_internet/cfd/vehiculousado/vehiculousado.xslt
