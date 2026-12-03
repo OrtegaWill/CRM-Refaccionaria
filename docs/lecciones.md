@@ -70,3 +70,5 @@ Al cerrar la ola se compara también la calidad: ciclos por iteración y fallas 
 - **Causas principales:** CI en rojo no detectada antes de revisar (3) y pruebas débiles (2).
 - **Las correcciones ya están en reglas:** lista previa a la revisión (DEC-108, L3) y literales propios en las pruebas (L4).
 - **Meta de la siguiente ola:** como máximo 1.3 ciclos por iteración.
+
+**L37. La base de pruebas compartida se llena de bases huérfanas (2026-12-02).** Las corridas interrumpidas (límite de tiempo o relevo) dejan sus bases; con 167, MySQL pasó de 2 GB y el sistema lo mató en medio de las mutaciones de dos iteraciones. Una falla por conexión no cuenta como mutación muerta. Regla: el coordinador borra las huérfanas entre tandas, con los dos turnos de pruebas tomados, y el contenedor corre sin `performance_schema`, con cachés de tablas más chicas y 2.5 GB.
