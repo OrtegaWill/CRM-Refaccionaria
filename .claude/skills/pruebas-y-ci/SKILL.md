@@ -87,7 +87,10 @@ gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[F
 
 - **Una sola espera de CI en segundo plano por pull request** (L11).
 - **Marca listo antes de subir el último commit,** o Windows se omite (L14). Lo hace el coordinador.
-- **La integración corre en tres grupos** (`core`, `plataforma`, `modulos`). Un módulo nuevo entra solo en `modulos`.
+- **La integración corre en cinco grupos** (`core`, `plataforma`, `ventas y caja`, `inventario y compras`, `modulos`). Un módulo nuevo entra solo en `modulos` (L41).
+- **La CI detecta CA2026 y tu compilación local no:** usa `JsonElement.Parse(x)`, nunca `JsonDocument.Parse(x).RootElement` (L43).
+- **Pruebas de «no se filtra el importe»:** importe con decimales distintivos (2417.63), nunca un entero corto, que puede salir dentro de un identificador (L42).
+- **Una mutación que no compila corre el binario anterior** y parece que sobrevivió: comprueba que el build terminó bien.
 - **Actualiza tu rama con `git merge origin/main`,** nunca con rebase ni push forzado.
 
 ## Antes de reportar

@@ -51,6 +51,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `core.modulo.habilitar` | (ACT-01) | | | | | | | | | | | |
 | `core.bitacora.consultar` | S | C | | | | | | | | | | C |
 | `syn.dispositivo.administrar` | S | S | | | | | | | | | | |
+| `ter.tercero.consultar` | S | S | S | S | S | | S | S | S | S | | C |
 | `ter.tercero.crear` | S | S | S | S | | | S | S | S | | | |
 | `ter.tercero.editar` | S | S | S | L | | | L | S | L | | | |
 | `ter.tercero.condiciones` (precio, descuento) | S | S | | | | | | S | | | | |
