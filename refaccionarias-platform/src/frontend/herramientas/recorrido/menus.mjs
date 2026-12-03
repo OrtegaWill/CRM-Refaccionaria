@@ -43,13 +43,17 @@ export async function comprobar({ v }) {
       !rol.sinSecciones && rol.secciones.length > 0,
       JSON.stringify(rol.secciones.map((x) => x.donde)),
     );
-    for (const sec of rol.secciones)
+    for (const sec of rol.secciones) {
+      // «Seguimiento» lleva el número de pendientes en su nombre accesible y su guion blando lo parte en dos renglones exactos.
+      const seguimiento = sec.donde.split(',')[0] === 'Seguimiento';
       comprueba(
         `${nombre}: el rótulo «${sec.donde}» del riel no se parte a media palabra`,
-        sec.renglonesDelRotulo === 1 ||
-          ['Administración', 'Existencias', 'Seguimiento'].includes(sec.donde),
+        seguimiento
+          ? sec.renglonesDelRotulo === 2
+          : sec.renglonesDelRotulo === 1 || ['Administración', 'Existencias'].includes(sec.donde),
         `renglones=${sec.renglonesDelRotulo}`,
       );
+    }
     for (const sec of rol.secciones)
       for (const x of [sec, ...sec.subsecciones]) {
         igual(`${nombre}: «${x.donde}» sin texto de pendiente`, x.pendiente, false);

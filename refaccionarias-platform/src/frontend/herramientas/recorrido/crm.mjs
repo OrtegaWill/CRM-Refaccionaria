@@ -71,7 +71,21 @@ export async function preparar(c, s) {
   sql(
     `UPDATE crm_tarea SET fecha_compromiso = '${masDias(hoy, -3)}' WHERE id = UUID_TO_BIN('${vencida.id}')`,
   );
+  // Otros recorridos pueden haber dejado cotizaciones cerradas en el mes: se toma lo que el servidor informa antes del guion (CRM no
+  // cierra ninguna). El mes es el de la «hoy» de la sucursal, el mismo en que abre la pantalla.
+  const [anio, mes] = hoy.split('-').map(Number);
+  const periodo = `desde=${hoy.slice(0, 8)}01&hasta=${new Date(Date.UTC(anio, mes, 0)).toISOString().slice(0, 10)}`;
+  const jefe = (await c.iniciarSesion(supervisor.acceso, supervisor.contrasena)).token;
+  const cierresAntes = (
+    await c.exigir([200], 'GET', `/crm/indicadores?${periodo}`, { token: jefe })
+  ).documentos;
+  const cerradasEnLaBase = sql(
+    `SELECT COUNT(*) FROM ven_cotizacion WHERE estado <> 'abierta' OR vigente_hasta < '${hoy}'`,
+  )[0][0];
   return {
+    periodo,
+    cierresAntes,
+    cerradasEnLaBase,
     vendedor,
     supervisor,
     direccion,
@@ -158,9 +172,40 @@ export async function comprobar({ c, v, extra }) {
     D.cotizacionSupervisor,
   );
   comprueba(
-    'Supervisor: indicadores con 1 tarea vencida de 1 abierta, y sin cierres de cotizaciones',
-    /1 ?De 1 abiertas/.test(D.indicadores ?? '') && /Sin cierres/.test(D.indicadores),
+    'Supervisor: indicadores con 1 tarea vencida de 1 abierta',
+    /1 ?De 1 abiertas/.test(D.indicadores ?? ''),
     D.indicadores,
+  );
+  comprueba(
+    'El servidor informa los cierres de cotizaciones antes del guion',
+    extra.cierresAntes.length > 0,
+    todo(extra.cierresAntes),
+  );
+  // Sin cotizaciones cerradas por nadie (este recorrido solo), la del vendedor sigue abierta y no cuenta.
+  if (extra.cerradasEnLaBase === '0')
+    comprueba(
+      'Sin cotizaciones cerradas en la base, el servidor informa «sin cierres»',
+      extra.cierresAntes.every((d) => d.conversion === null && d.cerradas === 0),
+      todo(extra.cierresAntes),
+    );
+  igual(
+    'Supervisor: la conversión en pantalla es la que el servidor informaba antes del guion',
+    todo(D.conversion),
+    todo(
+      extra.cierresAntes.map((d) => [
+        d.titulo,
+        d.conversion === null ? 'Sin cierres' : `${d.conversion} %`,
+        `${d.convertidas} convertidas, ${d.vencidas} vencidas, ${d.perdidas} perdidas.`,
+      ]),
+    ),
+  );
+  comprueba(
+    'Supervisor: un periodo sin cierres dice «Sin cierres», no un cero',
+    D.conversionSinCierres?.length === extra.cierresAntes.length &&
+      D.conversionSinCierres.every(
+        (d) => d[1] === 'Sin cierres' && d[2] === '0 convertidas, 0 vencidas, 0 perdidas.',
+      ),
+    todo(D.conversionSinCierres),
   );
   igual(
     'Dirección: subsecciones (sin cotizaciones)',
@@ -214,6 +259,13 @@ export async function comprobar({ c, v, extra }) {
     cuerpo: { terceroId: extra.clienteId, asunto: 'No debe', fechaCompromiso: extra.hoy },
   });
   igual('Dirección no escribe (403)', niega.estado, 403);
+  const jefe = (await c.iniciarSesion(extra.supervisor.acceso, extra.supervisor.contrasena)).token;
+  const despues = await c.llamar('GET', `/crm/indicadores?${extra.periodo}`, { token: jefe });
+  igual(
+    'El seguimiento no cambia los cierres de cotizaciones (BR-CRM-004)',
+    todo(despues.cuerpo?.documentos),
+    todo(extra.cierresAntes),
+  );
   const ven = (await c.iniciarSesion(extra.vendedor.acceso, extra.vendedor.contrasena)).token;
   const equipo = await c.llamar('GET', '/crm/tareas?alcance=equipo', { token: ven });
   igual('El vendedor no ve el equipo (403)', equipo.estado, 403);

@@ -82,6 +82,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await panel.locator('[data-reintentar]').click();
       await panel.waitFor({ state: 'detached' });
       await v.ctx.unroute('**/api/v1/crm/interacciones');
+      observado.redCortadaAposta = false;
       await fila(p, T.tareaDeHoy).waitFor();
       R.filaDespues = limpio(await fila(p, s.cotizacion.folio).innerText());
       await esperarMenu(p, 'Seguimiento, 2 pendientes');
@@ -186,6 +187,7 @@ export async function recorrer({ navegador, siembra: s }) {
       // No se reenvía solo: la persona revisa y vuelve a guardar, ya sobre lo vigente.
       await panel.getByRole('button', { name: 'Guardar', exact: true }).click();
       await panel.waitFor({ state: 'detached' });
+      observado.conflictoAposta = false;
       await fila(q, s.nombres.supervisor).waitFor();
       R.equipoTrasReasignar = limpio(await fila(q, T.corregida).innerText());
       await foto(q, 'S16-reasignada');
@@ -193,6 +195,21 @@ export async function recorrer({ navegador, siembra: s }) {
       await q.locator('app-crm-indicadores [data-tarjeta-conversion]').waitFor();
       R.indicadores = limpio(await q.locator('app-crm-indicadores .tarjetas').innerText());
       await foto(q, 'S17-indicadores');
+      const conversion = () =>
+        q
+          .locator('app-crm-indicadores [data-documento]')
+          .evaluateAll((ds) =>
+            ds.map((d) => [...d.children].map((e) => e.textContent.replace(/\s+/g, ' ').trim())),
+          );
+      R.conversion = await conversion();
+      // Periodo propio, sin cierres de nadie: no depende de lo que dejaron los recorridos anteriores.
+      const pagina = q.locator('app-crm-indicadores');
+      await pagina.getByLabel(/^Desde/).fill('2001-01-01');
+      await pagina.getByLabel(/^Hasta/).fill('2001-01-31');
+      await pagina.getByRole('button', { name: 'Consultar', exact: true }).click();
+      await pagina.locator('[data-tarjeta-conversion]', { hasText: '2001' }).waitFor();
+      R.conversionSinCierres = await conversion();
+      await foto(q, 'S17b-sin-cierres');
       await sup.ctx.close();
     },
   );
