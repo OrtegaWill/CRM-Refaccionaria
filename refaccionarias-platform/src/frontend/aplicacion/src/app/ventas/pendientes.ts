@@ -141,7 +141,7 @@ export class Pendientes {
       encabezado: 'Desde',
       valor: (d: PendienteDeCobro) => mostrarFecha(d.creadoEn),
     },
-    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (d: PendienteDeCobro) => d.documentoId;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

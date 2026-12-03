@@ -27,7 +27,9 @@ Para instalar el sistema en una PC con Windows 10 u 11 de 64 bits, con datos de 
 
 ## Primeros pasos
 
-Catálogo → Clasificaciones → Unidades de medida; después Impuestos, Listas de precios y Conceptos. «Sin respaldo» en rojo es normal en una prueba.
+Siga la [guía de prueba](guia-de-prueba.md): ahí están, en orden, los usuarios, el almacén, los productos, los clientes y las existencias de ensayo, y un día completo de operación. «Sin respaldo» en rojo es normal en una prueba.
+
+La PC se instala con tipo `administracion`, que abre todas las pantallas; así una sola PC sirve para probar todos los papeles (se cambia de persona con **Cerrar sesión**).
 
 ## Otra PC
 

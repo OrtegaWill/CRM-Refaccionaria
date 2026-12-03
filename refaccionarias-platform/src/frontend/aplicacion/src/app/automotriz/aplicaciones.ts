@@ -209,13 +209,18 @@ export class Aplicaciones {
     {
       clave: 'vehiculo',
       encabezado: 'Vehículo',
-      peso: 3,
+      peso: 2,
       valor: (a) => describirVehiculo(a.configuracion),
     },
-    { clave: 'posicion', encabezado: 'Posición', valor: (a) => etiquetaDeValor(a.posicion) },
-    { clave: 'lado', encabezado: 'Lado', valor: (a) => etiquetaDeValor(a.lado) },
+    {
+      clave: 'posicion',
+      encabezado: 'Posición',
+      peso: 2,
+      valor: (a) => etiquetaDeValor(a.posicion),
+    },
+    { clave: 'lado', encabezado: 'Lado', peso: 2, valor: (a) => etiquetaDeValor(a.lado) },
     { clave: 'fuente', encabezado: 'Fuente', peso: 2, valor: (a) => a.fuente ?? '' },
-    { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 4, plantilla: this.celdaEstado() },
     {
       clave: 'revisadaPor',
       encabezado: 'Revisó',
@@ -225,7 +230,7 @@ export class Aplicaciones {
           ? `${a.revisadaPor.nombre} · ${mostrarFecha(a.revisadaEn)}`
           : '',
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 6, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (a: Aplicacion) => a.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>

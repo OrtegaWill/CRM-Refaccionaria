@@ -49,6 +49,8 @@ export interface AutorizacionPrevista {
   readonly accion: string;
   readonly valorSolicitado: number;
   readonly unidad: 'importe' | 'dias' | 'porcentaje' | 'cantidad';
+  /** Lo que el usuario puede autorizar por sí mismo (0 si nada): el servidor lo manda, la pantalla no lo usa para decidir. */
+  readonly limiteUsuario?: number;
 }
 
 export interface CalculoDeDevolucion {

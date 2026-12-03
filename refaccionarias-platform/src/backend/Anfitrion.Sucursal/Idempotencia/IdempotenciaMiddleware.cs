@@ -72,7 +72,7 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
         }
 
         peticion.Body.Position = 0;
-        var resumen = SHA256.HashData([.. Encoding.UTF8.GetBytes(peticion.QueryString.Value ?? string.Empty), (byte)'\n', .. memoria.ToArray()]);
+        var resumen = Resumir(peticion.QueryString.Value, peticion.ContentType, memoria);
         var ruta = (peticion.Method + " " + peticion.Path.Value);
         ruta = ruta.Length > 255 ? ruta[..255] : ruta;
         var cancelacion = contexto.RequestAborted;
@@ -96,6 +96,55 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 
         await RespuestaDeError.EscribirAsync(
             contexto, StatusCodes.Status409Conflict, "conflicto", new ErrorRegla("core.idempotencia.en_proceso", "Otra petición con la misma clave está en proceso; reintente."));
+    }
+
+    /// <summary>
+    /// Resumen de la petición: consulta, salto de línea y cuerpo. En <c>multipart/form-data</c> el navegador genera otro separador (<c>boundary</c>) en cada envío,
+    /// así que cada aparición del separador del <c>Content-Type</c> cuenta como un valor fijo; el resto del cuerpo (archivo, campos y nombres) cuenta byte por byte.
+    /// Sin separador, o con uno vacío, se resume como cualquier otro cuerpo.
+    /// </summary>
+    internal static byte[] Resumir(string? consulta, string? tipoDeContenido, MemoryStream cuerpo)
+    {
+        using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
+        hash.AppendData(Encoding.UTF8.GetBytes(consulta ?? string.Empty));
+        hash.AppendData("\n"u8);
+        var bytes = cuerpo.GetBuffer().AsSpan(0, (int)cuerpo.Length);
+        var separador = SeparadorMultipart(tipoDeContenido);
+        if (separador is null)
+        {
+            hash.AppendData(bytes);
+            return hash.GetHashAndReset();
+        }
+
+        var marca = "\0multipart-boundary\0"u8;
+        while (true)
+        {
+            var i = bytes.IndexOf(separador);
+            if (i < 0)
+            {
+                hash.AppendData(bytes);
+                break;
+            }
+
+            hash.AppendData(bytes[..i]);
+            hash.AppendData(marca);
+            bytes = bytes[(i + separador.Length)..];
+        }
+
+        return hash.GetHashAndReset();
+    }
+
+    private static byte[]? SeparadorMultipart(string? tipoDeContenido)
+    {
+        if (string.IsNullOrWhiteSpace(tipoDeContenido)
+            || !Microsoft.Net.Http.Headers.MediaTypeHeaderValue.TryParse(tipoDeContenido, out var tipo)
+            || !tipo.MediaType.Equals("multipart/form-data", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        var valor = Microsoft.Net.Http.Headers.HeaderUtilities.RemoveQuotes(tipo.Boundary).ToString();
+        return valor.Length == 0 ? null : Encoding.UTF8.GetBytes(valor);
     }
 
     /// <returns>Falso si la clave la ganó otra petición y hay que leer su respuesta.</returns>
