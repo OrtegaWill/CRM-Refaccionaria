@@ -295,4 +295,21 @@ public sealed class ComprasPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         // El documento de una compra cancelada queda libre.
         Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/com/compras", m.Admin, m.CuerpoDeCompra(Guid.CreateVersion7(), Guid.CreateVersion7(), 1m, 1m, "FAC-N"))).Estado);
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_COM_005_la_recepcion_conserva_el_costo_con_que_entro_aunque_cambie_la_linea_de_la_compra()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var (compra, linea) = await m.CompraAsync(2m, 41.2345m, "FAC-O");
+        var recepcion = await m.RecibirAsync(m.Admin, compra, MarcoDeCompras.CuerpoDeRecepcion(Guid.CreateVersion7(), linea, 2m));
+        Assert.Equal(41.2345m, recepcion.Cuerpo.GetProperty("lineas")[0].GetProperty("costoUnitario").GetDecimal());
+
+        await e.EjecutarAsync($"UPDATE com_compra_linea SET costo_unitario = 987.6543 WHERE id = UUID_TO_BIN('{linea}')");
+        var despues = await e.ObtenerAsync($"/api/v1/com/recepciones/{recepcion.Propiedad("id")}", m.Admin);
+
+        Assert.Equal(41.2345m, despues.Cuerpo.GetProperty("lineas")[0].GetProperty("costoUnitario").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("com_costo_historial", "costo_unitario = 41.2345"));
+        Assert.Equal(1, await e.ContarAsync("inv_movimiento", "costo_unitario = 41.2345 AND origen_tipo = 'com.recepcion_linea'"));
+    }
 }

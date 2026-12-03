@@ -75,7 +75,6 @@ CREATE TABLE com_compra (
   CONSTRAINT fk_com_compra_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
   CONSTRAINT fk_com_compra_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_com_compra_proveedor_id FOREIGN KEY (proveedor_id) REFERENCES ter_tercero (id),
-  CONSTRAINT fk_com_compra_almacen_id FOREIGN KEY (almacen_id) REFERENCES inv_almacen (id),
   CONSTRAINT fk_com_compra_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
   CONSTRAINT fk_com_compra_actualizado_por FOREIGN KEY (actualizado_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_com_compra_estado CHECK (estado IN ('registrada', 'parcial', 'recibida', 'cerrada', 'cancelada')),
@@ -144,7 +143,6 @@ CREATE TABLE com_recepcion (
   CONSTRAINT fk_com_recepcion_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_com_recepcion_compra_id FOREIGN KEY (compra_id) REFERENCES com_compra (id),
   CONSTRAINT fk_com_recepcion_corrige_a_id FOREIGN KEY (corrige_a_id) REFERENCES com_recepcion (id),
-  CONSTRAINT fk_com_recepcion_almacen_id FOREIGN KEY (almacen_id) REFERENCES inv_almacen (id),
   CONSTRAINT fk_com_recepcion_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_com_recepcion_tipo CHECK (tipo IN ('recepcion', 'correccion')),
   CONSTRAINT ck_com_recepcion_correccion CHECK ((tipo = 'correccion') = (corrige_a_id IS NOT NULL)),
@@ -182,7 +180,6 @@ CREATE TABLE com_recepcion_linea (
   CONSTRAINT fk_com_recepcion_linea_recepcion_id FOREIGN KEY (recepcion_id) REFERENCES com_recepcion (id),
   CONSTRAINT fk_com_recepcion_linea_compra_linea_id FOREIGN KEY (compra_linea_id) REFERENCES com_compra_linea (id),
   CONSTRAINT fk_com_recepcion_linea_recepcion_linea_origen_id FOREIGN KEY (recepcion_linea_origen_id) REFERENCES com_recepcion_linea (id),
-  CONSTRAINT fk_com_recepcion_linea_almacen_danados_id FOREIGN KEY (almacen_danados_id) REFERENCES inv_almacen (id),
   CONSTRAINT ck_com_recepcion_linea_costo_unitario CHECK (costo_unitario >= 0),
   CONSTRAINT ck_com_recepcion_linea_exceso CHECK (exceso >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
@@ -241,7 +238,6 @@ CREATE TABLE com_devolucion_linea (
   CONSTRAINT fk_com_devolucion_linea_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_com_devolucion_linea_devolucion_id FOREIGN KEY (devolucion_id) REFERENCES com_devolucion (id),
   CONSTRAINT fk_com_devolucion_linea_recepcion_linea_id FOREIGN KEY (recepcion_linea_id) REFERENCES com_recepcion_linea (id),
-  CONSTRAINT fk_com_devolucion_linea_almacen_id FOREIGN KEY (almacen_id) REFERENCES inv_almacen (id),
   CONSTRAINT ck_com_devolucion_linea_origen CHECK (origen IN ('vendible', 'danada')),
   CONSTRAINT ck_com_devolucion_linea_cantidad CHECK (cantidad > 0),
   CONSTRAINT ck_com_devolucion_linea_costo_unitario CHECK (costo_unitario >= 0),
