@@ -73,6 +73,37 @@ public sealed class MySqlDesechable : IAsyncLifetime
             Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.DelProducto.Select(m => m.Declaracion.Codigo), CancellationToken.None).GetAwaiter().GetResult().Concedidos;
     }
 
+    /// <summary>
+    /// Las tablas <c>prueba_*</c> son andamiaje de las pruebas, no del producto (no están en ninguna declaración): se conceden a la cuenta de operar, tabla por tabla, justo
+    /// después de que la prueba las crea. Sin cuentas (una sola cuenta) no hace nada.
+    /// </summary>
+    public void ConcederTablasDePrueba(string cadenaDeAdministrador)
+    {
+        if (CuentasDe(cadenaDeAdministrador) is not { } cuentas)
+        {
+            return;
+        }
+
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaDeAdministrador).Database;
+        using var conexion = new MySqlConnection(cadenaDeAdministrador);
+        conexion.Open();
+        var tablas = new List<string>();
+        using (var listar = new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'prueba\\_%'", conexion))
+        using (var lector = listar.ExecuteReader())
+        {
+            while (lector.Read())
+            {
+                tablas.Add(lector.GetString(0));
+            }
+        }
+
+        foreach (var tabla in tablas)
+        {
+            using var conceder = new MySqlCommand($"GRANT SELECT, INSERT, UPDATE, DELETE ON `{baseDatos}`.`{tabla}` TO '{cuentas.Usuario}'@'%'", conexion);
+            conceder.ExecuteNonQuery();
+        }
+    }
+
     public async Task InitializeAsync()
     {
         FabricaAnfitrion.Servidor = this;
