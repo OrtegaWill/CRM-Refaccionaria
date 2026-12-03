@@ -2,14 +2,133 @@ using Plataforma.Compartido;
 
 namespace Plataforma.Compras.Dominio;
 
-/// <summary>Todos los códigos de error de COM, en un solo archivo. Aquí van los que fijan los contratos de SPEC-COM-001; las iteraciones de COM agregan los suyos.</summary>
+/// <summary>
+/// Todos los códigos de error de COM, en un solo archivo (SPEC-COM-001 §5.1 y sus precisiones). Los datos extra de un error (<c>compraId</c>, <c>id</c>, <c>lineas</c>, <c>disponible</c>)
+/// van al nivel del error, no dentro de <c>detalle</c>. Ningún error lleva costos.
+/// </summary>
 public static class ErroresCompras
 {
+    public const string CodigoDatosInvalidos = "core.datos_invalidos";
+    public const string CodigoNoExiste = "core.no_existe";
+    public const string CodigoVersionObsoleta = "core.version_obsoleta";
+    public const string CodigoPermisoDenegado = "core.permiso.denegado";
+    public const string CodigoSinExistencias = "BR-CAT-005";
+
     public const string InventariosModuloNoDisponible = "com.inventarios.modulo_no_disponible";
     public const string RecepcionCorreccionSinExistencia = "com.recepcion.correccion_sin_existencia";
     public const string DevolucionSinExistencia = "com.devolucion.sin_existencia";
 
+    public const string CodigoProveedorNoValido = "com.proveedor.no_valido";
+    public const string CodigoProveedorBloqueado = "com.proveedor.bloqueado";
+    public const string CodigoConceptoInactivo = "com.concepto.inactivo";
+    public const string CodigoProductoProveedorRepetido = "com.producto_proveedor.repetido";
+    public const string CodigoProductoProveedorCodigoRepetido = "com.producto_proveedor.codigo_repetido";
+
+    public const string CodigoCompraSinLineas = "com.compra.sin_lineas";
+    public const string CodigoCompraDocumentoRepetido = "com.compra.documento_repetido";
+    public const string CodigoCompraConRecepciones = "com.compra.con_recepciones";
+    public const string CodigoCompraYaRegistrada = "com.compra.ya_registrada";
+    public const string CodigoCompraCancelada = "com.compra.cancelada";
+    public const string CodigoCompraCerrada = "com.compra.cerrada";
+    public const string CodigoCompraRecibida = "com.compra.recibida";
+    public const string CodigoCompraTransicion = "com.compra.transicion_invalida";
+    public const string CodigoCompraLineaAjena = "com.compra.linea_no_es_de_la_compra";
+
+    public const string CodigoRecepcionSinLineas = "com.recepcion.sin_lineas";
+    public const string CodigoRecepcionYaRegistrada = "com.recepcion.ya_registrada";
+    public const string CodigoAlmacenNoDefinido = "com.almacen.no_definido";
+    public const string CodigoAlmacenNoValido = "com.almacen.no_valido";
+    public const string CodigoTopeDeDevolucion = "BR-COM-003";
+    public const string CodigoDevolucionYaRegistrada = "com.devolucion.ya_registrada";
+    public const string CodigoDevolucionSinLineas = "com.devolucion.sin_lineas";
+    public const string CodigoDevolucionRecepcionNoValida = "com.devolucion.recepcion_no_valida";
+    public const string CodigoRecepcionNoCorregible = "com.recepcion.no_corregible";
+
+    public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
+
+    public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
+
+    public static ErrorRegla NoExiste() => new(CodigoNoExiste, "El recurso no existe en esta sucursal.");
+
+    public static ErrorRegla VersionObsoleta() => new(CodigoVersionObsoleta, "El registro cambió desde que lo leyó: vuelva a consultarlo.");
+
+    public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para esta operación en esta sucursal.");
+
     /// <summary>Recepción o devolución con INV deshabilitado o ausente: COM solo compra servicios y gastos y no hay recepción de existencias (arquitectura-modular §4).</summary>
     public static ErrorRegla InventariosNoDisponible() =>
         new(InventariosModuloNoDisponible, "No se puede recibir ni devolver mercancía: el módulo de inventarios no está habilitado.");
+
+    public static ErrorRegla SinExistencias() => new(CodigoSinExistencias, "El concepto no maneja existencias (BR-CAT-005).");
+
+    public static ErrorRegla ProveedorNoValido() => new(CodigoProveedorNoValido, "El proveedor no existe, no tiene el rol de proveedor o no está activo.");
+
+    public static ErrorRegla ProveedorBloqueado() => new(CodigoProveedorBloqueado, "El proveedor está bloqueado para compras (BR-TER-002).");
+
+    public static ErrorRegla ConceptoInactivo() => new(CodigoConceptoInactivo, "El concepto no está activo.");
+
+    public static ErrorRegla ProductoProveedorRepetido() => new(CodigoProductoProveedorRepetido, "El proveedor ya tiene este producto.");
+
+    public static ErrorRegla ProductoProveedorCodigoRepetido() => new(CodigoProductoProveedorCodigoRepetido, "El código del proveedor ya se usa en otro producto de este proveedor.");
+
+    public static ErrorRegla CompraSinLineas() => new(CodigoCompraSinLineas, "La compra necesita al menos una línea.");
+
+    public static ErrorRegla CompraDocumentoRepetido(Guid compraId, string folio) =>
+        new(CodigoCompraDocumentoRepetido, "Ya hay una compra no cancelada de este proveedor con ese documento.") { Datos = new Dictionary<string, object?> { ["compraId"] = compraId, ["folio"] = folio } };
+
+    public static ErrorRegla CompraConRecepciones() => new(CodigoCompraConRecepciones, "La compra ya tiene recepciones: no se puede editar ni cancelar.");
+
+    public static ErrorRegla CompraTransicion(string estado) => new(CodigoCompraTransicion, $"La compra está {estado}: la acción no es válida en ese estado.");
+
+    public static ErrorRegla CompraYaRegistrada(Guid id) =>
+        new(CodigoCompraYaRegistrada, "Ya hay una compra con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla RecepcionYaRegistrada(Guid id) =>
+        new(CodigoRecepcionYaRegistrada, "Ya hay una recepción con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla CompraNoAdmiteRecepcion(string estado) => estado switch
+    {
+        "cancelada" => new(CodigoCompraCancelada, "La compra está cancelada: no admite recepciones."),
+        "cerrada" => new(CodigoCompraCerrada, "La compra está cerrada: no admite recepciones."),
+        _ => new(CodigoCompraRecibida, "La compra ya está recibida completa: no admite más recepciones."),
+    };
+
+    public static ErrorRegla LineaAjena(string campo) => new(CodigoCompraLineaAjena, "La línea no es de esta compra.", [new DetalleError(campo, "No es una línea de esta compra.")]);
+
+    public static ErrorRegla RecepcionSinLineas() => new(CodigoRecepcionSinLineas, "La recepción necesita al menos una línea.");
+
+    public static ErrorRegla AlmacenNoValido(string campo, string mensaje) => new(CodigoAlmacenNoValido, "El almacén no existe o no es de esta sucursal.", [new DetalleError(campo, mensaje)]);
+
+    public static ErrorRegla AlmacenNoDefinido(string mensaje) => new(CodigoAlmacenNoDefinido, mensaje);
+
+    public static ErrorRegla DevolucionYaRegistrada(Guid id) =>
+        new(CodigoDevolucionYaRegistrada, "Ya hay una devolución con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla DevolucionSinLineas() => new(CodigoDevolucionSinLineas, "La devolución necesita al menos una línea.");
+
+    public static ErrorRegla DevolucionRecepcionNoValida() =>
+        new(CodigoDevolucionRecepcionNoValida, "Una recepción correctiva no se devuelve: se devuelve la recepción original.");
+
+    public static ErrorRegla RecepcionNoCorregible() => new(CodigoRecepcionNoCorregible, "Una recepción correctiva no se corrige: se corrige la recepción original.");
+
+    /// <summary>BR-COM-003: lo que se devuelve o se corrige no pasa de lo recibido menos lo ya corregido y devuelto. Los datos por línea van al nivel del error.</summary>
+    public static ErrorRegla TopeDeDevolucion(IReadOnlyList<(Guid RecepcionLineaId, decimal Recibida, decimal Devuelta, decimal Devolvible)> lineas) =>
+        new(CodigoTopeDeDevolucion, "No se puede devolver ni corregir más de lo recibido menos lo ya corregido y devuelto (BR-COM-003).")
+        {
+            Datos = new Dictionary<string, object?>
+            {
+                ["lineas"] = lineas.Select(l => new { recepcionLineaId = l.RecepcionLineaId, recibida = l.Recibida, devuelta = l.Devuelta, devolvible = l.Devolvible }).ToList(),
+            },
+        };
+
+    public static ErrorRegla SinExistenciaParaDevolver(decimal disponible, Guid? recepcionLineaId) =>
+        new(DevolucionSinExistencia, "No hay existencia en el almacén para esta devolución.")
+        {
+            Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
+        };
+
+    public static ErrorRegla SinExistenciaParaCorregir(decimal disponible, Guid? recepcionLineaId) =>
+        new(RecepcionCorreccionSinExistencia, "Parte de lo recibido ya salió: la corrección dejaría la existencia debajo de cero.")
+        {
+            Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
+        };
 }

@@ -14,7 +14,7 @@ public sealed record OrigenDocumento(string Tipo, Guid DocumentoId, Guid LineaId
 /// movimiento: no se tocó el saldo. <see cref="CostoUnitario"/> es de proceso a proceso: quien lo exponga por HTTP exige <c>cat.costo.consultar</c>.
 /// </summary>
 public sealed record ResultadoMovimiento(
-    Guid MovimientoId, string Tipo, int Sentido, decimal Cantidad, decimal CostoUnitario, decimal ExistenciaResultante, bool YaExistia);
+    Guid MovimientoId, string Tipo, int Sentido, decimal Cantidad, decimal CostoUnitario, decimal ExistenciaResultante, bool YaExistia, decimal? CostoPromedioResultante = null);
 
 /// <summary>Existencia, reservado y disponible de un producto en un almacén (BR-INV-004). Un producto sin saldo devuelve ceros.</summary>
 public sealed record ExistenciaConsultada(
