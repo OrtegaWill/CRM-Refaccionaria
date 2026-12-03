@@ -37,7 +37,7 @@ limpiar() {
   [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
   if [ "$MODO" = existente ]; then
     c="$(mktemp)"; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$c"
-    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
+    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
   fi
   command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
@@ -73,8 +73,8 @@ instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" )
 
 consulta() {
   local c; c="$(mktemp)"; chmod 600 "$c"
-  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"
-  else printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"; fi
+  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=${CUENTA_PRUEBA:-plataforma_mig}\npassword=%s\n' "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"
+  else printf '[client]\nhost=%s\nport=%s\nuser=${CUENTA_PRUEBA:-plataforma_mig}\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"; fi
   mysql --defaults-extra-file="$c" -N "$BASE" -e "$1"; local r=$?; rm -f "$c"; return $r
 }
 instantanea() {  # lo que no debe cambiar en una reinstalación idempotente
@@ -120,15 +120,34 @@ cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
 
 echo "== Secretos (AC3)"
 if tar -tzf "$PAQUETE_TGZ" | grep -Eqi '\.(pfx|key|pem|env)$|appsettings\.'; then falla "el paquete lleva archivos de secretos"; fi
-for s in mysql-aplicacion.clave certificado.clave autoridad-local.key; do
+for s in mysql-aplicacion.clave mysql-migracion.clave certificado.clave autoridad-local.key; do
   [ "$(stat -c %a "$CARPETA/secretos/$s")" = 600 ] || falla "$s no tiene permisos 600 (tiene $(stat -c %a "$CARPETA/secretos/$s"))"
   if grep -rqF "$(head -c 40 "$CARPETA/secretos/$s" | tr -d '\n')" "$V1" 2> /dev/null; then falla "el secreto $s aparece en el paquete"; fi
 done
 [ "$(stat -c %a "$CARPETA/configuracion/servidor.env")" = 600 ] || falla "servidor.env no tiene permisos 600"
 grep -rqF "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" "$CARPETA/registro" && falla "la contraseña de MySQL quedó en el registro"
+grep -rqF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/registro" && falla "la contraseña de migrar quedó en el registro"
 tmp_pw="$(grep -Eo 'Contraseña temporal: .{8}' "$T/salida1.txt" | sed 's/.*: //')"; grep -rqF "$tmp_pw" "$CARPETA/registro" && falla "la contraseña temporal quedó en el registro"
 grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
 pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
+
+echo "== Dos cuentas de base de datos (IT-055)"
+consulta_app() { CUENTA_PRUEBA=plataforma_app CLAVE_PRUEBA=mysql-aplicacion.clave consulta "$1"; }
+! grep -qF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/configuracion/servidor.env" || falla "el servicio lleva la contraseña de migrar"
+[ "$(stat -c %a "$CARPETA/secretos/migrar.env")" = 600 ] || falla "migrar.env no tiene permisos 600"
+pasa "el servicio solo lleva la cuenta de operar; la de migrar vive en un archivo 600 que solo cargan los comandos"
+consulta_app "SELECT COUNT(*) FROM core_bitacora" > /dev/null || falla "la cuenta de operar no lee la bitácora"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "la cuenta de operar pudo borrar de la bitácora"
+consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "la cuenta de operar pudo editar movimientos"
+consulta_app "CREATE TABLE tabla_ajena (id INT)" 2> /dev/null && falla "la cuenta de operar pudo crear una tabla"
+pasa "AC1 y AC2 (IT-055): la cuenta de operar lee la bitácora y no edita movimientos ni altera la estructura"
+# Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla, y repetirlo no cambia nada.
+cuenta_app="$(consulta_app "SELECT CURRENT_USER()")"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
+"$CARPETA/comando.sh" migrar > "$T/migrar-una-cuenta.txt" 2>&1 || falla "migrar no convirtió la cuenta única: $(tail -3 "$T/migrar-una-cuenta.txt")"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "tras migrar la cuenta de operar sigue pudiendo borrar de la bitácora"
+consulta_app "SELECT COUNT(*) FROM core_usuario" > /dev/null || falla "tras migrar la cuenta de operar perdió la lectura"
+pasa "AC5 (IT-055): una cuenta con todo a nivel de base queda tabla por tabla tras migrar"
 
 echo "== Reinstalación idempotente (AC1)"
 instantanea > "$T/antes.txt"

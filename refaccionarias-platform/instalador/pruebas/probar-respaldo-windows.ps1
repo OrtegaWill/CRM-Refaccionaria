@@ -50,7 +50,7 @@ function Instalar([hashtable]$Extra = @{}) {
 }
 function Cnf-App {
     $cnf = Join-Path $T 'q.cnf'
-    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-migracion.clave.dpapi'))`n")
     return $cnf
 }
 function Consulta([string]$Sql) {
@@ -154,7 +154,7 @@ try {
     $claveEnTexto = (Get-ChildItem $D1, (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, (Clave-ParaMostrar $clave) -List -ErrorAction SilentlyContinue)
     Afirmar (-not $claveEnTexto) 'la clave de recuperación no queda en el destino ni en los registros'
     $contenido = [Text.Encoding]::GetEncoding(28591).GetString([IO.File]::ReadAllBytes($primero))
-    Afirmar ($contenido -notmatch 'CREATE TABLE|plataforma_app|PRIVATE KEY|core_sucursal') 'el respaldo no contiene texto legible'
+    Afirmar ($contenido -notmatch 'CREATE TABLE|plataforma_(app|mig)|PRIVATE KEY|core_sucursal') 'el respaldo no contiene texto legible'
     $otra = Clave-Nueva
     Afirmar ((Verificar $primero $otra).Codigo -ne 0) 'criterio 2: con otra clave el respaldo no se abre'
     Afirmar ((Verificar $primero $clave).Codigo -eq 0) 'criterio 2: con su clave el respaldo se verifica'

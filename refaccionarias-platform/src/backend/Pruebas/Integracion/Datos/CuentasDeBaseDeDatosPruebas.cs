@@ -1,3 +1,5 @@
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Compartido;
@@ -105,6 +107,28 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
         Assert.NotNull(await CodigoAsync(cuentas.Operar, $"GRANT SELECT ON `{baseDatos}`.* TO '{cuentas.Usuario}'@'%'"));
         Assert.NotNull(await CodigoAsync(cuentas.Operar, $"SELECT 1 FROM `{baseAjena}`.core_usuario LIMIT 1"));
         Assert.NotNull(await CodigoAsync(cuentas.Operar, "SELECT 1 FROM mysql.user LIMIT 1"));
+    }
+
+    [Fact]
+    public async Task AC_IT055_3_el_servidor_de_las_pruebas_opera_con_la_cuenta_de_operar_y_migra_con_la_de_migrar()
+    {
+        if (!MySqlDesechable.ConDosCuentas)
+        {
+            return;
+        }
+
+        await using var fabrica = await CrearAnfitrionAsync(RutaDeMigracionesDelProducto);
+        var configuracion = fabrica.Services.GetRequiredService<IConfiguration>();
+        var operar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexion"]);
+        var migrar = new MySqlConnectionStringBuilder(configuracion["Plataforma:BaseDatos:CadenaConexionMigrar"]);
+
+        Assert.StartsWith("op_", operar.UserID, StringComparison.Ordinal);
+        Assert.StartsWith("mg_", migrar.UserID, StringComparison.Ordinal);
+        Assert.Equal(MySqlErrorCode.TableAccessDenied, await CodigoAsync(operar.ConnectionString, "DELETE FROM inv_movimiento WHERE 1 = 0"));
+        await using var conexion = new MySqlConnection(operar.ConnectionString);
+        await conexion.OpenAsync();
+        await using var cuenta = new MySqlCommand("SELECT COUNT(*) FROM core_permiso", conexion);
+        Assert.True(Convert.ToInt32(await cuenta.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture) > 0, "El servidor registró los permisos de los módulos con la cuenta de operar.");
     }
 
     [Fact]

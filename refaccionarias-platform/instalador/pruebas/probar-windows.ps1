@@ -51,7 +51,7 @@ function Instalar([string]$Dir, [hashtable]$Extra = @{}) {
 }
 function Consulta([string]$Sql) {
     $cnf = Join-Path $T 'q.cnf'
-    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-migracion.clave.dpapi'))`n")
     $f = Join-Path $T 'q.sql'; [IO.File]::WriteAllText($f, $Sql, (New-Object Text.UTF8Encoding($false)))
     $r = Invoke-Nativo (Join-Path $Carpeta 'mysql\bin\mysql.exe') @("--defaults-extra-file=$cnf", '-N', $base, '-e', ('source ' + $f.Replace('\', '/')))
     if ($r.Codigo -ne 0) { throw "consulta falló: $($r.Salida)" }
@@ -109,9 +109,12 @@ try {
     $tipos = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Paquete).Path).Entries.FullName | Where-Object { $_ -match '\.(pfx|key|pem|env)$|appsettings\.' }
     Afirmar (-not $tipos) 'el paquete no lleva archivos de secretos'
     $clave = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')
+    $claveMig = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-migracion.clave.dpapi')
     $enPaquete = Get-ChildItem $V1 -Recurse -File | Where-Object { $_.Length -lt 5MB } | Select-String -SimpleMatch -Pattern $clave -List -ErrorAction SilentlyContinue
     Afirmar (-not $enPaquete) 'la contraseña de MySQL no aparece en el paquete'
-    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $codigo, $temporal -List -ErrorAction SilentlyContinue
+    $entornoDelServicio = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment -join "`n"
+    Afirmar (-not $entornoDelServicio.Contains($claveMig)) 'el servicio no lleva la contraseña de migrar (IT-055): solo la cargan migrar y primera-configuracion'
+    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $claveMig, $codigo, $temporal -List -ErrorAction SilentlyContinue
     Afirmar (-not $reg) 'ni la contraseña de MySQL ni el código de activación quedaron en el registro'
     $acl = (Get-Acl (Join-Path $Carpeta 'secretos')).Access | ForEach-Object { $_.IdentityReference.Value }
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
