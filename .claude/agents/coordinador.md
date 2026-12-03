@@ -153,6 +153,11 @@ Mínimo tres agentes con margen, tres fichas listas, revisor lanzado
 mientras corre la CI (rama unida a `main`; sustituye en eso a DEC-108) y
 dos corridas completas de servidor en GitHub como máximo.
 
+## Organización (DEC-180)
+Carriles, controles y saturación en `docs/control-uso-sesion.md`.
+Antes de lanzar, subir o mandar a revisión se corre su guion de
+`docs/herramientas/` y se respeta el resultado.
+
 ## Control de uso (DEC-171)
 Al iniciar o retomar la sesión, lee `docs/control-uso-sesion.md`, consulta
 `claude -p "/usage"` y programa los controles de la ventana. En cada uno

@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { IntentoLogico, SesionServicio, tienePermiso } from '@nucleo';
+import { ENTORNO, IntentoLogico, SesionServicio, moduloAdmitido, tienePermiso } from '@nucleo';
 import type { ClasificacionDeTercero, ErrorDeApi, RolDeTercero, Tercero } from '@nucleo/terceros';
 import { TercerosServicio } from '@nucleo/terceros';
 import { Aviso, Boton, Insignia, NotificacionServicio, SuperposicionServicio } from '@ui';
@@ -18,6 +18,8 @@ import { Pestana, Pestanas } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { PERMISOS_TER } from '../ter-cat/permisos';
 import { pedirMotivo } from '../ter-cat/motivo';
+import { puedeLeerCrm } from '../crm/permisos';
+import { SeguimientoDelTercero } from '../crm/seguimiento-del-tercero';
 import { ArchivosDeEntidad } from '../archivos/archivos-de-entidad';
 import { FichaCondiciones } from './ficha-condiciones';
 import { FichaContactos } from './ficha-contactos';
@@ -45,6 +47,7 @@ import { ROLES } from './tercero-formulario';
     Insignia,
     Pestanas,
     RouterLink,
+    SeguimientoDelTercero,
   ],
   template: `
     <section class="pagina" aria-labelledby="titulo-ficha">
@@ -193,6 +196,9 @@ import { ROLES } from './tercero-formulario';
             @case ('historial') {
               <app-ficha-historial [terceroId]="t.id" />
             }
+            @case ('seguimiento') {
+              <app-seguimiento-del-tercero [terceroId]="t.id" [terceroNombre]="t.nombre" />
+            }
           }
         </ui-pestanas>
       }
@@ -230,6 +236,14 @@ export class TerceroFicha {
   protected readonly puedeBloquear = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_TER.bloquear),
   );
+  private readonly crmEncendido = inject(ENTORNO).banderas?.crm === true;
+  /** IT-061: sin la bandera `crm`, sin permiso de CRM o con el módulo no admitido en esta PC, la pestaña no existe. */
+  protected readonly puedeSeguimiento = computed(
+    () =>
+      this.crmEncendido &&
+      puedeLeerCrm(this.sesion.permisos()) &&
+      moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm'),
+  );
   protected readonly pestanas = computed<Pestana[]>(() => [
     { clave: 'datos', etiqueta: 'Datos' },
     { clave: 'contactos', etiqueta: 'Contactos' },
@@ -239,6 +253,7 @@ export class TerceroFicha {
     // Llevan datos personales: ver y subir exigen `ter.tercero.editar` (SPEC-CORE-002 §5.1, DEC-125).
     ...(this.puedeEditar() ? [{ clave: 'documentos', etiqueta: 'Documentos' }] : []),
     { clave: 'historial', etiqueta: 'Historial' },
+    ...(this.puedeSeguimiento() ? [{ clave: 'seguimiento', etiqueta: 'Seguimiento' }] : []),
   ]);
 
   constructor() {
