@@ -19,6 +19,7 @@ public sealed class ReportesModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<EjecucionDeReportes>();
         servicios.AddScoped<ConsultarReportes>();
         servicios.AddScoped<ConsultarOpcionesDeReporte>();
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));

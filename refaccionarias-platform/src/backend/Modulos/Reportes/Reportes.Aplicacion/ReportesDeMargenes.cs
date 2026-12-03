@@ -133,7 +133,7 @@ public sealed class ReporteDeExcepciones(IConsultasAutorizaciones autorizaciones
             return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.DatosInvalidos("soloAutoautorizadas", "Use true o false."));
         }
 
-        var visibles = (await permisos.DeLaSesionAsync(cancelacion)).Concedidos.Select(c => c.Permiso).ToHashSet(StringComparer.Ordinal);
+        var visibles = contexto.Permisos ?? (await permisos.DeLaSesionAsync(cancelacion)).Concedidos.Select(c => c.Permiso).ToHashSet(StringComparer.Ordinal);
         var filtro = new FiltroDeExcepciones(contexto.Texto("accion"), estado, contexto.Identificador("solicitanteId"), contexto.Identificador("autorizadorId"), solo is "1" || (bool.TryParse(solo, out var s) && s), reloj.Ahora, visibles);
         var r = await autorizaciones.ExcepcionesAsync(contexto.Alcance, contexto.Periodo!, filtro, contexto.Pagina, cancelacion);
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.SelectMany(f => new Guid?[] { f.SolicitanteId, f.AutorizadorId }), cancelacion);

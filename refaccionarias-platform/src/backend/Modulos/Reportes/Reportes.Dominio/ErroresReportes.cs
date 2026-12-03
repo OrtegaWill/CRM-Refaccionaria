@@ -16,6 +16,23 @@ public static class ErroresReportes
     public const string CodigoConsultaDemasiadoAmplia = "rep.consulta.demasiado_amplia";
     public const string CodigoMonedaMezclada = "rep.moneda.mezclada";
 
+    public const string CodigoDemasiadasFilas = "rep.exportacion.demasiadas_filas";
+    public const string CodigoDemasiadasEnCurso = "rep.exportacion.demasiadas_en_curso";
+    public const string CodigoExportacionNoLista = "rep.exportacion.no_lista";
+    public const string CodigoExportacionCaducada = "rep.exportacion.caducada";
+    public const string CodigoUsuarioInactivo = "rep.exportacion.usuario_inactivo";
+    public const string CodigoIntentosAgotados = "rep.exportacion.intentos_agotados";
+    public const string CodigoErrorInterno = "rep.exportacion.error_interno";
+
+    public static ErrorRegla DemasiadasFilas(int filas, int maximo) =>
+        new(CodigoDemasiadasFilas, $"El reporte tiene {filas} filas y el máximo de una exportación es {maximo}. Acote el filtro.", null) { Datos = new Dictionary<string, object?> { ["filas"] = filas, ["maximo"] = maximo } };
+
+    public static ErrorRegla DemasiadasEnCurso(int maximo) => new(CodigoDemasiadasEnCurso, $"Ya tiene {maximo} exportaciones en curso. Espere a que termine alguna.");
+
+    public static ErrorRegla ExportacionNoLista() => new(CodigoExportacionNoLista, "La exportación todavía no está lista.");
+
+    public static ErrorRegla ExportacionCaducada() => new(CodigoExportacionCaducada, "La exportación caducó. Vuelva a pedirla.");
+
     public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para este reporte.");
 
     public static ErrorRegla NoExiste() => new(CodigoNoExiste, "El reporte o un dato del filtro no existe.");
