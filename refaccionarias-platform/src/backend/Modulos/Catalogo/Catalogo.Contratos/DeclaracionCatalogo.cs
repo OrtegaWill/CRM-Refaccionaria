@@ -33,18 +33,26 @@ public static class DeclaracionCatalogo
     /// <summary>Nombre del rol semilla que trae los permisos (core/0003).</summary>
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Supervisor = "Supervisor";
+    private const string Vendedor = "Vendedor";
+    private const string Cajero = "Cajero";
+    private const string Almacenista = "Almacenista";
+    private const string Comprador = "Comprador";
+    private const string Administrativo = "Administrativo";
+    private const string Direccion = "Dirección (consulta)";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["core"],
         Permisos:
         [
-            new(PermisosDeCatalogo.ProductoConsultar, "Consultar el catálogo de conceptos y sus clasificaciones", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.PrecioConsultar, "Consultar listas de precios y precios", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.CostoConsultar, "Consultar y escribir el costo de referencia y el margen mínimo", RolesSemilla: RolesSemilla),
-            new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", ExigeAlcanceDeEmpresa: true, RolesSemilla: RolesSemilla),
+            new(PermisosDeCatalogo.ProductoConsultar, "Consultar el catálogo de conceptos y sus clasificaciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion]),
+            new(PermisosDeCatalogo.ProductoAdministrar, "Administrar conceptos, clasificaciones e importaciones del catálogo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa, Comprador]),
+            new(PermisosDeCatalogo.PrecioConsultar, "Consultar listas de precios y precios", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
+            new(PermisosDeCatalogo.PrecioAdministrar, "Administrar listas de precios y precios", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCatalogo.CostoConsultar, "Consultar y escribir el costo de referencia y el margen mínimo", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador, Administrativo, Direccion]),
+            new(PermisosDeCatalogo.PrecioAutorizar, "Autorizar un precio por debajo del costo", ExigeAlcanceDeEmpresa: true, RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }

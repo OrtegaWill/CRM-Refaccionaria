@@ -44,19 +44,22 @@ public static class DeclaracionCaja
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Supervisor = "Supervisor";
+    private const string Cajero = "Cajero";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ven"],
         Permisos:
         [
-            new(PermisosDeCaja.TurnoAbrir, "Abrir un turno de caja y ver las cajas de la sucursal", RolesSemilla: RolesSemilla),
-            new(PermisosDeCaja.CobroRegistrar, "Cobrar documentos, registrar reembolsos y reimprimir comprobantes", RolesSemilla: RolesSemilla),
-            new(PermisosDeCaja.MovimientoRegistrar, "Registrar entradas, salidas y retiros de caja", RolesSemilla: RolesSemilla),
-            new(PermisosDeCaja.CorteRealizar, "Hacer arqueos y el corte del turno", RolesSemilla: RolesSemilla),
-            new(PermisosDeCaja.CorteAutorizarDiferencia, "Autorizar la diferencia de un corte y ver el efectivo esperado de un turno abierto", RolesSemilla: RolesSemilla),
-            new(PermisosDeCaja.TurnoReabrir, "Reabrir el último turno cerrado de una caja", RolesSemilla: RolesSemilla),
+            new(PermisosDeCaja.TurnoAbrir, "Abrir un turno de caja y ver las cajas de la sucursal", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeCaja.CobroRegistrar, "Cobrar documentos, registrar reembolsos y reimprimir comprobantes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeCaja.MovimientoRegistrar, "Registrar entradas, salidas y retiros de caja", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeCaja.CorteRealizar, "Hacer arqueos y el corte del turno", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeCaja.CorteAutorizarDiferencia, "Autorizar la diferencia de un corte y ver el efectivo esperado de un turno abierto", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
+            new(PermisosDeCaja.TurnoReabrir, "Reabrir el último turno cerrado de una caja", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
         ]);
 }
 

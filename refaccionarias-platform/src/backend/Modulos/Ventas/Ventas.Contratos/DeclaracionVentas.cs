@@ -67,28 +67,36 @@ public static class DeclaracionVentas
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Gerente0 = "Gerente de sucursal=0";
+    private const string Supervisor = "Supervisor";
+    private const string Supervisor0 = "Supervisor=0";
+    private const string Vendedor = "Vendedor";
+    private const string Vendedor0 = "Vendedor=0";
+    private const string Cajero = "Cajero";
+    private const string Cajero0 = "Cajero=0";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ter", "cat"],
         Permisos:
         [
-            new(PermisosDeVentas.CotizacionCrear, "Crear, corregir y cerrar cotizaciones; calcular precios para cotizar", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.CotizacionConsultarTodas, "Ver las cotizaciones de todos los vendedores de la sucursal", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.VentaCrear, "Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.DescuentoManual, "Dar un descuento a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.DescuentoAutorizar, "Autorizar un descuento a mano sobre el límite de otra persona", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.PrecioModificar, "Cambiar un precio a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.PrecioAutorizar, "Autorizar un precio a mano sobre el límite de otra persona (en porcentaje)", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.MargenAutorizar, "Autorizar una venta bajo el margen mínimo", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.VentaCancelar, "Solicitar la cancelación de una venta", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.CancelacionAutorizar, "Autorizar la cancelación de una venta", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.DevolucionRegistrar, "Registrar devoluciones de venta", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.DevolucionAutorizar, "Autorizar una devolución de venta", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.DevolucionAutorizarFueraDePlazo, "Autorizar una devolución fuera del plazo", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.AnticipoRecibir, "Recibir, aplicar y solicitar la devolución de anticipos", RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.AnticipoAutorizar, "Autorizar la devolución de un anticipo", RolesSemilla: RolesSemilla),
+            new(PermisosDeVentas.CotizacionCrear, "Crear, corregir y cerrar cotizaciones; calcular precios para cotizar", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor]),
+            new(PermisosDeVentas.CotizacionConsultarTodas, "Ver las cotizaciones de todos los vendedores de la sucursal", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
+            new(PermisosDeVentas.VentaCrear, "Calcular y confirmar ventas, aplicar saldo a favor y recuperar ventas en espera", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
+            new(PermisosDeVentas.DescuentoManual, "Dar un descuento a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente0, Supervisor0, Vendedor0, Cajero0]),
+            new(PermisosDeVentas.DescuentoAutorizar, "Autorizar un descuento a mano sobre el límite de otra persona", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor0]),
+            new(PermisosDeVentas.PrecioModificar, "Cambiar un precio a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente0, Supervisor0]),
+            new(PermisosDeVentas.PrecioAutorizar, "Autorizar un precio a mano sobre el límite de otra persona (en porcentaje)", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor0]),
+            new(PermisosDeVentas.MargenAutorizar, "Autorizar una venta bajo el margen mínimo", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
+            new(PermisosDeVentas.VentaCancelar, "Solicitar la cancelación de una venta", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero]),
+            new(PermisosDeVentas.CancelacionAutorizar, "Autorizar la cancelación de una venta", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
+            new(PermisosDeVentas.DevolucionRegistrar, "Registrar devoluciones de venta", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeVentas.DevolucionAutorizar, "Autorizar una devolución de venta", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
+            new(PermisosDeVentas.DevolucionAutorizarFueraDePlazo, "Autorizar una devolución fuera del plazo", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeVentas.AnticipoRecibir, "Recibir, aplicar y solicitar la devolución de anticipos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero]),
+            new(PermisosDeVentas.AnticipoAutorizar, "Autorizar la devolución de un anticipo", RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }
 
