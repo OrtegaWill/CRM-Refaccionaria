@@ -176,6 +176,11 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
         await fin.CancelAsync();
         await carga;
         salida.WriteLine($"Venta sola: {string.Join(", ", solas.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))} ms; con reportes en marcha: {string.Join(", ", simultaneas.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))} ms");
+        using (var proceso = Process.GetCurrentProcess())
+        {
+            salida.WriteLine($"Memoria del proceso: pico {proceso.PeakWorkingSet64 / 1_048_576} MB; montón administrado {GC.GetTotalMemory(false) / 1_048_576} MB; recolecciones gen2 {GC.CollectionCount(2)}");
+        }
+
         Assert.True(simultaneas.Max() < 5_000, $"La venta simultánea tardó {simultaneas.Max():0} ms");
     }
 }
