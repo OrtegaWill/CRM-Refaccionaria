@@ -60,6 +60,22 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
   "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$salida" --escribir > /dev/null
 }
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
+
+# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15). El real lo produce herramientas-ci/catalogos-sat.
+mkdir -p "$T/v2/p/catalogos"
+python3 -I - "$T/v2/p/catalogos/catalogos-sat.zip" <<'PY'
+import hashlib, json, sys, zipfile
+nombres = "FormaPago MetodoPago TipoDeComprobante Exportacion RegimenFiscal UsoCFDI ClaveProdServ ClaveUnidad ObjetoImp Impuesto TipoFactor TasaOCuota TipoRelacion Periodicidad Meses Moneda CodigoPostal".split()
+csv = b"clave,descripcion,vigente_desde,vigente_hasta\nX-1,Valor inventado,,\n"
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    catalogos = []
+    for n in nombres:
+        z.writestr("c_" + n + ".csv", csv)
+        catalogos.append({"catalogo": "c_" + n, "archivo": "c_" + n + ".csv", "filas": 1, "sha256": hashlib.sha256(csv).hexdigest()})
+    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-11-20", "catalogos": catalogos}))
+PY
+"$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/v2/p" --escribir > /dev/null
+
 variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;" "9003_prueba_falla.sql=ESTO NO ES SQL;"
 
 # v4: la migración es buena (migrar termina y deja limitada la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
@@ -141,6 +157,17 @@ tmp_pw="$(grep -Eo 'Contraseña temporal: .{8}' "$T/salida1.txt" | sed 's/.*: //
 grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
 pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
 
+echo "== Llave maestra de los secretos (SPEC-FIS-001 §6.1 punto 14, C3)"
+MAESTRA="$CARPETA/secretos/datos-protegidos.clave"
+[ "$(stat -c '%a %s %U' "$MAESTRA")" = "600 32 $SERVICIO" ] || falla "la llave maestra no es de 32 bytes, modo 600 y del servicio ($(stat -c '%a %s %U' "$MAESTRA"))"
+[ "$(stat -c '%a %U %G' "$CARPETA/secretos")" = "710 root $SERVICIO" ] || falla "la carpeta de secretos no es 710 root:$SERVICIO ($(stat -c '%a %U %G' "$CARPETA/secretos"))"
+runuser -u "$SERVICIO" -- head -c 1 "$MAESTRA" > /dev/null 2>&1 || falla "el servicio no puede leer la llave maestra"
+runuser -u "$SERVICIO" -- head -c 1 "$CARPETA/secretos/mysql-migracion.clave" > /dev/null 2>&1 && falla "el servicio puede leer la contraseña de migrar"
+runuser -u nobody -- head -c 1 "$MAESTRA" > /dev/null 2>&1 && falla "otra cuenta puede leer la llave maestra"
+grep -qF "Plataforma__Secretos__ArchivoDeLlave=$MAESTRA" "$CARPETA/configuracion/servidor.env" || falla "el servicio no sabe dónde está la llave maestra"
+HUELLA_MAESTRA="$(sha256sum "$MAESTRA" | cut -d' ' -f1)"
+pasa "llave maestra: 32 bytes, solo la lee el servicio, fuera de la base y declarada en su configuración"
+
 echo "== Dos cuentas de base de datos (IT-055)"
 consulta_app() { CUENTA_PRUEBA=plataforma_app CLAVE_PRUEBA=mysql-aplicacion.clave consulta "$1"; }
 ! grep -qF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/configuracion/servidor.env" || falla "el servicio lleva la contraseña de migrar"
@@ -187,6 +214,7 @@ instalar "$T/v2/p" 2>&1 | tee "$T/salida3.txt"
 ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay respaldo previo"
 [ -s "$(ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz | head -1)" ] || falla "el respaldo está vacío"
 [ "$(consulta "SELECT COUNT(*) FROM core_prueba_instalador")" = 0 ] || falla "la migración nueva no se aplicó"
+[ "$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")" = 17 ] || falla "la actualización no cargó los catálogos del SAT del paquete"; pasa "la actualización carga los catálogos del SAT que viajan con la versión"
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal")" = 1 ] || falla "se perdieron datos"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "tras migrar no volvió a solo verificar"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"
@@ -235,6 +263,9 @@ instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla
 [ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
 verificar_limitada "tras la actualización correcta"
 pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
+
+[ "$(sha256sum "$MAESTRA" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] && [ "$(stat -c '%a %U' "$MAESTRA")" = "600 $SERVICIO" ] || falla "las actualizaciones cambiaron la llave maestra o sus permisos"
+pasa "llave maestra: la misma tras reinstalar y actualizar"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
