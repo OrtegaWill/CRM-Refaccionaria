@@ -30,6 +30,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<AdministrarClaves>();
         servicios.AddScoped<AdministrarReceptores>();
         servicios.AddHostedService<CargaDeCatalogosAlArrancar>();
+        servicios.AddHostedService<VerificadorDeProveedorAlArrancar>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

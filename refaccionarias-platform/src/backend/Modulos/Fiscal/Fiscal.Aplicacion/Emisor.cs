@@ -79,9 +79,10 @@ public sealed class AdministrarEmisor(
                     errores.Add(new DetalleError("regimenFiscal", "Es obligatorio."));
                 }
 
-                if (datos.Ambiente is not ("simulado" or "pruebas" or "produccion"))
+                // Candado 4 del simulador (punto 8): «simulado» no se elige en pantalla ni por parámetro.
+                if (!Proveedores.AmbientesFiscales.EsElegible(datos.Ambiente))
                 {
-                    errores.Add(new DetalleError("ambiente", "Debe ser simulado, pruebas o produccion."));
+                    errores.Add(new DetalleError("ambiente", "Debe ser pruebas o produccion."));
                 }
 
                 if (errores.Count > 0)
