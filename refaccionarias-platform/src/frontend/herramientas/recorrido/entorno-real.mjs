@@ -13,6 +13,7 @@ import { createServer } from 'node:net';
 import {
   closeSync,
   existsSync,
+  mkdirSync,
   mkdtempSync,
   openSync,
   readFileSync,
@@ -24,10 +25,14 @@ import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
 
 const RAIZ = rutaDe('../../../backend', import.meta.url);
-export const NOMBRE = `recorrido-it049-${process.pid}`;
+// `RECORRIDO_NOMBRE` y `RECORRIDO_CLAVE_ROOT` fijan el contenedor para reutilizarlo entre corridas (`--mantener` de recorrido.mjs).
+export const NOMBRE = process.env.RECORRIDO_NOMBRE ?? `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
-let CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
+let CLAVE_ROOT = process.env.RECORRIDO_CLAVE_ROOT ?? 'recorrido-' + randomBytes(9).toString('hex');
 let nombreActivo = NOMBRE;
+// Las dos cuentas de una instalación de verdad (IT-055): el servidor opera con una que solo toca datos y migra con otra.
+const CUENTA_OPERAR = 'plataforma_app';
+const CUENTA_MIGRAR = 'plataforma_mig';
 export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -48,11 +53,14 @@ function docker(...args) {
 }
 
 /** Un estado vacío: quien llama lo pasa a `levantar` y siempre puede apagarlo, aunque `levantar` falle a medias. */
-export const estadoNuevo = () => ({
-  nombre: NOMBRE,
-  servidor: null,
-  carpeta: mkdtempSync(join(tmpdir(), 'recorrido-')),
-});
+export const estadoNuevo = (carpeta) => {
+  if (carpeta) mkdirSync(carpeta, { recursive: true });
+  return {
+    nombre: NOMBRE,
+    servidor: null,
+    carpeta: carpeta ?? mkdtempSync(join(tmpdir(), 'recorrido-')),
+  };
+};
 
 /** Guarda lo necesario para volver a conectarse a un entorno que se dejó encendido (`--entorno`). Solo datos inventados de un contenedor desechable. */
 export function guardarEntorno(estado, web) {
@@ -103,7 +111,6 @@ export async function levantar({
   web,
   tokenTerminal = nuevoTokenDeTerminal(),
   estado = estadoNuevo(),
-  dosCuentas = false,
   persistente = false,
 } = {}) {
   const puertoMysql = await puertoLibre();
@@ -138,26 +145,29 @@ export async function levantar({
     await esperar(2000);
     if (i === 89) throw new Error('MySQL no respondió a tiempo');
   }
-  // Como una instalación de verdad (IT-055): una cuenta para operar (la del servicio) y otra dueña de la estructura (solo `primera-configuracion`).
-  const cuentas = dosCuentas
-    ? {
-        operar: ['operar_rec', 'o' + randomBytes(9).toString('hex')],
-        migrar: ['migrar_rec', 'm' + randomBytes(9).toString('hex')],
-      }
-    : null;
-  if (cuentas) {
-    const g = docker(
-      'exec',
-      NOMBRE,
-      'mysql',
-      '-uroot',
-      `-p${CLAVE_ROOT}`,
-      '-e',
-      `CREATE USER '${cuentas.operar[0]}'@'%' IDENTIFIED BY '${cuentas.operar[1]}'; CREATE USER '${cuentas.migrar[0]}'@'%' IDENTIFIED BY '${cuentas.migrar[1]}'; GRANT ALL PRIVILEGES ON recorrido.* TO '${cuentas.migrar[0]}'@'%' WITH GRANT OPTION`,
-    );
-    if (g.status !== 0)
-      throw new Error('No se crearon las cuentas: ' + g.stderr.replaceAll(CLAVE_ROOT, '***'));
+  // `ping` responde también al servidor temporal de la inicialización de la imagen: se espera a que la clave de root ya sirva.
+  for (let i = 0; i < 60; i++) {
+    if (docker('exec', NOMBRE, 'mysql', '-uroot', `-p${CLAVE_ROOT}`, '-e', 'SELECT 1').status === 0)
+      break;
+    await esperar(2000);
+    if (i === 59) throw new Error('MySQL no aceptó la clave de root a tiempo');
   }
+  // Como el instalador: la cuenta de migrar es dueña de la base; la de operar no recibe nada, el comando «migrar» le concede tabla por tabla.
+  const claveOperar = 'op-' + randomBytes(9).toString('hex');
+  const claveMigrar = 'mg-' + randomBytes(9).toString('hex');
+  const cuentas = docker(
+    'exec',
+    NOMBRE,
+    'mysql',
+    '-uroot',
+    `-p${CLAVE_ROOT}`,
+    '-e',
+    `CREATE USER '${CUENTA_OPERAR}'@'%' IDENTIFIED BY '${claveOperar}'; CREATE USER '${CUENTA_MIGRAR}'@'%' IDENTIFIED BY '${claveMigrar}'; GRANT ALL PRIVILEGES ON \`recorrido\`.* TO '${CUENTA_MIGRAR}'@'%' WITH GRANT OPTION;`,
+  );
+  if (cuentas.status !== 0)
+    throw new Error('No se crearon las dos cuentas: ' + cuentas.stderr.replace(CLAVE_ROOT, '***'));
+  const cadena = (u, c) =>
+    `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${u};Password=${c}`;
   const dll = join(
     RAIZ,
     'Anfitrion.Sucursal/bin/Release/net10.0/Plataforma.Anfitrion.Sucursal.dll',
@@ -167,19 +177,16 @@ export async function levantar({
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
     ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi}`,
-    Plataforma__BaseDatos__CadenaConexion: cuentas
-      ? `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${cuentas.operar[0]};Password=${cuentas.operar[1]}`
-      : `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=root;Password=${CLAVE_ROOT}`,
+    Plataforma__BaseDatos__CadenaConexion: cadena(CUENTA_OPERAR, claveOperar),
     Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
   };
-  const envMigrar = cuentas
-    ? {
-        ...env,
-        Plataforma__BaseDatos__CadenaConexionMigrar: `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${cuentas.migrar[0]};Password=${cuentas.migrar[1]}`,
-      }
-    : env;
-  const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envMigrar, encoding: 'utf8' });
+  // Solo los comandos llevan la cuenta de migrar; el servicio no (como `comando.sh` del instalador).
+  const envComandos = {
+    ...env,
+    Plataforma__BaseDatos__CadenaConexionMigrar: cadena(CUENTA_MIGRAR, claveMigrar),
+  };
+  const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envComandos, encoding: 'utf8' });
   const c = dotnet(
     'primera-configuracion',
     '--organizacion',
@@ -221,8 +228,8 @@ export async function levantar({
   env.Plataforma__Dispositivo__Desarrollo__DispositivoId = '00000000-0000-7000-8000-0000000000d1';
   estado.sucursalId = sucursalId;
   estado.contrasenaTemporal = /Contraseña temporal:\s*(\S+)/.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
-  // Con dos cuentas el servicio no migra (lo hizo `primera-configuracion`), igual que en la instalación.
-  if (cuentas) env.Plataforma__Migraciones__EjecutarAlArrancar = 'false';
+  // El instalador arranca el servicio con `EjecutarAlArrancar=false`: la estructura ya la migró el comando.
+  env.Plataforma__Migraciones__EjecutarAlArrancar = 'false';
   if (persistente) {
     const registro = openSync(join(estado.carpeta, 'servidor.log'), 'a');
     estado.servidor = spawn('dotnet', [dll], {
@@ -233,6 +240,7 @@ export async function levantar({
     estado.servidor.unref();
     closeSync(registro);
   } else estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
+  estado.servidorPid = estado.servidor.pid;
   estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
   estado.tokenTerminal = tokenTerminal;
   for (let i = 0; i < 60; i++) {
@@ -272,6 +280,13 @@ export function sql(consulta) {
 /** Apaga lo que levantó este proceso y nada más. */
 export function apagar(estado) {
   estado?.servidor?.kill('SIGTERM');
+  if (estado?.servidorPid && !estado.servidor) {
+    try {
+      process.kill(estado.servidorPid, 'SIGTERM'); // un servidor que quedó vivo entre corridas (`--mantener`): solo el que se levantó aquí
+    } catch {
+      /* ya no estaba */
+    }
+  }
   docker('rm', '-f', '-v', nombreActivo);
   if (estado?.carpeta) rmSync(estado.carpeta, { recursive: true, force: true });
 }

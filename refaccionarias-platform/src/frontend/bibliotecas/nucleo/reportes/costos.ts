@@ -1,0 +1,32 @@
+/**
+ * Lo que la pantalla nunca muestra sin permiso de costo (SPEC-REP-001 §6.1 punto 3, criterio 2). El servidor ya no lo manda;
+ * esta lista es la segunda llave: si un servidor equivocado lo mandara, tampoco aparecería columna, total ni orden.
+ * Se listan por clave y no por tipo: `precioLista` es de tipo `costo` y sí se ve.
+ */
+export const CLAVES_DE_COSTO: ReadonlySet<string> = new Set([
+  'costoPromedio',
+  'valor',
+  'valorPositivo',
+  'valorNegativo',
+  'valorEnTransito',
+  'sinCosto',
+  'ventaSinCosto',
+  'costoUnitario',
+  'costo',
+  'margen',
+  'margenPorcentaje',
+]);
+
+/** Los reportes que solo abre quien tiene `rep.margen.consultar`. */
+export const REPORTES_DE_MARGEN: ReadonlySet<string> = new Set(['margenes', 'ventas-bajo-margen']);
+
+export const PERMISO_DE_COSTO = 'cat.costo.consultar';
+export const PERMISO_DE_MARGEN = 'rep.margen.consultar';
+
+/** ¿Se puede mostrar esta clave? Sin permiso de costo, las de costo y margen no. */
+export const claveVisible = (clave: string, conCosto: boolean): boolean =>
+  conCosto || !CLAVES_DE_COSTO.has(clave);
+
+/** La clave de un orden (`-ventaNeta` → `ventaNeta`). */
+export const claveDeOrden = (orden: string): string =>
+  orden.startsWith('-') ? orden.slice(1) : orden;

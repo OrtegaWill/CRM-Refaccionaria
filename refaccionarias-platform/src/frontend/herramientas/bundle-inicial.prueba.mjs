@@ -59,6 +59,7 @@ const DIFERIDO = [
   /^aplicacion\/src\/app\/ventas\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/compras\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/credito\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/reportes\/(?!rutas\.ts$|permisos\.ts$)/,
 ];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
