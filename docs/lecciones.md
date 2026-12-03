@@ -72,3 +72,5 @@ Al cerrar la ola se compara también la calidad: ciclos por iteración y fallas 
 - **Meta de la siguiente ola:** como máximo 1.3 ciclos por iteración.
 
 **L37. La base de pruebas compartida se llena de bases huérfanas (2026-12-02).** Las corridas interrumpidas (límite de tiempo o relevo) dejan sus bases; con 167, MySQL pasó de 2 GB y el sistema lo mató en medio de las mutaciones de dos iteraciones. Una falla por conexión no cuenta como mutación muerta. Regla: el coordinador borra las huérfanas entre tandas, con los dos turnos de pruebas tomados, y el contenedor corre sin `performance_schema`, con cachés de tablas más chicas y 2.5 GB.
+
+**L38. Una corrida en verde puede haber omitido Windows (2026-12-03).** Si el commit se sube en borrador y el pull request se marca listo enseguida, la corrida que queda es la del borrador, con los trabajos de Windows omitidos y resultado en verde. `ver-pr.sh` dijo LISTO con el PR 48; se detectó antes de integrar y los PR 41 y 43 sí habían corrido en Windows. Ahora `ver-pr.sh` exige los trabajos de Windows en verde. Para lanzar la corrida completa: regresar el pull request a borrador y marcarlo listo.
