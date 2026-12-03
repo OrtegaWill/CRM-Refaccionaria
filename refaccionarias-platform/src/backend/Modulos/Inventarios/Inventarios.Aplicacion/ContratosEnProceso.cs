@@ -302,4 +302,29 @@ public sealed class ConsultaDeExistencias(IContextoOperacion contexto, ComandosS
         }).ToList();
         return Resultado.Correcto<IReadOnlyList<ExistenciaConsultada>>(resultado);
     }
+
+    public async Task<IReadOnlyDictionary<Guid, decimal>> DisponibleVendibleAsync(IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptoIds);
+        var sesion = contexto.SesionRequerida;
+        var ids = conceptoIds.Distinct().ToList();
+        var resultado = ids.ToDictionary(id => id, _ => 0m);
+        if (ids.Count == 0)
+        {
+            return resultado;
+        }
+
+        var filas = await sql.ListarAsync(
+            "SELECT s.concepto_id, SUM(s.existencia - s.reservado) FROM inv_saldo s "
+            + "JOIN inv_almacen a ON a.id = s.almacen_id AND a.empresa_id = s.empresa_id AND a.sucursal_id = s.sucursal_id AND a.tipo = 'vendible' AND a.activo = 1 "
+            + "WHERE s.empresa_id = @e AND s.sucursal_id = @s AND s.concepto_id IN (" + string.Join(", ", ids.Select((_, i) => $"@c{i}")) + ") GROUP BY s.concepto_id",
+            l => (Id: l.GetGuid(0), Disponible: l.GetDecimal(1)),
+            cancelacion, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((c, i) => ($"@c{i}", (object?)c))]);
+        foreach (var (id, disponible) in filas)
+        {
+            resultado[id] = disponible;
+        }
+
+        return resultado;
+    }
 }

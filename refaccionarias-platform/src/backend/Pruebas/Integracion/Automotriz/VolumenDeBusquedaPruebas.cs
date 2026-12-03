@@ -4,6 +4,7 @@ using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -32,7 +33,7 @@ public sealed class VolumenDeBusquedaPruebas(MySqlDesechable mysql, ITestOutputH
         }
 
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Sesion:VidaAccesoMinutos"] = "600" });
-        var admin = await e.AdminAutAsync();
+        var admin = await e.AdminAutAsync("admin", [.. EscenarioAutomotriz.Todos.Concat(EscenarioInventarios.Todos).Distinct()]);
         var unidad = await e.UnidadAsync(admin);
         var empresa = EscenarioDeSesion.EmpresaId;
         var guardia = Stopwatch.StartNew();
@@ -46,9 +47,15 @@ public sealed class VolumenDeBusquedaPruebas(MySqlDesechable mysql, ITestOutputH
         // 50 000 conceptos y 50 000 partes, con su vínculo y 4 números alternos por concepto (200 000).
         await e.EjecutarAsync(
             "INSERT INTO cat_concepto (id, empresa_id, tipo, codigo, nombre, unidad_medida_id, maneja_existencias, estado, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{empresa}'), 'producto', CONCAT('VOL-C-', LPAD(i, 6, '0')), CONCAT('Producto de volumen ', i), UUID_TO_BIN('{unidad}'), 0, 'activo', UTC_TIMESTAMP(3) FROM numeros_prueba WHERE i <= {Partes}");
+            + $"SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{empresa}'), 'producto', CONCAT('VOL-C-', LPAD(i, 6, '0')), CONCAT('Producto de volumen ', i), UUID_TO_BIN('{unidad}'), 1, 'activo', UTC_TIMESTAMP(3) FROM numeros_prueba WHERE i <= {Partes}");
         await e.EjecutarAsync("CREATE TABLE conceptos_prueba (n INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL)");
         await e.EjecutarAsync("INSERT INTO conceptos_prueba (n, id) SELECT ROW_NUMBER() OVER (ORDER BY codigo), id FROM cat_concepto WHERE codigo LIKE 'VOL-C-%'");
+
+        // Existencia real en INV: el 50 % de los conceptos con saldo en un almacén vendible (el resto, sin saldo), para que la búsqueda ordene y muestre la existencia.
+        var almacen = await e.AlmacenAsync(admin);
+        await e.EjecutarAsync(
+            "INSERT INTO inv_saldo (id, empresa_id, sucursal_id, concepto_id, almacen_id, existencia, reservado, en_transito, actualizado_en) "
+            + $"SELECT UUID_TO_BIN(UUID()), a.empresa_id, a.sucursal_id, c.id, a.id, 5, 1, 0, UTC_TIMESTAMP(3) FROM conceptos_prueba c JOIN inv_almacen a ON a.id = UUID_TO_BIN('{almacen}') WHERE c.n MOD 2 = 0");
         await e.EjecutarAsync("CREATE TABLE partes_prueba (n INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL)");
         await e.EjecutarAsync(
             "INSERT INTO aut_parte_referencia (id, empresa_id, numero, numero_normalizado, descripcion, tipo_parte_id, creado_en) "

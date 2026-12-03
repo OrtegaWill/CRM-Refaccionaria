@@ -842,4 +842,9 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
 
     public async Task<bool> ExisteActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion) =>
         await sql.ContarAsync("SELECT COUNT(*) FROM cat_lista_precio WHERE id = @i AND empresa_id = @e AND activa = 1", cancelacion, ("@i", listaPrecioId), ("@e", empresaId)) > 0;
+
+    public async Task<ListaDePrecioResumen?> ObtenerActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion) =>
+        await sql.PrimeroAsync(
+            "SELECT l.id, l.nombre, m.clave, l.incluye_impuesto FROM cat_lista_precio l JOIN core_moneda m ON m.id = l.moneda_id WHERE l.id = @i AND l.empresa_id = @e AND l.activa = 1",
+            l => new ListaDePrecioResumen(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3)), cancelacion, ("@i", listaPrecioId), ("@e", empresaId));
 }

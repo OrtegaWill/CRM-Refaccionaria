@@ -8,7 +8,7 @@ using Plataforma.Core.Contratos;
 
 namespace Plataforma.Automotriz.Aplicacion;
 
-public sealed record ConceptoDeFichaDto(Guid Id, string Codigo, string Nombre, string Estado);
+public sealed record ConceptoDeFichaDto(Guid Id, string Codigo, string Nombre, string Estado, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Marca = null);
 
 public sealed record ParteDeFichaDto(Guid ParteReferenciaId, string Numero, string? Descripcion, string? TipoParte, string TipoOpcion);
 
@@ -38,7 +38,8 @@ public sealed record FichaDeParteDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SustitutoVigenteDto? SustitutoVigente,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DisponibilidadDto? Disponibilidad,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio,
-    string Accion);
+    string Accion,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListaDePrecioResumen? Lista = null);
 
 public sealed record FiltroDeFicha(Guid? ConfiguracionId, Guid? ListaPrecioId, int AplicacionesPagina, int AplicacionesTamano);
 
@@ -68,9 +69,14 @@ public sealed class ConsultarFicha(
         }
 
         var verPrecio = filtro.ListaPrecioId is not null && await permisos.TieneAsync(PermisosDeLectura.PrecioConsultar, cancelacion);
-        if (verPrecio && !await listas.ExisteActivaAsync(sesion.EmpresaId, filtro.ListaPrecioId!.Value, cancelacion))
+        ListaDePrecioResumen? lista = null;
+        if (verPrecio)
         {
-            return Resultado.Fallo<FichaDeParteDto>(ErroresAutomotriz.DatoInvalido("listaPrecioId", "La lista de precios no existe o no está activa."));
+            lista = await listas.ObtenerActivaAsync(sesion.EmpresaId, filtro.ListaPrecioId!.Value, cancelacion);
+            if (lista is null)
+            {
+                return Resultado.Fallo<FichaDeParteDto>(ErroresAutomotriz.DatoInvalido("listaPrecioId", "La lista de precios no existe o no está activa."));
+            }
         }
 
         var partes = await sql.ListarAsync(
@@ -155,8 +161,8 @@ public sealed class ConsultarFicha(
         var vender = disponible is not null && (!concepto.ManejaExistencias || propia > 0);
         var precio = await PrecioAsync(sesion.EmpresaId, verPrecio, filtro.ListaPrecioId, conceptoId, disponible is null || !concepto.ManejaExistencias ? null : propia, ahora, cancelacion);
         return Resultado.Correcto(new FichaDeParteDto(
-            new ConceptoDeFichaDto(concepto.Id, concepto.Codigo, concepto.Nombre, concepto.Estado), [.. partes.Select(p => p.Dto)], [.. alternos.Select(a => new NumeroAlternoDeFichaDto(a.Numero))],
-            aplicaciones, compatibilidad, alternativas, sustituto, disponibilidad, precio, vender ? "vender" : "cotizar"));
+            new ConceptoDeFichaDto(concepto.Id, concepto.Codigo, concepto.Nombre, concepto.Estado, concepto.MarcaNombre), [.. partes.Select(p => p.Dto)], [.. alternos.Select(a => new NumeroAlternoDeFichaDto(a.Numero))],
+            aplicaciones, compatibilidad, alternativas, sustituto, disponibilidad, precio, vender ? "vender" : "cotizar", lista));
     }
 
     /// <summary>El precio vigente en la lista, solo con permiso y lista, y nunca si se sabe que no hay existencia (BR-AUT-006).</summary>

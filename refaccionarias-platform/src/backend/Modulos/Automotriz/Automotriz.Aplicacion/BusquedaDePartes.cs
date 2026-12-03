@@ -30,16 +30,19 @@ public sealed record ResultadoDeBusquedaDto(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<AplicacionDeResultadoDto>? Aplicaciones,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SustitutoDeResultadoDto? Sustituto,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Existencia,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? Precio,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Marca = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DisponibilidadDto? Disponibilidad = null);
 
 public sealed record AvisoDeBusquedaDto(string Codigo, IReadOnlyList<Guid> TipoParteIds);
 
 public sealed record SugerenciaDeBusquedaDto(string Tipo);
 
 public sealed record RespuestaDeBusquedaDto(
-    IReadOnlyList<ResultadoDeBusquedaDto> Datos, int Pagina, int Tamano, int Total, IReadOnlyList<AvisoDeBusquedaDto> Avisos, IReadOnlyList<SugerenciaDeBusquedaDto> Sugerencias);
+    IReadOnlyList<ResultadoDeBusquedaDto> Datos, int Pagina, int Tamano, int Total, IReadOnlyList<AvisoDeBusquedaDto> Avisos, IReadOnlyList<SugerenciaDeBusquedaDto> Sugerencias,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] ListaDePrecioResumen? Lista = null);
 
-public sealed record FiltroDeBusqueda(string? Q, Guid? ConfiguracionId, Guid? TipoParteId, Guid? ListaPrecioId, bool Amplia);
+public sealed record FiltroDeBusqueda(string? Q, Guid? ConfiguracionId, Guid? TipoParteId, Guid? ListaPrecioId, bool Amplia, Guid? MarcaId = null);
 
 /// <summary>
 /// Existencia disponible de la sucursal de la sesión, sumada en sus almacenes vendibles (DEC-130 punto 1). Nulo si no se conoce: sin permiso, sin INV o INV
@@ -51,19 +54,19 @@ public interface IExistenciaDeSucursal
 }
 
 /// <summary>
-/// Por ahora el contrato <see cref="IExistencias"/> de INV consulta un almacén a la vez y no ofrece «lo disponible en los almacenes vendibles de la sucursal»:
-/// sin esa operación (pendiente de INV, ver el reporte de IT-048 parte 3a) la existencia se declara desconocida, no se inventa. Sin permiso o sin INV también.
+/// Lo disponible lo pide a <see cref="IExistencias.DisponibleVendibleAsync"/> de INV (una consulta para todos los conceptos). Sin permiso, sin INV o con INV
+/// deshabilitado para la empresa devuelve nulo: el campo se omite y la búsqueda responde (columna «Si falta» de la matriz de arquitectura-modular).
 /// </summary>
 public sealed class ExistenciaDeSucursal(IPermisos permisos, IIntegracionOpcional<IExistencias> inventario) : IExistenciaDeSucursal
 {
     public async Task<IReadOnlyDictionary<Guid, decimal>?> DisponibleAsync(IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
     {
-        if (!await permisos.TieneAsync(PermisosDeLectura.ExistenciaConsultar, cancelacion) || await inventario.ObtenerAsync(cancelacion) is null)
+        if (!await permisos.TieneAsync(PermisosDeLectura.ExistenciaConsultar, cancelacion) || await inventario.ObtenerAsync(cancelacion) is not { } existencias)
         {
             return null;
         }
 
-        return null;
+        return await existencias.DisponibleVendibleAsync(conceptoIds, cancelacion);
     }
 }
 
@@ -119,7 +122,7 @@ public sealed class BuscarPartes(
 
         if (string.IsNullOrEmpty(q))
         {
-            return await PartesDeConfiguracionAsync(sesion, filtro.ConfiguracionId!.Value, filtro.TipoParteId, filtro.ListaPrecioId, pagina, cancelacion);
+            return await PartesDeConfiguracionAsync(sesion, filtro.ConfiguracionId!.Value, filtro.TipoParteId, filtro.ListaPrecioId, pagina, cancelacion, filtro.MarcaId);
         }
 
         var invalido = await ValidarAsync(sesion, filtro.ConfiguracionId, filtro.TipoParteId, cancelacion);
@@ -193,12 +196,12 @@ public sealed class BuscarPartes(
             Agregar(id, NivelTexto, "texto");
         }
 
-        return await ArmarAsync(sesion, [.. candidatos.Values], directos, sustitutos, filtro.ConfiguracionId, filtro.TipoParteId, filtro.ListaPrecioId, pagina, [], cancelacion);
+        return await ArmarAsync(sesion, [.. candidatos.Values], directos, sustitutos, filtro.ConfiguracionId, filtro.TipoParteId, filtro.ListaPrecioId, pagina, [], cancelacion, filtro.MarcaId);
     }
 
     /// <summary>Conceptos con aplicación efectiva a la configuración (BR-AUT-001), con la exigencia de motor de BR-AUT-002.</summary>
     public async Task<Resultado<RespuestaDeBusquedaDto>> PartesDeConfiguracionAsync(
-        SesionActual sesion, Guid configuracionId, Guid? tipoParteId, Guid? listaPrecioId, ParametrosDePagina pagina, CancellationToken cancelacion)
+        SesionActual sesion, Guid configuracionId, Guid? tipoParteId, Guid? listaPrecioId, ParametrosDePagina pagina, CancellationToken cancelacion, Guid? marcaId = null)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var invalido = await ValidarAsync(sesion, configuracionId, tipoParteId, cancelacion);
@@ -244,7 +247,7 @@ public sealed class BuscarPartes(
             }
         }
 
-        return await ArmarAsync(sesion, [.. candidatos.Values], [], [], configuracionId, tipoParteId, listaPrecioId, pagina, avisos, cancelacion);
+        return await ArmarAsync(sesion, [.. candidatos.Values], [], [], configuracionId, tipoParteId, listaPrecioId, pagina, avisos, cancelacion, marcaId);
     }
 
     private async Task<(ErrorRegla? error, ConfiguracionDeBusqueda? configuracion)> ValidarAsync(SesionActual sesion, Guid? configuracionId, Guid? tipoParteId, CancellationToken cancelacion)
@@ -285,12 +288,17 @@ public sealed class BuscarPartes(
 
     private async Task<Resultado<RespuestaDeBusquedaDto>> ArmarAsync(
         SesionActual sesion, List<Candidato> candidatos, HashSet<Guid> directos, HashSet<Guid> sustitutos, Guid? configuracionId, Guid? tipoParteId, Guid? listaPrecioId,
-        ParametrosDePagina pagina, List<AvisoDeBusquedaDto> avisos, CancellationToken cancelacion)
+        ParametrosDePagina pagina, List<AvisoDeBusquedaDto> avisos, CancellationToken cancelacion, Guid? marcaId = null)
     {
         var verPrecio = listaPrecioId is not null && await permisos.TieneAsync(PermisosDeLectura.PrecioConsultar, cancelacion);
-        if (verPrecio && !await listas.ExisteActivaAsync(sesion.EmpresaId, listaPrecioId!.Value, cancelacion))
+        ListaDePrecioResumen? lista = null;
+        if (verPrecio)
         {
-            return Resultado.Fallo<RespuestaDeBusquedaDto>(ErroresAutomotriz.DatoInvalido("listaPrecioId", "La lista de precios no existe o no está activa."));
+            lista = await listas.ObtenerActivaAsync(sesion.EmpresaId, listaPrecioId!.Value, cancelacion);
+            if (lista is null)
+            {
+                return Resultado.Fallo<RespuestaDeBusquedaDto>(ErroresAutomotriz.DatoInvalido("listaPrecioId", "La lista de precios no existe o no está activa."));
+            }
         }
 
         // Los conceptos inactivos no se ofrecen; una pieza sustituida ofrece también a su sustituto (DEC-127 punto 8).
@@ -308,7 +316,7 @@ public sealed class BuscarPartes(
             info[id] = resumen;
         }
 
-        candidatos = [.. candidatos.Where(c => info.TryGetValue(c.Id, out var r) && r.Estado != "inactivo")];
+        candidatos = [.. candidatos.Where(c => info.TryGetValue(c.Id, out var r) && r.Estado != "inactivo" && (marcaId is null || r.MarcaId == marcaId))];
 
         var ids = candidatos.Select(c => c.Id).ToList();
         var tipos = new Dictionary<Guid, string>();
@@ -368,11 +376,27 @@ public sealed class BuscarPartes(
                 c.Id, r.Codigo, r.Nombre, r.Estado, c.TipoOpcion ?? tipos.GetValueOrDefault(c.Id, "generica"),
                 configuracionId is not null && c.Nivel == 0 ? null : c.Fuente, c.Via, compat,
                 configuracionId is not null && c.Nivel != 0 ? c.Aplicaciones.Select(a => a with { Nota = null, Fuente = null }).FirstOrDefault() : null,
-                configuracionId is not null && c.Nivel == 0 ? c.Aplicaciones : null, sustituto, stock, precio));
+                configuracionId is not null && c.Nivel == 0 ? c.Aplicaciones : null, sustituto, stock, precio, r.MarcaNombre, DisponibilidadDeConcepto(disponible, r, c.Id)));
         }
 
         var sugerencias = ordenados.Count == 0 ? new List<SugerenciaDeBusquedaDto> { new("navegarPorVehiculo"), new("busquedaAmplia") } : [];
-        return Resultado.Correcto(new RespuestaDeBusquedaDto(pagina1, pagina.Pagina, pagina.Tamano, ordenados.Count, avisos, sugerencias));
+        return Resultado.Correcto(new RespuestaDeBusquedaDto(pagina1, pagina.Pagina, pagina.Tamano, ordenados.Count, avisos, sugerencias, lista));
+    }
+
+    private static DisponibilidadDto? DisponibilidadDeConcepto(IReadOnlyDictionary<Guid, decimal>? disponible, ConceptoResumen r, Guid id)
+    {
+        if (disponible is null)
+        {
+            return null;
+        }
+
+        if (!r.ManejaExistencias)
+        {
+            return new DisponibilidadDto("noManejaExistencias", null);
+        }
+
+        var propia = disponible.GetValueOrDefault(id);
+        return new DisponibilidadDto(propia > 0 ? "disponible" : "agotado", propia);
     }
 
     /// <summary>El sustituto de un concepto reemplazado: el que dice su propio estado en CAT o, si no, el que una sustitución direccional dejó entre los hallados (BR-AUT-004).</summary>
