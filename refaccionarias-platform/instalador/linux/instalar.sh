@@ -489,7 +489,7 @@ converger_cuentas_restauradas() {
     || { tail -10 "$TMP_MYSQL/converger.txt" >&2; die "Se restauró la versión $INSTALADO_VERSION pero no se pudieron reajustar los privilegios de la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación."; }
   registrar "privilegios reajustados con la versión restaurada"
 }
-restaurar_privilegios() { devolver_cuenta_unica; }
+restaurar_privilegios() { if [ "$ERA_UNA_CUENTA" = 1 ]; then devolver_cuenta_unica; else converger_cuentas_restauradas; fi; }
 restaurar_archivos() {
   local previa="$CARPETA/previa" x
   for x in servidor wwwroot migraciones; do rm -rf "${CARPETA:?}/$x"; mv "$previa/$x" "$CARPETA/$x"; done
