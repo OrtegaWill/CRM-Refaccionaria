@@ -141,6 +141,17 @@ tmp_pw="$(grep -Eo 'Contraseña temporal: .{8}' "$T/salida1.txt" | sed 's/.*: //
 grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
 pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
 
+echo "== Llave maestra de los secretos (SPEC-FIS-001 §6.1 punto 14, C3)"
+MAESTRA="$CARPETA/secretos/datos-protegidos.clave"
+[ "$(stat -c '%a %s %U' "$MAESTRA")" = "600 32 $SERVICIO" ] || falla "la llave maestra no es de 32 bytes, modo 600 y del servicio ($(stat -c '%a %s %U' "$MAESTRA"))"
+[ "$(stat -c '%a %U %G' "$CARPETA/secretos")" = "710 root $SERVICIO" ] || falla "la carpeta de secretos no es 710 root:$SERVICIO ($(stat -c '%a %U %G' "$CARPETA/secretos"))"
+runuser -u "$SERVICIO" -- head -c 1 "$MAESTRA" > /dev/null 2>&1 || falla "el servicio no puede leer la llave maestra"
+runuser -u "$SERVICIO" -- head -c 1 "$CARPETA/secretos/mysql-migracion.clave" > /dev/null 2>&1 && falla "el servicio puede leer la contraseña de migrar"
+runuser -u nobody -- head -c 1 "$MAESTRA" > /dev/null 2>&1 && falla "otra cuenta puede leer la llave maestra"
+grep -qF "Plataforma__Secretos__ArchivoDeLlave=$MAESTRA" "$CARPETA/configuracion/servidor.env" || falla "el servicio no sabe dónde está la llave maestra"
+HUELLA_MAESTRA="$(sha256sum "$MAESTRA" | cut -d' ' -f1)"
+pasa "llave maestra: 32 bytes, solo la lee el servicio, fuera de la base y declarada en su configuración"
+
 echo "== Dos cuentas de base de datos (IT-055)"
 consulta_app() { CUENTA_PRUEBA=plataforma_app CLAVE_PRUEBA=mysql-aplicacion.clave consulta "$1"; }
 ! grep -qF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/configuracion/servidor.env" || falla "el servicio lleva la contraseña de migrar"
@@ -235,6 +246,9 @@ instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla
 [ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
 verificar_limitada "tras la actualización correcta"
 pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
+
+[ "$(sha256sum "$MAESTRA" | cut -d' ' -f1)" = "$HUELLA_MAESTRA" ] && [ "$(stat -c '%a %U' "$MAESTRA")" = "600 $SERVICIO" ] || falla "las actualizaciones cambiaron la llave maestra o sus permisos"
+pasa "llave maestra: la misma tras reinstalar y actualizar"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null

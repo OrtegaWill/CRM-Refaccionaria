@@ -143,6 +143,14 @@ try {
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
     Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
 
+    Write-Host '== Llave maestra de los secretos (SPEC-FIS-001 6.1 punto 14, C3)'
+    $maestra = Join-Path $Carpeta 'secretos\datos-protegidos.clave.dpapi'
+    Afirmar ([Convert]::FromBase64String((Leer-Protegido $maestra)).Length -eq 32) 'la llave maestra son 32 bytes protegidos con DPAPI'
+    $quienes = @((Get-Acl $maestra).GetAccessRules($true, $true, [Security.Principal.SecurityIdentifier]) | ForEach-Object { $_.IdentityReference.Value } | Sort-Object -Unique)
+    Afirmar (($quienes -join ',') -eq 'S-1-5-18,S-1-5-19,S-1-5-32-544') "la llave maestra solo la abren SYSTEM, Administradores y la cuenta del servicio ($($quienes -join ','))"
+    Afirmar ($entornoDelServicio.Contains("Plataforma__Secretos__ArchivoDeLlave=$maestra")) 'el servicio sabe dónde está la llave maestra'
+    $huellaMaestra = (Get-FileHash $maestra -Algorithm SHA256).Hash
+
     Write-Host '== Dos cuentas de base de datos (IT-055)'
     Verificar-Limitada 'tras instalar'
     # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla.
@@ -210,6 +218,8 @@ try {
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
+
+    Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null

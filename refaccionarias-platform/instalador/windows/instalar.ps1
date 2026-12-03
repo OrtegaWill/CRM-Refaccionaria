@@ -155,6 +155,18 @@ $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
 $migClave = Obtener-Secreto $sec 'mysql-migracion.clave' 32
 $pfxClave = Obtener-Secreto $sec 'certificado.clave' 32
 
+# Llave maestra de los secretos que viven cifrados en la base (SPEC-FIS-001 §6.1 punto 14, C3): 32 bytes al azar, en Base64 y protegidos con DPAPI. Además de SYSTEM y Administradores, solo la
+# lee la cuenta del servicio. Nunca se reemplaza: sin la anterior, lo cifrado ya no abre. Entra en el respaldo cifrado como los demás secretos.
+$llaveMaestra = Join-Path $sec 'datos-protegidos.clave.dpapi'
+if (-not (Test-Path -LiteralPath $llaveMaestra)) {
+    $azar = New-Object byte[] 32
+    $generador = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+    $generador.GetBytes($azar); $generador.Dispose()
+    Guardar-Protegido $llaveMaestra ([Convert]::ToBase64String($azar))
+    [Array]::Clear($azar, 0, $azar.Length)
+}
+Proteger-Ruta $llaveMaestra @($SID_LOCALSERVICE) 'R'
+
 # ---------------------------------------------------------------- MySQL
 $tmpMysql = Join-Path ([IO.Path]::GetTempPath()) ("plataforma-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmpMysql | Out-Null
@@ -370,6 +382,7 @@ function Escribir-Servicio {  # devuelve $true si cambió la configuración
         'Plataforma__Https__Contrasena' = $pfxClave
         'Plataforma__Web__Ruta' = (Join-Path $Carpeta 'wwwroot')
         'Plataforma__Archivos__Ruta' = (Join-Path $Carpeta 'archivos')
+        'Plataforma__Secretos__ArchivoDeLlave' = $llaveMaestra
     }
     $lineas = [string[]]@($vars.GetEnumerator() | ForEach-Object { "$($_.Key)=$($_.Value)" })
     $actual = $null

@@ -195,6 +195,14 @@ APP_CLAVE="$(secreto mysql-aplicacion.clave 32)"
 MIG_CLAVE="$(secreto mysql-migracion.clave 32)"
 PFX_CLAVE="$(secreto certificado.clave 32)"
 
+# Llave maestra de los secretos que viven cifrados en la base (SPEC-FIS-001 §6.1 punto 14, C3): 32 bytes al azar fuera de la base. Solo la lee el servicio (modo 600); la carpeta de
+# secretos le deja pasar hasta ella, sin listar, y los demás archivos siguen siendo solo de root. Nunca se reemplaza: sin la anterior, lo cifrado ya no abre. Entra en el respaldo cifrado.
+LLAVE_MAESTRA="$SEC/datos-protegidos.clave"
+if [ ! -e "$LLAVE_MAESTRA" ]; then ( umask 077; head -c 32 /dev/urandom > "$LLAVE_MAESTRA.nueva" ); mv -f "$LLAVE_MAESTRA.nueva" "$LLAVE_MAESTRA"; fi
+[ "$(stat -c %s "$LLAVE_MAESTRA")" = 32 ] || die "La llave maestra $LLAVE_MAESTRA no mide 32 bytes. No se reemplaza sola: recupérela de un respaldo."
+chown "$SERVICIO":"$SERVICIO" "$LLAVE_MAESTRA"; chmod 600 "$LLAVE_MAESTRA"
+chown root:"$SERVICIO" "$SEC"; chmod 710 "$SEC"
+
 # ---------------------------------------------------------------- MySQL
 TMP_MYSQL="$(mktemp -d)"; chmod 700 "$TMP_MYSQL"
 BASE_CARGADA=0
@@ -390,7 +398,8 @@ Plataforma__Migraciones__EjecutarAlArrancar=$1
 Plataforma__Https__Certificado=$PKI/servidor.pfx
 Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
-Plataforma__Archivos__Ruta=$CARPETA/archivos"
+Plataforma__Archivos__Ruta=$CARPETA/archivos
+Plataforma__Secretos__ArchivoDeLlave=$LLAVE_MAESTRA"
   escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido" && cambio=0
   # La cadena de migrar NO va en el entorno del servicio: solo la cargan los comandos "migrar" y "primera-configuracion" (comando.sh).
   escribir_si_cambia "$SEC/migrar.env" 600 root:root "Plataforma__BaseDatos__CadenaConexionMigrar=\"Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$MIG_USUARIO;Password=$MIG_CLAVE;\"" && cambio=0
