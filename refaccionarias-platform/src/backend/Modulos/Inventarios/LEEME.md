@@ -1,0 +1,28 @@
+# INV (inventarios) — resumen
+
+SPEC-INV-001 y SPEC-INV-002. Servidor: `Inventarios.Api` (rutas), `Inventarios.Aplicacion` (casos de uso, SQL directo), `Inventarios.Dominio` (errores y reglas), `Inventarios.Contratos` (permisos y eventos).
+
+## Rutas (`/api/v1/inv`)
+- Almacenes y ubicaciones: `GET|POST|PUT /almacenes`, `GET|POST|PUT /ubicaciones`. Apertura por CSV: `POST /aperturas`, `GET /aperturas/plantilla`.
+- Saldos y movimientos: `GET /saldos`, `GET /movimientos[/{id}]`, `POST /movimientos` (movimiento manual), `GET /valuacion`, `GET /negativos`.
+- Reservas: `GET /reservas[/{id}]`, `POST /reservas/{id}/liberar`.
+- Traspasos: `GET|POST /traspasos`, `POST /traspasos/{id}/autorizar|rechazar|enviar|recibir|cerrar`. Mínimos y resurtido: `GET|PUT /productos-almacen`, `GET /resurtido`, `GET /sin-movimiento`.
+- Conteos y ajustes: `GET|POST /conteos`, `/conteos/{id}/capturar|cerrar|cancelar|autorizar`; `GET|POST /ajustes`, `/ajustes/{id}/autorizar|rechazar`.
+
+## Contratos
+Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones), `IExistencias` e `IAlmacenes`. Usa `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IMotivos`, `IEventos` y `IBitacora`. Nunca consulta a COM (regla dura 3).
+
+## Tablas (`database/migrations/inv`, 0001 y 0002)
+`inv_almacen`, `inv_ubicacion`, `inv_producto_almacen`, `inv_costo`, `inv_saldo`, `inv_movimiento` (solo se agrega; se compensa), `inv_reserva`, `inv_negativo_pendiente`, `inv_verificacion`, `inv_conteo[_linea]`, `inv_ajuste[_linea]`, `inv_traspaso[_linea]`. La existencia es el saldo derivado del libro (BR-INV-001 y 002).
+
+## Orden de bloqueos
+`inv_costo` del producto y luego `inv_saldo` de cada par producto-almacén, por identificador ascendente (`Libro.cs`), siempre con `FOR UPDATE`. Después, folio, y el contador de la bandeja de salida es el último (SPEC-SYN-002 §13.1). Toda operación va en `Reintento` (repite ENTERA ante 1213 o 1205; sin SAVEPOINT).
+
+## Eventos (SPEC-SYN-002 §13.3; cuerpo completo, versión 1)
+`inv.movimiento.registrado` (con `costoUnitario`, `costoPromedioResultante`, `autorizacionId`, `motivoId`, `observaciones`, `creadoEn`); reservas (`creada`, `consumida`, `liberada`); `inv.saldo.bajo_minimo`; traspaso (`solicitado`, `autorizado`, `rechazado`, `enviado`, `recibido`, `cerrado`), ajuste (`solicitado`, `autorizado`, `rechazado`) y conteo (`cerrado`, `autorizado`, `cancelado`) con foto del documento y de TODAS sus líneas (`FotoDeDocumento.cs`); `inv.almacen.*`, `inv.ubicacion.*` y `inv.producto_almacen.actualizado`. Los eventos llevan costos: ninguno se expone por HTTP. Con solo los eventos se reconstruyen existencias y costo promedio (`EventosCompletosPruebas`).
+
+## Trampas
+- El costo del movimiento sale en el evento, pero nunca en la bitácora ni en la respuesta de quien no tiene `cat.costo.consultar`.
+- El evento se acumula al publicar y se escribe antes de confirmar: ningún módulo lee la secuencia.
+- `ContratoDeAlmacenes.cs` y `ConsultaDeExistencias` los modifican otras iteraciones; avisar antes de tocarlos.
+- Pruebas: `Pruebas/Integracion/Inventarios`. Las de bloqueos retienen `inv_costo` con otra conexión y ponen `SET SESSION innodb_lock_wait_timeout`; nunca `SET GLOBAL` (el MySQL de pruebas es compartido).

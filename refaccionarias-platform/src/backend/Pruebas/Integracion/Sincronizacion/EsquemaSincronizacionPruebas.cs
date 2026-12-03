@@ -194,22 +194,22 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var carpeta = RutaHastaSyn0003();
         try
         {
-        _ = await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos);
-        await SembrarCoreAsync(cadena);
-        const string Evento = "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en) VALUES ";
-        await EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000e0001'), {Empresa}, {Sucursal}, 1, 'prueba.evento.viejo', 1, '{{}}', UTC_TIMESTAMP(3)), "
-            + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000e0002'), {Empresa}, {Sucursal}, 2, 'prueba.evento.viejo', 1, '{{}}', UTC_TIMESTAMP(3))");
+            _ = await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos);
+            await SembrarCoreAsync(cadena);
+            const string Evento = "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en) VALUES ";
+            await EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000e0001'), {Empresa}, {Sucursal}, 1, 'prueba.evento.viejo', 1, '{{}}', UTC_TIMESTAMP(3)), "
+                + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000e0002'), {Empresa}, {Sucursal}, 2, 'prueba.evento.viejo', 1, '{{}}', UTC_TIMESTAMP(3))");
 
-        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
+            var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync(Modulos);
 
-        // Se aplican syn/0004 y las que haya después de ella en la carpeta (por ejemplo syn/0005, que solo siembra módulos por tipo de PC).
-        Assert.Equal(MigracionesDeSyn().Where(m => string.CompareOrdinal(m, "syn:0003") > 0), aplicadas.Select(a => a));
-        Assert.Contains("syn:0004", aplicadas);
-        Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_bandeja_salida WHERE operacion_id = id"));
-        Assert.Equal(["NO|binary(16)"], await Leer(cadena, "SELECT is_nullable, column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'syn_bandeja_salida' AND column_name = 'operacion_id'"));
-        var sinOperacion = await Assert.ThrowsAsync<MySqlException>(() =>
-            EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 3, 'prueba.evento.nuevo', 1, '{{}}', UTC_TIMESTAMP(3))"));
-        Assert.Equal(MySqlErrorCode.NoDefaultForField, sinOperacion.ErrorCode);
+            // Se aplican syn/0004 y las que haya después de ella en la carpeta (por ejemplo syn/0005, que solo siembra módulos por tipo de PC).
+            Assert.Equal(MigracionesDeSyn().Where(m => string.CompareOrdinal(m, "syn:0003") > 0), aplicadas.Select(a => a));
+            Assert.Contains("syn:0004", aplicadas);
+            Assert.Equal(["2"], await Leer(cadena, "SELECT COUNT(*) FROM syn_bandeja_salida WHERE operacion_id = id"));
+            Assert.Equal(["NO|binary(16)"], await Leer(cadena, "SELECT is_nullable, column_type FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'syn_bandeja_salida' AND column_name = 'operacion_id'"));
+            var sinOperacion = await Assert.ThrowsAsync<MySqlException>(() =>
+                EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 3, 'prueba.evento.nuevo', 1, '{{}}', UTC_TIMESTAMP(3))"));
+            Assert.Equal(MySqlErrorCode.NoDefaultForField, sinOperacion.ErrorCode);
         }
         finally
         {

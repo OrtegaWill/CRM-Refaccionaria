@@ -520,16 +520,37 @@ public sealed class ResolverAutorizacion(
         a.Reservada
             ? (object)new
             {
-                autorizacionId = a.Id, accion = a.Accion, documentoTipo = a.DocumentoTipo, estado = a.Estado, solicitanteId = a.Solicitante.Id, autorizadorId = a.Autorizador?.Id,
-                solicitadaEn = a.SolicitadaEn, resueltaEn = a.ResueltaEn, autoautorizada = a.Autoautorizada, reservada = true,
+                autorizacionId = a.Id,
+                accion = a.Accion,
+                documentoTipo = a.DocumentoTipo,
+                estado = a.Estado,
+                solicitanteId = a.Solicitante.Id,
+                autorizadorId = a.Autorizador?.Id,
+                solicitadaEn = a.SolicitadaEn,
+                resueltaEn = a.ResueltaEn,
+                autoautorizada = a.Autoautorizada,
+                reservada = true,
             }
             : CuerpoCompleto(a);
 
     private static object CuerpoCompleto(AutorizacionDto a) => new
     {
-        autorizacionId = a.Id, accion = a.Accion, documentoTipo = a.DocumentoTipo, documentoId = a.DocumentoId, estado = a.Estado, valorSolicitado = a.ValorSolicitado, unidad = a.Unidad,
-        motivo = a.Motivo, descripcion = a.Descripcion, detalles = a.Detalles, solicitanteId = a.Solicitante.Id, autorizadorId = a.Autorizador?.Id, solicitadaEn = a.SolicitadaEn,
-        resueltaEn = a.ResueltaEn, autoautorizada = a.Autoautorizada, reservada = false,
+        autorizacionId = a.Id,
+        accion = a.Accion,
+        documentoTipo = a.DocumentoTipo,
+        documentoId = a.DocumentoId,
+        estado = a.Estado,
+        valorSolicitado = a.ValorSolicitado,
+        unidad = a.Unidad,
+        motivo = a.Motivo,
+        descripcion = a.Descripcion,
+        detalles = a.Detalles,
+        solicitanteId = a.Solicitante.Id,
+        autorizadorId = a.Autorizador?.Id,
+        solicitadaEn = a.SolicitadaEn,
+        resueltaEn = a.ResueltaEn,
+        autoautorizada = a.Autoautorizada,
+        reservada = false,
     };
 
     /// <summary>
