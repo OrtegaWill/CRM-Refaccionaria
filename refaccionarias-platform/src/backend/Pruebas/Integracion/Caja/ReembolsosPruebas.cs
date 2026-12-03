@@ -516,6 +516,29 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         }
     }
 
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_con_FIN_deshabilitado_una_venta_de_contado_se_reembolsa_en_su_forma_y_cuadra_el_turno()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 100m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 60.50m), MarcoDeCobro.Pago("tarjeta", 39.50m, "APR-3"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var reembolsos = new[] { R("efectivo", 60.50m, pEf), R("tarjeta", 39.50m, pTar, "REF-FIN") };
+        var autorizacion = await AutorizarAsync(w, Cancelacion(w, doc, version, reembolsos));
+        await e.EjecutarAsync(
+            $"INSERT INTO core_modulo_habilitado (id, empresa_id, modulo, habilitado, creado_en) VALUES (UUID_TO_BIN('{EscenarioVentas.NuevoId()}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'fin', 0, UTC_TIMESTAMP(3)) "
+            + "ON DUPLICATE KEY UPDATE habilitado = 0");
+
+        var r = await PostAsync(w, Cancelacion(w, doc, version, reembolsos, autorizaciones: [autorizacion]));
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(2, await NegativosAsync(w));
+        Assert.Equal(100m - 60.50m, await EfectivoEsperadoAsync(w, w.Turno2));
+    }
+
     private static async Task EsperarBloqueadasAsync(EscenarioDeSesion e, int esperas)
     {
         var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
