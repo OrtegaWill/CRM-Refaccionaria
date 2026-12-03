@@ -206,6 +206,11 @@ Resumen obligatorio. El detalle y los comandos están en las skills
     pasos agrupados y salidas largas a un archivo; un resumen de una
     página por módulo; y sesión nueva del coordinador en cada ola.
 
+## Reglas operativas
+- **Control de uso de sesión (DEC-171):** el coordinador aplica
+  `docs/control-uso-sesion.md` en cada ventana de 5 horas, sin que se le
+  pida, y programa los controles al iniciar o retomar la sesión.
+
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
 - Una iteración = una especificación aprobada (o parte de ella) con

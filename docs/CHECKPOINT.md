@@ -4,6 +4,10 @@
 
 **Sesión retomada (2026-12-03):** estado comprobado en GitHub y worktrees. En curso cuatro agentes: IT-062 (programador-2: mutación 3, verificar, PR), IT-057 (recorridos y verificar), revisión ciclo 2 de IT-060 e IT-061 (Opus) e IT-064 (programador-1). La tabla describe el punto de partida.
 
+**DEC-171 (control de uso) aprobada:** al retomar, leer `docs/control-uso-sesion.md` y programar los controles.
+
+**IT-064 (13:24):** entregada hasta `19a23274`, PR 67 en borrador, CI corriendo. Falta la herramienta `catalogos-sat` y que el instalador llame a `cargar-catalogos-fiscales` y entregue el ZIP (requiere ampliar la reserva); citar ProtectedData en `AVISOS-DE-TERCEROS.md`. **La herramienta espera respuesta de Ortega:** el control de permisos negó al programador ejecutar un lector de `.xls` descargado (xlrd); no se insistió y se borró lo descargado.
+
 No hay agentes trabajando ni corridas locales; los agentes y avisos de la sesión anterior ya no existen. `main` limpia y publicada. El MySQL compartido `plataforma-mysql-pruebas` sigue arriba (reutilizarlo; al cerrar la ola, bajarlo). La tercera fila de pruebas (`pruebas3.lock`) quedó libre: usar como máximo dos, salvo que la memoria alcance.
 
 ### Pendiente, en orden
