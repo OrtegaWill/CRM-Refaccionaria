@@ -13,7 +13,7 @@ public static class ArmadorDeIngreso
     // El total a centavos del documento de VEN: el del CFDI nunca difiere de él.
     // Si el documento lleva precios con impuesto, el descuento de VEN trae el impuesto dentro.
     // <c>fis.ajuste_centavos_maximo</c>; sin valor, nada se ajusta.
-    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaDeVenta> lineas, decimal totalDeVenta, bool preciosConImpuesto, int? topeDeCentavos)
+    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaParaFactura> lineas, decimal totalDeVenta, bool preciosConImpuesto, int? topeDeCentavos)
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(lineas);

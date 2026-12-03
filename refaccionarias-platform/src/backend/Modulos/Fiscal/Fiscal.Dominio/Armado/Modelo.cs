@@ -83,7 +83,7 @@ public sealed record ResultadoDeArmado(Comprobante? Comprobante, ErrorFiscal? Er
 public sealed record ImpuestoDeLinea(string Impuesto, string TipoFactor, decimal Tasa, decimal Monto);
 
 /// <summary>Una línea de la venta con sus importes a seis decimales (<c>LineaDeDocumento</c> de VEN).</summary>
-public sealed record LineaDeVenta(
+public sealed record LineaParaFactura(
     string ClaveProdServ,
     string? NoIdentificacion,
     string ClaveUnidad,
@@ -96,7 +96,7 @@ public sealed record LineaDeVenta(
     IReadOnlyList<ImpuestoDeLinea> Impuestos);
 
 /// <summary>Una línea devuelta: su importe a centavos (<c>ven_devolucion_linea.importe</c>) y los impuestos de la línea original (solo clave, factor y tasa).</summary>
-public sealed record LineaDevuelta(
+public sealed record LineaParaNotaDeCredito(
     string ClaveProdServ,
     string? NoIdentificacion,
     string ClaveUnidad,

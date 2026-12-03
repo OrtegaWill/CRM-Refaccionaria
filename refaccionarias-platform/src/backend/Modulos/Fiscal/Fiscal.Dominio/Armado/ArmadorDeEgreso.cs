@@ -7,7 +7,7 @@ namespace Plataforma.Fiscal.Dominio.Armado;
 public static class ArmadorDeEgreso
 {
     // <c>ven_devolucion.importe</c>: el total del egreso es siempre este.
-    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaDevuelta> lineas, decimal totalDeDevolucion, int? topeDeCentavos)
+    public static ResultadoDeArmado Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<LineaParaNotaDeCredito> lineas, decimal totalDeDevolucion, int? topeDeCentavos)
     {
         ArgumentNullException.ThrowIfNull(encabezado);
         ArgumentNullException.ThrowIfNull(lineas);
