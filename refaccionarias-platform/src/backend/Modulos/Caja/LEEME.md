@@ -14,7 +14,7 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 - Usa: `IConfirmacionVentas`, `IConsultaDeDocumentos`, `IPagosDeDocumento` (VEN), `IFormasDePago`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IZonaDeLaSucursal` (CORE). FIN es opcional.
 
 ## Tablas (migración `database/migrations/pos/0001`)
-`pos_caja`, `pos_turno`, `pos_movimiento_caja`, `pos_corte`, `pos_corte_forma`, `pos_corte_intento`, `pos_pago`, `pos_venta_espera`; `pos_abono_cobrado` (pos/0003, copia del abono: folio, cliente y su nombre al abonar, importe, cambio, saldo restante y aplicaciones; sin edición ni borrado). Toda consulta lleva `empresa_id` y `sucursal_id` de la sesión.
+`pos_caja`, `pos_turno`, `pos_movimiento_caja`, `pos_corte`, `pos_corte_forma`, `pos_corte_intento`, `pos_pago`, `pos_venta_espera`; `pos_abono_cobrado` (pos/0003, copia del abono: folio, cliente y su nombre al abonar, moneda de la empresa al abonar (la misma fuente que VEN), importe, cambio, saldo restante y aplicaciones; sin edición ni borrado). Toda consulta lleva `empresa_id` y `sucursal_id` de la sesión.
 
 ## Orden de bloqueos
 Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por llave primaria); después VEN bloquea el documento. Corte y reapertura: turno `FOR UPDATE`; la reapertura además bloquea la caja. El corte espera a cobros en vuelo o los deja fuera completos. No invertir el orden turno → documento.
@@ -34,11 +34,15 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - **Retiro rechazado:** `pos.movimiento.excede_efectivo` deja bitácora `pos_movimiento_caja`/`rechazar` con el importe pedido (nunca el efectivo), en una segunda transacción tras revertir la primera.
 - **Comprobante:** `ConsultarComprobantes` usa `IDatosDelComprobante` (CORE) para `empresa` y `sucursal`; es opcional (nulo si CORE no lo registra; falta una línea en `CoreModulo.cs`). La dirección no existe en CORE y se omite.
 
+## Tanteo del corte (DEC-157)
+- Tras una declaración con diferencia, otra distinta en el mismo turno exige autorización aunque cuadre (`tanteo` en `Cortes.cs`), salvo a quien tiene `pos.corte.autorizar_diferencia`. Su 428 es idéntico al de la diferencia (mismo permiso, documento `pos.turno`, reservado); la autorización de la que cuadra va ligada a la huella de lo declarado (`HuellaDeLaDeclaracion`), con valor 0.
+- Rastro: `pos_corte_intento` (con `huella_declaracion`, pos/0004). Se lee y se escribe en una conexión aparte y se escribe antes de soltar el turno (`FOR UPDATE`), así sobrevive al 428 y dos declaraciones simultáneas se ordenan; no depende de `corteId` ni de la clave de idempotencia. Repetir la misma declaración ya autorizada no cambia. Los arqueos no cuentan (no devuelven nada). La reapertura (acto de quien tiene `pos.turno.reabrir`, con motivo y bitácora) reinicia la regla y el conteo `declaraciones`; la variante más estricta (no reiniciar) rompería BR-POS-003 «cuentan desde la reapertura».
+
 ## Abono por caja (IT-045 parte 2; SPEC-POS-001 5.1, SPEC-FIN-001 5.1)
 - `POST /pos/cobros` con `documentoTipo: "fin.abono"` y bloque `abono` (`terceroId`, `aplicaciones[]` opcionales, `excedente`: `saldoFavor` o `cambio`, `observaciones`). Exige `pos.cobro.registrar` y `fin.abono.registrar`. El `documentoId` es el `abonoId` que genera la terminal.
-- Respuesta 201: `documentoTipo`, `documentoId`, `folio`, `aplicado`, `cambio`, `pagos`, `turnoId` y `abono` (`terceroNombre`, `aplicaciones`, `saldoFavor`, `saldoRestanteDelCliente`). Clave repetida con otro cuerpo: 409 `fin.abono.ya_registrado` con el registro original.
+- Respuesta 201: `documentoTipo`, `documentoId`, `folio`, `aplicado`, `cambio`, `pagos`, `turnoId` y `abono` (`terceroNombre`, `moneda`, `aplicaciones`, `saldoFavor`, `saldoRestanteDelCliente`). Clave repetida con otro cuerpo: 409 `fin.abono.ya_registrado` con el registro original.
 - Orden de bloqueos: turno `FOR SHARE` primero, después FIN (`IAbonos.RegistrarAsync`) bloquea línea y documentos. Nunca al revés. El pago y la copia se guardan en la misma transacción; un fallo deja todo sin efecto.
-- POS no depende de TER: el nombre del cliente lo devuelve FIN en `AbonoRegistrado.TerceroNombre` y POS lo guarda como copia del momento. El comprobante (`GET /comprobantes/{abonoId}`) trae `abono` con `terceroNombre` y sale solo de la copia, sin costo.
+- POS no depende de TER: el nombre del cliente lo devuelve FIN en `AbonoRegistrado.TerceroNombre` y POS lo guarda como copia del momento. El comprobante (`GET /comprobantes/{abonoId}`) trae `abono` con `terceroNombre` y `moneda` y sale solo de la copia, sin costo.
 - El abono suma al efectivo esperado del turno por los pagos en efectivo (menos el cambio).
 - Corte de turno ajeno: necesita ambos permisos de cierre (`pos.corte.realizar` y `pos.corte.autorizar_diferencia`) y motivo; ver Cierre de caja.
 
