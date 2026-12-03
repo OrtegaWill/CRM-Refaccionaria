@@ -845,6 +845,7 @@ public sealed class PreciosEnProceso(ComandosSql sql) : IPrecios, IListasPrecio,
 
     public async Task<ListaDePrecioResumen?> ObtenerActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion) =>
         await sql.PrimeroAsync(
-            "SELECT l.id, l.nombre, m.clave, l.incluye_impuesto FROM cat_lista_precio l JOIN core_moneda m ON m.id = l.moneda_id WHERE l.id = @i AND l.empresa_id = @e AND l.activa = 1",
-            l => new ListaDePrecioResumen(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3)), cancelacion, ("@i", listaPrecioId), ("@e", empresaId));
+            "SELECT id, nombre, moneda_id, incluye_impuesto FROM cat_lista_precio WHERE id = @i AND empresa_id = @e AND activa = 1",
+            // En E1 la única moneda es MXN (DEC-116 punto 2); cualquier otra se devuelve por su identificador, sin leer tablas de CORE.
+            l => new ListaDePrecioResumen(l.GetGuid(0), l.GetString(1), l.GetGuid(2) == MonedasDeCatalogo.Mxn ? "MXN" : l.GetGuid(2).ToString(), l.GetBoolean(3)), cancelacion, ("@i", listaPrecioId), ("@e", empresaId));
 }
