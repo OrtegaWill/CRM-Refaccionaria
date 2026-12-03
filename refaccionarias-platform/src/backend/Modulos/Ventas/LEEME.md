@@ -62,3 +62,6 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 
 ## Zona horaria con ventas (IT-059)
 `OperacionFechadaDeVentas` implementa `IOperacionFechadaDeLaEmpresa` (puerto de CORE): la empresa tiene operación fechada si tiene algún `ven_documento`. CORE (`EditarEmpresa`) lo consulta al cambiar `zonaHoraria` y responde 422 `core.empresa.zona_con_operacion`. Serialización: CORE bloquea la fila de `core_empresa` (`FOR UPDATE`) antes de mirar; guardar un `ven_documento` toma un bloqueo compartido sobre esa fila por su llave foránea, así que una venta simultánea espera al cambio o el cambio la espera y la ve (`ZonaHorariaConVentasPruebas`).
+
+## Índice del cierre (IT-070, ven/0007)
+`ix_ven_cotizacion_empresa_id_sucursal_id_estado_actualizado_en` sirve a `CierresAsync` (convertidas por `actualizado_en`). **Trampa:** si el periodo abarca casi todo el historial (todo en 30 días), el optimizador no lo elige y cuenta en unos 450 ms; con una semana, o con historial de años, baja a 10 ms o menos. Se mide con `VolumenDeCierresPruebas` y `PLATAFORMA_VOLUMEN_CIERRES=1`.
