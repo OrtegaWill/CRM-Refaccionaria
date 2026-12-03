@@ -8,7 +8,8 @@ public sealed record LineaRegistro(
     LogLevel Nivel,
     string Mensaje,
     IReadOnlyDictionary<string, object?> Propiedades,
-    IReadOnlyList<IReadOnlyDictionary<string, object?>> Ambitos)
+    IReadOnlyList<IReadOnlyDictionary<string, object?>> Ambitos,
+    Exception? Excepcion = null)
 {
     /// <summary>Correlación que lleva la línea, por ámbito o por propiedad propia; null si no lleva.</summary>
     public string? Correlacion =>
@@ -74,7 +75,7 @@ public sealed class ProveedorRegistroCapturado : ILoggerProvider, ISupportExtern
         {
             var ambitos = new List<IReadOnlyDictionary<string, object?>>();
             dueno._ambitos.ForEachScope((ambito, lista) => lista.Add(Pares(ambito)), ambitos);
-            var linea = new LineaRegistro(categoria, logLevel, formatter(state, exception), Pares(state), ambitos);
+            var linea = new LineaRegistro(categoria, logLevel, formatter(state, exception), Pares(state), ambitos, exception);
             lock (dueno._lineas)
             {
                 dueno._lineas.Add(linea);

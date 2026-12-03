@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Plataforma.Compartido.Modulos;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
@@ -224,5 +226,47 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
         Assert.NotNull(await CodigoAsync(cuentas.Operar, "CREATE TABLE ajena (id INT)"));
         Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT COUNT(*) FROM inv_almacen"));
         Assert.Equal(0, (await ConcederAsync(admin, cuentas)).Concedidos);
+    }
+
+    /// <summary>Módulo de prueba: una ruta que intenta lo que la cuenta de operar no puede (borrar un movimiento).</summary>
+    private sealed class ModuloQueIntentaBorrar : Plataforma.Compartido.Modulos.IModulo
+    {
+        public Plataforma.Compartido.Modulos.ModuloDeclaracion Declaracion { get; } = new("prueba", [], []);
+
+        public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+        {
+        }
+
+        public void MapearRutas(Microsoft.AspNetCore.Routing.IEndpointRouteBuilder grupo) =>
+            grupo.MapGet("/borrar-movimiento", async (IConfiguration c) =>
+            {
+                await using var conexion = new MySqlConnection(c["Plataforma:BaseDatos:CadenaConexion"]);
+                await conexion.OpenAsync();
+                _ = await new MySqlCommand("DELETE FROM inv_movimiento WHERE 1 = 0", conexion).ExecuteNonQueryAsync();
+                return "borrado";
+            }).SinSesion();
+    }
+
+    [Fact]
+    public async Task AC_IT055_1_la_negacion_de_privilegio_queda_en_el_registro_con_la_tabla_y_no_sale_al_usuario()
+    {
+        if (!MySqlDesechable.ConDosCuentas)
+        {
+            return;
+        }
+
+        await using var fabrica = await CrearAnfitrionAsync(RutaDeMigracionesDelProducto, new ModuloQueIntentaBorrar());
+        using var cliente = fabrica.CreateClient();
+        var usuario = new MySqlConnectionStringBuilder(fabrica.Services.GetRequiredService<IConfiguration>()["Plataforma:BaseDatos:CadenaConexion"]!).UserID;
+
+        var respuesta = await cliente.GetAsync("/api/v1/prueba/borrar-movimiento");
+        var cuerpo = await respuesta.Content.ReadAsStringAsync();
+
+        Assert.Equal(System.Net.HttpStatusCode.InternalServerError, respuesta.StatusCode);
+        Assert.DoesNotContain("inv_movimiento", cuerpo, StringComparison.Ordinal);
+        Assert.DoesNotContain(usuario, cuerpo, StringComparison.Ordinal);
+        Assert.DoesNotContain("denied", cuerpo, StringComparison.OrdinalIgnoreCase);
+        var linea = Assert.Single(fabrica.Registro.Lineas, l => l.Nivel == Microsoft.Extensions.Logging.LogLevel.Error && l.Excepcion is MySqlException);
+        Assert.Contains("inv_movimiento", linea.Excepcion!.Message, StringComparison.Ordinal);
     }
 }
