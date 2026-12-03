@@ -53,7 +53,7 @@ public static class DeclaracionCompras
         [
             new(PermisosDeCompras.CompraRegistrar, "Registrar y consultar compras y productos por proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
             new(PermisosDeCompras.RecepcionRegistrar, "Recibir mercancía contra una compra", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista, Comprador]),
-            new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
             new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
         ]);
 }
