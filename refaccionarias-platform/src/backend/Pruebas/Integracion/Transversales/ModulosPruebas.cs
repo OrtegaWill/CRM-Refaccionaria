@@ -1,28 +1,11 @@
 using System.Net;
-using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.Routing;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Transversales;
-
-/// <summary>Un módulo de prueba con el código de un módulo real del producto (<c>fis</c>, que aún no se construye), para probar que el canal niega sus rutas cuando se deshabilita.</summary>
-internal sealed class ModuloFisDePrueba : IModulo
-{
-    public ModuloDeclaracion Declaracion { get; } = new("fis", ["ven"], []);
-
-    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
-    {
-    }
-
-    public void MapearRutas(IEndpointRouteBuilder grupo) => grupo.MapGet("/ping", () => Results.Ok("pong")).ConSesion();
-}
 
 /// <summary>
 /// SPEC-CORE-002 §6.4 y §10 (IT-021, paso 6): habilitar y deshabilitar módulos con sus dependencias y sus procesos abiertos, y el canal
@@ -33,7 +16,7 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     private async Task<(EscenarioDeSesion Escenario, string Token, ProcesosAbiertosDePrueba Procesos)> EscenarioAsync()
     {
         var procesos = new ProcesosAbiertosDePrueba("fis");
-        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, null, [new ModuloTransversalesPrueba(), new ModuloFisDePrueba()], s => s.AddSingleton<IProcesosAbiertos>(procesos));
+        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, null, [new ModuloTransversalesPrueba()], s => s.AddSingleton<IProcesosAbiertos>(procesos));
         var (_, _, token) = await e.AdminCore002Async();
         return (e, token, procesos);
     }
@@ -127,11 +110,11 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     {
         var (e, token, _) = await EscenarioAsync();
         using var _e = e;
-        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/fis/ping", token)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/fis/preparacion", token)).Estado);
 
         _ = await Cambiar(e, token, "fis", habilitar: false);
 
-        var negada = await e.ObtenerAsync("/api/v1/fis/ping", token);
+        var negada = await e.ObtenerAsync("/api/v1/fis/preparacion", token);
         Assert.Equal(HttpStatusCode.Forbidden, negada.Estado);
         Assert.Equal("core.modulo.deshabilitado", negada.Codigo);
         // Los demás módulos y la administración de módulos siguen: CORE no se apaga.
@@ -139,6 +122,6 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(1, await e.ContarAsync("core_modulo_habilitado", "modulo = 'fis' AND habilitado = 0"));
 
         _ = await Cambiar(e, token, "fis", habilitar: true);
-        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/fis/ping", token)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/fis/preparacion", token)).Estado);
     }
 }

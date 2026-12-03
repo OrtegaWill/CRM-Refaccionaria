@@ -1,0 +1,40 @@
+using Microsoft.AspNetCore.Routing;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Fiscal.Aplicacion;
+using Plataforma.Fiscal.Contratos;
+
+namespace Plataforma.Fiscal.Api;
+
+/// <summary>
+/// Entrada del módulo FIS para el anfitrión (SPEC-FIS-001 §6.1; DEC-167 y DEC-168). Esta parte es la configuración: emisor, sucursal fiscal, certificado de sello, catálogos del SAT, claves y
+/// correspondencias y receptores. Nada se timbra. Depende de VEN y, por esa vía, de CORE, TER y CAT. Sin la llave maestra el resto del servidor funciona: se vende y no se factura.
+/// </summary>
+public sealed class FiscalModulo : IModulo
+{
+    public ModuloDeclaracion Declaracion => DeclaracionFiscal.Declaracion;
+
+    public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
+    {
+        ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddSingleton<ProtectorDeSecretos>();
+        servicios.AddScoped<RegistroFiscal>();
+        servicios.AddScoped<ConsultaDeCatalogos>();
+        servicios.AddScoped<ApoyoFiscal>();
+        servicios.AddScoped<CargadorDeCatalogos>();
+        servicios.AddScoped<ConsultarCatalogos>();
+        servicios.AddScoped<AdministrarEmisor>();
+        servicios.AddScoped<AdministrarCertificados>();
+        servicios.AddScoped<AdministrarCredenciales>();
+        servicios.AddScoped<AdministrarClaves>();
+        servicios.AddScoped<AdministrarReceptores>();
+        servicios.AddHostedService<CargaDeCatalogosAlArrancar>();
+    }
+
+    public void MapearRutas(IEndpointRouteBuilder grupo)
+    {
+        ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeFiscal.Mapear(grupo);
+    }
+}
