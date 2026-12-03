@@ -24,8 +24,7 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
     public async Task P2_AC_CRM_02_CP_CRM_02_la_cotizacion_que_vence_manana_sin_seguimiento_sale_por_vencer_y_tras_una_interaccion_la_muestra_y_sigue_en_la_lista()
     {
         using var e = await EscenarioAsync();
-        var m = await e.ConVentasAsync();
-        await e.ParametroAsync(m.T.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "1");
+        var m = await e.ConVentasAsync(vigenciaDias: 1);
         var ana = await VendedorConCotizacionesAsync(e, "ana");
         var (id, folio) = await e.CotizarAsync(m, ana.Token);
 
@@ -76,7 +75,7 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
         var beto = await VendedorConCotizacionesAsync(e, "beto");
         var sinVen = await e.UsuarioAsync("sinven", EscenarioCrm.Registrar);
         var soloCrmTodas = await e.UsuarioAsync("gerentecrm", EscenarioCrm.Registrar, EscenarioCrm.TodasLasTareas, EscenarioCrm.CotizacionCrear);
-        var supervisor = await e.UsuarioAsync("supervisor", EscenarioCrm.Registrar, EscenarioCrm.TodasLasTareas, EscenarioCrm.CotizacionCrear, EscenarioCrm.CotizacionTodas);
+        var supervisor = await e.UsuarioAsync("supervisorcrm", EscenarioCrm.Registrar, EscenarioCrm.TodasLasTareas, EscenarioCrm.CotizacionCrear, EscenarioCrm.CotizacionTodas);
         var direccion = await e.UsuarioAsync("direccion", EscenarioCrm.TodasLasTareas, EscenarioCrm.CotizacionTodas);
         _ = await e.CotizarAsync(m, ana.Token);
         _ = await e.CotizarAsync(m, beto.Token);
@@ -84,7 +83,9 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
         int Total(RespuestaHttp r) => r.Cuerpo.GetProperty("total").GetInt32();
         Assert.Equal(1, Total(await e.ObtenerAsync(Seguimiento, ana.Token)));
         Assert.Equal(0, (await e.ObtenerAsync(Seguimiento, sinVen.Token)).Cuerpo.GetProperty("fuentes").GetArrayLength());
-        Assert.Equal(1, Total(await e.ObtenerAsync(Seguimiento, soloCrmTodas.Token)));
+        var delGerenteCrm = await e.ObtenerAsync(Seguimiento, soloCrmTodas.Token);
+        Assert.Equal(1, delGerenteCrm.Cuerpo.GetProperty("fuentes").GetArrayLength());
+        Assert.Equal(0, Total(delGerenteCrm));
         Assert.Equal(2, Total(await e.ObtenerAsync(Seguimiento, supervisor.Token)));
         Assert.Equal(1, Total(await e.ObtenerAsync($"{Seguimiento}?responsableId={beto.Id}", supervisor.Token)));
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync($"{Seguimiento}?responsableId={beto.Id}", ana.Token)).Estado);
@@ -149,7 +150,7 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
         await CorrerAsync(e);
         Assert.Equal(0, await TareasAutomaticasAsync(e));
 
-        await e.ParametroAsync(m.T.Admin, "crm.tarea_automatica_por_vencer", "sucursal", "true");
+        await e.InterruptorAsync(m.T.Admin, true);
         await Task.WhenAll(CorrerAsync(e), CorrerAsync(e));
         await CorrerAsync(e);
 
@@ -164,7 +165,7 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
         // Convertir cierra la tarea con su resultado; vencer no.
         await e.FijarCotizacionAsync(primera, 1, "convertida");
         await e.FijarCotizacionAsync(segunda, -1, "vencida");
-        await e.ParametroAsync(m.T.Admin, "crm.tarea_automatica_por_vencer", "sucursal", "false");
+        await e.InterruptorAsync(m.T.Admin, false);
         await CorrerAsync(e);
         Assert.Equal(1, await e.ContarAsync("crm_tarea", "estado = 'cerrada' AND origen = 'automatica'"));
         Assert.Equal($"{folio} quedó convertida.", await e.ConsultarEscalarAsync<string>("SELECT resultado FROM crm_tarea WHERE estado = 'cerrada'"));

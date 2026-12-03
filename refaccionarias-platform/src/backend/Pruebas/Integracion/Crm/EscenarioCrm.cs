@@ -56,15 +56,15 @@ internal static class EscenarioCrm
     public const string CotizacionCrear = "ven.cotizacion.crear";
     public const string CotizacionTodas = "ven.cotizacion.consultar_todas";
 
-    /// <summary>La tienda con cotizaciones: serie, vigencia por omisión de 30 días, un cliente y un producto de 100 con impuesto incluido. Datos ficticios.</summary>
+    /// <summary>La tienda con cotizaciones: serie, vigencia por omisión de 30 días (o la dada), un cliente y un producto de 100 con impuesto incluido. Datos ficticios.</summary>
     internal sealed record MundoCrm(Tienda T, string Cliente, string Producto);
 
-    internal static async Task<MundoCrm> ConVentasAsync(this EscenarioDeSesion e)
+    internal static async Task<MundoCrm> ConVentasAsync(this EscenarioDeSesion e, int vigenciaDias = 30)
     {
         var t = await e.TiendaAsync();
         var serie = await e.PublicarAsync("/api/v1/core/series", t.Admin, new { tipoDocumento = "ven.cotizacion", prefijo = "S1C-", siguiente = 1, longitud = 6 });
         Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
-        await e.ParametroAsync(t.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "30");
+        await e.ParametroAsync(t.Admin, "ven.cotizacion_vigencia_dias", "sucursal", vigenciaDias.ToString(System.Globalization.CultureInfo.InvariantCulture));
         var cliente = await e.ClienteAsync(t, "Cliente Cotizado Ficticio");
         var producto = await e.ProductoAsync(t, "CRM-1", 100m, existencia: 100m, costo: 47.31m);
         return new MundoCrm(t, cliente, producto);
@@ -87,6 +87,19 @@ internal static class EscenarioCrm
         e.EjecutarAsync(
             $"UPDATE ven_cotizacion SET vigente_hasta = '{e.Dia(vigenciaEnDias)}', estado = '{estado}'" + (actualizadoEn is null ? string.Empty : $", actualizado_en = '{actualizadoEn}'")
             + (estado == "perdida" ? $", perdida_motivo_id = UUID_TO_BIN('{Guid.NewGuid()}')" : string.Empty) + $" WHERE id = UUID_TO_BIN('{id}')");
+
+    /// <summary>Enciende el interruptor de las tareas automáticas (la primera vez lo crea por la API) o lo apaga a mano.</summary>
+    internal static async Task InterruptorAsync(this EscenarioDeSesion e, string admin, bool encendido)
+    {
+        if (encendido && await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM core_parametro_valor v JOIN core_parametro_definicion d ON d.id = v.parametro_id WHERE d.codigo = 'crm.tarea_automatica_por_vencer'") == 0)
+        {
+            await e.ParametroAsync(admin, "crm.tarea_automatica_por_vencer", "sucursal", true);
+            return;
+        }
+
+        await e.EjecutarAsync(
+            $"UPDATE core_parametro_valor SET valor = '{(encendido ? "true" : "false")}', version = version + 1 WHERE parametro_id = (SELECT id FROM core_parametro_definicion WHERE codigo = 'crm.tarea_automatica_por_vencer')");
+    }
 
     public static Task<long> EventosAsync(this EscenarioDeSesion e, string tipo) => e.ContarAsync("syn_bandeja_salida", $"tipo = '{tipo}'");
 }
