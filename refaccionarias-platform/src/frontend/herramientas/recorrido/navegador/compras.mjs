@@ -159,6 +159,8 @@ export async function recorrer({ navegador, siembra: s }) {
   await paso('F. Historial de costos del comprador; el almacenista no lo tiene', async () => {
     await irA(c, 'Compras', 'Historial de costos');
     await c.locator('[role=row].fila:not(.encabezado)').first().waitFor();
+    // La primera «fila» puede ser el esqueleto de carga: se espera a que ya no diga «Cargando».
+    await c.waitForFunction(() => !document.body.innerText.includes('Cargando'));
     R.historial = limpio(await texto(c, 6000));
     await foto(c, 'P1-historial-de-costos');
     await vistaDelAlmacenista();

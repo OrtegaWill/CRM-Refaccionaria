@@ -144,7 +144,16 @@ export async function paso(nombre, f) {
 /** Navega con clics (nunca `page.goto`, que perdería la sesión): sección del menú y, si se pide, su subsección. */
 export async function irA(p, seccion, subseccion) {
   await p.getByRole('link', { name: seccion, exact: true }).first().click();
-  if (subseccion) await p.getByRole('link', { name: subseccion, exact: true }).last().click();
+  if (!subseccion) return;
+  // Con el mismo nombre en el riel y en las pestañas (Compras > Compras), se espera a que existan las pestañas: si no, el clic cae en el riel.
+  const enlaces = p.getByRole('link', { name: subseccion, exact: true });
+  const esperados = seccion === subseccion ? 2 : 1;
+  await p.waitForFunction(
+    ([n, q]) =>
+      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q,
+    [subseccion, esperados],
+  );
+  await enlaces.last().click();
 }
 
 /** El autorizador escribe su acceso, su contraseña y el motivo en la terminal de quien pide (diálogo del 428 de CORE). */
