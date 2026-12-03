@@ -149,7 +149,7 @@ internal static class EscenarioVentas
 
     /// <summary>
     /// La tienda lista para vender: quien vende (con todos los permisos, costo incluido, y sin límites definidos), quien autoriza, un almacén vendible que es el de la venta, la serie
-    /// de folios <c>ven.venta</c>, un impuesto de 16 % y una lista que es la lista por omisión de la empresa.
+    /// de folios <c>ven.documento</c>, un impuesto de 16 % y una lista que es la lista por omisión de la empresa.
     /// </summary>
     public static async Task<Tienda> TiendaAsync(this EscenarioDeSesion e, bool impuestoIncluido = true, bool conSerie = true, bool conAlmacenDeVenta = true, bool conListaPorOmision = true)
     {
@@ -163,7 +163,7 @@ internal static class EscenarioVentas
         Assert.True(lista.Estado == HttpStatusCode.Created, lista.Texto);
         if (conSerie)
         {
-            var serie = await e.PublicarAsync("/api/v1/core/series", admin, new { tipoDocumento = "ven.venta", prefijo = "S1V-", siguiente = 1, longitud = 6 });
+            var serie = await e.PublicarAsync("/api/v1/core/series", admin, new { tipoDocumento = "ven.documento", prefijo = "S1V-", siguiente = 1, longitud = 6 });
             Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
         }
 
@@ -251,7 +251,7 @@ internal static class EscenarioVentas
     public static string NuevoId() => Guid.CreateVersion7().ToString();
 
     public static Task<long> FolioSiguienteAsync(this EscenarioDeSesion e) =>
-        e.ConsultarEscalarAsync<long>("SELECT siguiente FROM core_serie_folio WHERE tipo_documento = 'ven.venta'");
+        e.ConsultarEscalarAsync<long>("SELECT siguiente FROM core_serie_folio WHERE tipo_documento = 'ven.documento'");
 
     /// <summary>Llama a un contrato en proceso de VEN como una petición del usuario del token, dentro de una transacción, igual que lo hará POS.</summary>
     public static Task<Resultado<T>> EnProcesoAsync<T>(this EscenarioDeSesion e, string token, Func<IServiceProvider, Task<Resultado<T>>> trabajo) => e.ComoAsync(token, trabajo);
@@ -284,7 +284,7 @@ internal sealed class FoliosConFalla(IFolios real, Fallas fallas) : IFolios
 {
     public async Task<Resultado<FolioAsignado>> SiguienteAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion)
     {
-        if (tipoDocumento != "ven.venta")
+        if (tipoDocumento != "ven.documento")
         {
             return await real.SiguienteAsync(sucursalId, tipoDocumento, cancelacion);
         }
