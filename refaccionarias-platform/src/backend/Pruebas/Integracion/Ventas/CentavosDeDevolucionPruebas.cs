@@ -9,13 +9,11 @@ namespace Plataforma.Pruebas.Integracion.Ventas;
 
 /// <summary>
 /// IT-069: reproducción del centavo del documento en devoluciones (SPEC-VEN-003 §5.1; BR-VEN-013; DEC-142). Con líneas de seis decimales y el total redondeado una sola vez, la suma de las
-/// líneas devueltas a centavos no es el total, y la especificación no dice cómo repartir la diferencia. Quedan omitidas hasta que se decida la regla (propuesta en la ficha). Datos ficticios.
+/// líneas devueltas a centavos no es el total; el reparto lo fija DEC-179 (tope total − devuelto, la que agota vale exactamente eso, nada negativo, se admite 0.00). Datos ficticios.
 /// </summary>
 public sealed class CentavosDeDevolucionPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private const string Pendiente = "IT-069: pendiente de que la especificación fije el reparto del centavo del documento";
-
-    [Fact(Timeout = 240_000, Skip = Pendiente)]
+    [Fact(Timeout = 240_000)]
     public async Task BR_VEN_013_Devolver_juntas_seis_lineas_de_pocos_centavos_no_deja_ninguna_negativa()
     {
         var m = await MundoDesglosadoAsync();
@@ -29,7 +27,7 @@ public sealed class CentavosDeDevolucionPruebas(MySqlDesechable mysql) : PruebaD
         await AssertCuadraSinNegativosAsync(m, doc, 0.24m);
     }
 
-    [Fact(Timeout = 240_000, Skip = Pendiente)]
+    [Fact(Timeout = 240_000)]
     public async Task BR_VEN_013_El_centavo_del_documento_no_deja_negativo_el_impuesto_de_la_ultima_linea()
     {
         var m = await MundoDesglosadoAsync();
@@ -43,7 +41,7 @@ public sealed class CentavosDeDevolucionPruebas(MySqlDesechable mysql) : PruebaD
         await AssertCuadraSinNegativosAsync(m, doc, 0.10m);
     }
 
-    [Fact(Timeout = 240_000, Skip = Pendiente)]
+    [Fact(Timeout = 240_000)]
     public async Task BR_VEN_013_Devolviendo_linea_por_linea_lo_devuelto_nunca_pasa_del_total()
     {
         var m = await MundoDesglosadoAsync();

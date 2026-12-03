@@ -525,22 +525,12 @@ public sealed class DevolverVenta(
             calculadas.Add(new Calculada(linea, pedidas[i].Cantidad, parte, destinos[i].Destino, destinos[i].Almacen));
         }
 
-        // Si con esto todo el documento queda devuelto, lo devuelto acumulado es exactamente el total: el centavo que deja el redondeo por línea va a la última (DEC-142).
+        // El centavo del documento (DEC-179): ninguna devolución pasa de total − devuelto y la que agota el documento vale exactamente eso; sin líneas negativas.
         var devueltoTotal = lineas.All(l => l.CantidadDevuelta + (calculadas.FirstOrDefault(c => c.Linea.Id == l.Id)?.Cantidad ?? 0m) == l.Cantidad);
-        if (devueltoTotal)
+        var ajustadas = CalculoDeDevolucion.AjustarAlDocumento([.. calculadas.Select(c => c.Parte)], documento.Total - documento.Devuelto, devueltoTotal);
+        for (var i = 0; i < calculadas.Count; i++)
         {
-            var diferencia = documento.Total - documento.Devuelto - calculadas.Sum(c => c.Importe);
-            if (diferencia != 0m)
-            {
-                var ultima = calculadas[^1];
-                var montos = ultima.Montos.ToArray();
-                if (montos.Length > 0)
-                {
-                    montos[0] += diferencia;
-                }
-
-                calculadas[^1] = ultima with { Importe = ultima.Importe + diferencia, Base = montos.Length > 0 ? ultima.Base : ultima.Base + diferencia, Montos = montos };
-            }
+            calculadas[i] = calculadas[i] with { Importe = ajustadas[i].Importe, Base = ajustadas[i].Base, Montos = ajustadas[i].Impuestos };
         }
 
         var importe = calculadas.Sum(c => c.Importe);
