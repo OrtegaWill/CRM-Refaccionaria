@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código están vacías en todo el expediente porque no hay construcción: se llenan desde las fichas de iteración y las etiquetas de las pruebas. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (anticipos, notificaciones y similares) dicen «planeado»; FIS, CRM y TAL siguen vacíos porque no hay código. Las pruebas por clase están al final. La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -43,9 +43,9 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-SYN-001 | E1 | BR-SYN-003 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `bibliotecas/nucleo/dispositivo/`, `administracion/pcs/`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
 | FR-SYN-002 | E1 | BR-SYN-002 | US-SYN-001 | SPEC-SYN-001 | CP-SYN-02, CP-SYN-03 | IT-017 (cliente); IT-018 (servidor) | `activar-pc/`, `dispositivo.servicio.ts`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
 | FR-SYN-003 | E1 | BR-SYN-001 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | IT-017 (cliente); IT-018 (servidor) | `sesion.servicio.ts`, `sesion.interceptor.ts`; `Modulos/Sincronizacion/`, `database/migrations/syn/0001`, comandos `codigo-primera-pc` y `desbloquear-usuario` |
-| FR-SYN-004 | E1 | BR-CORE-007 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | | |
-| FR-SYN-005 | E1 | — | US-SYN-003 | SPEC-SYN-001 | CP-SYN-51 | | |
-| FR-SYN-006 | E1 | BR-SYN-004 | US-SYN-004 | SPEC-SYN-001 | CP-SYN-52 | | |
+| FR-SYN-004 | E1 | BR-CORE-007 | US-SYN-002 | SPEC-SYN-001 | CP-SYN-01, CP-SYN-50 | IT-018, IT-026, IT-036 (servidor); IT-017 (cliente) | `Modulos/Sincronizacion/`; `database/migrations/syn/0001` a `syn/0006` |
+| FR-SYN-005 | E1 | — | US-SYN-003 | SPEC-SYN-001 | CP-SYN-51 | IT-018, IT-026, IT-036 (servidor); IT-017 (cliente) | `Modulos/Sincronizacion/`; `database/migrations/syn/0001` a `syn/0006` |
+| FR-SYN-006 | E1 | BR-SYN-004 | US-SYN-004 | SPEC-SYN-001 | CP-SYN-52 | IT-018, IT-026, IT-036 (servidor); IT-017 (cliente) | `Modulos/Sincronizacion/`; `database/migrations/syn/0001` a `syn/0006` |
 | FR-SYN-007 | V1 | BR-SYN-004 | US-SYN-010 | — | — | | |
 | FR-SYN-008 | V1 | BR-SYN-004 | US-SYN-010 | — | — | | |
 | FR-SYN-009 | V1 | BR-SYN-005 | US-SYN-011 | — | — | | |
@@ -60,58 +60,58 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-TER-001 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
-| FR-TER-002 | E1 | — | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
-| FR-TER-003 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | | |
-| FR-TER-004 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | | |
-| FR-TER-005 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
-| FR-TER-006 | E1 | BR-VEN-005 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
-| FR-TER-007 | E1 | — | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
-| FR-TER-008 | E1 | BR-TER-001 | US-TER-001, US-TER-010 | SPEC-TER-001 | CP-TER-01 | | |
-| FR-TER-009 | E1 | BR-CRM-004 | US-TER-004, US-TAL-022 | SPEC-TER-001 | CP-TER-52, CP-TAL-72 | | |
-| FR-TER-010 | E1 | — | US-CORE-010 | SPEC-TER-001 | CP-CORE-55 | | |
-| FR-TER-011 | E1 | BR-TER-002 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | | |
-| FR-TER-012 | E1 | BR-TER-004 | US-TER-005, US-TER-006, US-TAL-001 | SPEC-TER-001 | CP-TER-02, CP-TER-53, CP-TAL-50 | | |
-| FR-TER-013 | E1 | BR-TER-005 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | | |
+| FR-TER-001 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-002 | E1 | — | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-003 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-004 | E1 | — | US-TER-002 | SPEC-TER-001 | CP-TER-50 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-005 | E1 | BR-TER-001 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-006 | E1 | BR-VEN-005 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-007 | E1 | — | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-008 | E1 | BR-TER-001 | US-TER-001, US-TER-010 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-009 | E1 | BR-CRM-004 | US-TER-004, US-TAL-022 | SPEC-TER-001 | CP-TER-52, CP-TAL-72 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-010 | E1 | — | US-CORE-010 | SPEC-TER-001 | CP-CORE-55 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-011 | E1 | BR-TER-002 | US-TER-003 | SPEC-TER-001 | CP-TER-51, CP-VEN-02 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-012 | E1 | BR-TER-004 | US-TER-005, US-TER-006, US-TAL-001 | SPEC-TER-001 | CP-TER-02, CP-TER-53, CP-TAL-50 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
+| FR-TER-013 | E1 | BR-TER-005 | US-TER-001 | SPEC-TER-001 | CP-TER-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Terceros/`; `database/migrations/ter/0001` |
 
 ## CAT
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-CAT-001 | E1 | BR-CAT-001, BR-CAT-004 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
-| FR-CAT-002 | E1 | — | US-CAT-001, US-CAT-010 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
-| FR-CAT-003 | E1 | BR-CAT-001 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
-| FR-CAT-004 | E1 | BR-CAT-005 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
-| FR-CAT-005 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
+| FR-CAT-001 | E1 | BR-CAT-001, BR-CAT-004 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-002 | E1 | — | US-CAT-001, US-CAT-010 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-003 | E1 | BR-CAT-001 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-004 | E1 | BR-CAT-005 | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-005 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-006 | V1 | — | US-CAT-010 | — | — | | |
-| FR-CAT-007 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
-| FR-CAT-008 | E1 | BR-CAT-006, BR-CAT-007 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
-| FR-CAT-009 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | | |
+| FR-CAT-007 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-008 | E1 | BR-CAT-006, BR-CAT-007 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-009 | E1 | BR-CAT-002 | US-CAT-004 | SPEC-CAT-001 | CP-CAT-01 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-010 | V2 | BR-CAT-003 | US-CAT-011 | — | — | | |
-| FR-CAT-011 | E1 | BR-VEN-006 | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | | |
+| FR-CAT-011 | E1 | BR-VEN-006 | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
 | FR-CAT-012 | V1 | BR-VEN-004 | US-VEN-022 | — | — | | |
-| FR-CAT-013 | E1 | BR-CAT-001 | US-CAT-002, US-INV-003 | SPEC-CAT-001 | CP-CAT-02, CP-INV-51 | | |
-| FR-CAT-014 | E1 | — | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | | |
-| FR-CAT-015 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | | |
-| FR-CAT-016 | E1 | — | US-CAT-003 | SPEC-CAT-001 | CP-CAT-52 | | |
-| FR-CAT-017 | E2 | BR-CAT-005 | US-CAT-006 | SPEC-CAT-001 | CP-CAT-53 | | |
+| FR-CAT-013 | E1 | BR-CAT-001 | US-CAT-002, US-INV-003 | SPEC-CAT-001 | CP-CAT-02, CP-INV-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-014 | E1 | — | US-CAT-005 | SPEC-CAT-001 | CP-VEN-03 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-015 | E1 | — | US-CAT-001 | SPEC-CAT-001 | CP-CAT-50, CP-CAT-51 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-016 | E1 | — | US-CAT-003 | SPEC-CAT-001 | CP-CAT-52 | IT-023, IT-028 (servidor); IT-024, IT-029 (cliente) | `Modulos/Catalogo/`; `database/migrations/cat/0001`, `cat/0002` |
+| FR-CAT-017 | E2 | BR-CAT-005 | US-CAT-006 | SPEC-CAT-001 | CP-CAT-53 | planeado (E2): sin código en `main` | |
 
 ## AUT
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-AUT-001 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
-| FR-AUT-002 | E1 | BR-AUT-001 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
-| FR-AUT-003 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | | |
-| FR-AUT-004 | E1 | — | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
-| FR-AUT-005 | E1 | BR-AUT-004 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
-| FR-AUT-006 | E1 | BR-AUT-001, BR-AUT-007 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | | |
-| FR-AUT-007 | E1 | BR-AUT-003 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | | |
-| FR-AUT-008 | E1 | BR-AUT-003, BR-AUT-004 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | | |
-| FR-AUT-009 | E1 | BR-AUT-002 | US-AUT-004 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-03 | | |
-| FR-AUT-010 | E1 | BR-AUT-006 | US-AUT-005 | SPEC-AUT-001 | CP-AUT-52 | | |
-| FR-AUT-011 | E1 | BR-TER-004 | US-TER-005, US-TAL-001 | SPEC-AUT-001 | CP-TER-53, CP-TAL-50 | | |
-| FR-AUT-012 | E2 | — | US-AUT-006 | SPEC-AUT-001 | CP-AUT-53 | | |
+| FR-AUT-001 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-002 | E1 | BR-AUT-001 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-003 | E1 | BR-AUT-005 | US-AUT-001 | SPEC-AUT-001 | CP-AUT-04 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-004 | E1 | — | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-005 | E1 | BR-AUT-004 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-006 | E1 | BR-AUT-001, BR-AUT-007 | US-AUT-002 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-50 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-007 | E1 | BR-AUT-003 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-008 | E1 | BR-AUT-003, BR-AUT-004 | US-AUT-003 | SPEC-AUT-001 | CP-AUT-01, CP-AUT-51 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-009 | E1 | BR-AUT-002 | US-AUT-004 | SPEC-AUT-001 | CP-AUT-02, CP-AUT-03 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-010 | E1 | BR-AUT-006 | US-AUT-005 | SPEC-AUT-001 | CP-AUT-52 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-011 | E1 | BR-TER-004 | US-TER-005, US-TAL-001 | SPEC-AUT-001 | CP-TER-53, CP-TAL-50 | IT-048 (servidor); IT-032, IT-054 (cliente) | `Modulos/Automotriz/`; `database/migrations/aut/0001`, `aut/0002` |
+| FR-AUT-012 | E2 | — | US-AUT-006 | SPEC-AUT-001 | CP-AUT-53 | planeado (E2): sin código en `main` | |
 | FR-AUT-013 | FUT | — | — | — | — | | |
 | FR-AUT-014 | FUT | BR-AUT-009 | — | — | — | | |
 
@@ -119,41 +119,41 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-INV-001 | E1 | — | US-INV-001 | SPEC-INV-001 | CP-INV-50 | | |
-| FR-INV-002 | E1 | BR-INV-001, BR-INV-003 | US-INV-002, US-INV-003 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05, CP-INV-51 | | |
-| FR-INV-003 | E1 | BR-INV-003 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
-| FR-INV-004 | E1 | BR-INV-002, BR-INV-004 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
-| FR-INV-005 | E1 | BR-INV-002 | US-INV-005 | SPEC-INV-001 | CP-INV-02 | | |
+| FR-INV-001 | E1 | — | US-INV-001 | SPEC-INV-001 | CP-INV-50 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-002 | E1 | BR-INV-001, BR-INV-003 | US-INV-002, US-INV-003 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05, CP-INV-51 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-003 | E1 | BR-INV-003 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-004 | E1 | BR-INV-002, BR-INV-004 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-005 | E1 | BR-INV-002 | US-INV-005 | SPEC-INV-001 | CP-INV-02 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-006 | E1 | BR-INV-004, BR-INV-010 | US-INV-004 | SPEC-INV-001, SPEC-TAL-003 | CP-INV-03, CP-INV-52 | | |
-| FR-INV-007 | E1 | BR-INV-012 | US-INV-004 | SPEC-INV-001 | CP-INV-03, CP-INV-52 | | |
-| FR-INV-008 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
-| FR-INV-009 | E1 | BR-INV-005 | US-INV-007 | SPEC-INV-002 | CP-INV-07 | | |
-| FR-INV-010 | E1 | BR-INV-001, BR-INV-005 | US-INV-008 | SPEC-INV-002 | CP-INV-01 | | |
-| FR-INV-011 | E1 | — | US-INV-005 | SPEC-INV-001 | CP-INV-02 | | |
-| FR-INV-012 | E1 | BR-INV-008 | US-INV-006 | SPEC-INV-001 | CP-INV-09 | | |
-| FR-INV-013 | E1 | BR-INV-007 | US-INV-009, US-INV-020 | SPEC-INV-002 | CP-INV-08 | | |
-| FR-INV-014 | E1 | BR-INV-006 | US-INV-011 | SPEC-INV-001 | CP-INV-06, CP-INV-54 | | |
-| FR-INV-015 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
+| FR-INV-007 | E1 | BR-INV-012 | US-INV-004 | SPEC-INV-001 | CP-INV-03, CP-INV-52 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-008 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
+| FR-INV-009 | E1 | BR-INV-005 | US-INV-007 | SPEC-INV-002 | CP-INV-07 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
+| FR-INV-010 | E1 | BR-INV-001, BR-INV-005 | US-INV-008 | SPEC-INV-002 | CP-INV-01 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
+| FR-INV-011 | E1 | — | US-INV-005 | SPEC-INV-001 | CP-INV-02 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-012 | E1 | BR-INV-008 | US-INV-006 | SPEC-INV-001 | CP-INV-09 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-013 | E1 | BR-INV-007 | US-INV-009, US-INV-020 | SPEC-INV-002 | CP-INV-08 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
+| FR-INV-014 | E1 | BR-INV-006 | US-INV-011 | SPEC-INV-001 | CP-INV-06, CP-INV-54 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
+| FR-INV-015 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
 | FR-INV-016 | V1 | BR-AUT-006 | US-INV-021 | — | — | | |
-| FR-INV-017 | E1 | BR-INV-009 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | | |
+| FR-INV-017 | E1 | BR-INV-009 | US-INV-002 | SPEC-INV-001 | CP-INV-01, CP-INV-02, CP-INV-05 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0001` a `inv/0004` |
 | FR-INV-018 | V2 | — | US-INV-030 | — | — | | |
-| FR-INV-019 | E2 | BR-INV-003, BR-INV-009 | US-TAL-013 | SPEC-INV-001, SPEC-TAL-003 | CP-TAL-07, CP-TAL-08, CP-TAL-64 | | |
+| FR-INV-019 | E2 | BR-INV-003, BR-INV-009 | US-TAL-013 | SPEC-INV-001, SPEC-TAL-003 | CP-TAL-07, CP-TAL-08, CP-TAL-64 | planeado (E2): sin código en `main` | |
 | FR-INV-020 | FUT | — | — | — | — | | |
 
 ## COM
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-COM-001 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | | |
-| FR-COM-002 | E1 | BR-COM-005, BR-INV-003 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | | |
-| FR-COM-003 | E1 | BR-COM-002 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | | |
-| FR-COM-004 | E1 | BR-COM-003 | US-COM-003 | SPEC-COM-001 | CP-COM-51 | | |
+| FR-COM-001 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
+| FR-COM-002 | E1 | BR-COM-005, BR-INV-003 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
+| FR-COM-003 | E1 | BR-COM-002 | US-COM-002 | SPEC-COM-001 | CP-INV-09, CP-COM-01 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
+| FR-COM-004 | E1 | BR-COM-003 | US-COM-003 | SPEC-COM-001 | CP-COM-51 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
 | FR-COM-005 | V1 | BR-COM-005 | US-COM-013 | — | — | | |
 | FR-COM-006 | V1 | — | US-COM-010 | — | — | | |
 | FR-COM-007 | V1 | — | US-COM-011 | — | — | | |
 | FR-COM-008 | V1 | BR-COM-004 | US-COM-012 | — | — | | |
-| FR-COM-009 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | | |
-| FR-COM-010 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | | |
+| FR-COM-009 | E1 | — | US-INV-010 | SPEC-INV-002 | CP-INV-53 | IT-031 (servidor); IT-030 (cliente) | `Modulos/Inventarios/`; `database/migrations/inv/0002` |
+| FR-COM-010 | E1 | — | US-COM-001 | SPEC-COM-001 | CP-COM-50 | IT-046, IT-058 (servidor); IT-038, IT-052 (cliente) | `Modulos/Compras/`; `database/migrations/com/0001` |
 | FR-COM-011 | V1 | BR-COM-001 | US-COM-013 | — | — | | |
 | FR-COM-012 | V2 | — | US-COM-020 | — | — | | |
 | FR-COM-013 | V1 | BR-INV-004 | US-COM-014 | — | — | | |
@@ -162,59 +162,59 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-VEN-001 | E1 | BR-VEN-001 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | | |
-| FR-VEN-002 | E1 | BR-VEN-002 | US-VEN-008 | SPEC-VEN-002 | CP-VEN-06 | | |
-| FR-VEN-003 | E1 | BR-CRM-003 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | | |
-| FR-VEN-004 | E1 | BR-VEN-007 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
-| FR-VEN-005 | E1 | BR-VEN-008, BR-INV-009 | US-VEN-003 | SPEC-VEN-001 | CP-INV-04, CP-INV-05, CP-VEN-04 | | |
-| FR-VEN-006 | E1 | BR-VEN-003 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
-| FR-VEN-007 | E1 | BR-VEN-004, BR-VEN-005 | US-VEN-001 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | | |
-| FR-VEN-008 | E1 | BR-VEN-005, BR-VEN-006 | US-VEN-004 | SPEC-VEN-001 | CP-CORE-03, CP-VEN-03 | | |
-| FR-VEN-009 | E1 | BR-VEN-009 | US-VEN-009 | SPEC-VEN-003 | CP-VEN-08 | | |
-| FR-VEN-010 | E1 | BR-VEN-010, BR-VEN-013 | US-VEN-010 | SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | | |
+| FR-VEN-001 | E1 | BR-VEN-001 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
+| FR-VEN-002 | E1 | BR-VEN-002 | US-VEN-008 | SPEC-VEN-002 | CP-VEN-06 | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
+| FR-VEN-003 | E1 | BR-CRM-003 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
+| FR-VEN-004 | E1 | BR-VEN-007 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-VEN-005 | E1 | BR-VEN-008, BR-INV-009 | US-VEN-003 | SPEC-VEN-001 | CP-INV-04, CP-INV-05, CP-VEN-04 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-VEN-006 | E1 | BR-VEN-003 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-VEN-007 | E1 | BR-VEN-004, BR-VEN-005 | US-VEN-001 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-VEN-008 | E1 | BR-VEN-005, BR-VEN-006 | US-VEN-004 | SPEC-VEN-001 | CP-CORE-03, CP-VEN-03 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-VEN-009 | E1 | BR-VEN-009 | US-VEN-009 | SPEC-VEN-003 | CP-VEN-08 | IT-050 (servidor); IT-042, IT-054 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0003`, `ven/0004` |
+| FR-VEN-010 | E1 | BR-VEN-010, BR-VEN-013 | US-VEN-010 | SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | IT-050 (servidor); IT-042, IT-054 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0003`, `ven/0004` |
 | FR-VEN-011 | V1 | BR-INV-010 | US-VEN-020 | — | — | | |
 | FR-VEN-012 | V1 | BR-INV-010, BR-INV-012 | US-VEN-021 | — | — | | |
-| FR-VEN-013 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-VEN-003 | CP-VEN-53 | | |
+| FR-VEN-013 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-VEN-003 | CP-VEN-53 | planeado (E2): sin código en `main` | |
 | FR-VEN-014 | E1 | BR-VEN-011 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | | |
 | FR-VEN-015 | E1 | BR-TAL-012 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | | |
-| FR-VEN-016 | E1 | BR-FIN-002 | US-VEN-006 | SPEC-VEN-001 | CP-FIN-01 | | |
+| FR-VEN-016 | E1 | BR-FIN-002 | US-VEN-006 | SPEC-VEN-001 | CP-FIN-01 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
 | FR-VEN-017 | V2 | BR-VEN-014 | US-VEN-030 | — | — | | |
-| FR-VEN-019 | E1 | BR-VEN-004 | US-VEN-001, US-VEN-022 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | | |
+| FR-VEN-019 | E1 | BR-VEN-004 | US-VEN-001, US-VEN-022 | SPEC-VEN-001 | CP-VEN-01, CP-VEN-02 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
 
 ## POS
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-POS-001 | E1 | BR-POS-001, BR-POS-005 | US-POS-001 | SPEC-POS-001 | CP-POS-01, CP-POS-50 | | |
-| FR-POS-002 | E1 | — | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | | |
-| FR-POS-003 | E1 | — | US-VEN-005 | SPEC-VEN-001 | CP-VEN-50 | | |
-| FR-POS-004 | E1 | BR-POS-002 | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | | |
-| FR-POS-005 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | | |
-| FR-POS-006 | E1 | — | US-POS-004 | SPEC-POS-001 | CP-POS-53 | | |
-| FR-POS-007 | E1 | BR-POS-003 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | | |
-| FR-POS-008 | E1 | BR-POS-004 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | | |
-| FR-POS-009 | E1 | — | US-POS-006 | SPEC-POS-001 | CP-POS-55 | | |
-| FR-POS-010 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | | |
+| FR-POS-001 | E1 | BR-POS-001, BR-POS-005 | US-POS-001 | SPEC-POS-001 | CP-POS-01, CP-POS-50 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-002 | E1 | — | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-POS-003 | E1 | — | US-VEN-005 | SPEC-VEN-001 | CP-VEN-50 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
+| FR-POS-004 | E1 | BR-POS-002 | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-005 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-006 | E1 | — | US-POS-004 | SPEC-POS-001 | CP-POS-53 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-007 | E1 | BR-POS-003 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-008 | E1 | BR-POS-004 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-009 | E1 | — | US-POS-006 | SPEC-POS-001 | CP-POS-55 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-010 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-011 | E1 | BR-TAL-010 | US-POS-007, US-FIN-002 | SPEC-POS-001, SPEC-TAL-004 | CP-FIN-03, CP-TAL-10 | | |
-| FR-POS-012 | E1 | — | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | | |
+| FR-POS-012 | E1 | — | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-013 | FUT | — | — | — | — | | |
 
 ## FIN
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-FIN-001 | E1 | BR-FIN-001 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | | |
-| FR-FIN-002 | E1 | BR-FIN-002 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | | |
-| FR-FIN-003 | E1 | BR-FIN-004 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | | |
-| FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | | |
-| FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | | |
+| FR-FIN-001 | E1 | BR-FIN-001 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-002 | E1 | BR-FIN-002 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-003 | E1 | BR-FIN-004 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
 | FR-FIN-006 | V1 | BR-CRM-002 | US-FIN-010 | — | — | | |
 | FR-FIN-007 | V1 | BR-FIN-004 | US-FIN-011 | — | — | | |
 | FR-FIN-008 | V1 | BR-FIN-003 | US-FIN-011 | — | — | | |
 | FR-FIN-009 | V1 | — | US-FIN-012 | — | — | | |
 | FR-FIN-010 | V1 | — | US-FIN-012 | — | — | | |
-| FR-FIN-011 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-53 | | |
-| FR-FIN-012 | E1 | BR-FIN-004 | US-VEN-010 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | | |
+| FR-FIN-011 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-53 | planeado (E2): sin código en `main` | |
+| FR-FIN-012 | E1 | BR-FIN-004 | US-VEN-010 | SPEC-FIN-001, SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
 
 ## FIS
 
@@ -257,18 +257,18 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-REP-001 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
-| FR-REP-002 | E1 | BR-REP-001 | US-REP-002 | SPEC-REP-001 | CP-REP-51 | | |
-| FR-REP-003 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | | |
-| FR-REP-004 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | | |
-| FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | | |
-| FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
-| FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001 | CP-REP-54 | | |
+| FR-REP-001 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-002 | E1 | BR-REP-001 | US-REP-002 | SPEC-REP-001 | CP-REP-51 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-003 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-004 | E1 | BR-REP-001 | US-REP-003 | SPEC-REP-001 | CP-REP-52 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-005 | E1 | BR-REP-001 | US-REP-004 | SPEC-REP-001 | CP-REP-53 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-006 | E1 | — | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
+| FR-REP-007 | E2 | BR-REP-001 | US-REP-005 | SPEC-REP-001 | CP-REP-54 | planeado (E2): sin código en `main` | |
 | FR-REP-008 | V1 | BR-REP-001 | US-CRM-012 | — | — | | |
 | FR-REP-009 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
 | FR-REP-010 | FUT | — | — | — | — | | |
 | FR-REP-011 | V1 | BR-REP-001 | US-REP-010 | — | — | | |
-| FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | | |
+| FR-REP-012 | E1 | BR-REP-001 | US-REP-001 | SPEC-REP-001 | CP-REP-50 | IT-056 partes 1 y 2 (servidor; las partes 3 y 4, márgenes y exportación, no están en `main`); IT-057 (cliente) | `Modulos/Reportes/`; `database/migrations/rep/0001` |
 
 ## TAL
 
@@ -323,7 +323,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-TAL-047 | V1 | — | US-TAL-046 | — | — | | |
 | FR-TAL-048 | E2 | — | US-TAL-031 | SPEC-TAL-001 | CP-TAL-54 | | |
 | FR-TAL-049 | V1 | — | US-TAL-044 | — | — | | |
-| FR-TAL-050 | E2 | BR-REP-001 | US-REP-005, US-TAL-047 | SPEC-REP-001 | CP-REP-54 | | |
+| FR-TAL-050 | E2 | BR-REP-001 | US-REP-005, US-TAL-047 | SPEC-REP-001 | CP-REP-54 | planeado (E2): sin código en `main` | |
 | FR-TAL-051 | E2 | — | US-TAL-027 | SPEC-TAL-001 | CP-TAL-53 | | |
 | FR-TAL-052 | V1 | — | US-TAL-045 | — | — | | |
 
@@ -401,3 +401,196 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 | NFR-COM-02 (Windows y Linux, DEC-085): CI en Windows y Ubuntu; banderas de IT-015 encendidas (`contrasenaInicialGeneradaPorServidor`, `verificarParaDesbloquear`) | IT-019 | `.github/workflows/frontend.yml`, `.github/workflows/backend.yml`; `src/frontend/aplicacion/`, `src/frontend/herramientas/` | Matrices de CI de Windows y Ubuntu; 13 de 13 mutaciones aplicables detectadas (revisor); demo contra el servidor de IT-015 (aprobador) | Integrada (PR 18, `321dc93`); el aprobador la revisa al cierre de la ola. En Windows el backend corre solo pruebas unitarias y de arquitectura |
 | NFR-COM-02 / ADR-016 §10 / SPEC-INS-001: instalador del servidor (Windows y Linux), HTTPS con autoridad local y guion de confianza de las PCs | IT-022 | `refaccionarias-platform/instalador/`, `.github/workflows/instalador.yml` | Pruebas de la CI del instalador (Linux con MySQL instalado y existente; Windows con PowerShell 5.1 y 7); `instalador/pruebas/probar-linux.sh` y `probar-windows.ps1` | Integrada (PR 22). Revisor, ciclo 1: 7 trabajos de la CI en verde. El reporte de programador-2 deja pendiente el trabajo de la CI del servidor de IT-021. El aprobador la revisa al cierre de la ola |
 
+## Pruebas automatizadas de lo construido (por clase)
+
+Generada de `src/backend/Pruebas/` el 2026-12-03 (`main` en `2d184c6`): 1408 pruebas (`[Fact]` y `[Theory]`) en 187 archivos. La columna «Trazas» son los prefijos de nombre `FR_…`, `BR_…`, `AC_…`, `NFR_…`, `CP_…`, `PS_…` de los métodos de la clase, que son la etiqueta hacia el requisito, la regla o el criterio de aceptación (`AC_ITnnn_n` = criterio n de la ficha `IT-nnn`); las pruebas sin prefijo se nombran por el comportamiento y se ligan por la ficha de su iteración. Las pruebas de la interfaz (`*.spec.ts`) no están en esta tabla.
+
+| Archivo (bajo `Pruebas/`) | Pruebas | Trazas |
+|---|---|---|
+| `Arquitectura/CuentasPorModuloPruebas.cs` | 10 | AC_IT037_1, AC_IT037_2 |
+| `Arquitectura/DeclaracionDeTablasPruebas.cs` | 5 | AC_IT055_1, AC_IT055_2, BR_IT055 |
+| `Arquitectura/FoliosDeModulosPruebas.cs` | 6 |  |
+| `Arquitectura/FronterasDeModulosPruebas.cs` | 16 | AC_IT037 |
+| `Arquitectura/InmutabilidadDeMovimientosPruebas.cs` | 9 | BR_INV_001 |
+| `Arquitectura/LicenciasPruebas.cs` | 13 |  |
+| `Arquitectura/ModulosDeNegocioPruebas.cs` | 19 | AC_IT037_1, AC_IT037_2, AC_IT037_3, AC_IT037_4 |
+| `Arquitectura/PermisosDeclaradosPruebas.cs` | 11 | AC_IT018_8 |
+| `Arquitectura/ReglaDelGiroPruebas.cs` | 12 | AC_IT001_8 |
+| `Arquitectura/ReglasDeModulosPruebas.cs` | 20 | AC_IT001_7 |
+| `Arquitectura/RolesDeOrigenPruebas.cs` | 5 | AC_IT053_2, AC_IT053_3, AC_IT053_4, AC_IT053_5 |
+| `Arquitectura/VersionMySqlPruebas.cs` | 3 | AC_IT003_8 |
+| `Integracion/Anfitrion/CorrelacionYErroresPruebas.cs` | 5 | AC_IT001_4, AC_IT001_5 |
+| `Integracion/Anfitrion/PermisoPorRutaPruebas.cs` | 7 | AC_IT001_6, AC_IT004_3 |
+| `Integracion/Anfitrion/RegistroDeAccesoPruebas.cs` | 8 | AC_IT001_4, NFR_OBS_04 |
+| `Integracion/Anfitrion/ServidorWebPruebas.cs` | 6 |  |
+| `Integracion/Automotriz/AplicacionesPruebas.cs` | 8 | BR_AUT_001, BR_AUT_002, BR_AUT_007, BR_CORE_001 |
+| `Integracion/Automotriz/BusquedaPruebas.cs` | 9 | AC_AUT_01, AC_AUT_07, BR_AUT_001, BR_AUT_002, BR_AUT_004 |
+| `Integracion/Automotriz/CargaEnSegundoPlanoPruebas.cs` | 6 | AC_AUT_04, BR_AUT_005 |
+| `Integracion/Automotriz/ExistenciaEnBusquedaPruebas.cs` | 4 | BR_AUT_006 |
+| `Integracion/Automotriz/NavegacionYUnidadPruebas.cs` | 4 | FR_AUT_009, FR_AUT_011 |
+| `Integracion/Automotriz/ReferenciasYVinculosPruebas.cs` | 5 | BR_AUT_003, BR_AUT_004, BR_CORE_001, FR_AUT_004 |
+| `Integracion/Automotriz/VersionesPruebas.cs` | 13 | AC_AUT_04, BR_AUT_004, BR_AUT_005, BR_AUT_007, BR_CORE_001 |
+| `Integracion/Automotriz/VolumenDeBusquedaPruebas.cs` | 1 | NFR_REN_01 |
+| `Integracion/Automotriz/VolumenDeCargaEnSegundoPlanoPruebas.cs` | 1 | NFR_AUT |
+| `Integracion/Base/CuentaDelArnesPruebas.cs` | 2 | BR_CORE_003 |
+| `Integracion/Base/MySqlDesechablePruebas.cs` | 2 |  |
+| `Integracion/Caja/AbonoPorCajaPruebas.cs` | 7 | AC_FIN, AC_POS, BR_VEN_008, NFR_INT_02 |
+| `Integracion/Caja/CajaPruebas.cs` | 16 | AC_POS_02, BR_CORE_001, BR_POS_001, BR_POS_003, BR_POS_004, BR_POS_005, NFR_INT_02 |
+| `Integracion/Caja/CierreDeCajaPruebas.cs` | 6 | AC_POS_DEC149, AC_POS_DEC153 |
+| `Integracion/Caja/CobroDeCotizacionPruebas.cs` | 1 | AC_IT051_5 |
+| `Integracion/Caja/CobroPruebas.cs` | 13 | AC_POS, NFR_INT_02 |
+| `Integracion/Caja/ReembolsosPruebas.cs` | 18 | AC_POS, AC_VEN003 |
+| `Integracion/Caja/TanteoYCarrerasDelCortePruebas.cs` | 6 | AC_POS, AC_POS_DEC157 |
+| `Integracion/Caja/VolumenDeCorreccionesPruebas.cs` | 1 | NFR_REN |
+| `Integracion/Catalogo/AutorizacionesConNombrePruebas.cs` | 10 | AC_IT034_1, AC_IT034_2, AC_IT034_3 |
+| `Integracion/Catalogo/ConceptosPruebas.cs` | 20 | BR_CAT_001, BR_CAT_005, BR_CORE_001, FR_CAT_014, FR_CAT_016, NFR_CAT |
+| `Integracion/Catalogo/ImportacionYListasPruebas.cs` | 4 | AC_IT028, AC_IT028_5, AC_IT028_6 |
+| `Integracion/Catalogo/ImportacionesInterrumpidasPruebas.cs` | 2 | AC_IT034_3 |
+| `Integracion/Catalogo/PreciosPruebas.cs` | 11 | AC_CAT_01, AC_CAT_02, BR_CAT_002, CP_CAT |
+| `Integracion/Catalogo/PreciosSeguridadPruebas.cs` | 7 | BR_CORE_001, CP_CAT |
+| `Integracion/Catalogo/PreciosYEquivalenciasPruebas.cs` | 3 | AC_IT028 |
+| `Integracion/Compras/ComprasPruebas.cs` | 11 | AC_COM_01, BR_COM_002, BR_COM_005, BR_CORE_002, BR_CORE_003, CP_COM, FR_COM_001, FR_COM_002 |
+| `Integracion/Compras/ComprasVolumenPruebas.cs` | 2 |  |
+| `Integracion/Compras/CorreccionesYDevolucionesPruebas.cs` | 12 | AC_COM_04, AC_INV_09, BR_COM, BR_COM_003, BR_COM_005, BR_CORE_002, BR_INV_006, CP_COM (+1) |
+| `Integracion/Compras/GerenteAutorizaRecepcionPruebas.cs` | 2 | AC_IT058_1_2, AC_IT058_3 |
+| `Integracion/Core/AdministracionDeEmpresasYSucursalesPruebas.cs` | 21 | AC_IT011_3, AC_IT011_6, AC_IT011_6_DEC_075, FR_CORE_001, FR_CORE_002, FR_CORE_003 |
+| `Integracion/Core/AdministracionDeRolesPruebas.cs` | 12 | FR_CORE_007, FR_CORE_008 |
+| `Integracion/Core/AdministracionDeUsuariosPruebas.cs` | 19 | AC_IT011_11, AC_IT011_7, AC_IT011_7_DEC_080, AC_IT011_7_DEC_091_DEC_076, FR_CORE_004 |
+| `Integracion/Core/AdministracionEntreEmpresasPruebas.cs` | 4 |  |
+| `Integracion/Core/AislamientoPruebas.cs` | 13 | AC_IT011_5_BR_CORE_001, AC_IT011_5_BR_CORE_001_DEC_091, AC_IT011_5_BR_CORE_002, AC_IT011_5_DEC_091 |
+| `Integracion/Core/CanalDePeticionesPruebas.cs` | 27 | AC_IT011_10, AC_IT011_3, AC_IT011_3_PS_01, AC_IT011_3_PS_02, AC_IT011_3_PS_03, AC_IT011_8, BR_CORE_002, PS_06 |
+| `Integracion/Core/DispositivoYConfiguracionDeArranquePruebas.cs` | 15 | AC_IT005_9 |
+| `Integracion/Core/LimitadorDeRechazosPruebas.cs` | 7 | AC_IT011_9 |
+| `Integracion/Core/OrganizacionEmpresaSucursalPruebas.cs` | 28 | AC_IT004_10, AC_IT004_8, AC_IT004_9, BR_CORE_001, BR_CORE_005, FR_CORE_001, FR_CORE_002 |
+| `Integracion/Core/PoliticaDeAccesoPruebas.cs` | 33 | AC_IT015_2, AC_IT015_3, AC_IT015_4, AC_IT015_5, AC_IT015_6, AC_IT015_7, AC_IT015_8, AC_IT015_9 |
+| `Integracion/Core/RutasDeSesionPruebas.cs` | 9 | AC_IT005_10, AC_IT005_4_AC_IT005_10, AC_IT005_5_PS_03, AC_IT005_8, AC_IT005_8_PS_01_PS_02, AC_IT005_8_PS_07, PS_34 |
+| `Integracion/Core/SaludPruebas.cs` | 4 | AC_IT001_2, AC_IT001_3 |
+| `Integracion/Core/SegundaBarreraDelCanalPruebas.cs` | 2 | AC_IT011_3 |
+| `Integracion/Core/SeguridadDeLaAdministracionPruebas.cs` | 9 | AC_IT015_6 |
+| `Integracion/Core/SesionPruebas.cs` | 40 | AC_IT005_3, AC_IT005_3_PS_08, AC_IT005_4, AC_IT005_5, AC_IT005_5_PS_03, AC_IT005_6, AC_IT005_6_CP_CORE_52_PS_05, AC_IT005_7 (+8) |
+| `Integracion/Core/TipoDePcEnElCanalDirectoPruebas.cs` | 6 | AC_IT026_1, AC_IT026_2 |
+| `Integracion/Core/UltimoAdministradorConcurrentePruebas.cs` | 1 | AC_IT011_11 |
+| `Integracion/Core/UsuariosYRolesPruebas.cs` | 17 | AC_IT005_2, BR_CORE_001, FR_CORE_004, FR_CORE_005, FR_CORE_005_P7, FR_CORE_007 |
+| `Integracion/Datos/CuentasDeBaseDeDatosPruebas.cs` | 12 | AC_IT055_1, AC_IT055_2, AC_IT055_3, AC_IT055_4, AC_IT055_5 |
+| `Integracion/Datos/FormatoDeIdentificadorDelContextoPruebas.cs` | 2 | AC_IT026_5 |
+| `Integracion/Datos/IdentificadorEnBasePruebas.cs` | 3 | AC_IT003_5, AC_IT003_6, AC_IT003_7 |
+| `Integracion/Datos/ModeloContraEsquemaPruebas.cs` | 12 | AC_IT004_7, AC_IT005_2 |
+| `Integracion/Datos/OperacionCompartidaPruebas.cs` | 7 | AC_IT004_4, AC_IT004_5 |
+| `Integracion/Datos/ReintentoDeOperacionPruebas.cs` | 7 | CP_IT036_2, CP_IT036_3, CP_IT036_4, CP_IT040_1 |
+| `Integracion/Finanzas/AbonosPruebas.cs` | 6 | AC_FIN_01, AC_FIN_03, AC_FIN_07 |
+| `Integracion/Finanzas/CandadoDelClientePruebas.cs` | 3 | BR_CORE_004, BR_FIN_004 |
+| `Integracion/Finanzas/ConcurrenciaAlAzarPruebas.cs` | 1 | AC_FIN_05 |
+| `Integracion/Finanzas/CorreccionesDeCicloUnoPruebas.cs` | 4 | BR_CORE_001, BR_CORE_004, BR_FIN_003, BR_FIN_004 |
+| `Integracion/Finanzas/CreditoPruebas.cs` | 6 | AC_FIN_01, AC_FIN_02, AC_FIN_07, AC_FIN_08 |
+| `Integracion/Finanzas/OrdenDeBloqueosPruebas.cs` | 2 | BR_FIN_004 |
+| `Integracion/Finanzas/ReversaPruebas.cs` | 6 | AC_FIN_04, AC_FIN_06 |
+| `Integracion/Finanzas/RutasDeFinanzasPruebas.cs` | 4 | AC_FIN_02, AC_FIN_07, AC_FIN_08 |
+| `Integracion/Finanzas/SaldosFavorPruebas.cs` | 2 | FR_FIN_012 |
+| `Integracion/Finanzas/TareasDeFinanzasPruebas.cs` | 2 | BR_FIN_002, BR_FIN_004 |
+| `Integracion/Inventarios/AjustesPruebas.cs` | 5 | AC_IT034_1, BR_CORE_004, BR_CORE_011, BR_INV_005, BR_INV_006 |
+| `Integracion/Inventarios/AperturaPruebas.cs` | 5 | BR_CAT_006, FR_INV_007 |
+| `Integracion/Inventarios/ConteosPruebas.cs` | 7 | AC_INV_07, AC_IT034_1, BR_INV_005, FR_INV_009 |
+| `Integracion/Inventarios/DisponibleVendiblePruebas.cs` | 1 |  |
+| `Integracion/Inventarios/EventosCompletosPruebas.cs` | 6 | CP_IT036_5 |
+| `Integracion/Inventarios/LibroDeMovimientosPruebas.cs` | 14 | BR_INV_001, BR_INV_002, BR_INV_006, BR_INV_008, BR_INV_009, BR_INV_011 |
+| `Integracion/Inventarios/MigracionesConCuentaDelInstaladorPruebas.cs` | 1 |  |
+| `Integracion/Inventarios/PropiedadDelLibroPruebas.cs` | 1 | BR_INV_002 |
+| `Integracion/Inventarios/ReintentosYSeriesPruebas.cs` | 3 | BR_CORE_006, BR_INV_002 |
+| `Integracion/Inventarios/ReposicionPruebas.cs` | 3 | FR_INV_010, FR_INV_014, FR_INV_015 |
+| `Integracion/Inventarios/ReservasYNegativosPruebas.cs` | 9 | AC_IT034_1, BR_INV_004, BR_INV_006, BR_INV_009, BR_INV_010, BR_INV_012 |
+| `Integracion/Inventarios/RutasDeInventariosPruebas.cs` | 11 | AC_IT034_1, BR_CAT_006, BR_CORE_001, BR_CORE_003, BR_CORE_004, BR_INV_003, BR_INV_008, FR_INV_001 (+1) |
+| `Integracion/Inventarios/TareasPruebas.cs` | 2 | BR_INV_002, BR_INV_012 |
+| `Integracion/Inventarios/TraspasosPruebas.cs` | 4 | BR_INV_007 |
+| `Integracion/Inventarios/VolumenPruebas.cs` | 1 | NFR_REN_04 |
+| `Integracion/Migraciones/ArranqueDeLaBasePruebas.cs` | 11 | AC_IT015_10 |
+| `Integracion/Migraciones/EsquemaCorePruebas.cs` | 5 | AC_IT004_7 |
+| `Integracion/Migraciones/EsquemaPermisosPruebas.cs` | 8 | AC_IT011_2, AC_IT053_6 |
+| `Integracion/Migraciones/EsquemaPoliticaDeAccesoPruebas.cs` | 4 | AC_IT015_6 |
+| `Integracion/Migraciones/EsquemaUsuariosPruebas.cs` | 6 | AC_IT005_2 |
+| `Integracion/Migraciones/MigracionesPruebas.cs` | 15 | AC_IT001_10, AC_IT001_9, AC_IT004, AC_IT004_6 |
+| `Integracion/Reportes/ArchivosGeneradosPruebas.cs` | 1 | AC_IT056_T7 |
+| `Integracion/Reportes/ConjuntoCompletoDeCajaCarteraEInventarioPruebas.cs` | 5 | AC_REP_001, AC_REP_001_I10_I11, AC_REP_001_I4_I5_I6_I7, AC_REP_001_I7_I8_I9 |
+| `Integracion/Reportes/ConjuntoCompletoEnDosSucursalesPruebas.cs` | 3 | AC_REP_001 |
+| `Integracion/Reportes/ConsultasDeInventarioEquivalenciaPruebas.cs` | 1 | AC_REP_001 |
+| `Integracion/Reportes/IndicesDeReportesPruebas.cs` | 1 | AC_REP_001 |
+| `Integracion/Reportes/ReportesDeAlcancePruebas.cs` | 6 | AC_IT056_1, AC_IT056_3, AC_IT056_6, BR_CORE_001, BR_CORE_002 |
+| `Integracion/Reportes/ReportesDeCajaYCarteraPruebas.cs` | 4 | AC_REP_001, AC_REP_001_I4, AC_REP_001_I5, AC_REP_001_I9 |
+| `Integracion/Reportes/ReportesDeEmpresaPruebas.cs` | 6 | BR_REP_001 |
+| `Integracion/Reportes/ReportesDeInventarioPruebas.cs` | 5 | AC_REP_001, AC_REP_001_I10, AC_REP_001_I11 |
+| `Integracion/Reportes/ReportesDeVentasPruebas.cs` | 8 | AC_IT056, AC_IT056_1, AC_IT056_1_BR_REP_001, AC_IT056_1_I1, AC_IT056_1_I3, AC_IT056_2_I2, AC_IT056_3 |
+| `Integracion/Reportes/VolumenDeReportesDeInventarioCajaCarteraPruebas.cs` | 1 | NFR_REN_06 |
+| `Integracion/Reportes/VolumenDeReportesPruebas.cs` | 1 | NFR_REN_06 |
+| `Integracion/Sincronizacion/ActivacionPruebas.cs` | 14 | AC_SYN_01 |
+| `Integracion/Sincronizacion/AdministracionDePcPruebas.cs` | 21 | AC_SYN_001_6, BR_CORE_001, BR_SYN |
+| `Integracion/Sincronizacion/ArranqueDeProduccionPruebas.cs` | 4 | AC_IT018_9 |
+| `Integracion/Sincronizacion/BandejaAlFinalPruebas.cs` | 9 | CP_IT036_1, CP_IT036_2, CP_IT036_3, CP_IT036_4, CP_IT036_5, CP_IT036_6 |
+| `Integracion/Sincronizacion/ComandosDelServidorPruebas.cs` | 19 | AC_IT018_7, AC_IT018_7b, AC_IT034_3 |
+| `Integracion/Sincronizacion/EsquemaSincronizacionPruebas.cs` | 6 | AC_IT018_2, CP_IT036_2 |
+| `Integracion/Sincronizacion/ModulosDeLaPcPruebas.cs` | 2 | AC_IT028_5 |
+| `Integracion/Sincronizacion/NombreDePcPruebas.cs` | 3 | AC_IT026_4 |
+| `Integracion/Sincronizacion/PosesionYCanalPruebas.cs` | 25 | AC_SYN_01 |
+| `Integracion/Sincronizacion/RegistroDePermisosPruebas.cs` | 6 | AC_IT018_8 |
+| `Integracion/Sincronizacion/TipoDePcEnElCanalPruebas.cs` | 5 | AC_IT026_1, AC_IT026_1_BR_SYN_003, AC_IT026_2, AC_IT026_3 |
+| `Integracion/Terceros/DireccionesPruebas.cs` | 3 | BR_CORE_001, FR_TER, FR_TER_004 |
+| `Integracion/Terceros/EventosDeTercerosPruebas.cs` | 2 | CP_IT036_5 |
+| `Integracion/Terceros/NombresDeTercerosPruebas.cs` | 1 |  |
+| `Integracion/Terceros/TercerosPruebas.cs` | 13 | AC_TER_01, BR_CORE_001, BR_TER_001, BR_TER_005, CP_TER, FR_TER, FR_TER_002, FR_TER_006 |
+| `Integracion/Terceros/UnidadesPruebas.cs` | 5 | AC_TER_02, BR_TER_004, CP_TER, FR_TER_011 |
+| `Integracion/Transversales/ArchivosDeCatalogoYTercerosPruebas.cs` | 3 | AC_IT028, AC_IT028_4 |
+| `Integracion/Transversales/ArchivosYRespaldoPruebas.cs` | 8 | AC_IT021_3 |
+| `Integracion/Transversales/AutorizacionesPruebas.cs` | 11 | AC_IT021_1, AC_IT021_5, AC_IT034_4 |
+| `Integracion/Transversales/BitacoraPruebas.cs` | 5 | AC_IT021_4, AC_IT021_5 |
+| `Integracion/Transversales/CatalogosConSesionPruebas.cs` | 1 | AC_IT051_3 |
+| `Integracion/Transversales/DesbloqueoTemporalPruebas.cs` | 1 | AC_IT021_5 |
+| `Integracion/Transversales/EsperarAOtraPersonaPruebas.cs` | 7 | AC_IT028_1, AC_IT028_2, AC_IT028_3 |
+| `Integracion/Transversales/EsquemaCore002Pruebas.cs` | 3 | AC_IT021_2 |
+| `Integracion/Transversales/FoliosEventosEIdempotenciaPruebas.cs` | 12 | AC_IT021_3, AC_IT021_6 |
+| `Integracion/Transversales/InstalacionDesdeCeroPruebas.cs` | 1 | AC_IT051_1 |
+| `Integracion/Transversales/ModulosPruebas.cs` | 4 | AC_IT021_3 |
+| `Integracion/Transversales/ParametrosYCatalogosPruebas.cs` | 6 | AC_IT021_10, AC_IT021_3, AC_IT021_4 |
+| `Integracion/Transversales/PrimeraConfiguracionPruebas.cs` | 9 | AC_IT021_2, AC_IT039_1, AC_IT039_2, AC_IT039_4 |
+| `Integracion/Transversales/PurgaDeIdempotenciaPruebas.cs` | 2 |  |
+| `Integracion/Transversales/RolesDeOrigenPruebas.cs` | 6 | AC_IT053_1, AC_IT053_2, AC_IT053_3, AC_IT053_4, AC_IT053_6, AC_IT053_7 |
+| `Integracion/Transversales/SeriesDeFolioPruebas.cs` | 7 | AC_IT039_1, AC_IT039_2 |
+| `Integracion/Ventas/AplicarSaldoFavorPruebas.cs` | 2 | AC_VEN003 |
+| `Integracion/Ventas/AutorizacionesYReglasDeVentaPruebas.cs` | 8 | BR_VEN_003, BR_VEN_004 |
+| `Integracion/Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs` | 7 | BR_CORE_006 |
+| `Integracion/Ventas/ConfirmacionDeVentaPruebas.cs` | 8 | AC_VEN_01, BR_VEN_007 |
+| `Integracion/Ventas/ConfirmacionSimultaneaDeVentaPruebas.cs` | 5 | BR_VEN_008 |
+| `Integracion/Ventas/ContratoYVolumenDeVentasPruebas.cs` | 2 | NFR_REN_03 |
+| `Integracion/Ventas/CorreccionesConAbonosPruebas.cs` | 4 | AC_VEN003 |
+| `Integracion/Ventas/CorreccionesConFinPruebas.cs` | 2 |  |
+| `Integracion/Ventas/CorreccionesConcurrentesPruebas.cs` | 4 |  |
+| `Integracion/Ventas/CorreccionesPruebas.cs` | 11 | AC_VEN003 |
+| `Integracion/Ventas/CotizacionesComplementoPruebas.cs` | 4 | AC_VEN_06, NFR_REN |
+| `Integracion/Ventas/CotizacionesPruebas.cs` | 11 | AC_VEN_06, BR_VEN_008 |
+| `Integracion/Ventas/EncabezadoDelPdfPruebas.cs` | 1 | AC_IT051_3 |
+| `Integracion/Ventas/EtiquetaDeImpuestoPruebas.cs` | 1 | AC_IT052 |
+| `Unitarias/Automotriz/LectorDePaqueteTests.cs` | 5 |  |
+| `Unitarias/Automotriz/NormalizadorNumeroParteTests.cs` | 7 | AC_AUT_01, BR_AUT_003, FR_AUT_011 |
+| `Unitarias/Automotriz/OrdenDeOpcionesTests.cs` | 7 | BR_AUT_004 |
+| `Unitarias/Caja/CalculoDelCortePruebas.cs` | 7 | AC_POS_02, BR_POS_003 |
+| `Unitarias/Caja/RepartoDePagosPruebas.cs` | 4 |  |
+| `Unitarias/Caja/RepartoDeReembolsosPruebas.cs` | 4 | AC_VEN003 |
+| `Unitarias/Catalogo/ReglasDePrecioPruebas.cs` | 6 | BR_CAT_002, BR_CAT_007 |
+| `Unitarias/Compartido/ConflictosDeRespuestaPruebas.cs` | 2 |  |
+| `Unitarias/Compartido/GeneradorIdentificadorPruebas.cs` | 5 |  |
+| `Unitarias/Compartido/RelojPruebas.cs` | 2 |  |
+| `Unitarias/Compartido/ResultadoPruebas.cs` | 5 |  |
+| `Unitarias/Compartido/ZonasHorariasPruebas.cs` | 5 | NFR_COM_02 |
+| `Unitarias/Configuracion/CadenaConexionPlataformaPruebas.cs` | 5 | AC_IT003_7 |
+| `Unitarias/Core/ContrasenasYTokensPruebas.cs` | 10 | PS_08 |
+| `Unitarias/Core/PermisosPruebas.cs` | 11 |  |
+| `Unitarias/Core/PoliticaDeAccesoPruebas.cs` | 25 | AC_IT015_2, AC_IT015_4, AC_IT015_8 |
+| `Unitarias/Core/ReglasDeAdministracionPruebas.cs` | 15 | FR_CORE_004 |
+| `Unitarias/Core/ReglasDeDominioPruebas.cs` | 23 | AC_IT004_8, AC_IT004_9 |
+| `Unitarias/Core/UsuarioYSesionPruebas.cs` | 18 | FR_CORE_004, FR_CORE_005, PS_07 |
+| `Unitarias/Inventarios/ReglasDeInventarioPruebas.cs` | 10 | BR_INV_004, BR_INV_006, BR_INV_008 |
+| `Unitarias/Migraciones/LectorGuionesPruebas.cs` | 7 |  |
+| `Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs` | 5 | AC_IT037_4 |
+| `Unitarias/Modulos/ValidadorModulosPruebas.cs` | 13 |  |
+| `Unitarias/Sincronizacion/ClavePublicaPruebas.cs` | 7 | AC_SYN_01 |
+| `Unitarias/Sincronizacion/DispositivoPruebas.cs` | 11 |  |
+| `Unitarias/Terceros/NombreParecidoPruebas.cs` | 2 |  |
+| `Unitarias/Ventas/CalculadoraDePreciosPruebas.cs` | 13 | BR_CAT_007, BR_VEN_004, BR_VEN_005, BR_VEN_006 |
+| `Unitarias/Ventas/CalculoDeDevolucionPruebas.cs` | 8 | BR_VEN_010_El, BR_VEN_010_Lo, BR_VEN_013_Con, BR_VEN_013_Sin, BR_VEN_013_Tres, BR_VEN_013_Una |

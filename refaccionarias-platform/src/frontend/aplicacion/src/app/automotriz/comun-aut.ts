@@ -125,3 +125,37 @@ export function textoDeLista(
     ? `Precios de la lista «${l.nombre}» (${l.moneda}), ${l.impuestoIncluido ? 'con impuesto incluido' : 'sin impuesto incluido'}.`
     : '';
 }
+
+const OPCION: Readonly<Record<string, string>> = {
+  original: 'original',
+  equivalente: 'equivalente',
+  generica: 'genérica',
+};
+
+/**
+ * Por qué salió el renglón, en una frase corta, cuando no fue por el código ni por el texto (IT-054): quien vende ve que
+ * «ALT-9981-X» encontró esa balata por su número alterno y no por un error. Solo repite lo que dijo el servidor.
+ */
+export function razonDeBusqueda(x: Resultado): string | undefined {
+  if (x.sustituto) return `Reemplazada por ${x.sustituto.codigo}`;
+  switch (x.coincidencia) {
+    case 'codigoSecundario':
+      return 'Por su código secundario';
+    case 'numeroAlterno':
+      return 'Por su número alterno';
+    case 'parteReferencia':
+      return `Por el número de parte (${OPCION[x.tipoOpcion] ?? x.tipoOpcion})`;
+    case 'referenciaCruzada':
+      return x.via
+        ? x.via.relacion === 'equivalente'
+          ? `Equivale al número buscado (su número: ${x.via.numero})`
+          : x.via.relacion === 'sustituyeA'
+            ? `Reemplaza al número buscado (su número: ${x.via.numero})`
+            : `El número buscado la reemplaza (su número: ${x.via.numero})`
+        : 'Por referencia cruzada';
+    case 'sinonimo':
+      return 'Por un sinónimo del texto';
+    default:
+      return undefined;
+  }
+}

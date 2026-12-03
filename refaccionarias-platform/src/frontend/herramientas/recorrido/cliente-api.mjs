@@ -35,6 +35,27 @@ export class ClienteApi {
     return r.cuerpo;
   }
 
+  /** Sube un archivo en multiparte (campos `archivo` y los de `campos`). Devuelve { estado, cuerpo, texto } como `llamar`. */
+  async subir(ruta, { token, archivo, nombre, campos = {}, clave } = {}) {
+    const cabeceras = {
+      'X-Dispositivo': this.tokenTerminal,
+      'Idempotency-Key': clave ?? randomUUID(),
+    };
+    if (token) cabeceras.Authorization = `Bearer ${token}`;
+    const f = new FormData();
+    f.append('archivo', new Blob([archivo]), nombre);
+    for (const [k, v] of Object.entries(campos)) f.append(k, String(v));
+    const r = await fetch(this.api + ruta, { method: 'POST', headers: cabeceras, body: f });
+    const texto = await r.text();
+    let json = null;
+    try {
+      json = texto ? JSON.parse(texto) : null;
+    } catch {
+      /* no era JSON */
+    }
+    return { estado: r.status, cuerpo: json, texto };
+  }
+
   async iniciarSesion(nombreAcceso, contrasena) {
     const r = await this.llamar('POST', '/core/sesiones', { cuerpo: { nombreAcceso, contrasena } });
     if (r.estado !== 200)
