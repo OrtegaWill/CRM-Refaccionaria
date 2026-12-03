@@ -1,5 +1,6 @@
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
@@ -13,7 +14,8 @@ public sealed class CrearSucursal(
     IConexionOperacion operacion,
     IRepositorioSucursales sucursales,
     IReloj reloj,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores,
+    SeriesDeSucursal series)
 {
     public Task<Resultado<SucursalDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, string? codigo, string? nombre, OrigenDelCambio origen, CancellationToken cancelacion) =>
@@ -46,6 +48,8 @@ public sealed class CrearSucursal(
                     return Resultado.Fallo<SucursalDto>(ErroresCore.CodigoSucursalRepetido());
                 }
 
+                // DEC-143: una sucursal nueva nace con sus 12 series, en la misma transacción: si algo falla no queda ni sucursal ni series.
+                _ = await series.CompletarAsync(sucursal.Id, null, ct);
                 return Resultado.Correcto(SucursalDto.De(sucursal));
             },
             cancelacion);

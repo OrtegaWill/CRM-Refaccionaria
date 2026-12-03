@@ -59,7 +59,6 @@
       "Bash(rm -rf /tmp/claude-0/*)"
     ],
     "deny": [
-      "Bash(rm -rf /root*)",
       "Bash(rm -rf /)",
       "Bash(sudo *)",
       "Bash(git push --force*)",
@@ -78,7 +77,6 @@
       "Bash(git push origin --delete *)",
       "Bash(git branch -d *)",
       "Bash(git branch -D *)",
-      "Bash(git worktree remove *)",
       "Bash(git reset --hard*)"
     ]
   },

@@ -30,16 +30,16 @@ public sealed class ReintentosYSeriesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         var ajuste = await e.PublicarAsync("/api/v1/inv/ajustes", admin, new { clase = "merma", almacenId = origen, motivoId = motivo, lineas = new[] { new { conceptoId = producto, sentido = -1, cantidad = 1 } } });
         Assert.Equal(HttpStatusCode.Created, ajuste.Estado);
-        Assert.Equal("AJU-000001", ajuste.Propiedad("folio"));
+        Assert.Equal("S1J-000001", ajuste.Propiedad("folio"));
 
         // Seis primeros usos a la vez de la serie de traspasos: una sola serie y seis folios consecutivos.
         var altas = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => e.PublicarAsync("/api/v1/inv/traspasos", admin, new { almacenOrigenId = origen, almacenDestinoId = destino, lineas = new[] { new { conceptoId = producto, cantidad = 1 } } })));
         Assert.All(altas, a => Assert.Equal(HttpStatusCode.Created, a.Estado));
-        Assert.Equal(["TRP-000001", "TRP-000002", "TRP-000003", "TRP-000004", "TRP-000005", "TRP-000006"], altas.Select(a => a.Propiedad("folio")!).Order().ToArray());
+        Assert.Equal(["S1T-000001", "S1T-000002", "S1T-000003", "S1T-000004", "S1T-000005", "S1T-000006"], altas.Select(a => a.Propiedad("folio")!).Order().ToArray());
         Assert.Equal(1, await e.ContarAsync("core_serie_folio", "tipo_documento = 'inv.traspaso'"));
 
         var conteo = await e.PublicarAsync("/api/v1/inv/conteos", admin, new { almacenId = origen, tipo = "completo" });
-        Assert.Equal("CNT-000001", conteo.Propiedad("folio"));
+        Assert.Equal("S1N-000001", conteo.Propiedad("folio"));
         Assert.Equal(3, await e.ContarAsync("core_serie_folio"));
     }
 

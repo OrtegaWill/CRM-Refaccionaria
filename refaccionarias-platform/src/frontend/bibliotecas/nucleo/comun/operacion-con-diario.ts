@@ -1,0 +1,241 @@
+import { signal } from '@angular/core';
+import { pestanaLista, pestanaViva } from './diario-de-envios';
+import { EnvioCongelado, EnvioResuelto, ResultadoEnviable } from './envio-congelado';
+import type { ResultadoApi } from './llamar-api';
+
+/**
+ * `enviando` y `consultando` bloquean la pantalla; `por-confirmar` y `no-registrada` solo dejan repetir ese envío o consultarlo;
+ * `otra-pestana` es que otra pestaña viva tiene una operación en curso del mismo grupo: aquí no se captura nada nuevo.
+ */
+export type FaseDeOperacion =
+  'libre' | 'enviando' | 'por-confirmar' | 'consultando' | 'no-registrada' | 'otra-pestana';
+
+/** Lo que una entrada del diario tiene para esta clase: su identificador, su dueño y los datos con los que se envió. */
+export interface EntradaConDatos<D> {
+  readonly id: string;
+  readonly dueno: string;
+  readonly datos: D;
+}
+
+/** Lo que el diario dejó sin resolver al recargar y qué dijo el servidor. */
+export type OperacionRecuperada<D> = D & { readonly existe: 'si' | 'no' | 'desconocido' };
+
+/** Cómo se conecta esta operación con el diario de su módulo (cada módulo tiene el suyo, con su clave de almacenamiento). */
+export interface AdaptadorDeDiario<D> {
+  readonly usuarioId: () => string | null;
+  /** Pregunta al servidor si la operación quedó registrada: 200 sí, 404 no. */
+  readonly consulta: (d: D) => Promise<ResultadoApi<unknown>>;
+  readonly idDe: (d: D) => string;
+  /** El grupo al que pertenece (la compra, el documento): una pestaña viva con algo en curso de él bloquea a las demás. */
+  readonly grupoDe: (d: D) => string;
+  readonly anotar: (usuarioId: string, d: D, clave: string) => void;
+  readonly renovarLatido: (id: string) => void;
+  readonly sinResolver: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
+  readonly deOtraPestana: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
+  readonly tomar: (id: string, ahora?: number, abandonada?: boolean) => boolean;
+  readonly resolver: (id: string) => void;
+  readonly intervaloDelLatidoMs: number;
+}
+
+/**
+ * Una operación que mueve inventario o dinero, con su respuesta posiblemente perdida (L27, L29). Envuelve el `EnvioCongelado`
+ * (misma clave y mismo cuerpo hasta tener una respuesta definitiva) y anota en el diario local, **antes** de salir y en cada
+ * repetición, la clave y el identificador. Mientras no se sabe si el servidor la aplicó, **no sale nada más**: solo ese mismo
+ * envío o la consulta de si ya está registrado. Nunca se recalcula ni se edita. La espera de `pestanaLista()` vive aquí, no en
+ * cada pantalla; con `desconocido` no se resuelve la entrada; otra pestaña viva avisa y bloquea; una cerrada se recupera al
+ * instante (Web Locks).
+ */
+export class OperacionConDiario<D, R extends ResultadoEnviable> {
+  readonly fase = signal<FaseDeOperacion>('libre');
+  /** Lo que el diario recuperó (al abrir la pantalla o al comprobar de nuevo): la pantalla lo muestra. */
+  readonly recuperadas = signal<readonly OperacionRecuperada<D>[]>([]);
+
+  private readonly envio = new EnvioCongelado<D, R>();
+  private ultimo: D | null = null;
+  private latido: ReturnType<typeof setInterval> | null = null;
+  private grupoAjeno: string | null = null;
+
+  constructor(private readonly diario: AdaptadorDeDiario<D>) {}
+
+  /** Hay un envío del que no se sabe si se aplicó (o que el servidor dijo no haber recibido y se puede repetir). */
+  get hayEnvio(): boolean {
+    return this.envio.porConfirmar();
+  }
+
+  /** Con algo sin resolver no se captura ni se envía nada distinto. */
+  get ocupada(): boolean {
+    return this.fase() !== 'libre';
+  }
+
+  async enviar(
+    datos: D,
+    llamada: (clave: string) => Promise<R>,
+  ): Promise<EnvioResuelto<D, R> | null> {
+    if (this.ocupada) return null;
+    // Se ocupa de inmediato: un segundo clic mientras se espera la identidad de la pestaña no manda otra cosa.
+    this.fase.set('enviando');
+    // Hasta saber cuál es el dueño de esta pestaña (si era un duplicado) no se toca el diario.
+    await pestanaLista();
+    // Otra pestaña viva tiene algo en curso de este grupo: no se envía nada hasta que termine.
+    if (this.otraPestanaTieneAlgo(this.diario.grupoDe(datos), true)) return null;
+    this.ultimo = datos;
+    const resuelto = await this.envio.enviar(datos, (clave) => {
+      this.anotar(datos, clave);
+      this.iniciarLatido(this.diario.idDe(datos));
+      return llamada(clave);
+    });
+    return this.cerrar(resuelto);
+  }
+
+  /** Repite exactamente el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. */
+  async reintentar(): Promise<EnvioResuelto<D, R> | null> {
+    if (!this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
+      return null;
+    this.fase.set('enviando');
+    return this.cerrar(await this.envio.reintentar());
+  }
+
+  /**
+   * Pregunta si la operación quedó registrada. `si`: se descarta el envío y no se repite; `no`: se puede repetir el mismo
+   * envío o cancelarlo; `desconocido`: todo queda como estaba.
+   */
+  async consultar(): Promise<'si' | 'no' | 'desconocido'> {
+    await pestanaLista();
+    if (this.fase() === 'otra-pestana') {
+      // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre. Con Web Locks, una pestaña
+      // cerrada se sabe al instante (no hay que esperar a que venza su latido) y se recupera lo que dejó.
+      if (this.grupoAjeno !== null) {
+        await this.recuperarAbandonadas(this.grupoAjeno);
+        this.otraPestanaTieneAlgo(this.grupoAjeno);
+      }
+      return 'desconocido';
+    }
+    const datos = this.ultimo;
+    if (!datos || this.fase() === 'consultando') return 'desconocido';
+    const antes = this.fase() === 'no-registrada' ? 'no-registrada' : 'por-confirmar';
+    this.fase.set('consultando');
+    const r = await this.diario.consulta(datos);
+    if (r.ok) {
+      this.terminar(datos);
+      return 'si';
+    }
+    if (r.error.clase === 'no-existe') {
+      this.fase.set('no-registrada');
+      return 'no';
+    }
+    this.fase.set(antes);
+    return 'desconocido';
+  }
+
+  /** Cancela un envío que el servidor confirmó que no registró: la captura vuelve a quedar disponible. */
+  cancelarEnvio(): void {
+    if (this.ultimo) this.terminar(this.ultimo);
+  }
+
+  /**
+   * Después de recargar: lo que el diario dejó sin resolver de este grupo se consulta por su identificador; no se repite.
+   * Una entrada que otra pestaña viva tiene en curso no se toca.
+   */
+  async recuperar(grupo: string): Promise<readonly OperacionRecuperada<D>[]> {
+    const usuario = this.diario.usuarioId();
+    if (usuario === null) return [];
+    // Sin esto, una pestaña duplicada tomaría como propia la operación viva de la original, la consultaría y, con un 404
+    // mientras la original aún envía, la borraría.
+    await pestanaLista();
+    this.otraPestanaTieneAlgo(grupo);
+    const recuperadas: OperacionRecuperada<D>[] = [];
+    for (const e of this.diario.sinResolver(usuario, grupo)) {
+      if (!this.diario.tomar(e.id)) continue;
+      recuperadas.push(await this.consultarEntrada(e));
+    }
+    this.recuperadas.set(recuperadas);
+    return recuperadas;
+  }
+
+  /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
+  descartar(): void {
+    this.detenerLatido();
+    this.envio.descartar();
+    this.ultimo = null;
+    this.fase.set('libre');
+  }
+
+  private async consultarEntrada(e: EntradaConDatos<D>): Promise<OperacionRecuperada<D>> {
+    const r = await this.diario.consulta(e.datos);
+    const existe = r.ok ? 'si' : r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+    // Con «desconocido» (error de red, 5xx) no se sabe nada: la entrada queda sin resolver.
+    if (existe !== 'desconocido') this.diario.resolver(e.id);
+    return { ...e.datos, existe };
+  }
+
+  /** Con Web Locks: lo de una pestaña que ya se cerró se recupera ya, aunque su latido sea reciente. */
+  private async recuperarAbandonadas(grupo: string): Promise<void> {
+    const usuario = this.diario.usuarioId();
+    if (usuario === null) return;
+    const nuevas: OperacionRecuperada<D>[] = [];
+    for (const e of this.diario.deOtraPestana(usuario, grupo)) {
+      if ((await pestanaViva(e.dueno)) !== false) continue;
+      if (!this.diario.tomar(e.id, undefined, true)) continue;
+      nuevas.push(await this.consultarEntrada(e));
+    }
+    if (nuevas.length > 0) this.recuperadas.update((a) => [...a, ...nuevas]);
+  }
+
+  /** ¿Otra pestaña viva de esta persona tiene algo en curso de ese grupo? Deja la fase al día en un sentido y en el otro. */
+  private otraPestanaTieneAlgo(grupo: string, desdeEnvio = false): boolean {
+    const usuario = this.diario.usuarioId();
+    if (usuario === null) return false;
+    const hay = this.diario.deOtraPestana(usuario, grupo).length > 0;
+    if (desdeEnvio) {
+      // Venía de `enviar`, que ocupó la fase mientras esperaba: o sigue (no hay nadie más) o queda avisando.
+      this.grupoAjeno = hay ? grupo : null;
+      this.fase.set(hay ? 'otra-pestana' : 'enviando');
+    } else if (hay && this.fase() === 'libre') {
+      this.grupoAjeno = grupo;
+      this.fase.set('otra-pestana');
+    } else if (!hay && this.fase() === 'otra-pestana') {
+      this.grupoAjeno = null;
+      this.fase.set('libre');
+    }
+    return hay;
+  }
+
+  private cerrar(r: EnvioResuelto<D, R> | null): EnvioResuelto<D, R> | null {
+    if (!r) {
+      this.fase.set('libre');
+      return null;
+    }
+    if (r.destino === 'por-confirmar') {
+      this.fase.set('por-confirmar');
+      return r;
+    }
+    this.terminar(r.datos);
+    return r;
+  }
+
+  private terminar(d: D): void {
+    this.detenerLatido();
+    this.diario.resolver(this.diario.idDe(d));
+    this.envio.descartar();
+    this.fase.set('libre');
+  }
+
+  private anotar(d: D, clave: string): void {
+    const usuario = this.diario.usuarioId();
+    if (usuario === null) return;
+    this.diario.anotar(usuario, d, clave);
+  }
+
+  private iniciarLatido(id: string): void {
+    this.detenerLatido();
+    this.latido = setInterval(
+      () => this.diario.renovarLatido(id),
+      this.diario.intervaloDelLatidoMs,
+    );
+  }
+
+  private detenerLatido(): void {
+    if (this.latido !== null) clearInterval(this.latido);
+    this.latido = null;
+  }
+}

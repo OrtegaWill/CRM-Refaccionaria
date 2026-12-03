@@ -1,7 +1,12 @@
 import { computed, signal } from '@angular/core';
 import { sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
-import type { ErrorDeApi } from '@nucleo/ventas';
+import type {
+  Cotizacion,
+  ErrorDeApi,
+  LineaDeCotizacionNueva,
+  PersonaDeDocumento,
+} from '@nucleo/ventas';
 import type {
   CalcularPreciosPeticion,
   CalculoDePrecios,
@@ -22,6 +27,21 @@ export interface LineaCapturada {
   readonly precioManual?: number;
   readonly descuentoManual?: number;
   readonly faltante?: DecisionDeFaltante;
+  /** La línea de la cotización de la que viene: conserva su precio y descuento firmes (SPEC-VEN-002 §5.1). */
+  readonly cotizacionLineaId?: string;
+}
+
+/**
+ * De dónde viene el ticket: una cotización que se convierte en venta (los precios son los firmes que calcula el servidor) o
+ * una cotización abierta que se corrige (se guarda con `version`).
+ */
+export interface OrigenDeCotizacion {
+  readonly modo: 'conversion' | 'edicion';
+  readonly cotizacionId: string;
+  readonly folio: string;
+  readonly version?: number;
+  /** El cliente con el que se guardó la cotización: solo se manda `clienteId` al corregir si cambió. */
+  readonly clienteId?: string;
 }
 
 export interface ClienteElegido {
@@ -45,6 +65,9 @@ export class CarritoDeVenta {
   readonly errorDeCalculo = signal<ErrorDeApi | null>(null);
   /** Con un cobro sin confirmar nada se edita ni se recalcula: se repite ese mismo envío (L27). */
   readonly congelado = signal(false);
+  readonly origen = signal<OrigenDeCotizacion | null>(null);
+  /** El identificador de la cotización nueva que se guarde desde este ticket: estable para que un reintento no la duplique. */
+  readonly cotizacionNuevaId = signal(uuidV7());
 
   private numero = 0;
 
@@ -75,6 +98,7 @@ export class CarritoDeVenta {
     const igual = this.lineas().find(
       (l) =>
         l.conceptoId === p.conceptoId &&
+        l.cotizacionLineaId === undefined &&
         l.precioManual === undefined &&
         l.descuentoManual === undefined,
     );
@@ -102,6 +126,8 @@ export class CarritoDeVenta {
 
   /** Precio a mano o descuento a mano, nunca los dos (BR-VEN-004). Sin ninguno, la línea vuelve a la lista. */
   fijarAjuste(lineaId: string, a: { precioManual?: number; descuentoManual?: number }): void {
+    // Una línea que viene de una cotización conserva su precio y descuento: no se ajusta a mano.
+    if (this.lineas().find((l) => l.lineaId === lineaId)?.cotizacionLineaId !== undefined) return;
     this.cambiar(lineaId, (l) => {
       const { precioManual: _p, descuentoManual: _d, ...resto } = l;
       void _p;
@@ -146,6 +172,91 @@ export class CarritoDeVenta {
     void this.recalcular();
   }
 
+  /**
+   * Carga el ticket de una cotización que se convierte (IT-042). Solo se toman los conceptos, las cantidades y las líneas de
+   * origen: **ningún precio de la cotización entra al ticket**; los firmes los calcula el servidor con `cotizacionId`.
+   */
+  cargarParaConvertir(
+    prep: {
+      cotizacionId: string;
+      folio: string;
+      venta: {
+        clienteId: string;
+        lineas: readonly { conceptoId: string; cantidad: number; cotizacionLineaId: string }[];
+      };
+    },
+    cliente: PersonaDeDocumento,
+    nombres: ReadonlyMap<string, { codigo: string; nombre: string }>,
+  ): void {
+    this.limpiar();
+    this.origen.set({ modo: 'conversion', cotizacionId: prep.cotizacionId, folio: prep.folio });
+    this.cliente.set({ id: prep.venta.clienteId, nombre: cliente.nombre });
+    this.lineas.set(
+      prep.venta.lineas.map((l) => ({
+        lineaId: uuidV7(),
+        conceptoId: l.conceptoId,
+        codigo: nombres.get(l.conceptoId)?.codigo ?? '',
+        nombre: nombres.get(l.conceptoId)?.nombre ?? '',
+        cantidad: l.cantidad,
+        cotizacionLineaId: l.cotizacionLineaId,
+      })),
+    );
+    void this.recalcular();
+  }
+
+  /** Carga una cotización abierta para corregirla: se recalcula todo a precios vigentes (SPEC-VEN-002, «Editar»). */
+  cargarParaEditar(c: Cotizacion): void {
+    this.limpiar();
+    this.origen.set({
+      modo: 'edicion',
+      cotizacionId: c.id,
+      folio: c.folio,
+      version: c.version,
+      clienteId: c.cliente.id,
+    });
+    this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
+    this.lineas.set(
+      c.lineas.map((l) => ({
+        lineaId: uuidV7(),
+        conceptoId: l.conceptoId,
+        codigo: l.codigo,
+        nombre: l.descripcion,
+        cantidad: l.cantidad,
+        ...(l.descuento.tipo === 'manual' ? { descuentoManual: l.descuento.porcentaje } : {}),
+      })),
+    );
+    void this.recalcular();
+  }
+
+  /** Una cotización vencida se trae como venta nueva: lo pendiente, sin su origen, a los precios de hoy que calcule el servidor. */
+  cargarConPreciosDeHoy(c: Cotizacion): void {
+    this.limpiar();
+    this.cliente.set({ id: c.cliente.id, nombre: c.cliente.nombre });
+    this.lineas.set(
+      c.lineas
+        .filter((l) => l.pendiente > 0)
+        .map((l) => ({
+          lineaId: uuidV7(),
+          conceptoId: l.conceptoId,
+          codigo: l.codigo,
+          nombre: l.descripcion,
+          cantidad: l.pendiente,
+        })),
+    );
+    void this.recalcular();
+  }
+
+  /** Las líneas tal como van en crear o editar una cotización: sin precios ni importes. */
+  lineasDeCotizacion(): readonly LineaDeCotizacionNueva[] {
+    return this.lineas().map((l) => ({
+      lineaId: l.lineaId,
+      conceptoId: l.conceptoId,
+      cantidad: l.cantidad,
+      ...(l.precioManual !== undefined ? { precioManual: l.precioManual } : {}),
+      ...(l.descuentoManual !== undefined ? { descuentoManual: l.descuentoManual } : {}),
+    }));
+  }
+
   /** Una venta nueva: otro `documentoId`, sin líneas, sin cliente y sin cálculo. */
   limpiar(): void {
     this.numero++;
@@ -155,6 +266,8 @@ export class CarritoDeVenta {
     this.calculando.set(false);
     this.errorDeCalculo.set(null);
     this.congelado.set(false);
+    this.origen.set(null);
+    this.cotizacionNuevaId.set(uuidV7());
     this.documentoId.set(uuidV7());
   }
 
@@ -170,12 +283,14 @@ export class CarritoDeVenta {
     const c = this.cliente();
     return {
       ...(c ? { clienteId: c.id } : {}),
+      ...(this.cotizacionDeVenta() ? { cotizacionId: this.cotizacionDeVenta() } : {}),
       lineas: this.lineas().map((l) => ({
         lineaId: l.lineaId,
         conceptoId: l.conceptoId,
         cantidad: l.cantidad,
         ...(l.precioManual !== undefined ? { precioManual: l.precioManual } : {}),
         ...(l.descuentoManual !== undefined ? { descuentoManual: l.descuentoManual } : {}),
+        ...(l.cotizacionLineaId ? { cotizacionLineaId: l.cotizacionLineaId } : {}),
       })),
       incluirExistencia: true,
     };
@@ -189,6 +304,7 @@ export class CarritoDeVenta {
     return {
       documentoId: this.documentoId(),
       ...(c ? { clienteId: c.id } : {}),
+      ...(this.cotizacionDeVenta() ? { cotizacionId: this.cotizacionDeVenta() } : {}),
       lineas: this.lineas().map((l) => ({
         lineaId: l.lineaId,
         conceptoId: l.conceptoId,
@@ -196,10 +312,17 @@ export class CarritoDeVenta {
         ...(l.precioManual !== undefined ? { precioManual: l.precioManual } : {}),
         ...(l.descuentoManual !== undefined ? { descuentoManual: l.descuentoManual } : {}),
         ...(l.faltante ? { faltante: l.faltante } : {}),
+        ...(l.cotizacionLineaId ? { cotizacionLineaId: l.cotizacionLineaId } : {}),
       })),
       totalEsperado: total,
       aCredito: false,
     };
+  }
+
+  /** El `cotizacionId` solo viaja cuando el ticket se convierte; corregir una cotización no es vender. */
+  private cotizacionDeVenta(): string | undefined {
+    const o = this.origen();
+    return o?.modo === 'conversion' ? o.cotizacionId : undefined;
   }
 
   private cambiar(lineaId: string, f: (l: LineaCapturada) => LineaCapturada): void {

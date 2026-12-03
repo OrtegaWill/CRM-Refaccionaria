@@ -16,6 +16,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0006_modulo_ter_requiere_cat:b4a4808ee8d7",
         "0007_autorizacion_pendiente_unica:e4e3b02b65f4",
         "0008_autorizacion_descripcion_y_detalles:f9d1ae73e085",
+        "0009_serie_folios_emitidos:b01293737c63",
     ],
     EscriturasSinIdempotencia:
     [
