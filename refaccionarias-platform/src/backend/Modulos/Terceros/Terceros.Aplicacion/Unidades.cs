@@ -605,7 +605,7 @@ public sealed class UnidadesEnProceso(ComandosSql sql, IConexionOperacion operac
                     return Resultado.Fallo<decimal>(ErroresTerceros.DatoInvalido("lectura", "Va de 0 a 9999999999.9999."));
                 }
 
-                // Lectura con bloqueo: ve lo último confirmado aunque la transacción de quien llama ya hubiera leído la unidad.
+                // Con bloqueo desde la lectura: dos registros a la vez comparan uno después del otro.
                 var filas = empresaId == sesion.EmpresaId
                     ? await sql.ListarAsync(SeleccionDeLectura, l => Lectura.DecimalONulo(l, 0), ct, ("@e", empresaId), ("@i", unidadId))
                     : [];

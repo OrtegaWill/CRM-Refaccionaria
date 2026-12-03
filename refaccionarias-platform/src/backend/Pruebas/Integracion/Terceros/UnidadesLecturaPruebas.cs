@@ -75,21 +75,23 @@ public sealed class UnidadesLecturaPruebas(MySqlDesechable mysql) : PruebaDeInte
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task SPEC_TAL_001_K7_compara_contra_lo_ultimo_confirmado_aunque_quien_llama_ya_hubiera_leido_la_unidad()
+    public async Task SPEC_TAL_001_K7_dos_registros_a_la_vez_no_dejan_la_lectura_menor()
     {
         using var e = await EscenarioAsync();
         var (admin, unidad) = await UnidadNuevaAsync(e);
         Assert.True((await RegistrarAsync(e, admin, unidad, 100m)).EsCorrecto);
+        Task<Resultado<decimal>>? segundo = null;
 
-        var r = await ComoAsync(e, admin, async s =>
+        var primero = await ComoAsync(e, admin, async s =>
         {
-            var unidades = s.GetRequiredService<IUnidades>();
-            Assert.Equal(100m, (await unidades.ObtenerAsync(Empresa, unidad, default))!.LecturaUso);
-            Assert.True((await RegistrarAsync(e, admin, unidad, 500m)).EsCorrecto);
-            return await unidades.RegistrarLecturaAsync(Empresa, unidad, 400m, false, default);
+            var r = await s.GetRequiredService<IUnidades>().RegistrarLecturaAsync(Empresa, unidad, 500m, false, default);
+            segundo = Task.Run(() => RegistrarAsync(e, admin, unidad, 400m));
+            Assert.NotSame(segundo, await Task.WhenAny(segundo, Task.Delay(TimeSpan.FromSeconds(3)))); // espera a que el primero confirme
+            return r;
         });
 
-        Assert.Equal(500m, r.Valor);
+        Assert.Equal(500m, primero.Valor);
+        Assert.Equal(500m, (await segundo!).Valor);
         await AfirmarAsync(e, admin, unidad, 500m, version: 3, cambios: 2);
     }
 
