@@ -20,22 +20,74 @@ internal static class RutasDeReportes
     {
         grupo.MapGet(string.Empty, async (HttpContext http, IContextoOperacion c, ConsultarReportes caso, CancellationToken ct) =>
             Responder(http, await caso.ListarAsync(c.SesionRequerida, ct))).ConSesion();
+        grupo.MapGet("/exportaciones", ListarExportacionesAsync).ConSesion();
+        grupo.MapGet("/exportaciones/{id:guid}", EstadoDeExportacionAsync).ConSesion();
+        grupo.MapGet("/exportaciones/{id:guid}/archivo", DescargarAsync).ConSesion();
         grupo.MapGet("/{reporte}", ConsultarAsync).ConSesion();
         grupo.MapGet("/{reporte}/opciones/{filtro}", OpcionesAsync).ConSesion();
     }
 
-    private static async Task<IResult> ConsultarAsync(string reporte, HttpContext http, IContextoOperacion c, ConsultarReportes caso, CancellationToken ct)
+    private static async Task<IResult> ConsultarAsync(string reporte, HttpContext http, IContextoOperacion c, ConsultarReportes caso, ExportarReportes exportar, CancellationToken ct)
     {
         // Ninguna ruta acepta empresaId ni sucursalId: salen de la sesión (BR-CORE-002).
         var parametros = http.Request.Query.Where(q => q.Key is not ("empresaId" or "sucursalId")).ToDictionary(q => q.Key, q => q.Value.ToString(), StringComparer.Ordinal);
         try
         {
+            if (parametros.TryGetValue("formato", out var formato) && formato != "json")
+            {
+                return await ExportarAsync(reporte, parametros, http, c, exportar, ct);
+            }
+
             return Responder(http, await caso.ConsultarAsync(c.SesionRequerida, reporte, parametros, ct));
         }
         catch (PeticionDeReporteMalFormadaException)
         {
             return RespuestasApi.PeticionMalFormada(http);
         }
+    }
+
+    private static async Task<IResult> ExportarAsync(string reporte, Dictionary<string, string> parametros, HttpContext http, IContextoOperacion c, ExportarReportes exportar, CancellationToken ct)
+    {
+        var r = await exportar.SolicitarAsync(c.SesionRequerida, reporte, parametros, ct);
+        if (!r.EsCorrecto)
+        {
+            return Responder(http, Resultado.Fallo<object>(r.Error!));
+        }
+
+        if (r.Valor.Encolada is { } e)
+        {
+            http.Response.Headers.Location = $"/api/v1/rep/exportaciones/{e.Id}";
+            return RespuestasApi.Json(new { exportacionId = e.Id, estado = e.Estado }, StatusCodes.Status202Accepted);
+        }
+
+        return Archivo(http, r.Valor.Archivo!);
+    }
+
+    private static async Task<IResult> ListarExportacionesAsync(HttpContext http, IContextoOperacion c, ConsultarExportaciones caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return Responder(http, await caso.ListarAsync(c.SesionRequerida, pagina.Pagina, pagina.Tamano, ct));
+    }
+
+    private static async Task<IResult> EstadoDeExportacionAsync(Guid id, HttpContext http, IContextoOperacion c, ConsultarExportaciones caso, CancellationToken ct) =>
+        Responder(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct));
+
+    private static async Task<IResult> DescargarAsync(Guid id, HttpContext http, IContextoOperacion c, ConsultarExportaciones caso, CancellationToken ct)
+    {
+        var r = await caso.DescargarAsync(c.SesionRequerida, id, ct);
+        return r.EsCorrecto ? Archivo(http, r.Valor) : Responder(http, Resultado.Fallo<object>(r.Error!));
+    }
+
+    /// <summary>El archivo es del solicitante: se descarga, nunca se muestra ni se guarda en una caché.</summary>
+    private static IResult Archivo(HttpContext http, ArchivoParaDescargar a)
+    {
+        http.Response.Headers.CacheControl = "no-store";
+        http.Response.Headers.XContentTypeOptions = "nosniff";
+        return Results.Stream(a.Contenido, a.TipoDeContenido, a.Nombre);
     }
 
     private static async Task<IResult> OpcionesAsync(string reporte, string filtro, HttpContext http, IContextoOperacion c, ConsultarOpcionesDeReporte caso, CancellationToken ct)
@@ -58,8 +110,12 @@ internal static class RutasDeReportes
             return RespuestasApi.Json(r.Valor);
         }
 
-        return r.Error!.Codigo is ErroresReportes.CodigoModuloDeshabilitado or ErroresReportes.CodigoAlcanceNoPermitido
-            ? RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, r.Error)
-            : RespuestasApi.ErrorDeRegla(http, r.Error);
+        return r.Error!.Codigo switch
+        {
+            ErroresReportes.CodigoModuloDeshabilitado or ErroresReportes.CodigoAlcanceNoPermitido => RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, r.Error),
+            ErroresReportes.CodigoExportacionNoLista => RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error),
+            ErroresReportes.CodigoExportacionCaducada => RespuestasApi.Error(http, StatusCodes.Status410Gone, RespuestasApi.TipoConflicto, r.Error),
+            _ => RespuestasApi.ErrorDeRegla(http, r.Error),
+        };
     }
 }

@@ -78,7 +78,7 @@ public sealed class EscritorDeHoja : IEscritorDeArchivo
         escritor.WriteStartElement(new SheetData());
 
         Fila([(encabezado.Titulo, Titulo)]);
-        Fila([($"{encabezado.Empresa} · {encabezado.Sucursal}", Texto)]);
+        Fila([(string.Join(" · ", new[] { encabezado.Empresa, encabezado.Sucursal }.Where(x => x.Length > 0)), Texto)]);
         Fila([($"Periodo: {encabezado.Periodo}", Texto)]);
         Fila([($"Filtros: {(encabezado.Filtros.Count == 0 ? "ninguno" : string.Join("; ", encabezado.Filtros.Select(f => $"{f.Nombre}: {f.Valor}")))}", Texto)]);
         Fila([($"Generado por {encabezado.GeneradoPor} el {ValoresDeArchivo.Fecha(encabezado.GeneradoEn, encabezado.Zona, true)?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} ({encabezado.Zona})", Texto)]);

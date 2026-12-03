@@ -21,6 +21,13 @@ public sealed class ReportesModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<EjecucionDeReportes>();
         servicios.AddScoped<ConsultarReportes>();
+        servicios.AddScoped<GeneradorDeArchivoDeReporte>();
+        servicios.AddScoped<RepositorioDeExportaciones>();
+        servicios.AddScoped<RegistroDeExportaciones>();
+        servicios.AddScoped<ExportarReportes>();
+        servicios.AddScoped<ConsultarExportaciones>();
+        servicios.AddScoped<ProcesarExportaciones>();
+        servicios.AddHostedService<ProcesadorDeExportaciones>();
         servicios.AddScoped<ConsultarOpcionesDeReporte>();
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));

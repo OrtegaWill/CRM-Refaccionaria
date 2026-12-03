@@ -57,7 +57,7 @@ public sealed class EscritorDePdf : IEscritorDeArchivo
         pie.AddNumPagesField();
 
         Linea(encabezado.Titulo, 13, true);
-        Linea($"{Texto(encabezado.Empresa)} · {Texto(encabezado.Sucursal)}", 9, false);
+        Linea(string.Join(" · ", new[] { encabezado.Empresa, encabezado.Sucursal }.Where(x => x.Length > 0)), 9, false);
         Linea($"Periodo: {Texto(encabezado.Periodo)}", 9, false);
         Linea($"Filtros: {(encabezado.Filtros.Count == 0 ? "ninguno" : string.Join("; ", encabezado.Filtros.Select(f => $"{Texto(f.Nombre)}: {Texto(f.Valor)}")))}", 9, false);
         Linea($"Generado por {Texto(encabezado.GeneradoPor)} el {ValoresDeArchivo.Fecha(encabezado.GeneradoEn, encabezado.Zona, true)?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} ({encabezado.Zona})", 8, false);
