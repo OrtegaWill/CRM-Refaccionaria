@@ -108,11 +108,11 @@ export async function comprobar({ c, s, v, extra }) {
     Boolean(D.claveDelCorte) && D.claveDelCorte === D.claveDelReintento,
     `corte=${D.claveDelCorte} reintento=${D.claveDelReintento}`,
   );
-  // HALLAZGO DEL SERVIDOR (no se oculta): el filtro de idempotencia resume el cuerpo multiparte crudo, con su límite aleatorio.
-  if (D.cargasDetalle?.some((x) => x.estado === 422))
-    console.log(
-      'HALLAZGO servidor: el reintento con la misma clave y el mismo archivo respondió 422 core.idempotencia.cuerpo_distinto (IdempotenciaMiddleware.cs: resumen del cuerpo crudo con boundary distinto), no el resultado guardado.',
-    );
+  comprueba(
+    'El reintento con la misma clave y el mismo archivo recibió el resultado guardado (ningún 422 de idempotencia)',
+    !(D.cargasDetalle ?? []).some((x) => x.estado === 422),
+    JSON.stringify(D.cargasDetalle ?? []).slice(0, 300),
+  );
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');
   comprueba(
@@ -431,11 +431,5 @@ export async function comprobar({ c, s, v, extra }) {
   const verVersiones = await c.llamar('GET', '/aut/versiones?pagina=1&tamano=20', { token: tc });
   igual('Sin aut.catalogo.importar las versiones responden 403', verVersiones.estado, 403);
 
-  // El 422 del hallazgo (arriba) es el único error de consola que se descuenta, uno por cada 422 de ese código.
-  const rechazos = (D.cargasDetalle ?? []).filter(
-    (x) => x.estado === 422 && /core\.idempotencia\.cuerpo_distinto/.test(x.cuerpo),
-  ).length;
-  let porDescontar = rechazos;
-  v.consola = v.consola.filter((m) => !(porDescontar > 0 && /\b422 \(Unprocessable/.test(m.texto) && porDescontar--));
   limpieza(v, 'Automotriz');
 }
