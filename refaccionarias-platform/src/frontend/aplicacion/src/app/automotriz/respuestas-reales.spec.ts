@@ -214,6 +214,13 @@ describe('AUT: lo que el servidor real manda (IT-054, contraste de tipos)', () =
     expect(VERSION_202.filasProcesadas).toBeLessThan(VERSION_202.totalFilas);
   });
 
+  it('el mostrador dice la razón de un código secundario, como lo manda el servidor (codigoSecundario)', () => {
+    const [eq] = BUSQUEDA_POR_EQUIVALENTE.datos;
+    expect(razonDeBusqueda({ ...eq, coincidencia: 'codigoSecundario' })).toBe(
+      'Por su código secundario',
+    );
+  });
+
   it('el mostrador dice por qué salió cada renglón: alterno, parte, cruce y texto', () => {
     const [eq, original] = BUSQUEDA_POR_EQUIVALENTE.datos;
     expect(razonDeBusqueda(BUSQUEDA_SIN_PERMISOS.datos[0])).toBe('Por su número alterno');

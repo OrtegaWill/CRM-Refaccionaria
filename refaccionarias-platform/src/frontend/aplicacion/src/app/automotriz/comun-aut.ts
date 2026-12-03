@@ -139,6 +139,8 @@ const OPCION: Readonly<Record<string, string>> = {
 export function razonDeBusqueda(x: Resultado): string | undefined {
   if (x.sustituto) return `Reemplazada por ${x.sustituto.codigo}`;
   switch (x.coincidencia) {
+    case 'codigoSecundario':
+      return 'Por su código secundario';
     case 'numeroAlterno':
       return 'Por su número alterno';
     case 'parteReferencia':

@@ -98,6 +98,7 @@ export async function comprobar({ c, s, v, extra }) {
   const detalle1 = await c.exigir([200], 'GET', `/aut/versiones/${v1.id}?pagina=1&tamano=50`, {
     token: t,
   });
+  igual('Corte de red al cargar: se cortó una vez', D.cargaCortada, true);
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');
   comprueba(

@@ -66,8 +66,23 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(c, 'A1-paquete-con-errores');
     await c.locator('[data-archivo]').setInputFiles('/pw/paquete-sano.zip');
     await c.getByLabel('Número de versión').fill('2');
+    // IT-054: el servidor registra la carga pero la respuesta se pierde; el reintento lleva la misma clave y no crea otra versión.
+    let cortada = false;
+    await c.context().route('**/api/v1/aut/versiones', async (route) => {
+      if (!cortada && route.request().method() === 'POST') {
+        cortada = true;
+        observado.redCortadaAposta = true;
+        await route.fetch();
+        await route.abort('connectionreset');
+      } else await route.continue();
+    });
+    await c.locator('[data-cargar]').click();
+    await c.locator('[data-error], ui-aviso[tono=peligro]').first().waitFor();
+    R.cargaCortada = cortada;
+    await foto(c, 'A2a-carga-sin-respuesta');
     await c.locator('[data-cargar]').click();
     await c.locator('[data-resultado]', { hasText: 'Versión 2' }).waitFor();
+    await c.context().unroute('**/api/v1/aut/versiones');
     R.sana = limpio(await c.locator('[data-resultado]').innerText());
     await foto(c, 'A2-paquete-validado');
     await c.getByRole('button', { name: 'Activar la versión 2' }).click();

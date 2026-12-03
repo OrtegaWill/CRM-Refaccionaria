@@ -10,7 +10,7 @@ export type Compatibilidad = 'aplica' | 'verificar' | 'sinAplicacion' | 'sinVehi
 /** Por qué salió un renglón de la búsqueda (respuesta real del servidor, IT-054); un valor nuevo se muestra sin inventarle nombre. */
 export type CoincidenciaDeBusqueda =
   | 'codigoInterno'
-  | 'otroCodigo'
+  | 'codigoSecundario'
   | 'numeroAlterno'
   | 'parteReferencia'
   | 'referenciaCruzada'
