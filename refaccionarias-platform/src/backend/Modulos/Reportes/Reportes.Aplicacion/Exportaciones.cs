@@ -19,6 +19,7 @@ public sealed record Exportacion(
     public const string Caducada = "caducada";
     public const int EnCursoMaximas = 3;
     public const int IntentosMaximos = 3;
+    public const int ListasMaximas = 20;
 
     public Dictionary<string, string> Parametros => JsonSerializer.Deserialize<Dictionary<string, string>>(Filtros) ?? [];
 }
@@ -54,6 +55,20 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
 
     public Task<IReadOnlyList<Exportacion>> VencidasAsync(DateTimeOffset ahora, CancellationToken cancelacion) =>
         sql.ListarAsync($"SELECT {Columnas} FROM rep_exportacion WHERE estado = 'lista' AND vence_en <= @a ORDER BY vence_en, id LIMIT 100", Leer, cancelacion, ("@a", ahora));
+
+    /// <summary>Las listas de la persona más allá de las <paramref name="conservar"/> más recientes: sobran y se caducan.</summary>
+    public Task<IReadOnlyList<Exportacion>> ListasExcedentesAsync(Guid empresaId, Guid solicitanteId, int conservar, CancellationToken cancelacion) =>
+        sql.ListarAsync(
+            $"SELECT {Columnas} FROM rep_exportacion WHERE empresa_id = @e AND solicito_id = @u AND estado = 'lista' ORDER BY terminado_en DESC, id DESC LIMIT 1000 OFFSET @c", Leer, cancelacion,
+            ("@e", empresaId), ("@u", solicitanteId), ("@c", conservar));
+
+    /// <summary>Crea la fila de cupo de la persona si falta. Va en su propia transacción corta (no toma el bloqueo del alta), para que dos primeras peticiones no se crucen.</summary>
+    public Task<int> CrearCupoAsync(Guid empresaId, Guid solicitanteId, DateTimeOffset ahora, CancellationToken cancelacion) =>
+        sql.EjecutarAsync("INSERT IGNORE INTO rep_exportacion_cupo (solicito_id, empresa_id, creado_en) VALUES (@u, @e, @a)", cancelacion, ("@u", solicitanteId), ("@e", empresaId), ("@a", ahora));
+
+    /// <summary>Serializa las altas de una misma persona: bloquea su fila de cupo hasta que termine la transacción.</summary>
+    public async Task BloquearCupoAsync(Guid solicitanteId, CancellationToken cancelacion) =>
+        _ = await sql.ContarAsync("SELECT COUNT(*) FROM rep_exportacion_cupo WHERE solicito_id = @u FOR UPDATE", cancelacion, ("@u", solicitanteId));
 
     public static string Json(IReadOnlyDictionary<string, string> d) => JsonSerializer.Serialize(d);
 

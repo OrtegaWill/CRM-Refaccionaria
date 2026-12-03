@@ -11,7 +11,7 @@ namespace Plataforma.Reportes.Aplicacion;
 /// comprueba <b>de nuevo</b> el permiso del reporte y, si el archivo lleva costo, <c>cat.costo.consultar</c>: quien lo perdió recibe 403. El archivo no se publica por <c>GET /core/archivos/{id}</c>.
 /// </summary>
 public sealed class ConsultarExportaciones(
-    IEnumerable<IEjecutorDeReporte> ejecutores, RepositorioDeExportaciones repositorio, IPermisos permisos, IArchivosGenerados archivos, IConexionOperacion operacion, RegistroDeExportaciones registro, IReloj reloj)
+    IEnumerable<IEjecutorDeReporte> ejecutores, RepositorioDeExportaciones repositorio, IPermisos permisos, IAlcanceDeConsulta alcances, IModulosHabilitados modulos, IArchivosGenerados archivos, IConexionOperacion operacion, RegistroDeExportaciones registro, IReloj reloj)
 {
     private const string CostoConsultar = "cat.costo.consultar";
 
@@ -27,7 +27,13 @@ public sealed class ConsultarExportaciones(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var e = await repositorio.PorIdDelSolicitanteAsync(sesion.EmpresaId, sesion.UsuarioId, id, cancelacion);
-        return e is null ? Resultado.Fallo<object>(ErroresReportes.NoExiste()) : Resultado.Correcto<object>(Estado(e));
+        if (e is null)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.NoExiste());
+        }
+
+        var denegado = await ModuloAsync(sesion, e, cancelacion);
+        return denegado is not null ? Resultado.Fallo<object>(denegado) : Resultado.Correcto<object>(Estado(e));
     }
 
     public async Task<Resultado<ArchivoParaDescargar>> DescargarAsync(SesionActual sesion, Guid id, CancellationToken cancelacion)
@@ -39,6 +45,13 @@ public sealed class ConsultarExportaciones(
             return Resultado.Fallo<ArchivoParaDescargar>(ErroresReportes.NoExiste());
         }
 
+        // El permiso, el alcance y el módulo vigentes al descargar, no los de cuando se pidió.
+        var error = await ModuloAsync(sesion, e, cancelacion) ?? await AutorizarAsync(sesion, e, cancelacion);
+        if (error is not null)
+        {
+            return Resultado.Fallo<ArchivoParaDescargar>(error);
+        }
+
         if (e.Estado == Exportacion.Caducada || (e.Estado == Exportacion.Lista && e.VenceEn <= reloj.Ahora))
         {
             return Resultado.Fallo<ArchivoParaDescargar>(ErroresReportes.ExportacionCaducada());
@@ -47,15 +60,6 @@ public sealed class ConsultarExportaciones(
         if (e.Estado != Exportacion.Lista || e.ArchivoId is null)
         {
             return Resultado.Fallo<ArchivoParaDescargar>(ErroresReportes.ExportacionNoLista());
-        }
-
-        // El permiso vigente al descargar, no el de cuando se pidió.
-        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
-        var definicion = ejecutores.FirstOrDefault(x => x.Definicion.Clave == e.Reporte)?.Definicion;
-        var puede = definicion is not null && (concedidos.Tiene(definicion.PermisoGeneral) || (definicion.PermisoPropio is not null && concedidos.Tiene(definicion.PermisoPropio)));
-        if (!puede || (e.ConCosto && !concedidos.Tiene(CostoConsultar)))
-        {
-            return Resultado.Fallo<ArchivoParaDescargar>(ErroresReportes.PermisoDenegado());
         }
 
         var flujo = await archivos.AbrirAsync(sesion.EmpresaId, e.ArchivoId.Value, cancelacion);
@@ -72,6 +76,42 @@ public sealed class ConsultarExportaciones(
             },
             cancelacion);
         return Resultado.Correcto(new ArchivoParaDescargar(flujo, e.Nombre ?? $"{e.Reporte}.{e.Formato}", e.Formato == "pdf" ? "application/pdf" : "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"));
+    }
+
+    private async Task<ErrorRegla?> ModuloAsync(SesionActual sesion, Exportacion e, CancellationToken cancelacion)
+    {
+        var d = ejecutores.FirstOrDefault(x => x.Definicion.Clave == e.Reporte)?.Definicion;
+        return d is not null && !await modulos.EstaHabilitadoAsync(d.Modulo, sesion, cancelacion) ? ErroresReportes.ModuloDeshabilitado() : null;
+    }
+
+    /// <summary>
+    /// Un archivo general exige el permiso general vigente; uno propio, el general o el propio y que sea de la misma persona. De toda la empresa exige además el alcance de empresa vigente, y de una
+    /// sucursal, el permiso sobre esa sucursal. Si el archivo lleva costo, <c>cat.costo.consultar</c>.
+    /// </summary>
+    private async Task<ErrorRegla?> AutorizarAsync(SesionActual sesion, Exportacion e, CancellationToken cancelacion)
+    {
+        var d = ejecutores.FirstOrDefault(x => x.Definicion.Clave == e.Reporte)?.Definicion;
+        if (d is null)
+        {
+            return ErroresReportes.PermisoDenegado();
+        }
+
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var general = concedidos.Tiene(d.PermisoGeneral);
+        var propio = d.PermisoPropio is not null && concedidos.Tiene(d.PermisoPropio);
+        var puede = e.SoloUsuarioId is null ? general : (general || propio) && e.SoloUsuarioId == sesion.UsuarioId;
+        if (!puede || (e.ConCosto && !concedidos.Tiene(CostoConsultar)))
+        {
+            return ErroresReportes.PermisoDenegado();
+        }
+
+        var sucursales = await alcances.SucursalesConPermisoAsync(sesion.UsuarioId, sesion.EmpresaId, general ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
+        if (e.Alcance == "empresa")
+        {
+            return general && sucursales.Count > 0 ? null : ErroresReportes.AlcanceNoPermitido();
+        }
+
+        return sucursales.Contains(e.SucursalId) ? null : ErroresReportes.PermisoDenegado();
     }
 
     private object Estado(Exportacion e)
@@ -99,6 +139,7 @@ public sealed class ConsultarExportaciones(
     {
         ErroresReportes.CodigoDemasiadasFilas => "El reporte tiene más filas de las que admite una exportación.",
         ErroresReportes.CodigoUsuarioInactivo => "La persona que pidió la exportación ya no está activa.",
+        ErroresReportes.CodigoModuloDeshabilitado => "El módulo de este reporte no está habilitado.",
         ErroresReportes.CodigoIntentosAgotados => "No se pudo generar el archivo después de varios intentos.",
         _ => "No se pudo generar el archivo.",
     };

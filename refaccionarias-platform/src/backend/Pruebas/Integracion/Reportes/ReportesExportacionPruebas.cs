@@ -36,7 +36,7 @@ public abstract class PruebaDeExportacion : PruebaDeIntegracion, IDisposable
 /// IT-056 parte 4, SPEC-REP-001 §6.1 punto 4 e I14: abre el archivo de verdad (la hoja con <c>SpreadsheetDocument.Open</c>, el PDF por su texto) y lo compara con el JSON de la pantalla; costo, fórmulas,
 /// segundo plano, descarga, caducidad, reinicio, concurrencia, módulo apagado y aislamiento. Los datos son los de <see cref="ConjuntoDeMargenes"/> (ficticios, importes escritos a mano allí).
 /// </summary>
-public sealed class ReportesExportacionPruebas(MySqlDesechable mysql) : PruebaDeExportacion(mysql, "3600")
+public sealed partial class ReportesExportacionPruebas(MySqlDesechable mysql) : PruebaDeExportacion(mysql, "3600")
 {
     private const string Corto = "desde=2026-11-29&hasta=2026-12-01";
     private const string Largo = "desde=2026-06-01&hasta=2026-12-01";   // pasa de rep.periodo_maximo_dias: va a segundo plano

@@ -14,7 +14,7 @@ namespace Plataforma.Reportes.Aplicacion;
 /// El archivo se escribe en un temporal y de ahí a <see cref="IArchivosGenerados"/>; al caducar se borra el contenido y la fila queda.
 /// </summary>
 public sealed class ProcesarExportaciones(
-    IEnumerable<IEjecutorDeReporte> ejecutores, RepositorioDeExportaciones repositorio, GeneradorDeArchivoDeReporte generador, IArchivosGenerados archivos, IUsuarios usuarios,
+    IEnumerable<IEjecutorDeReporte> ejecutores, RepositorioDeExportaciones repositorio, GeneradorDeArchivoDeReporte generador, IArchivosGenerados archivos, IUsuarios usuarios, IModulosHabilitados modulos,
     IAlcanceDeConsulta alcances, IPeriodosDeReporte periodos, IParametros parametros, IConexionOperacion operacion, ComandosSql sql, RegistroDeExportaciones registro, IReloj reloj)
 {
     public static readonly TimeSpan TiempoDeReclamo = TimeSpan.FromMinutes(10);
@@ -60,6 +60,14 @@ public sealed class ProcesarExportaciones(
                 return true;
             }
 
+            var moduloDelReporte = ejecutores.First(x => x.Definicion.Clave == tomada.Reporte).Definicion.Modulo;
+            var sesionDeFondo = new SesionActual(Guid.Empty, tomada.SolicitoId, Guid.Empty, tomada.EmpresaId, tomada.SucursalId, Guid.Empty, false);
+            if (!await modulos.EstaHabilitadoAsync(moduloDelReporte, sesionDeFondo, cancelacion))
+            {
+                await CerrarComoFallidaAsync(tomada, ErroresReportes.CodigoModuloDeshabilitado, cancelacion);
+                return true;
+            }
+
             var preparada = await ArmarAsync(tomada, cancelacion);
             var formato = tomada.Formato;
             var maximo = (await parametros.ObtenerAsync(formato == "pdf" ? ParametrosDeReportes.FilasMaximasPdf : ParametrosDeReportes.FilasMaximasHoja, tomada.SucursalId, cancelacion)) is { EsCorrecto: true } r ? r.Valor.Entero : (formato == "pdf" ? 5000 : 200000);
@@ -73,6 +81,13 @@ public sealed class ProcesarExportaciones(
                     return true;
                 }
 
+                // La persona pudo darse de baja mientras se generaba: el archivo no se guarda.
+                if (!await usuarios.ExisteActivoEnEmpresaAsync(tomada.EmpresaId, tomada.SolicitoId, cancelacion))
+                {
+                    await CerrarComoFallidaAsync(tomada, ErroresReportes.CodigoUsuarioInactivo, cancelacion);
+                    return true;
+                }
+
                 _ = salida.Seek(0, SeekOrigin.Begin);
                 guardado = await archivos.GuardarAsync(tomada.EmpresaId, tomada.SucursalId, tomada.SolicitoId, salida, generado.Valor.Nombre, generado.Valor.TipoDeContenido, cancelacion);
             }
@@ -80,6 +95,14 @@ public sealed class ProcesarExportaciones(
             if (!await TerminarAsync(tomada, guardado.Value, generado.Valor, cancelacion))
             {
                 await archivos.BorrarContenidoAsync(tomada.EmpresaId, guardado.Value, CancellationToken.None);   // otro procesador la terminó antes: este archivo sobra
+            }
+            else
+            {
+                // Como máximo ListasMaximas por persona: al terminar la siguiente, caduca la más vieja por el mismo camino que la vigencia.
+                foreach (var sobra in await repositorio.ListasExcedentesAsync(tomada.EmpresaId, tomada.SolicitoId, Exportacion.ListasMaximas, cancelacion))
+                {
+                    await CaducarAsync(sobra, cancelacion);
+                }
             }
         }
 #pragma warning disable CA1031 // Un fallo inesperado se reintenta (hasta tres veces) y después queda «fallida» sin trazas.
@@ -110,27 +133,32 @@ public sealed class ProcesarExportaciones(
         var vencidas = await repositorio.VencidasAsync(reloj.Ahora, cancelacion);
         foreach (var e in vencidas)
         {
-            if (e.ArchivoId is { } archivo)
-            {
-                await archivos.BorrarContenidoAsync(e.EmpresaId, archivo, cancelacion);
-            }
-
-            _ = await operacion.EjecutarAsync(
-                async ct =>
-                {
-                    var n = await sql.EjecutarAsync(
-                        "UPDATE rep_exportacion SET estado = 'caducada', actualizado_en = @a, version = version + 1 WHERE id = @i AND empresa_id = @e AND estado = 'lista'", ct, ("@a", Truncar(reloj.Ahora)), ("@i", e.Id), ("@e", e.EmpresaId));
-                    if (n > 0)
-                    {
-                        await registro.BitacoraAsync(e.Id, "caducar", e.Reporte, e.Filtros, e.Formato, e.Filas, ct);
-                    }
-
-                    return Resultado.Correcto();
-                },
-                cancelacion);
+            await CaducarAsync(e, cancelacion);
         }
 
         return vencidas.Count;
+    }
+
+    private async Task CaducarAsync(Exportacion e, CancellationToken cancelacion)
+    {
+        if (e.ArchivoId is { } archivo)
+        {
+            await archivos.BorrarContenidoAsync(e.EmpresaId, archivo, cancelacion);
+        }
+
+        _ = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                var n = await sql.EjecutarAsync(
+                    "UPDATE rep_exportacion SET estado = 'caducada', actualizado_en = @a, version = version + 1 WHERE id = @i AND empresa_id = @e AND estado = 'lista'", ct, ("@a", Truncar(reloj.Ahora)), ("@i", e.Id), ("@e", e.EmpresaId));
+                if (n > 0)
+                {
+                    await registro.BitacoraAsync(e.Id, "caducar", e.Reporte, e.Filtros, e.Formato, e.Filas, ct);
+                }
+
+                return Resultado.Correcto();
+            },
+            cancelacion);
     }
 
     private async Task<Exportacion?> TomarAsync(Exportacion c, CancellationToken cancelacion)

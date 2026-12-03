@@ -113,7 +113,9 @@ public sealed class ExportarReportes(
         Resultado<ExportacionEncolada> resultado;
         try
         {
-            resultado = await InsertarAsync(sesion, p, reporte, formato, filtros, huella, horas, permisos, cancelacion);
+            _ = await operacion.EjecutarAsync(async ct => Resultado.Correcto(await repositorio.CrearCupoAsync(sesion.EmpresaId, sesion.UsuarioId, Truncar(reloj.Ahora), ct)), cancelacion);
+            resultado = await ReintentoDeOperacion.EjecutarAsync(
+                operacion, "rep.exportacion", (_, ct) => InsertarAsync(sesion, p, reporte, formato, filtros, huella, horas, permisos, ct), null, cancelacion);
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex) && !cancelacion.IsCancellationRequested)
         {
@@ -130,6 +132,7 @@ public sealed class ExportarReportes(
         operacion.EjecutarAsync(
             async ct =>
             {
+                await repositorio.BloquearCupoAsync(sesion.UsuarioId, ct);
                 if (await repositorio.EnCursoAsync(sesion.EmpresaId, sesion.UsuarioId, huella, ct) is { } existente)
                 {
                     return Resultado.Correcto(new ExportacionEncolada(existente.Id, existente.Estado));

@@ -47,3 +47,14 @@ CREATE TABLE rep_exportacion (
   CONSTRAINT ck_rep_exportacion_alcance CHECK (alcance IN ('sucursal', 'empresa')),
   CONSTRAINT ck_rep_exportacion_estado CHECK (estado IN ('pendiente', 'procesando', 'lista', 'fallida', 'caducada'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- «rep_exportacion_cupo»: una fila por persona que ha pedido una exportacion. Se bloquea (FOR UPDATE) al encolar para que dos peticiones simultaneas con filtros distintos no pasen del tope de exportaciones en curso.
+CREATE TABLE rep_exportacion_cupo (
+  solicito_id BINARY(16) NOT NULL,
+  empresa_id BINARY(16) NOT NULL,
+  creado_en DATETIME(3) NOT NULL,
+  PRIMARY KEY (solicito_id),
+  INDEX ix_rep_exportacion_cupo_empresa_id (empresa_id),
+  CONSTRAINT fk_rep_exportacion_cupo_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT fk_rep_exportacion_cupo_solicito_id FOREIGN KEY (solicito_id) REFERENCES core_usuario (id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
