@@ -188,6 +188,29 @@ public sealed class CargaEnSegundoPlanoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task BR_AUT_005_el_avance_se_confirma_en_la_misma_transaccion_del_lote_y_un_fallo_a_medio_lote_no_deja_filas_sin_registrar()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes());
+        var admin = await e.AdminAutAsync();
+        var id = (await CargarAsync(e, admin, 1, SoloMarcas(5001))).Cuerpo.GetProperty("id").GetString()!;
+
+        // Un disparador hace fallar el registro de avance del segundo lote: si el avance no va con las filas, estas quedarían aplicadas sin constar.
+        await e.EjecutarAsync("CREATE TRIGGER aut_prueba_avance BEFORE UPDATE ON aut_version_catalogo FOR EACH ROW BEGIN IF NEW.filas_procesadas = 2000 THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'fallo de prueba'; END IF; END");
+        Assert.True(await CorrerAsync(e));
+        var caida = await e.ObtenerAsync($"{Ruta}/{id}", admin);
+        Assert.Equal("cargando", caida.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(1000, caida.Cuerpo.GetProperty("filasProcesadas").GetInt32());
+        Assert.Equal(1000, await e.ContarAsync("aut_marca_vehiculo"));
+
+        await e.EjecutarAsync("DROP TRIGGER aut_prueba_avance");
+        Assert.True(await CorrerAsync(e));
+        var lista = await e.ObtenerAsync($"{Ruta}/{id}", admin);
+        Assert.Equal("validada", lista.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(5001, await e.ContarAsync("aut_marca_vehiculo"));
+        Assert.Equal(5001, lista.Cuerpo.GetProperty("resumen").GetProperty("marcas").GetProperty("creados").GetInt32());
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task Un_paquete_que_pasa_del_tope_por_parametro_es_422_y_uno_con_errores_en_segundo_plano_queda_con_errores_sin_tocar_datos()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes(tope: "6000"),
