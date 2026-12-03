@@ -109,6 +109,7 @@ public sealed class CorreccionesConAbonosPruebas(MySqlDesechable mysql) : Prueba
         var l = await LineaDeAsync(m, doc);
 
         var v = await m.VersionAsync(doc);
+        var otro = await m.E.AlmacenAsync(m.T.Admin, "OTRO-ACT");
 
         // Pasan 45 días (plazo de 30): el documento de FIN está vencido; la devolución baja el adeudo igual.
         m.E.Reloj.Avanzar(TimeSpan.FromDays(45));
@@ -118,12 +119,27 @@ public sealed class CorreccionesConAbonosPruebas(MySqlDesechable mysql) : Prueba
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         Assert.Equal(700m, await m.SaldoFinAsync(doc));
 
-        // Con el almacén desactivado, la pieza no puede volver a él: INV lo dice y no queda nada de esa devolución.
+        // Con el almacén de salida desactivado, la devolución pide otro en la línea y no deja nada (BR-VEN-013).
         var antes = await m.E.ContarAsync("ven_devolucion");
         var sinAlmacen = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 1m)], "saldoFavor", version: v + 1);
-        Assert.True(sinAlmacen.Estado == HttpStatusCode.UnprocessableEntity, sinAlmacen.Texto);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.almacen.no_definido"), (sinAlmacen.Estado, sinAlmacen.Codigo));
+        Assert.Contains("ya no está activo", sinAlmacen.Texto);
         Assert.Equal(antes, await m.E.ContarAsync("ven_devolucion"));
         Assert.Equal(700m, await m.SaldoFinAsync(doc));
         Assert.Equal(0m, await m.SaldoFavorAsync(cliente));
+    }
+
+    // Pendiente de coordinador: ContratosEnProceso.CompensarAsync de INV bloquea también el almacén original (inactivo) y responde core.no_existe aunque el destino sea otro activo.
+    [Fact(Timeout = 240_000, Skip = "Requiere que INV bloquee solo el almacén de destino al compensar hacia otro (ContratosEnProceso.cs, fuera de la reserva)")]
+    public async Task AC_VEN003_con_el_almacen_de_salida_desactivado_la_devolucion_procede_si_la_linea_indica_otro_almacen_activo()
+    {
+        using var d = new Duenio(await MundoAsync());
+        var m = d.M;
+        var (_, _, doc) = await VentaAbonadaAsync(m, "VEN-2", 100m);
+        var l = await LineaDeAsync(m, doc);
+        var otro = await m.E.AlmacenAsync(m.T.Admin, "OTRO-ACT");
+        await m.E.EjecutarAsync($"UPDATE inv_almacen SET activo = 0 WHERE id = UUID_TO_BIN('{m.T.Almacen}')");
+        var r = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 1m, "vendible", otro)], "saldoFavor");
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
     }
 }

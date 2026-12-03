@@ -482,6 +482,13 @@ public sealed class DevolverVenta(
                 return Resultado.Fallo<Preparada>(ErroresVentas.SinAlmacenNoVendible($"lineas[{i}].almacenId"));
             }
 
+            // El almacén de regreso debe seguir activo: si se desactivó después de vender, se pide otro en la línea.
+            var regreso = p.Destino is DestinoDeDevolucion.NoVendible ? p.AlmacenId ?? noVendible : p.AlmacenId ?? linea.AlmacenId;
+            if (regreso is { } elegido && await almacenes.ObtenerAsync(cancelacion) is { } deAlmacenes && await deAlmacenes.ObtenerAsync(elegido, cancelacion) is not { Activo: true })
+            {
+                return Resultado.Fallo<Preparada>(ErroresVentas.AlmacenDeRegresoInactivo($"lineas[{i}].almacenId"));
+            }
+
             destinos.Add((p.Destino, p.Destino is DestinoDeDevolucion.NoVendible ? p.AlmacenId ?? noVendible : p.AlmacenId));
         }
 

@@ -237,6 +237,9 @@ public static class ErroresVentas
     public static ErrorRegla SinAlmacenNoVendible(string campo) =>
         new(AlmacenNoDefinido, "No está definido el almacén de piezas no vendibles (parámetro ven.almacen_no_vendible) y la línea no indica uno.", [new DetalleError(campo, "Sin almacén no vendible.")]);
 
+    public static ErrorRegla AlmacenDeRegresoInactivo(string campo) =>
+        new(AlmacenNoDefinido, "El almacén de donde salió la pieza ya no está activo: indica en la línea otro almacén activo para que regrese.", [new DetalleError(campo, "Almacén no activo: indica otro.")]);
+
     public const string AplicacionYaRegistrada = "ven.aplicacion.ya_registrada";
     public const string SaldoFavorInsuficienteCodigo = "ven.saldo_favor.insuficiente";
     public const string SaldoFavorClienteNoIdentificado = "ven.saldo_favor.cliente_no_identificado";
