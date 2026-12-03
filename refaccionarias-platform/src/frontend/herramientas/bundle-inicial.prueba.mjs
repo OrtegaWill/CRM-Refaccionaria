@@ -36,6 +36,7 @@ const ARRANQUE = [
   // IT-061: las rutas y los permisos de CRM van en el paquete inicial; las pantallas se cargan al entrar.
   'aplicacion/src/app/crm/rutas.ts',
   'aplicacion/src/app/crm/permisos.ts',
+  'aplicacion/src/app/inicio/rutas.ts',
   'aplicacion/src/app/terceros/secciones-de-unidad.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
   'aplicacion/src/app/activar-pc/activar-pc.ts',
@@ -63,6 +64,7 @@ const DIFERIDO = [
   /^aplicacion\/src\/app\/compras\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/credito\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/crm\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/inicio\/(?!rutas\.ts$)/,
 ];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
