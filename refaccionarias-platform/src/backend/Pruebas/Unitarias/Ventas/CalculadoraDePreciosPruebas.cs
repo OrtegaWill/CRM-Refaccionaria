@@ -242,7 +242,7 @@ public sealed class CalculadoraDePreciosPruebas
         // Lista 116 con impuesto incluido: 100 sin impuesto. Costo 80: margen 20 %. Con mínimo 20 pasa; con 20.01 pide autorización.
         Assert.Empty(CalculadoraDePrecios.CalcularLinea(Linea(1m, 116m, costo: 80m, margen: 20m), true, SinLimite).Excepciones);
         var bajo = Assert.Single(CalculadoraDePrecios.CalcularLinea(Linea(1m, 116m, costo: 80m, margen: 20.01m), true, SinLimite).Excepciones);
-        Assert.Equal((TipoDeExcepcion.Margen, 100m, 0m, "ven.precio.autorizar", UnidadDeValor.Importe), (bajo.Tipo, bajo.Valor, bajo.Limite, bajo.Accion, bajo.Unidad));
+        Assert.Equal((TipoDeExcepcion.Margen, 100m, 0m, "ven.margen.autorizar", UnidadDeValor.Importe), (bajo.Tipo, bajo.Valor, bajo.Limite, bajo.Accion, bajo.Unidad));
 
         // Con 10 % de descuento el precio sin impuesto es 90: margen 11.11 %, bajo un mínimo de 15.
         var descontado = Assert.Single(CalculadoraDePrecios.CalcularLinea(Linea(2m, 116m, candidatos: [new("cliente", 10m)], costo: 80m, margen: 15m), true, SinLimite).Excepciones);

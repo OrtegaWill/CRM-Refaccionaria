@@ -75,7 +75,12 @@ public sealed record LimitesDeQuienVende(decimal DescuentoManual, decimal Precio
 /// <summary>Una excepción de la política que la confirmación exigirá autorizar.</summary>
 public sealed record ExcepcionDeLinea(TipoDeExcepcion Tipo, decimal Valor, decimal Limite)
 {
-    public string Accion => Tipo == TipoDeExcepcion.Descuento ? PermisosDeVentas.DescuentoAutorizar : PermisosDeVentas.PrecioAutorizar;
+    public string Accion => Tipo switch
+    {
+        TipoDeExcepcion.Descuento => PermisosDeVentas.DescuentoAutorizar,
+        TipoDeExcepcion.Precio => PermisosDeVentas.PrecioAutorizar,
+        _ => PermisosDeVentas.MargenAutorizar,
+    };
 
     public UnidadDeValor Unidad => Tipo == TipoDeExcepcion.Margen ? UnidadDeValor.Importe : UnidadDeValor.Porcentaje;
 }

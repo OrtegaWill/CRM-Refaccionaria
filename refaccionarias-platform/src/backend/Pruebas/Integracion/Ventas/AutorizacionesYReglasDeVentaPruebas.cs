@@ -371,4 +371,52 @@ public sealed class AutorizacionesYReglasDeVentaPruebas(MySqlDesechable mysql) :
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
         Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'ven.%'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_147_la_autorizacion_de_un_descuento_no_sirve_si_se_cambia_el_cliente()
+    {
+        using var e = await EscenarioAsync();
+        var t = await e.TiendaAsync();
+        var producto = await e.ProductoAsync(t, "CLI-1", 100m, existencia: 20m);
+        var uno = await e.ClienteAsync(t, "Cliente Ficticio Uno");
+        var otro = await e.ClienteAsync(t, "Cliente Ficticio Otro");
+        var documentoId = EscenarioVentas.NuevoId();
+        LineaDePrueba[] lineas = [new(producto, 1m, DescuentoManual: 50m)];
+
+        var requiere = await e.VenderAsync(t.Admin, documentoId, lineas, 50m, uno);
+        Assert.Equal(HttpStatusCode.PreconditionRequired, requiere.Estado);
+        var autorizacion = requiere.Propiedad("solicitudId")!;
+        await e.AprobarAsync(t, autorizacion);
+
+        var cambiado = await e.VenderAsync(t.Admin, documentoId, lineas, 50m, otro, autorizacionId: autorizacion);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.autorizacion.no_valida"), (cambiado.Estado, cambiado.Codigo));
+        var publico = await e.VenderAsync(t.Admin, documentoId, lineas, 50m, autorizacionId: autorizacion);
+        Assert.Equal("core.autorizacion.no_valida", publico.Codigo);
+        Assert.Equal(0, await e.ContarAsync("ven_documento"));
+        Assert.Equal(1, await e.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{autorizacion}') AND estado = 'aprobada'"));
+
+        var confirmada = await e.VenderAsync(t.Admin, documentoId, lineas, 50m, uno, autorizacionId: autorizacion);
+        Assert.True(confirmada.Estado == HttpStatusCode.Created, confirmada.Texto);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_VEN_003_el_428_de_existencia_negativa_cubre_solo_lineas_con_autorizarNegativo_y_una_sin_decision_es_BR_VEN_003()
+    {
+        var fallas = new Fallas();
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas);
+        var t = await e.TiendaAsync();
+        await e.NegativoPermitidoAsync(t.Admin, true);
+        var decidida = await e.ProductoAsync(t, "NEG-A", 100m, existencia: 1m);
+        var sinDecidir = await e.ProductoAsync(t, "NEG-B", 10m, existencia: 5m);
+        LineaDePrueba[] lineas = [new(decidida, 3m, Faltante: "autorizarNegativo"), new(sinDecidir, 2m)];
+
+        // Otra terminal toma las piezas de la segunda línea entre el cálculo y la salida: la primera sigue pidiendo negativo (INV lanza su 428), la segunda nadie decidió.
+        fallas.AntesDeLasSalidas = () => e.EjecutarAsync($"UPDATE inv_saldo SET existencia = 0 WHERE concepto_id = UUID_TO_BIN('{sinDecidir}')");
+        var respuesta = await e.VenderAsync(t.Admin, EscenarioVentas.NuevoId(), lineas, 320m);
+        fallas.AntesDeLasSalidas = null;
+
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-VEN-003"), (respuesta.Estado, respuesta.Codigo));
+        Assert.Equal([lineas[1].Id], respuesta.Cuerpo.GetProperty("lineas").EnumerateArray().Select(l => l.GetProperty("lineaId").GetString()!));
+        Assert.Equal(0, await e.ContarAsync("ven_documento"));
+    }
 }

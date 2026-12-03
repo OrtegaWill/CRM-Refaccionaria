@@ -6,7 +6,7 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 public sealed record CuentasDeVentas() : CuentasDelModulo(
     "ven",
     Rutas: 8,
-    Permisos: 14,
+    Permisos: 15,
     Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907"],
 
     // Calcular es de solo lectura: no escribe nada y por contrato no pide idempotencia (SPEC-VEN-001 §6.1).

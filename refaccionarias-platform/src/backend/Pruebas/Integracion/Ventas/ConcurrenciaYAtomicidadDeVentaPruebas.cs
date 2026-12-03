@@ -253,4 +253,40 @@ public sealed class ConcurrenciaYAtomicidadDeVentaPruebas(MySqlDesechable mysql)
         Assert.Equal(0, await e.ContarAsync("ven_documento"));
         Assert.Equal(0, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Criterio_1_dos_peticiones_a_la_vez_con_el_mismo_documentoId_y_contenido_devuelven_la_misma_venta_y_con_otro_contenido_una_pasa_y_la_otra_409()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var producto = await e.ProductoAsync(t, "REP-1", 100m, existencia: 500m);
+
+        // Varios documentos a la vez, cada uno repetido: el choque en la llave del documento ocurre en alguno aunque otro se adelante.
+        var iguales = Enumerable.Range(0, 8).Select(_ => (Id: EscenarioVentas.NuevoId(), Lineas: new LineaDePrueba[] { new(producto, 1m) })).ToList();
+        var respuestas = await Task.WhenAll(iguales.SelectMany(d => new[] { d, d }).Select(d => e.VenderAsync(t.Admin, d.Id, d.Lineas, 100m)));
+        Assert.All(respuestas, r => Assert.True(r.Estado == HttpStatusCode.Created, r.Texto));
+        for (var i = 0; i < iguales.Count; i++)
+        {
+            Assert.Equal(respuestas[2 * i].Propiedad("folio"), respuestas[(2 * i) + 1].Propiedad("folio"));
+        }
+
+        Assert.Equal(8, await e.ContarAsync("ven_documento"));
+        Assert.Equal(8, await e.ContarAsync("ven_documento_linea"));
+        Assert.Equal(8, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
+        Assert.Equal(1, await e.ConsultarEscalarAsync<long>("SELECT MIN(folio_numero) FROM ven_documento"));
+        Assert.Equal(8, await e.ConsultarEscalarAsync<long>("SELECT MAX(folio_numero) FROM ven_documento"));
+        Assert.Equal(9L, await e.FolioSiguienteAsync());
+        Assert.Equal(492m, await e.ExistenciaAsync(producto, t.Almacen));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+
+        // Mismo documentoId con otro contenido: una confirma y la otra recibe 409, sin segundo folio ni segunda salida.
+        var distintos = Enumerable.Range(0, 8).Select(_ => EscenarioVentas.NuevoId()).ToList();
+        var cruzadas = await Task.WhenAll(distintos.SelectMany(id => new[] { (Id: id, Cantidad: 1m), (Id: id, Cantidad: 2m) }).Select(d => e.VenderAsync(t.Admin, d.Id, [new(producto, d.Cantidad)], d.Cantidad * 100m)));
+        Assert.Equal(8, cruzadas.Count(r => r.Estado == HttpStatusCode.Created));
+        Assert.All(cruzadas.Where(r => r.Estado != HttpStatusCode.Created), r => Assert.Equal((HttpStatusCode.Conflict, "ven.documento.ya_confirmado"), (r.Estado, r.Codigo)));
+        Assert.Equal(16, await e.ContarAsync("ven_documento"));
+        Assert.Equal(16, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
+        Assert.Equal(17L, await e.FolioSiguienteAsync());
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+    }
 }
