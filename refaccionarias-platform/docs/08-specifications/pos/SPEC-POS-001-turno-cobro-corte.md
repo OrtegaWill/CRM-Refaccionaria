@@ -184,7 +184,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **T7.** `IConfirmacionVentas` recibe sumas (`importePagado`, `importeEnEfectivo`) y no las formas de pago, porque VEN no las conoce. Recomendación: así.
 - **T8.** La relación PC-caja la guarda POS (DEC-094) y SYN guarda la PC; POS valida que la PC exista por un contrato de SYN que aún no está definido para este uso.
 - **T9.** SPEC-FIN-001 no tiene contrato detallado: la firma de `ICredito` y el cuerpo del abono por caja los fija su §5.1. Hasta entonces `POST /pos/cobros` solo se construye para `ven.documento`.
-- **T10.** El 428 de la diferencia le dice al cajero que hay una diferencia y de cuánto; con recuentos podría adivinar el esperado. Recomendación: aceptar y dejar el rastro de cada declaración; el supervisor ve cuántas hubo.
+- **T10.** (sustituida por DEC-153: la respuesta no dice el importe ni las formas a quien corta) El 428 de la diferencia le dice al cajero que hay una diferencia y de cuánto; con recuentos podría adivinar el esperado. Recomendación: aceptar y dejar el rastro de cada declaración; el supervisor ve cuántas hubo.
 - **T11.** `rep.caja.consultar` con alcance propio (`P`) para el cajero no debe mostrar el esperado de un turno abierto; lo verifica SPEC-REP-001.
 - **N1.** Tolerancia de diferencia al cerrar (DP-24): cuánto se perdona antes de pedir al supervisor, y si es por forma de pago o por el total. Recomendación: por forma de pago, y mientras no se dé el número, cero: toda diferencia pasa por el supervisor.
 - **N2.** Formas de pago reales del mostrador y cuáles piden referencia de la terminal bancaria (efectivo, tarjeta de débito y crédito, transferencia, cheque, vales, dólares). Recomendación: que las dé el negocio; ninguna se siembra.
