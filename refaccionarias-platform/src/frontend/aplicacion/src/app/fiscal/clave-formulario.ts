@@ -144,6 +144,8 @@ export class FormularioDeClave {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
   private consulta = 0;
+  /** Los campos muestran las claves guardadas de lo elegido: no deben pasar a otro. */
+  private deLoElegido = false;
 
   constructor() {
     if (!this.a) void this.cargarCategorias();
@@ -152,20 +154,24 @@ export class FormularioDeClave {
   protected cambiarAlcance(a: AlcanceDeClave | null): void {
     if (!a || a === this.alcance()) return;
     this.alcance.set(a);
-    this.objetivo.set(null);
+    this.elegir(null);
     this.objetivos.set([]);
     this.consulta++;
     if (a === 'categoria') void this.cargarCategorias();
   }
 
-  /** Al elegir algo que ya tiene clave, se muestran sus valores para no borrarlos sin verlos. */
+  /**
+   * Al elegir algo que ya tiene clave, se muestran sus valores para no borrarlos sin verlos; al dejarlo, se quitan. Lo
+   * escrito sin haber cargado nada se conserva.
+   */
   protected elegir(id: string | null): void {
     this.objetivo.set(id);
     const p = this.previa();
-    if (!p) return;
-    this.claveProducto.set(p.claveProducto);
-    this.claveUnidad.set(p.claveUnidad ?? '');
-    this.objeto.set(p.objetoImpuesto ?? '');
+    if (!p && !this.deLoElegido) return;
+    this.deLoElegido = !!p;
+    this.claveProducto.set(p?.claveProducto ?? '');
+    this.claveUnidad.set(p?.claveUnidad ?? '');
+    this.objeto.set(p?.objetoImpuesto ?? '');
   }
 
   protected buscarConEnter(evento: Event): void {
@@ -185,7 +191,7 @@ export class FormularioDeClave {
       this.error.set(r.error);
       return;
     }
-    this.objetivo.set(null);
+    this.elegir(null);
     this.objetivos.set(
       r.valor.datos.map((c) => ({ valor: c.id, etiqueta: `${c.codigo} ${c.nombre}` })),
     );

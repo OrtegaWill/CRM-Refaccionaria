@@ -1,5 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { SuperposicionServicio } from '@ui';
+import { NotificacionServicio, SuperposicionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -12,6 +12,7 @@ import {
   escribir,
   limpiar,
 } from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ConfiguracionFiscal } from './configuracion-fiscal';
 import { FormularioDeReceptor } from './receptor-formulario';
@@ -219,6 +220,10 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     expect(capa().textContent).toContain('Elige el archivo .cer.');
     m.ctl.expectNone(`${F}/emisor/certificados`);
 
+    expect(campoPorEtiqueta(capa(), 'Contraseña de la llave')!.getAttribute('autocomplete')).toBe(
+      'new-password',
+    );
+
     elegirArchivo(capa().querySelector('[data-cer]')!, new File(['c'], 'prueba.cer'));
     elegirArchivo(capa().querySelector('[data-key]')!, new File(['k'], 'prueba.key'));
     escribir(campoPorEtiqueta(capa(), 'Contraseña de la llave'), 'secreto-ficticio');
@@ -242,9 +247,65 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     expect(capa().textContent).toContain('La llave no abre con esa contraseña');
     expect(campoPorEtiqueta(capa(), 'Contraseña de la llave')!.value).toBe('');
     expect(JSON.stringify(guardar.mock.calls)).not.toContain('secreto-ficticio');
-    for (const r of registros) expect(String(r.mock.calls)).not.toContain('secreto-ficticio');
+    for (const r of registros)
+      expect(JSON.stringify(r.mock.calls)).not.toContain('secreto-ficticio');
     expect(location.href).not.toContain('secreto');
     vi.restoreAllMocks();
+  });
+
+  it('certificado: con 201 cierra el panel, avisa y vuelve a leer la lista y la preparación', async () => {
+    const m = await conEmisor(EMISOR);
+    const avisar = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    await irA(m, 'Certificados');
+    m.ctl.expectOne(`${F}/emisor/certificados`).flush({ datos: [] });
+    await asentar(m.f);
+    boton(m.el, 'Cargar certificado')!.click();
+    await asentar(m.f);
+    elegirArchivo(capa().querySelector('[data-cer]')!, new File(['c'], 'prueba.cer'));
+    elegirArchivo(capa().querySelector('[data-key]')!, new File(['k'], 'prueba.key'));
+    escribir(campoPorEtiqueta(capa(), 'Contraseña de la llave'), 'secreto-ficticio');
+    capa().querySelector<HTMLInputElement>('[data-es-de-sello]')!.click();
+    await asentar(m.f);
+    await enviar(m.f, capa());
+    const p = m.ctl.expectOne(`${F}/emisor/certificados`);
+    expect(p.request.method).toBe('POST');
+    const cuerpo = p.request.body as FormData;
+    expect(cuerpo.get('contrasena')).toBe('secreto-ficticio');
+    expect(cuerpo.get('esDeSello')).toBe('true');
+    expect(p.request.headers.get('Idempotency-Key')).toBeTruthy();
+    p.flush(CERTIFICADO, { status: 201, statusText: 'Created' });
+    await asentar(m.f);
+    expect(capa().querySelector('app-certificado-formulario')).toBeNull();
+    expect(avisar).toHaveBeenCalledWith('Certificado cargado');
+    m.ctl.expectOne(`${F}/emisor/certificados`).flush({ datos: [CERTIFICADO] });
+    m.ctl.expectOne(`${F}/preparacion`).flush(PREPARACION);
+    await asentar(m.f);
+    expect(m.el.textContent).toContain('00000000000000000001');
+  });
+
+  it('retirar con versión vieja: ofrece recargar, no reenvía y al cancelar relee la lista', async () => {
+    const m = await conEmisor(EMISOR);
+    const avisar = vi.spyOn(TestBed.inject(NotificacionServicio), 'mostrar');
+    await irA(m, 'Certificados');
+    m.ctl.expectOne(`${F}/emisor/certificados`).flush({ datos: [CERTIFICADO] });
+    await asentar(m.f);
+    for (const salida of ['Cerrar y recargar', 'Cancelar']) {
+      boton(m.el, 'Retirar 00000000000000000001')!.click();
+      await asentar(m.f);
+      await enviar(m.f, capa());
+      m.ctl
+        .expectOne(`${F}/emisor/certificados/c-1/retirar`)
+        .flush({ codigo: 'core.version_obsoleta', mensaje: 'x' }, { status: 409, statusText: 'x' });
+      await asentar(m.f);
+      await enviar(m.f, capa());
+      m.ctl.expectNone(`${F}/emisor/certificados/c-1/retirar`);
+      boton(capa(), salida)!.click();
+      await asentar(m.f);
+      m.ctl.expectOne(`${F}/emisor/certificados`).flush({ datos: [CERTIFICADO] });
+      m.ctl.expectOne(`${F}/preparacion`).flush(PREPARACION);
+      await asentar(m.f);
+    }
+    expect(avisar).not.toHaveBeenCalled();
   });
 
   it('retirar un certificado pide confirmación y manda la versión', async () => {
@@ -305,6 +366,54 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
       objetoImpuesto: null,
       version: 2,
     });
+  });
+
+  it('claves: al pasar de algo con clave a algo sin ella no quedan ni se guardan las anteriores', async () => {
+    const m = await conEmisor(EMISOR);
+    await irA(m, 'Claves');
+    m.ctl.expectOne(`${F}/claves-concepto`).flush({
+      datos: [
+        {
+          alcance: 'categoria',
+          categoriaId: 'cat-1',
+          claveProducto: 'P-1',
+          claveUnidad: 'U-1',
+          objetoImpuesto: 'O-1',
+          validadaEn: null,
+          version: 2,
+        },
+      ],
+    });
+    m.ctl.expectOne(`${F}/claves-concepto/faltantes`).flush({ faltantes: [] });
+    await asentar(m.f);
+    const categorias = pagina([
+      { id: 'cat-1', clave: 'FRE', nombre: 'Frenos', activo: true, version: 1 },
+      { id: 'cat-2', clave: 'MOT', nombre: 'Motor', activo: true, version: 1 },
+    ]);
+    m.ctl.expectOne(`${API}/cat/categorias?pagina=1&tamano=200`).flush(categorias);
+    await asentar(m.f);
+    boton(m.el, 'Asignar clave')!.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${API}/cat/categorias?pagina=1&tamano=200&activo=true`).flush(categorias);
+    await asentar(m.f);
+    const elegir = (nombre: string) =>
+      elegirOpcion(() => asentar(m.f), capa(), 'Categoría', nombre);
+    const valores = () =>
+      [
+        'Clave de producto o servicio',
+        'Clave de unidad (opcional)',
+        'Objeto de impuesto (opcional)',
+      ].map((e) => campoPorEtiqueta(capa(), e)!.value);
+    await elegir('FRE Frenos');
+    expect(valores()).toEqual(['P-1', 'U-1', 'O-1']);
+    await elegir('MOT Motor');
+    expect(valores()).toEqual(['', '', '']);
+    await enviar(m.f, capa());
+    m.ctl.expectNone(`${F}/claves-concepto`);
+    await elegir('FRE Frenos');
+    boton(capa(), 'Concepto')!.click();
+    await asentar(m.f);
+    expect(valores()).toEqual(['', '', '']);
   });
 
   it('impuestos: la tasa se copia del catálogo; la cuota rechaza la coma y va como número', async () => {

@@ -1,4 +1,13 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  afterNextRender,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { IntentoLogico } from '@nucleo';
 import type { ErrorDeApi } from '@nucleo/fiscal';
 import { FiscalServicio, errorDeCampo } from '@nucleo/fiscal';
@@ -55,6 +64,7 @@ function revisarArchivo(archivo: File | null, nombre: string): string | null {
         <p class="ayuda" role="alert" data-error-key>{{ m }}</p>
       }
       <ui-campo
+        #campoContrasena
         etiqueta="Contraseña de la llave"
         tipo="password"
         [valor]="contrasena()"
@@ -110,8 +120,15 @@ export class FormularioDeCertificado {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
 
+  private readonly campoContrasena = viewChild.required('campoContrasena', { read: ElementRef });
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.olvidar());
+    // `ui-campo` no expone `autocomplete`: se pone en su entrada para que el navegador no la guarde ni la rellene.
+    afterNextRender(() => {
+      const campo = this.campoContrasena().nativeElement as HTMLElement;
+      campo.querySelector('input')?.setAttribute('autocomplete', 'new-password');
+    });
   }
 
   protected elegirCer(evento: Event): void {

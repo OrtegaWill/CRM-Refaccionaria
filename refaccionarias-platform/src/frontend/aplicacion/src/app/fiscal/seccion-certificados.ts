@@ -18,6 +18,12 @@ import { mostrarFecha } from '../ter-cat/comun';
 import { FormularioDeCertificado } from './certificado-formulario';
 import { estadoDeVigencia } from './vigencia';
 
+export interface DatosDeRetiro {
+  readonly certificado: Certificado;
+  /** Otra persona cambió el certificado: la lista hay que releerla, se cierre como se cierre el diálogo. */
+  readonly alQuedarViejo: () => void;
+}
+
 /** Confirmación de retiro: borra la llave cifrada y deja de poderse sellar. */
 @Component({
   selector: 'app-retirar-certificado',
@@ -25,7 +31,12 @@ import { estadoDeVigencia } from './vigencia';
   template: `
     <form class="formulario" novalidate (submit)="confirmar($event)">
       @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        <ui-aviso tono="peligro" data-error>
+          {{ e.mensaje }}
+          @if (e.recargar) {
+            <button uiBoton type="button" (click)="ref.cerrar(false)">Cerrar y recargar</button>
+          }
+        </ui-aviso>
       }
       <p>
         Se retira el certificado {{ certificado.numero }} y se borra su llave. Sin un certificado
@@ -35,7 +46,12 @@ import { estadoDeVigencia } from './vigencia';
         <button uiBoton type="button" variante="fantasma" (click)="ref.cerrar(false)">
           Cancelar
         </button>
-        <button uiBoton type="submit" variante="primario" [disabled]="ocupado()">
+        <button
+          uiBoton
+          type="submit"
+          variante="primario"
+          [disabled]="ocupado() || error()?.recargar"
+        >
           Retirar certificado
         </button>
       </div>
@@ -47,14 +63,15 @@ import { estadoDeVigencia } from './vigencia';
 export class RetirarCertificado {
   private readonly api = inject(FiscalServicio);
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
-  protected readonly certificado = inject(DATOS_SUPERPOSICION) as Certificado;
+  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeRetiro;
+  protected readonly certificado = this.datos.certificado;
   private readonly intento = new IntentoLogico();
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly ocupado = signal(false);
 
   protected async confirmar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.ocupado()) return;
+    if (this.ocupado() || this.error()?.recargar) return;
     this.error.set(null);
     this.ocupado.set(true);
     const { id, version } = this.certificado;
@@ -62,8 +79,12 @@ export class RetirarCertificado {
       this.api.retirarCertificado(id, version, k),
     );
     this.ocupado.set(false);
-    if (r.ok) this.ref.cerrar(true);
-    else this.error.set(r.error);
+    if (r.ok) {
+      this.ref.cerrar(true);
+      return;
+    }
+    this.error.set(r.error);
+    if (r.error.recargar) this.datos.alQuedarViejo();
   }
 }
 
@@ -206,15 +227,15 @@ export class SeccionCertificados {
   }
 
   protected async retirar(c: Certificado): Promise<void> {
-    const ref = this.superposicion.abrirDialogo<boolean, Certificado>(RetirarCertificado, {
+    let viejo = false;
+    const ref = this.superposicion.abrirDialogo<boolean, DatosDeRetiro>(RetirarCertificado, {
       titulo: 'Retirar certificado',
-      datos: c,
+      datos: { certificado: c, alQuedarViejo: () => (viejo = true) },
       rol: 'alertdialog',
     });
-    if ((await firstValueFrom(ref.cerrado)) === true) {
-      this.notificaciones.mostrar('Certificado retirado');
-      this.refrescar();
-    }
+    const retirado = (await firstValueFrom(ref.cerrado)) === true;
+    if (retirado) this.notificaciones.mostrar('Certificado retirado');
+    if (retirado || viejo) this.refrescar();
   }
 
   private refrescar(): void {
