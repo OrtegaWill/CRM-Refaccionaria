@@ -53,6 +53,7 @@ export async function recorrer({ navegador, siembra: s }) {
   // ---------------------------------------------------------------- A. Versiones del catálogo
   await paso('A. Cargar un paquete con errores, corregirlo, cargarlo y activarlo', async () => {
     await irA(c, 'Catálogo', 'Versiones del catálogo');
+    await c.locator('[data-abrir-carga]').click();
     await c.locator('[data-archivo]').waitFor();
     await c.locator('[data-archivo]').setInputFiles('/pw/paquete-con-errores.zip');
     await c.getByLabel('Número de versión').fill('1');

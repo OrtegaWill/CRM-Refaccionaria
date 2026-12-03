@@ -270,8 +270,12 @@ export async function comprobar({ c, s, v, extra }) {
     D.tiposSinMotor,
   );
   comprueba(
-    'Con el vehículo sin motor «Ver las partes que no dependen del motor» avisa y nada dice «Aplica»',
-    D.sinMotorTodas?.avisoDeMotor === 1 &&
+    // Con datos reales un vehículo sin motor no admite aplicaciones de tipos que dependen del motor (lo rechaza la
+    // importación, aut.configuracion.motor_requerido), así que el servidor no tiene qué avisar (BusquedaDePartes.cs:246);
+    // el aviso se prueba en el componente. Aquí: nada se presenta como compatible.
+    'Con el vehículo sin motor «Ver las partes que no dependen del motor» no presenta nada como compatible',
+    D.sinMotorTodas?.avisoDeMotor === 0 &&
+      (D.sinMotorTodas?.filas ?? []).length === 0 &&
       (D.sinMotorTodas?.filas ?? []).every((f) => !/\bAplica\b|Verificar/.test(f)),
     todo(D.sinMotorTodas),
   );

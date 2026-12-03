@@ -220,7 +220,7 @@ export class Aplicaciones {
     },
     { clave: 'lado', encabezado: 'Lado', peso: 2, valor: (a) => etiquetaDeValor(a.lado) },
     { clave: 'fuente', encabezado: 'Fuente', peso: 2, valor: (a) => a.fuente ?? '' },
-    { clave: 'estado', encabezado: 'Estado', peso: 3, plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 4, plantilla: this.celdaEstado() },
     {
       clave: 'revisadaPor',
       encabezado: 'Revisó',

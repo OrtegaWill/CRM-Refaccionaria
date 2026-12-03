@@ -64,42 +64,49 @@ const ESTADOS: Readonly<Record<EstadoDeVersion, { texto: string; tono: TonoInsig
       elementos="versiones"
       (activar)="detalle($event)"
     >
-      <section filtros class="seccion" aria-labelledby="titulo-cargar-version">
-        <h3 id="titulo-cargar-version">Cargar una versión</h3>
-        <p class="texto" data-ayuda>
-          Cargar un paquete no cambia nada a la vista: la versión queda lista y se activa después,
-          en un solo paso. Si la carga se interrumpe, reenvía el mismo archivo para continuar.
-        </p>
-        @if (error(); as e) {
-          <ui-aviso tono="peligro" data-error>
-            {{ e.mensaje }}
-            @for (d of detalle2(); track d) {
-              <span class="ayuda" data-detalle>{{ d }}</span>
-            }
-          </ui-aviso>
-        }
-        <div class="formulario">
-          <label for="archivo-version">Paquete del catálogo</label>
-          <input
-            id="archivo-version"
-            type="file"
-            data-archivo
-            (change)="elegir($any($event.target).files)"
-          />
-          <ui-campo etiqueta="Número de versión" [(valor)]="numero" [error]="errorNumero()" />
-          <div class="acciones">
-            <button
-              uiBoton
-              type="button"
-              variante="primario"
-              data-cargar
-              [disabled]="!archivo() || ocupado()"
-              (click)="cargar()"
-            >
-              Cargar versión
-            </button>
+      <section filtros class="seccion">
+        <details
+          class="carga"
+          data-carga
+          [open]="abierta()"
+          (toggle)="abierta.set($any($event.target).open)"
+        >
+          <summary class="texto" data-abrir-carga><strong>Cargar una versión</strong></summary>
+          <p class="texto" data-ayuda>
+            Cargar un paquete no cambia nada a la vista: la versión queda lista y se activa después,
+            en un solo paso. Si la carga se interrumpe, reenvía el mismo archivo para continuar.
+          </p>
+          @if (error(); as e) {
+            <ui-aviso tono="peligro" data-error>
+              {{ e.mensaje }}
+              @for (d of detalle2(); track d) {
+                <span class="ayuda" data-detalle>{{ d }}</span>
+              }
+            </ui-aviso>
+          }
+          <div class="formulario">
+            <label for="archivo-version">Paquete del catálogo</label>
+            <input
+              id="archivo-version"
+              type="file"
+              data-archivo
+              (change)="elegir($any($event.target).files)"
+            />
+            <ui-campo etiqueta="Número de versión" [(valor)]="numero" [error]="errorNumero()" />
+            <div class="acciones">
+              <button
+                uiBoton
+                type="button"
+                variante="primario"
+                data-cargar
+                [disabled]="!archivo() || ocupado()"
+                (click)="cargar()"
+              >
+                Cargar versión
+              </button>
+            </div>
           </div>
-        </div>
+        </details>
         @if (resultado(); as r) {
           @if (r.estado === 'cargando') {
             <ui-aviso tono="informacion" titulo="Cargando en segundo plano" data-procesando>
@@ -221,6 +228,8 @@ export class Versiones {
     return t === 'neutra' || t === undefined ? 'informacion' : t;
   }
 
+  /** La carga va plegada: a 720 px el formulario ocupaba toda la pantalla y la lista quedaba fuera de vista. */
+  protected readonly abierta = signal(false);
   protected readonly archivo = signal<File | null>(null);
   protected readonly numero = signal('');
   protected readonly errorNumero = signal<string | null>(null);
@@ -237,7 +246,7 @@ export class Versiones {
     viewChild<TemplateRef<{ $implicit: VersionDeCatalogo }>>('celdaAcciones');
   protected readonly columnas = computed<ColumnaTabla<VersionDeCatalogo>[]>(() => [
     { clave: 'numero', encabezado: 'Versión', tipo: 'cifra' },
-    { clave: 'estado', encabezado: 'Estado', peso: 4, plantilla: this.celdaEstado() },
+    { clave: 'estado', encabezado: 'Estado', peso: 6, plantilla: this.celdaEstado() },
     { clave: 'nombreArchivo', encabezado: 'Archivo', peso: 3 },
     {
       clave: 'filas',
@@ -259,7 +268,7 @@ export class Versiones {
       peso: 2,
       valor: (v) => mostrarFecha(v.activadaEn),
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 6, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 5, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (v: VersionDeCatalogo) => v.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
