@@ -10,7 +10,7 @@ export interface DatosSeccion {
   readonly ruta: string;
   /** Prefijo de los permisos del módulo: la sección se ve si el usuario tiene alguno (IT-014). */
   readonly prefijo: string;
-  /** Si se indica, la sección no existe (ni en el riel ni por su dirección) mientras esta bandera esté apagada. */
+  /** Si se indica, la sección no existe (ni en el riel, ni en «Ir a», ni por su dirección) con esta bandera apagada. */
   readonly bandera?: keyof Banderas;
   /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). */
   readonly prefijosConBandera?: readonly {
@@ -29,6 +29,13 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
   { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },
   { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.' },
   { id: 'clientes', titulo: 'Clientes', ruta: '/clientes', prefijo: 'ter.' },
+  {
+    id: 'seguimiento',
+    titulo: 'Seguimiento',
+    ruta: '/seguimiento',
+    prefijo: 'crm.',
+    bandera: 'crm',
+  },
   {
     id: 'reportes',
     titulo: 'Reportes',
@@ -66,3 +73,7 @@ export function prefijosDe(seccion: DatosSeccion, entorno: Pick<Entorno, 'bander
       .map((p) => p.prefijo),
   ];
 }
+
+/** ¿La bandera de la sección está encendida? Las secciones sin bandera siempre. */
+export const seccionHabilitada = (s: DatosSeccion, entorno: Pick<Entorno, 'banderas'>): boolean =>
+  !s.bandera || entorno.banderas?.[s.bandera] === true;

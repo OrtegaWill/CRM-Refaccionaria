@@ -6,7 +6,7 @@ Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y
 
 > **Todo lo de esta guía es ficticio.** No escriba nombres, precios, teléfonos ni contraseñas reales. Esta guía vive en un repositorio público.
 
-**Qué no cubre.** Los reportes todavía no están encendidos en pantalla: el servidor ya los calcula, pero no hay dónde verlos. Más en la sección 6.
+**Qué no cubre.** Los reportes sí están en el menú (sección **Reportes**, paso 11). El seguimiento de clientes (CRM) está apagado en esta versión: no aparece en el menú. Más en la sección 6.
 
 ---
 
@@ -447,6 +447,13 @@ Existencia de `BAL-001` al empezar: **50**. Cliente: `Transportes Ficticios SA`,
   Pulse **Listo**.
 - **Para probar un corte limpio** (opcional): abra otro turno con fondo `100.00`, sin vender, y ciérrelo contando `100.00`: diferencia `$0.00` y no pide autorización.
 
+### Paso 11. Revisar reportes
+
+- **Quién:** quien tenga permiso de reportes. Lo que el usuario no tenga permitido no se muestra, o dice que no tiene permiso.
+- **Dónde:** menú **Reportes**. Hay una lista de reportes con un buscador por nombre.
+- **Captura:** elija un reporte de la lista. En el periodo use los atajos **Hoy**, **Ayer**, **Esta semana**, **Este mes** o **Mes anterior**. Opcional: **Exportar** (descarga un archivo).
+- **Debe ver:** la tabla con sus totales. Compare los importes con «Las cuentas del día» (abajo). Si no coinciden, anótelo (sección 7).
+
 ### Las cuentas del día
 
 Todo en pesos, con IVA incluido. El precio de `BAL-001` es 116.00.
@@ -499,6 +506,7 @@ Marque cada casilla solo si **vio** el resultado. Lo que el sistema debe **imped
 - [ ] Venta a crédito de 3 piezas: Total $348.00; no abre el cobro.
 - [ ] Abono de $100.00: el saldo del cliente queda en $248.00 y el disponible en $4,752.00.
 - [ ] Cotización con 10 % de descuento: total $417.60, autorizada por el Gerente, con folio y PDF.
+- [ ] Paso 11: la sección Reportes abre la lista, un reporte del día carga y sus totales se comparan con «Las cuentas del día».
 - [ ] Convertir 1 pieza: total $104.40; el Cajero la cobra con cambio $95.60.
 - [ ] Compra de 10 piezas a 47.31: total $473.10.
 - [ ] Primera recepción: Recibida 6, Dañada 1, Pendiente 4; el Almacenista no ve costos.
@@ -553,8 +561,8 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 ## 6. Qué todavía no hace
 
 - **Facturación.** No hay pantalla ni botón de factura. Las ventas se guardan, pero no se timbran.
-- **Reportes.** No están encendidos en pantalla (no hay sección de Reportes en el menú). El servidor ya los calcula; falta la pantalla.
-- **Seguimiento de clientes (CRM).** No hay pantallas de seguimiento, oportunidades ni recordatorios. Solo existe la ficha del cliente, su crédito y sus unidades.
+- **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
+- **Seguimiento de clientes (CRM).** Apagado en esta versión: no hay sección Seguimiento en el menú ni tareas, cotizaciones de seguimiento ni recordatorios. Solo existe la ficha del cliente, su crédito y sus unidades.
 - **Taller.** La sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». No hay órdenes de servicio.
 - Otras ausencias: sucursales conectadas entre sí, tienda en línea, IA por foto o voz, nómina, contabilidad completa.
 - **Respaldo.** El indicador «Sin respaldo» en rojo es normal en una prueba (el respaldo programado se configura aparte).

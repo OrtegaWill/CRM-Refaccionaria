@@ -2,6 +2,10 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**16:10:** IT-068 revisada, pasa. IT-069 construida (`757fa1ab`, LEEME retirado en local), en revisión con Opus. IT-077 entregada (PR 78). **Cuello de botella: la CI**, con seis corridas de servidor sin terminar; IT-070, IT-068 e IT-069 tienen commits locales por subir. Guía de prueba actualizada con reportes.
+
+**16:05: DEC-181** (sin máximo fijo de agentes). IT-061 integrada (PR 66). Lanzadas IT-072, IT-075, IT-078, corrección y revisión de IT-068 y la guía de prueba. Fichas listas: IT-079 a IT-081. IT-073 espera la revisión de IT-068. Borrador de acta en `docs/aceptacion/`.
+
 **16:00: DEC-180** (organización del equipo) aprobada, sin el control de cuota semanal; guiones en IT-077. IT-076 entregada (PR 77). IT-070 corregida en local, falta subirla.
 
 **15:55:** IT-070 entregada (PR 76), en revisión; IT-069 continúa encadenada sobre ella, con Opus; IT-076 lanzada. PR 71 en verde en Ubuntu: falta unir `main` y Windows. PR 66 marcado listo, en CI.
