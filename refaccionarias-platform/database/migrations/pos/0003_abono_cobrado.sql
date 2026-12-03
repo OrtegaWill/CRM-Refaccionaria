@@ -1,5 +1,5 @@
 -- pos/0003: copia del abono cobrado por caja para su comprobante (SPEC-POS-001 5.1 y SPEC-FIN-001 5.1; IT-045).
--- POS no lee las tablas de FIN: guarda aqui lo que FIN le respondio al registrar el abono (folio, importe, aplicaciones y saldo restante), como las copias de una venta
+-- POS no lee las tablas de FIN: guarda aqui lo que FIN le respondio al registrar el abono (folio, nombre del cliente al abonar, importe, aplicaciones y saldo restante), como las copias de una venta
 -- (BR-VEN-007). El identificador es el abonoId que genera la terminal y que FIN ya impide repetir. Sin edicion ni borrado.
 CREATE TABLE pos_abono_cobrado (
   id BINARY(16) NOT NULL,
@@ -8,6 +8,7 @@ CREATE TABLE pos_abono_cobrado (
   turno_id BINARY(16) NOT NULL,
   folio VARCHAR(50) NOT NULL,
   tercero_id BINARY(16) NOT NULL,
+  tercero_nombre VARCHAR(200) NOT NULL,
   importe DECIMAL(14,2) NOT NULL,
   cambio DECIMAL(14,2) NOT NULL DEFAULT 0,
   saldo_restante DECIMAL(14,2) NOT NULL,

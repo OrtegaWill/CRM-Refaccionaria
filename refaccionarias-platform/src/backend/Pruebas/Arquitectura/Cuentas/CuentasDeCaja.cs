@@ -10,5 +10,5 @@ public sealed record CuentasDeCaja() : CuentasDelModulo(
     Migraciones: [
         "0001_cajas_turnos_movimientos_cortes_pagos:152250f4df5c",
         "0002_corte_motivo:fd4cccfda4dc",
-        "0003_abono_cobrado:d356e59d643c",
+        "0003_abono_cobrado:466cc85e6efb",
     ]);

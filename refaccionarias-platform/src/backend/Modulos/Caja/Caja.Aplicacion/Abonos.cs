@@ -20,7 +20,7 @@ public sealed record AplicacionDeAbonoDto(Guid DocumentoPorCobrarId, string Foli
 public sealed record SaldoFavorDeAbonoDto(Guid Id, decimal Importe);
 
 public sealed record AbonoCobradoDetalleDto(
-    Guid Id, string Folio, Guid TerceroId, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones,
+    Guid Id, string Folio, Guid TerceroId, string TerceroNombre, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SaldoFavorDeAbonoDto? SaldoFavor, decimal SaldoRestanteDelCliente);
 
 /// <summary>La respuesta 201 de un abono por caja: la de un cobro con <c>documentoTipo: "fin.abono"</c> y el bloque <c>abono</c> (SPEC-FIN-001 §5.1).</summary>
@@ -29,7 +29,7 @@ public sealed record AbonoCobradoDto(
 
 /// <summary>El abono tal como se guardó al cobrarlo, para su comprobante.</summary>
 public sealed record AbonoDeComprobanteDto(
-    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente);
+    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, string TerceroNombre, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente);
 
 /// <summary>Copia del abono cobrado (<c>pos_abono_cobrado</c>): POS no lee las tablas de FIN.</summary>
 public sealed class AbonosCobrados(ComandosSql sql)
@@ -41,11 +41,11 @@ public sealed class AbonosCobrados(ComandosSql sql)
         ArgumentNullException.ThrowIfNull(abono);
         var aplicaciones = JsonSerializer.Serialize(abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe, a.SaldoDespues)), RespuestasApi.OpcionesJson);
         return sql.EjecutarAsync(
-            "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, importe, cambio, saldo_restante, aplicaciones, " + Utiles.ColumnasDeCreacion
-            + ") VALUES (@id, @e, @s, @t, @fo, @te, @imp, @cam, @sal, @ap, " + Utiles.ValoresDeCreacion + ")",
+            "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, " + Utiles.ColumnasDeCreacion
+            + ") VALUES (@id, @e, @s, @t, @fo, @te, @tn, @imp, @cam, @sal, @ap, " + Utiles.ValoresDeCreacion + ")",
             ct,
             Utiles.Origen(Actor.De(sesion), ahora).Con(
-                ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@fo", abono.Folio), ("@te", abono.TerceroId), ("@imp", abono.Importe),
+                ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@fo", abono.Folio), ("@te", abono.TerceroId), ("@tn", abono.TerceroNombre), ("@imp", abono.Importe),
                 ("@cam", abono.Cambio), ("@sal", abono.SaldoRestanteDelCliente), ("@ap", aplicaciones)));
     }
 
@@ -53,10 +53,10 @@ public sealed class AbonosCobrados(ComandosSql sql)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var filas = await sql.ListarAsync(
-            "SELECT id, folio, creado_en, tercero_id, importe, cambio, saldo_restante, aplicaciones FROM pos_abono_cobrado WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            "SELECT id, folio, creado_en, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones FROM pos_abono_cobrado WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             l => new AbonoDeComprobanteDto(
-                l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetDecimal(4), l.GetDecimal(5),
-                JsonSerializer.Deserialize<List<AplicacionDeAbonoDto>>(l.GetString(7), RespuestasApi.OpcionesJson) ?? [], l.GetDecimal(6)),
+                l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetString(4), l.GetDecimal(5), l.GetDecimal(6),
+                JsonSerializer.Deserialize<List<AplicacionDeAbonoDto>>(l.GetString(8), RespuestasApi.OpcionesJson) ?? [], l.GetDecimal(7)),
             ct, ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         return filas.Count == 0 ? null : filas[0];
     }
@@ -190,7 +190,7 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                     new AbonoCobradoDto(
                         DocumentoDeAbono, abono.Id, abono.Folio, abono.Importe + 0.00m, abono.Cambio + 0.00m, RegistroDePagos.Dtos(reparto), turno.Valor.Id,
                         new AbonoCobradoDetalleDto(
-                            abono.Id, abono.Folio, abono.TerceroId, abono.Importe + 0.00m,
+                            abono.Id, abono.Folio, abono.TerceroId, abono.TerceroNombre, abono.Importe + 0.00m,
                             [.. abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe + 0.00m, a.SaldoDespues + 0.00m))],
                             abono.SaldoFavor is { } f ? new SaldoFavorDeAbonoDto(f.Id, f.Importe + 0.00m) : null, abono.SaldoRestanteDelCliente + 0.00m)));
             },

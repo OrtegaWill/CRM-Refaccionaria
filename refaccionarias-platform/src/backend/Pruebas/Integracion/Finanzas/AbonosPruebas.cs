@@ -128,6 +128,8 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal("fin.abono.ya_registrado", tarde.Error!.Codigo);
         var registro = Assert.IsType<AbonoRegistrado>(repetido.Error.Datos!["abono"]);
         Assert.Equal(primero.Valor.Folio, registro.Folio);
+        Assert.Equal("Cliente de abonos", primero.Valor.TerceroNombre);
+        Assert.Equal(primero.Valor.TerceroNombre, registro.TerceroNombre);
 
         // Lo MISMO que la primera vez, incluido el saldo de aquel momento (se imprime en el recibo), aunque después haya habido otro abono.
         var igual = Assert.IsType<AbonoRegistrado>(tarde.Error.Datos!["abono"]);

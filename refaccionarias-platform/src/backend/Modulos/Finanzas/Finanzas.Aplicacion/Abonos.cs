@@ -5,6 +5,7 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Finanzas.Dominio;
+using Plataforma.Terceros.Contratos;
 
 namespace Plataforma.Finanzas.Aplicacion;
 
@@ -16,7 +17,7 @@ public sealed record AbonoFila(
 /// <summary><see cref="IAbonos"/> (SPEC-FIN-001 §5.1, «Abono» y «Reversa de un abono»): POS abre la transacción; FIN bloquea y aplica sobre los saldos ya bloqueados.</summary>
 public sealed class Abonos(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, LibroDeCobranza libro, ValidacionDeCliente clientes, IFolios folios, RegistroDeCambios registro, IReloj reloj,
-    IGeneradorIdentificador identificadores, IMotivos motivos, IAutorizaciones autorizaciones) : IAbonos
+    IGeneradorIdentificador identificadores, IMotivos motivos, IAutorizaciones autorizaciones, ITerceros terceros) : IAbonos
 {
     public const string TipoDeFolio = "fin.abono";
     public const string OrigenDeAbono = "fin.abono";
@@ -88,7 +89,8 @@ public sealed class Abonos(
             return Resultado.Fallo<AbonoRegistrado>(ErroresFinanzas.DatosInvalidos(errores));
         }
 
-        if (await clientes.ClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion) is null)
+        var datosDelCliente = await clientes.ClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
+        if (datosDelCliente is null)
         {
             return Resultado.Fallo<AbonoRegistrado>(ErroresFinanzas.AbonoClienteInvalido());
         }
@@ -251,7 +253,7 @@ public sealed class Abonos(
             },
             cancelacion);
         return Resultado.Correcto(new AbonoRegistrado(
-            abonoId, folio.Valor.Texto, comando.TerceroId, importe, respuesta, favorId is { } f ? new SaldoFavorGenerado(f, aFavor) : null, cambio, restante));
+            abonoId, folio.Valor.Texto, comando.TerceroId, importe, respuesta, favorId is { } f ? new SaldoFavorGenerado(f, aFavor) : null, cambio, restante, datosDelCliente.Nombre));
     }
 
     public async Task<Resultado<AbonoRevertido>> RevertirAsync(
@@ -451,7 +453,8 @@ public sealed class Abonos(
             ? 0m
             : Convert.ToDecimal(await sql.EscalarAsync("SELECT importe FROM fin_saldo_favor WHERE id = @id AND empresa_id = @e", cancelacion, ("@id", abono.SaldoFavorId), ("@e", empresaId)), System.Globalization.CultureInfo.InvariantCulture);
         return new AbonoRegistrado(
-            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, filas, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, abono.Cambio, abono.SaldoRestanteDelCliente);
+            abono.Id, abono.Folio, abono.TerceroId, abono.Importe, filas, abono.SaldoFavorId is { } f ? new SaldoFavorGenerado(f, favorImporte) : null, abono.Cambio, abono.SaldoRestanteDelCliente,
+            (await terceros.ObtenerAsync(empresaId, abono.TerceroId, cancelacion))?.Nombre ?? string.Empty);
     }
 
     public Task<AbonoFila?> LeerAsync(Guid empresaId, Guid abonoId, CancellationToken cancelacion) =>

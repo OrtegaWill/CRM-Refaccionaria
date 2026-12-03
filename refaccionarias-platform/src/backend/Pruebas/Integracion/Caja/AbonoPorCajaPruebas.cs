@@ -89,6 +89,7 @@ public sealed class AbonoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var comprobante = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{abonoId}", c.Abonador);
         Assert.Equal(HttpStatusCode.OK, comprobante.Estado);
         Assert.Equal(abono.Propiedad("folio"), comprobante.Cuerpo.GetProperty("abono").GetProperty("folio").GetString());
+        Assert.Equal("Flotilla Ficticia del Norte", comprobante.Cuerpo.GetProperty("abono").GetProperty("terceroNombre").GetString());
         Assert.Equal(300m, comprobante.Cuerpo.GetProperty("abono").GetProperty("saldoRestanteDelCliente").GetDecimal());
         Assert.Equal(1, comprobante.Cuerpo.GetProperty("abono").GetProperty("aplicaciones").GetArrayLength());
         Assert.Equal(200m, comprobante.Cuerpo.GetProperty("pagos")[0].GetProperty("importe").GetDecimal());
@@ -207,8 +208,8 @@ public sealed class AbonoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         {
             var ajenoId = Guid.CreateVersion7();
             await e.EjecutarAsync(
-                "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, importe, cambio, saldo_restante, aplicaciones, creado_en) "
-                + $"SELECT UUID_TO_BIN('{ajenoId}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), turno_id, 'XX-1', tercero_id, 10, 0, 0, '[]', UTC_TIMESTAMP(3) FROM pos_abono_cobrado WHERE id = UUID_TO_BIN('{abonoId}')");
+                "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, creado_en) "
+                + $"SELECT UUID_TO_BIN('{ajenoId}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), turno_id, 'XX-1', tercero_id, 'Ajeno', 10, 0, 0, '[]', UTC_TIMESTAMP(3) FROM pos_abono_cobrado WHERE id = UUID_TO_BIN('{abonoId}')");
             Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{ajenoId}", c.Abonador)).Estado);
         }
     }
