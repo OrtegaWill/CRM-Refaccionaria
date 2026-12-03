@@ -283,7 +283,12 @@ async function avisoSinTapar(p) {
     const tapados = [...document.querySelectorAll('button, a, input, select')]
       .filter((x) => !nota.contains(x) && toca(x.getBoundingClientRect()))
       .map((x) => x.textContent.trim() || x.getAttribute('aria-label') || x.tagName);
-    return { dentro: n.bottom <= barra.bottom, tapados };
+    return {
+      dentro: n.bottom <= barra.bottom,
+      alto: n.height,
+      texto: nota.querySelector('.texto')?.textContent,
+      tapados,
+    };
   });
 }
 

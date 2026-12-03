@@ -21,6 +21,7 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - Alcance propio: el filtro de vendedor es siempre la sesión; pedir otro es 403 `core.permiso.denegado`. `alcance=empresa` exige el permiso general (con el propio, 403) y suma las sucursales donde el usuario lo tiene: ejecuta cada una con su alcance y agrega la columna `sucursal` (primera). Con `orden` pedido las filas se ordenan entre todas las sucursales (desempata sucursal y orden natural) y después se pagina; sin él van por sucursal. `lugar` de `mas-vendidos` es global.
 - `rep.moneda.mezclada` no puede ocurrir en E1 (toda venta toma la moneda de la empresa); el código existe y no se lanza. Lo demuestra una prueba.
 
+- `GET /rep` responde `{ datos, hoy }`: `hoy` es la fecha local de la sucursal de la sesión (`IZonaDeLaSucursal.FechaLocalAsync`); la pantalla calcula con ella el periodo inicial y los atajos.
 - Totales entre sucursales: cada total se declara en la definición (`TotalDeReporte`): `Suma`, `Derivado` (porcentaje: se recalcula con los totales ya sumados) o `DeTodoElAlcance` (se pide al módulo con todas las sucursales; hoy `descuentoPromedio`, cuya base no sale en el contrato). Uno sin declarar lanza y una prueba lo detecta. Un conteo distinto o un máximo nuevo se declara `DeTodoElAlcance` o `Derivado`, nunca `Suma`.
 - `redondeo` = documentos − Σ filas; nunca pasa de un centavo por fila.
 

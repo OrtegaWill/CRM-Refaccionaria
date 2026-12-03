@@ -2,8 +2,11 @@
    botones al pie (IT-057). Fuera del propio aviso los clics pasan. */
 :host {
   position: fixed;
-  top: var(--space-1);
+  display: flex;
+  align-items: center;
+  top: 0;
   left: calc(var(--space-12) * 3);
+  height: var(--topbar-height);
   z-index: var(--z-notificacion);
   pointer-events: none;
 }
@@ -18,8 +21,8 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  max-width: var(--panel-width);
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-4);
+  max-width: calc(var(--panel-width) + var(--space-12));
+  padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-lg);
   background: var(--surface);

@@ -171,7 +171,8 @@ describe('Notificación breve (IT-010, criterios 3 y 6; diseno-interfaz.md §4 y
     const css = textoDeEstilos();
     const host =
       /\[_nghost[^{]*\{([^}]*z-index:\s*var\(--z-notificacion\)[^}]*)\}/.exec(css)?.[1] ?? '';
-    expect(host).toMatch(/top:\s*var\(--space-1\)/);
+    expect(host).toMatch(/top:\s*0/);
+    expect(host).toMatch(/height:\s*var\(--topbar-height\)/);
     expect(host).not.toMatch(/bottom\s*:|right\s*:/);
     expect(host).toMatch(/pointer-events:\s*none/);
     expect(css).toMatch(/\.nota[^{]*\{[^}]*pointer-events:\s*auto/);

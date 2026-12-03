@@ -5,7 +5,7 @@ Detrás de la bandera `rep` (apagada hasta que pase el recorrido contra el servi
 ## Rutas
 
 - `/reportes`: lista por grupo con buscador (`lista-reportes.ts`).
-- `/reportes/:reporte`: pantalla común de los 17 reportes (`reporte.ts`), guiada por `GET /rep` y por `columnas` de la respuesta.
+- `/reportes/:reporte`: pantalla común de los 18 reportes (`reporte.ts`), guiada por `GET /rep` y por `columnas` de la respuesta. «Hoy» y los atajos de periodo salen del `hoy` de `GET /rep` (fecha local de la sucursal), nunca del reloj de la PC; se toma al abrir el reporte.
 - Panel «Mis exportaciones» (`exportaciones-panel.ts`): consulta cada 5 s mientras haya una en curso.
 
 ## Contrato (en `bibliotecas/nucleo/reportes/`)
