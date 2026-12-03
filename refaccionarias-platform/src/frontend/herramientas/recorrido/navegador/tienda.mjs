@@ -25,7 +25,7 @@ const elegir = async (p, etiqueta, opcion) => {
 const elegirNativo = async (p, selector, opcion) => {
   const loc = typeof selector === 'string' ? p.locator(selector) : selector;
   const valor = await loc.evaluate(
-    (s, rx) => [...s.options].find((o) => new RegExp(rx, 'i').test(o.textContent))?.value,
+    (s, rx) => [...s.options].find((o) => new RegExp(rx, 'i').test(o.textContent.trim()))?.value,
     opcion.source,
   );
   if (valor === undefined) throw new Error('No hay opción ' + opcion + ' en ' + selector);
@@ -290,7 +290,10 @@ export async function recorrer({ navegador, siembra: s }) {
       await boton(a, 'Nuevo precio').first().click();
       const panel = a.getByRole('dialog');
       await panel.getByRole('combobox', { name: 'Lista de precios', exact: true }).click();
-      await a.getByRole('option', { name: /Lista de mostrador/ }).first().click();
+      await a
+        .getByRole('option', { name: /Lista de mostrador/ })
+        .first()
+        .click();
       await panel.getByLabel(/^Buscar concepto/i).fill(codigo);
       await panel.getByRole('combobox', { name: 'Concepto', exact: true }).click();
       await a
@@ -307,7 +310,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'D1-precios');
   });
 
-  await fase('E', 'Formas de pago, motivos y caja', async () => {
+  await fase('E1', 'Formas de pago', async () => {
     const a = await admin();
     await elementoDeCatalogo(a, 'Formas de pago', {
       clave: 'contado',
@@ -320,6 +323,9 @@ export async function recorrer({ navegador, siembra: s }) {
       tipoForma: /electr/,
       pideReferencia: true,
     });
+  });
+  await fase('E2', 'Motivos', async () => {
+    const a = await admin();
     await elementoDeCatalogo(a, 'Motivos', {
       clave: 'CAN',
       descripcion: 'Error de captura',
@@ -331,6 +337,9 @@ export async function recorrer({ navegador, siembra: s }) {
       tipoMotivo: /^Devolución de venta/,
     });
     await foto(a, 'E1-motivos');
+  });
+  await fase('E3', 'Caja', async () => {
+    const a = await admin();
     await irA(a, 'Caja', 'Cajas');
     await boton(a, /Nueva caja/)
       .first()
