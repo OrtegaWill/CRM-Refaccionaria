@@ -3,6 +3,8 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Fiscal.Aplicacion;
+using Plataforma.Fiscal.Aplicacion.Cola;
+using Plataforma.Fiscal.Aplicacion.Comprobantes;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Api;
@@ -29,9 +31,13 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<AdministrarCredenciales>();
         servicios.AddScoped<AdministrarClaves>();
         servicios.AddScoped<AdministrarReceptores>();
+        servicios.AddScoped<LecturaDeComprobantes>();
+        servicios.AddScoped<SolicitarComprobante>();
+        servicios.AddScoped<ProcesadorDeCola>();
         servicios.AddHostedService<CargaDeCatalogosAlArrancar>();
         servicios.AddHostedService<VerificadorDeProveedorAlArrancar>();
         servicios.AddHostedService<VerificadorDeComprobantesSimuladosAlArrancar>();
+        servicios.AddHostedService<ProcesadorDeLaColaFiscal>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

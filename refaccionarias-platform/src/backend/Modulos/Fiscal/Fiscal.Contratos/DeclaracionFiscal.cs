@@ -29,6 +29,28 @@ public static class PermisosDeFiscal
 public static class ParametrosDeFiscal
 {
     public const string CertificadoAlertaDias = "fis.certificado_alerta_dias";
+
+    /// <summary>Horas sin timbrar del comprobante más antiguo antes de avisar (sucursal; técnico).</summary>
+    public const string AlertaColaHoras = "fis.alerta_cola_horas";
+
+    /// <summary>Tope del ajuste de centavos en pesos (punto 10). Vacío: no ajusta y no se timbra lo que no cuadre [CONT].</summary>
+    public const string AjusteCentavosMaximo = "fis.ajuste_centavos_maximo";
+
+    /// <summary>Si una venta a crédito se puede facturar (punto 11). Por omisión no [CONT].</summary>
+    public const string FacturarCredito = "fis.facturar_credito";
+}
+
+/// <summary>Eventos de FIS, versión 1 (SPEC-FIS-001 §6.1 punto 7). Ninguno lleva certificado, llave, credencial ni XML (T9).</summary>
+public static class EventosFiscales
+{
+    public const int Version = 1;
+    public const string Registrado = "fis.comprobante.registrado";
+    public const string Timbrado = "fis.comprobante.timbrado";
+    public const string Rechazado = "fis.comprobante.rechazado";
+    public const string Descartado = "fis.comprobante.descartado";
+    public const string CancelacionSolicitada = "fis.comprobante.cancelacion_solicitada";
+    public const string CancelacionRechazada = "fis.comprobante.cancelacion_rechazada";
+    public const string Cancelado = "fis.comprobante.cancelado";
 }
 
 /// <summary>
@@ -81,14 +103,14 @@ public static class TablasFiscales
         new("fis_forma_pago", LeerInsertarActualizar),
         new("fis_catalogo_version", LeerInsertarActualizar),
         new("fis_catalogo_valor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
-        // IT-072, primera parte: solo lectura (candado 3). La solicitud y la cola agregan Insertar y Actualizar según §6.1 punto 5 al traer el SQL que los usa.
-        new("fis_comprobante", OperacionesDeTabla.Leer),
-        new("fis_comprobante_concepto", OperacionesDeTabla.Leer),
-        new("fis_comprobante_impuesto", OperacionesDeTabla.Leer),
-        new("fis_comprobante_documento", OperacionesDeTabla.Leer),
-        new("fis_comprobante_relacion", OperacionesDeTabla.Leer),
-        new("fis_comprobante_xml", OperacionesDeTabla.Leer),
-        new("fis_cola", OperacionesDeTabla.Leer),
-        new("fis_bitacora", OperacionesDeTabla.Leer),
+        // IT-072: la solicitud inserta el comprobante con su detalle, sus XML, la cola y la bitácora; la cola y los cambios de estado actualizan comprobante, documento y cola.
+        new("fis_comprobante", LeerInsertarActualizar),
+        new("fis_comprobante_concepto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fis_comprobante_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fis_comprobante_documento", LeerInsertarActualizar),
+        new("fis_comprobante_relacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fis_comprobante_xml", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fis_cola", LeerInsertarActualizar),
+        new("fis_bitacora", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }

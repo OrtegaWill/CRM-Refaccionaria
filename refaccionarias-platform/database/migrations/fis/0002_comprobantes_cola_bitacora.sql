@@ -296,3 +296,8 @@ CREATE TABLE fis_bitacora (
 -- Parametro tecnico de la cola (punto 5): horas sin timbrar de la mas antigua antes de avisar; la mitad de las 24 horas del plazo.
 INSERT INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, niveles_permitidos, valor_por_omision, creado_en) VALUES
   (UUID_TO_BIN('00000000-0000-7000-8000-000000f20002'), 'fis.alerta_cola_horas', 'fis', 'Horas sin timbrar del comprobante mas antiguo de la cola antes de avisar.', 'entero', NULL, 1, NULL, 'sucursal', '12', UTC_TIMESTAMP(3));
+
+-- Parametros de la solicitud (punto 5) [CONT]. Sin valor del contador: el tope vacio no ajusta (lo que no cuadra no se timbra, F8) y el credito no se factura (F3).
+INSERT INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, niveles_permitidos, valor_por_omision, creado_en) VALUES
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000f20003'), 'fis.ajuste_centavos_maximo', 'fis', 'Diferencia maxima en pesos que el armado puede ajustar para cuadrar con la venta. Vacio: no ajusta.', 'decimal', NULL, 0, NULL, 'empresa', '', UTC_TIMESTAMP(3)),
+  (UUID_TO_BIN('00000000-0000-7000-8000-000000f20004'), 'fis.facturar_credito', 'fis', 'Permite facturar una venta a credito.', 'logico', NULL, NULL, NULL, 'empresa', 'false', UTC_TIMESTAMP(3));

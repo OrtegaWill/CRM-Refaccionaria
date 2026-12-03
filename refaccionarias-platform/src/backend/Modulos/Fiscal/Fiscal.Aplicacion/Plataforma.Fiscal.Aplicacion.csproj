@@ -10,6 +10,8 @@
     <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
     <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
     <ProjectReference Include="../../Catalogo/Catalogo.Contratos/Plataforma.Catalogo.Contratos.csproj" />
+    <ProjectReference Include="../../Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
     <ProjectReference Include="../Fiscal.Contratos/Plataforma.Fiscal.Contratos.csproj" />
+    <ProjectReference Include="../Fiscal.Dominio/Plataforma.Fiscal.Dominio.csproj" />
   </ItemGroup>
 </Project>
