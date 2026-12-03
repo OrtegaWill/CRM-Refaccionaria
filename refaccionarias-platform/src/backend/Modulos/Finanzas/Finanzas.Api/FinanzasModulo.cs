@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Terceros.Contratos;
@@ -20,6 +21,8 @@ public sealed class FinanzasModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeFinanzas>();
 
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<LibroDeCobranza>();

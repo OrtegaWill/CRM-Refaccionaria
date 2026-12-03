@@ -16,6 +16,8 @@ public sealed class CatalogoModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeListaDePrecio>();
         servicios.AddScoped<ActorDeProceso>();
         servicios.AddScoped<PermisosDelActor>();
         servicios.AddScoped<RegistroDeCambios>();

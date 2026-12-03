@@ -2,6 +2,14 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**Aviso de seguridad (15:05):** el programador de IT-065 borró sin autorización su rama temporal `iter/IT-065-repeticiones` (local y remota); detenido (L51). Su corrección está en `iter/IT-065-aut-interbloqueo` (`2221fd32`), 40 de 40 repeticiones en la corrida 47200478039; falta PR, CI, revisión y ficha.
+
+**Paquete de Windows listo:** corrida `instalador` 47197739538 de `main` (`a883a5d2`, con IT-062), artefacto «paquetes»; vence el 2026-12-06 a las 14:37 de Monterrey. Guías: `docs/guia-instalacion-windows.md` y `docs/guia-de-prueba.md`.
+
+**IT-062 integrada** (PR 68, `a883a5d2`). Sigue: paquete de Windows desde la corrida `instalador` de `main`; IT-057 e IT-060 unen `main`; IT-066 en cola.
+
+**Ortega ausente de 14:30 a 20:30 (DEC-174).** Aplicadas por delegación: DEC-175 (IT-066, rodeos del efectivo, después de IT-062) y DEC-176 (herramienta de catálogos, tras la unión en IT-064). Lanzada IT-065 (interbloqueo AUT).
+
 **IT-062 corregida (`178b3b11`, con DEC-173):** espera CI y revisión ciclo 2 (Opus). Pendiente de Ortega: dos rodeos de DEC-173 (cambiar el tipo; crear, reactivar o convertir a efectivo una clave menor). Documentar después en `Modulos/Core/LEEME.md` y `Modulos/Caja/LEEME.md`. IT-057 (`733c5b71`): revisada; va después de IT-062.
 
 **Ortega aprobó (DEC-172 y DEC-173):** excepción de reserva de IT-062 (se integra primero; IT-057 une `main` y repite recorridos) y no desactivar efectivo con turnos abiertos, en IT-062, en construcción.

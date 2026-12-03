@@ -19,6 +19,7 @@ import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
 import { ETIQUETA_NIVEL, textoDeValor } from '../compartido/etiquetas';
 import { PERMISO_PARAMETROS } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
+import { ReferenciasServicio, TEXTO_DE_REFERENCIA } from '../compartido/referencias.servicio';
 import { ParametroEdicion } from './parametro-edicion';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -104,6 +105,11 @@ export class Parametros {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly referencias = inject(ReferenciasServicio);
+  /** Los nombres de lo que eligen los parámetros que apuntan a un registro: la tabla nunca muestra un identificador. */
+  private readonly nombres = signal<ReadonlyMap<string, string>>(new Map());
+  /** Por parámetro: si ya se leyeron sus opciones o si la consulta falló. */
+  private readonly leidos = signal<ReadonlyMap<string, boolean>>(new Map());
 
   protected readonly tamano = TAMANO_DE_PAGINA;
   protected readonly puedeVer = computed(() =>
@@ -132,7 +138,7 @@ export class Parametros {
     {
       clave: 'valorEfectivo',
       encabezado: 'Valor efectivo',
-      valor: (p) => textoDeValor(p.valorEfectivo),
+      valor: (p) => this.textoDelValor(p),
       peso: 2,
     },
     {
@@ -168,9 +174,34 @@ export class Parametros {
       this.total.set(r.valor.total);
       const vistos = new Set([...this.modulos(), ...r.valor.datos.map((p) => p.modulo)]);
       this.modulos.set([...vistos].sort());
+      void this.cargarNombres(r.valor.datos);
     } else {
       this.datos.set([]);
       this.error.set(r.error);
+    }
+  }
+
+  private textoDelValor(p: Parametro): string {
+    const v = p.valorEfectivo;
+    if (!p.referencia || typeof v !== 'string') return textoDeValor(v);
+    if (v === '') return 'Sin elegir';
+    const nombre = this.nombres().get(v);
+    if (nombre !== undefined) return nombre;
+    const leido = this.leidos().get(p.codigo);
+    if (leido === undefined) return TEXTO_DE_REFERENCIA.consultando;
+    return leido ? TEXTO_DE_REFERENCIA.noDisponible : TEXTO_DE_REFERENCIA.sinLeer;
+  }
+
+  /** Pide al módulo dueño los nombres de lo elegido en cada parámetro de referencia de la página. */
+  private async cargarNombres(lista: readonly Parametro[]): Promise<void> {
+    for (const p of lista) {
+      if (!p.referencia || p.nivelesPermitidos.length === 0) continue;
+      const r = await this.referencias.opcionesDeParametro(p.codigo, p.nivelesPermitidos[0]);
+      this.leidos.update((m) => new Map([...m, [p.codigo, r.ok]]));
+      if (r.ok)
+        this.nombres.update(
+          (m) => new Map([...m, ...r.valor.datos.map((o) => [o.id, o.nombre] as const)]),
+        );
     }
   }
 

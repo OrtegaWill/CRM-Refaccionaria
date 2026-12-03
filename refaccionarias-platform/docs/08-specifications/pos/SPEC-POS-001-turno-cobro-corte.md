@@ -85,6 +85,8 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 **Efectivo esperado y diferencia** (§6.4)
 - `efectivoEsperado = fondoInicial + Σ efectivo recibido en pagos positivos − Σ cambio − Σ devoluciones en efectivo (pagos negativos de forma efectivo) + Σ entradas − Σ salidas − Σ retiros`. Para cada forma que no es efectivo, `esperado = Σ pagos − Σ devoluciones` de esa forma.
 - **Forma en efectivo y turnos abiertos (DEC-173):** mientras haya turnos de caja abiertos no se puede desactivar una forma de pago de tipo efectivo; se rechaza con un mensaje claro (`core.catalogo.efectivo_con_turnos_abiertos`).
+- **Qué forma en efectivo recibe el fondo (DEC-174, por delegación, revisable):** el fondo y los movimientos de efectivo se esperan en la forma en efectivo activa de clave menor; si no hay ninguna activa, en la inactiva. Los cobros se quedan en la forma con que se hicieron.
+- **Cambios que alteran la forma en efectivo vigente (DEC-175, por delegación, revisable):** con turnos abiertos se rechazan en alta y edición (cambio de tipo o de clave de la vigente, y crear, reactivar o convertir a efectivo una que pase a ser la vigente). Sin ninguna forma en efectivo previa se permite crear la primera, y cambiar el tipo de un efectivo que no es el vigente se permite.
 - `diferencia = declarado − esperado`, con signo (negativo es faltante). Se calcula por forma de pago.
 
 **Corte ciego y arqueo** (FR-POS-007; la propiedad de ser ciego es propuesta, duda N3)
