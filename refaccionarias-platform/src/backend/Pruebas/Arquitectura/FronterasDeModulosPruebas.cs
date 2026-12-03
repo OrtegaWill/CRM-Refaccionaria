@@ -44,13 +44,28 @@ public sealed class FronterasDeModulosPruebas : IDisposable
     private static string Proyecto(params string[] referencias) =>
         "<Project Sdk=\"Microsoft.NET.Sdk\"><ItemGroup>" + string.Concat(referencias.Select(r => $"<ProjectReference Include=\"{r}\" />")) + "</ItemGroup></Project>";
 
+    /// <summary>SPEC-FIS-001 §6.1 punto 8, candado 1 (IT-072): el simulador de Fiscal no sigue <c>Plataforma.&lt;Modulo&gt;.&lt;Capa&gt;</c>; es la única capa extra admitida y sus referencias se revisan aparte.</summary>
+    private const string SimuladorFiscal = "Fiscal/Fiscal.Simulador/Plataforma.Fiscal.Simulador.csproj";
+
     [Fact]
     public void AC_IT037_g_los_proyectos_reales_solo_referencian_contratos_permitidos_por_la_tabla()
     {
         var resultado = ReglasArquitectura.ReferenciasDeProyecto(Real, ExcepcionesDeReferencias);
+        var violaciones = resultado.Violaciones.Where(v => !v.StartsWith(SimuladorFiscal + ": el nombre del proyecto", StringComparison.Ordinal)).ToList();
 
-        Assert.True(resultado.Cumple, resultado.ToString());
+        Assert.True(violaciones.Count == 0, string.Join("; ", violaciones));
         Assert.All(ExcepcionesDeReferencias, e => Assert.False(string.IsNullOrWhiteSpace(e.Motivo)));
+    }
+
+    [Fact]
+    public void CP_FIS_candado1_el_simulador_solo_referencia_proyectos_de_fiscal_y_lo_compartido()
+    {
+        var referencias = System.Xml.Linq.XDocument.Load(Path.Combine(Real, SimuladorFiscal)).Descendants("ProjectReference")
+            .Select(e => Path.GetFileName(((string?)e.Attribute("Include"))!.Replace('\\', '/')))
+            .ToList();
+
+        Assert.NotEmpty(referencias);
+        Assert.All(referencias, r => Assert.True(r.StartsWith("Plataforma.Fiscal.", StringComparison.Ordinal) || r == "Plataforma.Compartido.csproj", r));
     }
 
     [Fact]
