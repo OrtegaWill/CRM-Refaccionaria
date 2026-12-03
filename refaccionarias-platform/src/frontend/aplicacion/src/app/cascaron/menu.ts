@@ -3,6 +3,7 @@ import {
   LucideBookOpen,
   LucideClipboardList,
   LucideBoxes,
+  LucideChartColumn,
   LucideCreditCard,
   LucidePackageCheck,
   LucideReceipt,
@@ -38,6 +39,7 @@ const ICONOS: Readonly<Record<string, LucideIconInput>> = {
   catalogo: LucideBookOpen,
   clientes: LucideUsers,
   seguimiento: LucideClipboardList,
+  reportes: LucideChartColumn,
   administracion: LucideShieldCheck,
 };
 

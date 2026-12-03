@@ -10,13 +10,13 @@ export interface DatosSeccion {
   readonly ruta: string;
   /** Prefijo de los permisos del módulo: la sección se ve si el usuario tiene alguno (IT-014). */
   readonly prefijo: string;
+  /** Si se indica, la sección no existe (ni en el riel, ni en «Ir a», ni por su dirección) con esta bandera apagada. */
+  readonly bandera?: keyof Banderas;
   /** Otros prefijos que también la habilitan, mientras su bandera esté encendida (IT-017). */
   readonly prefijosConBandera?: readonly {
     readonly prefijo: string;
     readonly bandera: keyof Banderas;
   }[];
-  /** IT-061: la sección solo existe con esta bandera encendida (apagada, ni menú ni «Ir a»). */
-  readonly bandera?: keyof Banderas;
 }
 
 export const DATOS_SECCIONES: readonly DatosSeccion[] = [
@@ -35,6 +35,15 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     ruta: '/seguimiento',
     prefijo: 'crm.',
     bandera: 'crm',
+  },
+  {
+    id: 'reportes',
+    titulo: 'Reportes',
+    ruta: '/reportes',
+    prefijo: 'rep.',
+    bandera: 'rep',
+    // `excepciones` lo abre quien solo tiene la bitácora (SPEC-REP-001 §6.1, precisiones).
+    prefijosConBandera: [{ prefijo: 'core.bitacora.consultar', bandera: 'rep' }],
   },
   {
     id: 'administracion',
@@ -56,6 +65,7 @@ export const moduloDeSeccion = (s: DatosSeccion): string => s.prefijo.replace(/\
 
 /** Los prefijos que habilitan la sección con las banderas del entorno: el propio y los de banderas encendidas. */
 export function prefijosDe(seccion: DatosSeccion, entorno: Pick<Entorno, 'banderas'>): string[] {
+  if (seccion.bandera && entorno.banderas?.[seccion.bandera] !== true) return [];
   return [
     seccion.prefijo,
     ...(seccion.prefijosConBandera ?? [])

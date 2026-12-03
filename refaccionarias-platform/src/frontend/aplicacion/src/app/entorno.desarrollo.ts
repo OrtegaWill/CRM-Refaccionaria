@@ -33,5 +33,7 @@ export const entorno: Entorno = {
     fin: true,
     // Apagada hasta que el servidor de CRM esté integrado (IT-061).
     crm: false,
+    // Reportes encendidos: integrados y recorridos contra el servidor real (IT-056, IT-057).
+    rep: true,
   },
 };
