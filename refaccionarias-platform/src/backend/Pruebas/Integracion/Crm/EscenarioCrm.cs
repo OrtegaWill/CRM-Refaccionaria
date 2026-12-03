@@ -16,7 +16,8 @@ internal static class EscenarioCrm
 {
     public static readonly IReadOnlyDictionary<string, string?> Ajustes = new Dictionary<string, string?>
     {
-        ["Plataforma:Sesion:VidaAccesoMinutos"] = "600",
+        ["Plataforma:Sesion:VidaAccesoMinutos"] = "100000",
+        ["Plataforma:Sesion:VidaRenovacionMinutos"] = "200000",
         ["Plataforma:Crm:TareasProgramadas"] = "false",
     };
 
