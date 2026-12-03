@@ -10,7 +10,8 @@ SPEC-INV-001 y SPEC-INV-002. Servidor: `Inventarios.Api` (rutas), `Inventarios.A
 - Conteos y ajustes: `GET|POST /conteos`, `/conteos/{id}/capturar|cerrar|cancelar|autorizar`; `GET|POST /ajustes`, `/ajustes/{id}/autorizar|rechazar`.
 
 ## Contratos
-Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones), `IExistencias` e `IAlmacenes`. Usa `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IMotivos`, `IEventos` y `IBitacora`. Nunca consulta a COM (regla dura 3).
+Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones), `IReservas`, `IReservasDesatendidas`, `IExistencias` e `IAlmacenes`.
+Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1** `ReservarAsync` reactiva una `consumida` con el total objetivo, o la deja igual sin error si no hay qué tomar; **K2** `IReservas.ConsultarDeDocumentosAsync` (por línea de origen, lotes de 500); **K3** `IReservasDesatendidas.ReservarAsync` sin sesión, siempre parcial (`Reservas.ReservarComoAsync` con un `Actor` sin usuario). Pruebas: `ReservasDeContratosPruebas`. Usa `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IMotivos`, `IEventos` y `IBitacora`. Nunca consulta a COM (regla dura 3).
 
 ## Tablas (`database/migrations/inv`, 0001 y 0002)
 `inv_almacen`, `inv_ubicacion`, `inv_producto_almacen`, `inv_costo`, `inv_saldo`, `inv_movimiento` (solo se agrega; se compensa), `inv_reserva`, `inv_negativo_pendiente`, `inv_verificacion`, `inv_conteo[_linea]`, `inv_ajuste[_linea]`, `inv_traspaso[_linea]`. La existencia es el saldo derivado del libro (BR-INV-001 y 002).

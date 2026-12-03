@@ -102,7 +102,7 @@ public sealed class ReservasDeContratosPruebas(MySqlDesechable mysql) : PruebaDe
 
         // Menos que lo consumido no es válido.
         Assert.Equal("core.datos_invalidos", (await ReservarAsync(e, admin, linea, producto, almacen, 4m, true)).Error!.Codigo);
-        Assert.Equal(5m, await e.ExistenciaAsync(producto, almacen));
+        Assert.Equal(2m, await e.ExistenciaAsync(producto, almacen));
         await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
