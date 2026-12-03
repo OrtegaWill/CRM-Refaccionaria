@@ -1,0 +1,194 @@
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import type { ColumnaDeReporte, FilaDeReporte } from '@nucleo/reportes';
+import { formatearValor } from './formato';
+
+/** Las columnas que abren el documento que origina la fila, si el usuario puede verlo (SPEC-REP-001 §6.1 punto 6). */
+export const COLUMNAS_CON_ENLACE: ReadonlySet<string> = new Set(['folio', 'folioVenta']);
+
+const ES_NEGATIVO = (tipo: string, v: unknown) =>
+  ['importe', 'costo', 'cantidad', 'porcentaje', 'entero'].includes(tipo) && Number(v) < 0;
+
+/**
+ * Tabla de un reporte (SPEC-REP-001 §6.1 punto 6). Las columnas, las filas y los totales son los del servidor: **no suma ni
+ * redondea nada** (criterio 1). Se desplaza la tabla y no la página: encabezado y primera columna a la vista, y la fila de
+ * totales fija al pie. Teclado: una sola parada con Tab en las filas; flechas, Inicio, Fin, Enter para abrir el documento y
+ * RePág/AvPág para cambiar de página.
+ */
+@Component({
+  selector: 'app-tabla-reporte',
+  template: `
+    <div
+      class="visor"
+      role="region"
+      tabindex="0"
+      [attr.aria-label]="etiqueta() + ', tabla desplazable'"
+      [class.atenuada]="atenuada()"
+    >
+      <table [attr.aria-busy]="cargando() ? 'true' : null" [attr.aria-rowcount]="filas().length">
+        <caption class="solo-lectores">
+          {{
+            etiqueta()
+          }}
+        </caption>
+        <thead>
+          <tr>
+            @for (c of columnas(); track c.clave) {
+              <th scope="col" [attr.data-tipo]="c.tipo" [attr.aria-sort]="ariaOrden(c.clave)">
+                <button type="button" class="orden" (click)="ordenar.emit(c.clave)">
+                  {{ c.titulo }}<span aria-hidden="true">{{ flecha(c.clave) }}</span>
+                </button>
+              </th>
+            }
+          </tr>
+        </thead>
+        <tbody (keydown)="alPulsar($event)">
+          @for (f of filas(); track $index) {
+            <tr
+              [attr.tabindex]="$index === activa() ? 0 : -1"
+              [attr.data-fila]="$index"
+              (focus)="activa.set($index)"
+              (dblclick)="abrirFila(f)"
+            >
+              @for (c of columnas(); track c.clave) {
+                <td
+                  [attr.data-tipo]="c.tipo"
+                  [attr.data-negativo]="negativo(c, f) ? '' : null"
+                  [attr.data-clave]="c.clave"
+                >
+                  @if (esEnlace(c, f)) {
+                    <button
+                      type="button"
+                      class="enlace"
+                      tabindex="-1"
+                      [attr.aria-label]="'Abrir el documento ' + texto(c, f)"
+                      (click)="abrir.emit(f)"
+                    >
+                      {{ texto(c, f) }}
+                    </button>
+                  } @else {
+                    {{ texto(c, f) }}
+                  }
+                </td>
+              }
+            </tr>
+          }
+          @if (conRedondeo()) {
+            <tr class="redondeo" data-redondeo>
+              @for (c of columnas(); track c.clave; let i = $index) {
+                <td [attr.data-tipo]="c.tipo">
+                  @if (i === 0) {
+                    Ajuste por redondeo
+                  } @else if (c.clave === columnaDeRedondeo()) {
+                    {{ formato('importe', redondeo()) }}
+                  }
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+        <tfoot>
+          <tr data-totales>
+            @for (c of columnas(); track c.clave; let i = $index) {
+              <td [attr.data-tipo]="c.tipo" [attr.data-clave]="c.clave">
+                @if (i === 0) {
+                  Total de los {{ total() }} registros
+                } @else if (tieneTotal(c.clave)) {
+                  {{ formato(c.tipo, totales()[c.clave]) }}
+                }
+              </td>
+            }
+          </tr>
+        </tfoot>
+      </table>
+    </div>
+  `,
+  styleUrl: './tabla-reporte.css',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class TablaReporte {
+  readonly etiqueta = input.required<string>();
+  readonly columnas = input.required<readonly ColumnaDeReporte[]>();
+  readonly filas = input.required<readonly FilaDeReporte[]>();
+  /** Los totales del servidor, de todo el filtro. */
+  readonly totales = input.required<Readonly<Record<string, unknown>>>();
+  /** «N registros» del servidor (`total`). */
+  readonly total = input.required<number>();
+  /** Orden aplicado: `clave` o `-clave`. */
+  readonly orden = input<string | null>(null);
+  readonly cargando = input(false);
+  readonly atenuada = input(false);
+  /** ¿Puede el usuario abrir el documento de origen? */
+  readonly puedeAbrir = input(false);
+
+  readonly ordenar = output<string>();
+  readonly abrir = output<FilaDeReporte>();
+  /** -1 o 1: RePág y AvPág. */
+  readonly pagina = output<-1 | 1>();
+
+  protected readonly activa = signal(0);
+
+  protected readonly redondeo = computed(() => this.totales()['redondeo']);
+  /** Solo si el servidor lo manda y no es cero. */
+  protected readonly conRedondeo = computed(() => {
+    const r = this.redondeo();
+    return r !== undefined && r !== null && Number(r) !== 0;
+  });
+  protected readonly columnaDeRedondeo = computed(() => {
+    const cs = this.columnas();
+    return (
+      cs.find((c) => c.clave === 'ventaNeta' || c.clave === 'neto')?.clave ??
+      cs.find((c) => c.tipo === 'importe')?.clave ??
+      null
+    );
+  });
+
+  protected formato = formatearValor;
+  protected texto = (c: ColumnaDeReporte, f: FilaDeReporte) => formatearValor(c.tipo, f[c.clave]);
+  protected negativo = (c: ColumnaDeReporte, f: FilaDeReporte) => ES_NEGATIVO(c.tipo, f[c.clave]);
+  protected tieneTotal = (clave: string) =>
+    this.totales()[clave] !== undefined && this.totales()[clave] !== null;
+
+  protected esEnlace(c: ColumnaDeReporte, f: FilaDeReporte): boolean {
+    return this.puedeAbrir() && COLUMNAS_CON_ENLACE.has(c.clave) && !!f.documentoId && !!f[c.clave];
+  }
+
+  protected ariaOrden(clave: string): 'ascending' | 'descending' | 'none' {
+    const o = this.orden();
+    if (!o) return 'none';
+    if (o === clave) return 'ascending';
+    return o === `-${clave}` ? 'descending' : 'none';
+  }
+
+  protected flecha(clave: string): string {
+    const a = this.ariaOrden(clave);
+    return a === 'ascending' ? ' ▲' : a === 'descending' ? ' ▼' : '';
+  }
+
+  protected abrirFila(f: FilaDeReporte): void {
+    if (this.puedeAbrir() && f.documentoId) this.abrir.emit(f);
+  }
+
+  protected alPulsar(e: KeyboardEvent): void {
+    const n = this.filas().length;
+    if (n === 0) return;
+    const destino = {
+      ArrowDown: Math.min(n - 1, this.activa() + 1),
+      ArrowUp: Math.max(0, this.activa() - 1),
+      Home: 0,
+      End: n - 1,
+    }[e.key];
+    if (destino !== undefined) {
+      e.preventDefault();
+      this.activa.set(destino);
+      (e.currentTarget as HTMLElement)
+        .querySelector<HTMLElement>(`tr[data-fila="${destino}"]`)
+        ?.focus();
+    } else if (e.key === 'Enter') {
+      e.preventDefault();
+      this.abrirFila(this.filas()[this.activa()]);
+    } else if (e.key === 'PageDown' || e.key === 'PageUp') {
+      e.preventDefault();
+      this.pagina.emit(e.key === 'PageDown' ? 1 : -1);
+    }
+  }
+}

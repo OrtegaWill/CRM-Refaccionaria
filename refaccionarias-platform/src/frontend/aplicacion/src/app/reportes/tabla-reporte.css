@@ -1,0 +1,137 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+}
+
+/* Se desplaza la tabla, no la página: encabezado arriba, primera columna a la izquierda y totales abajo siempre a la vista. */
+.visor {
+  flex: 1 1 auto;
+  min-height: calc(var(--space-12) * 3);
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+.visor:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+table {
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  font: var(--text-body);
+}
+
+th,
+td {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  white-space: nowrap;
+  text-align: left;
+}
+
+thead th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  color: var(--text-3);
+  font: var(--text-label);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+th:first-child,
+td:first-child {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  border-right: 1px solid var(--border);
+}
+
+thead th:first-child {
+  z-index: 3;
+}
+
+[data-tipo='importe'],
+[data-tipo='costo'],
+[data-tipo='cantidad'],
+[data-tipo='porcentaje'],
+[data-tipo='entero'] {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+[data-tipo='codigo'] {
+  font-family: var(--font-mono);
+  font: var(--text-code);
+}
+
+[data-negativo] {
+  color: var(--danger);
+}
+
+.orden {
+  all: unset;
+  display: inline-flex;
+  gap: var(--space-1);
+  align-items: center;
+  cursor: pointer;
+}
+
+.orden:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+tbody tr:hover td {
+  background: var(--surface-2);
+}
+
+tbody tr:focus-visible td {
+  background: var(--primary-soft);
+}
+
+tbody tr:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+
+tfoot td {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  background: var(--surface-2);
+  border-top: 1px solid var(--border-strong);
+  font-weight: 600;
+}
+
+tfoot td:first-child {
+  z-index: 3;
+}
+
+.enlace {
+  all: unset;
+  color: var(--primary-text);
+  text-decoration: underline;
+  cursor: pointer;
+  font-family: var(--font-mono);
+}
+
+.enlace:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+tbody tr.redondeo td {
+  color: var(--text-2);
+  font-style: italic;
+}
