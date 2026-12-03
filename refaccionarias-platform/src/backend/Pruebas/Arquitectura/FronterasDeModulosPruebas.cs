@@ -22,8 +22,6 @@ public sealed class FronterasDeModulosPruebas : IDisposable
     private static readonly ExcepcionDeFrontera[] ExcepcionesDeSql =
     [
         new("Core/Core.Aplicacion/Transversales/Respaldo.cs", "fin_en", "Falso positivo: es la columna fin_en de core_tarea_ejecucion (fin de la ejecución), no una tabla de FIN."),
-        new("Inventarios/Inventarios.Aplicacion/Reintentos.cs", "core_serie_folio", "INV da de alta la serie de folios de la sucursal con SQL directo sobre tablas de CORE en lugar de pedirlo por IFolios; pendiente de corregir en INV (aviso al coordinador)."),
-        new("Inventarios/Inventarios.Aplicacion/Reintentos.cs", "core_sucursal", "Mismo SQL de alta de serie de folios: toma empresa y sucursal de core_sucursal; pendiente de corregir en INV (aviso al coordinador)."),
         new("Sincronizacion/Sincronizacion.Infraestructura/Mapeo/Mapeos.cs", "core_empresa", "SYN mapea entidades de referencia a las tablas de CORE para sus llaves foráneas (solo mapeo del modelo, sin lectura); aceptado por el diseño de IT-018."),
         new("Sincronizacion/Sincronizacion.Infraestructura/Mapeo/Mapeos.cs", "core_sucursal", "Mapeo de referencia para llave foránea de SYN hacia CORE (CORE es dependencia obligatoria de SYN)."),
         new("Sincronizacion/Sincronizacion.Infraestructura/Mapeo/Mapeos.cs", "core_usuario", "Mapeo de referencia para llave foránea de SYN hacia CORE (CORE es dependencia obligatoria de SYN)."),

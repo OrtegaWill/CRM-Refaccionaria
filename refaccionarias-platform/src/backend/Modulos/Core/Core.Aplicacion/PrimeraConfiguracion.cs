@@ -1,5 +1,6 @@
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
@@ -47,7 +48,8 @@ public sealed class PrimeraConfiguracion(
     CrearSucursal crearSucursal,
     CrearUsuario crearUsuario,
     CopiarRol copiarRol,
-    AsignarRol asignarRol)
+    AsignarRol asignarRol,
+    SeriesDeSucursal series)
 {
     public Task<Resultado<ResultadoDePrimeraConfiguracion>> EjecutarAsync(DatosDePrimeraConfiguracion datos, CancellationToken cancelacion)
     {
@@ -100,6 +102,12 @@ public sealed class PrimeraConfiguracion(
             }
 
             sucursal = await sucursales.BuscarAsync(empresa.Id, r.Valor.Id, ct);
+            creado = true;
+        }
+
+        // DEC-143: todas las series de folio desde la primera instalación. Al actualizar una instalación anterior se crean solo las que faltan: no se renumera ni se toca ninguna existente.
+        if (await series.CompletarAsync(sucursal!.Id, null, ct) > 0)
+        {
             creado = true;
         }
 
@@ -161,6 +169,6 @@ public sealed class PrimeraConfiguracion(
             creado = true;
         }
 
-        return Resultado.Correcto(new ResultadoDePrimeraConfiguracion(!creado, organizacion.Id, empresa.Id, sucursal!.Id, acceso, temporal, vence));
+        return Resultado.Correcto(new ResultadoDePrimeraConfiguracion(!creado, organizacion.Id, empresa.Id, sucursal.Id, acceso, temporal, vence));
     }
 }

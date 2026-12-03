@@ -26,7 +26,7 @@ flock -o /tmp/claude-0/pruebas.lock timeout 600 \
 dotnet build-server shutdown      # si no, el compilador puede retener el candado (L19)
 ```
 
-- **MySQL compartido:** si `plataforma-mysql-pruebas` está levantado, apunta `PLATAFORMA_MYSQL_PRUEBAS` a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
+- **MySQL compartido:** lo levanta el coordinador. Antes de probar, `. /tmp/claude-0/mysql-pruebas.env` (si existe) apunta `PLATAFORMA_MYSQL_PRUEBAS` a `plataforma-mysql-pruebas`; no copies ni imprimas su contenido. Las clases que usan `SET GLOBAL` van sin la variable. Si está levantado, apunta la variable a él y cada corrida usa una base propia. Sin la variable, Testcontainers, como en la CI. Comprueba al menos una vez sin la variable.
 - **Si la corrida llega a 10 minutos, se aborta y se reporta.** No se deja corriendo ni se repite igual.
 - **Candado ocupado más de 5 minutos: sube y que lo pruebe la CI** (L28). En local, solo la clase que estás escribiendo.
 - **Toda prueba que pueda colgarse lleva su propio `Timeout`.** Una mutación detectada por cuelgue no cuenta.
