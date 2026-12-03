@@ -16,7 +16,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
-| IT-045 Cierre de caja en el servidor (encadenada sobre IT-044) | programador-1 | `iter/IT-045-caja-cierre` | `/root/wt/IT-045` | `Modulos/Caja`, `migrations/pos` y la solicitud de autorización de CORE, según su ficha | 2026-12-02 |
 | IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 | IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
 | IT-049 Encender ventas, caja y crédito en pantalla (encadenada sobre IT-045) | programador-2 | `iter/IT-049-encender-pantallas` | `/root/wt/IT-049` | `src/frontend` completo | 2026-12-03 |
