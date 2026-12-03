@@ -6,6 +6,7 @@ using Plataforma.Compras.Contratos;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
+using Plataforma.Reportes.Contratos;
 using Plataforma.Sincronizacion.Contratos;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
@@ -30,6 +31,6 @@ public static class CuentasDeBaseDeDatos
     public static IReadOnlyList<DeclaracionDeTablas> Declaraciones { get; } =
     [
         TablasDeCore.Declaracion, TablasDeSincronizacion.Declaracion, TablasDeCatalogo.Declaracion, TablasDeTerceros.Declaracion, TablasDeInventarios.Declaracion,
-        TablasDeAutomotriz.Declaracion, TablasDeVentas.Declaracion, TablasDeCaja.Declaracion, TablasDeFinanzas.Declaracion, TablasDeCompras.Declaracion,
+        TablasDeAutomotriz.Declaracion, TablasDeVentas.Declaracion, TablasDeCaja.Declaracion, TablasDeFinanzas.Declaracion, TablasDeCompras.Declaracion, TablasDeReportes.Declaracion,
     ];
 }
