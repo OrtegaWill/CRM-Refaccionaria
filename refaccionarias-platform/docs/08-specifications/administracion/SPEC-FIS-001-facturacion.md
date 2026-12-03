@@ -30,7 +30,7 @@ No incluye: Autofacturación y complemento de pago (V1); factura consolidada de 
 
 ## 4. Entidades y modelo de datos
 
-`fis_emisor`, `fis_receptor`, `fis_clave_concepto`, `fis_comprobante`, `fis_comprobante_documento`, `fis_comprobante_relacion`, `fis_cola`, `fis_bitacora`. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
+Diecinueve tablas, detalladas en §6.1, punto 5. Ocho ya estaban en el catálogo: `fis_emisor`, `fis_receptor`, `fis_clave_concepto`, `fis_comprobante`, `fis_comprobante_documento`, `fis_comprobante_relacion`, `fis_cola`, `fis_bitacora`. Once son nuevas: `fis_sucursal`, `fis_certificado`, `fis_credencial`, `fis_unidad`, `fis_impuesto`, `fis_forma_pago`, `fis_catalogo_version`, `fis_catalogo_valor`, `fis_comprobante_concepto`, `fis_comprobante_impuesto`, `fis_comprobante_xml`. Responsabilidad de cada tabla en `05-data-model/catalogo-tablas.md`; convenciones en `05-data-model/modelo-fisico.md`.
 
 ## 5. Contratos de API
 
@@ -105,7 +105,7 @@ Consultadas el 2026-12-03. El programador las vuelve a abrir al construir: el SA
 
 #### 3. Reglas comunes del contrato
 
-- **Convenciones:** las de `catalogo-api.md` §1 y SPEC-VEN-001 §6.1. `Idempotency-Key` en toda escritura; además, la terminal genera `comprobanteId`, `cancelacionId` y `globalId` (UUID versión 7), que la base impide repetir. Listas `{ datos, pagina, tamano, total }`, máximo 200. Importes con dos decimales; los de concepto, hasta seis. Fechas del servidor (`IReloj`).
+- **Convenciones:** las de `catalogo-api.md` §1 y SPEC-VEN-001 §6.1. `Idempotency-Key` en toda escritura; además, la terminal genera `comprobanteId`, `cancelacionId` y `globalId` (UUID versión 7), que la base impide repetir. Listas `{ datos, pagina, tamano, total }`, máximo 200. Importes con dos decimales; los de concepto, los del punto 10. Fechas del servidor (`IReloj`).
 - **Aislamiento:** empresa y sucursal de `IContextoOperacion`. Lo ajeno es 404 `core.no_existe`. Emisor, certificados, receptores, claves y correspondencias son **de la empresa**; comprobantes, cola y bitácora fiscal, **de la sucursal**.
 - **La venta no se entera.** Ninguna operación de FIS escribe en tablas de otro módulo, cambia un documento de venta, mueve inventario, caja o crédito. Una falla de FIS o del PAC nunca detiene una venta (BR-FIS-001, ADR-013). FIS se puede deshabilitar y VEN, POS y FIN siguen igual.
 - **Nada externo dentro de una transacción.** La llamada al PAC ocurre siempre sin transacción abierta ni bloqueos tomados.
@@ -174,7 +174,7 @@ Migración `fis/0001`. Convenciones de `modelo-fisico.md`: `id BINARY(16)`, colu
 | `fis.global_automatica` | empresa | `false` | Emite sola al cerrar el periodo (F5) |
 | `fis.global_maximo_documentos` | empresa | 1000 | Parte la global (T8) |
 | `fis.facturar_credito` | empresa | `false` | [CONT] (F3) |
-| `fis.ajuste_centavos_maximo` | empresa | vacío: no ajusta y no timbra lo que no cuadre | [CONT] (F8; recomendado 0.02) |
+| `fis.ajuste_centavos_maximo` | empresa | vacío: no ajusta y no timbra lo que no cuadre | [CONT] (F8; recomendado 0.02). Limita la diferencia del total y también lo que se mueve la línea (punto 10) |
 | `fis.alerta_cola_horas` | sucursal | 12 | Técnico: la mitad de las 24 horas |
 | `fis.certificado_alerta_dias` | empresa | 60 | Técnico |
 
@@ -396,35 +396,110 @@ Los textos se limpian según el esquema (espacios y caracteres no admitidos) y *
 
 **FIS no recalcula la venta.** Toma `Base`, `Impuestos[].Monto` y `Descuento.Monto` guardados por VEN a seis decimales, y los totales a centavos del documento.
 
+**Qué regla de redondeo rige: DEC-142.** Nada se lleva a centavos por línea; solo el total, mitad hacia arriba. El «redondeo por línea» de BR-CAT-006 se lee así: las líneas conservan seis decimales y el total cuadra con el comprobante. El contador valida el método **antes de encender la facturación**, no antes de construir: DEC-142 es posterior a DEC-136 y a DEC-131, punto 5.
+
+**Decimales que se escriben en el XML.** Los límites del Anexo 20 dependen de cuántos decimales lleva escrito cada campo, así que son parte del contrato:
+
+| Comprobante | `ValorUnitario` | `Importe`, `Descuento`, `Base` e importe del impuesto, por concepto | Totales y resumen de impuestos |
+|---|---|---|---|
+| Individual y egreso | 6, siempre | **6, siempre**, con sus ceros (S3, pregunta 38) | 2 |
+| Global | 2 | **2, siempre**: con seis, el importe del impuesto sale de sus límites en casi toda venta con tasa | 2 |
+
+La cantidad, con seis. Omitir ceros en unos campos y en otros no puede dejar `Descuento` con más decimales que `Importe`, y eso se rechaza (S1).
+
 **Concepto de una factura individual**, con `T = Σ tasas de la línea`:
 
 - `base` = `LineaDeDocumento.Base`; importe de cada impuesto = `ImpuestoCalculado.Monto`.
 - `descuento` sin impuesto = `Descuento.Monto` si el documento no lleva precios con impuesto; si los lleva, `redondear6(Monto × 100 ÷ (100 + T))`, porque VEN guarda el descuento con el impuesto dentro.
 - `importe = base + descuento`; `valor_unitario = redondear6(importe ÷ cantidad)`.
 
-**Totales, como los exige el estándar (S3, preguntas 37 y 39):** `subtotal = redondear2(Σ importe)`; `descuento = redondear2(Σ descuento)`; por cada combinación de impuesto, factor y tasa, `redondear2(Σ importe del impuesto)` y `redondear2(Σ base)`; `impuestos = Σ` de esos grupos; `total = subtotal − descuento + impuestos`. Mitad hacia arriba (DEC-142).
+**Totales, como los exige el estándar (S1; S3, preguntas 37 y 39):** `subtotal = redondear2(Σ importe)`; `descuento = redondear2(Σ descuento)`; por cada combinación de impuesto, factor y tasa, `redondear2(Σ importe del impuesto)` y `redondear2(Σ base)`; `impuestos = Σ` de esos grupos; `total = subtotal − descuento + impuestos`. Mitad hacia arriba (DEC-142).
 
-**El problema.** VEN redondea **una** vez el total; el CFDI redondea por separado subtotal, descuento y cada tasa. La suma puede diferir del ticket. En una simulación con las fórmulas de `CalculadoraDePrecios` (20,000 ventas al azar por caso): 0 % sin descuentos, con una tasa y piezas enteras; de 24 % a 31 % con descuentos en porcentaje; de 16 % a 37 % con dos tasas; nunca más de dos centavos. **No es un caso raro y hay que resolverlo.**
+**El problema.** VEN redondea **una** vez el total; el CFDI redondea por separado subtotal, descuento y cada tasa. La suma puede diferir del ticket. Simulado con las fórmulas de `CalculadoraDePrecios` (336,000 ventas de 1 a 30 partidas, cantidades enteras y con decimales, con y sin impuesto incluido):
 
-**El ajuste (F8).** El total del CFDI es siempre el de la venta (BR-CAT-006; §7). Si no coincide y la diferencia no pasa de `fis.ajuste_centavos_maximo`:
+| Venta | Difieren del ticket antes del ajuste |
+|---|---|
+| Una tasa, sin descuentos, piezas enteras y precios a centavos | 0 % (200,000 ventas aparte) |
+| Una tasa (16 % u 8 %), sin descuentos, con cantidades fraccionarias | 24 % |
+| Una tasa, con descuentos | 33 % |
+| Solo tasa 0 % o exento, con descuentos | 24 % |
+| Dos tasas o más, con exentos, sin y con descuentos | 31 % a 39 % |
+| Dos impuestos en la misma línea | hasta 43 % |
 
-1. Con descuentos: al importe **y** al descuento de la línea con descuento de mayor base (en empate, la primera) se les suma la misma cantidad, la menor posible en valor absoluto y de un centavo como máximo, que haga cuadrar el total. La base y los impuestos no cambian.
-2. Si no hay descuentos o no alcanza: se mueve la base de una línea, de mayor a menor base, con la menor cantidad que cuadre, hasta dos centavos, y se recalcula **su** impuesto por la tasa.
-3. Todo candidato debe pasar las validaciones del punto siguiente. Sin candidato, 422 `BR-CAT-006` y no se timbra.
+En total difirió el 27 %: casi siempre un centavo, y dos en 614 ventas. **No es un caso raro y hay que resolverlo.** Con una, dos o tres tasas gravadas la diferencia no puede pasar de dos centavos (cada redondeo aporta medio como máximo); con cuatro o más podrían ser tres.
 
-Lo movido se guarda en `fis_comprobante_concepto.ajuste` y `fis_comprobante.ajuste_total`. El algoritmo es determinista. Se probó en 80,000 ventas simuladas (con y sin impuesto incluido, descuentos, tres tasas y cantidades fraccionarias): todas cuadraron al centavo y dentro de los límites. El subtotal y los impuestos del CFDI pueden diferir en un centavo de los del ticket; el total, nunca.
+**El ajuste (F8).** El total del CFDI es siempre el de la venta (BR-CAT-006; §7). Todo se calcula en millonésimas de peso con enteros, sin punto flotante.
 
-**Validador propio** (`ValidadorDeComprobante`, función pura; corre antes de sellar y en el simulador). Con `d` decimales en cada campo (S1, validaciones de `Concepto` y `Traslado`):
+Sean `V` el total de la venta; `A = Σ importe`; `B = Σ descuento`; `G` la suma de cada grupo de impuesto; y `c(x) = redondear2(x)`. Para cualquier suma `X`:
 
-- `truncar((cantidad − 10^−d/2) × (valorUnitario − 10^−d/2)) ≤ importe ≤ redondearArriba((cantidad + 10^−d/2 − 10^−12) × (valorUnitario + 10^−d/2 − 10^−12))`.
-- `truncar((base − 10^−d/2) × tasa) ≤ impuesto ≤ redondearArriba((base + 10^−d/2 − 10^−12) × tasa)`.
-- `descuento ≤ importe`; valor unitario y base de un traslado mayores que cero; totales iguales a los redondeos de arriba; y el XML contra el esquema.
+- `sube(X)` = lo menos que hay que sumarle para que `c(X)` suba un centavo: `(0.005 − X) mod 0.01`, y `0.01` si da cero.
+- `baja(X)` = lo menos que hay que restarle para que `c(X)` baje un centavo: `(X − 0.005) mod 0.01 + 0.000001`.
 
-**Línea con importe cero** (descuento de 100 %): el estándar exige base mayor que cero en el traslado. Hasta que el contador diga cómo se presenta, `fis.documento.linea_en_cero` (F19).
+(`mod` siempre da un resultado entre 0 y menos de 0.01, también con negativos.)
 
-**Egreso por devolución:** un concepto por línea devuelta con los valores **a centavos** de `ven_devolucion_linea` y `ven_devolucion_linea_impuesto`: `importe = base`, sin descuento, `valor_unitario = redondear6(base ÷ cantidad)`. Como `base + Σ impuestos = importe` por línea, el total es exactamente `ven_devolucion.importe`, sin ajuste.
+0. `e = V − (c(A) − c(B) + Σ c(G))`. Si `e = 0`, no se toca nada. Si `fis.ajuste_centavos_maximo` está vacío o `|e|` lo excede: 422 `BR-CAT-006`.
+1. **Si hay líneas con descuento: se mueve lo mismo en el importe y en el descuento de una línea.** Su base y sus impuestos no cambian. Sirve porque `A` y `B` cruzan el medio centavo en puntos distintos: al moverlas juntas, una cambia de centavo y la otra no. Candidatos `x`: `sube(A)`, `sube(B)`, `−baja(A)` y `−baja(B)`, de menor a mayor valor absoluto; en empate, el positivo. Se toma el primero con `c(A + x) − c(B + x) + Σ c(G) = V`. Se aplica a la línea con descuento de mayor base (en empate, la primera) cuyo descuento no quede negativo; si ninguna sirve, sigue el candidato siguiente. En la simulación `x` no pasó de medio centavo. Con una sola tasa gravada este paso siempre tiene solución.
+2. **Si no hay descuentos o el paso 1 no encontró: se mueve la base de una línea.** Líneas de mayor a menor base (en empate, la primera). Para cada una, con base `b`, los candidatos `x` son:
+   - `sube(A)`, `sube(A) + 0.01`, `−baja(A)`, `−baja(A) − 0.01`, `+0.000001` y `−0.000001`;
+   - por cada impuesto de la línea con tasa `t` mayor que cero, importe `m` y grupo `G`: la menor base `b′` con `redondear6(b′ × t) ≥ m + sube(G)` y la mayor con `redondear6(b′ × t) ≤ m − baja(G)`; `x = b′ − b`.
 
-**Global:** un concepto por venta, **con los importes a centavos del documento**: base total = `Subtotal`, impuestos = `Impuestos`. Si hay varias tasas, los centavos se reparten entre ellas por el mayor residuo de sus sumas a seis decimales, y en empate, la tasa menor primero. Así `Σ conceptos = Σ totales de las ventas` sin redondear nada (80,000 ventas simuladas dentro de los límites).
+   De menor a mayor valor absoluto (en empate, el positivo), sin pasar del tope y con `b + x > 0`: se suma `x` a la base y al importe, **se recalcula cada impuesto de esa línea** con `redondear6((b + x) × t)`, el descuento no cambia, y se toma el primero con el que el total da `V`.
+3. Se recalcula `valor_unitario = redondear6(importe ÷ cantidad)` de la línea movida y se pasa el comprobante completo por el validador de abajo. Sin candidato, o si el validador falla, 422 `BR-CAT-006`: no se timbra, la venta queda en «ventas sin comprobante» con ese motivo y no entra a medias en nada. **Nunca se cambia el total ni se ajusta a mano.**
+
+`x` se guarda en `fis_comprobante_concepto.ajuste`, y `e` en `fis_comprobante.ajuste_total`. Solo se mueve una línea, y el resultado es siempre el mismo para la misma venta. El subtotal, el descuento y los impuestos del CFDI pueden diferir en centavos de los del ticket; el total, nunca.
+
+**Resultado de la simulación:** las 336,000 ventas, y otras 1,008,000 de 1 a 3 partidas (donde hay menos de dónde mover), cuadraron al centavo y pasaron el validador partida por partida y en los totales. **Ningún caso sin solución.** De las 336,000, 243,899 no necesitaron ajuste, 52,252 se resolvieron en el paso 1 y 39,849 en el 2. Lo más que se movió una línea fue 0.0169 pesos: el tope de 0.02 alcanza.
+
+**Tres ejemplos que sirven de prueba** (los importes se escriben a mano en la prueba, L4)
+
+*Ejemplo 1: dos descuentos, precios sin impuesto, 16 %. Paso 1.* Venta: 1 × 12.35 con 5 % y 1 × 21.30 con 10 %. VEN cobra `30.902500 + 4.944400 = 35.846900` → **35.85**.
+
+| | Valor unitario | Importe | Descuento | Base | Impuesto |
+|---|---|---|---|---|---|
+| Línea 1 | 12.350000 | 12.350000 | 0.617500 | 11.732500 | 1.877200 |
+| Línea 2, antes | 21.300000 | 21.300000 | 2.130000 | 19.170000 | 3.067200 |
+| Línea 2, después | **21.297499** | **21.297499** | **2.127499** | 19.170000 | 3.067200 |
+
+Antes: `33.65 − 2.75 + 4.94 = 35.84`; `e = +0.01`. `A = 33.650000`, `B = 2.747500`; candidatos en orden: `−0.002501` (baja `B`), `+0.005000`, `−0.005001` y `+0.007500`. Con el primero, `A = 33.647499` sigue en 33.65 y `B = 2.744999` baja a 2.74. **Comprobante: 33.65 − 2.74 + 4.94 = 35.85.**
+
+*Ejemplo 2: sin descuentos, precios con impuesto incluido, cantidades fraccionarias, 16 %. Paso 2.* Venta: 2.375 × 91.70 y 0.125 × 249.59. VEN cobra `217.787500 + 31.198750 = 248.986250` → **248.99**.
+
+| | Valor unitario | Importe y base | Impuesto |
+|---|---|---|---|
+| Línea 1, antes | 79.051724 | 187.747845 | 30.039655 |
+| Línea 1, después | **79.052432** | **187.749526** | **30.039924** |
+| Línea 2 | 215.163792 | 26.895474 | 4.303276 |
+
+Antes: `214.64 + 34.34 = 248.98`; `e = +0.01`. `A = 214.643319`; `sube(A) = 0.001681`. Después, `A = 214.645000` → 214.65 y el impuesto suma 34.343200 → 34.34. **Comprobante: 214.65 + 34.34 = 248.99.**
+
+*Ejemplo 3: dos tasas, exento y un descuento, precios sin impuesto. El paso 1 no alcanza y resuelve el 2.* Venta: 2 × 129.99 con 10 % (tasa 16 %), 3.25 × 199.56 (tasa 8 %) y 1 × 78.91 exenta. VEN cobra `961.462000 + 89.322720 = 1050.784720` → **1050.78**.
+
+| | Valor unitario | Importe | Descuento | Base | Impuesto |
+|---|---|---|---|---|---|
+| Línea 1 (16 %) | 129.990000 | 259.980000 | 25.998000 | 233.982000 | 37.437120 |
+| Línea 2 (8 %), antes | 199.560000 | 648.570000 | — | 648.570000 | 51.885600 |
+| Línea 2 (8 %), después | **199.558461** | **648.564999** | — | **648.564999** | **51.885200** |
+| Línea 3 (exenta) | 78.910000 | 78.910000 | — | 78.910000 | — |
+
+Antes: `987.46 − 26.00 + 37.44 + 51.89 = 1050.79`; `e = −0.01`. Los impuestos suman 89.33, así que subtotal menos descuento tendría que dar 961.45, y el paso 1 solo puede dar 961.46 o 961.47. Paso 2, línea de mayor base: `−baja(A) = −0.005001`. Después, `A = 987.454999` → 987.45. **Comprobante: 987.45 − 26.00 + 37.44 + 51.89 = 1050.78.**
+
+**Validador propio** (`ValidadorDeComprobante`, función pura; corre antes de sellar y en el simulador). Con `dc`, `dv` y `db` los decimales **escritos** en cantidad, valor unitario y base; `truncar` y `redondearArriba` usan los decimales escritos en el importe que se valida (S1, validaciones de `Concepto` y `Traslado`; S3, pregunta 41):
+
+- `truncar((cantidad − 10^−dc/2) × (valorUnitario − 10^−dv/2)) ≤ importe ≤ redondearArriba((cantidad + 10^−dc/2 − 10^−12) × (valorUnitario + 10^−dv/2 − 10^−12))`.
+- `truncar((base − 10^−db/2) × tasa) ≤ impuesto ≤ redondearArriba((base + 10^−db/2 − 10^−12) × tasa)`.
+- `0 ≤ descuento ≤ importe`, con no más decimales que el importe; valor unitario y base de un traslado mayores que cero; `base = importe − descuento` (regla nuestra, más estricta que el estándar); `descuento` total no mayor que el subtotal; totales iguales a los redondeos de arriba y `total = V`; y el XML contra el esquema.
+
+**Línea con importe cero** (descuento de 100 %, o cantidad y precio tan pequeños que la base queda en cero): el estándar exige base mayor que cero en el traslado. Hasta que el contador diga cómo se presenta, `fis.documento.linea_en_cero` (F19).
+
+**Egreso por devolución:** un concepto por línea devuelta, sin descuento, armado **desde su importe a centavos** (`ven_devolucion_linea.importe`) y no desde la base y los impuestos a centavos que guarda VEN:
+
+- Con `T = Σ tasas`: `base = redondear6(importe devuelto × 100 ÷ (100 + T))`; cada impuesto desde el segundo, `redondear6(importe devuelto × su tasa ÷ (100 + T))`; el primero toma el resto. `importe = base`; `valor_unitario = redondear6(base ÷ cantidad)`.
+- El total debe ser `ven_devolucion.importe`. Si no da, el mismo ajuste de arriba (paso 2, porque no hay descuentos), con el mismo tope.
+- Una línea devuelta de importe 0.00 no lleva concepto; no cambia el total.
+
+*Por qué no los centavos de VEN:* la última devolución de una línea toma el resto exacto, y la última del documento, además, el centavo del total (DEC-132, punto 2; DEC-142). Ese resto cae en el impuesto y lo saca de sus límites. Ejemplo: 10 piezas de 1.03 con 16 % incluido, devueltas de una en una. Las nueve primeras son 0.89 + 0.14; la décima queda en 0.87 + 0.16, y el máximo para una base de 0.87 es 0.14. Con la regla nueva las diez son `0.887931 + 0.142069`, es decir, 0.89 + 0.14 = 1.03. En 731,160 devoluciones simuladas sobre 210,000 ventas, el 11 % se habría rechazado con los centavos de VEN (9 % con ventas normales de mostrador); con esta regla pasaron todas las que VEN admite guardar.
+
+**Global:** un concepto por venta, **con los importes a centavos del documento y escritos con dos decimales**: base total = `Subtotal`, impuestos = `Impuestos`. Si hay varias tasas, los centavos de la base y los del impuesto se reparten entre ellas por el mayor residuo de sus sumas a seis decimales, y en empate, la tasa menor primero. Así `Σ conceptos = Σ totales de las ventas` sin ajustar nada. En 180,000 ventas simuladas con un impuesto por línea, todas quedaron dentro de los límites salvo 36 de unos centavos, en las que el total o la base de alguna tasa queda en 0.00: esas se listan como excluidas con su motivo, igual que cualquiera que no pase el validador. Con seis decimales, el 97 % de las que llevan 16 % u 8 % se habría rechazado.
 
 #### 11. Contado, crédito y forma de pago
 
@@ -444,7 +519,7 @@ Lo movido se guarda en `fis_comprobante_concepto.ajuste` y `fis_comprobante.ajus
 
 - **Periodicidad:** `fis.global_periodicidad`: `diaria`, `semanal` o `mensual` (S8, 2.7.1.21). La bimestral solo se prevé para un régimen específico y no se ofrece. Sin valor, no hay global. Las claves de periodicidad, mes y año salen del catálogo. Una semana que cruza de mes no tiene tratamiento confirmado: mientras `semanal` no esté validada por el contador, no se puede elegir (F5).
 - **Qué entra:** documentos de la **sucursal** con `FechaLocal` en el periodo, `confirmado`, de contado, sin saldo por pagar y total mayor que cero, sin fila `activo = 1`. Es decir: lo que no tiene factura individual viva, incluidas las ventas de clientes sin datos fiscales (BR-FIS-001) y aquellas cuya factura fue rechazada, descartada o cancelada.
-- **Qué no entra, y se lista con su motivo:** cancelado, devuelto por completo, pendiente de cobro, a crédito, en cola individual, sin impuestos correspondidos. **Ninguna venta desaparece en silencio:** `documentos` + `excluidos` = documentos del periodo.
+- **Qué no entra, y se lista con su motivo:** cancelado, devuelto por completo, pendiente de cobro, a crédito, en cola individual, sin impuestos correspondidos, o de unos centavos que no pasan el validador (punto 10). **Ninguna venta desaparece en silencio:** `documentos` + `excluidos` = documentos del periodo.
 - **Cuándo:** solo con el periodo cerrado (`hasta` anterior a hoy en la zona de la sucursal); si no, `fis.global.periodo_abierto`. Avisa al acercarse a 24 horas del cierre.
 - **Valores fijos (S4):** receptor `XAXX010101000`, nombre `PUBLICO EN GENERAL`, código postal igual al de expedición, régimen `616`, uso `S01`; tipo de ingreso, método `PUE`, exportación `01`. Por venta: clave `01010101`, unidad `ACT`, descripción `Venta`, cantidad 1 y `NoIdentificacion` = folio de la venta. Viven en **una sola clase**, `ValoresDeLaGlobal`, con la dirección de la guía, y se comprueban contra el catálogo cargado.
 - **Forma de pago:** la de la venta de mayor importe (S4).
@@ -471,7 +546,7 @@ Lo movido se guarda en `fis_comprobante_concepto.ajuste` y `fis_comprobante.ajus
 | 03 | Solo ingreso de **una** venta. Después se cancela la venta en VEN, si aún está en plazo |
 | 04 | No disponible hasta F7: 422 `fis.cancelacion.motivo_no_valido` |
 
-- Orden: valida estado `timbrado`, motivo, permiso con su límite (428 si lo excede), y que no haya relacionados vivos: si hay egresos, 422 `fis.comprobante.con_relacionados` con su lista (punto 2, regla 5). Pasa a `cancelacionEnProceso` y entra a la cola. Antes de enviar, y siempre tras `NoSeSabe`, se consulta el estado por folio fiscal: si ya está cancelado, se toma como hecho. Pedir dos veces no cancela dos veces.
+- Orden: valida estado `timbrado`, motivo, permiso con su límite (428 si lo excede; sin límite en el rol no hay tope, que es lo que CORE guarda para «S»), y que no haya relacionados vivos: si hay egresos, 422 `fis.comprobante.con_relacionados` con su lista (punto 2, regla 5). Pasa a `cancelacionEnProceso` y entra a la cola. Antes de enviar, y siempre tras `NoSeSabe`, se consulta el estado por folio fiscal: si ya está cancelado, se toma como hecho. Pedir dos veces no cancela dos veces.
 - **El comprobante sigue vigente hasta el acuse.** `EnProceso` se consulta cada hora las primeras 24 y después cada 6. Si el receptor rechaza o el PAC dice que no procede, vuelve a `timbrado` con el motivo visible y se puede pedir otra vez.
 - Cancelar una factura no cancela la venta, ni al revés.
 - El plazo legal (S6, art. 29-A: el mes de la declaración anual) **avisa y no bloquea**: depende del tipo de contribuyente. Lo resuelve el PAC [CONT].
@@ -530,7 +605,7 @@ Carpeta `app/facturacion` y biblioteca `nucleo/facturacion`, detrás de la bande
 
 #### 18. Pruebas y mutaciones
 
-**Unitarias:** armado contra casos fijos; XML contra el esquema; cadena original y sello verificados con un certificado generado en la prueba; cuadre con 10,000 ventas al azar por combinación de impuesto incluido, descuento, tasas y cantidades fraccionarias: total igual al de VEN, ajuste dentro del tope y validador en verde; `NoSeSabe` para cualquier respuesta que el adaptador no reconozca. Los importes esperados se escriben a mano (L4), no con la misma función.
+**Unitarias:** armado contra casos fijos; XML contra el esquema; cadena original y sello verificados con un certificado generado en la prueba; los tres ejemplos del punto 10 y la devolución de 10 piezas de 1.03, al millonésimo; cuadre con 10,000 ventas al azar por combinación de impuesto incluido, descuento, tasas y cantidades fraccionarias, con sus devoluciones parciales y su global: total igual al de VEN, ajuste dentro del tope y validador en verde; `NoSeSabe` para cualquier respuesta que el adaptador no reconozca. Los importes esperados se escriben a mano (L4), no con la misma función.
 
 **Integración con el simulador** (continúan `CP-FIS-01` a `03` y `50` a `54`)
 
@@ -573,7 +648,7 @@ Carpeta `app/facturacion` y biblioteca `nucleo/facturacion`, detrás de la bande
 8. No releer el documento después de insertar (carrera con la cancelación de la venta).
 9. Encolar la cancelación 01 antes de que el sustituto esté `timbrado`, o liberar la venta al pedirla y no al acuse.
 10. Omitir el ajuste, aplicarlo sobre el tope o cambiar el total en lugar del concepto.
-11. Tomar el descuento con impuesto incluido sin quitárselo.
+11. Tomar el descuento con impuesto incluido sin quitárselo; armar el egreso con la base y el impuesto a centavos de VEN; escribir la global con seis decimales.
 12. Incluir en la global una venta con factura en cola, cancelada o de otra sucursal; o usar el día UTC.
 13. Aceptar una clave vencida, o usar la de la categoría cuando el concepto tiene la propia.
 14. Cifrar con *nonce* fijo o sin el dato autenticado de empresa.
@@ -618,13 +693,13 @@ Todas son **complejas** (DEC-104: CFDI). Un renglón es una iteración con archi
 | F5 | Global: ¿periodicidad, automática o a mano, y qué pasa con una venta que queda sin amparar después de emitida? | **Mensual, propuesta por el sistema y confirmada por una persona**, si el contador la acepta: da todo el mes para pedir factura individual. Diaria reduce ese margen a un día y multiplica los casos de F7. Semanal exige definir la semana que cruza de mes. Las tardías, caso por caso con el contador | Contador; el cliente opina de su operación | No hay global |
 | F6 | Devolución de una venta que va o fue a la global | **Siempre el importe completo en la global y un egreso relacionado** (S4, caso I): un solo camino y sin recalcular. La alternativa, descontar en la global lo devuelto antes de emitirla, ahorra timbres y agrega un segundo cálculo | Contador | Se puede probar; no se enciende |
 | F7 | El cliente pide factura de una venta que ya está en la global | **E1: se impide y se explica** (CP-FIS-52); ajustar con F5 para que sea raro. El SAT describe dos caminos: cancelar la global con 04 y reemitirla (S9), o un egreso a la global y la factura nominativa (S4, caso III). El segundo no reabre el periodo y sería el recomendado para una iteración posterior | Contador elige camino; dueño, si entra en E1 | Se impide |
-| F8 | ¿Se acepta mover hasta dos centavos en un concepto para que el total del CFDI sea el del ticket? DEC-142 pide validar el redondeo antes de facturar | **Sí, con tope de 0.02.** Sin ajuste, entre 16 % y 37 % de las ventas con descuentos o dos tasas no se podrían timbrar cuadradas. Dejar que difieran rompe BR-CAT-006 y descuadra caja contra facturas | Contador | No timbra lo que no cuadre |
+| F8 | ¿Se acepta mover hasta dos centavos en un concepto para que el total del CFDI sea el del ticket? DEC-142 pide validar el redondeo antes de facturar, no antes de construir | **Sí, con tope de 0.02.** Sin ajuste, entre 24 % y 43 % de las ventas con descuentos, dos tasas o cantidades fraccionarias no se podrían timbrar cuadradas; con él, las 1,344,000 simuladas cuadraron. A la vista: en el XML, la línea movida lleva, por ejemplo, 21.297499 en lugar de 21.30. Dejar que difieran rompe BR-CAT-006 y descuadra caja contra facturas | Contador | No timbra lo que no cuadre |
 | F9 | Una venta a crédito de un cliente sin datos fiscales, ¿cómo entra a la global? La regla 2.7.1.21 distingue a quien acumula por devengado (monto total) de quien lo hace por flujo (solo lo cobrado) | Definir el régimen del emisor. **Con devengado, incluirla completa**; con flujo, se necesita C5 | Contador | Se lista y no entra |
 | F10 | ¿Qué clave de forma de pago corresponde a cada forma de la caja, al saldo a favor y a los anticipos? | El contador llena la tabla. **Separar «tarjeta» en débito y crédito en la caja**: hoy la semilla trae una sola y el catálogo del SAT las distingue. Si no se separan, habrá que preguntar en cada factura | Contador; el cliente acepta el cambio en caja | Se captura al facturar, solo claves validadas |
 | F11 | ¿Quién asigna las claves de producto y unidad, y con qué detalle? | **Por categoría, y por producto solo en las excepciones.** Sin clave genérica de respaldo: facturar con una clave equivocada obliga a reexpedir (S3, pregunta 12). Por producto es más exacto y mucho más trabajo | Contador valida; el cliente llena | `BR-FIS-005` con la lista de faltantes |
 | F12 | Correspondencia de impuestos: tasas que se venden, tasa cero, exento y no objeto | El contador llena la tabla para cada impuesto de `cat_impuesto` que exista | Contador | `BR-FIS-005` |
-| F13 | Nota de crédito por devolución: ¿relación 01 o 03?, ¿forma de pago de la factura o la del reembolso?, ¿y si la factura no se ha pagado?, ¿qué uso? | Relación **01**, que es la que usa el SAT en su ejemplo de devolución (S4, caso I), y **la misma forma de la factura**, que es su regla general (S3). La 03 existe para devolución de mercancía. Para una factura no pagada la guía admite «condonación» | Contador | Se puede probar; no se enciende |
-| F14 | ¿Quién cancela y hasta qué importe? ¿Cómo se corrige una factura que ya tiene notas de crédito? | Administrativo sin tope; gerente con límite; administrador autoriza lo que exceda (matriz actual). Con notas de crédito: cancelarlas primero, en orden y a mano | Cliente fija montos; contador, el procedimiento | El límite nace en 0 (DEC-131, punto 2) |
+| F13 | Nota de crédito por devolución: ¿relación 01 o 03?, ¿forma de pago de la factura o la del reembolso?, ¿y si la factura no se ha pagado?, ¿qué uso? | Relación **01** («nota de crédito»), la que usa el SAT en su ejemplo de egreso por devolución (S4, caso I). La **03** («devolución de mercancía sobre facturas o traslados previos») también es válida sobre una factura de ingreso: S3 solo la impide sobre egreso, pago o nómina. Son excluyentes: una sola por egreso, la misma en todos, y la elige el contador; es configuración y no cambia lo que se construye. Forma: **la misma de la factura**, regla general de `FormaPago` (S3), que como opción admite la del reembolso; el apéndice 5 de S3 usa esta última. Uso: `G02`, el de los ejemplos de S4. Factura no pagada: S3 admite `15` «condonación» | Contador | Se puede probar; no se enciende |
+| F14 | ¿Quién cancela y hasta qué importe? ¿Cómo se corrige una factura que ya tiene notas de crédito? | Según la matriz de `permisos.md`: **administrativo, permitido sin límite de importe** (S); **gerente, con límite** (L); administrador de empresa, autoriza lo que exceda (A). No se contradice con «sin definir vale 0»: eso rige donde la matriz pide un límite (DEC-159), es decir, solo para el gerente. Si se quiere tope también para el administrativo, el cliente lo pide y cambia la matriz. Con notas de crédito: cancelarlas primero, en orden y a mano | Cliente fija montos; contador, el procedimiento | El límite del gerente nace en 0, escrito en el rol: todo lo que cancele pide autorización (DEC-159). El administrativo cancela sin límite |
 | F15 | ¿Se puede facturar a alguien distinto del cliente de la venta? ¿Y a extranjeros? | **Solo si la venta se hizo a «público en general».** En otro caso, 422: evita facturar a terceros. Extranjeros con RFC genérico: fuera de E1 | Contador; dueño | Como se recomienda |
 | F16 | ¿Quién custodia y carga el certificado, y es uno solo o uno por sucursal? La ley permite las dos (S6, art. 29, II) | **Uno por empresa en E1**, cargado por el dueño del negocio o su contador, en persona. El equipo del proyecto no lo recibe ni lo ve. Uno por sucursal limita el daño si se filtra; cabe después | Cliente | Sin certificado |
 | F17 | ¿Correo en E1? ¿Con qué cuenta sale? | **Descargar e imprimir en E1; correo como iteración I** cuando el cliente dé una cuenta del negocio. FR-FIS-003 pide el correo: hace falta la decisión expresa para separarlo | Dueño; el cliente da la cuenta | Descargar e imprimir |
@@ -679,7 +754,7 @@ Unitarias: armado del comprobante contra casos validados por el contador; redond
 | Casos de uso | `ConfigurarEmisor`, `GuardarDatosReceptor`, `SolicitarFactura`, `ProcesarCola`, `EmitirGlobal`, `EmitirNotaCredito`, `CancelarComprobante`, manejador de `ven.devolucion.registrada` |
 | Rutas (DEC-067) | grupo `Emisor`, grupo `Receptores`, grupo `Claves`, grupo `Comprobantes`, grupo `Globales`, grupo `Cola` |
 | Eventos | `fis.comprobante.timbrado`, `.cancelado`, `.rechazado` |
-| Migraciones | Ocho tablas; catálogos fiscales oficiales como datos de referencia; llave única de comprobante vigente por documento |
+| Migraciones | `fis/0001` con las diecinueve tablas de §6.1, punto 5; catálogos fiscales oficiales como datos de referencia; llave única de comprobante vigente por documento |
 | Interfaz | Captura de datos fiscales al facturar; botón de facturar en la venta y en el comprobante; cola visible; emisión de global; representación impresa |
 | Orden | 1) interfaz del proveedor y adaptador simulado; 2) emisor y secretos; 3) receptor y claves; 4) solicitud y cola; 5) representación impresa y correo; 6) global; 7) nota de crédito; 8) cancelación; 9) adaptador real y certificación |
 
@@ -688,7 +763,7 @@ Unitarias: armado del comprobante contra casos validados por el contador; redond
 Detalladas, con recomendación y responsable, en §6.1 punto 20 (F1 a F20 y T1 a T12).
 
 1. PAC (DP-15): proveedor, quién sella, ambiente de pruebas, costo.
-2. Validación del contador de: campos del receptor, claves por concepto, periodicidad y reglas de la factura global, motivos de cancelación y tratamiento de devoluciones de ventas incluidas en una global.
+2. Validación del contador, antes de encender: campos del receptor, claves por concepto, impuestos y formas de pago, periodicidad y reglas de la factura global, motivos de cancelación, tratamiento de devoluciones de ventas incluidas en una global, y método de redondeo con su tope de ajuste (DEC-142; F8). Las preguntas están en `docs/cuestionario-contador.md`.
 3. La skill de las fuentes [D-07] resume las reglas; su detalle debe verificarse contra la normativa vigente en la fecha de construcción.
 
 ## 13. Aprobación

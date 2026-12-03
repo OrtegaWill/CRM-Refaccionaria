@@ -164,7 +164,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 **20. Datos de la nota de crédito por devolución** [ENCENDIDO] · C
 - **Por qué importa:** el sistema emite un egreso por cada devolución de una venta facturada, con el receptor de la factura y relacionado con su folio fiscal, método `PUE` (Guía de llenado, apéndice 5). Quedan por definir el tipo de relación, el uso y la forma de pago.
 - **Ejemplo:** factura de 232.00 pagada con tarjeta; se devuelve una pieza de 58.00 y se reembolsa en efectivo. El egreso ¿lleva la forma de la factura (tarjeta) o la del reembolso (efectivo)? ¿Y si la factura aún no se ha pagado?
-- **Proponemos:** relación **01**, la que usa el SAT en su ejemplo de devolución (Guía de la global, caso I), y **la misma forma de la factura**, que es la regla general. Observamos que existe también una relación 03 pensada para devolución de mercancía; si la prefiere, se cambia. Para una factura no pagada, la guía admite «condonación».
+- **Proponemos:** relación **01** (nota de crédito), la que usa el SAT en su ejemplo de devolución (Guía de la global, caso I); uso **G02**, el de ese mismo ejemplo; y **la misma forma de la factura**, que es la regla general de la Guía de llenado (como opción admite la del reembolso). La relación **03** (devolución de mercancía sobre facturas o traslados previos) también es válida sobre una factura; elija una de las dos y se usará en todas. Para una factura no pagada, la guía admite «condonación» (clave 15).
 - **Qué cambia:** es solo configuración; mientras no se define, se puede probar pero no se enciende.
 - **Respuesta:** Relación: ☐ 01 ☐ 03 · Forma: ☐ de la factura ☐ del reembolso · Uso: ______ · Factura no pagada: ______
 
@@ -192,22 +192,22 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 ### H. Centavos y redondeo
 
 **24. Método de cálculo y redondeo** [ENCENDIDO] · C
-- **Por qué importa:** la venta se calcula con todos los decimales, sin redondear por producto ni a pesos; solo el total que se cobra se lleva a centavos, mitad hacia arriba. Esa decisión **debe validarla el contador antes de facturar**. En el comprobante, los conceptos admiten hasta seis decimales y los totales se redondean una sola vez al final (Guía de llenado, preguntas 37 a 41). Si el precio ya incluye impuesto, el descuento del concepto se presenta sin impuesto: descuento × 100 ÷ (100 + suma de tasas).
+- **Por qué importa:** la venta se calcula con todos los decimales, sin redondear por producto ni a pesos; solo el total que se cobra se lleva a centavos, mitad hacia arriba. Esa decisión **la valida usted antes de que se encienda la facturación** (no detiene la construcción). En el comprobante, los conceptos llevan seis decimales y los totales se redondean una sola vez al final (Guía de llenado, preguntas 37 a 41). Si el precio ya incluye impuesto, el descuento del concepto se presenta sin impuesto: descuento × 100 ÷ (100 + suma de tasas).
 - **Ejemplo:** 3 piezas con precio de lista sin impuesto de 4.015: base 12.045, impuesto 1.9272, total 13.9722, que se cobra 13.97. Si se redondeara cada pieza (4.015 × 1.16 = 4.6574, que sería 4.66), serían 13.98.
 - **Proponemos:** el método descrito.
 - **Qué cambia:** si no lo valida, se reconstruye el cálculo de ventas y de totales (cambio mayor).
 - **Respuesta:** ☐ Valido ☐ No valido: __________
 
-**25. Tolerancia de centavos entre el ticket y el comprobante** [CONSTRUCCIÓN] · C
-- **Por qué importa:** la venta redondea una vez el total; el comprobante redondea por separado subtotal, descuento y cada tasa. En simulaciones del equipo, entre 16 % y 37 % de las ventas con descuentos en porcentaje o con dos tasas difieren del ticket (nunca más de dos centavos). **El total del comprobante siempre es el de la venta**: si no coincide, se mueve hasta dos centavos un concepto (primero el de mayor base con descuento; si no alcanza, la base de otra línea, recalculando su impuesto). Dejar que difieran descuadra la caja contra las facturas.
-- **Ejemplo:** dos líneas, precio sin impuesto 12.35 con 5 % y 21.30 con 10 %, impuesto 16 %. Importes 33.65; descuentos 2.7475 (2.75); impuesto 4.9444 (4.94). Comprobante: 33.65 − 2.75 + 4.94 = 35.84. Ticket: 35.85. Diferencia de un centavo que el sistema debe absorber moviendo un concepto. El subtotal y el impuesto del comprobante pueden diferir en un centavo de los del ticket; el total, nunca.
+**25. Tolerancia de centavos entre el ticket y el comprobante** [ENCENDIDO] · C
+- **Por qué importa:** la venta redondea una vez el total; el comprobante redondea por separado subtotal, descuento y cada tasa. Con una sola tasa, sin descuentos y con piezas enteras coinciden. Con descuentos, varias tasas o cantidades fraccionarias, entre 24 % y 43 % de las ventas simuladas difieren del ticket, casi siempre un centavo y nunca más de dos. **El total del comprobante siempre es el de la venta**: si no coincide, se mueve una fracción de centavo (a veces algo más de un centavo, con tope de dos) en **un solo** concepto. Primero, lo mismo en el importe y en el descuento de una línea con descuento, sin tocar su base ni su impuesto; si no hay descuentos o no alcanza, en la base de una línea, recalculando su impuesto. En más de un millón de ventas simuladas, todas cuadraron y cumplieron los límites del Anexo 20 por concepto y en los totales. Dejar que difieran descuadra la caja contra las facturas.
+- **Ejemplo:** dos líneas, precio sin impuesto 12.35 con 5 % y 21.30 con 10 %, impuesto 16 %. Ticket: 30.9025 + 4.9444 = 35.8469, que se cobra **35.85**. Comprobante sin ajuste: importes 33.65; descuentos 2.7475 (2.75); impuesto 4.9444 (4.94); 33.65 − 2.75 + 4.94 = **35.84**. Ajuste: a la segunda línea se le quitan 0.002501 tanto en el importe (21.30 queda en 21.297499) como en el descuento (2.13 queda en 2.127499); su base sigue en 19.17 y su impuesto en 3.0672. Los importes suman 33.647499 (siguen en 33.65) y los descuentos 2.744999 (bajan a 2.74): 33.65 − 2.74 + 4.94 = **35.85**. En el XML, el valor unitario de esa pieza queda en 21.297499. El subtotal, el descuento y el impuesto del comprobante pueden diferir en centavos de los del ticket; el total, nunca.
 - **Proponemos:** tolerancia de **0.02**. Sin valor, el sistema no ajusta y no timbra lo que no cuadre.
 - **Qué cambia:** si no acepta mover conceptos, hay que elegir otro método (por ejemplo, que el total del comprobante sea el que resulte y la caja lo acepte); es un cambio mayor del cuadre.
 - **Respuesta:** ☐ Acepto, tope 0.02 ☐ Otro tope: ____ ☐ No acepto: __________
 
 **26. Reparto de centavos en la global y en las notas de crédito** [ENCENDIDO] · C
-- **Por qué importa:** en la global, cada venta es un concepto con los importes **a centavos** del documento. Con varias tasas, los centavos se reparten entre ellas por el mayor residuo de sus sumas a seis decimales (en empate, la tasa menor primero). En el egreso, cada línea devuelta usa sus valores a centavos y base + impuestos es igual al importe, sin ajuste.
-- **Ejemplo (global):** una venta con impuesto de 10.404444 a tasa A (16 %) y 3.205555 a tasa B (8 %), suma 13.609999 que se lleva a 13.61. Parte entera: 10.40 + 3.20 = 13.60; falta un centavo y el mayor residuo es el de B, de modo que quedan 10.40 y 3.21. **Ejemplo (egreso):** pieza devuelta de importe 33.33: base 28.73, impuesto 4.60 (28.73 + 4.60 = 33.33).
+- **Por qué importa:** en la global, cada venta es un concepto con los importes **a centavos** del documento. Con varias tasas, los centavos se reparten entre ellas por el mayor residuo de sus sumas a seis decimales (en empate, la tasa menor primero). En el egreso se parte del importe devuelto de cada línea, a centavos, y de ahí se separan base e impuesto a seis decimales; si el total no da, se aplica el mismo ajuste de la pregunta 25.
+- **Ejemplo (global):** una venta con impuesto de 10.404444 a tasa A (16 %) y 3.205555 a tasa B (8 %), suma 13.609999 que se lleva a 13.61. Parte entera: 10.40 + 3.20 = 13.60; falta un centavo y el mayor residuo es el de B, de modo que quedan 10.40 y 3.21. **Ejemplo (egreso):** pieza devuelta de importe 33.33 con 16 %: base 28.732759 e impuesto 4.597241, que en los totales son 28.73 + 4.60 = 33.33.
 - **Proponemos:** esos repartos.
 - **Qué cambia:** si usted prefiere otro reparto, se cambia en un solo lugar; las pruebas verifican que la suma de conceptos sea la de los tickets.
 - **Respuesta:** ☐ De acuerdo ☐ Otro: __________
@@ -246,9 +246,8 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 | 8 | Piezas importadas por el negocio | El inventario guardaría número y fecha del documento aduanero por lote |
 | 9 | Formas de pago y tarjeta débito/crédito | Cambio en la caja |
 | 18 | Complemento de pago | Lectura de abonos desde Finanzas y una iteración nueva de complementos |
-| 25 | Tolerancia de centavos | El cuadre del comprobante (ya diseñado con tope de 0.02); si no se acepta, se reconstruye |
 
-**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17, 19 a 24, 26 a 29. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada.
+**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17 y 19 a 29. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
 
 La construcción avanza contra un proveedor simulado y no necesita elegir PAC ni contar con las respuestas de encendido.
 
@@ -315,12 +314,12 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 17 | Global | Venta ya incluida que pide factura | E | C | Impedir; elegir camino | |
 | 18 | Crédito | Complemento de pago en la primera entrega | K | A | Sí, como iteración propia | |
 | 19 | Crédito | Crédito a cliente sin datos fiscales (devengado/flujo) | E | C | Según su régimen | |
-| 20 | Devoluciones | Relación, forma y uso de la nota de crédito | E | C | Relación 01, forma de la factura | |
+| 20 | Devoluciones | Relación, forma y uso de la nota de crédito | E | C | Relación 01, uso G02, forma de la factura | |
 | 21 | Devoluciones | Devolución de venta en la global | E | C | Egreso relacionado (camino 1) | |
 | 22 | Cancelación | Motivos, sustitución y plazo | E | C | Los descritos | |
 | 23 | Cancelación | Factura con notas de crédito | E | C | Cancelar notas, luego sustituir | |
 | 24 | Redondeo | Método de cálculo y redondeo | E | C | Validar | |
-| 25 | Redondeo | Tolerancia de centavos | K | C | 0.02 | |
+| 25 | Redondeo | Tolerancia de centavos | E | C | 0.02 | |
 | 26 | Redondeo | Reparto de centavos (global y egreso) | E | C | Mayor residuo | |
 | 27 | Certificado | Uno por empresa o por sucursal; quién lo carga | E | A | Uno por empresa | |
 | 28 | PAC | Proveedor actual y preferencia | E | A | Elegir con la sección 5 | |
@@ -330,4 +329,4 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 
 ## Hoja interna del equipo (retirar antes de enviar)
 
-Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-136 y DEC-142; 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.
+Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-142 (sustituye a DEC-131, punto 5, y a la espera de DEC-136); 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.
