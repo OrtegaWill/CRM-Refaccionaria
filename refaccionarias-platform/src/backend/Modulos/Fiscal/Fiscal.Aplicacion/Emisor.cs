@@ -2,7 +2,6 @@ using System.Data.Common;
 using System.Text.Json.Serialization;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
-using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion;
@@ -240,9 +239,10 @@ public sealed class AdministrarEmisor(
             faltantes.Add(new Faltante("lugarExpedicion", "Capture el código postal y la zona horaria de la sucursal fiscal."));
         }
 
-        var vence = (await sql.ListarAsync(
+        var vigentes = await sql.ListarAsync(
             "SELECT vigente_hasta FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo' AND vigente_hasta >= @ahora", l => (DateTimeOffset?)Utiles.Fecha(l, 0), cancelacion,
-            ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)))).FirstOrDefault();
+            ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
+        var vence = vigentes.Count > 0 ? vigentes[0] : null;
         if (vence is null || !protector.Disponible)
         {
             faltantes.Add(new Faltante("certificado", "Cargue un certificado de sello vigente y verifique la llave maestra de la instalación."));

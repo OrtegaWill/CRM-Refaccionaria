@@ -128,6 +128,7 @@ CREATE TABLE fis_receptor (
   CONSTRAINT ck_fis_receptor_version CHECK (version >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- concepto_id y categoria_id son identificadores opacos de CAT, sin llave foranea (modelo-logico.md §8): se comprueban por contrato al guardar.
 CREATE TABLE fis_clave_concepto (
   id BINARY(16) NOT NULL,
   empresa_id BINARY(16) NOT NULL,
@@ -148,12 +149,8 @@ CREATE TABLE fis_clave_concepto (
   PRIMARY KEY (id),
   CONSTRAINT uq_fis_clave_concepto_empresa_concepto UNIQUE (empresa_id, concepto_id),
   CONSTRAINT uq_fis_clave_concepto_empresa_categoria UNIQUE (empresa_id, categoria_id),
-  INDEX ix_fis_clave_concepto_concepto_id (concepto_id),
-  INDEX ix_fis_clave_concepto_categoria_id (categoria_id),
   INDEX ix_fis_clave_concepto_validada_por (validada_por),
   CONSTRAINT fk_fis_clave_concepto_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
-  CONSTRAINT fk_fis_clave_concepto_concepto_id FOREIGN KEY (concepto_id) REFERENCES cat_concepto (id),
-  CONSTRAINT fk_fis_clave_concepto_categoria_id FOREIGN KEY (categoria_id) REFERENCES cat_categoria (id),
   CONSTRAINT fk_fis_clave_concepto_validada_por FOREIGN KEY (validada_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_fis_clave_concepto_alcance CHECK (
     (alcance = 'concepto' AND concepto_id IS NOT NULL AND categoria_id IS NULL) OR (alcance = 'categoria' AND categoria_id IS NOT NULL AND concepto_id IS NULL)),

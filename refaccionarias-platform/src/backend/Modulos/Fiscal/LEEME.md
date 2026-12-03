@@ -1,0 +1,21 @@
+# FIS (Fiscal México): armado del comprobante (IT-063, iteración B de SPEC-FIS-001)
+
+Código puro en `Fiscal.Dominio` (sin base de datos, rutas ni registro en el anfitrión). Contrato: SPEC-FIS-001 §6.1 puntos 9 a 14.
+- `Armado/`: `ArmadorDeIngreso`, `ArmadorDeEgreso`, `ArmadorDeGlobal`, `Cuadre` (punto 10, en millonésimas con enteros), `ValoresDeLaGlobal`.
+- `Validacion/ValidadorDeComprobante`: independiente del armado (decimal, sin funciones compartidas). `Validar` = textos, cuentas y esquema; `ValidarCuentas` es la parte sin esquema que usan los armadores.
+- `Validacion/ValidadorDeEsquema`: XML contra los `.xsd` de `Sat/` incrustados; conjunto compilado una vez (unos 0.2 s). Validar cuesta unos 2.5 ms un XML de 3 conceptos y 0.4 s uno de 500: las enumeraciones de `catCFDI.xsd` se recorren una a una.
+- `Armado/TextosDelComprobante`: todo texto del comprobante se limpia y limita; las claves no se corrigen.
+- `Xml/`: `ConstructorDeXml`, `CadenaOriginal` (escrita en código; igual a la hoja oficial del SAT, comprobado en pruebas), `Sellador` (SHA-256 con RSA; devuelve errores y no sella lo que no cumple el esquema).
+- Todos los códigos del SAT y valores del contador entran como datos; el tope de ajuste (`fis.ajuste_centavos_maximo`) es parámetro.
+- Pendiente: distinguir certificado de sello de e.firma (T10), a confirmar en la iteración de configuración.
+- Pruebas: `Pruebas/Unitarias/Fiscal`. Los `.xsd` oficiales están en `Fiscal.Dominio/Sat` y las hojas `.xslt` en `Pruebas/Unitarias/Fiscal/Sat` (ver cada `ORIGEN.md`); nunca se descargan en ejecución.
+- Trampas: `.gitattributes` de `Sat` evita convertir saltos de línea; las 32 combinaciones al azar (10,000 ventas, sus devoluciones y su global) llevan la carpeta a minuto y medio; el esquema se muestrea cada 500 ventas porque validar todas no cabe.
+
+## Configuración (IT-064, iteración C): `Fiscal.Api`, `Fiscal.Aplicacion`, `Fiscal.Contratos`
+Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `GET|POST /emisor/certificados` (multipart `cer`, `key`, `contrasena`, `esDeSello`), `POST .../{id}/retirar`, `GET /preparacion`, `GET /catalogos[/{catalogo}]`, `GET|PUT /claves-concepto` (+`/faltantes`), `/unidades`, `/impuestos`, `/formas-pago`, `GET|PUT /receptores/{terceroId}`.
+- Tablas: `database/migrations/fis/0001` (solo configuración; sin llave a `cat_*`; llave a `ter_tercero` como excepción en `FronterasDeModulosPruebas`). Sin eventos (punto 7); bitácora sin secretos.
+- Contratos usados: `ITerceros`, `IConceptos`, `ICategorias`, `IPermisos`, `IBitacora`, `IZonaDeLaSucursal`. Bloqueos: certificado bloquea la fila de `fis_emisor`; las correcciones bloquean su fila y comparan versión.
+- Llave maestra: `Plataforma:Secretos:ArchivoDeLlave` (32 bytes, modo 600; `ProtectorDeSecretos.CrearArchivoDeLlave`). AES-256-GCM, dato autenticado empresa, número y tipo.
+- Catálogos: ZIP (`manifiesto.json` + un CSV por catálogo, formato en `CargadorDeCatalogos`); se carga al arrancar con `Plataforma:Fiscal:CatalogosZip`.
+- Pendiente: pruebas de integración; instalador (llave maestra, DPAPI); conversor `.xls` del SAT a ZIP (`herramientas-ci/catalogos-sat`); comando `cargar-catalogos-fiscales`; ruta de credenciales [PAC]; `syn` por tipo de PC (iteración de pantallas).
+- Sin confirmar con fuente: lugar del RFC en el certificado (2.5.4.45), número de serie como 20 dígitos ASCII, sello frente a e.firma (se pide declaración).

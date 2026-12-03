@@ -77,7 +77,7 @@ internal static class RutasDeFiscal
 
         grupo.MapGet("/catalogos/{catalogo}", async (string catalogo, HttpContext http, ConsultarCatalogos caso, CancellationToken ct) =>
         {
-            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryFecha(http, "vigenteEn", out var vigenteEn))
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !TryLeerDia(http, "vigenteEn", out var vigenteEn))
             {
                 return RespuestasApi.PeticionMalFormada(http);
             }
@@ -135,6 +135,25 @@ internal static class RutasDeFiscal
             var p = await RespuestasApi.LeerAsync<PeticionDeReceptor>(http, ct);
             return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.GuardarAsync(c.SesionRequerida, terceroId, p, ct));
         }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
+    }
+
+    /// <summary>Una fecha de calendario <c>AAAA-MM-DD</c>; ausente es válida, ilegible no.</summary>
+    private static bool TryLeerDia(HttpContext http, string nombre, out DateOnly? valor)
+    {
+        valor = null;
+        var texto = ParametrosDeConsulta.Texto(http, nombre);
+        if (texto is null)
+        {
+            return true;
+        }
+
+        if (!DateOnly.TryParseExact(texto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var dia))
+        {
+            return false;
+        }
+
+        valor = dia;
+        return true;
     }
 
     /// <summary>Lee el archivo en memoria, sin tocar el disco. Más de 64 KB se trata como vacío: el caso de uso responde 422 (punto 14).</summary>

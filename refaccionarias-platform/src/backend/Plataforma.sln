@@ -169,6 +169,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Fiscal.Aplicacio
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Fiscal.Api", "Modulos\Fiscal\Fiscal.Api\Plataforma.Fiscal.Api.csproj", "{76FDD50A-F80B-4747-9348-F57FCE0680CB}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Fiscal.Dominio", "Modulos\Fiscal\Fiscal.Dominio\Plataforma.Fiscal.Dominio.csproj", "{86BE069B-4B6E-493C-A4A5-7EB7C5989770}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -875,6 +877,18 @@ Global
 		{76FDD50A-F80B-4747-9348-F57FCE0680CB}.Release|x64.Build.0 = Release|Any CPU
 		{76FDD50A-F80B-4747-9348-F57FCE0680CB}.Release|x86.ActiveCfg = Release|Any CPU
 		{76FDD50A-F80B-4747-9348-F57FCE0680CB}.Release|x86.Build.0 = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|x64.Build.0 = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Debug|x86.Build.0 = Debug|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|Any CPU.Build.0 = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|x64.ActiveCfg = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|x64.Build.0 = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|x86.ActiveCfg = Release|Any CPU
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -954,5 +968,6 @@ Global
 		{2D3B62A1-49C3-4728-9B34-21EC1880CAAB} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
 		{F0680A44-A623-418B-8ABC-E91729BEE393} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
 		{76FDD50A-F80B-4747-9348-F57FCE0680CB} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
+		{86BE069B-4B6E-493C-A4A5-7EB7C5989770} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
 	EndGlobalSection
 EndGlobal

@@ -1,5 +1,4 @@
 using System.Data.Common;
-using System.Globalization;
 using System.Text.Json.Serialization;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
@@ -181,9 +180,32 @@ public sealed class AdministrarClaves(
                     return Resultado.Fallo<UnidadDto>(vigencia);
                 }
 
-                return await UpsertAsync(
-                    sesion, "fis_unidad", "unidad_clave = @k", [("@k", unidad)], "unidad_clave", "@k", "clave_unidad = @v", "clave_unidad", "@v", sat, datos.Version,
-                    "SELECT unidad_clave, clave_unidad, version FROM fis_unidad WHERE id = @id", l => new UnidadDto(l.GetString(0), l.GetString(1), l.GetInt32(2)), new Dictionary<string, object?> { ["unidadClave"] = unidad, ["claveUnidad"] = sat }, ct);
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                var anterior = Utiles.Primero(await sql.ListarAsync(
+                    "SELECT id, version FROM fis_unidad WHERE empresa_id = @e AND unidad_clave = @k FOR UPDATE", LeerIdYVersion, ct, ("@e", sesion.EmpresaId), ("@k", unidad)));
+                var id = anterior?.Item1 ?? identificadores.Nuevo();
+                if (anterior is null)
+                {
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO fis_unidad (id, empresa_id, unidad_clave, clave_unidad, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @k, @v, @ahora, @u, @dsp, 1)",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@k", unidad), ("@v", sat)]);
+                }
+                else
+                {
+                    if (ExigirVersion<UnidadDto>(datos.Version, anterior.Item2, "Unidad") is { } rechazo)
+                    {
+                        return rechazo;
+                    }
+
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE fis_unidad SET clave_unidad = @v, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@v", sat)]);
+                }
+
+                var guardada = Utiles.Primero(await sql.ListarAsync(
+                    "SELECT unidad_clave, clave_unidad, version FROM fis_unidad WHERE id = @id", l => new UnidadDto(l.GetString(0), l.GetString(1), l.GetInt32(2)), ct, ("@id", id)))!;
+                await registro.BitacoraAsync("fis_unidad", id, anterior is null ? "alta" : "cambio", null, new Dictionary<string, object?> { ["unidadClave"] = unidad, ["claveUnidad"] = sat }, ct);
+                return Resultado.Correcto(guardada);
             },
             cancelacion);
     }
@@ -214,10 +236,32 @@ public sealed class AdministrarClaves(
                     return Resultado.Fallo<FormaPagoDto>(vigencia);
                 }
 
-                return await UpsertAsync(
-                    sesion, "fis_forma_pago", "origen = @k AND forma_clave = @k2", [("@k", origen), ("@k2", forma)], "origen, forma_clave", "@k, @k2", "clave_sat = @v", "clave_sat", "@v", sat, datos.Version,
-                    "SELECT origen, forma_clave, clave_sat, version FROM fis_forma_pago WHERE id = @id", l => new FormaPagoDto(l.GetString(0), l.GetString(1), l.GetString(2), l.GetInt32(3)),
-                    new Dictionary<string, object?> { ["origen"] = origen, ["formaClave"] = forma, ["claveSat"] = sat }, ct);
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                var anterior = Utiles.Primero(await sql.ListarAsync(
+                    "SELECT id, version FROM fis_forma_pago WHERE empresa_id = @e AND origen = @o AND forma_clave = @f FOR UPDATE", LeerIdYVersion, ct, ("@e", sesion.EmpresaId), ("@o", origen), ("@f", forma)));
+                var id = anterior?.Item1 ?? identificadores.Nuevo();
+                if (anterior is null)
+                {
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO fis_forma_pago (id, empresa_id, origen, forma_clave, clave_sat, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, @o, @f, @v, @ahora, @u, @dsp, 1)",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@o", origen), ("@f", forma), ("@v", sat)]);
+                }
+                else
+                {
+                    if (ExigirVersion<FormaPagoDto>(datos.Version, anterior.Item2, "Forma de pago") is { } rechazo)
+                    {
+                        return rechazo;
+                    }
+
+                    _ = await sql.EjecutarAsync(
+                        "UPDATE fis_forma_pago SET clave_sat = @v, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
+                        ct, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), ("@v", sat)]);
+                }
+
+                var guardada = Utiles.Primero(await sql.ListarAsync(
+                    "SELECT origen, forma_clave, clave_sat, version FROM fis_forma_pago WHERE id = @id", l => new FormaPagoDto(l.GetString(0), l.GetString(1), l.GetString(2), l.GetInt32(3)), ct, ("@id", id)))!;
+                await registro.BitacoraAsync("fis_forma_pago", id, anterior is null ? "alta" : "cambio", null, new Dictionary<string, object?> { ["origen"] = origen, ["formaClave"] = forma, ["claveSat"] = sat }, ct);
+                return Resultado.Correcto(guardada);
             },
             cancelacion);
     }
@@ -343,39 +387,7 @@ public sealed class AdministrarClaves(
         where T : notnull =>
         enviada is null ? Resultado.Fallo<T>(ErroresFiscales.DatoInvalido("version", "Es obligatoria al corregir.")) : enviada != actual ? Resultado.Fallo<T>(ErroresFiscales.VersionObsoleta(entidad)) : null;
 
-    /// <summary>Alta o corrección de una correspondencia de un solo valor: se bloquea la fila por su clave natural y se compara la versión.</summary>
-    private async Task<Resultado<T>> UpsertAsync<T>(
-        SesionActual sesion, string tabla, string donde, (string, object?)[] parametrosClave, string columnasClave, string valoresClave, string asignacion, string columnaValor, string parametroValor, string valor,
-        int? version, string consulta, Func<DbDataReader, T> mapa, IReadOnlyDictionary<string, object?> nuevos, CancellationToken cancelacion)
-        where T : notnull
-    {
-        var ahora = Utiles.Truncar(reloj.Ahora);
-        var anterior = Utiles.Primero(await sql.ListarAsync(
-            $"SELECT id, version FROM {tabla} WHERE empresa_id = @e AND {donde} FOR UPDATE", l => Tuple.Create(l.GetGuid(0), l.GetInt32(1)), cancelacion, [("@e", sesion.EmpresaId), .. parametrosClave]));
-        var id = anterior?.Item1 ?? identificadores.Nuevo();
-        if (anterior is null)
-        {
-            _ = await sql.EjecutarAsync(
-                $"INSERT INTO {tabla} (id, empresa_id, {columnasClave}, {columnaValor}, creado_en, creado_por, dispositivo_id, version) VALUES (@id, @e, {valoresClave}, {parametroValor}, @ahora, @u, @dsp, 1)",
-                cancelacion, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), .. parametrosClave, (parametroValor, valor)]);
-        }
-        else
-        {
-            var rechazo = ExigirVersion<T>(version, anterior.Item2, tabla);
-            if (rechazo is not null)
-            {
-                return rechazo;
-            }
-
-            _ = await sql.EjecutarAsync(
-                $"UPDATE {tabla} SET {asignacion}, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE id = @id AND empresa_id = @e",
-                cancelacion, [.. Utiles.Origen(sesion, ahora), ("@id", id), ("@e", sesion.EmpresaId), (parametroValor, valor)]);
-        }
-
-        var guardado = Utiles.Primero(await sql.ListarAsync(consulta, l => (object)mapa(l), cancelacion, ("@id", id)))!;
-        await registro.BitacoraAsync(tabla, id, anterior is null ? "alta" : "cambio", null, nuevos, cancelacion);
-        return Resultado.Correcto((T)guardado);
-    }
+    private static Tuple<Guid, int> LeerIdYVersion(DbDataReader l) => Tuple.Create(l.GetGuid(0), l.GetInt32(1));
 
     private static ClaveConceptoDto LeerClave(DbDataReader l) =>
         new(l.GetString(0), Utiles.GuidONulo(l, 1), Utiles.GuidONulo(l, 2), l.GetString(3), Utiles.TextoONulo(l, 4), Utiles.TextoONulo(l, 5), Utiles.GuidONulo(l, 6), Utiles.FechaONula(l, 7), l.GetInt32(8));

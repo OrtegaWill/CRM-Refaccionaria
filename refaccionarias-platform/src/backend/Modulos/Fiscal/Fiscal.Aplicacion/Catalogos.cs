@@ -6,7 +6,6 @@ using System.Text.Json;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
-using Plataforma.Core.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion;
 
@@ -127,8 +126,8 @@ public sealed class ConsultaDeCatalogos(ComandosSql sql)
         return (datos, total);
     }
 
-    private static IReadOnlyDictionary<string, string> LeerAtributos(string? json) =>
-        string.IsNullOrEmpty(json) ? new Dictionary<string, string>() : JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? [];
+    private static Dictionary<string, string> LeerAtributos(string? json) =>
+        string.IsNullOrEmpty(json) ? [] : JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? [];
 }
 
 /// <summary>Una versión de catálogos cargada, o la razón por la que no se cargó.</summary>
@@ -150,7 +149,7 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
 
     private sealed record ArchivoLeido(string Original, byte[] Sha256, DateOnly PublicadoEn, IReadOnlyList<CatalogoLeido> Catalogos);
 
-    /// <param name="alTerminarLote">Gancho de las pruebas de interrupción: se llama tras confirmar cada lote con el número de lote.</param>
+    /// <summary>Carga el ZIP. <c>alTerminarLote</c> es el gancho de las pruebas de interrupción: se llama tras confirmar cada lote con su número.</summary>
     public async Task<Resultado<ResultadoDeCarga>> CargarAsync(Stream zip, Action<int>? alTerminarLote, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(zip);

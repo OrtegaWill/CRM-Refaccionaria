@@ -11,5 +11,5 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
     Rutas: 21,
     Permisos: 6,
     Migraciones: [
-        "0001_configuracion_fiscal:ef3ae1878934",
+        "0001_configuracion_fiscal:dcf2f77cc02a",
     ]);
