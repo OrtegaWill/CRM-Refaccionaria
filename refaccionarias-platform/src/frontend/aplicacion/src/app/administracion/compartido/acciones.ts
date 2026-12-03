@@ -12,6 +12,8 @@ const TEXTOS: Readonly<Record<string, string>> = {
   'ven.devolucion.autorizar': 'Devolución de una venta',
   'ven.devolucion.autorizar_fuera_de_plazo': 'Devolución fuera del plazo',
   'ven.anticipo.autorizar': 'Devolver un anticipo',
+  'fin.credito.autorizar_excedente':
+    'Venta a crédito sobre el crédito disponible o con saldo vencido',
   'pos.corte.autorizar_diferencia': 'Diferencia en el corte de caja',
 };
 

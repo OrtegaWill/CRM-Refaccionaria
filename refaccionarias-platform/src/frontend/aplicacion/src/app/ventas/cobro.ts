@@ -37,7 +37,7 @@ export interface CobroResuelto {
   readonly pagos?: readonly PagoRegistrado[];
 }
 
-export type ModoDeCobro = 'venta' | 'documento' | 'pendiente';
+export type ModoDeCobro = 'venta' | 'documento' | 'pendiente' | 'credito';
 
 interface DatosDelEnvio {
   readonly modo: ModoDeCobro;
@@ -127,6 +127,13 @@ export class ControladorDeCobro {
     await this.lanzar(
       { modo: 'pendiente', documentoId: cuerpo.documentoId, pagoIds: [] },
       (clave) => this.ventas.confirmarPendiente(cuerpo, clave),
+    );
+  }
+
+  /** Venta a crédito (SPEC-VEN-001 §6.1): `POST /ven/documentos` con `aCredito: true` y sin pagos; no abre el cobro. */
+  async venderACredito(cuerpo: ConfirmarVentaPeticion): Promise<void> {
+    await this.lanzar({ modo: 'credito', documentoId: cuerpo.documentoId, pagoIds: [] }, (clave) =>
+      this.ventas.confirmarPendiente({ ...cuerpo, aCredito: true }, clave),
     );
   }
 
