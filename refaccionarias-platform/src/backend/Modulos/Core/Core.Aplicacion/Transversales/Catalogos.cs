@@ -26,7 +26,8 @@ public sealed class AdministrarCatalogos(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     IBitacora bitacora,
-    IEnumerable<IUsoDeCatalogo> usos)
+    IEnumerable<IUsoDeCatalogo> usos,
+    ExtensionesDeModulos extensiones)
 {
     private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel, bool EsFormaDePago = false)
     {
@@ -42,6 +43,13 @@ public sealed class AdministrarCatalogos(
         new("motivos", "core_motivo", "motivo", true, false),
         new("divisiones-territoriales", "core_division_territorial", "division_territorial", false, true),
     ];
+
+    /// <summary>Los tipos de motivo que declaran los módulos habilitados, para que la pantalla los ofrezca con nombre.</summary>
+    public IReadOnlyList<TipoDeMotivoDeclarado> TiposDeMotivo() => extensiones.TiposDeMotivo();
+
+    /// <summary>Un motivo nuevo solo lleva un tipo que algún módulo declara; uno que ya existe conserva el que tiene aunque hoy nadie lo declare.</summary>
+    private bool TipoNoDeclarado(Catalogo c, string? tipo, string? tipoActual) =>
+        c.Nombre == "motivos" && !string.IsNullOrWhiteSpace(tipo) && tipo.Trim() != tipoActual && !extensiones.TiposDeMotivo().Any(t => t.Clave == tipo.Trim());
 
     /// <summary>El nombre del catálogo es de la lista; otro nombre responde 404. La tabla sale de la lista, nunca del cliente.</summary>
     private static Catalogo? Buscar(string nombre) => Catalogos.FirstOrDefault(c => c.Nombre == nombre);
@@ -83,6 +91,11 @@ public sealed class AdministrarCatalogos(
                 if (errores.Count > 0)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                if (TipoNoDeclarado(c, cuerpo.Tipo, null))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.MotivoTipoNoDeclarado());
                 }
 
                 var sesion = contexto.SesionRequerida;
@@ -151,6 +164,11 @@ public sealed class AdministrarCatalogos(
                 if (errores.Count > 0)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                if (TipoNoDeclarado(c, cuerpo.Tipo, actual.Tipo))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.MotivoTipoNoDeclarado());
                 }
 
                 var clave = cuerpo.Clave!.Trim();

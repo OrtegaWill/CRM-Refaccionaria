@@ -7,7 +7,7 @@ public sealed record CuentasDeVentas() : CuentasDelModulo(
     "ven",
     Rutas: 21,
     Permisos: 15,
-    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907", "0002_cotizaciones:1cecc8f68212", "0003_cancelaciones_y_devoluciones:b6e3085cb5de", "0004_aplicacion_de_saldo_favor:fe16735b4485", "0005_indice_de_ultima_descripcion_para_reportes:fecbae38429b"],
+    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907", "0002_cotizaciones:1cecc8f68212", "0003_cancelaciones_y_devoluciones:b6e3085cb5de", "0004_aplicacion_de_saldo_favor:fe16735b4485", "0005_indice_de_ultima_descripcion_para_reportes:fecbae38429b", "0006_parametros_de_referencia:ed67a877840a"],
 
     // Calcular y convertir son de solo lectura: no escriben nada y por contrato no piden idempotencia (SPEC-VEN-001 §6.1; SPEC-VEN-002 §5.1, convertir es una preparación sin efecto).
     EscriturasSinIdempotencia: ["POST /api/v1/ven/precios/calcular", "POST /api/v1/ven/cotizaciones/{id:guid}/convertir", "POST /api/v1/ven/devoluciones/calcular"]);

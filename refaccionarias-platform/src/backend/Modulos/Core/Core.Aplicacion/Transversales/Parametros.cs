@@ -19,6 +19,7 @@ public sealed record ParametroDto(
     decimal? Minimo,
     decimal? Maximo,
     IReadOnlyList<string> NivelesPermitidos,
+    string? Referencia,
     object? ValorPorOmision,
     object? ValorEfectivo,
     string NivelEfectivo,
@@ -32,13 +33,14 @@ public sealed record CuerpoDeParametro(string? Nivel, JsonElement Valor, int? Ve
 /// siempre sobre la organización, la empresa o la sucursal de la sesión: nunca sobre un identificador que envíe el cliente.
 /// </summary>
 public sealed class ServicioDeParametros(
-    IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora)
+    IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora,
+    ExtensionesDeModulos extensiones)
     : IParametros
 {
     private static readonly string[] Niveles = ["sucursal", "empresa", "organizacion"];
 
     private sealed record Definicion(
-        Guid Id, string Codigo, string Modulo, string Descripcion, string Tipo, string? Opciones, decimal? Minimo, decimal? Maximo, string NivelesPermitidos, string Omision);
+        Guid Id, string Codigo, string Modulo, string Descripcion, string Tipo, string? Opciones, decimal? Minimo, decimal? Maximo, string NivelesPermitidos, string Omision, string? Referencia);
 
     private sealed record Valor(Guid Id, Guid ParametroId, string Nivel, Guid NivelId, string Texto, int Version);
 
@@ -47,11 +49,11 @@ public sealed class ServicioDeParametros(
         public Guid IdDe(string nivel) => nivel switch { "sucursal" => SucursalId, "empresa" => EmpresaId, _ => OrganizacionId };
     }
 
-    private const string ColumnasDefinicion = "id, codigo, modulo, descripcion, tipo, CAST(opciones AS CHAR), minimo, maximo, niveles_permitidos, valor_por_omision";
+    private const string ColumnasDefinicion = "id, codigo, modulo, descripcion, tipo, CAST(opciones AS CHAR), minimo, maximo, niveles_permitidos, valor_por_omision, referencia";
 
     private static Definicion MapaDefinicion(System.Data.Common.DbDataReader l) => new(
         l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetString(4), ComandosSql.TextoONulo(l, 5),
-        l.IsDBNull(6) ? null : l.GetDecimal(6), l.IsDBNull(7) ? null : l.GetDecimal(7), l.GetString(8), l.GetString(9));
+        l.IsDBNull(6) ? null : l.GetDecimal(6), l.IsDBNull(7) ? null : l.GetDecimal(7), l.GetString(8), l.GetString(9), ComandosSql.TextoONulo(l, 10));
 
     private static Valor MapaValor(System.Data.Common.DbDataReader l) => new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetGuid(3), l.GetString(4), l.GetInt32(5));
 
@@ -135,6 +137,14 @@ public sealed class ServicioDeParametros(
                     }
 
                     nuevoTexto = convertido.Valor;
+                    if (!string.IsNullOrEmpty(definicion.Referencia))
+                    {
+                        var falla = await ComprobarReferenciaAsync(definicion, nuevoTexto, nivel, contexto.SesionRequerida, ct);
+                        if (falla is not null)
+                        {
+                            return Resultado.Fallo<ParametroDto>(falla);
+                        }
+                    }
                 }
 
                 var sesion = contexto.SesionRequerida;
@@ -187,6 +197,41 @@ public sealed class ServicioDeParametros(
                 return Resultado.Correcto(Dto(definicion, valores, ubicacion));
             },
             cancelacion);
+    }
+
+    /// <summary>La referencia debe ser un identificador que el módulo dueño reconoce como activo y de la empresa (y sucursal) de la sesión.</summary>
+    private async Task<ErrorRegla?> ComprobarReferenciaAsync(Definicion d, string texto, string nivel, SesionActual sesion, CancellationToken ct)
+    {
+        if (!Guid.TryParse(texto, out var id) || id == Guid.Empty)
+        {
+            return ErroresTransversales.ParametroReferenciaInvalida(d.Codigo);
+        }
+
+        var validador = extensiones.Referencia(d.Referencia!);
+        if (validador is null)
+        {
+            return ErroresTransversales.ParametroReferenciaInvalida(d.Codigo, $"No se puede comprobar el valor de '{d.Codigo}': el módulo que lo administra no está disponible.");
+        }
+
+        return await validador.ExisteActivoAsync(sesion.EmpresaId, nivel == "sucursal" ? sesion.SucursalId : Guid.Empty, id, ct) ? null : ErroresTransversales.ParametroReferenciaInvalida(d.Codigo);
+    }
+
+    /// <summary>Lo que la pantalla ofrece para un parámetro que apunta a un registro: nombres, nunca identificadores sueltos.</summary>
+    public async Task<Resultado<IReadOnlyList<OpcionDeReferencia>>> OpcionesDeReferenciaAsync(string codigo, string? nivel, CancellationToken cancelacion)
+    {
+        var definiciones = await sql.ListarAsync($"SELECT {ColumnasDefinicion} FROM core_parametro_definicion WHERE codigo = @c", MapaDefinicion, cancelacion, ("@c", codigo));
+        if (definiciones.Count == 0)
+        {
+            return Resultado.Fallo<IReadOnlyList<OpcionDeReferencia>>(ErroresCore.NoExiste("Parámetro"));
+        }
+
+        if (string.IsNullOrEmpty(definiciones[0].Referencia) || extensiones.Referencia(definiciones[0].Referencia!) is not { } validador)
+        {
+            return Resultado.Correcto<IReadOnlyList<OpcionDeReferencia>>([]);
+        }
+
+        var sesion = contexto.SesionRequerida;
+        return Resultado.Correcto(await validador.ListarAsync(sesion.EmpresaId, nivel == "sucursal" ? sesion.SucursalId : Guid.Empty, cancelacion));
     }
 
     private Task Registrar(Guid id, string accion, string? anterior, string? nuevo, string codigo, string nivel, CancellationToken ct) =>
@@ -246,6 +291,7 @@ public sealed class ServicioDeParametros(
             d.Minimo,
             d.Maximo,
             [.. d.NivelesPermitidos.Split(',')],
+            d.Referencia,
             Tipado(d.Tipo, d.Omision),
             Tipado(d.Tipo, texto),
             nivel,
