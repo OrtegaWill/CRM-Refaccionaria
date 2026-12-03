@@ -34,7 +34,7 @@ No incluye: Autofacturación y complemento de pago (V1); factura consolidada de 
 
 ## 5. Contratos de API
 
-Convenciones en `04-architecture/catalogo-api.md` §1.
+Convenciones en `04-architecture/catalogo-api.md` §1. Rutas, cuerpos, permisos y errores completos en §6.1; donde difieran de esta tabla, prevalece §6.1.
 
 | Operación | Ruta | Permiso |
 |---|---|---|
@@ -54,6 +54,598 @@ Convenciones en `04-architecture/catalogo-api.md` §1.
 3. Antes de reintentar un envío sin respuesta, consulta al proveedor si la referencia ya quedó timbrada.
 4. Global: reúne los documentos confirmados del periodo sin comprobante individual ni global; genera un comprobante al público en general.
 5. Nota de crédito: al registrarse la devolución de un documento facturado, crea el comprobante de egreso relacionado y lo encola.
+
+### 6.1 Contrato detallado para construir (contrato primero)
+
+Fija lo que falta para programar FIS **sin elegir PAC**. No cambia el estado de esta especificación ni las reglas BR-FIS. **Donde difiera de §4, §5, §6, §7 o §11, prevalece esta sección.** Todo nombre de contrato, evento, tabla o permiso ajeno a FIS existe en el código (`src/backend/Modulos/*/*.Contratos`, `database/migrations`), salvo los marcados **nuevo**. Las dudas van al final: F = fiscal o de negocio, T = técnica. Una regla fiscal solo aparece con su fuente (punto 2); lo que no se pudo confirmar es duda y **no se programa por omisión** (DEC-098: lo fiscal espera respuesta expresa).
+
+**Marcas:** [PAC] depende del PAC · [CONT] depende del contador · sin marca: se puede programar ya.
+
+#### 1. Alcance de E1
+
+| Entra en E1 | Queda fuera |
+|---|---|
+| Emisor, certificado de sello digital, catálogos del SAT, claves por concepto, unidades, impuestos y formas de pago | Autofacturación (FR-FIS-009, V1) |
+| Datos fiscales del receptor | Factura consolidada de flotilla (FR-FIS-012, V2) |
+| Factura de **un** documento de venta, completa, con su cola sin internet | Factura de una parte de un documento, o de varios juntos |
+| Factura global por periodo y por sucursal | Factura individual de una venta ya incluida en una global (F7; CP-FIS-52 la impide) |
+| Nota de crédito (egreso) por devolución de un documento amparado | Nota de crédito por descuento o bonificación posterior; anticipos (E2, SPEC-VEN-003) |
+| Cancelación con motivo y sustitución | Retenciones, impuestos locales, comercio exterior, carta porte, otra moneda (solo MXN) |
+| Representación impresa en PDF y descarga del XML | Envío por correo: CORE no tiene servicio de correo (C4, F17) |
+| Simulador del PAC para desarrollo y pruebas | Adaptador real [PAC] |
+| Complemento de pago: **duda F3** (FR-FIS-010 lo pone en V1, pero la venta a crédito ya existe en E1) | Contabilidad, pólizas, descarga de facturas recibidas |
+
+La factura de una orden (FR-FIS-011, E2) no necesita nada más: es un `ven_documento` con `Origen`, y FIS no distingue el origen.
+
+#### 2. Fuentes fiscales leídas
+
+Consultadas el 2026-12-03. El programador las vuelve a abrir al construir: el SAT las reemplaza sin cambiar de nombre. **El contador valida su aplicación al caso; esta tabla no sustituye su criterio.**
+
+| Clave | Fuente | Qué se tomó |
+|---|---|---|
+| S1 | Anexo 20 versión 4.0, DOF 13-01-2022: `http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Anexo20_2022.pdf` | Sello (SHA-256 y RSA sobre la cadena original), límites de `Importe`, código QR |
+| S2 | Esquema `http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd`, tipos `…/cfd/tipoDatos/tdCFDI/tdCFDI.xsd`, cadena original `…/cfd/4/cadenaoriginal_4_0/cadenaoriginal_4_0.xslt`, timbre `…/cfd/TimbreFiscalDigital/TimbreFiscalDigitalv11.xsd` | Estructura, longitudes y formato del RFC |
+| S3 | Guía de llenado del CFDI: `http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Anexo_20_Guia_de_llenado_CFDI.pdf` | Forma y método de pago, egresos, decimales (preguntas 37 a 41), sustitución (pregunta 42) |
+| S4 | Guía de llenado del CFDI global: `…/documentos/Guia_llenado_CFDI_global.pdf` | Valores fijos y casos de uso de la global |
+| S5 | Matriz de errores `…/documentos/MatrizDeErrores_CFDI_v40_20260325.xls` y catálogos `…/documentos/catCFDI_V_4_20261120.xls`, enlazados desde `http://omawww.sat.gob.mx/tramitesyservicios/Paginas/anexo_20.htm` | Que los catálogos se publican con fecha en el nombre; mensajes de validación |
+| S6 | Código Fiscal de la Federación, última reforma 09-04-2026: `https://www.diputados.gob.mx/LeyesBiblio/pdf/CFF.pdf` | Arts. 29, 29-A y 30 (conservar 5 años) |
+| S7 | Reglamento del CFF, art. 39: `https://www.diputados.gob.mx/LeyesBiblio/regley/Reg_CFF.pdf` | Remitir a certificar dentro de las 24 horas siguientes a la operación |
+| S8 | Resolución Miscelánea Fiscal 2026, DOF 28-12-2025: `https://www.sat.gob.mx/minisitio/NormatividadRMFyRGCE/documentos2026/rmf/rmf/RMF_2026-DOF-28122025.pdf`. Se revisaron sus cuatro modificaciones publicadas en `…/normatividad_rmf_rgce2026.html`: no cambian las reglas citadas | Reglas 2.7.1.7, .21, .23, .29, .32 a .35, .39 y 2.7.2.9 |
+| S9 | Esquema y preguntas de cancelación 2026: `https://www.sat.gob.mx/minisitio/Factura/documentos/EsquemaCancelacionCFDI.pdf` y `…/PreguntasFrecuentes_CancelacionFactura25082026.pdf` | Motivos 01 a 04, orden de la sustitución, plazos del receptor |
+
+**Reglas que cambian el diseño**
+
+1. **72 horas** (S8, 2.7.2.9): el PAC rechaza un comprobante cuya fecha de generación tenga más de 72 horas o sea futura, según el huso del código postal de expedición. Una cola detenida más tiempo obliga a fechar y sellar de nuevo; es el único caso en que cambia el XML y, por eso, el más peligroso para duplicar (punto 8).
+2. **24 horas** para remitir la factura individual (S7), y 24 horas desde el cierre del periodo para la global (S8, 2.7.1.21). La cola avisa antes.
+3. El PAC comprueba que el documento **no haya sido certificado antes por él mismo** (S8, 2.7.2.9, II). Reenviar los mismos bytes **al mismo PAC** no debe producir otro folio fiscal; a otro PAC, sí podría.
+4. **La sustitución va al revés de lo intuitivo:** primero se timbra el sustituto con relación 04, después se cancela el original con motivo 01 y el folio del sustituto (S3, pregunta 42; S9). Durante ese lapso hay dos vigentes.
+5. Un comprobante con relacionados vigentes es «no cancelable»: los relacionados se cancelan antes (S8, 2.7.1.34; S9).
+6. Cancelar necesita el certificado del emisor (S8, 2.7.2.9) y, fuera de los supuestos de 2.7.1.35, la aceptación del receptor, que tiene tres días; si no contesta la primera solicitud, se da por aceptada (S8, S9).
+7. Los conceptos admiten hasta seis decimales y los totales se redondean una sola vez al final (S3, preguntas 37 y 39). **Coincide con DEC-142.**
+
+#### 3. Reglas comunes del contrato
+
+- **Convenciones:** las de `catalogo-api.md` §1 y SPEC-VEN-001 §6.1. `Idempotency-Key` en toda escritura; además, la terminal genera `comprobanteId`, `cancelacionId` y `globalId` (UUID versión 7), que la base impide repetir. Listas `{ datos, pagina, tamano, total }`, máximo 200. Importes con dos decimales; los de concepto, hasta seis. Fechas del servidor (`IReloj`).
+- **Aislamiento:** empresa y sucursal de `IContextoOperacion`. Lo ajeno es 404 `core.no_existe`. Emisor, certificados, receptores, claves y correspondencias son **de la empresa**; comprobantes, cola y bitácora fiscal, **de la sucursal**.
+- **La venta no se entera.** Ninguna operación de FIS escribe en tablas de otro módulo, cambia un documento de venta, mueve inventario, caja o crédito. Una falla de FIS o del PAC nunca detiene una venta (BR-FIS-001, ADR-013). FIS se puede deshabilitar y VEN, POS y FIN siguen igual.
+- **Nada externo dentro de una transacción.** La llamada al PAC ocurre siempre sin transacción abierta ni bloqueos tomados.
+- **Un comprobante no se edita** (BR-CORE-005). `PUT`, `PATCH` y `DELETE` sobre comprobantes responden 405 `core.ruta.metodo_no_permitido`. Se corrige con otro comprobante.
+- **Copia completa:** al solicitar se copian emisor, receptor, conceptos, claves, impuestos y forma de pago. Un cambio posterior en clientes, claves o emisor no toca lo ya solicitado.
+- **Declaración:** `DeclaracionFiscal.Codigo = "fis"`, nombre `Fiscal` y dependencia `["ven"]`, como ya están en `TablaDeModulos` y en la semilla de `core_modulo` (`core/0005`). CORE, TER y CAT se alcanzan por esa vía.
+- **Deshabilitar FIS:** implementa `IProcesosAbiertos`; con comprobantes `pendiente`, `porConfirmar` o `cancelacionEnProceso` no se deshabilita. Las consultas y descargas siguen disponibles.
+- **Datos ficticios:** pruebas, semillas y ejemplos usan RFC, nombres y certificados inventados, generados por la propia prueba. Ningún archivo `.cer`, `.key`, XML real ni credencial entra al repositorio (DEC-126).
+
+#### 4. Estados del comprobante
+
+| Estado | Qué significa | ¿Ampara la venta? | Pasa a |
+|---|---|---|---|
+| `pendiente` | Armado y sellado, en cola. **Consta que no se ha timbrado** | Sí: reserva el documento | `porConfirmar`, `timbrado`, `rechazado`, `descartado` |
+| `porConfirmar` | Se envió y no se sabe si timbró | Sí | `timbrado`, `pendiente` (si se confirma que no), `rechazado` |
+| `timbrado` | Tiene folio fiscal y XML guardado | Sí | `cancelacionEnProceso`, `cancelado` |
+| `rechazado` | El PAC lo rechazó por sus datos. Final | No: libera el documento | — |
+| `descartado` | Lo retiró una persona antes de timbrarse. Final | No: libera | — |
+| `cancelacionEnProceso` | Se pidió cancelar y falta respuesta o aceptación | Sí: sigue vigente ante el SAT | `cancelado`, `timbrado` (si el receptor rechaza o no procede) |
+| `cancelado` | Cancelado con acuse. Final | No: libera | — |
+
+- **`porConfirmar` nunca se descarta, ni libera el documento, ni se vuelve a armar por decisión automática** salvo con la prueba del punto 8. Si no se resuelve, lleva `requiereAtencion: true` con su motivo y lo atiende una persona.
+- Cada cambio se hace con `UPDATE … WHERE id = @id AND estado = @esperado` y una fila en `fis_bitacora`, en la misma transacción. Cero filas afectadas significa que otro proceso ya lo movió: se relee y no se insiste.
+- `uuid` se escribe una vez: `UPDATE … WHERE uuid IS NULL`. Intentar poner otro es un error interno con alerta, nunca una sobrescritura.
+
+#### 5. Tablas
+
+Migración `fis/0001`. Convenciones de `modelo-fisico.md`: `id BINARY(16)`, columnas de creación y cambio (`creado_en`, `creado_por`, `dispositivo_id`, `actualizado_en`, `actualizado_por`, `version`) en las editables; solo las de creación en las de inserción. Toda tabla lleva `empresa_id` con llave a `core_empresa`; las marcadas **S**, además `sucursal_id` con llave a `core_sucursal`. Índice por cada llave foránea. Claves del SAT: `VARCHAR(20) COLLATE utf8mb4_bin`. La columna «Privilegios» es la de la cuenta de operar, que declara `Fiscal.Contratos.TablasFiscales` (`DeclaracionDeTablas`, IT-055): L leer, I insertar, A actualizar. **Ninguna tabla de FIS admite borrar.**
+
+| Tabla | Columnas propias | Llaves únicas, índices y verificaciones | Privilegios |
+|---|---|---|---|
+| `fis_emisor` | `rfc VARCHAR(13)`, `nombre VARCHAR(300)`, `regimen_fiscal`, `ambiente VARCHAR(12)`, `proveedor VARCHAR(40) NULL`, `cola_detenida TINYINT(1)`, `cola_motivo VARCHAR(300) NULL` | Única `empresa_id`; `ambiente IN ('simulado','pruebas','produccion')` | L I A |
+| `fis_sucursal` **nueva** | `codigo_postal CHAR(5)` (lugar de expedición), `zona_horaria VARCHAR(64)` | **S**; única `sucursal_id` | L I A |
+| `fis_certificado` **nueva** | `numero CHAR(20)`, `rfc`, `nombre`, `vigente_desde DATETIME(3)`, `vigente_hasta DATETIME(3)`, `certificado BLOB`, `llave_cifrada BLOB NULL`, `nonce BINARY(12) NULL`, `etiqueta BINARY(16) NULL`, `version_llave INT`, `estado` | Única `empresa_id, numero`; un solo `activo` por empresa (columna generada); `estado IN ('activo','retirado')`; al retirar, `llave_cifrada`, `nonce` y `etiqueta` pasan a nulo | L I A |
+| `fis_credencial` **nueva** [PAC] | `proveedor VARCHAR(40)`, `ambiente`, `contenido_cifrado BLOB`, `nonce`, `etiqueta`, `version_llave` | Única `empresa_id, proveedor, ambiente` | L I A |
+| `fis_receptor` | `tercero_id` (llave a `ter_tercero`), `rfc VARCHAR(13)`, `nombre VARCHAR(300)`, `regimen_fiscal`, `codigo_postal CHAR(5)`, `uso_habitual NULL`, `correo VARCHAR(200) NULL` | Única `empresa_id, tercero_id`; índice `empresa_id, rfc` (no única: T6) | L I A |
+| `fis_clave_concepto` | `alcance`, `concepto_id NULL`, `categoria_id NULL`, `clave_producto`, `clave_unidad NULL`, `objeto_impuesto NULL`, `validada_por NULL`, `validada_en NULL` | Exactamente uno de los dos (verificación según `alcance IN ('concepto','categoria')`); única `empresa_id, concepto_id`; única `empresa_id, categoria_id` | L I A |
+| `fis_unidad` **nueva** | `unidad_clave VARCHAR(20)` (la de CAT copiada en la línea), `clave_unidad` | Única `empresa_id, unidad_clave` | L I A |
+| `fis_impuesto` **nueva** | `impuesto_clave VARCHAR(20)` y `tasa DECIMAL(7,4)` (las de la línea), `impuesto_sat`, `tipo_factor`, `tasa_o_cuota DECIMAL(8,6) NULL` | Única `empresa_id, impuesto_clave, tasa`; sin tasa si el factor es exento | L I A |
+| `fis_forma_pago` **nueva** | `origen VARCHAR(20)` (`forma`, `saldoFavor`, `anticipo`), `forma_clave VARCHAR(20)` (la de `core_forma_pago`, vacía en las otras dos), `clave_sat` | Única `empresa_id, origen, forma_clave` | L I A |
+| `fis_catalogo_version` **nueva** | `nombre_archivo`, `sha256 BINARY(32)`, `publicado_en DATE`, `cargado_en`, `estado`, `filas INT` | Sin `empresa_id`: son del producto. Única `sha256`; una sola `vigente` (columna generada); `estado IN ('cargando','vigente','reemplazada','fallida')` | L I A |
+| `fis_catalogo_valor` **nueva** | `version_id`, `catalogo VARCHAR(40)`, `clave VARCHAR(20)`, `descripcion VARCHAR(500)`, `vigente_desde DATE NULL`, `vigente_hasta DATE NULL`, `atributos JSON NULL` | Única `version_id, catalogo, clave`; texto completo en `descripcion` para buscar claves | L I |
+| `fis_comprobante` | Ver abajo | Ver abajo | L I A |
+| `fis_comprobante_concepto` **nueva** | `comprobante_id`, `numero INT`, `documento_linea_id NULL`, `documento_id NULL`, `clave_producto`, `no_identificacion VARCHAR(100)`, `cantidad DECIMAL(18,6)`, `clave_unidad`, `unidad VARCHAR(20) NULL`, `descripcion VARCHAR(1000)`, `valor_unitario`, `importe`, `descuento`, `base` (las cuatro `DECIMAL(18,6)`), `objeto_impuesto`, `ajuste DECIMAL(18,6)` (punto 10) | **S**; única `comprobante_id, numero`; `importe = base + descuento` | L I |
+| `fis_comprobante_impuesto` **nueva** | `concepto_id` (de `fis_comprobante_concepto`), `numero`, `base DECIMAL(18,6)`, `impuesto_sat`, `tipo_factor`, `tasa_o_cuota DECIMAL(8,6) NULL`, `importe DECIMAL(18,6) NULL` | **S**; única `concepto_id, numero` | L I |
+| `fis_comprobante_documento` | `comprobante_id`, `documento_venta_id` (llave a `ven_documento`), `papel`, `devolucion_id NULL` (llave a `ven_devolucion`), `total DECIMAL(14,2)`, `activo TINYINT(1)` | **S**; `papel IN ('ampara','sustituye','corrige')`; generada `ampara_activo = IF(activo = 1 AND papel = 'ampara', documento_venta_id, NULL)` **única** (BR-FIS-002); generada `devolucion_activa = IF(activo = 1 AND papel = 'corrige', devolucion_id, NULL)` **única** (BR-FIS-003); única `comprobante_id, documento_venta_id` | L I A |
+| `fis_comprobante_relacion` | `comprobante_id`, `relacionado_id`, `uuid_relacionado CHAR(36)`, `tipo_relacion` | **S**; única `comprobante_id, relacionado_id` | L I |
+| `fis_comprobante_xml` **nueva** | `comprobante_id`, `tipo`, `numero INT`, `contenido MEDIUMBLOB`, `sha256 BINARY(32)` | **S**; `tipo IN ('sellado','timbrado','acuse','noReconocido')`; única `comprobante_id, tipo, numero`; un solo `timbrado` (columna generada) | L I |
+| `fis_cola` | `secuencia BIGINT AUTO_INCREMENT`, `operacion`, `comprobante_id`, `estado`, `intentos INT`, `proximo_en DATETIME(3)`, `enviado_en NULL`, `ultima_falla VARCHAR(40) NULL`, `no_existe_veces INT`, `no_existe_desde NULL` | **S**; única `secuencia`; `operacion IN ('timbrar','cancelar')`; `estado IN ('pendiente','enviando','porConfirmar','terminada')`; una sola entrada no terminada por comprobante y operación (generada, única); índice `sucursal_id, estado, proximo_en, secuencia` | L I A |
+| `fis_bitacora` | `comprobante_id NULL`, `operacion`, `resultado`, `codigo VARCHAR(40) NULL`, `mensaje VARCHAR(500) NULL`, `duracion_ms INT NULL`, `referencia CHAR(32) NULL`, `xml_sha256 NULL` | **S**; índice `comprobante_id, creado_en`; **solo inserción** (`modelo-fisico.md` §6) | L I |
+
+**`fis_comprobante` (S):** `tipo VARCHAR(10)` (`ingreso`, `global`, `egreso`); `estado VARCHAR(24)`; `requiere_atencion TINYINT(1)`, `atencion_motivo VARCHAR(300) NULL`; `ambiente`; `proveedor VARCHAR(40)` (a quién se envió; nunca cambia); `serie VARCHAR(25)`, `folio VARCHAR(40)`; `fecha DATETIME` local de expedición, sin milésimas; `zona_horaria`; `emisor_rfc`, `emisor_nombre`, `emisor_regimen`, `lugar_expedicion`; `receptor_tercero_id NULL`, `receptor_rfc`, `receptor_nombre`, `receptor_regimen`, `receptor_codigo_postal`, `uso_cfdi`; `forma_pago NULL`, `metodo_pago NULL`; `moneda CHAR(3)`; `subtotal`, `descuento`, `impuestos`, `total` (`DECIMAL(14,2)`); `ajuste_total DECIMAL(14,2)`; `certificado_id`, `certificado_numero`; `catalogo_version_id`; `armado_numero INT` (1, y sube al volver a fechar); `periodo_desde DATE NULL`, `periodo_hasta DATE NULL`, `periodicidad NULL`; `sustituye_a_id NULL`; `uuid CHAR(36) NULL`, `timbrado_en NULL`, `certificado_sat CHAR(20) NULL`; `rechazo_codigo NULL`, `rechazo_mensaje VARCHAR(500) NULL`; `cancelacion_motivo NULL`, `cancelacion_sustituto_uuid NULL`, `cancelacion_solicitada_en NULL`, `cancelado_en NULL`.
+
+- Únicas: `uuid`; `sucursal_id, serie, folio`; sustituto vivo único por original (generada `IF(estado IN ('rechazado','descartado','cancelado'), NULL, sustituye_a_id)`); global viva única por tramo (generada con sucursal, `periodo_desde`, `periodo_hasta` y número de parte).
+- Índices: `empresa_id, sucursal_id, creado_en, id`; `empresa_id, sucursal_id, estado, creado_en`; `empresa_id, receptor_rfc`; `empresa_id, receptor_tercero_id, creado_en`.
+- Verificaciones: `total = subtotal - descuento + impuestos`; `timbrado`, `cancelacionEnProceso` y `cancelado` exigen `uuid`; `pendiente`, `rechazado` y `descartado` exigen `uuid IS NULL`.
+- `fis_comprobante_documento.activo` pasa a 0 en la misma transacción en que el comprobante llega a `rechazado`, `descartado` o `cancelado`. Por esa columna, y no por el estado de otra tabla, la base sostiene BR-FIS-002. La llave es más estricta que la de `modelo-fisico.md` §4: cubre juntas la individual y la global.
+- Conservación: sin purga. La ley pide al menos cinco años (S6, art. 30).
+- FIS usa `IFolios` de CORE con los tipos `fis.ingreso`, `fis.global` y `fis.egreso`: `Serie` es `FolioAsignado.Prefijo` y `Folio`, el número con su longitud. El folio interno es independiente del folio fiscal y un hueco por rechazo o descarte es válido para FIS (T4).
+
+**Parámetros** (`core_parametro_definicion`; módulo `fis`):
+
+| Código | Nivel | Por omisión | Nota |
+|---|---|---|---|
+| `fis.global_periodicidad` | empresa | vacío: **no se emite global** | `diaria`, `semanal` o `mensual` [CONT] (F5) |
+| `fis.global_automatica` | empresa | `false` | Emite sola al cerrar el periodo (F5) |
+| `fis.global_maximo_documentos` | empresa | 1000 | Parte la global (T8) |
+| `fis.facturar_credito` | empresa | `false` | [CONT] (F3) |
+| `fis.ajuste_centavos_maximo` | empresa | vacío: no ajusta y no timbra lo que no cuadre | [CONT] (F8; recomendado 0.02) |
+| `fis.alerta_cola_horas` | sucursal | 12 | Técnico: la mitad de las 24 horas |
+| `fis.certificado_alerta_dias` | empresa | 60 | Técnico |
+
+#### 6. Rutas
+
+Base `/api/v1/fis`. Permisos propios: los tres de `permisos.md` §3.3 y tres **nuevos** (T5): `fis.emisor.administrar` (alcance de empresa), `fis.clave.administrar` y `fis.comprobante.consultar`. `fis.factura.cancelar` admite límite por importe del comprobante.
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Emisor | `GET`, `PUT /emisor`; `GET`, `PUT /sucursal` | `fis.emisor.administrar` |
+| Certificados | `GET`, `POST /emisor/certificados`; `POST /emisor/certificados/{id}/retirar` | `fis.emisor.administrar` |
+| Credenciales del PAC [PAC] | `PUT /emisor/proveedor`; `POST /emisor/proveedor/probar` | `fis.emisor.administrar` |
+| Cola detenida | `POST /cola/reanudar` | `fis.emisor.administrar` |
+| ¿Se puede facturar? | `GET /preparacion` | cualquiera de FIS |
+| Catálogos del SAT | `GET /catalogos`; `GET /catalogos/{catalogo}?q&vigenteEn&pagina&tamano` | cualquiera de FIS |
+| Claves y correspondencias | `GET`, `PUT /claves-concepto`; `GET`, `PUT /unidades`, `/impuestos`, `/formas-pago`; `GET /claves-concepto/faltantes` | `fis.clave.administrar` |
+| Receptor | `GET`, `PUT /receptores/{terceroId}` | `fis.factura.emitir` |
+| Revisar antes de facturar | `POST /comprobantes/revisar` (solo lectura) | `fis.factura.emitir` |
+| Facturar | `POST /comprobantes` | `fis.factura.emitir` |
+| Consultar | `GET /comprobantes`, `GET /comprobantes/{id}`, `GET /documentos/{documentoId}` | `fis.comprobante.consultar` |
+| Descargar | `GET /comprobantes/{id}/xml`, `/pdf`, `/acuse` | `fis.comprobante.consultar` |
+| Retirar de la cola | `POST /comprobantes/{id}/descartar` | `fis.factura.emitir` |
+| Corregir con sustitución | `POST /comprobantes/{id}/sustituir` | `fis.factura.cancelar` |
+| Cancelar | `POST /comprobantes/{id}/cancelar` | `fis.factura.cancelar` |
+| Atender uno incierto | `POST /comprobantes/{id}/verificar`; `POST /comprobantes/{id}/resolver` | `fis.factura.cancelar` |
+| Global | `GET /globales/propuesta`; `POST`, `GET /globales` | `fis.global.emitir` |
+| Ventas sin comprobante | `GET /documentos-sin-comprobante?desde&hasta` | `fis.global.emitir` |
+| Cola | `GET /cola` | `fis.comprobante.consultar` |
+
+**Cuerpos y respuestas**
+
+- **`GET /preparacion`** → `{ lista, faltantes: [ { codigo, mensaje } ], ambiente, proveedor, certificadoVence, cola: { detenida, motivo?, pendientes, porConfirmar, masAntiguaEn? } }`. `codigo`: `emisor`, `lugarExpedicion`, `certificado`, `proveedor`, `catalogos`, `formasPago`, `impuestos`. La pantalla lo usa para explicar por qué no se puede facturar; nunca trae secretos.
+- **`PUT /receptores/{terceroId}`**: `{ rfc, nombre, regimenFiscal, codigoPostal, usoHabitual?, correo?, version? }` → 200 con lo guardado y `version`. Valida el formato del RFC con el patrón de `tdCFDI.xsd` (S2), su longitud según el tipo de persona, que régimen, código postal y uso existan y estén vigentes en el catálogo, y que el uso admita ese régimen y tipo de persona según las columnas del catálogo. El nombre se guarda como viene en la constancia, recortado y en mayúsculas: **no se le agrega ni se le quita el régimen de capital**. El RFC genérico se rechaza aquí. Que el nombre y el código postal coincidan con el SAT solo lo sabe el timbrado.
+- **`POST /comprobantes/revisar`**: `{ documentoId, receptorTerceroId?, usoCfdi?, formaPago? }` → `{ puedeFacturar, impedimentos: [ { codigo, mensaje, lineas? } ], receptor, usoCfdi, formaPago, metodoPago, conceptos: [ … ], subtotal, descuento, impuestos, total, totalDocumento, ajuste, version }`. No guarda nada.
+- **`POST /comprobantes`**: `{ comprobanteId, documentoId, receptorTerceroId?, usoCfdi, formaPago?, versionDocumento, versionReceptor }`. `receptorTerceroId` solo se admite si el cliente del documento es el «público en general» (F15). `formaPago` solo si FIS no la puede deducir o hay empate (punto 11).
+  - **201** con `Location` y el comprobante en `pendiente`. **No espera al PAC.**
+  - **200** `{ yaExistia: true, comprobante }` si el documento ya está amparado y el receptor es el mismo, con cualquier clave o `comprobanteId` (AC-FIS-01).
+  - **409** `BR-FIS-002` con `comprobante` al nivel del error si ya está amparado por otro receptor o por una global.
+- **Comprobante:** `{ id, tipo, estado, requiereAtencion, atencionMotivo?, ambiente, serie, folio, fecha, uuid?, timbradoEn?, emisor, receptor, usoCfdi, formaPago, metodoPago, moneda, subtotal, descuento, impuestos, total, documentos: [ { documentoId, folio, total } ], relacionados: [ { id, uuid, tipoRelacion } ], rechazo?: { codigo, mensaje, queHacer }, cancelacion?: { motivo, estado, solicitadaEn, canceladoEn? }, acciones: [ … ], version, creadoEn }`. `acciones` dice qué puede hacer este usuario ahora (`descartar`, `sustituir`, `cancelar`, `verificar`): la pantalla no repite las reglas.
+- **`GET /comprobantes`** filtra por `q` (folio, folio de venta, RFC, nombre o folio fiscal), `tipo`, `estado`, `requiereAtencion`, `desde`, `hasta`, `documentoId` y `terceroId`; orden `-creadoEn`.
+- **`POST /{id}/descartar`**: `{ motivo, version }`. Solo en `pendiente` y sin entrada `enviando`; si no, 409 `fis.comprobante.ya_enviado`.
+- **`POST /{id}/sustituir`**: `{ comprobanteId, receptorTerceroId?, usoCfdi, formaPago?, observaciones, version }`. **`POST /{id}/cancelar`**: `{ cancelacionId, motivo, observaciones, autorizacionId?, version }`. Los dos, en el punto 13.
+- **`POST /{id}/verificar`** fuerza la consulta al PAC y responde con el estado que quede. **`POST /{id}/resolver`**: punto 8.
+- **`GET /globales/propuesta?desde&hasta`** → `{ periodicidad, desde, hasta, cerrado, documentos, total, partes, formaPago, excluidos: [ { documentoId, folio, motivo } ] }`. **`POST /globales`**: `{ globalId, desde, hasta, totalEsperado, documentosEsperados }` → 201 con sus partes. Un total o conteo distinto del propuesto es 409 `fis.global.propuesta_desactualizada` con la propuesta nueva.
+
+**Errores propios** (además de los comunes de SPEC-VEN-003 §5.1)
+
+| HTTP | `codigo` | Cuándo |
+|---|---|---|
+| 409 | `BR-FIS-002` | El documento ya está amparado |
+| 409 | `fis.comprobante.ya_registrado`, `fis.comprobante.transicion_no_valida`, `fis.comprobante.ya_enviado` | Identificador repetido con otros datos; el estado no admite la acción |
+| 422 | `fis.emisor.incompleto`, `fis.certificado.no_disponible`, `fis.proveedor.no_configurado`, `fis.catalogo.no_cargado` | Falta preparación. Trae `faltantes` |
+| 422 | `BR-FIS-001` | Receptor sin datos fiscales válidos. El mensaje dice que la venta irá a la global |
+| 422 | `fis.receptor.no_es_el_cliente` | El receptor no es el cliente del documento (F15) |
+| 422 | `BR-FIS-005` | Conceptos, unidades, impuestos o formas sin clave validada. Trae `lineas` con lo que falta |
+| 422 | `fis.documento.cancelado`, `fis.documento.devuelto_por_completo`, `fis.documento.pendiente_de_cobro`, `fis.documento.credito_no_habilitado`, `fis.documento.linea_en_cero`, `fis.documento.moneda_no_admitida` | El documento no se puede facturar |
+| 422 | `fis.forma_pago.requerida` | Empate o sin pagos conocidos. Trae `opciones` |
+| 422 | `BR-CAT-006` | El comprobante no cuadra con la venta. Trae `totalDocumento` y `totalComprobante` |
+| 422 | `fis.cancelacion.motivo_no_valido`, `fis.comprobante.con_relacionados`, `fis.comprobante.sustitucion_en_curso` | Punto 13 |
+| 422 | `fis.global.sin_periodicidad`, `fis.global.periodo_abierto`, `fis.global.periodo_no_valido`, `fis.global.sin_documentos` | Punto 12 |
+| 422 | `fis.certificado.no_corresponde`, `fis.certificado.contrasena_incorrecta`, `fis.certificado.vencido`, `fis.certificado.de_otro_rfc`, `fis.certificado.no_es_de_sello` | Punto 14 |
+| 428 | `requiere-autorizacion` | Cancelar sobre el límite del rol: `accion: "fis.factura.cancelar"`, valor el total, unidad importe |
+
+#### 7. Eventos y contratos neutros
+
+**Publica FIS** (`EventosFiscales`, con `IEventos`, en la transacción del cambio; versión 1): `fis.comprobante.registrado`, `.timbrado`, `.rechazado`, `.descartado`, `.cancelacion_solicitada`, `.cancelacion_rechazada` y `.cancelado`. `registrado` lleva el encabezado, los conceptos con impuestos, los documentos y las relaciones; los demás, `comprobanteId`, `estado`, `uuid`, los campos que cambiaron y `version`. **Ningún evento lleva certificado, llave, credencial ni XML** (T9). El emisor, los receptores y las claves son datos de empresa y viajan como versión (SPEC-SYN-002 §5), sin evento.
+
+**Lo que FIS consume de VEN.** El hecho es el de `ven.documento.confirmado`, `ven.documento.cancelado` y `ven.devolucion.registrada`, pero **hoy ningún módulo recibe eventos de otro en la misma sucursal** (SPEC-SYN-002, T4: «no existe el mecanismo»). FIS no inventa ese mecanismo: consulta un contrato de lectura y es idempotente por sus llaves únicas. Si después se construye la entrega local, el evento solo adelanta la misma revisión (T1).
+
+**Contratos neutros que faltan.** Ninguno nombra lo fiscal; todos son aditivos y los puede usar cualquier otro módulo.
+
+| # | Dónde | Contrato | Por qué |
+|---|---|---|---|
+| C1 | `Ventas.Contratos` | `IDocumentosParaIntegracion` **nuevo**, abajo | `IConsultaDeDocumentos` exige sesión y no trae los importes pagados con saldo a favor o anticipos; `IConsultasVentas` solo da agregados; `IDevolucionDeVentas` no lee una devolución guardada |
+| C2 | `Ventas.Contratos`, lo implementa Caja | `IPagosRecibidosDeDocumento` **nuevo**, abajo | La forma de pago la conoce POS. FIS no depende de POS ni VEN lo llama: VEN publica el puerto, POS (que ya depende de VEN) lo implementa y FIS lo consulta. Sin implementación, la forma se captura |
+| C3 | Instalador y configuración | Archivo `secretos/datos-protegidos.clave` (32 bytes al azar) y la clave de configuración `Plataforma:Secretos:ArchivoDeLlave` | Llave maestra fuera de la base (punto 14). Entra en el respaldo cifrado, como los demás secretos |
+| C4 | CORE | Servicio de correo saliente configurable por empresa | Solo para el envío de facturas (F17). No bloquea nada |
+| C5 | `Finanzas.Contratos` | Lectura de abonos aplicados a un documento de venta, con fecha, forma e importe | **Solo si F3 decide el complemento de pago.** Agrega FIS → FIN opcional en `arquitectura-modular.md` §4 |
+
+```csharp
+// C1 · Ventas.Contratos. Solo lectura, sin sesión (empresa y sucursal son datos, como en AlcanceDeReporte).
+public sealed record DocumentoParaIntegracion(
+    DocumentoVentaDetalle Documento, DateOnly FechaLocal, decimal ImporteSaldoFavor, decimal ImporteAnticipos);
+public sealed record LineaDevueltaDeDocumento(
+    Guid LineaId, decimal Cantidad, decimal Importe, decimal Base, IReadOnlyList<ImpuestoCalculado> Impuestos);
+public sealed record DevolucionDeDocumento(
+    Guid Id, string Folio, Guid DocumentoId, decimal Importe, decimal Reembolsado, decimal ASaldoFavor, decimal ACredito,
+    decimal ASaldoPendiente, IReadOnlyList<LineaDevueltaDeDocumento> Lineas, DateTimeOffset CreadoEn);
+public interface IDocumentosParaIntegracion
+{
+    Task<DocumentoParaIntegracion?> ObtenerAsync(Guid empresaId, Guid sucursalId, Guid documentoId, CancellationToken c);
+    // Orden (FechaLocal, Id) para paginar sin saltos. Incluye los cancelados con su estado.
+    Task<IReadOnlyList<DocumentoParaIntegracion>> PorFechaLocalAsync(
+        Guid empresaId, Guid sucursalId, DateOnly desde, DateOnly hasta, Guid? despuesDe, int tomar, CancellationToken c);
+    Task<IReadOnlyList<DevolucionDeDocumento>> DevolucionesAsync(
+        Guid empresaId, Guid sucursalId, IReadOnlyCollection<Guid> documentoIds, CancellationToken c);
+    Task<IReadOnlyList<DevolucionDeDocumento>> DevolucionesDesdeAsync(
+        Guid empresaId, Guid sucursalId, DateTimeOffset desde, Guid? despuesDe, int tomar, CancellationToken c);
+}
+
+// C2 · Ventas.Contratos; implementación en Caja.Aplicacion sobre pos_pago.
+public sealed record PagoRecibidoDeDocumento(Guid DocumentoId, string FormaPagoId, decimal ImporteNeto); // importe - cambio
+public interface IPagosRecibidosDeDocumento
+{
+    Task<IReadOnlyList<PagoRecibidoDeDocumento>> PorDocumentosAsync(
+        Guid empresaId, Guid sucursalId, IReadOnlyCollection<Guid> documentoIds, CancellationToken c);
+}
+```
+
+En los dos, los importes son los guardados: los seis decimales de `ven_documento_linea` y `ven_documento_linea_impuesto`, y los centavos de `ven_devolucion_linea` y `ven_devolucion_linea_impuesto`.
+
+**Contratos existentes que FIS implementa**
+
+| Contrato | Qué hace FIS |
+|---|---|
+| `Ventas.Contratos.IRestriccionesDeDocumento` | `PuedeCancelarAsync` responde que no si el documento tiene una fila `activo = 1`. Motivo legible: «La venta está en la factura S1F-000012. Cancele antes la factura o registre una devolución». Solo lectura |
+| `Terceros.Contratos.IIdentificadoresGenericos` | `EsGenerico` es verdadero para `XAXX010101000` y `XEXX010101000` (S8, regla 2.7.1.23). Con esto TER deja de tratarlos como duplicados |
+| `Terceros.Contratos.ISeccionHistorialTercero` | Sección «Facturas» con `fis.comprobante.consultar` |
+| `Core.Contratos.IProcesosAbiertos` | Punto 3 |
+
+**Ofrece:** `Fiscal.Contratos.IEstadoFiscal.ObtenerAsync(empresaId, documentoIds)` → por documento, `{ amparado, comprobanteId, tipo, estado, uuid? }`. VEN y POS **no** lo consumen: la pantalla pide `GET /fis/documentos/{id}` si FIS está habilitado.
+
+**Carrera entre facturar y cancelar la venta.** Insertar en `fis_comprobante_documento` toma un bloqueo compartido de la fila de `ven_documento` por su llave foránea, y «Cancelar» y «Devolver» de VEN la toman `FOR UPDATE`: uno espera al otro sin contratos nuevos. Por eso FIS, **después de insertar y antes de confirmar**, vuelve a leer el documento (lectura confirmada) y, si ya está cancelado o cambió su versión, revierte todo con `fis.documento.cancelado` o `core.version_obsoleta`. En el otro orden, VEN ve la fila de FIS ya confirmada y no cancela. El folio de CORE se pide al final.
+
+#### 8. Puerto del PAC, cola y recuperación
+
+```csharp
+// Fiscal.Aplicacion. Un adaptador por proveedor. Ningún tipo del proveedor sale del adaptador.
+public interface IProveedorTimbrado
+{
+    string Clave { get; }                    // "simulado", …; se guarda en fis_comprobante.proveedor
+    bool EsDeDesarrollo { get; }
+    CapacidadesDeProveedor Capacidades { get; } // SellaElEmisor, ConsultaPorReferencia, TamanoMaximoXml, ConsultaReceptor
+    Task<ResultadoDeTimbrado> TimbrarAsync(SolicitudDeTimbrado s, CancellationToken c);
+    Task<ResultadoDeBusqueda> BuscarAsync(ReferenciaDeEnvio r, CancellationToken c);          // por referencia propia
+    Task<ResultadoDeCancelacion> CancelarAsync(SolicitudDeCancelacion s, CancellationToken c);
+    Task<ResultadoDeEstado> ConsultarEstadoAsync(DatosDeConsulta d, CancellationToken c);     // por folio fiscal
+    Task<ResultadoDeDescarga> DescargarAsync(string uuid, TipoDeArchivo tipo, CancellationToken c); // XML o acuse
+    Task<ResultadoDePrueba> ProbarAsync(CancellationToken c);                                 // credenciales, sin timbrar
+}
+```
+
+`SolicitudDeTimbrado` lleva `Referencia` (el `id` del comprobante en 32 hexadecimales), los **bytes** del XML sellado, su SHA-256 y el ambiente. El adaptador recibe las credenciales ya descifradas y no las guarda ni las registra.
+
+| `ResultadoDeTimbrado` | Cuándo | Qué hace la cola |
+|---|---|---|
+| `Timbrado(xml)` | Respuesta completa | Verifica (abajo), guarda el XML y el folio fiscal, `timbrado` |
+| `YaTimbrado(uuid?, xml?)` | El PAC dice que ese documento ya se certificó | Con XML, igual que arriba; sin él, `porConfirmar` y `BuscarAsync` o `DescargarAsync` hasta obtenerlo |
+| `Rechazado(codigo, mensaje, categoria)` | Rechazo definitivo. `categoria`: `receptor`, `concepto`, `importe`, `fecha`, `certificado`, `otra` | `rechazado` y libera el documento, salvo `fecha` (se vuelve a fechar una sola vez) y `certificado` (detiene la cola) |
+| `NoEnviado(motivo)` | **Consta** que la petición no salió: sin red, nombre no resuelto, conexión rechazada antes de enviar el cuerpo | Sigue `pendiente`; espera |
+| `NoDisponible(motivo)` | El PAC contestó que no procesó la petición | Sigue `pendiente`; espera |
+| `NoSeSabe(motivo)` | Tiempo agotado, conexión cortada tras empezar a enviar, respuesta ilegible o código desconocido | `porConfirmar`. **Todo lo que el adaptador no reconozca cae aquí, nunca en `NoEnviado`** |
+| `CuentaDetenida(motivo)` | Credenciales no válidas, cuenta sin timbres o suspendida | Detiene la cola completa con aviso; el comprobante sigue `pendiente` y no gasta intentos |
+
+| Operación | Resultados |
+|---|---|
+| `BuscarAsync` | `Encontrado(xml)`, `NoExiste`, `NoSeSabe`, `NoAdmitido` (el PAC no busca por referencia) |
+| `CancelarAsync` | `Cancelado(acuse)`, `EnProceso`, `NoCancelable(relacionados)`, `Rechazada(codigo, mensaje)`, `NoEnviado`, `NoDisponible`, `NoSeSabe`, `CuentaDetenida` |
+| `ConsultarEstadoAsync` | `Vigente`, `CancelacionEnProceso`, `CancelacionRechazada`, `Cancelado(fecha)`, `NoEncontrado`, `NoSeSabe` |
+| `DescargarAsync` | `Archivo(bytes)`, `NoDisponibleAun`, `NoExiste`, `NoSeSabe` |
+
+**Verificación de lo recibido.** Antes de guardar un XML como timbrado: es XML sin DTD ni entidades externas, cumple el esquema, trae un solo timbre con folio fiscal válido, y su `SelloCFD` es **nuestro** sello (o, si sella el proveedor, coinciden emisor, receptor, fecha, total y referencia). Si no coincide, se guarda como `noReconocido`, el comprobante queda `porConfirmar` con `requiereAtencion` y no se reintenta solo.
+
+**Solicitud.** En **una** transacción: valida, copia, pide folio, arma, **sella**, guarda el XML `sellado` número 1, inserta documentos, cola, bitácora y eventos. Se sella aquí y no al enviar para que el comprobante exista siempre con sus bytes definitivos: un corte o una restauración posterior reenvía lo mismo. No necesita internet.
+
+**Procesador de la cola** (`BackgroundService` en `Fiscal.Api`, como `ProcesadorDeImportaciones`; cada 5 segundos si hay trabajo; `Plataforma:Fiscal:TareasProgramadas = false` lo apaga). Sin sesión: llena `ContextoDeAuditoria` con empresa y sucursal. Por sucursal, de una en una y por `secuencia`:
+
+1. **Tomar.** Transacción corta: `UPDATE fis_cola SET estado = 'enviando', enviado_en = …, intentos = intentos + 1 WHERE id = … AND estado = 'pendiente'`; inserta en `fis_bitacora` el envío, con el SHA-256. Confirma. **Primero consta que se va a enviar y después se envía.**
+2. **Enviar** el último XML `sellado`, sin transacción. Tiempo máximo del adaptador: 30 segundos.
+3. **Anotar** el resultado en otra transacción corta.
+
+**Reintentos.** `NoEnviado` y `NoDisponible`: 30 s, 1, 2, 5, 15 y 30 minutos, y después cada 30, con ±20 % al azar; **sin límite de intentos**, porque estar sin internet no es un error del comprobante. Después de `NoEnviado` no se intenta el siguiente: no hay red y se respeta el orden. Al volver la red, una petición lograda adelanta las demás.
+
+**Orden.** Se envía por orden de solicitud. Un rechazado o uno `porConfirmar` no detiene a los que siguen, porque no dependen de él. Las dependencias reales no las resuelve el orden, sino que el dependiente no se crea hasta que su base está `timbrado` (puntos 12 y 13).
+
+**Después de un corte.** Una entrada `enviando` con más de dos veces el tiempo máximo pasa a `porConfirmar`: el proceso murió entre el paso 1 y el 3. Además, al arrancar, toda entrada `pendiente` anterior al arranque se busca por referencia antes de enviarse, si el PAC lo admite: cubre una base restaurada de un respaldo en el que aún no constaba el timbre.
+
+**Resolver `porConfirmar` sin timbrar dos veces**
+
+1. `BuscarAsync`. `Encontrado` → `timbrado`.
+2. `NoExiste` o `NoAdmitido` → **se reenvían los mismos bytes al mismo PAC**. Si ya estaba, contesta `YaTimbrado` (punto 2, regla 3); si no, timbra. Nunca se arma otro XML para esto, ni se manda a otro proveedor: el adaptador se elige por `fis_comprobante.proveedor`, no por la configuración de hoy.
+3. Si ya pasaron 70 horas desde `fecha`, los mismos bytes ya no servirían. Se **vuelve a armar** (`armado_numero + 1`, fecha nueva, sello nuevo, XML `sellado` siguiente, mismo folio interno) **solo si consta que no se timbró**: o todos los envíos fueron `NoEnviado` o `NoDisponible`, o `BuscarAsync` contestó `NoExiste` dos veces, con 10 minutos o más entre una y otra y después del último envío. Un solo `NoSeSabe` posterior reinicia la cuenta.
+4. Sin esa prueba, `requiereAtencion` y se detiene ese comprobante, no la cola.
+
+**`POST /comprobantes/{id}/resolver`** (para 4): `{ resultado, uuid?, observaciones, version }`. `resultado: "timbrado"` exige el `uuid`, descarga el XML y lo verifica como arriba; `resultado: "noTimbrado"` declara que una persona comprobó en el portal del PAC o del SAT que no existe, y vuelve a `pendiente` para armarse de nuevo. Exige `fis.factura.cancelar`, observaciones y bitácora. Es la única puerta manual.
+
+**Avisos:** la más antigua sin timbrar pasa de `fis.alerta_cola_horas`; hay `requiereAtencion`; cola detenida; certificado por vencer. Salen en `GET /preparacion` y en la bitácora de tareas (`ITareasProgramadas`). `Reanudar` quita la detención, después de corregir la causa.
+
+**Simulador** (`ProveedorSimulado`, clave `simulado`, `EsDeDesarrollo = true`). Cuatro candados, cada uno suficiente:
+
+1. Vive en un proyecto aparte, `Fiscal.Simulador`, que **no entra en el paquete del instalador**: el anfitrión lo referencia solo en compilación `Debug` y en los proyectos de prueba. Una prueba revisa que el publicado en `Release` no contenga el ensamblado.
+2. El arranque falla con `ArranqueInvalidoException` si hay un `IProveedorTimbrado` con `EsDeDesarrollo` fuera de `Development` o `Pruebas`, con el patrón de `VerificadorDeDispositivoAlArrancar`.
+3. Todo lo que timbra lleva `ambiente = 'simulado'`; un servidor en otro entorno **no arranca** si la base tiene un comprobante así.
+4. No es elegible en pantalla ni por parámetro: `PUT /emisor` no acepta `ambiente: "simulado"`.
+
+Sin adaptador real en producción el servidor **sí arranca** y todo lo demás funciona; facturar responde `fis.proveedor.no_configurado`. El simulador valida contra el esquema y las reglas del punto 10, guarda lo recibido y permite programar por referencia cada resultado de las tablas: «timbra y corta antes de contestar», «contesta tarde», «timbra y devuelve basura», «cuenta sin timbres», «cancelación con aceptación, rechazo o silencio». Cuenta cuántas veces timbró cada documento: es el instrumento de las pruebas de no duplicar.
+
+#### 9. De la venta al comprobante
+
+| Dato del CFDI | De dónde sale |
+|---|---|
+| Emisor, régimen | `fis_emisor` |
+| `LugarExpedicion` | `fis_sucursal.codigo_postal`: el de la sucursal que vende, no el de la matriz (S3, pregunta 17) |
+| `Fecha` | El momento de armar, en `fis_sucursal.zona_horaria` |
+| Receptor | `fis_receptor`, copiado |
+| `UsoCFDI` | El de la petición; la pantalla propone `uso_habitual` |
+| Concepto | Uno por línea de `DocumentoVentaDetalle.Lineas`, en el orden del documento |
+| `NoIdentificacion`, `Descripcion`, `Cantidad`, `Unidad` | `Codigo`, `Descripcion`, `Cantidad` y `Unidad.Nombre` copiados en la línea |
+| `ClaveProdServ` | `fis_clave_concepto` del concepto; si no tiene, la de su categoría actual (`IConceptos.ObtenerVariosAsync` → `CategoriaId`). **Sin clave genérica de respaldo** (BR-FIS-005) [CONT] |
+| `ClaveUnidad` | La de `fis_clave_concepto` si la trae; si no, `fis_unidad` por `Unidad.Clave` [CONT] |
+| `ObjetoImp`, impuestos | Línea con impuestos: cada uno por `fis_impuesto` según clave y tasa. Sin impuestos: `objeto_impuesto` del concepto o su categoría; si no está definido, `BR-FIS-005` [CONT] |
+| Forma y método de pago | Punto 11 |
+
+Los textos se limpian según el esquema (espacios y caracteres no admitidos) y **un valor que excede el máximo es un error, no un recorte silencioso**. Solo entran claves vigentes en la fecha del comprobante.
+
+**Documento con devoluciones antes de facturarse (F6):** se factura completo y se emite un egreso por cada devolución ya registrada, igual que si hubiera ocurrido después. Si está devuelto por completo, `fis.documento.devuelto_por_completo`.
+
+#### 10. Impuestos, redondeo y cuadre
+
+**FIS no recalcula la venta.** Toma `Base`, `Impuestos[].Monto` y `Descuento.Monto` guardados por VEN a seis decimales, y los totales a centavos del documento.
+
+**Concepto de una factura individual**, con `T = Σ tasas de la línea`:
+
+- `base` = `LineaDeDocumento.Base`; importe de cada impuesto = `ImpuestoCalculado.Monto`.
+- `descuento` sin impuesto = `Descuento.Monto` si el documento no lleva precios con impuesto; si los lleva, `redondear6(Monto × 100 ÷ (100 + T))`, porque VEN guarda el descuento con el impuesto dentro.
+- `importe = base + descuento`; `valor_unitario = redondear6(importe ÷ cantidad)`.
+
+**Totales, como los exige el estándar (S3, preguntas 37 y 39):** `subtotal = redondear2(Σ importe)`; `descuento = redondear2(Σ descuento)`; por cada combinación de impuesto, factor y tasa, `redondear2(Σ importe del impuesto)` y `redondear2(Σ base)`; `impuestos = Σ` de esos grupos; `total = subtotal − descuento + impuestos`. Mitad hacia arriba (DEC-142).
+
+**El problema.** VEN redondea **una** vez el total; el CFDI redondea por separado subtotal, descuento y cada tasa. La suma puede diferir del ticket. En una simulación con las fórmulas de `CalculadoraDePrecios` (20,000 ventas al azar por caso): 0 % sin descuentos, con una tasa y piezas enteras; de 24 % a 31 % con descuentos en porcentaje; de 16 % a 37 % con dos tasas; nunca más de dos centavos. **No es un caso raro y hay que resolverlo.**
+
+**El ajuste (F8).** El total del CFDI es siempre el de la venta (BR-CAT-006; §7). Si no coincide y la diferencia no pasa de `fis.ajuste_centavos_maximo`:
+
+1. Con descuentos: al importe **y** al descuento de la línea con descuento de mayor base (en empate, la primera) se les suma la misma cantidad, la menor posible en valor absoluto y de un centavo como máximo, que haga cuadrar el total. La base y los impuestos no cambian.
+2. Si no hay descuentos o no alcanza: se mueve la base de una línea, de mayor a menor base, con la menor cantidad que cuadre, hasta dos centavos, y se recalcula **su** impuesto por la tasa.
+3. Todo candidato debe pasar las validaciones del punto siguiente. Sin candidato, 422 `BR-CAT-006` y no se timbra.
+
+Lo movido se guarda en `fis_comprobante_concepto.ajuste` y `fis_comprobante.ajuste_total`. El algoritmo es determinista. Se probó en 80,000 ventas simuladas (con y sin impuesto incluido, descuentos, tres tasas y cantidades fraccionarias): todas cuadraron al centavo y dentro de los límites. El subtotal y los impuestos del CFDI pueden diferir en un centavo de los del ticket; el total, nunca.
+
+**Validador propio** (`ValidadorDeComprobante`, función pura; corre antes de sellar y en el simulador). Con `d` decimales en cada campo (S1, validaciones de `Concepto` y `Traslado`):
+
+- `truncar((cantidad − 10^−d/2) × (valorUnitario − 10^−d/2)) ≤ importe ≤ redondearArriba((cantidad + 10^−d/2 − 10^−12) × (valorUnitario + 10^−d/2 − 10^−12))`.
+- `truncar((base − 10^−d/2) × tasa) ≤ impuesto ≤ redondearArriba((base + 10^−d/2 − 10^−12) × tasa)`.
+- `descuento ≤ importe`; valor unitario y base de un traslado mayores que cero; totales iguales a los redondeos de arriba; y el XML contra el esquema.
+
+**Línea con importe cero** (descuento de 100 %): el estándar exige base mayor que cero en el traslado. Hasta que el contador diga cómo se presenta, `fis.documento.linea_en_cero` (F19).
+
+**Egreso por devolución:** un concepto por línea devuelta con los valores **a centavos** de `ven_devolucion_linea` y `ven_devolucion_linea_impuesto`: `importe = base`, sin descuento, `valor_unitario = redondear6(base ÷ cantidad)`. Como `base + Σ impuestos = importe` por línea, el total es exactamente `ven_devolucion.importe`, sin ajuste.
+
+**Global:** un concepto por venta, **con los importes a centavos del documento**: base total = `Subtotal`, impuestos = `Impuestos`. Si hay varias tasas, los centavos se reparten entre ellas por el mayor residuo de sus sumas a seis decimales, y en empate, la tasa menor primero. Así `Σ conceptos = Σ totales de las ventas` sin redondear nada (80,000 ventas simuladas dentro de los límites).
+
+#### 11. Contado, crédito y forma de pago
+
+| Situación del documento al facturar | Método y forma | Fuente |
+|---|---|---|
+| Pagado por completo (`SaldoPorPagar = 0`, sin crédito) | `PUE` y la forma con que se pagó la mayor parte | S3, `FormaPago` y `MetodoPago` |
+| Dos formas con el mismo importe mayor | La elige la persona entre las empatadas | S3 («a su consideración») |
+| A crédito con saldo | `PPD` y `99`; después, un comprobante con complemento por cada pago, a más tardar el día 5 del mes siguiente | S3; S6, art. 29-A, VII b; S8, 2.7.1.29 y 2.7.1.32 |
+| Se espera cobrar completo en el mes | Puede ser `PUE`, con obligación de cancelar y sustituir si no se cobra | S8, 2.7.1.39. **No se usa en E1** |
+| De contado, sin cobrar o a medias | `fis.documento.pendiente_de_cobro`: primero se cobra (F4) | Decisión pendiente |
+
+- La mayor parte se mide sumando por forma los pagos de C2 más `ImporteSaldoFavor` y `ImporteAnticipos` de C1, cada uno con su correspondencia en `fis_forma_pago` [CONT] (F10).
+- **Venta a crédito:** con `fis.facturar_credito = false` responde `fis.documento.credito_no_habilitado`. No entra sola a la global: aparece en «ventas sin comprobante» (F3, F9). **No se habilita `PPD` sin tener resuelto quién emite los complementos**, porque cada abono crearía una obligación que el sistema no cumple.
+- El modelo ya admite el complemento: otro `tipo` de comprobante, sus relaciones y C5. Se especifica aparte si F3 lo confirma.
+
+#### 12. Factura global
+
+- **Periodicidad:** `fis.global_periodicidad`: `diaria`, `semanal` o `mensual` (S8, 2.7.1.21). La bimestral solo se prevé para un régimen específico y no se ofrece. Sin valor, no hay global. Las claves de periodicidad, mes y año salen del catálogo. Una semana que cruza de mes no tiene tratamiento confirmado: mientras `semanal` no esté validada por el contador, no se puede elegir (F5).
+- **Qué entra:** documentos de la **sucursal** con `FechaLocal` en el periodo, `confirmado`, de contado, sin saldo por pagar y total mayor que cero, sin fila `activo = 1`. Es decir: lo que no tiene factura individual viva, incluidas las ventas de clientes sin datos fiscales (BR-FIS-001) y aquellas cuya factura fue rechazada, descartada o cancelada.
+- **Qué no entra, y se lista con su motivo:** cancelado, devuelto por completo, pendiente de cobro, a crédito, en cola individual, sin impuestos correspondidos. **Ninguna venta desaparece en silencio:** `documentos` + `excluidos` = documentos del periodo.
+- **Cuándo:** solo con el periodo cerrado (`hasta` anterior a hoy en la zona de la sucursal); si no, `fis.global.periodo_abierto`. Avisa al acercarse a 24 horas del cierre.
+- **Valores fijos (S4):** receptor `XAXX010101000`, nombre `PUBLICO EN GENERAL`, código postal igual al de expedición, régimen `616`, uso `S01`; tipo de ingreso, método `PUE`, exportación `01`. Por venta: clave `01010101`, unidad `ACT`, descripción `Venta`, cantidad 1 y `NoIdentificacion` = folio de la venta. Viven en **una sola clase**, `ValoresDeLaGlobal`, con la dirección de la guía, y se comprueban contra el catálogo cargado.
+- **Forma de pago:** la de la venta de mayor importe (S4).
+- **Partes:** más de `fis.global_maximo_documentos` ventas se parten por `FechaLocal` y folio (T8) [PAC] [CONT].
+- **Emitir:** una transacción por parte, igual que una individual. Si otra persona factura una de esas ventas en ese momento, la llave única la detiene y la global responde 409 con la propuesta nueva.
+- **Tardías:** una venta que queda sin amparar después de emitida la global de su periodo aparece en `GET /documentos-sin-comprobante` y no se mete sola en el periodo siguiente (F5).
+
+#### 13. Nota de crédito, cancelación y sustitución
+
+**Nota de crédito (BR-FIS-003).** Una tarea, cada minuto y después de cada timbrado, busca devoluciones (`DevolucionesDesdeAsync`, con relectura de las últimas 24 horas) de documentos amparados por un comprobante `timbrado` y sin egreso vivo, y crea un `egreso` por devolución. Una revisión diaria completa compara `Devuelto.Importe` de cada documento amparado con la suma de sus egresos y deja las diferencias en la bitácora de la tarea.
+
+- La llave única por `devolucion_id` impide dos egresos aunque la tarea corra dos veces. **La devolución de VEN no espera a FIS** ni falla por él.
+- Si la factura sigue `pendiente` o `porConfirmar`, el egreso espera a que se timbre. Si se rechaza, la siguiente factura arrastra las devoluciones. Con una cancelación o sustitución en curso, espera el resultado.
+- Receptor: el de la factura. Relación con su folio fiscal. Método `PUE` (S3, apéndice 5). Tipo de relación, uso y forma de pago del egreso: F13 [CONT].
+- Devolución de una venta en la global: egreso al público en general relacionado con la global (S4, apéndice 2, caso I), mismo camino (F6).
+- El egreso nace solo, pero se ve: aparece en la cola y en el detalle de la venta.
+
+**Cancelar.** Motivos (S9): `01` con errores y sustituto, `02` con errores sin relación, `03` no se llevó a cabo, `04` nominativa relacionada en una global.
+
+| Motivo | Cómo se ofrece en E1 |
+|---|---|
+| 01 | No se elige en «Cancelar»: es «Corregir y sustituir» |
+| 02 | Ingreso, egreso o global emitido por error. El documento queda libre |
+| 03 | Solo ingreso de **una** venta. Después se cancela la venta en VEN, si aún está en plazo |
+| 04 | No disponible hasta F7: 422 `fis.cancelacion.motivo_no_valido` |
+
+- Orden: valida estado `timbrado`, motivo, permiso con su límite (428 si lo excede), y que no haya relacionados vivos: si hay egresos, 422 `fis.comprobante.con_relacionados` con su lista (punto 2, regla 5). Pasa a `cancelacionEnProceso` y entra a la cola. Antes de enviar, y siempre tras `NoSeSabe`, se consulta el estado por folio fiscal: si ya está cancelado, se toma como hecho. Pedir dos veces no cancela dos veces.
+- **El comprobante sigue vigente hasta el acuse.** `EnProceso` se consulta cada hora las primeras 24 y después cada 6. Si el receptor rechaza o el PAC dice que no procede, vuelve a `timbrado` con el motivo visible y se puede pedir otra vez.
+- Cancelar una factura no cancela la venta, ni al revés.
+- El plazo legal (S6, art. 29-A: el mes de la declaración anual) **avisa y no bloquea**: depende del tipo de contribuyente. Lo resuelve el PAC [CONT].
+
+**Corregir y sustituir (01).** `POST /{id}/sustituir` crea otro `ingreso` de la misma venta con `papel = 'sustituye'`, `sustituye_a_id` y relación 04. **El original no se toca hasta que el sustituto está `timbrado`**; en ese momento, y en la misma transacción, se encola la cancelación del original con motivo 01 y el folio del sustituto. Al llegar el acuse, también en una transacción: original `cancelado` y `activo = 0`; sustituto, de `sustituye` a `ampara`.
+
+- Si el sustituto se rechaza, el original queda como estaba.
+- Si la cancelación del original no procede, hay **dos vigentes por la misma venta**: `requiereAtencion` en ambos. Salidas, según S9, pregunta 3: volver a pedirla, o cancelar el sustituto con motivo 02 y conservar el original.
+- Una sustitución a la vez por comprobante. Con egresos vivos no se sustituye hasta cancelarlos (F14). Una global no se sustituye en E1 (F7).
+
+#### 14. Certificado de sello digital y credenciales
+
+- **Quién y cómo.** Con `fis.emisor.administrar`, desde una PC de Administración y por HTTPS: archivo `.cer`, archivo `.key` y su contraseña, en un solo `multipart`, 64 KB como máximo por archivo. Se procesa en memoria: no toca el disco ni el servicio de archivos de CORE.
+- **Validaciones:** la llave abre con la contraseña y corresponde al certificado; el RFC del certificado es el del emisor; está vigente; es de sello digital y no una e.firma (S6, art. 29, II reserva el certificado de sello a expedir comprobantes). Cómo se distinguen en el archivo se confirma al construir con la documentación del SAT (T10); si no se puede confirmar, se pide una declaración expresa en pantalla.
+- **Guardado.** La contraseña se descarta: no se guarda. La llave se cifra con AES-256-GCM, *nonce* de 12 bytes al azar por cifrado y, como dato autenticado, empresa, número de certificado y tipo de secreto, para que una fila copiada a otra empresa no abra. La llave maestra es el archivo de C3, legible solo por el servicio (DPAPI en Windows, modo 600 en Linux). Sin él, FIS responde `fis.certificado.no_disponible` y el resto del servidor funciona. Las credenciales del PAC se guardan igual.
+- **Nunca sale:** ninguna ruta, evento, bitácora, registro técnico, mensaje de error ni sincronización lo lleva (SPEC-SYN-002: no suben al central). `GET` devuelve solo número, RFC, nombre, vigencia y estado. En memoria se descifra para cada sello y se limpia después.
+- **Vigencia.** Avisos a `fis.certificado_alerta_dias` y a 30, 15 y 7 días. Vencido, no se sella: el PAC exige que estuviera vigente en la fecha del comprobante (S8, 2.7.2.9, III). Lo sellado antes de vencer se envía.
+- **Cambio.** Activar uno retira el anterior y borra su llave cifrada; el certificado público se conserva. Los comprobantes en cola conservan su sello. Alta, activación y retiro, en la bitácora de CORE con número y vigencia.
+- **Respaldo:** la base lleva la llave cifrada; la maestra viaja aparte, dentro del respaldo ya cifrado. Un volcado suelto de la base no sirve para sellar (CP-FIS-50).
+- **Sellado local** (recomendado, T2): cadena original con la XSLT oficial guardada en el paquete, sin descargar nada al ejecutar, y SHA-256 con RSA (S1). Si el PAC obliga a sellar él, `Capacidades.SellaElEmisor` es falso, el XML va sin sello, `fis_certificado` no guarda llave y la verificación usa los datos en lugar del sello [PAC].
+
+#### 15. Catálogos del SAT
+
+- **No se escribe ninguna clave a mano** en código ni en migraciones, salvo los valores de puntos 11 a 13, citados de su guía y comprobados contra el catálogo cargado.
+- **Origen:** el archivo publicado por el SAT (S5). Mide unos 49 MB y está en formato `.xls` antiguo. `herramientas-ci/catalogos-sat` **nueva** lo convierte, fuera del servidor, a un ZIP con un CSV por catálogo y un manifiesto con nombre original, SHA-256, fecha de publicación y filas. El ZIP se entrega con cada versión del producto; no se descarga desde la sucursal.
+- **Catálogos que se usan:** `c_FormaPago`, `c_MetodoPago`, `c_TipoDeComprobante`, `c_Exportacion`, `c_RegimenFiscal`, `c_UsoCFDI`, `c_ClaveProdServ`, `c_ClaveUnidad`, `c_ObjetoImp`, `c_Impuesto`, `c_TipoFactor`, `c_TasaOCuota`, `c_TipoRelacion`, `c_Periodicidad`, `c_Meses`, `c_Moneda` y `c_CodigoPostal`.
+- **Carga:** comando del servidor `cargar-catalogos-fiscales <zip>`, que el instalador corre al instalar y al actualizar. Crea una versión `cargando`, inserta por lotes, compara filas y SHA-256, y en una sola transacción la vuelve `vigente` y la anterior `reemplazada`. Repetir el mismo archivo no hace nada. Un fallo deja la anterior vigente.
+- **Uso:** cada comprobante guarda `catalogo_version_id`; una clave vale si está en la versión vigente y la fecha cae en su vigencia. Al cambiar de versión, `GET /claves-concepto/faltantes` muestra las claves propias que dejaron de existir o vencieron.
+- **Aviso:** `GET /catalogos` trae la fecha de la versión. Quién vigila las publicaciones del SAT: T7.
+
+#### 16. Representación impresa y entrega
+
+- **PDF** con MigraDoc (DEC-154), tamaño carta, generado **desde el XML timbrado** al pedirlo; no se guarda. Contenido mínimo (S8, regla 2.7.1.7; S6, art. 29-A): datos del emisor, del receptor y de los conceptos; folio fiscal; números de certificado del emisor y del SAT; fecha y hora de emisión y de certificación; cadena original del timbre; y la leyenda «Este documento es una representación impresa de un CFDI». Lleva además sellos, forma, método, uso, relación y el folio de la venta.
+- **Código QR** según S1, apartado I.D, con lado de 2.75 cm como mínimo. La regla admite el código **o** el folio fiscal impreso; se recomienda llevar los dos. Requiere una biblioteca con licencia libre (T3).
+- Si no está timbrado: 409 `fis.comprobante.sin_timbrar`. **Nunca se entrega un PDF que parezca factura sin folio fiscal;** el cliente se lleva su comprobante de venta. Cancelado: marca «CANCELADO». Ambiente distinto de producción: «SIN VALIDEZ FISCAL», en cada página.
+- **XML:** los bytes exactos que devolvió el PAC, comprobando su SHA-256; `Content-Disposition: attachment`, `nosniff` y `no-store`. Nombre: el folio fiscal.
+- **Entrega en E1:** descargar o imprimir en la PC. La regla 2.7.1.33 admite correo, dispositivo portátil o página de descarga, previo acuerdo con el cliente; la impresión se da cuando la pida. Correo: F17 y C4.
+
+#### 17. Pantallas
+
+Carpeta `app/facturacion` y biblioteca `nucleo/facturacion`, detrás de la bandera `fis`. Componentes y teclado de `diseno-interfaz.md`. El módulo `fis` se abre en los tipos de PC Mostrador, Caja y Administración (migración de `syn_tipo_dispositivo_modulo`, como `syn/0006`; T5).
+
+| Pantalla | Qué hace | Estados que debe mostrar |
+|---|---|---|
+| **Facturar** (diálogo desde el cobro terminado, el detalle de la venta y pendientes) | Cliente y datos fiscales en el mismo diálogo; uso; forma; vista previa de `revisar`; un botón | Cargando; falta preparación, con quién la resuelve; faltan datos del cliente (capturarlos o «irá a la global»); faltan claves (lista); empate de forma; listo; **en cola**: «Se timbrará sola; puede seguir vendiendo»; timbrada: imprimir y descargar; rechazada: motivo en palabras y «Corregir datos»; ya facturada: abre la existente |
+| **Facturas** (lista con panel) | Filtros por estado, tipo, fecha y búsqueda; documentos, relacionados, historia e imprimir | Vacía; sin resultados; error; insignia por cada estado del punto 4, siempre con texto; «Requiere atención» arriba |
+| **Cancelar o corregir** (diálogo) | Dos caminos: «Corregir y sustituir» y «Cancelar». Explica la consecuencia antes de confirmar | Sin permiso; requiere autorización; con notas de crédito vivas; en proceso con su fecha; rechazada por el receptor; cancelada, con acuse |
+| **Factura global** | Periodo propuesto, ventas, total, excluidas con motivo; confirmar | Sin periodicidad definida; periodo abierto; nada que facturar; la propuesta cambió; en cola; timbrada; partida en varias |
+| **Cola y pendientes** | En orden: qué espera, desde cuándo y por qué; ventas sin comprobante | Al día; sin internet; detenida, con su causa y «Reanudar»; por confirmar; requiere atención |
+| **Configuración fiscal** (Administración) | Emisor, lugar de expedición, certificado, proveedor, claves por categoría y concepto, unidades, impuestos, formas | Lista de preparación con pendientes; certificado por vencer o vencido; claves sin validar; ambiente de pruebas siempre visible |
+
+- El diálogo se puede cerrar en cuanto entra a la cola. Una respuesta perdida se recupera con `GET /comprobantes/{comprobanteId}`.
+- Estado con actualización cada 5 segundos solo mientras el diálogo está abierto y cada 60 en las listas.
+- Cada código de rechazo del PAC se traduce a «qué pasó» y «qué hacer»; el original queda en un detalle plegado [PAC].
+- Cuando FIS está habilitado, la venta muestra «Facturada», «En la global», «En cola» o «Sin comprobante».
+
+#### 18. Pruebas y mutaciones
+
+**Unitarias:** armado contra casos fijos; XML contra el esquema; cadena original y sello verificados con un certificado generado en la prueba; cuadre con 10,000 ventas al azar por combinación de impuesto incluido, descuento, tasas y cantidades fraccionarias: total igual al de VEN, ajuste dentro del tope y validador en verde; `NoSeSabe` para cualquier respuesta que el adaptador no reconozca. Los importes esperados se escriben a mano (L4), no con la misma función.
+
+**Integración con el simulador** (continúan `CP-FIS-01` a `03` y `50` a `54`)
+
+| Caso | Se comprueba |
+|---|---|
+| CP-FIS-60 | Diez peticiones simultáneas de la misma venta, con claves y `comprobanteId` distintos: un comprobante, un timbre |
+| CP-FIS-61 | El PAC timbra y la respuesta se pierde: se recupera el mismo folio fiscal; el simulador cuenta **un** timbre |
+| CP-FIS-62 | El proceso muere tras enviar y antes de anotar: al volver, un timbre. Igual si muere antes de enviar |
+| CP-FIS-63 | Base restaurada a un momento anterior al timbre: al arrancar no se timbra otra vez |
+| CP-FIS-64 | 80 horas sin red y ningún envío: se vuelve a fechar y timbra una vez. Con un envío incierto y sin prueba: no se vuelve a armar y pide atención |
+| CP-FIS-65 | Sin red, 20 facturas: al volver salen en orden; una rechazada en medio no detiene a las demás |
+| CP-FIS-66 | Cuenta sin timbres: la cola se detiene, ninguna pasa a `rechazado`; al reanudar, siguen |
+| CP-FIS-67 | El XML devuelto trae otro sello: no se acepta como timbrado |
+| CP-FIS-68 | Facturar y cancelar la venta a la vez, 50 veces: nunca una venta cancelada con factura viva |
+| CP-FIS-69 | Global y factura individual a la vez sobre la misma venta: solo una la ampara |
+| CP-FIS-70 | Global: incluidas + excluidas = ventas del periodo; su total = Σ de los tickets; los días son los de la zona de la sucursal, también en el cambio de horario |
+| CP-FIS-71 | Tres devoluciones parciales hasta agotar la venta: tres egresos cuya suma es el total, al centavo; la tarea dos veces no duplica |
+| CP-FIS-72 | Sustitución: el original no se pide cancelar antes de timbrar el sustituto. Sustituto rechazado: el original sigue vigente. Cancelación rechazada: los dos visibles con atención |
+| CP-FIS-73 | Cancelación con aceptación, rechazo y silencio; respuesta perdida al cancelar: una solicitud efectiva |
+| CP-FIS-74 | `IRestriccionesDeDocumento` impide cancelar una venta amparada y lo permite tras cancelar la factura |
+| CP-FIS-75 | La llave, su contraseña y las credenciales no aparecen en respuestas, bitácoras, eventos, registro técnico, `core_idempotencia` ni volcado de la base |
+| CP-FIS-76 | Una llave cifrada copiada a otra empresa no abre; sin archivo maestro, vender funciona y facturar no |
+| CP-FIS-77 | Servidor en `Production` con el simulador registrado, o con un comprobante `simulado`, no arranca; el paquete `Release` no contiene el ensamblado |
+| CP-FIS-78 | Catálogo: carga repetida, interrumpida y con clave vencida |
+| CP-FIS-79 | Aislamiento: otra empresa y otra sucursal reciben 404 en cada ruta y descarga |
+| CP-FIS-80 | Con FIS deshabilitado, o con el PAC caído, vender, cobrar, devolver y cortar funcionan igual |
+| CP-FIS-81 | Global de 1,000 ventas armada y sellada en 10 segundos o menos; solicitar una factura, en un segundo o menos con la cola llena |
+
+**Aceptación:** AC-FIS-01 a 03. **Certificación** [PAC] [CONT]: los casos del contador en el ambiente de pruebas del PAC (`checklist-liberacion.md` §7).
+
+**Mutaciones que deben morir** (DEC-110)
+
+1. Quitar la unicidad de `ampara_activo` o la de `devolucion_activa`.
+2. Enviar sin confirmar antes el estado `enviando`.
+3. Tratar `NoSeSabe` o un código desconocido como `NoEnviado`.
+4. Volver a armar con un solo `NoExiste`, o sin esperar los 10 minutos.
+5. Reenviar con el proveedor configurado hoy y no con el del comprobante.
+6. Aceptar el XML sin comparar el sello.
+7. Pasar a `rechazado` por `CuentaDetenida`.
+8. No releer el documento después de insertar (carrera con la cancelación de la venta).
+9. Encolar la cancelación 01 antes de que el sustituto esté `timbrado`, o liberar la venta al pedirla y no al acuse.
+10. Omitir el ajuste, aplicarlo sobre el tope o cambiar el total en lugar del concepto.
+11. Tomar el descuento con impuesto incluido sin quitárselo.
+12. Incluir en la global una venta con factura en cola, cancelada o de otra sucursal; o usar el día UTC.
+13. Aceptar una clave vencida, o usar la de la categoría cuando el concepto tiene la propia.
+14. Cifrar con *nonce* fijo o sin el dato autenticado de empresa.
+15. Quitar cada uno de los cuatro candados del simulador, uno por uno.
+16. Quitar el permiso o el límite al cancelar.
+
+#### 19. Historias y orden de construcción
+
+Todas son **complejas** (DEC-104: CFDI). Un renglón es una iteración con archivos propios.
+
+| # | Iteración | Historias | Depende de | ¿Ya? |
+|---|---|---|---|---|
+| A | **Contratos neutros**: C1 en Ventas y C2 en Ventas y Caja, con sus pruebas. Nada fiscal | — | — | **Sí** |
+| B | **Armado puro**: modelo del comprobante, cuadre, validador, XML, cadena original y sello. Sin base de datos ni rutas | US-FIS-002 (parte) | — | **Sí** |
+| C | **Configuración**: módulo, `fis/0001`, `TablasFiscales`, emisor, sucursal, certificado con C3, herramienta y carga de catálogos, claves, correspondencias y receptor | US-FIS-001 | — | **Sí**; los valores [CONT] |
+| D | **Solicitud y cola**: puerto, simulador con sus candados, procesador, recuperación, consultas, XML | US-FIS-002, 003 | A, B, C | **Sí** |
+| E | **Representación impresa** | US-FIS-002 (parte) | B, D | **Sí** (T3) |
+| F | **Nota de crédito, cancelación y sustitución**; restricción a VEN | US-FIS-005 | D | **Sí** con el simulador; valores de F13 [CONT] |
+| G | **Global** y ventas sin comprobante | US-FIS-004 | D | **Sí** con el simulador; periodicidad [CONT] |
+| P1 | Pantallas de configuración fiscal | US-FIS-001 | Contrato de C | **Sí** |
+| P2 | Facturar, facturas y estado en la venta | US-FIS-002, 003 | Contrato de D | **Sí** |
+| P3 | Global, cola y pendientes, cancelar y corregir | US-FIS-004, 005 | Contrato de F y G | **Sí** |
+| H | **Adaptador real**, credenciales, traducción de rechazos y certificación | US-FIS-002, 003, 005 | D a G, F2 | No [PAC] [CONT] |
+| I | Correo (C4) | US-FIS-002 (parte) | F17 | Tras decidir |
+| J | Complemento de pago (C5), con especificación propia | US-FIS-011 | F3, H | Tras decidir [CONT] |
+
+- **En paralelo desde el primer día:** A, B, C y P1 no comparten archivos. Después D con P2; luego E, F y G. F y G tocan el mismo proyecto `Fiscal.Aplicacion`: van en carpetas separadas, y `TablasFiscales`, el registro del módulo y las migraciones los tiene una a la vez (regla de exclusividad 6).
+- **Archivos compartidos:** `ModulosDeSucursal.cs`, `Plataforma.sln` y `Directory.Packages.props` en C; las rutas de Angular en P1.
+- **Sin PAC ni contador se puede terminar A a G y P1 a P3 contra el simulador.** Lo que no se puede es **encenderlo**: la bandera `fis` sigue apagada y el módulo sin habilitar en el cliente hasta H, los valores [CONT] y la certificación. Empezar así necesita F1.
+- **Riesgo aceptado al adelantar:** si el PAC no deja sellar al emisor o no busca por referencia, cambian el adaptador y la capacidad correspondiente, no el modelo ni la cola. Si exige otros datos, es una migración aditiva.
+
+#### 20. Dudas
+
+**Fiscales y de negocio.** Todas esperan respuesta expresa (DEC-098). «Mientras» es lo que hace el sistema sin respuesta: siempre lo que no emite nada incorrecto.
+
+| # | Pregunta | Recomendación y consecuencias | Responde | Mientras |
+|---|---|---|---|---|
+| F1 | DP-15, la Definition of Ready y la cabecera de esta especificación impiden empezar sin PAC. ¿Se aprueban y construyen las iteraciones A a G y P1 a P3 antes de elegirlo? | **Sí.** Adelanta casi todo y deja el PAC en una iteración. Esperar no ahorra nada y alarga E1. Riesgo: ajustes menores si el PAC tiene límites | Dueño | No se programa |
+| F2 | ¿Qué PAC? | Elegir uno que **busque un timbrado por referencia propia**, reciba el XML ya sellado, tenga ambiente de pruebas, cancele con motivo y sustituto, y devuelva acuses. Sin la búsqueda por referencia, un corte de más de 72 horas puede exigir revisión a mano | Dueño, con el contador; contrata el cliente | Sin facturar en producción |
+| F3 | ¿El complemento de pago entra en E1? La venta a crédito y los abonos ya existen, y facturar a crédito obliga a emitirlo por cada pago (S8, 2.7.1.32) | **Sí, como iteración J, si el cliente factura ventas a crédito.** Si entra en V1: o esas ventas se facturan y complementan en otro sistema, con doble captura y riesgo de olvido, o no se venden a crédito con factura | Cliente dice cuánto vende así; contador valida; dueño decide el alcance | No factura ventas a crédito y las lista |
+| F4 | ¿Se factura una venta de contado sin cobrar? | **No: primero se cobra.** Facturarla sería `PPD` y trae los complementos de F3 | Contador | Se impide |
+| F5 | Global: ¿periodicidad, automática o a mano, y qué pasa con una venta que queda sin amparar después de emitida? | **Mensual, propuesta por el sistema y confirmada por una persona**, si el contador la acepta: da todo el mes para pedir factura individual. Diaria reduce ese margen a un día y multiplica los casos de F7. Semanal exige definir la semana que cruza de mes. Las tardías, caso por caso con el contador | Contador; el cliente opina de su operación | No hay global |
+| F6 | Devolución de una venta que va o fue a la global | **Siempre el importe completo en la global y un egreso relacionado** (S4, caso I): un solo camino y sin recalcular. La alternativa, descontar en la global lo devuelto antes de emitirla, ahorra timbres y agrega un segundo cálculo | Contador | Se puede probar; no se enciende |
+| F7 | El cliente pide factura de una venta que ya está en la global | **E1: se impide y se explica** (CP-FIS-52); ajustar con F5 para que sea raro. El SAT describe dos caminos: cancelar la global con 04 y reemitirla (S9), o un egreso a la global y la factura nominativa (S4, caso III). El segundo no reabre el periodo y sería el recomendado para una iteración posterior | Contador elige camino; dueño, si entra en E1 | Se impide |
+| F8 | ¿Se acepta mover hasta dos centavos en un concepto para que el total del CFDI sea el del ticket? DEC-142 pide validar el redondeo antes de facturar | **Sí, con tope de 0.02.** Sin ajuste, entre 16 % y 37 % de las ventas con descuentos o dos tasas no se podrían timbrar cuadradas. Dejar que difieran rompe BR-CAT-006 y descuadra caja contra facturas | Contador | No timbra lo que no cuadre |
+| F9 | Una venta a crédito de un cliente sin datos fiscales, ¿cómo entra a la global? La regla 2.7.1.21 distingue a quien acumula por devengado (monto total) de quien lo hace por flujo (solo lo cobrado) | Definir el régimen del emisor. **Con devengado, incluirla completa**; con flujo, se necesita C5 | Contador | Se lista y no entra |
+| F10 | ¿Qué clave de forma de pago corresponde a cada forma de la caja, al saldo a favor y a los anticipos? | El contador llena la tabla. **Separar «tarjeta» en débito y crédito en la caja**: hoy la semilla trae una sola y el catálogo del SAT las distingue. Si no se separan, habrá que preguntar en cada factura | Contador; el cliente acepta el cambio en caja | Se captura al facturar, solo claves validadas |
+| F11 | ¿Quién asigna las claves de producto y unidad, y con qué detalle? | **Por categoría, y por producto solo en las excepciones.** Sin clave genérica de respaldo: facturar con una clave equivocada obliga a reexpedir (S3, pregunta 12). Por producto es más exacto y mucho más trabajo | Contador valida; el cliente llena | `BR-FIS-005` con la lista de faltantes |
+| F12 | Correspondencia de impuestos: tasas que se venden, tasa cero, exento y no objeto | El contador llena la tabla para cada impuesto de `cat_impuesto` que exista | Contador | `BR-FIS-005` |
+| F13 | Nota de crédito por devolución: ¿relación 01 o 03?, ¿forma de pago de la factura o la del reembolso?, ¿y si la factura no se ha pagado?, ¿qué uso? | Relación **01**, que es la que usa el SAT en su ejemplo de devolución (S4, caso I), y **la misma forma de la factura**, que es su regla general (S3). La 03 existe para devolución de mercancía. Para una factura no pagada la guía admite «condonación» | Contador | Se puede probar; no se enciende |
+| F14 | ¿Quién cancela y hasta qué importe? ¿Cómo se corrige una factura que ya tiene notas de crédito? | Administrativo sin tope; gerente con límite; administrador autoriza lo que exceda (matriz actual). Con notas de crédito: cancelarlas primero, en orden y a mano | Cliente fija montos; contador, el procedimiento | El límite nace en 0 (DEC-131, punto 2) |
+| F15 | ¿Se puede facturar a alguien distinto del cliente de la venta? ¿Y a extranjeros? | **Solo si la venta se hizo a «público en general».** En otro caso, 422: evita facturar a terceros. Extranjeros con RFC genérico: fuera de E1 | Contador; dueño | Como se recomienda |
+| F16 | ¿Quién custodia y carga el certificado, y es uno solo o uno por sucursal? La ley permite las dos (S6, art. 29, II) | **Uno por empresa en E1**, cargado por el dueño del negocio o su contador, en persona. El equipo del proyecto no lo recibe ni lo ve. Uno por sucursal limita el daño si se filtra; cabe después | Cliente | Sin certificado |
+| F17 | ¿Correo en E1? ¿Con qué cuenta sale? | **Descargar e imprimir en E1; correo como iteración I** cuando el cliente dé una cuenta del negocio. FR-FIS-003 pide el correo: hace falta la decisión expresa para separarlo | Dueño; el cliente da la cuenta | Descargar e imprimir |
+| F18 | ¿La factura muestra el descuento o solo el precio final? | **Mostrarlo**, como el ticket. Ocultarlo simplifica el cuadre, pero el cliente no ve lo que se le dio | Cliente; contador | Se muestra |
+| F19 | ¿Cómo se presenta una línea con 100 % de descuento? | Que el contador lo defina. Alternativa: facturar la venta sin esa línea, que no cambia el total | Contador | Se impide |
+| F20 | ¿El negocio vende piezas que importa él mismo? La ley pide número y fecha del documento aduanero en ventas de primera mano (S6, art. 29-A, VIII) | Preguntarlo antes de C: si la respuesta es sí, hacen falta el dato por lote en inventario y otro alcance. Se recomienda dejarlo fuera de E1 | Cliente; contador | Fuera; no se captura |
+
+**Técnicas.** El coordinador las puede resolver (DEC-076 A).
+
+- **T1.** ¿Consultar a VEN o recibir eventos? Recomendación: consultar por C1 en E1; el mecanismo de entrega local (SPEC-SYN-002, T4) sirve a tres módulos y merece su propia iteración.
+- **T2.** ¿Sella la sucursal o el PAC? [PAC] Recomendación: la sucursal; la llave no sale y el XML queda fijo desde la solicitud.
+- **T3.** Biblioteca para el QR. Recomendación: una con licencia MIT y sin componentes del sistema, aprobada como la de DEC-154 y anotada en `AVISOS-DE-TERCEROS.md`; mientras, el folio fiscal impreso cumple la regla 2.7.1.7.
+- **T4.** `arquitectura-multiempresa.md` dice que las series fiscales son por empresa y las administra FIS. Recomendación: usar `IFolios` por sucursal, ya probado con concurrencia; dos sucursales sin conexión no pueden compartir un contador. Corregir ese documento.
+- **T5.** Permisos nuevos y tipos de PC. Recomendación: `fis.emisor.administrar`, solo administrador de empresa; `fis.clave.administrar`, administrador y administrativo; `fis.comprobante.consultar`, los que hoy tienen `fis.factura.emitir`. Sustituyen a `core.parametro.editar` y `cat.producto.administrar` de §5, que son de otros módulos. Agregarlos a `permisos.md`.
+- **T6.** ¿Un RFC puede estar en dos terceros? BR-TER-001 ya lo impide en TER con su identificador. Recomendación: FIS no lo repite como llave; avisa si `fis_receptor.rfc` difiere del identificador del tercero, y la pantalla propone copiarlo.
+- **T7.** ¿Quién vigila y publica catálogos nuevos del SAT? Recomendación: revisión mensual del equipo del proyecto y entrega como actualización; sin descarga automática desde la sucursal.
+- **T8.** Máximo de ventas por global. [PAC] Recomendación: 1,000 por comprobante, ajustable al límite del PAC; el contador confirma que se puede partir un periodo.
+- **T9.** ¿El XML viaja al central? Recomendación: no en E1; en V1, por el flujo de archivos, no dentro de un evento.
+- **T10.** La XSLT oficial se declara versión 2.0 y .NET solo ejecuta la 1.0; además incluye las de todos los complementos. Recomendación: comprobar en B que el motor la procesa sin red, con los archivos guardados en el paquete. Si no, escribir la cadena original en código y compararla con la XSLT en pruebas. En la misma iteración, confirmar cómo se distingue un certificado de sello de una e.firma.
+- **T11.** `fis_comprobante_xml` guarda bytes en la base y no en el servicio de archivos. Recomendación: así; el folio fiscal y su XML se confirman en la misma transacción y entran al mismo respaldo. A unos kilobytes por factura, el crecimiento es menor que el de la bandeja de salida; medirlo en D.
+- **T12.** Documentos por poner al día al cerrar C: `catalogo-tablas.md` (once tablas nuevas), `modelo-fisico.md` §4, `diccionario-datos.md`, `catalogo-api.md`, `integraciones.md` §3 (búsqueda por referencia y «no se sabe»), `permisos.md` y la ficha de `06-modules/fiscal-mx`.
 
 ## 7. Validaciones
 
@@ -92,6 +684,8 @@ Unitarias: armado del comprobante contra casos validados por el contador; redond
 | Orden | 1) interfaz del proveedor y adaptador simulado; 2) emisor y secretos; 3) receptor y claves; 4) solicitud y cola; 5) representación impresa y correo; 6) global; 7) nota de crédito; 8) cancelación; 9) adaptador real y certificación |
 
 ## 12. Preguntas abiertas
+
+Detalladas, con recomendación y responsable, en §6.1 punto 20 (F1 a F20 y T1 a T12).
 
 1. PAC (DP-15): proveedor, quién sella, ambiente de pruebas, costo.
 2. Validación del contador de: campos del receptor, claves por concepto, periodicidad y reglas de la factura global, motivos de cancelación y tratamiento de devoluciones de ventas incluidas en una global.
