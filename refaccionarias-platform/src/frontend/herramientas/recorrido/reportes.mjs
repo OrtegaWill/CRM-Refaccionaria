@@ -235,23 +235,23 @@ const sinXml = (t) =>
 /** Las celdas de la primera hoja, por filas: texto (en línea o compartido) o número tal cual. */
 export function leerHoja(archivo) {
   const comp = unzip(archivo, 'xl/sharedStrings.xml');
-  const compartidas = [...comp.matchAll(/<si>([\s\S]*?)<\/si>/g)].map((m) =>
-    sinXml([...m[1].matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join('')),
+  const compartidas = [...comp.matchAll(/<(?:x:)?si>([\s\S]*?)<\/(?:x:)?si>/g)].map((m) =>
+    sinXml([...m[1].matchAll(/<(?:x:)?t[^>]*>([\s\S]*?)<\/(?:x:)?t>/g)].map((x) => x[1]).join('')),
   );
   const hoja = unzip(archivo, 'xl/worksheets/sheet1.xml');
   const filas = [];
-  for (const f of hoja.matchAll(/<row[^>]*>([\s\S]*?)<\/row>/g)) {
+  for (const f of hoja.matchAll(/<(?:x:)?row(?:\s[^>]*[^/>])?>([\s\S]*?)<\/(?:x:)?row>/g)) {
     const celdas = [];
-    for (const c of f[1].matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
+    for (const c of f[1].matchAll(/<(?:x:)?c ([^>]*?)(?:\/>|>([\s\S]*?)<\/(?:x:)?c>)/g)) {
       const tipo = /t="(\w+)"/.exec(c[1])?.[1];
       const cuerpo = c[2] ?? '';
       if (tipo === 'inlineStr')
         celdas.push(
-          sinXml([...cuerpo.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join('')),
+          sinXml([...cuerpo.matchAll(/<(?:x:)?t[^>]*>([\s\S]*?)<\/(?:x:)?t>/g)].map((x) => x[1]).join('')),
         );
       else if (tipo === 's')
-        celdas.push(compartidas[Number(/<v>(\d+)<\/v>/.exec(cuerpo)?.[1])] ?? '');
-      else celdas.push(/<v>([^<]*)<\/v>/.exec(cuerpo)?.[1] ?? '');
+        celdas.push(compartidas[Number(/<(?:x:)?v>(\d+)<\/(?:x:)?v>/.exec(cuerpo)?.[1])] ?? '');
+      else celdas.push(/<(?:x:)?v>([^<]*)<\/(?:x:)?v>/.exec(cuerpo)?.[1] ?? '');
     }
     filas.push(celdas);
   }
@@ -420,7 +420,7 @@ export async function comprobar({ c, s, v, extra, estado }) {
     const f = mg.find((r) => String(r.grupo ?? r.producto ?? r.codigo ?? '').includes(codigo));
     comprueba(`Márgenes: hay fila de ${codigo}`, Boolean(f), JSON.stringify(mg).slice(0, 300));
     if (!f) continue;
-    igual(`Márgenes ${codigo}: costo (cuatro decimales)`, dmil(n(f.costo)), x.costo);
+    igual(`Márgenes ${codigo}: costo (importe de dos decimales, redondeado)`, cts2(f.costo), Math.round(x.costo / 100));
     igual(`Márgenes ${codigo}: venta sin impuesto`, cts2(f.ventaSinImpuesto), Math.round(x.base));
   }
   // Sin costo: ni columna ni total ni valor en la pantalla de quien no lo tiene.

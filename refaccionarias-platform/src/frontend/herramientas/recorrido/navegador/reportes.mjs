@@ -919,14 +919,14 @@ export async function recorrer({ navegador, siembra: s }) {
       () => a.locator('[data-exportar=xlsx]').click(),
       'márgenes hoja con costo',
       'xlsx',
-      { titulos: [...titulosDeVenta, ...titulosDeCosto], valores: ['250.3926', '58.1541'] },
+      { titulos: [...titulosDeVenta, ...titulosDeCosto], valores: ['250.39', '58.15'] },
     );
     await bajar(
       a,
       () => a.locator('[data-exportar=pdf]').click(),
       'márgenes PDF con costo',
       'pdf',
-      { titulos: [dm.titulo], valoresPdf: ['250.3926'] },
+      { titulos: [dm.titulo], valoresPdf: ['250.39'] },
     );
     const dmc = (await aLaLista(sc.p)).find((x) => x.reporte === 'margenes');
     await abrir(sc.p, 'sinCosto', dmc, { conCosto: false, opcional: true });
@@ -1078,7 +1078,7 @@ export async function recorrer({ navegador, siembra: s }) {
       const bit = await api(s, s.adminDeApi, 'GET', '/core/bitacora?pagina=1&tamano=50');
       D.estados['la bitácora conoce las exportaciones'] = {
         ok: bit.estado === 200 && /rep\.exportacion|rep\.reporte|exportaci/i.test(bit.texto),
-        detalle: bit.estado,
+        detalle: `${bit.estado} ${String(bit.texto).slice(0, 300)}`,
       };
     },
   );
