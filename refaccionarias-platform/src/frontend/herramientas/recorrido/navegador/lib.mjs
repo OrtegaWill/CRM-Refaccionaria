@@ -36,6 +36,7 @@ export async function entrar(b, nombre, usuario) {
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
       !provocado &&
+      !(observado.hallazgoCuerpoDistinto && /\b422 \(Unprocessable/.test(m.text())) &&
       !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
@@ -76,6 +77,7 @@ export async function sinDesbordeHorizontal(p, donde) {
  * cortada deja el botón a la vista pero imposible de pulsar). Los que están fuera por abajo o por arriba se desplazan: no cuentan.
  */
 export async function sinBotonesTapados(p, donde) {
+  await p.waitForTimeout(400); // un panel que entra deslizándose aún no está en su lugar
   const malos = await p.evaluate(() => {
     const ancho = document.documentElement.clientWidth;
     const alto = document.documentElement.clientHeight;

@@ -253,6 +253,12 @@ Los métodos siguientes reciben `(AlcanceDeReporte, [PeriodoDeReporte], Filtro�
 - **Estados:** esqueleto al cargar; sin datos, «No hay movimientos del 1 al 7 de diciembre. Cambie el periodo o quite filtros.»; periodo excedido, con el botón «Exportar» si `exportable`; módulo deshabilitado; sin conexión con el servidor, conserva los filtros y ofrece reintentar. Cambiar un filtro atenúa los datos viejos hasta consultar. Nunca se muestra una cifra en cero por un error.
 - **Teclado:** `Enter` en un filtro consulta; `Esc` cierra el panel; `Tab` recorre filtros, acciones y tabla; en la tabla, flechas para moverse, `Enter` para abrir el documento y `RePág` y `AvPág` para cambiar de página. Encabezados con `aria-sort`. Sin atajos globales nuevos.
 
+**Precisiones al construir (coordinador, 2026-12-03)**
+- **Opciones de un filtro de persona, caja, categoría, marca o almacén:** `GET /rep/{reporte}/opciones/{filtro}?desde&hasta&q&pagina&tamano` responde `{ datos: [ { id, nombre } ], … }` con el permiso y el alcance del reporte: solo quien o lo que aparece en ese periodo y que el usuario puede ver. Con alcance propio, solo él. La pantalla nunca pide escribir un identificador.
+- **Totales:** la definición de cada reporte en `GET /rep` trae `totales: [ { clave, titulo, tipo } ]`, con los mismos tipos que las columnas, para los que no coinciden con una columna.
+- **Entrada del menú:** se muestra si `GET /rep` devuelve al menos un reporte, o si el usuario tiene un permiso que abra alguno, incluido `core.bitacora.consultar` por `excepciones`.
+- La semana va de lunes a domingo.
+
 #### 7. Dudas
 **Técnicas (las decide el coordinador; se construye con la recomendación)**
 - **T1.** §5 dice «documentos confirmados» y DEC-160, que un periodo cerrado no cambie. Filtrar por estado rompe lo segundo. Recomendación: sumar todo documento en su fecha y restar la cancelación en la suya.

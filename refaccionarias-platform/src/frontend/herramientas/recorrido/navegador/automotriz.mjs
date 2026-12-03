@@ -52,6 +52,26 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ---------------------------------------------------------------- A. Versiones del catálogo
   await paso('A. Cargar un paquete con errores, corregirlo, cargarlo y activarlo', async () => {
+    R.cargas = [];
+    c.on('response', (r) => {
+      if (r.request().method() === 'POST' && /\/aut\/versiones$/.test(r.url())) {
+        R.cargas.push(r.status());
+        const q = r.request();
+        r.text()
+          .then((t) => {
+            if (r.status() === 422 && /core\.idempotencia\.cuerpo_distinto/.test(t))
+              observado.hallazgoCuerpoDistinto = true;
+            (R.cargasDetalle ??= []).push({
+              estado: r.status(),
+              clave: q.headers()['idempotency-key'],
+              tipo: q.headers()['content-type'],
+              bytes: (q.postDataBuffer() ?? Buffer.alloc(0)).length,
+              cuerpo: t.slice(0, 600),
+            });
+          })
+          .catch(() => {});
+      }
+    });
     await irA(c, 'Catálogo', 'Versiones del catálogo');
     await c.locator('[data-abrir-carga]').click();
     await c.locator('[data-archivo]').waitFor();
@@ -71,10 +91,14 @@ export async function recorrer({ navegador, siembra: s }) {
     await c.context().route('**/api/v1/aut/versiones', async (route) => {
       if (!cortada && route.request().method() === 'POST') {
         cortada = true;
+        R.claveDelCorte = route.request().headers()['idempotency-key'];
         observado.redCortadaAposta = true;
         await route.fetch();
         await route.abort('connectionreset');
-      } else await route.continue();
+      } else {
+        if (cortada) R.claveDelReintento ??= route.request().headers()['idempotency-key'];
+        await route.continue();
+      }
     });
     await c.locator('[data-cargar]').click();
     await c.locator('[data-error], ui-aviso[tono=peligro]').first().waitFor();

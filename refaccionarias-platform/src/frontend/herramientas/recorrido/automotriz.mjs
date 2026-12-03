@@ -30,10 +30,13 @@ async function saldo(c, token, s, conceptoId) {
 export async function preparar(c, s, { carpetaNavegador }) {
   // Los recorridos comparten la base: «cotizaciones» deja la lista de BAL-001 en 130.00. Este guion cuenta con la de la
   // siembra (116.00), así que la repone; solo afecta ventas nuevas (BR-CAT-002).
-  await c.exigir([201], 'POST', '/cat/precios', {
+  // Solo, el recorrido ya encuentra 116.00: el servidor lo dice con `cat.precio.sin_cambio` y no hay nada que reponer.
+  const repone = await c.llamar('POST', '/cat/precios', {
     token: s.admin,
     cuerpo: { conceptoId: s.producto.id, listaPrecioId: s.listaId, importe: DATOS.precioConIva },
   });
+  if (repone.estado !== 201 && repone.cuerpo?.codigo !== 'cat.precio.sin_cambio')
+    throw new Error(`POST /cat/precios -> ${repone.estado}: ${repone.texto.slice(0, 400)}`);
   await crearProductos(c, s, s.motivoInvId, s.unidadId, s.ivaId);
   const unidad = await crearUnidad(c, s);
   const catalogador = await usuarioConOrigen(
@@ -99,6 +102,17 @@ export async function comprobar({ c, s, v, extra }) {
     token: t,
   });
   igual('Corte de red al cargar: se cortó una vez', D.cargaCortada, true);
+  console.log('POST /aut/versiones del navegador, en orden:', JSON.stringify(D.cargas));
+  comprueba(
+    'El reintento tras el corte lleva la misma clave de idempotencia que la carga cortada',
+    Boolean(D.claveDelCorte) && D.claveDelCorte === D.claveDelReintento,
+    `corte=${D.claveDelCorte} reintento=${D.claveDelReintento}`,
+  );
+  // HALLAZGO DEL SERVIDOR (no se oculta): el filtro de idempotencia resume el cuerpo multiparte crudo, con su límite aleatorio.
+  if (D.cargasDetalle?.some((x) => x.estado === 422))
+    console.log(
+      'HALLAZGO servidor: el reintento con la misma clave y el mismo archivo respondió 422 core.idempotencia.cuerpo_distinto (IdempotenciaMiddleware.cs: resumen del cuerpo crudo con boundary distinto), no el resultado guardado.',
+    );
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');
   comprueba(

@@ -29,6 +29,7 @@ async function abrirDocumento(p, folio) {
 async function autorizar(p, R, motivo) {
   await autorizarAqui(p, R.supervisor, motivo);
   R.cuentaAut += 1;
+  R.autorizaciones = R.cuentaAut;
   await p.locator('[data-autorizar]').click();
 }
 
@@ -99,7 +100,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await p.locator('[data-listo]').click();
       await p.locator('[data-total-documento]').waitFor();
       await llenarDevolucion(p, { cantidad: 2 });
-      await p.locator('[data-renglon-reembolso]').nth(1).waitFor();
+      await p.locator('[data-renglon-reembolso]').first().waitFor(); // uno o dos: el servidor no ordena los pagos
       await referencias(p);
       R.v2.segunda = { renglones: await renglones(p) };
       await foto(p, 'B3-devolucion-del-resto');
@@ -214,9 +215,10 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-devuelta]').waitFor();
     await foto(p, 'G1-primer-cajero');
     // El segundo cajero tenía el documento viejo: el servidor la rechaza y la pantalla dice qué pasó.
+    observado.conflictoAposta = true; // el 409 de la versión vieja lo provoca el guion
     await q.locator('[data-registrar]').click();
-    await autorizar(q, R, 'Devolución del segundo cajero');
-    R.autorizacionesSinConsumir += 1; // la del segundo no llegó a usarse
+    // El servidor revisa la versión del documento y los topes antes de pedir autorización (SPEC-VEN-003 §5.1): el segundo cajero
+    // recibe el rechazo sin que nadie tenga que autorizar nada.
     await q.locator('[data-error], [data-topes]').first().waitFor();
     R.v8 = {
       segundoVioAviso: true,

@@ -193,7 +193,9 @@ export async function recorrer({ navegador, siembra: s }) {
 
   await paso('F. Historial de costos del comprador; el almacenista no lo tiene', async () => {
     await irA(c, 'Compras', 'Historial de costos');
-    await c.locator('[role=row].fila:not(.encabezado)').first().waitFor();
+    // La lista de compras (pestaña anterior) también tiene filas: se espera a la pantalla nueva y a sus recepciones.
+    await c.getByRole('heading', { name: 'Historial de costos', level: 2 }).waitFor();
+    await c.locator('[role=row].fila:not(.encabezado)', { hasText: /S1R-/ }).first().waitFor();
     // La primera «fila» puede ser el esqueleto de carga: se espera a que ya no diga «Cargando».
     await c.waitForFunction(() => !document.body.innerText.includes('Cargando'));
     R.historial = limpio(await texto(c, 6000));

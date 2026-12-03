@@ -402,3 +402,8 @@ Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantalla
 ## Versión nueva con la aplicación abierta (IT-035, H4)
 
 Si se publica una versión mientras una pestaña sigue abierta, los fragmentos viejos ya no existen. `ActualizacionServicio` (en `bibliotecas/nucleo/actualizacion/`) lo detecta en el router y en el manejador global de errores: el cascarón avisa «Hay una versión nueva» y ofrece «Recargar». Nunca recarga solo; con una captura abierta pregunta antes. El diario de cobros vive en `localStorage` y no se toca.
+
+### Recorrido de devoluciones y comprobación de botones (IT-054, parte 2)
+
+`node herramientas/recorrido/recorrido.mjs devoluciones` cubre A a H de SPEC-VEN-003 (cancelar, devolver con tarjeta y efectivo, saldo a favor y su aplicación, crédito abonado, pieza dañada, corte de red al reembolsar, dos cajeros a la vez, corte de caja). El servidor no ordena los pagos de un mismo cobro: el guion no supone cuántos renglones de reembolso salen. El segundo cajero de G recibe el rechazo (409, versión) antes de que se pida autorización.
+Todos los recorridos comprueban, en cada captura (`sinBotonesTapados` en `navegador/lib.mjs`), que ningún botón visible quede fuera de la ventana por los lados ni tapado a 1280×720. Una columna de acciones cortada se corrige con el `peso` de la columna (la fila es de alto fijo: no se parte en renglones).
