@@ -100,8 +100,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
         nuevas.push(r);
         continue;
       }
-      const { existe: _, ...datos } = r;
-      const d = datos as unknown as D;
+      // Los datos son los de la entrada, sin el `existe` que se le agregó al recuperarla.
+      const d = { ...r, existe: undefined } as unknown as D;
       const x = await this.consultarEntrada({ id: this.diario.idDe(d), dueno: '', datos: d });
       nuevas.push(x);
     }

@@ -1,0 +1,142 @@
+// Entorno desechable para el recorrido contra el servidor real (IT-049, punto 6). Datos inventados.
+// Levanta un MySQL propio (contenedor con nombre propio, puerto libre, 1 GB), prepara la base con `primera-configuracion`,
+// arranca el servidor ya compilado del mismo worktree y sirve la aplicación web desde la ruta que se le indique.
+// Siempre lo apaga y lo borra al terminar (`apagar`), pase lo que pase. Sin dependencias nuevas: solo Node y Docker.
+//
+// Uso (desde src/frontend):  node herramientas/recorrido/entorno-real.mjs --probar
+//   --probar            levanta todo, comprueba /core/salud, y lo apaga (verifica el entorno sin recorrer nada)
+//   --web <carpeta>     carpeta de la aplicación compilada (Plataforma__Web__Ruta)
+// Requisito previo: el servidor compilado en Release (ver el LEEME de herramientas/recorrido).
+import { spawn, spawnSync } from 'node:child_process';
+import { createServer } from 'node:net';
+import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { rutaDe } from '../rutas.mjs';
+
+const RAIZ = rutaDe(import.meta.url, '../../../backend');
+const NOMBRE = `recorrido-it049-${process.pid}`;
+// Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
+const CLAVE_ROOT = 'recorrido-' + Math.random().toString(36).slice(2, 12);
+const TOKEN_TERMINAL =
+  'terminal-recorrido-' + Math.random().toString(36).slice(2, 30).padEnd(24, 'x');
+
+const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function puertoLibre() {
+  return new Promise((resolver, rechazar) => {
+    const s = createServer();
+    s.once('error', rechazar);
+    s.listen(0, '127.0.0.1', () => {
+      const { port } = s.address();
+      s.close(() => resolver(port));
+    });
+  });
+}
+
+function docker(...args) {
+  return spawnSync('docker', args, { encoding: 'utf8' });
+}
+
+export async function levantar({ web } = {}) {
+  const estado = {
+    nombre: NOMBRE,
+    servidor: null,
+    carpeta: mkdtempSync(join(tmpdir(), 'recorrido-')),
+  };
+  const puertoMysql = await puertoLibre();
+  const puertoApi = await puertoLibre();
+  const r = docker(
+    'run',
+    '-d',
+    '--name',
+    NOMBRE,
+    '--memory',
+    '1g',
+    '-p',
+    `127.0.0.1:${puertoMysql}:3306`,
+    '-e',
+    `MYSQL_ROOT_PASSWORD=${CLAVE_ROOT}`,
+    '-e',
+    'MYSQL_DATABASE=recorrido',
+    'mysql:8.4',
+  );
+  if (r.status !== 0) throw new Error('No se pudo levantar MySQL: ' + r.stderr);
+  for (let i = 0; i < 90; i++) {
+    const s = docker('exec', NOMBRE, 'mysqladmin', '-uroot', `-p${CLAVE_ROOT}`, 'ping', '--silent');
+    if (s.status === 0 && i > 3) break;
+    await esperar(2000);
+    if (i === 89) throw new Error('MySQL no respondió a tiempo');
+  }
+  const dll = join(
+    RAIZ,
+    'Anfitrion.Sucursal/bin/Release/net10.0/Plataforma.Anfitrion.Sucursal.dll',
+  );
+  if (!existsSync(dll)) throw new Error('Falta compilar el servidor en Release: ' + dll);
+  const env = {
+    ...process.env,
+    ASPNETCORE_ENVIRONMENT: 'Development',
+    ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi}`,
+    Plataforma__BaseDatos__CadenaConexion: `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=root;Password=${CLAVE_ROOT}`,
+    Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
+    Plataforma__Dispositivo__Desarrollo__Token: TOKEN_TERMINAL,
+    ...(web ? { Plataforma__Web__Ruta: web } : {}),
+  };
+  const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env, encoding: 'utf8' });
+  const c = dotnet(
+    'primera-configuracion',
+    '--organizacion',
+    'Organizacion de prueba',
+    '--empresa',
+    'Empresa de prueba SA',
+    '--rfc',
+    'XAXX010101000',
+    '--sucursal-codigo',
+    'S1',
+    '--sucursal-nombre',
+    'Sucursal de prueba',
+    '--zona',
+    'America/Mexico_City',
+    '--admin-nombre-acceso',
+    'admin',
+    '--admin-nombre',
+    'Administrador de prueba',
+  );
+  if (c.status !== 0) throw new Error('primera-configuracion falló: ' + c.stdout + c.stderr);
+  estado.contrasenaTemporal = /:\s*(\S+)\s*$/m.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
+  estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
+  estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
+  estado.tokenTerminal = TOKEN_TERMINAL;
+  for (let i = 0; i < 60; i++) {
+    try {
+      const s = await fetch(`${estado.api}/core/salud`);
+      if (s.ok && (await s.json()).estado === 'ok') return estado;
+    } catch {
+      /* todavía no escucha */
+    }
+    await esperar(1000);
+  }
+  throw new Error('El servidor no quedó sano');
+}
+
+/** Apaga lo que levantó este proceso y nada más. */
+export function apagar(estado) {
+  estado?.servidor?.kill('SIGTERM');
+  docker('rm', '-f', '-v', NOMBRE);
+  if (estado?.carpeta) rmSync(estado.carpeta, { recursive: true, force: true });
+}
+
+if (process.argv.includes('--probar')) {
+  let estado;
+  try {
+    estado = await levantar({});
+    console.log(
+      'Entorno sano:',
+      estado.api,
+      '| contraseña temporal leída:',
+      estado.contrasenaTemporal !== null,
+    );
+  } finally {
+    apagar(estado);
+  }
+}
