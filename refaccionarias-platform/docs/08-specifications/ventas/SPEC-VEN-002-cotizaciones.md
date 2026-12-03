@@ -71,7 +71,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - `unidadId` existente, activa y propiedad del cliente (`IUnidades.PropietarioEnAsync`), si no 422 `ven.cotizacion.unidad_no_valida` (duda T9);
   - conceptos activos y con precio vigente (422 `ven.concepto.inactivo`, `ven.precio.sin_precio`); al menos una línea (422 `ven.documento.sin_lineas`);
   - parámetro de vigencia sin configurar, 422 `ven.cotizacion.vigencia_no_configurada` (no se inventa una vigencia, duda N1).
-- **Errores de excepciones de precio:** 428 con las acciones de VEN-001 (`ven.descuento.autorizar`, `ven.precio.autorizar`); 403 `core.permiso.denegado` si usa descuento o precio manual sin `ven.descuento.manual` o `ven.precio.modificar`.
+- **Errores de excepciones de precio:** 428 con las acciones de VEN-001 (`ven.descuento.autorizar`, `ven.precio.autorizar`, `ven.margen.autorizar`); 403 `core.permiso.denegado` si usa descuento o precio manual sin `ven.descuento.manual` o `ven.precio.modificar`.
 - **Evento:** `ven.cotizacion.creada` (cuerpo en «Eventos publicados»).
 
 **Consultar** (`ven.cotizacion.crear`; alcance en «Visibilidad»)
