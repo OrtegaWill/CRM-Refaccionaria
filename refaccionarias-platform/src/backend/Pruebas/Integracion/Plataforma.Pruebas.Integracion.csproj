@@ -19,4 +19,9 @@
   <ItemGroup>
     <ProjectReference Include="../../Anfitrion.Sucursal/Plataforma.Anfitrion.Sucursal.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- La herramienta de catálogos del SAT y el libro inventado de sus pruebas (IT-064). -->
+    <ProjectReference Include="../../herramientas-ci/catalogos-sat/Plataforma.Herramientas.CatalogosSat.csproj" />
+    <Compile Include="../Unitarias/Fiscal/XlsSintetico.cs" Link="Fiscal/XlsSintetico.cs" />
+  </ItemGroup>
 </Project>

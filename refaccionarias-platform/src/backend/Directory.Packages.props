@@ -21,6 +21,8 @@
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Llave maestra de los secretos de FIS en Windows (SPEC-FIS-001 §6.1 punto 14, C3): DPAPI del equipo. Microsoft, MIT. -->
     <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
+    <!-- Herramienta herramientas-ci/catalogos-sat (SPEC-FIS-001 §6.1 punto 15, DEC-176): lee como datos el .xls del SAT. MIT. No viaja en el servidor. -->
+    <PackageVersion Include="ExcelDataReader" Version="3.9.0" />
     <!-- Pruebas (D5) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

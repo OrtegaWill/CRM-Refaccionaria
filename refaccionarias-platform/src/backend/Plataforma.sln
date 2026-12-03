@@ -171,6 +171,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Fiscal.Api", "Mo
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Fiscal.Dominio", "Modulos\Fiscal\Fiscal.Dominio\Plataforma.Fiscal.Dominio.csproj", "{8090C251-FED2-468B-BF1A-1B46ECD129D1}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "herramientas-ci", "herramientas-ci", "{452762A3-FD15-F7D4-1075-DBCD8698D159}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "catalogos-sat", "catalogos-sat", "{0DF2A93B-206F-8868-C31D-4638CD2C443B}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Plataforma.Herramientas.CatalogosSat", "herramientas-ci\catalogos-sat\Plataforma.Herramientas.CatalogosSat.csproj", "{2A18546C-3151-45D1-A094-2747C0140450}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -889,6 +895,18 @@ Global
 		{8090C251-FED2-468B-BF1A-1B46ECD129D1}.Release|x64.Build.0 = Release|Any CPU
 		{8090C251-FED2-468B-BF1A-1B46ECD129D1}.Release|x86.ActiveCfg = Release|Any CPU
 		{8090C251-FED2-468B-BF1A-1B46ECD129D1}.Release|x86.Build.0 = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|x64.Build.0 = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Debug|x86.Build.0 = Debug|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|x64.ActiveCfg = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|x64.Build.0 = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|x86.ActiveCfg = Release|Any CPU
+		{2A18546C-3151-45D1-A094-2747C0140450}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -969,5 +987,7 @@ Global
 		{F0680A44-A623-418B-8ABC-E91729BEE393} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
 		{76FDD50A-F80B-4747-9348-F57FCE0680CB} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
 		{8090C251-FED2-468B-BF1A-1B46ECD129D1} = {2E8C6776-7BCD-0E44-144F-E0217385ACAF}
+		{0DF2A93B-206F-8868-C31D-4638CD2C443B} = {452762A3-FD15-F7D4-1075-DBCD8698D159}
+		{2A18546C-3151-45D1-A094-2747C0140450} = {0DF2A93B-206F-8868-C31D-4638CD2C443B}
 	EndGlobalSection
 EndGlobal
