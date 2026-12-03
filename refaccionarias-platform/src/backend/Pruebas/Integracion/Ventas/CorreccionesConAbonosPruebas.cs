@@ -129,8 +129,7 @@ public sealed class CorreccionesConAbonosPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(0m, await m.SaldoFavorAsync(cliente));
     }
 
-    // Pendiente de coordinador: ContratosEnProceso.CompensarAsync de INV bloquea también el almacén original (inactivo) y responde core.no_existe aunque el destino sea otro activo.
-    [Fact(Timeout = 240_000, Skip = "Requiere que INV bloquee solo el almacén de destino al compensar hacia otro (ContratosEnProceso.cs, fuera de la reserva)")]
+    [Fact(Timeout = 240_000)]
     public async Task AC_VEN003_con_el_almacen_de_salida_desactivado_la_devolucion_procede_si_la_linea_indica_otro_almacen_activo()
     {
         using var d = new Duenio(await MundoAsync());

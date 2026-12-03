@@ -158,6 +158,10 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.Equal(100m, await e.ConsultarEscalarAsync<decimal>($"SELECT importe_reembolsado FROM ven_cancelacion WHERE documento_id = UUID_TO_BIN('{doc}')"));
         Assert.Equal(50m, await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen));
         Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.pago.devuelto'"));
+        // Cuerpos de los eventos (SPEC-VEN-003 §5.1, eventos publicados): claves y valores de la especificación, con literales propios.
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.cancelado' AND " + string.Join(" AND ", new[] { "documentoId", "folio", "clienteId", "total", "estado", "motivoId", "cancelacionId", "importeReembolsado", "saldoFavorGenerado", "autorizacionId", "turnoId", "version", "creadoEn" }.Select(k => $"cuerpo LIKE '%\"{k}\"%'")) + " AND cuerpo LIKE '%\"cancelado\"%'"));
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.pago.devuelto' AND " + string.Join(" AND ", new[] { "pagoId", "turnoId", "importe", "cambio", "compensaAId" }.Select(k => $"cuerpo LIKE '%\"{k}\"%'")) + " AND cuerpo LIKE '%-%'"));
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.pagado' AND cuerpo LIKE '%\"reembolso\"%'"));
         Assert.Equal(2, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
         Assert.Equal(2, await e.ContarAsync("ven_documento_pago_aplicado", "tipo = 'reembolso'"));
         var reembolso = r.Cuerpo.GetProperty("reembolsos")[0].GetProperty("pagoId").GetString();
@@ -224,47 +228,48 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         var w = await PrepararAsync(fondoDeQuienAtiende: 0m);
         using var marco = w.M;
         var e = w.M.E;
-        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 60m), MarcoDeCobro.Pago("tarjeta", 40m, "APR-3"));
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 60.37m), MarcoDeCobro.Pago("tarjeta", 39.63m, "APR-3"));
         var pEf = PagoDe(venta, "efectivo");
         var pTar = PagoDe(venta, "tarjeta");
         var version = venta.Cuerpo.GetProperty("version").GetInt32();
-        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")]));
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, pEf), R("tarjeta", 39.63m, pTar, "R-2")]));
 
         // Más de lo pagado por el pago: 70 contra los 60 que pagó en efectivo (la suma sí es la de la devolución).
         var mas = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 70m, pEf), R("tarjeta", 30m, pTar, "R-2")], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_pagado"), (mas.Estado, mas.Codigo));
-        Assert.Equal(60m, mas.Cuerpo.GetProperty("reembolsable").GetDecimal());
+        Assert.Equal(60.37m, mas.Cuerpo.GetProperty("reembolsable").GetDecimal());
         Assert.Equal(pEf, mas.Propiedad("pagoId"));
 
         // Otra forma de pago que la del pago original.
-        var forma = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("tarjeta", 60m, pEf, "R-2"), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        var forma = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("tarjeta", 60.37m, pEf, "R-2"), R("tarjeta", 39.63m, pTar, "R-2")], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.forma_no_permitida"), (forma.Estado, forma.Codigo));
 
         // Una tarjeta sin referencia, antes de tocar nada; y la suma distinta de la devolución.
-        var sinReferencia = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar)], autorizaciones: [autorizacion]));
+        var sinReferencia = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, pEf), R("tarjeta", 39.63m, pTar)], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-POS-002"), (sinReferencia.Estado, sinReferencia.Codigo));
-        var distinta = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 30m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        var distinta = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, pEf), R("tarjeta", 30m, pTar, "R-2")], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.devolucion.reembolso_distinto"), (distinta.Estado, distinta.Codigo));
         Assert.Equal(100m, distinta.Cuerpo.GetProperty("aResolver").GetDecimal());
 
         // Un pago que no es de este documento.
         var (_, otraVenta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 100m));
-        var ajeno = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, PagoDe(otraVenta, "efectivo")), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        var ajeno = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, PagoDe(otraVenta, "efectivo")), R("tarjeta", 39.63m, pTar, "R-2")], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (ajeno.Estado, ajeno.Codigo));
 
         // Quien atiende no tiene efectivo (fondo 0): no se devuelve efectivo, y el monto no se revela.
-        var sinEfectivo = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        var sinEfectivo = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, pEf), R("tarjeta", 39.63m, pTar, "R-2")], autorizaciones: [autorizacion]));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_efectivo"), (sinEfectivo.Estado, sinEfectivo.Codigo));
-        Assert.DoesNotContain("60", sinEfectivo.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("60.37", sinEfectivo.Texto, StringComparison.Ordinal);
         Assert.Equal(0, await NegativosAsync(w));
         Assert.Equal(0, await e.ContarAsync("ven_devolucion"));
         Assert.Equal(48m, await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen));
 
         // El supervisor registra una entrada de caja y se reintenta con una clave nueva: pasa.
         var motivo = await e.MotivoAsync(w.M.Admin);
-        Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(w.Atiende, w.Turno2, "entrada", 60m, motivo)).Estado);
-        var bien = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]), clave: "reintento-nueva");
+        Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(w.Atiende, w.Turno2, "entrada", 60.37m, motivo)).Estado);
+        var bien = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60.37m, pEf), R("tarjeta", 39.63m, pTar, "R-2")], autorizaciones: [autorizacion]), clave: "reintento-nueva");
         Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.devolucion.registrada' AND " + string.Join(" AND ", new[] { "devolucionId", "folio", "folioSerie", "folioNumero", "documentoId", "documentoFolio", "clienteId", "moneda", "preciosConImpuesto", "motivoId", "resolucion", "importeDevolucion", "aResolver", "importeReembolsado", "aCredito", "aSaldoFavor", "autorizacionId", "turnoId", "creadoEn", "lineas", "documento", "devolucionLineaId", "cantidadDevuelta", "movimientoId" }.Select(k => $"cuerpo LIKE '%\"{k}\"%'"))));
         Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno2));
     }
 
