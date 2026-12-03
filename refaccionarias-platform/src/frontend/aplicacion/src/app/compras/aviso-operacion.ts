@@ -44,8 +44,7 @@ import type { FaseDeOperacion } from './operacion';
           [titulo]="'Otra pestaña tiene una ' + que() + ' en curso'"
           data-otra-pestana
         >
-          Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la
-          mercancía podría recibirse dos veces.
+          {{ textoOtraPestana() }}
           <span class="acciones-aviso">
             <button uiBoton type="button" data-comprobar-otra (click)="consultar.emit()">
               Comprobar de nuevo
@@ -103,6 +102,10 @@ export class AvisoOperacion {
   readonly que = input('operación');
   /** Hay un envío congelado que repetir (no es el caso tras recargar: ahí solo hay identificadores). */
   readonly puedeRepetir = input(true);
+  /** Lo que se explica cuando otra pestaña tiene algo en curso: cada módulo dice qué se duplicaría. */
+  readonly textoOtraPestana = input(
+    'Termina o resuelve eso allá antes de capturar algo nuevo de esta compra: si no, la mercancía podría recibirse dos veces.',
+  );
   readonly reintentar = output<void>();
   readonly consultar = output<void>();
   readonly cancelar = output<void>();

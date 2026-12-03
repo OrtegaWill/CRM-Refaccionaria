@@ -13,6 +13,8 @@ export const PERMISOS_VEN = {
   reglas: 'cat.precio.administrar',
   costo: 'cat.costo.consultar',
   cobrar: 'pos.cobro.registrar',
+  cancelar: 'ven.venta.cancelar',
+  devolver: 'ven.devolucion.registrar',
   abrirTurno: 'pos.turno.abrir',
   movimiento: 'pos.movimiento.registrar',
   corte: 'pos.corte.realizar',

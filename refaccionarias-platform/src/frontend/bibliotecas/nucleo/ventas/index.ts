@@ -14,3 +14,14 @@ export type * from './ventas.tipos';
 export type * from './cotizaciones.tipos';
 export type * from './devoluciones.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
+export {
+  INTERVALO_DEL_LATIDO_MS,
+  anotarOperacionDeDinero,
+  diarioDeDineroDisponible,
+  dineroDeOtraPestana,
+  dineroSinResolver,
+  renovarLatidoDeDinero,
+  resolverOperacionDeDinero,
+  tomarOperacionDeDinero,
+} from './diario-de-dinero';
+export type { EntradaDeDiarioDeDinero, TipoDeOperacionDeDinero } from './diario-de-dinero';
