@@ -347,10 +347,10 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     expect(filas[0].tabIndex).toBe(0);
     expect(filas[1].tabIndex).toBe(-1);
     filas[0].focus();
-    cuerpo.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    filas[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await asentar(f);
     expect(document.activeElement).toBe(filas[1]);
-    cuerpo.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
+    filas[1].dispatchEvent(new KeyboardEvent('keydown', { key: 'PageDown', bubbles: true }));
     await asentar(f);
     expect(unaConsulta(ctl).request.params.get('pagina')).toBe('2');
   });

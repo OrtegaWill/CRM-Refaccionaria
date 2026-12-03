@@ -41,11 +41,12 @@ const ES_NEGATIVO = (tipo: string, v: unknown) =>
             }
           </tr>
         </thead>
-        <tbody (keydown)="alPulsar($event)">
+        <tbody>
           @for (f of filas(); track $index) {
             <tr
-              [attr.tabindex]="$index === activa() ? 0 : -1"
+              [tabindex]="$index === activa() ? 0 : -1"
               [attr.data-fila]="$index"
+              (keydown)="alPulsar($event)"
               (focus)="activa.set($index)"
               (dblclick)="abrirFila(f)"
             >
@@ -181,7 +182,8 @@ export class TablaReporte {
       e.preventDefault();
       this.activa.set(destino);
       (e.currentTarget as HTMLElement)
-        .querySelector<HTMLElement>(`tr[data-fila="${destino}"]`)
+        .closest('tbody')
+        ?.querySelector<HTMLElement>(`tr[data-fila="${destino}"]`)
         ?.focus();
     } else if (e.key === 'Enter') {
       e.preventDefault();
