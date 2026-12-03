@@ -20,10 +20,10 @@ public sealed class LimitesDePaquete
     public int Entradas { get; set; } = 20;
 }
 
-/// <summary>Una fila del CSV: su número en el archivo (el encabezado es la fila 1) y sus valores por nombre de columna.</summary>
-public sealed record FilaDePaquete(int Numero, IReadOnlyDictionary<string, string> Valores)
+/// <summary>Una fila del CSV: su número en el archivo (el encabezado es la fila 1) y sus celdas. El índice de columnas es uno por sección, compartido por todas sus filas.</summary>
+public sealed record FilaDePaquete(int Numero, IReadOnlyDictionary<string, int> Indice, string[] Celdas)
 {
-    public string Valor(string columna) => Valores.TryGetValue(columna, out var v) ? v.Trim() : string.Empty;
+    public string Valor(string columna) => Indice.TryGetValue(columna, out var i) && i < Celdas.Length ? Celdas[i].Trim() : string.Empty;
 }
 
 public sealed record SeccionDePaquete(string Nombre, IReadOnlyList<string> Columnas, IReadOnlyList<FilaDePaquete> Filas);
@@ -115,7 +115,8 @@ public static class LectorDePaquete
                     texto = texto[1..];
                 }
 
-                var analizado = Csv(texto, limites.LongitudDeCelda, limites.Filas + 1, out var error);
+                var (obligatorias, opcionales) = Secciones[seccion];
+                var analizado = Csv(texto, limites.LongitudDeCelda, limites.Filas + 1, obligatorias.Length + opcionales.Length, out var error);
                 if (analizado is null)
                 {
                     return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(error!.Contains("celda", StringComparison.Ordinal)
@@ -131,16 +132,30 @@ public static class LectorDePaquete
                 }
 
                 var encabezado = analizado[0].Select(c => c.Trim()).ToArray();
-                var datos = new List<FilaDePaquete>();
-                for (var i = 1; i < analizado.Count; i++)
+                var indice = new Dictionary<string, int>(StringComparer.Ordinal);
+                foreach (var columna in encabezado)
                 {
-                    var valores = new Dictionary<string, string>(StringComparer.Ordinal);
-                    for (var c = 0; c < encabezado.Length; c++)
+                    if (!obligatorias.Contains(columna) && !opcionales.Contains(columna))
                     {
-                        valores[encabezado[c]] = c < analizado[i].Count ? analizado[i][c] : string.Empty;
+                        return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(ErroresAutomotriz.ArchivoNoValido($"{seccion}: la columna «{(columna.Length > 40 ? columna[..40] : columna)}» no se conoce"));
                     }
 
-                    datos.Add(new FilaDePaquete(i + 1, valores));
+                    if (!indice.TryAdd(columna, indice.Count))
+                    {
+                        return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(ErroresAutomotriz.ArchivoNoValido($"{seccion}: la columna «{columna}» viene repetida"));
+                    }
+                }
+
+                var datos = new List<FilaDePaquete>(analizado.Count - 1);
+                for (var i = 1; i < analizado.Count; i++)
+                {
+                    var celdas = new string[encabezado.Length];
+                    for (var c = 0; c < celdas.Length; c++)
+                    {
+                        celdas[c] = c < analizado[i].Count ? analizado[i][c] : string.Empty;
+                    }
+
+                    datos.Add(new FilaDePaquete(i + 1, indice, celdas));
                 }
 
                 filas += datos.Count;
@@ -174,7 +189,7 @@ public static class LectorDePaquete
         }
 
         using var flujo = entrada.Open();
-        using var memoria = new MemoryStream();
+        using var memoria = new MemoryStream((int)Math.Min(entrada.Length, maximo));
         var bufer = new byte[16384];
         int n;
         while ((n = flujo.Read(bufer, 0, bufer.Length)) > 0)
@@ -191,7 +206,7 @@ public static class LectorDePaquete
     }
 
     /// <summary>CSV con comillas dobles y coma; ignora las líneas en blanco. Nulo con el motivo si una celda es enorme o las comillas no cierran.</summary>
-    internal static List<List<string>>? Csv(string texto, int maximoCelda, int maximoFilas, out string? error)
+    internal static List<List<string>>? Csv(string texto, int maximoCelda, int maximoFilas, int maximoColumnas, out string? error)
     {
         error = null;
         var filas = new List<List<string>>();
@@ -237,6 +252,12 @@ public static class LectorDePaquete
                     hayContenido = true;
                     break;
                 case ',':
+                    if (fila.Count + 1 >= maximoColumnas)
+                    {
+                        error = $"una fila trae más de {maximoColumnas} columnas";
+                        return null;
+                    }
+
                     fila.Add(celda.ToString());
                     celda.Clear();
                     hayContenido = true;
