@@ -1,18 +1,14 @@
 import { Router, Routes } from '@angular/router';
-import { guardiaDePermiso } from '../guardias/guardias';
+import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
+import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
 import { PERMISOS_CRM } from './permisos';
 
 /**
- * Rutas de «Seguimiento» (IT-061, parte 1; SPEC-CRM-001 §6.1, puntos 10 y 11), listas para importarse. La parte 2 las
- * cuelga de `app.routes.ts` así, detrás de la bandera `crm` (apagada):
- *
- *   { path: 'seguimiento', canMatch: [coincideConBandera('crm')], canActivate: [guardiaDeSeccion(seccion('seguimiento'))],
- *     loadComponent: () => import('./ter-cat/seccion').then(m => m.SeccionConSubsecciones),
- *     data: { titulo: 'Seguimiento', raiz: '/seguimiento', subsecciones: SUBSECCIONES_CRM }, children: HIJAS_CRM }
- *
- * Aquí las guardias de cada subsección usan solo el permiso; la bandera la pone el padre. Sin permiso se vuelve a
- * `/seguimiento`, que entra a la primera subsección permitida o, si no hay ninguna, al inicio.
+ * Rutas de «Seguimiento» (IT-061; SPEC-CRM-001 §6.1, puntos 10 y 11), detrás de la bandera `crm`: apagada, `canMatch`
+ * falla y la ruta no existe. Aquí las guardias de cada subsección usan solo el permiso; la bandera la pone el padre.
+ * Sin permiso se vuelve a `/seguimiento`, que entra a la primera subsección permitida o, si no hay ninguna, muestra el
+ * estado vacío.
  */
 const aSeccion = (router: Router) => router.parseUrl('/seguimiento');
 
@@ -72,5 +68,19 @@ export const HIJAS_CRM: Routes = [
     title: 'Indicadores',
     canActivate: [guardiaDePermiso(PERMISOS_CRM.consultarTodas, undefined, aSeccion)],
     loadComponent: () => import('./indicadores').then((m) => m.Indicadores),
+  },
+];
+
+const seccion = DATOS_SECCIONES.find((s) => s.id === 'seguimiento') as DatosSeccion;
+
+export const rutasCrm: Routes = [
+  {
+    path: 'seguimiento',
+    title: 'Seguimiento',
+    canMatch: [coincideConBandera('crm')],
+    canActivate: [guardiaDeSeccion(seccion)],
+    loadComponent: () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones),
+    data: { titulo: 'Seguimiento', raiz: '/seguimiento', subsecciones: SUBSECCIONES_CRM },
+    children: HIJAS_CRM,
   },
 ];
