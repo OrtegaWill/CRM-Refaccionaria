@@ -121,20 +121,83 @@ public sealed class MySqlDesechable : IAsyncLifetime
             return;
         }
 
-        // Servidor compartido: se borran solo las bases de esta corrida.
-        MySqlConnection.ClearAllPools();
-        await using var conexion = new MySqlConnection(CadenaAdministrador);
-        await conexion.OpenAsync();
-        foreach (var nombre in _basesCreadas)
+        // Servidor compartido: se borran solo las bases de esta corrida (respaldo: cada prueba ya borró las suyas).
+        await BorrarDesdeAsync(0);
+    }
+
+    /// <summary>Cuántas bases se han creado hasta ahora: la marca con la que una prueba borra después las suyas.</summary>
+    public int Marca
+    {
+        get
         {
-            await using var comando = new MySqlCommand($"DROP DATABASE IF EXISTS `{nombre}`", conexion);
-            await comando.ExecuteNonQueryAsync();
+            lock (_basesCreadas)
+            {
+                return _basesCreadas.Count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Borra las bases y las cuentas creadas desde <paramref name="marca"/> (DEC-162: cada prueba limpia lo suyo al terminar y una corrida interrumpida no llena el servidor).
+    /// Las pruebas de una colección corren en serie. Un fallo al borrar no se propaga: lo reintenta el borrado final.
+    /// </summary>
+    public async Task BorrarDesdeAsync(int marca)
+    {
+        if (_cadenaCompartida is null)
+        {
+            return;
         }
 
-        foreach (var cuenta in _cuentasCreadas)
+        string[] bases;
+        string[] cuentas;
+        lock (_basesCreadas)
         {
-            await using var comando = new MySqlCommand($"DROP USER IF EXISTS '{cuenta}'@'%'", conexion);
-            await comando.ExecuteNonQueryAsync();
+            bases = [.. _basesCreadas.Skip(marca)];
+            cuentas = bases.SelectMany(b => new[] { "op_" + b[^16..], "mg_" + b[^16..] }).Where(c => _cuentasCreadas.Contains(c)).ToArray();
+        }
+
+        if (bases.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            MySqlConnection.ClearAllPools();
+            await using var conexion = new MySqlConnection(CadenaAdministrador);
+            await conexion.OpenAsync();
+            foreach (var nombre in bases)
+            {
+                await using var comando = new MySqlCommand($"DROP DATABASE IF EXISTS `{nombre}`", conexion);
+                await comando.ExecuteNonQueryAsync();
+                _cuentas.TryRemove(nombre, out _);
+            }
+
+            foreach (var cuenta in cuentas)
+            {
+                await using var comando = new MySqlCommand($"DROP USER IF EXISTS '{cuenta}'@'%'", conexion);
+                await comando.ExecuteNonQueryAsync();
+            }
+
+            lock (_basesCreadas)
+            {
+                foreach (var nombre in bases)
+                {
+                    _basesCreadas.Remove(nombre);
+                }
+
+                foreach (var cuenta in cuentas)
+                {
+                    _cuentasCreadas.Remove(cuenta);
+                }
+            }
+        }
+        catch (MySqlException)
+        {
+            // Se queda en la lista y lo borra el borrado final.
+        }
+        catch (InvalidOperationException)
+        {
         }
     }
 
