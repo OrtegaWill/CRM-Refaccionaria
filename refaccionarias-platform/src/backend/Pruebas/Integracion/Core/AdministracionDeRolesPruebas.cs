@@ -28,7 +28,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         return (e, token);
     }
 
-    private static Guid Semilla(EscenarioDeSesion e) => Guid.Parse(e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1").GetAwaiter().GetResult());
+    private static Guid Semilla(EscenarioDeSesion e) => Guid.Parse(e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Administrador de empresa'").GetAwaiter().GetResult());
 
     private static object[] Permisos(params (string Permiso, decimal? Limite)[] p) => [.. p.Select(x => (object)new { permiso = x.Permiso, limite = x.Limite })];
 
@@ -57,7 +57,7 @@ public sealed class AdministracionDeRolesPruebas(MySqlDesechable mysql) : Prueba
         await e.PublicarAsync(Roles, token, new { nombre = "Aparte", permisos = Permisos() });
 
         var lista = await e.ObtenerAsync(Roles, token);
-        var semilla = lista.Cuerpo.GetProperty("datos").EnumerateArray().Single(r => r.GetProperty("esSemilla").GetBoolean());
+        var semilla = lista.Cuerpo.GetProperty("datos").EnumerateArray().Single(r => r.GetProperty("esSemilla").GetBoolean() && r.GetProperty("nombre").GetString() == "Administrador de empresa");
         var detalle = await e.ObtenerAsync($"{Roles}/{semilla.GetProperty("id").GetGuid()}", token);
 
         Assert.Equal("Administrador de empresa", semilla.GetProperty("nombre").GetString());

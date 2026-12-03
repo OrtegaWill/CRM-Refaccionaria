@@ -12,7 +12,7 @@ namespace Plataforma.Pruebas.Integracion.Transversales;
 
 /// <summary>
 /// IT-051, criterio 1: una instalación real, sin sembrar nada a mano. Parte de <c>migrar</c> y <c>primera-configuracion</c>; el administrador
-/// deja lista la tienda por la API (producto, precio, existencia, caja, parámetros); un cajero con un rol de la empresa y solo los permisos de
+/// deja lista la tienda por la API (producto, precio, existencia, caja, parámetros); un cajero con el rol «Cajero» de origen (IT-053) y solo los permisos de
 /// su oficio abre turno, vende, cobra y corta. Datos ficticios.
 /// </summary>
 public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
@@ -138,9 +138,12 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         _ = await CrearAsync(c, "/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = false, huella = simulada.Id("huella"), lineas });
         var caja = await CrearAsync(c, "/api/v1/pos/cajas", admin, new { clave = "C1", nombre = "Caja uno" });
 
-        // El rol del cajero lo crea el administrador con los permisos de su oficio; el cajero no recibe ninguno de administración.
-        string[] permisos = ["pos.turno.abrir", "pos.cobro.registrar", "pos.corte.realizar", "ven.venta.crear", "fin.abono.registrar"];
-        var rol = await CrearAsync(c, "/api/v1/core/roles", admin, new { nombre = "Cajero ficticio", permisos = permisos.Select(p => new { permiso = p }).ToArray() });
+        // El cajero trae su rol de origen (IT-053): el administrador solo crea el usuario y le asigna «Cajero»; nada más que configurar.
+        // Un rol de origen no se asigna: se copia a la empresa (DEC-080) y la copia se asigna.
+        var semilla = await EscalarAsync(cadena, "SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'");
+        var copia = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/roles/{semilla}/copiar", admin, new { nombre = "Cajero" });
+        Assert.True(copia.Estado == HttpStatusCode.Created, copia.Texto);
+        var rol = copia.Id();
         var alta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/usuarios", admin, new { nombreAcceso = "cajero1", nombre = "Cajero Ficticio" });
         Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
         var asignacion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/usuarios/{alta.Id()}/asignaciones", admin, new { rolId = rol, tipoAlcance = "sucursal", alcanceId = sucursal });

@@ -83,13 +83,15 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
     {
         var cadena = await BaseMigradaAsync();
 
-        Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol"));
+        // Desde core/0012 (IT-053) la base trae además los roles de origen; aquí se comprueba el administrador y que todos sean semilla sin empresa.
+        Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol WHERE nombre = 'Administrador de empresa'"));
+        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
         Assert.Equal(
             [
                 "core.bitacora.consultar|sin-limite", "core.folio.administrar|sin-limite", "core.modulo.habilitar|sin-limite", "core.parametro.editar|sin-limite",
                 "core.respaldo.consultar|sin-limite", "core.rol.administrar|sin-limite", "core.sucursal.administrar|sin-limite", "core.usuario.administrar|sin-limite",
             ],
-            await Leer(cadena, "SELECT p.codigo, IF(rp.limite IS NULL, 'sin-limite', 'con-limite') FROM core_rol_permiso rp JOIN core_permiso p ON p.id = rp.permiso_id JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 ORDER BY p.codigo"));
+            await Leer(cadena, "SELECT p.codigo, IF(rp.limite IS NULL, 'sin-limite', 'con-limite') FROM core_rol_permiso rp JOIN core_permiso p ON p.id = rp.permiso_id JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 AND r.nombre = 'Administrador de empresa' ORDER BY p.codigo"));
     }
 
     [Fact]
@@ -99,7 +101,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var ids = await Leer(cadena, "SELECT BIN_TO_UUID(id) FROM core_permiso UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol_permiso");
 
-        Assert.Equal(17, ids.Count); // 8 permisos, el rol semilla y sus 8 concesiones
+        Assert.Equal(25, ids.Count); // 8 permisos, los 9 roles semilla (core/0003 y core/0012) y 8 concesiones
         Assert.All(ids, id => Assert.Matches("^00000000-0000-7000-8000-0000000[0-9a-f]{5}$", id));
         Assert.Equal(ids.Count, ids.Distinct().Count());
         var otraBase = await BaseMigradaAsync();
@@ -125,7 +127,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
     public async Task AC_IT011_2_la_base_rechaza_permisos_repetidos_mal_formados_limites_negativos_y_concesiones_repetidas()
     {
         var cadena = await BaseMigradaAsync();
-        var rol = "(SELECT id FROM core_rol WHERE es_semilla = 1)";
+        var rol = "(SELECT id FROM core_rol WHERE es_semilla = 1 AND nombre = 'Administrador de empresa')";
         var permiso = "(SELECT id FROM core_permiso WHERE codigo = 'core.rol.administrar')";
 
         var repetido = await RechazoAsync(cadena, "INSERT INTO core_permiso (id, codigo, modulo, descripcion, creado_en) VALUES (UUID_TO_BIN(UUID()), 'core.rol.administrar', 'core', 'Otra vez', UTC_TIMESTAMP(3))");
@@ -173,7 +175,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(MigracionesDelProducto.Codigos("core", 3), aplicadas);
         Assert.Equal(["Rol|0|00000000-0000-7000-8000-000000000002", "Rol con la marca puesta a mano|0|00000000-0000-7000-8000-000000000002"], await Leer(cadena, "SELECT nombre, es_semilla + 0, BIN_TO_UUID(empresa_id) FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre"));
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_asignacion_rol"));
-        Assert.Equal(["1|Administrador de empresa"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1"));
+        Assert.Equal(["9|Vendedor"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1")); // el administrador y los ocho de core/0012
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso")); // los tres de core/0003 y los cinco de core/0005
     }
 }
