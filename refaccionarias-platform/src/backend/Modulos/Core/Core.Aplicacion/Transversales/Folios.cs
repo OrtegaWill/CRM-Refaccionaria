@@ -21,13 +21,14 @@ public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql s
             throw new InvalidOperationException("Un folio se asigna dentro de la transacción del documento (SPEC-CORE-002 §6.2).");
         }
 
-        var series = await LeerAsync(sucursalId, tipoDocumento, cancelacion);
-        if (series.Count == 0 && SeriesDeFolio.SeCreaSola(tipoDocumento))
+        // Orden único de bloqueos: empresa y después serie. La serie que falta se crea antes de bloquear nada (CompletarAsync bloquea la empresa).
+        if (SeriesDeFolio.SeCreaSola(tipoDocumento) && (await LeerAsync(sucursalId, tipoDocumento, false, cancelacion)).Count == 0)
         {
             // Los documentos internos de INV no esperan a que alguien configure la sucursal: la serie que falta se crea con la regla del prefijo (DEC-143).
             _ = await seriesDeSucursal.CompletarAsync(sucursalId, t => t == tipoDocumento, cancelacion);
-            series = await LeerAsync(sucursalId, tipoDocumento, cancelacion);
         }
+
+        var series = await LeerAsync(sucursalId, tipoDocumento, true, cancelacion);
 
         if (series is not [{ Activa: true } s])
         {
@@ -39,9 +40,9 @@ public sealed class ServicioDeFolios(IConexionOperacion operacion, ComandosSql s
         return Resultado.Correcto(new FolioAsignado(s.Prefijo, s.Siguiente, texto));
     }
 
-    private Task<IReadOnlyList<(Guid Id, string Prefijo, long Siguiente, int Longitud, bool Activa)>> LeerAsync(Guid sucursalId, string tipoDocumento, CancellationToken cancelacion) =>
+    private Task<IReadOnlyList<(Guid Id, string Prefijo, long Siguiente, int Longitud, bool Activa)>> LeerAsync(Guid sucursalId, string tipoDocumento, bool bloquear, CancellationToken cancelacion) =>
         sql.ListarAsync(
-            "SELECT id, prefijo, siguiente, longitud, activa FROM core_serie_folio WHERE sucursal_id = @s AND tipo_documento = @t FOR UPDATE",
+            "SELECT id, prefijo, siguiente, longitud, activa FROM core_serie_folio WHERE sucursal_id = @s AND tipo_documento = @t" + (bloquear ? " FOR UPDATE" : string.Empty),
             l => (Id: l.GetGuid(0), Prefijo: l.GetString(1), Siguiente: l.GetInt64(2), Longitud: l.GetInt32(3), Activa: l.GetBoolean(4)),
             cancelacion,
             ("@s", sucursalId),
@@ -188,6 +189,8 @@ public sealed class AdministrarSeries(
 
                 if (cambiaPrefijo)
                 {
+                    // Orden de bloqueos: serie y después empresa, igual que la emisión de un folio (que bloquea su serie y luego toma la empresa en las llaves
+                    // foráneas del documento). La creación de series bloquea la empresa y solo inserta filas nuevas: ninguna espera a una serie.
                     await BloquearEmpresaAsync(sesion.EmpresaId, ct);
                     if (await PrefijoDeOtraAsync(sesion.EmpresaId, cambio.Prefijo!.Trim(), id, ct))
                     {

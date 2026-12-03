@@ -111,4 +111,53 @@ public sealed class SeriesDeFolioPruebas(MySqlDesechable mysql) : PruebaDeIntegr
             Assert.Equal("AA-", prefijoFinal);
         }
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_1_una_sucursal_nueva_por_administracion_nace_con_sus_12_series()
+    {
+        using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var (_, _, admin) = await e.AdminCore002Async();
+
+        var r = await e.PublicarAsync("/api/v1/core/sucursales", admin, new { codigo = "S8", nombre = "Sucursal Dos" });
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        var id = r.Propiedad("id")!;
+        Assert.Equal(12, await e.ContarAsync("core_serie_folio", $"sucursal_id = UUID_TO_BIN('{id}')"));
+        Assert.Equal("S8V-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'ven.documento'"));
+        Assert.Equal("S8T-000001", await e.ConsultarEscalarAsync<string>($"SELECT CONCAT(prefijo, LPAD(siguiente, longitud, '0')) FROM core_serie_folio WHERE sucursal_id = UUID_TO_BIN('{id}') AND tipo_documento = 'inv.traspaso'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_1_si_las_series_de_la_sucursal_nueva_fallan_no_queda_ni_sucursal_ni_series()
+    {
+        using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var (_, _, admin) = await e.AdminCore002Async();
+        // Todos los prefijos posibles de la serie de ventas de S8 ya los usa otra serie: crear las de S8 falla después de insertar la sucursal.
+        for (var intento = 0; intento < 60; intento++)
+        {
+            _ = await Crear(e, admin, $"ocupa.{intento}", Plataforma.Core.Dominio.SeriesDeFolio.Prefijo("S8", 'V', intento));
+        }
+
+        var antes = await e.ContarAsync("core_sucursal");
+        var r = await e.PublicarAsync("/api/v1/core/sucursales", admin, new { codigo = "S8", nombre = "Sucursal Dos" });
+
+        Assert.NotEqual(HttpStatusCode.Created, r.Estado);
+        Assert.Equal(antes, await e.ContarAsync("core_sucursal"));
+        Assert.Equal(0, await e.ContarAsync("core_serie_folio", "tipo_documento = 'ven.cotizacion'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT039_2_corregir_prefijos_y_emitir_folios_a_la_vez_no_produce_bloqueos_mutuos()
+    {
+        using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var (_, _, admin) = await e.AdminCore002Async();
+        var (_, capturista) = await e.UsuarioConLimitesAsync("capturista", (ModuloTransversalesPrueba.CrearDocumento, null));
+        var id = (await Crear(e, admin, ModuloTransversalesPrueba.TipoDeFolio, "AA-")).Propiedad("id");
+
+        var tareas = Enumerable.Range(0, 8).Select(i => Task.Run(() => e.ReemplazarAsync($"/api/v1/core/series/{id}", admin, new { prefijo = $"P{(char)('A' + i)}-", version = 1 })))
+            .Concat(Enumerable.Range(0, 8).Select(_ => Task.Run(() => Documento(e, capturista)))).ToArray();
+        var respuestas = await Task.WhenAll(tareas);
+
+        Assert.All(respuestas, r => Assert.True(r.Estado is HttpStatusCode.OK or HttpStatusCode.Created or HttpStatusCode.Conflict or HttpStatusCode.UnprocessableEntity, $"{r.Estado} {r.Texto}"));
+    }
 }
