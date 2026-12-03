@@ -34,6 +34,8 @@ public sealed class AutomotrizModulo : IModulo
         servicios.AddScoped<AdministrarVehiculoDeUnidad>();
         servicios.AddSingleton(configuracion.GetSection("Automotriz:Paquete").Get<LimitesDePaquete>() ?? new LimitesDePaquete());
         servicios.AddScoped<AdministrarVersiones>();
+        servicios.AddScoped<CargaEnSegundoPlano>();
+        servicios.AddHostedService<ProcesadorDeVersiones>();
         servicios.AddScoped<ConsultaDeNumeros>();
         servicios.AddScoped<IExistenciaDeSucursal, ExistenciaDeSucursal>();
         servicios.AddScoped<BuscarPartes>();

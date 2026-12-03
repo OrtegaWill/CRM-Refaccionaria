@@ -183,12 +183,6 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         byte[] Marcas(string texto = "clave,nombre\nMARCA-PRUEBA,Marca de prueba\n") => Encoding.UTF8.GetBytes(texto);
         var enorme = new byte[31_000_000];
         Array.Fill(enorme, (byte)'a');
-        var filasDeMas = new StringBuilder("clave,nombre\n");
-        for (var i = 0; i < 5001; i++)
-        {
-            _ = filasDeMas.Append("M-").Append(i).Append(",Marca de prueba\n");
-        }
-
         var casos = new (string Nombre, byte[] Archivo, string Codigo)[]
         {
             ("no es un zip", Encoding.UTF8.GetBytes("esto no es un zip"), "aut.version.archivo_no_valido"),
@@ -201,7 +195,6 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
             ("comillas sin cerrar", Zip(("marcas.csv", Marcas("clave,nombre\nM,\"sin cierre\n"))), "aut.version.archivo_no_valido"),
             ("celda enorme", Zip(("marcas.csv", Marcas("clave,nombre\nM," + new string('x', 5000) + "\n"))), "aut.version.archivo_demasiado_grande"),
             ("descomprimido excesivo", Zip(("marcas.csv", enorme)), "aut.version.archivo_demasiado_grande"),
-            ("más de 5,000 filas", Zip(("marcas.csv", Marcas(filasDeMas.ToString()))), "aut.version.archivo_demasiado_grande"),
         };
         foreach (var (nombre, archivo, codigo) in casos)
         {

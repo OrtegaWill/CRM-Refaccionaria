@@ -87,6 +87,6 @@ internal static class RutasDeVersiones
             return Responder(http, r);
         }
 
-        return r.Valor.Nueva ? RespuestasApi.Creado($"/api/v1/aut/versiones/{r.Valor.Version.Id}", r.Valor.Version) : RespuestasApi.Json(r.Valor.Version);
+        return r.Valor.EnSegundoPlano ? RespuestasApi.Json(r.Valor.Version, StatusCodes.Status202Accepted) : r.Valor.Nueva ? RespuestasApi.Creado($"/api/v1/aut/versiones/{r.Valor.Version.Id}", r.Valor.Version) : RespuestasApi.Json(r.Valor.Version);
     }
 }

@@ -483,97 +483,124 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
 
     private Guid Empresa => carga.Sesion.EmpresaId;
 
+    /// <summary>Orden en que se aplican las secciones: las que otras necesitan van antes (modelos de marcas, aplicaciones de partes y configuraciones).</summary>
+    public static readonly string[] OrdenDeSecciones =
+        [LectorDePaquete.Marcas, LectorDePaquete.Modelos, LectorDePaquete.Configuraciones, LectorDePaquete.TiposParte, LectorDePaquete.Partes, LectorDePaquete.Aplicaciones,
+         LectorDePaquete.ReferenciasCruzadas, LectorDePaquete.Sinonimos, LectorDePaquete.Vinculos, LectorDePaquete.NumerosAlternos];
+
     public async Task<Dictionary<string, Dictionary<string, int>>> AplicarAsync(IReadOnlyList<SeccionDePaquete> secciones, CancellationToken ct)
     {
         var por = secciones.ToDictionary(s => s.Nombre, StringComparer.Ordinal);
         foreach (var s in secciones)
         {
-            resumen[s.Nombre] = new Dictionary<string, int> { ["creados"] = 0, ["actualizados"] = 0, ["sinCambio"] = 0, ["retirados"] = 0 };
+            resumen[s.Nombre] = Cuentas();
         }
 
-        if (por.TryGetValue(LectorDePaquete.Marcas, out var marcas))
+        foreach (var nombre in OrdenDeSecciones)
         {
-            foreach (var f in marcas.Filas)
+            if (por.TryGetValue(nombre, out var s))
             {
-                await SimpleAsync(marcas.Nombre, "aut_marca_vehiculo", "clave = @k", [("@k", f.Valor("clave"))], f.Valor("nombre"), "clave, nombre", "@k, @nm", ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Modelos, out var modelos))
-        {
-            foreach (var f in modelos.Filas)
-            {
-                var marca = await IdAsync("aut_marca_vehiculo x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("marca")));
-                await SimpleAsync(modelos.Nombre, "aut_modelo_vehiculo", "marca_id = @ma AND clave = @k", [("@ma", marca), ("@k", f.Valor("clave"))], f.Valor("nombre"), "marca_id, clave, nombre", "@ma, @k, @nm", ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Configuraciones, out var configs))
-        {
-            foreach (var f in configs.Filas)
-            {
-                await ConfiguracionAsync(f, ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.TiposParte, out var tiposParte))
-        {
-            await TiposAsync(tiposParte, ct);
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Partes, out var partes))
-        {
-            foreach (var f in partes.Filas)
-            {
-                await ParteAsync(f, ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Aplicaciones, out var aplicaciones))
-        {
-            foreach (var f in aplicaciones.Filas)
-            {
-                await AplicacionAsync(f, ct);
-            }
-
-            resumen[aplicaciones.Nombre]["retirados"] = await CerrarAsync(Versionadas[0], ct);
-        }
-
-        if (por.TryGetValue(LectorDePaquete.ReferenciasCruzadas, out var referencias))
-        {
-            foreach (var f in referencias.Filas)
-            {
-                await ReferenciaAsync(f, ct);
-            }
-
-            resumen[referencias.Nombre]["retirados"] = await CerrarAsync(Versionadas[1], ct);
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Sinonimos, out var sinonimos))
-        {
-            foreach (var f in sinonimos.Filas)
-            {
-                await SinonimoAsync(f, ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.Vinculos, out var vinculos))
-        {
-            foreach (var f in vinculos.Filas)
-            {
-                await VinculoAsync(f, ct);
-            }
-        }
-
-        if (por.TryGetValue(LectorDePaquete.NumerosAlternos, out var alternos))
-        {
-            foreach (var f in alternos.Filas)
-            {
-                await AlternoAsync(f, ct);
+                _ = await AplicarLoteAsync(s, true, ct);
             }
         }
 
         return resumen;
+    }
+
+    private static Dictionary<string, int> Cuentas() => new() { ["creados"] = 0, ["actualizados"] = 0, ["sinCambio"] = 0, ["retirados"] = 0 };
+
+    /// <summary>
+    /// Aplica una parte (o toda) de una sección. En la carga de segundo plano cada lote va en su propia transacción; <paramref name="ultimoDeSeccion"/> dispara lo que solo
+    /// puede hacerse cuando ya se vio toda la sección: cerrar lo que el paquete ya no trae (aplicaciones y referencias). Devuelve las cuentas de este lote, no las acumuladas.
+    /// Los tipos de parte se aplican siempre completos (el orden de la jerarquía cruza filas).
+    /// </summary>
+    public async Task<Dictionary<string, int>> AplicarLoteAsync(SeccionDePaquete s, bool ultimoDeSeccion, CancellationToken ct)
+    {
+        ArgumentNullException.ThrowIfNull(s);
+        _ = resumen.TryAdd(s.Nombre, Cuentas());
+
+        switch (s.Nombre)
+        {
+            case LectorDePaquete.Marcas:
+                foreach (var f in s.Filas)
+                {
+                    await SimpleAsync(s.Nombre, "aut_marca_vehiculo", "clave = @k", [("@k", f.Valor("clave"))], f.Valor("nombre"), "clave, nombre", "@k, @nm", ct);
+                }
+
+                break;
+            case LectorDePaquete.Modelos:
+                foreach (var f in s.Filas)
+                {
+                    var marca = await IdAsync("aut_marca_vehiculo x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("marca")));
+                    await SimpleAsync(s.Nombre, "aut_modelo_vehiculo", "marca_id = @ma AND clave = @k", [("@ma", marca), ("@k", f.Valor("clave"))], f.Valor("nombre"), "marca_id, clave, nombre", "@ma, @k, @nm", ct);
+                }
+
+                break;
+            case LectorDePaquete.Configuraciones:
+                foreach (var f in s.Filas)
+                {
+                    await ConfiguracionAsync(f, ct);
+                }
+
+                break;
+            case LectorDePaquete.TiposParte:
+                await TiposAsync(s, ct);
+                break;
+            case LectorDePaquete.Partes:
+                foreach (var f in s.Filas)
+                {
+                    await ParteAsync(f, ct);
+                }
+
+                break;
+            case LectorDePaquete.Aplicaciones:
+                foreach (var f in s.Filas)
+                {
+                    await AplicacionAsync(f, ct);
+                }
+
+                if (ultimoDeSeccion)
+                {
+                    resumen[s.Nombre]["retirados"] = await CerrarAsync(Versionadas[0], ct);
+                }
+
+                break;
+            case LectorDePaquete.ReferenciasCruzadas:
+                foreach (var f in s.Filas)
+                {
+                    await ReferenciaAsync(f, ct);
+                }
+
+                if (ultimoDeSeccion)
+                {
+                    resumen[s.Nombre]["retirados"] = await CerrarAsync(Versionadas[1], ct);
+                }
+
+                break;
+            case LectorDePaquete.Sinonimos:
+                foreach (var f in s.Filas)
+                {
+                    await SinonimoAsync(f, ct);
+                }
+
+                break;
+            case LectorDePaquete.Vinculos:
+                foreach (var f in s.Filas)
+                {
+                    await VinculoAsync(f, ct);
+                }
+
+                break;
+            case LectorDePaquete.NumerosAlternos:
+                foreach (var f in s.Filas)
+                {
+                    await AlternoAsync(f, ct);
+                }
+
+                break;
+        }
+
+        return new Dictionary<string, int>(resumen[s.Nombre]);
     }
 
     private void Contar(string seccion, string clave) => resumen[seccion][clave]++;

@@ -34,9 +34,10 @@ public sealed record VersionDto(
     DateTimeOffset? ActivadaEn,
     string? MotivoDescarte,
     string Origen,
-    int Version);
+    int Version,
+    int Avance = 100);
 
-public sealed record ResultadoDeCarga(VersionDto Version, bool Nueva);
+public sealed record ResultadoDeCarga(VersionDto Version, bool Nueva, bool EnSegundoPlano = false);
 
 public sealed record DatosDeActivacion(int? Version);
 
@@ -53,7 +54,7 @@ public sealed class AdministrarVersiones(
     IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IUsuarios usuarios, IConceptos conceptos, LimitesDePaquete limites)
 {
     private const string Columnas =
-        "v.id, v.numero, v.estado, v.nombre_archivo, v.hash, v.total_filas, v.filas_procesadas, v.filas_con_error, v.resumen, v.creado_por, v.creado_en, v.validada_en, v.activada_en, v.motivo_descarte, v.empresa_id, v.version";
+        "v.id, v.numero, v.estado, v.nombre_archivo, v.hash, v.total_filas, v.filas_procesadas, v.filas_con_error, v.resumen, v.creado_por, v.creado_en, v.validada_en, v.activada_en, v.motivo_descarte, v.empresa_id, v.version, v.avance";
 
     private const int ErroresEnLaCarga = 100;
     private const int ErroresGuardados = 1000;
@@ -67,7 +68,7 @@ public sealed class AdministrarVersiones(
             return Resultado.Fallo<ResultadoDeCarga>(ErroresAutomotriz.DatoInvalido("numero", "Debe ser un entero positivo."));
         }
 
-        var leido = LectorDePaquete.Leer(contenido, limites);
+        var leido = LectorDePaquete.Leer(contenido, limites, Math.Max(limites.Filas, limites.FilasEnSegundoPlano));
         if (!leido.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoDeCarga>(leido.Error!);
@@ -111,6 +112,20 @@ public sealed class AdministrarVersiones(
                 var id = identificadores.Nuevo();
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 var total = secciones.Sum(s => s.Filas.Count);
+                if (total > limites.Filas)
+                {
+                    // Más de 5,000 filas: se guarda el archivo y se aplica en segundo plano, por lotes (ProcesadorDeVersiones). La respuesta es 202 con la versión «cargando».
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO aut_version_catalogo (id, empresa_id, sucursal_id, numero, estado, nombre_archivo, hash, total_filas, filas_procesadas, filas_con_error, resumen, contenido, avance, " + Utiles.ColumnasDeCreacion + ") "
+                        + "VALUES (@id, @e, @s, @n, 'cargando', @na, @h, @t, 0, 0, @r, @c, 0, " + Utiles.ValoresDeCreacion + ")",
+                        ct, Utiles.Origen(sesion, ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@n", numero), ("@na", nombre), ("@h", hash), ("@t", total), ("@r", "{}"), ("@c", contenido)));
+                    var enCola = (await ObtenerInternoAsync(sesion.EmpresaId, id, ParametrosDePagina.Normalizar(1, ErroresEnLaCarga), ct))!;
+                    await registro.BitacoraAsync(
+                        "aut_version_catalogo", id, "alta", null,
+                        new Dictionary<string, object?> { ["numero"] = numero, ["estado"] = "cargando", ["hash"] = hash, ["totalFilas"] = total }, ct);
+                    return Resultado.Correcto(new ResultadoDeCarga(enCola, true, true));
+                }
+
                 var carga = new Carga(sesion, id, numero, ahora, await ReglasAsync(sesion.EmpresaId, ct));
                 var errores = await new ValidadorDePaquete(sql, sesion.EmpresaId, carga.Reglas, conceptos).ValidarAsync(secciones, ct);
                 var filasConError = errores.Select(e => (e.Seccion, e.Fila)).Distinct().Count();
@@ -339,5 +354,5 @@ public sealed class AdministrarVersiones(
         new(
             l.GetGuid(0), l.GetInt32(1), l.GetString(2), l.GetString(3), l.GetString(4), l.GetInt32(5), l.GetInt32(6), l.GetInt32(7), Json(l.IsDBNull(8) ? "{}" : l.GetString(8)), [], 0,
             Lectura.GuidONulo(l, 9) is { } cp ? new UsuarioDeVersionDto(cp, null) : null, ComandosSql.Fecha(l, 10), Lectura.FechaONula(l, 11), Lectura.FechaONula(l, 12), Lectura.TextoONulo(l, 13),
-            Utiles.OrigenDe(Lectura.GuidONulo(l, 14)), l.GetInt32(15));
+            Utiles.OrigenDe(Lectura.GuidONulo(l, 14)), l.GetInt32(15), l.GetString(2) is "cargando" or "incompleta" ? l.GetInt32(16) : 100);
 }

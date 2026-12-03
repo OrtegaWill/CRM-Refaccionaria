@@ -15,6 +15,12 @@ public sealed class LimitesDePaquete
     /// <summary>Filas de todas las secciones juntas. Por encima, la carga es en segundo plano (parte 3 de IT-048).</summary>
     public int Filas { get; set; } = 5000;
 
+    /// <summary>Tope de filas de un paquete que se carga en segundo plano (<c>Automotriz:Paquete:FilasEnSegundoPlano</c>): por encima de <see cref="Filas"/> y hasta este número.</summary>
+    public int FilasEnSegundoPlano { get; set; } = 200_000;
+
+    /// <summary>Filas que se aplican en una sola transacción en la carga de segundo plano (<c>Automotriz:Paquete:FilasPorLote</c>): acota el tiempo de cada bloqueo y la memoria de cada paso.</summary>
+    public int FilasPorLote { get; set; } = 1000;
+
     public int LongitudDeCelda { get; set; } = 1000;
 
     public int Entradas { get; set; } = 20;
@@ -62,8 +68,9 @@ public static class LectorDePaquete
 
     private static readonly UTF8Encoding Utf8Estricto = new(false, true);
 
-    public static Resultado<IReadOnlyList<SeccionDePaquete>> Leer(byte[] contenido, LimitesDePaquete limites)
+    public static Resultado<IReadOnlyList<SeccionDePaquete>> Leer(byte[] contenido, LimitesDePaquete limites, int? tope = null)
     {
+        var maximoDeFilas = tope ?? limites.Filas;
         ArgumentNullException.ThrowIfNull(contenido);
         ArgumentNullException.ThrowIfNull(limites);
         if (contenido.Length == 0)
@@ -122,13 +129,13 @@ public static class LectorDePaquete
                 }
 
                 var (obligatorias, opcionales) = Secciones[seccion];
-                var analizado = Csv(texto, limites.LongitudDeCelda, limites.Filas + 1, obligatorias.Length + opcionales.Length, out var error);
+                var analizado = Csv(texto, limites.LongitudDeCelda, maximoDeFilas + 1, obligatorias.Length + opcionales.Length, out var error);
                 if (analizado is null)
                 {
                     return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(error!.Contains("celda", StringComparison.Ordinal)
                         ? ErroresAutomotriz.ArchivoDemasiadoGrande($"{seccion}: {error}")
                         : error.Contains("filas", StringComparison.Ordinal)
-                            ? ErroresAutomotriz.ArchivoDemasiadoGrande($"hasta {limites.Filas} filas se cargan de inmediato; más filas requieren la carga en segundo plano, que aún no está disponible")
+                            ? ErroresAutomotriz.ArchivoDemasiadoGrande($"un paquete admite hasta {maximoDeFilas} filas")
                         : ErroresAutomotriz.ArchivoNoValido($"{seccion}: {error}"));
                 }
 
@@ -165,10 +172,10 @@ public static class LectorDePaquete
                 }
 
                 filas += datos.Count;
-                if (filas > limites.Filas)
+                if (filas > maximoDeFilas)
                 {
                     return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(
-                        ErroresAutomotriz.ArchivoDemasiadoGrande($"hasta {limites.Filas} filas se cargan de inmediato; más filas requieren la carga en segundo plano, que aún no está disponible"));
+                        ErroresAutomotriz.ArchivoDemasiadoGrande($"un paquete admite hasta {maximoDeFilas} filas"));
                 }
 
                 secciones.Add(new SeccionDePaquete(seccion, encabezado, datos));
