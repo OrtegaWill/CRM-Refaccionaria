@@ -35,9 +35,17 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());
         servicios.AddScoped<ConsultarDocumentos>();
         servicios.AddScoped<IConsultaDeDocumentos>(p => p.GetRequiredService<ConsultarDocumentos>());
-        servicios.AddScoped<IConfirmacionVentas, ConfirmarVenta>();
+        servicios.AddScoped<ConfirmarVenta>();
+        servicios.AddScoped<IConfirmacionVentas>(p => p.GetRequiredService<ConfirmarVenta>());
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
         servicios.AddScoped<AdministrarReglasDeDescuento>();
+
+        // Cotizaciones (SPEC-VEN-002, IT-047): el mismo cálculo y las mismas autorizaciones de la venta; la tarea diaria de vencimiento corre sin sesión.
+        servicios.AddScoped<CotizacionDeOrigen>();
+        servicios.AddScoped<ConsultarCotizaciones>();
+        servicios.AddScoped<AdministrarCotizaciones>();
+        servicios.AddScoped<VencerCotizaciones>();
+        servicios.AddHostedService<TareaDeVencimientoDeCotizaciones>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -45,5 +53,6 @@ public sealed class VentasModulo : IModulo
         ArgumentNullException.ThrowIfNull(grupo);
         RutasDeVentas.Mapear(grupo);
         RutasDeReglasDeDescuento.Mapear(grupo);
+        RutasDeCotizaciones.Mapear(grupo);
     }
 }
