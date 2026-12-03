@@ -170,16 +170,29 @@ public sealed class AdministrarAplicaciones(
                     return Resultado.Fallo<AplicacionDto>(ErroresAutomotriz.PosicionOLadoNoValido("lado", CatalogosDeAutomotriz.Lados));
                 }
 
-                var tipoParte = await sql.PrimeroAsync(
-                    $"SELECT tipo_parte_id FROM aut_parte_referencia p WHERE p.id = @i AND {SqlDeAutomotriz.Visible("p")}", l => (object)l.GetGuid(0), ct, ("@i", datos.ParteReferenciaId), ("@e", sesion.EmpresaId));
-                if (tipoParte is null)
+                var parteDe = await sql.PrimeroAsync(
+                    $"SELECT p.tipo_parte_id, t.depende_de_motor FROM aut_parte_referencia p JOIN aut_tipo_parte t ON t.id = p.tipo_parte_id WHERE p.id = @i AND {SqlDeAutomotriz.Visible("p")}",
+                    l => new ParteDeAplicacion(l.GetGuid(0), l.GetBoolean(1)), ct, ("@i", datos.ParteReferenciaId), ("@e", sesion.EmpresaId));
+                if (parteDe is null)
                 {
                     return Resultado.Fallo<AplicacionDto>(ErroresAutomotriz.AplicacionSinReferencia("parteReferenciaId"));
                 }
 
-                if (await ExisteVisibleAsync("aut_configuracion", datos.ConfiguracionId!.Value, sesion.EmpresaId, ct) is false)
+                var configuracion = await sql.PrimeroAsync(
+                    $"SELECT c.modelo_id, c.anio, c.region, c.motor FROM aut_configuracion c WHERE c.id = @i AND {SqlDeAutomotriz.Visible("c")}",
+                    l => new ConfiguracionDeAplicacion(l.GetGuid(0), l.GetInt32(1), l.GetString(2), Lectura.TextoONulo(l, 3)), ct, ("@i", datos.ConfiguracionId), ("@e", sesion.EmpresaId));
+                if (configuracion is null)
                 {
                     return Resultado.Fallo<AplicacionDto>(ErroresAutomotriz.AplicacionSinReferencia("configuracionId"));
+                }
+
+                // BR-AUT-002: una parte que depende del motor no se aplica a una configuración sin motor; se ofrecen los motores que sí existen para ese modelo y año.
+                if (parteDe.DependeDeMotor && configuracion.Motor is null)
+                {
+                    var motores = await sql.ListarAsync(
+                        $"SELECT c.id, c.motor FROM aut_configuracion c WHERE c.modelo_id = @m AND c.anio = @a AND c.region = @r AND c.motor IS NOT NULL AND {SqlDeAutomotriz.Visible("c")} ORDER BY c.motor_clave, c.id",
+                        l => new MotorDisponible(l.GetGuid(0), l.GetString(1)), ct, ("@m", configuracion.ModeloId), ("@a", configuracion.Anio), ("@r", configuracion.Region), ("@e", sesion.EmpresaId));
+                    return Resultado.Fallo<AplicacionDto>(ErroresAutomotriz.MotorRequerido(motores));
                 }
 
                 if (await BuscarRepetidaAsync(sesion.EmpresaId, datos.ParteReferenciaId!.Value, datos.ConfiguracionId!.Value, datos.Posicion!, datos.Lado!, ct) is { } existente)
@@ -194,7 +207,7 @@ public sealed class AdministrarAplicaciones(
                         "INSERT INTO aut_aplicacion (id, empresa_id, parte_referencia_id, configuracion_id, tipo_parte_id, posicion, lado, nota, fuente, estado, revisada, " + Utiles.ColumnasDeCreacion + ") "
                         + $"VALUES (@id, @e, @pr, @cf, @tp, @po, @la, @no, @fu, 'vigente', 0, {Utiles.ValoresDeCreacion})",
                         ct, Utiles.Origen(sesion, reloj.Ahora).Con(
-                            ("@id", id), ("@e", sesion.EmpresaId), ("@pr", datos.ParteReferenciaId), ("@cf", datos.ConfiguracionId), ("@tp", (Guid)tipoParte), ("@po", datos.Posicion), ("@la", datos.Lado), ("@no", nota), ("@fu", fuente)));
+                            ("@id", id), ("@e", sesion.EmpresaId), ("@pr", datos.ParteReferenciaId), ("@cf", datos.ConfiguracionId), ("@tp", parteDe.TipoParteId), ("@po", datos.Posicion), ("@la", datos.Lado), ("@no", nota), ("@fu", fuente)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -358,6 +371,10 @@ public sealed class AdministrarAplicaciones(
         (await sql.ListarAsync(
             $"SELECT a.id FROM aut_aplicacion a WHERE a.parte_referencia_id = @pr AND a.configuracion_id = @cf AND a.posicion = @po AND a.lado = @la AND {SqlDeAutomotriz.Visible("a")} ORDER BY a.id LIMIT 1",
             l => (Guid?)l.GetGuid(0), ct, ("@pr", parteId), ("@cf", configuracionId), ("@po", posicion), ("@la", lado), ("@e", empresaId))) is { Count: > 0 } r ? r[0] : null;
+
+    private sealed record ParteDeAplicacion(Guid TipoParteId, bool DependeDeMotor);
+
+    private sealed record ConfiguracionDeAplicacion(Guid ModeloId, int Anio, string Region, string? Motor);
 
     private sealed record Bloqueada(Guid Id, Guid? EmpresaId, Guid ParteReferenciaId, Guid ConfiguracionId, string Posicion, string Lado, string? Nota, string Fuente, string Estado, bool Revisada, int Version);
 

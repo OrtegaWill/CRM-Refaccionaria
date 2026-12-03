@@ -249,7 +249,6 @@ public sealed class AdministrarNumerosAlternos(
 
                 var creado = (await BuscarAsync(sesion.EmpresaId, id, false, ct))!;
                 await registro.BitacoraAsync("aut_numero_alterno", id, "alta", null, Foto(creado), ct);
-                await registro.EventoAsync(sesion, EventosDeAutomotriz.NumeroAlternoRegistrado, new { id, conceptoId = creado.ConceptoId, creado.NumeroNormalizado }, ct);
                 return Resultado.Correcto(creado);
             },
             cancelacion);
@@ -314,7 +313,6 @@ public sealed class AdministrarNumerosAlternos(
                 var cambiado = (await BuscarAsync(sesion.EmpresaId, id, false, ct))!;
                 var (a, d) = RegistroDeCambios.Diferencia(Foto(actual), Foto(cambiado));
                 await registro.BitacoraAsync("aut_numero_alterno", id, "cambio", a, d, ct);
-                await registro.EventoAsync(sesion, EventosDeAutomotriz.NumeroAlternoActualizado, new { id, cambiado.NumeroNormalizado, cambiado.Activo }, ct);
                 return Resultado.Correcto(cambiado);
             },
             cancelacion);
