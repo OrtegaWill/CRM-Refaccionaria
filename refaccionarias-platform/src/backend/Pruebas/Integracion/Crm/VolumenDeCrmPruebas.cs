@@ -1,0 +1,111 @@
+using System.Diagnostics;
+using System.Globalization;
+using MySqlConnector;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Plataforma.Pruebas.Integracion.Crm;
+
+/// <summary>
+/// SPEC-CRM-001 §6.1 punto 13: volumen supuesto (para medir, no dato del cliente). Se enciende con <c>PLATAFORMA_VOLUMEN_CRM=1</c> y no corre en la CI (como VolumenDeReportesPruebas).
+/// 500,000 interacciones, 300,000 tareas (2,000 abiertas), 200,000 cotizaciones (3,000 abiertas) y 30 usuarios de reparto. Metas: pendientes 300 ms; listas y sección del historial 500 ms;
+/// indicadores de un mes 2 s; ninguna consulta recorre una tabla completa.
+/// </summary>
+public sealed class VolumenDeCrmPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeCrm(mysql)
+{
+    private static async Task<List<string>> ExplainAsync(string cadena, string consulta)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        await using var orden = new MySqlCommand("EXPLAIN " + consulta, conexion);
+        await using var lector = await orden.ExecuteReaderAsync();
+        var filas = new List<string>();
+        while (await lector.ReadAsync())
+        {
+            filas.Add($"{lector.GetString(lector.GetOrdinal("table"))}:{(lector.IsDBNull(lector.GetOrdinal("type")) ? "-" : lector.GetString(lector.GetOrdinal("type")))}:{(lector.IsDBNull(lector.GetOrdinal("key")) ? "-" : lector.GetString(lector.GetOrdinal("key")))}");
+        }
+
+        return filas;
+    }
+
+    private async Task<(long Ms, RespuestaHttp R)> MedirAsync(EscenarioDeSesion e, string ruta, string token)
+    {
+        var reloj = Stopwatch.StartNew();
+        var r = await e.ObtenerAsync(ruta, token);
+        reloj.Stop();
+        salida.WriteLine($"{ruta}: {reloj.ElapsedMilliseconds} ms ({(int)r.Estado})");
+        Assert.Equal(System.Net.HttpStatusCode.OK, r.Estado);
+        return (reloj.ElapsedMilliseconds, r);
+    }
+
+    [Fact(Timeout = 3_000_000)]
+    public async Task NFR_CRM_volumen_pendientes_listas_historial_e_indicadores_dentro_de_sus_metas_y_sin_recorrer_tablas_completas()
+    {
+        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_CRM") != "1")
+        {
+            return;
+        }
+
+        using var e = await EscenarioAsync();
+        var m = await e.ConVentasAsync();
+        var supervisor = await e.UsuarioAsync("supervisorvol", EscenarioCrm.Registrar, EscenarioCrm.TodasLasTareas, EscenarioCrm.CotizacionCrear, EscenarioCrm.CotizacionTodas);
+        var (modelo, _) = await e.CotizarAsync(m, supervisor.Token);
+        var empresa = $"UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')";
+        var sucursal = $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')";
+        var usuario = $"UUID_TO_BIN('{supervisor.Id}')";
+        var cliente = $"UUID_TO_BIN('{m.Cliente}')";
+        await e.EjecutarAsync("CREATE TABLE numeros_prueba (i INT NOT NULL PRIMARY KEY)");
+        await e.EjecutarAsync(
+            "INSERT INTO numeros_prueba (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) SELECT a.i + (b.i - 1) * 1000 FROM n a CROSS JOIN n b WHERE a.i + (b.i - 1) * 1000 <= 500000");
+
+        // 200,000 cotizaciones clonadas de la real: 3,000 abiertas; el resto, convertidas o vencidas en los últimos 30 días.
+        await e.EjecutarAsync(
+            "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, unidad_id, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, "
+            + "impuestos, total, perdida_motivo_id, perdida_comentario, observaciones, huella, creado_en, creado_por, dispositivo_id, actualizado_en, actualizado_por, version) "
+            + "SELECT UNHEX(MD5(CONCAT('c', n.i))), t.empresa_id, t.sucursal_id, t.folio_serie, 1000 + n.i, CONCAT('V-', n.i), t.cliente_id, t.cliente_nombre, NULL, "
+            + "CASE WHEN n.i % 67 = 0 THEN 'abierta' WHEN n.i % 2 = 0 THEN 'convertida' ELSE 'vencida' END, "
+            + "CASE WHEN n.i % 67 = 0 THEN DATE_ADD(UTC_DATE(), INTERVAL n.i % 10 DAY) ELSE DATE_SUB(UTC_DATE(), INTERVAL 1 + n.i % 30 DAY) END, "
+            + "t.moneda, t.precios_con_impuesto, t.subtotal, t.descuento_total, t.impuestos, t.total, NULL, NULL, NULL, SHA2(CONCAT('h', n.i), 256), t.creado_en, t.creado_por, NULL, "
+            + "DATE_SUB(UTC_TIMESTAMP(3), INTERVAL n.i % 30 DAY), NULL, 1 FROM ven_cotizacion t JOIN numeros_prueba n ON n.i <= 200000 WHERE t.id = UUID_TO_BIN('" + modelo + "')");
+        await e.EjecutarAsync(
+            "INSERT INTO crm_interaccion (id, empresa_id, sucursal_id, tercero_id, contacto_id, tipo, momento, resumen, relacionado_tipo, relacionado_id, relacionado_folio, creado_en, creado_por, dispositivo_id) "
+            + $"SELECT UNHEX(MD5(CONCAT('i', n.i))), {empresa}, {sucursal}, {cliente}, NULL, 'nota', DATE_SUB(UTC_TIMESTAMP(3), INTERVAL n.i MINUTE), CONCAT('Nota de volumen ', n.i), "
+            + "CASE WHEN n.i % 5 = 0 THEN 'ven.cotizacion' END, CASE WHEN n.i % 5 = 0 THEN UNHEX(MD5(CONCAT('c', n.i % 200000 + 1))) END, CASE WHEN n.i % 5 = 0 THEN CONCAT('V-', n.i % 200000 + 1) END, "
+            + $"UTC_TIMESTAMP(3), {usuario}, NULL FROM numeros_prueba n");
+        await e.EjecutarAsync(
+            "INSERT INTO crm_tarea (id, empresa_id, sucursal_id, tercero_id, asunto, responsable_id, fecha_compromiso, estado, resultado, cerrada_en, cerrada_por, origen, creado_en, creado_por, version) "
+            + $"SELECT UNHEX(MD5(CONCAT('t', n.i))), {empresa}, {sucursal}, {cliente}, CONCAT('Tarea de volumen ', n.i), {usuario}, "
+            + "CASE WHEN n.i <= 2000 THEN DATE_ADD(UTC_DATE(), INTERVAL n.i % 9 - 3 DAY) ELSE DATE_SUB(UTC_DATE(), INTERVAL 30 DAY) END, CASE WHEN n.i <= 2000 THEN 'abierta' ELSE 'cerrada' END, "
+            + $"CASE WHEN n.i > 2000 THEN 'Hecho' END, CASE WHEN n.i > 2000 THEN UTC_TIMESTAMP(3) END, NULL, 'manual', UTC_TIMESTAMP(3), {usuario}, 1 FROM numeros_prueba n WHERE n.i <= 300000");
+        await e.EjecutarAsync("ANALYZE TABLE ven_cotizacion, crm_interaccion, crm_tarea");
+
+        var pendientes = await MedirAsync(e, "/api/v1/crm/pendientes", supervisor.Token);
+        var seguimiento = await MedirAsync(e, "/api/v1/crm/seguimiento?vista=abiertos&tamano=50", supervisor.Token);
+        var tareas = await MedirAsync(e, "/api/v1/crm/tareas?alcance=equipo", supervisor.Token);
+        var historial = await MedirAsync(e, $"/api/v1/ter/terceros/{m.Cliente}/historial", supervisor.Token);
+        var indicadores = await MedirAsync(e, $"/api/v1/crm/indicadores?desde={e.Dia(-29)}&hasta={e.Dia(0)}", supervisor.Token);
+
+        Assert.True(pendientes.Ms <= 300, $"pendientes {pendientes.Ms} ms");
+        Assert.True(seguimiento.Ms <= 500, $"seguimiento {seguimiento.Ms} ms");
+        Assert.True(tareas.Ms <= 500, $"tareas {tareas.Ms} ms");
+        Assert.True(historial.Ms <= 500, $"historial {historial.Ms} ms");
+        Assert.True(indicadores.Ms <= 2000, $"indicadores {indicadores.Ms} ms");
+
+        var hoy = e.Dia(0);
+        var consultas = new[]
+        {
+            $"SELECT COUNT(*) FROM ven_cotizacion WHERE empresa_id = {empresa} AND sucursal_id = {sucursal} AND estado = 'abierta' AND vigente_hasta >= '{hoy}' AND vigente_hasta <= '{e.Dia(1)}'",
+            $"SELECT id FROM crm_tarea WHERE empresa_id = {empresa} AND sucursal_id = {sucursal} AND responsable_id = {usuario} AND estado = 'abierta' AND fecha_compromiso <= '{e.Dia(1)}' ORDER BY fecha_compromiso, id LIMIT 5",
+            $"SELECT COUNT(*) FROM crm_interaccion WHERE empresa_id = {empresa} AND relacionado_tipo = 'ven.cotizacion' AND relacionado_id = UNHEX(MD5('c5'))",
+            $"SELECT COUNT(*) FROM ven_cotizacion WHERE empresa_id = {empresa} AND sucursal_id = {sucursal} AND estado = 'convertida' AND actualizado_en >= UTC_TIMESTAMP(3) - INTERVAL 30 DAY AND actualizado_en < UTC_TIMESTAMP(3)",
+        };
+        foreach (var consulta in consultas)
+        {
+            var plan = await ExplainAsync(e.Cadena, consulta);
+            salida.WriteLine("EXPLAIN: " + string.Join(" | ", plan) + " <- " + consulta[..Math.Min(90, consulta.Length)].ToString(CultureInfo.InvariantCulture));
+            Assert.DoesNotContain(plan, f => f.Split(':')[1] == "ALL");
+        }
+    }
+}
