@@ -36,6 +36,7 @@ export async function entrar(b, nombre, usuario) {
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
       !provocado &&
+      !(observado.hallazgoCuerpoDistinto && /\b422 \(Unprocessable/.test(m.text())) &&
       !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
