@@ -29,7 +29,7 @@ import {
   RefSuperposicion,
   SuperposicionServicio,
 } from '@ui';
-import { Segmentado, Selector } from '@ui/pesados';
+import { Selector } from '@ui/pesados';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { esFecha } from '../inventarios/comun-inv';
 import { ListaInv } from '../inventarios/lista-inv';
@@ -43,8 +43,7 @@ import { PERMISOS_VEN } from './permisos';
 export const TIPO_DE_MOTIVO_PERDIDA = 'perdidaCotizacion';
 
 type FiltroDeEstado = '' | EstadoDeCotizacion;
-const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
-  { valor: '', etiqueta: 'Todas' },
+const ESTADOS: readonly { valor: EstadoDeCotizacion; etiqueta: string }[] = [
   { valor: 'abierta', etiqueta: 'Abiertas' },
   { valor: 'vencida', etiqueta: 'Vencidas' },
   { valor: 'convertida', etiqueta: 'Convertidas' },
@@ -303,7 +302,7 @@ export class CotizacionDetalle {
  */
 @Component({
   selector: 'app-cotizaciones',
-  imports: [Boton, Campo, Insignia, ListaInv, Segmentado, SelectorTercero],
+  imports: [Boton, Campo, Insignia, ListaInv, Selector, SelectorTercero],
   template: `
     <app-lista-inv
       titulo="Cotizaciones"
@@ -325,10 +324,11 @@ export class CotizacionDetalle {
       <div filtros class="herramientas">
         <ui-campo etiqueta="Folio" [(valor)]="folio" />
         <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
-        <ui-segmentado
+        <ui-selector
           etiqueta="Estado"
+          marcador="Todas"
           [opciones]="estados"
-          [valor]="estado()"
+          [valor]="estado() || null"
           (valorChange)="cambiarEstado($event)"
         />
         <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" />
@@ -458,8 +458,8 @@ export class Cotizaciones {
         : {}),
     });
 
-  protected cambiarEstado(v: FiltroDeEstado | null): void {
-    if (v !== null) this.estado.set(v);
+  protected cambiarEstado(v: EstadoDeCotizacion | null): void {
+    this.estado.set(v ?? '');
   }
 
   protected ver(c: ElementoDeCotizacion): void {
