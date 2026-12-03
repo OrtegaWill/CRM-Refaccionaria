@@ -326,8 +326,12 @@ public sealed class AdministrarCortes(
         // hasta que el sistema aceptara una y deducir el esperado. La misma declaración ya autorizada no cambia. La regla es del turno, no del corteId ni de la clave de idempotencia.
         var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeCaja.CorteAutorizarDiferencia);
         var huellaDeclarada = HuellaDeLaDeclaracion(turnoId, renglones);
+        // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta (y la regla de DEC-157: reabrir es un acto de quien tiene permiso, con motivo).
+        var desde = (await sql.ListarAsync(
+            "SELECT MAX(anulado_en) FROM pos_corte WHERE turno_id = @t AND tipo = 'corte' AND estado = 'anulado' AND empresa_id = @e AND sucursal_id = @s", l => (DateTimeOffset?)Lectura.FechaONula(l, 0), ct,
+            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).SingleOrDefault();
         var intentos = await IntentosAsync(sesion, turnoId, ct);
-        var tanteo = fuera == 0 && concedido is null && intentos.Any(i => i.Valor > 0 && i.Huella != huellaDeclarada);
+        var tanteo = fuera == 0 && concedido is null && intentos.Any(i => i.Valor > 0 && i.Huella != huellaDeclarada && (desde is null || i.CreadoEn > desde));
         Guid? autorizacionId = null;
         if (fuera > 0 || tanteo)
         {
@@ -368,10 +372,6 @@ public sealed class AdministrarCortes(
         var ahora = Utiles.Truncar(reloj.Ahora);
         motivo = ajeno ? motivo : null;
 
-        // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta.
-        var desde = (await sql.ListarAsync(
-            "SELECT MAX(anulado_en) FROM pos_corte WHERE turno_id = @t AND tipo = 'corte' AND estado = 'anulado' AND empresa_id = @e AND sucursal_id = @s", l => (DateTimeOffset?)Lectura.FechaONula(l, 0), ct,
-            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).SingleOrDefault();
         var previos = intentos.Count(i => desde is null || i.CreadoEn > desde);
         var declaraciones = previos + 1;
         var diferenciaTotal = renglones.Sum(r => r.Diferencia);
