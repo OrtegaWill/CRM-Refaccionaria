@@ -12,6 +12,13 @@ import {
 } from '@ui';
 import { confirmar } from '../compartido/confirmacion';
 import { ETIQUETA_NIVEL, textoDeValor } from '../compartido/etiquetas';
+import {
+  OpcionDeReferencia,
+  ParametroConReferencia,
+  REFERENCIAS_CONOCIDAS,
+  ReferenciasServicio,
+  conMensajePropio,
+} from '../compartido/referencias.servicio';
 import { validarValorDeParametro, valorComoTexto } from './validacion';
 
 /**
@@ -43,7 +50,7 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
         </div>
         <div>
           <dt>Valor efectivo</dt>
-          <dd data-efectivo>{{ efectivo() }}</dd>
+          <dd data-efectivo>{{ nombreDe(p().valorEfectivo) }}</dd>
         </div>
         <div>
           <dt>Nivel del valor efectivo</dt>
@@ -51,7 +58,7 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
         </div>
         <div>
           <dt>Valor por omisión</dt>
-          <dd>{{ omision() }}</dd>
+          <dd>{{ nombreDe(p().valorPorOmision) }}</dd>
         </div>
       </dl>
 
@@ -60,13 +67,34 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
           <h3 [id]="'nivel-' + n">{{ etiquetaNivel(n) }}</h3>
           <p class="texto" [attr.data-valor-nivel]="n">
             @if (valorEn(n); as v) {
-              Excepción: {{ textoDe(v.valor) }}
+              Excepción: {{ nombreDe(v.valor) }}
             } @else {
               Sin excepción en este nivel.
             }
           </p>
           <div class="campo-nativo">
             <label [for]="'valor-' + n">Valor para {{ etiquetaNivel(n).toLowerCase() }}</label>
+            @if (p().referencia) {
+              @if (opcionesDe(n).length > 0 || texto(n) !== '') {
+                <select
+                  [id]="'valor-' + n"
+                  data-referencia
+                  [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                  (change)="escribir(n, $event)"
+                >
+                  <option value="" [selected]="texto(n) === ''">Elige…</option>
+                  @for (o of opcionesDe(n); track o.id) {
+                    <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
+                  }
+                  @if (texto(n) !== '' && !conoce(n, texto(n))) {
+                    <option [value]="texto(n)" selected>{{ texto(n) }} (ya no está disponible)</option>
+                  }
+                </select>
+              }
+              @if (opcionesDe(n).length === 0) {
+                <p class="ayuda" data-sin-opciones>{{ sinOpciones() }}</p>
+              }
+            } @else {
             @switch (p().tipo) {
               @case ('logico') {
                 <select
@@ -105,6 +133,7 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
                 />
               }
             }
+            }
             @if (errores()[n]; as e) {
               <p class="ayuda" [id]="'error-' + n" role="alert" data-error-valor>{{ e }}</p>
             } @else if (rango()) {
@@ -142,8 +171,11 @@ export class ParametroEdicion {
   private readonly api = inject(ControlServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly referencias = inject(ReferenciasServicio);
   private readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
-  protected readonly p = signal<Parametro>(inject(DATOS_SUPERPOSICION) as Parametro);
+  protected readonly p = signal<ParametroConReferencia>(
+    inject(DATOS_SUPERPOSICION) as ParametroConReferencia,
+  );
   /** Un intento por nivel: la clave se reutiliza en los reintentos y cambia con otra operación. */
   private readonly intentos = new Map<NivelDeParametro, IntentoLogico>();
   private cambio = false;
@@ -153,9 +185,9 @@ export class ParametroEdicion {
   protected readonly errores = signal<Partial<Record<NivelDeParametro, string>>>({});
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly ocupado = signal(false);
+  /** Lo que ofrece el módulo dueño del registro, por nivel; solo si el parámetro apunta a uno (IT-062). */
+  private readonly opciones = signal<Partial<Record<NivelDeParametro, readonly OpcionDeReferencia[]>>>({});
 
-  protected readonly efectivo = computed(() => textoDeValor(this.p().valorEfectivo));
-  protected readonly omision = computed(() => textoDeValor(this.p().valorPorOmision));
   protected readonly nivelEfectivo = computed(
     () => ETIQUETA_NIVEL[this.p().nivelEfectivo] ?? this.p().nivelEfectivo,
   );
@@ -167,6 +199,45 @@ export class ParametroEdicion {
     if (maximo != null) return `Máximo ${maximo}.`;
     return '';
   });
+
+  constructor() {
+    const clave = this.p().referencia;
+    if (clave) {
+      for (const n of this.p().nivelesPermitidos) {
+        void this.referencias.opcionesDeParametro(this.p().codigo, n).then((r) => {
+          if (r.ok) this.opciones.update((o) => ({ ...o, [n]: r.valor.datos }));
+        });
+      }
+    }
+  }
+
+  protected opcionesDe(n: NivelDeParametro): readonly OpcionDeReferencia[] {
+    return this.opciones()[n] ?? [];
+  }
+
+  protected conoce(n: NivelDeParametro, id: string): boolean {
+    return this.opcionesDe(n).some((o) => o.id === id);
+  }
+
+  /** El nombre de lo elegido; un valor que la pantalla no conoce se muestra tal cual, como texto. */
+  protected nombreDe(valor: unknown): string {
+    const p = this.p();
+    if (p.referencia && typeof valor === 'string') {
+      if (valor === '') return 'Sin elegir';
+      for (const lista of Object.values(this.opciones())) {
+        const o = lista?.find((x) => x.id === valor);
+        if (o) return o.nombre;
+      }
+    }
+    return textoDeValor(valor);
+  }
+
+  protected sinOpciones(): string {
+    const conocida = REFERENCIAS_CONOCIDAS[this.p().referencia ?? ''];
+    return conocida
+      ? `Todavía no hay ${conocida.objeto} que elegir. Créalo primero en ${conocida.donde}.`
+      : 'Todavía no hay nada que elegir para este parámetro.';
+  }
 
   protected etiquetaNivel(n: NivelDeParametro): string {
     return ETIQUETA_NIVEL[n];
@@ -239,7 +310,7 @@ export class ParametroEdicion {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      this.error.set(conMensajePropio(r.error));
       return;
     }
     this.cambio = true;

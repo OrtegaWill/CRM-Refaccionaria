@@ -16,6 +16,14 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { confirmar } from '../compartido/confirmacion';
+import { ReferenciasServicio, TipoDeMotivo, conMensajePropio } from '../compartido/referencias.servicio';
+
+/** Los tipos de forma de pago que admite el servidor y cómo se llaman (IT-062, punto 3). */
+export const TIPOS_DE_FORMA_DE_PAGO: readonly { clave: string; nombre: string }[] = [
+  { clave: 'efectivo', nombre: 'Efectivo' },
+  { clave: 'electronico', nombre: 'Electrónico (tarjeta, transferencia)' },
+  { clave: 'otro', nombre: 'Otro' },
+];
 
 export const ETIQUETA_CATALOGO: Readonly<Record<NombreDeCatalogo, string>> = {
   monedas: 'Monedas',
@@ -23,6 +31,9 @@ export const ETIQUETA_CATALOGO: Readonly<Record<NombreDeCatalogo, string>> = {
   motivos: 'Motivos',
   'divisiones-territoriales': 'Divisiones territoriales',
 };
+
+/** Un elemento tal como lo manda el servidor desde IT-062: las formas de pago traen si piden referencia. */
+export type ElementoConReferencia = ElementoDeCatalogo & { readonly requiereReferencia?: boolean };
 
 export interface DatosDeElemento {
   readonly catalogo: NombreDeCatalogo;
@@ -60,7 +71,44 @@ export interface DatosDeElemento {
         <ui-campo etiqueta="Clave" [(valor)]="clave" [error]="errorClave()" />
         <ui-campo etiqueta="Descripción" [(valor)]="descripcion" [error]="errorDescripcion()" />
         @if (datos.catalogo === 'motivos') {
-          <ui-campo etiqueta="Tipo" [(valor)]="tipo" />
+          <div class="campo-nativo">
+            <label for="tipo-motivo">Tipo de motivo</label>
+            <select id="tipo-motivo" data-tipo (change)="tipo.set($any($event.target).value)">
+              <option value="" [selected]="tipo() === ''">Elige…</option>
+              @for (t of tiposDeMotivo(); track t.clave) {
+                <option [value]="t.clave" [selected]="tipo() === t.clave">{{ t.nombre }}</option>
+              }
+              @if (tipo() !== '' && !conocido(tipo())) {
+                <option [value]="tipo()" selected>{{ tipo() }} (ningún módulo lo usa hoy)</option>
+              }
+            </select>
+            @if (errorTipo(); as e) {
+              <p class="ayuda" role="alert" data-error-tipo>{{ e }}</p>
+            }
+          </div>
+        }
+        @if (datos.catalogo === 'formas-pago') {
+          <div class="campo-nativo">
+            <label for="tipo-forma">Tipo de forma de pago</label>
+            <select id="tipo-forma" data-tipo (change)="tipo.set($any($event.target).value)">
+              <option value="" [selected]="tipo() === ''">Elige…</option>
+              @for (t of tiposDeForma; track t.clave) {
+                <option [value]="t.clave" [selected]="tipo() === t.clave">{{ t.nombre }}</option>
+              }
+            </select>
+            @if (errorTipo(); as e) {
+              <p class="ayuda" role="alert" data-error-tipo>{{ e }}</p>
+            }
+          </div>
+          <label class="casilla-fila">
+            <input
+              type="checkbox"
+              data-requiere-referencia
+              [checked]="requiereReferencia()"
+              (change)="requiereReferencia.set($any($event.target).checked)"
+            />
+            Pide el folio de aprobación de la terminal
+          </label>
         }
         @if (datos.catalogo === 'divisiones-territoriales') {
           <ui-campo etiqueta="Nivel" [(valor)]="nivel" />
@@ -115,6 +163,7 @@ export class CatalogoElemento {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
+  private readonly referencias = inject(ReferenciasServicio);
   protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeElemento;
   private readonly intento = new IntentoLogico();
   private cambio = false;
@@ -124,6 +173,12 @@ export class CatalogoElemento {
   protected readonly clave = signal(this.datos.elemento?.clave ?? '');
   protected readonly descripcion = signal(this.datos.elemento?.descripcion ?? '');
   protected readonly tipo = signal(this.datos.elemento?.tipo ?? '');
+  protected readonly requiereReferencia = signal(
+    (this.datos.elemento as ElementoConReferencia | null)?.requiereReferencia === true,
+  );
+  protected readonly tiposDeForma = TIPOS_DE_FORMA_DE_PAGO;
+  protected readonly tiposDeMotivo = signal<readonly TipoDeMotivo[]>([]);
+  protected readonly errorTipo = signal<string | null>(null);
   protected readonly nivel = signal(this.datos.elemento?.nivel ?? '');
   protected readonly padreId = signal(this.datos.elemento?.padreId ?? '');
   protected readonly errorClave = signal<string | null>(null);
@@ -131,6 +186,17 @@ export class CatalogoElemento {
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly ocupado = signal(false);
   protected readonly inactivo = computed(() => this.actual()?.activo === false);
+
+  constructor() {
+    if (this.datos.catalogo === 'motivos')
+      void this.referencias.tiposDeMotivo().then((r) => {
+        if (r.ok) this.tiposDeMotivo.set(r.valor.datos);
+      });
+  }
+
+  protected conocido(clave: string): boolean {
+    return this.tiposDeMotivo().some((t) => t.clave === clave);
+  }
 
   protected cerrar(): void {
     this.ref.cerrar(this.cambio);
@@ -140,7 +206,10 @@ export class CatalogoElemento {
   private propios() {
     const c = this.datos.catalogo;
     return {
-      ...(c === 'motivos' && this.tipo().trim() ? { tipo: this.tipo().trim() } : {}),
+      ...((c === 'motivos' || c === 'formas-pago') && this.tipo().trim()
+        ? { tipo: this.tipo().trim() }
+        : {}),
+      ...(c === 'formas-pago' ? { requiereReferencia: this.requiereReferencia() } : {}),
       ...(c === 'divisiones-territoriales'
         ? {
             ...(this.nivel().trim() ? { nivel: this.nivel().trim() } : {}),
@@ -156,7 +225,9 @@ export class CatalogoElemento {
     this.error.set(null);
     this.errorClave.set(this.clave().trim() ? null : 'Escribe la clave.');
     this.errorDescripcion.set(this.descripcion().trim() ? null : 'Escribe la descripción.');
-    if (this.errorClave() || this.errorDescripcion()) return;
+    const pideTipo = this.datos.catalogo === 'motivos' || this.datos.catalogo === 'formas-pago';
+    this.errorTipo.set(pideTipo && !this.tipo().trim() ? 'Elige el tipo de la lista.' : null);
+    if (this.errorClave() || this.errorDescripcion() || this.errorTipo()) return;
     const base = {
       clave: this.clave().trim(),
       descripcion: this.descripcion().trim(),
@@ -172,7 +243,7 @@ export class CatalogoElemento {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      this.error.set(conMensajePropio(r.error));
       return;
     }
     this.notificaciones.mostrar(actual ? 'Elemento guardado' : 'Elemento creado');
@@ -201,6 +272,9 @@ export class CatalogoElemento {
       clave: actual.clave,
       descripcion: actual.descripcion,
       ...(actual.tipo ? { tipo: actual.tipo } : {}),
+      ...(this.datos.catalogo === 'formas-pago'
+        ? { requiereReferencia: (actual as ElementoConReferencia).requiereReferencia === true }
+        : {}),
       ...(actual.nivel ? { nivel: actual.nivel } : {}),
       ...(actual.padreId ? { padreId: actual.padreId } : {}),
       activo,
@@ -232,6 +306,7 @@ export class CatalogoElemento {
       this.clave.set(fresco.clave);
       this.descripcion.set(fresco.descripcion);
       this.tipo.set(fresco.tipo ?? '');
+      this.requiereReferencia.set((fresco as ElementoConReferencia).requiereReferencia === true);
       this.nivel.set(fresco.nivel ?? '');
       this.padreId.set(fresco.padreId ?? '');
       this.error.set(null);

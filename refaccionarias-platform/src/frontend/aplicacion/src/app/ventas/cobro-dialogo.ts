@@ -196,6 +196,11 @@ export class CobroDialogo {
   private readonly referencias = signal<Readonly<Record<string, string>>>({});
   private readonly pagoIds = new Map<string, string>();
   private prellenado = false;
+  /**
+   * La forma de efectivo cuyo importe es solo la propuesta de la pantalla (IT-062, punto 4). Mientras siga siéndolo, escribir en otra
+   * forma la ajusta a lo que falta; en cuanto la persona escribe en ella, deja de ser propuesta y nunca se vuelve a tocar.
+   */
+  private propuesta: string | null = null;
 
   /** Con un cobro sin respuesta o ya enviado, los datos no se tocan: se repite ese mismo envío. */
   protected readonly bloqueado = computed(() => this.fase() !== 'captura');
@@ -272,6 +277,7 @@ export class CobroDialogo {
       this.prellenado = true;
       const efectivo = lista.find((f) => this.formas.esEfectivo(f));
       if (efectivo) {
+        this.propuesta = efectivo.clave;
         this.importes.set({ [efectivo.clave]: importeComoTexto(this.datos.total) });
         afterNextRender(
           () => {
@@ -300,7 +306,22 @@ export class CobroDialogo {
   }
 
   protected fijarImporte(clave: string, texto: string): void {
-    this.importes.update((m) => ({ ...m, [clave]: texto }));
+    if (clave === this.propuesta) this.propuesta = null;
+    this.importes.update((m) => {
+      const nuevo = { ...m, [clave]: texto };
+      return this.propuesta === null ? nuevo : { ...nuevo, [this.propuesta]: this.propuestaSegun(nuevo) };
+    });
+  }
+
+  /** Lo que falta por cobrar después de lo capturado en las demás formas; vacío si ya está cubierto. Nunca borra lo que la persona escribió. */
+  private propuestaSegun(importes: Readonly<Record<string, string>>): string {
+    const otros = Object.entries(importes)
+      .filter(([k]) => k !== this.propuesta)
+      .reduce((suma, [, t]) => {
+        const monto = t.trim() === '' ? null : leerImporte(t.trim());
+        return monto ? sumar(suma, monto) : suma;
+      }, 0);
+    return esMayor(this.datos.total, otros) ? importeComoTexto(restar(this.datos.total, otros)) : '';
   }
 
   protected fijarReferencia(clave: string, texto: string): void {
