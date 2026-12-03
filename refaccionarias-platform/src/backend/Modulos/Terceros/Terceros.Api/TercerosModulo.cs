@@ -31,6 +31,7 @@ public sealed class TercerosModulo : IModulo
         // Contratos en proceso para VEN, COM, FIN, CRM, TAL y AUT (SPEC-TER-001 §11).
         servicios.AddScoped<ITerceros, TercerosEnProceso>();
         servicios.AddScoped<IUnidades, UnidadesEnProceso>();
+        servicios.AddScoped<IContactos, ContactosEnProceso>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
