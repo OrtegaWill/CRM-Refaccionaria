@@ -294,9 +294,9 @@ No se entrega al cliente. Mientras no haya respuesta rige la recomendación, sal
 
 | # | Decisión | Recomendación | Si se decide otra cosa | Origen | Antes de |
 |---|---|---|---|---|---|
-| D1 | ¿Se puede presupuestar sin diagnóstico, cuando el cliente ya sabe lo que quiere? | Sí | Hay que asignar un mecánico a una revisión que no se hará | 001 C1 | OC-06 |
-| D2 | El cliente rechazó todo y cambia de opinión con la unidad todavía en el taller | Presupuesto nuevo en la misma orden | Se cierra la orden y se recibe la unidad otra vez | 001 C2 | OC-06 |
-| D3 | Cancelar una orden autorizada en la que nadie ha empezado, aunque esté en espera de una pieza o la pieza ya haya llegado | Sí, devolviendo o clasificando lo entregado | Quedan órdenes abiertas que nadie puede cerrar | 001 C3 | OC-16 |
+| D1 | **Contestada: lo recomendado (DEC-169).** ¿Se puede presupuestar sin diagnóstico, cuando el cliente ya sabe lo que quiere? | Sí | Hay que asignar un mecánico a una revisión que no se hará | 001 C1 | OC-06 |
+| D2 | **Contestada: lo recomendado (DEC-169).** El cliente rechazó todo y cambia de opinión con la unidad todavía en el taller | Presupuesto nuevo en la misma orden | Se cierra la orden y se recibe la unidad otra vez | 001 C2 | OC-06 |
+| D3 | **Contestada: lo recomendado (DEC-169).** Cancelar una orden autorizada en la que nadie ha empezado, aunque esté en espera de una pieza o la pieza ya haya llegado | Sí, devolviendo o clasificando lo entregado | Quedan órdenes abiertas que nadie puede cerrar | 001 C3 | OC-16 |
 | D4 | ¿Se puede empezar sin la firma de ingreso? | Sí, con motivo registrado | Exigirla detiene las unidades que deja un chofer; no pedir nada quita la constancia | 001 N7 | OC-07 |
 | D5 | ¿Quién cancela una orden? | El jefe de taller; quien atiende, con autorización | Más rápido y con menos control | 001 N8 | OC-16 |
 | D6 | Orden con anticipo que se cancela | Primero se devuelve el anticipo en caja | Queda dinero del cliente ligado a una orden muerta | 001 N9 | OC-16 |

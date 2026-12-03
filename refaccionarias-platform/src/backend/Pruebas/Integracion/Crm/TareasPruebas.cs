@@ -244,6 +244,27 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysql)
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task P10_FR_CRM_003_las_ya_avisadas_no_ocupan_el_lote_y_la_nueva_vencida_se_avisa()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.VendedorAsync("ana");
+        var cliente = await e.NuevoTerceroAsync(ana, "Cliente Lote");
+        var id = await e.TareaOkAsync(ana, cliente, "Recién vencida", 0);
+        // 201 tareas más antiguas, todas ya avisadas para su fecha: llenan el lote de 200 si la consulta no las excluye.
+        await e.EjecutarAsync(
+            "INSERT INTO crm_tarea (id, empresa_id, sucursal_id, tercero_id, asunto, responsable_id, fecha_compromiso, estado, origen, vencida_avisada_para, creado_en, version) "
+            + "WITH RECURSIVE n(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 201) "
+            + "SELECT UUID_TO_BIN(UUID()), t.empresa_id, t.sucursal_id, t.tercero_id, 'Ya avisada', t.responsable_id, DATE_SUB(t.fecha_compromiso, INTERVAL 10 DAY), 'abierta', 'manual', "
+            + "DATE_SUB(t.fecha_compromiso, INTERVAL 10 DAY), t.creado_en, 1 FROM crm_tarea t CROSS JOIN n WHERE t.id = UUID_TO_BIN('" + id + "')");
+        e.Reloj.Avanzar(TimeSpan.FromDays(1));
+
+        var resumen = await e.EnOperacionAsync(s => s.GetRequiredService<RevisarTareasDeCrm>().EjecutarAsync(CancellationToken.None));
+
+        Assert.Contains("1 tareas vencidas", resumen, StringComparison.Ordinal);
+        Assert.Equal(1, await e.EventosAsync("crm.tarea.vencida"));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task P13_el_hoy_y_lo_vencido_son_los_de_la_zona_de_la_sucursal_y_no_los_universales()
     {
         using var e = await EscenarioAsync();

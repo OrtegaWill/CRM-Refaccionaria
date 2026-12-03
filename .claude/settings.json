@@ -81,5 +81,5 @@
       "Bash(git reset --hard*)"
     ]
   },
-  "model": "claude-opus-5-5"
+  "model": "claude-sonnet-5-5"
 }
