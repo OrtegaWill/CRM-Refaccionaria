@@ -1,0 +1,176 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.Extensions.Configuration;
+using MySqlConnector;
+using Plataforma.Anfitrion.Sucursal.Comandos;
+using Plataforma.Pruebas.Integracion.Base;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Transversales;
+
+/// <summary>
+/// IT-051, criterio 1: una instalación real, sin sembrar nada a mano. Parte de <c>migrar</c> y <c>primera-configuracion</c>; el administrador
+/// deja lista la tienda por la API (producto, precio, existencia, caja, parámetros); un cajero con un rol de la empresa y solo los permisos de
+/// su oficio abre turno, vende, cobra y corta. Datos ficticios.
+/// </summary>
+public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private static readonly JsonSerializerOptions Web = new(JsonSerializerDefaults.Web);
+    private const string Terminal = "terminal-de-la-prueba-it051-0123456789abcdef";
+    private const string Clave = "Zq7!mK4x";
+
+    private sealed record Respuesta(HttpStatusCode Estado, string Texto)
+    {
+        public JsonElement Json => JsonDocument.Parse(Texto).RootElement;
+
+        public string Id(string propiedad = "id") => Json.GetProperty(propiedad).GetString()!;
+    }
+
+    private static Action<WebApplicationBuilder> Entorno(string cadena) => constructor =>
+    {
+        constructor.Environment.EnvironmentName = "Production";
+        constructor.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+        {
+            ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
+            ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+            ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+            ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
+        });
+    };
+
+    private static async Task<string> ComandoAsync(string cadena, params string[] args)
+    {
+        var salida = new StringWriter();
+        var errores = new StringWriter();
+        var codigo = await ComandosDelServidor.EjecutarAsync(args, salida, errores, Entorno(cadena));
+        Assert.True(codigo == 0, errores.ToString() + salida);
+        return salida.ToString();
+    }
+
+    private static async Task<string> EscalarAsync(string cadena, string sql)
+    {
+        await using var conexion = new MySqlConnection(cadena);
+        await conexion.OpenAsync();
+        return Convert.ToString(await new MySqlCommand(sql, conexion).ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture)!;
+    }
+
+    private static async Task<Respuesta> EnviarAsync(HttpClient cliente, HttpMethod metodo, string ruta, string? token, object? cuerpo = null)
+    {
+        using var peticion = new HttpRequestMessage(metodo, ruta);
+        peticion.Headers.Add("X-Dispositivo", Terminal);
+        if (cuerpo is not null)
+        {
+            peticion.Content = JsonContent.Create(cuerpo, options: Web);
+        }
+
+        if (metodo != HttpMethod.Get)
+        {
+            peticion.Headers.Add("Idempotency-Key", Guid.CreateVersion7().ToString());
+        }
+
+        if (token is not null)
+        {
+            peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+        }
+
+        var r = await cliente.SendAsync(peticion);
+        return new Respuesta(r.StatusCode, await r.Content.ReadAsStringAsync());
+    }
+
+    /// <summary>Entra con la contraseña temporal, la cambia como lo exige el producto y vuelve a entrar.</summary>
+    private static async Task<string> EntrarAsync(HttpClient c, string usuario, string temporal)
+    {
+        var inicio = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/sesiones", null, new { nombreAcceso = usuario, contrasena = temporal });
+        Assert.True(inicio.Estado == HttpStatusCode.OK, inicio.Texto);
+        var token = inicio.Json.GetProperty("tokens").GetProperty("tokenAcceso").GetString()!;
+        var cambio = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/sesiones/contrasena", token, new { contrasenaActual = temporal, contrasenaNueva = Clave });
+        Assert.True(cambio.Estado is HttpStatusCode.OK or HttpStatusCode.NoContent, cambio.Texto);
+        var nueva = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/sesiones", null, new { nombreAcceso = usuario, contrasena = Clave });
+        Assert.True(nueva.Estado == HttpStatusCode.OK, nueva.Texto);
+        return nueva.Json.GetProperty("tokens").GetProperty("tokenAcceso").GetString()!;
+    }
+
+    private static async Task<string> CrearAsync(HttpClient c, string ruta, string token, object cuerpo)
+    {
+        var r = await EnviarAsync(c, HttpMethod.Post, ruta, token, cuerpo);
+        Assert.True(r.Estado == HttpStatusCode.Created, ruta + " " + r.Texto);
+        return r.Id();
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT051_1_con_una_instalacion_nueva_un_cajero_abre_turno_vende_cobra_y_corta_sin_nada_sembrado_a_mano()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        _ = await ComandoAsync(cadena, "migrar");
+        var texto = await ComandoAsync(
+            cadena, ComandosDelServidor.PrimeraConfiguracion, "--organizacion", "Organización Ficticia", "--empresa", "Empresa Ficticia SA", "--rfc", "EFI010101AAA",
+            "--sucursal-codigo", "S1", "--sucursal-nombre", "Sucursal Uno", "--zona", "America/Mexico_City", "--admin-nombre-acceso", "admin", "--admin-nombre", "Administradora Ficticia");
+        var temporal = texto.Split('\n').Single(l => l.StartsWith("Contraseña temporal: ", StringComparison.Ordinal))["Contraseña temporal: ".Length..].Trim();
+        var sucursal = await EscalarAsync(cadena, "SELECT BIN_TO_UUID(id) FROM core_sucursal WHERE codigo = 'S1'");
+        var empresa = await EscalarAsync(cadena, "SELECT BIN_TO_UUID(id) FROM core_empresa");
+
+        using var fabrica = new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>
+        {
+            ["Plataforma:BaseDatos:CadenaConexion"] = cadena,
+            ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+            ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+            ["Plataforma:Sesion:IteracionesContrasena"] = "1000",
+            ["Plataforma:Dispositivo:Desarrollo:Token"] = Terminal,
+            ["Plataforma:Dispositivo:Desarrollo:SucursalId"] = sucursal,
+            ["Plataforma:Dispositivo:Desarrollo:DispositivoId"] = Guid.CreateVersion7().ToString(),
+        });
+        using var c = fabrica.CreateClient();
+
+        // El administrador deja lista la tienda por la API.
+        var admin = await EntrarAsync(c, "admin", temporal);
+        var unidad = await CrearAsync(c, "/api/v1/cat/unidades", admin, new { clave = "PZA", nombre = "Pieza" });
+        var lista = await CrearAsync(c, "/api/v1/cat/listas-precio", admin, new { clave = "MOSTRADOR", nombre = "Lista de mostrador", impuestoIncluido = true });
+        var almacen = await CrearAsync(c, "/api/v1/inv/almacenes", admin, new { clave = "PRINCIPAL", nombre = "Almacén principal", tipo = "vendible" });
+        Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(c, HttpMethod.Put, "/api/v1/core/parametros/ven.almacen_venta", admin, new { nivel = "sucursal", valor = almacen })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(c, HttpMethod.Put, "/api/v1/core/parametros/ven.lista_precio_por_omision", admin, new { nivel = "empresa", valor = lista })).Estado);
+        var producto = await CrearAsync(c, "/api/v1/cat/conceptos", admin, new { tipo = "producto", codigo = "ATO-1", nombre = "Artículo ficticio", unidadMedidaId = unidad, impuestoIds = Array.Empty<string>() });
+        _ = await CrearAsync(c, "/api/v1/cat/precios", admin, new { conceptoId = producto, listaPrecioId = lista, importe = 100m });
+        var apertura = await CrearAsync(c, "/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = false, lineas = new[] { new { conceptoId = producto, cantidad = 10m, costoUnitario = 40m } } });
+        Assert.NotEmpty(apertura);
+        var caja = await CrearAsync(c, "/api/v1/pos/cajas", admin, new { clave = "C1", nombre = "Caja uno" });
+
+        // El rol del cajero lo crea el administrador con los permisos de su oficio; el cajero no recibe ninguno de administración.
+        string[] permisos = ["pos.turno.abrir", "pos.cobro.registrar", "pos.corte.realizar", "ven.venta.crear"];
+        var rol = await CrearAsync(c, "/api/v1/core/roles", admin, new { nombre = "Cajero ficticio", permisos = permisos.Select(p => new { permiso = p }).ToArray() });
+        var alta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/usuarios", admin, new { nombreAcceso = "cajero1", nombre = "Cajero Ficticio" });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var asignacion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/usuarios/{alta.Id()}/asignaciones", admin, new { rolId = rol, tipoAlcance = "sucursal", alcanceId = sucursal });
+        Assert.True(asignacion.Estado == HttpStatusCode.Created, asignacion.Texto);
+        _ = empresa;
+
+        // El cajero.
+        var cajero = await EntrarAsync(c, "cajero1", alta.Json.GetProperty("contrasenaTemporal").GetString()!);
+        var formas = await EnviarAsync(c, HttpMethod.Get, "/api/v1/core/catalogos/formas-pago", cajero);
+        Assert.True(formas.Estado == HttpStatusCode.OK, formas.Texto);
+        var efectivo = formas.Json.GetProperty("datos").EnumerateArray().First(f => f.GetProperty("clave").GetString() == "efectivo").GetProperty("id").GetString()!;
+
+        var turno = await EnviarAsync(c, HttpMethod.Post, "/api/v1/pos/turnos", cajero, new { cajaId = caja, fondoInicial = 0m });
+        Assert.True(turno.Estado == HttpStatusCode.Created, turno.Texto);
+        var documento = Guid.CreateVersion7().ToString();
+        var venta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/pos/ventas", cajero, new
+        {
+            documentoId = documento,
+            lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = producto, cantidad = 1m } },
+            totalEsperado = 100m,
+            aCredito = false,
+            pagos = new[] { new { pagoId = Guid.CreateVersion7(), formaPagoId = efectivo, importe = 100m } },
+        });
+        Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+        Assert.Matches("^S1V-000001$", await EscalarAsync(cadena, "SELECT folio FROM ven_documento"));
+
+        var corte = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/pos/turnos/{turno.Id()}/corte", cajero, new
+        {
+            corteId = Guid.CreateVersion7(),
+            declarado = new[] { new { formaPagoId = efectivo, importe = 100m } },
+            version = turno.Json.GetProperty("version").GetInt32(),
+        });
+        Assert.True(corte.Estado == HttpStatusCode.Created || corte.Estado == HttpStatusCode.OK, corte.Texto);
+    }
+}
