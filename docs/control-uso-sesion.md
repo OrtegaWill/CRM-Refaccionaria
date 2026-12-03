@@ -30,9 +30,10 @@ ritmo se lanza trabajo listo; por encima, se cierra lo abierto.
 | De 10 % a 30 % | Se cierra lo abierto |
 | Menos de 10 % | Solo relevo |
 
-**Agentes a la vez** (precisa DEC-146): cuatro de base, contando
-revisores; cinco si el servidor tiene margen y no crece la fila de
-compilación. **Servidor saturado:** carga de 1 minuto mayor que 8, menos
+**Agentes a la vez** (DEC-181): sin máximo fijo; tantos como trabajo
+listo e independiente permitan el servidor y la cuota. Compilar y probar
+pasa siempre por las dos filas con candado.
+**Servidor saturado:** carga de 1 minuto mayor que 8, menos
 de 2 GB de memoria disponible o las dos filas de pruebas con espera.
 
 ## Ritmo de trabajo (DEC-178)
@@ -56,7 +57,8 @@ Se evalúan en el informe del viernes.
 | D · Revisión | revisor | Lo entregado |
 | E · Sin servidor | Haiku | Fichas, aceptación, guías y preguntas al contador y al taller |
 
-Máximo cinco agentes y **dos compilando o probando** a la vez.
+Sin máximo fijo de agentes (DEC-181); **dos compilando o probando** a la
+vez, una por fila.
 
 | Riesgo | Control | Si aun así pasa |
 |---|---|---|
