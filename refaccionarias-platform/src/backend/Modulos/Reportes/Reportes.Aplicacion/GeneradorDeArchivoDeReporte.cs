@@ -11,7 +11,8 @@ public sealed record ArchivoGenerado(int Filas, string Nombre, string TipoDeCont
 /// Genera el archivo de un reporte (hoja de cálculo o PDF) con lo mismo que la pantalla: el mismo ejecutor, alcance, filtros, orden, columnas y totales (SPEC-REP-001 §6.1 punto 4). Lo corren la
 /// petición en línea y la tarea en segundo plano, sin leer la sesión. Se escribe por partes de <see cref="FilasPorParte"/> filas.
 /// </summary>
-public sealed class GeneradorDeArchivoDeReporte(EjecucionDeReportes ejecucion, IUsuarios usuarios, ISucursales sucursales, IReloj reloj)
+public sealed class GeneradorDeArchivoDeReporte(
+    EjecucionDeReportes ejecucion, IUsuarios usuarios, ISucursales sucursales, IDatosDelComprobante comprobante, IEnumerable<IFuenteDeOpciones> fuentes, IReloj reloj)
 {
     public const int FilasPorParte = 2000;
 
@@ -29,6 +30,7 @@ public sealed class GeneradorDeArchivoDeReporte(EjecucionDeReportes ejecucion, I
         var zona = periodo?.Zona ?? "UTC";
         var solicitante = (await usuarios.ObtenerAsync([solicitanteId], cancelacion)).GetValueOrDefault(solicitanteId)?.Nombre ?? string.Empty;
         var filtros = await FiltrosEnPalabrasAsync(p, cancelacion);
+        var negocio = await comprobante.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, cancelacion);
         var ahora = reloj.Ahora;
 
         await using IEscritorDeArchivo escritor = formato == "pdf" ? new EscritorDePdf(destino) : new EscritorDeHoja(destino);
@@ -49,7 +51,7 @@ public sealed class GeneradorDeArchivoDeReporte(EjecucionDeReportes ejecucion, I
                 filas = r.Total;
                 avisos = r.Avisos;
                 totales = [.. r.Totales.Select(t => TotalDe(d, p.Contexto.Agrupar, r.Columnas, t.Key, t.Value))];
-                var encabezado = new EncabezadoDeArchivo(string.Empty, sucursal?.Nombre ?? string.Empty, d.Titulo, periodo is null ? "Al momento" : $"{periodo.Desde:yyyy-MM-dd} a {periodo.Hasta:yyyy-MM-dd}", filtros, solicitante, ahora, zona);
+                var encabezado = new EncabezadoDeArchivo(negocio.Empresa?.Nombre ?? string.Empty, sucursal?.Nombre ?? string.Empty, d.Titulo, periodo is null ? "Al momento" : $"{periodo.Desde:yyyy-MM-dd} a {periodo.Hasta:yyyy-MM-dd}", filtros, solicitante, ahora, zona);
                 escritor.Iniciar(encabezado, r.Columnas);
                 return Task.FromResult(true);
             },
@@ -87,13 +89,14 @@ public sealed class GeneradorDeArchivoDeReporte(EjecucionDeReportes ejecucion, I
         return new TotalParaArchivo(clave, declarado?.Titulo ?? clave, declarado?.Tipo ?? "texto", valor);
     }
 
-    /// <summary>Los filtros del reporte con su título y, si son personas, su nombre.</summary>
+    /// <summary>
+    /// Los filtros del reporte con su título y su valor en palabras: una persona, por su nombre, y los demás por lo que ofrece la fuente de opciones del filtro. Nunca se escribe un identificador: si la fuente
+    /// no lo resuelve (no hay fuente, o el valor no aparece en el periodo), se dice el filtro con «aplicado».
+    /// </summary>
     private async Task<IReadOnlyList<(string Nombre, string Valor)>> FiltrosEnPalabrasAsync(ConsultaPreparada p, CancellationToken cancelacion)
     {
         var d = p.Ejecutor.Definicion;
         var parametros = p.Contexto.Parametros;
-        var ids = parametros.Where(x => !ParametrosDeControl.Contains(x.Key) && Guid.TryParse(x.Value, out _)).Select(x => Guid.Parse(x.Value)).ToList();
-        var personas = ids.Count == 0 ? new Dictionary<Guid, UsuarioResumen>() : await usuarios.ObtenerAsync(ids, cancelacion);
         var lista = new List<(string, string)>();
         if (parametros.TryGetValue("agrupar", out var a) && a.Length > 0)
         {
@@ -108,9 +111,26 @@ public sealed class GeneradorDeArchivoDeReporte(EjecucionDeReportes ejecucion, I
         foreach (var (clave, valor) in parametros.Where(x => !ParametrosDeControl.Contains(x.Key) && x.Value.Length > 0).OrderBy(x => x.Key, StringComparer.Ordinal))
         {
             var titulo = d.Filtros.FirstOrDefault(f => f.Clave == clave)?.Titulo ?? clave;
-            lista.Add((titulo, Guid.TryParse(valor, out var g) && personas.TryGetValue(g, out var u) ? u.Nombre : valor));
+            lista.Add((titulo, await ValorEnPalabrasAsync(p, clave, valor, cancelacion)));
         }
 
         return lista;
+    }
+
+    private async Task<string> ValorEnPalabrasAsync(ConsultaPreparada p, string clave, string valor, CancellationToken cancelacion)
+    {
+        var d = p.Ejecutor.Definicion;
+        var fuente = d.Filtros.Any(f => f.Clave == clave) ? fuentes.FirstOrDefault(f => f.Atiende(d, clave)) : null;
+        if (fuente is not null)
+        {
+            var contexto = new ContextoDeOpciones(d, p.Contexto.Sesion, p.Contexto.Alcance with { ConCosto = false }, p.Contexto.Periodo, clave, null);
+            var opciones = await fuente.BuscarAsync(contexto, cancelacion);
+            if (opciones.FirstOrDefault(o => string.Equals(o.Id, valor, StringComparison.OrdinalIgnoreCase)) is { } o)
+            {
+                return o.Nombre;
+            }
+        }
+
+        return Guid.TryParse(valor, out _) ? "aplicado" : valor;
     }
 }

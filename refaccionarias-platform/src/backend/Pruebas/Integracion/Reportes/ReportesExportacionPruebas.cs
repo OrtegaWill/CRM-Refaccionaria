@@ -325,6 +325,97 @@ public sealed class ReportesExportacionPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_8_el_encabezado_lleva_la_razon_social_de_CORE_y_los_filtros_con_nombre_nunca_con_identificador_en_linea_y_en_segundo_plano()
+    {
+        var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var escenario = c.E;
+        var vendedor = await c.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'vendedor-propio'");
+        var sinVentas = await c.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'sin-margen'");
+        var producto = await c.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM cat_concepto WHERE codigo = 'M-PA'");
+
+        // La persona que aparece en el periodo sale por su nombre; la que no aparece y un filtro sin fuente de opciones se dicen «aplicado», sin su identificador.
+        var consulta = $"{Corto}&agrupar=dia&vendedorId={vendedor}&formato=xlsx";
+        var (r, xlsx) = await PedirAsync(c, "ventas", c.Margen, consulta);
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var hoja = ArchivosDeReporte.Hojas(xlsx)[0];
+        Assert.Equal("Empresa Ficticia Uno · Sucursal Uno", hoja.Texto(2, 0));
+        Assert.Equal("Filtros: Agrupar por: dia; Vendedor: Persona vendedor-propio", hoja.Texto(4, 0));
+        var datos = ArchivosDeReporte.Hojas(xlsx)[1];
+        Assert.Contains(datos.Filas.Values, f => f.Count == 2 && f[0].Valor == "Empresa" && f[1].Valor == "Empresa Ficticia Uno");
+
+        var otras = new[] { $"vendedorId={sinVentas}", $"conceptoId={producto}" };
+        foreach (var (filtro, esperado) in new[] { (otras[0], "Vendedor: aplicado"), (otras[1], ": aplicado") })
+        {
+            var (resuelto, bytes) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&{filtro}&formato=xlsx");
+            Assert.True(resuelto.Estado == HttpStatusCode.OK, resuelto.Texto);
+            var texto = ArchivosDeReporte.TodoElTexto(bytes);
+            Assert.Contains(esperado, texto, StringComparison.Ordinal);
+            Assert.DoesNotContain(sinVentas, texto, StringComparison.Ordinal);
+            Assert.DoesNotContain(producto, texto, StringComparison.Ordinal);
+        }
+
+        var (_, pdf) = await PedirAsync(c, "ventas", c.Margen, $"{Corto}&agrupar=dia&vendedorId={vendedor}&formato=pdf");
+        var textoPdf = ArchivosDeReporte.TextoDelPdf(pdf);
+        Assert.True(ArchivosDeReporte.PdfContiene(textoPdf, "Empresa Ficticia Uno"));
+        Assert.True(ArchivosDeReporte.PdfContiene(textoPdf, "Vendedor: Persona vendedor-propio"));
+        Assert.False(ArchivosDeReporte.PdfContiene(textoPdf, vendedor));
+
+        // En segundo plano no hay sesión: el encabezado sale igual, por empresa y sucursal.
+        var id = await EncolarAsync(c, c.Margen, "ventas", extra: $"&agrupar=dia&vendedorId={vendedor}");
+        Assert.True(await ProcesarAsync(c));
+        var (d, encolada) = await DescargarAsync(c, c.Margen, id);
+        Assert.True(d.Estado == HttpStatusCode.OK, d.Texto);
+        var hojaEncolada = ArchivosDeReporte.Hojas(encolada)[0];
+        Assert.Equal("Empresa Ficticia Uno · Sucursal Uno", hojaEncolada.Texto(2, 0));
+        Assert.Equal("Filtros: Agrupar por: dia; Vendedor: Persona vendedor-propio", hojaEncolada.Texto(4, 0));
+
+        // El contrato de CORE por empresa y sucursal, sin sesión: una sucursal que no es de la empresa no devuelve nada (BR-CORE-001).
+        var propia = await c.E.EnOperacionAsync(s => s.GetRequiredService<IDatosDelComprobante>().ObtenerAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, CancellationToken.None));
+        Assert.Equal(("Empresa Ficticia Uno", "EMP1", "S1", "Sucursal Uno"), (propia.Empresa!.Nombre, propia.Empresa.IdentificadorFiscal, propia.Sucursal!.Codigo, propia.Sucursal.Nombre));
+        var otraEmpresa = await c.E.EnOperacionAsync(s => s.GetRequiredService<IDatosDelComprobante>().ObtenerAsync(EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId, CancellationToken.None));
+        Assert.Equal(("Empresa Ficticia Dos", "S3"), (otraEmpresa.Empresa!.Nombre, otraEmpresa.Sucursal!.Codigo));
+        var cruzada = await c.E.EnOperacionAsync(s => s.GetRequiredService<IDatosDelComprobante>().ObtenerAsync(EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId, CancellationToken.None));
+        Assert.Equal((null, null), (cruzada.Empresa, cruzada.Sucursal));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_8_con_alcance_de_empresa_mas_filas_que_el_tope_en_memoria_es_un_error_claro_en_pantalla_y_en_archivo()
+    {
+        const string Variable = "Reportes__AlcanceDeEmpresa__FilasMaximas";
+        var anterior = Environment.GetEnvironmentVariable(Variable);
+        Environment.SetEnvironmentVariable(Variable, "3");
+        try
+        {
+            var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+            using var escenario = c.E;
+
+            foreach (var consulta in new[] { $"{Corto}&alcance=empresa", $"{Corto}&alcance=empresa&formato=xlsx", $"{Corto}&alcance=empresa&formato=pdf", $"{Largo}&alcance=empresa&formato=xlsx" })
+            {
+                var r = await c.E.ObtenerAsync(Ruta("margenes", consulta), c.Margen);
+                Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+                Assert.Equal("rep.alcance.demasiadas_filas", r.Codigo);
+                Assert.Contains("\"maximo\":3", r.Texto, StringComparison.Ordinal);
+                Assert.Contains("consulte una sucursal", r.Texto, StringComparison.Ordinal);
+            }
+
+            Assert.Equal(0, await c.E.ContarAsync("rep_exportacion"));
+
+            // Dentro del tope sí se junta, con su columna de sucursal; y una sola sucursal no tiene tope.
+            var cabe = await c.E.ObtenerAsync(Ruta("ventas-bajo-margen", $"{Corto}&alcance=empresa"), c.Margen);
+            Assert.True(cabe.Estado == HttpStatusCode.OK, cabe.Texto);
+            Assert.Equal("sucursal", cabe.Cuerpo.GetProperty("columnas")[0].GetProperty("clave").GetString());
+            Assert.Equal(HttpStatusCode.OK, (await c.E.ObtenerAsync(Ruta("margenes", Corto), c.Margen)).Estado);
+            var (enArchivo, xlsx) = await PedirAsync(c, "ventas-bajo-margen", c.Margen, $"{Corto}&alcance=empresa&formato=xlsx");
+            Assert.True(enArchivo.Estado == HttpStatusCode.OK, enArchivo.Texto);
+            Assert.Equal("Sucursal", ArchivosDeReporte.Hojas(xlsx)[0].Texto(7, 0));
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Variable, anterior);
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_IT056_8_solo_quien_la_pidio_la_ve_otro_usuario_o_administrador_recibe_404_y_sin_permiso_al_descargar_403()
     {
         var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);

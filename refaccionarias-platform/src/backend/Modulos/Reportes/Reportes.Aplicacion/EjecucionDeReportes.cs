@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Configuration;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -10,8 +11,13 @@ namespace Plataforma.Reportes.Aplicacion;
 /// La ejecución común de un reporte (SPEC-REP-001 §6.1 puntos 1 y 4): en línea, por sucursal para <c>alcance=empresa</c> y por partes para una exportación. No lee la sesión: la usan también la
 /// consulta en pantalla y la tarea en segundo plano. Toda ejecución corre en una transacción de solo lectura con vista consistente.
 /// </summary>
-public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, ComandosSql sql)
+public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, ComandosSql sql, IConfiguration configuracion)
 {
+    /// <summary>Filas que se juntan en memoria con <c>alcance=empresa</c> (el orden global exige tenerlas todas). Se puede cambiar con <c>Reportes:AlcanceDeEmpresa:FilasMaximas</c>; se midió con 200,000 filas (IT-056 parte 4).</summary>
+    public const int FilasMaximasDelAlcanceDeEmpresa = 100_000;
+
+    private int TopeDeFilas => Math.Max(configuracion.GetValue("Reportes:AlcanceDeEmpresa:FilasMaximas", FilasMaximasDelAlcanceDeEmpresa), 1);
+
     /// <summary>Una página o el reporte completo en línea (con <c>alcance=empresa</c>, sobre todas las sucursales cubiertas).</summary>
     public Task<Resultado<ResultadoDeEjecucion>> EjecutarEnLineaAsync(
         IEjecutorDeReporte ejecutor, ContextoDeEjecucion contexto, bool alcanceDeEmpresa, IReadOnlyList<Guid> sucursales, (string Clave, bool Descendente)? ordenPedido, CancellationToken cancelacion) =>
@@ -102,13 +108,22 @@ public sealed class EjecucionDeReportes(ISucursales sucursalesDeLaEmpresa, Coman
         var porSucursal = new List<IReadOnlyDictionary<string, object?>>();
         var avisos = new List<AvisoDeReporte>();
         IReadOnlyList<ColumnaDeReporte> columnas = [];
+        var tope = TopeDeFilas;
+        long total = 0;
         foreach (var s in conocidas.OrderBy(x => x.Nombre, StringComparer.Ordinal).ThenBy(x => x.Id))
         {
-            var propio = contexto with { Alcance = contexto.Alcance with { SucursalIds = [s.Id] }, Pagina = contexto.Pagina with { Saltar = 0, Tomar = int.MaxValue } };
+            // Nunca se pide más de lo que cabe: una sucursal que se pasa del tope no se carga completa.
+            var propio = contexto with { Alcance = contexto.Alcance with { SucursalIds = [s.Id] }, Pagina = contexto.Pagina with { Saltar = 0, Tomar = (int)Math.Min(int.MaxValue, tope - datos.Count + 1L) } };
             var r = await ejecutor.EjecutarAsync(propio, cancelacion);
             if (!r.EsCorrecto)
             {
                 return r;
+            }
+
+            total += r.Valor.Total;
+            if (total > tope)
+            {
+                return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.AlcanceDemasiadasFilas(total, tope));
             }
 
             columnas = r.Valor.Columnas;
