@@ -18,7 +18,9 @@ import { Segmentado } from '@ui/pesados';
 import { ListaInv } from '../inventarios/lista-inv';
 import { esFecha } from '../inventarios/comun-inv';
 import { mostrarFecha } from '../ter-cat/comun';
+import { CancelacionPanel } from './cancelacion-panel';
 import { abrirComprobante } from './comprobante';
+import { DevolucionPanel } from './devolucion-panel';
 import { PERMISOS_VEN, cualquiera } from './permisos';
 
 type FiltroDeEstado = '' | 'confirmado' | 'cancelado';
@@ -31,7 +33,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 /** El detalle de un documento: la copia de lo vendido (BR-VEN-007). El costo y el margen salen solo si el servidor los manda. */
 @Component({
   selector: 'app-documento-detalle',
-  imports: [Aviso, Boton, Insignia],
+  imports: [Aviso, Boton, CancelacionPanel, DevolucionPanel, Insignia],
   template: `
     <div class="formulario">
       @if (error(); as e) {
@@ -105,12 +107,38 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
           <dt>Total</dt>
           <dd data-total-documento>{{ importe(d, d.total) }}</dd>
         </dl>
-        @if (puedeImprimir()) {
-          <div class="acciones">
-            <button uiBoton type="button" data-reimprimir (click)="reimprimir(d)">
-              Reimprimir comprobante
-            </button>
-          </div>
+        @switch (modo()) {
+          @case ('devolver') {
+            <app-devolucion-panel [doc]="d" (recargar)="cargar()" (terminar)="volver()" />
+          }
+          @case ('cancelar') {
+            <app-cancelacion-panel [doc]="d" (recargar)="cargar()" (terminar)="volver()" />
+          }
+          @default {
+            <div class="acciones">
+              @if (puedeImprimir()) {
+                <button uiBoton type="button" data-reimprimir (click)="reimprimir(d)">
+                  Reimprimir comprobante
+                </button>
+              }
+              @if (puedeDevolver(d)) {
+                <button uiBoton type="button" data-devolver (click)="modo.set('devolver')">
+                  Devolver
+                </button>
+              }
+              @if (puedeCancelar(d)) {
+                <button
+                  uiBoton
+                  type="button"
+                  variante="destructivo"
+                  data-cancelar
+                  (click)="modo.set('cancelar')"
+                >
+                  Cancelar la venta
+                </button>
+              }
+            </div>
+          }
         }
       }
     </div>
@@ -124,6 +152,7 @@ export class DocumentoDetalle {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly doc = signal<Detalle | null>(null);
+  protected readonly modo = signal<'ver' | 'devolver' | 'cancelar'>('ver');
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly cantidad = formatearCantidad;
   protected readonly fecha = mostrarFecha;
@@ -135,7 +164,30 @@ export class DocumentoDetalle {
     void this.cargar();
   }
 
-  private async cargar(): Promise<void> {
+  protected volver(): void {
+    this.modo.set('ver');
+    void this.cargar();
+  }
+
+  /** Solo un documento confirmado con algo por devolver; el servidor sigue siendo la autoridad. */
+  protected puedeDevolver(d: Detalle): boolean {
+    return (
+      d.estado === 'confirmado' &&
+      d.devuelto?.total !== true &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.devolver)
+    );
+  }
+
+  /** Una venta con devoluciones no se cancela: lo que falta se devuelve (BR-VEN-009). */
+  protected puedeCancelar(d: Detalle): boolean {
+    return (
+      d.estado === 'confirmado' &&
+      !d.devuelto &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cancelar)
+    );
+  }
+
+  protected async cargar(): Promise<void> {
     const r = await this.api.obtenerDocumento(this.datos.id);
     if (r.ok) this.doc.set(r.valor);
     else this.error.set(r.error);

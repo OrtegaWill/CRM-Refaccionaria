@@ -57,7 +57,7 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
   it('criterio 5: pide las pendientes con estado, pagina y tamano, y pinta la fila', async () => {
     const { el } = await conLista();
     expect(el.textContent).toContain('Beto Ruiz');
-    expect(el.textContent).toContain('Otra acción que necesita autorización');
+    expect(el.textContent).toContain('Descuento mayor al permitido');
     expect(el.querySelector('[data-resumen]')?.textContent).toContain(
       'Página 1 de 1 · 1 autorizaciones',
     );
@@ -108,7 +108,7 @@ describe('Bandeja de autorizaciones (IT-020, alcance 2; SPEC-CORE-002 §5.1)', (
     expect(el.textContent).not.toContain('v-1');
     boton(el, 'Abrir la solicitud de Beto')?.click();
     await asentar(f);
-    expect(ficha().textContent).toContain('Otra acción que necesita autorización');
+    expect(ficha().textContent).toContain('Descuento mayor al permitido');
     expect(ficha().textContent).not.toContain('v-1');
   });
 
