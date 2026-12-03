@@ -420,28 +420,33 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_POS_001_el_fondo_y_los_movimientos_van_siempre_a_la_misma_forma_de_efectivo_aunque_se_desactive_o_haya_otra()
+    public async Task BR_POS_001_el_fondo_y_los_movimientos_van_a_la_forma_de_efectivo_activa_y_sin_ninguna_activa_no_desaparecen()
     {
         var m = await PrepararAsync();
         using var e = m.E;
+        // IT-062: una forma en efectivo inactiva, aunque su clave sea la menor, no se queda con el fondo.
+        Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", m.Admin, new { clave = "aaa-baja", descripcion = "Efectivo dado de baja", tipo = "efectivo", requiereReferencia = false })).Estado);
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'aaa-baja'");
         var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
         Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(m.Cajero, turno, "entrada", 10m, m.Motivo)).Estado);
         await e.PagoAsync(turno, "efectivo", 50m);
         decimal Esperado(RespuestaHttp r, string forma) => r.Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe(forma);
         Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
 
-        // La forma se desactiva con el turno abierto: el fondo y los movimientos no desaparecen.
+        // La única activa se desactiva con el turno abierto: el fondo y los movimientos no desaparecen.
         await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo'");
-        Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
         Assert.Equal("pos.movimiento.excede_efectivo", (await e.MovimientoAsync(m.Cajero, turno, "retiro", 160.01m, m.Motivo)).Codigo);
 
-        // Aparece otra de efectivo con la clave mayor: no se reparte, sigue en la misma.
+        // Con dos activas, el fondo y los movimientos van a la de clave menor; la otra solo suma sus pagos.
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 1 WHERE clave = 'efectivo'");
         Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", m.Admin, new { clave = "efectivo2", descripcion = "Efectivo dos", tipo = "efectivo", requiereReferencia = false })).Estado);
         await e.PagoAsync(turno, "efectivo2", 7m);
         var vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
         Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
-        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo2'");
+
+        // La de clave menor se desactiva y queda otra activa: el fondo y los movimientos pasan a la activa, sin perder un centavo.
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo'");
         vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
-        Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
+        Assert.Equal((50m, 117m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
     }
 }

@@ -574,7 +574,7 @@ public sealed class DevolverVenta(
         var plazo = await Correcciones.DiasAsync(parametros, ParametrosDeCorrecciones.DevolucionDias, cancelacion);
         var dias = Correcciones.DiasTranscurridos(documento.FechaLocal, await zona.FechaLocalAsync(reloj.Ahora, cancelacion));
         var advertencias = plazo is null
-            ? new List<AdvertenciaDeCalculo> { new("ven.devolucion.plazo_no_configurado", "No está configurado el plazo de devolución (parámetro ven.devolucion_dias): no se revisa.") }
+            ? new List<AdvertenciaDeCalculo> { new("ven.devolucion.plazo_no_configurado", "No están configurados los días de plazo para devolver una venta, así que el plazo no se revisa. Los pone quien administra, en Parámetros.") }
             : [];
         return Resultado.Correcto(new Preparada(documento, calculadas, importe, reparto, dias, plazo, plazo is { } p2 && dias > p2, advertencias, devueltoTotal, resolucion == ResolucionDeDevolucion.SaldoFavor, porAbonos));
     }
