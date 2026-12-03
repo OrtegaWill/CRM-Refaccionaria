@@ -90,7 +90,7 @@ gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[F
 
 ## Antes de reportar
 
-1. `gh pr checks` en verde sobre tu último commit (L17).
+1. Compilación Release, pruebas filtradas, Arquitectura y formato en verde, y todo subido. No esperes la CI: la vigila el coordinador (DEC-151).
 2. `ps` y `docker ps` sin nada tuyo; copias temporales borradas con `rm -rf /tmp/claude-0/<carpeta>`.
 3. Nunca uses `pkill -f` con un patrón que aparezca en tu propio comando: mata tu terminal.
 4. Nunca detengas lo que no levantaste. Las otras sesiones de `claude` son de Ortega.

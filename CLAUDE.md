@@ -184,8 +184,8 @@ Resumen obligatorio. El detalle y los comandos están en las skills
    encadenadas, solas y de inmediato. Como máximo una sin revisar
    debajo de la que se programa.
 6. **La batería completa la corre la CI.** En local, solo lo filtrado y
-   una integración a la vez. Nadie reporta una tarea compleja sin
-   `gh pr checks` en verde (L17).
+   una integración a la vez. El programador entrega sin esperarla; la
+   vigila el coordinador y nada se fusiona sin verde (DEC-151).
 7. **Windows (DEC-109):** los pull requests van en borrador; Windows
    corre al marcarlos listos. Nada se fusiona sin Windows y Linux.
 8. **Mutaciones (DEC-110):** solo en seguridad, dinero, inventario,
@@ -200,6 +200,11 @@ Resumen obligatorio. El detalle y los comandos están en las skills
 12. **Textos cortos:** encargos que remiten a la ficha; reportes de 40
     líneas (programador y aprobador) y 20 (revisor); un commit de
     documentación por cambio de estado real.
+13. **Ahorro de tokens (DEC-151).** Relevo a las 70 llamadas a
+    herramientas (unos 150,000 tokens) con nota de 15 líneas; encargos
+    en partes más chicas; nadie espera la CI, la vigila el coordinador;
+    pasos agrupados y salidas largas a un archivo; un resumen de una
+    página por módulo; y sesión nueva del coordinador en cada ola.
 
 ## Flujo de trabajo
 - Los doce pasos de `EXP/10-sdd/flujo-implementacion.md`.
