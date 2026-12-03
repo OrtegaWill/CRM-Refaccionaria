@@ -13,7 +13,7 @@ import {
   zip,
 } from './datos-aut.mjs';
 import { comprueba, cts, igual, limpieza, sql, todo } from './comun.mjs';
-import { usuarioConOrigen, usuarioConRol } from './sembrar.mjs';
+import { DATOS, usuarioConOrigen, usuarioConRol } from './sembrar.mjs';
 
 const LATENCIA_MAXIMA_MS = 1500; // desde teclear hasta ver el resultado, con 250 ms de pausa de la propia búsqueda
 
@@ -28,6 +28,12 @@ async function saldo(c, token, s, conceptoId) {
 }
 
 export async function preparar(c, s, { carpetaNavegador }) {
+  // Los recorridos comparten la base: «cotizaciones» deja la lista de BAL-001 en 130.00. Este guion cuenta con la de la
+  // siembra (116.00), así que la repone; solo afecta ventas nuevas (BR-CAT-002).
+  await c.exigir([201], 'POST', '/cat/precios', {
+    token: s.admin,
+    cuerpo: { conceptoId: s.producto.id, listaPrecioId: s.listaId, importe: DATOS.precioConIva },
+  });
   await crearProductos(c, s, s.motivoInvId, s.unidadId, s.ivaId);
   const unidad = await crearUnidad(c, s);
   const catalogador = await usuarioConOrigen(
