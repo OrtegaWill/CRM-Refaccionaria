@@ -5,6 +5,11 @@ for p in "$@"; do
   read -r H E D B < <(gh api "$R/pulls/$p" --jq '"\(.head.sha) \(.mergeable_state) \(.draft) \(.base.ref)"')
   runs=$(gh api "$R/actions/runs?head_sha=$H" --jq '.workflow_runs[]|select(.conclusion!="cancelled")|"\(.id) \(.name) \(.status) \(.conclusion)"')
   malos=$(awk '$3!="completed"||$4!="success"{print $2"="$3"/"$4}' <<<"$runs" | tr '\n' ' ')
+  # Windows se omite en borrador (DEC-109) y la corrida sale en verde: exige que sus trabajos hayan corrido y pasado en backend, instalador y frontend.
+  for r in $(awk '$2=="backend"||$2=="instalador"||$2=="frontend"{print $1":"$2}' <<<"$runs" | sort -t: -k2,2 -k1,1nr | awk -F: '!v[$2]++'); do
+    w=$(gh api "$R/actions/runs/${r%%:*}/jobs?per_page=100" --jq '[.jobs[]|select(.name|test("windows";"i"))|.conclusion]|if length==0 then "no-corrió" elif all(.=="success") then "ok" else "sin-pasar" end')
+    [ "$w" = ok ] || malos="$malos windows-${r##*:}=$w "
+  done
   falta=$(git diff --name-only "$H...origin/main" 2>/dev/null | grep -vE '^docs/|platform/docs/|^\.claude|^CLAUDE' | wc -l)
   for r in $(awk '$4=="failure"{print $1}' <<<"$runs"); do
     for j in $(gh api "$R/actions/runs/$r/jobs" --jq '.jobs[]|select(.conclusion=="failure")|.id'); do
