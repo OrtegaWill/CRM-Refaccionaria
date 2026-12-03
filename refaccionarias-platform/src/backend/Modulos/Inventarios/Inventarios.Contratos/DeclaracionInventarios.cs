@@ -43,22 +43,31 @@ public static class DeclaracionInventarios
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Supervisor = "Supervisor";
+    private const string Supervisor0 = "Supervisor=0";
+    private const string Vendedor = "Vendedor";
+    private const string Cajero = "Cajero";
+    private const string Almacenista = "Almacenista";
+    private const string Comprador = "Comprador";
+    private const string Administrativo = "Administrativo";
+    private const string Direccion = "Dirección (consulta)";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["cat"],
         Permisos:
         [
-            new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.MovimientoRegistrar, "Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.ReservaLiberar, "Liberar una reserva a mano", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.NegativoAutorizar, "Autorizar una salida sin existencia disponible", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.ConteoEjecutar, "Abrir, capturar, cerrar y cancelar conteos físicos", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.AjusteSolicitar, "Solicitar ajustes y mermas", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.AjusteAutorizar, "Autorizar ajustes, mermas y diferencias de conteo, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.TraspasoSolicitar, "Solicitar y enviar traspasos entre almacenes", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.TraspasoAutorizar, "Autorizar o rechazar traspasos entre almacenes", RolesSemilla: RolesSemilla),
-            new(PermisosDeInventarios.TraspasoRecibir, "Recibir y cerrar traspasos entre almacenes", RolesSemilla: RolesSemilla),
+            new(PermisosDeInventarios.ExistenciaConsultar, "Consultar existencias, kardex, reservas, almacenes, negativos, resurtido y productos sin movimiento", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Almacenista, Comprador, Administrativo, Direccion]),
+            new(PermisosDeInventarios.MovimientoRegistrar, "Registrar movimientos manuales y existencias de apertura; fijar mínimos y máximos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
+            new(PermisosDeInventarios.ReservaLiberar, "Liberar una reserva a mano", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Almacenista]),
+            new(PermisosDeInventarios.NegativoAutorizar, "Autorizar una salida sin existencia disponible", RolesSemilla: [RolAdministradorDeEmpresa, Gerente]),
+            new(PermisosDeInventarios.ConteoEjecutar, "Abrir, capturar, cerrar y cancelar conteos físicos", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Almacenista]),
+            new(PermisosDeInventarios.AjusteSolicitar, "Solicitar ajustes y mermas", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Almacenista]),
+            new(PermisosDeInventarios.AjusteAutorizar, "Autorizar ajustes, mermas y diferencias de conteo, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor0]),
+            new(PermisosDeInventarios.TraspasoSolicitar, "Solicitar y enviar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Almacenista]),
+            new(PermisosDeInventarios.TraspasoAutorizar, "Autorizar o rechazar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor]),
+            new(PermisosDeInventarios.TraspasoRecibir, "Recibir y cerrar traspasos entre almacenes", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista]),
         ]);
 }

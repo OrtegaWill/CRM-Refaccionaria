@@ -41,17 +41,20 @@ public static class DeclaracionCompras
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Almacenista = "Almacenista";
+    private const string Comprador = "Comprador";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ter", "inv"],
         Permisos:
         [
-            new(PermisosDeCompras.CompraRegistrar, "Registrar y consultar compras y productos por proveedor", RolesSemilla: RolesSemilla),
-            new(PermisosDeCompras.RecepcionRegistrar, "Recibir mercancía contra una compra", RolesSemilla: RolesSemilla),
-            new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: RolesSemilla),
-            new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: RolesSemilla),
+            new(PermisosDeCompras.CompraRegistrar, "Registrar y consultar compras y productos por proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
+            new(PermisosDeCompras.RecepcionRegistrar, "Recibir mercancía contra una compra", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Almacenista, Comprador]),
+            new(PermisosDeCompras.RecepcionAutorizar, "Autorizar recibir de más y corregir una recepción", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeCompras.DevolucionRegistrar, "Registrar devoluciones a proveedor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Comprador]),
         ]);
 }
 

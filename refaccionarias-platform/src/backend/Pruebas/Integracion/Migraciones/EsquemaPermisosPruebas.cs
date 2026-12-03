@@ -83,13 +83,15 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
     {
         var cadena = await BaseMigradaAsync();
 
-        Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol"));
+        // Desde core/0012 (IT-053) la base trae además los roles de origen; aquí se comprueba el administrador y que todos sean semilla sin empresa.
+        Assert.Equal(["Administrador de empresa|1|sin-empresa"], await Leer(cadena, "SELECT nombre, es_semilla + 0, IF(empresa_id IS NULL, 'sin-empresa', 'con-empresa') FROM core_rol WHERE nombre = 'Administrador de empresa'"));
+        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
         Assert.Equal(
             [
                 "core.bitacora.consultar|sin-limite", "core.folio.administrar|sin-limite", "core.modulo.habilitar|sin-limite", "core.parametro.editar|sin-limite",
                 "core.respaldo.consultar|sin-limite", "core.rol.administrar|sin-limite", "core.sucursal.administrar|sin-limite", "core.usuario.administrar|sin-limite",
             ],
-            await Leer(cadena, "SELECT p.codigo, IF(rp.limite IS NULL, 'sin-limite', 'con-limite') FROM core_rol_permiso rp JOIN core_permiso p ON p.id = rp.permiso_id JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 ORDER BY p.codigo"));
+            await Leer(cadena, "SELECT p.codigo, IF(rp.limite IS NULL, 'sin-limite', 'con-limite') FROM core_rol_permiso rp JOIN core_permiso p ON p.id = rp.permiso_id JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 AND r.nombre = 'Administrador de empresa' ORDER BY p.codigo"));
     }
 
     [Fact]
@@ -99,7 +101,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
 
         var ids = await Leer(cadena, "SELECT BIN_TO_UUID(id) FROM core_permiso UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol UNION ALL SELECT BIN_TO_UUID(id) FROM core_rol_permiso");
 
-        Assert.Equal(17, ids.Count); // 8 permisos, el rol semilla y sus 8 concesiones
+        Assert.Equal(25, ids.Count); // 8 permisos, los 9 roles semilla (core/0003 y core/0012) y 8 concesiones
         Assert.All(ids, id => Assert.Matches("^00000000-0000-7000-8000-0000000[0-9a-f]{5}$", id));
         Assert.Equal(ids.Count, ids.Distinct().Count());
         var otraBase = await BaseMigradaAsync();
@@ -125,7 +127,7 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
     public async Task AC_IT011_2_la_base_rechaza_permisos_repetidos_mal_formados_limites_negativos_y_concesiones_repetidas()
     {
         var cadena = await BaseMigradaAsync();
-        var rol = "(SELECT id FROM core_rol WHERE es_semilla = 1)";
+        var rol = "(SELECT id FROM core_rol WHERE es_semilla = 1 AND nombre = 'Administrador de empresa')";
         var permiso = "(SELECT id FROM core_permiso WHERE codigo = 'core.rol.administrar')";
 
         var repetido = await RechazoAsync(cadena, "INSERT INTO core_permiso (id, codigo, modulo, descripcion, creado_en) VALUES (UUID_TO_BIN(UUID()), 'core.rol.administrar', 'core', 'Otra vez', UTC_TIMESTAMP(3))");
@@ -173,7 +175,38 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(MigracionesDelProducto.Codigos("core", 3), aplicadas);
         Assert.Equal(["Rol|0|00000000-0000-7000-8000-000000000002", "Rol con la marca puesta a mano|0|00000000-0000-7000-8000-000000000002"], await Leer(cadena, "SELECT nombre, es_semilla + 0, BIN_TO_UUID(empresa_id) FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre"));
         Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_asignacion_rol"));
-        Assert.Equal(["1|Administrador de empresa"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1"));
+        Assert.Equal(["9|Vendedor"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1")); // el administrador y los ocho de core/0012
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso")); // los tres de core/0003 y los cinco de core/0005
+    }
+
+    [Fact]
+    public async Task AC_IT053_6_una_base_en_core_0011_con_roles_del_administrador_llega_a_core_0012_sin_cambiarlos_y_con_los_de_origen()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var hastaLaOnce = Directory.CreateTempSubdirectory("plataforma-core-0011-").FullName;
+        Directory.CreateDirectory(Path.Combine(hastaLaOnce, "core"));
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => MigracionesDelProducto.Numero(g) <= 11))
+        {
+            File.Copy(guion, Path.Combine(hastaLaOnce, "core", Path.GetFileName(guion)));
+        }
+
+        _ = await new EjecutorMigraciones(cadena, hastaLaOnce, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+        await EjecutarAsync(cadena, $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Org}, 'Org', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES ({Empresa}, {Org}, 'Emp', 'E1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0001'), {Empresa}, 'Cajero', 0, UTC_TIMESTAMP(3)), (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'), {Empresa}, 'Supervisor editado', 0, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0003'), UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'), (SELECT id FROM core_permiso WHERE codigo = 'core.rol.administrar'), 5, UTC_TIMESTAMP(3))");
+        const string suyos = "SELECT BIN_TO_UUID(id), nombre, es_semilla + 0, version FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre";
+        const string suyosConcesiones = "SELECT BIN_TO_UUID(id), BIN_TO_UUID(rol_id), limite, version FROM core_rol_permiso WHERE rol_id IN (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0001'), UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'))";
+        var antes = await Leer(cadena, suyos);
+        var concesionesAntes = await Leer(cadena, suyosConcesiones);
+
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+
+        Assert.Contains("core:0012", aplicadas);
+        Assert.Equal(antes, await Leer(cadena, suyos));
+        Assert.Equal(concesionesAntes, await Leer(cadena, suyosConcesiones));
+        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 0 AND nombre = 'Cajero'"));
     }
 }

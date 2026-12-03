@@ -35,16 +35,21 @@ public static class DeclaracionFinanzas
 
     public const string RolAdministradorDeEmpresa = "Administrador de empresa";
 
-    private static readonly string[] RolesSemilla = [RolAdministradorDeEmpresa];
+    // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
+    private const string Gerente = "Gerente de sucursal";
+    private const string Supervisor = "Supervisor";
+    private const string Cajero = "Cajero";
+    private const string Administrativo = "Administrativo";
+    private const string Administrativo0 = "Administrativo=0";
 
     public static ModuloDeclaracion Declaracion { get; } = new(
         Codigo,
         Dependencias: ["ter"],
         Permisos:
         [
-            new(PermisosDeFinanzas.CreditoAdministrar, "Administrar líneas de crédito, ver documentos por cobrar y estados de cuenta", RolesSemilla: RolesSemilla),
-            new(PermisosDeFinanzas.CreditoAutorizarExcedente, "Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeFinanzas.AbonoRegistrar, "Registrar abonos, consultarlos y ver saldos a favor", RolesSemilla: RolesSemilla),
-            new(PermisosDeFinanzas.AbonoAutorizarReversa, "Autorizar la reversa de un abono", RolesSemilla: RolesSemilla),
+            new(PermisosDeFinanzas.CreditoAdministrar, "Administrar líneas de crédito, ver documentos por cobrar y estados de cuenta", RolesSemilla: [RolAdministradorDeEmpresa, Administrativo]),
+            new(PermisosDeFinanzas.CreditoAutorizarExcedente, "Autorizar una venta a crédito sin disponible o con saldo vencido, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo0]),
+            new(PermisosDeFinanzas.AbonoRegistrar, "Registrar abonos, consultarlos y ver saldos a favor", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Cajero, Administrativo]),
+            new(PermisosDeFinanzas.AbonoAutorizarReversa, "Autorizar la reversa de un abono", RolesSemilla: [RolAdministradorDeEmpresa]),
         ]);
 }
