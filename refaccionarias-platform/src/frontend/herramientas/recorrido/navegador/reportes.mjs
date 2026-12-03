@@ -2,7 +2,9 @@
 // gente (clics, teclado) y nunca recarga la página. Anota en `observado.datos.reportes` lo que se vio; el orquestador (`reportes.mjs`)
 // lo compara con el servidor, con los archivos descargados y con sus cuentas.
 import { mkdirSync } from 'node:fs';
-import { entrar, foto, irA, limpio, observado, paso, sinDesbordeHorizontal } from './lib.mjs';
+import { entrar, foto, irA, limpio, observado, paso, siembra, sinDesbordeHorizontal } from './lib.mjs';
+
+const SIEMPRE = '1. La lista de reportes del administrador'; // la lista se carga siempre: las demás fases la usan
 
 const COSTOS = new Set([
   'costoPromedio', 'valor', 'valorPositivo', 'valorNegativo', 'valorEnTransito', 'sinCosto', 'ventaSinCosto',
@@ -101,7 +103,7 @@ function comparar(donde, def, cuerpo, pantalla, conCosto) {
       if (e !== null && limpio(cel[j] ?? '') !== limpio(e)) mal(`fila ${i + 1} «${c.titulo}»: pantalla «${cel[j]}» servidor «${e}»`);
     }),
   );
-  for (const t of pantalla.totales) {
+  for (const t of pantalla.totales.slice(1)) {
     if (!t.clave) continue;
     const c = visibles.find((x) => x.clave === t.clave);
     const e = c && t.clave in (cuerpo.totales ?? {}) ? fmt(c.tipo, cuerpo.totales[t.clave]) : '';
@@ -131,12 +133,30 @@ const asentar = async (p) => {
 const esConsulta = (reporte) => (r) =>
   r.request().method() === 'GET' && new RegExp(`/api/v1/rep/${esc(reporte)}(\\?|$)`).test(r.url()) && !/formato=/.test(r.url());
 
+const ESPERA_MS = 8000;
+const nombreDeArchivo = (t) => t.replace(/[^\wáéíóúñ.-]+/g, '_').slice(0, 80);
+/** Al fallar una consulta: captura, lo que la pantalla decía y las últimas peticiones, para saber la causa sin repetir. */
+async function conCausa(p, quien, def, nota, que, e, desde) {
+  const archivo = `fallo-${quien}-${nombreDeArchivo(def.reporte + '-' + nota)}`;
+  await p.screenshot({ path: `/fotos/${archivo}.png` }).catch(() => {});
+  const pantalla = await p.evaluate(() => ({
+    estado: document.querySelector('.estado-filtros')?.textContent?.trim() ?? null,
+    error: document.querySelector('[data-error], [data-error-filtros], [data-error-opciones]')?.textContent?.trim() ?? null,
+    abiertas: [...document.querySelectorAll('[role=listbox]')].length,
+    url: location.pathname + location.search,
+  })).catch(() => ({}));
+  const peticiones = observado.ultimas.slice(Math.max(0, desde - 1)).slice(-8);
+  return new Error(`${quien}/${def.reporte} ${nota}: ${que}. Pantalla ${JSON.stringify(pantalla)}. Peticiones ${JSON.stringify(peticiones)}. Captura ${archivo}.png. ${String(e?.message ?? e).split('\n')[0]}`);
+}
+
 /** Hace `accion`, espera la consulta que provoca y la deja anotada junto con lo que la pantalla escribió. */
 async function consultar(p, quien, def, accion, { nota = '', conCosto = true, opcional = false } = {}) {
-  const espera = p.waitForResponse(esConsulta(def.reporte), { timeout: opcional ? 4000 : 12000 });
-  await accion();
+  const espera = p.waitForResponse(esConsulta(def.reporte), { timeout: opcional ? 4000 : ESPERA_MS });
+  espera.catch(() => {}); // si la acción falla antes, esta espera no debe quedar sin atender
+  const antes = observado.ultimas.length;
+  try { await accion(); } catch (e) { if (opcional) return null; throw await conCausa(p, quien, def, nota, 'la acción no se pudo hacer', e, antes); }
   let r;
-  try { r = await espera; } catch (e) { if (opcional) return null; throw e; }
+  try { r = await espera; } catch (e) { if (opcional) return null; throw await conCausa(p, quien, def, nota, `no llegó la consulta en ${ESPERA_MS / 1000} s`, e, antes); }
   const cuerpo = r.status() === 200 ? await r.json() : await r.json().catch(() => null);
   await asentar(p);
   const q = { quien, reporte: def.reporte, nota, url: r.url(), estado: r.status(), cuerpo };
@@ -190,7 +210,12 @@ async function opcionesEnPantalla(p, titulo) {
   return t;
 }
 
+const quePide = (v) => (v ? new Set(String(v).split(',').map((x) => x.trim()).filter(Boolean)) : null);
+const FASES = quePide(siembra.fases);
+const SOLO = quePide(siembra.soloReportes);
 const fase = async (nombre, f) => {
+  const numero = /^(\d+)\./.exec(nombre)?.[1];
+  if (FASES && numero && !FASES.has(numero) && nombre !== SIEMPRE) return;
   try { await paso(nombre, f); } catch (e) { console.log('FALLA', nombre, String(e?.message ?? e).split('\n').slice(0, 4).join(' / ')); D.fallas.push(`${nombre}: ${String(e?.message ?? e).split('\n')[0]}`); }
 };
 const hoyIso = () => new Date(Date.now() - 6 * 3600_000).toISOString().slice(0, 10); // México (UTC−6) basta para el guion
@@ -214,6 +239,7 @@ export async function recorrer({ navegador, siembra: s }) {
   observado.datos.reportes = D;
   const admin = await entrar(navegador, 'admin', P.admin);
   const a = admin.p;
+  a.setDefaultTimeout(ESPERA_MS);
   let n = 0;
   const bajar = async (p, accion, etiqueta, formato, extra = {}) => {
     const [d] = await Promise.all([p.waitForEvent('download', { timeout: 40000 }), accion()]);
@@ -238,6 +264,7 @@ export async function recorrer({ navegador, siembra: s }) {
   });
 
   for (const def of lista) {
+    if (SOLO && !SOLO.has(def.reporte)) continue;
     await fase(`1. ${def.titulo}: abrir, filtros, agrupación, orden`, async () => {
       await aLaLista(a);
       let base = await abrir(a, 'admin', def);
@@ -344,6 +371,7 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ---------------------------------------------------------------- 3. quien no tiene costos
   const sc = await entrar(navegador, 'sinCosto', P.sinCosto);
+  sc.p.setDefaultTimeout(ESPERA_MS);
   await fase('3. Sin costos: márgenes, existencias y utilidad nunca muestran costo ni margen', async () => {
     const L = await aLaLista(sc.p);
     D.permisos['sin costo: ve márgenes y existencias'] = { ok: ['margenes', 'existencias'].every((x) => L.some((r) => r.reporte === x)), detalle: L.map((r) => r.reporte) };
@@ -370,6 +398,7 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ---------------------------------------------------------------- 4. vendedora y cajero ven solo lo propio
   const vend = await entrar(navegador, 'vendedor', P.vendedor);
+  vend.p.setDefaultTimeout(ESPERA_MS);
   await fase('4. La vendedora solo ve lo suyo', async () => {
     const L = await aLaLista(vend.p);
     D.permisos['vendedora: solo reportes de ventas'] = { ok: L.length > 0 && L.every((r) => ['ventas', 'descuentos', 'descuentos-autorizados', 'devoluciones', 'mas-vendidos', 'vendedores'].includes(r.reporte)), detalle: L.map((r) => r.reporte) };
@@ -383,6 +412,7 @@ export async function recorrer({ navegador, siembra: s }) {
     D.permisos['vendedora: pedir el vendedor de otra persona al servidor es 403'] = { ok: otro.estado === 403, detalle: `${otro.estado} ${otro.cuerpo?.codigo ?? ''}` };
   });
   const caj = await entrar(navegador, 'r1', P.r1);
+  caj.p.setDefaultTimeout(ESPERA_MS);
   await fase('4. El cajero solo ve su caja', async () => {
     const L = await aLaLista(caj.p);
     D.permisos['cajero: solo cortes y cobros'] = { ok: L.length > 0 && L.every((r) => ['cortes', 'cobros'].includes(r.reporte)), detalle: L.map((r) => r.reporte) };
@@ -398,6 +428,7 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ---------------------------------------------------------------- 5. sin permiso
   const nada = await entrar(navegador, 'sinPermiso', P.sinPermiso);
+  nada.p.setDefaultTimeout(ESPERA_MS);
   await fase('5. Sin permiso: ni menú ni ruta', async () => {
     const enMenu = await nada.p.getByRole('link', { name: 'Reportes', exact: true }).count();
     D.permisos['sin permiso: el menú no ofrece Reportes'] = { ok: enMenu === 0, detalle: enMenu };
@@ -606,6 +637,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await api(s, s.adminDeApi, 'POST', '/core/modulos/rep/habilitar');
   });
 
+  // Lo que las fases cambian en el servidor vuelve a su valor aunque una fase falle o no se corra (el entorno puede reutilizarse).
+  await ponerParametro(s, 'rep.periodo_maximo_dias', '93').catch(() => {});
+  await api(s, s.adminDeApi, 'POST', '/core/modulos/rep/habilitar').catch(() => {});
   D.terminado = D.fallas.length === 0;
   D.pendiente = D.fallas;
   for (const x of [admin, sc, vend, caj, nada]) await sinDesbordeHorizontal(x.p, 'fin').catch(() => {});

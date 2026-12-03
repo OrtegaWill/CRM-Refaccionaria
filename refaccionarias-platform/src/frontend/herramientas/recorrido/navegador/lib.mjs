@@ -15,6 +15,7 @@ export const observado = {
   respuestas404: [],
   datos: {},
   tiempos: [],
+  ultimas: [], // las últimas peticiones de red de todas las personas, para decir la causa de una espera que se agotó
 };
 
 /** El 404 de `GET /pos/turnos/actual` («sin turno abierto») es esperado: no es un error (SPEC-POS-001 §5.1). */
@@ -46,6 +47,8 @@ export async function entrar(b, nombre, usuario) {
   );
   p.on('response', (r) => {
     const u = r.url().replace(base, '');
+    observado.ultimas.push(`${nombre} ${r.request().method()} ${r.status()} ${u.slice(0, 140)}`);
+    if (observado.ultimas.length > 400) observado.ultimas.splice(0, 200);
     if (r.status() >= 500) observado.http5xx.push({ quien: nombre, estado: r.status(), url: u });
     if (r.status() === 404 && !esperado404(u))
       observado.respuestas404.push({ quien: nombre, url: u });
