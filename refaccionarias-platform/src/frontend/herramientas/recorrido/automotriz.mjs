@@ -111,7 +111,7 @@ export async function comprobar({ c, s, v, extra }) {
   comprueba(
     'El reintento con la misma clave y el mismo archivo recibió el resultado guardado (ningún 422 de idempotencia)',
     !(D.cargasDetalle ?? []).some((x) => x.estado === 422),
-    JSON.stringify(D.cargasDetalle ?? []).slice(0, 300),
+    (D.solicitudes ?? []).join(' > '),
   );
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');

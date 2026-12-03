@@ -64,6 +64,22 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         return new RespuestaHttp(respuesta.StatusCode, texto, texto.Length > 0 ? JsonElement.Parse(texto) : null, respuesta);
     }
 
+    /// <summary>Como lo envía un navegador: separador sin comillas en el encabezado y el cuerpo armado a mano.</summary>
+    private static async Task<RespuestaHttp> CargarComoNavegadorAsync(EscenarioDeSesion e, string token, int numero, byte[] zip, string clave, string separador)
+    {
+        var cabeza = Encoding.ASCII.GetBytes($"--{separador}\r\nContent-Disposition: form-data; name=\"archivo\"; filename=\"paquete-de-prueba.zip\"\r\nContent-Type: application/zip\r\n\r\n");
+        var medio = Encoding.ASCII.GetBytes($"\r\n--{separador}\r\nContent-Disposition: form-data; name=\"numero\"\r\n\r\n{numero}\r\n--{separador}--\r\n");
+        using var contenido = new ByteArrayContent([.. cabeza, .. zip, .. medio]);
+        _ = contenido.Headers.TryAddWithoutValidation("Content-Type", $"multipart/form-data; boundary={separador}");
+        using var peticion = new HttpRequestMessage(HttpMethod.Post, Ruta) { Content = contenido };
+        peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
+        peticion.Headers.Add("Idempotency-Key", clave);
+        peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
+        var respuesta = await e.Cliente.SendAsync(peticion);
+        var texto = await respuesta.Content.ReadAsStringAsync();
+        return new RespuestaHttp(respuesta.StatusCode, texto, texto.Length > 0 ? JsonElement.Parse(texto) : null, respuesta);
+    }
+
     private static Task<RespuestaHttp> AccionAsync(EscenarioDeSesion e, string token, string id, string accion, object cuerpo) =>
         e.ConClaveAsync(HttpMethod.Post, $"{Ruta}/{id}/{accion}", token, cuerpo, Guid.NewGuid().ToString("N"));
 
@@ -146,6 +162,21 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         (await CargarAsync(e, admin, 2, paquete, "clave-mp-1", "tercer-separador-C")).Es(HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto");
         (await CargarAsync(e, admin, 1, paquete, "clave-mp-1", "tercer-separador-C", "otro-nombre.zip")).Es(HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto");
         Assert.Equal(1, await e.ContarAsync("aut_version_catalogo"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_IDEMPOTENCIA_un_envio_de_navegador_con_separador_sin_comillas_se_reintenta_con_otro_separador()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var paquete = Paquete(Fila("PRB-0001"));
+        var primera = await CargarComoNavegadorAsync(e, admin, 1, paquete, "clave-nav-1", "----WebKitFormBoundaryAbCdEfGhIjKlMnOp");
+        primera.Es(HttpStatusCode.Created);
+
+        var reintento = await CargarComoNavegadorAsync(e, admin, 1, paquete, "clave-nav-1", "----WebKitFormBoundaryZyXwVuTsRqPoNmLk");
+        reintento.Es(HttpStatusCode.Created);
+        Assert.Equal(primera.Texto, reintento.Texto);
+        Assert.Equal("true", reintento.Original.Headers.GetValues("Idempotency-Replayed").Single());
     }
 
     [Fact(Timeout = 240_000)]

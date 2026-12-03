@@ -53,8 +53,20 @@ export async function recorrer({ navegador, siembra: s }) {
   // ---------------------------------------------------------------- A. Versiones del catálogo
   await paso('A. Cargar un paquete con errores, corregirlo, cargarlo y activarlo', async () => {
     R.cargas = [];
+    R.solicitudes = [];
+    c.on('request', (q) => {
+      if (q.method() === 'POST' && /\/aut\/versiones$/.test(q.url()))
+        R.solicitudes.push(`pide ${q.headers()['idempotency-key']?.slice(0, 4)}`);
+    });
+    c.on('requestfailed', (q) => {
+      if (q.method() === 'POST' && /\/aut\/versiones$/.test(q.url()))
+        R.solicitudes.push(`falla ${q.headers()['idempotency-key']?.slice(0, 4)}`);
+    });
     c.on('response', (r) => {
       if (r.request().method() === 'POST' && /\/aut\/versiones$/.test(r.url())) {
+        R.solicitudes.push(
+          `resp ${r.status()} ${r.request().headers()['idempotency-key']?.slice(0, 4)}`,
+        );
         R.cargas.push(r.status());
         const q = r.request();
         r.text()
@@ -85,18 +97,27 @@ export async function recorrer({ navegador, siembra: s }) {
     await c.locator('[data-archivo]').setInputFiles('/pw/paquete-sano.zip');
     await c.getByLabel('Número de versión').fill('2');
     // IT-054: el servidor registra la carga pero la respuesta se pierde; el reintento lleva la misma clave y no crea otra versión.
+    // El corte se hace en la respuesta, con el protocolo del navegador: el servidor recibe la petición completa (con su archivo) y la
+    // respuesta se pierde. (`route.fetch` de Playwright no reenvía el contenido de los archivos de un formulario.)
     let cortada = false;
-    await c.context().route('**/api/v1/aut/versiones', async (route) => {
-      if (!cortada && route.request().method() === 'POST') {
+    const cdp = await c.context().newCDPSession(c);
+    await cdp.send('Fetch.enable', {
+      patterns: [{ urlPattern: '*/api/v1/aut/versiones', requestStage: 'Response' }],
+    });
+    cdp.on('Fetch.requestPaused', async (e) => {
+      const clave = e.request.headers['Idempotency-Key'] ?? e.request.headers['idempotency-key'];
+      if (e.request.method === 'POST' && !cortada) {
         cortada = true;
-        R.claveDelCorte = route.request().headers()['idempotency-key'];
+        R.claveDelCorte = clave;
         observado.redCortadaAposta = true;
-        await route.fetch();
-        await route.abort('connectionreset');
-      } else {
-        if (cortada) R.claveDelReintento ??= route.request().headers()['idempotency-key'];
-        await route.continue();
+        await cdp.send('Fetch.failRequest', {
+          requestId: e.requestId,
+          errorReason: 'ConnectionReset',
+        });
+        return;
       }
+      if (e.request.method === 'POST' && cortada) R.claveDelReintento ??= clave;
+      await cdp.send('Fetch.continueResponse', { requestId: e.requestId });
     });
     await c.locator('[data-cargar]').click();
     await c.locator('[data-error], ui-aviso[tono=peligro]').first().waitFor();
@@ -104,7 +125,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(c, 'A2a-carga-sin-respuesta');
     await c.locator('[data-cargar]').click();
     await c.locator('[data-resultado]', { hasText: 'Versión 2' }).waitFor();
-    await c.context().unroute('**/api/v1/aut/versiones');
+    await cdp.send('Fetch.disable');
     R.sana = limpio(await c.locator('[data-resultado]').innerText());
     await foto(c, 'A2-paquete-validado');
     await c.getByRole('button', { name: 'Activar la versión 2' }).click();
