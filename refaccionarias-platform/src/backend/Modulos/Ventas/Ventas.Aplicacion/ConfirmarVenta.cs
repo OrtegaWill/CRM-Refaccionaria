@@ -22,7 +22,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed class ConfirmarVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, CalcularPrecios calculo, ConsultarDocumentos consulta, IAutorizaciones autorizaciones, IParametros parametros,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IFolios folios, IZonaDeLaSucursal zona, RegistroDeVentas registro,
-    IGeneradorIdentificador identificadores)
+    IGeneradorIdentificador identificadores, CotizacionDeOrigen deCotizacion)
     : IConfirmacionVentas
 {
     public const string TipoDeFolio = "ven.documento";
@@ -46,8 +46,23 @@ public sealed class ConfirmarVenta(
             return Resultado.Fallo<VentaConfirmada>(mal);
         }
 
+        // Una cotización de origen se bloquea antes que cualquier otro bloqueo y todo lo demás se decide después (SPEC-VEN-002 §5.1): dos ventas de la misma cotización se serializan aquí.
+        CotizacionGuardada? cotizacion = null;
+        if (comando.CotizacionId is { } cotizacionId)
+        {
+            cotizacion = await deCotizacion.CargarAsync(cotizacionId, bloquear: true, cancelacion);
+            if (cotizacion is null)
+            {
+                return Resultado.Fallo<VentaConfirmada>(ErroresVentas.NoExiste("La cotización"));
+            }
+        }
+        else if (comando.Lineas.Any(l => l.CotizacionLineaId is not null))
+        {
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.DatoInvalido("cotizacionId", "Es obligatorio cuando una línea trae cotizacionLineaId."));
+        }
+
         var lineas = comando.Lineas
-            .Select(l => new LineaSolicitada(l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante == DecisionDeFaltante.AutorizarNegativo))
+            .Select(l => new LineaSolicitada(l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante == DecisionDeFaltante.AutorizarNegativo, l.CotizacionLineaId))
             .ToList();
         var huella = Huella(comando, lineas);
 
@@ -62,6 +77,19 @@ public sealed class ConfirmarVenta(
         if (lineas.Count == 0)
         {
             return Resultado.Fallo<VentaConfirmada>(ErroresVentas.SinLineas());
+        }
+
+        // Con cotización de origen: estado, vigencia, cliente y cantidades, y el precio firme de las líneas que vienen de ella. El cliente de la venta es el de la cotización.
+        if (cotizacion is not null)
+        {
+            var resuelta = await deCotizacion.ResolverAsync(cotizacion, comando.ClienteId, lineas, cancelacion);
+            if (!resuelta.EsCorrecto)
+            {
+                return Resultado.Fallo<VentaConfirmada>(resuelta.Error!);
+            }
+
+            lineas = [.. resuelta.Valor.Lineas];
+            comando = comando with { ClienteId = resuelta.Valor.ClienteId };
         }
 
         // Pasos 4 y 5: cliente, conceptos, almacén y cálculo. El servidor nunca confía en el precio de la terminal: compara el total que la persona vio.
@@ -130,7 +158,8 @@ public sealed class ConfirmarVenta(
         // Paso 8: autorizaciones de VEN (descuento, precio y margen), una por tipo y ligada a la huella de sus líneas. Se consumen en esta transacción:
         // si la venta falla después, siguen sin usarse.
         // Si otra petición con este mismo documentoId confirma primero, esta aborta la operación entera (OperacionGanadaPorOtraException) y su dueño la repite: nada a medias, ni eventos.
-        var (autorizadas, errorDeAutorizacion, raizUsada) = await ExigirAutorizacionesAsync(comando, venta, conFaltante.Count > 0 || comando.ACredito, cancelacion);
+        var (autorizadas, errorDeAutorizacion, raizUsada) = await ExigirAutorizacionesAsync(
+            comando.DocumentoId, DocumentoDeAutorizacion, venta, comando.AutorizacionId is { } raizDeVenta ? [raizDeVenta] : [], conFaltante.Count > 0 || comando.ACredito, cancelacion);
         if (errorDeAutorizacion is not null)
         {
             return Resultado.Fallo<VentaConfirmada>(errorDeAutorizacion);
@@ -234,14 +263,14 @@ public sealed class ConfirmarVenta(
         try
         {
             _ = await sql.EjecutarAsync(
-                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, vendedor_id, turno_id, moneda, precios_con_impuesto, "
+                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, clase, origen_tipo, origen_id, vendedor_id, turno_id, moneda, precios_con_impuesto, "
                 + "subtotal, descuento_total, impuestos, total, a_credito, importe_a_credito, saldo_por_pagar, fecha_local, autorizacion_credito_id, observaciones, huella, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', 'principal', @u, @turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @serie, @numero, @folio, @cli, @nombre, 'confirmado', 'principal', @otipo, @oid, @u, @turno, @moneda, @con, @sub, @desc, @imp, @total, @acred, @cred, "
                 + $"@saldo, @local, @autcred, @obs, @huella, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 origen.Con(
                     ("@id", comando.DocumentoId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
-                    ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@turno", comando.TurnoId), ("@moneda", venta.Moneda), ("@con", venta.PreciosConImpuesto),
+                    ("@cli", venta.Cliente.Id), ("@nombre", venta.Cliente.Nombre), ("@otipo", cotizacion is null ? null : CotizacionDeOrigen.TipoDeOrigen), ("@oid", cotizacion?.Id), ("@turno", comando.TurnoId), ("@moneda", venta.Moneda), ("@con", venta.PreciosConImpuesto),
                     ("@sub", venta.Totales.Subtotal), ("@desc", venta.Totales.DescuentoTotal), ("@imp", venta.Totales.Impuestos), ("@total", total), ("@acred", importeACredito > 0),
                     ("@cred", importeACredito), ("@saldo", saldo), ("@local", fechaLocal.ToDateTime(TimeOnly.MinValue)), ("@autcred", importeACredito > 0 ? autorizacionDeCredito : null), ("@obs", Limpio(comando.Observaciones)), ("@huella", huella)));
         }
@@ -257,6 +286,7 @@ public sealed class ConfirmarVenta(
         try
         {
             await InsertarLineasAsync(actor, comando.DocumentoId, venta, costos, autorizadas, resoluciones, cancelacion);
+            await InsertarHeredadasAsync(actor, venta, cancelacion);
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -286,6 +316,11 @@ public sealed class ConfirmarVenta(
 
         var saldos = new SaldosDelEvento(importeACredito, 0m, 0m, 0m, 0m, saldo);
         await registro.EventoAsync(actor, EventosDeVentas.DocumentoConfirmado, CuerpoDeConfirmado(actor, comando, venta, folio.Valor, saldos, costos, autorizadas, resoluciones), cancelacion);
+        if (cotizacion is not null)
+        {
+            // Solo ahora, con la venta guardada y en esta misma transacción, la cotización cambia (convertir fue una preparación sin efecto).
+            await deCotizacion.AplicarConversionAsync(actor, cotizacion, comando.DocumentoId, folio.Valor.Texto, venta.Lineas, venta.Fecha, cancelacion);
+        }
         if (saldo == 0)
         {
             // Nació sin saldo (todo a crédito): «pagado» va inmediatamente después de «confirmado», con su misma versión y sin causa.
@@ -374,11 +409,16 @@ public sealed class ConfirmarVenta(
     {
         var texto = new StringBuilder();
         _ = texto.Append(CultureInfo.InvariantCulture, $"{c.DocumentoId}|{c.ClienteId}|{c.ACredito}|{Utiles.Texto(c.TotalEsperado)}|{Limpio(c.Observaciones)}");
+        if (c.CotizacionId is { } origenDeVenta)
+        {
+            _ = texto.Append(CultureInfo.InvariantCulture, $"|cotizacion:{origenDeVenta}");
+        }
+
         foreach (var l in lineas)
         {
             _ = texto.Append(
                 CultureInfo.InvariantCulture,
-                $"\n{l.LineaId}|{l.ConceptoId}|{Utiles.Texto(l.Cantidad)}|{l.AlmacenId}|{Utiles.Texto(l.PrecioManual)}|{Utiles.Texto(l.DescuentoManual)}|{l.AutorizaNegativo}");
+                $"\n{l.LineaId}|{l.ConceptoId}|{Utiles.Texto(l.Cantidad)}|{l.AlmacenId}|{Utiles.Texto(l.PrecioManual)}|{Utiles.Texto(l.DescuentoManual)}|{l.AutorizaNegativo}{(l.CotizacionLineaId is { } lineaDeOrigen ? $"|cl:{lineaDeOrigen}" : string.Empty)}");
         }
 
         return Utiles.Sha256(texto.ToString());
@@ -395,7 +435,7 @@ public sealed class ConfirmarVenta(
     /// Las excepciones de la venta, una por tipo (DEC-137 punto 1): el valor es el mayor de sus líneas y el documento de la autorización sale de la huella de <b>todas</b> las líneas
     /// con esa excepción (documento, cliente —el público en general como un solo valor: su fila se crea al primer uso y un 428 la revierte—, línea, producto, cantidad, precio y descuento; DEC-147). Cambiar cualquiera da otra huella y la autorización anterior ya no sirve.
     /// </summary>
-    internal static IReadOnlyList<(ExcepcionDeDocumento Excepcion, IReadOnlyList<LineaPreparada> Lineas)> ExcepcionesDe(Guid documentoId, Guid clienteId, IReadOnlyList<LineaPreparada> lineas)
+    internal static IReadOnlyList<(ExcepcionDeDocumento Excepcion, IReadOnlyList<LineaPreparada> Lineas)> ExcepcionesDe(Guid documentoId, Guid clienteId, IReadOnlyList<LineaPreparada> lineas, string tipoDeDocumento = DocumentoDeAutorizacion)
     {
         var resultado = new List<(ExcepcionDeDocumento, IReadOnlyList<LineaPreparada>)>();
         foreach (var tipo in new[] { TipoDeExcepcion.Descuento, TipoDeExcepcion.Precio, TipoDeExcepcion.Margen })
@@ -408,7 +448,7 @@ public sealed class ConfirmarVenta(
 
             var deLinea = afectadas.Select(l => l.Importes.Excepciones.First(x => x.Tipo == tipo)).ToList();
             var texto = new StringBuilder();
-            _ = texto.Append(CultureInfo.InvariantCulture, $"{DocumentoDeAutorizacion}|{Nombre(tipo)}|{documentoId}|{clienteId}");
+            _ = texto.Append(CultureInfo.InvariantCulture, $"{tipoDeDocumento}|{Nombre(tipo)}|{documentoId}|{clienteId}");
             foreach (var l in afectadas.OrderBy(l => l.Solicitud.LineaId))
             {
                 _ = texto.Append(
@@ -469,29 +509,31 @@ public sealed class ConfirmarVenta(
     /// documento se usan solas (DEC-125). Una autorización de la raíz que no ampara ninguna excepción de esta venta es 422 <c>core.autorizacion.no_valida</c>, salvo que la venta tenga
     /// además excepciones de otro módulo (existencia negativa o crédito), que la reciben ellos.
     /// </summary>
-    private async Task<(IReadOnlyList<ExcepcionAutorizada> Autorizadas, ErrorRegla? Error, bool RaizUsada)> ExigirAutorizacionesAsync(
-        ConfirmarVentaComando comando, VentaPreparada venta, bool hayExcepcionesDeOtros, CancellationToken cancelacion)
+    internal async Task<(IReadOnlyList<ExcepcionAutorizada> Autorizadas, ErrorRegla? Error, bool RaizUsada)> ExigirAutorizacionesAsync(
+        Guid documentoId, string tipoDeDocumento, VentaPreparada venta, IReadOnlyList<Guid> raices, bool hayExcepcionesDeOtros, CancellationToken cancelacion)
     {
-        var excepciones = ExcepcionesDe(comando.DocumentoId, venta.Cliente.EsPublicoGeneral ? Guid.Empty : venta.Cliente.Id, venta.Lineas);
+        var excepciones = ExcepcionesDe(documentoId, venta.Cliente.EsPublicoGeneral ? Guid.Empty : venta.Cliente.Id, venta.Lineas, tipoDeDocumento);
         var consumidas = new Dictionary<TipoDeExcepcion, Guid>();
         var raizUsada = false;
         PeticionDeAutorizacion Peticion(ExcepcionDeDocumento x, Guid? id) =>
-            new(x.Accion, DocumentoDeAutorizacion, x.HuellaId, x.Valor, x.Unidad, x.Limite, MotivoRequerido: true, AutorizacionId: id, Descripcion: x.Descripcion, Detalles: x.Detalles);
+            new(x.Accion, tipoDeDocumento, x.HuellaId, x.Valor, x.Unidad, x.Limite, MotivoRequerido: true, AutorizacionId: id, Descripcion: x.Descripcion, Detalles: x.Detalles);
 
-        if (comando.AutorizacionId is { } raiz)
+        foreach (var raiz in raices)
         {
-            foreach (var (excepcion, _) in excepciones)
+            var usada = false;
+            foreach (var (excepcion, _) in excepciones.Where(x => !consumidas.ContainsKey(x.Excepcion.Tipo)))
             {
                 var conRaiz = await autorizaciones.ExigirAsync(Peticion(excepcion, raiz), cancelacion);
                 if (conRaiz.EsCorrecto)
                 {
                     consumidas[excepcion.Tipo] = conRaiz.Valor;
+                    usada = true;
                     raizUsada = true;
                     break;
                 }
             }
 
-            if (!raizUsada && excepciones.Count > 0 && !hayExcepcionesDeOtros)
+            if (!usada && excepciones.Count > 0 && !hayExcepcionesDeOtros)
             {
                 return ([], ErroresVentas.AutorizacionNoValida(), false);
             }
@@ -576,14 +618,14 @@ public sealed class ConfirmarVenta(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, "
                 + "cantidad, lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, costo_unitario, "
-                + "surtida_por_origen, almacen_id, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
-                + "@costo, 0, @alm, @ahora)",
+                + "surtida_por_origen, almacen_id, origen_linea_id, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
+                + "@costo, 0, @alm, @olinea, @ahora)",
                 cancelacion,
                 ("@id", l.Solicitud.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documentoId), ("@n", numero), ("@c", l.Copia.ConceptoId), ("@tipo", l.Copia.Tipo),
                 ("@codigo", l.Copia.Codigo), ("@desc", l.Copia.Nombre), ("@uc", l.Copia.UnidadClave), ("@un", l.Copia.UnidadNombre), ("@cat", l.Copia.CategoriaNombre), ("@marca", l.Copia.MarcaNombre),
                 ("@cant", i.Cantidad), ("@lista", l.Copia.Precio.ListaPrecioId), ("@pl", i.PrecioLista), ("@pm", i.PrecioEsManual ? i.PrecioUsado : null), ("@pa", i.PrecioAplicado),
                 ("@dt", i.Descuento.Tipo), ("@dp", i.Descuento.Porcentaje), ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe),
-                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@ahora", venta.Fecha));
+                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@olinea", l.Solicitud.Firme?.CotizacionLineaId), ("@ahora", venta.Fecha));
             for (var n = 0; n < i.Impuestos.Count; n++)
             {
                 var impuesto = i.Impuestos[n];
@@ -608,6 +650,20 @@ public sealed class ConfirmarVenta(
         }
     }
 
+    /// <summary>Las autorizaciones de la cotización que la línea de la venta hereda sin consumir otra (<c>heredada = 1</c>).</summary>
+    private async Task InsertarHeredadasAsync(Actor actor, VentaPreparada venta, CancellationToken cancelacion)
+    {
+        foreach (var l in venta.Lineas.Where(x => x.Solicitud.Firme is not null))
+        {
+            foreach (var h in l.Solicitud.Firme!.Autorizaciones)
+            {
+                _ = await sql.EjecutarAsync(
+                    "INSERT INTO ven_documento_linea_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id, heredada) VALUES (@id, @e, @l, @accion, @x, @aut, @quien, 1)",
+                    cancelacion, ("@id", identificadores.Nuevo()), ("@e", actor.EmpresaId), ("@l", l.Solicitud.LineaId), ("@accion", h.Accion), ("@x", h.Excepcion), ("@aut", h.AutorizacionId), ("@quien", h.AutorizadorId));
+            }
+        }
+    }
+
     /// <summary>Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia.</summary>
     private static object CuerpoDeConfirmado(
         Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
@@ -623,7 +679,7 @@ public sealed class ConfirmarVenta(
             clienteNombre = venta.Cliente.Nombre,
             vendedorId = actor.UsuarioId,
             turnoId = comando.TurnoId,
-            origen = (object?)null,
+            origen = comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : (object?)null,
             moneda = venta.Moneda,
             preciosConImpuesto = venta.PreciosConImpuesto,
             subtotal = venta.Totales.Subtotal,
@@ -658,8 +714,9 @@ public sealed class ConfirmarVenta(
                 costoUnitario = costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : (decimal?)null,
                 almacenId = l.MueveInventario ? l.AlmacenId : null,
                 surtidaPorOrigen = false,
-                origenLineaId = (Guid?)null,
-                autorizaciones = autorizadas.Where(a => a.Lineas.Contains(l)).Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId, autorizadorId = resoluciones[a.AutorizacionId].AutorizadorId, heredada = false }).ToList(),
+                origenLineaId = l.Solicitud.Firme?.CotizacionLineaId,
+                autorizaciones = autorizadas.Where(a => a.Lineas.Contains(l)).Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId, autorizadorId = resoluciones[a.AutorizacionId].AutorizadorId, heredada = false })
+                    .Concat((l.Solicitud.Firme?.Autorizaciones ?? []).Select(h => new { accion = h.Accion, autorizacionId = h.AutorizacionId, autorizadorId = h.AutorizadorId, heredada = true })).ToList(),
             }).ToList(),
         };
 }
