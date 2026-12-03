@@ -211,6 +211,9 @@ internal sealed class MundoDeTimbrado : IDisposable
         await e.EjecutarAsync(
             "INSERT INTO fis_forma_pago (id, empresa_id, origen, forma_clave, clave_sat, creado_en) "
             + $"VALUES (UUID_TO_BIN(UUID()), UUID_TO_BIN('{empresa}'), 'forma', 'EFECTIVO', '01', UTC_TIMESTAMP(3))");
+
+        // El arranque queda fijado aquí, como lo fija el servicio de la cola al arrancar el servidor; la revisión de lo anterior se gasta en la primera vuelta.
+        _ = e.Servicios.GetRequiredService<ArranqueDeLaCola>();
         return new MundoDeTimbrado(f, t, cliente, producto);
     }
 
@@ -284,6 +287,27 @@ internal sealed class MundoDeTimbrado : IDisposable
         E.ConsultarEscalarAsync<string>($"SELECT estado FROM fis_cola WHERE comprobante_id = UUID_TO_BIN('{comprobante}')");
 
     public static ReferenciaDeEnvio Referencia(Guid comprobante) => ReferenciaDeEnvio.De(comprobante);
+
+    public ArranqueDeLaCola Arranque => E.Servicios.GetRequiredService<ArranqueDeLaCola>();
+
+    public Task<string> UuidAsync(Guid comprobante) =>
+        E.ConsultarEscalarAsync<string>($"SELECT CONVERT(uuid USING utf8mb4) FROM fis_comprobante WHERE id = UUID_TO_BIN('{comprobante}')");
+
+    /// <summary>El folio fiscal que el simulador tiene para esa referencia (lo que el proveedor timbró).</summary>
+    public async Task<string> UuidDelProveedorAsync(Guid comprobante)
+    {
+        var r = Assert.IsType<ResultadoDeBusqueda.Encontrado>(await Simulador.BuscarAsync(Referencia(comprobante), CancellationToken.None));
+        return VerificacionDeTimbrado.Verificar(r.Xml.Span, VerificacionDeTimbrado.SelloDe(r.Xml.Span), out _)!.Uuid;
+    }
+
+    /// <summary>Lo que hace el proveedor cuando timbra y la respuesta no llega: timbra el último XML sellado fuera de la cola.</summary>
+    public async Task TimbrarPorFueraAsync(Guid comprobante)
+    {
+        var xml = await E.ConsultarEscalarAsync<byte[]>(
+            $"SELECT contenido FROM fis_comprobante_xml WHERE comprobante_id = UUID_TO_BIN('{comprobante}') AND tipo = 'sellado' ORDER BY numero DESC LIMIT 1");
+        var r = await Simulador.TimbrarAsync(SolicitudDeTimbrado.Crear(Referencia(comprobante), xml, "simulado"), CancellationToken.None);
+        Assert.IsType<ResultadoDeTimbrado.Timbrado>(r);
+    }
 
     public void Dispose() => F.Dispose();
 }

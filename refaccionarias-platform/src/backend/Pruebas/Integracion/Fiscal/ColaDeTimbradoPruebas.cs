@@ -46,7 +46,7 @@ public sealed class ColaDeTimbradoPruebas(MySqlDesechable mysql) : PruebaDeInteg
         m.Espia.Observador = () => m.E.ConsultarEscalarAsync<string>(
             $"SELECT CONCAT(c.estado, '|', (SELECT COUNT(*) FROM fis_bitacora b WHERE b.comprobante_id = c.comprobante_id AND b.operacion = 'enviar' AND b.resultado = 'enviando')) FROM fis_cola c WHERE c.comprobante_id = UUID_TO_BIN('{id}')");
 
-        await m.ProcesarAsync();
+        Assert.Equal(VueltaDeCola.Siguiente, await m.VueltaAsync());
 
         // Mutación 2: cuando el proveedor recibe la petición, la toma ya está confirmada en otra conexión.
         Assert.Equal(["enviando|1"], m.Espia.Observado);
@@ -57,27 +57,34 @@ public sealed class ColaDeTimbradoPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal("noSeSabe", await m.E.ConsultarEscalarAsync<string>($"SELECT ultima_falla FROM fis_cola WHERE comprobante_id = UUID_TO_BIN('{id}')"));
         Assert.Equal(1, m.Simulador.VecesTimbrado(MundoDeTimbrado.Referencia(id)));
 
-        // Más vueltas no lo vuelven a enviar.
-        m.E.Reloj.Avanzar(TimeSpan.FromHours(2));
+        // Recuperación: se busca por referencia y se guarda el mismo folio fiscal, sin enviar otra vez.
         Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+        Assert.Equal("timbrado", await m.EstadoAsync(id));
+        Assert.Equal("terminada", await m.ColaAsync(id));
+        Assert.Equal(await m.UuidDelProveedorAsync(id), await m.UuidAsync(id));
         Assert.Single(m.Espia.Enviadas);
         Assert.Equal(1, m.Simulador.VecesTimbrado(MundoDeTimbrado.Referencia(id)));
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task CP_FIS_61_un_codigo_desconocido_tambien_queda_por_confirmar_y_no_pendiente()
+    public async Task CP_FIS_61_un_codigo_desconocido_queda_por_confirmar_y_al_no_aparecer_se_reenvian_los_mismos_bytes()
     {
         using var m = await MundoAsync();
         var id = await m.ComprobanteAsync();
         m.Simulador.Programar(MundoDeTimbrado.Referencia(id), GuionDeTimbrado.CodigoDesconocido);
 
-        await m.ProcesarAsync();
-        m.E.Reloj.Avanzar(TimeSpan.FromHours(2));
-        await m.ProcesarAsync();
-
+        Assert.Equal(VueltaDeCola.Siguiente, await m.VueltaAsync());
         Assert.Equal("porConfirmar", await m.EstadoAsync(id));
         Assert.Equal("porConfirmar", await m.ColaAsync(id));
-        Assert.Single(m.Espia.Enviadas);
+
+        Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+
+        Assert.Equal("timbrado", await m.EstadoAsync(id));
+        Assert.Equal(2, m.Espia.Enviadas.Count);
+        var recibidos = m.Simulador.Recibidos(MundoDeTimbrado.Referencia(id));
+        Assert.Equal(recibidos[0], recibidos[1]);
+        Assert.Equal(1, m.Simulador.VecesTimbrado(MundoDeTimbrado.Referencia(id)));
+        Assert.Equal(1, await m.E.ConsultarEscalarAsync<int>($"SELECT armado_numero FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}')"));
     }
 
     [Fact(Timeout = 600_000)]
