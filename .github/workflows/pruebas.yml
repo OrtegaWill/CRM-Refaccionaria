@@ -1,0 +1,43 @@
+name: pruebas a pedido
+
+# DEC-162: las corridas largas de integración de una rama corren aquí y no en el servidor de desarrollo.
+# Se lanza con docs/herramientas/probar-en-github.sh. No sustituye a la CI del pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      filtros:
+        description: "Arreglo JSON de filtros de dotnet test; cada uno corre en su propia máquina"
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  RAIZ: refaccionarias-platform/src/backend
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  integracion:
+    name: "pruebas ${{ strategy.job-index }}"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        filtro: ${{ fromJSON(inputs.filtros) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: ${{ env.RAIZ }}/global.json
+      - name: Compilar sin advertencias
+        run: dotnet build ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release -warnaserror
+      - name: Pruebas
+        env:
+          FILTRO: ${{ matrix.filtro }}
+        run: |
+          echo "FILTRO: $FILTRO"
+          dotnet test ${{ env.RAIZ }}/Pruebas/Integracion --configuration Release --no-build --filter "$FILTRO"
