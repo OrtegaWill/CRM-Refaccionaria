@@ -24,6 +24,7 @@ public static class Registro
         servicios.AddScoped<ConsultaDeDispositivos>();
         servicios.AddScoped<IDispositivos>(p => p.GetRequiredService<ConsultaDeDispositivos>());
         servicios.AddScoped<IAdmisionDeModulosPorDispositivo>(p => p.GetRequiredService<ConsultaDeDispositivos>());
+        servicios.AddScoped<IDispositivoDeLaSucursal>(p => p.GetRequiredService<ConsultaDeDispositivos>());
         return servicios;
     }
 }

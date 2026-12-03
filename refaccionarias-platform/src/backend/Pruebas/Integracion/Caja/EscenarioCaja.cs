@@ -34,6 +34,18 @@ internal static class EscenarioCaja
         return r.Propiedad("id")!;
     }
 
+    /// <summary>Una PC de SYN escrita directo en la tabla, con el estado dado. La activa lleva clave y fecha de activación (ck_syn_dispositivo_clave). Por omisión, activa y de la sucursal de la sesión.</summary>
+    public static async Task<Guid> PcAsync(this EscenarioDeSesion e, string estado = "activa", Guid? empresa = null, Guid? sucursal = null)
+    {
+        var id = Guid.CreateVersion7();
+        var clave = estado is "activa" or "suspendida" ? ", clave_publica, activada_en" : string.Empty;
+        var valores = estado is "activa" or "suspendida" ? ", '{\"crv\":\"P-256\",\"kty\":\"EC\",\"x\":\"x\",\"y\":\"y\"}', UTC_TIMESTAMP(3)" : string.Empty;
+        await e.EjecutarAsync(
+            $"INSERT INTO syn_dispositivo (id, empresa_id, sucursal_id, nombre, tipo, estado{clave}, creado_en) VALUES (UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa ?? EscenarioDeSesion.EmpresaId}'), "
+            + $"UUID_TO_BIN('{sucursal ?? EscenarioDeSesion.SucursalId}'), 'PC {id.ToString()[^6..]}', 'caja', '{estado}'{valores}, UTC_TIMESTAMP(3))");
+        return id;
+    }
+
     public static async Task<string> MotivoAsync(this EscenarioDeSesion e, string admin, string clave = "MC")
     {
         var r = await e.PublicarAsync("/api/v1/core/catalogos/motivos", admin, new { clave, descripcion = "Motivo " + clave, tipo = "movimientoCaja" });
