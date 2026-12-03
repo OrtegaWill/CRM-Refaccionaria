@@ -323,12 +323,12 @@ export async function recorrer({ navegador, siembra: s }) {
     await elementoDeCatalogo(a, 'Motivos', {
       clave: 'CAN',
       descripcion: 'Error de captura',
-      tipoMotivo: /Cancelaci/,
+      tipoMotivo: /^Cancelación de venta/,
     });
     await elementoDeCatalogo(a, 'Motivos', {
       clave: 'DEV',
       descripcion: 'Pieza no necesaria',
-      tipoMotivo: /Devoluci/,
+      tipoMotivo: /^Devolución de venta/,
     });
     await foto(a, 'E1-motivos');
     await irA(a, 'Caja', 'Cajas');
@@ -422,10 +422,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await vender(p, 1);
     await p.locator('[data-forma="contado"] input').fill('16');
     await p.locator('[data-forma="terminal"] input').first().fill('100');
-    await p
-      .getByLabel(/Folio de aprobación|Referencia/)
-      .first()
-      .fill('AUT-TIENDA-1');
+    await p.getByLabel('Folio de aprobación (Tarjeta de terminal)').fill('AUT-TIENDA-1');
     R.efectivoTexto = await p.locator('[data-forma="contado"] input').inputValue();
     R.efectivoConservado = R.efectivoTexto === '16';
     await foto(p, 'J1-efectivo-y-tarjeta');
