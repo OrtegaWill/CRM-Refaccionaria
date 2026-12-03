@@ -1,6 +1,6 @@
 // Guion de compras (IT-052). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Un comprador (ve costos), un almacenista
 // (no los ve) y un autorizador que escribe su acceso en la terminal del almacenista. Nunca `page.goto`.
-import { entrar, foto, irA, limpio, observado, paso, texto } from './lib.mjs';
+import { autorizarAqui, entrar, foto, irA, limpio, observado, paso, texto } from './lib.mjs';
 
 /** Busca y elige en un selector con búsqueda (`app-selector-tercero` o `app-selector-concepto`). */
 async function elegir(zona, busqueda, texto, opcion) {
@@ -9,14 +9,6 @@ async function elegir(zona, busqueda, texto, opcion) {
   await zona.page().waitForTimeout(900);
   await zona.locator('ui-selector').locator('button, [role=combobox]').first().click();
   await zona.page().getByRole('option', { name: opcion }).first().click();
-}
-
-/** El autorizador escribe su acceso y su contraseña en la terminal de quien pide (diálogo del 428). */
-async function autorizarAqui(p, autorizador, motivo) {
-  await p.getByLabel('Acceso del autorizador').waitFor();
-  await p.getByLabel('Acceso del autorizador').fill(autorizador.acceso);
-  await p.getByLabel('Contraseña del autorizador').fill(autorizador.contrasena);
-  await p.getByLabel('Motivo (obligatorio)').fill(motivo);
 }
 
 export async function recorrer({ navegador, siembra: s }) {

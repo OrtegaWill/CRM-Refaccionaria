@@ -46,7 +46,7 @@ export async function usuarioConRol(c, admin, empresaId, acceso, nombre, permiso
     token: admin,
     cuerpo: {
       nombre: 'Rol ' + acceso,
-      permisos: permisos.map((permiso) => ({ permiso, limite: null })),
+      permisos: permisos.map((x) => (typeof x === 'string' ? { permiso: x, limite: null } : x)),
     },
   });
   await c.exigir([201], 'POST', `/core/usuarios/${alta.id}/asignaciones`, {

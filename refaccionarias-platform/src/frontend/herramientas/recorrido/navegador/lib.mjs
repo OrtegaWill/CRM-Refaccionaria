@@ -146,3 +146,11 @@ export async function irA(p, seccion, subseccion) {
   await p.getByRole('link', { name: seccion, exact: true }).first().click();
   if (subseccion) await p.getByRole('link', { name: subseccion, exact: true }).last().click();
 }
+
+/** El autorizador escribe su acceso, su contraseña y el motivo en la terminal de quien pide (diálogo del 428 de CORE). */
+export async function autorizarAqui(p, autorizador, motivo) {
+  await p.getByLabel('Acceso del autorizador').waitFor();
+  await p.getByLabel('Acceso del autorizador').fill(autorizador.acceso);
+  await p.getByLabel('Contraseña del autorizador').fill(autorizador.contrasena);
+  await p.getByLabel('Motivo (obligatorio)').fill(motivo);
+}
