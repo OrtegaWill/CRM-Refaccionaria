@@ -3,6 +3,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Crm.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Ventas;
 using Plataforma.Terceros.Contratos;
 using Xunit;
 
