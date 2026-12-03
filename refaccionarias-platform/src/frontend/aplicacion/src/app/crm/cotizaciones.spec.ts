@@ -170,9 +170,9 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     const m = await montar();
     m.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(m.f);
-    const plantilla = m.el.querySelector<HTMLElement>('[role="grid"]')?.style.getPropertyValue(
-      '--plantilla',
-    );
+    const plantilla = m.el
+      .querySelector<HTMLElement>('[role="grid"]')
+      ?.style.getPropertyValue('--plantilla');
     const pesos = [...(plantilla ?? '').matchAll(/ (\d+)fr\)/g)].map((x) => Number(x[1]));
     // Folio, cliente, importe, vigencia, último seguimiento, tarea y acciones. A 1280 px, 5 de 14 dan unos 330 px.
     expect(pesos).toEqual([3, 2, 1, 1, 2, 2, 5]);
