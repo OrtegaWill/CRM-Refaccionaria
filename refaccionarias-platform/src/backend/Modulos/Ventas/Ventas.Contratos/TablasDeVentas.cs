@@ -16,7 +16,12 @@ public static class TablasDeVentas
         new("ven_cotizacion_linea_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("ven_cotizacion_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("ven_documento", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("ven_documento_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("ven_cancelacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("ven_devolucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("ven_devolucion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("ven_devolucion_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        // Actualizar: solo el acumulado cantidad_devuelta que suma DevolverVenta; el resto de la línea se conserva (BR-VEN-007).
+        new("ven_documento_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("ven_documento_linea_autorizacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("ven_documento_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("ven_documento_pago_aplicado", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),

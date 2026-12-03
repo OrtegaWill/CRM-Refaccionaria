@@ -11,6 +11,21 @@ public static class TablasDeAutomotriz
 {
     public static DeclaracionDeTablas Declaracion { get; } = new("aut",
     [
-
+        new("aut_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_configuracion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_marca_vehiculo", OperacionesDeTabla.Leer),
+        new("aut_modelo_vehiculo", OperacionesDeTabla.Leer),
+        new("aut_numero_alterno", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_parte_referencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_referencia_cruzada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_regla_normalizacion", OperacionesDeTabla.Leer),
+        new("aut_sinonimo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_tipo_parte", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_unidad_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_version_catalogo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_version_error", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_version_marca", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_vinculo_concepto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
     ]);
 }
