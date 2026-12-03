@@ -50,15 +50,16 @@ const TODOS = ['fin.abono.registrar', 'pos.cobro.registrar'];
 const RESPUESTA_DE_COBRO = {
   documentoTipo: 'fin.abono',
   documentoId: 'x',
-  folio: 'P-0001',
+  folio: 'AB-0001',
   aplicado: 600,
   cambio: 0,
-  pagos: [],
+  pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 600, cambio: 0 }],
   turnoId: 't-1',
   abono: {
     id: 'x',
     folio: 'AB-0001',
     terceroId: 't-1',
+    terceroNombre: 'Cliente de prueba',
     importe: 600,
     aplicaciones: [],
     saldoRestanteDelCliente: 200,
@@ -347,22 +348,33 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     expect(q.request.params.get('formato')).toBe('80');
     q.flush({
       esCopia: false,
-      documento: {
+      formato: '80',
+      empresa: { nombre: 'Empresa de prueba', identificadorFiscal: 'XXX010101XXX' },
+      sucursal: { codigo: 'S1', nombre: 'Sucursal de prueba' },
+      pagos: [
+        { formaPagoId: 'EFE', descripcion: 'Efectivo', importe: 600, cambio: 0, referencia: null },
+      ],
+      saldoPorPagar: 0,
+      cajero: { id: 'u-1', nombre: 'Cajera de prueba' },
+      caja: { clave: 'C1', nombre: 'Caja de prueba' },
+      leyendas: [],
+      abono: {
+        id: ABONO.id,
         folio: 'AB-DEL-SERVIDOR',
         creadoEn: '2026-12-02T10:15:00-06:00',
-        cliente: { nombre: 'Cliente de prueba' },
-        moneda: 'MXN',
-        preciosConImpuesto: false,
-        lineas: [],
-        subtotal: 600,
-        impuestos: 0,
-        total: 600,
+        terceroId: 't-1',
+        terceroNombre: 'Cliente de prueba',
+        importe: 600,
+        cambio: 0,
+        aplicaciones: [
+          { documentoPorCobrarId: 'd-1', folio: 'A-000001', importe: 600, saldoDespues: 0 },
+        ],
+        saldoRestanteDelCliente: 200,
       },
-      pagos: [],
-      saldoPorPagar: 0,
     });
     await m.esperar();
     expect(impresion.mock.calls[0][0]).toContain('AB-DEL-SERVIDOR');
+    expect(impresion.mock.calls[0][0]).toContain('Cliente de prueba');
     // Segunda impresión: es copia y, si el servidor falla, se dice.
     (panel().querySelector('[data-imprimir-abono]') as HTMLButtonElement).click();
     await m.esperar();

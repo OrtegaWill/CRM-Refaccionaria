@@ -214,6 +214,8 @@ export interface AbonoRegistrado {
     readonly id: string;
     readonly folio: string;
     readonly terceroId: string;
+    /** El nombre del cliente al abonar: el que sale en el comprobante. */
+    readonly terceroNombre: string;
     readonly importe: number;
     readonly aplicaciones: readonly AplicacionDeAbono[];
     readonly saldoFavor?: { readonly id: string; readonly importe: number } | null;
