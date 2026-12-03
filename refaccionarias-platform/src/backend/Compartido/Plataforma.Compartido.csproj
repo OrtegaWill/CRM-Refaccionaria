@@ -5,7 +5,11 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" />
     <PackageReference Include="MySqlConnector" />
+    <PackageReference Include="PDFsharp-MigraDoc" />
     <PackageReference Include="TimeZoneConverter" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Pdf/Fuentes/*.ttf" />
   </ItemGroup>
 </Project>

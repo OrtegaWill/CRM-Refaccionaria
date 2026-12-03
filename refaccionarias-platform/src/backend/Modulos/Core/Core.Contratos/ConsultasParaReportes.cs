@@ -34,3 +34,19 @@ public interface IAlcanceDeConsulta
 {
     Task<IReadOnlyList<Guid>> SucursalesConPermisoAsync(Guid usuarioId, Guid empresaId, string permiso, CancellationToken cancelacion);
 }
+
+/// <summary>
+/// Archivos que el sistema genera para una persona (la exportación de un reporte): se guardan sin vínculo a ninguna entidad, de modo que <c>GET /core/archivos/{id}</c> no los publica,
+/// y su contenido se puede borrar al caducar conservando la fila (SPEC-REP-001 §6.1 punto 4, T7). Sin sesión: lo usa también la tarea en segundo plano.
+/// </summary>
+public interface IArchivosGenerados
+{
+    /// <returns>El identificador del archivo guardado; el contenido nunca sobrescribe a otro.</returns>
+    Task<Guid> GuardarAsync(Guid empresaId, Guid sucursalId, Guid usuarioId, Stream contenido, string nombre, string tipo, CancellationToken cancelacion);
+
+    /// <returns>El contenido, o nulo si el archivo no existe, es de otra empresa o ya se borró su contenido.</returns>
+    Task<Stream?> AbrirAsync(Guid empresaId, Guid archivoId, CancellationToken cancelacion);
+
+    /// <summary>Borra el contenido del disco y conserva la fila. Repetirlo no falla.</summary>
+    Task BorrarContenidoAsync(Guid empresaId, Guid archivoId, CancellationToken cancelacion);
+}
