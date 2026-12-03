@@ -8,6 +8,7 @@
 //   --web <carpeta>     carpeta de la aplicación compilada (Plataforma__Web__Ruta)
 // Requisito previo: el servidor compilado en Release (ver el LEEME de herramientas/recorrido).
 import { spawn, spawnSync } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -17,9 +18,9 @@ import { rutaDe } from '../rutas.mjs';
 const RAIZ = rutaDe('../../../backend', import.meta.url);
 const NOMBRE = `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
-const CLAVE_ROOT = 'recorrido-' + Math.random().toString(36).slice(2, 12);
-const TOKEN_TERMINAL =
-  'terminal-recorrido-' + Math.random().toString(36).slice(2, 30).padEnd(24, 'x');
+const CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
+export const nuevoTokenDeTerminal = () =>
+  'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -38,7 +39,7 @@ function docker(...args) {
   return spawnSync('docker', args, { encoding: 'utf8' });
 }
 
-export async function levantar({ web } = {}) {
+export async function levantar({ web, tokenTerminal = nuevoTokenDeTerminal() } = {}) {
   const estado = {
     nombre: NOMBRE,
     servidor: null,
@@ -118,14 +119,14 @@ export async function levantar({ web } = {}) {
   const sucursalId = q.stdout.trim().split('\n').pop();
   if (!/^[0-9a-f-]{36}$/.test(sucursalId))
     throw new Error('No se encontró la sucursal: ' + q.stdout + q.stderr);
-  env.Plataforma__Dispositivo__Desarrollo__Token = TOKEN_TERMINAL;
+  env.Plataforma__Dispositivo__Desarrollo__Token = tokenTerminal;
   env.Plataforma__Dispositivo__Desarrollo__SucursalId = sucursalId;
   env.Plataforma__Dispositivo__Desarrollo__DispositivoId = '00000000-0000-7000-8000-0000000000d1';
   estado.sucursalId = sucursalId;
-  estado.contrasenaTemporal = /:\s*(\S+)\s*$/m.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
+  estado.contrasenaTemporal = /Contraseña temporal:\s*(\S+)/.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
   estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
   estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
-  estado.tokenTerminal = TOKEN_TERMINAL;
+  estado.tokenTerminal = tokenTerminal;
   for (let i = 0; i < 60; i++) {
     try {
       const s = await fetch(`${estado.api}/core/salud`);
