@@ -499,7 +499,7 @@ export class VentaMostrador {
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
   );
   protected readonly sinPermiso = computed(
-    () => this.sesion.permisosListos() && !this.puedeVender(),
+    () => this.sesion.permisosListos() && !this.puedeVender() && !this.puedeCotizar(),
   );
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
@@ -557,6 +557,7 @@ export class VentaMostrador {
   });
   protected readonly cobrable = computed(
     () =>
+      this.puedeVender() &&
       this.carrito.listoParaCobrar() &&
       this.carrito.origen()?.modo !== 'edicion' &&
       !this.cola.ocupada() &&

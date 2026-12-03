@@ -113,7 +113,7 @@ export const rutasVenPos: Routes = [
     canMatch: [coincideConBandera('venPos')],
     canActivate: [
       guardiaDeSeccion(seccion('venta')),
-      guardiaDeCondicion(con(P.vender), 'venPos', (r: Router) => r.parseUrl('/')),
+      guardiaDeCondicion(cualquiera(P.vender, P.cotizar), 'venPos', (r: Router) => r.parseUrl('/')),
     ],
     // Salir con una venta a medias pregunta (la sesión terminada no pregunta).
     canDeactivate: [
