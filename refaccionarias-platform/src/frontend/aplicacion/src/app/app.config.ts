@@ -1,6 +1,7 @@
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import {
   ApplicationConfig,
+  ErrorHandler,
   inject,
   Injector,
   provideAppInitializer,
@@ -11,6 +12,10 @@ import {
   PRESENTADOR_DE_AUTORIZACION,
   interceptorAutorizacion,
 } from '@nucleo/autorizacion/autorizacion.interceptor';
+import {
+  ActualizacionServicio,
+  ManejadorDeErrores,
+} from '@nucleo/actualizacion/actualizacion.servicio';
 import { DispositivoServicio } from '@nucleo/dispositivo/dispositivo.servicio';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { provideFormatoMexico } from '@nucleo/formato/formato';
@@ -25,6 +30,11 @@ import { SECCIONES_DE_UNIDAD } from './terceros/secciones-de-unidad';
 export const appConfig: ApplicationConfig = {
   providers: [
     provideBrowserGlobalErrorListeners(),
+    // IT-035 (H4): un fragmento que ya no existe (versión nueva con la aplicación abierta) se detecta aquí y en el router.
+    { provide: ErrorHandler, useClass: ManejadorDeErrores },
+    provideAppInitializer(() => {
+      inject(ActualizacionServicio);
+    }),
     provideRouter(routes),
     { provide: ENTORNO, useValue: entorno },
     // IT-032: la sección «Vehículo» de la unidad la conecta AUT desde fuera; apagada la bandera, no aparece.

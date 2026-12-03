@@ -15,9 +15,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-034 Autorizaciones con nombre y código de la primera PC (encadenada sobre IT-031) | programador-1 | `iter/IT-034-autorizaciones` | `/root/wt/IT-034` | `refaccionarias-platform/src/backend/`, `refaccionarias-platform/database/migrations/` | 2026-12-02 |
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
-| IT-037 Módulos y contratos de AUT, VEN, POS, FIN y COM (encadenada sobre IT-031) | programador-3 | `iter/IT-037-modulos` | `/root/wt/IT-037` | Solución, `ModulosDeSucursal.cs`, `Modulos/{Automotriz,Ventas,Caja,Finanzas,Compras}`, `Pruebas/Arquitectura` y las pruebas que cuentan | 2026-12-02 |
 | IT-044 Cobro en el servidor (encadenada sobre IT-041) | programador-1 | `iter/IT-044-pos-cobro` | `/root/wt/IT-044` | `Modulos/Caja`, sus pruebas, `migrations/pos`, `migrations/core/0010` y los archivos de CORE de su ficha | 2026-12-02 |
 | IT-039 Series de folio desde la primera instalación (encadenada sobre IT-034) | programador-1 | `iter/IT-039-series` | `/root/wt/IT-039` | `src/backend/Modulos/Core` (series y primera configuración), su migración, `instalador/` y el prefijo en `Inventarios` | 2026-12-02 |
 | IT-038 Compras y crédito en la interfaz (encadenada sobre IT-033) | programador-5 | `iter/IT-038-com-fin-ui` | `/root/wt/IT-038` | `src/frontend/`: `aplicacion/src/app/{compras,credito}` y `bibliotecas/nucleo/{compras,finanzas}` | 2026-12-02 |
@@ -25,8 +23,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-042 Cotizaciones, cancelaciones y devoluciones en la interfaz (encadenada sobre IT-038) | programador-2 | `iter/IT-042-cot-dev-ui` | `/root/wt/IT-042` | `src/frontend/`: cotizaciones y devoluciones en `app/ventas`, `nucleo/ventas` y lo compartido, al final | 2026-12-02 |
 | IT-040 Venta de mostrador en el servidor (encadenada sobre IT-037) | programador-3 | `iter/IT-040-ven-servidor` | `/root/wt/IT-040` | `src/backend/Modulos/Ventas`, contratos de `Modulos/Catalogo`, sus pruebas y `database/migrations/ven` | 2026-12-02 |
 | IT-041 Caja en el servidor, primera parte (encadenada sobre IT-037) | programador-6 | `iter/IT-041-pos-servidor` | `/root/wt/IT-041` | `src/backend/Modulos/Caja`, sus pruebas y `database/migrations/pos` | 2026-12-02 |
-| IT-033 Venta de mostrador y caja en la interfaz (encadenada sobre IT-032) | programador-2 | `iter/IT-033-ven-pos-ui` | `/root/wt/IT-033` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
-| IT-035 Hallazgos del aprobador en la interfaz (encadenada sobre IT-033) | programador-2 | `iter/IT-035-hallazgos-ui` | `/root/wt/IT-035` | En `src/frontend/`: `aplicacion/`, `bibliotecas/`, `herramientas/`, `LEEME.md` | 2026-12-02 |
 
 ## Iteraciones cerradas
 

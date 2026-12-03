@@ -1,3 +1,4 @@
+using System.Text.Json.Serialization;
 using Plataforma.Core.Contratos;
 
 namespace Plataforma.Ventas.Contratos;
@@ -25,7 +26,8 @@ public sealed record ImpuestoCalculado(string Clave, string Nombre, decimal Tasa
 public sealed record DescuentoElegido(string Tipo, decimal Porcentaje, decimal Monto);
 
 /// <summary>Un descuento candidato del paso 2 del cálculo. <see cref="MotivoNoAplicado"/>: <c>noEsElMayor</c>, <c>fueraDeVigencia</c> o <c>sobreTope</c>.</summary>
-public sealed record CandidatoDeDescuento(string Tipo, decimal Porcentaje, bool Aplicado, string? MotivoNoAplicado);
+public sealed record CandidatoDeDescuento(
+    string Tipo, decimal Porcentaje, bool Aplicado, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? MotivoNoAplicado);
 
 /// <summary>El disponible de una línea en su almacén (solo con INV habilitado y un concepto que maneja existencias).</summary>
 public sealed record ExistenciaDeLinea(Guid AlmacenId, decimal Disponible);

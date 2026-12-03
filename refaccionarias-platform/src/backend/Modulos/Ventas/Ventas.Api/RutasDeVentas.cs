@@ -105,7 +105,10 @@ internal static class RutasDeVentas
             [.. lineas.Select(l => new LineaDeVenta(
                 l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, null))],
             totalEsperado, peticion.ACredito ?? false, peticion.AutorizacionId, peticion.AutorizacionCreditoId, peticion.Observaciones, 0m, 0m, null);
-        var resultado = await operacion.EjecutarAsync(c => confirmacion.ConfirmarAsync(comando, c), ct);
+        // Esta ruta es la dueña de la transacción: ante un interbloqueo la repite completa con el único reintento de la plataforma (DEC-139). Con Idempotency-Key la abre el
+        // filtro, y entonces esto solo participa.
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(
+            operacion, "ven.documento.confirmar", (_, c) => operacion.EjecutarAsync(x => confirmacion.ConfirmarAsync(comando, x), c), null, ct);
         if (resultado.EsCorrecto)
         {
             return RespuestasApi.Creado($"/api/v1/ven/documentos/{resultado.Valor.Id}", resultado.Valor);

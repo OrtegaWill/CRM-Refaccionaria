@@ -174,7 +174,10 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
         var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM ven_documento WHERE {condicion}", cancelacion, [.. p]);
         var orden = filtro.Ascendente ? "creado_en, id" : "creado_en DESC, id DESC";
         var filas = await sql.ListarAsync(
-            $"SELECT id, folio, estado, cliente_id, cliente_nombre, vendedor_id, total, saldo_por_pagar, a_credito, creado_en FROM ven_documento WHERE {condicion} ORDER BY {orden} LIMIT @tomar OFFSET @saltar",
+            // La página se elige primero en el índice (solo identificadores) y después se leen sus filas: una página lejana no ordena ni lee el millón (medido, IT-040 criterio 11).
+            "SELECT d.id, d.folio, d.estado, d.cliente_id, d.cliente_nombre, d.vendedor_id, d.total, d.saldo_por_pagar, d.a_credito, d.creado_en FROM ven_documento d "
+            + $"JOIN (SELECT id FROM ven_documento WHERE {condicion} ORDER BY {orden} LIMIT @tomar OFFSET @saltar) p ON p.id = d.id "
+            + $"WHERE d.empresa_id = @e AND d.sucursal_id = @s ORDER BY {(filtro.Ascendente ? "d.creado_en, d.id" : "d.creado_en DESC, d.id DESC")}",
             l => (Id: l.GetGuid(0), Folio: l.GetString(1), Estado: l.GetString(2), Cliente: new PersonaNombrada(l.GetGuid(3), l.GetString(4)), Vendedor: l.GetGuid(5), Total: l.GetDecimal(6),
                 Saldo: l.GetDecimal(7), ACredito: l.GetBoolean(8), CreadoEn: ComandosSql.Fecha(l, 9)),
             cancelacion, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);

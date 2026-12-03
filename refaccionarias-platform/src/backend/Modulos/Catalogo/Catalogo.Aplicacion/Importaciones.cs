@@ -294,13 +294,28 @@ public sealed class ImportarConceptos(
                     propia.Auditoria.EmpresaId = sesion.EmpresaId;
                     propia.Auditoria.SucursalId = sesion.SucursalId;
                     var propiaSql = new ComandosSql(propia);
+                    var idRepetido = false;
                     _ = await propia.EjecutarAsync(
                         async c2 =>
                         {
-                            _ = await GuardarAsync(sesion, id, nombre, "fallida", false, filas.Count, correctas, errores, 0, 0, 0, null, propiaSql, c2);
+                            try
+                            {
+                                _ = await GuardarAsync(sesion, id, nombre, "fallida", false, filas.Count, correctas, errores, 0, 0, 0, null, propiaSql, c2);
+                            }
+                            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                            {
+                                idRepetido = true;
+                            }
+
                             return Resultado.Correcto();
                         },
                         ct);
+                    if (idRepetido)
+                    {
+                        // El identificador que eligió quien aplica ya lo usa otra importación: 422, igual que en la ruta inmediata.
+                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.DatosInvalidos([new DetalleError("id", "Ya se usó.")]));
+                    }
+
                     return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.ImportacionConErrores(id, [.. errores.Take(ErroresEnLaRespuesta).Select(e => new DetalleError($"fila {e.Fila}", e.Mensaje))]));
                 }
 
@@ -312,7 +327,14 @@ public sealed class ImportarConceptos(
                 if (filas.Count > FilasInmediatas)
                 {
                     // Más de 5 000 filas: se encola y un proceso en segundo plano la aplica (todo o nada), con estado consultable.
-                    return Resultado.Correcto(await EncolarAsync(sesion, id, nombre, contenido!, huellaDelArchivo, filas.Count, ct));
+                    try
+                    {
+                        return Resultado.Correcto(await EncolarAsync(sesion, id, nombre, contenido!, huellaDelArchivo, filas.Count, ct));
+                    }
+                    catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+                    {
+                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.DatosInvalidos([new DetalleError("id", "Ya se usó.")]));
+                    }
                 }
 
                 // Hasta 5 000 filas se aplican en esta misma petición (DEC-116 punto 10), pero el avance se ve desde otra: el registro se confirma
@@ -323,6 +345,7 @@ public sealed class ImportarConceptos(
                 }
 
                 var concluida = false;
+                _ = EnCurso.TryAdd(id, 0);
                 try
                 {
                     var aplicado = await AplicarAsync(sesion, filas, resoluciones, ct, a => PublicarAvanceAsync(id, a, ct));
@@ -332,11 +355,18 @@ public sealed class ImportarConceptos(
                     }
 
                     var dto = await ConcluirInmediataAsync(sesion, id, nombre, filas.Count, correctas, creados, actualizados, conPrecio, ahora, ct);
+                    if (dto is null)
+                    {
+                        // Otro proceso ya la cerró (la dio por interrumpida): lo aplicado se revierte para que nunca diga «no se aplicó nada» con datos aplicados.
+                        return Resultado.Fallo<ImportacionDto>(ErroresCatalogo.DatosInvalidos([new DetalleError("id", "La importación se cerró antes de terminar y se revirtió: envíe el archivo otra vez.")]));
+                    }
+
                     concluida = true;
                     return Resultado.Correcto(dto);
                 }
                 finally
                 {
+                    _ = EnCurso.TryRemove(id, out _);
                     if (!concluida)
                     {
                         // La operación se revierte y el registro de avance, que ya estaba confirmado, no puede quedar «procesando» para siempre.
@@ -614,10 +644,17 @@ public sealed class ImportarConceptos(
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
-                cerradas = await sql.EjecutarAsync(
-                    "UPDATE cat_importacion SET estado = 'fallida', detalle = @d WHERE estado = 'procesando' AND contenido IS NULL AND (creado_en < @arranque OR creado_en < @limite)",
-                    ct, ("@d", "Se interrumpió antes de terminar (el servidor se detuvo o tardó demasiado): no se aplicó nada. Envíe el archivo otra vez."),
-                    ("@arranque", Utiles.Truncar(arranque)), ("@limite", limite));
+                var candidatas = await sql.ListarAsync(
+                    "SELECT id FROM cat_importacion WHERE estado = 'procesando' AND contenido IS NULL AND (creado_en < @arranque OR creado_en < @limite)",
+                    l => l.GetGuid(0), ct, ("@arranque", Utiles.Truncar(arranque)), ("@limite", limite));
+                foreach (var candidata in candidatas.Where(c => !EnCurso.ContainsKey(c)))
+                {
+                    // Una que este proceso sigue aplicando está viva: no se da por interrumpida, por mucho que tarde.
+                    cerradas += await sql.EjecutarAsync(
+                        "UPDATE cat_importacion SET estado = 'fallida', detalle = @d WHERE id = @i AND estado = 'procesando' AND contenido IS NULL",
+                        ct, ("@d", "Se interrumpió antes de terminar (el servidor se detuvo o tardó demasiado): no se aplicó nada. Envíe el archivo otra vez."), ("@i", candidata));
+                }
+
                 return Resultado.Correcto();
             },
             cancelacion);
@@ -757,13 +794,22 @@ public sealed class ImportarConceptos(
             cancelacion);
     }
 
-    private async Task<ImportacionDto> ConcluirInmediataAsync(
+    /// <summary>Importaciones inmediatas que este proceso está aplicando ahora: <see cref="CerrarInterrumpidasAsync"/> no las da por interrumpidas aunque lleven mucho.</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<Guid, byte> EnCurso = new();
+
+    private async Task<ImportacionDto?> ConcluirInmediataAsync(
         SesionActual sesion, Guid id, string nombre, int total, int correctas, int creados, int actualizados, int conPrecio, DateTimeOffset ahora, CancellationToken ct)
     {
-        _ = await sql.EjecutarAsync(
+        // Solo desde «procesando»: si otro la cerró como fallida, no se pisa.
+        var cambiadas = await sql.EjecutarAsync(
             "UPDATE cat_importacion SET estado = 'aplicada', avance = 100, filas_correctas = @c, filas_con_error = @fe, conceptos_creados = @cr, conceptos_actualizados = @ac, precios_creados = @pc, aplicada_en = @ap "
-            + "WHERE id = @id AND empresa_id = @e",
+            + "WHERE id = @id AND empresa_id = @e AND estado = 'procesando'",
             ct, ("@c", correctas), ("@fe", total - correctas), ("@cr", creados), ("@ac", actualizados), ("@pc", conPrecio), ("@ap", Utiles.Truncar(ahora)), ("@id", id), ("@e", sesion.EmpresaId));
+        if (cambiadas == 0)
+        {
+            return null;
+        }
+
         var nombres = await usuarios.ObtenerAsync([sesion.UsuarioId], ct);
         return new ImportacionDto(
             id, "aplicada", nombre, false, total, correctas, total - correctas, creados, actualizados, conPrecio, [],

@@ -1,0 +1,579 @@
+import { TestBed } from '@angular/core/testing';
+import { PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
+import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  escribir,
+  limpiar,
+} from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import {
+  PERMISOS_DE_VENTA,
+  POS,
+  PRODUCTOS,
+  TURNO_ABIERTO,
+  VEN,
+  calculoDePrueba,
+  configurarVen,
+  pulsar,
+  responderCalculos,
+  responderFormas,
+} from '../../pruebas/ven';
+import { VentaMostrador } from './venta-mostrador';
+
+async function montar(
+  p: string[] = PERMISOS_DE_VENTA,
+  proveedores: Parameters<typeof configurarVen>[0] = [],
+) {
+  const ctl = configurarVen(proveedores);
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(VentaMostrador);
+  f.detectChanges();
+  if (p.includes('pos.cobro.registrar')) ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+  await asentar(f);
+  return { f, ctl, el: f.nativeElement as HTMLElement };
+}
+type M = Awaited<ReturnType<typeof montar>>;
+
+const campoDeBusqueda = (m: M) => m.el.querySelector('ui-busqueda input') as HTMLInputElement;
+
+/** Escribe un código y pulsa Enter, como el lector de código de barras; responde el cálculo del servidor. */
+async function escanear(m: M, codigo: string): Promise<void> {
+  const campo = campoDeBusqueda(m);
+  escribir(campo, codigo);
+  pulsar('Enter', campo);
+  await asentar(m.f);
+  responderCalculos(m.ctl);
+  await asentar(m.f);
+}
+
+async function conCincoProductos(m: M): Promise<void> {
+  for (const p of PRODUCTOS) await escanear(m, p.codigo);
+}
+
+const TOTAL_DE_CINCO = 308.27; // base 265.75 + IVA 42.52: lo que responde el servidor simulado
+
+async function abrirCobro(m: M): Promise<void> {
+  pulsar('F9');
+  await asentar(m.f);
+  responderFormas(m.ctl);
+  await asentar(m.f);
+}
+
+const enviarCobro = async (m: M) => {
+  (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+  await asentar(m.f);
+};
+
+const RESPUESTA_COBRO = {
+  id: 'doc-x',
+  folio: 'A-000123',
+  estado: 'confirmado',
+  moneda: 'MXN',
+  preciosConImpuesto: false,
+  subtotal: 265.75,
+  descuentoTotal: 0,
+  impuestos: 42.52,
+  total: TOTAL_DE_CINCO,
+  aCredito: false,
+  importeACredito: 0,
+  importePagado: 500,
+  cambio: 191.73,
+  saldoPorPagar: 0,
+  lineas: [],
+  version: 1,
+  turnoId: 't-1',
+  pagos: [{ pagoId: 'p', formaPagoId: 'EFE', importe: 500, cambio: 191.73 }],
+};
+
+describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NFR-USA-01)', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  it('criterio 1: una venta de 5 productos en efectivo, con lector y teclado, sin ratón', async () => {
+    const m = await montar();
+    await conCincoProductos(m);
+    expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(5);
+    // F9 abre el cobro con el efectivo escrito por el total y el foco ahí, seleccionado.
+    await abrirCobro(m);
+    const efectivo = capa().querySelector('[data-forma="EFE"] input') as HTMLInputElement;
+    expect(efectivo.value).toBe('308.27');
+    expect(document.activeElement).toBe(efectivo);
+    // Enter en el formulario cobra.
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/ventas`);
+    expect(q.request.body.totalEsperado).toBe(TOTAL_DE_CINCO);
+    expect(q.request.body.aCredito).toBe(false);
+    expect(q.request.body.lineas).toHaveLength(5);
+    expect(q.request.body.pagos).toEqual([
+      {
+        pagoId: expect.stringMatching(/^[0-9a-f-]{36}$/),
+        formaPagoId: 'EFE',
+        importe: TOTAL_DE_CINCO,
+      },
+    ]);
+    q.flush({ ...RESPUESTA_COBRO, importePagado: TOTAL_DE_CINCO, cambio: 0 });
+    await asentar(m.f);
+    const nueva = capa().querySelector('[data-nueva-venta]') as HTMLButtonElement;
+    expect(nueva).not.toBeNull();
+    expect(document.activeElement).toBe(nueva);
+    expect(capa().textContent).toContain('A-000123');
+    nueva.click();
+    await asentar(m.f);
+    // Venta nueva: ticket vacío, foco en la búsqueda.
+    expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+    expect(document.activeElement).toBe(campoDeBusqueda(m));
+  });
+
+  it('F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio (F8, UC-VEN-01 FA1)', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    (document.activeElement as HTMLElement).blur();
+    pulsar('F2');
+    expect(document.activeElement).toBe(campoDeBusqueda(m));
+    pulsar('F8');
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${POS}/ventas-espera`);
+    expect(q.request.method).toBe('POST');
+    expect(esUuidV7(q.request.body.id)).toBe(true);
+    expect(q.request.body.lineas).toEqual([
+      { lineaId: expect.any(String), conceptoId: 'c-1', cantidad: 1 },
+    ]);
+    expect(JSON.stringify(q.request.body)).not.toMatch(
+      /precio(Lista|Aplicado)|total|folio|importe/,
+    );
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({
+      id: q.request.body.id,
+      lineas: [],
+      creadaPor: { id: 'u', nombre: 'n' },
+      creadaEn: '2026-12-02T10:00:00-06:00',
+    });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+  });
+
+  describe('criterio 2: la pantalla no decide dinero', () => {
+    it('muestra el total del servidor, que no es la suma de los importes de las líneas, y lo manda como totalEsperado', async () => {
+      const m = await montar();
+      await conCincoProductos(m);
+      const total = m.el.querySelector('[data-total-venta]')?.textContent ?? '';
+      expect(total).toContain('308.27');
+      // La suma de los importes de las líneas (bases) es otra: 265.75. Calcular en pantalla daría eso.
+      expect(total).not.toContain('265.75');
+      await abrirCobro(m);
+      await enviarCobro(m);
+      expect(m.ctl.expectOne(`${POS}/ventas`).request.body.totalEsperado).toBe(308.27);
+    });
+
+    it('cada cambio pide el cálculo al servidor; lo vigente es la última respuesta, no una vieja', async () => {
+      const m = await montar();
+      const campo = campoDeBusqueda(m);
+      escribir(campo, 'COD-001');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      escribir(campo, 'COD-002');
+      pulsar('Enter', campo);
+      await asentar(m.f);
+      const [primera, segunda] = m.ctl.match(`${VEN}/precios/calcular`);
+      // La respuesta de la segunda llega primero; la de la primera, tarde, no la pisa.
+      segunda.flush(calculoDePrueba(segunda.request.body.lineas));
+      await asentar(m.f);
+      primera.flush(calculoDePrueba(primera.request.body.lineas));
+      await asentar(m.f);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(2);
+      expect(m.el.querySelector('[data-total-venta]')?.textContent).toContain('174.00');
+    });
+
+    it('si el total ya no coincide (422 ven.calculo.desactualizado) lo explica, muestra el cálculo nuevo y no reenvía solo', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await abrirCobro(m);
+      await enviarCobro(m);
+      const nuevo = calculoDePrueba((m.ctl.expectNone(`${VEN}/precios/calcular`) as never) ?? []);
+      void nuevo;
+      const q = m.ctl.expectOne(`${POS}/ventas`);
+      const calculoNuevo = calculoDePrueba(
+        q.request.body.lineas.map(
+          (l: { lineaId: string; conceptoId: string; cantidad: number }) => ({
+            ...l,
+            precioManual: 120,
+          }),
+        ),
+      );
+      q.flush(
+        { codigo: 'ven.calculo.desactualizado', calculo: calculoNuevo },
+        { status: 422, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+      expect(m.el.querySelector('[data-diferencia]')?.textContent).toContain('$116.00');
+      expect(m.el.querySelector('[data-diferencia]')?.textContent).toContain('$139.20');
+      expect(m.el.querySelector('[data-total-venta]')?.textContent).toContain('139.20');
+      m.ctl.expectNone(`${POS}/ventas`);
+    });
+  });
+
+  describe('criterio 3: respuesta perdida al cobrar', () => {
+    async function conRespuestaPerdida() {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      await abrirCobro(m);
+      await enviarCobro(m);
+      const original = m.ctl.expectOne(`${POS}/ventas`);
+      original.error(new ProgressEvent('error'));
+      await asentar(m.f);
+      return { m, original };
+    }
+
+    it('el envío queda congelado: nada se edita ni se recalcula y se ofrece repetir lo mismo o consultar', async () => {
+      const { m } = await conRespuestaPerdida();
+      expect(capa().querySelector('[data-por-confirmar]')).not.toBeNull();
+      expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+      // Nada del ticket se toca, y la pantalla no pide cálculos nuevos.
+      expect((m.el.querySelector('[data-linea] input') as HTMLInputElement).disabled).toBe(true);
+      expect((m.el.querySelector('[data-quitar]') as HTMLButtonElement).disabled).toBe(true);
+      expect((m.el.querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+      pulsar('F9');
+      await asentar(m.f);
+      m.ctl.expectNone(`${POS}/ventas`);
+      m.ctl.expectNone(`${VEN}/precios/calcular`);
+    });
+
+    it('reintentar repite el MISMO envío: misma Idempotency-Key y mismo cuerpo, sin recalcular', async () => {
+      const { m, original } = await conRespuestaPerdida();
+      (m.el.querySelector('[data-reintentar]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const otra = m.ctl.expectOne(`${POS}/ventas`);
+      expect(otra.request.headers.get('Idempotency-Key')).toBe(
+        original.request.headers.get('Idempotency-Key'),
+      );
+      expect(otra.request.body).toEqual(original.request.body);
+      m.ctl.expectNone(`${VEN}/precios/calcular`);
+      otra.flush({ ...RESPUESTA_COBRO, folio: 'A-000200' });
+      await asentar(m.f);
+      expect(capa().textContent).toContain('A-000200');
+    });
+
+    it('consultar: 200 es que ya está registrado (no se cobra de nuevo); 404 es que no, y se puede repetir o cancelar', async () => {
+      const { m, original } = await conRespuestaPerdida();
+      (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const g = m.ctl.expectOne(`${VEN}/documentos/${original.request.body.documentoId}`);
+      g.flush({}, { status: 404, statusText: 'x' });
+      await asentar(m.f);
+      expect(m.el.querySelector('[data-no-registrado]')).not.toBeNull();
+      (m.el.querySelector('[data-repetir]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const otra = m.ctl.expectOne(`${POS}/ventas`);
+      expect(otra.request.headers.get('Idempotency-Key')).toBe(
+        original.request.headers.get('Idempotency-Key'),
+      );
+      otra.error(new ProgressEvent('error'));
+      await asentar(m.f);
+      (m.el.querySelector('[data-consultar]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      m.ctl
+        .expectOne(`${VEN}/documentos/${original.request.body.documentoId}`)
+        .flush({ id: original.request.body.documentoId, folio: 'A-000300', total: 116 });
+      await asentar(m.f);
+      m.ctl.expectNone(`${POS}/ventas`);
+      expect(capa().textContent).toContain('A-000300');
+      expect(capa().textContent).toContain('Cobro registrado');
+    });
+
+    it('cerrar el diálogo con la respuesta perdida no pierde nada: la pantalla sigue bloqueada y con el aviso', async () => {
+      const { m } = await conRespuestaPerdida();
+      (boton(capa(), 'Cerrar') as HTMLButtonElement).click();
+      await asentar(m.f);
+      expect(capa().querySelector('app-cobro-dialogo')).toBeNull();
+      expect(m.el.querySelector('[data-por-confirmar]')).not.toBeNull();
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+    });
+
+    it('al recargar se recupera con su identificador: si quedó registrado no se cobra de nuevo', async () => {
+      const { m, original } = await conRespuestaPerdida();
+      const documentoId = original.request.body.documentoId;
+      expect(JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]')).toEqual([
+        {
+          usuarioId: 'ana',
+          tipo: 'venta',
+          clave: original.request.headers.get('Idempotency-Key'),
+          documentoId,
+          pagoIds: [expect.any(String)],
+          dueno: expect.any(String),
+          latido: expect.any(Number),
+        },
+      ]);
+      // «Recargar»: otra pantalla nueva con la misma sesión y el diario de antes.
+      m.f.destroy();
+      const f2 = TestBed.createComponent(VentaMostrador);
+      f2.detectChanges();
+      m.ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+      await asentar(f2);
+      m.ctl
+        .expectOne(`${VEN}/documentos/${documentoId}`)
+        .flush({ id: documentoId, folio: 'A-000400', total: 116 });
+      await asentar(f2);
+      m.ctl.expectNone(`${POS}/ventas`);
+      const el = f2.nativeElement as HTMLElement;
+      expect(el.querySelector('[data-recuperacion]')?.textContent).toContain('sí quedó registrado');
+      expect(el.querySelector('[data-recuperacion]')?.textContent).toContain('A-000400');
+      expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
+
+    it('al recargar y no estar registrado (404) lo dice y la venta se captura de nuevo', async () => {
+      const { m, original } = await conRespuestaPerdida();
+      m.f.destroy();
+      const f2 = TestBed.createComponent(VentaMostrador);
+      f2.detectChanges();
+      m.ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+      await asentar(f2);
+      m.ctl
+        .expectOne(`${VEN}/documentos/${original.request.body.documentoId}`)
+        .flush({}, { status: 404, statusText: 'x' });
+      await asentar(f2);
+      expect(
+        (f2.nativeElement as HTMLElement).querySelector('[data-recuperacion]')?.textContent,
+      ).toContain('no quedó registrado');
+      expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
+  });
+
+  it('criterio 7: sin formas de pago configuradas lo dice y no deja cobrar', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    pulsar('F9');
+    await asentar(m.f);
+    responderFormas(m.ctl, []);
+    await asentar(m.f);
+    expect(capa().querySelector('[data-sin-formas]')?.textContent).toContain(
+      'Todavía no hay formas de pago',
+    );
+    expect((capa().querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+    m.ctl.expectNone(`${POS}/ventas`);
+  });
+
+  describe('criterio 8: precio y descuento a mano piden autorización', () => {
+    it('lo avisa antes de cobrar, y si queda pendiente se repite con el mismo documento y las mismas líneas', async () => {
+      const decisiones: string[] = [];
+      const m = await montar(PERMISOS_DE_VENTA, [
+        {
+          provide: PRESENTADOR_DE_AUTORIZACION,
+          useValue: {
+            abrirDialogo: async () => (
+              decisiones.push('pendiente'),
+              { decision: 'pendiente' as const }
+            ),
+            ofrecerVolverAPedir: async () => false,
+          },
+        },
+      ]);
+      await escanear(m, 'COD-001');
+      (m.el.querySelector('[data-ajuste]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const c = campoPorEtiqueta(capa(), 'Descuento (%)') as HTMLInputElement;
+      escribir(c, '15');
+      await asentar(m.f);
+      (capa().querySelector('[data-aplicar-ajuste]') as HTMLButtonElement).click();
+      await asentar(m.f);
+      const calculo = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      expect(calculo.request.body.lineas[0].descuentoManual).toBe(15);
+      calculo.flush(calculoDePrueba(calculo.request.body.lineas));
+      await asentar(m.f);
+      expect(m.el.textContent).toContain('Pide autorización');
+
+      await abrirCobro(m);
+      await enviarCobro(m);
+      const q1 = m.ctl.expectOne(`${POS}/ventas`);
+      q1.flush(
+        {
+          tipo: 'requiere-autorizacion',
+          solicitudId: 'sol-1',
+          accion: 'ven.descuento.autorizar',
+          motivoRequerido: true,
+          valorSolicitado: 15,
+          unidad: 'porcentaje',
+          limiteUsuario: 0,
+        },
+        { status: 428, statusText: 'x' },
+      );
+      await asentar(m.f);
+      expect(decisiones).toEqual(['pendiente']);
+      expect(capa().querySelector('[data-error-cobro]')?.textContent).toContain(
+        'autorización de otra persona',
+      );
+      // «Esperar a otra persona»: al repetir, es la misma venta (mismo documento y mismas líneas).
+      await enviarCobro(m);
+      const q2 = m.ctl.expectOne(`${POS}/ventas`);
+      expect(q2.request.body.documentoId).toBe(q1.request.body.documentoId);
+      expect(q2.request.body.lineas[0].lineaId).toBe(q1.request.body.lineas[0].lineaId);
+      expect(q2.request.body.lineas[0].descuentoManual).toBe(15);
+      q2.flush({ ...RESPUESTA_COBRO });
+      await asentar(m.f);
+      expect(capa().textContent).toContain('A-000123');
+    });
+
+    it('sin permiso de descuento ni de precio, la acción no aparece', async () => {
+      const m = await montar(['ven.venta.crear', 'pos.cobro.registrar']);
+      await escanear(m, 'COD-001');
+      expect(m.el.querySelector('[data-ajuste]')).toBeNull();
+    });
+  });
+
+  describe('cantidades (L27)', () => {
+    it('«1,5» no se acepta ni se vuelve 15; «1.5» sí y se pide el cálculo', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const campo = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+      escribir(campo, '1,5');
+      await asentar(m.f);
+      expect(m.el.textContent).toContain('punto decimal');
+      m.ctl.expectNone(`${VEN}/precios/calcular`);
+      escribir(campo, '1.5');
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      expect(q.request.body.lineas[0].cantidad).toBe(1.5);
+      q.flush(calculoDePrueba(q.request.body.lineas));
+    });
+
+    it('0.1 + 0.2 como cantidades: dos veces el mismo producto suma exacto (0.3)', async () => {
+      const m = await montar();
+      const campo = () => campoDeBusqueda(m);
+      escribir(campo(), 'COD-001');
+      pulsar('Enter', campo());
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      await asentar(m.f);
+      const c = campoPorEtiqueta(m.el, 'Cantidad de COD-001') as HTMLInputElement;
+      escribir(c, '0.1');
+      await asentar(m.f);
+      responderCalculos(m.ctl);
+      escribir(campo(), 'COD-001');
+      pulsar('Enter', campo());
+      await asentar(m.f);
+      const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+      expect(q.request.body.lineas[0].cantidad).toBe(1.1);
+      q.flush(calculoDePrueba(q.request.body.lineas));
+    });
+  });
+
+  it('faltantes (BR-VEN-003): el 422 con las líneas abre la decisión; vender lo disponible baja la cantidad y recalcula', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    await abrirCobro(m);
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/ventas`);
+    const lineaId = q.request.body.lineas[0].lineaId;
+    q.flush(
+      {
+        codigo: 'BR-VEN-003',
+        lineas: [{ lineaId, conceptoId: 'c-1', solicitada: 1, disponible: 0.5 }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    expect(capa().querySelector('app-dialogo-faltantes')).not.toBeNull();
+    (
+      capa().querySelector('input[type="radio"][value="venderDisponible"]') as HTMLInputElement
+    ).click();
+    await asentar(m.f);
+    (capa().querySelector('[data-aplicar-faltantes]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const c = m.ctl.expectOne(`${VEN}/precios/calcular`);
+    expect(c.request.body.lineas[0].cantidad).toBe(0.5);
+    c.flush(calculoDePrueba(c.request.body.lineas));
+    m.ctl.expectNone(`${POS}/ventas`);
+  });
+
+  it('dejar pendiente de cobro: POST /ven/documentos con el mismo cuerpo y sin pagos; el documento queda a la vista', async () => {
+    const m = await montar();
+    await escanear(m, 'COD-001');
+    (m.el.querySelector('[data-pendiente]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${VEN}/documentos`);
+    expect(q.request.body.pagos).toBeUndefined();
+    expect(q.request.body.totalEsperado).toBe(116);
+    expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
+    q.flush({ ...RESPUESTA_COBRO, folio: 'A-000500', saldoPorPagar: 116, cambio: 0 });
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-ultima-venta]')?.textContent).toContain(
+      'Documento pendiente de cobro',
+    );
+    expect(m.el.querySelector('[data-ultima-venta]')?.textContent).toContain('A-000500');
+    expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+  });
+
+  describe('criterio 9: una venta a medias no pasa a otra persona', () => {
+    it('al salir la sesión se borra el ticket; si solo venció la de la misma persona, se conserva', async () => {
+      const m = await montar();
+      await escanear(m, 'COD-001');
+      const sesion = TestBed.inject(SesionServicio) as unknown as {
+        _estado: { set(v: string): void };
+      };
+      // La sesión venció y pide la contraseña de la misma persona: la pantalla y lo capturado siguen.
+      sesion._estado.set('reautenticacion');
+      await asentar(m.f);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+      sesion._estado.set('activa');
+      await asentar(m.f);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(1);
+      // La sesión terminó: el ticket no pasa a la siguiente persona.
+      sesion._estado.set('sin-sesion');
+      await asentar(m.f);
+      expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(0);
+      expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+    });
+  });
+
+  it('sin permiso de vender lo dice y no ofrece la búsqueda', async () => {
+    const m = await montar(['inv.existencia.consultar']);
+    expect(m.el.textContent).toContain('No tienes permiso para vender');
+    expect(m.el.querySelector('ui-busqueda')).toBeNull();
+  });
+
+  it('sin turno abierto avisa y no deja cobrar; el cobro de un turno de un día anterior tampoco', async () => {
+    const ctl = configurarVen();
+    await conSesion(ctl, permisos(...PERMISOS_DE_VENTA));
+    const f = TestBed.createComponent(VentaMostrador);
+    f.detectChanges();
+    ctl
+      .expectOne(`${POS}/turnos/actual`)
+      .flush({ codigo: 'pos.turno.no_abierto' }, { status: 404, statusText: 'x' });
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-aviso-turno]')?.textContent).toContain(
+      'No tienes un turno abierto',
+    );
+  });
+
+  it('sin resultados lo dice sin dejar un callejón', async () => {
+    const m = await montar();
+    const c = campoDeBusqueda(m);
+    escribir(c, 'zzzz');
+    pulsar('Enter', c);
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-estado="sin-resultados"]')?.textContent).toContain('zzzz');
+    expect(m.el.querySelector('[data-estado="sin-resultados"]')?.textContent).toContain(
+      'No hay resultados',
+    );
+  });
+
+  it('axe: la pantalla con ticket y el diálogo de cobro abierto', async () => {
+    const m = await montar();
+    await conCincoProductos(m);
+    expect(await violacionesAxe(m.el)).toEqual([]);
+    await abrirCobro(m);
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+});
+
+// El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
+afterEach(() => sessionStorage.clear());

@@ -186,7 +186,7 @@ public sealed class ConfirmarVenta(
 
         if (importeACredito > 0)
         {
-            await finanzas!.FijarFolioAsync(comando.DocumentoId, folio.Valor.Prefijo, folio.Valor.Numero, venta.Fecha, cancelacion);
+            await finanzas!.FijarFolioAsync(comando.DocumentoId, folio.Valor.Prefijo, folio.Valor.Numero, venta.Fecha, folio.Valor.Texto, cancelacion);
         }
 
         // Efecto 5: el documento y sus líneas, con la copia de lo vendido (BR-VEN-007).

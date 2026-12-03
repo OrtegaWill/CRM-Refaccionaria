@@ -113,3 +113,9 @@ export type {
   PresentadorDeAutorizacion,
   SolicitudDeAutorizacion,
 } from './autorizacion/autorizacion.tipos';
+export {
+  ActualizacionServicio,
+  ManejadorDeErrores,
+  RECARGAR_PAGINA,
+  esFalloDeFragmento,
+} from './actualizacion/actualizacion.servicio';

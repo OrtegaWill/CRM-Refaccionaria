@@ -96,7 +96,7 @@ public sealed class AdministrarReglasDeDescuento(
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return ReintentoDeOperacion.EjecutarAsync(operacion, "ven.regla_descuento", (_, c) => operacion.EjecutarAsync(
             async ct =>
             {
                 var actor = Actor.De(sesion);
@@ -115,14 +115,14 @@ public sealed class AdministrarReglasDeDescuento(
                 await registro.BitacoraAsync("ven_regla_descuento", nueva.Id, "alta", null, Valores(nueva), ct);
                 return Resultado.Correcto(nueva);
             },
-            cancelacion);
+            c), null, cancelacion);
     }
 
     public Task<Resultado<ReglaDeDescuentoDto>> EditarAsync(SesionActual sesion, Guid id, PeticionDeRegla datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        return ReintentoDeOperacion.EjecutarAsync(operacion, "ven.regla_descuento", (_, c) => operacion.EjecutarAsync(
             async ct =>
             {
                 var actor = Actor.De(sesion);
@@ -180,7 +180,7 @@ public sealed class AdministrarReglasDeDescuento(
                 await registro.BitacoraAsync("ven_regla_descuento", id, "cambio", Valores(actual), Valores(nueva), ct);
                 return Resultado.Correcto(nueva);
             },
-            cancelacion);
+            c), null, cancelacion);
     }
 
     private static (string, object?)[] Parametros(SesionActual sesion, ReglaDeDescuentoDto r) =>
