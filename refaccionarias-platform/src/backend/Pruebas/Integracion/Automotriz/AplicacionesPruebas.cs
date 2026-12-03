@@ -134,7 +134,7 @@ public sealed class AplicacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     {
         using var e = await EscenarioAsync();
         var admin = await e.AdminAutAsync();
-        var lector = await e.AdminAutAsync("lector", "cat.producto.consultar");
+        var lector = await e.AdminAutAsync("lector", EscenarioAutomotriz.ConsultarNavegacion);
         var b = await BaseAsync(e);
         var ajenaMarca = await e.MarcaAsync("MARCA-AJENA", "Marca ajena de prueba", EscenarioDeSesion.OtraEmpresaId);
         var ajenaModelo = await e.ModeloAsync(ajenaMarca, "M", "Modelo ajeno", EscenarioDeSesion.OtraEmpresaId);

@@ -12,7 +12,10 @@ internal static class EscenarioAutomotriz
 {
     public const string Revisar = "aut.compatibilidad.revisar";
 
-    public static readonly string[] Todos = [Revisar, "cat.producto.consultar", .. EscenarioCatalogo.TodosLosPermisos, .. EscenarioTerceros.Todos];
+    /// <summary>Permiso con que se leen la navegación y los tipos de parte (SPEC-AUT-001 §5.1: el de CAT).</summary>
+    public const string ConsultarNavegacion = "cat.producto.consultar";
+
+    public static readonly string[] Todos = [Revisar, ConsultarNavegacion, .. EscenarioCatalogo.TodosLosPermisos, .. EscenarioTerceros.Todos];
 
     public static async Task<string> AdminAutAsync(this EscenarioDeSesion e, string nombre = "admin", params string[] permisos)
     {
