@@ -1,7 +1,6 @@
 // Siembra del recorrido (IT-049, punto 6): todo por la API del servidor, con datos INVENTADOS. Las contraseñas se generan al azar
 // y no se imprimen. Devuelve lo que el guion necesita: usuarios, ids y los importes de partida.
 import { randomBytes } from 'node:crypto';
-import { permisosDeRodeo, rodeoDeLaSerie } from './rodeos.mjs';
 
 /** Contraseña al azar de 8 caracteres (la política del servidor admite de 4 a 8). Nunca se imprime. */
 const clave = () => randomBytes(6).toString('base64url').slice(0, 8);
@@ -62,8 +61,7 @@ export async function usuarioConRol(c, admin, empresaId, acceso, nombre, permiso
   return { acceso, contrasena: nueva, id: alta.id };
 }
 
-/** `conRodeos`: aplica los rodeos de `rodeos.mjs` (errores del servidor que corrige IT-051). */
-export async function sembrar(c, { contrasenaTemporal, conRodeos = true }) {
+export async function sembrar(c, { contrasenaTemporal }) {
   // 1. El administrador cambia su contraseña temporal.
   const claveAdmin = clave();
   const primera = await c.iniciarSesion('admin', contrasenaTemporal);
@@ -78,11 +76,9 @@ export async function sembrar(c, { contrasenaTemporal, conRodeos = true }) {
   // 2. Cajero y supervisor, cada uno con su rol.
   const cajero = await usuarioConRol(c, admin, empresaId, 'cajero1', 'Cajero de prueba', [
     ...PERMISOS_CAJERO,
-    ...permisosDeRodeo(conRodeos),
   ]);
   const cajero2 = await usuarioConRol(c, admin, empresaId, 'cajero2', 'Segundo cajero de prueba', [
     ...PERMISOS_CAJERO,
-    ...permisosDeRodeo(conRodeos),
   ]);
   const supervisor = await usuarioConRol(
     c,
@@ -90,7 +86,7 @@ export async function sembrar(c, { contrasenaTemporal, conRodeos = true }) {
     empresaId,
     'supervisor1',
     'Supervisor de prueba',
-    [...PERMISOS_SUPERVISOR, ...permisosDeRodeo(conRodeos)],
+    [...PERMISOS_SUPERVISOR],
   );
 
   // 3. Caja y motivos.
@@ -124,7 +120,6 @@ export async function sembrar(c, { contrasenaTemporal, conRodeos = true }) {
     token: admin,
     cuerpo: { clave: 'MOSTRADOR', nombre: 'Lista de mostrador', impuestoIncluido: true },
   });
-  if (conRodeos) await rodeoDeLaSerie(c, admin); // RODEO (rodeos.mjs): IT-051 lo corrige
   const almacen = await c.exigir([201], 'POST', '/inv/almacenes', {
     token: admin,
     cuerpo: { clave: 'PRINCIPAL', nombre: 'Almacén principal', tipo: 'vendible' },

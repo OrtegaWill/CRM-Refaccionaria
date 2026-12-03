@@ -2,7 +2,6 @@
 // (`navegador/cotizaciones.mjs`). Producto BAL-001 (precio de lista 116.00 con IVA). Cálculo propio en centavos enteros.
 import { randomUUID } from 'node:crypto';
 import { DATOS, usuarioConRol } from './sembrar.mjs';
-import { permisosDeRodeo } from './rodeos.mjs';
 import { comprueba, cts, igual, limpieza, pesos, sql, todo } from './comun.mjs';
 
 export const PERMISOS_VENDEDOR = [
@@ -46,7 +45,7 @@ async function nueva(c, token, s, piezas, total) {
   });
 }
 
-export async function preparar(c, s, { conRodeos }) {
+export async function preparar(c, s) {
   const t = s.admin;
   await c.exigir([200], 'PUT', '/core/parametros/ven.cotizacion_vigencia_dias', {
     token: t,
@@ -62,7 +61,6 @@ export async function preparar(c, s, { conRodeos }) {
   });
   const vendedor = await usuarioConRol(c, t, s.empresaId, 'vendedor1', 'Vendedor de prueba', [
     ...PERMISOS_VENDEDOR,
-    ...permisosDeRodeo(conRodeos),
   ]);
   // Quien autoriza el descuento: su límite (20 %) cubre el 10 % pedido; el del vendedor no.
   const jefe = await usuarioConRol(c, t, s.empresaId, 'jefe1', 'Jefe de ventas de prueba', [

@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [--sin-rodeos] [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -23,7 +23,6 @@ import { sembrar } from './sembrar.mjs';
 const TODOS = ['venta', 'compras', 'cotizaciones'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const conRodeos = !args.includes('--sin-rodeos');
 const opcionesConValor = ['--capturas', '--reusar-web'];
 const pedidos = args.filter(
   (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
@@ -120,11 +119,8 @@ async function main() {
     console.log('Levantando MySQL y el servidor…');
     await levantar({ web, tokenTerminal, estado });
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
-    console.log(
-      'Sembrando datos inventados',
-      conRodeos ? '(con rodeos de IT-051)' : '(SIN rodeos)',
-    );
-    const s = await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal, conRodeos });
+    console.log('Sembrando datos inventados');
+    const s = await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
 
     // Lo que necesita el navegador: sin imprimir contraseñas.
     const pw = join(estado.carpeta, 'pw');
@@ -136,7 +132,7 @@ async function main() {
     for (const nombre of RECORRER) {
       const modulo = await import(`./${nombre}.mjs`);
       console.log(`\n=== Recorrido: ${nombre} ===`);
-      const extra = (await modulo.preparar(c, s, { conRodeos })) ?? {};
+      const extra = (await modulo.preparar(c, s)) ?? {};
       writeFileSync(
         join(pw, 'siembra.json'),
         JSON.stringify({

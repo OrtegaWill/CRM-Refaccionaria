@@ -3,7 +3,6 @@
 // el servidor tiene al empezar (así vale con o sin el recorrido de venta antes).
 import { randomBytes } from 'node:crypto';
 import { DATOS, usuarioConRol } from './sembrar.mjs';
-import { permisosDeRodeo } from './rodeos.mjs';
 import { comprueba, cts, dmil, igual, limpieza, sql, todo } from './comun.mjs';
 
 export const COSTO = 47.31; // costo de la compra, sin IVA (el valor 47.31 no se confunde con un UUID)
@@ -51,7 +50,7 @@ async function saldo(c, token, s) {
   return { existencia: Number(f.existencia), promedio: dmil(f.costoPromedio) };
 }
 
-export async function preparar(c, s, { conRodeos }) {
+export async function preparar(c, s) {
   const t = s.admin;
   const proveedor = await c.exigir([201], 'POST', '/ter/terceros', {
     token: t,
@@ -79,14 +78,11 @@ export async function preparar(c, s, { conRodeos }) {
       token: t,
       cuerpo: { clave, descripcion, tipo },
     });
-  const rodeo = permisosDeRodeo(conRodeos);
   const comprador = await usuarioConRol(c, t, s.empresaId, 'comprador1', 'Comprador de prueba', [
     ...PERMISOS_COMPRADOR,
-    ...rodeo,
   ]);
   const almacenista = await usuarioConRol(c, t, s.empresaId, 'almacen1', 'Almacenista de prueba', [
     ...PERMISOS_ALMACENISTA,
-    ...rodeo,
   ]);
   const autorizador = await usuarioConRol(
     c,

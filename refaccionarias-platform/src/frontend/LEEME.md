@@ -102,7 +102,7 @@ para bajar Playwright):
 
 ```text
 export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet        # si dotnet no está en el PATH
-node herramientas/recorrido/recorrido.mjs [--sin-rodeos] [--capturas <carpeta>] [--reusar-web <carpeta>]
+node herramientas/recorrido/recorrido.mjs [--capturas <carpeta>] [--reusar-web <carpeta>]
 ```
 
 Levanta desde cero un MySQL propio (contenedor con nombre propio), el servidor compilado en Release (lo compila si falta) y una
@@ -116,9 +116,6 @@ Comprueba también: nada de diferencia ni esperado en la pantalla del cajero ant
 (se descuentan el 404 de «sin turno», el 428 de la autorización y el corte de red provocado), sin 5xx y sin desplazamiento horizontal a
 1280×720. Las capturas (tema claro y oscuro) van a la carpeta de `--capturas` (por omisión, la temporal del sistema), nunca al
 repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el guion sin recompilar (solo para depurar).
-
-**Rodeos.** `herramientas/recorrido/rodeos.mjs` reúne, marcados, los dos errores del servidor que corrige IT-051 (la serie `ven.venta`
-y el permiso `core.parametro.editar` del cajero). `--sin-rodeos` corre sin ellos; con IT-051 integrada ese archivo se borra.
 
 ### Recorridos de compras y cotizaciones (IT-052)
 
