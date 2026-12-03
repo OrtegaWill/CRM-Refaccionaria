@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29; puesto al día el 2026-12-02 (SC-015, SC-016, DEC-131 a DEC-133) — Estado: PROPUESTO. Los contratos detallados de cada operación se cierran en la especificación de su funcionalidad (`08-specifications`); aquí están las convenciones, los recursos y los contratos de las operaciones críticas.
 
-**De dónde sale cada tabla de rutas.** Las de CORE, SYN, TER, CAT e INV son las que existen en el código (`Map(Get|Post|Put|Delete)` de `src/backend`; INV, de la rama `iter/IT-031-inv-servidor`). Las de AUT, VEN, POS, FIN y COM son las de sus contratos detallados (`§5.1` de cada especificación), todavía sin construir. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
+**De dónde sale cada tabla de rutas.** Puesto al día contra el código el 2026-12-03 (`main` en `2d184c6`). Las rutas de CORE, SYN, TER, CAT, AUT, INV, COM, VEN, POS, FIN y REP **existen en el código**; su lista completa, con permiso e idempotencia, está en §10, y los códigos de error en §11. Las de FIS, CRM y TAL, `/ven/anticipos`, `/core/avisos` y el central son contrato **planeado**. Si una ruta construida difiere de su contrato, manda el contrato y se reporta; este catálogo no lo corrige a favor del código sin aviso.
 
 ## 1. Convenciones
 
@@ -117,7 +117,7 @@ Notas de IT-011: las listas responden `{ datos, pagina, tamano, total }` con tam
 Notas de IT-021: el 428 lleva el campo `unidad` (`porcentaje`, `importe` o `cantidad`, según `UnidadDeValor`), junto a `valorSolicitado` y `limiteUsuario`. Un 428 no se guarda bajo la clave de idempotencia: el reenvío con `autorizacionId` es una petición nueva. Una respuesta repetida con la misma clave lleva el encabezado `Idempotency-Replayed: true`. `GET /core/archivos?entidad=&entidadId=` lista los archivos de la entidad, filtrados por empresa y por sucursal. `/core/bitacora` solo tiene lectura: cualquier otro método responde 405, con el encabezado `Allow`.
 ## 3. Terceros, catálogo y automotriz
 
-TER y CAT: rutas construidas. AUT: según SPEC-AUT-001 §5.1, sin construir. Las listas son paginadas (§1). Un `PUT` exige `version`.
+TER, CAT y AUT: rutas construidas (§10). Las listas son paginadas (§1). Un `PUT` exige `version`.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -148,7 +148,7 @@ TER y CAT: rutas construidas. AUT: según SPEC-AUT-001 §5.1, sin construir. Las
 
 ## 4. Inventarios y compras
 
-INV: rutas construidas (rama `iter/IT-031-inv-servidor`). COM: según SPEC-COM-001 §5.1, sin construir.
+INV y COM: rutas construidas (§10).
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -175,7 +175,7 @@ Las operaciones de reserva, salida por consumo y entrada por devolución que usa
 
 ## 5. Ventas, caja, finanzas y fiscal
 
-Rutas de VEN, POS y FIN según sus contratos (SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 §5.1), sin construir; FIS, según su especificación.
+VEN, POS y FIN: rutas construidas (§10), salvo `/ven/anticipos` (E2, planeado). FIS: planeado, sin rutas en el código.
 
 **Todo dinero entra y sale por POS (SC-016, DEC-132).** VEN y FIN no pueden llamar a la caja (VEN nunca llama a POS; FIN nunca llama a VEN ni a POS). Por eso un anticipo se recibe y un abono se registra con `POST /pos/cobros`, y todo reembolso (cancelación o devolución con dinero, devolución de anticipo, reversa de abono) con `POST /pos/reembolsos`. `POST /ven/anticipos` y `POST /fin/abonos` no se construyen: responden 405 `core.ruta.metodo_no_permitido`. Las rutas de VEN y FIN que no mueven dinero de caja (cancelar, devolver a saldo a favor, aplicar un anticipo o un saldo) siguen siendo de su módulo; si la operación sí tiene dinero que devolver, responden 422 `ven.operacion.requiere_caja` con `importeAReembolsar`.
 
@@ -266,6 +266,8 @@ Respuesta 201, con `Location: /api/v1/ven/documentos/{id}`:
 Errores: 409 `ven.documento.ya_confirmado` (con `documentoId` y `folio`); 422 `ven.calculo.desactualizado`; 422 `BR-VEN-003` (faltante sin decidir, con las líneas afectadas); 422 `BR-INV-006`; 422 `BR-POS-001`, `BR-POS-002`; 428 (requiere autorización, de una en una); 422 `core.autorizacion.no_valida`. Si se pierde la respuesta: la misma clave y el mismo cuerpo devuelven el mismo 201; sin la clave, `GET /api/v1/ven/documentos/{documentoId}` (200: se confirmó; 404: no).
 
 ## 6. CRM y taller
+
+Planeado: CRM y TAL no tienen módulo ni rutas en el código.
 
 | Recurso | Operaciones | Permiso |
 |---|---|---|
@@ -391,8 +393,379 @@ Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 0
 
 ## 8. Reportes
 
-`GET /api/v1/rep/{reporte}?…filtros` devuelve datos paginados; `?formato=xlsx|pdf` devuelve el archivo o, si es pesado, 202 con la dirección donde consultarlo. Cada reporte exige su permiso; las columnas de costo y margen se omiten sin `cat.costo.consultar`.
+`GET /api/v1/rep` lista los reportes y `GET /api/v1/rep/{reporte}?…filtros` devuelve datos paginados (construido; ver §10). Planeado, todavía no en `main`: `?formato=xlsx|pdf` devuelve el archivo o, si es pesado, 202 con la dirección donde consultarlo. Cada reporte exige su permiso; las columnas de costo y margen se omiten sin `cat.costo.consultar`.
 
 ## 9. Documentación viva
 
 En la construcción, cada módulo publica su descripción OpenAPI generada desde el código; las pruebas de contrato verifican que coincida con las especificaciones aprobadas. Este catálogo queda como índice.
+
+## 10. Rutas registradas en el código
+
+Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api` el 2026-12-03 (`main` en `2d184c6`): **285 rutas**. Es la fuente de verdad de lo construido; las tablas de §2 a §6 describen el contrato y, si difieren, manda el código en lo construido y la diferencia se reporta, no se corrige aquí. Ruta completa: `/api/v1/{módulo}` + la ruta. **Permiso**: el que la ruta exige con `ConPermiso`; «sesión» es `ConSesion` (cualquier sesión válida; el caso de uso puede pedir más, como se indica); «sin sesión» es `SinSesion`. **Idem.**: la ruta acepta `Idempotency-Key` (`Idempotente()`).
+
+### CORE — `/api/v1/core` (57 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/salud` | sin sesión | No |
+| GET | `/organizacion` | `core.sucursal.administrar` | No |
+| GET | `/empresas` | `core.sucursal.administrar` | No |
+| GET | `/empresas/{id}` | `core.sucursal.administrar` | No |
+| POST | `/empresas` | `core.sucursal.administrar` | No |
+| PUT | `/empresas/{id}` | `core.sucursal.administrar` | No |
+| GET | `/sucursales` | `core.sucursal.administrar` | No |
+| GET | `/sucursales/{id}` | `core.sucursal.administrar` | No |
+| POST | `/sucursales` | `core.sucursal.administrar` | No |
+| PUT | `/sucursales/{id}` | `core.sucursal.administrar` | No |
+| POST | `/sucursales/{id}/suspender` | `core.sucursal.administrar` | No |
+| POST | `/sucursales/{id}/reactivar` | `core.sucursal.administrar` | No |
+| POST | `/sucursales/{id}/baja` | `core.sucursal.administrar` | No |
+| GET | `/roles` | `core.rol.administrar` | No |
+| GET | `/roles/{id}` | `core.rol.administrar` | No |
+| POST | `/roles` | `core.rol.administrar` | No |
+| PUT | `/roles/{id}` | `core.rol.administrar` | No |
+| POST | `/roles/{id}/copiar` | `core.rol.administrar` | No |
+| GET | `/permisos` | `core.rol.administrar` | No |
+| POST | `/sesiones` | sin sesión | No |
+| POST | `/sesiones/renovar` | sin sesión | No |
+| DELETE | `/sesiones` | sesión | No |
+| GET | `/sesiones/permisos` | sesión | No |
+| POST | `/sesiones/verificar` | sesión | No |
+| POST | `/sesiones/contrasena` | sesión | No |
+| GET | `/usuarios` | `core.usuario.administrar` | No |
+| GET | `/usuarios/{id}` | `core.usuario.administrar` | No |
+| POST | `/usuarios` | `core.usuario.administrar` | No |
+| PUT | `/usuarios/{id}` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/bloquear` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/desbloquear` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/desactivar` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/restablecer-contrasena` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/reactivar` | `core.usuario.administrar` | No |
+| GET | `/usuarios/{id}/asignaciones` | `core.usuario.administrar` | No |
+| POST | `/usuarios/{id}/asignaciones` | `core.usuario.administrar` | No |
+| DELETE | `/usuarios/{id}/asignaciones/{asignacionId}` | `core.usuario.administrar` | No |
+| GET | `/autorizaciones` | sesión; el permiso es el de la acción que se autoriza | No |
+| GET | `/autorizaciones/{id}` | sesión; el permiso es el de la acción que se autoriza | No |
+| POST | `/autorizaciones/{id}/aprobar` | sesión; el permiso es el de la acción que se autoriza | No |
+| POST | `/autorizaciones/{id}/rechazar` | sesión; el permiso es el de la acción que se autoriza | No |
+| GET | `/bitacora` | `core.bitacora.consultar` | No |
+| GET | `/parametros` | `core.parametro.editar` | No |
+| PUT | `/parametros/{codigo}` | `core.parametro.editar` | Sí |
+| GET | `/catalogos/{nombre}` | sesión | No |
+| POST | `/catalogos/{nombre}` | `core.parametro.editar` | Sí |
+| PUT | `/catalogos/{nombre}/{id}` | `core.parametro.editar` | Sí |
+| GET | `/series` | `core.folio.administrar` | No |
+| POST | `/series` | `core.folio.administrar` | Sí |
+| PUT | `/series/{id}` | `core.folio.administrar` | Sí |
+| GET | `/modulos` | `core.modulo.habilitar` | No |
+| POST | `/modulos/{codigo}/habilitar` | `core.modulo.habilitar` | Sí |
+| POST | `/modulos/{codigo}/deshabilitar` | `core.modulo.habilitar` | Sí |
+| POST | `/archivos` | sesión | No |
+| GET | `/archivos/{id}` | sesión | No |
+| GET | `/archivos` | sesión | No |
+| GET | `/respaldos/estado` | `core.respaldo.consultar` | No |
+
+### SYN — `/api/v1/syn` (10 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| POST | `/activacion` | sin sesión | No |
+| POST | `/desafios` | sin sesión | No |
+| GET | `/estado` | sesión | No |
+| GET | `/dispositivos` | `syn.dispositivo.administrar` | No |
+| POST | `/dispositivos` | `syn.dispositivo.administrar` | No |
+| GET | `/dispositivos/{id}` | `syn.dispositivo.administrar` | No |
+| POST | `/dispositivos/{id}/codigo` | `syn.dispositivo.administrar` | No |
+| POST | `/dispositivos/{id}/suspender` | `syn.dispositivo.administrar` | No |
+| POST | `/dispositivos/{id}/reactivar` | `syn.dispositivo.administrar` | No |
+| POST | `/dispositivos/{id}/revocar` | `syn.dispositivo.administrar` | No |
+
+### TER — `/api/v1/ter` (34 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/terceros` | `ter.tercero.consultar` | No |
+| GET | `/terceros/{id}` | `ter.tercero.consultar` | No |
+| POST | `/terceros` | `ter.tercero.crear` | Sí |
+| PUT | `/terceros/{id}` | `ter.tercero.editar` | Sí |
+| POST | `/terceros/{id}/roles` | `ter.tercero.editar` | Sí |
+| DELETE | `/terceros/{id}/roles/{rol}` | `ter.tercero.editar` | Sí |
+| POST | `/terceros/{id}/inactivar` | `ter.tercero.inactivar` | Sí |
+| POST | `/terceros/{id}/reactivar` | `ter.tercero.inactivar` | Sí |
+| POST | `/terceros/{id}/bloquear` | `ter.tercero.bloquear` | Sí |
+| POST | `/terceros/buscar-duplicados` | `ter.tercero.crear` | No |
+| GET | `/terceros/{id}/duplicados` | `ter.tercero.crear` | No |
+| GET | `/terceros/{id}/condiciones` | `ter.tercero.condiciones` | No |
+| PUT | `/terceros/{id}/condiciones` | `ter.tercero.condiciones` | Sí |
+| GET | `/terceros/{id}/historial` | `ter.tercero.consultar` | No |
+| GET | `/clasificaciones` | `ter.tercero.consultar` | No |
+| POST | `/clasificaciones` | `ter.tercero.editar` | Sí |
+| PUT | `/clasificaciones/{id}` | `ter.tercero.editar` | Sí |
+| GET | `/terceros/{id}/contactos` | `ter.tercero.consultar` | No |
+| POST | `/terceros/{id}/contactos` | `ter.tercero.editar` | Sí |
+| PUT | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar` | Sí |
+| DELETE | `/terceros/{id}/contactos/{contactoId}` | `ter.tercero.editar` | Sí |
+| GET | `/terceros/{id}/direcciones` | `ter.tercero.consultar` | No |
+| POST | `/terceros/{id}/direcciones` | `ter.tercero.editar` | Sí |
+| PUT | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar` | Sí |
+| DELETE | `/terceros/{id}/direcciones/{direccionId}` | `ter.tercero.editar` | Sí |
+| GET | `/unidades` | `ter.tercero.consultar` | No |
+| GET | `/unidades/{id}` | `ter.tercero.consultar` | No |
+| GET | `/unidades/{id}/propietarios` | `ter.tercero.consultar` | No |
+| POST | `/unidades` | `ter.unidad.administrar` | Sí |
+| PUT | `/unidades/{id}` | `ter.unidad.administrar` | Sí |
+| POST | `/unidades/{id}/cambiar-propietario` | `ter.unidad.administrar` | Sí |
+| GET | `/tipos-unidad` | `ter.tercero.consultar` | No |
+| POST | `/tipos-unidad` | `ter.unidad.administrar` | Sí |
+| PUT | `/tipos-unidad/{id}` | `ter.unidad.administrar` | Sí |
+
+### CAT — `/api/v1/cat` (40 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/categorias` | `cat.producto.consultar` | No |
+| GET | `/categorias/{id}` | `cat.producto.consultar` | No |
+| POST | `/categorias` | `cat.producto.administrar` | Sí |
+| PUT | `/categorias/{id}` | `cat.producto.administrar` | Sí |
+| GET | `/marcas` | `cat.producto.consultar` | No |
+| GET | `/marcas/{id}` | `cat.producto.consultar` | No |
+| POST | `/marcas` | `cat.producto.administrar` | Sí |
+| PUT | `/marcas/{id}` | `cat.producto.administrar` | Sí |
+| GET | `/unidades` | `cat.producto.consultar` | No |
+| GET | `/unidades/{id}` | `cat.producto.consultar` | No |
+| POST | `/unidades` | `cat.producto.administrar` | Sí |
+| PUT | `/unidades/{id}` | `cat.producto.administrar` | Sí |
+| GET | `/impuestos` | `cat.producto.consultar` | No |
+| GET | `/impuestos/{id}` | `cat.producto.consultar` | No |
+| POST | `/impuestos` | `cat.producto.administrar` | Sí |
+| PUT | `/impuestos/{id}` | `cat.producto.administrar` | Sí |
+| GET | `/conceptos` | `cat.producto.consultar` | No |
+| GET | `/conceptos/{id}` | `cat.producto.consultar` | No |
+| POST | `/conceptos` | `cat.producto.administrar` | Sí |
+| PUT | `/conceptos/{id}` | `cat.producto.administrar` | Sí |
+| POST | `/conceptos/{id}/desactivar` | `cat.producto.administrar` | Sí |
+| POST | `/conceptos/{id}/reactivar` | `cat.producto.administrar` | Sí |
+| GET | `/conceptos/{id}/historial` | `cat.producto.consultar` | No |
+| GET | `/conceptos/{id}/equivalencias` | `cat.producto.consultar` | No |
+| POST | `/conceptos/{id}/equivalencias` | `cat.producto.administrar` | Sí |
+| PUT | `/conceptos/{id}/equivalencias/{equivalenciaId}` | `cat.producto.administrar` | Sí |
+| GET | `/margenes-minimos` | `cat.costo.consultar` | No |
+| PUT | `/margenes-minimos` | `cat.costo.consultar` | Sí |
+| POST | `/importaciones` | `cat.producto.administrar` | Sí |
+| GET | `/importaciones/plantilla` | `cat.producto.administrar` | No |
+| GET | `/importaciones` | `cat.producto.administrar` | No |
+| GET | `/importaciones/{id}` | `cat.producto.administrar` | No |
+| GET | `/listas-precio` | `cat.precio.consultar` | No |
+| GET | `/listas-precio/{id}` | `cat.precio.consultar` | No |
+| POST | `/listas-precio` | `cat.precio.administrar` | Sí |
+| PUT | `/listas-precio/{id}` | `cat.precio.administrar` | Sí |
+| GET | `/precios` | `cat.precio.consultar` | No |
+| POST | `/precios` | `cat.precio.administrar` | Sí |
+| POST | `/precios/cambio-masivo` | `cat.precio.administrar` | Sí |
+| POST | `/precios/{id}/cancelar` | `cat.precio.administrar` | Sí |
+
+### AUT — `/api/v1/aut` (29 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/aplicaciones` | `aut.compatibilidad.revisar` | No |
+| GET | `/aplicaciones/{id}` | `aut.compatibilidad.revisar` | No |
+| POST | `/aplicaciones` | `aut.compatibilidad.revisar` | Sí |
+| PUT | `/aplicaciones/{id}` | `aut.compatibilidad.revisar` | Sí |
+| POST | `/aplicaciones/{id}/revisar` | `aut.compatibilidad.revisar` | Sí |
+| GET | `/busqueda` | `cat.producto.consultar` | No |
+| GET | `/configuraciones/{id}/partes` | `cat.producto.consultar` | No |
+| GET | `/partes/{conceptoId}/ficha` | `cat.producto.consultar` | No |
+| GET | `/vehiculos/marcas` | `cat.producto.consultar` | No |
+| GET | `/vehiculos/modelos` | `cat.producto.consultar` | No |
+| GET | `/vehiculos/configuraciones` | `cat.producto.consultar` | No |
+| GET | `/tipos-parte` | `cat.producto.consultar` | No |
+| GET | `/partes-referencia` | `cat.producto.consultar` | No |
+| GET | `/referencias-cruzadas` | `aut.compatibilidad.revisar` | No |
+| POST | `/referencias-cruzadas` | `aut.compatibilidad.revisar` | Sí |
+| PUT | `/referencias-cruzadas/{id}` | `aut.compatibilidad.revisar` | Sí |
+| GET | `/vinculos` | `aut.compatibilidad.revisar` | No |
+| POST | `/vinculos` | `aut.compatibilidad.revisar` | Sí |
+| PUT | `/vinculos/{id}` | `aut.compatibilidad.revisar` | Sí |
+| GET | `/numeros-alternos` | `aut.compatibilidad.revisar` | No |
+| POST | `/numeros-alternos` | `aut.compatibilidad.revisar` | Sí |
+| PUT | `/numeros-alternos/{id}` | `aut.compatibilidad.revisar` | Sí |
+| GET | `/unidades/{unidadId}/vehiculo` | `ter.unidad.administrar` | No |
+| PUT | `/unidades/{unidadId}/vehiculo` | `ter.unidad.administrar` | Sí |
+| POST | `/versiones` | `aut.catalogo.importar` | Sí |
+| GET | `/versiones` | `aut.catalogo.importar` | No |
+| GET | `/versiones/{id}` | `aut.catalogo.importar` | No |
+| POST | `/versiones/{id}/activar` | `aut.catalogo.importar` | Sí |
+| POST | `/versiones/{id}/descartar` | `aut.catalogo.importar` | Sí |
+
+### INV — `/api/v1/inv` (42 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/almacenes` | `inv.existencia.consultar` | No |
+| GET | `/almacenes/{id}` | `inv.existencia.consultar` | No |
+| POST | `/almacenes` | sesión; el caso de uso pide `core.sucursal.administrar` | Sí |
+| PUT | `/almacenes/{id}` | sesión; el caso de uso pide `core.sucursal.administrar` | Sí |
+| GET | `/ubicaciones` | `inv.existencia.consultar` | No |
+| POST | `/ubicaciones` | sesión; el caso de uso pide `core.sucursal.administrar` | Sí |
+| PUT | `/ubicaciones/{id}` | sesión; el caso de uso pide `core.sucursal.administrar` | Sí |
+| POST | `/aperturas` | `inv.movimiento.registrar` | Sí |
+| GET | `/aperturas/plantilla` | `inv.movimiento.registrar` | No |
+| GET | `/conteos` | sesión; el caso de uso pide `inv.conteo.ejecutar` o `inv.ajuste.autorizar` | No |
+| GET | `/conteos/{id}` | sesión; el caso de uso pide `inv.conteo.ejecutar` o `inv.ajuste.autorizar` | No |
+| POST | `/conteos` | `inv.conteo.ejecutar` | Sí |
+| POST | `/conteos/{id}/capturar` | `inv.conteo.ejecutar` | Sí |
+| POST | `/conteos/{id}/cerrar` | `inv.conteo.ejecutar` | Sí |
+| POST | `/conteos/{id}/cancelar` | `inv.conteo.ejecutar` | Sí |
+| POST | `/conteos/{id}/autorizar` | `inv.ajuste.autorizar` | Sí |
+| GET | `/ajustes` | sesión; el caso de uso pide `inv.ajuste.autorizar` o `inv.ajuste.solicitar` | No |
+| GET | `/ajustes/{id}` | sesión; el caso de uso pide `inv.ajuste.autorizar` o `inv.ajuste.solicitar` | No |
+| POST | `/ajustes` | `inv.ajuste.solicitar` | Sí |
+| POST | `/ajustes/{id}/autorizar` | `inv.ajuste.autorizar` | Sí |
+| POST | `/ajustes/{id}/rechazar` | `inv.ajuste.autorizar` | Sí |
+| GET | `/saldos` | `inv.existencia.consultar` | No |
+| GET | `/movimientos` | `inv.existencia.consultar` | No |
+| GET | `/movimientos/{id}` | `inv.existencia.consultar` | No |
+| POST | `/movimientos` | `inv.movimiento.registrar` | Sí |
+| GET | `/reservas` | `inv.existencia.consultar` | No |
+| GET | `/reservas/{id}` | `inv.existencia.consultar` | No |
+| POST | `/reservas/{id}/liberar` | `inv.reserva.liberar` | Sí |
+| GET | `/negativos` | `inv.existencia.consultar` | No |
+| GET | `/valuacion` | sesión | No |
+| GET | `/traspasos` | sesión; el caso de uso pide `inv.traspaso.solicitar`, `.autorizar` o `.recibir` | No |
+| GET | `/traspasos/{id}` | sesión; el caso de uso pide `inv.traspaso.solicitar`, `.autorizar` o `.recibir` | No |
+| POST | `/traspasos` | `inv.traspaso.solicitar` | Sí |
+| POST | `/traspasos/{id}/autorizar` | `inv.traspaso.autorizar` | Sí |
+| POST | `/traspasos/{id}/rechazar` | `inv.traspaso.autorizar` | Sí |
+| POST | `/traspasos/{id}/enviar` | `inv.traspaso.solicitar` | Sí |
+| POST | `/traspasos/{id}/recibir` | `inv.traspaso.recibir` | Sí |
+| POST | `/traspasos/{id}/cerrar` | `inv.traspaso.recibir` | Sí |
+| GET | `/productos-almacen` | `inv.movimiento.registrar` | No |
+| PUT | `/productos-almacen` | `inv.movimiento.registrar` | Sí |
+| GET | `/resurtido` | `inv.existencia.consultar` | No |
+| GET | `/sin-movimiento` | `inv.existencia.consultar` | No |
+
+### COM — `/api/v1/com` (18 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/productos-proveedor` | `com.compra.registrar` | No |
+| GET | `/productos-proveedor/{id}` | `com.compra.registrar` | No |
+| POST | `/productos-proveedor` | `com.compra.registrar` | Sí |
+| PUT | `/productos-proveedor/{id}` | `com.compra.registrar` | Sí |
+| GET | `/compras` | sesión; el caso de uso pide `com.compra.registrar` o `com.recepcion.registrar` | No |
+| GET | `/compras/{id}` | sesión; el caso de uso pide `com.compra.registrar` o `com.recepcion.registrar` | No |
+| POST | `/compras` | `com.compra.registrar` | Sí |
+| PUT | `/compras/{id}` | `com.compra.registrar` | Sí |
+| POST | `/compras/{id}/cancelar` | `com.compra.registrar` | Sí |
+| POST | `/compras/{id}/cerrar` | `com.compra.registrar` | Sí |
+| POST | `/compras/{id}/recepciones` | `com.recepcion.registrar` | Sí |
+| GET | `/compras/{id}/recepciones` | `com.recepcion.registrar` | No |
+| GET | `/recepciones/{id}` | `com.recepcion.registrar` | No |
+| POST | `/recepciones/{id}/corregir` | `com.recepcion.registrar` | Sí |
+| POST | `/devoluciones` | `com.devolucion.registrar` | Sí |
+| GET | `/devoluciones` | `com.devolucion.registrar` | No |
+| GET | `/devoluciones/{id}` | `com.devolucion.registrar` | No |
+| GET | `/costos-historial` | sesión; el caso de uso pide `cat.costo.consultar` | No |
+
+### VEN — `/api/v1/ven` (21 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| POST | `/documentos/{id}/cancelar` | `ven.venta.cancelar` | Sí |
+| POST | `/documentos/{id}/aplicar-saldo-favor` | `ven.venta.crear` | Sí |
+| POST | `/devoluciones/calcular` | `ven.devolucion.registrar` | No |
+| POST | `/devoluciones` | `ven.devolucion.registrar` | Sí |
+| GET | `/devoluciones` | sesión | No |
+| GET | `/devoluciones/{id}` | sesión | No |
+| POST | `/cotizaciones` | `ven.cotizacion.crear` | Sí |
+| GET | `/cotizaciones` | `ven.cotizacion.crear` | No |
+| GET | `/cotizaciones/{id}` | `ven.cotizacion.crear` | No |
+| GET | `/cotizaciones/{id}/pdf` | `ven.cotizacion.crear` | No |
+| PUT | `/cotizaciones/{id}` | `ven.cotizacion.crear` | Sí |
+| POST | `/cotizaciones/{id}/convertir` | `ven.venta.crear` | No |
+| POST | `/cotizaciones/{id}/perder` | `ven.cotizacion.crear` | Sí |
+| POST | `/precios/calcular` | sesión | No |
+| POST | `/documentos` | `ven.venta.crear` | Sí |
+| GET | `/documentos` | sesión | No |
+| GET | `/documentos/{id}` | sesión | No |
+| GET | `/reglas-descuento` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | No |
+| GET | `/reglas-descuento/{id}` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | No |
+| POST | `/reglas-descuento` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | Sí |
+| PUT | `/reglas-descuento/{id}` | sesión; la clase de rutas declara `cat.precio.administrar` (`RutasDeVentas.cs:220`) y la ruta no lo exige | Sí |
+
+### POS — `/api/v1/pos` (24 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/cajas` | sesión; el caso de uso pide `core.sucursal.administrar` (escribir) o ese o `pos.turno.abrir` (leer) | No |
+| GET | `/cajas/{id}` | sesión; el caso de uso pide `core.sucursal.administrar` (escribir) o ese o `pos.turno.abrir` (leer) | No |
+| POST | `/cajas` | sesión; el caso de uso pide `core.sucursal.administrar` (escribir) o ese o `pos.turno.abrir` (leer) | Sí |
+| PUT | `/cajas/{id}` | sesión; el caso de uso pide `core.sucursal.administrar` (escribir) o ese o `pos.turno.abrir` (leer) | Sí |
+| POST | `/ventas` | `pos.cobro.registrar` | Sí |
+| POST | `/cobros` | `pos.cobro.registrar` | Sí |
+| GET | `/pagos/{pagoId}` | `pos.cobro.registrar` | No |
+| GET | `/pendientes-cobro` | `pos.cobro.registrar` | No |
+| GET | `/comprobantes/{documentoId}` | `pos.cobro.registrar` | No |
+| GET | `/reembolsos/pagos-reembolsables` | `pos.cobro.registrar` | No |
+| POST | `/reembolsos` | `pos.cobro.registrar` | Sí |
+| POST | `/turnos` | `pos.turno.abrir` | Sí |
+| GET | `/turnos/actual` | sesión | No |
+| GET | `/turnos/{id}` | sesión | No |
+| GET | `/turnos` | sesión | No |
+| POST | `/turnos/{id}/movimientos` | `pos.movimiento.registrar` | Sí |
+| GET | `/turnos/{id}/movimientos` | sesión | No |
+| POST | `/turnos/{id}/arqueo` | `pos.corte.realizar` | Sí |
+| POST | `/turnos/{id}/corte` | `pos.corte.realizar` | Sí |
+| POST | `/turnos/{id}/reabrir` | `pos.turno.reabrir` | Sí |
+| POST | `/ventas-espera` | sesión | Sí |
+| GET | `/ventas-espera` | sesión | No |
+| GET | `/ventas-espera/{id}` | sesión | No |
+| DELETE | `/ventas-espera/{id}` | sesión | Sí |
+
+### FIN — `/api/v1/fin` (8 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `/por-cobrar` | sesión; el caso de uso pide `fin.credito.administrar` o `fin.abono.registrar` | No |
+| GET | `/por-cobrar/estado-cuenta/{terceroId}` | sesión; el caso de uso pide `fin.credito.administrar` o `fin.abono.registrar` | No |
+| GET | `/por-cobrar/{id}` | sesión; el caso de uso pide `fin.credito.administrar` o `fin.abono.registrar` | No |
+| GET | `/abonos` | sesión; el caso de uso pide `fin.abono.registrar` | No |
+| GET | `/abonos/{id}` | sesión; el caso de uso pide `fin.abono.registrar` | No |
+| GET | `/saldos-favor` | sesión; el caso de uso pide `fin.abono.registrar` | No |
+| GET | `/creditos/{terceroId}` | `fin.credito.administrar` | No |
+| PUT | `/creditos/{terceroId}` | `fin.credito.administrar` | Sí |
+
+### REP — `/api/v1/rep` (2 rutas)
+
+| Método | Ruta | Permiso | Idem. |
+|---|---|---|---|
+| GET | `(raíz)` | sesión; lista los reportes que el usuario puede ver | No |
+| GET | `/{reporte}` | sesión; cada reporte declara su permiso `rep.*.consultar` | No |
+
+### Planeado, sin rutas en el código
+
+`/crm/*`, `/tal/*`, `/fis/*` (FIS, CRM y TAL no tienen módulo en `src/backend/Modulos`); `/ven/anticipos` (E2, SPEC-VEN-003); `/core/avisos` (SPEC-CORE-002 §5; la tabla `core_aviso` tampoco existe); el central y la sincronización entre sucursales (`/syn/*` de SPEC-SYN-002 a 004). Lo descrito para esos recursos en §3 a §6 es contrato **planeado**, no existente.
+
+### Reportes construidos (`GET /api/v1/rep/{reporte}`)
+
+15 reportes: ventas (`ventas`, `descuentos`, `descuentos-autorizados`, `devoluciones`, `mas-vendidos`, `vendedores`; permiso `rep.ventas.consultar`, o `rep.ventas.consultar_propias` con alcance propio), inventario (`existencias`, `por-agotarse`, `sin-movimiento`, `kardex-resumido`, `negativos`, `reservas`; `rep.inventario.consultar`), caja y cartera (`cortes`, `cobros`, `cartera`; `rep.caja.consultar`, o `rep.caja.consultar_propios` en los de caja). El permiso `rep.margen.consultar` está declarado, pero los reportes de márgenes y la exportación (`?formato=`, partes 3 y 4 de IT-056) **no están en `main`** y no se documentan aquí.
+
+## 11. Códigos de error construidos, por módulo
+
+Tomados de `Errores*.cs` de cada módulo (`*.Dominio`). Los `core.*` comunes (`core.datos_invalidos`, `core.no_existe`, `core.permiso.denegado`, `core.version_obsoleta`, `core.peticion_mal_formada`) los comparten todos los módulos y no se repiten. Los `BR-…` son reglas de negocio citadas como código.
+
+| Módulo | Códigos |
+|---|---|
+| Automotriz | `aut.aplicacion.posicion_o_lado_no_valido`, `aut.aplicacion.referencia_no_valida`, `aut.aplicacion.repetida`, `aut.aplicacion.transicion_invalida`, `aut.busqueda.sin_criterio`, `aut.catalogo.de_plataforma`, `aut.configuracion.motor_requerido`, `aut.numero.repetido`, `aut.numero.vacio`, `aut.paquete.columna_faltante`, `aut.paquete.concepto_no_existe`, `aut.paquete.fila_repetida`, `aut.paquete.referencia_no_valida`, `aut.paquete.valor_no_valido`, `aut.referencia.ciclo_de_sustitucion`, `aut.referencia.consigo_misma`, `aut.referencia.repetida`, `aut.unidad.configuracion_no_valida`, `aut.unidad.numero_serie_repetido`, `aut.unidad.serie_no_estandar`, `aut.unidad.unidad_en_baja`, `aut.version.archivo_demasiado_grande`, `aut.version.archivo_no_valido`, `aut.version.con_errores`, `aut.version.en_proceso`, `aut.version.incompleta`, `aut.version.motivo_requerido`, `aut.version.numero_con_otro_contenido`, `aut.version.numero_no_valido`, `aut.version.pendiente`, `aut.version.transicion_invalida`, `aut.vinculo.concepto_no_valido`, `aut.vinculo.parte_no_valida`, `aut.vinculo.repetido` |
+| Caja | `BR-POS-001`, `BR-POS-002`, `BR-POS-005`, `pos.arqueo.ya_registrado`, `pos.caja.clave_repetida`, `pos.caja.con_turno_abierto`, `pos.caja.dispositivo_ya_asignado`, `pos.caja.inactiva`, `pos.caja.no_corresponde_a_la_terminal`, `pos.cobro.documento_tipo_no_valido`, `pos.cobro.excede_saldo`, `pos.corte.ya_registrado`, `pos.movimiento.excede_efectivo`, `pos.movimiento.motivo_requerido`, `pos.movimiento.ya_registrado`, `pos.pago.forma_no_valida`, `pos.pago.referencia_no_valida`, `pos.pago.ya_registrado`, `pos.reembolso.excede_efectivo`, `pos.reembolso.excede_pagado`, `pos.reembolso.forma_no_permitida`, `pos.reembolso.orden_no_valido`, `pos.turno.de_dia_anterior`, `pos.turno.motivo_requerido`, `pos.turno.no_abierto`, `pos.turno.no_es_el_ultimo`, `pos.turno.transicion_invalida`, `pos.turno.usuario_con_turno_abierto`, `ven.documento.cambio_mayor_al_efectivo`, `ven.documento.ya_confirmado` |
+| Catalogo | `cat.categoria.ciclo`, `cat.categoria.clave_repetida`, `cat.clasificacion.en_uso`, `cat.codigo.repetido`, `cat.concepto.cambio_unidad_con_operaciones`, `cat.concepto.codigo_repetido`, `cat.concepto.motivo_requerido`, `cat.concepto.referencia_no_valida`, `cat.concepto.sin_existencias`, `cat.concepto.sustituto_no_valido`, `cat.concepto.sustituto_requerido`, `cat.concepto.transicion_invalida`, `cat.equivalencia.repetida`, `cat.importacion.archivo_demasiado_grande`, `cat.importacion.archivo_no_valido`, `cat.importacion.con_errores`, `cat.importacion.fila_repetida`, `cat.importacion.simulacion_obsoleta`, `cat.importacion.simulacion_requerida`, `cat.impuesto.clave_repetida`, `cat.lista.clave_repetida`, `cat.lista.inactiva`, `cat.lista.moneda_no_valida`, `cat.marca.clave_repetida`, `cat.margen.alcance_no_valido`, `cat.precio.cambio_masivo_vacio`, `cat.precio.concepto_no_valido`, `cat.precio.negativo`, `cat.precio.no_cancelable`, `cat.precio.simulacion_obsoleta`, `cat.precio.simulacion_requerida`, `cat.precio.sin_cambio`, `cat.precio.vigencia_en_el_pasado`, `cat.precio.vigencia_traslape`, `cat.unidad.clave_repetida`, `cat.unidad.conversion_invalida` |
+| Compras | `BR-CAT-005`, `BR-COM-003`, `com.almacen.no_definido`, `com.almacen.no_valido`, `com.compra.cancelada`, `com.compra.cerrada`, `com.compra.con_recepciones`, `com.compra.documento_repetido`, `com.compra.linea_no_es_de_la_compra`, `com.compra.recibida`, `com.compra.sin_lineas`, `com.compra.transicion_invalida`, `com.compra.ya_registrada`, `com.concepto.inactivo`, `com.devolucion.recepcion_no_valida`, `com.devolucion.sin_existencia`, `com.devolucion.sin_lineas`, `com.devolucion.ya_registrada`, `com.inventarios.modulo_no_disponible`, `com.producto_proveedor.codigo_repetido`, `com.producto_proveedor.repetido`, `com.proveedor.bloqueado`, `com.proveedor.no_valido`, `com.recepcion.correccion_sin_existencia`, `com.recepcion.no_corregible`, `com.recepcion.sin_lineas`, `com.recepcion.ya_registrada` |
+| Core | `core.asignacion.alcance_excede_el_propio`, `core.asignacion.fuera_de_la_empresa`, `core.asignacion.permiso_exige_alcance_de_empresa`, `core.asignacion.repetida`, `core.empresa.identificador_fiscal_repetido`, `core.empresa.ultimo_administrador`, `core.organizacion.nombre_repetido`, `core.rol.escalada_de_permisos`, `core.rol.nombre_repetido`, `core.rol.permiso_desconocido`, `core.rol.semilla_no_editable`, `core.sesion.credenciales_o_acceso_no_validos`, `core.sesion.no_valida`, `core.sucursal.codigo_repetido`, `core.sucursal.es_la_de_la_sesion`, `core.sucursal.suspension_impedida`, `core.sucursal.transicion_invalida`, `core.usuario.bloqueo_puesto_por_administrador`, `core.usuario.contrasena_no_cumple_politica`, `core.usuario.no_bloqueado`, `core.usuario.nombre_acceso_ambiguo`, `core.usuario.nombre_acceso_repetido`, `core.usuario.transicion_invalida` |
+| Core (transversales) | `core.archivo.demasiado_grande`, `core.archivo.disco_lleno`, `core.archivo.entidad_no_permitida`, `core.archivo.tipo_no_permitido`, `core.autorizacion.autoautorizacion_no_permitida`, `core.autorizacion.limite_insuficiente`, `core.autorizacion.motivo_requerido`, `core.autorizacion.no_valida`, `core.autorizacion.transicion_invalida`, `core.catalogo.clave_repetida`, `core.catalogo.en_uso`, `core.idempotencia.cuerpo_distinto`, `core.modulo.dependencia_faltante`, `core.modulo.obligatorio`, `core.modulo.procesos_abiertos`, `core.modulo.requerido_por`, `core.parametro.fuera_de_rango`, `core.parametro.nivel_no_permitido`, `core.parametro.tipo_invalido`, `core.serie.con_folios`, `core.serie.no_disponible`, `core.serie.prefijo_repetido`, `core.serie.repetida`, `core.serie.retroceso_no_permitido` |
+| Finanzas | `fin.abono.cambio_excede_efectivo`, `fin.abono.cliente_no_valido`, `fin.abono.documento_no_es_del_cliente`, `fin.abono.excede_adeudo`, `fin.abono.excede_saldo`, `fin.abono.saldo_favor_usado`, `fin.abono.sin_adeudo`, `fin.abono.ya_registrado`, `fin.abono.ya_revertido`, `fin.credito.cancelada`, `fin.credito.cliente_no_valido`, `fin.credito.motivo_requerido`, `fin.credito.sin_linea`, `fin.documento_cobrar.no_existe`, `fin.documento_cobrar.ya_registrado`, `fin.saldo_favor.cliente_no_valido`, `fin.saldo_favor.destino_con_datos_distintos`, `fin.saldo_favor.insuficiente`, `fin.saldo_favor.ya_registrado` |
+| Inventarios | `BR-CAT-005`, `BR-INV-003`, `BR-INV-004`, `BR-INV-006`, `inv.ajuste.autoautorizacion_no_permitida`, `inv.ajuste.motivo_requerido`, `inv.ajuste.sin_lineas`, `inv.ajuste.transicion_invalida`, `inv.almacen.clave_repetida`, `inv.almacen.con_existencia`, `inv.almacen.no_vendible`, `inv.apertura.archivo_no_valido`, `inv.apertura.con_errores`, `inv.apertura.concepto_con_movimientos`, `inv.apertura.simulacion_obsoleta`, `inv.apertura.simulacion_requerida`, `inv.compensacion.excede_original`, `inv.conteo.alcance_vacio`, `inv.conteo.autorizacion_del_contador`, `inv.conteo.motivo_requerido`, `inv.conteo.producto_en_otro_conteo`, `inv.conteo.sin_capturas`, `inv.conteo.transicion_invalida`, `inv.movimiento.costo_requerido`, `inv.movimiento.no_existe`, `inv.movimiento.origen_con_datos_distintos`, `inv.producto_almacen.rango_invalido`, `inv.reserva.excede_pendiente`, `inv.reserva.motivo_requerido`, `inv.reserva.no_existe`, `inv.reserva.transicion_invalida`, `inv.traspaso.cantidad_mayor_disponible`, `inv.traspaso.cantidad_mayor_solicitada`, `inv.traspaso.concepto_repetido`, `inv.traspaso.motivo_requerido`, `inv.traspaso.origen_igual_destino`, `inv.traspaso.recibido_mayor_enviado`, `inv.traspaso.sin_lineas`, `inv.traspaso.transicion_invalida`, `inv.ubicacion.ciclo`, `inv.ubicacion.clave_repetida`, `inv.ubicacion.nivel_no_valido` |
+| Reportes | `core.modulo.deshabilitado`, `rep.alcance.no_permitido`, `rep.consulta.demasiado_amplia`, `rep.moneda.mezclada`, `rep.periodo.excede_maximo`, `rep.periodo.invertido`, `rep.periodo.requerido` |
+| Sincronizacion | `syn.activacion.no_valida`, `syn.datos_invalidos`, `syn.dispositivo.es_el_de_la_sesion`, `syn.dispositivo.nombre_repetido`, `syn.dispositivo.tipo_no_valido`, `syn.dispositivo.transicion_invalida`, `syn.dispositivo.ya_activada`, `syn.peticion_mal_formada` |
+| Terceros | `ter.clasificacion.clave_repetida`, `ter.condicion.lista_no_existe`, `ter.condicion.moneda_no_valida`, `ter.condicion.porcentaje_fuera_de_rango`, `ter.condicion.rol_no_asignado`, `ter.condicion.tope_fuera_de_rango`, `ter.condicion.vendedor_no_valido`, `ter.condicion.vigencia_incoherente`, `ter.contacto.sin_medio`, `ter.direccion.tipo_no_valido`, `ter.tercero.clasificacion_no_valida`, `ter.tercero.identificador_fiscal_repetido`, `ter.tercero.motivo_requerido`, `ter.tercero.posible_duplicado`, `ter.tercero.publico_general_no_bloqueable`, `ter.tercero.publico_general_no_editable`, `ter.tercero.publico_general_protegido`, `ter.tercero.rol_no_asignado`, `ter.tercero.rol_no_valido`, `ter.tercero.rol_repetido`, `ter.tercero.transicion_invalida`, `ter.tipo_unidad.clave_repetida`, `ter.unidad.en_baja`, `ter.unidad.identificador_repetido`, `ter.unidad.mismo_propietario`, `ter.unidad.propietario_no_valido`, `ter.unidad.tipo_no_valido` |
+| Ventas | `BR-INV-006`, `BR-VEN-003`, `BR-VEN-004`, `BR-VEN-013`, `core.autorizacion.no_valida`, `ven.almacen.no_definido`, `ven.aplicacion.ya_registrada`, `ven.calculo.desactualizado`, `ven.cancelacion.con_devoluciones`, `ven.cancelacion.fuera_de_plazo`, `ven.cancelacion.motivo_requerido`, `ven.cancelacion.reembolso_distinto`, `ven.cancelacion.ya_registrada`, `ven.cliente.bloqueado`, `ven.cliente.no_valido`, `ven.concepto.inactivo`, `ven.concepto.no_valido`, `ven.cotizacion.cantidad_excede`, `ven.cotizacion.cliente_distinto`, `ven.cotizacion.con_conversiones`, `ven.cotizacion.linea_con_precio_propio`, `ven.cotizacion.linea_no_existe`, `ven.cotizacion.motivo_requerido`, `ven.cotizacion.publico_general_no_permitido`, `ven.cotizacion.transicion_invalida`, `ven.cotizacion.unidad_no_valida`, `ven.cotizacion.vencida`, `ven.cotizacion.vigencia_no_configurada`, `ven.cotizacion.ya_creada`, `ven.credito.cliente_no_identificado`, `ven.credito.modulo_no_disponible`, `ven.devolucion.abonos_a_saldo_favor`, `ven.devolucion.cliente_no_identificado`, `ven.devolucion.destino_no_valido`, `ven.devolucion.excede_pagado`, `ven.devolucion.motivo_requerido`, `ven.devolucion.reembolso_distinto`, `ven.devolucion.sin_lineas`, `ven.devolucion.ya_registrada`, `ven.documento.cambio_mayor_al_efectivo`, `ven.documento.cancelacion_bloqueada`, `ven.documento.cancelado`, `ven.documento.pago_excede_saldo`, `ven.documento.pagos_distintos_del_total`, `ven.documento.sin_lineas`, `ven.documento.sin_saldo`, `ven.documento.ya_confirmado`, `ven.documento_por_origen.con_datos_distintos`, `ven.operacion.requiere_caja`, `ven.precio.sin_precio`, `ven.reembolso.excede_pagado`, `ven.regla.referencia_no_valida`, `ven.regla.vigencia_en_uso`, `ven.saldo_favor.cliente_no_identificado`, `ven.saldo_favor.insuficiente`, `ven.saldo_favor.modulo_no_disponible` |
