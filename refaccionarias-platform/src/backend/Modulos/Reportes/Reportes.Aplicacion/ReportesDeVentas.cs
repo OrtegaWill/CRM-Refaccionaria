@@ -61,7 +61,13 @@ public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios)
         var t = r.Totales;
         var totales = new Dictionary<string, object?>
         {
-            ["documentos"] = t.Documentos, ["ventaBruta"] = t.VentaBruta, ["cancelado"] = t.Cancelado, ["devuelto"] = t.Devuelto, ["ventaNeta"] = t.VentaNeta, ["impuestos"] = t.Impuestos, ["ventaNetaSinImpuesto"] = t.VentaNetaSinImpuesto,
+            ["documentos"] = t.Documentos,
+            ["ventaBruta"] = t.VentaBruta,
+            ["cancelado"] = t.Cancelado,
+            ["devuelto"] = t.Devuelto,
+            ["ventaNeta"] = t.VentaNeta,
+            ["impuestos"] = t.Impuestos,
+            ["ventaNetaSinImpuesto"] = t.VentaNetaSinImpuesto,
         };
         if (filtro.ConceptoId is null && filtro.Marca is null && filtro.Categoria is null)
         {
@@ -103,10 +109,23 @@ public sealed class ReporteDeDescuentosAutorizados(IConsultasVentas ventas, IUsu
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.SelectMany(f => new Guid?[] { f.VendedorId, f.AutorizadorId }), cancelacion);
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["fecha"] = f.Fecha, ["folio"] = f.Folio, ["cliente"] = f.Cliente, ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId), ["codigo"] = f.Codigo, ["descripcion"] = f.Descripcion,
-            ["cantidad"] = f.Cantidad, ["excepcion"] = f.Excepcion, ["precioLista"] = f.PrecioLista, ["precioAplicado"] = f.PrecioAplicado, ["descuentoPorcentaje"] = f.DescuentoPorcentaje,
-            ["descuentoMonto"] = f.DescuentoMonto, ["autorizador"] = ArmadoDeFilas.Persona(personas, f.AutorizadorId), ["heredada"] = f.Heredada, ["cancelada"] = f.Cancelada,
-            ["documentoId"] = f.DocumentoId, ["clienteId"] = f.ClienteId,
+            ["fecha"] = f.Fecha,
+            ["folio"] = f.Folio,
+            ["cliente"] = f.Cliente,
+            ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId),
+            ["codigo"] = f.Codigo,
+            ["descripcion"] = f.Descripcion,
+            ["cantidad"] = f.Cantidad,
+            ["excepcion"] = f.Excepcion,
+            ["precioLista"] = f.PrecioLista,
+            ["precioAplicado"] = f.PrecioAplicado,
+            ["descuentoPorcentaje"] = f.DescuentoPorcentaje,
+            ["descuentoMonto"] = f.DescuentoMonto,
+            ["autorizador"] = ArmadoDeFilas.Persona(personas, f.AutorizadorId),
+            ["heredada"] = f.Heredada,
+            ["cancelada"] = f.Cancelada,
+            ["documentoId"] = f.DocumentoId,
+            ["clienteId"] = f.ClienteId,
         }).ToList();
         return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, null, datos, new() { ["lineas"] = r.Totales.Lineas, ["descuentoMonto"] = r.Totales.DescuentoMonto }, r.Total));
     }
@@ -129,15 +148,35 @@ public sealed class ReporteDeDevoluciones(IConsultasVentas ventas, IUsuarios usu
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.SelectMany(f => new Guid?[] { f.VendedorId, f.AutorizadorId, f.AutorizadorPlazoId }), cancelacion);
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["fecha"] = f.Fecha, ["tipo"] = f.Tipo, ["folio"] = f.Folio, ["folioVenta"] = f.FolioVenta, ["fechaVenta"] = f.FechaVenta, ["cliente"] = f.Cliente, ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId),
-            ["importe"] = f.Importe, ["reembolsado"] = f.Reembolsado, ["aSaldoFavor"] = f.ASaldoFavor, ["sinDinero"] = f.SinDinero, ["motivo"] = f.Motivo, ["autorizador"] = ArmadoDeFilas.Persona(personas, f.AutorizadorId),
-            ["autorizadorPlazo"] = ArmadoDeFilas.Persona(personas, f.AutorizadorPlazoId), ["registro"] = f.Registro, ["documentoId"] = f.DocumentoId, ["clienteId"] = f.ClienteId,
+            ["fecha"] = f.Fecha,
+            ["tipo"] = f.Tipo,
+            ["folio"] = f.Folio,
+            ["folioVenta"] = f.FolioVenta,
+            ["fechaVenta"] = f.FechaVenta,
+            ["cliente"] = f.Cliente,
+            ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId),
+            ["importe"] = f.Importe,
+            ["reembolsado"] = f.Reembolsado,
+            ["aSaldoFavor"] = f.ASaldoFavor,
+            ["sinDinero"] = f.SinDinero,
+            ["motivo"] = f.Motivo,
+            ["autorizador"] = ArmadoDeFilas.Persona(personas, f.AutorizadorId),
+            ["autorizadorPlazo"] = ArmadoDeFilas.Persona(personas, f.AutorizadorPlazoId),
+            ["registro"] = f.Registro,
+            ["documentoId"] = f.DocumentoId,
+            ["clienteId"] = f.ClienteId,
         }).ToList();
         var t = r.Totales;
         return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, null, datos, new()
         {
-            ["cancelaciones"] = t.Cancelaciones, ["importeCancelaciones"] = t.ImporteCancelaciones, ["devoluciones"] = t.Devoluciones, ["importeDevoluciones"] = t.ImporteDevoluciones,
-            ["importe"] = t.Importe, ["reembolsado"] = t.Reembolsado, ["aSaldoFavor"] = t.ASaldoFavor, ["sinDinero"] = t.SinDinero,
+            ["cancelaciones"] = t.Cancelaciones,
+            ["importeCancelaciones"] = t.ImporteCancelaciones,
+            ["devoluciones"] = t.Devoluciones,
+            ["importeDevoluciones"] = t.ImporteDevoluciones,
+            ["importe"] = t.Importe,
+            ["reembolsado"] = t.Reembolsado,
+            ["aSaldoFavor"] = t.ASaldoFavor,
+            ["sinDinero"] = t.SinDinero,
         }, r.Total));
     }
 }
@@ -160,8 +199,16 @@ public sealed class ReporteDeMasVendidos(IConsultasVentas ventas) : IEjecutorDeR
         var lugar = contexto.Pagina.Saltar;
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["lugar"] = ++lugar, ["codigo"] = f.Codigo, ["descripcion"] = f.Descripcion, ["marca"] = f.Marca, ["categoria"] = f.Categoria, ["unidad"] = f.Unidad,
-            ["cantidadNeta"] = f.CantidadNeta, ["ventaNeta"] = f.VentaNeta, ["documentos"] = f.Documentos, ["conceptoId"] = f.ConceptoId,
+            ["lugar"] = ++lugar,
+            ["codigo"] = f.Codigo,
+            ["descripcion"] = f.Descripcion,
+            ["marca"] = f.Marca,
+            ["categoria"] = f.Categoria,
+            ["unidad"] = f.Unidad,
+            ["cantidadNeta"] = f.CantidadNeta,
+            ["ventaNeta"] = f.VentaNeta,
+            ["documentos"] = f.Documentos,
+            ["conceptoId"] = f.ConceptoId,
         }).ToList();
         return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, null, datos, new() { ["ventaNeta"] = r.Totales.VentaNeta }, r.Total));
     }
@@ -178,14 +225,29 @@ public sealed class ReporteDeVendedores(IConsultasVentas ventas, IUsuarios usuar
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.Select(f => (Guid?)f.VendedorId), cancelacion);
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId), ["documentos"] = f.Documentos, ["ventaBruta"] = f.VentaBruta, ["cancelado"] = f.Cancelado, ["devuelto"] = f.Devuelto, ["ventaNeta"] = f.VentaNeta,
-            ["descuento"] = f.Descuento, ["descuentoPromedio"] = f.DescuentoPromedio, ["devoluciones"] = f.Devoluciones, ["porcentajeDevuelto"] = f.PorcentajeDevuelto,
+            ["vendedor"] = ArmadoDeFilas.Persona(personas, f.VendedorId),
+            ["documentos"] = f.Documentos,
+            ["ventaBruta"] = f.VentaBruta,
+            ["cancelado"] = f.Cancelado,
+            ["devuelto"] = f.Devuelto,
+            ["ventaNeta"] = f.VentaNeta,
+            ["descuento"] = f.Descuento,
+            ["descuentoPromedio"] = f.DescuentoPromedio,
+            ["devoluciones"] = f.Devoluciones,
+            ["porcentajeDevuelto"] = f.PorcentajeDevuelto,
         }).ToList();
         var t = r.Totales;
         return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, null, datos, new()
         {
-            ["documentos"] = t.Documentos, ["ventaBruta"] = t.VentaBruta, ["cancelado"] = t.Cancelado, ["devuelto"] = t.Devuelto, ["ventaNeta"] = t.VentaNeta, ["descuento"] = t.Descuento,
-            ["descuentoPromedio"] = t.DescuentoPromedio, ["devoluciones"] = t.Devoluciones, ["porcentajeDevuelto"] = t.PorcentajeDevuelto,
+            ["documentos"] = t.Documentos,
+            ["ventaBruta"] = t.VentaBruta,
+            ["cancelado"] = t.Cancelado,
+            ["devuelto"] = t.Devuelto,
+            ["ventaNeta"] = t.VentaNeta,
+            ["descuento"] = t.Descuento,
+            ["descuentoPromedio"] = t.DescuentoPromedio,
+            ["devoluciones"] = t.Devoluciones,
+            ["porcentajeDevuelto"] = t.PorcentajeDevuelto,
         }, r.Total));
     }
 }
