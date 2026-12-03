@@ -35,6 +35,17 @@ revisores; cinco si el servidor tiene margen y no crece la fila de
 compilación. **Servidor saturado:** carga de 1 minuto mayor que 8, menos
 de 2 GB de memoria disponible o las dos filas de pruebas con espera.
 
+## Ritmo de trabajo (DEC-178)
+
+- **Mínimo tres agentes** si hay más de 30 % libre, el servidor tiene
+  margen, la semana va por debajo del ritmo y hay trabajo sin choques.
+- **Tres fichas listas** en la cola.
+- **Se revisa mientras corre la CI,** con la rama unida a `main`;
+  integrar exige todo en verde.
+- **Máximo dos corridas completas de servidor** en GitHub a la vez.
+
+Se evalúan en el informe del viernes.
+
 ## Cola
 
 1. Ruta crítica.
