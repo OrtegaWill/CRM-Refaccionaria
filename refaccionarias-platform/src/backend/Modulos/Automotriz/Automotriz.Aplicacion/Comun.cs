@@ -1,9 +1,65 @@
 using System.Text.Json;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 
 namespace Plataforma.Automotriz.Aplicacion;
+
+/// <summary>Los cerrojos de empresa de AUT (<c>aut_cerrojo</c>): una fila por empresa y nombre, bloqueada hasta confirmar o revertir. Siempre se toman antes que cualquier fila.</summary>
+internal static class Cerrojos
+{
+    public const string Version = "version";
+    public const string Sustitucion = "sustitucion";
+
+    public static async Task TomarAsync(ComandosSql sql, IReloj reloj, Guid empresaId, string nombre, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync("INSERT IGNORE INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, @n, @ahora)", ct, ("@e", empresaId), ("@n", nombre), ("@ahora", Utiles.Truncar(reloj.Ahora)));
+        _ = await sql.ContarAsync("SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = @e AND nombre = @n FOR UPDATE", ct, ("@e", empresaId), ("@n", nombre));
+    }
+}
+
+/// <summary>Busca un ciclo en las sustituciones (BR-AUT-004): «A sustituida por B» es la arista A a B.</summary>
+internal static class CiclosDeSustitucion
+{
+    public static bool Tiene(IEnumerable<(string Origen, string Destino)> aristas)
+    {
+        var salidas = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+        var entradas = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (var (o, d) in aristas)
+        {
+            if (!salidas.TryGetValue(o, out var l))
+            {
+                salidas[o] = l = [];
+            }
+
+            l.Add(d);
+            entradas[d] = entradas.GetValueOrDefault(d) + 1;
+            _ = entradas.TryAdd(o, 0);
+        }
+
+        // Kahn: si al quitar los nodos sin entradas quedan nodos, hay ciclo.
+        var cola = new Queue<string>(entradas.Where(k => k.Value == 0).Select(k => k.Key));
+        var quitados = 0;
+        while (cola.Count > 0)
+        {
+            var n = cola.Dequeue();
+            quitados++;
+            if (salidas.TryGetValue(n, out var siguientes))
+            {
+                foreach (var s in siguientes)
+                {
+                    if (--entradas[s] == 0)
+                    {
+                        cola.Enqueue(s);
+                    }
+                }
+            }
+        }
+
+        return quitados < entradas.Count;
+    }
+}
 
 /// <summary>
 /// Escribe lo que toda operación de AUT deja: la bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos dentro

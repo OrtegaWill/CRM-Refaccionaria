@@ -47,6 +47,24 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
 
             var llaves = new HashSet<string>();
             var grafo = new Dictionary<string, HashSet<string>>();
+            if (nombre == LectorDePaquete.ReferenciasCruzadas)
+            {
+                // BR-AUT-004: el ciclo también se busca contra lo ya guardado que seguirá efectivo: lo manual de la empresa y lo de la plataforma. Lo de versiones anteriores
+                // de la empresa lo reemplaza este paquete (lo que no trae se cierra), así que no cuenta.
+                foreach (var (o, d) in await sql.ListarAsync(
+                    "SELECT r.numero_origen_normalizado, r.numero_destino_normalizado FROM aut_referencia_cruzada r " + SqlDeAutomotriz.UnirVersionActiva("r", "va")
+                    + $" WHERE r.tipo = 'sustitucion' AND {SqlDeAutomotriz.Visible("r")} AND {SqlDeAutomotriz.Efectiva("r", "va")} AND (r.empresa_id IS NULL OR r.version_desde IS NULL)",
+                    l => (l.GetString(0), l.GetString(1)), ct, ("@e", empresa)))
+                {
+                    if (!grafo.TryGetValue(o, out var salidas))
+                    {
+                        grafo[o] = salidas = [];
+                    }
+
+                    _ = salidas.Add(d);
+                }
+            }
+
             foreach (var f in s.Filas)
             {
                 var antes = errores.Count;

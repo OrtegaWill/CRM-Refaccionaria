@@ -80,6 +80,7 @@ public sealed class AdministrarVersiones(
             async ct =>
             {
                 await TomarCerrojoAsync(sesion, ct);
+                await Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Sustitucion, ct);
                 var existente = (await sql.ListarAsync(
                     "SELECT id, hash FROM aut_version_catalogo WHERE empresa_id = @e AND numero = @n AND estado <> 'descartada'", l => (l.GetGuid(0), l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@n", numero))).Primero();
                 if (existente != default)
@@ -200,6 +201,19 @@ public sealed class AdministrarVersiones(
                     });
                 }
 
+                // BR-AUT-004: lo que será efectivo con esta versión (su rango, lo manual y la plataforma) no puede tener un ciclo, aunque alguien haya agregado una sustitución a mano después de la carga.
+                await Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Sustitucion, ct);
+                var aristas = await sql.ListarAsync(
+                    "SELECT r.numero_origen_normalizado, r.numero_destino_normalizado FROM aut_referencia_cruzada r WHERE r.tipo = 'sustitucion' AND r.estado = 'vigente' AND r.empresa_id = @e "
+                    + "AND (r.version_desde IS NULL OR (r.version_desde <= @n AND (r.version_hasta IS NULL OR r.version_hasta > @n))) "
+                    + "UNION SELECT r.numero_origen_normalizado, r.numero_destino_normalizado FROM aut_referencia_cruzada r " + SqlDeAutomotriz.UnirVersionActiva("r", "va")
+                    + $" WHERE r.tipo = 'sustitucion' AND r.empresa_id IS NULL AND {SqlDeAutomotriz.Efectiva("r", "va")}",
+                    l => (l.GetString(0), l.GetString(1)), ct, ("@e", sesion.EmpresaId), ("@n", v.Numero));
+                if (CiclosDeSustitucion.Tiene(aristas))
+                {
+                    return Resultado.Fallo<VersionDto>(ErroresAutomotriz.CicloDeSustitucion());
+                }
+
                 var origen = Utiles.Origen(sesion, reloj.Ahora);
                 var anterior = (await sql.ListarAsync("SELECT id, numero FROM aut_version_catalogo WHERE empresa_id = @e AND estado = 'activa'", l => (l.GetGuid(0), l.GetInt32(1)), ct, ("@e", sesion.EmpresaId))).Primero();
                 if (anterior != default)
@@ -284,11 +298,7 @@ public sealed class AdministrarVersiones(
         return v.Version != version ? ErroresAutomotriz.VersionObsoleta("Versión del catálogo") : (v.Estado == "descartada" ? ErroresAutomotriz.VersionTransicion(v.Estado, accion) : null);
     }
 
-    private async Task TomarCerrojoAsync(SesionActual sesion, CancellationToken ct)
-    {
-        _ = await sql.EjecutarAsync("INSERT IGNORE INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, 'version', @ahora)", ct, ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
-        _ = await sql.ContarAsync("SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = @e AND nombre = 'version' FOR UPDATE", ct, ("@e", sesion.EmpresaId));
-    }
+    private Task TomarCerrojoAsync(SesionActual sesion, CancellationToken ct) => Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Version, ct);
 
     private async Task<IReadOnlyList<ReglaDeMarca>> ReglasAsync(Guid empresaId, CancellationToken ct) =>
         await sql.ListarAsync(

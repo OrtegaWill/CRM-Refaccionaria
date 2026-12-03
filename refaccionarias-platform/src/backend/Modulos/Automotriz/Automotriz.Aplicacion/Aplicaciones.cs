@@ -321,6 +321,8 @@ public sealed class AdministrarAplicaciones(
                     return Resultado.Fallo<AplicacionDto>(ErroresAutomotriz.DatoInvalido("version", "Es obligatoria."));
                 }
 
+                // Mismo cerrojo que la carga, la activación y el descarte: una carga que reabre o cierra esta fila no corre a la vez que su revisión.
+                await Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Version, ct);
                 var actual = await BloquearAsync(sesion.EmpresaId, id, ct);
                 if (actual is null)
                 {

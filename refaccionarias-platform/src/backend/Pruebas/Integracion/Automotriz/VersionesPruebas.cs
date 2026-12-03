@@ -2,6 +2,7 @@ using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
@@ -340,5 +341,79 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(0, await e.ContarAsync("aut_aplicacion", $"empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')"));
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync(Ruta, lector)).Estado);
         Assert.Equal(HttpStatusCode.Forbidden, (await CargarAsync(e, lector, 2, Paquete(Fila("PRB-0001")))).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_AUT_04_una_fila_revisada_que_se_reabre_conserva_la_revision_solo_si_su_contenido_es_el_mismo()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var v1 = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001") + Fila("PRB-0002")));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        foreach (var n in new[] { "PRB0001", "PRB0002" })
+        {
+            (await e.PublicarAsync($"/api/v1/aut/aplicaciones/{await IdDeAplicacionAsync(e, n)}/revisar", admin, new { version = 1 })).Es(HttpStatusCode.OK);
+        }
+
+        // v2 ya no trae ninguna de las dos: se cierran. v3 las trae de nuevo, una igual y otra con otra nota.
+        var v2 = await CargarAsync(e, admin, 2, Paquete(Fila("PRB-0003")));
+        (await AccionAsync(e, admin, Id(v2), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        Assert.Equal(2, await e.ContarAsync("aut_aplicacion", "version_hasta = 2 AND revisada = 1"));
+        (await CargarAsync(e, admin, 3, Paquete(Fila("PRB-0001") + Fila("PRB-0002", nota: "Nota distinta de prueba") + Fila("PRB-0003")))).Es(HttpStatusCode.Created);
+
+        Assert.Equal(1, await e.ConsultarEscalarAsync<long>($"SELECT revisada FROM aut_aplicacion WHERE id = UUID_TO_BIN('{await IdDeAplicacionAsync(e, "PRB0001")}')"));
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>($"SELECT revisada FROM aut_aplicacion WHERE id = UUID_TO_BIN('{await IdDeAplicacionAsync(e, "PRB0002")}')"));
+        Assert.Equal(1, await e.ContarAsync("aut_aplicacion", "nota = 'Nota distinta de prueba' AND revisada = 0 AND revisada_por IS NULL AND revisada_en IS NULL"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_007_revisar_espera_al_cerrojo_de_versiones_y_se_aplica_cuando_la_carga_lo_suelta()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var v1 = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001")));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+        var id = await IdDeAplicacionAsync(e, "PRB0001");
+
+        // Quien carga, activa o descarta tiene el cerrojo de la empresa: aquí, una conexión que lo sostiene.
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        _ = await new MySqlCommand($"SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}') AND nombre = 'version' FOR UPDATE", conexion, transaccion).ExecuteScalarAsync();
+        var revision = e.PublicarAsync($"/api/v1/aut/aplicaciones/{id}/revisar", admin, new { version = 1 });
+
+        await Task.Delay(2500);
+        Assert.False(revision.IsCompleted, "revisar no esperó al cerrojo de versiones");
+        Assert.Equal(0, await e.ContarAsync("aut_aplicacion", "revisada = 1"));
+
+        await transaccion.CommitAsync();
+        (await revision.WaitAsync(TimeSpan.FromSeconds(60))).Es(HttpStatusCode.OK);
+        Assert.Equal(1, await e.ContarAsync("aut_aplicacion", "revisada = 1"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_004_un_ciclo_de_sustitucion_con_lo_ya_guardado_se_rechaza_al_cargar_y_al_activar()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        object Cruce(string origen, string destino) => new { numeroOrigen = origen, numeroDestino = destino, tipo = "sustitucion", fuente = "Fuente de prueba" };
+
+        // Lo guardado a mano: PRB-0002 sustituida por PRB-0001. Un paquete que diga lo contrario cierra el ciclo, aunque dentro del archivo no haya ninguno.
+        (await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", admin, Cruce("PRB-0002", "PRB-0001"))).Es(HttpStatusCode.Created);
+        var malo = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001"), "PRB-0001,PRB-0002,sustitucion,Fuente de prueba,\n"));
+        Assert.Equal("conErrores", malo.Propiedad("estado"));
+        Assert.Contains(malo.Cuerpo.GetProperty("errores").EnumerateArray(), x => x.GetProperty("codigo").GetString() == "aut.referencia.ciclo_de_sustitucion");
+        (await AccionAsync(e, admin, Id(malo), "activar", new { version = 1 })).Es(HttpStatusCode.UnprocessableEntity, "aut.version.con_errores");
+        Assert.Equal(1, await e.ContarAsync("aut_referencia_cruzada"));
+        (await AccionAsync(e, admin, Id(malo), "descartar", new { version = 1, motivo = "Paquete de prueba con ciclo" })).Es(HttpStatusCode.OK);
+        await e.EjecutarAsync("DELETE FROM aut_referencia_cruzada");
+
+        // Un paquete limpio queda validado; después alguien agrega a mano la sustitución contraria (la validada aún no es efectiva). Activar lo detecta.
+        var limpio = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001"), "PRB-0001,PRB-0002,sustitucion,Fuente de prueba,\n"));
+        Assert.Equal("validada", limpio.Propiedad("estado"));
+        (await e.PublicarAsync("/api/v1/aut/referencias-cruzadas", admin, Cruce("PRB-0002", "PRB-0001"))).Es(HttpStatusCode.Created);
+        (await AccionAsync(e, admin, Id(limpio), "activar", new { version = 1 })).Es(HttpStatusCode.UnprocessableEntity, "aut.referencia.ciclo_de_sustitucion");
+        Assert.Equal("validada", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM aut_version_catalogo WHERE id = UUID_TO_BIN('{Id(limpio)}')"));
+        Assert.Equal(0, await e.ContarAsync("aut_version_catalogo", "estado = 'activa'"));
     }
 }
