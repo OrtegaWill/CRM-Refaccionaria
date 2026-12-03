@@ -246,8 +246,8 @@ export class Versiones {
     viewChild<TemplateRef<{ $implicit: VersionDeCatalogo }>>('celdaAcciones');
   protected readonly columnas = computed<ColumnaTabla<VersionDeCatalogo>[]>(() => [
     { clave: 'numero', encabezado: 'Versión', tipo: 'cifra' },
-    { clave: 'estado', encabezado: 'Estado', peso: 6, plantilla: this.celdaEstado() },
-    { clave: 'nombreArchivo', encabezado: 'Archivo', peso: 3 },
+    { clave: 'estado', encabezado: 'Estado', peso: 5, plantilla: this.celdaEstado() },
+    { clave: 'nombreArchivo', encabezado: 'Archivo', peso: 2 },
     {
       clave: 'filas',
       encabezado: 'Filas',
@@ -268,7 +268,7 @@ export class Versiones {
       peso: 2,
       valor: (v) => mostrarFecha(v.activadaEn),
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 5, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 8, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (v: VersionDeCatalogo) => v.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
