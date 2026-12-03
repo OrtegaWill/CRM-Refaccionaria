@@ -14,6 +14,8 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, MOTIVOS_URL, POS, VEN } from '../../pruebas/ven';
+import { capa } from '../../pruebas/aplicacion';
+import { Documentos } from './documentos';
 import { CancelacionPanel } from './cancelacion-panel';
 import { DevolucionPanel } from './devolucion-panel';
 import { repartirReembolso } from './reembolsos';
@@ -462,5 +464,55 @@ describe('Reparto del reembolso (IT-042, criterio 4)', () => {
     }
     expect(total).toBe(306.24);
     expect(reembolsable).toBe(0);
+  });
+});
+
+describe('Acciones del detalle de un documento (IT-042)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function abrir(p: string[], extra: object = {}) {
+    const ctl = configurar([], { banderas: { venPos: true } });
+    await conSesion(ctl, permisos(...p));
+    const f = TestBed.createComponent(Documentos);
+    f.detectChanges();
+    ctl.expectOne(`${VEN}/documentos?pagina=1&tamano=50`).flush(
+      pagina([{ ...DOC, saldoPorPagar: 0, aCredito: false, creadoEn: '2026-12-02T09:30:00-06:00' }]),
+    );
+    await asentar(f);
+    boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
+    await asentar(f);
+    ctl.expectOne(`${VEN}/documentos/doc-1`).flush({
+      ...DOC,
+      lineas: [{ ...DOC.lineas[0], descuento: { tipo: 'ninguno' }, unidad: { clave: 'PZA' } }],
+      subtotal: 0,
+      impuestos: 0,
+      ...extra,
+    });
+    await asentar(f);
+  }
+
+  it('con permisos ofrece devolver y cancelar', async () => {
+    await abrir(['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar']);
+    expect(capa().querySelector('[data-devolver]')).not.toBeNull();
+    expect(capa().querySelector('[data-cancelar]')).not.toBeNull();
+  });
+
+  it('sin permiso, ninguna de las dos acciones aparece', async () => {
+    await abrir(['rep.ventas.consultar']);
+    expect(capa().querySelector('[data-devolver]')).toBeNull();
+    expect(capa().querySelector('[data-cancelar]')).toBeNull();
+  });
+
+  it('BR-VEN-009: una venta con devoluciones no se cancela, y una devuelta por completo ya no se devuelve', async () => {
+    await abrir(['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar'], {
+      devuelto: { importe: 306.24, total: true },
+    });
+    expect(capa().querySelector('[data-devolver]')).toBeNull();
+    expect(capa().querySelector('[data-cancelar]')).toBeNull();
   });
 });
