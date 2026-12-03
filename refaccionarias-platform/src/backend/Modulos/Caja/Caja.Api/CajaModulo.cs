@@ -25,6 +25,7 @@ public sealed class CajaModulo : IModulo
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
 
         servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();
         servicios.AddScoped<AccesoATurnos>();
         servicios.AddScoped<AdministrarCajas>();
         servicios.AddScoped<AdministrarTurnos>();

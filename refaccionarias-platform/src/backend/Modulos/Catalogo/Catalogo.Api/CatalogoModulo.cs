@@ -38,6 +38,7 @@ public sealed class CatalogoModulo : IModulo
         servicios.AddScoped<IListasPrecio>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<IMargenesMinimos>(p => p.GetRequiredService<PreciosEnProceso>());
         servicios.AddScoped<ICategorias>(p => p.GetRequiredService<PreciosEnProceso>());
+        servicios.AddScoped<IConsultasCatalogo, ConsultasCatalogoParaReportes>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
