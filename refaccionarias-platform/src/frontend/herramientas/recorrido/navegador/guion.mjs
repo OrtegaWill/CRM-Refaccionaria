@@ -197,6 +197,7 @@ try {
     await p.locator('[data-guardar-arqueo]').click();
     await p.locator('[data-arqueo-registrado]').waitFor();
     R.arqueoTexto = limpio(await p.locator('app-arqueo-dialogo').innerText());
+    R.pantallaDelCajeroAntesDelCierre = [limpio(await texto(p, 6000))];
     await foto(p, 'G2-arqueo-registrado');
     await p
       .locator('app-arqueo-dialogo')
@@ -218,10 +219,11 @@ try {
       await p.locator('[data-cerrar-turno]').click();
       await p.locator('[data-reservada]').waitFor();
       R.reservadaTexto = limpio(await p.locator('[data-reservada]').innerText());
-      R.cajeroVeDiferenciaAntes = limpio(await texto(p, 4000));
+      R.pantallaDelCajeroAntesDelCierre.push(limpio(await texto(p, 6000)));
       await foto(p, 'H2-otra-persona-debe-autorizar');
       await p.locator('[data-reservada] [data-pendiente]').click();
       await p.locator('[data-corte-pendiente]').waitFor();
+      R.pantallaDelCajeroAntesDelCierre.push(limpio(await texto(p, 6000)));
       await foto(p, 'H3-corte-pendiente');
       // El supervisor, en su propia sesión: Administración > Autorizaciones.
       const q = sup.p;

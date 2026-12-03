@@ -80,6 +80,7 @@ export async function foto(p, nombre, dir = '/fotos') {
       l.remove('theme-light', 'theme-dark');
       l.add(c);
     }, clase);
+    await p.waitForTimeout(700); // las transiciones de color terminan: sin esto la captura sale a medio cambiar
     mkdirSync(`${dir}/${carpeta}`, { recursive: true });
     await p.screenshot({ path: `${dir}/${carpeta}/${nombre}.png` });
   }

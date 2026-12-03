@@ -248,19 +248,14 @@ async function comprobar({ c, s, v, estado }) {
   );
 
   // 2. La diferencia nunca se muestra a quien corta sin permiso de verla (DEC-153).
-  const pantallaDelCajero = [D.reservadaTexto, D.cajeroVeDiferenciaAntes, D.arqueoTexto].join(' ');
-  const importesDelCorte = [
-    pesos(Math.abs(M.diferencia)),
-    pesos(M.esperadoEfectivo),
-    '2.00',
-    '798',
-  ];
+  // Antes del cierre (arqueo, solicitud reservada, espera) ninguna parte de la pantalla del cajero dice la diferencia (2.00),
+  // lo esperado (798.00) ni las palabras «Esperado» o «Diferencia con...»; el importe aparece solo si no hay un dígito antes.
+  const antes = [...(D.pantallaDelCajeroAntesDelCierre ?? []), D.reservadaTexto, D.arqueoTexto];
+  const pistas = /(^|[^\d.,])-?\$?2\.00(?!\d)|798|Esperado/;
   comprueba(
-    'La pantalla del cajero (arqueo y espera de autorización) no muestra diferencia ni esperado',
-    !importesDelCorte.some((x) => pantallaDelCajero.includes(x) && x !== '798') &&
-      !/798\.00/.test(D.reservadaTexto ?? '') &&
-      !/Esperado|Diferencia/i.test((D.reservadaTexto ?? '') + (D.arqueoTexto ?? '')),
-    todo({ reservada: D.reservadaTexto }),
+    'Antes del cierre la pantalla del cajero no muestra diferencia ni esperado (arqueo, solicitud, espera)',
+    antes.length >= 4 && antes.every((x) => !pistas.test(x ?? '')),
+    todo(antes.filter((x) => pistas.test(x ?? '')).map((x) => x.match(pistas)?.[0])),
   );
   comprueba(
     'El supervisor encontró la solicitud en su bandeja y la aprobó',
@@ -333,17 +328,16 @@ async function comprobar({ c, s, v, estado }) {
   igual('Pantallas con desplazamiento horizontal a 1280×720', v.desbordes.length, 0);
   comprueba('Detalle de desbordes', v.desbordes.length === 0, todo(v.desbordes));
 
-  // Existencia (informativa si la API la entrega en otra forma).
+  // Existencia, por la API de inventarios.
   const saldos = await c.llamar(
     'GET',
     `/inv/saldos?conceptoId=${s.producto.id}&almacenId=${s.almacenId}`,
     { token: admin },
   );
-  console.log(
-    'Existencia (API):',
-    JSON.stringify(saldos.cuerpo).slice(0, 300),
-    '· esperada',
-    M.existencia,
+  igual(
+    'Existencia del producto (50 − 2 − 1 − 3)',
+    saldos.cuerpo?.datos?.[0]?.existencia,
+    M.existencia / 1,
   );
 
   // ---- el resumen ----

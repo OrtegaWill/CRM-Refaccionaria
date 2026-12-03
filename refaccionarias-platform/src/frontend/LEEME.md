@@ -80,13 +80,13 @@ caja esté integrado): apagada, `/venta`, `/ventas` y `/caja` siguen siendo la p
 código diferido; sin palabras del giro, lo vigila `herramientas/giro-ventas.prueba.mjs`). Pantallas en
 `aplicacion/src/app/ventas/`:
 
-| Pantalla               | Permiso                                                                                    | Notas                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra. La búsqueda es un punto de extensión |
-| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                 |
-| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                              |
-| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                   |
-| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                       |
+| Pantalla               | Permiso                                                                                    | Notas                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra, `Alt+C` vende a crédito (bandera `fin`, solo con cliente; la línea se ve con `fin.credito.administrar`). La búsqueda es un punto de extensión |
+| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                                                                                                                          |
+| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                                                                                                                                       |
+| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                                                                                                                            |
+| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                                                                                                                                |
 
 Reglas que no se rompen: la pantalla **no decide dinero** (muestra lo que calcula el servidor y manda `totalEsperado`); con la
 respuesta perdida de un cobro el envío queda congelado (misma clave, mismo cuerpo) y solo se repite o se consulta; el diario
@@ -94,6 +94,31 @@ local (`nucleo/pos/diario-de-cobro.ts`, única excepción de `localStorage`) gua
 topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. Cada código leído entra a una cola (`cola-de-lectura.ts`): se agrega en orden aunque las respuestas lleguen revueltas, y uno sin resultado, con varios o con error queda visible hasta atenderlo y no deja cobrar. El diario distingue pestañas (dueño y latido): una pestaña no consulta ni borra el cobro en curso de otra viva. El comprobante se diseña para la térmica de 80 mm
 (DEC-136; 58 mm es opción) y se imprime por el controlador de Windows desde el navegador: sin comandos directos a la impresora
 ni al cajón.
+
+## Recorrido contra el servidor real (IT-049)
+
+Un solo comando, **a mano** (no corre en la integración continua ni en `npm run verificar`: necesita Docker, el SDK de .NET y red
+para bajar Playwright):
+
+```text
+export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet        # si dotnet no está en el PATH
+node herramientas/recorrido/recorrido.mjs [--sin-rodeos] [--capturas <carpeta>] [--reusar-web <carpeta>]
+```
+
+Levanta desde cero un MySQL propio (contenedor con nombre propio), el servidor compilado en Release (lo compila si falta) y una
+**copia** de la aplicación con `venPos` y `fin` encendidas (`entorno.ts` no se toca); siembra datos inventados por la API
+(contraseñas al azar que no se imprimen); opera con un navegador real en un contenedor de Playwright (clics, teclado y atajos; nunca
+`page.goto`, que perdería la sesión) y comprueba al centavo contra su propio cálculo, la API y la base. **Apaga todo siempre**, aunque
+falle. Recorre: abrir turno (fondo 500.00), venta de contado (2 piezas, paga 300.00, cambio 68.00), corte de red en mitad del cobro
+sin duplicar, venta a crédito (3 piezas), la línea del cliente vista por el supervisor, abono de 100.00, retiro de 150.00, arqueo a
+ciegas, corte con diferencia de 2.00 que autoriza el supervisor desde su sesión, y el corte del turno de otra persona con motivo.
+Comprueba también: nada de diferencia ni esperado en la pantalla del cajero antes del cierre, sin duplicados, sin errores de consola
+(se descuentan el 404 de «sin turno», el 428 de la autorización y el corte de red provocado), sin 5xx y sin desplazamiento horizontal a
+1280×720. Las capturas (tema claro y oscuro) van a la carpeta de `--capturas` (por omisión, la temporal del sistema), nunca al
+repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el guion sin recompilar (solo para depurar).
+
+**Rodeos.** `herramientas/recorrido/rodeos.mjs` reúne, marcados, los dos errores del servidor que corrige IT-051 (la serie `ven.venta`
+y el permiso `core.parametro.editar` del cajero). `--sin-rodeos` corre sin ellos; con IT-051 integrada ese archivo se borra.
 
 ## Inventarios en la interfaz (IT-030)
 

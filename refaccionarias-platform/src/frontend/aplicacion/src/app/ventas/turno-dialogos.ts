@@ -264,9 +264,9 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
         </table>
         @if (r.corte.realizadoPor.id !== r.turno.cajero.id) {
           <p class="texto" data-corte-ajeno>
-            Turno de {{ r.turno.cajero.nombre }}. Lo cerró {{ r.corte.realizadoPor.nombre }}
+            Turno de {{ r.turno.cajero.nombre }}. Lo cerró {{ r.corte.realizadoPor.nombre }}.
             @if (r.corte.motivo) {
-              . Motivo: {{ r.corte.motivo }}
+              Motivo: {{ r.corte.motivo }}
             }
           </p>
         }

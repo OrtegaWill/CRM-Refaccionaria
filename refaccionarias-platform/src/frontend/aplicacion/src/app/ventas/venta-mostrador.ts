@@ -204,7 +204,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             @if (u.cambio !== undefined && esMayor(u.cambio, 0)) {
               · cambio {{ importe(u.cambio) }}
             }
-            .
+            <span>.</span>
             <button uiBoton type="button" data-reimprimir (click)="imprimirUltima()">
               {{ yaImpreso(u.documentoId) ? 'Reimprimir comprobante' : 'Imprimir comprobante' }}
             </button>
