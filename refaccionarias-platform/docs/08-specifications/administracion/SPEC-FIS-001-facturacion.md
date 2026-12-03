@@ -705,7 +705,7 @@ Todas son **complejas** (DEC-104: CFDI). Un renglón es una iteración con archi
 | F17 | ¿Correo en E1? ¿Con qué cuenta sale? | **Descargar e imprimir en E1; correo como iteración I** cuando el cliente dé una cuenta del negocio. FR-FIS-003 pide el correo: hace falta la decisión expresa para separarlo | Dueño; el cliente da la cuenta | Descargar e imprimir |
 | F18 | ¿La factura muestra el descuento o solo el precio final? | **Mostrarlo**, como el ticket. Ocultarlo simplifica el cuadre, pero el cliente no ve lo que se le dio | Cliente; contador | Se muestra |
 | F19 | ¿Cómo se presenta una línea con 100 % de descuento? | Que el contador lo defina. Alternativa: facturar la venta sin esa línea, que no cambia el total | Contador | Se impide |
-| F20 | ¿El negocio vende piezas que importa él mismo? La ley pide número y fecha del documento aduanero en ventas de primera mano (S6, art. 29-A, VIII) | Preguntarlo antes de C: si la respuesta es sí, hacen falta el dato por lote en inventario y otro alcance. Se recomienda dejarlo fuera de E1 | Cliente; contador | Fuera; no se captura |
+| F20 | ¿El negocio vende piezas que importa él mismo? La ley pide número y fecha del documento aduanero en ventas de primera mano (S6, art. 29-A, VIII) | **Resuelta (DEC-168): el cliente de validación no vende piezas de importación.** Queda fuera de E1 y no se captura. Si otro negocio lo necesita, hacen falta el dato por lote en inventario y otro alcance | Ortega, 2026-12-03 | Fuera; no se captura |
 
 **Técnicas.** El coordinador las puede resolver (DEC-076 A).
 

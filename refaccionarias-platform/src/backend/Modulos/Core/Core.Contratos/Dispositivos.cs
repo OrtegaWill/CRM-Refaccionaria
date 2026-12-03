@@ -120,3 +120,14 @@ public interface IPermisosDeAdministracion
 {
     bool ExigeAlcanceDeEmpresa(string permiso);
 }
+
+/// <summary>
+/// Puerto con el que un módulo pregunta si una PC existe, está activa y es de esa empresa y sucursal (SPEC-POS-001 T8, DEC-164). CORE lo define y
+/// SYN lo implementa, como los demás puertos de dispositivo: ningún módulo de operación depende de SYN. Un solo resultado para todo lo que no
+/// cumple: no dice si la PC existe en otra sucursal o empresa.
+/// </summary>
+public interface IDispositivoDeLaSucursal
+{
+    /// <returns>Verdadero solo si la PC existe, está activa y pertenece a la empresa y a la sucursal dadas.</returns>
+    Task<bool> EsActivoDeLaSucursalAsync(Guid empresaId, Guid sucursalId, Guid dispositivoId, CancellationToken cancelacion);
+}

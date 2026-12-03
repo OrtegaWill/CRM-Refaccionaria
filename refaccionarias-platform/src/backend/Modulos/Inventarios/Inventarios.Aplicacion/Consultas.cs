@@ -64,7 +64,8 @@ internal static class Nombres
 /// Lecturas de INV: saldos, kardex, reservas, negativos y valuación (SPEC-INV-001 §5.1). Todo se acota por la empresa y la sucursal de la sesión. El código y el nombre de
 /// los productos vienen de CAT por contrato, nunca de sus tablas; el costo solo sale con <c>cat.costo.consultar</c> (se omite del objeto, no viaja en <c>null</c>).
 /// </summary>
-public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IPermisos permisos, IReloj reloj, IConfiguracionDeEmpresa empresa)
+public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IPermisos permisos, IReloj reloj, IConfiguracionDeEmpresa empresa,
+    IZonaDeLaSucursal zona, IPeriodosDeReporte periodos)
 {
     /// <summary>Tope de productos que un filtro de texto o de categoría puede traer de CAT para acotar la consulta.</summary>
     public const int TopeDeFiltroDeConceptos = 5000;
@@ -289,10 +290,27 @@ public sealed class ConsultarExistencias(ComandosSql sql, IConceptos conceptos, 
             return Resultado.Fallo<ValuacionDto>(ErroresInventarios.PermisoDenegado());
         }
 
-        var corte = soloFecha ? new DateTimeOffset(fecha.UtcDateTime.Date.AddDays(1), TimeSpan.Zero) : fecha.AddMilliseconds(1);
-        if (fecha > reloj.Ahora && (!soloFecha || fecha.UtcDateTime.Date > reloj.Ahora.UtcDateTime.Date))
+        // Una fecha sola es un día LOCAL de la sucursal (zona de la empresa), como en el reporte de existencias (IT-059, SPEC-REP-001 §6.1): se corta al inicio del día
+        // siguiente en esa zona, nunca en UTC. Un instante completo se respeta tal cual.
+        DateTimeOffset corte;
+        if (soloFecha)
         {
-            return Resultado.Fallo<ValuacionDto>(ErroresInventarios.DatoInvalido("fecha", "No puede ser futura."));
+            var dia = DateOnly.FromDateTime(fecha.UtcDateTime);
+            if (dia > await zona.FechaLocalAsync(reloj.Ahora, ct))
+            {
+                return Resultado.Fallo<ValuacionDto>(ErroresInventarios.DatoInvalido("fecha", "No puede ser futura."));
+            }
+
+            corte = (await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, dia, dia, ct)).FinExcluido;
+        }
+        else
+        {
+            if (fecha > reloj.Ahora)
+            {
+                return Resultado.Fallo<ValuacionDto>(ErroresInventarios.DatoInvalido("fecha", "No puede ser futura."));
+            }
+
+            corte = fecha.AddMilliseconds(1);
         }
 
         var condicion = "m.empresa_id = @e AND m.sucursal_id = @s AND m.creado_en < @corte";
