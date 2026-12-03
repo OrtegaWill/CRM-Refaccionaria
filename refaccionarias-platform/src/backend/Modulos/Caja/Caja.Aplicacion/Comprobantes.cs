@@ -1,0 +1,96 @@
+using Plataforma.Caja.Dominio;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Ventas.Contratos;
+
+namespace Plataforma.Caja.Aplicacion;
+
+public sealed record PagoDeComprobanteDto(string FormaPagoId, string Descripcion, decimal Importe, decimal Cambio, string? Referencia);
+
+public sealed record LineaDeComprobanteDto(string Codigo, string Descripcion, decimal Cantidad, decimal PrecioAplicado, decimal Importe);
+
+public sealed record ClienteDeComprobanteDto(string Nombre);
+
+public sealed record DocumentoDeComprobanteDto(
+    string Folio, DateTimeOffset CreadoEn, ClienteDeComprobanteDto Cliente, string Moneda, bool PreciosConImpuesto, IReadOnlyList<LineaDeComprobanteDto> Lineas, decimal Subtotal, decimal Impuestos, decimal Total);
+
+public sealed record CajaDeComprobanteDto(string Clave, string Nombre);
+
+/// <summary>
+/// Los datos para imprimir, no un archivo. <c>empresa</c>, <c>sucursal</c> y <c>leyendas</c> son valor del negocio pendiente (SPEC-POS-001 duda N10): hasta que el negocio los dé
+/// viajan nulos y vacíos, sin inventar nada.
+/// </summary>
+public sealed record ComprobanteDto(
+    bool EsCopia, string Formato, object? Empresa, object? Sucursal, DocumentoDeComprobanteDto Documento, IReadOnlyList<PagoDeComprobanteDto> Pagos, decimal SaldoPorPagar,
+    PersonaDto? Cajero, CajaDeComprobanteDto? Caja, IReadOnlyList<string> Leyendas);
+
+/// <summary>
+/// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1). Todo sale de las copias de la venta y de los pagos guardados (BR-VEN-007), nunca del catálogo vivo, y no trae costo
+/// ni margen. Cada reimpresión (<c>copia=true</c>) queda en bitácora.
+/// </summary>
+public sealed class ConsultarComprobantes(
+    IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro)
+{
+    public const string Reimpreso = "pos.comprobante.reimpreso";
+
+    private static readonly string[] Formatos = ["58", "80"];
+
+    public Task<Resultado<ComprobanteDto>> ObtenerAsync(SesionActual sesion, Guid documentoId, bool copia, string? formato, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var elegido = string.IsNullOrWhiteSpace(formato) ? "80" : formato.Trim();
+        if (!Formatos.Contains(elegido))
+        {
+            return Task.FromResult(Resultado.Fallo<ComprobanteDto>(ErroresCaja.DatoInvalido("formato", "Debe ser 58 u 80.")));
+        }
+
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                var documento = await documentos.ObtenerAsync(documentoId, ct);
+                if (documento is null)
+                {
+                    return Resultado.Fallo<ComprobanteDto>(ErroresCaja.NoExiste());
+                }
+
+                var cobros = await pagos.DeDocumentoAsync(sesion, RegistroDePagos.DocumentoDeVenta, documentoId, ct);
+                var renglones = new List<PagoDeComprobanteDto>(cobros.Count);
+                foreach (var p in cobros)
+                {
+                    var forma = await formas.ObtenerAsync(sesion.EmpresaId, p.FormaPagoId, ct);
+                    renglones.Add(new PagoDeComprobanteDto(p.FormaPagoId, forma?.Descripcion ?? p.FormaPagoId, p.Importe, p.Cambio, p.Referencia));
+                }
+
+                PersonaDto? cajero = null;
+                CajaDeComprobanteDto? caja = null;
+                if (cobros.Count > 0)
+                {
+                    var origenes = await sql.ListarAsync(
+                        "SELECT t.usuario_id, c.clave, c.nombre FROM pos_turno t JOIN pos_caja c ON c.id = t.caja_id WHERE t.id = @t AND t.empresa_id = @e AND t.sucursal_id = @s",
+                        l => (Usuario: l.GetGuid(0), Clave: l.GetString(1), Nombre: l.GetString(2)), ct, ("@t", cobros[0].TurnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                    if (origenes.Count > 0)
+                    {
+                        var o = origenes[0];
+                        cajero = Lectura.Persona(await usuarios.ObtenerAsync([o.Usuario], ct), o.Usuario);
+                        caja = new CajaDeComprobanteDto(o.Clave, o.Nombre);
+                    }
+                }
+
+                if (copia)
+                {
+                    await registro.BitacoraAsync(
+                        "pos_comprobante", documentoId, Reimpreso, null, new Dictionary<string, object?> { ["folio"] = documento.Folio, ["formato"] = elegido }, ct);
+                }
+
+                return Resultado.Correcto(
+                    new ComprobanteDto(
+                        copia, elegido, null, null,
+                        new DocumentoDeComprobanteDto(
+                            documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
+                            [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
+                        renglones, documento.SaldoPorPagar, cajero, caja, []));
+            },
+            cancelacion);
+    }
+}

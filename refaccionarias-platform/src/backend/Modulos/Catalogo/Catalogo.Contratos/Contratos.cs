@@ -14,7 +14,9 @@ public sealed record ConceptoResumen(
     bool ManejaExistencias,
     Guid UnidadMedidaId,
     Guid? SustitutoId,
-    decimal? CostoReferencia);
+    decimal? CostoReferencia,
+    Guid? CategoriaId = null,
+    Guid? MarcaId = null);
 
 /// <summary>Conceptos de la empresa. Una empresa distinta a la del concepto devuelve nulo, igual que un concepto inexistente.</summary>
 public interface IConceptos
@@ -50,7 +52,8 @@ public sealed record ImpuestoDeConcepto(Guid Id, string Clave, string Nombre, de
 
 /// <summary>
 /// Lo que una línea de venta o de orden guarda como copia de lo vendido (BR-VEN-007): el concepto y el precio tal como estaban en la fecha
-/// de la operación. Un cambio de precio posterior no toca esta copia (BR-CAT-002).
+/// de la operación. Un cambio de precio posterior no toca esta copia (BR-CAT-002). Trae la unidad (clave y nombre), la categoría y la marca
+/// tal como estaban al vender (SC-015, DEC-143 punto 2): quien vende las copia a su línea y no vuelve a preguntarlas.
 /// </summary>
 public sealed record CopiaDeLoVendido(
     Guid ConceptoId,
@@ -60,7 +63,12 @@ public sealed record CopiaDeLoVendido(
     Guid UnidadMedidaId,
     bool ManejaExistencias,
     PrecioVigente Precio,
-    IReadOnlyList<ImpuestoDeConcepto> Impuestos);
+    IReadOnlyList<ImpuestoDeConcepto> Impuestos,
+    string UnidadClave,
+    string UnidadNombre,
+    Guid? CategoriaId,
+    string? CategoriaNombre,
+    string? MarcaNombre);
 
 /// <summary>
 /// Precio vigente por lista y copia de lo vendido, para VEN y TAL (no pasan por HTTP). La regla es la de §6.1: el registro activo cuya
@@ -72,6 +80,21 @@ public interface IPrecios
 
     /// <summary>La copia que debe guardar la línea; nula si el concepto no existe, está inactivo o no tiene precio vigente en la lista.</summary>
     Task<CopiaDeLoVendido?> CopiaParaLaLineaAsync(Guid empresaId, Guid conceptoId, Guid listaPrecioId, DateTimeOffset fecha, CancellationToken cancelacion);
+}
+
+/// <summary>
+/// Margen mínimo de un concepto (FR-CAT-011; SC-015), para VEN y TAL: el del concepto y, si no tiene, el de su categoría; nulo si ninguno está definido
+/// (entonces no se revisa el margen). Es un porcentaje sobre el precio sin impuesto. De proceso a proceso: quien lo exponga por HTTP exige <c>cat.costo.consultar</c>.
+/// </summary>
+public interface IMargenesMinimos
+{
+    Task<decimal?> MinimoAsync(Guid empresaId, Guid conceptoId, Guid? categoriaId, CancellationToken cancelacion);
+}
+
+/// <summary>Categorías, para quien necesita validar una referencia (VEN valida la categoría de una regla de descuento). Una de otra empresa no existe.</summary>
+public interface ICategorias
+{
+    Task<bool> ExisteActivaAsync(Guid empresaId, Guid categoriaId, CancellationToken cancelacion);
 }
 
 /// <summary>Listas de precios, para quien necesita validar una referencia (TER valida la lista de las condiciones de un cliente, DEC-115 punto 3).</summary>
