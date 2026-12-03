@@ -59,3 +59,10 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - **Abonos y saldo a favor:** un abono por caja de FIN (`fin.abono`) tiene su propio turno `FOR SHARE`; lo devuelto de un crédito pagado con abonos va a saldo a favor, no a caja.
 - **Reembolsar y cortar a la vez:** ambos toman el turno `FOR UPDATE`; gana uno. Si el corte gana, el turno cierra sin el reembolso (que se rechaza); si el reembolso gana, el corte con el esperado anterior pide autorización y el esperado queda al centavo.
 - **Sin FIN:** los reembolsos de contado no dependen de FIN.
+
+## PC de la caja (IT-059; SPEC-POS-001 T8, DEC-164)
+- Al crear una caja o cambiarle la PC, `IDispositivoDeLaSucursal` (puerto de CORE que implementa SYN; POS no depende de SYN) debe decir que la PC existe, está activa y es de la empresa y la sucursal de la sesión. Si no: 422 `pos.caja.dispositivo_invalido`, igual para inexistente, pendiente, suspendida, revocada, de otra sucursal o de otra empresa.
+- Solo se valida la PC que cambia: una caja cuya PC se dio de baja se edita sin tocar `dispositivoId` (o mandando la misma) y se puede liberar con `null`.
+- `VerificacionDeArranqueDeCaja` hace fallar el arranque si SYN no registró el puerto: nunca se acepta cualquier PC.
+- Pruebas: `EscenarioCaja.PcAsync(estado, empresa, sucursal)` siembra una PC real de SYN; no se usan identificadores inventados.
+- Una PC puede revocarse justo después de asignarla: la caja queda como la que ya tenía una PC dada de baja (se puede editar sin tocar `dispositivoId` o liberar con `null`); no hay bloqueo cruzado con SYN.

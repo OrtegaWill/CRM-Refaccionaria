@@ -30,6 +30,7 @@ public static class ErroresCore
     public const string CodigoAsignacionFueraDeLaEmpresa = "core.asignacion.fuera_de_la_empresa";
     public const string CodigoEscaladaDePermisos = "core.rol.escalada_de_permisos";
     public const string CodigoSucursalDeLaSesion = "core.sucursal.es_la_de_la_sesion";
+    public const string CodigoZonaConOperacion = "core.empresa.zona_con_operacion";
     public const string CodigoUltimoAdministrador = "core.empresa.ultimo_administrador";
     public const string CodigoBloqueoPuestoPorAdministrador = "core.usuario.bloqueo_puesto_por_administrador";
     public const string CodigoUsuarioNoBloqueado = "core.usuario.no_bloqueado";
@@ -118,6 +119,9 @@ public static class ErroresCore
 
     public static ErrorRegla SucursalDeLaSesion(string accion) =>
         new(CodigoSucursalDeLaSesion, $"No se puede {accion} la sucursal de la propia sesión; hágalo desde otra sucursal (DEC-091).");
+
+    public static ErrorRegla ZonaConOperacion() =>
+        new(CodigoZonaConOperacion, "La zona horaria no se cambia cuando la empresa ya tiene operación fechada: movería sus operaciones de día.", [new DetalleError("zonaHoraria", "La empresa ya tiene operación fechada.")]);
 
     public static ErrorRegla UltimoAdministrador() =>
         new(CodigoUltimoAdministrador, "No se puede quitar al último administrador de la empresa (SPEC-CORE-001 §7).");
