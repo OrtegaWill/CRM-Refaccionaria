@@ -2,6 +2,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Http.Metadata;
 using MySqlConnector;
 using Plataforma.Anfitrion.Sucursal.Canal;
 using Plataforma.Compartido;
@@ -32,7 +33,9 @@ namespace Plataforma.Anfitrion.Sucursal.Idempotencia;
 public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
 {
     public const string Encabezado = "Idempotency-Key";
-    private const int LimiteDeCuerpo = 1024 * 1024;
+    /// <summary>Tope del cuerpo de una ruta que no declara el suyo. La que lo declara (<c>RequestSizeLimitAttribute</c>, como las de carga de archivos) usa el declarado.</summary>
+    private const long TopeSinDeclarar = 1024 * 1024;
+
     private static readonly TimeSpan Vigencia = TimeSpan.FromHours(24);
 
     [GeneratedRegex("^[\\x21-\\x7E]{1,64}$")]
@@ -62,9 +65,10 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
             return;
         }
 
-        // El cuerpo se queda en memoria, con tope. No se usa EnableBuffering: pasa a un archivo temporal lo que excede 30 KB, y ahí quedaría en claro todo lo que la petición
+        // El cuerpo se queda en memoria, con el tope de la ruta. No se usa EnableBuffering: pasa a un archivo temporal lo que excede 30 KB, y ahí quedaría en claro todo lo que la petición
         // traiga (la contraseña de la llave del sello llega en un multipart junto a los archivos; SPEC-FIS-001 §6.1 punto 14).
-        using var memoria = await LeerEnMemoriaAsync(peticion.Body, contexto.RequestAborted);
+        var tope = contexto.GetEndpoint()?.Metadata.GetMetadata<IRequestSizeLimitMetadata>()?.MaxRequestBodySize ?? TopeSinDeclarar;
+        using var memoria = await LeerEnMemoriaAsync(peticion.Body, tope, contexto.RequestAborted);
         if (memoria is null)
         {
             contexto.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
@@ -84,14 +88,14 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
     }
 
     /// <returns>El cuerpo completo, listo para leerse desde el principio, o nulo si pasa del tope (se deja de leer en cuanto se sabe).</returns>
-    private static async Task<MemoryStream?> LeerEnMemoriaAsync(Stream cuerpo, CancellationToken cancelacion)
+    private static async Task<MemoryStream?> LeerEnMemoriaAsync(Stream cuerpo, long tope, CancellationToken cancelacion)
     {
         var memoria = new MemoryStream();
         var bloque = new byte[16 * 1024];
         int leidos;
         while ((leidos = await cuerpo.ReadAsync(bloque, cancelacion)) > 0)
         {
-            if (memoria.Length + leidos > LimiteDeCuerpo)
+            if (memoria.Length + leidos > tope)
             {
                 await memoria.DisposeAsync();
                 return null;
