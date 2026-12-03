@@ -127,7 +127,7 @@ public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursa
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
-        var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
+        var hoy = await zona.FechaLocalDeSucursalAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), reloj.Ahora, cancelacion);
         var filas = await cartera.CarteraAsync(contexto.Alcance, hoy, new FiltroDeCartera(contexto.Identificador("clienteId"), contexto.Texto("soloVencidos") is "true" or "True" or "1"), cancelacion);
         var datos = filas.Select(f => new Dictionary<string, object?>
         {

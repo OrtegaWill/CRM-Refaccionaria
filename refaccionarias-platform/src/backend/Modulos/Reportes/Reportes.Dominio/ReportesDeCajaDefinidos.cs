@@ -25,7 +25,7 @@ public static class ReportesDeCajaDefinidos
                 new("declaraciones", "Declaraciones", "entero"), new("reaperturas", "Reaperturas", "entero"),
             ],
         },
-        "-abiertoEn");
+        "-abiertoEn", null, [.. TotalDeReporte.Sumas("turnos", "turnosAbiertos", "esperado", "declarado", "diferencia", "faltantes", "sobrantes")]);
 
     public static DefinicionDeReporte Cobros { get; } = new(
         "cobros", "Cobros por forma de pago", "Caja y cartera", "pos", TiempoDeReporte.Periodo, PermisosDeReportes.CajaConsultar, PermisosDeReportes.CajaConsultarPropios,
@@ -39,7 +39,8 @@ public static class ReportesDeCajaDefinidos
             ["cajero"] = DeCobros(new("cajero", "Cajero", "persona")),
             ["turno"] = DeCobros(new("turno", "Turno", "texto"), new ColumnaDeReporte("abiertoEn", "Abierto en", "fechaHora")),
         },
-        "-neto", new Dictionary<string, string> { ["formaPago"] = "formaPago", ["dia"] = "dia", ["turno"] = "abiertoEn" });
+        "-neto", new Dictionary<string, string> { ["formaPago"] = "formaPago", ["dia"] = "dia", ["turno"] = "abiertoEn" },
+        [.. TotalDeReporte.Sumas("operaciones", "cobrado", "devuelto", "neto", "deVentas", "deAbonos", "cambioEntregado")]);
 
     public static DefinicionDeReporte Cartera { get; } = new(
         "cartera", "Cartera por cliente", "Caja y cartera", "fin", TiempoDeReporte.Momento, PermisosDeReportes.CajaConsultar, null,
@@ -52,7 +53,7 @@ public static class ReportesDeCajaDefinidos
                 new("diasMaximo", "Días máximo vencido", "entero"), new("limite", "Límite de crédito", "importe"), new("saldoAFavor", "Saldo a favor", "importe"),
             ],
         },
-        "-vencido");
+        "-vencido", null, [TotalDeReporte.DeTodo("clientes"), .. TotalDeReporte.Sumas("documentos", "saldo", "porVencer", "vencido", "saldoAFavor")]);
 
     public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [Cortes, Cobros, Cartera];
 }

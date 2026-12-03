@@ -126,7 +126,7 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
                 throw new PeticionDeReporteMalFormadaException();
             }
 
-            var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
+            var hoy = await zona.FechaLocalDeSucursalAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), reloj.Ahora, cancelacion);
             if (fecha > hoy)
             {
                 return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.DatosInvalidos("fecha", "No puede ser futura."));
@@ -246,7 +246,7 @@ public sealed class ReporteDeSinMovimiento(IConsultasInventario inventario, ICon
         }
 
         var conCosto = contexto.Alcance.ConCosto;
-        var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
+        var hoy = await zona.FechaLocalDeSucursalAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), reloj.Ahora, cancelacion);
         var primerDia = hoy.AddDays(-(dias - 1));
         var ventana = await periodos.ResolverAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), primerDia, primerDia, cancelacion);
         var tz = TimeZoneInfo.FindSystemTimeZoneById(ventana.Zona);
