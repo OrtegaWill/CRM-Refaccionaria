@@ -1,8 +1,6 @@
-using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Aplicacion;
-using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -49,7 +47,7 @@ public sealed class DisponibleVendiblePruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.True((await e.EntradaAsync(admin, soloBaja, baja, 6m, 10m)).EsCorrecto);
         Assert.True((await e.ComoAsync(admin, sp => sp.GetRequiredService<IReservas>().ReservarAsync(
             EscenarioInventarios.Linea("ven.documento_linea"), Guid.Parse(conSaldo), Guid.Parse(principal), 4m, null, false, CancellationToken.None))).EsCorrecto);
-        (await e.ReemplazarAsync($"/api/v1/inv/almacenes/{baja}", admin, new { activo = false, version = 1 })).Es(HttpStatusCode.OK);
+        await e.EjecutarAsync("UPDATE inv_almacen SET activo = 0 WHERE clave = 'BAJA'"); // con existencia, la API no deja darlo de baja: aquí importa solo que el saldo no cuente
 
         // Saldos de otra sucursal y de otra empresa, con el mismo producto: no cuentan.
         foreach (var (empresa, sucursal, clave) in new[] { (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId, "AJENO1"), (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId, "AJENO2") })

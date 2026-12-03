@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 using Plataforma.Automotriz.Dominio;
 using Plataforma.Catalogo.Contratos;
