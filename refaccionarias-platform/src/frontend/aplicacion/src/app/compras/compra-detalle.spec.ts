@@ -65,20 +65,27 @@ async function iniciarRecepcion(m: Awaited<ReturnType<typeof montar>>, compra: o
 }
 
 /** Una pestaña con su memoria de sesión y, si se pide, Web Locks de mentira: `vivos` son los dueños con candado sostenido. */
-function pestanaDePrueba(idHeredado: string, vivos: Set<string> | null) {
+function pestanaDePrueba(idHeredado: string, vivos: Set<string> | null, retener = false) {
+  const pendientes: (() => void)[] = [];
+  let liberada = !retener;
   const sesion = new Map<string, string>([['pestana.id', idHeredado]]);
   const candados = vivos && {
     request: (nombre: string, _o: unknown, cuando: (c: unknown) => unknown) => {
-      if (vivos.has(nombre)) cuando(null);
-      else {
-        vivos.add(nombre);
-        cuando({});
-      }
+      const responder = () => {
+        if (vivos.has(nombre)) cuando(null);
+        else {
+          vivos.add(nombre);
+          cuando({});
+        }
+      };
+      // Con `retener`, el navegador tarda en decir si el dueño heredado está vivo: es el instante de la pestaña duplicada.
+      if (liberada) responder();
+      else pendientes.push(responder);
       return Promise.resolve();
     },
     query: () => Promise.resolve({ held: [...vivos].map((name) => ({ name })) }),
   };
-  return crearPestana({
+  const p = crearPestana({
     sesion: {
       getItem: (k) => sesion.get(k) ?? null,
       setItem: (k, v) => void sesion.set(k, v),
@@ -90,6 +97,12 @@ function pestanaDePrueba(idHeredado: string, vivos: Set<string> | null) {
     nuevoId: () => `id-nuevo-${sesion.size}-${Math.random().toString(36).slice(2)}`,
     alDescargar: () => undefined,
     intervaloMs: 3_600_000,
+  });
+  return Object.assign(p, {
+    soltar: () => {
+      liberada = true;
+      pendientes.splice(0).forEach((f) => f());
+    },
   });
 }
 const entradaDeDiario = (dueno: string, operacionId: string) => ({
@@ -489,16 +502,27 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
   });
 
   it('criterio 2: una pestaña DUPLICADA no toma la recepción viva de la original: no la consulta ni la borra, y avisa', async () => {
-    const anterior = usarPestana(
-      pestanaDePrueba('dueno-original', new Set(['pos-pestana-dueno-original'])),
+    const duplicada = pestanaDePrueba(
+      'dueno-original',
+      new Set(['pos-pestana-dueno-original']),
+      true,
     );
+    const anterior = usarPestana(duplicada);
     try {
       localStorage.setItem(
         'com.diario-de-operaciones',
         JSON.stringify([entradaDeDiario('dueno-original', 'rc-viva')]),
       );
       const m = await montar();
-      await abrirDetalle(m);
+      boton(m.el, 'Ver compra CP-0001')?.click();
+      await m.esperar();
+      // Todavía no se sabe si el dueño heredado es de otra pestaña viva: no se toca el diario ni se consulta nada.
+      m.ctl.expectNone(`${COM}/recepciones/rc-viva`);
+      duplicada.soltar();
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/compras/cp-1`).flush(COMPRA);
+      m.ctl.expectOne(RECEPCIONES).flush(pagina([], 200));
+      await m.esperar();
       m.ctl.expectNone(`${COM}/recepciones/rc-viva`);
       expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-viva');
       expect(panel().querySelector('[data-otra-pestana]')).not.toBeNull();
