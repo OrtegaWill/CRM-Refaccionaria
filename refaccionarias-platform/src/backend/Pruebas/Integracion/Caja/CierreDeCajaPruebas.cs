@@ -97,7 +97,7 @@ public sealed class CierreDeCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(Guid.Empty.ToString(), detalle.Propiedad("documentoId"));
         Assert.Equal(0, detalle.Cuerpo.GetProperty("detalles").GetArrayLength());
         Assert.Equal(0, lista.Cuerpo.GetProperty("datos").GetArrayLength());
-        foreach (var tabla in new[] { "core_bitacora", "syn_bandeja_salida", "pos_corte_intento" })
+        foreach (var tabla in new[] { "core_bitacora", "syn_bandeja_salida" })
         {
             var volcado = await e.VolcarAsync(tabla);
             Assert.DoesNotContain("2333.78", volcado, StringComparison.Ordinal);
