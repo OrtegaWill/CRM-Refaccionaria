@@ -286,7 +286,12 @@ public sealed class SolicitarComprobante(
             ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@ref", ReferenciaDeEnvio.De(comprobanteId).Valor), ("@sha", sha)]);
         await registro.BitacoraAsync("fis_comprobante", comprobanteId, "solicitar", null, new Dictionary<string, object?>
         {
-            ["documentoId"] = documentoId, ["serie"] = serie, ["folio"] = numeroDeFolio, ["receptorRfc"] = receptor.Rfc, ["total"] = comprobante.Total, ["estado"] = "pendiente",
+            ["documentoId"] = documentoId,
+            ["serie"] = serie,
+            ["folio"] = numeroDeFolio,
+            ["receptorRfc"] = receptor.Rfc,
+            ["total"] = comprobante.Total,
+            ["estado"] = "pendiente",
         }, ct);
         _ = await eventos.PublicarAsync(
             new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventosFiscales.Registrado, EventosFiscales.Version, CuerpoRegistrado(comprobanteId, serie, numeroDeFolio, fecha, emisor, receptor, p.UsoCfdi!,
@@ -563,15 +568,35 @@ public sealed class SolicitarComprobante(
         JsonSerializer.Serialize(
             new
             {
-                comprobanteId = id, tipo = Tipo, estado = "pendiente", ambiente = emisor.Ambiente, serie, folio, fecha = fecha.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
+                comprobanteId = id,
+                tipo = Tipo,
+                estado = "pendiente",
+                ambiente = emisor.Ambiente,
+                serie,
+                folio,
+                fecha = fecha.ToString("yyyy-MM-ddTHH:mm:ss", CultureInfo.InvariantCulture),
                 emisor = new { rfc = emisor.Rfc, nombre = emisor.Nombre, regimenFiscal = emisor.Regimen },
                 receptor = new { rfc = receptor.Rfc, nombre = receptor.Nombre, regimenFiscal = receptor.Regimen, codigoPostal = receptor.CodigoPostal },
-                usoCfdi = uso, formaPago = forma.Forma, metodoPago = forma.Metodo, moneda = FormatoFiscal.Moneda, subtotal = c.SubTotal, descuento = c.Descuento ?? 0m,
-                impuestos = c.TotalImpuestosTrasladados ?? 0m, total = c.Total,
+                usoCfdi = uso,
+                formaPago = forma.Forma,
+                metodoPago = forma.Metodo,
+                moneda = FormatoFiscal.Moneda,
+                subtotal = c.SubTotal,
+                descuento = c.Descuento ?? 0m,
+                impuestos = c.TotalImpuestosTrasladados ?? 0m,
+                total = c.Total,
                 conceptos = c.Conceptos.Select((k, n) => new
                 {
-                    numero = n + 1, claveProdServ = k.ClaveProdServ, cantidad = k.Cantidad, claveUnidad = k.ClaveUnidad, descripcion = k.Descripcion, valorUnitario = k.ValorUnitario, importe = k.Importe,
-                    descuento = k.Descuento ?? 0m, objetoImp = k.ObjetoImp, impuestos = k.Traslados.Select(t => new { impuesto = t.Impuesto, tipoFactor = t.TipoFactor, tasaOCuota = t.Tasa, @base = t.Base, importe = t.Importe }),
+                    numero = n + 1,
+                    claveProdServ = k.ClaveProdServ,
+                    cantidad = k.Cantidad,
+                    claveUnidad = k.ClaveUnidad,
+                    descripcion = k.Descripcion,
+                    valorUnitario = k.ValorUnitario,
+                    importe = k.Importe,
+                    descuento = k.Descuento ?? 0m,
+                    objetoImp = k.ObjetoImp,
+                    impuestos = k.Traslados.Select(t => new { impuesto = t.Impuesto, tipoFactor = t.TipoFactor, tasaOCuota = t.Tasa, @base = t.Base, importe = t.Importe }),
                 }),
                 documentos = new[] { new { documentoId, papel = "ampara", total = totalDocumento } },
                 relaciones = Array.Empty<object>(),
