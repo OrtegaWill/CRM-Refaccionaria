@@ -70,8 +70,11 @@ export const operacionesDeOtraPestana = (
   diario.deOtraPestana(usuarioId, ahora, (e) => e.compraId === compraId);
 
 /** Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). */
-export const tomarOperacion = (operacionId: string, ahora = Date.now()): boolean =>
-  diario.tomar(operacionId, ahora);
+export const tomarOperacion = (
+  operacionId: string,
+  ahora = Date.now(),
+  abandonada = false,
+): boolean => diario.tomar(operacionId, ahora, abandonada);
 
 /** La operación quedó resuelta (registrada o no registrada): se borra del diario, pero solo si es de esta pestaña. */
 export const resolverOperacion = (operacionId: string, ahora = Date.now()): void =>

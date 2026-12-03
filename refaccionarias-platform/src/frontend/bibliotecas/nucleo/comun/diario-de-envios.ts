@@ -115,8 +115,11 @@ export interface DiarioDeEnvios<E extends EntradaBase> {
   deOtraPestana(usuarioId: string, ahora?: number, donde?: (e: E) => boolean): readonly E[];
   /** Todo lo sin resolver de `usuarioId`, de cualquier pestaña. */
   pendientesDe(usuarioId: string, ahora?: number, donde?: (e: E) => boolean): readonly E[];
-  /** Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). */
-  tomar(id: string, ahora?: number): boolean;
+  /**
+   * Esta pestaña se hace cargo de una entrada abandonada (su dueño dejó de dar señales). `abandonada` es que ya se sabe, por
+   * Web Locks (`pestanaViva`), que el dueño murió aunque su latido sea reciente.
+   */
+  tomar(id: string, ahora?: number, abandonada?: boolean): boolean;
   /** Quedó resuelto (registrado o confirmado como no registrado): se borra, pero solo si es de esta pestaña. */
   resolver(id: string, ahora?: number): void;
 }
@@ -203,10 +206,10 @@ export function crearDiario<E extends EntradaBase>(o: OpcionesDeDiario<E>): Diar
     pendientesDe(usuarioId, ahora = Date.now(), donde = () => true) {
       return leer(ahora).filter((e) => e.usuarioId === usuarioId && donde(e));
     },
-    tomar(id, ahora = Date.now()) {
+    tomar(id, ahora = Date.now(), abandonada = false) {
       const todas = leer(ahora);
       const e = todas.find((x) => o.idDe(x) === id);
-      if (!e || deOtraViva(e, ahora)) return false;
+      if (!e || (!abandonada && deOtraViva(e, ahora))) return false;
       return escribir(
         todas.map((x) => (x === e ? { ...x, dueno: duenoDeEstaPestana(), latido: ahora } : x)),
       );
