@@ -14,6 +14,9 @@ public sealed record ContextoDeEjecucion(
     IReadOnlyDictionary<string, string> Parametros,
     PaginaDeReporte Pagina)
 {
+    /// <summary>Los permisos del solicitante, fijados al pedir el reporte; la tarea en segundo plano no tiene sesión y los lee de aquí.</summary>
+    public IReadOnlySet<string>? Permisos { get; init; }
+
     public Guid? Identificador(string clave) => Parametros.TryGetValue(clave, out var v) && Guid.TryParse(v, out var g) ? g : null;
 
     public string? Texto(string clave) => Parametros.TryGetValue(clave, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;

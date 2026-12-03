@@ -212,9 +212,9 @@ Lista única: los puntos de «contratos» de las cuatro especificaciones remiten
 
 ### G. Dudas del modelo común
 
-- **C1 (negocio, decide Ortega).** ¿Se puede presupuestar sin pasar por diagnóstico cuando el cliente ya sabe lo que quiere? US-TAL-006 lo pide y el diagrama no lo permite. Recomendación: **sí** (fila 4). Si no: hay que asignar un técnico a un diagnóstico que no se hará.
-- **C2 (negocio, decide Ortega).** El cliente rechazó todo y luego cambia de opinión, con la unidad todavía en el taller. Recomendación: **se envía una versión nueva en la misma orden** (fila 7). Si no: se cierra esa orden y se abre otra, con otra recepción y otro folio.
-- **C3 (negocio, decide Ortega).** Una orden autorizada en la que nadie ha empezado a trabajar, pero que está en espera de refacción o ya salió de la espera porque la pieza llegó, ¿se puede cancelar? Recomendación: **sí** (filas 20 y 21), devolviendo o clasificando lo entregado. Si no: el cliente que se cansa de esperar deja una orden abierta que nadie puede cerrar, y la que sí se podía cancelar por la mañana deja de poderse por la tarde solo porque llegó la pieza.
+- **C1 (resuelta por Ortega, DEC-169: se hace lo recomendado).** ¿Se puede presupuestar sin pasar por diagnóstico cuando el cliente ya sabe lo que quiere? US-TAL-006 lo pide y el diagrama no lo permite. Recomendación: **sí** (fila 4). Si no: hay que asignar un técnico a un diagnóstico que no se hará.
+- **C2 (resuelta por Ortega, DEC-169: se hace lo recomendado).** El cliente rechazó todo y luego cambia de opinión, con la unidad todavía en el taller. Recomendación: **se envía una versión nueva en la misma orden** (fila 7). Si no: se cierra esa orden y se abre otra, con otra recepción y otro folio.
+- **C3 (resuelta por Ortega, DEC-169: se hace lo recomendado).** Una orden autorizada en la que nadie ha empezado a trabajar, pero que está en espera de refacción o ya salió de la espera porque la pieza llegó, ¿se puede cancelar? Recomendación: **sí** (filas 20 y 21), devolviendo o clasificando lo entregado. Si no: el cliente que se cansa de esperar deja una orden abierta que nadie puede cerrar, y la que sí se podía cancelar por la mañana deja de poderse por la tarde solo porque llegó la pieza.
 
 ### H. Orden de construcción
 

@@ -13,4 +13,7 @@ public sealed record DatosDelComprobante(EmpresaDelComprobante? Empresa, Sucursa
 public interface IDatosDelComprobante
 {
     Task<DatosDelComprobante> ObtenerAsync(CancellationToken cancelacion);
+
+    /// <summary>Lo mismo para una empresa y una sucursal dadas, sin leer la sesión: lo usan las tareas en segundo plano (IT-056, exportación de reportes). Una sucursal que no sea de la empresa devuelve nulos.</summary>
+    Task<DatosDelComprobante> ObtenerAsync(Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
 }

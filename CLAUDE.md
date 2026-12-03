@@ -127,7 +127,7 @@ Cinco agentes (ver `.claude/agents/` y `docs/estrategia-agentes.md`):
 | coordinador | Sonnet a diario; Opus o Fable para planear una ola o una decisión difícil (DEC-150) | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
 | programador-1 | Sonnet; Haiku en lo simple | Implementa su iteración en su rama y worktree | Decidir negocio o arquitectura |
 | programador-2 | Sonnet; Haiku en lo simple | Lo mismo, en otra iteración, otra rama y otro worktree | Lo mismo |
-| revisor | Haiku en lo simple, Sonnet en lo complejo, Fable solo en dinero y una vez por módulo (DEC-150) | Verifica contra la especificación y la Definition of Done | Corregir código |
+| revisor | Haiku en lo simple, Sonnet en lo complejo, Fable solo en dinero y una vez por módulo (DEC-150); la segunda revisión de seguridad, dinero, inventario y facturación, con Opus (DEC-170) | Verifica contra la especificación y la Definition of Done | Corregir código |
 | aprobador | Opus, por ola o demo | Verifica trazabilidad y aceptación de negocio | Aceptar por el cliente |
 
 ### Regla de exclusividad (obligatoria)

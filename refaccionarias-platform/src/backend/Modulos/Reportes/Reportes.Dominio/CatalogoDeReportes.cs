@@ -38,14 +38,14 @@ public static class ReportesDeVentasDefinidos
             ["formaPago"] = [new("formaPago", "Forma de pago", "texto"), new("cobradoNeto", "Cobrado neto", "importe")],
         },
         "-ventaNeta", new Dictionary<string, string> { ["dia"] = "dia", ["formaPago"] = "-cobradoNeto" },
-        [.. TotalDeReporte.Sumas("documentos", "ventaBruta", "cancelado", "devuelto", "ventaNeta", "impuestos", "ventaNetaSinImpuesto", "redondeo")]);
+        [.. TotalDeReporte.Sumas("documentos", "ventaBruta", "cancelado", "devuelto", "ventaNeta", "impuestos", "ventaNetaSinImpuesto"), TotalDeReporte.Suma("redondeo", "Ajuste por redondeo", "importe")]);
 
     public static DefinicionDeReporte Descuentos { get; } = new(
         "descuentos", "Descuentos", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
         [.. FiltrosPeriodo, new("vendedorId", "Vendedor", "id")], [], string.Empty,
         Unica([new("tipo", "Tipo de descuento", "texto"), new("lineas", "Líneas", "entero"), new("otorgado", "Otorgado", "importe"), new("cancelado", "Cancelado", "importe"), new("neto", "Neto", "importe")]),
         "-neto", null,
-        [.. TotalDeReporte.Sumas("lineas", "otorgado", "cancelado", "neto", "redondeo")]);
+        [.. TotalDeReporte.Sumas("lineas", "otorgado", "cancelado", "neto"), TotalDeReporte.Suma("redondeo", "Ajuste por redondeo", "importe")]);
 
     public static DefinicionDeReporte DescuentosAutorizados { get; } = new(
         "descuentos-autorizados", "Descuentos y precios autorizados", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
@@ -58,7 +58,7 @@ public static class ReportesDeVentasDefinidos
             new("autorizador", "Autorizador", "persona"), new("heredada", "Heredada", "logico"), new("cancelada", "Cancelada después", "logico"),
         ]),
         "-fecha", null,
-        [.. TotalDeReporte.Sumas("lineas", "descuentoMonto")]);
+        [TotalDeReporte.Suma("lineas", "Líneas", "entero"), TotalDeReporte.Suma("descuentoMonto")]);
 
     public static DefinicionDeReporte Devoluciones { get; } = new(
         "devoluciones", "Devoluciones y cancelaciones", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
@@ -70,7 +70,7 @@ public static class ReportesDeVentasDefinidos
             new("sinDinero", "Sin dinero", "importe"), new("motivo", "Motivo", "texto"), new("autorizador", "Autorizador", "persona"), new("autorizadorPlazo", "Autorizador del plazo", "persona"), new("registro", "Registro", "fechaHora"),
         ]),
         "-fecha", null,
-        [.. TotalDeReporte.Sumas("cancelaciones", "importeCancelaciones", "devoluciones", "importeDevoluciones", "importe", "reembolsado", "aSaldoFavor", "sinDinero")]);
+        [TotalDeReporte.Suma("cancelaciones", "Cancelaciones", "entero"), TotalDeReporte.Suma("importeCancelaciones", "Importe de cancelaciones", "importe"), TotalDeReporte.Suma("devoluciones", "Devoluciones", "entero"), TotalDeReporte.Suma("importeDevoluciones", "Importe de devoluciones", "importe"), .. TotalDeReporte.Sumas("importe", "reembolsado", "aSaldoFavor", "sinDinero")]);
 
     public static DefinicionDeReporte MasVendidos { get; } = new(
         "mas-vendidos", "Más vendidos", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,

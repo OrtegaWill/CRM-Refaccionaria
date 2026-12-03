@@ -72,7 +72,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Ejemplo:** el negocio compra 50 piezas directamente al extranjero y las vende de una en una. Cada factura debería llevar el número y la fecha del pedimento del lote.
 - **Proponemos:** dejarlo fuera de la primera entrega si el negocio solo compra a distribuidores nacionales.
 - **Qué cambia:** **no** importa: nada. **Sí** importa: se amplía el inventario y se agrega un alcance; hay que decirlo antes de construir la configuración fiscal.
-- **Respuesta:** ☐ No importa ☐ Sí importa: __________
+- **Respuesta:** ☒ No importa (contestada por el negocio el 2026-12-03; avísenos si usted sabe de algún caso) ☐ Sí importa: __________
 
 ### C. Cobro y formas de pago
 
@@ -302,7 +302,7 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 5 | Receptor | Facturar a otro distinto del cliente; extranjeros | E | A | Solo "público en general" | |
 | 6 | Impuestos | Tabla de impuestos y objeto de impuesto | E | C | Usted la llena | |
 | 7 | Claves | Producto y unidad por categoría | E | A | Categoría + excepciones | |
-| 8 | Importación | ¿Vende piezas que importa? | K | A | Fuera de la primera entrega | |
+| 8 | Importación | ¿Vende piezas que importa? | K | A | Fuera de la primera entrega | **No** (contestada) |
 | 9 | Pago | Clave por forma; tarjeta débito/crédito | K | C | Separar y llenar tabla | |
 | 10 | Pago | Facturar de contado antes de cobrar | E | C | No: primero se cobra | |
 | 11 | Individual | Mostrar el descuento | E | A | Mostrar | |
