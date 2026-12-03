@@ -55,7 +55,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-CAT-003 | Los precios por sucursal solo son válidos dentro de la política de la empresa | G | RN-26 | CONFIRMADO (aplica a V2) |
 | BR-CAT-004 | Un producto o servicio con operaciones no se elimina; se desactiva o se marca descontinuado o sustituido | G | D-01 §7.1 | CONFIRMADO |
 | BR-CAT-005 | Un servicio o un concepto comercial no maneja existencias ni genera movimientos de inventario | G | Análisis | PROPUESTO |
-| BR-CAT-006 | Los importes se redondean a dos decimales por línea y el total debe ser reconciliable con el comprobante fiscal | G | D-05 §5 | CONFIRMADO |
+| BR-CAT-006 | Los importes de línea se calculan y guardan con seis decimales, sin llevarlos a centavos; solo los totales del documento se redondean a dos decimales, mitad hacia arriba. El total del comprobante fiscal es siempre el del documento | G | D-05 §5; DEC-142 | CONFIRMADO |
 | BR-CAT-007 | La forma de expresar el precio (impuesto incluido o desglosado) es por lista de precios, con el valor de la empresa por omisión (DEC-116 y DEC-125; SC-015), y es consistente en cotización, venta y factura: un documento usa una sola lista y guarda su copia | G | D-05 §5 | CONFIRMADO |
 
 ## 5. Inventarios (INV)

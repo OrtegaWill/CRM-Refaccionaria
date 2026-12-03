@@ -363,4 +363,4 @@ Salen de construir las pantallas (IT-033). **Prevalecen** sobre los contratos de
 4. **`formaPagoId`** es la clave de la forma de pago. El catálogo trae `tipo` y `requiereReferencia`.
 5. **Turno abierto:** `esperado` no viaja para nadie, tampoco para el supervisor, hasta cerrar.
 6. **Respuesta perdida:** se puede consultar por `documentoId` en la venta y por `pagoId` en el cobro. 404 significa que no se guardó.
-7. **Importes:** el servidor manda el total cobrado con 2 decimales. Los demás decimales esperan DEC-136.
+7. **Importes:** el servidor manda el total cobrado con 2 decimales. Los demás decimales, según DEC-142.
