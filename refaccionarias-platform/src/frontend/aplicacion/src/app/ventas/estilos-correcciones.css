@@ -1,0 +1,69 @@
+/* Cotizaciones, cancelaciones y devoluciones (IT-042); solo tokens. */
+:host {
+  display: block;
+}
+
+.entrada-cantidad {
+  width: calc(var(--space-12) * 2);
+  min-height: var(--control-sm);
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--text-body);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.entrada-cantidad:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+}
+
+.entrada-cantidad:disabled {
+  background: var(--surface-2);
+  color: var(--text-2);
+}
+
+.entrada-cantidad[aria-invalid='true'] {
+  border-color: var(--danger);
+}
+
+.lista-aviso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pagina-correccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+
+.cuadro {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.renglon-reembolso {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  align-items: end;
+  justify-content: space-between;
+}
+
+.total-destacado {
+  font: var(--text-title);
+  font-variant-numeric: tabular-nums;
+}

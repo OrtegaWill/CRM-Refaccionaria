@@ -5,6 +5,14 @@
  */
 const TEXTOS: Readonly<Record<string, string>> = {
   'cat.precio.autorizar': 'Precio bajo el costo',
+  'ven.descuento.autorizar': 'Descuento mayor al permitido',
+  'ven.precio.autorizar': 'Precio distinto al de lista',
+  'ven.margen.autorizar': 'Venta por debajo del margen mínimo',
+  'ven.cancelacion.autorizar': 'Cancelar una venta',
+  'ven.devolucion.autorizar': 'Devolución de una venta',
+  'ven.devolucion.autorizar_fuera_de_plazo': 'Devolución fuera del plazo',
+  'ven.anticipo.autorizar': 'Devolver un anticipo',
+  'pos.corte.autorizar_diferencia': 'Diferencia en el corte de caja',
 };
 
 export const TEXTO_DE_ACCION_DESCONOCIDA = 'Otra acción que necesita autorización';

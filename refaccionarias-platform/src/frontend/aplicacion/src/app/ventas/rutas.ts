@@ -26,6 +26,13 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     cargar: () => import('./documentos').then((m) => m.Documentos),
   },
   {
+    ruta: 'cotizaciones',
+    titulo: 'Cotizaciones',
+    permiso: P.cotizar,
+    condicion: cualquiera(P.cotizar, P.cotizacionesTodas),
+    cargar: () => import('./cotizaciones').then((m) => m.Cotizaciones),
+  },
+  {
     ruta: 'en-espera',
     titulo: 'En espera',
     permiso: P.vender,
@@ -106,7 +113,7 @@ export const rutasVenPos: Routes = [
     canMatch: [coincideConBandera('venPos')],
     canActivate: [
       guardiaDeSeccion(seccion('venta')),
-      guardiaDeCondicion(con(P.vender), 'venPos', (r: Router) => r.parseUrl('/')),
+      guardiaDeCondicion(cualquiera(P.vender, P.cotizar), 'venPos', (r: Router) => r.parseUrl('/')),
     ],
     // Salir con una venta a medias pregunta (la sesión terminada no pregunta).
     canDeactivate: [

@@ -229,6 +229,14 @@ export interface DocumentoDetalle {
   readonly importeACredito: number;
   readonly saldoPorPagar: number;
   readonly lineas: readonly LineaDeDetalle[];
+  /** Con `estado: "cancelado"`: lo que permite saber, tras una respuesta perdida, que esa cancelación se registró (VEN-003, T10). */
+  readonly cancelacion?: {
+    readonly id: string;
+    readonly motivo?: string;
+    readonly canceladoEn?: string;
+  } | null;
+  /** Lo devuelto hasta ahora; `total` es verdadero si todas las líneas están devueltas por completo (VEN-003, T10). */
+  readonly devuelto?: { readonly importe: number; readonly total: boolean } | null;
   readonly version: number;
   readonly creadoEn: string;
 }
