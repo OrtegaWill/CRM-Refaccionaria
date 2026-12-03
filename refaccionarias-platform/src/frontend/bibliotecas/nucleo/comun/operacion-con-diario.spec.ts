@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { OperacionConDiario } from './operacion-con-diario';
 import type { AdaptadorDeDiario } from './operacion-con-diario';
+import type { ResultadoApi } from './llamar-api';
 
 interface D {
   readonly id: string;
@@ -14,12 +15,12 @@ function armar(respuestas: ('red' | 'si' | 'no')[]) {
   const resueltas: string[] = [];
   const adaptador: AdaptadorDeDiario<D> = {
     usuarioId: () => 'ana',
-    consulta: async () => {
+    consulta: async (): Promise<ResultadoApi<unknown>> => {
       const r = respuestas.shift();
       if (r === 'si') return { ok: true, valor: {} };
       if (r === 'no')
         return { ok: false, error: { clase: 'no-existe', mensaje: '', recargar: false } };
-      return { ok: false, error: { clase: 'red', mensaje: '', recargar: false } };
+      return { ok: false, error: { clase: 'sin-red', mensaje: '', recargar: false } };
     },
     idDe: (d) => d.id,
     grupoDe: (d) => d.grupo,
