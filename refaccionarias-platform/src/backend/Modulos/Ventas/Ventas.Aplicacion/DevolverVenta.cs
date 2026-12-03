@@ -115,15 +115,16 @@ public sealed class DevolverVenta(
         var p = preparada.Valor;
         var reparto = p.Reparto;
 
-        // Lo que sale de caja entra por POS (parte 2); aquí nunca queda dinero a medias.
-        if (comando.Resolucion == ResolucionDeDevolucion.Reembolso && reparto.Caja > 0)
+        // Lo que sale de caja entra por POST /pos/reembolsos: la suma de los reembolsos es exactamente lo que se resuelve en dinero. Con saldo a favor, o sin caja, no hay reembolso.
+        var aReembolsar = comando.Resolucion == ResolucionDeDevolucion.Reembolso ? reparto.Caja : 0m;
+        if (aReembolsar > 0 && comando.ImporteReembolsado == 0m)
         {
-            return Resultado.Fallo<DevolucionRegistrada>(comando.ImporteReembolsado == 0m ? ErroresVentas.RequiereCaja(reparto.Caja) : ErroresVentas.ReembolsoDeDevolucionDistinto(reparto.Caja));
+            return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.RequiereCaja(aReembolsar));
         }
 
-        if (comando.ImporteReembolsado != 0m)
+        if (comando.ImporteReembolsado != aReembolsar)
         {
-            return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.ReembolsoDeDevolucionDistinto(comando.Resolucion == ResolucionDeDevolucion.Reembolso ? reparto.Caja : 0m));
+            return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.ReembolsoDeDevolucionDistinto(aReembolsar));
         }
 
         // 2) Autorizaciones de un solo uso, una por vez y ligadas al contenido: importe y, si pasó el plazo, la de nivel superior (DEC-125).
@@ -233,12 +234,12 @@ public sealed class DevolverVenta(
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_saldo_pendiente, importe_credito, importe_caja, "
                 + "importe_saldo_favor_aplicado, importe_anticipos, importe_reembolsado, importe_saldo_favor, saldo_favor_id, autorizacion_id, autorizacion_plazo_id, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @serie, @numero, @folio, @res, @m, @imp, @pend, @cred, @caja, @sfa, @ant, 0, @sf, @sfid, @a1, @a2, {Utiles.ValoresDeCreacion})",
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @serie, @numero, @folio, @res, @m, @imp, @pend, @cred, @caja, @sfa, @ant, @rem, @sf, @sfid, @a1, @a2, {Utiles.ValoresDeCreacion})",
                 cancelacion,
                 origen.Con(
                     ("@id", comando.DevolucionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@serie", folio.Valor.Prefijo), ("@numero", folio.Valor.Numero), ("@folio", folio.Valor.Texto),
                     ("@res", comando.Resolucion == ResolucionDeDevolucion.Reembolso ? "reembolso" : "saldoFavor"), ("@m", comando.MotivoId), ("@imp", p.Importe), ("@pend", reparto.SaldoPendiente),
-                    ("@cred", reparto.Credito), ("@caja", reparto.Caja), ("@sfa", reparto.SaldoFavorAplicado), ("@ant", reparto.Anticipos), ("@sf", aSaldoFavor), ("@sfid", saldoFavor?.Id), ("@a1", porImporte.Valor), ("@a2", porPlazo)));
+                    ("@cred", reparto.Credito), ("@caja", reparto.Caja), ("@sfa", reparto.SaldoFavorAplicado), ("@ant", reparto.Anticipos), ("@rem", comando.ImporteReembolsado), ("@sf", aSaldoFavor), ("@sfid", saldoFavor?.Id), ("@a1", porImporte.Valor), ("@a2", porPlazo)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -334,7 +335,7 @@ public sealed class DevolverVenta(
                 resolucion = comando.Resolucion == ResolucionDeDevolucion.Reembolso ? "reembolso" : "saldoFavor",
                 importeDevolucion = p.Importe,
                 aResolver = reparto.Caja,
-                importeReembolsado = 0m,
+                importeReembolsado = comando.ImporteReembolsado,
                 aCredito = reparto.Credito,
                 aSaldoFavor,
                 autorizacionId = porImporte.Valor,
@@ -356,7 +357,7 @@ public sealed class DevolverVenta(
             },
             cancelacion);
         return Resultado.Correcto(new DevolucionRegistrada(
-            comando.DevolucionId, folio.Valor.Texto, documento.Id, documento.Folio, "registrada", p.Importe, Desglose(reparto), comando.Resolucion, lineasDevueltas, saldoFavor, 0m, p.DevueltoTotal, version, creadoEn));
+            comando.DevolucionId, folio.Valor.Texto, documento.Id, documento.Folio, "registrada", p.Importe, Desglose(reparto), comando.Resolucion, lineasDevueltas, saldoFavor, comando.ImporteReembolsado, p.DevueltoTotal, version, creadoEn));
     }
 
     // ---------- Cálculo compartido por calcular y registrar ----------
@@ -495,7 +496,7 @@ public sealed class DevolverVenta(
         var importe = calculadas.Sum(c => c.Importe);
         var saldoACredito = documento.ACredito && finanzas is not null ? (await finanzas.SaldoDeDocumentoAsync(documento.Id, cancelacion))?.Saldo ?? 0m : 0m;
         var previas = await sql.ListarAsync(
-            "SELECT COALESCE(SUM(CASE WHEN resolucion = 'saldoFavor' THEN importe_caja ELSE 0 END), 0), COALESCE(SUM(importe_saldo_favor_aplicado), 0), COALESCE(SUM(importe_anticipos), 0) "
+            "SELECT COALESCE(SUM(importe_caja), 0), COALESCE(SUM(importe_saldo_favor_aplicado), 0), COALESCE(SUM(importe_anticipos), 0) "
             + "FROM ven_devolucion WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s",
             l => (Caja: l.GetDecimal(0), SaldoFavor: l.GetDecimal(1), Anticipos: l.GetDecimal(2)), cancelacion,
             ("@d", documento.Id), ("@e", contexto.SesionRequerida.EmpresaId), ("@s", contexto.SesionRequerida.SucursalId));

@@ -38,6 +38,7 @@ internal static class RutasDeCorrecciones
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
         grupo.MapPost("/documentos/{id:guid}/cancelar", CancelarAsync).ConPermiso(PermisosDeVentas.VentaCancelar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/documentos/{id:guid}/aplicar-saldo-favor", AplicarSaldoFavorAsync).ConPermiso(PermisosDeVentas.VentaCrear).Idempotente();
         grupo.MapPost("/devoluciones/calcular", CalcularAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).WithMetadata(limite);
         grupo.MapPost("/devoluciones", RegistrarAsync).ConPermiso(PermisosDeVentas.DevolucionRegistrar).Idempotente().WithMetadata(limite);
         grupo.MapGet("/devoluciones", ListarAsync).ConSesion();
@@ -45,7 +46,7 @@ internal static class RutasDeCorrecciones
     }
 
     private static IResult Falla(HttpContext http, ErrorRegla error) =>
-        error.Codigo is ErroresVentas.CancelacionYaRegistrada or ErroresVentas.DevolucionYaRegistrada
+        error.Codigo is ErroresVentas.CancelacionYaRegistrada or ErroresVentas.DevolucionYaRegistrada or ErroresVentas.AplicacionYaRegistrada
             ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error)
             : RespuestasApi.ErrorDeRegla(http, error);
 
@@ -105,6 +106,18 @@ internal static class RutasDeCorrecciones
         var comando = new CancelarVentaComando(id, peticion.CancelacionId, peticion.MotivoId ?? Guid.Empty, peticion.Observaciones, peticion.AutorizacionId, version, 0m, null);
         // Esta ruta es la dueña de la transacción (o el filtro de idempotencia): ante un interbloqueo repite todo, sin SAVEPOINT.
         var resultado = await ReintentoDeOperacion.EjecutarAsync(operacion, "ven.documento.cancelar", (_, c) => operacion.EjecutarAsync(x => cancelacion.CancelarAsync(comando, x), c), null, ct);
+        return resultado.EsCorrecto ? RespuestasApi.Json(resultado.Valor) : Falla(http, resultado.Error!);
+    }
+
+    private static async Task<IResult> AplicarSaldoFavorAsync(Guid id, HttpContext http, IConexionOperacion operacion, AplicarSaldoFavor aplicacion, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<AplicarSaldoFavorPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(operacion, "ven.documento.aplicar_saldo_favor", (_, c) => operacion.EjecutarAsync(x => aplicacion.AplicarAsync(id, peticion, x), c), null, ct);
         return resultado.EsCorrecto ? RespuestasApi.Json(resultado.Valor) : Falla(http, resultado.Error!);
     }
 

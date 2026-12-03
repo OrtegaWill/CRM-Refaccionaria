@@ -42,7 +42,7 @@ public static class ErroresVentas
     public const string CreditoClienteNoIdentificado = "ven.credito.cliente_no_identificado";
     public const string ReglaReferenciaNoValida = "ven.regla.referencia_no_valida";
     public const string ReglaVigenciaEnUso = "ven.regla.vigencia_en_uso";
-    public const string ReversaNoDisponible = "ven.pago.reversa_no_disponible";
+    public const string ReembolsoExcedeLoPagado = "ven.reembolso.excede_pagado";
     public const string FaltanteSinDecidir = "BR-VEN-003";
     public const string UnSoloDescuento = "BR-VEN-004";
     public const string SinExistencia = "BR-INV-006";
@@ -117,7 +117,8 @@ public static class ErroresVentas
         new(ReglaVigenciaEnUso, "La regla ya se usó en un documento: su vigencia no se mueve hacia atrás de lo ya vendido.", [new DetalleError("vigenteDesde", "La regla ya se usó.")]);
 
     /// <summary>La reversa de un pago es de cancelaciones y devoluciones (SPEC-VEN-003), que no entran en IT-040.</summary>
-    public static ErrorRegla ReversaPendiente() => new(ReversaNoDisponible, "La reversa de un pago llega con las cancelaciones y devoluciones (SPEC-VEN-003).");
+    public static ErrorRegla ReembolsoExcedePagado(decimal reembolsable) =>
+        new(ReembolsoExcedeLoPagado, "Lo reembolsado de este documento no puede pasar de lo que se pagó en caja.") { Datos = new Dictionary<string, object?> { ["reembolsable"] = reembolsable } };
 
     // ---------- IT-047: cotizaciones (SPEC-VEN-002 §5.1) ----------
 
@@ -230,4 +231,17 @@ public static class ErroresVentas
 
     public static ErrorRegla SinAlmacenNoVendible(string campo) =>
         new(AlmacenNoDefinido, "No está definido el almacén de piezas no vendibles (parámetro ven.almacen_no_vendible) y la línea no indica uno.", [new DetalleError(campo, "Sin almacén no vendible.")]);
+
+    public const string AplicacionYaRegistrada = "ven.aplicacion.ya_registrada";
+    public const string SaldoFavorInsuficienteCodigo = "ven.saldo_favor.insuficiente";
+    public const string SaldoFavorClienteNoIdentificado = "ven.saldo_favor.cliente_no_identificado";
+
+    public static ErrorRegla AplicacionRepetida(Guid aplicacionId, object? registro) =>
+        new(AplicacionYaRegistrada, "Esa aplicación de saldo a favor ya se registró.") { Datos = new Dictionary<string, object?> { ["aplicacionId"] = aplicacionId, ["aplicacion"] = registro } };
+
+    public static ErrorRegla SaldoFavorInsuficiente(decimal disponible) =>
+        new(SaldoFavorInsuficienteCodigo, "El cliente no tiene saldo a favor suficiente.") { Datos = new Dictionary<string, object?> { ["disponible"] = disponible } };
+
+    public static ErrorRegla SaldoFavorSinCliente() =>
+        new(SaldoFavorClienteNoIdentificado, "El saldo a favor necesita un cliente identificado: no se aplica al público en general.");
 }

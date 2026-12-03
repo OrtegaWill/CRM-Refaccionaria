@@ -93,13 +93,20 @@ public sealed class CancelarVenta(
             }
         }
 
-        // Lo cobrado en caja se devuelve por POS (parte 2): VEN sin caja nunca deja dinero a medias.
+        // Lo cobrado en caja se devuelve por POS (POST /pos/reembolsos): la suma de los reembolsos es exactamente lo pagado en caja. Sin dinero de caja no hay reembolso.
         if (documento.Pagado > 0)
         {
-            return Resultado.Fallo<VentaCancelada>(comando.ImporteReembolsado == 0m ? ErroresVentas.RequiereCaja(documento.Pagado) : ErroresVentas.ReembolsoDeCancelacionDistinto(documento.Pagado));
-        }
+            if (comando.ImporteReembolsado == 0m)
+            {
+                return Resultado.Fallo<VentaCancelada>(ErroresVentas.RequiereCaja(documento.Pagado));
+            }
 
-        if (comando.ImporteReembolsado != 0m)
+            if (comando.ImporteReembolsado != documento.Pagado)
+            {
+                return Resultado.Fallo<VentaCancelada>(ErroresVentas.ReembolsoDeCancelacionDistinto(documento.Pagado));
+            }
+        }
+        else if (comando.ImporteReembolsado != 0m)
         {
             return Resultado.Fallo<VentaCancelada>(ErroresVentas.ReembolsoDeCancelacionDistinto(0m));
         }
@@ -174,9 +181,9 @@ public sealed class CancelarVenta(
         {
             _ = await sql.EjecutarAsync(
                 "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, autorizacion_id, importe, importe_reembolsado, saldo_favor_generado, "
-                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @m, @a, @i, 0, @sf, {Utiles.ValoresDeCreacion})",
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@id, @e, @s, @d, @m, @a, @i, @rem, @sf, {Utiles.ValoresDeCreacion})",
                 cancelacion,
-                origen.Con(("@id", comando.CancelacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@m", comando.MotivoId), ("@a", autorizada.Valor), ("@i", documento.Total), ("@sf", saldoFavorGenerado)));
+                origen.Con(("@id", comando.CancelacionId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documento.Id), ("@m", comando.MotivoId), ("@a", autorizada.Valor), ("@i", documento.Total), ("@rem", comando.ImporteReembolsado), ("@sf", saldoFavorGenerado)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -196,6 +203,7 @@ public sealed class CancelarVenta(
                 ["motivoId"] = comando.MotivoId,
                 ["observaciones"] = Limpio(comando.Observaciones),
                 ["importe"] = documento.Total,
+                ["importeReembolsado"] = comando.ImporteReembolsado,
                 ["saldoFavorGenerado"] = saldoFavorGenerado,
                 ["version"] = version,
             },
@@ -211,7 +219,7 @@ public sealed class CancelarVenta(
                 estado = "cancelado",
                 motivoId = comando.MotivoId,
                 cancelacionId = comando.CancelacionId,
-                importeReembolsado = 0m,
+                importeReembolsado = comando.ImporteReembolsado,
                 saldoFavorGenerado,
                 autorizacionId = autorizada.Valor,
                 turnoId = comando.TurnoId,
@@ -225,7 +233,7 @@ public sealed class CancelarVenta(
                 creadoEn = Utiles.Truncar(reloj.Ahora),
             },
             cancelacion);
-        return Resultado.Correcto(new VentaCancelada(comando.CancelacionId, documento.Id, documento.Folio, "cancelado", documento.Total, inventario, 0m, saldoFavorGenerado, 0m, version));
+        return Resultado.Correcto(new VentaCancelada(comando.CancelacionId, documento.Id, documento.Folio, "cancelado", documento.Total, inventario, comando.ImporteReembolsado, saldoFavorGenerado, 0m, version));
     }
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();

@@ -46,6 +46,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<LectorDeDocumento>();
         servicios.AddScoped<CancelarVenta>();
         servicios.AddScoped<ICancelacionDeVentas>(p => p.GetRequiredService<CancelarVenta>());
+        servicios.AddScoped<AplicarSaldoFavor>();
         servicios.AddScoped<ConsultarDevoluciones>();
         servicios.AddScoped<DevolverVenta>();
         servicios.AddScoped<IDevolucionDeVentas>(p => p.GetRequiredService<DevolverVenta>());

@@ -382,7 +382,69 @@ public sealed class PagosDeDocumento(IContextoOperacion contexto, IConexionOpera
         return Resultado.Correcto(new PagoAplicado(saldo, saldo == 0));
     }
 
-    /// <summary>La reversa de un pago es de cancelaciones y devoluciones (SPEC-VEN-003), fuera de IT-040: responde un error de regla y no cambia nada.</summary>
-    public Task<Resultado<PagoRevertido>> RevertirAsync(Guid documentoId, Guid pagoId, decimal importe, CancellationToken cancelacion) =>
-        Task.FromResult(Resultado.Fallo<PagoRevertido>(ErroresVentas.ReversaPendiente()));
+    /// <summary>
+    /// Anota un reembolso de caja contra un documento que la operación en curso (cancelar o devolver) ya bloqueó (SPEC-VEN-003 §5.1). Idempotente por <paramref name="pagoId"/> (el del pago
+    /// negativo de POS). El documento no se vuelve a guardar: <c>importe_pagado</c> es lo cobrado en caja y lo devuelto ya quedó en la cancelación o la devolución; aquí solo se comprueba
+    /// que lo reembolsado en total nunca pase de lo pagado, y se deja el rastro. Devuelve el saldo y el pagado neto (pagado menos lo reembolsado).
+    /// </summary>
+    public async Task<Resultado<PagoRevertido>> RevertirAsync(Guid documentoId, Guid pagoId, decimal importe, CancellationToken cancelacion)
+    {
+        if (operacion.Transaccion is null)
+        {
+            throw new InvalidOperationException("Un reembolso se anota dentro de la transacción de quien reembolsa (SPEC-VEN-003 §5.1).");
+        }
+
+        var sesion = contexto.SesionRequerida;
+        var actor = Actor.De(sesion);
+        if (pagoId == Guid.Empty || importe <= 0 || Utiles.PasaDe(importe, 2))
+        {
+            return Resultado.Fallo<PagoRevertido>(ErroresVentas.DatoInvalido("importe", "El reembolso lleva identificador y un importe mayor que cero, con dos decimales como máximo."));
+        }
+
+        var filas = await sql.ListarAsync(
+            "SELECT importe_pagado, saldo_por_pagar FROM ven_documento WHERE id = @d AND empresa_id = @e AND sucursal_id = @s FOR UPDATE",
+            l => (Pagado: l.GetDecimal(0), Saldo: l.GetDecimal(1)), cancelacion, ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        if (filas.Count == 0)
+        {
+            return Resultado.Fallo<PagoRevertido>(ErroresVentas.NoExiste("El documento"));
+        }
+
+        var d = filas[0];
+        var previos = await sql.ListarAsync(
+            "SELECT documento_id, tipo, importe, saldo_resultante, pagado_resultante FROM ven_documento_pago_aplicado WHERE id = @p AND empresa_id = @e AND sucursal_id = @s",
+            l => (Documento: l.GetGuid(0), Tipo: l.GetString(1), Importe: l.GetDecimal(2), Saldo: l.GetDecimal(3), Pagado: l.GetDecimal(4)), cancelacion,
+            ("@p", pagoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        if (previos.Count > 0)
+        {
+            var previo = previos[0];
+            return previo.Documento == documentoId && previo.Tipo == "reembolso" && previo.Importe == importe
+                ? Resultado.Correcto(new PagoRevertido(previo.Saldo, previo.Pagado))
+                : Resultado.Fallo<PagoRevertido>(ErroresVentas.DatoInvalido("pagoId", "Ese reembolso ya se anotó con otro documento u otro importe."));
+        }
+
+        var reembolsado = await sql.EscalarAsync(
+            "SELECT COALESCE(SUM(importe), 0) FROM ven_documento_pago_aplicado WHERE documento_id = @d AND tipo = 'reembolso' AND empresa_id = @e AND sucursal_id = @s", cancelacion,
+            ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        var yaReembolsado = Convert.ToDecimal(reembolsado, System.Globalization.CultureInfo.InvariantCulture);
+        if (yaReembolsado + importe > d.Pagado)
+        {
+            return Resultado.Fallo<PagoRevertido>(ErroresVentas.ReembolsoExcedePagado(d.Pagado - yaReembolsado));
+        }
+
+        var neto = d.Pagado - yaReembolsado - importe;
+        try
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO ven_documento_pago_aplicado (id, empresa_id, sucursal_id, documento_id, tipo, importe, saldo_resultante, pagado_resultante, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@p, @e, @s, @d, 'reembolso', @i, @saldo, @pagado, {Utiles.ValoresDeCreacion})",
+                cancelacion,
+                Utiles.Origen(actor, reloj.Ahora).Con(("@p", pagoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", documentoId), ("@i", importe), ("@saldo", d.Saldo), ("@pagado", neto)));
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            return Resultado.Fallo<PagoRevertido>(ErroresVentas.DatoInvalido("pagoId", "Ese reembolso ya se anotó con otro documento u otro importe."));
+        }
+
+        return Resultado.Correcto(new PagoRevertido(d.Saldo, neto));
+    }
 }
