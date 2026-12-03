@@ -98,3 +98,7 @@ Al cerrar la ola se compara también la calidad: ciclos por iteración y fallas 
 **L47. Un documento que una prueba lee es código (2026-12-03).** El coordinador publicó en `main` el cambio de `permisos.md` (DEC-163) antes que la siembra del permiso, y `AC_IT053_5` empezó a fallar en todas las ramas que unían `main`. Regla: un documento que comprueba una prueba (`permisos.md`, catálogos) se cambia en la rama de la iteración, en el mismo commit que el código.
 
 **L48. Una mutación reportada como revertida seguía puesta (2026-12-03).** En IT-055, el commit de la mutación del instalador quedó en la rama y costó una corrida del instalador. Regla: una mutación que se sube para que la mate la CI va en un commit propio, se quita con `git revert` y, antes de entregar, se comprueba con `git diff` contra el commit anterior que no queda nada. El coordinador lo comprueba al recibir.
+
+**L49. La reserva se comprueba contra el cambio real, no solo contra la ficha (2026-12-03).** IT-062 modificó tres archivos de `herramientas/recorrido` reservados a IT-057 y se vio hasta la entrega (excepción DEC-172). Regla: al recibir cada entrega, comparar `git diff --name-only` de la rama contra las demás reservas antes de lanzar al revisor.
+
+**L50. Los analizadores locales no son los de la CI (2026-12-03).** `CA2027` (Task.WhenAny con Task.Delay) rompió la CI de IT-062 y el SDK local, de la misma versión, no tiene la regla (amplía L43). Una búsqueda de un importe como subcadena puede dar en un identificador aleatorio: quitar identificadores antes de buscar.

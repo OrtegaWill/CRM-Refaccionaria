@@ -21,6 +21,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
 | IT-062 Preparar la tienda solo con pantallas (**bloquea la prueba de Ortega**) | programador-2 | `iter/IT-062-preparar-tienda` | `/root/wt/IT-062` | Parámetros y catálogos de CORE, `app/administracion` y cobro, según su ficha | 2026-12-03 |
+| IT-065 Interbloqueo en la carga automotriz | programador-1 | `iter/IT-065-aut-interbloqueo` | `/root/wt/IT-065` | `Modulos/Automotriz` y sus pruebas de integración | 2026-12-03 |
 | IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
 
 ## Iteraciones cerradas
@@ -78,6 +79,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 5f | **Exportaciones grandes más rápidas:** una hoja de 200,000 filas tarda 149 s en segundo plano porque cada parte salta filas y recalcula los totales; recorrer por llave y calcular los totales una vez. Y que `IArchivosGenerados` acepte un identificador dado, para no dejar un archivo suelto si el proceso muere a media generación | SPEC-REP-001 | — | IT-056 |
 | 5g | **Existencia inicial capturada en pantalla** para pocos productos (hoy solo por archivo) y **plantilla descargable del paquete automotriz** (hoy se arma a mano) | SPEC-INV-001 y SPEC-AUT-001 | — | IT-062 |
 | 5h | **Devolución de piezas de centavos:** `DevolverVenta.cs` carga el centavo final a la última línea devuelta; si esa línea vale centavos puede quedar negativa y la base la rechaza. Visto por simulación (143 líneas en 70,000 ventas de importes mínimos, ninguna en las normales); falta reproducirlo en el servidor | SPEC-VEN-003 | — | — |
+| 5n | **Interbloqueo intermitente en la carga automotriz en segundo plano:** `BR_AUT_005_dos_procesadores_a_la_vez…` falló en la CI (PR 69, 2026-12-03) con `Deadlock found when trying to get lock`; la rama no toca AUT. Reproducir y decidir si el procesador debe reintentar | SPEC-AUT-001 | — | — |
 | 5i | **Filtros de reportes que faltan:** cliente, producto, categoría y marca de inventario, y motivo de devolución. Necesitan una búsqueda por nombre en TER, CAT y CORE | SPEC-REP-001 §6.1 | — | IT-056 |
 | 5j | **Prueba intermitente** en `ventas/cancelar-devolver.spec.ts` («respuesta perdida de un reembolso»): el texto guardado casó una vez con `/206|importe|Efectivo/`, probablemente por un identificador al azar | — | — | — |
 | 5k | **Índice para el cierre de cotizaciones convertidas** (`ven_cotizacion` por empresa, sucursal, estado y actualización): hoy 609 ms con 200,000, dentro de la meta | SPEC-CRM-001 | — | IT-060 |
