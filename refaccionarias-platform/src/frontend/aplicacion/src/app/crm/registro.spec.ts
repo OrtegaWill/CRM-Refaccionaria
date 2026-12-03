@@ -13,7 +13,6 @@ import { CRM, REGISTRAR, TODAS, configurarCrm, pag, permisosCrm } from './ayudas
 import { SeguimientoDelTercero } from './seguimiento-del-tercero';
 
 const INTERACCIONES = `${CRM}/interacciones?pagina=1&tamano=20&terceroId=t-1`;
-const CONTACTOS = '/api/v1/ter/terceros/t-1/contactos?pagina=1&tamano=50&activo=true';
 const INTERACCION = {
   id: 'i-1',
   tercero: { id: 't-1', nombre: 'Ana Pérez' },

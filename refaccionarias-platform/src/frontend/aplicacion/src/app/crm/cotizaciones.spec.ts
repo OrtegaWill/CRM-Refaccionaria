@@ -80,17 +80,15 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
 
   it('sin fuentes no es un error: lista vacía con el texto del vacío', async () => {
     const m = await montar();
-    m.ctl
-      .expectOne(URL1)
-      .flush({
-        fuentes: [],
-        tipo: null,
-        vista: 'abiertos',
-        datos: [],
-        pagina: 1,
-        tamano: 50,
-        total: 0,
-      });
+    m.ctl.expectOne(URL1).flush({
+      fuentes: [],
+      tipo: null,
+      vista: 'abiertos',
+      datos: [],
+      pagina: 1,
+      tamano: 50,
+      total: 0,
+    });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error]')).toBeNull();
     expect(m.el.textContent).toContain('No hay cotizaciones por vencer.');

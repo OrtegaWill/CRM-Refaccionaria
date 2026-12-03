@@ -292,7 +292,7 @@ describe('Panel de la tarea (IT-061; SPEC-CRM-001 §6.1, rutas 7 a 9; L27)', () 
   });
 
   it('con solo consulta no aparece ninguna acción de escribir', async () => {
-    const m = await abrir(permisosCrm(TODAS));
+    await abrir(permisosCrm(TODAS));
     expect(capa().querySelector('[data-cerrar]')).toBeNull();
     expect(boton(capa(), 'Corregir')).toBeNull();
     expect(boton(capa(), 'Reasignar')).toBeNull();

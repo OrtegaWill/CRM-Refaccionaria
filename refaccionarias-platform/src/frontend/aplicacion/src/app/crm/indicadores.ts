@@ -1,13 +1,11 @@
 import {
   ChangeDetectionStrategy,
   Component,
-  TemplateRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
-  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { CrmServicio, type ErrorDeApi, type Indicadores as DatosDeIndicadores } from '@nucleo/crm';
