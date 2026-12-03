@@ -93,7 +93,7 @@ public sealed class AdministrarCajas(
                     return Resultado.Fallo<CajaDto>(ErroresCaja.DatosInvalidos(errores));
                 }
 
-                if (await sql.ContarAsync("SELECT COUNT(*) FROM pos_caja WHERE sucursal_id = @s AND clave = @c", ct, ("@s", sesion.SucursalId), ("@c", clave)) > 0)
+                if (await sql.ContarAsync("SELECT COUNT(*) FROM pos_caja WHERE empresa_id = @e AND sucursal_id = @s AND clave = @c", ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", clave)) > 0)
                 {
                     return Resultado.Fallo<CajaDto>(ErroresCaja.CajaClaveRepetida());
                 }
@@ -130,7 +130,7 @@ public sealed class AdministrarCajas(
     }
 
     private async Task<bool> PcOcupadaAsync(SesionActual sesion, Guid pc, Guid? exceptoCaja, CancellationToken ct) =>
-        await sql.ContarAsync("SELECT COUNT(*) FROM pos_caja WHERE sucursal_id = @s AND pc_id = @pc AND (@x IS NULL OR id <> @x)", ct, ("@s", sesion.SucursalId), ("@pc", pc), ("@x", exceptoCaja)) > 0;
+        await sql.ContarAsync("SELECT COUNT(*) FROM pos_caja WHERE empresa_id = @e AND sucursal_id = @s AND pc_id = @pc AND (@x IS NULL OR id <> @x)", ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@pc", pc), ("@x", exceptoCaja)) > 0;
 
     public Task<Resultado<CajaDto>> ActualizarAsync(SesionActual sesion, Guid id, PeticionDeCambioDeCaja datos, IReadOnlySet<string> campos, CancellationToken cancelacion)
     {

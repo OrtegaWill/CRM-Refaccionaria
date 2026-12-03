@@ -74,6 +74,22 @@ public sealed class AdministrarCortes(
 
     private static IReadOnlyList<DiferenciaDeFormaDto> Diferencias(IEnumerable<RenglonDeCorte> r) => [.. r.Select(x => new DiferenciaDeFormaDto(x.FormaPagoId, x.Diferencia))];
 
+    /// <summary>
+    /// El documento de la autorización de un corte (como VEN con sus líneas): sale de la huella del turno y de la diferencia con su signo en cada forma fuera de tolerancia.
+    /// Un faltante autorizado no sirve para un sobrante del mismo valor ni para otra forma, y lo de un turno no sirve en otro.
+    /// </summary>
+    internal static Guid HuellaDeLaDiferencia(Guid turnoId, IEnumerable<RenglonDeCorte> renglones, decimal tolerancia)
+    {
+        var texto = new System.Text.StringBuilder();
+        _ = texto.Append(CultureInfo.InvariantCulture, $"pos.corte|{turnoId}");
+        foreach (var r in renglones.Where(r => Math.Abs(r.Diferencia) > tolerancia).OrderBy(r => r.FormaPagoId, StringComparer.Ordinal))
+        {
+            _ = texto.Append(CultureInfo.InvariantCulture, $"\n{r.FormaPagoId}|{r.Diferencia.ToString("0.######", CultureInfo.InvariantCulture)}");
+        }
+
+        return new Guid(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(texto.ToString()))[..16]);
+    }
+
     private async Task<decimal?> ToleranciaAsync(CancellationToken ct)
     {
         var p = await parametros.ObtenerAsync(ParametroDeTolerancia, ct);
@@ -234,6 +250,12 @@ public sealed class AdministrarCortes(
 
         if (await CorteAsync(sesion, corteId!.Value, ct) is { } repetido)
         {
+            // Solo quien hizo ese corte, en ese turno, lo recibe de vuelta (lleva el esperado); para los demás no existe.
+            if (repetido.TurnoId != turnoId || repetido.CreadoPor != sesion.UsuarioId)
+            {
+                return Resultado.Fallo<RespuestaDeCorteDto>(ErroresCaja.NoExiste());
+            }
+
             return Resultado.Fallo<RespuestaDeCorteDto>(new ErrorRegla(ErroresCaja.CodigoCorteYaRegistrado, "Ese corte ya se registró.")
             {
                 Datos = new Dictionary<string, object?> { ["corte"] = await ComoCorteAsync(sesion, repetido, ct) },
@@ -279,7 +301,7 @@ public sealed class AdministrarCortes(
                 var formasConDiferencia = string.Join(", ", renglones.Where(r => Math.Abs(r.Diferencia) > (tolerancia ?? 0m)).Select(r => r.FormaPagoId));
                 var autorizada = await autorizaciones.ExigirAsync(
                     new PeticionDeAutorizacion(
-                        PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", turnoId, fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
+                        PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", HuellaDeLaDiferencia(turnoId, renglones, tolerancia ?? 0m), fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
                         "Diferencia en el corte de caja",
                         [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)]), ct);
                 if (!autorizada.EsCorrecto)
@@ -293,7 +315,14 @@ public sealed class AdministrarCortes(
 
         var actor = Actor.De(sesion);
         var ahora = Utiles.Truncar(reloj.Ahora);
-        var intentos = (int)await sql.ContarAsync("SELECT COUNT(*) FROM pos_corte_intento WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s", ct, ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+
+        // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta.
+        var desde = (await sql.ListarAsync(
+            "SELECT MAX(anulado_en) FROM pos_corte WHERE turno_id = @t AND tipo = 'corte' AND estado = 'anulado' AND empresa_id = @e AND sucursal_id = @s", l => (DateTimeOffset?)Lectura.FechaONula(l, 0), ct,
+            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId))).SingleOrDefault();
+        var intentos = (int)await sql.ContarAsync(
+            "SELECT COUNT(*) FROM pos_corte_intento WHERE turno_id = @t AND empresa_id = @e AND sucursal_id = @s AND (@d IS NULL OR creado_en > @d)", ct,
+            ("@t", turnoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", desde as object));
         var declaraciones = intentos + 1;
         var diferenciaTotal = renglones.Sum(r => r.Diferencia);
         _ = await sql.EjecutarAsync(

@@ -1,5 +1,6 @@
 using System.Net;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
@@ -12,7 +13,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
 {
     private static readonly string[] PasosQueFallan = ["inv", "folio", "evento", "bitacora", "pos.pago", "aplicar"];
 
-    private Task<MarcoDeCobro> PrepararAsync(Fallas? fallas = null) => MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas);
+    private Task<MarcoDeCobro> PrepararAsync(Fallas? fallas = null, bool conCredito = false) => MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas, conCredito);
 
     [Fact(Timeout = 300_000)]
     public async Task AC_POS_cobro_una_venta_con_pagos_mixtos_deja_documento_pagos_inventario_folio_bitacora_y_eventos_y_responde_con_el_contrato()
@@ -425,5 +426,101 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/pagos/{pagoAjeno}", m.Cajero)).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/turnos/{turnoAjeno}", m.Supervisor)).Estado);
         Assert.Equal(propios + 1, await e.ContarAsync("pos_pago")); // solo el pago ajeno sembrado a mano: nada se cobró
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task NFR_INT_02_repetir_un_pagoId_con_otro_importe_forma_o_referencia_es_409_en_la_venta_y_en_el_cobro()
+    {
+        using var m = await PrepararAsync();
+        var e = m.E;
+        await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var documento = EscenarioVentas.NuevoId();
+        var pagoDeVenta = Guid.CreateVersion7();
+        var venta = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("tarjeta", 100m, "APR-1", pagoDeVenta)], clave: "v-1");
+        Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
+        var distintos = new[]
+        {
+            MarcoDeCobro.Pago("tarjeta", 90m, "APR-1", pagoDeVenta),
+            MarcoDeCobro.Pago("efectivo", 100m, null, pagoDeVenta),
+            MarcoDeCobro.Pago("tarjeta", 100m, "APR-2", pagoDeVenta),
+        };
+        for (var i = 0; i < distintos.Length; i++)
+        {
+            var r = await m.VenderAsync(m.Cajero, documento, 100m, [distintos[i]], clave: "v-otro-" + i);
+            Assert.Equal((HttpStatusCode.Conflict, "pos.pago.ya_registrado"), (r.Estado, r.Codigo));
+        }
+
+        Assert.Equal(1, await e.ContarAsync("pos_pago"));
+
+        var pendiente = await m.PendienteAsync(m.Supervisor);
+        var pagoDeCobro = Guid.CreateVersion7();
+        var cobro = await m.CobrarAsync(m.Cajero, pendiente, [MarcoDeCobro.Pago("efectivo", 60m, null, pagoDeCobro)], clave: "c-1");
+        Assert.True(cobro.Estado == HttpStatusCode.Created, cobro.Texto);
+        var variantes = new[]
+        {
+            MarcoDeCobro.Pago("efectivo", 70m, null, pagoDeCobro),
+            MarcoDeCobro.Pago("tarjeta", 60m, "APR-3", pagoDeCobro),
+            MarcoDeCobro.Pago("efectivo", 60m, "REF-X", pagoDeCobro),
+        };
+        for (var i = 0; i < variantes.Length; i++)
+        {
+            var r = await m.CobrarAsync(m.Cajero, pendiente, [variantes[i]], clave: "c-otro-" + i);
+            Assert.Equal((HttpStatusCode.Conflict, "pos.pago.ya_registrado"), (r.Estado, r.Codigo));
+        }
+
+        // Un cobro no es una venta: el mismo pagoId con otra clave tampoco cobra dos veces; dice dónde quedó.
+        var igual = await m.CobrarAsync(m.Cajero, pendiente, [MarcoDeCobro.Pago("efectivo", 60m, null, pagoDeCobro)], clave: "c-igual");
+        Assert.Equal((HttpStatusCode.Conflict, "pos.pago.ya_registrado"), (igual.Estado, igual.Codigo));
+        Assert.Equal(2, await e.ContarAsync("pos_pago"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task NFR_INT_02_una_venta_a_credito_sin_pagos_repetida_con_otra_clave_es_la_misma_venta_y_no_un_409()
+    {
+        using var m = await PrepararAsync(conCredito: true);
+        var e = m.E;
+        await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var cliente = await e.ClienteAsync(m.T, "Flotilla Ficticia del Valle");
+        await e.EjecutarAsync(CreditoDePrueba.Tablas);
+        await e.EjecutarAsync($"INSERT INTO prueba_fin_linea (tercero_id, limite, saldo) VALUES (UUID_TO_BIN('{cliente}'), 1000, 0)");
+        var documento = EscenarioVentas.NuevoId();
+        object Cuerpo() => new { documentoId = documento, clienteId = cliente, lineas = new[] { new { lineaId = Guid.Parse(documento), conceptoId = m.Producto, cantidad = 1m } }, totalEsperado = 100m, aCredito = true };
+
+        var primera = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", m.Cajero, Cuerpo(), "cred-1");
+        Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
+        var otraClave = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", m.Cajero, Cuerpo(), "cred-2");
+        Assert.True(otraClave.Estado == HttpStatusCode.Created, otraClave.Texto);
+        Assert.Equal(primera.Propiedad("folio"), otraClave.Propiedad("folio"));
+        Assert.Equal(1, await e.ContarAsync("ven_documento"));
+        Assert.Equal(100m, await e.ConsultarEscalarAsync<decimal>("SELECT saldo FROM prueba_fin_linea"));
+        Assert.Equal(0, await e.ContarAsync("pos_pago"));
+
+        // Con dinero de por medio, una repetición sin pagos no lo oculta.
+        var pagada = EscenarioVentas.NuevoId();
+        Assert.Equal(HttpStatusCode.Created, (await m.VenderAsync(m.Cajero, pagada, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], clave: "p-1")).Estado);
+        var sinPagos = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", m.Cajero, new { documentoId = pagada, lineas = new[] { new { lineaId = Guid.Parse(pagada), conceptoId = m.Producto, cantidad = 1m } }, totalEsperado = 100m, aCredito = true, clienteId = cliente }, "p-2");
+        Assert.Equal(HttpStatusCode.Conflict, sinPagos.Estado);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_POS_cobro_criterio_1_si_falla_al_guardar_la_idempotencia_no_queda_venta_ni_pago()
+    {
+        using var m = await PrepararAsync();
+        var e = m.E;
+        await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var documento = EscenarioVentas.NuevoId();
+        await e.EjecutarAsync("CREATE TRIGGER prueba_falla_idempotencia BEFORE UPDATE ON core_idempotencia FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla inyectada'");
+        var falla = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], clave: "idem-falla");
+        await e.EjecutarAsync("DROP TRIGGER prueba_falla_idempotencia");
+
+        Assert.True(falla.Estado == HttpStatusCode.InternalServerError, falla.Texto);
+        Assert.Equal(0, await e.ContarAsync("ven_documento"));
+        Assert.Equal(0, await e.ContarAsync("pos_pago"));
+        Assert.Equal(50m, await e.ExistenciaAsync(m.Producto, m.T.Almacen));
+        Assert.Equal(1L, await e.FolioSiguienteAsync());
+        Assert.Equal(0, await e.ContarAsync("core_idempotencia", "estado_http BETWEEN 200 AND 299 AND ruta LIKE '%/pos/ventas'"));
+
+        var bien = await m.VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)], clave: "idem-falla");
+        Assert.Equal(HttpStatusCode.Created, bien.Estado);
     }
 }

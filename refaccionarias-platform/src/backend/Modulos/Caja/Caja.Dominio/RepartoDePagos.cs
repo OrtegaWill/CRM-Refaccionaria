@@ -44,7 +44,10 @@ public static class RepartoDePagos
         return reparto;
     }
 
-    /// <summary>Verdadero si el texto parece un número de tarjeta: de 13 a 19 dígitos (con espacios o guiones) que pasan la verificación de Luhn (SPEC-POS-001 duda T6).</summary>
+    /// <summary>
+    /// Verdadero si el texto lleva, en cualquier parte, algo que parece un número de tarjeta: de 13 a 19 dígitos que pasan la verificación de Luhn, juntos o separados por
+    /// espacios, guiones, puntos u otro signo (SPEC-POS-001 duda T6). Las letras cortan la cadena; un folio de más de 19 dígitos seguidos no es una tarjeta.
+    /// </summary>
     public static bool PareceNumeroDeTarjeta(string? referencia)
     {
         if (string.IsNullOrWhiteSpace(referencia))
@@ -52,32 +55,79 @@ public static class RepartoDePagos
             return false;
         }
 
-        var digitos = new List<int>();
-        foreach (var c in referencia)
+        // Grupos de dígitos; dos grupos son vecinos si solo los separan de 1 a 2 signos que no son letra ni dígito.
+        var cadenas = new List<List<string>>();
+        var actual = new List<string>();
+        var i = 0;
+        while (i < referencia.Length)
         {
-            if (c is ' ' or '-')
+            if (!char.IsAsciiDigit(referencia[i]))
             {
+                i++;
                 continue;
             }
 
-            if (c is < '0' or > '9')
+            var inicio = i;
+            while (i < referencia.Length && char.IsAsciiDigit(referencia[i]))
             {
-                return false;
+                i++;
             }
 
-            digitos.Add(c - '0');
+            var grupo = referencia[inicio..i];
+            var hueco = 0;
+            var k = inicio - 1;
+            while (k >= 0 && !char.IsLetterOrDigit(referencia[k]))
+            {
+                hueco++;
+                k--;
+            }
+
+            var pegado = actual.Count > 0 && k >= 0 && char.IsAsciiDigit(referencia[k]) && hueco is >= 1 and <= 2;
+            if (!pegado && actual.Count > 0)
+            {
+                cadenas.Add(actual);
+                actual = [];
+            }
+
+            actual.Add(grupo);
         }
 
-        if (digitos.Count is < 13 or > 19)
+        if (actual.Count > 0)
         {
-            return false;
+            cadenas.Add(actual);
         }
 
+        foreach (var cadena in cadenas)
+        {
+            for (var a = 0; a < cadena.Count; a++)
+            {
+                var digitos = new System.Text.StringBuilder();
+                for (var b = a; b < cadena.Count; b++)
+                {
+                    _ = digitos.Append(cadena[b]);
+                    if (digitos.Length > 19)
+                    {
+                        break;
+                    }
+
+                    if (digitos.Length >= 13 && PasaLuhn(digitos.ToString()))
+                    {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    private static bool PasaLuhn(string digitos)
+    {
         var suma = 0;
         var doble = false;
-        for (var i = digitos.Count - 1; i >= 0; i--)
+        for (var i = digitos.Length - 1; i >= 0; i--)
         {
-            var d = digitos[i];
+            var d = digitos[i] - '0';
             if (doble)
             {
                 d *= 2;

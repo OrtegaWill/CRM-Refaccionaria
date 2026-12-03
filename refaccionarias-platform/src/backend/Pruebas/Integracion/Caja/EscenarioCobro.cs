@@ -2,7 +2,9 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Contratos;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -49,7 +51,7 @@ internal sealed record MarcoDeCobro(EscenarioDeSesion E, Tienda T, string Admin,
 
     public void Dispose() => E.Dispose();
 
-    public static async Task<MarcoDeCobro> CrearAsync(MySqlDesechable mysql, string migraciones, Fallas? fallas = null)
+    public static async Task<MarcoDeCobro> CrearAsync(MySqlDesechable mysql, string migraciones, Fallas? fallas = null, bool conCredito = false)
     {
         var compartidas = fallas ?? new Fallas();
         var e = await EscenarioDeSesion.CrearAsync(
@@ -62,6 +64,11 @@ internal sealed record MarcoDeCobro(EscenarioDeSesion E, Tienda T, string Admin,
                 Decorar<IEventos>(s, real => new EventosConFalla(new EventosDePosConFalla(real, compartidas), compartidas));
                 Decorar<IBitacora>(s, real => new BitacoraConFalla(real, compartidas));
                 Decorar<IPagosDeDocumento>(s, real => new PagosDeDocumentoConFalla(real, compartidas));
+                if (conCredito)
+                {
+                    s.AddScoped<ICredito>(p => new CreditoDePrueba(
+                        p.GetRequiredService<ComandosSql>(), p.GetRequiredService<IConexionOperacion>(), p.GetRequiredService<IAutorizaciones>(), compartidas));
+                }
             });
         var t = await e.TiendaAsync();
         var admin = await e.ConPermisosAsync("adminpos", EscenarioCaja.PermisosDeAdministrador);

@@ -333,4 +333,113 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(2, carrera.Count(r => r.Estado == HttpStatusCode.NotFound));
         Assert.Equal(0, await e.ContarAsync("pos_venta_espera"));
     }
+
+    private static async Task AprobarAsync(Marco m, RespuestaHttp solicitud) =>
+        Assert.Equal(HttpStatusCode.OK, (await m.E.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud.Propiedad("solicitudId")}/aprobar", m.Supervisor, new { motivo = "Se recontó el cajón" })).Estado);
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_POS_003_la_autorizacion_de_la_diferencia_se_liga_al_turno_al_signo_y_a_cada_forma_de_pago()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var caja2 = await e.CajaAsync(m.Admin, "C2");
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        var turnoAjeno = await e.TurnoAsync(m.Otro, caja2, 100m);
+
+        // Un faltante de 20 autorizado no sirve para un sobrante de 20.
+        var faltante = await e.CorteAsync(m.Cajero, turno, 1, 80m);
+        Assert.Equal(HttpStatusCode.PreconditionRequired, faltante.Estado);
+        Assert.Equal(20m, faltante.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
+        await AprobarAsync(m, faltante);
+        var solicitud = Guid.Parse(faltante.Propiedad("solicitudId")!);
+        Assert.Equal("core.autorizacion.no_valida", (await e.CorteAsync(m.Cajero, turno, 1, 120m, autorizacion: solicitud)).Codigo);
+
+        // Tampoco sirve en el turno de otra persona, aunque la diferencia sea la misma.
+        Assert.Equal("core.autorizacion.no_valida", (await e.CorteAsync(m.Otro, turnoAjeno, 1, 80m, autorizacion: solicitud)).Codigo);
+        Assert.Equal("abierto", (await e.ObtenerAsync("/api/v1/pos/turnos/actual", m.Otro)).Propiedad("estado"));
+
+        // Mismo valor absoluto, otra forma de pago: efectivo −10 y tarjeta +10 no es efectivo +10 y tarjeta −10.
+        await e.PagoAsync(turnoAjeno, "tarjeta", 50m);
+        var cruzada = await e.CorteAsync(m.Otro, turnoAjeno, 1, 90m, 60m);
+        Assert.Equal(HttpStatusCode.PreconditionRequired, cruzada.Estado);
+        await AprobarAsync(m, cruzada);
+        var invertida = await e.CorteAsync(m.Otro, turnoAjeno, 1, 110m, 40m, autorizacion: Guid.Parse(cruzada.Propiedad("solicitudId")!));
+        Assert.Equal("core.autorizacion.no_valida", invertida.Codigo);
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Otro, turnoAjeno, 1, 90m, 60m, autorizacion: Guid.Parse(cruzada.Propiedad("solicitudId")!))).Estado);
+
+        // Y la propia sí sirve para lo que se autorizó.
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Cajero, turno, 1, 80m, autorizacion: solicitud)).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_POS_003_una_autorizacion_ya_usada_no_sirve_de_nuevo_al_reabrir_y_las_declaraciones_cuentan_desde_la_reapertura()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        var pide = await e.CorteAsync(m.Cajero, turno, 1, 80m);
+        await AprobarAsync(m, pide);
+        var solicitud = Guid.Parse(pide.Propiedad("solicitudId")!);
+        var cierre = await e.CorteAsync(m.Cajero, turno, 1, 80m, autorizacion: solicitud);
+        Assert.Equal(HttpStatusCode.Created, cierre.Estado);
+        Assert.Equal(2, cierre.Cuerpo.GetProperty("corte").GetProperty("declaraciones").GetInt32());
+
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/reabrir", m.Supervisor, new { motivo = "Faltó contar un fajo", version = 2 })).Estado);
+
+        // La misma autorización, con la misma diferencia, ya se consumió: se rechaza y el turno sigue abierto.
+        var segundoUso = await e.CorteAsync(m.Cajero, turno, 3, 80m, autorizacion: solicitud);
+        Assert.NotEqual(HttpStatusCode.Created, segundoUso.Estado);
+        Assert.Equal("core.autorizacion.no_valida", segundoUso.Codigo);
+        Assert.Equal("abierto", (await e.ObtenerAsync("/api/v1/pos/turnos/actual", m.Cajero)).Propiedad("estado"));
+        Assert.Equal(0, await e.ContarAsync("pos_corte", "tipo = 'corte' AND estado = 'vigente'"));
+
+        // Con la cuenta bien, la declaración es la primera desde la reapertura.
+        var bien = await e.CorteAsync(m.Cajero, turno, 3, 100m);
+        Assert.Equal(HttpStatusCode.Created, bien.Estado);
+        Assert.Equal(1, bien.Cuerpo.GetProperty("corte").GetProperty("declaraciones").GetInt32());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_POS_003_un_corte_repetido_solo_lo_recibe_de_vuelta_quien_lo_hizo_en_ese_turno_y_para_los_demas_no_existe()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        var corteId = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Cajero, turno, 1, 100m, corteId: corteId)).Estado);
+
+        var turnoDeOtro = await e.TurnoAsync(m.Otro, m.Caja, 5m);
+        var ajeno = await e.CorteAsync(m.Otro, turnoDeOtro, 1, 5m, corteId: corteId);
+        Assert.Equal(HttpStatusCode.NotFound, ajeno.Estado);
+        Assert.DoesNotContain("esperado", ajeno.Texto, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.CorteAsync(m.Supervisor, turno, 2, 100m, corteId: corteId)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.CorteAsync(m.Cajero, turnoDeOtro, 1, 100m, corteId: corteId)).Estado);
+        Assert.Equal("pos.corte.ya_registrado", (await e.CorteAsync(m.Cajero, turno, 1, 100m, corteId: corteId)).Codigo);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_POS_001_el_fondo_y_los_movimientos_van_siempre_a_la_misma_forma_de_efectivo_aunque_se_desactive_o_haya_otra()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(m.Cajero, turno, "entrada", 10m, m.Motivo)).Estado);
+        await e.PagoAsync(turno, "efectivo", 50m);
+        decimal Esperado(RespuestaHttp r, string forma) => r.Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe(forma);
+        Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
+
+        // La forma se desactiva con el turno abierto: el fondo y los movimientos no desaparecen.
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo'");
+        Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
+        Assert.Equal("pos.movimiento.excede_efectivo", (await e.MovimientoAsync(m.Cajero, turno, "retiro", 160.01m, m.Motivo)).Codigo);
+
+        // Aparece otra de efectivo con la clave mayor: no se reparte, sigue en la misma.
+        Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", m.Admin, new { clave = "efectivo2", descripcion = "Efectivo dos", tipo = "efectivo", requiereReferencia = false })).Estado);
+        await e.PagoAsync(turno, "efectivo2", 7m);
+        var vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
+        Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo2'");
+        vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
+        Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
+    }
 }

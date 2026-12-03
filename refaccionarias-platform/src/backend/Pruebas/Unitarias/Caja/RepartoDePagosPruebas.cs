@@ -40,6 +40,13 @@ public sealed class RepartoDePagosPruebas
     [InlineData("APR-001", false)]
     [InlineData("123456789012", false)]
     [InlineData(null, false)]
+    [InlineData("AUT 4111111111111111", true)]
+    [InlineData("4111.1111.1111.1111", true)]
+    [InlineData("tarjeta 4111/1111/1111/1111 ok", true)]
+    [InlineData("AUT-884412", false)]
+    [InlineData("AUT 123456 FOLIO 98765", false)]
+    [InlineData("20261202 1234567890 12345", false)]
+    [InlineData("40000000000000000000000", false)]
     public void Una_referencia_de_13_a_19_digitos_que_pasa_Luhn_parece_numero_de_tarjeta(string? referencia, bool esperado) =>
         Assert.Equal(esperado, RepartoDePagos.PareceNumeroDeTarjeta(referencia));
 }

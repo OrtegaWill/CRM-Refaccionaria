@@ -106,7 +106,14 @@ public sealed class CobrarVentas(IConexionOperacion operacion, IConfirmacionVent
                 }
                 else if (previo is not null)
                 {
-                    return Resultado.Fallo<VentaConCobroDto>(ErroresCaja.DocumentoYaConfirmado(documentoId, previo.Folio));
+                    // Una venta a crédito o pendiente no lleva pagos: repetirla con otra clave de idempotencia es la misma venta, y VEN dice si el contenido cambió. Si el documento
+                    // ya tiene dinero, una repetición sin pagos no lo oculta: es 409.
+                    if (porCobrar.Count > 0 || (await pagos.DeDocumentoAsync(sesion, RegistroDePagos.DocumentoDeVenta, documentoId, ct)).Count > 0)
+                    {
+                        return Resultado.Fallo<VentaConCobroDto>(ErroresCaja.DocumentoYaConfirmado(documentoId, previo.Folio));
+                    }
+
+                    esRepeticion = true;
                 }
 
                 var comando = new ConfirmarVentaComando(

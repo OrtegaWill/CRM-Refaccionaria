@@ -53,7 +53,7 @@ public sealed class AdministrarTurnos(
                 }
 
                 var suya = await sql.EscalarAsync(
-                    "SELECT id FROM pos_caja WHERE sucursal_id = @s AND pc_id = @pc AND id <> @c LIMIT 1", ct, ("@s", sesion.SucursalId), ("@pc", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId), ("@c", cajaId));
+                    "SELECT id FROM pos_caja WHERE empresa_id = @e AND sucursal_id = @s AND pc_id = @pc AND id <> @c LIMIT 1", ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@pc", sesion.DispositivoId == Guid.Empty ? null : sesion.DispositivoId), ("@c", cajaId));
                 if (suya is not null)
                 {
                     return Resultado.Fallo<TurnoDto>(new ErrorRegla(ErroresCaja.CodigoCajaNoCorrespondeALaTerminal, "La PC de esta sesión tiene otra caja asignada."));

@@ -19,6 +19,9 @@ public interface IFormasDePago
     /// <summary>La forma con esa clave (activa o no), o nulo si no existe para la empresa.</summary>
     Task<FormaDePagoInfo?> ObtenerAsync(Guid empresaId, string clave, CancellationToken cancelacion);
 
-    /// <summary>La clave de la forma de efectivo activa de la empresa (la de clave menor si hubiera varias), o nulo si no hay.</summary>
+    /// <summary>
+    /// La clave de la forma de tipo efectivo de la empresa con la clave menor, <b>activa o no</b>, o nulo si no hay: una forma que se desactiva con el turno abierto no hace
+    /// desaparecer el fondo ni los movimientos de caja, y con varias formas de efectivo siempre es la misma.
+    /// </summary>
     Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion);
 }

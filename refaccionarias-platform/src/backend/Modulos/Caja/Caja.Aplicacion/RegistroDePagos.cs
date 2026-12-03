@@ -55,7 +55,7 @@ public sealed class RegistroDePagos(ComandosSql sql, AccesoATurnos acceso, IForm
         }
 
         if (sesion.DispositivoId != Guid.Empty && await sql.EscalarAsync(
-            "SELECT id FROM pos_caja WHERE sucursal_id = @s AND pc_id = @pc AND id <> @c LIMIT 1", ct, ("@s", sesion.SucursalId), ("@pc", sesion.DispositivoId), ("@c", turno.CajaId)) is not null)
+            "SELECT id FROM pos_caja WHERE empresa_id = @e AND sucursal_id = @s AND pc_id = @pc AND id <> @c LIMIT 1", ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@pc", sesion.DispositivoId), ("@c", turno.CajaId)) is not null)
         {
             return Resultado.Fallo<TurnoFila>(new ErrorRegla(ErroresCaja.CodigoCajaNoCorrespondeALaTerminal, "La PC de esta sesión tiene otra caja asignada: el turno es de otra caja."));
         }

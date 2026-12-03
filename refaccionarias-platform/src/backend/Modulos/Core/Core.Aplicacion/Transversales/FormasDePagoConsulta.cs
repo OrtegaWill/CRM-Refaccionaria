@@ -18,6 +18,7 @@ public sealed class ConsultaDeFormasDePago(ComandosSql sql) : IFormasDePago
 
     public async Task<string?> ClaveDeEfectivoAsync(Guid empresaId, CancellationToken cancelacion) =>
         (await sql.ListarAsync(
-            "SELECT clave FROM core_forma_pago WHERE tipo = 'efectivo' AND activo = 1 AND (empresa_id IS NULL OR empresa_id = @e) ORDER BY clave LIMIT 1", l => l.GetString(0), cancelacion, ("@e", empresaId)))
+            "SELECT f.clave FROM core_forma_pago f WHERE f.tipo = 'efectivo' AND (f.empresa_id = @e OR (f.empresa_id IS NULL AND NOT EXISTS "
+            + "(SELECT 1 FROM core_forma_pago x WHERE x.empresa_id = @e AND x.clave = f.clave))) ORDER BY f.clave LIMIT 1", l => l.GetString(0), cancelacion, ("@e", empresaId)))
         .SingleOrDefault();
 }
