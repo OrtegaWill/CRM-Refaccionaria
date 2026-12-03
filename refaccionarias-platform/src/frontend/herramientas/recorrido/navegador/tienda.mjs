@@ -97,8 +97,11 @@ async function crearPersona(a, { rol, copia, nombre, acceso, alTenerTemporal }) 
   await elegir(a, 'Rol', copia);
   const empresa = a.getByRole('radio', { name: 'Toda la empresa' });
   await empresa.click();
-  if ((await empresa.getAttribute('aria-checked')) !== 'true')
-    throw new Error('«Toda la empresa» no quedó elegida después de pulsarla');
+  await a.waitForFunction(() =>
+    [...document.querySelectorAll('[role=radio]')].some(
+      (e) => e.textContent.trim() === 'Toda la empresa' && e.getAttribute('aria-checked') === 'true',
+    ),
+  );
   await boton(a, 'Agregar asignación').click();
   await a.waitForTimeout(800);
   await a.keyboard.press('Escape');
