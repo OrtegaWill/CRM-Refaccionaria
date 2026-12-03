@@ -64,11 +64,6 @@ internal static class RutasDeVentas
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        if (peticion.CotizacionId is not null || peticion.Lineas.Any(l => l.CotizacionLineaId is not null))
-        {
-            return RespuestasApi.ErrorDeRegla(http, ErroresVentas.DatoInvalido("cotizacionId", "Las cotizaciones llegan con SPEC-VEN-002."));
-        }
-
         return RespuestasApi.Respuesta(http, await calculo.CalcularAsync(peticion, ct));
     }
 
@@ -81,11 +76,6 @@ internal static class RutasDeVentas
         }
 
         var lineas = peticion.Lineas ?? [];
-        if (peticion.CotizacionId is not null || lineas.Any(l => l.CotizacionLineaId is not null))
-        {
-            return RespuestasApi.ErrorDeRegla(http, ErroresVentas.DatoInvalido("cotizacionId", "Las cotizaciones llegan con SPEC-VEN-002."));
-        }
-
         if (peticion.TotalEsperado is not { } totalEsperado)
         {
             return RespuestasApi.ErrorDeRegla(http, ErroresVentas.DatoInvalido("totalEsperado", "Es obligatorio: el total que se vio."));
@@ -101,9 +91,9 @@ internal static class RutasDeVentas
 
         // Sin cobro inmediato: sin pagos ni turno. La transacción es de esta ruta (o del filtro de idempotencia, que la abre antes).
         var comando = new ConfirmarVentaComando(
-            peticion.DocumentoId, peticion.ClienteId, null,
+            peticion.DocumentoId, peticion.ClienteId, peticion.CotizacionId,
             [.. lineas.Select(l => new LineaDeVenta(
-                l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, null))],
+                l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, l.CotizacionLineaId))],
             totalEsperado, peticion.ACredito ?? false, peticion.AutorizacionId, peticion.AutorizacionCreditoId, peticion.Observaciones, 0m, 0m, null);
         // Esta ruta es la dueña de la transacción: ante un interbloqueo la repite completa con el único reintento de la plataforma (DEC-139). Con Idempotency-Key la abre el
         // filtro, y entonces esto solo participa.
