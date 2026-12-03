@@ -6,13 +6,23 @@ import {
   boton,
   campoPorEtiqueta,
   capa,
+  componenteDe,
   conSesion,
   contieneTexto,
   escribir,
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { CRM, PENDIENTES, REGISTRAR, TAREA, TODAS, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
+import {
+  CRM,
+  PENDIENTES,
+  REGISTRAR,
+  TAREA,
+  TODAS,
+  configurarCrm,
+  pag,
+  permisosCrm,
+} from './ayudas-de-prueba';
 import { Tareas } from './tareas';
 
 const LISTA = `${CRM}/tareas`;
@@ -29,9 +39,7 @@ async function montar(permisos = permisosCrm(REGISTRAR), data: Record<string, un
 
 /** Responde la lista inicial y los pendientes (los números de los filtros). */
 async function cargar(m: Awaited<ReturnType<typeof montar>>, datos: object[] = [TAREA]) {
-  m.ctl
-    .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta`)
-    .flush(pag(datos));
+  m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta`).flush(pag(datos));
   m.ctl.expectOne(PEND).flush(PENDIENTES);
   await asentar(m.f);
 }
@@ -76,9 +84,7 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
     expect(m.el.textContent).not.toContain('Vencidas (0)');
     boton(m.el, 'Reintentar')?.click();
     await asentar(m.f);
-    m.ctl
-      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta`)
-      .flush(pag([TAREA]));
+    m.ctl.expectOne(`${LISTA}?pagina=1&tamano=50&alcance=mias&estado=abierta`).flush(pag([TAREA]));
     await asentar(m.f);
     expect(m.el.textContent).toContain('Llamar para confirmar el pedido');
   });
@@ -151,18 +157,17 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
     (m.el.querySelector('[data-sin-responsable]') as HTMLInputElement).click();
     await asentar(m.f);
     m.ctl
-      .expectOne(
-        `${LISTA}?pagina=1&tamano=50&alcance=equipo&sinResponsable=true&estado=abierta`,
-      )
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&sinResponsable=true&estado=abierta`)
       .flush(pag([]));
   });
 
   it('el panel de la tarea abre, y no hay axe violaciones con el panel abierto', async () => {
     const m = await montar();
     await cargar(m);
-    (m.el.querySelector('[role="row"][aria-rowindex], [data-fila], tr') as HTMLElement | null)?.click();
+    componenteDe<{ abrir(t: unknown): void }>(m.el).abrir(TAREA);
     await asentar(m.f);
-    expect(await violacionesAxe(m.el)).toEqual([]);
+    expect(capa().querySelector('[data-resumen]')).not.toBeNull();
+    expect(await violacionesAxe(capa())).toEqual([]);
   });
 });
 
@@ -223,7 +228,13 @@ describe('Panel de la tarea (IT-061; SPEC-CRM-001 §6.1, rutas 7 a 9; L27)', () 
     const segundo = m.ctl.expectOne(`${CRM}/tareas/ta-1/cerrar`);
     expect(segundo.request.headers.get('Idempotency-Key')).toBe(clave);
     expect(segundo.request.body).toEqual({ resultado: 'Compró dos piezas', version: 3 });
-    segundo.flush({ ...TAREA, estado: 'cerrada', vencimiento: null, resultado: 'Compró dos piezas', version: 4 });
+    segundo.flush({
+      ...TAREA,
+      estado: 'cerrada',
+      vencimiento: null,
+      resultado: 'Compró dos piezas',
+      version: 4,
+    });
     await asentar(m.f);
     m.ctl.match(PEND).forEach((p) => p.flush(PENDIENTES));
   });

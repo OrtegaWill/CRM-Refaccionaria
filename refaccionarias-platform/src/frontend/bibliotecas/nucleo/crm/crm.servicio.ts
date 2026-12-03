@@ -3,11 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import type { Pagina } from '../administracion/administracion.tipos';
 import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
-import {
-  CODIGO_CRM_DESHABILITADO,
-  MENSAJES_CRM,
-  MENSAJE_CRM_DESHABILITADO,
-} from './crm.mensajes';
+import { CODIGO_CRM_DESHABILITADO, MENSAJES_CRM, MENSAJE_CRM_DESHABILITADO } from './crm.mensajes';
 import type {
   CambioDeTarea,
   Cierre,
@@ -69,7 +65,9 @@ export class CrmServicio {
       desde: c.desde,
       hasta: c.hasta,
     });
-    return this.llamar(this.http.get<Pagina<Interaccion>>(`${this.base}/interacciones`, { params }));
+    return this.llamar(
+      this.http.get<Pagina<Interaccion>>(`${this.base}/interacciones`, { params }),
+    );
   }
 
   // ---- tareas ----

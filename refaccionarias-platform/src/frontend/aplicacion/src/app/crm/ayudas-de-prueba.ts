@@ -22,7 +22,10 @@ export function configurarCrm(data: Record<string, unknown> = {}, entorno: Parti
   TestBed.configureTestingModule({
     providers: [
       provideRouter([]),
-      { provide: ENTORNO, useValue: { urlApi: API, tokenTerminal: TERMINAL_DE_PRUEBA, ...entorno } },
+      {
+        provide: ENTORNO,
+        useValue: { urlApi: API, tokenTerminal: TERMINAL_DE_PRUEBA, ...entorno },
+      },
       provideHttpClient(withInterceptors([interceptorAutorizacion, interceptorSesion])),
       provideHttpClientTesting(),
       { provide: ActivatedRoute, useValue: { snapshot: { data, paramMap: new Map() } } },

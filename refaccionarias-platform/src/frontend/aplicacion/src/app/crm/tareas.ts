@@ -201,13 +201,30 @@ export class Tareas {
 
   private readonly celdaSituacion = viewChild<TemplateRef<{ $implicit: Tarea }>>('celdaSituacion');
   protected readonly columnas = computed<ColumnaTabla<Tarea>[]>(() => [
-    { clave: 'fecha', encabezado: 'Fecha', tipo: 'codigo', valor: (t) => fechaCorta(t.fechaCompromiso) },
+    {
+      clave: 'fecha',
+      encabezado: 'Fecha',
+      tipo: 'codigo',
+      valor: (t) => fechaCorta(t.fechaCompromiso),
+    },
     { clave: 'asunto', encabezado: 'Asunto', peso: 3 },
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (t) => t.tercero.nombre },
     ...(this.equipo
-      ? [{ clave: 'responsable', encabezado: 'Responsable', peso: 2, valor: (t: Tarea) => t.responsable.nombre }]
+      ? [
+          {
+            clave: 'responsable',
+            encabezado: 'Responsable',
+            peso: 2,
+            valor: (t: Tarea) => t.responsable.nombre,
+          },
+        ]
       : []),
-    { clave: 'relacionado', encabezado: 'Relacionado', tipo: 'codigo', valor: (t) => t.relacionado?.folio ?? '' },
+    {
+      clave: 'relacionado',
+      encabezado: 'Relacionado',
+      tipo: 'codigo',
+      valor: (t) => t.relacionado?.folio ?? '',
+    },
     { clave: 'situacion', encabezado: 'Situación', peso: 2, plantilla: this.celdaSituacion() },
   ]);
   protected readonly claveFila = (t: Tarea) => t.id;

@@ -1,6 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, conSesion, limpiar, simularMedidasDeTabla } from '../../pruebas/aplicacion';
+import {
+  asentar,
+  boton,
+  conSesion,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
 import { CRM, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
 import { Indicadores } from './indicadores';
 import { mesEnCurso } from './fechas';
@@ -18,7 +24,15 @@ const DATOS = {
     ],
   },
   documentos: [
-    { tipo: 'ven.cotizacion', titulo: 'Cotizaciones', convertidas: 3, vencidas: 1, perdidas: 0, cerradas: 4, conversion: 75 },
+    {
+      tipo: 'ven.cotizacion',
+      titulo: 'Cotizaciones',
+      convertidas: 3,
+      vencidas: 1,
+      perdidas: 0,
+      cerradas: 4,
+      conversion: 75,
+    },
   ],
 };
 
@@ -53,7 +67,9 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush({
       ...DATOS,
-      documentos: [{ ...DATOS.documentos[0], convertidas: 0, vencidas: 0, cerradas: 0, conversion: null }],
+      documentos: [
+        { ...DATOS.documentos[0], convertidas: 0, vencidas: 0, cerradas: 0, conversion: null },
+      ],
     });
     await asentar(m.f);
     const t = m.el.querySelector('[data-tarjeta-conversion]')?.textContent ?? '';

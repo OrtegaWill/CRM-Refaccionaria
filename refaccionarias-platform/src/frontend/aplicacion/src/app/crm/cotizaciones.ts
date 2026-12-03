@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   CrmServicio,
+  type TipoDeInteraccion,
   type VencimientoDeTarea,
   type ErrorDeApi,
   type FilaDeSeguimiento,
@@ -123,7 +124,7 @@ export const TAMANO_DE_COTIZACIONES = 50;
       </ng-template>
       <ng-template #celdaUltima let-f>
         @if (f.ultimaInteraccion; as u) {
-          {{ tipos[u.tipo] }} · {{ mostrarFecha(u.momento) }} · {{ u.autor.nombre }}
+          {{ etiquetaDeTipo(u.tipo) }} · {{ mostrarFecha(u.momento) }} · {{ u.autor.nombre }}
         } @else {
           Sin seguimiento
         }
@@ -177,7 +178,7 @@ export class Cotizaciones {
   private readonly entorno = inject(ENTORNO);
 
   protected readonly tamano = TAMANO_DE_COTIZACIONES;
-  protected readonly tipos = ETIQUETA_TIPO;
+  protected readonly etiquetaDeTipo = (t: TipoDeInteraccion) => ETIQUETA_TIPO[t];
   protected readonly situacionDe = (v: VencimientoDeTarea) => SITUACION[v];
   protected readonly fechaCorta = fechaCorta;
   protected readonly mostrarFecha = mostrarFecha;
@@ -191,8 +192,8 @@ export class Cotizaciones {
   protected readonly puedeEscribir = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_CRM.registrar),
   );
-  protected readonly veATodos = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_CRM.consultarTodas) && this.puedeEscribir(),
+  protected readonly veATodos = computed(
+    () => tienePermiso(this.sesion.permisos(), PERMISOS_CRM.consultarTodas) && this.puedeEscribir(),
   );
   /** Sin la bandera `cotizaciones` el enlace no aparece (punto 10). */
   protected readonly puedeAbrirCotizacion = computed(
@@ -225,10 +226,14 @@ export class Cotizaciones {
     () => this.vista() !== 'abiertos' || this.responsableId() !== null,
   );
 
-  private readonly celdaFolio = viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaFolio');
-  private readonly celdaUltima = viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaUltima');
-  private readonly celdaTarea = viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaTarea');
-  private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaAcciones');
+  private readonly celdaFolio =
+    viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaFolio');
+  private readonly celdaUltima =
+    viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaUltima');
+  private readonly celdaTarea =
+    viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaTarea');
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaAcciones');
   protected readonly columnas = computed<ColumnaTabla<FilaDeSeguimiento>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', peso: 2, plantilla: this.celdaFolio() },
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (f) => f.tercero.nombre },
@@ -238,7 +243,12 @@ export class Cotizaciones {
       tipo: 'cifra',
       valor: (f) => formatearMoneda(f.importe, f.moneda),
     },
-    { clave: 'vigencia', encabezado: 'Vigencia', tipo: 'codigo', valor: (f) => fechaCorta(f.vigenteHasta) },
+    {
+      clave: 'vigencia',
+      encabezado: 'Vigencia',
+      tipo: 'codigo',
+      valor: (f) => fechaCorta(f.vigenteHasta),
+    },
     { clave: 'ultima', encabezado: 'Último seguimiento', peso: 3, plantilla: this.celdaUltima() },
     { clave: 'tarea', encabezado: 'Tarea abierta', peso: 3, plantilla: this.celdaTarea() },
     { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },

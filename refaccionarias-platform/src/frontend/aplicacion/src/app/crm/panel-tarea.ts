@@ -53,7 +53,8 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
     c.push(`La fecha ahora es ${fechaCorta(ahora.fechaCompromiso)}.`);
   if (antes.responsable.id !== ahora.responsable.id)
     c.push(`El responsable ahora es ${ahora.responsable.nombre}.`);
-  if (antes.estado !== ahora.estado && ahora.estado === 'cerrada') c.push('La tarea ya está cerrada.');
+  if (antes.estado !== ahora.estado && ahora.estado === 'cerrada')
+    c.push('La tarea ya está cerrada.');
   return c;
 }
 
@@ -129,7 +130,13 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
             <button uiBoton type="button" data-reasignar (click)="entrar('reasignar')">
               Reasignar
             </button>
-            <button uiBoton type="button" variante="primario" data-cerrar (click)="entrar('cerrar')">
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-cerrar
+              (click)="entrar('cerrar')"
+            >
               Cerrar
             </button>
           </div>
@@ -323,7 +330,11 @@ export class PanelDeTarea {
     const cuerpo = this.validar();
     if (!cuerpo) return;
     // Corregir sin cambios reales no sale: el servidor tampoco subiría la versión.
-    if (cuerpo.modo === 'corregir' && cuerpo.cambio.asunto === undefined && cuerpo.cambio.fechaCompromiso === undefined) {
+    if (
+      cuerpo.modo === 'corregir' &&
+      cuerpo.cambio.asunto === undefined &&
+      cuerpo.cambio.fechaCompromiso === undefined
+    ) {
       this.modo.set('ver');
       return;
     }

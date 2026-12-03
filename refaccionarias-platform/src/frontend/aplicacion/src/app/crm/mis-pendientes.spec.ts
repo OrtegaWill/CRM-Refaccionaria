@@ -34,7 +34,9 @@ describe('Mis pendientes (IT-061; SPEC-CRM-001 §6.1, ruta 11; P20)', () => {
       .expectOne(`${CRM}/pendientes`)
       .flush({ ...PENDIENTES, equipo: { vencidas: 5, sinResponsable: 1 } });
     await asentar(m.f);
-    expect(m.el.querySelector('[data-equipo]')?.textContent).toContain('El equipo tiene 5 vencidas.');
+    expect(m.el.querySelector('[data-equipo]')?.textContent).toContain(
+      'El equipo tiene 5 vencidas.',
+    );
   });
 
   it('sin tareas: «No tiene tareas pendientes.»', async () => {

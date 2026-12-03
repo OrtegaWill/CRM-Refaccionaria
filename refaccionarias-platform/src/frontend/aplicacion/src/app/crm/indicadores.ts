@@ -129,7 +129,12 @@ export class Indicadores {
   private consulta = 0;
 
   protected readonly columnas: ColumnaTabla<Responsable>[] = [
-    { clave: 'responsable', encabezado: 'Responsable', peso: 3, valor: (r) => r.responsable.nombre },
+    {
+      clave: 'responsable',
+      encabezado: 'Responsable',
+      peso: 3,
+      valor: (r) => r.responsable.nombre,
+    },
     { clave: 'abiertas', encabezado: 'Abiertas', tipo: 'cifra' },
     { clave: 'vencidas', encabezado: 'Vencidas', tipo: 'cifra' },
   ];

@@ -43,7 +43,9 @@ async function abrirPanel(m: Awaited<ReturnType<typeof montar>>) {
   await asentar(m.f);
   boton(m.el, 'Registrar')?.click();
   await asentar(m.f);
-  m.ctl.match((r) => r.url.includes('/ter/terceros/t-1/contactos')).forEach((c) => c.flush(pag([])));
+  m.ctl
+    .match((r) => r.url.includes('/ter/terceros/t-1/contactos'))
+    .forEach((c) => c.flush(pag([])));
   await asentar(m.f);
 }
 
@@ -159,7 +161,11 @@ describe('Panel de registro y pestaña «Seguimiento» (IT-061; SPEC-CRM-001 §6
     await asentar(m.f);
     const b = m.ctl.expectOne(`${CRM}/interacciones`);
     expect(b.request.headers.get('Idempotency-Key')).toBe(clave);
-    expect(b.request.body).toEqual({ terceroId: 't-1', tipo: 'llamada', resumen: 'texto congelado' });
+    expect(b.request.body).toEqual({
+      terceroId: 't-1',
+      tipo: 'llamada',
+      resumen: 'texto congelado',
+    });
     b.flush({ interaccion: INTERACCION, tarea: null });
     await asentar(m.f);
     m.ctl.match(`${CRM}/pendientes`).forEach((p) => p.flush({}));

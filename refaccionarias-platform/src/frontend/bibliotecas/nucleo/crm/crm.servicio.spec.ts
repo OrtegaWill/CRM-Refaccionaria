@@ -78,7 +78,11 @@ describe('CrmServicio (IT-061; SPEC-CRM-001 §6.1, punto 5)', () => {
     void api.crearTarea({ terceroId: 't-1', asunto: 'A', fechaCompromiso: '2026-12-10' }, K);
     const c = ctl.expectOne(`${BASE}/tareas`);
     expect(c.request.method).toBe('POST');
-    expect(c.request.body).toEqual({ terceroId: 't-1', asunto: 'A', fechaCompromiso: '2026-12-10' });
+    expect(c.request.body).toEqual({
+      terceroId: 't-1',
+      asunto: 'A',
+      fechaCompromiso: '2026-12-10',
+    });
     expect(c.request.headers.get('Idempotency-Key')).toBe(K);
     void api.corregirTarea('x/1', { asunto: 'B', version: 3 }, K);
     const p = ctl.expectOne(`${BASE}/tareas/x%2F1`);

@@ -141,9 +141,7 @@ export interface DatosDelPanelDeRegistro {
         <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
           Cancelar
         </button>
-        <button uiBoton type="submit" variante="primario" [disabled]="bloqueado()">
-          Guardar
-        </button>
+        <button uiBoton type="submit" variante="primario" [disabled]="bloqueado()">Guardar</button>
       </div>
     </form>
   `,
@@ -211,15 +209,15 @@ export class PanelDeRegistro {
   private async cargarContactos(): Promise<void> {
     // Los contactos son de TER: si no llegan, se registra sin contacto.
     const r = await this.ter.listarContactos(this.datos.tercero.id, true);
-    if (r.ok)
-      this.contactos.set(r.valor.datos.map((c) => ({ valor: c.id, etiqueta: c.nombre })));
+    if (r.ok) this.contactos.set(r.valor.datos.map((c) => ({ valor: c.id, etiqueta: c.nombre })));
   }
 
   private async cargarResponsables(): Promise<void> {
     if (this.cargaDeResponsables) return;
     this.cargaDeResponsables = true;
     const r = await this.api.listarResponsables({ pagina: 1, tamano: 100 });
-    if (r.ok) this.responsables.set(r.valor.datos.map((p) => ({ valor: p.id, etiqueta: p.nombre })));
+    if (r.ok)
+      this.responsables.set(r.valor.datos.map((p) => ({ valor: p.id, etiqueta: p.nombre })));
     else this.avisoDeResponsables.set(true);
   }
 
@@ -231,14 +229,16 @@ export class PanelDeRegistro {
     let momento: string | undefined;
     if (this.momento().trim() !== '') {
       const iso = aFechaIso(this.momento());
-      if (iso === null) this.errorMomento.set('Escriba una fecha y hora válidas: AAAA-MM-DD HH:mm.');
+      if (iso === null)
+        this.errorMomento.set('Escriba una fecha y hora válidas: AAAA-MM-DD HH:mm.');
       else momento = iso;
     }
     if (this.resumen().trim() === '') this.errorResumen.set('Escriba qué se habló.');
     if (this.conTarea()) {
       if (this.asunto().trim() === '') this.errorAsunto.set('Escriba el asunto de la tarea.');
       if (this.fecha().trim() === '') this.errorFecha.set('Escriba la fecha de compromiso.');
-      else if (!esFechaReal(this.fecha())) this.errorFecha.set('Escriba una fecha válida: AAAA-MM-DD.');
+      else if (!esFechaReal(this.fecha()))
+        this.errorFecha.set('Escriba una fecha válida: AAAA-MM-DD.');
     }
     if (this.errorMomento() || this.errorResumen() || this.errorAsunto() || this.errorFecha())
       return null;

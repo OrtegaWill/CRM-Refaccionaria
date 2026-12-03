@@ -1,7 +1,14 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, capa, conSesion, limpiar, simularMedidasDeTabla } from '../../pruebas/aplicacion';
+import {
+  asentar,
+  boton,
+  capa,
+  conSesion,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
 import { Cotizaciones } from './cotizaciones';
 import { CRM, FILA, REGISTRAR, TODAS, configurarCrm, pag, permisosCrm } from './ayudas-de-prueba';
 
@@ -75,7 +82,15 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     const m = await montar();
     m.ctl
       .expectOne(URL1)
-      .flush({ fuentes: [], tipo: null, vista: 'abiertos', datos: [], pagina: 1, tamano: 50, total: 0 });
+      .flush({
+        fuentes: [],
+        tipo: null,
+        vista: 'abiertos',
+        datos: [],
+        pagina: 1,
+        tamano: 50,
+        total: 0,
+      });
     await asentar(m.f);
     expect(m.el.querySelector('[data-error]')).toBeNull();
     expect(m.el.textContent).toContain('No hay cotizaciones por vencer.');
@@ -114,7 +129,9 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     con.ctl.expectOne(URL1).flush(respuesta([FILA]));
     await asentar(con.f);
     boton(con.el, 'Abrir cotización')?.click();
-    expect(con.navegar).toHaveBeenCalledWith(['/ventas/cotizaciones'], { queryParams: { id: 'c-9' } });
+    expect(con.navegar).toHaveBeenCalledWith(['/ventas/cotizaciones'], {
+      queryParams: { id: 'c-9' },
+    });
   });
 
   it('con consultar_todas aparece el filtro de vendedor; sin ella no, ni se piden responsables', async () => {
@@ -126,7 +143,9 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     TestBed.resetTestingModule();
     const todo = await montar(permisosCrm(REGISTRAR, TODAS));
     todo.ctl.expectOne(URL1).flush(respuesta([FILA]));
-    todo.ctl.expectOne((r) => r.url === `${CRM}/responsables`).flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }]));
+    todo.ctl
+      .expectOne((r) => r.url === `${CRM}/responsables`)
+      .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }]));
     await asentar(todo.f);
     expect(todo.el.textContent).toContain('Vendedor');
   });
@@ -159,8 +178,12 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     await asentar(m.f);
     radio('Vencidas')?.click();
     await asentar(m.f);
-    const vieja = m.ctl.expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&vista=porVencer&tipo=ven.cotizacion`);
-    const nueva = m.ctl.expectOne(`${CRM}/seguimiento?pagina=1&tamano=50&vista=vencidos&tipo=ven.cotizacion`);
+    const vieja = m.ctl.expectOne(
+      `${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=porVencer`,
+    );
+    const nueva = m.ctl.expectOne(
+      `${CRM}/seguimiento?pagina=1&tamano=50&tipo=ven.cotizacion&vista=vencidos`,
+    );
     nueva.flush(respuesta([{ ...FILA, id: 'c-nueva', folio: 'COT-NUEVA' }]));
     await asentar(m.f);
     vieja.flush(respuesta([{ ...FILA, id: 'c-vieja', folio: 'COT-VIEJA' }]));

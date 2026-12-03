@@ -49,14 +49,16 @@ export const TAMANO_DE_LA_LINEA = 20;
         } @else if (cargando() && datos().length === 0) {
           <p class="texto" role="status" data-cargando>Cargando seguimiento…</p>
         } @else if (datos().length === 0) {
-          <ui-estado-vacio
-            variante="sin-datos"
-            titulo="Todavía no hay seguimiento con este cliente."
-          >
-            @if (puedeEscribir()) {
+          @if (puedeEscribir()) {
+            <ui-estado-vacio
+              variante="sin-datos"
+              titulo="Todavía no hay seguimiento con este cliente."
+            >
               <button uiBoton accion type="button" (click)="registrar()">Registrar</button>
-            }
-          </ui-estado-vacio>
+            </ui-estado-vacio>
+          } @else {
+            <p class="texto" data-vacio>Todavía no hay seguimiento con este cliente.</p>
+          }
         } @else {
           <ol class="linea" aria-label="Interacciones, de la más reciente a la más antigua">
             @for (i of datos(); track i.id) {
@@ -137,7 +139,9 @@ export class SeguimientoDelTercero {
     if (r.ok) {
       this.pagina = pagina;
       this.total.set(r.valor.total);
-      this.datos.update((viejos) => (desdeElPrincipio ? r.valor.datos : [...viejos, ...r.valor.datos]));
+      this.datos.update((viejos) =>
+        desdeElPrincipio ? r.valor.datos : [...viejos, ...r.valor.datos],
+      );
     } else {
       // Lo que ya se veía se conserva; el error se avisa aparte y nunca se pinta como lista vacía.
       this.error.set(r.error);
