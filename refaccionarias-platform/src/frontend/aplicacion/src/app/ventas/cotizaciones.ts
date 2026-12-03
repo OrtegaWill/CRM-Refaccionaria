@@ -423,11 +423,13 @@ export class Cotizaciones {
     { initialValue: this.ruta.snapshot.queryParamMap.get('id') },
   );
   private abierta: string | null = null;
+  /** Con la bandera `crm` apagada la dirección no abre nada: todo queda como antes de IT-061. */
+  private readonly abrePorDireccion = inject(ENTORNO).banderas?.crm === true;
 
   constructor() {
     effect(() => {
       const id = this.idDeLaDireccion();
-      if (!id || id === this.abierta || !this.puedeVer()) return;
+      if (!this.abrePorDireccion || !id || id === this.abierta || !this.puedeVer()) return;
       this.abierta = id;
       untracked(() => this.abrirPorId(id));
     });

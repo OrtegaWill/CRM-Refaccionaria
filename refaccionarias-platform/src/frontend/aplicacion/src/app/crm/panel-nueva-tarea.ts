@@ -35,12 +35,14 @@ import { SelectorResponsable } from './selector-responsable';
       } @else if (error(); as e) {
         <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
       }
-      <app-selector-tercero
-        etiqueta="Cliente"
-        rol="cliente"
-        [(valor)]="terceroId"
-        [error]="errorCliente()"
-      />
+      <fieldset class="congelable" data-cliente [disabled]="bloqueado()">
+        <app-selector-tercero
+          etiqueta="Cliente"
+          rol="cliente"
+          [(valor)]="terceroId"
+          [error]="errorCliente()"
+        />
+      </fieldset>
       <ui-campo
         etiqueta="Asunto de la tarea"
         [(valor)]="asunto"

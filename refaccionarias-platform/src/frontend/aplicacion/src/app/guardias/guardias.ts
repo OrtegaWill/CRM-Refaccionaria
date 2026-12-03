@@ -7,7 +7,13 @@ import { TODOS_LOS_MODULOS } from '@nucleo/sesion/permisos';
 import { moduloAdmitido, seccionVisible, tienePermiso } from '@nucleo/sesion/permisos';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
-import { DATOS_SECCIONES, DatosSeccion, moduloDeSeccion, prefijosDe } from '../cascaron/secciones';
+import {
+  DATOS_SECCIONES,
+  DatosSeccion,
+  moduloDeSeccion,
+  prefijosDe,
+  seccionHabilitada,
+} from '../cascaron/secciones';
 
 /**
  * Guardias de rutas por permiso (IT-017, alcance 7; pendiente del aprobador de IT-014). Ocultar un
@@ -40,6 +46,7 @@ export function destinoAlternativo(
   const otra = DATOS_SECCIONES.find(
     (s) =>
       s.ruta !== rutaRechazada &&
+      seccionHabilitada(s, entorno) &&
       seccionVisible(permisos, prefijosDe(s, entorno)) &&
       moduloAdmitido(modulos, moduloDeSeccion(s)),
   );

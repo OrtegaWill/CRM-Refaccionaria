@@ -37,7 +37,12 @@ const COT = {
 };
 const COTIZAR = ['ven.cotizacion.crear'];
 
-async function montar(opciones: { crm: boolean; permisos: string[]; id?: string }) {
+async function montar(opciones: {
+  crm: boolean;
+  permisos: string[];
+  id?: string;
+  lista?: object[];
+}) {
   const ctl = configurarVen([], {
     banderas: { venPos: true, cotizaciones: true, crm: opciones.crm },
   });
@@ -48,7 +53,7 @@ async function montar(opciones: { crm: boolean; permisos: string[]; id?: string 
   f.detectChanges();
   await asentar(f);
   if (opciones.permisos.some((p) => p.startsWith('ven.')))
-    ctl.expectOne(`${COT_URL}?pagina=1&tamano=50`).flush(pagina([]));
+    ctl.expectOne(`${COT_URL}?pagina=1&tamano=50`).flush(pagina(opciones.lista ?? []));
   await asentar(f);
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
@@ -67,6 +72,11 @@ describe('Cotizaciones desde seguimiento (IT-061, parte 2)', () => {
     await asentar(m.f);
     expect(capa().textContent).toContain('Vigente hasta 2999-12-31');
     expect(capa().textContent).toContain('C-000001');
+  });
+
+  it('con la bandera `crm` apagada, ?id= no abre nada ni pide la cotización', async () => {
+    const m = await montar({ crm: false, permisos: COTIZAR, id: 'cot-1' });
+    m.ctl.expectNone((r) => r.url === `${COT_URL}/cot-1`);
   });
 
   it('?id= sin permiso de cotizaciones no abre nada ni pide la cotización', async () => {
@@ -113,8 +123,10 @@ describe('Cotizaciones desde seguimiento (IT-061, parte 2)', () => {
     const apagada = await montar({
       crm: false,
       permisos: [...COTIZAR, 'crm.actividad.registrar'],
-      id: 'cot-1',
+      lista: [COT],
     });
+    boton(apagada.el, 'Ver cotización C-000001')?.click();
+    await asentar(apagada.f);
     apagada.ctl.expectOne(`${COT_URL}/cot-1`).flush(COT);
     await asentar(apagada.f);
     expect(boton(capa(), 'Registrar seguimiento')).toBeNull();

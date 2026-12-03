@@ -1,7 +1,9 @@
-import { Router, Routes } from '@angular/router';
+import { inject } from '@angular/core';
+import { ResolveFn, Router, Routes } from '@angular/router';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDePermiso, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
+import { FuentesCrmServicio } from './fuentes';
 import { PERMISOS_CRM } from './permisos';
 
 /**
@@ -19,7 +21,7 @@ const conCualquiera = (permisos: readonly { permiso: string }[]) =>
 const conTodas = (permisos: readonly { permiso: string }[]) =>
   permisos.some((p) => p.permiso === PERMISOS_CRM.consultarTodas);
 
-/** Subsecciones del menú de «Seguimiento». «Cotizaciones» muestra el estado vacío si no hay fuentes. */
+/** Subsecciones del menú de «Seguimiento». «Cotizaciones» solo aparece si hay fuentes (ver `conFuentes`). */
 export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
   {
     ruta: 'tareas',
@@ -41,6 +43,17 @@ export const SUBSECCIONES_CRM: readonly DatosDeSubseccion[] = [
     condicion: conTodas,
   },
 ];
+
+/** Sustituye la lista de la ruta: no detiene la navegación y «Cotizaciones» aparece cuando el servidor lo confirma. */
+const conFuentes: ResolveFn<readonly DatosDeSubseccion[]> = () => {
+  const fuentes = inject(FuentesCrmServicio);
+  void fuentes.consultar();
+  return SUBSECCIONES_CRM.map((s) =>
+    s.ruta === 'cotizaciones'
+      ? { ...s, condicion: (p) => fuentes.mostrar() && conCualquiera(p) }
+      : s,
+  );
+};
 
 // `guardiaDePermiso` pide un permiso exacto; «cualquiera de los dos» se resuelve en la pantalla (sin permiso muestra
 // el estado «sin permiso») y en el servidor. Las de «todas» sí tienen su guardia exacta.
@@ -80,7 +93,8 @@ export const rutasCrm: Routes = [
     canMatch: [coincideConBandera('crm')],
     canActivate: [guardiaDeSeccion(seccion)],
     loadComponent: () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones),
-    data: { titulo: 'Seguimiento', raiz: '/seguimiento', subsecciones: SUBSECCIONES_CRM },
+    data: { titulo: 'Seguimiento', raiz: '/seguimiento' },
+    resolve: { subsecciones: conFuentes },
     children: HIJAS_CRM,
   },
 ];

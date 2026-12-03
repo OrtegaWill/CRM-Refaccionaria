@@ -94,7 +94,11 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
 
       @if (cambios().length > 0) {
         <ui-aviso tono="advertencia" data-cambios titulo="Otra persona cambió esta tarea">
-          Se actualizó con lo vigente. Lo que escribió se conserva; revise y vuelva a guardar.
+          @if (tarea().estado === 'cerrada') {
+            Ya está cerrada: lo que escribió no se guardó. Se conserva aquí para que pueda copiarlo.
+          } @else {
+            Se actualizó con lo vigente. Lo que escribió se conserva; revise y vuelva a guardar.
+          }
           @for (c of cambios(); track c) {
             <span class="texto" data-cambio>{{ c }}</span>
           }
@@ -169,7 +173,12 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
           }
           <div class="acciones">
             <button uiBoton type="button" variante="fantasma" (click)="salir()">Volver</button>
-            <button uiBoton type="submit" variante="primario" [disabled]="bloqueado()">
+            <button
+              uiBoton
+              type="submit"
+              variante="primario"
+              [disabled]="bloqueado() || tarea().estado === 'cerrada'"
+            >
               Guardar
             </button>
           </div>
@@ -295,7 +304,7 @@ export class PanelDeTarea {
 
   protected async guardar(evento: Event): Promise<void> {
     evento.preventDefault();
-    if (this.bloqueado()) return;
+    if (this.bloqueado() || this.tarea().estado === 'cerrada') return;
     this.error.set(null);
     const cuerpo = this.validar();
     if (!cuerpo) return;
@@ -340,14 +349,20 @@ export class PanelDeTarea {
       const antes = this.tarea();
       const nueva = await this.api.obtenerTarea(antes.id);
       if (nueva.ok) {
+        this.tomarLoVigente(antes, nueva.valor);
         this.tarea.set(nueva.valor);
         this.huboCambio = true;
         this.cambios.set(cambiosDeTarea(antes, nueva.valor));
-        if (nueva.valor.estado === 'cerrada') this.modo.set('ver');
         if (this.cambios().length === 0) this.error.set(e);
         return;
       }
     }
     this.error.set(e);
+  }
+
+  /** Un campo que la persona no tocó toma el valor vigente: así no se reenvía y no revierte el cambio ajeno (L27). */
+  private tomarLoVigente(antes: Tarea, ahora: Tarea): void {
+    if (this.asunto().trim() === antes.asunto) this.asunto.set(ahora.asunto);
+    if (this.fecha().trim() === antes.fechaCompromiso) this.fecha.set(ahora.fechaCompromiso);
   }
 }

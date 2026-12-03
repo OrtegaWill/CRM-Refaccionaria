@@ -11,13 +11,21 @@ import {
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { routes } from '../app.routes';
+import { destinoAlternativo } from '../guardias/guardias';
 
 // IT-061, parte 2 (SPEC-CRM-001 §6.1, puntos 10 y 11): rutas, guardias, inicio y bandera apagada.
 const permisos = (...nombres: string[]) => nombres.map((permiso) => ({ permiso, limite: null }));
 const REGISTRAR = 'crm.actividad.registrar';
 const TODAS = 'crm.actividad.consultar_todas';
 
-async function abrir(crm: boolean, lista: { permiso: string; limite: null }[], url: string) {
+const CON_FUENTES = { fuentes: [{ tipo: 'ven.cotizacion', titulo: 'Cotizaciones' }] };
+
+async function abrir(
+  crm: boolean,
+  lista: { permiso: string; limite: null }[],
+  url: string,
+  fuentes: 'si' | 'no' | 'falla' = 'si',
+) {
   const ctl = configurar(routes, { banderas: { crm } });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
@@ -26,7 +34,16 @@ async function abrir(crm: boolean, lista: { permiso: string; limite: null }[], u
   await Promise.resolve();
   const h = await RouterTestingHarness.create();
   const pedidas: string[] = [];
-  const atender = () => ctl.match(() => true).forEach((r) => pedidas.push(r.request.url));
+  const atender = () =>
+    ctl
+      .match(() => true)
+      .forEach((r) => {
+        pedidas.push(r.request.url);
+        if (!r.request.url.endsWith('/crm/seguimiento')) return;
+        if (fuentes === 'falla') r.flush({}, { status: 500, statusText: 'x' });
+        else
+          r.flush({ ...(fuentes === 'si' ? CON_FUENTES : { fuentes: [] }), datos: [], total: 0 });
+      });
   await h.navigateByUrl(url);
   for (let i = 0; i < 4; i++) {
     await asentar(h.fixture);
@@ -85,6 +102,29 @@ describe('Rutas de «Seguimiento» y el inicio (IT-061, parte 2)', () => {
       a.textContent?.trim(),
     );
     expect(nombres).toEqual(['Mis tareas', 'Cotizaciones', 'Equipo', 'Indicadores']);
+  });
+
+  const subsecciones = (el: HTMLElement) =>
+    Array.from(el.querySelectorAll('nav.subsecciones a')).map((a) => a.textContent?.trim());
+
+  it('sin fuentes de seguimiento, «Cotizaciones» no aparece', async () => {
+    const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'no');
+    expect(subsecciones(m.el)).toEqual(['Mis tareas']);
+  });
+
+  it('si la consulta de fuentes falla no se da por «no hay cotizaciones»', async () => {
+    const m = await abrir(true, permisos(REGISTRAR), '/seguimiento', 'falla');
+    expect(subsecciones(m.el)).toEqual(['Mis tareas', 'Cotizaciones']);
+  });
+
+  it('con la bandera apagada, quien no puede ver otra sección no es enviado a /seguimiento', () => {
+    configurar(routes, { banderas: { crm: false } });
+    const router = TestBed.inject(Router);
+    const solo = permisos(REGISTRAR);
+    const apagada = destinoAlternativo(solo, router, '', { banderas: { crm: false } });
+    const encendida = destinoAlternativo(solo, router, '', { banderas: { crm: true } });
+    expect(router.serializeUrl(apagada)).toBe('/');
+    expect(router.serializeUrl(encendida)).toBe('/seguimiento');
   });
 
   it('sin consultar_todas, /seguimiento/equipo no se abre', async () => {

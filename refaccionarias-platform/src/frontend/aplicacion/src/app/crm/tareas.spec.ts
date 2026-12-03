@@ -13,6 +13,7 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
+import { elegirOpcion } from '../../pruebas/inv';
 import {
   CRM,
   PENDIENTES,
@@ -277,6 +278,85 @@ describe('Panel de la tarea (IT-061; SPEC-CRM-001 §6.1, rutas 7 a 9; L27)', () 
     r.flush({ ...TAREA, asunto: 'Otro asunto', version: 4 });
     await asentar(m.f);
     m.ctl.match(PEND).forEach((p) => p.flush(PENDIENTES));
+  });
+
+  async function conflicto(m: Awaited<ReturnType<typeof abrir>>, url: string, vigente: object) {
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === url && r.method !== 'GET')
+      .flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
+    await asentar(m.f);
+    m.ctl.expectOne(`${CRM}/tareas/ta-1`).flush({ ...TAREA, version: 4, ...vigente });
+    await asentar(m.f);
+  }
+
+  it('409 al corregir: lo no tocado toma lo vigente y no se envía (no revierte el cambio ajeno)', async () => {
+    const m = await abrir();
+    boton(capa(), 'Corregir')?.click();
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(capa(), 'Asunto'), 'Mi asunto');
+    await conflicto(m, `${CRM}/tareas/ta-1`, { fechaCompromiso: '2027-01-15' });
+    expect((campoPorEtiqueta(capa(), 'Fecha') as HTMLInputElement).value).toBe('2027-01-15');
+    expect((campoPorEtiqueta(capa(), 'Asunto') as HTMLInputElement).value).toBe('Mi asunto');
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(`${CRM}/tareas/ta-1`);
+    expect(r.request.body).toEqual({ asunto: 'Mi asunto', version: 4 });
+    r.flush({ ...TAREA, asunto: 'Mi asunto', fechaCompromiso: '2027-01-15', version: 5 });
+    await asentar(m.f);
+    m.ctl.match(PEND).forEach((p) => p.flush(PENDIENTES));
+  });
+
+  it('409 al reasignar: se reenvía solo el responsable y «Corregir» ya parte de lo vigente', async () => {
+    const m = await abrir();
+    boton(capa(), 'Reasignar')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === `${CRM}/responsables`)
+      .flush(pag([{ id: 'u-2', nombre: 'Marta Prueba' }]));
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), capa(), 'Nuevo responsable', 'Marta Prueba');
+    await conflicto(m, `${CRM}/tareas/ta-1/reasignar`, {
+      asunto: 'Asunto ajeno',
+      fechaCompromiso: '2027-01-15',
+    });
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    const r = m.ctl.expectOne(`${CRM}/tareas/ta-1/reasignar`);
+    expect(r.request.body).toEqual({ responsableId: 'u-2', version: 4 });
+    r.flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'Conflict' });
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${CRM}/tareas/ta-1`)
+      .flush({ ...TAREA, asunto: 'Asunto ajeno', fechaCompromiso: '2027-01-15', version: 5 });
+    await asentar(m.f);
+    boton(capa(), 'Volver')?.click();
+    await asentar(m.f);
+    boton(capa(), 'Corregir')?.click();
+    await asentar(m.f);
+    boton(capa(), 'Guardar')?.click();
+    await asentar(m.f);
+    m.ctl.expectNone(`${CRM}/tareas/ta-1`);
+  });
+
+  it('409 por tarea ya cerrada: el resultado escrito sigue a la vista y no se puede reenviar', async () => {
+    const m = await abrir();
+    (capa().querySelector('[data-cerrar]') as HTMLElement | null)?.click();
+    await asentar(m.f);
+    escribir(capa().querySelector('textarea'), 'Texto que no debe perderse');
+    await conflicto(m, `${CRM}/tareas/ta-1/cerrar`, {
+      estado: 'cerrada',
+      vencimiento: null,
+      resultado: 'Lo cerró otra persona',
+    });
+    expect(capa().querySelector('textarea')?.value).toBe('Texto que no debe perderse');
+    expect(capa().textContent).toContain('lo que escribió no se guardó');
+    expect(capa().textContent).toContain('Lo cerró otra persona');
+    expect((boton(capa(), 'Guardar') as HTMLButtonElement).disabled).toBe(true);
+    capa().querySelector('form')?.dispatchEvent(new Event('submit'));
+    await asentar(m.f);
+    m.ctl.expectNone(`${CRM}/tareas/ta-1/cerrar`);
   });
 
   it('reasignar sin elegir persona no manda nada', async () => {

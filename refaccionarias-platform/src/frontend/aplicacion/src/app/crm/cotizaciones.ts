@@ -18,7 +18,6 @@ import {
   type ErrorDeApi,
   type FilaDeSeguimiento,
   type FuenteDeSeguimiento,
-  type Persona,
   type VistaDeSeguimiento,
 } from '@nucleo/crm';
 import { ENTORNO } from '@nucleo/configuracion/entorno';
@@ -32,6 +31,7 @@ import { ETIQUETA_TIPO, SITUACION, fechaCorta } from './etiquetas';
 import { mostrarFecha } from '../ter-cat/comun';
 import { PanelDeRegistro, type DatosDelPanelDeRegistro } from './panel-registro';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
+import { SelectorResponsable } from './selector-responsable';
 
 export const TAMANO_DE_COTIZACIONES = 50;
 
@@ -43,7 +43,17 @@ export const TAMANO_DE_COTIZACIONES = 50;
  */
 @Component({
   selector: 'app-crm-cotizaciones',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Segmentado, Selector, Tabla],
+  imports: [
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    Selector,
+    SelectorResponsable,
+    Tabla,
+  ],
   template: `
     <section class="pagina" aria-labelledby="titulo-cotizaciones">
       <header class="encabezado">
@@ -71,11 +81,9 @@ export const TAMANO_DE_COTIZACIONES = 50;
             />
           }
           @if (veATodos()) {
-            <ui-selector
+            <app-selector-responsable
               etiqueta="Vendedor"
               marcador="Todos"
-              [buscable]="true"
-              [opciones]="opcionesDeVendedor()"
               [valor]="responsableId()"
               (valorChange)="cambiarResponsable($event)"
             />
@@ -214,13 +222,9 @@ export class Cotizaciones {
   protected readonly fuentes = signal<readonly FuenteDeSeguimiento[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
-  private readonly vendedores = signal<readonly Persona[]>([]);
 
   protected readonly opcionesDeFuente = computed(() =>
     this.fuentes().map((f) => ({ valor: f.tipo, etiqueta: f.titulo })),
-  );
-  protected readonly opcionesDeVendedor = computed(() =>
-    this.vendedores().map((p) => ({ valor: p.id, etiqueta: p.nombre })),
   );
   protected readonly hayFiltro = computed(
     () => this.vista() !== 'abiertos' || this.responsableId() !== null,
@@ -259,17 +263,9 @@ export class Cotizaciones {
   constructor() {
     effect(() => {
       if (this.puedeVer()) {
-        untracked(() => {
-          void this.cargar();
-          if (this.veATodos()) void this.cargarVendedores();
-        });
+        untracked(() => void this.cargar());
       }
     });
-  }
-
-  private async cargarVendedores(): Promise<void> {
-    const r = await this.api.listarResponsables({ pagina: 1, tamano: 100 });
-    if (r.ok) this.vendedores.set(r.valor.datos);
   }
 
   protected async cargar(): Promise<void> {

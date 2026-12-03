@@ -126,6 +126,24 @@ describe('Nueva tarea (IT-061, parte 2; SPEC-CRM-001 §6.1, punto 10; FR-CRM-002
     expect(t).toContain('Escriba una fecha válida: AAAA-MM-DD.');
   });
 
+  it('con la respuesta perdida el cliente queda bloqueado junto con lo demás', async () => {
+    const m = await montar();
+    await abrir(m);
+    await elegirCliente(m);
+    escribir(campoPorEtiqueta(capa(), 'Asunto de la tarea'), 'Llamar');
+    escribir(campoPorEtiqueta(capa(), 'Fecha de compromiso'), '2026-12-07');
+    const controles = () =>
+      Array.from(capa().querySelectorAll('app-selector-tercero :is(input, button)'));
+    expect(controles().length).toBeGreaterThan(1);
+    expect(controles().some((c) => c.matches(':disabled'))).toBe(false);
+    boton(capa(), 'Guardar')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${CRM}/tareas`).error(new ProgressEvent('error'), { status: 0 });
+    await m.esperar();
+    expect(capa().querySelector('[data-por-confirmar]')).not.toBeNull();
+    expect(controles().every((c) => c.matches(':disabled'))).toBe(true);
+  });
+
   it('si el servidor rechaza, lo escrito se queda y se explica', async () => {
     const m = await montar();
     await abrir(m);

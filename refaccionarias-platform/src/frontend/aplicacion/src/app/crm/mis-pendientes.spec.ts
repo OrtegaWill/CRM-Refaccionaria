@@ -1,6 +1,14 @@
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { asentar, boton, conSesion, limpiar } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  boton,
+  conSesion,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { CRM, PENDIENTES, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
 import { MisPendientes } from './mis-pendientes';
 
@@ -26,6 +34,22 @@ describe('Mis pendientes (IT-061; SPEC-CRM-001 §6.1, ruta 11; P20)', () => {
     expect(m.el.textContent).toContain('Llamar para confirmar el pedido');
     expect(m.el.textContent).toContain('Cotizaciones por vencer: 3.');
     expect(m.el.querySelector('[data-equipo]')).toBeNull();
+  });
+
+  it('en una PC cuyo tipo no admite CRM no aparece ni pide nada', async () => {
+    const ctl = configurarCrm();
+    const sesion = TestBed.inject(SesionServicio);
+    const p = sesion.iniciar('ana', 'secreta-123');
+    ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
+    await p;
+    ctl
+      .expectOne(`${API}/core/sesiones/permisos`)
+      .flush({ permisos: permisosCrm(REGISTRAR), modulosDeLaPc: ['ter'] });
+    const f = TestBed.createComponent(MisPendientes);
+    f.detectChanges();
+    await asentar(f);
+    expect((f.nativeElement as HTMLElement).querySelector('section')).toBeNull();
+    ctl.expectNone(`${CRM}/pendientes`);
   });
 
   it('con `equipo` agrega «El equipo tiene N vencidas»', async () => {

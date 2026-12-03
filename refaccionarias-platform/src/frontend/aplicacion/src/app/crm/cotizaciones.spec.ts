@@ -6,6 +6,8 @@ import {
   boton,
   capa,
   conSesion,
+  escribir,
+  campoPorEtiqueta,
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
@@ -142,10 +144,18 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     const todo = await montar(permisosCrm(REGISTRAR, TODAS));
     todo.ctl.expectOne(URL1).flush(respuesta([FILA]));
     todo.ctl
-      .expectOne((r) => r.url === `${CRM}/responsables`)
-      .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }]));
+      .expectOne(`${CRM}/responsables?pagina=1&tamano=20`)
+      .flush(pag([{ id: 'u-1', nombre: 'Luis Prueba' }], 150));
     await asentar(todo.f);
     expect(todo.el.textContent).toContain('Vendedor');
+    // El vendedor que no está en la primera página se busca en el servidor.
+    const caja = campoPorEtiqueta(todo.el, 'Buscar vendedor') as HTMLInputElement;
+    escribir(caja, 'Zoe');
+    caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await new Promise((r) => setTimeout(r, 400));
+    await asentar(todo.f);
+    const busquedas = todo.ctl.match((r) => r.url === `${CRM}/responsables`);
+    expect(busquedas.at(-1)?.request.params.get('q')).toBe('Zoe');
   });
 
   it('«Registrar seguimiento» abre el panel con el cliente y el folio puestos; con solo consulta no hay botón', async () => {

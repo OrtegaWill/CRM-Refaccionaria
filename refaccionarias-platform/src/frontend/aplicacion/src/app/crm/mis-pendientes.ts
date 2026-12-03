@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { PendientesCrmServicio, type ErrorDeApi, type Tarea } from '@nucleo/crm';
+import { moduloAdmitido } from '@nucleo/sesion/permisos';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { Aviso, Boton, Insignia } from '@ui';
 import { SITUACION, fechaCorta } from './etiquetas';
@@ -98,7 +99,10 @@ export class MisPendientes {
   protected readonly fechaCorta = fechaCorta;
   protected readonly situacion = SITUACION;
   protected readonly puedeVer = computed(
-    () => this.sesion.permisosListos() && puedeLeerCrm(this.sesion.permisos()),
+    () =>
+      this.sesion.permisosListos() &&
+      puedeLeerCrm(this.sesion.permisos()) &&
+      moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm'),
   );
   protected readonly datos = this.pendientes.datos;
   protected readonly error = signal<ErrorDeApi | null>(null);
