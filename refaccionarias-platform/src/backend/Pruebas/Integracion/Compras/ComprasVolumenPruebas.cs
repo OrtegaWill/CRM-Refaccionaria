@@ -34,19 +34,25 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
         await e.EjecutarAsync("CREATE TABLE tmp_vol (n INT NOT NULL PRIMARY KEY, compra BINARY(16) NOT NULL, linea BINARY(16) NOT NULL, recepcion BINARY(16) NOT NULL, rlinea BINARY(16) NOT NULL, hist BINARY(16) NOT NULL)");
         await e.EjecutarAsync($"INSERT INTO tmp_vol SELECT n, UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()), UUID_TO_BIN(UUID()) FROM {Numeros}");
         var momento = "TIMESTAMPADD(SECOND, v.n, '2026-01-01')";
-        await e.EjecutarAsync(
-            "INSERT INTO com_compra (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, proveedor_id, documento_proveedor, almacen_id, estado, importe_total, huella, creado_en, creado_por) "
-            + $"SELECT v.compra, {emp}, {suc}, 'VC-', v.n, CONCAT('VC-', v.n), {prov}, CONCAT('VOL-', v.n), {almacen}, 'recibida', 50, {huella}, {momento}, (SELECT id FROM core_usuario LIMIT 1) FROM tmp_vol v");
-        await e.EjecutarAsync(
-            $"INSERT INTO com_compra_linea (id, empresa_id, sucursal_id, compra_id, orden, concepto_id, cantidad, costo_unitario, importe, creado_en) SELECT v.linea, {emp}, {suc}, v.compra, 1, {concepto}, 5, 10, 50, {momento} FROM tmp_vol v");
-        await e.EjecutarAsync(
-            "INSERT INTO com_recepcion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, compra_id, tipo, almacen_id, huella, creado_en, creado_por) "
-            + $"SELECT v.recepcion, {emp}, {suc}, 'VR-', v.n, CONCAT('VR-', v.n), v.compra, 'recepcion', {almacen}, {huella}, {momento}, (SELECT id FROM core_usuario LIMIT 1) FROM tmp_vol v");
-        await e.EjecutarAsync(
-            "INSERT INTO com_recepcion_linea (id, empresa_id, sucursal_id, recepcion_id, compra_linea_id, cantidad_recibida, cantidad_danada, costo_unitario, exceso, acumulada_resultante, creado_en) "
-            + $"SELECT v.rlinea, {emp}, {suc}, v.recepcion, v.linea, 5, 0, 10, 0, 5, {momento} FROM tmp_vol v");
-        await e.EjecutarAsync(
-            $"INSERT INTO com_costo_historial (id, empresa_id, sucursal_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) SELECT v.hist, {emp}, {suc}, {prov}, {concepto}, 10, v.rlinea, 0, {momento} FROM tmp_vol v");
+        // Por lotes: cada instrucción debe terminar antes del tiempo máximo de un comando.
+        for (var desde = 1; desde <= 100_000; desde += 10_000)
+        {
+            var hasta = desde + 9_999;
+            await e.EjecutarAsync(
+                $"INSERT INTO com_compra (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, proveedor_id, documento_proveedor, almacen_id, estado, importe_total, huella, creado_en, creado_por) "
+                + $"SELECT v.compra, {emp}, {suc}, 'VC-', v.n, CONCAT('VC-', v.n), {prov}, CONCAT('VOL-', v.n), {almacen}, 'recibida', 50, {huella}, {momento}, (SELECT id FROM core_usuario LIMIT 1) FROM tmp_vol v WHERE v.n BETWEEN {desde} AND {hasta}");
+            await e.EjecutarAsync(
+                $"INSERT INTO com_compra_linea (id, empresa_id, sucursal_id, compra_id, orden, concepto_id, cantidad, costo_unitario, importe, creado_en) SELECT v.linea, {emp}, {suc}, v.compra, 1, {concepto}, 5, 10, 50, {momento} FROM tmp_vol v WHERE v.n BETWEEN {desde} AND {hasta}");
+            await e.EjecutarAsync(
+                $"INSERT INTO com_recepcion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, compra_id, tipo, almacen_id, huella, creado_en, creado_por) "
+                + $"SELECT v.recepcion, {emp}, {suc}, 'VR-', v.n, CONCAT('VR-', v.n), v.compra, 'recepcion', {almacen}, {huella}, {momento}, (SELECT id FROM core_usuario LIMIT 1) FROM tmp_vol v WHERE v.n BETWEEN {desde} AND {hasta}");
+            await e.EjecutarAsync(
+                $"INSERT INTO com_recepcion_linea (id, empresa_id, sucursal_id, recepcion_id, compra_linea_id, cantidad_recibida, cantidad_danada, costo_unitario, exceso, acumulada_resultante, creado_en) "
+                + $"SELECT v.rlinea, {emp}, {suc}, v.recepcion, v.linea, 5, 0, 10, 0, 5, {momento} FROM tmp_vol v WHERE v.n BETWEEN {desde} AND {hasta}");
+            await e.EjecutarAsync(
+                $"INSERT INTO com_costo_historial (id, empresa_id, sucursal_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) SELECT v.hist, {emp}, {suc}, {prov}, {concepto}, 10, v.rlinea, 0, {momento} FROM tmp_vol v WHERE v.n BETWEEN {desde} AND {hasta}");
+        }
+
         Assert.Equal(100_000, await e.ContarAsync("com_compra", "documento_proveedor LIKE 'VOL-%'"));
         foreach (var tabla in new[] { "com_compra", "com_compra_linea", "com_recepcion", "com_recepcion_linea", "com_costo_historial" })
         {
