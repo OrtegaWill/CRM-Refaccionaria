@@ -20,6 +20,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-056, parte 3: opciones de filtros, márgenes y excepciones | programador-5 | `iter/IT-056c-margenes` | `/root/wt/IT-056c` | Archivos nuevos de `Reportes`, Ventas y CORE, y la definición común de los reportes | 2026-12-03 |
 | IT-057 Pantallas de reportes (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes` y `nucleo/reportes` | 2026-12-03 |
 | IT-059 PC de la caja y zona horaria | programador-1 | `iter/IT-059-pc-y-zona` | `/root/wt/IT-059` | Según su ficha: puntos concretos de SYN, POS, INV, CORE y VEN | 2026-12-03 |
+| IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
+| IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
 | Documentos: SPEC-FIS-001, SPEC-CRM-001, SPEC-TAL-001 a 004, referencia técnica y guía de prueba | seis redactores | `doc/fis`, `doc/crm`, `doc/tal-a`, `doc/tal-b`, `doc/referencia`, `doc/guia` | `/root/wt/DOC-*` | Cada uno, solo sus documentos | 2026-12-03 |
 
 ## Iteraciones cerradas

@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | CRM |
 | Entrega | E1 (seguimiento de presupuestos de taller en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** para E1 el 2026-12-03 por delegación del dueño del producto (DEC-165), que la confirma al revisarla |
 | Depende de | SPEC-TER-001; opcionales: SPEC-VEN-002, SPEC-TAL-002 |
 | Decisiones | DEC-043 |
 
@@ -526,4 +526,4 @@ El detalle, con recomendación y consecuencias, está en §6.1, punto 15. Estas 
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto, por delegación en el coordinador hasta las 12:00 del 2026-12-03 | 2026-12-03 | Aprobada para E1 con las recomendaciones N1 a N9 y T1 a T10 (DEC-165); por confirmar |
