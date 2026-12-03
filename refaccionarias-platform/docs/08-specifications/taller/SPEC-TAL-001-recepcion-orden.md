@@ -107,7 +107,7 @@ Solo `autorizada` se surte y se ejecuta (BR-TAL-003). Las cuatro cantidades (BR-
 
 ### D. Tablas comunes
 
-Convenciones de `modelo-fisico.md`: `id BINARY(16)` (UUID 7; lo genera la terminal donde la ruta lo dice), `empresa_id` y `sucursal_id` con llave foránea, columnas de origen y `version INT`. Lo ajeno (cliente, unidad, concepto, almacén, archivo, documento, autorización de CORE) es identificador **sin llave foránea**, como en `ven/0001`; entre tablas `tal_` sí hay llave foránea, sin cascada. Migración: `database/migrations/tal/0001`. Importes de línea `DECIMAL(18,6)`, del documento `DECIMAL(14,2)` (DEC-142); precios y cantidades `DECIMAL(14,4)`.
+Convenciones de `modelo-fisico.md`: `id BINARY(16)` (UUID 7; lo genera la terminal donde la ruta lo dice), `empresa_id` y `sucursal_id` con llave foránea, columnas de origen y `version INT`. Lo ajeno (cliente, unidad, concepto, almacén, archivo, documento, autorización de CORE) es identificador **sin llave foránea**, como en `ven/0001`; entre tablas `tal_` sí hay llave foránea, sin cascada. Migraciones en `database/migrations/tal/`: la orden, su bitácora y la recepción van en `0001`; línea, presupuesto y autorización, en la de SPEC-TAL-002, que se integra después de la de técnicos (SPEC-TAL-003). El número lo da el orden de integración. Importes de línea `DECIMAL(18,6)`, del documento `DECIMAL(14,2)` (DEC-142); precios y cantidades `DECIMAL(14,4)`.
 
 **`tal_orden`** — operar: leer, insertar, actualizar
 
@@ -273,7 +273,7 @@ Los permisos de CORE no conocen «solo lo propio» (la **P** de la matriz); se r
 
 Migración `tal/0001`, con `TablasDeTaller` declarando los privilegios de la última columna. Todas llevan `empresa_id`; las marcadas S, también `sucursal_id`.
 
-| Tabla | Columnas | Llaves, índices y restricciones | Operar |
+| Tabla | Columnas | Llaves, índices y restricciones | Operar (L leer, I insertar, A actualizar, B borrar) |
 |---|---|---|---|
 | `tal_recepcion` (S) | `orden_id`, `lectura_uso DECIMAL(14,4)` nula, `medida_uso VARCHAR(20)`, `lectura_anterior` nula, `lectura_menor_nota VARCHAR(300)` nula, `nivel_combustible VARCHAR(10)` nulo, `condiciones TEXT`, `observaciones TEXT`, `recibio_id`, `recibida_en`, `lista_id` nula, `aceptacion_archivo_id`, `aceptacion_nombre VARCHAR(200)`, `aceptacion_momento`, `aceptacion_huella CHAR(64)`, `sin_aceptacion_motivo VARCHAR(300)` (los cinco, nulos) | Única `(orden_id)`. `nivel_combustible` en `vacio`, `1/4`, `1/2`, `3/4`, `lleno`. Archivo, nombre, momento y huella van los cuatro o ninguno; no conviven con el motivo | L I A |
 | `tal_verificacion_respuesta` (S) | `orden_id`, `momento` (`ingreso`, `calidad`), `punto_id`, `numero`, `punto_texto VARCHAR(300)`, `tipo_respuesta`, `obligatorio` (copias), `respuesta VARCHAR(500)`, `nota VARCHAR(500)`, `ronda INT` (1 en ingreso; 004 la usa en calidad) | Única `(orden_id, momento, ronda, punto_id)` | L I A |
@@ -357,13 +357,13 @@ Los borradores de recepción no publican. Las listas y los campos se distribuyen
 
 #### 6. Archivos, fotografías y firma
 - El servicio es el de CORE (`POST /core/archivos`, multiparte `archivo`, `entidad`, `entidadId`): JPEG, PNG o PDF; tamaño por `core.archivo.tamano_maximo_mb`; un archivo no se edita ni se borra. **CORE exige que la entidad ya exista,** así que la orden se abre primero y las fotografías y la firma se suben después. Lo que no se subió se reintenta; la orden ya es válida.
-- Cada momento es una entidad declarada por TAL, porque CORE admite un solo permiso de carga y otro de lectura por entidad. `entidadId` es siempre la orden:
+- Cada momento es una entidad declarada por TAL, porque CORE admite un solo permiso de carga y otro de lectura por entidad. `entidadId` es la orden, salvo donde se dice:
 
 | Entidad | Carga | Lectura |
 |---|---|---|
 | `tal_orden_ingreso` (fotografías de recepción) | `tal.orden.abrir` | `tal.orden.consultar` |
 | `tal_orden_firma_ingreso` | `tal.orden.abrir` | `tal.orden.consultar_todas` |
-| `tal_orden_hallazgo` (002) | `tal.diagnostico.registrar` | `tal.orden.consultar` |
+| `tal_hallazgo` (002; `entidadId` es el hallazgo) | `tal.diagnostico.registrar` | `tal.orden.consultar` |
 | `tal_orden_autorizacion` (002: firma o captura del mensaje) | `tal.presupuesto.registrar_autorizacion` | `tal.orden.consultar_todas` |
 | `tal_orden_proceso` (003), `tal_orden_terminado`, `tal_orden_firma_entrega` (004) | Las de su especificación | |
 
@@ -393,7 +393,7 @@ Distribución TAL de `diseno-interfaz.md` §6. Todas con cargando, vacío, error
 
 Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 1. Abrir con mínimos: folio, `recibida`, quien recibe y fecha (AC-TAL-01). Falta un campo configurado: 422 con ese campo y **el folio siguiente no se salta** (AC-TAL-02).
-2. La tabla B completa: cada par de estados, los 20 permitidos y todos los demás, contra literales propios (AC-TAL-03).
+2. La tabla B completa: cada par de estados, los permitidos y todos los demás, contra literales propios (AC-TAL-03).
 3. Cincuenta aperturas a la vez: folios consecutivos sin huecos. Dos a la vez de la misma unidad: una sola pasa sin confirmación.
 4. Misma clave: una orden. Otra clave con el mismo `ordenId`: 409.
 5. Unidad de otro propietario, de baja o de otra empresa; cliente bloqueado; «público en general».
@@ -410,11 +410,11 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 
 | # | Contenido | Clase | Depende de |
 |---|---|---|---|
-| TAL-1 | Módulo `tal`, migración `tal/0001`, máquina de estados con su prueba de tabla, permisos, tres roles, tipo de PC, serie de folios; contratos nuevos de TER y CORE | Compleja | — |
-| TAL-2 | Abrir, recepción, borradores, listas y campos, aceptación, archivos, detalle, lista, bitácora y comprobante | Compleja | TAL-1 |
-| TAL-3 | Pantallas: recepción, ficha y configuración, en escritorio, tableta y teléfono | Compleja | Contrato de TAL-2 |
-| TAL-4 | Tablero, expediente, vista única del cliente y citas, con sus pantallas | Compleja | TAL-2 |
-| TAL-5 | Cancelar, con reservas, consumo y anticipos | Compleja (inventario) | TAL-2; SPEC-TAL-002 autorización y SPEC-TAL-003 entrega para cubrir los casos 7 |
+| 001-1 | Módulo `tal`, migración `tal/0001`, máquina de estados con su prueba de tabla, permisos, tres roles, tipo de PC, serie de folios; contratos nuevos de TER y CORE | Compleja | — |
+| 001-2 | Abrir, recepción, borradores, listas y campos, aceptación, archivos, detalle, lista, bitácora y comprobante | Compleja | 001-1 |
+| 001-3 | Pantallas: recepción, ficha y configuración, en escritorio, tableta y teléfono | Compleja | Contrato de 001-2 |
+| 001-4 | Tablero, expediente, vista única del cliente y citas, con sus pantallas | Compleja | 001-2 |
+| 001-5 | Cancelar, con reservas, consumo y anticipos | Compleja (inventario) | 001-2; SPEC-TAL-002 autorización y SPEC-TAL-003 entrega para cubrir el caso 7 |
 
 #### 11. Dudas
 
@@ -423,8 +423,8 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 - **N2.** Puntos de la lista de verificación de ingreso. Recomendación: que entregue la hoja que usa hoy. Sin ella, el paso no aparece en la recepción; el sistema no la inventa.
 - **N3.** ¿Firma en pantalla, en papel digitalizado o ambas? Recomendación: **ambas**; el servidor las trata igual. Solo pantalla: exige tableta en recepción. Solo papel: hay que fotografiar cada hoja.
 - **N4.** Texto que el cliente acepta al firmar (responsabilidad por pertenencias, plazo para recoger, uso de sus datos). Recomendación: que lo dé el negocio con su asesor legal. Mientras tanto el comprobante lleva solo los datos capturados, sin condiciones, y protege menos.
-- **N5.** ¿Trabaja con citas o por orden de llegada? Recomendación: construir citas al final (TAL-4). Si no las usa, basta no dar el permiso.
-- **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, hay que agregar «quién paga» a la orden antes de TAL-1, porque cambia el documento comercial.
+- **N5.** ¿Trabaja con citas o por orden de llegada? Recomendación: construir citas al final (001-4). Si no las usa, basta no dar el permiso.
+- **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, hay que agregar «quién paga» a la orden antes de 001-1, porque cambia el documento comercial.
 
 **Las decide Ortega**
 - **N7.** ¿Se puede empezar sin firma? Recomendación: sí, **con motivo registrado**; sin firma ni motivo no se avanza. Exigir firma siempre: detiene las unidades que deja un chofer. No exigir nada: se pierde la constancia.
