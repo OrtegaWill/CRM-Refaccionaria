@@ -23,6 +23,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-045 Cierre de caja en el servidor (encadenada sobre IT-044) | programador-1 | `iter/IT-045-caja-cierre` | `/root/wt/IT-045` | `Modulos/Caja`, `migrations/pos` y la solicitud de autorización de CORE, según su ficha | 2026-12-02 |
 | IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 | IT-047 Cotizaciones en el servidor (encadenada sobre IT-040) | programador-5 | `iter/IT-047-cotizaciones` | `/root/wt/IT-047` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` | 2026-12-02 |
+| IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
@@ -77,7 +78,6 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
 | 4z | **Encender ventas, caja y crédito en pantalla:** banderas `venPos` y `fin`; bloquear una operación nueva mientras haya una «desconocida» al recargar (compras, cancelar y devolver); pantalla del corte por el supervisor; prueba de punta a punta contra el servidor real | Aprobadas | — | IT-040, IT-043, IT-044 e IT-045 |
 | 4w | **PC de la caja validada contra SYN** (T8 de SPEC-POS-001): falta el contrato en SYN | SPEC-POS-001, aprobada | — | IT-036 |
-| 4l | **AUT-001 en el servidor** | AUT-001, aprobada (DEC-127) | — | IT-031 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-031 integrada | — | Aceptado (DEC-128); falta ajustar `CLAUDE.md` y las reservas por módulo |
