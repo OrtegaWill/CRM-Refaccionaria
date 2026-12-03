@@ -60,4 +60,7 @@ public interface IConsultaDeHistorial
 public interface IMotivos
 {
     Task<bool> ExisteActivoAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
+
+    /// <summary>La descripción del motivo, para decir en palabras qué se autoriza (DEC-137). Nula si no existe o es de otra empresa.</summary>
+    Task<string?> DescripcionAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
 }

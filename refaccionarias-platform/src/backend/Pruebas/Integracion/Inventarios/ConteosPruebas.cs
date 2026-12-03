@@ -135,6 +135,32 @@ public sealed class ConteosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2, await e.ContarAsync("inv_conteo_linea", "resolucion = 'descartada'"));
     }
 
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT034_1_la_solicitud_de_un_conteo_no_lleva_el_costo_ni_en_el_428_ni_en_los_detalles()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var limitado = await e.UsuarioConLimiteAsync("limitado", [PermisosDeInventarios.AjusteAutorizar], 2m);
+        var jefe = await e.UsuarioConLimiteAsync("jefe", [PermisosDeInventarios.AjusteAutorizar], null);
+        var caro = await e.ProductoAsync(m.Admin, await e.UnidadAsync(m.Admin, "CARO"), "CNT-CARO");
+        Assert.True((await e.EntradaAsync(m.Admin, caro, m.Almacen, 10m, 73.17m)).EsCorrecto);
+        var id = (await e.PublicarAsync("/api/v1/inv/conteos", m.Contador, new { almacenId = m.Almacen, tipo = "completo" })).Propiedad("id")!;
+        await e.PublicarAsync($"/api/v1/inv/conteos/{id}/capturar", m.Contador, new { lineas = new object[] { new { conceptoId = caro, cantidad = 6 } }, version = 1 });
+        await e.PublicarAsync($"/api/v1/inv/conteos/{id}/cerrar", m.Contador, new { version = 2 });
+        var cerrado = await e.ObtenerAsync($"/api/v1/inv/conteos/{id}", jefe);
+        var linea = Linea(cerrado, "CNT-CARO").GetProperty("id").GetString();
+
+        var pide = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/autorizar", limitado, new { lineaIds = new[] { linea }, version = 3 });
+        var detalle = await e.ObtenerAsync($"/api/v1/core/autorizaciones/{pide.Propiedad("solicitudId")}", jefe);
+
+        Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
+        Assert.NotEmpty(pide.Cuerpo.GetProperty("detalles").EnumerateArray());
+        foreach (var r in new[] { pide, detalle })
+        {
+            EscenarioInventarios.AssertSinCosto(r.Texto, EscenarioInventarios.CostoDistintivo);
+        }
+    }
+
     [Fact(Timeout = 180_000)]
     public async Task BR_INV_005_la_autorizacion_de_un_conteo_fuera_del_limite_va_ligada_a_las_lineas_y_a_las_diferencias()
     {
@@ -158,7 +184,7 @@ public sealed class ConteosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         Assert.Equal(2m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
         Assert.Equal(10m, await e.ExistenciaAsync(m.A, m.Almacen));
         var solicitud = pide.Propiedad("solicitudId")!;
-        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", jefe, new { motivo = "prueba" })).Estado);
 
         // Lo aprobado era para la línea de A: con las dos líneas (otra cantidad) no sirve y no mueve nada.
         var todas = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/autorizar", limitado, new { version = 3, autorizacionId = solicitud });
