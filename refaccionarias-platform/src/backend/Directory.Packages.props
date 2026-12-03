@@ -19,6 +19,8 @@
     <PackageVersion Include="DocumentFormat.OpenXml" Version="3.3.0" />
     <!-- Dependencia transitiva de PDFsharp con avisos de seguridad en 8.0.1: se fija la versión corregida (MIT). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
+    <!-- Llave maestra de los secretos de FIS en Windows (SPEC-FIS-001 §6.1 punto 14, C3): DPAPI del equipo. Microsoft, MIT. -->
+    <PackageVersion Include="System.Security.Cryptography.ProtectedData" Version="10.0.15" />
     <!-- Pruebas (D5) -->
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
     <PackageVersion Include="xunit" Version="2.9.3" />

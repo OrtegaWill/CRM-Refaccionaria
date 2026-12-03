@@ -118,6 +118,46 @@ public sealed class CertificadosYSecretosPruebas : IDisposable
         }
     }
 
+    [Fact]
+    public void CP_FIS_76_el_archivo_dpapi_del_instalador_se_abre_en_sus_dos_capas_y_lo_que_no_tiene_esa_forma_no_da_llave()
+    {
+        var llave = RandomNumberGenerator.GetBytes(32);
+        // Como Guardar-Protegido: Base64 de lo protegido, y lo protegido es la llave en Base64. La capa de DPAPI se sustituye por una inversión de bytes para probarlo en cualquier sistema.
+        string Archivo(byte[] bytes) => Convert.ToBase64String([.. Encoding.UTF8.GetBytes(Convert.ToBase64String(bytes)).Reverse()]);
+        static byte[] Abrir(byte[] protegido) => [.. protegido.Reverse()];
+
+        Assert.Equal(llave, ProtectorDeSecretos.LlaveDeArchivoProtegido(Archivo(llave) + "\r\n", Abrir));
+        Assert.Null(ProtectorDeSecretos.LlaveDeArchivoProtegido(Archivo(new byte[16]), Abrir));
+        Assert.Null(ProtectorDeSecretos.LlaveDeArchivoProtegido("no es base64 ***", Abrir));
+        Assert.Null(ProtectorDeSecretos.LlaveDeArchivoProtegido(Convert.ToBase64String(llave), Abrir));
+        Assert.Null(ProtectorDeSecretos.LlaveDeArchivoProtegido(Archivo(llave), _ => throw new CryptographicException("de otro equipo")));
+    }
+
+    [Fact]
+    public void CP_FIS_76_en_Windows_la_llave_protegida_con_DPAPI_del_equipo_cifra_y_descifra()
+    {
+        var ruta = Path.Combine(_carpeta, "datos-protegidos.clave.dpapi");
+        if (!OperatingSystem.IsWindows())
+        {
+            // Fuera de Windows no hay DPAPI: un archivo .dpapi nunca se toma como llave en claro, aunque mida 32 bytes.
+            File.WriteAllBytes(ruta, new byte[32]);
+            Restringir(ruta);
+            Assert.False(Protector(ruta).Disponible);
+            return;
+        }
+
+        var enBase64 = Encoding.UTF8.GetBytes(Convert.ToBase64String(RandomNumberGenerator.GetBytes(32)));
+        File.WriteAllText(ruta, Convert.ToBase64String(ProtectedData.Protect(enBase64, null, DataProtectionScope.LocalMachine)));
+        var protector = Protector(ruta);
+        var empresa = Guid.NewGuid();
+
+        var cifrado = protector.Cifrar([7, 8, 9], empresa, "x", TiposDeSecreto.LlaveDeSello)!;
+
+        Assert.Equal([7, 8, 9], protector.Descifrar(cifrado, empresa, "x", TiposDeSecreto.LlaveDeSello));
+        File.WriteAllText(ruta, "alterado");
+        Assert.False(protector.Disponible);
+    }
+
     private static void Restringir(string ruta)
     {
         if (!OperatingSystem.IsWindows())

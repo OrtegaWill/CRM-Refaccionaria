@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Configuration;
@@ -17,14 +18,15 @@ public static class TiposDeSecreto
 /// <summary>
 /// Cifrado de la llave del certificado y de las credenciales (SPEC-FIS-001 §6.1 punto 14, C3). AES-256-GCM con un nonce de 12 bytes al azar por cada cifrado y, como dato autenticado,
 /// la empresa, el identificador del secreto (número de certificado o proveedor y ambiente) y el tipo de secreto: una fila copiada a otra empresa no abre. La llave maestra es el archivo
-/// <c>Plataforma:Secretos:ArchivoDeLlave</c> (32 bytes al azar, fuera de la base); en Linux debe ser legible solo por el servicio (modo 600). Se lee en cada operación: sin el archivo, FIS
-/// no factura y el resto del servidor funciona.
+/// <c>Plataforma:Secretos:ArchivoDeLlave</c> (32 bytes al azar, fuera de la base): en Linux, los 32 bytes en un archivo legible solo por el servicio (modo 600); en Windows, el archivo
+/// <c>.dpapi</c> que escribe el instalador (DPAPI del equipo sobre los 32 bytes en Base64). Se lee en cada operación: sin el archivo, FIS no factura y el resto del servidor funciona.
 /// </summary>
 public sealed class ProtectorDeSecretos(IConfiguration configuracion)
 {
     public const string ClaveDeConfiguracion = "Plataforma:Secretos:ArchivoDeLlave";
     public const int VersionActualDeLlave = 1;
     public const int TamanoDeLlave = 32;
+    private const string ExtensionProtegida = ".dpapi";
 
     /// <summary>Hay llave maestra utilizable: el archivo existe, mide 32 bytes y no lo puede leer nadie más que el servicio.</summary>
     public bool Disponible => LeerLlave() is not null;
@@ -107,6 +109,47 @@ public sealed class ProtectorDeSecretos(IConfiguration configuracion)
         }
     }
 
+    /// <summary>
+    /// La llave de un archivo <c>.dpapi</c> del instalador de Windows (<c>Guardar-Protegido</c>): Base64 de lo que DPAPI protege, que son los 32 bytes de la llave escritos en Base64.
+    /// <paramref name="desproteger"/> abre la capa de DPAPI. Nulo si el contenido no tiene esa forma, no se puede abrir o la llave no mide 32 bytes.
+    /// </summary>
+    public static byte[]? LlaveDeArchivoProtegido(string contenido, Func<byte[], byte[]> desproteger)
+    {
+        ArgumentNullException.ThrowIfNull(contenido);
+        ArgumentNullException.ThrowIfNull(desproteger);
+        byte[]? abierto = null;
+        try
+        {
+            abierto = desproteger(Convert.FromBase64String(contenido.Trim()));
+            var llave = Convert.FromBase64String(Encoding.UTF8.GetString(abierto).Trim());
+            if (llave.Length == TamanoDeLlave)
+            {
+                return llave;
+            }
+
+            CryptographicOperations.ZeroMemory(llave);
+            return null;
+        }
+        catch (FormatException)
+        {
+            return null;
+        }
+        catch (CryptographicException)
+        {
+            return null;
+        }
+        finally
+        {
+            if (abierto is not null)
+            {
+                CryptographicOperations.ZeroMemory(abierto);
+            }
+        }
+    }
+
+    [SupportedOSPlatform("windows")]
+    private static byte[] AbrirConDpapi(byte[] protegido) => ProtectedData.Unprotect(protegido, null, DataProtectionScope.LocalMachine);
+
     internal static byte[] DatoAutenticado(Guid empresaId, string identificador, string tipo) =>
         Encoding.UTF8.GetBytes($"fis|{empresaId:N}|{identificador}|{tipo}");
 
@@ -120,6 +163,11 @@ public sealed class ProtectorDeSecretos(IConfiguration configuracion)
 
         try
         {
+            if (ruta.EndsWith(ExtensionProtegida, StringComparison.OrdinalIgnoreCase))
+            {
+                return OperatingSystem.IsWindows() ? LlaveDeArchivoProtegido(File.ReadAllText(ruta), AbrirConDpapi) : null;
+            }
+
             if (!OperatingSystem.IsWindows() && (File.GetUnixFileMode(ruta) & (UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.GroupExecute
                 | UnixFileMode.OtherRead | UnixFileMode.OtherWrite | UnixFileMode.OtherExecute)) != 0)
             {
