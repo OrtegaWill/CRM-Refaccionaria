@@ -211,14 +211,30 @@ public sealed class RegistroDePagos(ComandosSql sql, AccesoATurnos acceso, IForm
                 "pos_pago", p.PagoId, "registrar", null,
                 new Dictionary<string, object?>
                 {
-                    ["turnoId"] = turno.Id, ["documentoTipo"] = documentoTipo, ["documentoId"] = documentoId, ["formaPagoId"] = p.FormaPagoId, ["importe"] = p.Importe, ["cambio"] = r.Cambio, ["referencia"] = p.Referencia,
+                    ["turnoId"] = turno.Id,
+                    ["documentoTipo"] = documentoTipo,
+                    ["documentoId"] = documentoId,
+                    ["formaPagoId"] = p.FormaPagoId,
+                    ["importe"] = p.Importe,
+                    ["cambio"] = r.Cambio,
+                    ["referencia"] = p.Referencia,
                 }, ct);
             await registro.EventoAsync(
                 actor, EventosDeCaja.PagoRegistrado,
                 new
                 {
-                    pagoId = p.PagoId, turnoId = turno.Id, cajaId = turno.CajaId, documentoTipo, documentoId, formaPagoId = p.FormaPagoId, importe = p.Importe, cambio = r.Cambio,
-                    referencia = p.Referencia, estado = "confirmado", compensaAId = (Guid?)null, creadoEn = ahora,
+                    pagoId = p.PagoId,
+                    turnoId = turno.Id,
+                    cajaId = turno.CajaId,
+                    documentoTipo,
+                    documentoId,
+                    formaPagoId = p.FormaPagoId,
+                    importe = p.Importe,
+                    cambio = r.Cambio,
+                    referencia = p.Referencia,
+                    estado = "confirmado",
+                    compensaAId = (Guid?)null,
+                    creadoEn = ahora,
                 }, ct);
         }
 
