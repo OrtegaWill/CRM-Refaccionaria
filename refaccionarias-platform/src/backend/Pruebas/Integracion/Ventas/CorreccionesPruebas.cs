@@ -258,6 +258,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         using var m0 = Mundo(await MundoAsync());
         var m = m0.M;
         var danado = await m.E.AlmacenAsync(m.T.Admin, "DANADO", "noVendible");
+        _ = await m.E.AlmacenAsync(m.T.Admin, "OTRO", "noVendible"); // con dos no vendibles, la sucursal no tiene uno por omisión
         var p = await m.E.ProductoAsync(m.T, "NOV-1", 100m, existencia: 10m, costo: 47.31m);
         var servicio = await m.E.ProductoAsync(m.T, "SRV-1", 50m, tipo: "servicio");
         var doc = await m.VenderAsync([new(p, 3m), new(servicio, 1m)]);
@@ -280,6 +281,34 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         EscenarioCorrecciones.AssertSinCosto(r, CostoDeLaSalida, "73.17");
         EscenarioCorrecciones.AssertSinCosto(await m.E.ObtenerAsync($"/api/v1/ven/devoluciones/{r.Propiedad("id")}", m.Cajero), CostoDeLaSalida, "73.17");
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_VEN003_sin_parametro_el_destino_no_vendible_va_al_unico_almacen_no_vendible_activo_y_con_cero_o_varios_se_pide_uno()
+    {
+        using var m0 = Mundo(await MundoAsync());
+        var m = m0.M;
+        var p = await m.E.ProductoAsync(m.T, "NOV-2", 100m, existencia: 10m, costo: 20m);
+        var doc = await m.VenderAsync([new(p, 4m)]);
+        var l = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas").EnumerateArray().Single().GetProperty("id").GetString()!;
+        var v = await m.VersionAsync(doc);
+
+        // Cero no vendibles: el error del contrato, sin tocar nada.
+        var ninguno = await m.DevolverAsync(doc, v, [EscenarioCorrecciones.Linea(l, 1m, "noVendible")]);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.almacen.no_definido"), (ninguno.Estado, ninguno.Codigo));
+
+        // Uno solo: es el destino sin escribir el almacén..
+        var unico = await m.E.AlmacenAsync(m.T.Admin, "UNICO", "noVendible");
+        var r = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 1m, "noVendible")], "reembolso");
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(1m, await m.E.ExistenciaAsync(p, unico));
+
+        // Dos: otra vez el error; con el almacén escrito en la línea, pasa.
+        _ = await m.E.AlmacenAsync(m.T.Admin, "SEGUNDO", "noVendible");
+        var v2 = await m.VersionAsync(doc);
+        var varios = await m.DevolverAsync(doc, v2, [EscenarioCorrecciones.Linea(l, 1m, "noVendible")]);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.almacen.no_definido"), (varios.Estado, varios.Codigo));
+        Assert.Equal(1, await m.E.ContarAsync("ven_devolucion"));
     }
 
     [Fact(Timeout = 240_000)]

@@ -27,6 +27,7 @@ public sealed class VentasModulo : IModulo
         // Integraciones opcionales (arquitectura-modular §4): INV y FIN pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeVentas.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
         servicios.AgregarIntegracionOpcional<IReservas>("inv");
+        servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICredito>("fin");
         servicios.AgregarIntegracionOpcional<ISaldosFavor>("fin");

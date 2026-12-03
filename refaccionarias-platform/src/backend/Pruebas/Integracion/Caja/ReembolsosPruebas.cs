@@ -84,6 +84,41 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
     private static Task<long> NegativosAsync(Mundo w, string? donde = null) => w.M.E.ContarAsync("pos_pago", "importe < 0" + (donde is null ? string.Empty : " AND " + donde));
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_los_pagos_reembolsables_dicen_lo_que_queda_por_pago_sin_revelar_el_efectivo_con_permiso_y_de_la_sucursal()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 120m), MarcoDeCobro.Pago("tarjeta", 80m, "APR-9"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var url = $"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo=ven.documento&documentoId={doc}";
+
+        var antes = await w.M.E.ObtenerAsync(url, w.Atiende);
+        Assert.True(antes.Estado == HttpStatusCode.OK, antes.Texto);
+        var pagos = antes.Cuerpo.GetProperty("pagos").EnumerateArray().ToDictionary(p => p.GetProperty("pagoId").GetString()!);
+        Assert.Equal(2, pagos.Count);
+        Assert.Equal((120m, 0m, 120m, "efectivo", w.Turno1), (pagos[pEf].GetProperty("importe").GetDecimal(), pagos[pEf].GetProperty("reembolsado").GetDecimal(), pagos[pEf].GetProperty("reembolsable").GetDecimal(), pagos[pEf].GetProperty("formaPagoId").GetString(), pagos[pEf].GetProperty("turnoId").GetString()));
+        Assert.Equal("APR-9", pagos[pTar].GetProperty("referencia").GetString());
+        Assert.True(antes.Cuerpo.GetProperty("turnoActual").GetProperty("abierto").GetBoolean());
+        Assert.False(antes.Cuerpo.GetProperty("turnoActual").GetProperty("deDiaAnterior").GetBoolean());
+        Assert.DoesNotContain("esperado", antes.Texto, StringComparison.OrdinalIgnoreCase);
+
+        // Una devolución parcial en efectivo: lo reembolsado y lo que queda se actualizan por pago.
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
+        var devuelta = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
+        Assert.True(devuelta.Estado == HttpStatusCode.Created, devuelta.Texto);
+        var despues = (await w.M.E.ObtenerAsync(url, w.Atiende)).Cuerpo.GetProperty("pagos").EnumerateArray().Single(p => p.GetProperty("pagoId").GetString() == pEf);
+        Assert.Equal((100m, 20m), (despues.GetProperty("reembolsado").GetDecimal(), despues.GetProperty("reembolsable").GetDecimal()));
+
+        // Sin el permiso de cobrar, 403; un documento que no existe aquí, 404; un tipo que no es, 422.
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.M.E.ObtenerAsync(url, w.Gerente)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync($"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo=ven.documento&documentoId={EscenarioVentas.NuevoId()}", w.Atiende)).Estado);
+        var tipo = await w.M.E.ObtenerAsync($"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo=otro&documentoId={doc}", w.Atiende);
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (tipo.Estado, tipo.Codigo));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_VEN003_una_cancelacion_reembolsa_cada_pago_en_su_forma_en_el_turno_de_quien_atiende_y_el_efectivo_esperado_cuadra_al_centavo()
     {
         var w = await PrepararAsync();

@@ -37,6 +37,21 @@ public sealed class CalculoDeDevolucionPruebas
     }
 
     [Fact]
+    public void BR_VEN_013_Con_centavos_y_muchas_piezas_ninguna_parte_es_negativa_y_lo_devuelto_cierra_al_importe()
+    {
+        // 7 piezas de una línea de 0.05: cada una redondea a 0.01 y seis pasarían de lo cobrado; las partes se acotan a lo que resta y la última no sale negativa.
+        var partes = new List<ParteDevuelta>();
+        for (var i = 0; i < 7; i++)
+        {
+            partes.Add(Devolver(7m, i, 1m, 0.05m, [], partes.Count == 0 ? null : new YaDevueltoDeLinea(partes.Sum(p => p.Importe), partes.Sum(p => p.Base), [])));
+        }
+
+        Assert.Equal([0.01m, 0.01m, 0.01m, 0.01m, 0.01m, 0m, 0m], partes.Select(p => p.Importe));
+        Assert.All(partes, p => Assert.True(p.Importe >= 0m && p.Base >= 0m));
+        Assert.Equal(0.05m, partes.Sum(p => p.Importe));
+    }
+
+    [Fact]
     public void BR_VEN_013_Con_descuento_y_seis_decimales_la_segunda_mitad_es_el_resto_exacto()
     {
         // 2 piezas a 99.99 con 10 % de descuento e IVA incluido: cobrado 179.982 (base 155.156897 e IVA 24.825103 a seis decimales).

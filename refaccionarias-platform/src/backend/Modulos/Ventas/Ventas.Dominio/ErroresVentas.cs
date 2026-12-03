@@ -177,6 +177,7 @@ public static class ErroresVentas
     public const string CancelacionReembolsoDistinto = "ven.cancelacion.reembolso_distinto";
     public const string OperacionRequiereCaja = "ven.operacion.requiere_caja";
     public const string DevolucionYaRegistrada = "ven.devolucion.ya_registrada";
+    public const string DevolucionAbonosASaldoFavor = "ven.devolucion.abonos_a_saldo_favor";
     public const string DevolucionSinLineas = "ven.devolucion.sin_lineas";
     public const string DevolucionDestinoNoValido = "ven.devolucion.destino_no_valido";
     public const string DevolucionClienteNoIdentificado = "ven.devolucion.cliente_no_identificado";
@@ -208,6 +209,10 @@ public static class ErroresVentas
 
     public static ErrorRegla ReembolsoDeCancelacionDistinto(decimal esperado) =>
         new(CancelacionReembolsoDistinto, "Lo reembolsado no es lo que se pagó por el documento.") { Datos = new Dictionary<string, object?> { ["importeAReembolsar"] = esperado } };
+
+    /// <summary>Lo que el cliente pagó con abonos a una venta a crédito no se reembolsa en dinero: se resuelve como saldo a favor (decisión 3 de IT-050).</summary>
+    public static ErrorRegla AbonosSoloComoSaldoFavor(decimal importeDeAbonos) =>
+        new(DevolucionAbonosASaldoFavor, "Parte de lo devuelto lo pagó el cliente con abonos a una venta a crédito: eso se resuelve como saldo a favor, no como reembolso en dinero.") { Datos = new Dictionary<string, object?> { ["importeDeAbonos"] = importeDeAbonos } };
 
     public static ErrorRegla ReembolsoDeDevolucionDistinto(decimal aResolver) =>
         new(DevolucionReembolsoDistinto, "Lo reembolsado no es lo que corresponde devolver.") { Datos = new Dictionary<string, object?> { ["aResolver"] = aResolver } };

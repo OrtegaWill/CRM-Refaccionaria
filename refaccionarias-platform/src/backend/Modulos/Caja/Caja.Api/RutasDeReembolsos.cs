@@ -21,7 +21,18 @@ internal static class RutasDeReembolsos
     public static void Mapear(IEndpointRouteBuilder grupo)
     {
         var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        grupo.MapGet("/reembolsos/pagos-reembolsables", PagosReembolsablesAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
         grupo.MapPost("/reembolsos", ReembolsarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
+    }
+
+    private static async Task<IResult> PagosReembolsablesAsync(HttpContext http, IContextoOperacion c, ConsultarPagosReembolsables caso, CancellationToken ct)
+    {
+        if (!ParametrosDeConsulta.TryGuid(http, "documentoId", out var documento))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, ParametrosDeConsulta.Texto(http, "documentoTipo"), documento, ct));
     }
 
     private static async Task<IResult> ReembolsarAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, IConexionOperacion operacion, Reembolsar caso, CancellationToken ct)

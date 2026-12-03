@@ -46,7 +46,14 @@ public static class CalculoDeDevolucion
 
         var cobrado = baseLinea + impuestos.Sum(i => i.Monto);
         var ultima = devueltaAntes + cantidad == vendida;
-        decimal Parte(decimal valor, decimal yaDevuelto) => ultima ? Centavos(valor) - yaDevuelto : Centavos(valor * cantidad / vendida);
+        // Nunca negativa y nunca más de lo que falta: con importes de centavos y muchas piezas, el redondeo parte por parte puede pasarse; la parte se acota a lo que resta
+        // y así la última cierra al centavo (lo devuelto en total es el importe de la línea).
+        decimal Parte(decimal valor, decimal yaDevuelto)
+        {
+            var resta = Math.Max(0m, Centavos(valor) - yaDevuelto);
+            return ultima ? resta : Math.Min(resta, Centavos(valor * cantidad / vendida));
+        }
+
         var importe = Parte(cobrado, ya.Importe);
         if (impuestos.Count == 0)
         {

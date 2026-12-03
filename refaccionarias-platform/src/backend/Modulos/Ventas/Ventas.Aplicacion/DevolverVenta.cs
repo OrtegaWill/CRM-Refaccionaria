@@ -18,7 +18,7 @@ namespace Plataforma.Ventas.Aplicacion;
 /// </summary>
 public sealed class DevolverVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, LectorDeDocumento lector, ConsultarDevoluciones consulta, IAutorizaciones autorizaciones, IParametros parametros,
-    IMotivos motivos, ITerceros terceros, IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IIntegracionOpcional<ISaldosFavor> saldosFavor,
+    IMotivos motivos, ITerceros terceros, IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IAlmacenes> almacenes, IIntegracionOpcional<ICredito> credito, IIntegracionOpcional<ISaldosFavor> saldosFavor,
     IFolios folios, IZonaDeLaSucursal zona, IReloj reloj, RegistroDeVentas registro, IGeneradorIdentificador identificadores) : IDevolucionDeVentas
 {
     public const string TipoDeFolio = "ven.devolucion";
@@ -34,7 +34,7 @@ public sealed class DevolverVenta(
 
     private sealed record Preparada(
         DocumentoAbierto Documento, IReadOnlyList<Calculada> Lineas, decimal Importe, RepartoDeDevolucion Reparto, int Dias, int? Plazo, bool FueraDePlazo, IReadOnlyList<AdvertenciaDeCalculo> Advertencias,
-        bool DevueltoTotal, bool UsaSaldoFavor);
+        bool DevueltoTotal, bool UsaSaldoFavor, decimal PorAbonos);
 
     public async Task<Resultado<CalculoDevolucion>> CalcularAsync(CalcularDevolucionPeticion peticion, CancellationToken cancelacion)
     {
@@ -115,6 +115,12 @@ public sealed class DevolverVenta(
         var p = preparada.Valor;
         var reparto = p.Reparto;
 
+        // Lo que el cliente pagó con abonos a una venta a crédito solo se devuelve como saldo a favor; lo que entró por caja al vender (venta mixta) sí se reembolsa.
+        if (comando.Resolucion == ResolucionDeDevolucion.Reembolso && p.PorAbonos > 0m)
+        {
+            return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.AbonosSoloComoSaldoFavor(p.PorAbonos));
+        }
+
         // Lo que sale de caja entra por POST /pos/reembolsos: la suma de los reembolsos es exactamente lo que se resuelve en dinero. Con saldo a favor, o sin caja, no hay reembolso.
         var aReembolsar = comando.Resolucion == ResolucionDeDevolucion.Reembolso ? reparto.Caja : 0m;
         if (aReembolsar > 0 && comando.ImporteReembolsado == 0m)
@@ -172,20 +178,45 @@ public sealed class DevolverVenta(
                 continue;
             }
 
-            var salida = (await inv!.PorOrigenAsync(Correcciones.OrigenDeSalida, documento.Id, c.Linea.Id, cancelacion)).FirstOrDefault(m => m.Sentido < 0);
-            if (salida is null)
+            // Como al cancelar, todas las salidas de la línea: las piezas ya devueltas se descuentan de las salidas en orden y lo que se devuelve ahora sale de las siguientes.
+            var salidas = (await inv!.PorOrigenAsync(Correcciones.OrigenDeSalida, documento.Id, c.Linea.Id, cancelacion)).Where(m => m.Sentido < 0).ToList();
+            if (salidas.Count == 0)
             {
                 return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.DestinoNoValido("lineas", "La línea no tiene salida de inventario que compensar."));
             }
 
-            var compensada = await inv.CompensarAsync(
-                salida.MovimientoId, new OrigenDocumento(Correcciones.OrigenDeDevolucionLinea, comando.DevolucionId, c.Linea.Id), Correcciones.TipoDeEntrada, c.Cantidad, cancelacion, c.AlmacenDestino);
-            if (!compensada.EsCorrecto)
+            var yaDevuelta = c.Linea.CantidadDevuelta;
+            var porDevolver = c.Cantidad;
+            Guid? primero = null;
+            var valorTotal = 0m;
+            foreach (var salida in salidas)
             {
-                return Resultado.Fallo<DevolucionRegistrada>(compensada.Error!);
+                var consumida = Math.Min(yaDevuelta, salida.Cantidad);
+                yaDevuelta -= consumida;
+                var parte = salidas.Count == 1 ? porDevolver : Math.Min(porDevolver, salida.Cantidad - consumida);
+                if (parte <= 0m)
+                {
+                    continue;
+                }
+
+                var compensada = await inv.CompensarAsync(
+                    salida.MovimientoId, new OrigenDocumento(Correcciones.OrigenDeDevolucionLinea, comando.DevolucionId, c.Linea.Id), Correcciones.TipoDeEntrada, parte, cancelacion, c.AlmacenDestino);
+                if (!compensada.EsCorrecto)
+                {
+                    return Resultado.Fallo<DevolucionRegistrada>(compensada.Error!);
+                }
+
+                primero ??= compensada.Valor.MovimientoId;
+                valorTotal += parte * compensada.Valor.CostoUnitario;
+                porDevolver -= parte;
             }
 
-            movimientosDeLinea[c.Linea.Id] = (compensada.Valor.MovimientoId, compensada.Valor.CostoUnitario);
+            if (porDevolver > 0m || primero is null)
+            {
+                return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.DestinoNoValido("lineas", "Las salidas de la línea no alcanzan para compensar lo que se devuelve."));
+            }
+
+            movimientosDeLinea[c.Linea.Id] = (primero, c.Cantidad == 0m ? null : valorTotal / c.Cantidad);
         }
 
         // 4) FIN: baja primero el adeudo; solo lo pagado va a saldo a favor.
@@ -412,7 +443,13 @@ public sealed class DevolverVenta(
 
         // Condición de la pieza (DP-20): la elige la persona, línea por línea.
         var inv = await movimientos.ObtenerAsync(cancelacion);
+        // El almacén no vendible por omisión: el parámetro de la sucursal y, si no hay, el único no vendible activo de INV (cero o varios: se pide uno).
         var noVendible = await Correcciones.GuidAsync(parametros, ParametrosDeCorrecciones.AlmacenNoVendible, cancelacion);
+        if (noVendible is null && pedidas.Any(x => x.Destino is DestinoDeDevolucion.NoVendible && x.AlmacenId is null) && await almacenes.ObtenerAsync(cancelacion) is { } deInv)
+        {
+            noVendible = await deInv.UnicoNoVendibleAsync(cancelacion);
+        }
+
         var destinos = new List<(DestinoDeDevolucion? Destino, Guid? Almacen)>();
         for (var i = 0; i < pedidas.Count; i++)
         {
@@ -502,11 +539,13 @@ public sealed class DevolverVenta(
             ("@d", documento.Id), ("@e", contexto.SesionRequerida.EmpresaId), ("@s", contexto.SesionRequerida.SucursalId));
         var reparto = CalculoDeDevolucion.Repartir(
             importe, documento.Saldo, saldoACredito, documento.Pagado - previas[0].Caja, documento.SaldoFavor - previas[0].SaldoFavor, documento.Anticipos - previas[0].Anticipos);
+        var porAbonos = 0m;
         if (documento.ACredito && finanzas is not null && reparto.Total < importe)
         {
             // Venta a crédito (decisión 1 de IT-050): lo que excede el adeudo es dinero que el cliente sí pagó (con abonos de FIN, aunque importe_pagado sea 0),
             // porque lo devuelto nunca supera el total menos lo ya devuelto. Se resuelve como saldo a favor o reembolso, no como error.
-            reparto = reparto with { Caja = reparto.Caja + (importe - reparto.Total) };
+            porAbonos = importe - reparto.Total;
+            reparto = reparto with { Caja = reparto.Caja + porAbonos };
         }
 
         if (reparto.Total < importe)
@@ -524,7 +563,7 @@ public sealed class DevolverVenta(
         var advertencias = plazo is null
             ? new List<AdvertenciaDeCalculo> { new("ven.devolucion.plazo_no_configurado", "No está configurado el plazo de devolución (parámetro ven.devolucion_dias): no se revisa.") }
             : [];
-        return Resultado.Correcto(new Preparada(documento, calculadas, importe, reparto, dias, plazo, plazo is { } p2 && dias > p2, advertencias, devueltoTotal, resolucion == ResolucionDeDevolucion.SaldoFavor));
+        return Resultado.Correcto(new Preparada(documento, calculadas, importe, reparto, dias, plazo, plazo is { } p2 && dias > p2, advertencias, devueltoTotal, resolucion == ResolucionDeDevolucion.SaldoFavor, porAbonos));
     }
 
     private static List<ExcepcionPorAutorizar> Requisitos(Preparada p)
