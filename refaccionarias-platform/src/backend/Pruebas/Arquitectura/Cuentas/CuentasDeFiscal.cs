@@ -12,4 +12,5 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
     Permisos: 6,
     Migraciones: [
         "0001_configuracion_fiscal:dcf2f77cc02a",
+        "0002_comprobantes_cola_bitacora:4e87fbea37fe",
     ]);

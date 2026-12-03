@@ -61,8 +61,8 @@ public static class DeclaracionFiscal
 }
 
 /// <summary>
-/// Tablas de FIS y lo que la cuenta de operar puede hacer en cada una (IT-055; SPEC-FIS-001 §6.1 punto 5). Solo las de configuración de esta iteración. Ninguna admite <c>Borrar</c>;
-/// los valores de los catálogos del SAT solo se insertan.
+/// Tablas de FIS y lo que la cuenta de operar puede hacer en cada una (IT-055; SPEC-FIS-001 §6.1 punto 5): configuración (IT-064) y comprobantes, cola y bitácora (IT-072). Ninguna admite
+/// <c>Borrar</c>; los valores de los catálogos, el detalle de los comprobantes, sus XML y la bitácora solo se insertan.
 /// </summary>
 public static class TablasFiscales
 {
@@ -81,5 +81,14 @@ public static class TablasFiscales
         new("fis_forma_pago", LeerInsertarActualizar),
         new("fis_catalogo_version", LeerInsertarActualizar),
         new("fis_catalogo_valor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        // IT-072, primera parte: solo lectura (candado 3). La solicitud y la cola agregan Insertar y Actualizar según §6.1 punto 5 al traer el SQL que los usa.
+        new("fis_comprobante", OperacionesDeTabla.Leer),
+        new("fis_comprobante_concepto", OperacionesDeTabla.Leer),
+        new("fis_comprobante_impuesto", OperacionesDeTabla.Leer),
+        new("fis_comprobante_documento", OperacionesDeTabla.Leer),
+        new("fis_comprobante_relacion", OperacionesDeTabla.Leer),
+        new("fis_comprobante_xml", OperacionesDeTabla.Leer),
+        new("fis_cola", OperacionesDeTabla.Leer),
+        new("fis_bitacora", OperacionesDeTabla.Leer),
     ]);
 }
