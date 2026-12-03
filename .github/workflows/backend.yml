@@ -65,7 +65,7 @@ jobs:
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
 
-  # La integración se reparte en diez grupos en paralelo (L20, L41, DEC-162). Los filtros se complementan: «core r-z» corre lo de
+  # La integración se reparte en once grupos en paralelo (L20, L41, DEC-162). Los filtros se complementan: «core r-z» corre lo de
   # Core que no está en los otros dos, y «modulos», todo lo que no está en los demás; así, una prueba nueva entra sola y ninguna
   # queda fuera. Al agregar un grupo, su carpeta se excluye en «modulos».
   integracion:
@@ -94,8 +94,10 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Caja.|FullyQualifiedName~Integracion.Finanzas."
           - grupo: inventario y compras
             filtro: "FullyQualifiedName~Integracion.Inventarios.|FullyQualifiedName~Integracion.Compras."
+          - grupo: reportes
+            filtro: "FullyQualifiedName~Integracion.Reportes."
           - grupo: modulos
-            filtro: "FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Ventas.&FullyQualifiedName!~Integracion.Caja.&FullyQualifiedName!~Integracion.Finanzas.&FullyQualifiedName!~Integracion.Inventarios.&FullyQualifiedName!~Integracion.Compras."
+            filtro: "FullyQualifiedName!~Integracion.Reportes.&FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Ventas.&FullyQualifiedName!~Integracion.Caja.&FullyQualifiedName!~Integracion.Finanzas.&FullyQualifiedName!~Integracion.Inventarios.&FullyQualifiedName!~Integracion.Compras."
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
