@@ -116,7 +116,7 @@ async function elementoDeCatalogo(
   { clave, descripcion, tipoMotivo, tipoForma, pideReferencia },
 ) {
   await irA(a, 'Administración', 'Catálogos');
-  await elegir(a, 'Catálogo', catalogo);
+  await a.getByRole('radio', { name: catalogo, exact: true }).click();
   await boton(a, 'Nuevo elemento').first().click();
   await llenar(a, 'Clave', clave);
   await llenar(a, 'Descripción', descripcion);
@@ -129,6 +129,8 @@ async function elementoDeCatalogo(
 
 async function parametro(a, codigo, nivel, opcion) {
   await irA(a, 'Administración', 'Parámetros');
+  // La lista es larga y de filas virtuales: se acota por módulo, como lo haría la persona.
+  await elegir(a, 'Módulo', /^VEN$/);
   await boton(a, 'Editar ' + codigo).click();
   await elegirNativo(a, `#valor-${nivel}`, opcion);
   await boton(a, 'Guardar en ' + nivel).click();
@@ -281,11 +283,14 @@ export async function recorrer({ navegador, siembra: s }) {
   });
   await fase('D2', 'Precios', async () => {
     const a = await admin();
+    R.precios ??= [];
     for (const [codigo, , , precio] of productos) {
+      if (R.precios.includes(codigo)) continue; // ya guardado en una corrida anterior del mismo entorno
       await irA(a, 'Catálogo', 'Precios');
       await boton(a, 'Nuevo precio').first().click();
-      await elegir(a, 'Lista de precios', /Lista de mostrador/);
       const panel = a.getByRole('dialog');
+      await panel.getByRole('combobox', { name: 'Lista de precios', exact: true }).click();
+      await a.getByRole('option', { name: /Lista de mostrador/ }).first().click();
       await panel.getByLabel(/^Buscar concepto/i).fill(codigo);
       await panel.getByRole('combobox', { name: 'Concepto', exact: true }).click();
       await a
@@ -294,10 +299,10 @@ export async function recorrer({ navegador, siembra: s }) {
         .click();
       await llenar(a, 'Importe', precio);
       await boton(a, 'Guardar precio').click();
-      await a
-        .getByText(/Precio guardado/)
-        .first()
-        .waitFor();
+      // Sin advertencias el panel se cierra solo y avisa «Precio guardado» (el aviso emergente se junta con otro a la vista: se espera el cierre).
+      await a.getByRole('dialog').waitFor({ state: 'hidden' });
+      R.precios.push(codigo);
+      guardar();
     }
     await foto(a, 'D1-precios');
   });
