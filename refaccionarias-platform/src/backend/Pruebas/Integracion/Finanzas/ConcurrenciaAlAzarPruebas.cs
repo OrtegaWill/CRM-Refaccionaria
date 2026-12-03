@@ -19,6 +19,7 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var admin = await e.UsuarioFinAsync("admin");
         await e.SerieDeAbonosAsync(admin);
+        var supervisor = await e.UsuarioFinAsync("supervisor", PermisosDeFinanzas.AbonoAutorizarReversa);
         var motivo = await e.MotivoDeReversaAsync(admin);
         var clientes = new List<string>();
         for (var i = 0; i < 4; i++)
@@ -80,8 +81,7 @@ public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeI
                                 var abono = await e.ConsultarEscalarAsync<string>($"SELECT COALESCE(BIN_TO_UUID((SELECT id FROM fin_abono WHERE tercero_id = UUID_TO_BIN('{cliente}') AND estado = 'vigente' LIMIT 1)), '')");
                                 if (abono.Length > 0)
                                 {
-                                    _ = await e.ComoAsync(admin, s => s.GetRequiredService<IAbonos>().RevertirAsync(
-                                        Guid.Parse(abono), Guid.Parse(motivo), Guid.CreateVersion7(), new OrigenDeOperacion("fin.abono", Guid.CreateVersion7()), DateTimeOffset.UtcNow, CancellationToken.None));
+                                    _ = await e.ReversaAutorizadaAsync(admin, supervisor, Guid.Parse(abono), motivo);
                                 }
 
                                 break;

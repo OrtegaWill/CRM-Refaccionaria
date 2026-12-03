@@ -104,22 +104,39 @@ internal static class EscenarioFinanzas
         return r.Propiedad("id")!;
     }
 
-    /// <summary>La reversa como la haría POS: consume la autorización en la misma transacción y llama a FIN con su identificador.</summary>
+    /// <summary>La reversa como la pide POS: solo pasa el identificador de la autorización; FIN la valida y la consume en su transacción.</summary>
     public static Task<Resultado<AbonoRevertido>> RevertirAsync(this EscenarioDeSesion e, string token, Guid abono, string motivo, Guid? autorizacion, Guid? reversaId = null, int? version = null) =>
-        e.ComoAsync(token, async s =>
-        {
-            if (autorizacion is { } a)
-            {
-                var consumida = await s.GetRequiredService<IAutorizaciones>().ExigirAsync(
-                    new PeticionDeAutorizacion(PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abono, await ImporteDeAsync(e, abono), UnidadDeValor.Importe, 0m, true, a), CancellationToken.None);
-                if (!consumida.EsCorrecto)
-                {
-                    return Resultado.Fallo<AbonoRevertido>(consumida.Error!);
-                }
-            }
+        e.ComoAsync(token, s => s.GetRequiredService<IAbonos>().RevertirAsync(
+            abono, Guid.Parse(motivo), autorizacion, new OrigenDeOperacion("fin.abono", reversaId ?? Guid.CreateVersion7()), DateTimeOffset.UtcNow, CancellationToken.None, version));
 
-            return await s.GetRequiredService<IAbonos>().RevertirAsync(abono, Guid.Parse(motivo), autorizacion, new OrigenDeOperacion("fin.abono", reversaId ?? Guid.CreateVersion7()), DateTimeOffset.UtcNow, CancellationToken.None, version);
-        });
+    /// <summary>
+    /// La reversa completa con una autorización real: pide (428), un supervisor aprueba y se reenvía con el identificador. Si la reversa se niega antes de pedir autorización
+    /// (ya revertida, versión vieja, saldo a favor usado) devuelve esa negativa.
+    /// </summary>
+    public static async Task<Resultado<AbonoRevertido>> ReversaAutorizadaAsync(
+        this EscenarioDeSesion e, string token, string supervisor, Guid abono, string motivo, Guid? reversaId = null, int? version = null)
+    {
+        var reversa = reversaId ?? Guid.CreateVersion7();
+        var (resultado, solicitud) = await e.ConAutorizacionAsync(token, s => s.GetRequiredService<IAbonos>().RevertirAsync(
+            abono, Guid.Parse(motivo), null, new OrigenDeOperacion("fin.abono", reversa), DateTimeOffset.UtcNow, CancellationToken.None, version));
+        if (solicitud is null)
+        {
+            return resultado!;
+        }
+
+        await e.AprobarAsync(supervisor, solicitud.SolicitudId);
+        return await e.RevertirAsync(token, abono, motivo, solicitud.SolicitudId, reversa, version);
+    }
+
+    /// <summary>Una autorización aprobada de reversa para un valor dado (por omisión el importe del abono). Sirve para probar que FIN rechaza las que no corresponden.</summary>
+    public static async Task<Guid> AutorizacionDeReversaAsync(this EscenarioDeSesion e, string token, string supervisor, Guid abono, decimal? valor = null)
+    {
+        var importe = valor ?? await ImporteDeAsync(e, abono);
+        var (_, solicitud) = await e.ConAutorizacionAsync(token, s => s.GetRequiredService<IAutorizaciones>().ExigirAsync(
+            new PeticionDeAutorizacion(PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abono, importe, UnidadDeValor.Importe, 0m, true), CancellationToken.None));
+        await e.AprobarAsync(supervisor, solicitud!.SolicitudId);
+        return solicitud.SolicitudId;
+    }
 
     public static Task<decimal> ImporteDeAsync(EscenarioDeSesion e, Guid abono) => e.ConsultarEscalarAsync<decimal>($"SELECT importe FROM fin_abono WHERE id = UUID_TO_BIN('{abono}')");
 

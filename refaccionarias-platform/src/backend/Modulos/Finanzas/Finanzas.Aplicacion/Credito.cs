@@ -254,7 +254,7 @@ public sealed class Credito(
             return Resultado.Fallo<SaldoReducido>(ErroresFinanzas.DocumentoPorCobrarNoExiste());
         }
 
-        _ = await libro.BloquearLineaAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
         var documento = await libro.BloquearPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion) ?? previo;
         var yaAplicado = await sql.EscalarAsync(
             "SELECT COALESCE(SUM(importe), 0) FROM fin_abono_aplicacion WHERE empresa_id = @e AND documento_cobrar_id = @d AND origen_tipo = @ot AND origen_id = @oi AND tipo = 'devolucion'",
@@ -292,12 +292,18 @@ public sealed class Credito(
             return Resultado.Fallo<DocumentoPorCobrarCancelado>(ErroresFinanzas.DocumentoPorCobrarNoExiste());
         }
 
-        _ = await libro.BloquearLineaAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
         var documento = await libro.BloquearPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion) ?? previo;
         var filas = await libro.AplicacionesDeAsync(actor.EmpresaId, documento.Id, cancelacion);
         if (documento.Estado == "cancelado")
         {
-            var cancelacionPrevia = filas.First(f => f.Tipo == "cancelacion");
+            var cancelacionPrevia = filas.FirstOrDefault(f => f.Tipo == "cancelacion");
+            if (cancelacionPrevia is null)
+            {
+                // Se canceló cuando ya estaba devuelto por completo: no hubo saldo que cancelar ni nada que pasar a saldo a favor.
+                return Resultado.Correcto(new DocumentoPorCobrarCancelado(0m, 0m));
+            }
+
             var reversasPrevias = filas.Where(f => f.Tipo == "reversa" && f.OrigenTipo == cancelacionPrevia.OrigenTipo && f.OrigenId == cancelacionPrevia.OrigenId).Sum(f => f.Importe);
             return Resultado.Correcto(new DocumentoPorCobrarCancelado(cancelacionPrevia.Importe - reversasPrevias, reversasPrevias));
         }
@@ -323,7 +329,8 @@ public sealed class Credito(
         }
         else
         {
-            estado = await libro.RecalcularAsync(actor, actual, cancelacion);
+            // Ya devuelto por completo: no hay saldo que cancelar, pero el documento queda cancelado (no hay fila del libro con importe cero que lo marque).
+            estado = await libro.MarcarCanceladoAsync(actor, actual, cancelacion);
         }
 
         if (aFavor > 0m)

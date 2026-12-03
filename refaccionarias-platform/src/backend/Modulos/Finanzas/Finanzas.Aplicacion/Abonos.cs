@@ -94,7 +94,7 @@ public sealed class Abonos(
         }
 
         // Todo lo que decide se lee con la línea del cliente y los documentos ya bloqueados: una venta o un abono simultáneos esperan su turno.
-        _ = await libro.BloquearLineaAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
         var previo = await LeerAsync(actor.EmpresaId, comando.AbonoId, cancelacion);
         if (previo is not null)
         {
@@ -291,7 +291,7 @@ public sealed class Abonos(
             return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.DatoInvalido("motivoId", "El motivo no existe o no está activo."));
         }
 
-        _ = await libro.BloquearLineaAsync(actor.EmpresaId, visto.TerceroId, cancelacion);
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, visto.TerceroId, cancelacion);
         var abono = await sql.PrimeroAsync(SeleccionDeAbono + " AND id = @id FOR UPDATE", MapaDeAbono, cancelacion, ("@e", actor.EmpresaId), ("@id", abonoId)) ?? visto;
         var filas = await sql.ListarAsync(
             LibroDeCobranza.SeleccionDeAplicacion + " AND origen_tipo = @ot AND origen_id = @oi ORDER BY creado_en, id", LibroDeCobranza.MapaDeAplicacion, cancelacion,
@@ -318,16 +318,6 @@ public sealed class Abonos(
             return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.VersionObsoleta());
         }
 
-        if (autorizacionId is null)
-        {
-            _ = await autorizaciones.ExigirAsync(
-                new PeticionDeAutorizacion(
-                    PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abonoId, abono.Importe, UnidadDeValor.Importe, 0m, true,
-                    Descripcion: "Reversa de un abono",
-                    Detalles: [new DetalleDeAutorizacion("Folio", abono.Folio), new DetalleDeAutorizacion("Importe", abono.Importe.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))]),
-                cancelacion);
-        }
-
         var originales = filas.Where(f => f.Tipo == "abono").ToList();
         var documentosTomados = await libro.BloquearDocumentosAsync(actor.EmpresaId, [.. originales.Select(f => f.DocumentoCobrarId)], cancelacion);
         var porDocumento = documentosTomados.ToDictionary(d => d.Id);
@@ -346,18 +336,27 @@ public sealed class Abonos(
         var porCancelacion = originales.Where(f => compensadasPor.ContainsKey(f.Id)).GroupBy(f => f.DocumentoCobrarId).ToList();
 
         // Lo que impide la reversa se decide antes de escribir nada.
-        SaldoFavorFila? favorDelAbono = null;
+        // Los saldos a favor que la reversa toca se bloquean juntos, por identificador y en una sola lectura (después de la línea y de los documentos).
         var idsDeFavor = new List<Guid>();
         if (abono.SaldoFavorId is { } sf)
         {
             idsDeFavor.Add(sf);
         }
 
+        if (porCancelacion.Count > 0)
+        {
+            var llaves = porCancelacion.Select(g => g.Key).ToList();
+            idsDeFavor.AddRange(
+                await sql.ListarAsync(
+                    "SELECT id FROM fin_saldo_favor WHERE empresa_id = @e AND origen_tipo = 'fin.documento_cobrar' AND origen_id IN (" + Utiles.Lista("@o", llaves.Count) + ")", l => l.GetGuid(0), cancelacion,
+                    [("@e", actor.EmpresaId), .. llaves.Select((d, i) => ($"@o{i}", (object?)d))]));
+        }
+
+        var bloqueados = await SaldosFavorInternos.BloquearAsync(sql, actor.EmpresaId, idsDeFavor, cancelacion);
         var favoresDeCancelacion = new Dictionary<Guid, SaldoFavorFila>();
         foreach (var grupo in porCancelacion)
         {
-            var f = await sql.PrimeroAsync(
-                SaldosFavorInternos.Seleccion + " AND origen_tipo = 'fin.documento_cobrar' AND origen_id = @d FOR UPDATE", SaldosFavorInternos.Mapa, cancelacion, ("@e", actor.EmpresaId), ("@d", grupo.Key));
+            var f = bloqueados.FirstOrDefault(x => x.OrigenTipo == "fin.documento_cobrar" && x.OrigenId == grupo.Key);
             var necesario = grupo.Sum(x => x.Importe);
             if (f is null || f.Saldo < necesario)
             {
@@ -367,14 +366,26 @@ public sealed class Abonos(
             favoresDeCancelacion[grupo.Key] = f;
         }
 
-        if (abono.SaldoFavorId is { } favorId)
+        var favorDelAbono = abono.SaldoFavorId is { } favorId ? bloqueados.FirstOrDefault(x => x.Id == favorId) : null;
+        if (favorDelAbono is not null && favorDelAbono.Saldo < favorDelAbono.Importe)
         {
-            favorDelAbono = await sql.PrimeroAsync(SaldosFavorInternos.Seleccion + " AND id = @id FOR UPDATE", SaldosFavorInternos.Mapa, cancelacion, ("@e", actor.EmpresaId), ("@id", favorId));
-            if (favorDelAbono is not null && favorDelAbono.Saldo < favorDelAbono.Importe)
-            {
-                return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.SaldoFavorDelAbonoUsado(favorDelAbono.Importe - favorDelAbono.Saldo));
-            }
+            return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.SaldoFavorDelAbonoUsado(favorDelAbono.Importe - favorDelAbono.Saldo));
         }
+
+        // La autorización se valida y se consume aquí, siempre y en esta transacción, ligada a la acción, a este abono y a su importe, de un solo uso (BR-CORE-004). Con un identificador
+        // que no sirve (al azar, de otro abono, de otro importe o ya usada) la reversa no ocurre; sin identificador, deja la solicitud pendiente.
+        var exigida = await autorizaciones.ExigirAsync(
+            new PeticionDeAutorizacion(
+                PermisosDeFinanzas.AbonoAutorizarReversa, "fin.abono", abonoId, abono.Importe, UnidadDeValor.Importe, 0m, true, autorizacionId,
+                Descripcion: "Reversa de un abono",
+                Detalles: [new DetalleDeAutorizacion("Folio", abono.Folio), new DetalleDeAutorizacion("Importe", abono.Importe.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture))]),
+            cancelacion);
+        if (!exigida.EsCorrecto)
+        {
+            return Resultado.Fallo<AbonoRevertido>(exigida.Error!);
+        }
+
+        var autorizacionUsada = exigida.Valor;
 
         var destino = new OrigenDeOperacion(OrigenDeAbono, abonoId);
         var eventos = new List<AplicacionDeEvento>();
@@ -406,7 +417,7 @@ public sealed class Abonos(
         {
             _ = await sql.EjecutarAsync(
                 "UPDATE fin_abono SET estado = 'revertido', reversa_id = @r, reversa_motivo_id = @m, reversa_autorizacion_id = @a, revertido_en = @en, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e",
-                cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@r", origen!.Id), ("@m", motivoId), ("@a", autorizacionId), ("@en", Utiles.Truncar(fechaOperacion)), ("@id", abonoId), ("@e", actor.EmpresaId)));
+                cancelacion, Utiles.Origen(actor, reloj.Ahora).Con(("@r", origen!.Id), ("@m", motivoId), ("@a", autorizacionUsada), ("@en", Utiles.Truncar(fechaOperacion)), ("@id", abonoId), ("@e", actor.EmpresaId)));
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -415,7 +426,7 @@ public sealed class Abonos(
 
         await registro.BitacoraAsync(
             "fin_abono", abonoId, "revertir", new Dictionary<string, object?> { ["estado"] = "vigente" },
-            new Dictionary<string, object?> { ["estado"] = "revertido", ["reversa_id"] = origen.Id, ["motivo_id"] = motivoId, ["importe"] = abono.Importe }, cancelacion, autorizacionId);
+            new Dictionary<string, object?> { ["estado"] = "revertido", ["reversa_id"] = origen.Id, ["motivo_id"] = motivoId, ["importe"] = abono.Importe }, cancelacion, autorizacionUsada);
         if (usos.Count > 0)
         {
             await registro.EventoAsync(actor, EventosDeFinanzas.SaldoFavorMovido, new { terceroId = abono.TerceroId, movimiento = "aplicacion", saldos = movimientos, aplicaciones = usos }, cancelacion);
@@ -423,7 +434,7 @@ public sealed class Abonos(
 
         await registro.EventoAsync(
             actor, EventosDeFinanzas.AbonoRevertido,
-            new { abonoId, folio = abono.Folio, terceroId = abono.TerceroId, importe = abono.Importe, estado = "revertido", motivoId, autorizacionId, aplicaciones = eventos, documentos = estados.Values.ToList() },
+            new { abonoId, folio = abono.Folio, terceroId = abono.TerceroId, importe = abono.Importe, estado = "revertido", motivoId, autorizacionId = autorizacionUsada, aplicaciones = eventos, documentos = estados.Values.ToList() },
             cancelacion);
         return Resultado.Correcto(new AbonoRevertido(abonoId, "revertido", abono.Importe, [.. estados.Values.Select(s => new DocumentoReabierto(s.DocumentoPorCobrarId, s.Saldo))]));
     }

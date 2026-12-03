@@ -34,6 +34,19 @@ internal static class SaldosFavorInternos
     public static object CuerpoDeUso(UsoDeSaldoFavor u) =>
         new { aplicacionId = u.Id, saldoFavorId = u.SaldoFavorId, destino = new OrigenDeOperacion(u.DestinoTipo, u.DestinoId), importe = u.Importe, compensaAId = u.CompensaAId, creadoEn = u.CreadoEn };
 
+    /// <summary>Bloquea los saldos a favor por identificador, en una sola lectura y en orden de identificador: el único orden de FIN (SPEC-FIN-001 §5.1). Quien llama ya tiene la línea del cliente.</summary>
+    public static async Task<IReadOnlyList<SaldoFavorFila>> BloquearAsync(ComandosSql sql, Guid empresaId, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var ordenados = ids.Distinct().OrderBy(i => i, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
+        return await sql.ListarAsync(
+            Seleccion + " AND id IN (" + Utiles.Lista("@f", ordenados.Count) + ") ORDER BY id FOR UPDATE", Mapa, cancelacion, [("@e", empresaId), .. ordenados.Select((f, i) => ($"@f{i}", (object?)f))]);
+    }
+
     public static async Task<Resultado<SaldoFavorRegistrado>> RegistrarAsync(
         ComandosSql sql, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj, Actor actor, Guid terceroId, OrigenDeOperacion origen, decimal importe, string? motivo,
         CancellationToken cancelacion)
@@ -89,9 +102,9 @@ internal static class SaldosFavorInternos
     }
 }
 
-/// <summary><see cref="ISaldosFavor"/> (SPEC-FIN-001 §5.1): se llama dentro de la transacción de VEN. Bloquea las filas del cliente en orden de antigüedad.</summary>
+/// <summary><see cref="ISaldosFavor"/> (SPEC-FIN-001 §5.1): se llama dentro de la transacción de VEN. Toma primero la línea (o el candado) del cliente y bloquea sus saldos por identificador; decide en memoria cuál consumir primero.</summary>
 public sealed class SaldosFavor(
-    IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, ValidacionDeCliente clientes, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores) : ISaldosFavor
+    IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, LibroDeCobranza libro, ValidacionDeCliente clientes, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores) : ISaldosFavor
 {
     public async Task<Resultado<SaldoFavorRegistrado>> RegistrarAsync(Guid terceroId, OrigenDeOperacion origen, decimal importe, string? motivo, CancellationToken cancelacion)
     {
@@ -146,12 +159,18 @@ public sealed class SaldosFavor(
             return Resultado.Fallo<SaldoFavorAplicado>(ErroresFinanzas.DatosInvalidos(errores));
         }
 
-        // Las filas con saldo del cliente, bloqueadas, del más antiguo al más reciente: dos ventas que quieran gastar lo mismo se ponen en fila y la segunda ve lo que quedó.
-        var filas = await sql.ListarAsync(
-            SaldosFavorInternos.Seleccion + " AND tercero_id = @t AND saldo > 0 ORDER BY creado_en, id FOR UPDATE", SaldosFavorInternos.Mapa, cancelacion, ("@e", actor.EmpresaId), ("@t", terceroId));
+        // Primero la línea (o el candado) del cliente; después sus saldos, por identificador y en una sola lectura. El más antiguo se decide en memoria: dos ventas que quieran gastar
+        // lo mismo se ponen en fila en la línea y la segunda ve lo que quedó.
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, terceroId, cancelacion);
+        var idsConSaldo = await sql.ListarAsync(
+            "SELECT id FROM fin_saldo_favor WHERE empresa_id = @e AND tercero_id = @t AND saldo > 0", l => l.GetGuid(0), cancelacion, ("@e", actor.EmpresaId), ("@t", terceroId));
+        var filas = (await SaldosFavorInternos.BloquearAsync(sql, actor.EmpresaId, idsConSaldo, cancelacion)).Where(f => f.TerceroId == terceroId && f.Saldo > 0m)
+            .OrderBy(f => f.CreadoEn).ThenBy(f => f.Id, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
+        // Un uso revertido (compensado por otra fila) ya no cuenta como previo: aplicar, revertir y aplicar de nuevo al mismo destino consume otra vez.
         var previos = await sql.ListarAsync(
             "SELECT u.importe, u.saldo_favor_id FROM fin_saldo_favor_aplicacion u JOIN fin_saldo_favor f ON f.id = u.saldo_favor_id AND f.empresa_id = u.empresa_id "
-            + "WHERE u.empresa_id = @e AND u.destino_tipo = @dt AND u.destino_id = @di AND u.compensa_a_id IS NULL AND f.tercero_id = @t",
+            + "WHERE u.empresa_id = @e AND u.destino_tipo = @dt AND u.destino_id = @di AND u.compensa_a_id IS NULL AND f.tercero_id = @t "
+            + "AND NOT EXISTS (SELECT 1 FROM fin_saldo_favor_aplicacion c WHERE c.empresa_id = u.empresa_id AND c.compensa_a_id = u.id)",
             l => l.GetDecimal(0), cancelacion, ("@e", actor.EmpresaId), ("@dt", destino!.Tipo), ("@di", destino.Id), ("@t", terceroId));
         if (previos.Count > 0)
         {
@@ -200,17 +219,17 @@ public sealed class SaldosFavor(
         }
 
         var candidatos = await sql.ListarAsync(
-            "SELECT DISTINCT saldo_favor_id FROM fin_saldo_favor_aplicacion WHERE empresa_id = @e AND destino_tipo = @dt AND destino_id = @di", l => l.GetGuid(0), cancelacion,
-            ("@e", actor.EmpresaId), ("@dt", destino.Tipo), ("@di", destino.Id));
+            "SELECT DISTINCT u.saldo_favor_id, f.tercero_id FROM fin_saldo_favor_aplicacion u JOIN fin_saldo_favor f ON f.id = u.saldo_favor_id AND f.empresa_id = u.empresa_id "
+            + "WHERE u.empresa_id = @e AND u.destino_tipo = @dt AND u.destino_id = @di",
+            l => (SaldoFavorId: l.GetGuid(0), TerceroId: l.GetGuid(1)), cancelacion, ("@e", actor.EmpresaId), ("@dt", destino.Tipo), ("@di", destino.Id));
         if (candidatos.Count == 0)
         {
             return Resultado.Correcto(new AplicacionRevertida(0m));
         }
 
-        var ids = candidatos.OrderBy(i => i, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
-        var filas = await sql.ListarAsync(
-            SaldosFavorInternos.Seleccion + " AND id IN (" + Utiles.Lista("@f", ids.Count) + ") ORDER BY id FOR UPDATE", SaldosFavorInternos.Mapa, cancelacion,
-            [("@e", actor.EmpresaId), .. ids.Select((f, i) => ($"@f{i}", (object?)f))]);
+        // Mismo orden que aplicar: primero la línea (o el candado) del cliente, después los saldos por identificador en una sola lectura.
+        _ = await libro.BloquearClienteAsync(actor.EmpresaId, candidatos[0].TerceroId, cancelacion);
+        var filas = await SaldosFavorInternos.BloquearAsync(sql, actor.EmpresaId, [.. candidatos.Select(c => c.SaldoFavorId)], cancelacion);
         var usos = await sql.ListarAsync(
             SaldosFavorInternos.SeleccionDeUso + " AND destino_tipo = @dt AND destino_id = @di ORDER BY creado_en, id", SaldosFavorInternos.MapaDeUso, cancelacion,
             ("@e", actor.EmpresaId), ("@dt", destino.Tipo), ("@di", destino.Id));

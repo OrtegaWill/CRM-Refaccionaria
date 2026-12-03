@@ -1,5 +1,4 @@
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compartido;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -20,10 +19,6 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var cliente = await e.LineaOkAsync(admin, await e.ClienteAsync(admin, "Cliente de reversas"), 100_000m, 30);
         return (e, admin, supervisor, cliente, await e.MotivoDeReversaAsync(admin));
     }
-
-    private static Task<Resultado<AbonoRevertido>> DirectaAsync(EscenarioDeSesion e, string token, Guid abono, string motivo, Guid reversa, int? version = null) =>
-        e.ComoAsync(token, s => s.GetRequiredService<IAbonos>().RevertirAsync(
-            abono, Guid.Parse(motivo), Guid.CreateVersion7(), new OrigenDeOperacion("fin.abono", reversa), DateTimeOffset.UtcNow, CancellationToken.None, version));
 
     [Fact(Timeout = 120_000)]
     public async Task AC_FIN_04_la_reversa_pide_autorizacion_deja_cada_documento_como_estaba_y_retira_el_saldo_a_favor_que_genero()
@@ -57,10 +52,10 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         await e.AssertSaldosIgualesALosMovimientosAsync();
 
         // Una sola vez: la misma reversa repetida devuelve lo mismo sin tocar nada; otra reversa del mismo abono es 409.
-        var repetida = await DirectaAsync(e, admin, abono.Id, motivo, reversaId);
+        var repetida = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, reversaId);
         Assert.True(repetida.EsCorrecto, repetida.Error?.Mensaje);
         Assert.Equal(900m, repetida.Valor.ImporteRevertido);
-        var otra = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7());
+        var otra = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7());
         Assert.Equal("fin.abono.ya_revertido", otra.Error!.Codigo);
         Assert.Equal(500m, await e.SaldoAsync(viejo.DocumentoPorCobrarId));
         Assert.Equal(2, await e.ContarAsync("fin_abono_aplicacion", "tipo = 'reversa'"));
@@ -70,12 +65,13 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     [Fact(Timeout = 120_000)]
     public async Task AC_FIN_04_dos_reversas_a_la_vez_del_mismo_abono_solo_revierten_una_vez()
     {
-        var (e, admin, _, cliente, motivo) = await BaseAsync();
+        var (e, admin, supervisor, cliente, motivo) = await BaseAsync();
         using var escenario = e;
         var doc = await e.VentaConFolioAsync(admin, cliente, 500m, 1);
         var abono = (await e.AbonarAsync(admin, cliente, 400m)).Valor;
 
-        var resultados = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7())));
+        var autorizacion = await e.AutorizacionDeReversaAsync(admin, supervisor, abono.Id);
+        var resultados = await Task.WhenAll(Enumerable.Range(0, 5).Select(_ => e.RevertirAsync(admin, abono.Id, motivo, autorizacion)));
 
         Assert.Equal(1, resultados.Count(r => r.EsCorrecto));
         Assert.All(resultados.Where(r => !r.EsCorrecto), r => Assert.Equal("fin.abono.ya_revertido", r.Error!.Codigo));
@@ -87,7 +83,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     [Fact(Timeout = 120_000)]
     public async Task AC_FIN_04_si_el_saldo_a_favor_del_abono_ya_se_uso_se_niega_y_no_cambia_nada()
     {
-        var (e, admin, _, cliente, motivo) = await BaseAsync();
+        var (e, admin, supervisor, cliente, motivo) = await BaseAsync();
         using var escenario = e;
         var doc = await e.VentaConFolioAsync(admin, cliente, 200m, 1);
         var abono = (await e.AbonarAsync(admin, cliente, 300m, excedente: ExcedenteDeAbono.SaldoFavor)).Valor;
@@ -95,7 +91,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         var aplicada = await e.ComoAsync(admin, s => s.GetRequiredService<ISaldosFavor>().AplicarAsync(Guid.Parse(cliente), venta, 30m, CancellationToken.None));
         Assert.True(aplicada.EsCorrecto);
 
-        var niega = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7());
+        var niega = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7());
 
         Assert.Equal("fin.abono.saldo_favor_usado", niega.Error!.Codigo);
         Assert.Equal(30m, Convert.ToDecimal(niega.Error.Datos!["usado"]));
@@ -105,7 +101,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 
         // Deshecha la venta que lo usó, la reversa procede.
         Assert.Equal(30m, (await e.ComoAsync(admin, s => s.GetRequiredService<ISaldosFavor>().RevertirAplicacionAsync(venta, CancellationToken.None))).Valor.Revertido);
-        var procede = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7());
+        var procede = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7());
         Assert.True(procede.EsCorrecto, procede.Error?.Mensaje);
         Assert.Equal(200m, await e.SaldoAsync(doc.DocumentoPorCobrarId));
         await e.AssertSaldosIgualesALosMovimientosAsync();
@@ -114,16 +110,16 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     [Fact(Timeout = 120_000)]
     public async Task DEC_145_5_la_reversa_exige_la_version_del_abono()
     {
-        var (e, admin, _, cliente, motivo) = await BaseAsync();
+        var (e, admin, supervisor, cliente, motivo) = await BaseAsync();
         using var escenario = e;
         _ = await e.VentaConFolioAsync(admin, cliente, 200m, 1);
         var abono = (await e.AbonarAsync(admin, cliente, 100m)).Valor;
 
-        var vieja = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7(), version: 7);
+        var vieja = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7(), version: 7);
         Assert.Equal("core.version_obsoleta", vieja.Error!.Codigo);
-        var buena = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7(), version: 1);
+        var buena = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7(), version: 1);
         Assert.True(buena.EsCorrecto, buena.Error?.Mensaje);
-        Assert.Equal("core.no_existe", (await DirectaAsync(e, admin, Guid.CreateVersion7(), motivo, Guid.CreateVersion7())).Error!.Codigo);
+        Assert.Equal("core.no_existe", (await e.ReversaAutorizadaAsync(admin, supervisor, Guid.CreateVersion7(), motivo)).Error!.Codigo);
     }
 
     [Fact(Timeout = 120_000)]
@@ -154,7 +150,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     [Fact(Timeout = 120_000)]
     public async Task AC_FIN_06_cancelar_la_venta_cancela_el_documento_y_pasa_lo_abonado_a_saldo_a_favor_una_sola_vez()
     {
-        var (e, admin, _, cliente, motivo) = await BaseAsync();
+        var (e, admin, supervisor, cliente, motivo) = await BaseAsync();
         using var escenario = e;
         var venta = Guid.CreateVersion7();
         var doc = await e.VentaConFolioAsync(admin, cliente, 1_000m, 1, documento: venta);
@@ -175,7 +171,7 @@ public sealed class ReversaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
         await e.AssertSaldosIgualesALosMovimientosAsync();
 
         // Revertir ese abono retira el saldo a favor que dejó la cancelación, si no se usó.
-        var reversa = await DirectaAsync(e, admin, abono.Id, motivo, Guid.CreateVersion7());
+        var reversa = await e.ReversaAutorizadaAsync(admin, supervisor, abono.Id, motivo, Guid.CreateVersion7());
         Assert.True(reversa.EsCorrecto, reversa.Error?.Mensaje);
         Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(saldo) FROM fin_saldo_favor"));
         Assert.Equal(0m, await e.SaldoAsync(doc.DocumentoPorCobrarId));
