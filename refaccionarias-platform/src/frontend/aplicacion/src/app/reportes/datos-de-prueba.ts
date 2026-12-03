@@ -22,7 +22,7 @@ export const DEF_VENTAS: DefinicionDeReporte = {
       obligatorio: false,
       opciones: ['dia', 'vendedor'],
     },
-    { clave: 'vendedorId', titulo: 'Vendedor', tipo: 'id', obligatorio: false },
+    { clave: 'vendedorId', titulo: 'Vendedor', tipo: 'id', obligatorio: false, conOpciones: true },
     { clave: 'marca', titulo: 'Marca', tipo: 'texto', obligatorio: false },
   ],
   agrupaciones: ['dia', 'vendedor'],
@@ -110,3 +110,93 @@ export const MARGENES: RespuestaDeReporte = {
 };
 
 export const LISTA = (...d: DefinicionDeReporte[]) => ({ datos: d });
+
+const P = [
+  {
+    clave: 'desde',
+    titulo: 'Desde',
+    tipo: 'fecha',
+    obligatorio: true,
+    opciones: null,
+    conOpciones: false,
+  },
+  {
+    clave: 'hasta',
+    titulo: 'Hasta',
+    tipo: 'fecha',
+    obligatorio: true,
+    opciones: null,
+    conOpciones: false,
+  },
+];
+const F = (
+  clave: string,
+  titulo: string,
+  tipo: string,
+  conOpciones: boolean,
+  opciones: string[] | null = null,
+) => ({
+  clave,
+  titulo,
+  tipo,
+  obligatorio: false,
+  opciones,
+  conOpciones,
+});
+const base = {
+  grupo: 'Márgenes',
+  tiempo: 'periodo',
+  agrupaciones: [],
+  totales: [],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+
+/** Forma real de `GET /rep` (ConsultarReportes.cs) para márgenes, bajo margen y excepciones; solo cambian los datos. */
+export const REP_REAL = {
+  datos: [
+    {
+      ...base,
+      reporte: 'margenes',
+      titulo: 'Márgenes',
+      agrupaciones: ['producto', 'marca', 'categoria'],
+      filtros: [
+        ...P,
+        F('agrupar', 'Agrupar por', 'lista', false, ['producto', 'marca', 'categoria']),
+        F('vendedorId', 'Vendedor', 'id', true),
+        F('marca', 'Marca', 'texto', true),
+        F('categoria', 'Categoría', 'texto', true),
+      ],
+    },
+    {
+      ...base,
+      reporte: 'ventas-bajo-margen',
+      titulo: 'Ventas bajo margen',
+      filtros: [
+        ...P,
+        F('vendedorId', 'Vendedor', 'id', true),
+        F('autorizadorId', 'Autorizador', 'id', true),
+      ],
+    },
+    {
+      ...base,
+      reporte: 'excepciones',
+      titulo: 'Excepciones y autorizaciones',
+      grupo: 'Control',
+      filtros: [
+        ...P,
+        F('accion', 'Acción', 'texto', true),
+        F('estado', 'Estado', 'lista', false, [
+          'pendiente',
+          'aprobada',
+          'rechazada',
+          'vencida',
+          'usada',
+        ]),
+        F('solicitanteId', 'Solicitante', 'id', true),
+        F('autorizadorId', 'Autorizador', 'id', true),
+        F('soloAutoautorizadas', 'Solo autoautorizadas', 'logico', false),
+      ],
+    },
+  ],
+};

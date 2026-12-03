@@ -102,12 +102,19 @@ describe('Enlace al documento de origen (IT-057)', () => {
     const enlace = el.querySelector('.enlace') as HTMLButtonElement;
     expect(enlace.getAttribute('aria-label')).toBe('Abrir el documento V-0001');
     enlace.click();
-    let pedido = false;
-    for (let i = 0; i < 200 && !pedido; i++) {
-      await new Promise((r) => setTimeout(r));
-      pedido = ctl.match((r) => r.url === `${API}/ven/documentos/d-1`).length > 0;
-    }
-    expect(pedido).toBe(true);
+    // El diálogo se carga con una importación diferida: se espera su petición (y se contesta) antes de terminar la prueba,
+    // para que no llegue después de destruir el módulo de pruebas (NG0205).
+    const abierto = async () => {
+      for (let i = 0; i < 3000; i++) {
+        await new Promise((r) => setTimeout(r, 5));
+        const q = ctl.match((r) => r.url === `${API}/ven/documentos/d-1`);
+        if (q.length > 0) return q;
+      }
+      return [];
+    };
+    const pedidos = await abierto();
+    expect(pedidos.length).toBeGreaterThan(0);
+    pedidos.forEach((q) => q.flush(null, { status: 404, statusText: 'No encontrado' }));
     await asentar(f);
     expect(document.querySelector('.ui-panel-lateral')).not.toBeNull();
   });

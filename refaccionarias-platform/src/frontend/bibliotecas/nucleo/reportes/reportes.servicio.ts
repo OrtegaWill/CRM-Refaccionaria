@@ -53,10 +53,24 @@ function errorLegible(e: unknown): Observable<never> {
   return throwError(() => e);
 }
 
-function nombreDeArchivo(r: HttpResponse<Blob>, alterno: string): string {
+/** El nombre que manda el servidor, sin rutas ni caracteres de control; un `%` suelto no lo rompe y, vacío, vale el alterno. */
+export function nombreDeArchivo(r: HttpResponse<Blob>, alterno: string): string {
   const d = r.headers.get('Content-Disposition') ?? '';
   const m = /filename\*?=(?:UTF-8'')?"?([^";]+)"?/i.exec(d);
-  return m ? decodeURIComponent(m[1]) : alterno;
+  let n = m ? m[1] : '';
+  try {
+    n = decodeURIComponent(n);
+  } catch {
+    // «%» suelto: se queda el texto tal cual.
+  }
+  n = n
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .split(/[\\/]/)
+    .pop()!
+    .replace(/^\.+/, '')
+    .trim();
+  return n || alterno;
 }
 
 /**

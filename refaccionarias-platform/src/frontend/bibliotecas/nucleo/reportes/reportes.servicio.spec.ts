@@ -1,10 +1,10 @@
-import { provideHttpClient } from '@angular/common/http';
+import { HttpHeaders, HttpResponse, provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { ENTORNO } from '../configuracion/entorno';
 import { claveVisible } from './costos';
 import { periodoDe, periodoEnPalabras } from './periodos';
-import { ReportesServicio } from './reportes.servicio';
+import { nombreDeArchivo, ReportesServicio } from './reportes.servicio';
 
 const BASE = '/api/v1/rep';
 
@@ -179,5 +179,27 @@ describe('Claves de costo (criterio 2)', () => {
       expect(claveVisible(k, false)).toBe(false);
     expect(claveVisible('precioLista', false)).toBe(true);
     expect(claveVisible('margen', true)).toBe(true);
+  });
+
+  describe('nombreDeArchivo', () => {
+    const con = (d: string | null) =>
+      nombreDeArchivo(
+        new HttpResponse<Blob>({
+          headers: new HttpHeaders(d === null ? {} : { 'Content-Disposition': d }),
+        }),
+        'alterno.xlsx',
+      );
+    it('un % suelto no rompe: se queda tal cual', () => {
+      expect(con('attachment; filename="ventas_100%.xlsx"')).toBe('ventas_100%.xlsx');
+    });
+    it('se limpia de rutas', () => {
+      expect(con('attachment; filename="../../x"')).toBe('x');
+      expect(con('attachment; filename="..\\..\\y.xlsx"')).toBe('y.xlsx');
+    });
+    it('sin nombre, o solo rutas y control, vale el alterno', () => {
+      expect(con(null)).toBe('alterno.xlsx');
+      expect(con('attachment; filename=""')).toBe('alterno.xlsx');
+      expect(con("attachment; filename*=UTF-8''%0A%00")).toBe('alterno.xlsx');
+    });
   });
 });

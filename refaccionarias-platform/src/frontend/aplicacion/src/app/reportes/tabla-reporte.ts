@@ -24,14 +24,14 @@ const ES_NEGATIVO = (tipo: string, v: unknown) =>
       [attr.aria-label]="etiqueta() + ', tabla desplazable'"
       [class.atenuada]="atenuada()"
     >
-      <table [attr.aria-busy]="cargando() ? 'true' : null" [attr.aria-rowcount]="filas().length">
+      <table [attr.aria-busy]="cargando() ? 'true' : null" [attr.aria-rowcount]="total() + 1">
         <caption class="solo-lectores">
           {{
             etiqueta()
           }}
         </caption>
         <thead>
-          <tr>
+          <tr aria-rowindex="1">
             @for (c of columnas(); track c.clave) {
               <th scope="col" [attr.data-tipo]="c.tipo" [attr.aria-sort]="ariaOrden(c.clave)">
                 <button type="button" class="orden" (click)="ordenar.emit(c.clave)">
@@ -46,6 +46,7 @@ const ES_NEGATIVO = (tipo: string, v: unknown) =>
             <tr
               [tabindex]="$index === activa() ? 0 : -1"
               [attr.data-fila]="$index"
+              [attr.aria-rowindex]="indice($index)"
               (keydown)="alPulsar($event)"
               (focus)="activa.set($index)"
               (dblclick)="abrirFila(f)"
@@ -114,6 +115,9 @@ export class TablaReporte {
   readonly totales = input.required<Readonly<Record<string, unknown>>>();
   /** «N registros» del servidor (`total`). */
   readonly total = input.required<number>();
+  /** Página y tamaño del servidor: dan el número de fila dentro de todo el resultado. */
+  readonly paginaActual = input(1);
+  readonly tamano = input(0);
   /** Orden aplicado: `clave` o `-clave`. */
   readonly orden = input<string | null>(null);
   readonly cargando = input(false);
@@ -127,6 +131,11 @@ export class TablaReporte {
   readonly pagina = output<-1 | 1>();
 
   protected readonly activa = signal(0);
+
+  /** `aria-rowindex` cuenta el encabezado como fila 1; la primera de datos de la página 1 es la 2. */
+  protected indice(i: number): number {
+    return (Math.max(this.paginaActual(), 1) - 1) * this.tamano() + i + 2;
+  }
 
   protected readonly redondeo = computed(() => this.totales()['redondeo']);
   /** Solo si el servidor lo manda y no es cero. */

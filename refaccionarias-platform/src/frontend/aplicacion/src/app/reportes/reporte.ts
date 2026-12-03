@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  DestroyRef,
+  inject,
+  signal,
+} from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
@@ -7,7 +14,6 @@ import {
   PERMISO_DE_COSTO,
   PERMISO_DE_MARGEN,
   REPORTES_DE_MARGEN,
-  FILTROS_CON_OPCIONES,
   ReportesServicio,
   claveDeOrden,
   claveVisible,
@@ -268,6 +274,8 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
                 [filas]="r.datos"
                 [totales]="totales()"
                 [total]="r.total"
+                [paginaActual]="r.pagina"
+                [tamano]="r.tamano"
                 [orden]="orden()"
                 [cargando]="cargando()"
                 [atenuada]="desactualizado() || cargando()"
@@ -333,6 +341,8 @@ export class Reporte {
 
   /** Cada consulta lleva un número: solo la última puede mostrarse (criterio 4). */
   private numero = 0;
+  /** Cambia con cada reporte y al salir: una exportación que llega después ya no es de lo que se ve. */
+  private vista = 0;
   /** Los filtros con los que se pidió lo que se ve. Cambiar de página u orden usa estos, no el borrador. */
   private aplicado: Filtros = {};
 
@@ -344,7 +354,10 @@ export class Reporte {
     const d = this.definicion();
     if (!d) return [];
     const vedados = filtrosDePersonaVedados(this.permisos());
-    const lista = d.filtros.filter((f) => !vedados.has(f.clave));
+    // Un identificador sin lista de opciones no se muestra: nadie lo escribe.
+    const lista = d.filtros.filter(
+      (f) => !vedados.has(f.clave) && (f.tipo !== 'id' || f.conOpciones === true),
+    );
     return d.agrupaciones?.length && !lista.some((f) => f.clave === 'agrupar')
       ? [
           ...lista,
@@ -396,6 +409,7 @@ export class Reporte {
   });
 
   constructor() {
+    inject(DestroyRef).onDestroy(() => this.vista++);
     // Ir de un reporte a otro reutiliza esta pantalla: el cambio de `:reporte` la reinicia por completo.
     this.ruta.paramMap.pipe(takeUntilDestroyed()).subscribe((m) => {
       this.clave = m.get('reporte') ?? '';
@@ -405,6 +419,8 @@ export class Reporte {
 
   private reiniciar(): void {
     this.numero++;
+    this.vista++;
+    this.exportando.set(false);
     this.definicion.set(null);
     this.respuesta.set(null);
     this.error.set(null);
@@ -452,7 +468,7 @@ export class Reporte {
   }
 
   protected tipoDeControl(f: FiltroDeDefinicion): string {
-    return FILTROS_CON_OPCIONES.has(f.clave) ? 'opciones' : f.tipo;
+    return f.conOpciones ? 'opciones' : f.tipo;
   }
 
   protected valorDe = (clave: string): string => this.borrador()[clave] ?? '';
@@ -463,7 +479,7 @@ export class Reporte {
   }
 
   protected marcador(f: FiltroDeDefinicion): string {
-    return f.tipo === 'fecha' ? 'AAAA-MM-DD' : f.tipo === 'id' ? 'Identificador' : '';
+    return f.tipo === 'fecha' ? 'AAAA-MM-DD' : '';
   }
 
   /** Cambiar un filtro invalida la consulta que va en camino y atenúa lo que se ve (criterio 4). */
@@ -605,19 +621,30 @@ export class Reporte {
     this.errorDeFiltros.set(mal);
     if (mal || this.exportando()) return;
     this.exportando.set(true);
-    const r = await this.api.exportar(this.clave, this.construir(), formato);
-    this.exportando.set(false);
+    const mia = this.vista;
+    const clave = this.clave;
+    const titulo = this.definicion()?.titulo ?? clave;
+    const r = await this.api.exportar(clave, this.construir(), formato);
+    const vigente = mia === this.vista;
+    if (vigente) this.exportando.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      if (vigente) this.error.set(r.error);
+      else this.notificaciones.mostrar(`No se pudo exportar «${titulo}»: ${r.error.mensaje}`);
       return;
     }
-    this.error.set(null);
+    if (vigente) this.error.set(null);
     if (r.valor.tipo === 'archivo') {
       descargarArchivo(r.valor.archivo, r.valor.nombre);
-      this.notificaciones.mostrar(`Se descargó ${r.valor.nombre}`);
-    } else {
+      this.notificaciones.mostrar(
+        vigente ? `Se descargó ${r.valor.nombre}` : `Se descargó ${r.valor.nombre}, de «${titulo}»`,
+      );
+    } else if (vigente) {
       this.notificaciones.mostrar('Se está preparando. Lo encuentra en «Mis exportaciones».');
       this.verExportaciones();
+    } else {
+      this.notificaciones.mostrar(
+        `«${titulo}» se está preparando. Lo encuentra en «Mis exportaciones».`,
+      );
     }
   }
 

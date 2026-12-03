@@ -30,6 +30,8 @@ export interface FiltroDeDefinicion {
   readonly tipo: string;
   readonly obligatorio: boolean;
   readonly opciones?: readonly string[] | null;
+  /** El servidor ofrece una lista para elegir (`GET /rep/{reporte}/opciones/{filtro}`): solo así se muestra un selector. */
+  readonly conOpciones?: boolean;
 }
 
 /** Un total que no es columna: título y tipo vienen de la definición (SPEC-REP-001 §6.1, precisiones), nunca se deducen. */
@@ -49,16 +51,6 @@ export interface RespuestaDeOpciones {
   readonly datos: readonly OpcionDeFiltro[];
   readonly total?: number;
 }
-
-/** Los filtros que se eligen de una lista del servidor; nadie escribe un identificador. */
-export const FILTROS_CON_OPCIONES: ReadonlySet<string> = new Set([
-  'vendedorId',
-  'cajeroId',
-  'cajaId',
-  'categoriaId',
-  'marcaId',
-  'almacenId',
-]);
 
 export type TiempoDeReporte = 'periodo' | 'momento';
 export type FormatoDeExportacion = 'xlsx' | 'pdf';
