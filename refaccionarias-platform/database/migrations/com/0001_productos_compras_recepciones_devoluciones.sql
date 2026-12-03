@@ -22,7 +22,7 @@ CREATE TABLE com_producto_proveedor (
   version INT NOT NULL DEFAULT 1,
   PRIMARY KEY (id),
   CONSTRAINT uq_com_producto_proveedor_empresa_id_proveedor_id_concepto_id UNIQUE (empresa_id, proveedor_id, concepto_id),
-  CONSTRAINT uq_com_producto_proveedor_empresa_id_proveedor_id_codigo_proveedor UNIQUE (empresa_id, proveedor_id, codigo_proveedor),
+  CONSTRAINT uq_com_producto_proveedor_empresa_id_proveedor_id_codigo UNIQUE (empresa_id, proveedor_id, codigo_proveedor),
   CONSTRAINT uq_com_producto_proveedor_empresa_id_principal_clave UNIQUE (empresa_id, principal_clave),
   INDEX ix_com_producto_proveedor_empresa_id (empresa_id),
   INDEX ix_com_producto_proveedor_concepto_id (concepto_id),
