@@ -159,16 +159,56 @@ public sealed class AdministrarCompras(
             return Resultado.Fallo<PaginaDeDatos<CompraDto>>(ErroresCompras.DatoInvalido("estado", "Estado no válido."));
         }
 
-        var where =
-            " WHERE c.empresa_id = @e AND c.sucursal_id = @s AND (@folio IS NULL OR c.folio = @folio) AND (@prov IS NULL OR c.proveedor_id = @prov) AND (@est IS NULL OR c.estado = @est) "
-            + "AND (@doc IS NULL OR c.documento_proveedor LIKE @doc) AND (@con IS NULL OR EXISTS (SELECT 1 FROM com_compra_linea x WHERE x.compra_id = c.id AND x.concepto_id = @con)) "
-            + "AND (@pend = 0 OR c.estado IN ('registrada', 'parcial')) AND (@desde IS NULL OR c.creado_en >= @desde) AND (@hasta IS NULL OR c.creado_en <= @hasta)";
-        (string, object?)[] p =
-        [
-            ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", filtro.Folio), ("@prov", filtro.ProveedorId), ("@est", filtro.Estado),
-            ("@doc", filtro.Documento is { Length: > 0 } d ? "%" + Utiles.EscaparLike(d) + "%" : null), ("@con", filtro.ConceptoId), ("@pend", filtro.PendientesDeRecibir ? 1 : 0),
-            ("@desde", filtro.Desde is { } a ? Utiles.Truncar(a) : null), ("@hasta", filtro.Hasta is { } b ? Utiles.Truncar(b) : null),
-        ];
+        // Solo las condiciones que vienen: así el conteo y la página usan los índices de empresa, sucursal y fecha sin evaluar filtros vacíos fila por fila.
+        var where = " WHERE c.empresa_id = @e AND c.sucursal_id = @s";
+        var parametros = new List<(string, object?)> { ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId) };
+        void Condicion(string texto, string nombre, object? valor)
+        {
+            where += " AND " + texto;
+            parametros.Add((nombre, valor));
+        }
+
+        if (filtro.Folio is not null)
+        {
+            Condicion("c.folio = @folio", "@folio", filtro.Folio);
+        }
+
+        if (filtro.ProveedorId is { } prov)
+        {
+            Condicion("c.proveedor_id = @prov", "@prov", prov);
+        }
+
+        if (filtro.Estado is not null)
+        {
+            Condicion("c.estado = @est", "@est", filtro.Estado);
+        }
+
+        if (filtro.Documento is { Length: > 0 } d)
+        {
+            Condicion("c.documento_proveedor LIKE @doc", "@doc", "%" + Utiles.EscaparLike(d) + "%");
+        }
+
+        if (filtro.ConceptoId is { } con)
+        {
+            Condicion("EXISTS (SELECT 1 FROM com_compra_linea x WHERE x.compra_id = c.id AND x.concepto_id = @con)", "@con", con);
+        }
+
+        if (filtro.PendientesDeRecibir)
+        {
+            where += " AND c.estado IN ('registrada', 'parcial')";
+        }
+
+        if (filtro.Desde is { } a)
+        {
+            Condicion("c.creado_en >= @desde", "@desde", Utiles.Truncar(a));
+        }
+
+        if (filtro.Hasta is { } b)
+        {
+            Condicion("c.creado_en <= @hasta", "@hasta", Utiles.Truncar(b));
+        }
+
+        var p = parametros.ToArray();
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM com_compra c" + where, ct, p);
         var orden = filtro.PendientesDeRecibir ? "c.creado_en ASC, c.id ASC" : "c.creado_en DESC, c.id DESC";
         var filas = await sql.ListarAsync(ConsultasDeCompra.Seleccion + where + " ORDER BY " + orden + " LIMIT @n OFFSET @o", ConsultasDeCompra.Mapa, ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);

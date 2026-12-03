@@ -272,8 +272,8 @@ public sealed class RecibirCompras(
                 var historialId = identificadores.Nuevo();
                 historial[l.RecepcionLineaId] = historialId;
                 _ = await sql.EjecutarAsync(
-                    "INSERT INTO com_costo_historial (id, empresa_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) VALUES (@id, @e, @p, @c, @k, @rl, 0, @ahora)", ct,
-                    ("@id", historialId), ("@e", sesion.EmpresaId), ("@p", compra.ProveedorId), ("@c", l.DeCompra.ConceptoId), ("@k", l.DeCompra.Costo), ("@rl", l.RecepcionLineaId), ("@ahora", ahora));
+                    "INSERT INTO com_costo_historial (id, empresa_id, sucursal_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) VALUES (@id, @e, @s, @p, @c, @k, @rl, 0, @ahora)", ct,
+                    ("@id", historialId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@p", compra.ProveedorId), ("@c", l.DeCompra.ConceptoId), ("@k", l.DeCompra.Costo), ("@rl", l.RecepcionLineaId), ("@ahora", ahora));
             }
         }
 

@@ -212,6 +212,7 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         // Lo de otra sucursal y lo de otra empresa no se ve.
         await e.EjecutarAsync($"UPDATE com_recepcion_linea SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE recepcion_id = UUID_TO_BIN('{otraCompra.Recepcion}')");
         await e.EjecutarAsync($"UPDATE com_recepcion SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{otraCompra.Recepcion}')");
+        await e.EjecutarAsync($"UPDATE com_costo_historial SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE recepcion_linea_id IN (SELECT id FROM com_recepcion_linea WHERE recepcion_id = UUID_TO_BIN('{otraCompra.Recepcion}'))");
         Assert.Equal(1, (await e.ObtenerAsync("/api/v1/com/costos-historial", m.Admin)).Cuerpo.GetProperty("total").GetInt32());
         await e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0");
         await e.EjecutarAsync($"UPDATE com_costo_historial SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')");

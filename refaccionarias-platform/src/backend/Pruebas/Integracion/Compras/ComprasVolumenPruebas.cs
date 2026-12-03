@@ -46,8 +46,13 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
             "INSERT INTO com_recepcion_linea (id, empresa_id, sucursal_id, recepcion_id, compra_linea_id, cantidad_recibida, cantidad_danada, costo_unitario, exceso, acumulada_resultante, creado_en) "
             + $"SELECT v.rlinea, {emp}, {suc}, v.recepcion, v.linea, 5, 0, 10, 0, 5, {momento} FROM tmp_vol v");
         await e.EjecutarAsync(
-            $"INSERT INTO com_costo_historial (id, empresa_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) SELECT v.hist, {emp}, {prov}, {concepto}, 10, v.rlinea, 0, {momento} FROM tmp_vol v");
+            $"INSERT INTO com_costo_historial (id, empresa_id, sucursal_id, proveedor_id, concepto_id, costo_unitario, recepcion_linea_id, corregido, creado_en) SELECT v.hist, {emp}, {suc}, {prov}, {concepto}, 10, v.rlinea, 0, {momento} FROM tmp_vol v");
         Assert.Equal(100_000, await e.ContarAsync("com_compra", "documento_proveedor LIKE 'VOL-%'"));
+        foreach (var tabla in new[] { "com_compra", "com_compra_linea", "com_recepcion", "com_recepcion_linea", "com_costo_historial" })
+        {
+            _ = await e.ConsultarEscalarAsync<string>($"ANALYZE TABLE {tabla}"); // las estadísticas que tendría una base en uso
+        }
+
 
         // Los 50 artículos de la compra grande se crean antes de medir.
         var unidad = await e.UnidadAsync(m.Admin, "VOL");
@@ -77,6 +82,7 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
         var enMedio = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(compra) FROM tmp_vol WHERE n = 50000");
         var recepcionEnMedio = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(recepcion) FROM tmp_vol WHERE n = 50000");
         var lista = await MedirAsync("lista de compras (50 por página)", () => e.ObtenerAsync("/api/v1/com/compras?tamano=50", m.Admin));
+        var otraVez = await MedirAsync("lista de compras, segunda vez", () => e.ObtenerAsync("/api/v1/com/compras?tamano=50", m.Admin));
         var profunda = await MedirAsync("lista de compras, página 1000", () => e.ObtenerAsync("/api/v1/com/compras?tamano=50&pagina=1000", m.Admin));
         var filtrada = await MedirAsync("lista de compras por proveedor y estado", () => e.ObtenerAsync($"/api/v1/com/compras?proveedorId={m.Proveedor}&estado=recibida&tamano=50", m.Admin));
         var detalle = await MedirAsync("detalle de compra", () => e.ObtenerAsync($"/api/v1/com/compras/{enMedio}", m.Admin));
@@ -89,7 +95,7 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
             () => m.RecibirAsync(m.Admin, compraId.ToString(), new { recepcionId = Guid.CreateVersion7(), lineas = lineas.Select(l => new { recepcionLineaId = Guid.CreateVersion7(), compraLineaId = l.Id, cantidadRecibida = 3m, cantidadDanada = 0m }).ToArray() }),
             HttpStatusCode.Created);
 
-        Assert.All(new[] { lista, profunda, filtrada, detalle, recepciones, recepcion, historial, devoluciones }, ms => Assert.True(ms < 1000, $"{ms} ms"));
+        Assert.All(new[] { lista, otraVez, profunda, filtrada, detalle, recepciones, recepcion, historial, devoluciones }, ms => Assert.True(ms < 1000, $"{ms} ms"));
         Assert.True(recibir < 2000, $"recibir 50 líneas: {recibir} ms");
     }
 }
