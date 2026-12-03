@@ -26,6 +26,7 @@ export const DEF_VENTAS: DefinicionDeReporte = {
     { clave: 'marca', titulo: 'Marca', tipo: 'texto', obligatorio: false },
   ],
   agrupaciones: ['dia', 'vendedor'],
+  totales: [{ clave: 'ticketsAbiertos', titulo: 'Tickets sin cerrar', tipo: 'entero' }],
   formatos: ['xlsx', 'pdf'],
   admiteEmpresa: false,
 };

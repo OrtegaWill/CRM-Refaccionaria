@@ -32,6 +32,34 @@ export interface FiltroDeDefinicion {
   readonly opciones?: readonly string[] | null;
 }
 
+/** Un total que no es columna: título y tipo vienen de la definición (SPEC-REP-001 §6.1, precisiones), nunca se deducen. */
+export interface TotalDeDefinicion {
+  readonly clave: string;
+  readonly titulo: string;
+  readonly tipo: TipoDeColumna;
+}
+
+/** Una opción de un filtro de persona, caja, categoría, marca o almacén. */
+export interface OpcionDeFiltro {
+  readonly id: string;
+  readonly nombre: string;
+}
+
+export interface RespuestaDeOpciones {
+  readonly datos: readonly OpcionDeFiltro[];
+  readonly total?: number;
+}
+
+/** Los filtros que se eligen de una lista del servidor; nadie escribe un identificador. */
+export const FILTROS_CON_OPCIONES: ReadonlySet<string> = new Set([
+  'vendedorId',
+  'cajeroId',
+  'cajaId',
+  'categoriaId',
+  'marcaId',
+  'almacenId',
+]);
+
 export type TiempoDeReporte = 'periodo' | 'momento';
 export type FormatoDeExportacion = 'xlsx' | 'pdf';
 
@@ -43,6 +71,7 @@ export interface DefinicionDeReporte {
   readonly tiempo: TiempoDeReporte;
   readonly filtros: readonly FiltroDeDefinicion[];
   readonly agrupaciones?: readonly string[] | null;
+  readonly totales?: readonly TotalDeDefinicion[] | null;
   readonly formatos: readonly FormatoDeExportacion[];
   readonly admiteEmpresa: boolean;
 }

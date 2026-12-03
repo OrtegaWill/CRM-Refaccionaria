@@ -7,6 +7,7 @@ import {
   PERMISO_DE_COSTO,
   PERMISO_DE_MARGEN,
   REPORTES_DE_MARGEN,
+  FILTROS_CON_OPCIONES,
   ReportesServicio,
   claveDeOrden,
   claveVisible,
@@ -39,6 +40,7 @@ import { descargarArchivo } from './descargar';
 import { ExportacionesPanel } from './exportaciones-panel';
 import { formatearValor, legible } from './formato';
 import { filtrosDePersonaVedados, puedeAbrirDocumento } from './permisos';
+import { SelectorDeFiltro } from './selector-de-filtro';
 import { TablaReporte } from './tabla-reporte';
 
 export const POR_PAGINA = 50;
@@ -68,9 +70,6 @@ const ETIQUETAS: Readonly<Record<string, string>> = {
 };
 const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
 
-/** Totales que son conteos: los demás que no son columnas se escriben como importes de dos decimales. */
-const ES_CONTEO = /^(turnos|turnosAbiertos|documentos|lineas|operaciones|sinCosto|total\w*)$/;
-
 /**
  * Pantalla común de un reporte (`/reportes/:reporte`; SPEC-REP-001 §6.1 punto 6; IT-057). Se arma con la definición de
  * `GET /rep` (filtros, agrupaciones) y con `columnas` de la respuesta: los 17 reportes salen de esta pantalla.
@@ -92,6 +91,7 @@ const ES_CONTEO = /^(turnos|turnosAbiertos|documentos|lineas|operaciones|sinCost
     PiePaginacion,
     RouterLink,
     Selector,
+    SelectorDeFiltro,
     TablaReporte,
   ],
   template: `
@@ -144,7 +144,18 @@ const ES_CONTEO = /^(turnos|turnosAbiertos|documentos|lineas|operaciones|sinCost
         @default {
           <form class="filtros" (submit)="alEnviar($event)" aria-label="Filtros del reporte">
             @for (f of filtros(); track f.clave) {
-              @switch (f.tipo) {
+              @switch (tipoDeControl(f)) {
+                @case ('opciones') {
+                  <app-selector-de-filtro
+                    [reporte]="clave"
+                    [filtro]="f.clave"
+                    [etiqueta]="f.titulo"
+                    [desde]="valorDe('desde')"
+                    [hasta]="valorDe('hasta')"
+                    [valor]="valorDe(f.clave)"
+                    (valorChange)="poner(f.clave, $event)"
+                  />
+                }
                 @case ('lista') {
                   <ui-selector
                     [etiqueta]="f.titulo"
@@ -299,7 +310,7 @@ export class Reporte {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
 
-  private clave = '';
+  protected clave = '';
   protected readonly atajos = ATAJOS;
   protected readonly opcionesLogicas: OpcionSelector[] = [
     { valor: '', etiqueta: 'Todos' },
@@ -369,18 +380,17 @@ export class Reporte {
       ),
     ),
   );
-  /** Totales del servidor que no corresponden a una columna: se muestran tal cual, sin sumar. */
+  /** Totales que no son columna: su título y tipo vienen de la definición, sin deducirlos; el valor, del servidor. */
   protected readonly otrosTotales = computed(() => {
     const claves = new Set(this.columnas().map((c) => c.clave));
-    return Object.entries(this.totales())
-      .filter(
-        ([k, v]) =>
-          k !== 'redondeo' && !claves.has(k) && (typeof v === 'number' || typeof v === 'string'),
-      )
-      .map(([k, v]) => ({
-        clave: k,
-        titulo: legible(k),
-        valor: formatearValor(ES_CONTEO.test(k) ? 'entero' : 'importe', v),
+    const t = this.totales();
+    return (this.definicion()?.totales ?? [])
+      .filter((d) => d.clave !== 'redondeo' && !claves.has(d.clave) && d.clave in t)
+      .filter((d) => claveVisible(d.clave, this.conCosto()))
+      .map((d) => ({
+        clave: d.clave,
+        titulo: d.titulo,
+        valor: formatearValor(d.tipo, t[d.clave]),
       }));
   });
 
@@ -438,6 +448,10 @@ export class Reporte {
     const orden = q.get('orden');
     if (orden && claveVisible(claveDeOrden(orden), this.conCosto())) this.orden.set(orden);
     if (this.validar() === null) void this.consultar();
+  }
+
+  protected tipoDeControl(f: FiltroDeDefinicion): string {
+    return FILTROS_CON_OPCIONES.has(f.clave) ? 'opciones' : f.tipo;
   }
 
   protected valorDe = (clave: string): string => this.borrador()[clave] ?? '';

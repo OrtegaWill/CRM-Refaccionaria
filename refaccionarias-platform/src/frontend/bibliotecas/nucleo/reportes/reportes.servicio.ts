@@ -10,6 +10,7 @@ import type {
   FormatoDeExportacion,
   PaginaDeExportaciones,
   RespuestaDeLista,
+  RespuestaDeOpciones,
   RespuestaDeReporte,
   ResultadoDeExportar,
 } from './reportes.tipos';
@@ -93,6 +94,23 @@ export class ReportesServicio {
     return this.llamar(
       this.http.get<RespuestaDeReporte>(`${this.base}/${seg(c.reporte)}`, {
         params: params(c.filtros, extra),
+      }),
+    );
+  }
+
+  /** Opciones de un filtro, con el permiso y el alcance del reporte; `q` busca en el servidor. */
+  opciones(
+    reporte: string,
+    filtro: string,
+    c: { desde?: string; hasta?: string; q?: string; pagina?: number; tamano?: number } = {},
+  ): Promise<ResultadoApi<RespuestaDeOpciones>> {
+    const extra: Record<string, string | number> = {
+      pagina: c.pagina ?? 1,
+      tamano: c.tamano ?? 20,
+    };
+    return this.llamar(
+      this.http.get<RespuestaDeOpciones>(`${this.base}/${seg(reporte)}/opciones/${seg(filtro)}`, {
+        params: params({ desde: c.desde ?? '', hasta: c.hasta ?? '', q: c.q ?? '' }, extra),
       }),
     );
   }

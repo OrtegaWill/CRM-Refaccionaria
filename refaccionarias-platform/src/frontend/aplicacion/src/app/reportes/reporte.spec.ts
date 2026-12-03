@@ -69,6 +69,8 @@ const escribirEn = (el: HTMLElement, etiqueta: string, v: string) => {
 };
 const enviar = (el: HTMLElement) =>
   el.querySelector('form')!.dispatchEvent(new Event('submit', { bubbles: true, cancelable: true }));
+const opcionesPedidas = (ctl: HttpTestingController, filtro = 'vendedorId') =>
+  ctl.match((r) => r.url === `${REP}/ventas/opciones/${filtro}`);
 const PIDE = ['rep.ventas.consultar'];
 
 describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
@@ -148,6 +150,64 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     ]);
     expect(el.textContent).not.toContain('Vendedor');
     expect(unaConsulta(ctl).request.params.has('vendedorId')).toBe(false);
+  });
+
+  it('criterio 3: con alcance propio no se piden las opciones de personas', async () => {
+    const { ctl } = await montar(`/reportes/ventas?${PERIODO}`, ['rep.ventas.consultar_propias']);
+    expect(opcionesPedidas(ctl).length).toBe(0);
+  });
+
+  it('selectores: el vendedor se elige de las opciones del servidor y manda su id; nadie escribe un identificador', async () => {
+    const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    const q = opcionesPedidas(ctl);
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.get('desde')).toBe('2026-12-01');
+    expect(q[0].request.params.get('hasta')).toBe('2026-12-07');
+    q[0].flush({ datos: [{ id: 'id-zeta', nombre: 'Persona Zeta' }] });
+    consultas(ctl);
+    await asentar(f);
+    expect(el.textContent).not.toContain('Identificador');
+    const sel = el.querySelector<HTMLElement>(
+      'app-selector-de-filtro ui-selector [role="combobox"]',
+    )!;
+    sel.click();
+    await asentar(f);
+    const op = [...document.querySelectorAll<HTMLElement>('[role="option"]')].find((o) =>
+      (o.textContent ?? '').includes('Persona Zeta'),
+    )!;
+    op.click();
+    await asentar(f);
+    enviar(el);
+    await asentar(f);
+    expect(unaConsulta(ctl).request.params.get('vendedorId')).toBe('id-zeta');
+  });
+
+  it('selectores: la búsqueda va al servidor con q', async () => {
+    const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    opcionesPedidas(ctl)[0].flush({ datos: [] });
+    consultas(ctl);
+    const campo = el.querySelector<HTMLInputElement>('app-selector-de-filtro ui-busqueda input')!;
+    campo.value = 'zeta';
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+    campo.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+    await asentar(f);
+    const q = opcionesPedidas(ctl);
+    expect(q.at(-1)!.request.params.get('q')).toBe('zeta');
+    q.forEach((x) => x.flush({ datos: [] }));
+  });
+
+  it('totales: el título y el tipo del total que no es columna vienen de la definición', async () => {
+    const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    opcionesPedidas(ctl).forEach((x) => x.flush({ datos: [] }));
+    unaConsulta(ctl).flush({
+      ...VENTAS_POR_DIA,
+      totales: { ...VENTAS_POR_DIA.totales, ticketsAbiertos: 7, sinDefinir: 9 },
+    });
+    await asentar(f);
+    const t = el.querySelector('[data-otros-totales]')!.textContent!;
+    expect(t).toContain('Tickets sin cerrar');
+    expect(t).toContain('7');
+    expect(t).not.toContain('9'); // sin definición no se deduce título ni tipo
   });
 
   it('criterio 3: con el permiso general sí se ofrece y se manda', async () => {

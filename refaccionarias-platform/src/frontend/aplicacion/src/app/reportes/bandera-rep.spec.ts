@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { SesionServicio } from '@nucleo';
+import { SesionServicio, seccionVisible } from '@nucleo';
 import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import { routes } from '../app.routes';
@@ -37,7 +37,14 @@ describe('Criterio 6: la sección del riel sigue a la bandera rep (IT-057)', () 
     const s = DATOS_SECCIONES.find((x) => x.id === 'reportes')!;
     expect(prefijosDe(s, { banderas: { rep: false } })).toEqual([]);
     expect(prefijosDe(s, { banderas: {} })).toEqual([]);
-    expect(prefijosDe(s, { banderas: { rep: true } })).toEqual(['rep.']);
+    expect(prefijosDe(s, { banderas: { rep: true } })).toEqual(['rep.', 'core.bitacora.consultar']);
+  });
+
+  it('IT-057: quien solo tiene core.bitacora.consultar ve la sección con rep encendida', () => {
+    const s = DATOS_SECCIONES.find((x) => x.id === 'reportes')!;
+    const p = permisos('core.bitacora.consultar');
+    expect(seccionVisible(p, prefijosDe(s, { banderas: { rep: true } }))).toBe(true);
+    expect(seccionVisible(p, prefijosDe(s, { banderas: { rep: false } }))).toBe(false);
   });
 });
 

@@ -29,7 +29,15 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
   { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },
   { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.' },
   { id: 'clientes', titulo: 'Clientes', ruta: '/clientes', prefijo: 'ter.' },
-  { id: 'reportes', titulo: 'Reportes', ruta: '/reportes', prefijo: 'rep.', bandera: 'rep' },
+  {
+    id: 'reportes',
+    titulo: 'Reportes',
+    ruta: '/reportes',
+    prefijo: 'rep.',
+    bandera: 'rep',
+    // `excepciones` lo abre quien solo tiene la bitácora (SPEC-REP-001 §6.1, precisiones).
+    prefijosConBandera: [{ prefijo: 'core.bitacora.consultar', bandera: 'rep' }],
+  },
   {
     id: 'administracion',
     titulo: 'Administración',
