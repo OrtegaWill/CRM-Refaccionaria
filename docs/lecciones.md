@@ -112,3 +112,4 @@ Al cerrar la ola se compara también la calidad: ciclos por iteración y fallas 
 **L54. «Corrida filtrada» no autoriza correr con el servidor saturado (2026-12-03).** Un programador corrió integración con carga de 10 a 15; el guion `antes-de-lanzar.sh` se consulta también antes de probar.
 Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no solo antes de la primera.
 **L55. El scratchpad es compartido (2026-12-03).** Un agente sobrescribió el guion de compilación de otro. Todo encargo exige subcarpeta propia.
+**L56. Dentro del filtro de idempotencia, la transacción interna no revierte (2026-12-03).** En IT-072 una carrera perdida dejó folio y comprobante en la transacción exterior y respondió 409. Quien capture un error y siga, usa punto de guardado.
