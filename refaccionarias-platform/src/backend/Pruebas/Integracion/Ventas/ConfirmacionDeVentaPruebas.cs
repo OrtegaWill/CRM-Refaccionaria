@@ -188,14 +188,14 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         using var e = await EscenarioAsync();
         var t = await e.TiendaAsync();
 
-        // Costo 61.2345 y precio 116 con impuesto (100 sin él): margen 38.77 %. Con un mínimo de 50 %, el precio queda bajo el margen.
+        // Costo 61.2345 y precio 116 con impuesto (100 sin él): margen 38.77 %. Con un mínimo de 47.31 %, el precio queda bajo el margen.
         var producto = await e.ProductoAsync(t, "CST-1", 116m, existencia: 5m, costo: 61.2345m);
-        var margen = await e.ReemplazarAsync("/api/v1/cat/margenes-minimos", t.Admin, new { conceptoId = producto, porcentaje = 50m });
+        var margen = await e.ReemplazarAsync("/api/v1/cat/margenes-minimos", t.Admin, new { conceptoId = producto, porcentaje = 47.31m });
         Assert.True(margen.Estado is HttpStatusCode.Created or HttpStatusCode.OK, margen.Texto);
         var vendedor = await e.UsuarioAsync("vendedor", "ven.venta.crear");
         LineaDePrueba[] lineas = [new(producto, 1m)];
         var documentoId = EscenarioVentas.NuevoId();
-        string[] prohibidos = ["61.23", "costo", "margen", "38.7", "50"];
+        string[] prohibidos = ["61.23", "costo", "margen", "38.7", "47.31"];
 
         var calculo = await e.CalcularAsync(vendedor, lineas);
         Assert.True(calculo.Estado == HttpStatusCode.OK, calculo.Texto);

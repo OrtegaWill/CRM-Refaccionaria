@@ -17,9 +17,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
 | IT-044 Cobro en el servidor (encadenada sobre IT-041) | programador-1 | `iter/IT-044-pos-cobro` | `/root/wt/IT-044` | `Modulos/Caja`, sus pruebas, `migrations/pos`, `migrations/core/0010` y los archivos de CORE de su ficha | 2026-12-02 |
-| IT-043 Crédito y abonos en el servidor (encadenada sobre IT-037) | programador-7 | `iter/IT-043-fin-servidor` | `/root/wt/IT-043` | `src/backend/Modulos/Finanzas`, sus pruebas y `database/migrations/fin` | 2026-12-02 |
 | IT-040 Venta de mostrador en el servidor (encadenada sobre IT-037) | programador-3 | `iter/IT-040-ven-servidor` | `/root/wt/IT-040` | `src/backend/Modulos/Ventas`, contratos de `Modulos/Catalogo`, sus pruebas y `database/migrations/ven` | 2026-12-02 |
 | IT-041 Caja en el servidor, primera parte (encadenada sobre IT-037) | programador-6 | `iter/IT-041-pos-servidor` | `/root/wt/IT-041` | `src/backend/Modulos/Caja`, sus pruebas y `database/migrations/pos` | 2026-12-02 |
+| IT-045 Cierre de caja en el servidor (encadenada sobre IT-044) | programador-1 | `iter/IT-045-caja-cierre` | `/root/wt/IT-045` | `Modulos/Caja`, `migrations/pos` y la solicitud de autorización de CORE, según su ficha | 2026-12-02 |
+| IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
+| IT-047 Cotizaciones en el servidor (encadenada sobre IT-040) | programador-5 | `iter/IT-047-cotizaciones` | `/root/wt/IT-047` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` | 2026-12-02 |
+| IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
@@ -72,10 +75,8 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4g | **Al integrar IT-015:** encender `contrasenaInicialGeneradaPorServidor` y `verificarParaDesbloquear`, y repetir la demo (condición del aprobador de IT-016); pedir `q` en `GET /core/usuarios` para la búsqueda. **Guía del largo de contraseña en el cliente** (C2 del aprobador de IT-014): al integrarse IT-015, decidir si la interfaz vuelve a validar de 4 a 8 o deja solo el mensaje del servidor | IT-015 | — | Menos de 1 hora; puede ir en IT-016 si IT-015 llega antes |
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
-| 4x | **IT-045, cierre de caja en el servidor:** corte del turno de otro cajero (DEC-149), diferencia oculta para quien corta y retiros rechazados en bitácora (DEC-153), datos de la empresa y la sucursal en el comprobante, y abono de crédito por caja (`ICredito`, `IAbonos`). Después, su pantalla | SPEC-POS-001, aprobada | — | IT-041, IT-043 e IT-044 |
 | 4z | **Encender ventas, caja y crédito en pantalla:** banderas `venPos` y `fin`; bloquear una operación nueva mientras haya una «desconocida» al recargar (compras, cancelar y devolver); pantalla del corte por el supervisor; prueba de punta a punta contra el servidor real | Aprobadas | — | IT-040, IT-043, IT-044 e IT-045 |
 | 4w | **PC de la caja validada contra SYN** (T8 de SPEC-POS-001): falta el contrato en SYN | SPEC-POS-001, aprobada | — | IT-036 |
-| 4l | **AUT-001 en el servidor** | AUT-001, aprobada (DEC-127) | — | IT-031 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-031 integrada | — | Aceptado (DEC-128); falta ajustar `CLAUDE.md` y las reservas por módulo |

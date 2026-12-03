@@ -129,8 +129,7 @@ public sealed class ConfirmarVenta(
 
         // Paso 8: autorizaciones de VEN (descuento, precio y margen), una por tipo y ligada a la huella de sus líneas. Se consumen en esta transacción:
         // si la venta falla después, siguen sin usarse.
-        // Punto de retorno: si otra petición con este mismo documentoId confirma primero, todo lo de esta (autorizaciones, salidas, crédito, folio) se deshace sin revertir la operación.
-        _ = await sql.EjecutarAsync("SAVEPOINT ven_confirmar", cancelacion);
+        // Si otra petición con este mismo documentoId confirma primero, esta aborta la operación entera (OperacionGanadaPorOtraException) y su dueño la repite: nada a medias, ni eventos.
         var (autorizadas, errorDeAutorizacion, raizUsada) = await ExigirAutorizacionesAsync(comando, venta, conFaltante.Count > 0 || comando.ACredito, cancelacion);
         if (errorDeAutorizacion is not null)
         {
@@ -150,14 +149,16 @@ public sealed class ConfirmarVenta(
             {
                 registradas = await inventario.RegistrarSalidasAsync(salidas, cancelacion);
             }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                await AbortarSiGanoOtraAsync(comando, ex, cancelacion);
+                throw;
+            }
             catch (RequiereAutorizacionException)
             {
                 // BR-VEN-003: el 428 de existencia negativa cubre solo las líneas con autorizarNegativo. Si falta una que nadie decidió vender en negativo
                 // (otra terminal tomó la pieza entre el cálculo y la salida), no es una autorización: es un faltante sin decidir.
-                if (await GanadoraAsync(comando, huella, cancelacion) is { } ganadoraPorAutorizacion)
-                {
-                    return ganadoraPorAutorizacion;
-                }
+                await AbortarSiGanoOtraAsync(comando, null, cancelacion);
 
                 if (await FaltantesSinDecidirAlMomentoAsync(comando, lineas, cancelacion) is { } sinDecidirAhora)
                 {
@@ -169,10 +170,7 @@ public sealed class ConfirmarVenta(
 
             if (!registradas.EsCorrecto)
             {
-                if (await GanadoraAsync(comando, huella, cancelacion) is { } ganadoraPorExistencia)
-                {
-                    return ganadoraPorExistencia;
-                }
+                await AbortarSiGanoOtraAsync(comando, null, cancelacion);
 
                 return Resultado.Fallo<VentaConfirmada>(registradas.Error!.Codigo == ErroresVentas.SinExistencia ? await FaltantesAlMomentoAsync(comando, lineas, cancelacion) : registradas.Error!);
             }
@@ -187,9 +185,24 @@ public sealed class ConfirmarVenta(
         Guid? autorizacionDeCredito = comando.AutorizacionCreditoId ?? (comando.ACredito && !raizUsada && conFaltante.Count == 0 ? comando.AutorizacionId : null);
         if (importeACredito > 0)
         {
-            var porCobrar = await finanzas!.ValidarYCrearDocumentoAsync(venta.Cliente.Id, comando.DocumentoId, importeACredito, venta.Fecha, autorizacionDeCredito, cancelacion);
+            Resultado<DocumentoPorCobrarCreado> porCobrar;
+            try
+            {
+                porCobrar = await finanzas!.ValidarYCrearDocumentoAsync(venta.Cliente.Id, comando.DocumentoId, importeACredito, venta.Fecha, autorizacionDeCredito, cancelacion);
+            }
+            catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+            {
+                await AbortarSiGanoOtraAsync(comando, ex, cancelacion);
+                throw;
+            }
+
             if (!porCobrar.EsCorrecto)
             {
+                if (porCobrar.Error!.Codigo.EndsWith(".ya_registrado", StringComparison.Ordinal))
+                {
+                    await AbortarSiGanoOtraAsync(comando, null, cancelacion);
+                }
+
                 return Resultado.Fallo<VentaConfirmada>(porCobrar.Error!);
             }
         }
@@ -234,8 +247,11 @@ public sealed class ConfirmarVenta(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            // Otra petición con el mismo documentoId se confirmó mientras esta trabajaba: gana la primera y esta no deja nada. Mismo contenido, misma venta; otro, 409.
-            return await GanadoraAsync(comando, huella, cancelacion) ?? Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, null));
+            // Otra petición con el mismo documentoId se confirmó mientras esta trabajaba: esta aborta entera y se repite; la segunda vuelta responde la misma venta o 409.
+            await AbortarSiGanoOtraAsync(comando, ex, cancelacion);
+
+            // Sin gemelo visible el identificador es de un documento ajeno (otra empresa o sucursal): 409 sin revelarlo ni pisarlo.
+            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, null));
         }
 
         try
@@ -523,20 +539,16 @@ public sealed class ConfirmarVenta(
     }
 
     /// <summary>
-    /// Si mientras tanto otra petición confirmó este mismo documento, esta deshace lo suyo (hasta el punto de retorno) y responde: la misma venta si el contenido es igual, 409 si es otro.
-    /// Sin ganadora devuelve nulo y no toca nada.
+    /// Si otra petición ya confirmó este mismo documento, lanza <see cref="OperacionGanadaPorOtraException"/>: esta operación se aborta entera (nada de lo suyo queda, ni eventos)
+    /// y el dueño de la transacción la repite; la comprobación inicial devuelve entonces la misma venta, o 409 si el contenido es otro. Sin gemelo confirmado no hace nada y
+    /// quien llama deja salir el error original.
     /// </summary>
-    private async Task<Resultado<VentaConfirmada>?> GanadoraAsync(ConfirmarVentaComando comando, string huella, CancellationToken cancelacion)
+    private async Task AbortarSiGanoOtraAsync(ConfirmarVentaComando comando, Exception? original, CancellationToken cancelacion)
     {
-        if (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is not { } existente)
+        if (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is not null)
         {
-            return null;
+            throw original is null ? new OperacionGanadaPorOtraException() : new OperacionGanadaPorOtraException("Otra petición confirmó este documento.", original);
         }
-
-        _ = await sql.EjecutarAsync("ROLLBACK TO SAVEPOINT ven_confirmar", cancelacion);
-        return existente.Huella == huella
-            ? Resultado.Correcto(ConPagos(existente.Venta, comando))
-            : Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, existente.Folio));
     }
 
     /// <summary>Con el 428 de INV: las líneas que faltan ahora y nadie decidió vender en negativo; nulo si todas las que faltan pidieron autorizarNegativo.</summary>
