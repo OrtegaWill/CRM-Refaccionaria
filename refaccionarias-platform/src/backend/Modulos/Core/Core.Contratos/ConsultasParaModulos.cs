@@ -61,6 +61,9 @@ public interface IMotivos
 {
     Task<bool> ExisteActivoAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
 
+    /// <summary>Como <see cref="ExisteActivoAsync"/>, y además el motivo es del <c>tipo</c> pedido (por ejemplo <c>perdidaCotizacion</c>). Un motivo de otro tipo no cuenta.</summary>
+    Task<bool> ExisteActivoDeTipoAsync(Guid empresaId, Guid motivoId, string tipo, CancellationToken cancelacion);
+
     /// <summary>La descripción del motivo, para decir en palabras qué se autoriza (DEC-137). Nula si no existe o es de otra empresa.</summary>
     Task<string?> DescripcionAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion);
 }

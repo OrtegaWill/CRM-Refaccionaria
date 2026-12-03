@@ -10,4 +10,4 @@ public sealed record CuentasDeVentas() : CuentasDelModulo(
     Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907", "0002_cotizaciones:1cecc8f68212"],
 
     // Calcular y convertir son de solo lectura: no escriben nada y por contrato no piden idempotencia (SPEC-VEN-001 §6.1; SPEC-VEN-002 §5.1, convertir es una preparación sin efecto).
-    EscriturasSinIdempotencia: ["POST /api/v1/ven/precios/calcular", "POST /api/v1/ven/cotizaciones/{id}/convertir"]);
+    EscriturasSinIdempotencia: ["POST /api/v1/ven/precios/calcular", "POST /api/v1/ven/cotizaciones/{id:guid}/convertir"]);

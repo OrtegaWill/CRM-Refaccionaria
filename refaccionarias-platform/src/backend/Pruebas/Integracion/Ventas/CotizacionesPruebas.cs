@@ -2,10 +2,10 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
-using Plataforma.Pruebas.Integracion.Terceros;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Terceros;
 using Plataforma.Ventas.Aplicacion;
 using Xunit;
 
@@ -309,6 +309,63 @@ public sealed class CotizacionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(("perdida", "Precio muy alto", "Compró en otra parte"), (perdida.Propiedad("estado"), perdida.Cuerpo.GetProperty("perdida").GetProperty("motivo").GetProperty("descripcion").GetString(), perdida.Cuerpo.GetProperty("perdida").GetProperty("comentario").GetString()));
         Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.cotizacion.perdida'"));
         Assert.Equal("ven.cotizacion.transicion_invalida", (await e.PublicarAsync($"{Ruta}/{id}/perder", m.Vendedor, new { motivoId = motivo, version = 3 })).Codigo);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN_06_perder_solo_acepta_un_motivo_activo_del_tipo_perdidaCotizacion()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var (id, _) = await CotizadaAsync(m);
+        var otroTipo = Guid.CreateVersion7();
+        var buenoInactivo = Guid.CreateVersion7();
+        var bueno = Guid.CreateVersion7();
+        string Motivo(Guid motivo, string clave, string tipo, int activo) =>
+            $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivo}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), '{clave}', 'Motivo {clave}', '{tipo}', {activo}, UTC_TIMESTAMP(3))";
+        await e.EjecutarAsync(Motivo(otroTipo, "AJUSTE", "ajusteInventario", 1));
+        await e.EjecutarAsync(Motivo(buenoInactivo, "VIEJO", "perdidaCotizacion", 0));
+        await e.EjecutarAsync(Motivo(bueno, "PRECIO", "perdidaCotizacion", 1));
+
+        // Un motivo existente y activo, pero de otro tipo, se rechaza igual que uno inexistente.
+        Assert.Equal("ven.cotizacion.motivo_requerido", (await e.PublicarAsync($"{Ruta}/{id}/perder", m.Vendedor, new { motivoId = otroTipo, version = 1 })).Codigo);
+        Assert.Equal("ven.cotizacion.motivo_requerido", (await e.PublicarAsync($"{Ruta}/{id}/perder", m.Vendedor, new { motivoId = buenoInactivo, version = 1 })).Codigo);
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'ven.cotizacion.perdida'"));
+        var r = await e.PublicarAsync($"{Ruta}/{id}/perder", m.Vendedor, new { motivoId = bueno, version = 1 });
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN_06_la_tarea_vence_cada_cotizacion_en_el_dia_local_de_su_sucursal_con_zonas_distintas()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        // Dos zonas que siempre difieren al menos un día de calendario (UTC-11 y UTC+14). Una cotización vigente hasta el día local de la primera:
+        // en su zona todavía rige; en la otra ya pasó.
+        const string Atras = "Pacific/Pago_Pago";
+        const string Adelante = "Pacific/Kiritimati";
+        await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = '{Atras}' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        await e.EjecutarAsync($"UPDATE core_empresa SET zona_horaria = '{Adelante}' WHERE id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}')");
+        var ahora = e.Reloj.Ahora;
+        var diaAtras = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(Atras)).DateTime);
+        var diaAdelante = DateOnly.FromDateTime(TimeZoneInfo.ConvertTime(ahora, TimeZoneInfo.FindSystemTimeZoneById(Adelante)).DateTime);
+        Assert.True(diaAdelante > diaAtras);
+
+        var enAtras = Guid.CreateVersion7();
+        var enAdelante = Guid.CreateVersion7();
+        string Fila(Guid cotizacion, Guid empresa, Guid sucursal, int numero) =>
+            $"INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, creado_en, version) "
+            + $"VALUES (UUID_TO_BIN('{cotizacion}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'Z-', {numero}, 'Z-{numero}', UUID_TO_BIN('{Guid.CreateVersion7()}'), 'Zona', 'abierta', '{diaAtras:yyyy-MM-dd}', 'MXN', 1, 1, 0, 0, 1, REPEAT('b', 64), UTC_TIMESTAMP(3), 1)";
+        await e.EjecutarAsync(Fila(enAtras, EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId, 1));
+        await e.EjecutarAsync(Fila(enAdelante, EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId, 1));
+
+        await using (var alcance = e.Servicios.CreateAsyncScope())
+        {
+            var vencer = alcance.ServiceProvider.GetRequiredService<VencerCotizaciones>();
+            Assert.Equal(1, await vencer.EjecutarAsync(CancellationToken.None));
+        }
+
+        Assert.Equal(1, await e.ContarAsync("ven_cotizacion", $"id = UUID_TO_BIN('{enAdelante}') AND estado = 'vencida'"));
+        Assert.Equal(1, await e.ContarAsync("ven_cotizacion", $"id = UUID_TO_BIN('{enAtras}') AND estado = 'abierta'"));
     }
 
     [Fact(Timeout = 300_000)]

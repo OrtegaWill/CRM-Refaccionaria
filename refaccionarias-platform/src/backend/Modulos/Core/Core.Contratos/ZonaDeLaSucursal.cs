@@ -12,4 +12,9 @@ public interface IZonaDeLaSucursal
 
     /// <summary>La fecha local de <paramref name="instante"/> en la zona de la sucursal de la sesión.</summary>
     Task<DateOnly> FechaLocalAsync(DateTimeOffset instante, CancellationToken cancelacion);
+
+    /// <summary>
+    /// La fecha local de <paramref name="instante"/> en la zona de una sucursal dada, sin necesitar sesión (tareas programadas). Una sucursal que no existe cuenta como UTC.
+    /// </summary>
+    Task<DateOnly> FechaLocalDeSucursalAsync(Guid empresaId, Guid sucursalId, DateTimeOffset instante, CancellationToken cancelacion);
 }

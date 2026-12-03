@@ -229,7 +229,7 @@ public sealed class AdministrarCotizaciones(
             return Resultado.Fallo<CotizacionDetalle>(ErroresVentas.DatoInvalido("comentario", $"Admite hasta {ComentarioMaximo} caracteres."));
         }
 
-        if (peticion.MotivoId is not { } motivo || motivo == Guid.Empty || !await motivos.ExisteActivoAsync(actor.EmpresaId, motivo, cancelacion))
+        if (peticion.MotivoId is not { } motivo || motivo == Guid.Empty || !await motivos.ExisteActivoDeTipoAsync(actor.EmpresaId, motivo, "perdidaCotizacion", cancelacion))
         {
             return Resultado.Fallo<CotizacionDetalle>(ErroresVentas.MotivoRequerido());
         }
@@ -513,30 +513,48 @@ public sealed class AdministrarCotizaciones(
 /// La tarea diaria de vencimiento (SPEC-VEN-002 §5.1): pasa a <c>vencida</c> toda cotización abierta cuya fecha ya pasó, cada una en su propia transacción y en lotes, con su evento.
 /// Corre sin sesión. Repetirla no cambia nada. Lo que decide la vigencia al convertir es la fecha local, no esta tarea.
 /// </summary>
-public sealed class VencerCotizaciones(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, RegistroDeVentas registro)
+public sealed class VencerCotizaciones(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, RegistroDeVentas registro, IZonaDeLaSucursal zonas)
 {
     public const string Tarea = "ven.cotizaciones.vencer";
     private const int Lote = 200;
 
     /// <summary>
-    /// Sin sesión no hay zona de la sucursal (CORE no ofrece todavía la zona por sucursal): la tarea vence solo lo que está vencido en cualquier zona (UTC−12 a UTC+14),
-    /// es decir, con <c>vigente_hasta</c> anterior al día UTC de ayer. Nunca vence antes de tiempo; la fecha local exacta la aplica la conversión (pendiente reportado a CORE).
+    /// Vence cada cotización al terminar su vigencia en el día local de SU sucursal (la zona de CORE, sin sesión): primero se buscan las sucursales con candidatas (vigencia anterior
+    /// al día UTC de mañana, que cubre cualquier zona hasta UTC+14) y después cada sucursal vence con su propio corte. Sin margen (decisión 2 del coordinador).
     /// </summary>
     public async Task<int> EjecutarAsync(CancellationToken cancelacion)
     {
-        var corte = DateOnly.FromDateTime(Utiles.Truncar(reloj.Ahora).UtcDateTime).AddDays(-1);
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        var preCorte = DateOnly.FromDateTime(ahora.UtcDateTime).AddDays(1);
+        var sucursales = (await operacion.EjecutarAsync(
+            async ct => Resultado.Correcto(await sql.ListarAsync(
+                "SELECT DISTINCT empresa_id, sucursal_id FROM ven_cotizacion WHERE estado = 'abierta' AND vigente_hasta < @corte",
+                l => (Empresa: l.GetGuid(0), Sucursal: l.GetGuid(1)), ct, ("@corte", preCorte.ToDateTime(TimeOnly.MinValue)))),
+            cancelacion)).Valor;
+        var total = 0;
+        foreach (var (empresaId, sucursalId) in sucursales)
+        {
+            var corte = await zonas.FechaLocalDeSucursalAsync(empresaId, sucursalId, ahora, cancelacion);
+            total += await VencerDeLaSucursalAsync(empresaId, sucursalId, corte, cancelacion);
+        }
+
+        return total;
+    }
+
+    private async Task<int> VencerDeLaSucursalAsync(Guid empresaId, Guid sucursalId, DateOnly corte, CancellationToken cancelacion)
+    {
         var total = 0;
         while (true)
         {
             var lote = (await operacion.EjecutarAsync(
                 async ct => Resultado.Correcto(await sql.ListarAsync(
-                    "SELECT id, empresa_id, sucursal_id FROM ven_cotizacion WHERE estado = 'abierta' AND vigente_hasta < @corte ORDER BY vigente_hasta, id LIMIT " + Lote,
-                    l => (Id: l.GetGuid(0), Empresa: l.GetGuid(1), Sucursal: l.GetGuid(2)), ct, ("@corte", corte.ToDateTime(TimeOnly.MinValue)))),
+                    "SELECT id FROM ven_cotizacion WHERE estado = 'abierta' AND empresa_id = @e AND sucursal_id = @s AND vigente_hasta < @corte ORDER BY vigente_hasta, id LIMIT " + Lote,
+                    l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalId), ("@corte", corte.ToDateTime(TimeOnly.MinValue)))),
                 cancelacion)).Valor;
             var vencidas = 0;
-            foreach (var (id, empresa, sucursal) in lote)
+            foreach (var id in lote)
             {
-                var r = await operacion.EjecutarAsync(async ct => Resultado.Correcto(await VencerUnaAsync(id, empresa, sucursal, corte, ct)), cancelacion);
+                var r = await operacion.EjecutarAsync(async ct => Resultado.Correcto(await VencerUnaAsync(id, empresaId, sucursalId, corte, ct)), cancelacion);
                 vencidas += r.Valor;
             }
 

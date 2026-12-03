@@ -285,7 +285,8 @@ public sealed class CalcularPrecios(
                 importes = CalculadoraDePrecios.CalcularLinea(
                     new LineaPorCalcular(
                         linea.Cantidad, f.PrecioLista, f.PrecioManual, null, f.DescuentoTipo == TiposDeDescuento.Ninguno ? [] : [new DescuentoCandidato(f.DescuentoTipo, f.DescuentoPorcentaje)], f.Impuestos),
-                    f.PreciosConImpuesto, limites) with { Excepciones = [] };
+                    f.PreciosConImpuesto, limites) with
+                { Excepciones = [] };
             }
             else
             {
