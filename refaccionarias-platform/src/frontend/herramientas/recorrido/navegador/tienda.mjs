@@ -109,6 +109,16 @@ async function crearPersona(a, { rol, copia, nombre, acceso, alTenerTemporal }) 
   return temporal;
 }
 
+/** Los avisos emergentes tapan los botones de abajo a la derecha: la persona los cierra con su «×» antes de seguir. */
+async function cerrarAvisos(p) {
+  const cerrar = p.locator('ui-notificaciones button');
+  for (let i = 0; i < 10 && (await cerrar.count()) > 0; i++)
+    await cerrar
+      .first()
+      .click({ timeout: 2000 })
+      .catch(() => {});
+}
+
 /** Un elemento de un catálogo de Administración → Catálogos. */
 async function elementoDeCatalogo(
   a,
@@ -372,6 +382,7 @@ export async function recorrer({ navegador, siembra: s }) {
       mimeType: 'text/csv',
       buffer: Buffer.from('codigo,cantidad,costo_unitario\nBAL-001,50,40.00\nBAL-EQ1,20,30.00\n'),
     });
+    await cerrarAvisos(a);
     await a.locator('[data-simular]').click();
     await a.locator('[data-resumen]').waitFor();
     R.simulacion = limpio(await a.locator('[data-resumen]').innerText());
@@ -486,7 +497,7 @@ export async function recorrer({ navegador, siembra: s }) {
 
   await fase('M', 'Existencia final en pantalla', async () => {
     const a = await admin();
-    await irA(a, 'Existencias', 'Existencias');
+    await irA(a, 'Existencias'); // la primera pestaña es la lista de existencias
     await a.waitForTimeout(1500);
     const t = limpio(await texto(a, 4000));
     R.existenciaFinal = /BAL-001[^]*?\b48\b/.test(t);
