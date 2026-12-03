@@ -211,7 +211,6 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           etiqueta="Qué se hace con el dinero"
           [opciones]="resoluciones"
           [valor]="resolucion()"
-          [deshabilitado]="bloqueado()"
           (valorChange)="cambiarResolucion($event)"
         />
         @if (calculando()) {
@@ -509,7 +508,7 @@ export class DevolucionPanel implements OnInit {
   }
 
   protected cambiarResolucion(v: ResolucionDeDevolucion | null): void {
-    if (v !== null) this.resolucion.set(v);
+    if (v !== null && !this.bloqueado()) this.resolucion.set(v);
   }
 
   protected usarLoQueQueda(lineaId: string, devolvible: number): void {

@@ -127,7 +127,7 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
                 </button>
               }
               @if (puedeCancelar(d)) {
-                <button uiBoton type="button" variante="peligro" data-cancelar (click)="modo.set('cancelar')">
+                <button uiBoton type="button" variante="destructivo" data-cancelar (click)="modo.set('cancelar')">
                   Cancelar la venta
                 </button>
               }

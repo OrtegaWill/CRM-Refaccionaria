@@ -130,7 +130,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
           <button
             uiBoton
             type="button"
-            variante="peligro"
+            variante="destructivo"
             data-cancelar-venta
             [disabled]="!puedeCancelar()"
             (click)="cancelar()"
@@ -215,12 +215,9 @@ export class CancelacionPanel implements OnInit {
   }
 
   private async iniciar(): Promise<void> {
+    void this.leerPagos();
     const r = await this.op.recuperar(this.doc().id);
-    if (r.some((x) => x.existe === 'si')) {
-      this.recargar.emit();
-      return;
-    }
-    await this.leerPagos();
+    if (r.some((x) => x.existe === 'si')) this.recargar.emit();
   }
 
   private async leerPagos(): Promise<void> {
