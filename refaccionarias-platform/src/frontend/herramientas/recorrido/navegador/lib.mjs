@@ -76,6 +76,7 @@ export async function sinDesbordeHorizontal(p, donde) {
  * cortada deja el botón a la vista pero imposible de pulsar). Los que están fuera por abajo o por arriba se desplazan: no cuentan.
  */
 export async function sinBotonesTapados(p, donde) {
+  await p.waitForTimeout(400); // un panel que entra deslizándose aún no está en su lugar
   const malos = await p.evaluate(() => {
     const ancho = document.documentElement.clientWidth;
     const alto = document.documentElement.clientHeight;

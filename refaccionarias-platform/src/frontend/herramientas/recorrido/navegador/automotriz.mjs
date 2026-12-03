@@ -52,6 +52,11 @@ export async function recorrer({ navegador, siembra: s }) {
 
   // ---------------------------------------------------------------- A. Versiones del catálogo
   await paso('A. Cargar un paquete con errores, corregirlo, cargarlo y activarlo', async () => {
+    R.cargas = [];
+    c.on('response', (r) => {
+      if (r.request().method() === 'POST' && /\/aut\/versiones$/.test(r.url()))
+        R.cargas.push(r.status());
+    });
     await irA(c, 'Catálogo', 'Versiones del catálogo');
     await c.locator('[data-abrir-carga]').click();
     await c.locator('[data-archivo]').waitFor();
