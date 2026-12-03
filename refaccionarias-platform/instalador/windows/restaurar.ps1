@@ -141,7 +141,7 @@ try {
     if (-not (Test-Path $clienteMysql)) { $c = Get-Command mysql.exe -ErrorAction SilentlyContinue; if ($MysqlBin) { $clienteMysql = Join-Path $MysqlBin 'mysql.exe' } elseif ($c) { $clienteMysql = $c.Source } }
     $cnf = Join-Path $tmp 'c.cnf'
     $anf = $(if ($a['MysqlAnfitrion']) { $a['MysqlAnfitrion'] } else { '127.0.0.1' })
-    [IO.File]::WriteAllText($cnf, "[client]`nhost=$anf`nport=$($a['MysqlPuerto'])`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $sec 'mysql-aplicacion.clave.dpapi'))`n")
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=$anf`nport=$($a['MysqlPuerto'])`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $sec 'mysql-migracion.clave.dpapi'))`n")
     $sql = Join-Path $tmp 'c.sql'; [IO.File]::WriteAllText($sql, 'SELECT (SELECT COUNT(*) FROM core_sucursal), (SELECT COUNT(*) FROM core_usuario);')
     $r = Invoke-Nativo $clienteMysql @("--defaults-extra-file=$cnf", '-N', $a['BaseDatos'], '-e', ('source ' + $sql.Replace('\', '/')))
     $cuentas = ($r.Salida -split '\s+')

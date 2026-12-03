@@ -130,7 +130,8 @@ DB_USU="$SERVICIO"; DB_SISTEMA="$SERVICIO-db"; UNIDAD="$SERVICIO.service"; UNIDA
 SEC="$CARPETA/secretos"; PKI="$CARPETA/pki"; CONF="$CARPETA/configuracion"; RESP="$CARPETA/respaldos"
 ARCHIVO_ENTORNO="$CONF/servidor.env"; CA_CRT="$PKI/autoridad-local.crt"
 SERVIDOR_BIN="$CARPETA/servidor/Plataforma.Anfitrion.Sucursal"
-APP_USUARIO="plataforma_app"
+APP_USUARIO="plataforma_app"   # cuenta de OPERAR: solo datos, tabla por tabla (IT-055); la concede el comando "migrar"
+MIG_USUARIO="plataforma_mig"   # cuenta de MIGRAR: dueña de la estructura; solo la usan "migrar", "primera-configuracion" y el respaldo
 
 INSTALADO_VERSION=""; INSTALADO_HUELLA=""
 [ -f "$CARPETA/VERSION" ] && INSTALADO_VERSION="$(tr -d '[:space:]' < "$CARPETA/VERSION")"
@@ -140,6 +141,17 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
   MODO=igual
 else MODO=actualizar; fi
+# ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
+# archivo se queda. Por eso, antes de crearlo se deja la marca secretos/una-cuenta, que se conserva al restaurar y se borra solo cuando una
+# actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
+UNA_CUENTA_MARCA="$CARPETA/secretos/una-cuenta"
+ERA_UNA_CUENTA=0
+if [ "$MODO" = actualizar ]; then
+  if [ ! -f "$CARPETA/secretos/migrar.env" ]; then
+    [ -d "$CARPETA/secretos" ] && { : > "$UNA_CUENTA_MARCA"; chmod 600 "$UNA_CUENTA_MARCA"; sync "$UNA_CUENTA_MARCA" 2> /dev/null || true; }
+    ERA_UNA_CUENTA=1
+  elif [ -e "$UNA_CUENTA_MARCA" ]; then ERA_UNA_CUENTA=1; fi
+fi
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -180,6 +192,7 @@ secreto() {  # archivo longitud -> imprime el valor; lo crea (600) si no existe
   cat "$SEC/$1"
 }
 APP_CLAVE="$(secreto mysql-aplicacion.clave 32)"
+MIG_CLAVE="$(secreto mysql-migracion.clave 32)"
 PFX_CLAVE="$(secreto certificado.clave 32)"
 
 # ---------------------------------------------------------------- MySQL
@@ -189,15 +202,18 @@ BASE_CARGADA=0
 # para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
 al_salir() {
   local rc=$?
-  [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_APP" ] && vaciar_si_cargada "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$rc"
+  [ "$BASE_CARGADA" = 1 ] && [ -f "$MY_MIG" ] && vaciar_si_cargada "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$rc"
   rm -rf "$TMP_MYSQL"
   return $rc
 }
 trap al_salir EXIT
-MY_ADMIN="$TMP_MYSQL/admin.cnf"; MY_APP="$TMP_MYSQL/aplicacion.cnf"
+MY_ADMIN="$TMP_MYSQL/admin.cnf"; MY_APP="$TMP_MYSQL/aplicacion.cnf"; MY_MIG="$TMP_MYSQL/migracion.cnf"
 ( umask 077
   printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$APP_USUARIO" "$APP_CLAVE" > "$MY_APP" )
+( umask 077
+  printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MIG_USUARIO" "$MIG_CLAVE" > "$MY_MIG" )
 mysql_app() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_APP" --default-character-set=utf8mb4 "$@"; }
+mysql_mig() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_MIG" --default-character-set=utf8mb4 "$@"; }
 mysql_admin() { "$CLIENTE_MYSQL" --defaults-extra-file="$MY_ADMIN" --default-character-set=utf8mb4 "$@"; }
 CLIENTE_MYSQL="$(command -v mysql || true)"; DUMP_MYSQL="$(command -v mysqldump || true)"
 
@@ -279,10 +295,10 @@ WantedBy=multi-user.target"
 
 preparar_base() {
   local anfitrion_usuario
-  if mysql_app -e "SELECT 1" "$BASE" > /dev/null 2>&1; then info "La base '$BASE' y su usuario ya existen."; return; fi
+  if mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1; then info "La base '$BASE' y sus dos cuentas ya existen."; return; fi
   if [ "$MYSQL_MODO" = existente ]; then
     [ -n "$MYSQL_ADMIN_USU" ] && [ -n "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" ] \
-      || die "Para preparar la base en un MySQL existente use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA."
+      || die "Para preparar la base y sus dos cuentas (operar y migrar) en un MySQL existente, o para pasar una instalación de una sola cuenta a dos, use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA (solo esta vez; no se guarda)."
     ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$MYSQL_ADMIN_USU" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$MY_ADMIN" )
   fi
   local intento
@@ -290,15 +306,17 @@ preparar_base() {
   mysql_admin -e "SELECT 1" > "$TMP_MYSQL/admin.txt" 2>&1 || die "No se pudo conectar a MySQL como administrador: $(tail -2 "$TMP_MYSQL/admin.txt")"
   local version; version="$(mysql_admin -N -e 'SELECT VERSION()')"
   [[ "$version" == 8.4.* ]] || die "Se necesita MySQL 8.4; el servidor responde $version."
-  info "Creando la base '$BASE' y el usuario '$APP_USUARIO'"
+  info "Creando la base '$BASE' y las cuentas '$APP_USUARIO' (operar) y '$MIG_USUARIO' (migrar)"
   local sql="CREATE DATABASE IF NOT EXISTS \`$BASE\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
   if [ -n "$MYSQL_HOST_USU" ]; then anfitrion_usuario="$MYSQL_HOST_USU"; else anfitrion_usuario=""; fi
   for h in ${anfitrion_usuario:-localhost 127.0.0.1}; do
     sql="$sql CREATE USER IF NOT EXISTS '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE'; ALTER USER '$APP_USUARIO'@'$h' IDENTIFIED BY '$APP_CLAVE';
-         GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"
+         CREATE USER IF NOT EXISTS '$MIG_USUARIO'@'$h' IDENTIFIED BY '$MIG_CLAVE'; ALTER USER '$MIG_USUARIO'@'$h' IDENTIFIED BY '$MIG_CLAVE';
+         GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$MIG_USUARIO'@'$h' WITH GRANT OPTION;"
   done
-  mysql_admin <<< "$sql" || die "No se pudo crear la base ni el usuario de la aplicación."
-  mysql_app -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "El usuario de la aplicación no puede conectarse a '$BASE'."
+  mysql_admin <<< "$sql" || die "No se pudo crear la base ni las cuentas de la aplicación."
+  mysql_mig -e "SELECT 1" "$BASE" > /dev/null 2>&1 || die "La cuenta de migrar no puede conectarse a '$BASE'."
+  # La cuenta de operar no recibe nada aquí: el comando "migrar" le concede sus privilegios tabla por tabla al terminar de migrar (IT-055).
 }
 
 if [ "$MYSQL_MODO" = instalar ]; then
@@ -362,7 +380,7 @@ abrir_puerto
 # ---------------------------------------------------------------- configuración y servicio
 CADENA="Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$APP_USUARIO;Password=$APP_CLAVE;"
 escribir_entorno() {  # true|false: ejecutar las migraciones al arrancar (el instalador siempre pasa false)
-  local contenido
+  local contenido cambio=1
   contenido="ASPNETCORE_ENVIRONMENT=Production
 ASPNETCORE_URLS=https://*:$PUERTO
 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT=1
@@ -373,7 +391,10 @@ Plataforma__Https__Certificado=$PKI/servidor.pfx
 Plataforma__Https__Contrasena=$PFX_CLAVE
 Plataforma__Web__Ruta=$CARPETA/wwwroot
 Plataforma__Archivos__Ruta=$CARPETA/archivos"
-  escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido"
+  escribir_si_cambia "$ARCHIVO_ENTORNO" 600 root:root "$contenido" && cambio=0
+  # La cadena de migrar NO va en el entorno del servicio: solo la cargan los comandos "migrar" y "primera-configuracion" (comando.sh).
+  escribir_si_cambia "$SEC/migrar.env" 600 root:root "Plataforma__BaseDatos__CadenaConexionMigrar=\"Server=$MYSQL_ANF;Port=$MYSQL_PUERTO;Database=$BASE;User ID=$MIG_USUARIO;Password=$MIG_CLAVE;\"" && cambio=0
+  return $cambio
 }
 escribir_unidad() {
   local despues="network.target"
@@ -406,7 +427,9 @@ comando_servidor() {  # el comando del servidor (codigo-primera-pc, desbloquear-
 # Corre un comando del servidor con la configuración del servicio. Uso: sudo $CARPETA/comando.sh codigo-primera-pc --nombre ... (ver LEEME)
 set -euo pipefail
 [ \"\$(id -u)\" -eq 0 ] || { echo 'Use sudo.' >&2; exit 1; }
-set -a; . \"$ARCHIVO_ENTORNO\"; set +a
+set -a; . \"$ARCHIVO_ENTORNO\"
+case \"\${1:-}\" in migrar|primera-configuracion) . \"$SEC/migrar.env\";; esac
+set +a
 cd \"$CARPETA/servidor\"
 exec runuser -u $SERVICIO -- \"$SERVIDOR_BIN\" \"\$@\""
   escribir_si_cambia "$CARPETA/comando.sh" 700 root:root "$contenido" || true
@@ -454,12 +477,27 @@ anotar_version() { printf '%s\n' "$VERSION" > "$CARPETA/VERSION"; printf '%s\n' 
 
 respaldar_base() {  # imprime la ruta del respaldo
   local destino="$RESP/$(date -u +%Y%m%d-%H%M%S)-v$INSTALADO_VERSION.sql.gz"
-  volcar_base "$MY_APP" "$DUMP_MYSQL" "$BASE" "$destino" || return 1
+  volcar_base "$MY_MIG" "$DUMP_MYSQL" "$BASE" "$destino" || return 1
   printf '%s\n' "$destino"
 }
 restaurar_base() {  # ruta del respaldo
-  cargar_base "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$1"
+  cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$1"
 }
+# Tras restaurar la versión anterior, la cuenta de operar queda como esa versión la espera (IT-055):
+#  - si era de una sola cuenta, recupera todo a nivel de base (la próxima actualización vuelve a converger);
+#  - si ya era de dos, no se le da más: se converge con la versión restaurada (su comando "migrar" concede y quita según sus propias declaraciones).
+# Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
+devolver_cuenta_unica() {
+  local h sql="" anfitrion_usuario="${MYSQL_HOST_USU:-localhost 127.0.0.1}"
+  for h in $anfitrion_usuario; do sql="$sql GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"; done
+  mysql_mig <<< "$sql" || die "Se restauró la versión $INSTALADO_VERSION pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación."
+}
+converger_cuentas_restauradas() {
+  "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/converger.txt" 2>&1 \
+    || { tail -10 "$TMP_MYSQL/converger.txt" >&2; die "Se restauró la versión $INSTALADO_VERSION pero no se pudieron reajustar los privilegios de la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación."; }
+  registrar "privilegios reajustados con la versión restaurada"
+}
+restaurar_privilegios() { if [ "$ERA_UNA_CUENTA" = 1 ]; then devolver_cuenta_unica; else converger_cuentas_restauradas; fi; }
 restaurar_archivos() {
   local previa="$CARPETA/previa" x
   for x in servidor wwwroot migraciones; do rm -rf "${CARPETA:?}/$x"; mv "$previa/$x" "$CARPETA/$x"; done
@@ -564,12 +602,13 @@ arrancar_y_verificar() { systemctl enable "$UNIDAD" > /dev/null 2>&1; systemctl 
 CODIGO_PENDIENTE=0
 case "$MODO" in
   nueva)
+    rm -f "$UNA_CUENTA_MARCA"
     systemctl stop "$UNIDAD" 2> /dev/null || true
     copiar_version
     if [ -n "$RESTAURAR_BASE" ]; then
       # Equipo nuevo desde un respaldo (restaurar.sh): la base debe estar vacía; el volcado ya trae la configuración inicial.
       info "Cargando la base de datos del respaldo"
-      rc_carga=0; cargar_en_base_vacia "$MY_APP" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || rc_carga=$?
+      rc_carga=0; cargar_en_base_vacia "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$RESTAURAR_BASE" || rc_carga=$?
       case "$rc_carga" in
         0) ;;
         1) die "La base '$BASE' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con --base-datos." ;;
@@ -590,6 +629,7 @@ case "$MODO" in
     systemctl enable "$UNIDAD" > /dev/null 2>&1
     if ! systemctl is-active --quiet "$UNIDAD"; then systemctl start "$UNIDAD"; elif [ "$cambios" = 1 ]; then systemctl restart "$UNIDAD"; fi
     verificar_instalacion || die "La verificación falló."
+    rm -f "$UNA_CUENTA_MARCA"
     ;;
   actualizar)
     info "Actualizando de $INSTALADO_VERSION a $VERSION"
@@ -599,6 +639,7 @@ case "$MODO" in
     copiar_version
     if migrar_base && arrancar_y_verificar; then
       anotar_version
+      rm -f "$UNA_CUENTA_MARCA"
       info "Actualización a $VERSION terminada."
     else
       journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true
@@ -606,6 +647,7 @@ case "$MODO" in
       systemctl stop "$UNIDAD" 2> /dev/null || true
       restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa)."
       restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
+      restaurar_privilegios
       systemctl restart "$UNIDAD"
       verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
       die "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."

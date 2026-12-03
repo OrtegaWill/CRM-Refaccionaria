@@ -25,6 +25,25 @@ public sealed class MySqlDesechable : IAsyncLifetime
     private readonly string? _cadenaCompartida = Environment.GetEnvironmentVariable(VariableServidorCompartido) is { Length: > 0 } v ? v : null;
     private readonly string _prefijoDeCorrida = "pl_" + Guid.NewGuid().ToString("N")[..8] + "_";
     private readonly List<string> _basesCreadas = [];
+    private readonly List<string> _cuentasCreadas = [];
+
+    /// <summary>
+    /// Las dos cuentas de cada base desechable (IT-055): <c>Operar</c> sin privilegios hasta que el servidor las concede al migrar, y <c>Migrar</c> con todo sobre su base.
+    /// Con <c>PLATAFORMA_PRUEBAS_UNA_CUENTA</c> el arnés vuelve a una sola cuenta (para comparar tiempos).
+    /// </summary>
+    public sealed record CuentasDeBase(string Operar, string Migrar, string Usuario);
+
+    private readonly System.Collections.Concurrent.ConcurrentDictionary<string, CuentasDeBase> _cuentas = new();
+
+    /// <summary>Las cuentas de la base a la que apunta una cadena de administrador creada por <see cref="CrearBaseVaciaAsync"/>; nulo si no hay.</summary>
+    public CuentasDeBase? CuentasDe(string cadenaDeAdministrador)
+    {
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaDeAdministrador).Database;
+        return _cuentas.TryGetValue(baseDatos, out var cuentas) ? cuentas : null;
+    }
+
+    /// <summary>Verdadero si el arnés conecta el servidor con la cuenta de operar (por omisión).</summary>
+    public static bool ConDosCuentas { get; } = Environment.GetEnvironmentVariable("PLATAFORMA_PRUEBAS_UNA_CUENTA") is not { Length: > 0 };
 
     private readonly MySqlContainer _contenedor = new MySqlBuilder(Imagen)
         .WithUsername("root")
@@ -44,8 +63,53 @@ public sealed class MySqlDesechable : IAsyncLifetime
     /// <summary>Verdadero si las pruebas usan el MySQL compartido en lugar de un contenedor propio (DEC-105).</summary>
     public bool UsaServidorCompartido => _cadenaCompartida is not null;
 
+    /// <summary>Concede ya, con la cuenta de migrar, los privilegios de la cuenta de operar sobre una base que la prueba migró por su cuenta. Devuelve cuántos concedió.</summary>
+    public static int ConcederAhora(string cadenaDeAdministrador, CuentasDeBase cuentas)
+    {
+        using var migrar = new MySqlConnection(cuentas.Migrar);
+        migrar.Open();
+        using var operar = new MySqlConnection(new MySqlConnectionStringBuilder(cuentas.Operar) { Database = string.Empty }.ConnectionString);
+        operar.Open();
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaDeAdministrador).Database;
+        return Plataforma.Compartido.Datos.ConcesionDePrivilegios.ConcederAsync(
+            migrar, operar, baseDatos, Plataforma.Anfitrion.Sucursal.Arranque.CuentasDeBaseDeDatos.Declaraciones,
+            Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.DelProducto.Select(m => m.Declaracion.Codigo), CancellationToken.None).GetAwaiter().GetResult().Concedidos;
+    }
+
+    /// <summary>
+    /// Las tablas <c>prueba_*</c> son andamiaje de las pruebas, no del producto (no están en ninguna declaración): se conceden a la cuenta de operar, tabla por tabla, justo
+    /// después de que la prueba las crea. Sin cuentas (una sola cuenta) no hace nada.
+    /// </summary>
+    public void ConcederTablasDePrueba(string cadenaDeAdministrador)
+    {
+        if (CuentasDe(cadenaDeAdministrador) is not { } cuentas)
+        {
+            return;
+        }
+
+        var baseDatos = new MySqlConnectionStringBuilder(cadenaDeAdministrador).Database;
+        using var conexion = new MySqlConnection(cadenaDeAdministrador);
+        conexion.Open();
+        var tablas = new List<string>();
+        using (var listar = new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'prueba\\_%'", conexion))
+        using (var lector = listar.ExecuteReader())
+        {
+            while (lector.Read())
+            {
+                tablas.Add(lector.GetString(0));
+            }
+        }
+
+        foreach (var tabla in tablas)
+        {
+            using var conceder = new MySqlCommand($"GRANT SELECT, INSERT, UPDATE, DELETE ON `{baseDatos}`.`{tabla}` TO '{cuentas.Usuario}'@'%'", conexion);
+            conceder.ExecuteNonQuery();
+        }
+    }
+
     public async Task InitializeAsync()
     {
+        FabricaAnfitrion.Servidor = this;
         if (_cadenaCompartida is null)
         {
             await _contenedor.StartAsync();
@@ -60,14 +124,83 @@ public sealed class MySqlDesechable : IAsyncLifetime
             return;
         }
 
-        // Servidor compartido: se borran solo las bases de esta corrida.
-        MySqlConnection.ClearAllPools();
-        await using var conexion = new MySqlConnection(CadenaAdministrador);
-        await conexion.OpenAsync();
-        foreach (var nombre in _basesCreadas)
+        // Servidor compartido: se borran solo las bases de esta corrida (respaldo: cada prueba ya borró las suyas).
+        await BorrarDesdeAsync(0);
+    }
+
+    /// <summary>Cuántas bases se han creado hasta ahora: la marca con la que una prueba borra después las suyas.</summary>
+    public int Marca
+    {
+        get
         {
-            await using var comando = new MySqlCommand($"DROP DATABASE IF EXISTS `{nombre}`", conexion);
-            await comando.ExecuteNonQueryAsync();
+            lock (_basesCreadas)
+            {
+                return _basesCreadas.Count;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Borra las bases y las cuentas creadas desde <paramref name="marca"/> (DEC-162: cada prueba limpia lo suyo al terminar y una corrida interrumpida no llena el servidor).
+    /// Las pruebas de una colección corren en serie. Un fallo al borrar no se propaga: lo reintenta el borrado final.
+    /// </summary>
+    public async Task BorrarDesdeAsync(int marca)
+    {
+        if (_cadenaCompartida is null)
+        {
+            return;
+        }
+
+        string[] bases;
+        string[] cuentas;
+        lock (_basesCreadas)
+        {
+            bases = [.. _basesCreadas.Skip(marca)];
+            cuentas = bases.SelectMany(b => new[] { "op_" + b[^16..], "mg_" + b[^16..] }).Where(c => _cuentasCreadas.Contains(c)).ToArray();
+        }
+
+        if (bases.Length == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            MySqlConnection.ClearAllPools();
+            await using var conexion = new MySqlConnection(CadenaAdministrador);
+            await conexion.OpenAsync();
+            foreach (var nombre in bases)
+            {
+                await using var comando = new MySqlCommand($"DROP DATABASE IF EXISTS `{nombre}`", conexion);
+                await comando.ExecuteNonQueryAsync();
+                _cuentas.TryRemove(nombre, out _);
+            }
+
+            foreach (var cuenta in cuentas)
+            {
+                await using var comando = new MySqlCommand($"DROP USER IF EXISTS '{cuenta}'@'%'", conexion);
+                await comando.ExecuteNonQueryAsync();
+            }
+
+            lock (_basesCreadas)
+            {
+                foreach (var nombre in bases)
+                {
+                    _basesCreadas.Remove(nombre);
+                }
+
+                foreach (var cuenta in cuentas)
+                {
+                    _cuentasCreadas.Remove(cuenta);
+                }
+            }
+        }
+        catch (MySqlException)
+        {
+            // Se queda en la lista y lo borra el borrado final.
+        }
+        catch (InvalidOperationException)
+        {
         }
     }
 
@@ -88,7 +221,34 @@ public sealed class MySqlDesechable : IAsyncLifetime
         await conexion.OpenAsync();
         await using var comando = new MySqlCommand($"CREATE DATABASE `{nombre}` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci", conexion);
         await comando.ExecuteNonQueryAsync();
+        if (ConDosCuentas)
+        {
+            await CrearCuentasAsync(conexion, nombre);
+        }
+
         return new MySqlConnectionStringBuilder(CadenaAdministrador) { Database = nombre }.ConnectionString;
+    }
+
+    /// <summary>Crea las dos cuentas de la base, con contraseñas al azar que solo viven en esta corrida, y las registra para borrarlas con la base.</summary>
+    private async Task CrearCuentasAsync(MySqlConnection administrador, string baseDatos)
+    {
+        var sufijo = baseDatos[^16..];
+        var operar = "op_" + sufijo;
+        var migrar = "mg_" + sufijo;
+        var claveOperar = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+        var claveMigrar = Convert.ToHexString(System.Security.Cryptography.RandomNumberGenerator.GetBytes(16));
+        lock (_cuentasCreadas)
+        {
+            _cuentasCreadas.Add(operar);
+            _cuentasCreadas.Add(migrar);
+        }
+
+        await using var comando = new MySqlCommand(
+            $"CREATE USER '{operar}'@'%' IDENTIFIED BY '{claveOperar}'; CREATE USER '{migrar}'@'%' IDENTIFIED BY '{claveMigrar}'; GRANT ALL PRIVILEGES ON `{baseDatos}`.* TO '{migrar}'@'%' WITH GRANT OPTION",
+            administrador);
+        await comando.ExecuteNonQueryAsync();
+        string Cadena(string usuario, string clave) => new MySqlConnectionStringBuilder(CadenaAdministrador) { Database = baseDatos, UserID = usuario, Password = clave }.ConnectionString;
+        _cuentas[baseDatos] = new CuentasDeBase(Cadena(operar, claveOperar), Cadena(migrar, claveMigrar), operar);
     }
 
     /// <summary>Cadena hacia un puerto donde nadie escucha: simula la base caída.</summary>
