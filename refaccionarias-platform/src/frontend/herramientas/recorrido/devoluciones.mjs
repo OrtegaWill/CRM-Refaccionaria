@@ -282,6 +282,11 @@ export async function comprobar({ c, s, v, extra }) {
     /saldo a favor/i.test(D.v5?.errorReembolso ?? ''),
     D.v5?.errorReembolso,
   );
+  igual(
+    'V5: con lo que no alcanza, «Registrar» queda deshabilitado',
+    D.v5?.registrarDeshabilitado,
+    true,
+  );
   const lin = await c.exigir([200], 'GET', `/fin/creditos/${extra.clienteBId}`, { token: t });
   igual('V5: el adeudo del cliente quedó en cero', cts(lin.saldo), 0);
   igual(

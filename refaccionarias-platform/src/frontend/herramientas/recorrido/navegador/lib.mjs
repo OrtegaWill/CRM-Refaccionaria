@@ -83,19 +83,43 @@ export async function sinBotonesTapados(p, donde) {
     for (const b of document.querySelectorAll('button, a[href], [role=button]')) {
       const r = b.getBoundingClientRect();
       const e = getComputedStyle(b);
-      if (r.width < 2 || r.height < 2 || e.visibility === 'hidden' || e.display === 'none') continue;
+      if (r.width < 2 || r.height < 2 || e.visibility === 'hidden' || e.display === 'none')
+        continue;
       if (b.closest('[aria-hidden=true], [inert]')) continue;
       const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
       if (r.right > ancho + 1 || r.left < -1) {
-        salida.push({ nombre, motivo: 'fuera por el lado', izq: Math.round(r.left), der: Math.round(r.right) });
+        salida.push({
+          nombre,
+          motivo: 'fuera por el lado',
+          izq: Math.round(r.left),
+          der: Math.round(r.right),
+        });
         continue;
       }
       const cx = r.left + r.width / 2;
       const cy = r.top + r.height / 2;
       if (cy < 0 || cy > alto) continue;
+      // Lo que se desplaza dentro de su área (fuera de la parte visible del contenedor con scroll) se alcanza desplazando.
+      let recortadoPorScroll = false;
+      for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a).overflowY;
+        if (o !== 'visible' && a.scrollHeight > a.clientHeight + 1) {
+          const ar = a.getBoundingClientRect();
+          if (r.top < ar.top - 1 || r.bottom > ar.bottom + 1) recortadoPorScroll = true;
+        }
+      }
+      if (recortadoPorScroll) continue;
       const arriba = document.elementFromPoint(cx, cy);
-      if (arriba && arriba !== b && !b.contains(arriba) && !arriba.contains(b))
-        salida.push({ nombre, motivo: 'tapado o cortado', por: arriba.tagName.toLowerCase() + '.' + String(arriba.className).slice(0, 30) });
+      // Un encabezado fijo del panel que se queda encima mientras el contenido se desplaza no tapa nada: se desplaza.
+      let fijo = false;
+      for (let a = arriba; a && a !== document.body; a = a.parentElement)
+        if (['sticky', 'fixed'].includes(getComputedStyle(a).position)) fijo = true;
+      if (arriba && !fijo && arriba !== b && !b.contains(arriba) && !arriba.contains(b))
+        salida.push({
+          nombre,
+          motivo: 'tapado o cortado',
+          por: arriba.tagName.toLowerCase() + '.' + String(arriba.className).slice(0, 30),
+        });
     }
     return salida;
   });

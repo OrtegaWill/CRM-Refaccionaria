@@ -146,12 +146,10 @@ export async function recorrer({ navegador, siembra: s }) {
   await paso('D. Venta a crédito ya abonada: solo saldo a favor', async () => {
     await abrirDocumento(p, F.v5);
     await llenarDevolucion(p, { cantidad: 3 });
-    await p.locator('[data-error-calculo], [data-error]').first().waitFor();
-    R.v5 = {
-      errorReembolso: limpio(
-        await p.locator('[data-error-calculo], [data-error]').first().innerText(),
-      ),
-    };
+    await p.locator('[data-no-alcanza]').waitFor();
+    R.v5 = { errorReembolso: limpio(await p.locator('[data-no-alcanza]').innerText()) };
+    // Con lo que no alcanza, la pantalla no deja registrar en dinero.
+    R.v5.registrarDeshabilitado = await p.locator('[data-registrar]').isDisabled();
     await foto(p, 'D1-solo-saldo-a-favor');
     await p.getByRole('radio', { name: 'Saldo a favor' }).click();
     await p.locator('[data-importe-devolucion]').waitFor();
