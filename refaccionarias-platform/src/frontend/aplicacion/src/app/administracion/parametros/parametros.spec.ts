@@ -314,3 +314,147 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     expect(tabla.textContent).not.toContain('id-uno');
   });
 });
+
+describe('Parámetros con buscador (IT-076; SPEC-CORE-002 §5.1, diseno-interfaz.md §4)', () => {
+  const OTRO = {
+    ...P,
+    codigo: 'inv.conteo.dias',
+    modulo: 'inv',
+    descripcion: 'Días entre conteos cíclicos',
+  };
+  const pagina = (n: number, datos: object[]) => ({ datos, pagina: n, tamano: 200, total: 2 });
+  const URL_PRIMERA = `${LISTA}?pagina=1&tamano=50`;
+  const TODAS = (n: number) => `${LISTA}?pagina=${n}&tamano=200`;
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function lista() {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(URL_PRIMERA).flush({ datos: [P], pagina: 1, tamano: 50, total: 2 });
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    const caja = el.querySelector('input[type="search"]') as HTMLInputElement;
+    return { f, ctl, el, caja };
+  }
+  async function buscar(texto: string) {
+    const s = await lista();
+    escribir(s.caja, texto);
+    await asentar(s.f);
+    s.ctl.expectOne(TODAS(1)).flush(pagina(1, [P]));
+    await asentar(s.f);
+    s.ctl.expectOne(TODAS(2)).flush(pagina(2, [OTRO]));
+    await asentar(s.f);
+    return s;
+  }
+  const enter = (caja: HTMLInputElement) =>
+    caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+
+  it('busca por nombre sin acentos ni mayúsculas en todas las páginas, no solo en la visible', async () => {
+    const { el } = await buscar('DIAS ENTRE');
+    expect(el.textContent).toContain('inv.conteo.dias');
+    expect(el.textContent).not.toContain('ven.descuento.maximo');
+    expect(el.querySelector('[data-coincidencias]')?.textContent).toContain('1 parámetro');
+    expect(el.querySelector('app-pie-paginacion')).toBeNull();
+  });
+
+  it('busca por código y seguir escribiendo no vuelve a pedir la lista', async () => {
+    const { f, ctl, el, caja } = await buscar('ven.');
+    expect(el.textContent).toContain('ven.descuento.maximo');
+    expect(el.textContent).not.toContain('inv.conteo.dias');
+    escribir(caja, 'conteo');
+    await asentar(f);
+    ctl.expectNone(() => true);
+    expect(el.textContent).toContain('inv.conteo.dias');
+    expect(el.textContent).not.toContain('ven.descuento.maximo');
+  });
+
+  it('respeta el filtro de módulo al buscar', async () => {
+    const { f, ctl, el } = await buscar('dias');
+    (el.querySelector('ui-selector [role="combobox"]') as HTMLElement).click();
+    await asentar(f);
+    Array.from(document.querySelectorAll<HTMLElement>('[role="option"]'))
+      .find((o) => o.textContent?.trim() === 'INV')
+      ?.click();
+    await asentar(f);
+    ctl
+      .expectOne(`${TODAS(1)}&modulo=inv`)
+      .flush({ datos: [OTRO], pagina: 1, tamano: 200, total: 1 });
+    await asentar(f);
+    expect(el.textContent).toContain('inv.conteo.dias');
+  });
+
+  it('sin coincidencias lo dice, y borrar la búsqueda regresa a la lista paginada', async () => {
+    const { f, ctl, el } = await buscar('zzzz');
+    expect(el.textContent).toContain('Ningún parámetro coincide');
+    boton(el, 'Borrar búsqueda')?.click();
+    await asentar(f);
+    ctl.expectOne(URL_PRIMERA).flush(pag([P]));
+    await asentar(f);
+    expect(el.querySelector('app-pie-paginacion')).not.toBeNull();
+    expect(el.textContent).toContain('ven.descuento.maximo');
+  });
+
+  it('una respuesta tardía de la búsqueda no pisa la lista cuando ya se borró el texto', async () => {
+    const { f, ctl, el, caja } = await lista();
+    escribir(caja, 'conteo');
+    await asentar(f);
+    const tardia = ctl.expectOne(TODAS(1));
+    escribir(caja, '');
+    await asentar(f);
+    ctl.expectOne(URL_PRIMERA).flush(pag([P]));
+    await asentar(f);
+    tardia.flush({ datos: [OTRO], pagina: 1, tamano: 200, total: 1 });
+    await asentar(f);
+    expect(el.textContent).toContain('ven.descuento.maximo');
+    expect(el.textContent).not.toContain('inv.conteo.dias');
+  });
+
+  it('si falla la lectura completa lo dice y Reintentar la vuelve a pedir', async () => {
+    const { f, ctl, el, caja } = await lista();
+    escribir(caja, 'conteo');
+    await asentar(f);
+    ctl.expectOne(TODAS(1)).flush({}, { status: 500, statusText: 'x' });
+    await asentar(f);
+    expect(el.querySelector('[data-error]')).not.toBeNull();
+    boton(el, 'Reintentar')?.click();
+    await asentar(f);
+    ctl.expectOne(TODAS(1)).flush({ datos: [OTRO], pagina: 1, tamano: 200, total: 1 });
+    await asentar(f);
+    expect(el.textContent).toContain('inv.conteo.dias');
+  });
+
+  it('teclado: Alt+B enfoca el buscador, Enter abre la única coincidencia y Escape borra', async () => {
+    const { f, ctl, el, caja } = await buscar('conteo');
+    document.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'b', code: 'KeyB', altKey: true, bubbles: true }),
+    );
+    expect(document.activeElement).toBe(caja);
+    enter(caja);
+    await asentar(f);
+    expect(ficha().textContent).toContain('Días entre conteos cíclicos');
+    expect(await violacionesAxe(el)).toEqual([]);
+    boton(ficha().closest('[role="dialog"]') ?? ficha(), 'Cerrar')?.click();
+    await asentar(f);
+    ctl.expectOne(TODAS(1)).flush({ datos: [OTRO], pagina: 1, tamano: 200, total: 1 });
+    await asentar(f);
+    expect(el.textContent).toContain('inv.conteo.dias');
+    caja.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await asentar(f);
+    expect(caja.value).toBe('');
+    ctl.expectOne(URL_PRIMERA).flush(pag([P]));
+  });
+
+  it('Enter con varias coincidencias no abre ninguna', async () => {
+    const { f, caja } = await buscar('s');
+    enter(caja);
+    await asentar(f);
+    expect(document.querySelector('.ui-panel-lateral')).toBeNull();
+  });
+});

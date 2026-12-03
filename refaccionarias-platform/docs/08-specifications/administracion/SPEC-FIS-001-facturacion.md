@@ -396,6 +396,8 @@ Los textos se limpian según el esquema (espacios y caracteres no admitidos) y *
 
 **FIS no recalcula la venta.** Toma `Base`, `Impuestos[].Monto` y `Descuento.Monto` guardados por VEN a seis decimales, y los totales a centavos del documento.
 
+**Devoluciones (DEC-179):** el reparto del centavo es el de SPEC-VEN-003 §5.1, y una línea devuelta puede valer 0.00. Si una nota de crédito en 0.00 es válida queda pendiente del contador; hasta entonces no se da por supuesto.
+
 **Qué regla de redondeo rige: DEC-142.** Nada se lleva a centavos por línea; solo el total, mitad hacia arriba. El «redondeo por línea» de BR-CAT-006 se lee así: las líneas conservan seis decimales y el total cuadra con el comprobante. El contador valida el método **antes de encender la facturación**, no antes de construir: DEC-142 es posterior a DEC-136 y a DEC-131, punto 5.
 
 **Decimales que se escriben en el XML.** Los límites del Anexo 20 dependen de cuántos decimales lleva escrito cada campo, así que son parte del contrato:

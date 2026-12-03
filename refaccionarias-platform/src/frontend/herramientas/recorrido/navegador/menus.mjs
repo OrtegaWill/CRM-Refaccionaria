@@ -16,11 +16,12 @@ async function cargada(p) {
 
 async function mirar(p, donde, etiqueta, ambosTemas = false) {
   await cargada(p);
+  // Venta y Reportes titulan con h2 o sin título: sin tope, cada una esperaba 30 s y los nueve roles no cabían en 8 minutos.
   const titulo = limpio(
     await p
-      .locator('main h1')
+      .locator('main h1, main h2')
       .first()
-      .innerText()
+      .innerText({ timeout: 1000 })
       .catch(() => ''),
   );
   const cuerpo = limpio(
