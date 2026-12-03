@@ -9,4 +9,5 @@ public sealed record CuentasDeCaja() : CuentasDelModulo(
     Permisos: 6,
     Migraciones: [
         "0001_cajas_turnos_movimientos_cortes_pagos:152250f4df5c",
+        "0002_corte_motivo:fd4cccfda4dc",
     ]);

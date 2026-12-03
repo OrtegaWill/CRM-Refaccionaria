@@ -99,7 +99,8 @@ public sealed record ArqueoDto(
 
 public sealed record CorteDto(
     Guid Id, string Tipo, string Estado, IReadOnlyList<ImporteDeFormaDto> Declarado, IReadOnlyList<ImporteDeFormaDto> Esperado, IReadOnlyList<DiferenciaDeFormaDto> Diferencia,
-    decimal DiferenciaTotal, decimal Tolerancia, Guid? AutorizacionId, PersonaDto RealizadoPor, DateTimeOffset RealizadoEn, int Declaraciones);
+    decimal DiferenciaTotal, decimal Tolerancia, Guid? AutorizacionId, PersonaDto RealizadoPor, DateTimeOffset RealizadoEn, int Declaraciones,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] string? Motivo = null);
 
 public sealed record AdvertenciaDto(string Codigo, int? Cantidad, string? Mensaje);
 

@@ -28,7 +28,12 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - Un `pagoId` repetido con otro importe, forma o referencia es 409 `pos.pago.ya_registrado`; una venta sin pagos (crédito o pendiente) repetida con otra clave devuelve la misma venta.
 - La referencia de un pago no puede contener un número de tarjeta (13 a 19 dígitos, Luhn, con cualquier separador).
 
+## Cierre de caja (IT-045 parte 1; DEC-149, DEC-153)
+- **Corte ajeno:** `POST /turnos/{id}/corte` acepta `motivo` (<=300). Un turno de otra persona solo lo corta quien tiene `pos.corte.autorizar_diferencia` (`AccesoATurnos.PuedeCortarAjenosAsync`; el permiso `pos.corte.realizar` no distingue alcance, se reutiliza lo que ya da ver todos los turnos); los demás reciben 404. Sin motivo, 422 `pos.turno.motivo_requerido`. El turno conserva a su cajero; `pos_corte.motivo` (pos/0002), `corte.motivo` y `realizadoPor` en la respuesta; bitácora y evento `pos.turno.cerrado` llevan a ambos con nombre.
+- **Diferencia reservada:** el 428 del corte pide la autorización con `ReservadoParaQuienAutoriza` cuando quien corta no tiene el permiso de autorizar. CORE (core/0011, columna `reservada`) guarda todo completo, pero el 428, su repetición y las consultas de quien la pidió salen sin valor, límite, formas ni huella (`documentoId` vacío); la bitácora de la solicitud no lleva el valor. Quien autoriza ve todo.
+- **Retiro rechazado:** `pos.movimiento.excede_efectivo` deja bitácora `pos_movimiento_caja`/`rechazar` con el importe pedido (nunca el efectivo), en una segunda transacción tras revertir la primera.
+- **Comprobante:** `ConsultarComprobantes` usa `IDatosDelComprobante` (CORE) para `empresa` y `sucursal`; es opcional (nulo si CORE no lo registra; falta una línea en `CoreModulo.cs`). La dirección no existe en CORE y se omite.
+
 ## Trampas
 - Pruebas de integración: el marco de cobro (`MarcoDeCobro`) usa `Fallas` para inyectar fallos por paso; el fallo de idempotencia se prueba con un disparador de MySQL.
 - Una consulta nueva a `pos_caja` sin `empresa_id` rompe el aislamiento: añadirlo siempre.
-- Pendiente (IT-045): contrato del 428 y corte a ciegas.

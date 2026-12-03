@@ -11,7 +11,7 @@ public sealed record DeclaradoPeticion(string? FormaPagoId, decimal? Importe);
 
 public sealed record PeticionDeArqueo(Guid? ArqueoId, IReadOnlyList<DeclaradoPeticion>? Declarado);
 
-public sealed record PeticionDeCorte(Guid? CorteId, IReadOnlyList<DeclaradoPeticion>? Declarado, string? Observaciones, Guid? AutorizacionId, int? Version);
+public sealed record PeticionDeCorte(Guid? CorteId, IReadOnlyList<DeclaradoPeticion>? Declarado, string? Observaciones, Guid? AutorizacionId, int? Version, string? Motivo = null);
 
 public sealed record PeticionDeReapertura(string? Motivo, int? Version);
 
@@ -110,12 +110,12 @@ public sealed class AdministrarCortes(
         }
     }
 
-    private sealed record CorteFila(Guid Id, string Tipo, string Estado, Guid TurnoId, decimal? DiferenciaTotal, decimal? Tolerancia, Guid? AutorizacionId, int Declaraciones, Guid? CreadoPor, DateTimeOffset CreadoEn);
+    private sealed record CorteFila(Guid Id, string Tipo, string Estado, Guid TurnoId, decimal? DiferenciaTotal, decimal? Tolerancia, Guid? AutorizacionId, int Declaraciones, Guid? CreadoPor, DateTimeOffset CreadoEn, string? Motivo);
 
-    private const string SeleccionDeCorte = "SELECT id, tipo, estado, turno_id, diferencia_total, tolerancia, autorizacion_id, declaraciones, creado_por, creado_en FROM pos_corte ";
+    private const string SeleccionDeCorte = "SELECT id, tipo, estado, turno_id, diferencia_total, tolerancia, autorizacion_id, declaraciones, creado_por, creado_en, motivo FROM pos_corte ";
 
     private static CorteFila MapaDeCorte(System.Data.Common.DbDataReader l) =>
-        new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetGuid(3), Lectura.DecimalONulo(l, 4), Lectura.DecimalONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetInt32(7), Lectura.GuidONulo(l, 8), ComandosSql.Fecha(l, 9));
+        new(l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetGuid(3), Lectura.DecimalONulo(l, 4), Lectura.DecimalONulo(l, 5), Lectura.GuidONulo(l, 6), l.GetInt32(7), Lectura.GuidONulo(l, 8), ComandosSql.Fecha(l, 9), Lectura.TextoONulo(l, 10));
 
     private Task<CorteFila?> CorteAsync(SesionActual sesion, Guid id, CancellationToken ct) =>
         sql.PrimeroAsync(SeleccionDeCorte + "WHERE id = @id AND empresa_id = @e AND sucursal_id = @s", MapaDeCorte, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
@@ -131,7 +131,7 @@ public sealed class AdministrarCortes(
         var personas = await usuarios.ObtenerAsync(new[] { c.CreadoPor }.OfType<Guid>(), ct);
         return new CorteDto(
             c.Id, c.Tipo, c.Estado, Importes(r, x => x.Declarado), Importes(r, x => x.Esperado), Diferencias(r), c.DiferenciaTotal ?? 0m, c.Tolerancia ?? 0m, c.AutorizacionId,
-            Lectura.Persona(personas, c.CreadoPor), c.CreadoEn, c.Declaraciones);
+            Lectura.Persona(personas, c.CreadoPor), c.CreadoEn, c.Declaraciones, c.Motivo);
     }
 
     // ---- arqueo ----
@@ -238,6 +238,7 @@ public sealed class AdministrarCortes(
         var corteId = Validacion.Identificador("corteId", datos.CorteId, errores);
         var declarado = Declarado(datos.Declarado, errores);
         var observaciones = Validacion.Texto("observaciones", datos.Observaciones, 2000, false, errores);
+        var motivo = Validacion.Texto("motivo", datos.Motivo, 300, false, errores);
         if (datos.Version is null)
         {
             errores.Add(new DetalleError("version", "Es obligatoria."));
@@ -268,10 +269,16 @@ public sealed class AdministrarCortes(
             return Resultado.Fallo<RespuestaDeCorteDto>(ErroresCaja.NoExiste());
         }
 
-        // El cajero opera solo su turno (§9): el de otra persona no existe para él.
-        if (turno.UsuarioId != sesion.UsuarioId)
+        // El cajero opera solo su turno (§9): el de otra persona no existe para él, salvo para quien corta con alcance de sucursal (DEC-149), que da su motivo.
+        var ajeno = turno.UsuarioId != sesion.UsuarioId;
+        if (ajeno && !await acceso.PuedeCortarAjenosAsync(ct))
         {
             return Resultado.Fallo<RespuestaDeCorteDto>(ErroresCaja.NoExiste());
+        }
+
+        if (ajeno && motivo is null)
+        {
+            return Resultado.Fallo<RespuestaDeCorteDto>(ErroresCaja.CorteAjenoMotivoRequerido());
         }
 
         if (turno.Version != datos.Version)
@@ -295,7 +302,7 @@ public sealed class AdministrarCortes(
             var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeCaja.CorteAutorizarDiferencia);
             if (concedido is null || (concedido.Limite is { } limite && limite < fuera))
             {
-                // Para quien resuelve: caja, cajero y formas de pago con diferencia. Nunca el esperado ni el importe de la diferencia (corte a ciegas, DEC-137).
+                // Para quien resuelve: caja, cajero, formas de pago con diferencia e importe. Quien corta sin poder autorizar no lee nada de eso (corte a ciegas, DEC-153): va reservada.
                 var nombreDeCaja = await sql.EscalarAsync("SELECT nombre FROM pos_caja WHERE id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", turno.CajaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) as string ?? string.Empty;
                 var cajero = (await usuarios.ObtenerAsync([turno.UsuarioId], ct)).GetValueOrDefault(turno.UsuarioId)?.Nombre ?? string.Empty;
                 var formasConDiferencia = string.Join(", ", renglones.Where(r => Math.Abs(r.Diferencia) > (tolerancia ?? 0m)).Select(r => r.FormaPagoId));
@@ -303,7 +310,8 @@ public sealed class AdministrarCortes(
                     new PeticionDeAutorizacion(
                         PermisosDeCaja.CorteAutorizarDiferencia, "pos.turno", HuellaDeLaDiferencia(turnoId, renglones, tolerancia ?? 0m), fuera, UnidadDeValor.Importe, tolerancia ?? 0m, true, datos.AutorizacionId, observaciones,
                         "Diferencia en el corte de caja",
-                        [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)]), ct);
+                        [new DetalleDeAutorizacion("Caja", nombreDeCaja), new DetalleDeAutorizacion("Cajero", cajero), new DetalleDeAutorizacion("Formas de pago con diferencia", formasConDiferencia)],
+                        ReservadoParaQuienAutoriza: concedido is null), ct);
                 if (!autorizada.EsCorrecto)
                 {
                     return Resultado.Fallo<RespuestaDeCorteDto>(autorizada.Error!);
@@ -315,6 +323,7 @@ public sealed class AdministrarCortes(
 
         var actor = Actor.De(sesion);
         var ahora = Utiles.Truncar(reloj.Ahora);
+        motivo = ajeno ? motivo : null;
 
         // Solo cuentan los intentos desde la última apertura o reapertura: el corte anulado por la reapertura marca dónde empezó la cuenta.
         var desde = (await sql.ListarAsync(
@@ -326,10 +335,10 @@ public sealed class AdministrarCortes(
         var declaraciones = intentos + 1;
         var diferenciaTotal = renglones.Sum(r => r.Diferencia);
         _ = await sql.EjecutarAsync(
-            "INSERT INTO pos_corte (id, empresa_id, sucursal_id, turno_id, tipo, estado, diferencia_total, tolerancia, autorizacion_id, declaraciones, observaciones, " + Utiles.ColumnasDeCreacion
-            + ") VALUES (@id, @e, @s, @t, 'corte', 'vigente', @dt, @tol, @aut, @n, @obs, " + Utiles.ValoresDeCreacion + ")",
+            "INSERT INTO pos_corte (id, empresa_id, sucursal_id, turno_id, tipo, estado, diferencia_total, tolerancia, autorizacion_id, declaraciones, observaciones, motivo, " + Utiles.ColumnasDeCreacion
+            + ") VALUES (@id, @e, @s, @t, 'corte', 'vigente', @dt, @tol, @aut, @n, @obs, @mot, " + Utiles.ValoresDeCreacion + ")",
             ct, Utiles.Origen(actor, ahora).Con(
-                ("@id", corteId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@dt", diferenciaTotal), ("@tol", tolerancia ?? 0m), ("@aut", autorizacionId), ("@n", declaraciones), ("@obs", observaciones)));
+                ("@id", corteId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@dt", diferenciaTotal), ("@tol", tolerancia ?? 0m), ("@aut", autorizacionId), ("@n", declaraciones), ("@obs", observaciones), ("@mot", motivo)));
         await InsertarRenglonesAsync(sesion, corteId.Value, renglones, true, ct);
         _ = await sql.EjecutarAsync(
             "UPDATE pos_turno SET estado = 'cerrado', cerrado_en = @ahora, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
@@ -337,9 +346,25 @@ public sealed class AdministrarCortes(
 
         var cerrado = (await acceso.LeerAsync(sesion, turnoId, null, ct))!;
         var formas = renglones.Select(r => new { formaPagoId = r.FormaPagoId, declarado = r.Declarado, esperado = r.Esperado, diferencia = r.Diferencia }).ToList();
-        await registro.BitacoraAsync(
-            "pos_turno", turnoId, "cerrar", AccesoATurnos.Valores(turno),
-            new Dictionary<string, object?> { ["estado"] = "cerrado", ["corteId"] = corteId, ["diferenciaTotal"] = diferenciaTotal, ["tolerancia"] = tolerancia ?? 0m, ["declaraciones"] = declaraciones, ["formas"] = formas }, ct, autorizacionId);
+
+        // El turno conserva a su cajero; quien corta queda aparte, con su nombre y el del cajero (DEC-149).
+        var nombres = await usuarios.ObtenerAsync([turno.UsuarioId, sesion.UsuarioId], ct);
+        var cajeroNombre = nombres.GetValueOrDefault(turno.UsuarioId)?.Nombre;
+        var cortadoPorNombre = nombres.GetValueOrDefault(sesion.UsuarioId)?.Nombre;
+        var bitacora = new Dictionary<string, object?>
+        {
+            ["estado"] = "cerrado", ["corteId"] = corteId, ["diferenciaTotal"] = diferenciaTotal, ["tolerancia"] = tolerancia ?? 0m, ["declaraciones"] = declaraciones, ["formas"] = formas,
+        };
+        if (ajeno)
+        {
+            bitacora["cajeroId"] = turno.UsuarioId;
+            bitacora["cajero"] = cajeroNombre;
+            bitacora["realizadoPorId"] = sesion.UsuarioId;
+            bitacora["realizadoPor"] = cortadoPorNombre;
+            bitacora["motivo"] = motivo;
+        }
+
+        await registro.BitacoraAsync("pos_turno", turnoId, "cerrar", AccesoATurnos.Valores(turno), bitacora, ct, autorizacionId);
         await registro.EventoAsync(
             actor, EventosDeCaja.TurnoCerrado,
             new
@@ -356,7 +381,20 @@ public sealed class AdministrarCortes(
                 corteId,
                 diferenciaTotal,
                 autorizada = autorizacionId is not null,
-                corte = new { estado = "vigente", tolerancia = tolerancia ?? 0m, autorizacionId, declaraciones, observaciones, creadoEn = ahora, formas },
+                corte = new
+                {
+                    estado = "vigente",
+                    tolerancia = tolerancia ?? 0m,
+                    autorizacionId,
+                    declaraciones,
+                    observaciones,
+                    creadoEn = ahora,
+                    formas,
+                    realizadoPorId = sesion.UsuarioId,
+                    realizadoPor = cortadoPorNombre,
+                    cajero = cajeroNombre,
+                    motivo,
+                },
             }, ct);
 
         var corte = await ComoCorteAsync(sesion, (await CorteAsync(sesion, corteId.Value, ct))!, ct);
