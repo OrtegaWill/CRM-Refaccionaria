@@ -100,7 +100,13 @@ const hija =
     canActivate: [
       guardiaDeCondicion(p.condicion, 'venPos', (r: Router) => r.parseUrl(raiz)),
       ...(p.bandera
-        ? [guardiaDeCondicion(() => true, p.bandera, (r: Router) => r.parseUrl(raiz))]
+        ? [
+            guardiaDeCondicion(
+              () => true,
+              p.bandera,
+              (r: Router) => r.parseUrl(raiz),
+            ),
+          ]
         : []),
     ],
     loadComponent: p.cargar as Route['loadComponent'],

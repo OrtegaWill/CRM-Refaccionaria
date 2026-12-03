@@ -508,8 +508,7 @@ export class VentaMostrador {
   /** Sin la bandera `cotizaciones` no hay botón, ni conversión, ni corrección de cotizaciones (IT-049). */
   private readonly cotizacionesEncendidas = inject(ENTORNO).banderas?.cotizaciones === true;
   protected readonly puedeCotizar = computed(
-    () =>
-      this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
+    () => this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
   protected readonly puedeAjustar = computed(
     () =>

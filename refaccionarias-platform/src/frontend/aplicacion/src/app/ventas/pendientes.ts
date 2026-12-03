@@ -109,8 +109,7 @@ export class Pendientes {
   );
   private readonly devolucionesEncendidas = inject(ENTORNO).banderas?.devoluciones === true;
   protected readonly puedeSaldoFavor = computed(
-    () =>
-      this.devolucionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
+    () => this.devolucionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
   );
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeCobrar(),

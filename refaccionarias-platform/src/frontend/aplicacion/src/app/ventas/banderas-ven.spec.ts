@@ -56,4 +56,3 @@ describe('Banderas propias de cotizaciones y devoluciones (IT-049, criterio 1)',
     expect(r.el.querySelector('[data-guardar-cotizacion]')).toBeNull();
   });
 });
-
