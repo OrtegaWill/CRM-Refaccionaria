@@ -26,6 +26,13 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     cargar: () => import('./documentos').then((m) => m.Documentos),
   },
   {
+    ruta: 'cotizaciones',
+    titulo: 'Cotizaciones',
+    permiso: P.cotizar,
+    condicion: cualquiera(P.cotizar, P.cotizacionesTodas),
+    cargar: () => import('./cotizaciones').then((m) => m.Cotizaciones),
+  },
+  {
     ruta: 'en-espera',
     titulo: 'En espera',
     permiso: P.vender,
