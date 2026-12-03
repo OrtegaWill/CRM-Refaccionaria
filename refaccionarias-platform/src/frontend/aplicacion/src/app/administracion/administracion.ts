@@ -11,6 +11,7 @@ import { NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } fro
 import { filter, map } from 'rxjs';
 import { Banderas, ENTORNO, PermisoConcedido, SesionServicio, tienePermiso } from '@nucleo';
 import { Boton, EstadoVacio } from '@ui';
+import { FaltaParaVender } from './falta-para-vender';
 import {
   PERMISO_BITACORA,
   PERMISO_CATALOGOS,
@@ -57,9 +58,12 @@ export const SUBSECCIONES: readonly Subseccion[] = [
  */
 @Component({
   selector: 'app-administracion',
-  imports: [Boton, EstadoVacio, RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [Boton, EstadoVacio, FaltaParaVender, RouterLink, RouterLinkActive, RouterOutlet],
   template: `
     <h1 class="titulo">Administración</h1>
+    @if (banderaCore002 && sesion.permisosListos()) {
+      <app-falta-para-vender />
+    }
     @if (subsecciones().length > 0) {
       <nav class="subsecciones" aria-label="Subsecciones de administración">
         <ul>
@@ -90,6 +94,7 @@ export class Administracion {
   protected readonly sesion = inject(SesionServicio);
   private readonly router = inject(Router);
   private readonly banderas = inject(ENTORNO).banderas;
+  protected readonly banderaCore002 = this.banderas?.core002 === true;
 
   protected readonly subsecciones = computed(() =>
     SUBSECCIONES.filter(

@@ -143,6 +143,12 @@ archivos al mismo tiempo.** Tú eres quien lo garantiza.
 8. Si no hay segunda iteración con archivos disjuntos, el segundo
    programador espera. No fuerces el paralelismo.
 
+## Control de uso (DEC-171)
+Al iniciar o retomar la sesión, lee `docs/control-uso-sesion.md`, consulta
+`claude -p "/usage"` y programa los controles de la ventana. En cada uno
+decide según ese archivo y anota la bitácora. Los viernes entrega el
+informe semanal, de 5 líneas como máximo.
+
 ## Reglas
 - No escribas código de producto, no corrijas el del programador y no
   revises en lugar del revisor.

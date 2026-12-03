@@ -58,6 +58,9 @@ export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.parametro.referencia_invalida':
+    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elige otro de la lista.',
+  'core.catalogo.tipo_no_declarado': 'Elige un tipo de la lista: ningún módulo usa ese.',
   'core.asignacion.repetida': 'El usuario ya tiene esa asignación.',
   'core.asignacion.fuera_de_la_empresa': 'Ese alcance no pertenece a tu empresa.',
   'core.asignacion.alcance_excede_el_propio': 'No puedes asignar un alcance mayor que el tuyo.',
@@ -94,6 +97,8 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.parametro.nivel_no_permitido': 'Este parámetro no admite una excepción en ese nivel.',
   'core.parametro.tipo_invalido': 'El valor no es del tipo que pide este parámetro.',
   'core.catalogo.clave_repetida': 'Ya existe un elemento con esa clave en este catálogo.',
+  'core.catalogo.efectivo_con_turnos_abiertos':
+    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haz el corte de esos turnos y vuelve a intentarlo.',
   'core.catalogo.en_uso':
     'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
   'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',

@@ -110,6 +110,28 @@ describe('Diálogo de cobro (IT-033; SPEC-POS-001 §5.1, criterio 6)', () => {
     expect(capa().querySelector('[data-cambio]')?.textContent).toContain('200.00');
   });
 
+  it('IT-062 punto 4: el efectivo propuesto se ajusta solo a lo que falta cuando se escribe otra forma, sin vaciarlo a mano', async () => {
+    await abrir(314.24);
+    const efectivo = () => (campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value;
+    expect(efectivo()).toBe('314.24');
+    await ponerImporte('Tarjeta', '100');
+    expect(efectivo()).toBe('214.24');
+    await ponerImporte('Tarjeta', '314.24');
+    expect(efectivo()).toBe('');
+    await ponerImporte('Folio de aprobación (Tarjeta)', 'AUT1');
+    expect(capa().querySelector('[data-cambio]')).toBeNull();
+    expect(cobrar().disabled).toBe(false);
+  });
+
+  it('IT-062 punto 4: lo que la persona ya capturó en efectivo no se borra ni se ajusta al elegir otra forma', async () => {
+    await abrir(314.24);
+    await ponerImporte('Efectivo', '200');
+    await ponerImporte('Tarjeta', '50');
+    expect((campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value).toBe('200');
+    await ponerImporte('Tarjeta', '');
+    expect((campoPorEtiqueta(capa(), 'Efectivo') as HTMLInputElement).value).toBe('200');
+  });
+
   it('«1,5» no se acepta; más de dos decimales tampoco; cero tampoco', async () => {
     await abrir();
     await ponerImporte('Efectivo', '1,5');

@@ -26,7 +26,9 @@ public sealed class AdministrarCatalogos(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     IBitacora bitacora,
-    IEnumerable<IUsoDeCatalogo> usos)
+    IEnumerable<IUsoDeCatalogo> usos,
+    ExtensionesDeModulos extensiones,
+    IEnumerable<ITurnosConEfectivoAbiertos> turnos)
 {
     private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel, bool EsFormaDePago = false)
     {
@@ -42,6 +44,13 @@ public sealed class AdministrarCatalogos(
         new("motivos", "core_motivo", "motivo", true, false),
         new("divisiones-territoriales", "core_division_territorial", "division_territorial", false, true),
     ];
+
+    /// <summary>Los tipos de motivo que declaran los módulos habilitados, para que la pantalla los ofrezca con nombre.</summary>
+    public IReadOnlyList<TipoDeMotivoDeclarado> TiposDeMotivo() => extensiones.TiposDeMotivo();
+
+    /// <summary>Un motivo nuevo solo lleva un tipo que algún módulo declara; uno que ya existe conserva el que tiene aunque hoy nadie lo declare.</summary>
+    private bool TipoNoDeclarado(Catalogo c, string? tipo, string? tipoActual) =>
+        c.Nombre == "motivos" && !string.IsNullOrWhiteSpace(tipo) && tipo.Trim() != tipoActual && !extensiones.TiposDeMotivo().Any(t => t.Clave == tipo.Trim());
 
     /// <summary>El nombre del catálogo es de la lista; otro nombre responde 404. La tabla sale de la lista, nunca del cliente.</summary>
     private static Catalogo? Buscar(string nombre) => Catalogos.FirstOrDefault(c => c.Nombre == nombre);
@@ -83,6 +92,11 @@ public sealed class AdministrarCatalogos(
                 if (errores.Count > 0)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
+                }
+
+                if (TipoNoDeclarado(c, cuerpo.Tipo, null))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.MotivoTipoNoDeclarado());
                 }
 
                 var sesion = contexto.SesionRequerida;
@@ -153,6 +167,11 @@ public sealed class AdministrarCatalogos(
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresCore.DatosInvalidos(errores));
                 }
 
+                if (TipoNoDeclarado(c, cuerpo.Tipo, actual.Tipo))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.MotivoTipoNoDeclarado());
+                }
+
                 var clave = cuerpo.Clave!.Trim();
                 if (clave != actual.Clave && await ClaveRepetidaAsync(c, clave, id, sesion.EmpresaId, ct))
                 {
@@ -163,6 +182,12 @@ public sealed class AdministrarCatalogos(
                 if (((actual.Activo && !activo) || clave != actual.Clave) && await EstaEnUsoAsync(c, actual, ct))
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoEnUso());
+                }
+
+                // DEC-173: una forma en efectivo no se desactiva mientras algún módulo tenga turnos de caja abiertos en la empresa. Solo la desactivación.
+                if (c.EsFormaDePago && actual.Activo && !activo && actual.Tipo == FormaDePagoInfo.TipoEfectivo && await HayTurnosAbiertosAsync(sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.EfectivoConTurnosAbiertos());
                 }
 
                 var nuevo = actual with
@@ -194,6 +219,19 @@ public sealed class AdministrarCatalogos(
                 return Resultado.Correcto(nuevo);
             },
             cancelacion);
+    }
+
+    private async Task<bool> HayTurnosAbiertosAsync(Guid empresaId, CancellationToken ct)
+    {
+        foreach (var modulo in turnos)
+        {
+            if (await modulo.HayTurnosAbiertosAsync(empresaId, ct))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string? TipoDe(CuerpoDeCatalogo cuerpo) => string.IsNullOrWhiteSpace(cuerpo.Tipo) ? null : cuerpo.Tipo.Trim();

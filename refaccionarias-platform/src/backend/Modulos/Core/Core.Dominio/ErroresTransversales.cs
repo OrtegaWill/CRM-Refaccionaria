@@ -17,6 +17,9 @@ public static class ErroresTransversales
     public const string CodigoParametroFueraDeRango = "core.parametro.fuera_de_rango";
     public const string CodigoParametroNivelNoPermitido = "core.parametro.nivel_no_permitido";
     public const string CodigoParametroTipoInvalido = "core.parametro.tipo_invalido";
+    public const string CodigoParametroReferenciaInvalida = "core.parametro.referencia_invalida";
+    public const string CodigoMotivoTipoNoDeclarado = "core.catalogo.tipo_no_declarado";
+    public const string CodigoEfectivoConTurnosAbiertos = "core.catalogo.efectivo_con_turnos_abiertos";
     public const string CodigoCatalogoClaveRepetida = "core.catalogo.clave_repetida";
     public const string CodigoCatalogoEnUso = "core.catalogo.en_uso";
     public const string CodigoSerieRepetida = "core.serie.repetida";
@@ -60,6 +63,16 @@ public static class ErroresTransversales
 
     public static ErrorRegla ParametroTipoInvalido(string codigo, string tipo) =>
         new(CodigoParametroTipoInvalido, $"El valor de '{codigo}' no es del tipo '{tipo}' (SPEC-CORE-002 §7).", [new DetalleError("valor", $"Debe ser {tipo}.")]);
+
+    public static ErrorRegla ParametroReferenciaInvalida(string codigo, string? porQue = null) =>
+        new(CodigoParametroReferenciaInvalida, porQue ?? $"El valor de '{codigo}' apunta a un registro que no existe, está inactivo o es de otra empresa o sucursal (SPEC-CORE-002 §7).", [new DetalleError("valor", "No existe o no está disponible.")]);
+
+    public static ErrorRegla MotivoTipoNoDeclarado() =>
+        new(CodigoMotivoTipoNoDeclarado, "Ningún módulo usa ese tipo de motivo: elige uno de la lista (SPEC-CORE-002 §5.1).", [new DetalleError("tipo", "Tipo no declarado por ningún módulo.")]);
+
+    public static ErrorRegla EfectivoConTurnosAbiertos() =>
+        new(CodigoEfectivoConTurnosAbiertos, "No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos en la empresa: haz el corte de esos turnos y vuelve a intentarlo (DEC-173).",
+            [new DetalleError("activo", "Hay turnos de caja abiertos.")]);
 
     public static ErrorRegla CatalogoClaveRepetida() =>
         new(CodigoCatalogoClaveRepetida, "Ya existe un elemento con esa clave en el catálogo.", [new DetalleError("clave", "Repetida.")]);

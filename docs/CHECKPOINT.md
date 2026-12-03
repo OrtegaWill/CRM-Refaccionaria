@@ -2,7 +2,19 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-062 integrada** (PR 68, `a883a5d2`). Sigue: paquete de Windows desde la corrida `instalador` de `main`; IT-057 e IT-060 unen `main`; IT-066 en cola.
+
+**Ortega ausente de 14:30 a 20:30 (DEC-174).** Aplicadas por delegación: DEC-175 (IT-066, rodeos del efectivo, después de IT-062) y DEC-176 (herramienta de catálogos, tras la unión en IT-064). Lanzada IT-065 (interbloqueo AUT).
+
+**IT-062 corregida (`178b3b11`, con DEC-173):** espera CI y revisión ciclo 2 (Opus). Pendiente de Ortega: dos rodeos de DEC-173 (cambiar el tipo; crear, reactivar o convertir a efectivo una clave menor). Documentar después en `Modulos/Core/LEEME.md` y `Modulos/Caja/LEEME.md`. IT-057 (`733c5b71`): revisada; va después de IT-062.
+
+**Ortega aprobó (DEC-172 y DEC-173):** excepción de reserva de IT-062 (se integra primero; IT-057 une `main` y repite recorridos) y no desactivar efectivo con turnos abiertos, en IT-062, en construcción.
+
+**Avance 13:50:** IT-062 (PR 68): revisión ciclo 1 rechazada (parámetros `ven.almacen_no_vendible` y `com.almacen_danados` sin selector); en corrección. Esperan a Ortega: excepción de reserva (IT-062 cambió tres archivos de `herramientas/recorrido` de IT-057) y la regla de no desactivar efectivo con turnos abiertos. IT-057 (PR 61, `3f916204`): recorridos y `verificar` en verde; en revisión corta y CI. IT-060 (PR 69, `54f7452b`) e IT-061 (PR 66): revisión ciclo 2 aprobada; PR 69 en CI. IT-064 (PR 67): falla `AC_IT018_2` en sincronización; se corrige al ver el resultado del PR 69; la herramienta de catálogos espera a Ortega.
+
 **Sesión retomada (2026-12-03):** estado comprobado en GitHub y worktrees. En curso cuatro agentes: IT-062 (programador-2: mutación 3, verificar, PR), IT-057 (recorridos y verificar), revisión ciclo 2 de IT-060 e IT-061 (Opus) e IT-064 (programador-1). La tabla describe el punto de partida.
+
+**DEC-171 (control de uso) aprobada:** al retomar, leer `docs/control-uso-sesion.md` y programar los controles.
 
 **IT-064 (13:24):** entregada hasta `19a23274`, PR 67 en borrador, CI corriendo. Falta la herramienta `catalogos-sat` y que el instalador llame a `cargar-catalogos-fiscales` y entregue el ZIP (requiere ampliar la reserva); citar ProtectedData en `AVISOS-DE-TERCEROS.md`. **La herramienta espera respuesta de Ortega:** el control de permisos negó al programador ejecutar un lector de `.xls` descargado (xlrd); no se insistió y se borró lo descargado.
 
