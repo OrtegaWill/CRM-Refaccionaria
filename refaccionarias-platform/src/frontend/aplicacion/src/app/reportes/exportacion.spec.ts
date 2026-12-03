@@ -20,7 +20,7 @@ import { rutasReportes } from './rutas';
 const PERIODO = 'desde=2026-12-01&hasta=2026-12-07';
 
 async function montar(url: string, concedidos: string[]) {
-  const ctl = configurar(rutasReportes);
+  const ctl = configurar(rutasReportes, { banderas: { rep: true } });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
   await p;

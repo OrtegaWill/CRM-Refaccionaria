@@ -23,7 +23,7 @@ async function montar(
   concedidos: string[],
   lista = LISTA(DEF_VENTAS, DEF_MARGENES, DEF_EXISTENCIAS),
 ) {
-  const ctl = configurar(rutasReportes);
+  const ctl = configurar(rutasReportes, { banderas: { rep: true } });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
   await p;

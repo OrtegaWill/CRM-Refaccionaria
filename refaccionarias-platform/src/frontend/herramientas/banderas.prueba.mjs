@@ -23,6 +23,8 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
       expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
     expect(t).toMatch(/^\s*devoluciones:\s*false\b/m);
+    // IT-057: reportes apagada hasta que su servidor esté integrado.
+    expect(t).toMatch(/^\s*rep:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
@@ -38,5 +40,6 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     for (const b of ['venPos', 'com', 'fin', 'cotizaciones'])
       expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
     expect(t).toMatch(/^\s*devoluciones:\s*false\b/m);
+    expect(t).toMatch(/^\s*rep:\s*false\b/m);
   });
 });

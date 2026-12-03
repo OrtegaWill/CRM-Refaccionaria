@@ -12,6 +12,7 @@ import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardi
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
 import { rutasCom } from './compras/rutas';
+import { rutasReportes } from './reportes/rutas';
 import { rutasFin } from './credito/rutas';
 import { rutasVenPos } from './ventas/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
@@ -125,6 +126,8 @@ export const routes: Routes = [
   ...rutasVenPos,
   // IT-038: detrás de las banderas `com` y `fin` (apagadas: no coinciden y `/compras` y `/credito` siguen pendientes).
   ...rutasCom,
+  // IT-057: detrás de la bandera `rep` (apagada: sin ruta, sin menú y sin peticiones a `/rep`).
+  ...rutasReportes,
   ...rutasFin,
   ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
     path: s.ruta.slice(1),

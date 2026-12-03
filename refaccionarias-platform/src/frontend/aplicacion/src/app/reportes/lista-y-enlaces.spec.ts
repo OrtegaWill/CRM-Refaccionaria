@@ -15,7 +15,7 @@ import {
 import { rutasReportes } from './rutas';
 
 async function montar(url: string, concedidos: string[], lista: object) {
-  const ctl = configurar(rutasReportes);
+  const ctl = configurar(rutasReportes, { banderas: { rep: true } });
   const p = TestBed.inject(SesionServicio).iniciar('ana', 'secreta-123');
   ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio());
   await p;
