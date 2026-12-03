@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**Paquete de Windows listo:** corrida `instalador` 47197739538 de `main` (`a883a5d2`, con IT-062), artefacto «paquetes»; vence el 2026-12-06 a las 14:37 de Monterrey. Guías: `docs/guia-instalacion-windows.md` y `docs/guia-de-prueba.md`.
+
 **IT-062 integrada** (PR 68, `a883a5d2`). Sigue: paquete de Windows desde la corrida `instalador` de `main`; IT-057 e IT-060 unen `main`; IT-066 en cola.
 
 **Ortega ausente de 14:30 a 20:30 (DEC-174).** Aplicadas por delegación: DEC-175 (IT-066, rodeos del efectivo, después de IT-062) y DEC-176 (herramienta de catálogos, tras la unión en IT-064). Lanzada IT-065 (interbloqueo AUT).
