@@ -164,6 +164,8 @@ public sealed class ReferenciasYVinculosPruebas(MySqlDesechable mysql) : PruebaD
         alternoVacio.Es(HttpStatusCode.UnprocessableEntity, "aut.numero.vacio");
         Assert.Equal(1, buscado.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal("ALT82", editado.Propiedad("numeroNormalizado"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'aut.numero_alterno.registrado'"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "tipo = 'aut.numero_alterno.actualizado'"));
         Assert.Equal(0, (await e.ObtenerAsync("/api/v1/aut/numeros-alternos?numero=alt71", admin)).Cuerpo.GetProperty("total").GetInt32());
     }
 }

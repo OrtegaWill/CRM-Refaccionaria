@@ -84,6 +84,24 @@ public sealed class NavegacionYUnidadPruebas(MySqlDesechable mysql) : PruebaDeIn
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task DEC_155_los_permisos_de_las_dependencias_se_evaluan_en_cada_peticion_sin_el_permiso_403_y_con_el_200()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var cliente = await e.TerceroOkAsync(admin, "Cliente de prueba");
+        var (_, unidad) = await e.TipoYUnidadAsync(admin, cliente, "UNI-1");
+        var sinCat = await e.AdminAutAsync("sincat", "aut.compatibilidad.revisar", "ter.unidad.administrar");
+        var conCat = await e.AdminAutAsync("concat", "cat.producto.consultar");
+        var sinTer = await e.AdminAutAsync("sinter", "aut.compatibilidad.revisar", "cat.producto.consultar");
+        var conTer = await e.AdminAutAsync("conter", "ter.unidad.administrar");
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/aut/vehiculos/marcas", sinCat)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/aut/vehiculos/marcas", conCat)).Estado);
+        Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync($"/api/v1/aut/unidades/{unidad}/vehiculo", sinTer)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/aut/unidades/{unidad}/vehiculo", conTer)).Estado);
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task FR_AUT_011_el_vehiculo_de_la_unidad_se_crea_se_actualiza_normaliza_serie_y_placa_y_avisa_si_la_serie_no_es_estandar()
     {
         using var e = await EscenarioAsync();

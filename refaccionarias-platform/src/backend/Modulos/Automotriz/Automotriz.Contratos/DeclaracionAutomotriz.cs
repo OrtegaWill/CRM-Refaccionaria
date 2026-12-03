@@ -23,6 +23,8 @@ public static class EventosDeAutomotriz
     public const string ReferenciaCruzadaActualizada = "aut.referencia_cruzada.actualizada";
     public const string VinculoRegistrado = "aut.vinculo.registrado";
     public const string VinculoActualizado = "aut.vinculo.actualizado";
+    public const string NumeroAlternoRegistrado = "aut.numero_alterno.registrado";
+    public const string NumeroAlternoActualizado = "aut.numero_alterno.actualizado";
     public const string VersionActivada = "aut.version.activada";
     public const string UnidadVehiculoActualizado = "aut.unidad_vehiculo.actualizado";
 }
