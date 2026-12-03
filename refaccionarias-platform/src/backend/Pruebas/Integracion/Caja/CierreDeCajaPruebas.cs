@@ -145,17 +145,18 @@ public sealed class CierreDeCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     {
         var m = await PrepararAsync();
         using var e = m.E;
-        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 2417.63m);
 
         // Un cajero sin permiso de autorizar, que no es el del turno, no lo corta ni se entera de nada.
         var ajeno = await CortarComoAsync(m, m.Otro, turno, 1, 0m, "Prueba");
         Assert.Equal(HttpStatusCode.NotFound, ajeno.Estado);
-        Assert.DoesNotContain("100", ajeno.Texto, StringComparison.Ordinal);
+        // Con decimales: un número entero corto puede salir dentro de un identificador al azar (L42).
+        Assert.DoesNotContain("2417.63", ajeno.Texto, StringComparison.Ordinal);
 
         // Versión vieja y turno ya cerrado se responden como en el corte normal.
-        Assert.Equal("core.version_obsoleta", (await CortarComoAsync(m, m.Supervisor, turno, 9, 100m, "Cierre del día")).Codigo);
-        Assert.Equal(HttpStatusCode.Created, (await CortarComoAsync(m, m.Supervisor, turno, 1, 100m, "Cierre del día")).Estado);
-        Assert.Equal("pos.turno.transicion_invalida", (await CortarComoAsync(m, m.Supervisor, turno, 2, 100m, "Cierre del día")).Codigo);
+        Assert.Equal("core.version_obsoleta", (await CortarComoAsync(m, m.Supervisor, turno, 9, 2417.63m, "Cierre del día")).Codigo);
+        Assert.Equal(HttpStatusCode.Created, (await CortarComoAsync(m, m.Supervisor, turno, 1, 2417.63m, "Cierre del día")).Estado);
+        Assert.Equal("pos.turno.transicion_invalida", (await CortarComoAsync(m, m.Supervisor, turno, 2, 2417.63m, "Cierre del día")).Codigo);
     }
 
     [Fact(Timeout = 240_000)]
@@ -166,14 +167,14 @@ public sealed class CierreDeCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var turno = await e.TurnoAsync(m.Cajero, m.Caja, 123.45m);
         for (var i = 1; i <= 10; i++)
         {
-            var r = await e.MovimientoAsync(m.Cajero, turno, "retiro", 500m + i, m.Motivo);
+            var r = await e.MovimientoAsync(m.Cajero, turno, "retiro", 500.37m + i, m.Motivo);
             Assert.Equal("pos.movimiento.excede_efectivo", r.Codigo);
         }
 
         Assert.Equal(0, await e.ContarAsync("pos_movimiento_caja"));
         Assert.Equal(10, await e.ContarAsync("core_bitacora", "entidad = 'pos_movimiento_caja' AND accion = 'rechazar'"));
         var volcado = await e.VolcarAsync("core_bitacora");
-        Assert.Contains("510", volcado, StringComparison.Ordinal);
+        Assert.Contains("510.37", volcado, StringComparison.Ordinal);
         Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.movimiento.registrado'"));
     }
 
