@@ -97,7 +97,7 @@ qué quedó pendiente y qué archivos fuera de tu reserva hicieron falta.
 9. Si la carga del servidor (`uptime`) pasa de 8, no lances la batería completa local: espera o apóyate en la integración continua de GitHub, y dilo en el reporte.
 
 ## Pruebas y reportes (DEC-105, prevalece sobre lo anterior)
-- **En local** corre solo las pruebas filtradas de tu módulo o de los archivos tocados. La batería completa la corre la CI de GitHub: abre o actualiza el pull request y revisa `gh pr checks`.
+- **En local** corre solo las pruebas filtradas de tu módulo o de los archivos tocados. La batería completa la corre la CI de GitHub: abre o actualiza el pull request, y no la esperes (DEC-151).
 - **Integración .NET** (solo en tareas complejas): dentro de `flock -o /tmp/claude-0/pruebas.lock` (L19), con `timeout 600`, contra el MySQL compartido `plataforma-mysql-pruebas` y en una base propia que borras al terminar. No levantes contenedores propios salvo que el coordinador lo pida.
 - **Mutaciones:** una por criterio.
 - **Reporte:** 40 líneas como máximo.
@@ -111,7 +111,15 @@ Como máximo puedes tener **una** iteración sin revisar debajo de la que progra
 
 **Compilación (L16):** verifica siempre con el mismo comando de la CI: `dotnet build … --configuration Release -warnaserror`. Hay analizadores que solo fallan en Release.
 
-**Antes de reportar (L17):** en tareas complejas, espera a que `gh pr checks` de tu pull request esté en verde sobre tu último commit. Si está en rojo, corrige antes de reportar.
+**Antes de reportar:** compila en Release, corre las pruebas filtradas y Arquitectura, y sube. La CI la vigila el coordinador (DEC-151).
 
 ## Skills (DEC-118)
 Antes de compilar, correr pruebas, abrir un pull request o investigar una falla de la CI, carga la skill `pruebas-y-ci`: trae los comandos exactos y las trampas conocidas. Antes de programar, carga `modulo-backend` si tocas el servidor o `pantalla-frontend` si tocas la interfaz.
+
+## Ahorro de tokens (DEC-151, prevalece)
+Dos tercios del gasto es releer el historial en cada paso. Por eso:
+- **Relevo:** al llegar a unas 70 llamadas a herramientas (cerca de 150,000 tokens), confirma y sube tu trabajo, y entrega una **nota de relevo** de 15 líneas: hecho, falta, trampas y siguiente paso exacto. Otro agente sigue. No es una falla.
+- **Nadie espera la CI** ni deja esperas en segundo plano: entrega en cuanto tu evidencia local esté lista. La CI la vigila el coordinador, que te pasa la causa si falla. Sustituye a L17.
+- **Menos pasos:** agrupa lecturas y comandos independientes en un solo paso. Lo largo va a un archivo y solo lees las fallas.
+- **Lee primero el resumen del módulo** (`Modulos/<Módulo>/LEEME.md` en el servidor, o el de su carpeta en pantallas) y después solo lo que vas a tocar.
+- **Al terminar,** crea o actualiza ese resumen, de una página: rutas, contratos que ofrece y usa, tablas, orden de bloqueos y trampas conocidas. Está dentro de tu reserva.

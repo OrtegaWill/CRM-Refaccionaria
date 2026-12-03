@@ -101,3 +101,10 @@ el resultado es "no verificado", no "aprobado".
 Al empezar, carga `revision-acotada` (lista de comprobación, mutaciones y reporte) y, antes de correr pruebas, `pruebas-y-ci`.
 
 **Carpeta principal (L26):** `/root/CRM-Refaccionaria` es del coordinador. No cambies de rama ni modifiques archivos ahí. Trabaja en tu propia copia, creada con `git worktree add --detach /tmp/claude-0/<carpeta> <commit>`.
+
+## Ahorro de tokens (DEC-151, prevalece)
+Dos tercios del gasto es releer el historial en cada paso. Por eso:
+- **Relevo:** al llegar a unas 70 llamadas a herramientas (cerca de 150,000 tokens), confirma y sube tu trabajo, y entrega una **nota de relevo** de 15 líneas: hecho, falta, trampas y siguiente paso exacto. Otro agente sigue. No es una falla.
+- **Nadie espera la CI** ni deja esperas en segundo plano: entrega en cuanto tu evidencia local esté lista. La CI la vigila el coordinador, que te pasa la causa si falla. Sustituye a L17.
+- **Menos pasos:** agrupa lecturas y comandos independientes en un solo paso. Lo largo va a un archivo y solo lees las fallas.
+- **Lee primero el resumen del módulo** (`Modulos/<Módulo>/LEEME.md` en el servidor, o el de su carpeta en pantallas) y después solo lo que vas a tocar.

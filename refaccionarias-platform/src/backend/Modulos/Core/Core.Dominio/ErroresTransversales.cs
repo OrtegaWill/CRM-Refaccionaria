@@ -22,6 +22,8 @@ public static class ErroresTransversales
     public const string CodigoSerieRepetida = "core.serie.repetida";
     public const string CodigoSerieRetrocesoNoPermitido = "core.serie.retroceso_no_permitido";
     public const string CodigoSerieNoDisponible = "core.serie.no_disponible";
+    public const string CodigoSerieConFolios = "core.serie.con_folios";
+    public const string CodigoSeriePrefijoRepetido = "core.serie.prefijo_repetido";
     public const string CodigoModuloDependenciaFaltante = "core.modulo.dependencia_faltante";
     public const string CodigoModuloRequeridoPor = "core.modulo.requerido_por";
     public const string CodigoModuloProcesosAbiertos = "core.modulo.procesos_abiertos";
@@ -70,6 +72,18 @@ public static class ErroresTransversales
 
     public static ErrorRegla SerieRetrocesoNoPermitido() =>
         new(CodigoSerieRetrocesoNoPermitido, "El siguiente folio solo se adelanta: nunca retrocede (BR-CORE-006).", [new DetalleError("siguiente", "No puede ser menor que el actual.")]);
+
+    public static ErrorRegla SerieConFolios() =>
+        new(
+            CodigoSerieConFolios,
+            "La serie ya entregó folios: su prefijo y su longitud no se cambian, porque un folio impreso no se vuelve a escribir. Cree otra serie o desactive esta (DEC-143, BR-CORE-006).",
+            [new DetalleError("prefijo", "No se puede cambiar después del primer folio.")]);
+
+    public static ErrorRegla SeriePrefijoRepetido() =>
+        new(
+            CodigoSeriePrefijoRepetido,
+            "Otra serie de la empresa ya usa ese prefijo: dos documentos imprimirían el mismo folio (DEC-143, BR-CORE-006).",
+            [new DetalleError("prefijo", "Ya lo usa otra serie de la empresa.")]);
 
     public static ErrorRegla SerieNoDisponible(string tipoDocumento) =>
         new(CodigoSerieNoDisponible, $"No hay una serie activa de folios para '{tipoDocumento}' en la sucursal (BR-CORE-006).");

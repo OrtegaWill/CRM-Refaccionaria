@@ -6,10 +6,10 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
 - Rama `main`: el commit que publica esta actualización, sobre el commit anterior a esta actualización. Igual a `origin/main` al guardarla.
 - Este archivo no sustituye a los documentos que cita: los resume y dice dónde están. Si algo aquí contradice al expediente o a `docs/estado.md`, valen ellos.
 - Última comprobación del estado real: 2026-12-02. **La ola IT-023 a IT-027 está integrada** (pull requests 24 a 28): clientes, catálogo y precios en servidor y pantalla, respaldo y restauración, y límite por tipo de PC. **El aprobador la aprobó con condiciones** (`docs/aceptacion/OLA-IT-023-a-IT-027.md`); las cierran **IT-028** (servidor, programador-1) e **IT-029** (pantallas, programador-2), en curso. Después, aceptación de Ortega. **INV-001, INV-002 y AUT-001, aprobadas (DEC-127).** IT-030 (inventario, pantallas) en curso con programador-2, encadenada sobre IT-029; IT-031 (inventario, servidor) en curso con programador-1, encadenada sobre IT-028. **IT-029 pasó la revisión** y se integra después de IT-028, que está en corrección (ciclo 1 rechazado). **IT-030 aprobada** por el coordinador. **IT-032 aprobada** (catálogo automotriz, pantallas). Orden de integración: 28, 29, 30, 32. **VEN-001, VEN-002, VEN-003, POS-001, FIN-001 y COM-001, aprobadas (DEC-133).** IT-033 (venta y caja, pantallas) en revisión. IT-035 (hallazgos, pantallas) en curso con programador-2; IT-034 (hallazgos, servidor) sigue después de IT-031. **IT-028, IT-029, IT-030 e IT-032 integradas.** **C1 a C6 cerradas;** Ortega tiene el paquete y la guía para probar en su PC con Windows (`docs/guia-instalacion-windows.md`). **Falta su aceptación de la ola.** Los hallazgos H1 a H7 están en la cola (4t). Ortega instalará primero en una PC con Windows. **Tercer programador, aceptado** para cuando se integre IT-031 (DEC-128). Repositorio público definitivo, sin objeción del cliente (DEC-134). Las skills de los agentes (DEC-118) están completas. **La CI de GitHub volvió el 2026-12-02 a las 06:36,** porque el repositorio pasó a público (DEC-126). Main: el instalador pasó al repetirlo; el servidor falla en dos pruebas caducadas (L25), que se corrigen en IT-028. **Nada de datos reales, contactos ni secretos en el repositorio.** **Reanudado el 2026-12-02 a las 15:51,** con cuatro agentes como máximo (DEC-146). GitHub volvió.
-  - **Activos desde las 20:51** (segundo corte del límite de 5 horas, a las 17:50): corrección de IT-040 (ventas) e IT-043 (crédito), cierre de IT-044 (cobro) y corrección corta de IT-038. IT-039 (series) tiene la CI en verde y espera al revisor; IT-041 (turnos y corte), a que IT-040 quede en verde.
-  - **Integradas:** IT-031 (inventario, servidor), IT-033 (pantallas de venta y caja), IT-035 (hallazgos en pantallas) IT-037 (módulos y contratos), IT-034 (autorizaciones con nombre) e IT-036, primera parte (ventas simultáneas sin bloqueos). La bandera `inv` ya está encendida; `aut`, ventas y caja, apagadas.
-  - **Orden de integración:** 39, 40, 41, 44; 43 después de 40.
-  - **En pausa, con su trabajo en disco sin confirmar:** IT-042 (cotizaciones y devoluciones; el diario común ya está en 1622f19) e IT-036, segunda parte (eventos de INV y TER). Se reanudan en ese orden.
+  - **Activos:** cierre de IT-040 (ventas: repetición simultánea sin eventos de más), correcciones menores de IT-044 (caja y cobro), candado único de IT-043 (crédito) e IT-042, parte 2 (cotizaciones y saldo a favor en pantalla). Después, IT-045.
+  - **Integradas:** IT-031 (inventario, servidor), IT-033 (pantallas de venta y caja), IT-035 (hallazgos en pantallas) IT-037 (módulos y contratos), IT-034 (autorizaciones con nombre), IT-038 (pantallas de compras y crédito), IT-039 (series de folio) e IT-036, primera parte (ventas simultáneas sin bloqueos). La bandera `inv` ya está encendida; `aut`, ventas y caja, apagadas.
+  - **Orden de integración:** 40, 41, 44; 43 después de 40.
+  - **En pausa, con su trabajo en disco sin confirmar:** IT-036, segunda parte (eventos de INV y TER).
   - **Cola:** COM-001 y AUT-001 en el servidor.
   **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
@@ -119,7 +119,7 @@ NO VERIFICADO: la batería de pruebas no se volvió a ejecutar en local sobre `m
 | GitHub CLI (`gh`) | 2.4.0 | Sesión iniciada como OrtegaWill. Versión antigua: no tiene `gh pr checks --watch` ni `gh run list --branch`; usar `gh run watch <id>` |
 | Node | **26.13.1 LTS** en `/opt/node`, con enlaces en `/usr/local/bin`; npm 11.20.0 | Instalado el 2026-11-30 con autorización de Ortega y suma de comprobación verificada. El Node 12 de `/usr/bin` queda sin uso |
 
-Modelo del coordinador: fijado en Claude Opus 5.5 (`claude-opus-5-5`) en `.claude/agents/coordinador.md` y como modelo por omisión del repositorio en `.claude/settings.json` (commit `b7114a7`). Ortega también lo eligió con `/model` como su modelo por omisión.
+Modelos por rol: DEC-150. El coordinador pasa a Sonnet al integrar ventas, caja y crédito, en una sesión nueva; lo cambia Ortega con `/model`. Falta cambiar el modelo por omisión en `.claude/settings.json`, que tiene un cambio suyo sin decidir.
 
 ### B.5 Prototipo de interfaz del POS y Design System
 
@@ -271,7 +271,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (147 decisiones, DEC-001 a DEC-147).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (153 decisiones, DEC-001 a DEC-153).
 
 ### CONFIRMADO o APROBADO
 

@@ -110,6 +110,10 @@ elseif ($versionInstalada -eq $version) {
     $modo = 'igual'
 } else { $modo = 'actualizar' }
 
+# DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
+# Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
+if ($modo -eq 'nueva' -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
+
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
 if ($RespaldoDestino) {
     if (-not (Test-Path -LiteralPath $RespaldoDestino -PathType Container)) { Fallar "-RespaldoDestino: $RespaldoDestino no existe. Conecte primero el disco o el recurso de red." }
