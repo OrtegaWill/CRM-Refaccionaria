@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**15:55:** IT-070 entregada (PR 76), en revisión; IT-069 continúa encadenada sobre ella, con Opus; IT-076 lanzada. PR 71 en verde en Ubuntu: falta unir `main` y Windows. PR 66 marcado listo, en CI.
+
 **15:48: IT-057 integrada** (PR 61). IT-061 actualizándose con `main`. Revisión por lectura: IT-065 e IT-066 pasan condicionadas a CI (a IT-065 le falta la mutación y la ficha); IT-067 pasa en código, reserva ampliada a sus dos LEEME. IT-071 espera CI.
 
 **DEC-179 (reparto del centavo) aprobada** y escrita en las especificaciones y el cuestionario. IT-069 continúa cuando IT-070 entregue `ven/0007`; con Opus. IT-074 va después de IT-069.
