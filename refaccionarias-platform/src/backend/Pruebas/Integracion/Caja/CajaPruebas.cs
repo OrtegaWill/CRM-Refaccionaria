@@ -60,6 +60,87 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EliminarAsync($"/api/v1/pos/turnos/{turno}/corte", m.Cajero)).Estado);
     }
 
+    private const string ConTurnos = "core.catalogo.efectivo_con_turnos_abiertos";
+
+    private static async Task<(string Id, int Version)> FormaAsync(EscenarioDeSesion e, string admin, string clave)
+    {
+        var f = (await e.ObtenerAsync("/api/v1/core/catalogos/formas-pago?tamano=50", admin)).Cuerpo.GetProperty("datos").EnumerateArray()
+            .Single(x => x.GetProperty("clave").GetString() == clave);
+        return (f.GetProperty("id").GetString()!, f.GetProperty("version").GetInt32());
+    }
+
+    private static Task<RespuestaHttp> EditarFormaAsync(EscenarioDeSesion e, string admin, (string Id, int Version) f, string clave, string tipo, bool activo) =>
+        e.ReemplazarAsync($"/api/v1/core/catalogos/formas-pago/{f.Id}", admin, new { clave, descripcion = "Forma " + clave, tipo, requiereReferencia = false, activo, version = f.Version });
+
+    /// <summary>Una forma en efectivo propia de la empresa, que sí se puede editar (las de la plataforma no).</summary>
+    private static async Task<(string Id, int Version)> EfectivoPropioAsync(EscenarioDeSesion e, string admin)
+    {
+        var r = await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", admin, new { clave = "caja-chica", descripcion = "Caja chica", tipo = "efectivo", requiereReferencia = false });
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return await FormaAsync(e, admin, "caja-chica");
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_173_una_forma_en_efectivo_no_se_desactiva_con_turnos_abiertos_y_si_sin_ellos()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var efectivo = await EfectivoPropioAsync(e, m.Admin);
+        var vales = await FormaAsync(e, m.Admin, "vales");
+        var turno = await e.TurnoAsync(m.Supervisor, m.Caja, 10m);
+
+        var rechazada = await EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", false);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rechazada.Estado);
+        Assert.Equal(ConTurnos, rechazada.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'forma_pago' AND accion = 'desactivar'"));
+
+        // Solo la desactivación y solo el efectivo: renombrar la descripción y desactivar otra forma siguen igual.
+        Assert.Equal(HttpStatusCode.OK, (await EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", true)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EditarFormaAsync(e, m.Admin, vales, "vales", "otro", false)).Estado);
+
+        // Un turno abierto de otra empresa no estorba; sin turnos propios, se desactiva.
+        var cajaAjena = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, activa, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{cajaAjena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), 'AJENA', 'Caja ajena', 1, UTC_TIMESTAMP(3))");
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Supervisor, turno, 1, 10m)).Estado);
+        await e.EjecutarAsync(
+            "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), UUID_TO_BIN('{cajaAjena}'), usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')");
+        var desactivada = await EditarFormaAsync(e, m.Admin, await FormaAsync(e, m.Admin, "caja-chica"), "caja-chica", "efectivo", false);
+        Assert.True(desactivada.Estado == HttpStatusCode.OK, desactivada.Texto);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_173_la_desactivacion_espera_a_un_turno_que_se_esta_abriendo_y_se_rechaza_al_confirmarse()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var efectivo = await EfectivoPropioAsync(e, m.Admin);
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja);
+
+        // El turno queda cerrado y una apertura nueva va en vuelo: insertada y sin confirmar, como la ve la desactivación que llega a la vez.
+        await e.EjecutarAsync($"UPDATE pos_turno SET estado = 'cerrado', cerrado_en = abierto_en WHERE id = UUID_TO_BIN('{turno}')");
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var enVuelo = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var apertura = "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, caja_id, usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')";
+        await using (var orden = new MySqlConnector.MySqlCommand(apertura, conexion, enVuelo))
+        {
+            Assert.Equal(1, await orden.ExecuteNonQueryAsync());
+        }
+
+        var desactivacion = EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", false);
+        Assert.NotSame(desactivacion, await Task.WhenAny(desactivacion, Task.Delay(TimeSpan.FromSeconds(3))));
+        await enVuelo.CommitAsync();
+
+        var r = await desactivacion.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(ConTurnos, r.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task AC_POS_02_el_corte_es_a_ciegas_lo_esperado_no_sale_por_ninguna_ruta_error_ni_evento_antes_de_cerrar()
     {

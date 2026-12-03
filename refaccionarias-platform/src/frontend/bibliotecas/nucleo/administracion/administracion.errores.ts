@@ -97,6 +97,8 @@ const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.parametro.nivel_no_permitido': 'Este parámetro no admite una excepción en ese nivel.',
   'core.parametro.tipo_invalido': 'El valor no es del tipo que pide este parámetro.',
   'core.catalogo.clave_repetida': 'Ya existe un elemento con esa clave en este catálogo.',
+  'core.catalogo.efectivo_con_turnos_abiertos':
+    'No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos. Haz el corte de esos turnos y vuelve a intentarlo.',
   'core.catalogo.en_uso':
     'No se puede desactivar: ya se usa en documentos o configuraciones. Déjalo activo.',
   'core.serie.repetida': 'Ya hay una serie para esta sucursal y este tipo de documento.',

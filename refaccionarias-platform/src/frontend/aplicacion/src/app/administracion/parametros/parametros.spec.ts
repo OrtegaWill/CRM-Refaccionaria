@@ -259,7 +259,7 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     expect(ficha().querySelector('[data-error]')?.textContent).toContain('ya no está disponible');
   });
 
-  it('sin nada que elegir dice qué crear y dónde, y un valor que ya no está se muestra como texto sin fallar', async () => {
+  it('sin nada que elegir dice qué crear y dónde, y un valor que ya no está se explica sin mostrar el identificador', async () => {
     const ctl = configurar([], { banderas: { core002: true } });
     await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
     const f = TestBed.createComponent(Parametros);
@@ -270,7 +270,9 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     await asentar(f);
     for (const q of ctl.match(URL_OPCIONES)) q.flush({ datos: [] });
     await asentar(f);
-    expect((f.nativeElement as HTMLElement).textContent).toContain('id-viejo');
+    const tabla = f.nativeElement as HTMLElement;
+    expect(tabla.textContent).toContain('Ya no está disponible');
+    expect(tabla.textContent).not.toContain('id-viejo');
     boton(f.nativeElement as HTMLElement, 'Editar ven.almacen_venta')?.click();
     await asentar(f);
     for (const q of ctl.match(URL_OPCIONES)) q.flush({ datos: [] });
@@ -278,5 +280,37 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     expect(ficha().querySelector('[data-sin-opciones]')?.textContent).toContain(
       'Existencias → Almacenes',
     );
+    expect(ficha().querySelector('[data-efectivo]')?.textContent).toContain(
+      'Ya no está disponible',
+    );
+    expect(ficha().querySelector('[data-sin-nombre]')?.textContent).toContain(
+      'Ya no está disponible',
+    );
+    expect(ficha().textContent).not.toContain('id-viejo');
+  });
+
+  it('si no se pueden leer las opciones lo dice, sin mostrar el identificador ni darlo por perdido', async () => {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([A]));
+    await asentar(f);
+    const falla = () => {
+      for (const q of ctl.match(URL_OPCIONES)) q.flush({}, { status: 500, statusText: 'x' });
+    };
+    falla();
+    await asentar(f);
+    const tabla = f.nativeElement as HTMLElement;
+    expect(tabla.textContent).toContain('No se pudo leer el nombre');
+    boton(tabla, 'Editar ven.almacen_venta')?.click();
+    await asentar(f);
+    falla();
+    await asentar(f);
+    expect(ficha().querySelector('[data-efectivo]')?.textContent).toContain(
+      'No se pudo leer el nombre',
+    );
+    expect(ficha().textContent).not.toContain('id-uno');
+    expect(tabla.textContent).not.toContain('id-uno');
   });
 });

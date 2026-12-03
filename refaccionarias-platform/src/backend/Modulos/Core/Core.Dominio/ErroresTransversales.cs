@@ -19,6 +19,7 @@ public static class ErroresTransversales
     public const string CodigoParametroTipoInvalido = "core.parametro.tipo_invalido";
     public const string CodigoParametroReferenciaInvalida = "core.parametro.referencia_invalida";
     public const string CodigoMotivoTipoNoDeclarado = "core.catalogo.tipo_no_declarado";
+    public const string CodigoEfectivoConTurnosAbiertos = "core.catalogo.efectivo_con_turnos_abiertos";
     public const string CodigoCatalogoClaveRepetida = "core.catalogo.clave_repetida";
     public const string CodigoCatalogoEnUso = "core.catalogo.en_uso";
     public const string CodigoSerieRepetida = "core.serie.repetida";
@@ -68,6 +69,10 @@ public static class ErroresTransversales
 
     public static ErrorRegla MotivoTipoNoDeclarado() =>
         new(CodigoMotivoTipoNoDeclarado, "Ningún módulo usa ese tipo de motivo: elige uno de la lista (SPEC-CORE-002 §5.1).", [new DetalleError("tipo", "Tipo no declarado por ningún módulo.")]);
+
+    public static ErrorRegla EfectivoConTurnosAbiertos() =>
+        new(CodigoEfectivoConTurnosAbiertos, "No se puede desactivar una forma de pago en efectivo mientras haya turnos de caja abiertos en la empresa: haz el corte de esos turnos y vuelve a intentarlo (DEC-173).",
+            [new DetalleError("activo", "Hay turnos de caja abiertos.")]);
 
     public static ErrorRegla CatalogoClaveRepetida() =>
         new(CodigoCatalogoClaveRepetida, "Ya existe un elemento con esa clave en el catálogo.", [new DetalleError("clave", "Repetida.")]);

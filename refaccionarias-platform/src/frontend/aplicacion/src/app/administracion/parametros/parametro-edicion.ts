@@ -16,6 +16,7 @@ import {
   OpcionDeReferencia,
   REFERENCIAS_CONOCIDAS,
   ReferenciasServicio,
+  TEXTO_DE_REFERENCIA,
 } from '../compartido/referencias.servicio';
 import { validarValorDeParametro, valorComoTexto } from './validacion';
 import { CambiosDeConfiguracion } from '../falta-para-vender';
@@ -86,8 +87,8 @@ import { CambiosDeConfiguracion } from '../falta-para-vender';
                     <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
                   }
                   @if (texto(n) !== '' && !conoce(n, texto(n))) {
-                    <option [value]="texto(n)" selected>
-                      {{ texto(n) }} (ya no está disponible)
+                    <option [value]="texto(n)" selected data-sin-nombre>
+                      Valor guardado: {{ nombreDe(texto(n)) }}
                     </option>
                   }
                 </select>
@@ -189,6 +190,8 @@ export class ParametroEdicion {
   private readonly opciones = signal<
     Partial<Record<NivelDeParametro, readonly OpcionDeReferencia[]>>
   >({});
+  /** Niveles cuya consulta de opciones falló: un nombre que falta no significa entonces que ya no esté. */
+  private readonly fallidos = signal<ReadonlySet<NivelDeParametro>>(new Set());
 
   protected readonly nivelEfectivo = computed(
     () => ETIQUETA_NIVEL[this.p().nivelEfectivo] ?? this.p().nivelEfectivo,
@@ -208,6 +211,7 @@ export class ParametroEdicion {
       for (const n of this.p().nivelesPermitidos) {
         void this.referencias.opcionesDeParametro(this.p().codigo, n).then((r) => {
           if (r.ok) this.opciones.update((o) => ({ ...o, [n]: r.valor.datos }));
+          else this.fallidos.update((f) => new Set([...f, n]));
         });
       }
     }
@@ -221,7 +225,7 @@ export class ParametroEdicion {
     return this.opcionesDe(n).some((o) => o.id === id);
   }
 
-  /** El nombre de lo elegido; un valor que la pantalla no conoce se muestra tal cual, como texto. */
+  /** El nombre de lo elegido; si no se tiene, un texto que lo explica, nunca el identificador. */
   protected nombreDe(valor: unknown): string {
     const p = this.p();
     if (p.referencia && typeof valor === 'string') {
@@ -230,6 +234,10 @@ export class ParametroEdicion {
         const o = lista?.find((x) => x.id === valor);
         if (o) return o.nombre;
       }
+      if (this.fallidos().size > 0) return TEXTO_DE_REFERENCIA.sinLeer;
+      return p.nivelesPermitidos.every((n) => this.opciones()[n] !== undefined)
+        ? TEXTO_DE_REFERENCIA.noDisponible
+        : TEXTO_DE_REFERENCIA.consultando;
     }
     return textoDeValor(valor);
   }

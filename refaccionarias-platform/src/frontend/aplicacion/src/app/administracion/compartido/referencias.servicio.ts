@@ -46,8 +46,16 @@ export class ReferenciasServicio {
   }
 }
 
+/** Lo que se dice de un valor guardado cuyo nombre no se tiene: nunca se muestra el identificador (IT-062, criterio 2). */
+export const TEXTO_DE_REFERENCIA = {
+  noDisponible: 'Ya no está disponible',
+  consultando: 'Consultando el nombre…',
+  sinLeer: 'No se pudo leer el nombre',
+} as const;
+
 /** A qué se refieren las claves que hoy conoce la pantalla, para decir qué falta y dónde se crea. Una clave que no está aquí se trata con el texto genérico. */
 export const REFERENCIAS_CONOCIDAS: Readonly<Record<string, { objeto: string; donde: string }>> = {
   'inv.almacen': { objeto: 'almacén', donde: 'Existencias → Almacenes' },
+  'inv.almacen_no_vendible': { objeto: 'almacén no vendible', donde: 'Existencias → Almacenes' },
   'cat.lista_precio': { objeto: 'lista de precios', donde: 'Catálogo → Listas de precios' },
 };

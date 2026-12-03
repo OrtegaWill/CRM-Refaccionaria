@@ -17,6 +17,8 @@ public sealed class ReferenciasYTiposDeMotivoPruebas(MySqlDesechable mysql) : Pr
 {
     private const string Almacen = "ven.almacen_venta";
     private const string Lista = "ven.lista_precio_por_omision";
+    private const string Devueltos = "ven.almacen_no_vendible";
+    private const string Danados = "com.almacen_danados";
     private const string Invalida = "core.parametro.referencia_invalida";
     private const string TipoNoDeclarado = "core.catalogo.tipo_no_declarado";
 
@@ -80,6 +82,54 @@ public sealed class ReferenciasYTiposDeMotivoPruebas(MySqlDesechable mysql) : Pr
         Assert.Equal(Invalida, (await Poner(e, admin, Almacen, "sucursal", almacen)).Codigo);
         Assert.Equal(0, await e.ContarAsync("core_parametro_valor", "valor <> ''"));
     }
+
+    [Fact(Timeout = 180_000)]
+    public async Task AC_IT062_3_el_almacen_de_venta_solo_admite_vendibles_y_los_de_devueltos_y_danados_solo_no_vendibles()
+    {
+        var (e, admin, vendible, _) = await TiendaAsync();
+        using var _e = e;
+        var noVendible = await e.AlmacenAsync(admin, "MERMA", "noVendible");
+        var ajeno = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), 'AJENO', 'Almacén ajeno', 'no_vendible', 1, UTC_TIMESTAMP(3))");
+
+        var rechazado = await Poner(e, admin, Almacen, "sucursal", noVendible);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rechazado.Estado);
+        Assert.Equal(Invalida, rechazado.Codigo);
+        Assert.Equal(vendible, Assert.Single(await OpcionesAsync(e, admin, Almacen)));
+
+        var todos = (await e.ObtenerAsync("/api/v1/core/parametros?modulo=com", admin)).Cuerpo.GetProperty("datos").EnumerateArray()
+            .Concat((await e.ObtenerAsync("/api/v1/core/parametros?modulo=ven", admin)).Cuerpo.GetProperty("datos").EnumerateArray()).ToList();
+        foreach (var codigo in new[] { Devueltos, Danados })
+        {
+            var definicion = todos.Single(p => p.GetProperty("codigo").GetString() == codigo);
+            Assert.Equal("inv.almacen_no_vendible", definicion.GetProperty("referencia").GetString());
+            Assert.DoesNotContain("Identificador", definicion.GetProperty("descripcion").GetString(), StringComparison.OrdinalIgnoreCase);
+            Assert.Equal(noVendible, Assert.Single(await OpcionesAsync(e, admin, codigo)));
+
+            foreach (var valor in new[] { vendible, ajeno.ToString(), Guid.CreateVersion7().ToString(), "no-es-un-identificador" })
+            {
+                var r = await Poner(e, admin, codigo, "sucursal", valor);
+                Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+                Assert.Equal(Invalida, r.Codigo);
+            }
+
+            Assert.Equal(HttpStatusCode.OK, (await Poner(e, admin, codigo, "sucursal", noVendible)).Estado);
+        }
+
+        // Desactivado ya no se puede elegir.
+        await e.EjecutarAsync($"UPDATE inv_almacen SET activo = 0 WHERE id = UUID_TO_BIN('{noVendible}')");
+        foreach (var codigo in new[] { Devueltos, Danados })
+        {
+            Assert.Empty(await OpcionesAsync(e, admin, codigo));
+            Assert.Equal(Invalida, (await Poner(e, admin, codigo, "sucursal", noVendible)).Codigo);
+        }
+    }
+
+    private static async Task<List<string?>> OpcionesAsync(EscenarioDeSesion e, string token, string codigo) =>
+        [.. (await e.ObtenerAsync($"/api/v1/core/parametros/{codigo}/opciones?nivel=sucursal", token)).Cuerpo.GetProperty("datos").EnumerateArray()
+            .Select(o => o.GetProperty("id").GetString())];
 
     [Fact(Timeout = 180_000)]
     public async Task AC_IT062_2_las_opciones_de_un_parametro_de_referencia_traen_nombres_y_un_parametro_comun_no_trae_ninguna()

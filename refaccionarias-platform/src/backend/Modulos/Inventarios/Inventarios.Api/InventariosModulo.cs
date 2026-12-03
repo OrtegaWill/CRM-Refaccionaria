@@ -19,6 +19,7 @@ public sealed class InventariosModulo : IModulo
         ArgumentNullException.ThrowIfNull(servicios);
 
         servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacen>();
+        servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacenNoVendible>();
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeInventarios>();
         servicios.AddScoped<IConsultasInventario, ConsultasInventarioParaReportes>();
         servicios.AddScoped<RegistroDeCambios>();

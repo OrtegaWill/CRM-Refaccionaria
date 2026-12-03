@@ -27,7 +27,8 @@ public sealed class AdministrarCatalogos(
     IGeneradorIdentificador identificadores,
     IBitacora bitacora,
     IEnumerable<IUsoDeCatalogo> usos,
-    ExtensionesDeModulos extensiones)
+    ExtensionesDeModulos extensiones,
+    IEnumerable<ITurnosConEfectivoAbiertos> turnos)
 {
     private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel, bool EsFormaDePago = false)
     {
@@ -183,6 +184,12 @@ public sealed class AdministrarCatalogos(
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoEnUso());
                 }
 
+                // DEC-173: una forma en efectivo no se desactiva mientras algún módulo tenga turnos de caja abiertos en la empresa. Solo la desactivación.
+                if (c.EsFormaDePago && actual.Activo && !activo && actual.Tipo == FormaDePagoInfo.TipoEfectivo && await HayTurnosAbiertosAsync(sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.EfectivoConTurnosAbiertos());
+                }
+
                 var nuevo = actual with
                 {
                     Clave = clave,
@@ -212,6 +219,19 @@ public sealed class AdministrarCatalogos(
                 return Resultado.Correcto(nuevo);
             },
             cancelacion);
+    }
+
+    private async Task<bool> HayTurnosAbiertosAsync(Guid empresaId, CancellationToken ct)
+    {
+        foreach (var modulo in turnos)
+        {
+            if (await modulo.HayTurnosAbiertosAsync(empresaId, ct))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private static string? TipoDe(CuerpoDeCatalogo cuerpo) => string.IsNullOrWhiteSpace(cuerpo.Tipo) ? null : cuerpo.Tipo.Trim();
