@@ -1,3 +1,4 @@
+import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -27,8 +28,19 @@ import {
 } from '@nucleo/pos';
 import type { EntradaDeDiario } from '@nucleo/pos';
 import type { DatosDeVentaEnEspera, ErrorDeApi, Turno, VentaEnEspera } from '@nucleo/pos';
-import { BUSCADOR_DE_MOSTRADOR, VentasServicio } from '@nucleo/ventas';
-import type { CalculoDePrecios, LineaConFaltante, ResultadoDeMostrador } from '@nucleo/ventas';
+import {
+  BUSCADOR_DE_MOSTRADOR,
+  CotizacionesServicio,
+  MENSAJES_COTIZACION,
+  VentasServicio,
+} from '@nucleo/ventas';
+import type {
+  CalculoDePrecios,
+  CrearCotizacionPeticion,
+  EditarCotizacionPeticion,
+  LineaConFaltante,
+  ResultadoDeMostrador,
+} from '@nucleo/ventas';
 import {
   Aviso,
   Boton,
@@ -43,7 +55,13 @@ import { Busqueda } from '@ui/pesados';
 import { confirmar } from '../administracion/compartido/confirmacion';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
 import { crearBuscador } from './buscadores';
+import {
+  AvisoConversion,
+  DatosDelAvisoDeConversion,
+  DecisionDeConversion,
+} from './aviso-conversion';
 import { CarritoDeVenta, LineaCapturada } from './carrito';
+import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from './cotizacion-flujo';
 import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro } from './cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
@@ -143,6 +161,28 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
           <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
             El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revisa el
             ticket y vuelve a cobrar.
+          </ui-aviso>
+        }
+        @if (carrito.origen(); as o) {
+          <ui-aviso tono="informacion" data-origen-cotizacion>
+            {{
+              o.modo === 'conversion' ? 'Venta desde la cotización' : 'Corrigiendo la cotización'
+            }}
+            <code>{{ o.folio }}</code>.
+            @if (o.modo === 'conversion') {
+              Los precios y descuentos de sus líneas son los de la cotización, calculados por el
+              servidor.
+            } @else {
+              Al guardar, todo se recalcula a los precios de hoy.
+            }
+          </ui-aviso>
+        }
+        @if (cotizacionGuardada(); as c) {
+          <ui-aviso tono="correcto" data-cotizacion-guardada>
+            Cotización guardada: folio <code>{{ c.folio }}</code>.
+            <button uiBoton type="button" data-pdf-cotizacion (click)="descargarPdf(c)">
+              Descargar PDF
+            </button>
           </ui-aviso>
         }
         @if (ultima(); as u) {
@@ -316,7 +356,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                         [deshabilitado]="carrito.congelado()"
                         (valorChange)="cambiarCantidad(l, $event)"
                       />
-                      @if (puedeAjustar()) {
+                      @if (puedeAjustar() && !l.cotizacionLineaId) {
                         <button
                           uiBoton
                           type="button"
@@ -387,6 +427,21 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
               >
                 Dejar pendiente de cobro
               </button>
+              @if (puedeCotizar()) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-guardar-cotizacion
+                  [disabled]="!puedeGuardarCotizacion"
+                  (click)="guardarCotizacion()"
+                >
+                  {{
+                    carrito.origen()?.modo === 'edicion'
+                      ? 'Guardar cambios de la cotización'
+                      : 'Guardar como cotización'
+                  }}
+                </button>
+              }
               <button
                 uiBoton
                 type="button"
@@ -418,6 +473,8 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
 export class VentaMostrador {
   private readonly sesion = inject(SesionServicio);
   private readonly ventas = inject(VentasServicio);
+  private readonly cotizaciones = inject(CotizacionesServicio);
+  private readonly documento = inject(DOCUMENT);
   private readonly pos = inject(PosServicio);
   private readonly atajos = inject(AtajosServicio);
   private readonly superposicion = inject(SuperposicionServicio);
@@ -446,6 +503,9 @@ export class VentaMostrador {
   );
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
+  );
+  protected readonly puedeCotizar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
   protected readonly puedeAjustar = computed(
     () =>
@@ -476,6 +536,8 @@ export class VentaMostrador {
   private esperaId = uuidV7();
   private guardandoEspera = false;
   private readonly intentoDeEspera = new IntentoLogico();
+  private readonly intentoDeCotizacion = new IntentoLogico();
+  protected readonly cotizacionGuardada = signal<{ id: string; folio: string } | null>(null);
 
   protected readonly cantidad = formatearCantidad;
   protected readonly esMayor = esMayor;
@@ -496,6 +558,7 @@ export class VentaMostrador {
   protected readonly cobrable = computed(
     () =>
       this.carrito.listoParaCobrar() &&
+      this.carrito.origen()?.modo !== 'edicion' &&
       !this.cola.ocupada() &&
       this.controlador.fase() === 'captura' &&
       this.avisoDeTurno() === null,
@@ -616,6 +679,24 @@ export class VentaMostrador {
     }
     const recuperar = this.ruta.snapshot.queryParamMap.get('recuperar');
     if (recuperar) await this.recuperarDeEspera(recuperar);
+    const convertir = this.ruta.snapshot.queryParamMap.get('cotizacion');
+    const corregir = this.ruta.snapshot.queryParamMap.get('editarCotizacion');
+    if (convertir || corregir) {
+      // Se quita de la dirección: recargar no debe convertir otra vez.
+      void this.router.navigate([], {
+        queryParams: { cotizacion: null, editarCotizacion: null },
+        queryParamsHandling: 'merge',
+        replaceUrl: true,
+      });
+      if (this.carrito.hayCaptura())
+        this.errorDeAccion.set({
+          clase: 'regla',
+          mensaje: 'Hay una venta en captura. Termínala o cancélala antes de traer una cotización.',
+          recargar: false,
+        });
+      else if (convertir) await this.convertirCotizacion(convertir);
+      else if (corregir) await this.corregirCotizacion(corregir);
+    }
   }
 
   protected async revisarTurno(): Promise<void> {
@@ -820,11 +901,149 @@ export class VentaMostrador {
     this.cola.vaciar();
   }
 
+  // ---- cotizaciones (IT-042; SPEC-VEN-002) ----
+
+  /** Convertir: se avisa ANTES (vencida, precios cambiados, sin existencia) y la persona decide; los precios los calcula el servidor. */
+  private async convertirCotizacion(id: string): Promise<void> {
+    if (!this.puedeVender()) return;
+    const r = await prepararConversion(this.cotizaciones, this.ventas, id, fechaLocalDeHoy());
+    if (r.tipo === 'error') {
+      this.errorDeAccion.set(r.error);
+      return;
+    }
+    const datos: DatosDelAvisoDeConversion = {
+      aviso: r.aviso,
+      moneda: r.tipo === 'lista' ? r.prep.calculo.moneda : r.cotizacion.moneda,
+    };
+    const ref = this.superposicion.abrirDialogo<DecisionDeConversion, DatosDelAvisoDeConversion>(
+      AvisoConversion,
+      { titulo: `Cotización ${r.aviso.folio}`, datos, ancho: 'amplio' },
+    );
+    const d = await firstResult(ref.cerrado);
+    if (d === 'convertir' && r.tipo === 'lista') {
+      const nombres = new Map(
+        r.cotizacion.lineas.map((l) => [l.conceptoId, { codigo: l.codigo, nombre: l.descripcion }]),
+      );
+      this.carrito.cargarParaConvertir(r.prep, r.cotizacion.cliente, nombres);
+    } else if (d === 'hoy') this.carrito.cargarConPreciosDeHoy(r.cotizacion);
+    this.busqueda()?.enfocar();
+  }
+
+  private async corregirCotizacion(id: string): Promise<void> {
+    if (!this.puedeCotizar()) return;
+    const r = await this.cotizaciones.obtener(id);
+    if (!r.ok) {
+      this.errorDeAccion.set(r.error);
+      return;
+    }
+    if (r.valor.estado !== 'abierta' || r.valor.conversiones.length > 0) {
+      const codigo =
+        r.valor.conversiones.length > 0
+          ? 'ven.cotizacion.con_conversiones'
+          : 'ven.cotizacion.transicion_invalida';
+      this.errorDeAccion.set({
+        clase: 'conflicto',
+        codigo,
+        mensaje: MENSAJES_COTIZACION[codigo] ?? codigo,
+        recargar: false,
+      });
+      return;
+    }
+    this.carrito.cargarParaEditar(r.valor);
+  }
+
+  protected get puedeGuardarCotizacion(): boolean {
+    return (
+      this.puedeCotizar() &&
+      this.carrito.listoParaCobrar() &&
+      !this.cola.ocupada() &&
+      !this.carrito.congelado() &&
+      this.carrito.origen()?.modo !== 'conversion'
+    );
+  }
+
+  /** Guarda (o corrige) la cotización con la misma clave en cada reintento; `totalEsperado` es el del servidor. */
+  protected async guardarCotizacion(): Promise<void> {
+    if (!this.puedeGuardarCotizacion) return;
+    const cliente = this.carrito.cliente();
+    const total = this.carrito.total();
+    if (total === null) return;
+    if (!cliente) {
+      const codigo = 'ven.cotizacion.publico_general_no_permitido';
+      this.errorDeAccion.set({
+        clase: 'regla',
+        codigo,
+        mensaje: MENSAJES_COTIZACION[codigo] ?? codigo,
+        recargar: false,
+      });
+      return;
+    }
+    this.errorDeAccion.set(null);
+    const origen = this.carrito.origen();
+    const lineas = this.carrito.lineasDeCotizacion();
+    const r =
+      origen?.modo === 'edicion'
+        ? await this.guardarCorreccion(origen.cotizacionId, {
+            ...(cliente.id !== origen.clienteId ? { clienteId: cliente.id } : {}),
+            lineas,
+            totalEsperado: total,
+            version: origen.version ?? 0,
+          })
+        : await this.guardarNueva({
+            cotizacionId: this.carrito.cotizacionNuevaId(),
+            clienteId: cliente.id,
+            lineas,
+            totalEsperado: total,
+          });
+    if (!r.ok) {
+      const ya = r.error.codigo === 'ven.cotizacion.ya_creada';
+      if (ya) {
+        const f = String(r.error.cuerpo?.['folio'] ?? '');
+        this.alGuardarCotizacion(String(r.error.cuerpo?.['cotizacionId'] ?? ''), f);
+        return;
+      }
+      this.errorDeAccion.set(r.error);
+      if (r.error.codigo === 'core.version_obsoleta' && origen)
+        await this.corregirCotizacion(origen.cotizacionId);
+      return;
+    }
+    this.alGuardarCotizacion(r.valor.id, r.valor.folio);
+  }
+
+  private guardarNueva(c: CrearCotizacionPeticion) {
+    return this.intentoDeCotizacion.ejecutar(c, (k) => this.cotizaciones.crear(c, k));
+  }
+
+  private guardarCorreccion(id: string, c: EditarCotizacionPeticion) {
+    return this.intentoDeCotizacion.ejecutar(c, (k) => this.cotizaciones.editar(id, c, k));
+  }
+
+  private alGuardarCotizacion(id: string, folio: string): void {
+    this.empezarTicketNuevo();
+    this.cotizacionGuardada.set({ id, folio });
+    this.notificaciones.mostrar('Cotización guardada');
+    this.busqueda()?.enfocar();
+  }
+
+  protected async descargarPdf(c: { id: string; folio: string }): Promise<void> {
+    const e = await descargarPdfDeCotizacion(this.cotizaciones, c.id, c.folio, this.documento);
+    this.errorDeAccion.set(e);
+  }
+
   // ---- en espera ----
 
   protected async guardarEnEspera(): Promise<void> {
     if ((!this.carrito.hayCaptura() && !this.cola.ocupada()) || this.carrito.congelado()) return;
     if (this.guardandoEspera) return;
+    if (this.carrito.origen()) {
+      this.errorDeAccion.set({
+        clase: 'regla',
+        mensaje:
+          'Un ticket que viene de una cotización no se deja en espera: termínalo o cancélalo.',
+        recargar: false,
+      });
+      return;
+    }
     const ticket = this.carrito.documentoId();
     this.guardandoEspera = true;
     try {
