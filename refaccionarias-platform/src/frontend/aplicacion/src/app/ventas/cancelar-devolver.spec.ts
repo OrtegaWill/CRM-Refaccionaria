@@ -100,7 +100,7 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
   });
 
   async function cancelacion(pagos: object[] = [], motivos: object[] = [MOTIVO]) {
-    const ctl = configurar([], { banderas: { venPos: true } });
+    const ctl = configurar([], { banderas: { venPos: true, devoluciones: true } });
     await conSesion(ctl, permisos('ven.venta.cancelar', 'pos.cobro.registrar'));
     const f = TestBed.createComponent(CancelacionPanel);
     f.componentRef.setInput('doc', { ...DOC, lineas: [] });
@@ -289,7 +289,7 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     async function montarRecargada(dueno: string, pestana?: Pestana) {
       localStorage.setItem(DIARIO, JSON.stringify([entrada(dueno, 'can-perdida')]));
       const anterior = pestana ? usarPestana(pestana) : null;
-      const ctl = configurar([], { banderas: { venPos: true } });
+      const ctl = configurar([], { banderas: { venPos: true, devoluciones: true } });
       await conSesion(ctl, permisos('ven.venta.cancelar', 'pos.cobro.registrar'));
       const f = TestBed.createComponent(CancelacionPanel);
       f.componentRef.setInput('doc', { ...DOC, lineas: [] });
@@ -418,7 +418,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
   };
 
   async function devolucion() {
-    const ctl = configurar([], { banderas: { venPos: true } });
+    const ctl = configurar([], { banderas: { venPos: true, devoluciones: true } });
     await conSesion(ctl, permisos('ven.devolucion.registrar', 'pos.cobro.registrar'));
     const f = TestBed.createComponent(DevolucionPanel);
     f.componentRef.setInput('doc', DOC);
@@ -512,7 +512,7 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
   });
 
   it('sin motivos configurados lo dice y no deja registrar', async () => {
-    const ctl = configurar([], { banderas: { venPos: true } });
+    const ctl = configurar([], { banderas: { venPos: true, devoluciones: true } });
     await conSesion(ctl, permisos('ven.devolucion.registrar'));
     const f = TestBed.createComponent(DevolucionPanel);
     f.componentRef.setInput('doc', DOC);
@@ -575,8 +575,8 @@ describe('Acciones del detalle de un documento (IT-042)', () => {
     restaurar();
   });
 
-  async function abrir(p: string[], extra: object = {}) {
-    const ctl = configurar([], { banderas: { venPos: true } });
+  async function abrir(p: string[], extra: object = {}, devoluciones = true) {
+    const ctl = configurar([], { banderas: { venPos: true, devoluciones } });
     await conSesion(ctl, permisos(...p));
     const f = TestBed.createComponent(Documentos);
     f.detectChanges();
@@ -604,6 +604,16 @@ describe('Acciones del detalle de un documento (IT-042)', () => {
     await abrir(['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar']);
     expect(capa().querySelector('[data-devolver]')).not.toBeNull();
     expect(capa().querySelector('[data-cancelar]')).not.toBeNull();
+  });
+
+  it('IT-049: con solo venPos (devoluciones apagada) no hay botón de devolver ni de cancelar, aunque haya permiso', async () => {
+    await abrir(
+      ['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar'],
+      {},
+      false,
+    );
+    expect(capa().querySelector('[data-devolver]')).toBeNull();
+    expect(capa().querySelector('[data-cancelar]')).toBeNull();
   });
 
   it('sin permiso, ninguna de las dos acciones aparece', async () => {
