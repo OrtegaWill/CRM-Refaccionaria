@@ -41,6 +41,8 @@ T="nice -n 10 flock -o -w 900 /tmp/claude-0/compilar.lock"
 $T dotnet build $R/Plataforma.sln --configuration Release -warnaserror -m:3      # compila solo el proyecto que tocas mientras escribes
 $T dotnet format $R/Plataforma.sln --verify-no-changes --no-restore              # una vez, al final
 nice -n 10 flock -o /tmp/claude-0/pruebas.lock timeout 600 dotnet test … --no-build --filter …
+# Segundo carril: con la base compartida caben dos corridas a la vez. Si el primero está ocupado (flock -n falla), usa pruebas2.lock
+flock -n /tmp/claude-0/pruebas.lock true && C=pruebas || C=pruebas2     # y después: flock -o /tmp/claude-0/$C.lock timeout 600 dotnet test …
 ```
 
 - Las pruebas van siempre con `--no-build`: se compila antes, en su turno. Nunca se toma un candado dentro del otro.
