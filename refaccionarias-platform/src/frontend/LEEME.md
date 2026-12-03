@@ -117,6 +117,19 @@ Comprueba también: nada de diferencia ni esperado en la pantalla del cajero ant
 1280×720. Las capturas (tema claro y oscuro) van a la carpeta de `--capturas` (por omisión, la temporal del sistema), nunca al
 repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el guion sin recompilar (solo para depurar).
 
+### Instalación de verdad y vueltas baratas (IT-057)
+
+El servidor del recorrido opera como en una instalación (IT-055): `entorno-real.mjs` crea dos cuentas en el MySQL desechable, `plataforma_mig`
+(dueña de la estructura; solo la llevan `primera-configuracion` y `migrar`) y `plataforma_app` (la del servicio, sin nada hasta que
+`migrar` concede tabla por tabla), y arranca el servicio con `EjecutarAlArrancar=false`. Un privilegio que falta sale como 500 con
+`command denied … for table` en `servidor.log`: es un defecto del servidor, no del guion.
+
+Para iterar sobre un guion (con `RECORRIDO_NOMBRE` y `RECORRIDO_CLAVE_ROOT` definidos, valores cualquiera y ficticios):
+`recorrido.mjs reportes --reusar-web <carpeta> --mantener` deja MySQL y servidor vivos y guarda lo sembrado en `<carpeta>/entorno.json`;
+las vueltas siguientes usan `--reusar-entorno` (sin MySQL, servidor ni siembra), `--recompilar-web` si cambió la pantalla,
+`--fases 2,6` y `--reportes cobros,ventas` (solo el guion de reportes); `--apagar` lo detiene y lo borra. Cada espera del guion de
+reportes es de 8 s y, al agotarse, deja captura y causa (pantalla y últimas peticiones) en la carpeta de capturas.
+
 ### Recorridos de compras y cotizaciones (IT-052)
 
 `recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [menus] [opciones]`. Sin
