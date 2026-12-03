@@ -207,5 +207,8 @@ export async function sembrar(c, { contrasenaTemporal }) {
     cliente,
     almacenId: almacen.id,
     listaId: lista.id,
+    unidadId: unidad.id,
+    ivaId: iva.id,
+    motivoInvId: motivoInv.id,
   };
 }

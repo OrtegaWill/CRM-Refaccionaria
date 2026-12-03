@@ -67,6 +67,14 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
     expect(t).toContain('$500.00');
   });
 
+  it('IT-054: la columna de acciones pesa 3 para que «Cobrar» y «Saldo a favor» no queden cortados a 1280 px', async () => {
+    const m = await montar();
+    const cols = (
+      m.f.componentInstance as unknown as { columnas(): { clave: string; peso?: number }[] }
+    ).columnas();
+    expect(cols.find((c) => c.clave === 'acciones')?.peso).toBe(3);
+  });
+
   it('sin permiso de cobrar lo dice y no pide nada', async () => {
     const m = await montar(['ven.venta.crear']);
     expect(m.el.textContent).toContain('No tienes permiso para cobrar');

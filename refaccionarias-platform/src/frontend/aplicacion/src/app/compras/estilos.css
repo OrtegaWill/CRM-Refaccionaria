@@ -46,3 +46,14 @@
   border-radius: var(--radius-md);
   background: var(--surface);
 }
+
+/* Al recibir hay dos columnas más: la tabla cabe en el panel (sin desplazamiento lateral) con menos relleno y entradas más angostas. */
+.tabla-recibiendo th,
+.tabla-recibiendo td {
+  padding: var(--space-2) var(--space-1);
+  vertical-align: top;
+}
+
+.tabla-recibiendo .entrada-cantidad {
+  width: calc(var(--space-12) * 1.25);
+}

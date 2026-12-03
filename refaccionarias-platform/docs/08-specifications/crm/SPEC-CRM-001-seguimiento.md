@@ -162,7 +162,7 @@ Migración `database/migrations/crm/0001_interacciones_y_tareas.sql`. Convencion
 | `id` | `BINARY(16)` PK | |
 | `empresa_id`, `sucursal_id` | `BINARY(16)` NOT NULL | De la sesión. FK a `core_empresa` y `core_sucursal` |
 | `tercero_id` | `BINARY(16)` NOT NULL | FK a `ter_tercero` (permitida: dependencia obligatoria) |
-| `contacto_id` | `BINARY(16)` NULL | FK a `ter_contacto` |
+| `contacto_id` | `BINARY(16)` NULL | Sin FK: `modelo-logico.md` §8 no admite una hacia `ter_contacto`. Se valida con `IContactos` al registrar (decisión del coordinador, IT-060) |
 | `tipo` | `VARCHAR(20)` NOT NULL | CHECK: `nota`, `llamada`, `visita`, `mensaje`, `queja` (N2) |
 | `momento` | `DATETIME(3)` NOT NULL | Cuándo ocurrió |
 | `resumen` | `VARCHAR(2000)` NOT NULL | CHECK: no vacío al recortar |
