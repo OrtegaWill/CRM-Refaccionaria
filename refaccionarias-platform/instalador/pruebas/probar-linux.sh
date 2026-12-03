@@ -37,7 +37,7 @@ limpiar() {
   [ -n "$d" ] && "$d/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" --borrar-todo --confirmo-borrar-todo > /dev/null 2>&1
   if [ "$MODO" = existente ]; then
     c="$(mktemp)"; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA" > "$c"
-    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
+    mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null; rm -f "$c"
   fi
   command -v ufw > /dev/null && ufw delete allow "$PUERTO/tcp" > /dev/null 2>&1
   rm -f /usr/local/share/ca-certificates/plataforma-*.crt /etc/pki/ca-trust/source/anchors/plataforma-*.crt
@@ -62,6 +62,16 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
 variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;" "9003_prueba_falla.sql=ESTO NO ES SQL;"
 
+# v4: la migración es buena (migrar termina y deja limitada la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
+# v5: una actualización correcta desde v2.
+sin_web() {  # carpeta-de-paquete: deja sin HTML la aplicación web y recalcula la huella
+  find "$1/wwwroot" -name '*.html' -exec sh -c 'echo "sin web" > "$0"' {} \;
+  "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$1" --escribir > /dev/null
+}
+variante "$T/v2/p" "$VER1-d" "$T/v4/p" "9004_prueba_migra_bien.sql=CREATE TABLE core_prueba_migra (id INT PRIMARY KEY) ENGINE=InnoDB;"
+sin_web "$T/v4/p"
+variante "$T/v2/p" "$VER1-e" "$T/v5/p" "9005_prueba_buena.sql=CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;"
+
 ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
       --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "Administrador de prueba" --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
@@ -73,8 +83,8 @@ instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" )
 
 consulta() {
   local c; c="$(mktemp)"; chmod 600 "$c"
-  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"
-  else printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$c"; fi
+  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_PUERTO" "${CUENTA_PRUEBA:-plataforma_mig}" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"
+  else printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "${CUENTA_PRUEBA:-plataforma_mig}" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"; fi
   mysql --defaults-extra-file="$c" -N "$BASE" -e "$1"; local r=$?; rm -f "$c"; return $r
 }
 instantanea() {  # lo que no debe cambiar en una reinstalación idempotente
@@ -120,15 +130,43 @@ cp "$CARPETA/secretos/autoridad-local.key" "$T/llave.pem"
 
 echo "== Secretos (AC3)"
 if tar -tzf "$PAQUETE_TGZ" | grep -Eqi '\.(pfx|key|pem|env)$|appsettings\.'; then falla "el paquete lleva archivos de secretos"; fi
-for s in mysql-aplicacion.clave certificado.clave autoridad-local.key; do
+for s in mysql-aplicacion.clave mysql-migracion.clave certificado.clave autoridad-local.key; do
   [ "$(stat -c %a "$CARPETA/secretos/$s")" = 600 ] || falla "$s no tiene permisos 600 (tiene $(stat -c %a "$CARPETA/secretos/$s"))"
   if grep -rqF "$(head -c 40 "$CARPETA/secretos/$s" | tr -d '\n')" "$V1" 2> /dev/null; then falla "el secreto $s aparece en el paquete"; fi
 done
 [ "$(stat -c %a "$CARPETA/configuracion/servidor.env")" = 600 ] || falla "servidor.env no tiene permisos 600"
 grep -rqF "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" "$CARPETA/registro" && falla "la contraseña de MySQL quedó en el registro"
+grep -rqF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/registro" && falla "la contraseña de migrar quedó en el registro"
 tmp_pw="$(grep -Eo 'Contraseña temporal: .{8}' "$T/salida1.txt" | sed 's/.*: //')"; grep -rqF "$tmp_pw" "$CARPETA/registro" && falla "la contraseña temporal quedó en el registro"
 grep -rqE '[0-9]{8}' "$CARPETA/registro/instalacion.log" && grep -q "$(grep -Eo 'activación: [0-9]{8}' "$T/salida1.txt" | grep -Eo '[0-9]{8}')" "$CARPETA/registro/instalacion.log" && falla "el código de activación quedó en el registro"
 pasa "AC3: sin secretos en el paquete; contraseñas generadas, con permisos 600, fuera del registro"
+
+echo "== Dos cuentas de base de datos (IT-055)"
+consulta_app() { CUENTA_PRUEBA=plataforma_app CLAVE_PRUEBA=mysql-aplicacion.clave consulta "$1"; }
+! grep -qF "$(cat "$CARPETA/secretos/mysql-migracion.clave")" "$CARPETA/configuracion/servidor.env" || falla "el servicio lleva la contraseña de migrar"
+[ "$(stat -c %a "$CARPETA/secretos/migrar.env")" = 600 ] || falla "migrar.env no tiene permisos 600"
+pasa "el servicio solo lleva la cuenta de operar; la de migrar vive en un archivo 600 que solo cargan los comandos"
+consulta_app "SELECT COUNT(*) FROM core_bitacora" > /dev/null || falla "la cuenta de operar no lee la bitácora"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "la cuenta de operar pudo borrar de la bitácora"
+consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "la cuenta de operar pudo editar movimientos"
+consulta_app "CREATE TABLE tabla_ajena (id INT)" 2> /dev/null && falla "la cuenta de operar pudo crear una tabla"
+pasa "AC1 y AC2 (IT-055): la cuenta de operar lee la bitácora y no edita movimientos ni altera la estructura"
+# Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla, y repetirlo no cambia nada.
+cuenta_app="$(consulta_app "SELECT CURRENT_USER()")"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
+"$CARPETA/comando.sh" migrar > "$T/migrar-una-cuenta.txt" 2>&1 || falla "migrar no convirtió la cuenta única: $(tail -3 "$T/migrar-una-cuenta.txt")"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "tras migrar la cuenta de operar sigue pudiendo borrar de la bitácora"
+consulta_app "SELECT COUNT(*) FROM core_usuario" > /dev/null || falla "tras migrar la cuenta de operar perdió la lectura"
+pasa "AC5 (IT-055): una cuenta con todo a nivel de base queda tabla por tabla tras migrar"
+# Privilegios limitados de la cuenta de operar: a nivel de base solo LOCK TABLES, sin escribir en la bitácora ni en movimientos.
+verificar_limitada() {  # mensaje
+  local g; g="$(consulta_app "SHOW GRANTS")" || falla "$1: la cuenta de operar no pudo leer sus privilegios"
+  if grep -E "ON \`$BASE\`\.\*" <<< "$g" | grep -qv "^GRANT LOCK TABLES ON"; then falla "$1: la cuenta de operar tiene privilegios a nivel de base: $(grep -E "ON \`$BASE\`\.\*" <<< "$g" | head -3)"; fi
+  consulta_app "SELECT COUNT(*) FROM core_bitacora" > /dev/null || falla "$1: la cuenta de operar perdió la lectura"
+  consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "$1: la cuenta de operar pudo editar movimientos"
+  consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "$1: la cuenta de operar pudo borrar de la bitácora"
+  return 0
+}
 
 echo "== Reinstalación idempotente (AC1)"
 instantanea > "$T/antes.txt"
@@ -165,6 +203,38 @@ grep -q "restaur" "$T/salida4.txt" || falla "no dijo que restauró"
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras restaurar el servicio no responde"
 pasa "AC5: la migración falló, se restauró el respaldo y el servicio sigue con la versión anterior"
+verificar_limitada "tras restaurar con dos cuentas"
+pasa "AC5 (IT-055): tras la restauración la cuenta de operar sigue limitada (SHOW GRANTS sin escritura a nivel de base; UPDATE en movimientos y DELETE en bitácora negados) y el servicio está arriba"
+
+echo "== Restauración desde una instalación de una sola cuenta (IT-055)"
+# Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado, porque esa versión lo espera.
+cuenta_sql="$(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $cuenta_sql"
+mv "$CARPETA/secretos/migrar.env" "$T/migrar.env.guardado"
+if instalar "$T/v3/p" > "$T/salida4.txt" 2>&1; then falla "la actualización con migración rota (desde una sola cuenta) terminó bien"; fi
+grep -q "restaur" "$T/salida4.txt" || falla "desde una sola cuenta no dijo que restauró"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "desde una sola cuenta la versión no volvió a la anterior"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "desde una sola cuenta la restauración no devolvió los privilegios de esa versión"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "desde una sola cuenta el servicio no responde"
+pasa "IT-055: desde una sola cuenta, la restauración la devuelve a una sola cuenta y el servicio sigue arriba"
+[ -e "$CARPETA/secretos/una-cuenta" ] || falla "tras la primera actualización fallida desde una sola cuenta no quedó la marca una-cuenta"
+# Segunda actualización rota seguida: migrar SÍ termina y limita la cuenta; la verificación falla. Ya existe migrar.env, pero la versión restaurada es de una sola cuenta.
+if instalar "$T/v4/p" > "$T/salida5.txt" 2>&1; then falla "la actualización con aplicación web rota terminó bien"; fi
+grep -q "restaur" "$T/salida5.txt" || falla "la segunda actualización rota no dijo que restauró"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la segunda actualización rota no volvió a la versión anterior"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_migra'")" = 0 ] || falla "la base conserva la migración de la actualización restaurada"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "tras la segunda actualización rota la versión de una sola cuenta quedó sin privilegios para escribir"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la segunda actualización rota el servicio no responde"
+[ -e "$CARPETA/secretos/una-cuenta" ] || falla "la marca una-cuenta no sobrevivió a la segunda actualización rota"
+pasa "IT-055: dos actualizaciones rotas seguidas desde una sola cuenta; la versión anterior responde y su cuenta puede escribir"
+# Una actualización correcta deja la cuenta limitada y sin marca.
+instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla "la actualización correcta desde una sola cuenta falló"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "la actualización correcta no cambió la versión"
+[ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
+verificar_limitada "tras la actualización correcta"
+pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
