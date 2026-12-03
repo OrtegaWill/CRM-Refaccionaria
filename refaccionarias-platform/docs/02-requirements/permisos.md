@@ -90,7 +90,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `com.compra.registrar` | | S | | | | | S | | | | | |
 | `com.compra.autorizar` | A | L | | | | | | | | | | |
 | `com.recepcion.registrar` | | S | | | | S | S | | | | | |
-| `com.recepcion.autorizar` | S | | | | | | | | | | | |
+| `com.recepcion.autorizar` | S | S | | | | | | | | | | |
 | `com.devolucion.registrar` | | S | | | | | S | | | | | |
 | `ven.cotizacion.crear` | | S | S | S | | | | | S | | | |
 | `ven.venta.crear` | | S | S | S | S | | | | | | | |

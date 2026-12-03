@@ -16,6 +16,7 @@ public sealed class InventariosModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IConsultasInventario, ConsultasInventarioParaReportes>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<LibroDeMovimientos>();
         servicios.AddScoped<FoliosDeInventarios>();
