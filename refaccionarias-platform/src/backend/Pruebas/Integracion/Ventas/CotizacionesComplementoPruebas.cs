@@ -53,10 +53,12 @@ public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestO
     {
         var m = await PrepararAsync();
         using var e = m.E;
-        var (_, propia) = await e.TipoYUnidadAsync(m.T.Admin, m.Cliente, "UNI-1");
+        var unidades = await e.UsuarioConLimitesAsync("unidades", ["ter.unidad.administrar", "ter.tercero.consultar"]);
+        var (_, propia) = await e.TipoYUnidadAsync(unidades, m.Cliente, "UNI-1");
         var otroCliente = await e.ClienteAsync(m.T, "Otro cliente");
-        var (_, ajena) = await e.TipoYUnidadAsync(m.T.Admin, otroCliente, "UNI-2");
+        var (_, ajena) = await e.TipoYUnidadAsync(unidades, otroCliente, "UNI-2");
 
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(5)); // el escenario fija la hora: la propiedad de la unidad ya debe regir al cotizar
         var buena = await CotizarAsync(m, m.Vendedor, propia);
         Assert.True(buena.Estado == HttpStatusCode.Created, buena.Texto);
         Assert.Equal(propia, buena.Propiedad("unidadId"));
@@ -76,7 +78,9 @@ public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestO
     {
         var m = await PrepararAsync();
         using var e = m.E;
-        var (_, unidad) = await e.TipoYUnidadAsync(m.T.Admin, m.Cliente, "PLACA-9");
+        var unidades = await e.UsuarioConLimitesAsync("unidades", ["ter.unidad.administrar", "ter.tercero.consultar"]);
+        var (_, unidad) = await e.TipoYUnidadAsync(unidades, m.Cliente, "PLACA-9");
+        e.Reloj.Avanzar(TimeSpan.FromMinutes(5));
         var creada = await CotizarAsync(m, m.Vendedor, unidad);
         Assert.True(creada.Estado == HttpStatusCode.Created, creada.Texto);
         var id = creada.Propiedad("id")!;
@@ -149,9 +153,8 @@ public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestO
         var supervisor = await e.UsuarioConLimitesAsync("jefe", [.. PermisosDeCotizar, "ven.cotizacion.consultar_todas"]);
         const int Total = 100_000;
         var guardia = Stopwatch.StartNew();
-        await e.EjecutarAsync("SET SESSION cte_max_recursion_depth = 200000");
         await e.EjecutarAsync("CREATE TABLE numeros_cot (i INT NOT NULL PRIMARY KEY)");
-        await e.EjecutarAsync("INSERT INTO numeros_cot (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100000) SELECT i FROM n");
+        await e.EjecutarAsync("SET SESSION cte_max_recursion_depth = 200000; INSERT INTO numeros_cot (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 100000) SELECT i FROM n");
         await e.EjecutarAsync(
             "SET unique_checks = 0; SET foreign_key_checks = 0; "
             + "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, "
