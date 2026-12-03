@@ -30,10 +30,52 @@ ritmo se lanza trabajo listo; por encima, se cierra lo abierto.
 | De 10 % a 30 % | Se cierra lo abierto |
 | Menos de 10 % | Solo relevo |
 
-**Agentes a la vez** (precisa DEC-146): cuatro de base, contando
-revisores; cinco si el servidor tiene margen y no crece la fila de
-compilación. **Servidor saturado:** carga de 1 minuto mayor que 8, menos
+**Agentes a la vez** (DEC-181): sin máximo fijo; tantos como trabajo
+listo e independiente permitan el servidor y la cuota. Compilar y probar
+pasa siempre por las dos filas con candado.
+**Servidor saturado:** carga de 1 minuto mayor que 8, menos
 de 2 GB de memoria disponible o las dos filas de pruebas con espera.
+
+## Ritmo de trabajo (DEC-178)
+
+- **Mínimo tres agentes** si hay más de 30 % libre, el servidor tiene
+  margen, la semana va por debajo del ritmo y hay trabajo sin choques.
+- **Tres fichas listas** en la cola.
+- **Se revisa mientras corre la CI,** con la rama unida a `main`;
+  integrar exige todo en verde.
+- **Máximo dos corridas completas de servidor** en GitHub a la vez.
+
+Se evalúan en el informe del viernes.
+
+## Organización del equipo (DEC-180)
+
+| Carril | Quién | Trabajo |
+|---|---|---|
+| A · Ruta crítica | programador-1 | Lo que desbloquea la prueba y la siguiente integración |
+| B · Servidor | programador-1, segunda instancia | Otro módulo, sin archivos comunes |
+| C · Pantallas | programador-2 | Interfaz y recorridos |
+| D · Revisión | revisor | Lo entregado |
+| E · Sin servidor | Haiku | Fichas, aceptación, guías y preguntas al contador y al taller |
+
+Sin máximo fijo de agentes (DEC-181); **dos compilando o probando** a la
+vez, una por fila.
+
+| Riesgo | Control | Si aun así pasa |
+|---|---|---|
+| Archivos fuera de reserva | `antes-de-revisar.sh`; los LEEME van en la ficha desde el inicio | Se corrige antes de revisar |
+| Exceso de corridas | `antes-de-subir.sh` se niega con dos corridas de servidor | El commit queda local, en turno |
+| Servidor saturado | `antes-de-lanzar.sh`: carga de 1 y 5 minutos, memoria y filas | Solo lectura |
+| Encargos grandes | Un entregable por encargo; dinero se revisa solo, lo demás de dos en dos; relevo a las 70 llamadas | Se corta y se continúa con nota |
+| Revisar antes del verde | Con CI roja el revisor solo mira lo corregido | Mismo ciclo si la corrección es menor |
+| Trabajo encadenado | Se encadena solo después de la revisión | Se une la corrección antes de entregar |
+| Conflictos al integrar | Orden fijo; la segunda rama se une justo antes de su turno | Encargo corto de unión |
+| Relleno en el carril E | Cada entrega alimenta una ficha, un acta o una pregunta | Se cierra el carril |
+| Borrado de ramas | Prohibición en cada encargo | Se detiene al agente y se avisa |
+| Avisos perdidos | Estado en el checkpoint; controles reprogramados al retomar | Se reconstruye desde GitHub y los worktrees |
+
+**Saturación:** con servidor o GitHub llenos, lectura, correcciones
+locales y carril E; con archivos o una decisión pendientes, otra
+iteración y la propuesta escrita.
 
 ## Cola
 
@@ -63,3 +105,4 @@ Usa `docs/herramientas/medir-agentes.py`.
 | Fecha | Restablecimiento de la ventana | Hora de control | Sesión usada / libre | Semana usada / libre | Servidor (carga, GB libres) | Decisión | Avance sin servidor |
 |---|---|---|---|---|---|---|---|
 | 2026-12-03 | 4:49 p.m. (próximo) | 1:27 p.m. (previo al primer ciclo) | 24 % / 76 % | 63 % / 37 % | 7.0; 2 GB | Referencia; sin lanzamientos por este control | — |
+| 2026-12-03 | 9:49 p.m. | 4:51 p.m. (primer control del ciclo) | 0 % / 100 % | 68 % / 32 %; cuota ≈ 5 % de la semana por ventana | 10.4; filas ocupadas | Saturado: no se lanza lo que compila; integraciones y lectura | Seguimiento de la CI |

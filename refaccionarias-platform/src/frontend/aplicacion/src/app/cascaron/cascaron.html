@@ -67,10 +67,15 @@
           [routerLink]="s.ruta"
           routerLinkActive="activa"
           ariaCurrentWhenActive="page"
-          [attr.aria-label]="s.titulo"
+          [attr.aria-label]="nombreDe(s.id, s.titulo)"
         >
           <svg [lucideIcon]="s.icono" size="1.4em" aria-hidden="true"></svg>
           <span class="rotulo">{{ s.rotulo }}</span>
+          @if (pendientesDe(s.id) > 0) {
+            <span class="pendientes" data-pendientes aria-hidden="true">{{
+              pendientesDe(s.id)
+            }}</span>
+          }
         </a>
       </li>
     }
