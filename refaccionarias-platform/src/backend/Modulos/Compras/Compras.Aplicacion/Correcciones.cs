@@ -247,8 +247,8 @@ public sealed class CorregirRecepciones(
             if (d.DiferenciaRecibida > 0m)
             {
                 var historial = await sql.ListarAsync(
-                    "SELECT id FROM com_costo_historial WHERE recepcion_linea_id = @l AND empresa_id = @e FOR UPDATE", x => x.GetGuid(0), ct, ("@l", l.Id), ("@e", sesion.EmpresaId));
-                _ = await sql.EjecutarAsync("UPDATE com_costo_historial SET corregido = 1 WHERE recepcion_linea_id = @l AND empresa_id = @e", ct, ("@l", l.Id), ("@e", sesion.EmpresaId));
+                    "SELECT id FROM com_costo_historial WHERE recepcion_linea_id = @l AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", x => x.GetGuid(0), ct, ("@l", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                _ = await sql.EjecutarAsync("UPDATE com_costo_historial SET corregido = 1 WHERE recepcion_linea_id = @l AND empresa_id = @e AND sucursal_id = @s", ct, ("@l", l.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 costosCorregidos.AddRange(historial);
             }
 
