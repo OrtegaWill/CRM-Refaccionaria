@@ -129,6 +129,8 @@ public sealed class ConfirmarVenta(
 
         // Paso 8: autorizaciones de VEN (descuento, precio y margen), una por tipo y ligada a la huella de sus líneas. Se consumen en esta transacción:
         // si la venta falla después, siguen sin usarse.
+        // Punto de retorno: si otra petición con este mismo documentoId confirma primero, todo lo de esta (autorizaciones, salidas, crédito, folio) se deshace sin revertir la operación.
+        _ = await sql.EjecutarAsync("SAVEPOINT ven_confirmar", cancelacion);
         var (autorizadas, errorDeAutorizacion, raizUsada) = await ExigirAutorizacionesAsync(comando, venta, conFaltante.Count > 0 || comando.ACredito, cancelacion);
         if (errorDeAutorizacion is not null)
         {
@@ -148,16 +150,31 @@ public sealed class ConfirmarVenta(
             {
                 registradas = await inventario.RegistrarSalidasAsync(salidas, cancelacion);
             }
-            catch (RequiereAutorizacionException) when (!lineas.Any(l => l.AutorizaNegativo))
+            catch (RequiereAutorizacionException)
             {
-                // Otra terminal tomó la pieza entre el cálculo y la salida, y nadie pidió vender en negativo: no es una autorización, es un faltante sin decidir.
-                return Resultado.Fallo<VentaConfirmada>(await FaltantesAlMomentoAsync(comando, lineas, cancelacion));
+                // BR-VEN-003: el 428 de existencia negativa cubre solo las líneas con autorizarNegativo. Si falta una que nadie decidió vender en negativo
+                // (otra terminal tomó la pieza entre el cálculo y la salida), no es una autorización: es un faltante sin decidir.
+                if (await GanadoraAsync(comando, huella, cancelacion) is { } ganadoraPorAutorizacion)
+                {
+                    return ganadoraPorAutorizacion;
+                }
+
+                if (await FaltantesSinDecidirAlMomentoAsync(comando, lineas, cancelacion) is { } sinDecidirAhora)
+                {
+                    return Resultado.Fallo<VentaConfirmada>(sinDecidirAhora);
+                }
+
+                throw;
             }
 
             if (!registradas.EsCorrecto)
             {
-                return Resultado.Fallo<VentaConfirmada>(
-                    registradas.Error!.Codigo == ErroresVentas.SinExistencia ? await FaltantesAlMomentoAsync(comando, lineas, cancelacion) : await ONuestroAsync(comando, huella, registradas.Error!, cancelacion));
+                if (await GanadoraAsync(comando, huella, cancelacion) is { } ganadoraPorExistencia)
+                {
+                    return ganadoraPorExistencia;
+                }
+
+                return Resultado.Fallo<VentaConfirmada>(registradas.Error!.Codigo == ErroresVentas.SinExistencia ? await FaltantesAlMomentoAsync(comando, lineas, cancelacion) : registradas.Error!);
             }
 
             for (var i = 0; i < conSalida.Count; i++)
@@ -217,8 +234,8 @@ public sealed class ConfirmarVenta(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
-            // Otra petición con el mismo documentoId se confirmó mientras esta trabajaba: gana la primera y esta no deja nada.
-            return Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion))?.Folio));
+            // Otra petición con el mismo documentoId se confirmó mientras esta trabajaba: gana la primera y esta no deja nada. Mismo contenido, misma venta; otro, 409.
+            return await GanadoraAsync(comando, huella, cancelacion) ?? Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, null));
         }
 
         try
@@ -360,9 +377,9 @@ public sealed class ConfirmarVenta(
 
     /// <summary>
     /// Las excepciones de la venta, una por tipo (DEC-137 punto 1): el valor es el mayor de sus líneas y el documento de la autorización sale de la huella de <b>todas</b> las líneas
-    /// con esa excepción (documento, línea, producto, cantidad, precio y descuento). Cambiar cualquiera da otra huella y la autorización anterior ya no sirve.
+    /// con esa excepción (documento, cliente —el público en general como un solo valor: su fila se crea al primer uso y un 428 la revierte—, línea, producto, cantidad, precio y descuento; DEC-147). Cambiar cualquiera da otra huella y la autorización anterior ya no sirve.
     /// </summary>
-    internal static IReadOnlyList<(ExcepcionDeDocumento Excepcion, IReadOnlyList<LineaPreparada> Lineas)> ExcepcionesDe(Guid documentoId, IReadOnlyList<LineaPreparada> lineas)
+    internal static IReadOnlyList<(ExcepcionDeDocumento Excepcion, IReadOnlyList<LineaPreparada> Lineas)> ExcepcionesDe(Guid documentoId, Guid clienteId, IReadOnlyList<LineaPreparada> lineas)
     {
         var resultado = new List<(ExcepcionDeDocumento, IReadOnlyList<LineaPreparada>)>();
         foreach (var tipo in new[] { TipoDeExcepcion.Descuento, TipoDeExcepcion.Precio, TipoDeExcepcion.Margen })
@@ -375,7 +392,7 @@ public sealed class ConfirmarVenta(
 
             var deLinea = afectadas.Select(l => l.Importes.Excepciones.First(x => x.Tipo == tipo)).ToList();
             var texto = new StringBuilder();
-            _ = texto.Append(CultureInfo.InvariantCulture, $"{DocumentoDeAutorizacion}|{Nombre(tipo)}|{documentoId}");
+            _ = texto.Append(CultureInfo.InvariantCulture, $"{DocumentoDeAutorizacion}|{Nombre(tipo)}|{documentoId}|{clienteId}");
             foreach (var l in afectadas.OrderBy(l => l.Solicitud.LineaId))
             {
                 _ = texto.Append(
@@ -439,7 +456,7 @@ public sealed class ConfirmarVenta(
     private async Task<(IReadOnlyList<ExcepcionAutorizada> Autorizadas, ErrorRegla? Error, bool RaizUsada)> ExigirAutorizacionesAsync(
         ConfirmarVentaComando comando, VentaPreparada venta, bool hayExcepcionesDeOtros, CancellationToken cancelacion)
     {
-        var excepciones = ExcepcionesDe(comando.DocumentoId, venta.Lineas);
+        var excepciones = ExcepcionesDe(comando.DocumentoId, venta.Cliente.EsPublicoGeneral ? Guid.Empty : venta.Cliente.Id, venta.Lineas);
         var consumidas = new Dictionary<TipoDeExcepcion, Guid>();
         var raizUsada = false;
         PeticionDeAutorizacion Peticion(ExcepcionDeDocumento x, Guid? id) =>
@@ -505,9 +522,35 @@ public sealed class ConfirmarVenta(
         return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : ErroresVentas.NegativoNoPermitido(LineasConFaltante(faltan));
     }
 
-    /// <summary>Si mientras tanto otra petición confirmó este mismo documento, el error es que ya está confirmado; si no, el que dio el otro módulo.</summary>
-    private async Task<ErrorRegla> ONuestroAsync(ConfirmarVentaComando comando, string huella, ErrorRegla error, CancellationToken cancelacion) =>
-        await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is { } existente && existente.Huella != huella ? ErroresVentas.YaConfirmado(comando.DocumentoId, existente.Folio) : error;
+    /// <summary>
+    /// Si mientras tanto otra petición confirmó este mismo documento, esta deshace lo suyo (hasta el punto de retorno) y responde: la misma venta si el contenido es igual, 409 si es otro.
+    /// Sin ganadora devuelve nulo y no toca nada.
+    /// </summary>
+    private async Task<Resultado<VentaConfirmada>?> GanadoraAsync(ConfirmarVentaComando comando, string huella, CancellationToken cancelacion)
+    {
+        if (await consulta.ConfirmadaAsync(comando.DocumentoId, cancelacion) is not { } existente)
+        {
+            return null;
+        }
+
+        _ = await sql.EjecutarAsync("ROLLBACK TO SAVEPOINT ven_confirmar", cancelacion);
+        return existente.Huella == huella
+            ? Resultado.Correcto(ConPagos(existente.Venta, comando))
+            : Resultado.Fallo<VentaConfirmada>(ErroresVentas.YaConfirmado(comando.DocumentoId, existente.Folio));
+    }
+
+    /// <summary>Con el 428 de INV: las líneas que faltan ahora y nadie decidió vender en negativo; nulo si todas las que faltan pidieron autorizarNegativo.</summary>
+    private async Task<ErrorRegla?> FaltantesSinDecidirAlMomentoAsync(ConfirmarVentaComando comando, IReadOnlyList<LineaSolicitada> lineas, CancellationToken cancelacion)
+    {
+        var otraVez = await calculo.PrepararAsync(comando.ClienteId, lineas, paraConfirmar: true, cancelacion);
+        if (!otraVez.EsCorrecto)
+        {
+            return otraVez.Error!;
+        }
+
+        var sinDecidir = otraVez.Valor.Lineas.Where(l => l.MueveInventario && l.Faltante > 0 && !l.Solicitud.AutorizaNegativo).ToList();
+        return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : null;
+    }
 
     private async Task InsertarLineasAsync(
         Actor actor, Guid documentoId, VentaPreparada venta, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,

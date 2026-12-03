@@ -306,10 +306,18 @@ public sealed class PagosDeDocumento(IContextoOperacion contexto, IConexionOpera
         _ = await sql.EjecutarAsync(
             $"UPDATE ven_documento SET importe_pagado = @pagado, saldo_por_pagar = @saldo, {Utiles.AsignacionDeCambio} WHERE id = @d AND empresa_id = @e AND sucursal_id = @s",
             cancelacion, origen.Con(("@pagado", pagado), ("@saldo", saldo), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
-        _ = await sql.EjecutarAsync(
-            "INSERT INTO ven_documento_pago_aplicado (id, empresa_id, sucursal_id, documento_id, tipo, importe, saldo_resultante, pagado_resultante, "
-            + $"{Utiles.ColumnasDeCreacion}) VALUES (@p, @e, @s, @d, 'pago', @i, @saldo, @pagado, {Utiles.ValoresDeCreacion})",
-            cancelacion, origen.Con(("@p", pagoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", documentoId), ("@i", importe), ("@saldo", saldo), ("@pagado", pagado)));
+        try
+        {
+            _ = await sql.EjecutarAsync(
+                "INSERT INTO ven_documento_pago_aplicado (id, empresa_id, sucursal_id, documento_id, tipo, importe, saldo_resultante, pagado_resultante, "
+                + $"{Utiles.ColumnasDeCreacion}) VALUES (@p, @e, @s, @d, 'pago', @i, @saldo, @pagado, {Utiles.ValoresDeCreacion})",
+                cancelacion, origen.Con(("@p", pagoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@d", documentoId), ("@i", importe), ("@saldo", saldo), ("@pagado", pagado)));
+        }
+        catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
+        {
+            // El pagoId ya existe en otra sucursal o empresa (su identificador es único en toda la base): mismo error que otro documento u otro importe, sin decir de quién es.
+            return Resultado.Fallo<PagoAplicado>(ErroresVentas.DatoInvalido("pagoId", "Ese pago ya se aplicó con otro documento u otro importe."));
+        }
 
         var causa = new { tipo = "pago", id = pagoId, importe };
         if (saldo == 0)

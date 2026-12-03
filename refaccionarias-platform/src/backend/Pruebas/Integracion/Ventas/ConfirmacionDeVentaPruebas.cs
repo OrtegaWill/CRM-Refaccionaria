@@ -200,23 +200,30 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         var calculo = await e.CalcularAsync(vendedor, lineas);
         Assert.True(calculo.Estado == HttpStatusCode.OK, calculo.Texto);
         var pide = Assert.Single(calculo.Cuerpo.GetProperty("lineas")[0].GetProperty("requiereAutorizacion").EnumerateArray());
-        Assert.Equal(("ven.precio.autorizar", 100m, "importe", 0m), (pide.GetProperty("accion").GetString(), pide.GetProperty("valorSolicitado").GetDecimal(), pide.GetProperty("unidad").GetString(), pide.GetProperty("limiteUsuario").GetDecimal()));
-        Assert.All(prohibidos, p => Assert.DoesNotContain(p, calculo.Texto.Replace("\"importe\"", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
+        Assert.Equal(("ven.margen.autorizar", 100m, "importe", 0m), (pide.GetProperty("accion").GetString(), pide.GetProperty("valorSolicitado").GetDecimal(), pide.GetProperty("unidad").GetString(), pide.GetProperty("limiteUsuario").GetDecimal()));
+        Assert.All(prohibidos, p => Assert.DoesNotContain(p, calculo.Texto.Replace("\"importe\"", string.Empty, StringComparison.Ordinal).Replace("ven.margen.autorizar", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
 
         var requiere = await e.VenderAsync(vendedor, documentoId, lineas, 116m);
-        Assert.Equal((HttpStatusCode.PreconditionRequired, "ven.precio.autorizar"), (requiere.Estado, requiere.Propiedad("accion")));
+        Assert.Equal((HttpStatusCode.PreconditionRequired, "ven.margen.autorizar"), (requiere.Estado, requiere.Propiedad("accion")));
         Assert.Equal((100m, 0m, "importe"), (requiere.Cuerpo.GetProperty("valorSolicitado").GetDecimal(), requiere.Cuerpo.GetProperty("limiteUsuario").GetDecimal(), requiere.Propiedad("unidad")));
-        Assert.All(prohibidos, p => Assert.DoesNotContain(p, requiere.Texto, StringComparison.OrdinalIgnoreCase));
+        Assert.All(prohibidos, p => Assert.DoesNotContain(p, requiere.Texto.Replace("ven.margen.autorizar", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
         var solicitud = await e.VolcarAsync("core_autorizacion");
         Assert.Contains("por debajo del mínimo permitido", solicitud, StringComparison.Ordinal);
         Assert.Contains("CST-1", solicitud, StringComparison.Ordinal);
         Assert.DoesNotContain("61.23", solicitud, StringComparison.Ordinal);
         Assert.DoesNotContain("38.7", solicitud, StringComparison.Ordinal);
 
-        await e.AprobarAsync(t, requiere.Propiedad("solicitudId")!);
+        // DEC-148: el límite de ven.precio.autorizar es de porcentaje y no sirve para un margen; solo quien tiene ven.margen.autorizar (sin límite numérico) lo resuelve.
+        var soloPrecio = await e.UsuarioConLimitesAsync("solo-precio", ["ven.precio.autorizar"], new Dictionary<string, decimal> { ["ven.precio.autorizar"] = 20m });
+        var intento = await e.PublicarAsync($"/api/v1/core/autorizaciones/{requiere.Propiedad("solicitudId")}/aprobar", soloPrecio, new { motivo = "No debería poder" });
+        Assert.NotEqual(HttpStatusCode.OK, intento.Estado);
+        Assert.Equal(0, await e.ContarAsync("core_autorizacion", "estado = 'aprobada'"));
+        var conMargen = await e.UsuarioConLimitesAsync("autoriza-margen", ["ven.margen.autorizar"]);
+        var aprobada = await e.PublicarAsync($"/api/v1/core/autorizaciones/{requiere.Propiedad("solicitudId")}/aprobar", conMargen, new { motivo = "Autorizado en la prueba" });
+        Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
         var confirmada = await e.VenderAsync(vendedor, documentoId, lineas, 116m, autorizacionId: requiere.Propiedad("solicitudId"));
         Assert.True(confirmada.Estado == HttpStatusCode.Created, confirmada.Texto);
-        Assert.All(prohibidos, p => Assert.DoesNotContain(p, confirmada.Texto, StringComparison.OrdinalIgnoreCase));
+        Assert.All(prohibidos, p => Assert.DoesNotContain(p, confirmada.Texto.Replace("ven.margen.autorizar", string.Empty, StringComparison.Ordinal), StringComparison.OrdinalIgnoreCase));
 
         // El detalle: sin el permiso, costoUnitario y margen se omiten (no van en null); con él, salen.
         var sinPermiso = await e.ObtenerAsync($"/api/v1/ven/documentos/{documentoId}", vendedor);
@@ -227,7 +234,7 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         var conPermiso = (await e.ObtenerAsync($"/api/v1/ven/documentos/{documentoId}", t.Admin)).Cuerpo.GetProperty("lineas")[0];
         Assert.Equal((61.2345m, 38.7655m), (conPermiso.GetProperty("costoUnitario").GetDecimal(), conPermiso.GetProperty("margen").GetDecimal()));
         var autorizacion = Assert.Single(conPermiso.GetProperty("autorizaciones").EnumerateArray());
-        Assert.Equal(("ven.precio.autorizar", requiere.Propiedad("solicitudId"), "Persona supervisor", false), (
+        Assert.Equal(("ven.margen.autorizar", requiere.Propiedad("solicitudId"), "Persona autoriza-margen", false), (
             autorizacion.GetProperty("accion").GetString(), autorizacion.GetProperty("autorizacionId").GetString(), autorizacion.GetProperty("autorizador").GetProperty("nombre").GetString(),
             autorizacion.GetProperty("heredada").GetBoolean()));
 
@@ -351,6 +358,40 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
         var reversa = await e.EnProcesoAsync(t.Admin, s => s.GetRequiredService<IPagosDeDocumento>().RevertirAsync(documento, pagoUno, 1m, CancellationToken.None));
         Assert.Equal("ven.pago.reversa_no_disponible", reversa.Error!.Codigo);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task IPagosDeDocumento_rechaza_un_documento_cancelado_o_a_credito_y_un_pagoId_de_otra_sucursal_sin_revelar_nada()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto, conFinanzas: true);
+        var t = await e.TiendaAsync();
+        var producto = await e.ProductoAsync(t, "PAG-2", 100m, existencia: 20m);
+        var cliente = await e.ClienteAsync(t, "Cliente Ficticio de Pagos");
+        await e.EjecutarAsync(CreditoDePrueba.Tablas);
+        await e.EjecutarAsync($"INSERT INTO prueba_fin_linea (tercero_id, limite, saldo) VALUES (UUID_TO_BIN('{cliente}'), 5000, 0)");
+        var (contado, aCredito, cancelado) = (Guid.CreateVersion7(), Guid.CreateVersion7(), Guid.CreateVersion7());
+        Assert.Equal(HttpStatusCode.Created, (await e.VenderAsync(t.Admin, contado.ToString(), [new(producto, 1m)], 100m)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await e.VenderAsync(t.Admin, aCredito.ToString(), [new(producto, 1m)], 100m, cliente, aCredito: true)).Estado);
+        Assert.Equal(HttpStatusCode.Created, (await e.VenderAsync(t.Admin, cancelado.ToString(), [new(producto, 1m)], 100m)).Estado);
+        await e.EjecutarAsync($"UPDATE ven_documento SET estado = 'cancelado' WHERE id = UUID_TO_BIN('{cancelado}')");
+        Task<Plataforma.Compartido.Resultado<PagoAplicado>> Aplicar(Guid documento, Guid pago, decimal importe) =>
+            e.EnProcesoAsync(t.Admin, s => s.GetRequiredService<IPagosDeDocumento>().AplicarAsync(documento, pago, importe, CancellationToken.None));
+
+        Assert.Equal("ven.documento.cancelado", (await Aplicar(cancelado, Guid.CreateVersion7(), 10m)).Error!.Codigo);
+        var credito = await Aplicar(aCredito, Guid.CreateVersion7(), 10m);
+        Assert.Equal("ven.documento.sin_saldo", credito.Error!.Codigo);
+        Assert.Equal(0, await e.ContarAsync("ven_documento_pago_aplicado"));
+
+        // Un pagoId que ya existe en otra empresa (la llave es única en toda la base): el error del contrato y nada del otro documento.
+        var ajeno = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO ven_documento_pago_aplicado (id, empresa_id, sucursal_id, documento_id, tipo, importe, saldo_resultante, pagado_resultante, creado_en) "
+            + $"VALUES (UUID_TO_BIN('{ajeno}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{Guid.CreateVersion7()}'), 'pago', 7, 1, 1, UTC_TIMESTAMP(3)); SET FOREIGN_KEY_CHECKS = 1");
+        var repetido = await Aplicar(contado, ajeno, 10m);
+        Assert.Equal("core.datos_invalidos", repetido.Error!.Codigo);
+        Assert.Equal("pagoId", repetido.Error.Detalle![0].Campo);
+        Assert.DoesNotContain("7", repetido.Error.Mensaje, StringComparison.Ordinal);
+        Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{contado}') AND importe_pagado = 0 AND saldo_por_pagar = 100"));
     }
 
     [Fact(Timeout = 180_000)]

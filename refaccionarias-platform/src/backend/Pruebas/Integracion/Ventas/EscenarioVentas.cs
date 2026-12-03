@@ -35,6 +35,9 @@ internal sealed class Fallas
 
     public string? Paso { get; set; }
 
+    /// <summary>Trabajo que corre justo antes de que INV registre las salidas: simula a otra terminal que tomó la pieza entre el cálculo y la salida.</summary>
+    public Func<Task>? AntesDeLasSalidas { get; set; }
+
     public IReadOnlyList<string> Llamadas
     {
         get
@@ -81,7 +84,7 @@ internal static class EscenarioVentas
 
     public static readonly string[] PermisosDeAutorizar =
     [
-        "ven.descuento.autorizar", "ven.precio.autorizar", "inv.negativo.autorizar", "fin.credito.autorizar_excedente",
+        "ven.descuento.autorizar", "ven.precio.autorizar", "ven.margen.autorizar", "inv.negativo.autorizar", "fin.credito.autorizar_excedente",
     ];
 
     public static readonly string[] Todos =
@@ -261,6 +264,11 @@ internal sealed class MovimientosConFalla(IMovimientosPorDocumento real, Fallas 
     public async Task<Resultado<IReadOnlyList<ResultadoMovimiento>>> RegistrarSalidasAsync(IReadOnlyList<SalidaDeInventario> salidas, CancellationToken cancelacion)
     {
         fallas.Anotar("inv");
+        if (fallas.AntesDeLasSalidas is { } antes)
+        {
+            await antes();
+        }
+
         var r = await real.RegistrarSalidasAsync(salidas, cancelacion);
         fallas.FallarSi("inv");
         return r;

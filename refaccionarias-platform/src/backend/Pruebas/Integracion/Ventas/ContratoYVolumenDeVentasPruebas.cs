@@ -102,7 +102,7 @@ public sealed class ContratoYVolumenDeVentasPruebas(MySqlDesechable mysql, ITest
 
         // El 428 de una excepción, con los campos que lee el diálogo de autorización.
         var requiere = await e.VenderAsync(t.Admin, EscenarioVentas.NuevoId(), [new(servicio, 1m, DescuentoManual: 50m)], 25m);
-        Assert.Equal(Ordenados("tipo", "solicitudId", "accion", "motivoRequerido", "valorSolicitado", "unidad", "limiteUsuario"), Campos(requiere.Cuerpo).Where(c => c != "correlacion").ToArray());
+        Assert.Equal(Ordenados("tipo", "solicitudId", "accion", "motivoRequerido", "valorSolicitado", "unidad", "limiteUsuario", "descripcion", "detalles"), Campos(requiere.Cuerpo).Where(c => c != "correlacion").ToArray());
     }
 
     [Fact(Timeout = 1_500_000)]
