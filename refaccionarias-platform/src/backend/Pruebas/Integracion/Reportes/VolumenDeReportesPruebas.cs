@@ -59,39 +59,66 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
         await e.EjecutarAsync(
             $"INSERT INTO numeros_prueba (i) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) SELECT a.i + (b.i - 1) * 1000 FROM n a CROSS JOIN n b WHERE a.i + (b.i - 1) * 1000 <= {documentos}");
         const string Sin = "SET unique_checks = 0; SET foreign_key_checks = 0; ";
-        const string Momento = "DATE_ADD('2023-01-01', INTERVAL n.i * 125 SECOND)";
-        for (var desde = 1; desde <= documentos; desde += 100_000)
+        var momento = $"DATE_ADD('2023-01-01', INTERVAL n.i * {126_230_400 / documentos} SECOND)";
+        for (var desde = 1; desde <= documentos; desde += 20_000)
         {
-            var hasta = Math.Min(desde + 99_999, documentos);
+            var hasta = Math.Min(desde + 19_999, documentos);
             var rango = $" WHERE n.i BETWEEN {desde} AND {hasta}";
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, importe_pagado, "
                 + $"saldo_por_pagar, fecha_local, huella, creado_en) SELECT UNHEX(MD5(CONCAT('d', n.i))), {empresa}, {sucursal}, 'VOL-', n.i, CONCAT('VOL-', LPAD(n.i, 7, '0')), UUID_TO_BIN('{cliente}'), 'Cliente Ficticio de Volumen', "
-                + $"IF(n.i MOD 2 = 0, UUID_TO_BIN('{v1}'), UUID_TO_BIN('{v2}')), (SELECT moneda FROM core_empresa LIMIT 1), 1, 300, 0, 48, 348, 348, 0, '2026-01-01', REPEAT('a', 64), {Momento} FROM numeros_prueba n" + rango);
+                + $"IF(n.i MOD 2 = 0, UUID_TO_BIN('{v1}'), UUID_TO_BIN('{v2}')), (SELECT moneda FROM core_empresa LIMIT 1), 1, 300, 0, 48, 348, 348, 0, '2026-01-01', REPEAT('a', 64), {momento} FROM numeros_prueba n" + rango);
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, marca_nombre, categoria_nombre, unidad_clave, unidad_nombre, cantidad, "
                 + $"lista_precio_id, precio_lista, precio_aplicado, base, importe, creado_en) SELECT UNHEX(MD5(CONCAT('l', n.i, '-', k.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), k.i, "
                 + $"UUID_TO_BIN('{c.P1}'), 'producto', CONCAT('VOL-', k.i), CONCAT('Artículo de volumen ', k.i), CONCAT('Marca ', n.i MOD 20), CONCAT('Categoría ', n.i MOD 8), 'PZA', 'Pieza', 1, "
-                + $"UNHEX(MD5('lista')), 116, 116, 100, 116, {Momento} FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
+                + $"UNHEX(MD5('lista')), 116, 116, 100, 116, {momento} FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_documento_linea_impuesto (id, empresa_id, linea_id, numero, clave, nombre, tasa, monto) "
                 + $"SELECT UNHEX(MD5(CONCAT('t', n.i, '-', k.i))), {empresa}, UNHEX(MD5(CONCAT('l', n.i, '-', k.i))), 1, 'IVA', 'IVA', 16, 16 FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_cancelacion (id, empresa_id, sucursal_id, documento_id, motivo_id, importe, creado_en) "
-                + $"SELECT UNHEX(MD5(CONCAT('c', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), UUID_TO_BIN('{motivo}'), 348, DATE_ADD({Momento}, INTERVAL 1 HOUR) FROM numeros_prueba n" + rango + " AND n.i MOD 20 = 0");
+                + $"SELECT UNHEX(MD5(CONCAT('c', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), UUID_TO_BIN('{motivo}'), 348, DATE_ADD({momento}, INTERVAL 1 HOUR) FROM numeros_prueba n" + rango + " AND n.i MOD 20 = 0");
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, importe_reembolsado, creado_en) "
-                + $"SELECT UNHEX(MD5(CONCAT('v', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), 'VD-', n.i, CONCAT('VD-', LPAD(n.i, 7, '0')), 'reembolso', UUID_TO_BIN('{motivo}'), 116, 116, 116, DATE_ADD({Momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
+                + $"SELECT UNHEX(MD5(CONCAT('v', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), 'VD-', n.i, CONCAT('VD-', LPAD(n.i, 7, '0')), 'reembolso', UUID_TO_BIN('{motivo}'), 116, 116, 116, DATE_ADD({momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, creado_en) "
-                + $"SELECT UNHEX(MD5(CONCAT('x', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('v', n.i))), UNHEX(MD5(CONCAT('d', n.i))), UNHEX(MD5(CONCAT('l', n.i, '-1'))), 1, UUID_TO_BIN('{c.P1}'), 1, 116, 100, 'noReingresa', DATE_ADD({Momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
+                + $"SELECT UNHEX(MD5(CONCAT('x', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('v', n.i))), UNHEX(MD5(CONCAT('d', n.i))), UNHEX(MD5(CONCAT('l', n.i, '-1'))), 1, UUID_TO_BIN('{c.P1}'), 1, 116, 100, 'noReingresa', DATE_ADD({momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
         }
 
         await e.EjecutarAsync("ANALYZE TABLE ven_documento, ven_documento_linea, ven_documento_linea_impuesto, ven_cancelacion, ven_devolucion, ven_devolucion_linea");
         salida.WriteLine($"Carga: {guardia.Elapsed.TotalSeconds:0.0} s; documentos: {await e.ContarAsync("ven_documento")}; lineas: {await e.ContarAsync("ven_documento_linea")}; cancelaciones: {await e.ContarAsync("ven_cancelacion")}");
 
+        var emp = $"d.empresa_id = {empresa} AND d.sucursal_id IN ({sucursal})";
+        var rangoD = "d.creado_en >= '2024-06-01 06:00:00' AND d.creado_en < '2024-07-01 06:00:00'";
+        var rangoC = "c.creado_en >= '2024-06-01 06:00:00' AND c.creado_en < '2024-07-01 06:00:00'";
+        foreach (var plan in new[]
+        {
+            $"SELECT CAST(BIN_TO_UUID(l.concepto_id) AS CHAR), SUM(l.base), 0, COUNT(DISTINCT d.id) FROM ven_documento d JOIN ven_documento_linea l ON l.documento_id = d.id WHERE {emp} AND {rangoD} GROUP BY 1",
+            $"SELECT CAST(BIN_TO_UUID(l.concepto_id) AS CHAR), SUM(i.monto) FROM ven_documento d JOIN ven_documento_linea l ON l.documento_id = d.id JOIN ven_documento_linea_impuesto i ON i.linea_id = l.id WHERE {emp} AND {rangoD} GROUP BY 1",
+            $"SELECT CAST(BIN_TO_UUID(l.concepto_id) AS CHAR), SUM(l.base) FROM ven_cancelacion c JOIN ven_documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id JOIN ven_documento_linea l ON l.documento_id = d.id WHERE c.empresa_id = {empresa} AND c.sucursal_id IN ({sucursal}) AND {rangoC} GROUP BY 1",
+            $"SELECT CAST(BIN_TO_UUID(l.concepto_id) AS CHAR), SUM(dl.importe), SUM(dl.base) FROM ven_devolucion v JOIN ven_devolucion_linea dl ON dl.devolucion_id = v.id JOIN ven_documento_linea l ON l.id = dl.linea_id JOIN ven_documento d ON d.id = v.documento_id AND d.empresa_id = v.empresa_id WHERE v.empresa_id = {empresa} AND v.sucursal_id IN ({sucursal}) AND v.creado_en >= '2024-06-01 06:00:00' AND v.creado_en < '2024-07-01 06:00:00' GROUP BY 1",
+        })
+        {
+            salida.WriteLine("EXPLAIN: " + string.Join(" | ", await ExplainAsync(e.Cadena, plan)));
+            var cronometro = Stopwatch.StartNew();
+            await using var conexion = new MySqlConnection(e.Cadena);
+            await conexion.OpenAsync();
+            await using var orden = new MySqlCommand(plan, conexion) { CommandTimeout = 120 };
+            await using var lector = await orden.ExecuteReaderAsync();
+            var n = 0;
+            while (await lector.ReadAsync())
+            {
+                n++;
+            }
+
+            salida.WriteLine($"  consulta directa: {cronometro.Elapsed.TotalSeconds:0.00} s, {n} filas");
+        }
+
         var peor = new Dictionary<string, double>();
-        var mes = "desde=2025-03-01&hasta=2025-03-31";
+        var fallas = new List<string>();
+        var mes = "desde=2024-06-01&hasta=2024-06-30";
         var consultas = new[]
         {
             "ventas", "ventas&agrupar=vendedor", "ventas&agrupar=producto", "ventas&agrupar=marca", "ventas&agrupar=categoria", "descuentos", "descuentos-autorizados", "devoluciones", "mas-vendidos", "vendedores",
@@ -103,10 +130,15 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
             var r = await e.ObtenerAsync($"/api/v1/rep/{ruta[0]}?{mes}{(ruta.Length > 1 ? "&" + ruta[1] : string.Empty)}", c.Reportero);
             reloj.Stop();
             peor[q] = reloj.Elapsed.TotalSeconds;
-            Assert.True(r.Estado == HttpStatusCode.OK, q + ": " + r.Texto);
+            if (r.Estado != HttpStatusCode.OK)
+            {
+                fallas.Add(q + ": " + r.Texto);
+            }
+
             salida.WriteLine($"{q}: {reloj.Elapsed.TotalSeconds:0.00} s");
         }
 
+        Assert.Empty(fallas);
         foreach (var (q, t) in peor)
         {
             Assert.True(t <= 10, $"{q} tardó {t:0.0} s");
@@ -145,15 +177,5 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
         await carga;
         salida.WriteLine($"Venta sola: {string.Join(", ", solas.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))} ms; con reportes en marcha: {string.Join(", ", simultaneas.Select(x => x.ToString("0", CultureInfo.InvariantCulture)))} ms");
         Assert.True(simultaneas.Max() < 5_000, $"La venta simultánea tardó {simultaneas.Max():0} ms");
-
-        var inicio = "creado_en >= '2025-03-01' AND creado_en < '2025-04-01'";
-        foreach (var plan in new[]
-        {
-            $"SELECT SUM(l.base) FROM ven_documento d JOIN ven_documento_linea l ON l.documento_id = d.id WHERE d.empresa_id = {empresa} AND d.sucursal_id = {sucursal} AND d.{inicio}",
-            $"SELECT SUM(importe) FROM ven_cancelacion WHERE empresa_id = {empresa} AND sucursal_id = {sucursal} AND {inicio}",
-        })
-        {
-            salida.WriteLine("EXPLAIN: " + string.Join(" | ", await ExplainAsync(e.Cadena, plan)));
-        }
     }
 }

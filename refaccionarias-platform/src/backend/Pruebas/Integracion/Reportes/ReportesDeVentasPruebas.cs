@@ -151,4 +151,20 @@ public sealed class ReportesDeVentasPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.Equal(93, excedido.Cuerpo.GetProperty("maximoDias").GetInt32());
         Assert.Equal(6, lista.Cuerpo.GetProperty("datos").GetArrayLength());
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_1_mas_vendidos_resta_cancelaciones_y_devoluciones_y_ordena_por_importe_o_por_cantidad()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+
+        var porImporte = await c.ConsultarAsync("mas-vendidos", "2026-11-30", "2026-12-03");
+        var porCantidad = await c.ConsultarAsync("mas-vendidos", "2026-11-30", "2026-12-03", consulta: "&por=cantidad");
+
+        Assert.True(porImporte.Estado == HttpStatusCode.OK, porImporte.Texto);
+        Assert.Equal(["R-P2", "R-P3", "R-P1"], porImporte.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => f.GetProperty("codigo").GetString()).ToList());
+        Assert.Equal([255.20m, 162.40m, 139.20m], porImporte.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => D(f, "ventaNeta")).ToList());
+        Assert.Equal([2m, 4m, 2m], porImporte.Cuerpo.GetProperty("datos").EnumerateArray().Select(f => D(f, "cantidadNeta")).ToList());
+        Assert.Equal("R-P3", porCantidad.Cuerpo.GetProperty("datos")[0].GetProperty("codigo").GetString());
+    }
 }

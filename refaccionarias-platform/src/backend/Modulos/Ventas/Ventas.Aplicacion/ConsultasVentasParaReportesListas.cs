@@ -329,9 +329,9 @@ public sealed partial class ConsultasVentasParaReportes
         const string vL = " FROM ven_documento d JOIN ven_documento_linea l ON l.documento_id = d.id";
         const string cL = " FROM ven_cancelacion c JOIN ven_documento d ON d.id = c.documento_id AND d.empresa_id = c.empresa_id JOIN ven_documento_linea l ON l.documento_id = d.id";
         await SumarAsync("SUM(l.cantidad), SUM(l.base), COUNT(DISTINCT d.id)", vL, Rango(alcance, "d", periodo.Inicio, periodo.FinExcluido), 1, true);
-        await SumarAsync("0, SUM(i.monto), 0", vL + " JOIN ven_documento_linea_impuesto i ON i.linea_id = l.id", Rango(alcance, "d", periodo.Inicio, periodo.FinExcluido), 1, false);
+        await SumarAsync("CAST(0 AS DECIMAL(18,6)), SUM(i.monto), 0", vL + " JOIN ven_documento_linea_impuesto i ON i.linea_id = l.id", Rango(alcance, "d", periodo.Inicio, periodo.FinExcluido), 1, false);
         await SumarAsync("SUM(l.cantidad), SUM(l.base), 0", cL, Rango(alcance, "c", periodo.Inicio, periodo.FinExcluido), -1, false);
-        await SumarAsync("0, SUM(i.monto), 0", cL + " JOIN ven_documento_linea_impuesto i ON i.linea_id = l.id", Rango(alcance, "c", periodo.Inicio, periodo.FinExcluido), -1, false);
+        await SumarAsync("CAST(0 AS DECIMAL(18,6)), SUM(i.monto), 0", cL + " JOIN ven_documento_linea_impuesto i ON i.linea_id = l.id", Rango(alcance, "c", periodo.Inicio, periodo.FinExcluido), -1, false);
         await SumarAsync(
             "SUM(dl.cantidad), SUM(dl.importe), 0", " FROM ven_devolucion v JOIN ven_devolucion_linea dl ON dl.devolucion_id = v.id JOIN ven_documento_linea l ON l.id = dl.linea_id JOIN ven_documento d ON d.id = v.documento_id AND d.empresa_id = v.empresa_id",
             Rango(alcance, "v", periodo.Inicio, periodo.FinExcluido), -1, false);
