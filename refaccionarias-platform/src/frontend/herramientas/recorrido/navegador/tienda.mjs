@@ -74,7 +74,7 @@ async function primerAcceso(navegador, nombre, acceso, temporal) {
 }
 
 /** Crea una copia del rol de origen y un usuario con esa copia, todo desde Administración. Devuelve la contraseña temporal. */
-async function crearPersona(a, { rol, copia, nombre, acceso }) {
+async function crearPersona(a, { rol, copia, nombre, acceso, alTenerTemporal }) {
   await irA(a, 'Administración', 'Roles');
   await a.getByRole('button', { name: 'Ver el rol ' + rol, exact: true }).click();
   await llenar(a, 'Nombre de la copia', copia);
@@ -91,6 +91,7 @@ async function crearPersona(a, { rol, copia, nombre, acceso }) {
   await boton(a, 'Crear usuario').click();
   await a.locator('[data-temporal]').waitFor();
   const temporal = limpio(await a.locator('[data-temporal]').innerText());
+  alTenerTemporal(temporal); // se guarda ya: se muestra una sola vez y un fallo posterior no debe perderla
   await boton(a, 'Listo').click();
   await boton(a, 'Abrir a ' + nombre).click();
   await elegir(a, 'Rol', copia);
@@ -180,22 +181,26 @@ export async function recorrer({ navegador, siembra: s }) {
 
   await fase('B', 'Cajero y gerente: copia del rol de origen y usuario, por pantalla', async () => {
     const a = await admin();
-    const tc = await crearPersona(a, {
+    await crearPersona(a, {
       rol: 'Cajero',
       copia: 'Cajero de prueba',
       nombre: 'Cajero de Prueba',
       acceso: 'cajero1',
+      alTenerTemporal: (x) => {
+        guardado.personas.cajero = { acceso: 'cajero1', temporal: x };
+        guardar();
+      },
     });
-    guardado.personas.cajero = { acceso: 'cajero1', temporal: tc };
-    guardar();
-    const tg = await crearPersona(a, {
+    await crearPersona(a, {
       rol: 'Gerente de sucursal',
       copia: 'Gerente de prueba',
       nombre: 'Gerente de Prueba',
       acceso: 'gerente1',
+      alTenerTemporal: (x) => {
+        guardado.personas.gerente = { acceso: 'gerente1', temporal: x };
+        guardar();
+      },
     });
-    guardado.personas.gerente = { acceso: 'gerente1', temporal: tg };
-    guardar();
     await foto(a, 'B1-usuarios');
   });
 
