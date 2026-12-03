@@ -160,7 +160,7 @@ public sealed class CotizacionesComplementoPruebas(MySqlDesechable mysql, ITestO
             + "INSERT INTO ven_cotizacion (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, estado, vigente_hasta, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, huella, "
             + "creado_por, creado_en, version) "
             + $"SELECT UUID_TO_BIN(UUID(), 1), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), 'VOL-', n.i, CONCAT('VOL-', LPAD(n.i, 7, '0')), UUID_TO_BIN('{m.Cliente}'), "
-            + "'Cliente de PDF', (SELECT id FROM core_usuario WHERE nombre_acceso = 'admin'), IF(n.i MOD 3 = 0, 'vencida', 'abierta'), '2099-01-01', 'MXN', 1, 100, 0, 16, 116, REPEAT('c', 64), "
+            + "'Cliente de PDF', IF(n.i MOD 3 = 0, 'vencida', 'abierta'), '2099-01-01', 'MXN', 1, 100, 0, 16, 116, REPEAT('c', 64), "
             + "(SELECT id FROM core_usuario WHERE nombre_acceso = 'admin'), DATE_ADD('2025-01-01', INTERVAL n.i * 30 SECOND), 1 FROM numeros_cot n");
         await e.EjecutarAsync("ANALYZE TABLE ven_cotizacion");
         Assert.Equal(Total, await e.ContarAsync("ven_cotizacion"));

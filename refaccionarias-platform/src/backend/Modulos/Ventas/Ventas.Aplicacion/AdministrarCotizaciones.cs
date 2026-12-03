@@ -344,7 +344,7 @@ public sealed class AdministrarCotizaciones(
         }
 
         if (unidadId is { } unidad
-            && (await unidades.ObtenerAsync(sesion.EmpresaId, unidad, cancelacion) is not { Estado: "activo" }
+            && (await unidades.ObtenerAsync(sesion.EmpresaId, unidad, cancelacion) is not { Estado: "activa" }
                 || await unidades.PropietarioEnAsync(sesion.EmpresaId, unidad, venta.Fecha, cancelacion) != venta.Cliente.Id))
         {
             return Resultado.Fallo<Cotizada>(ErroresVentas.UnidadNoValida());
