@@ -147,7 +147,7 @@ public sealed class ReportesDeMargenesPruebas(MySqlDesechable mysql) : PruebaDeI
             var reporte = d.GetProperty("reporte").GetString()!;
             var declarados = d.GetProperty("totales").EnumerateArray().Select(t => t.GetProperty("clave").GetString()!).ToHashSet();
             var agrupaciones = d.TryGetProperty("agrupaciones", out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray().Select(x => x.GetString()!).ToList() : [string.Empty];
-            foreach (var agrupar in agrupaciones)
+            foreach (var agrupar in agrupaciones.Where(a => a != "formaPago"))   // «formaPago» exige además rep.caja.consultar (parte 2), que este usuario no tiene
             {
                 var r = d.GetProperty("tiempo").GetString() == "periodo"
                     ? await c.ConsultarAsync(reporte, c.Margen, agrupar.Length == 0 ? string.Empty : "&agrupar=" + agrupar)
