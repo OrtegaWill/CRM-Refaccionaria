@@ -1,8 +1,10 @@
+using System.Data;
 using System.IO.Compression;
 using System.Net;
 using System.Text;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using MySqlConnector;
 using Plataforma.Automotriz.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -161,6 +163,57 @@ public sealed class CargaEnSegundoPlanoPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(5001, await e.ContarAsync("aut_marca_vehiculo"));
         Assert.Equal(1, await e.ContarAsync("aut_version_catalogo", "estado = 'validada' AND intentos = 0 AND contenido IS NULL"));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'aut_version_catalogo' AND accion = 'validar'"));
+    }
+
+    /// <summary>
+    /// IT-065: reproduce sin azar el interbloqueo de la CI. Una tercera conexión retiene el cerrojo de versión hasta que los dos procesadores esperan por él; al
+    /// soltarlo deben pasar en fila. Si el cerrojo se pide primero compartido y después exclusivo, los dos lo obtienen compartido y se interbloquean: uno pierde su
+    /// lote y cuenta un intento.
+    /// </summary>
+    [Fact(Timeout = 120_000)]
+    public async Task BR_AUT_005_dos_procesadores_que_esperan_el_mismo_cerrojo_pasan_en_fila_sin_interbloqueo_ni_intentos_perdidos()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes());
+        var admin = await e.AdminAutAsync();
+        var r = await CargarAsync(e, admin, 1, SoloMarcas(5001));
+        Assert.Equal(HttpStatusCode.Accepted, r.Estado);
+        var id = r.Cuerpo.GetProperty("id").GetString()!;
+        // El primer lote va antes: así los dos procesadores ya no validan y llegan al cerrojo enseguida, aun con el servidor cargado (la espera tiene tope en MySQL).
+        Assert.True(await CorrerAsync(e, 1));
+        var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
+
+        Task<bool[]> corridas;
+        await using (var retiene = new MySqlConnection(e.Cadena))
+        {
+            await retiene.OpenAsync();
+            await using var transaccion = await retiene.BeginTransactionAsync(IsolationLevel.ReadCommitted);
+            await using (var tomar = new MySqlCommand("SELECT COUNT(*) FROM aut_cerrojo WHERE nombre = 'version' FOR UPDATE", retiene, transaccion))
+            {
+                Assert.Equal(1L, Convert.ToInt64(await tomar.ExecuteScalarAsync(), System.Globalization.CultureInfo.InvariantCulture));
+            }
+
+            // Cada procesador se detiene tras un lote aplicado por él.
+            corridas = Task.WhenAll(Task.Run(() => CorrerAsync(e, 1)), Task.Run(() => CorrerAsync(e, 1)));
+            var esperando = 0L;
+            for (var i = 0; i < 600 && esperando < 2; i++)
+            {
+                await Task.Delay(100);
+                esperando = await e.ConsultarEscalarAsync<long>(
+                    "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
+                    + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
+            }
+
+            Assert.Equal(2L, esperando);
+            await transaccion.CommitAsync();
+        }
+
+        Assert.All(await corridas.WaitAsync(TimeSpan.FromSeconds(60)), c => Assert.True(c));
+        var medio = await e.ObtenerAsync($"{Ruta}/{id}", admin);
+        Assert.Equal("cargando", medio.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(3000, medio.Cuerpo.GetProperty("filasProcesadas").GetInt32());
+        Assert.Equal(3000, medio.Cuerpo.GetProperty("resumen").GetProperty("marcas").GetProperty("creados").GetInt32());
+        Assert.Equal(3000, await e.ContarAsync("aut_marca_vehiculo"));
+        Assert.Equal(1, await e.ContarAsync("aut_version_catalogo", "estado = 'cargando' AND intentos = 0 AND detalle IS NULL"));
     }
 
     [Fact(Timeout = 600_000)]
