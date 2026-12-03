@@ -2,7 +2,6 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
-using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
@@ -49,7 +48,8 @@ internal static class RutasDeCompras
         grupo.MapGet("/devoluciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct) =>
             Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
 
-        grupo.MapGet("/costos-historial", ListarCostosAsync).ConPermiso(PermisosDeCatalogo.CostoConsultar);
+        // cat.costo.consultar es de CAT: el caso de uso lo comprueba (403) en lugar de declararlo como permiso de la ruta.
+        grupo.MapGet("/costos-historial", ListarCostosAsync).ConSesion();
     }
 
     /// <summary>Como <see cref="RespuestasApi.ErrorDeRegla"/>, más el 409 de un identificador ya registrado.</summary>
