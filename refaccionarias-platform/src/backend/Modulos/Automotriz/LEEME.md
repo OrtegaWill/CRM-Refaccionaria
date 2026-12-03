@@ -1,6 +1,6 @@
 # Módulo AUT (catálogo automotriz y compatibilidad)
 
-Contrato: SPEC-AUT-001 §5.1 y sus precisiones (DEC-130), DEC-123, DEC-127, SC-014. IT-048 partes 1 y 2 (esta); la parte 3 es la búsqueda y la carga en segundo plano.
+Contrato: SPEC-AUT-001 §5.1 y sus precisiones (DEC-130), DEC-123, DEC-127, SC-014. IT-048 partes 1, 2 y 3a (esta); la 3b es la carga en segundo plano.
 
 ## Rutas (`/api/v1/aut`), todas con la empresa de la sesión
 | Grupo | Rutas | Permiso |
@@ -10,6 +10,7 @@ Contrato: SPEC-AUT-001 §5.1 y sus precisiones (DEC-130), DEC-123, DEC-127, SC-0
 | Referencias | `GET/POST referencias-cruzadas`, `PUT /{id}` | `aut.compatibilidad.revisar` |
 | Vínculos y alternos | `GET/POST/PUT vinculos`, `numeros-alternos` | `aut.compatibilidad.revisar` |
 | Versiones | `POST versiones` (multiparte `archivo` y `numero`; 201 nueva, 200 repetida), `GET versiones`, `GET versiones/{id}` (errores paginados), `POST versiones/{id}/activar`, `POST versiones/{id}/descartar` | `aut.catalogo.importar` |
+| Búsqueda | `GET busqueda?q&configuracionId&tipoParteId&listaPrecioId&amplia`, `GET configuraciones/{id}/partes`, `GET partes/{conceptoId}/ficha` | `cat.producto.consultar` (precio: `cat.precio.consultar`; existencia: `inv.existencia.consultar`) |
 | Unidad | `GET/PUT unidades/{unidadId}/vehiculo` | `ter.unidad.administrar` (de TER) |
 
 Sin `DELETE` (405). Toda escritura lleva `Idempotency-Key`, versión optimista, bitácora y evento en la misma transacción.
@@ -41,3 +42,13 @@ Ofrece: `ICompatibilidad` (parte 3), permisos y eventos de `DeclaracionAutomotri
 - **Concurrencia:** cargar, activar y descartar toman el cerrojo `version` de la empresa (`aut_cerrojo`, `FOR UPDATE`): una sola operación a la vez. Activar es una transacción: la activa pasa a `reemplazada`, la validada a `activa` y se aplican los cambios de contenido.
 - **Eventos:** solo `aut.version.activada` (uno por versión); cargar y descartar dejan bitácora.
 - **Trampa:** `aut.version.pendiente` y `aut.version.en_proceso` son 409 aunque `RespuestasApi` no los reconoce por sufijo: `RutasDeVersiones.Responder` lo corrige. Los números de versión de una descartada se pueden reutilizar.
+
+## Búsqueda, partes por vehículo y ficha (parte 3a; DEC-127, DEC-130)
+- **Código:** `BuscarPartes` (búsqueda y partes por vehículo), `ConsultarFicha`, `ConsultaDeNumeros` (SQL por número, referencia cruzada y sinónimo), `FuenteDeBusquedaDeAutomotriz` (cuatro instancias de `IFuenteBusqueda`: `numeroAlterno`, `parteReferencia`, `referenciaCruzada`, `sinonimo`; sin AUT habilitado no aportan nada) y, en el dominio, `OrdenDeOpciones` y `RelacionesDeCruce` (puras, con pruebas unitarias).
+- **Niveles de coincidencia:** 1 código interno, 3 otro código (CAT no dice si es de barras o secundario), 4 alterno, 5 parte de referencia, 6 referencia cruzada (o sustituto de un concepto `sustituido`), 7 texto (CAT por `IConceptos.BuscarIdsAsync` más sinónimos). Un concepto sale una vez, con su mejor nivel.
+- **Orden total y estable:** compatibilidad (con vehículo), con existencia antes que sin ella (solo si se conoce), nivel, original/equivalente/genérica, código, id. Se pagina en memoria sobre a lo más 1,000 candidatos por fuente.
+- **Referencia cruzada:** `via.relacion` es la del número hallado respecto del buscado: `equivalente`, `sustituyeA` (el hallado es el nuevo) o `sustituidoPor` (el hallado es el viejo). Solo los directos (alterno o parte) llevan `sustituto`; buscar el nuevo encuentra al viejo pero no se lo ofrece como sustituto (BR-AUT-004). Una sustitución `bidireccional` se trata como equivalencia.
+- **Compatibilidad:** solo por `aut_aplicacion` efectiva vía `aut_vinculo_concepto`; `aplica` si alguna está revisada, `verificar` si ninguna, `sinAplicacion` si no hay (BR-AUT-001, 007). Tipo que depende del motor con configuración sin motor: 422 con `motores`; sin `tipoParteId` se omiten esos tipos y `avisos` trae `aut.motor_requerido`.
+- **Precio** solo con `cat.precio.consultar` y `listaPrecioId` (lista inexistente: 422); **existencia** solo con `inv.existencia.consultar` e INV. Los campos opcionales se omiten, no van en `null`.
+- **Pendiente de otros módulos (ver el reporte de IT-048 parte 3a):** `IExistenciaDeSucursal` devuelve «desconocida» porque `IExistencias` no suma los almacenes vendibles de la sucursal; `lista { id, nombre, moneda, impuestoIncluido }` y `marca` del concepto no se devuelven porque CAT no los ofrece por contrato; `marcaId`/`desambiguar` no tiene sentido con `marca_parte` en texto (se acepta el parámetro y no filtra).
+- **Volumen:** `VolumenDeBusquedaPruebas` (solo con `PLATAFORMA_VOLUMEN_AUT=1`): 1,000,000 de aplicaciones, 500,000 referencias, 200,000 alternos, 50,000 conceptos; borra sus tablas auxiliares.
