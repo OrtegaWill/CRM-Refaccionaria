@@ -47,7 +47,7 @@ public sealed class ReportesDeInventarioPruebas(MySqlDesechable mysql) : PruebaD
     public async Task AC_REP_001_I10_existencias_valuadas_a_centavos_y_a_una_fecha_en_la_zona_de_la_sucursal_no_en_UTC()
     {
         var w = await MundoAsync();
-        using var _ = w.M.E;
+        using var marco = w.M.E;
 
         var hoy = await w.VerAsync("existencias");
         Assert.True(hoy.Estado == HttpStatusCode.OK, hoy.Texto);
@@ -81,7 +81,7 @@ public sealed class ReportesDeInventarioPruebas(MySqlDesechable mysql) : PruebaD
     public async Task AC_REP_001_sin_cat_costo_consultar_no_hay_costo_ni_valor_en_columnas_totales_orden_ni_texto()
     {
         var w = await MundoAsync();
-        using var _ = w.M.E;
+        using var marco = w.M.E;
         foreach (var consulta in new[] { string.Empty, "?fecha=2026-11-30" })
         {
             var r = await w.VerAsync("existencias", consulta, w.SinCosto);
@@ -101,7 +101,7 @@ public sealed class ReportesDeInventarioPruebas(MySqlDesechable mysql) : PruebaD
     public async Task AC_REP_001_I11_kardex_inicial_mas_entradas_menos_salidas_es_el_final_y_el_final_es_el_inicial_del_siguiente()
     {
         var w = await MundoAsync();
-        using var _ = w.M.E;
+        using var marco = w.M.E;
         var nov = await w.VerAsync("kardex-resumido", "?desde=2026-11-30&hasta=2026-11-30");
         Assert.True(nov.Estado == HttpStatusCode.OK, nov.Texto);
         var a = Fila(nov.Cuerpo, "INV-A");
@@ -122,7 +122,7 @@ public sealed class ReportesDeInventarioPruebas(MySqlDesechable mysql) : PruebaD
     public async Task AC_REP_001_sin_movimiento_cuenta_dias_locales_solo_con_salidas_de_venta_y_por_agotarse_usa_el_punto_de_reorden()
     {
         var w = await MundoAsync();
-        using var _ = w.M.E;
+        using var marco = w.M.E;
         var uno = await w.VerAsync("sin-movimiento", "?dias=1");
         Assert.Equal(3, Fila(uno.Cuerpo, "INV-A").GetProperty("diasSinSalida").GetInt32());   // última salida el 30 nov local
         Assert.Equal(2, Fila(uno.Cuerpo, "INV-B").GetProperty("diasSinSalida").GetInt32());   // última salida el 1 dic local
@@ -149,7 +149,7 @@ public sealed class ReportesDeInventarioPruebas(MySqlDesechable mysql) : PruebaD
     public async Task AC_REP_001_existencia_negativa_se_valua_con_signo_y_aparece_en_negativos()
     {
         var w = await MundoAsync();
-        using var _ = w.M.E;
+        using var marco = w.M.E;
         var e = w.M.E;
         var admin = await e.AdminAsync("invadmin");
         var sup = await e.UsuarioAsync("invsup", PermisosDeInventarios.NegativoAutorizar);
