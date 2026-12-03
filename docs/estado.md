@@ -16,11 +16,9 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
-| IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 | IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
 | IT-049 Encender ventas, caja y crédito en pantalla (encadenada sobre IT-045) | programador-2 | `iter/IT-049-encender-pantallas` | `/root/wt/IT-049` | `src/frontend` completo | 2026-12-03 |
 | IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
-| IT-051 Folio de venta y catálogos del cajero (encadenada sobre IT-045) | programador-1 | `iter/IT-051-folio-y-catalogos` | `/root/wt/IT-051` | `SeriesDeFolio.cs` y `RutasTransversales.cs` de CORE, `migrations/core/0012` y sus pruebas | 2026-12-03 |
 | IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
 | IT-053 Roles de origen (encadenada sobre IT-051) | programador-1 | `iter/IT-053-roles-de-origen` | `/root/wt/IT-053` | Siembra de roles en CORE, `migrations/core/0012` y la lista de roles en los `Declaracion*.cs` | 2026-12-03 |
 | IT-036, segunda parte: eventos completos (encadenada sobre IT-051) | programador-1 | `iter/IT-036b-eventos` | `/root/wt/IT-036b` | Aplicación de `Modulos/Inventarios`, `Modulos/Terceros`, `Modulos/Sincronizacion` y el evento de autorización de CORE, con las excepciones de su ficha | 2026-12-03 |
