@@ -1,6 +1,7 @@
 // Siembra del recorrido (IT-049, punto 6): todo por la API del servidor, con datos INVENTADOS. Las contraseñas se generan al azar
 // y no se imprimen. Devuelve lo que el guion necesita: usuarios, ids y los importes de partida.
 import { randomBytes } from 'node:crypto';
+import { permisosDeRodeo, rodeoDeLaSerie } from './rodeos.mjs';
 
 /** Contraseña al azar de 8 caracteres (la política del servidor admite de 4 a 8). Nunca se imprime. */
 const clave = () => randomBytes(6).toString('base64url').slice(0, 8);
@@ -16,14 +17,14 @@ export const PERMISOS_CAJERO = [
   'cat.precio.consultar',
   'inv.existencia.consultar',
   'ter.tercero.consultar',
-  // HALLAZGO DEL SERVIDOR: GET /core/catalogos/{nombre} (formas de pago y motivos) exige `core.parametro.editar` (catalogo-api.md, línea 103).
-  // Sin él el cajero no ve las formas de pago y no puede cobrar. Se le da aquí para seguir el recorrido; se reporta al coordinador.
-  'core.parametro.editar',
 ];
 export const PERMISOS_SUPERVISOR = [
   ...PERMISOS_CAJERO,
   'pos.corte.autorizar_diferencia',
   'pos.turno.reabrir',
+  // El supervisor ve la línea de crédito del cliente al vender y puede autorizar un excedente.
+  'fin.credito.administrar',
+  'fin.credito.autorizar_excedente',
 ];
 
 // Datos de partida (inventados). Los importes del guion se calculan a partir de estos números.
@@ -61,7 +62,8 @@ async function usuarioConRol(c, admin, empresaId, acceso, nombre, permisos) {
   return { acceso, contrasena: nueva, id: alta.id };
 }
 
-export async function sembrar(c, { contrasenaTemporal }) {
+/** `conRodeos`: aplica los rodeos de `rodeos.mjs` (errores del servidor que corrige IT-051). */
+export async function sembrar(c, { contrasenaTemporal, conRodeos = true }) {
   // 1. El administrador cambia su contraseña temporal.
   const claveAdmin = clave();
   const primera = await c.iniciarSesion('admin', contrasenaTemporal);
@@ -74,27 +76,31 @@ export async function sembrar(c, { contrasenaTemporal }) {
   const empresaId = (empresas.datos ?? empresas)[0].id;
 
   // 2. Cajero y supervisor, cada uno con su rol.
-  const cajero = await usuarioConRol(
-    c,
-    admin,
-    empresaId,
-    'cajero1',
-    'Cajero de prueba',
-    PERMISOS_CAJERO,
-  );
+  const cajero = await usuarioConRol(c, admin, empresaId, 'cajero1', 'Cajero de prueba', [
+    ...PERMISOS_CAJERO,
+    ...permisosDeRodeo(conRodeos),
+  ]);
+  const cajero2 = await usuarioConRol(c, admin, empresaId, 'cajero2', 'Segundo cajero de prueba', [
+    ...PERMISOS_CAJERO,
+    ...permisosDeRodeo(conRodeos),
+  ]);
   const supervisor = await usuarioConRol(
     c,
     admin,
     empresaId,
     'supervisor1',
     'Supervisor de prueba',
-    PERMISOS_SUPERVISOR,
+    [...PERMISOS_SUPERVISOR, ...permisosDeRodeo(conRodeos)],
   );
 
   // 3. Caja y motivos.
   const caja = await c.exigir([201], 'POST', '/pos/cajas', {
     token: admin,
     cuerpo: { clave: 'C1', nombre: 'Caja uno' },
+  });
+  const caja2 = await c.exigir([201], 'POST', '/pos/cajas', {
+    token: admin,
+    cuerpo: { clave: 'C2', nombre: 'Caja dos' },
   });
   const motivoCaja = await c.exigir([201], 'POST', '/core/catalogos/motivos', {
     token: admin,
@@ -118,12 +124,7 @@ export async function sembrar(c, { contrasenaTemporal }) {
     token: admin,
     cuerpo: { clave: 'MOSTRADOR', nombre: 'Lista de mostrador', impuestoIncluido: true },
   });
-  // HALLAZGO DEL SERVIDOR: la sucursal nace con la serie `ven.documento` (SeriesDeFolio.cs:22), pero VEN pide folio de `ven.venta`
-  // (ConfirmarVenta.cs:28) y responde 422 core.serie.no_disponible. Se crea aquí esa serie, con otro prefijo, para seguir el recorrido.
-  await c.exigir([201], 'POST', '/core/series', {
-    token: admin,
-    cuerpo: { tipoDocumento: 'ven.venta', prefijo: 'S1W-', siguiente: 1, longitud: 6 },
-  });
+  if (conRodeos) await rodeoDeLaSerie(c, admin); // RODEO (rodeos.mjs): IT-051 lo corrige
   const almacen = await c.exigir([201], 'POST', '/inv/almacenes', {
     token: admin,
     cuerpo: { clave: 'PRINCIPAL', nombre: 'Almacén principal', tipo: 'vendible' },
@@ -185,8 +186,10 @@ export async function sembrar(c, { contrasenaTemporal }) {
     claveAdmin,
     empresaId,
     cajero,
+    cajero2,
     supervisor,
     cajaId: caja.id,
+    caja2Id: caja2.id,
     motivoCaja: motivoCaja.id,
     producto,
     cliente,

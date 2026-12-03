@@ -16,7 +16,7 @@ import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
 
 const RAIZ = rutaDe('../../../backend', import.meta.url);
-const NOMBRE = `recorrido-it049-${process.pid}`;
+export const NOMBRE = `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
 const CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
 export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
@@ -38,12 +38,18 @@ function docker(...args) {
   return spawnSync('docker', args, { encoding: 'utf8' });
 }
 
-export async function levantar({ web, tokenTerminal = nuevoTokenDeTerminal() } = {}) {
-  const estado = {
-    nombre: NOMBRE,
-    servidor: null,
-    carpeta: mkdtempSync(join(tmpdir(), 'recorrido-')),
-  };
+/** Un estado vacío: quien llama lo pasa a `levantar` y siempre puede apagarlo, aunque `levantar` falle a medias. */
+export const estadoNuevo = () => ({
+  nombre: NOMBRE,
+  servidor: null,
+  carpeta: mkdtempSync(join(tmpdir(), 'recorrido-')),
+});
+
+export async function levantar({
+  web,
+  tokenTerminal = nuevoTokenDeTerminal(),
+  estado = estadoNuevo(),
+} = {}) {
   const puertoMysql = await puertoLibre();
   const puertoApi = await puertoLibre();
   const r = docker(
@@ -138,6 +144,28 @@ export async function levantar({ web, tokenTerminal = nuevoTokenDeTerminal() } =
   throw new Error('El servidor no quedó sano');
 }
 
+/** Una consulta SQL de solo lectura a la base del recorrido (para comprobar lo que quedó guardado). Devuelve las filas como texto. */
+export function sql(consulta) {
+  const r = docker(
+    'exec',
+    NOMBRE,
+    'mysql',
+    '-uroot',
+    `-p${CLAVE_ROOT}`,
+    '-N',
+    '-B',
+    'recorrido',
+    '-e',
+    consulta,
+  );
+  if (r.status !== 0) throw new Error('SQL falló: ' + r.stderr.replace(CLAVE_ROOT, '***'));
+  return r.stdout
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((l) => l.split('\t'));
+}
+
 /** Apaga lo que levantó este proceso y nada más. */
 export function apagar(estado) {
   estado?.servidor?.kill('SIGTERM');
@@ -145,7 +173,7 @@ export function apagar(estado) {
   if (estado?.carpeta) rmSync(estado.carpeta, { recursive: true, force: true });
 }
 
-if (process.argv.includes('--probar')) {
+if (process.argv[1]?.endsWith('entorno-real.mjs') && process.argv.includes('--probar')) {
   let estado;
   try {
     estado = await levantar({});
