@@ -1,9 +1,11 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
+using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Aplicacion;
 using Plataforma.Ventas.Contratos;
 
@@ -45,6 +47,9 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<ConsultarCotizaciones>();
         servicios.AddScoped<AdministrarCotizaciones>();
         servicios.AddScoped<VencerCotizaciones>();
+        servicios.AddScoped<ImprimirCotizacion>();
+        servicios.AddScoped<ISeccionHistorialTercero, HistorialDeCotizaciones>();
+        servicios.TryAddScoped<IEncabezadoDelNegocio, EncabezadoSinConfigurar>();
         servicios.AddHostedService<TareaDeVencimientoDeCotizaciones>();
     }
 

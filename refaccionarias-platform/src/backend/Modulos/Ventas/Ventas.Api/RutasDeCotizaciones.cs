@@ -25,6 +25,7 @@ internal static class RutasDeCotizaciones
         grupo.MapPost("/cotizaciones", CrearAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);
         grupo.MapGet("/cotizaciones", ListarAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
         grupo.MapGet("/cotizaciones/{id:guid}", ObtenerAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
+        grupo.MapGet("/cotizaciones/{id:guid}/pdf", ImprimirAsync).ConPermiso(PermisosDeVentas.CotizacionCrear);
         grupo.MapPut("/cotizaciones/{id:guid}", EditarAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);
         grupo.MapPost("/cotizaciones/{id:guid}/convertir", ConvertirAsync).ConPermiso(PermisosDeVentas.VentaCrear).WithMetadata(limite);
         grupo.MapPost("/cotizaciones/{id:guid}/perder", PerderAsync).ConPermiso(PermisosDeVentas.CotizacionCrear).Idempotente().WithMetadata(limite);
@@ -97,6 +98,18 @@ internal static class RutasDeCotizaciones
     {
         var detalle = await consulta.ObtenerAsync(id, ct);
         return detalle is null ? RespuestasApi.ErrorDeRegla(http, ErroresVentas.NoExiste("La cotización")) : RespuestasApi.Json(detalle);
+    }
+
+    private static async Task<IResult> ImprimirAsync(Guid id, HttpContext http, ImprimirCotizacion caso, CancellationToken ct)
+    {
+        var r = await caso.GenerarAsync(id, ct);
+        if (!r.EsCorrecto)
+        {
+            return RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }
+
+        http.Response.Headers.ContentDisposition = $"inline; filename=\"{r.Valor.NombreDeArchivo}\"";
+        return Results.Bytes(r.Valor.Contenido, "application/pdf");
     }
 
     private static async Task<IResult> ListarAsync(HttpContext http, IContextoOperacion contexto, IPermisos permisos, ConsultarCotizaciones consulta, CancellationToken ct)
