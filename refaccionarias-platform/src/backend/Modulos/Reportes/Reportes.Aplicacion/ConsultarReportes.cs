@@ -57,7 +57,7 @@ public sealed class ConsultarReportes(
                 tiempo = d.Tiempo == TiempoDeReporte.Periodo ? "periodo" : "momento",
                 filtros = d.Filtros.Select(f => new { clave = f.Clave, titulo = f.Titulo, tipo = f.Tipo, obligatorio = f.Obligatorio, opciones = f.Opciones, conOpciones = fuentes.Any(x => x.Atiende(d, f.Clave)) }),
                 agrupaciones = d.Agrupaciones.Count == 0 ? null : d.Agrupaciones,
-                totales = d.Totales.Where(t => !t.EsCosto || concedidos.Tiene(CostoConsultar)).Select(t => new { clave = t.Clave, titulo = t.Titulo, tipo = t.Tipo }),
+                totales = d.TotalesPropios.Where(t => !t.EsCosto || concedidos.Tiene(CostoConsultar)).Select(t => new { clave = t.Clave, titulo = t.Titulo, tipo = t.Tipo }),
                 formatos = Formatos,
                 admiteEmpresa = DefinicionDeReporte.AdmiteEmpresa && concedidos.Tiene(d.PermisoGeneral),
             });
@@ -159,7 +159,7 @@ public sealed class ConsultarReportes(
         try
         {
             ejecucion = await EnTransaccionDeLecturaAsync(
-                () => alcanceDeEmpresa ? EjecutarPorSucursalAsync(ejecutor, contexto, sucursales, limite.Token) : ejecutor.EjecutarAsync(contexto, limite.Token), limite.Token);
+                () => alcanceDeEmpresa ? EjecutarPorSucursalAsync(ejecutor, contexto, sucursales, string.IsNullOrEmpty(parametrosDePeticion.GetValueOrDefault("orden")) ? null : orden.Valor, limite.Token) : ejecutor.EjecutarAsync(contexto, limite.Token), limite.Token);
         }
         catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
         {
@@ -191,10 +191,12 @@ public sealed class ConsultarReportes(
     }
 
     /// <summary>
-    /// Alcance de empresa (§6.1 punto 1): cada sucursal cubierta se ejecuta con su propio alcance, todas las filas en el orden pedido, y el resultado agrega la columna <c>sucursal</c> (primera) con las
-    /// filas por sucursal (por nombre) y los totales sumados. La página se corta al final, sobre todas las filas.
+    /// Alcance de empresa (§6.1 punto 1): cada sucursal cubierta se ejecuta con su propio alcance y el resultado agrega la columna <c>sucursal</c> (primera). Con un orden pedido, las filas se ordenan entre
+    /// todas las sucursales (el desempate es la sucursal y después el orden natural); sin él, van por sucursal (por nombre) y en su orden natural. La página se corta al final, sobre todas las filas.
+    /// Los totales se juntan según la declaración de cada uno: se suman, se recalculan o se piden de todo el alcance; uno sin declarar es un error de programación.
     /// </summary>
-    private async Task<Resultado<ResultadoDeEjecucion>> EjecutarPorSucursalAsync(IEjecutorDeReporte ejecutor, ContextoDeEjecucion contexto, IReadOnlyList<Guid> sucursales, CancellationToken cancelacion)
+    private async Task<Resultado<ResultadoDeEjecucion>> EjecutarPorSucursalAsync(
+        IEjecutorDeReporte ejecutor, ContextoDeEjecucion contexto, IReadOnlyList<Guid> sucursales, (string Clave, bool Descendente)? ordenPedido, CancellationToken cancelacion)
     {
         var conocidas = new List<SucursalConsultada>();
         foreach (var id in sucursales)
@@ -206,7 +208,7 @@ public sealed class ConsultarReportes(
         }
 
         var datos = new List<IReadOnlyDictionary<string, object?>>();
-        var totales = new Dictionary<string, object?>();
+        var porSucursal = new List<IReadOnlyDictionary<string, object?>>();
         var avisos = new List<AvisoDeReporte>();
         IReadOnlyList<ColumnaDeReporte> columnas = [];
         foreach (var s in conocidas.OrderBy(x => x.Nombre, StringComparer.Ordinal).ThenBy(x => x.Id))
@@ -224,16 +226,96 @@ public sealed class ConsultarReportes(
                 datos.Add(new Dictionary<string, object?>(fila) { ["sucursal"] = s.Nombre });
             }
 
-            foreach (var (clave, valor) in r.Valor.Totales)
-            {
-                totales[clave] = totales.TryGetValue(clave, out var previo) ? SumarTotal(previo, valor) : valor;
-            }
-
+            porSucursal.Add(r.Valor.Totales);
             avisos.AddRange(r.Valor.Avisos.Where(a => !avisos.Contains(a)));
         }
 
-        var pagina = datos.Skip(contexto.Pagina.Saltar).Take(contexto.Pagina.Tomar).ToList();
+        var totales = JuntarTotales(contexto.Definicion, porSucursal);
+        if (contexto.Definicion.TotalesDeclarados.Any(t => t.Naturaleza == NaturalezaDeTotal.DeTodoElAlcance && totales.ContainsKey(t.Clave)))
+        {
+            var conjunto = await ejecutor.EjecutarAsync(contexto with { Alcance = contexto.Alcance with { SucursalIds = [.. conocidas.Select(x => x.Id)] }, Pagina = contexto.Pagina with { Saltar = 0, Tomar = 1 } }, cancelacion);
+            if (!conjunto.EsCorrecto)
+            {
+                return conjunto;
+            }
+
+            foreach (var t in contexto.Definicion.TotalesDeclarados.Where(t => t.Naturaleza == NaturalezaDeTotal.DeTodoElAlcance && totales.ContainsKey(t.Clave)))
+            {
+                totales[t.Clave] = conjunto.Valor.Totales.GetValueOrDefault(t.Clave);
+            }
+        }
+
+        var ordenadas = Ordenar(contexto, datos, ordenPedido);
+        var pagina = ordenadas.Skip(contexto.Pagina.Saltar).Take(contexto.Pagina.Tomar).ToList();
         return Resultado.Correcto(new ResultadoDeEjecucion([new ColumnaDeReporte("sucursal", "Sucursal", "texto"), .. columnas], pagina, totales, datos.Count, avisos));
+    }
+
+    /// <summary>
+    /// Orden global del alcance de empresa. En <c>mas-vendidos</c> el <c>lugar</c> es el del conjunto de todas las sucursales (por importe o por cantidad, según <c>por</c>), y ese es también el orden natural.
+    /// </summary>
+    private static List<IReadOnlyDictionary<string, object?>> Ordenar(ContextoDeEjecucion contexto, List<IReadOnlyDictionary<string, object?>> datos, (string Clave, bool Descendente)? ordenPedido)
+    {
+        if (contexto.Definicion.Clave == "mas-vendidos")
+        {
+            var metrica = contexto.Texto("por") == "cantidad" ? "cantidadNeta" : "ventaNeta";
+            var lugar = 0;
+            var clasificadas = Ordenado(datos, metrica, descendente: true).Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>(f) { ["lugar"] = ++lugar }).ToList();
+            return ordenPedido is { } p ? Ordenado(clasificadas, p.Clave, p.Descendente) : clasificadas;
+        }
+
+        return ordenPedido is { } o ? Ordenado(datos, o.Clave, o.Descendente) : datos;
+    }
+
+    // OrderBy es estable: lo que empata conserva el orden de entrada (sucursal por nombre y, dentro de ella, su orden natural).
+    private static List<IReadOnlyDictionary<string, object?>> Ordenado(IEnumerable<IReadOnlyDictionary<string, object?>> filas, string clave, bool descendente)
+    {
+        var comparador = Comparer<object?>.Create(CompararValores);
+        return (descendente ? filas.OrderByDescending(f => f.GetValueOrDefault(clave), comparador) : filas.OrderBy(f => f.GetValueOrDefault(clave), comparador)).ToList();
+    }
+
+    private static int CompararValores(object? x, object? y) =>
+        (x, y) switch
+        {
+            (null, null) => 0,
+            (null, _) => -1,
+            (_, null) => 1,
+            (string a, string b) => string.Compare(a, b, StringComparison.OrdinalIgnoreCase),
+            (IComparable a, _) when x.GetType() == y.GetType() => a.CompareTo(y),
+            (decimal or long or int, decimal or long or int) => Convert.ToDecimal(x, CultureInfo.InvariantCulture).CompareTo(Convert.ToDecimal(y, CultureInfo.InvariantCulture)),
+            _ => string.Compare(Convert.ToString(x, CultureInfo.InvariantCulture), Convert.ToString(y, CultureInfo.InvariantCulture), StringComparison.Ordinal),
+        };
+
+    /// <summary>Junta los totales de varias sucursales según su declaración. Un total sin declarar lanza: un porcentaje o un máximo sumado en silencio daría una cifra falsa.</summary>
+    public static Dictionary<string, object?> JuntarTotales(DefinicionDeReporte d, IEnumerable<IReadOnlyDictionary<string, object?>> porSucursal)
+    {
+        var declarados = d.TotalesDeclarados.ToDictionary(t => t.Clave, StringComparer.Ordinal);
+        var totales = new Dictionary<string, object?>();
+        foreach (var sucursal in porSucursal)
+        {
+            foreach (var (clave, valor) in sucursal)
+            {
+                if (!declarados.TryGetValue(clave, out var t))
+                {
+                    throw new InvalidOperationException($"El total '{clave}' del reporte '{d.Clave}' no declara si se suma o se deriva.");
+                }
+
+                if (t.Naturaleza == NaturalezaDeTotal.Suma)
+                {
+                    totales[clave] = totales.TryGetValue(clave, out var previo) ? SumarTotal(previo, valor) : valor;
+                }
+                else
+                {
+                    totales[clave] = null;
+                }
+            }
+        }
+
+        foreach (var t in d.TotalesDeclarados.Where(t => t.Naturaleza == NaturalezaDeTotal.Derivado && totales.ContainsKey(t.Clave)))
+        {
+            totales[t.Clave] = t.Formula!(totales);
+        }
+
+        return totales;
     }
 
     /// <summary>
@@ -264,7 +346,8 @@ public sealed class ConsultarReportes(
             (long a, long b) => a + b,
             (int a, int b) => a + b,
             (null, _) => y,
-            _ => x,
+            (_, null) => x,
+            _ => throw new InvalidOperationException("Un total que se suma debe ser numérico."),
         };
 
     private async Task<int> ParametroAsync(string codigo, int omision, CancellationToken cancelacion)

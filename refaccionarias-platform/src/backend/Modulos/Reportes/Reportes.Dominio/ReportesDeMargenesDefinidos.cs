@@ -39,7 +39,11 @@ public static class ReportesDeMargenesDefinidos
             ["categoria"] = DeMargenes(new("categoria", "Categoría", "texto"), false),
         },
         "-ventaSinImpuesto", null,
-        [new("redondeo", "Ajuste por redondeo", "importe")]);
+        [
+            TotalDeReporte.Suma("ventaSinImpuesto"), TotalDeReporte.Suma("ventaSinCosto"), TotalDeReporte.Suma("costo"), TotalDeReporte.Suma("margen"),
+            TotalDeReporte.Derivado("margenPorcentaje", t => t["margen"] is decimal margen && t["ventaSinImpuesto"] is decimal venta && t["ventaSinCosto"] is decimal sinCosto ? TotalDeReporte.Porcentaje(margen, venta - sinCosto) : null),
+            TotalDeReporte.Suma("redondeo", "Ajuste por redondeo", "importe"),
+        ]);
 
     public static DefinicionDeReporte BajoMargen { get; } = new(
         "ventas-bajo-margen", "Ventas bajo margen", "Márgenes", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.MargenConsultar, null,
@@ -51,7 +55,7 @@ public static class ReportesDeMargenesDefinidos
             new("costoUnitario", "Costo unitario", "costo", EsCosto: true), Costo, Margen, MargenPorcentaje, new("autorizador", "Autorizador", "persona"), new("cancelada", "Cancelada después", "logico"),
         ]),
         "-fecha", null,
-        [new("lineas", "Líneas", "entero")]);
+        [TotalDeReporte.Suma("lineas", "Líneas", "entero"), TotalDeReporte.Suma("ventaSinImpuesto"), TotalDeReporte.Suma("costo"), TotalDeReporte.Suma("margen")]);
 
     /// <summary>Valor, unidad y descripción de una solicitud reservada no se ordenan: el orden revelaría el importe (DEC-153).</summary>
     public static DefinicionDeReporte Excepciones { get; } = new(
@@ -69,8 +73,8 @@ public static class ReportesDeMargenesDefinidos
         ]),
         "-solicitadaEn", null,
         [
-            new("pendientes", "Pendientes", "entero"), new("aprobadas", "Aprobadas", "entero"), new("rechazadas", "Rechazadas", "entero"), new("vencidas", "Vencidas", "entero"),
-            new("usadas", "Usadas", "entero"), new("autoautorizadas", "Autoautorizadas", "entero"),
+            TotalDeReporte.Suma("pendientes", "Pendientes", "entero"), TotalDeReporte.Suma("aprobadas", "Aprobadas", "entero"), TotalDeReporte.Suma("rechazadas", "Rechazadas", "entero"),
+            TotalDeReporte.Suma("vencidas", "Vencidas", "entero"), TotalDeReporte.Suma("usadas", "Usadas", "entero"), TotalDeReporte.Suma("autoautorizadas", "Autoautorizadas", "entero"),
         ]);
 
     public static IReadOnlyList<DefinicionDeReporte> Todos { get; } = [Margenes, BajoMargen, Excepciones];

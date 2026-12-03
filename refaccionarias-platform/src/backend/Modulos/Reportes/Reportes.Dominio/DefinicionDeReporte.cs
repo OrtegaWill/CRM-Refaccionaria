@@ -3,12 +3,6 @@ namespace Plataforma.Reportes.Dominio;
 /// <summary>Una columna de la respuesta. <c>Tipo</c>: texto, codigo, fecha, fechaHora, importe, costo, cantidad, porcentaje, entero, logico o persona (SPEC-REP-001 §6.1 punto 1).</summary>
 public sealed record ColumnaDeReporte(string Clave, string Titulo, string Tipo, bool EsCosto = false, bool SinOrden = false);
 
-/// <summary>
-/// Un total que no coincide con una columna (SPEC-REP-001 §6.1, precisiones al construir). Todo total que un reporte devuelve es el de una columna o está declarado aquí. <c>EsCosto</c>: no
-/// viaja sin <c>cat.costo.consultar</c>.
-/// </summary>
-public sealed record TotalDeReporte(string Clave, string Titulo, string Tipo, bool EsCosto = false);
-
 /// <summary>Un filtro que el reporte admite (lo que <c>GET /rep</c> anuncia a la pantalla común).</summary>
 public sealed record FiltroDeReporte(string Clave, string Titulo, string Tipo, bool Obligatorio = false, IReadOnlyList<string>? Opciones = null);
 
@@ -39,15 +33,18 @@ public sealed record DefinicionDeReporte(
     IReadOnlyDictionary<string, IReadOnlyList<ColumnaDeReporte>> ColumnasPorAgrupacion,
     string OrdenPorOmision,
     IReadOnlyDictionary<string, string>? OrdenPorAgrupacion = null,
-    IReadOnlyList<TotalDeReporte>? TotalesPropios = null)
+    IReadOnlyList<TotalDeReporte>? Totales = null)
 {
-    /// <summary>Los totales que no son una columna; los demás toman el tipo de su columna.</summary>
-    public IReadOnlyList<TotalDeReporte> Totales => TotalesPropios ?? [];
-
     /// <summary>Las claves que nunca viajan sin <c>cat.costo.consultar</c>: columnas y totales de costo.</summary>
-    public IReadOnlySet<string> ClavesDeCosto => ColumnasPorAgrupacion.Values.SelectMany(c => c).Where(c => c.EsCosto).Select(c => c.Clave).Concat(Totales.Where(t => t.EsCosto).Select(t => t.Clave)).ToHashSet(StringComparer.Ordinal);
+    public IReadOnlySet<string> ClavesDeCosto => ColumnasPorAgrupacion.Values.SelectMany(c => c).Where(c => c.EsCosto).Select(c => c.Clave).Concat(TotalesDeclarados.Where(t => t.EsCosto).Select(t => t.Clave)).ToHashSet(StringComparer.Ordinal);
 
     public static bool AdmiteEmpresa => true;
+
+    /// <summary>Todos los totales del reporte, cada uno con su naturaleza: es la única declaración (la naturaleza al juntar sucursales y lo que anuncia <c>GET /rep</c> salen de aquí).</summary>
+    public IReadOnlyList<TotalDeReporte> TotalesDeclarados => Totales ?? [];
+
+    /// <summary>Los totales que no son una columna: llevan título y tipo propios y son los que <c>GET /rep</c> anuncia.</summary>
+    public IEnumerable<TotalDeReporte> TotalesPropios => TotalesDeclarados.Where(t => !ColumnasPorAgrupacion.Values.Any(c => c.Any(x => x.Clave == t.Clave)));
 
     /// <summary>Las columnas de la agrupación (o las únicas del reporte, con clave vacía).</summary>
     public IReadOnlyList<ColumnaDeReporte> ColumnasDe(string? agrupar) =>

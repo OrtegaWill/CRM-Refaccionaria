@@ -7,8 +7,10 @@ set -u; export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet
 raiz=$(git rev-parse --show-toplevel)/refaccionarias-platform/src/backend; f=${1:?Falta el filtro}; t=${2:-600}; [ "$t" -le 600 ] || t=600
 dir=/tmp/claude-0/pruebas-$(basename "$(git rev-parse --show-toplevel)"); mkdir -p "$dir"; sal=$dir/$(date +%H%M%S).txt
 . /tmp/claude-0/mysql-pruebas.env; cd "$raiz" || exit 2; ini=$(date +%s)
+# Dos filas, y solo si hay memoria: con tres y las pantallas a la vez, el sistema mató la base tres veces en 90 minutos (L46).
 for _ in $(seq 1 360); do
-  for n in "" 2 3; do
+  [ "$(awk '/MemAvailable/{print int($2/1024)}' /proc/meminfo)" -ge 1500 ] || { sleep 10; continue; }
+  for n in "" 2; do
     exec 9>"/tmp/claude-0/pruebas$n.lock"
     if flock -n 9; then
       esp=$(( $(date +%s) - ini )); ini=$(date +%s)
@@ -22,4 +24,4 @@ for _ in $(seq 1 360); do
   done
   sleep 5
 done
-echo "Las tres filas siguieron ocupadas 30 minutos."; exit 3
+echo "No hubo fila libre o memoria en 30 minutos."; exit 3
