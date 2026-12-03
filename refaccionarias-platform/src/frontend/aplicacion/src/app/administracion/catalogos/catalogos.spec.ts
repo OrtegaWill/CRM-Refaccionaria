@@ -168,6 +168,24 @@ describe('Catálogos generales (IT-020, alcance 6; SPEC-CORE-002 §5.1)', () => 
     expect(boton(ficha(), 'Desactivar')).not.toBeNull();
   });
 
+  it('DEC-175: guardar un cambio que altera el efectivo vigente explica por qué, sin hablar solo de desactivar', async () => {
+    const { f, ctl, el } = await montar();
+    boton(el, 'Editar MXN')?.click();
+    await asentar(f);
+    boton(ficha(), 'Guardar cambios')?.click();
+    await asentar(f);
+    ctl
+      .expectOne(`${BASE}/monedas/m-1`)
+      .flush(
+        { codigo: 'core.catalogo.efectivo_con_turnos_abiertos' },
+        { status: 422, statusText: 'x' },
+      );
+    await asentar(f);
+    expect(ficha().querySelector('[data-error]')?.textContent).toContain(
+      'cambia cuál forma de pago en efectivo usa la caja',
+    );
+  });
+
   it('409 por versión: ofrece recargar', async () => {
     const { f, ctl, el } = await montar();
     boton(el, 'Editar MXN')?.click();
