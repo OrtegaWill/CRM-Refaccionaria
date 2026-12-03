@@ -108,7 +108,7 @@ public static class TablasFiscales
         new("fis_comprobante_concepto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_comprobante_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_comprobante_documento", LeerInsertarActualizar),
-        new("fis_comprobante_relacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("fis_comprobante_relacion", OperacionesDeTabla.Leer),
         new("fis_comprobante_xml", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_cola", LeerInsertarActualizar),
         new("fis_bitacora", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
