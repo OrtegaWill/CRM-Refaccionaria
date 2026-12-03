@@ -11,6 +11,7 @@ export const observado = {
   consola: [],
   http5xx: [],
   desbordes: [],
+  tapados: [],
   respuestas404: [],
   datos: {},
   tiempos: [],
@@ -67,6 +68,81 @@ export async function sinDesbordeHorizontal(p, donde) {
     ventana: document.documentElement.clientWidth,
   }));
   if (r.ancho > r.ventana) observado.desbordes.push({ donde, ...r });
+  // IT-054: un panel o diálogo tampoco se desplaza de lado (el contenido quedaría pegado al borde, como en el panel de devolución).
+  const lateral = await p.evaluate(() =>
+    [...document.querySelectorAll('[role=dialog], [role=dialog] *')]
+      .filter((e) => {
+        const o = getComputedStyle(e).overflowX;
+        return (
+          (o === 'auto' || o === 'scroll') &&
+          (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
+        );
+      })
+      .map(
+        (e) =>
+          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`,
+      ),
+  );
+  if (lateral.length)
+    observado.desbordes.push({ donde: `${donde}: desplazamiento lateral en un panel`, lateral });
+  await sinBotonesTapados(p, donde);
+}
+
+/**
+ * IT-054: ningún botón visible queda fuera de la ventana por los lados ni tapado por otro elemento (una columna de acciones
+ * cortada deja el botón a la vista pero imposible de pulsar). Los que están fuera por abajo o por arriba se desplazan: no cuentan.
+ */
+export async function sinBotonesTapados(p, donde) {
+  await p.waitForTimeout(400); // un panel que entra deslizándose aún no está en su lugar
+  const malos = await p.evaluate(() => {
+    const ancho = document.documentElement.clientWidth;
+    const alto = document.documentElement.clientHeight;
+    const salida = [];
+    for (const b of document.querySelectorAll('button, a[href], [role=button]')) {
+      const r = b.getBoundingClientRect();
+      const e = getComputedStyle(b);
+      if (r.width < 2 || r.height < 2 || e.visibility === 'hidden' || e.display === 'none')
+        continue;
+      if (b.closest('[aria-hidden=true], [inert]')) continue;
+      if (b.closest('details:not([open])')) continue; // plegado: no se ve
+      const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
+      if (r.right > ancho + 1 || r.left < -1) {
+        salida.push({
+          nombre,
+          motivo: 'fuera por el lado',
+          izq: Math.round(r.left),
+          der: Math.round(r.right),
+        });
+        continue;
+      }
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (cy < 0 || cy > alto) continue;
+      // Lo que se desplaza dentro de su área (fuera de la parte visible del contenedor con scroll) se alcanza desplazando.
+      let recortadoPorScroll = false;
+      for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a).overflowY;
+        if (o !== 'visible' && a.scrollHeight > a.clientHeight + 1) {
+          const ar = a.getBoundingClientRect();
+          if (r.top < ar.top - 1 || r.bottom > ar.bottom + 1) recortadoPorScroll = true;
+        }
+      }
+      if (recortadoPorScroll) continue;
+      const arriba = document.elementFromPoint(cx, cy);
+      // Un encabezado fijo del panel que se queda encima mientras el contenido se desplaza no tapa nada: se desplaza.
+      let fijo = false;
+      for (let a = arriba; a && a !== document.body; a = a.parentElement)
+        if (['sticky', 'fixed'].includes(getComputedStyle(a).position)) fijo = true;
+      if (arriba && !fijo && arriba !== b && !b.contains(arriba) && !arriba.contains(b))
+        salida.push({
+          nombre,
+          motivo: 'tapado o cortado',
+          por: arriba.tagName.toLowerCase() + '.' + String(arriba.className).slice(0, 30),
+        });
+    }
+    return salida;
+  });
+  for (const m of malos) observado.tapados.push({ donde, ...m });
 }
 
 /** Captura en tema claro y en oscuro (la clase del elemento raíz, igual que el selector de tema) y revisa el desborde. */

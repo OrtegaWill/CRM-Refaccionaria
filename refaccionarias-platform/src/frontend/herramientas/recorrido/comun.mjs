@@ -28,6 +28,9 @@ export function limpieza(v, etiqueta = '') {
   comprueba(e + 'Detalle de 404', v.respuestas404.length === 0, todo(v.respuestas404));
   igual(e + 'Pantallas con desplazamiento horizontal a 1280×720', v.desbordes.length, 0);
   comprueba(e + 'Detalle de desbordes', v.desbordes.length === 0, todo(v.desbordes));
+  const tapados = v.tapados ?? [];
+  igual(e + 'Botones visibles tapados o fuera de la pantalla a 1280×720', tapados.length, 0);
+  comprueba(e + 'Detalle de botones tapados', tapados.length === 0, todo(tapados));
 }
 
 /** Imprime el resumen y devuelve cuántas fallaron. */

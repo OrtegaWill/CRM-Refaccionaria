@@ -30,10 +30,19 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
     'El saldo a favor es de un cliente identificado, no del público en general.',
   'ven.aplicacion.ya_registrada': 'Este saldo ya estaba aplicado.',
   'ven.almacen.no_definido':
-    'No hay un almacén «no vendible» definido para esta sucursal. Avisa al administrador.',
+    'No hay un almacén definido para regresar esta pieza (o el de donde salió ya no está activo). Indica otro almacén en la línea o avisa al administrador.',
   'inv.compensacion.excede_original': 'No se puede regresar más existencia de la que salió.',
   'pos.pago.ya_registrado': 'Este reembolso ya estaba registrado.',
   'pos.reembolso.excede_pagado': 'Un reembolso es mayor que lo que se pagó con esa forma de pago.',
+  'pos.reembolso.orden_no_valido':
+    'Los reembolsos siguen el orden en que se cobró, cada pago hasta lo que pagó. Se vuelve a calcular; revisa y repite.',
+  'ven.reembolso.excede_pagado':
+    'No se puede devolver en caja más de lo que se pagó en caja por esta venta.',
+  'ven.devolucion.excede_pagado':
+    'No hay de dónde devolver tanto: la venta no recibió ese dinero en caja.',
+  'ven.devolucion.motivo_requerido': 'Elige el motivo de la devolución.',
+  'ven.devolucion.abonos_a_saldo_favor':
+    'Parte de lo devuelto lo pagó el cliente con abonos a una venta a crédito: eso se resuelve como saldo a favor, no como reembolso en dinero. Elige «Saldo a favor».',
   'pos.reembolso.forma_no_permitida':
     'El dinero se devuelve en la misma forma de pago con la que se cobró.',
   'pos.reembolso.excede_efectivo':
