@@ -23,6 +23,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-051 Folio de venta y catálogos del cajero (encadenada sobre IT-045) | programador-1 | `iter/IT-051-folio-y-catalogos` | `/root/wt/IT-051` | `SeriesDeFolio.cs` y `RutasTransversales.cs` de CORE, `migrations/core/0012` y sus pruebas | 2026-12-03 |
 | IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
 | IT-053 Roles de origen (encadenada sobre IT-051) | programador-1 | `iter/IT-053-roles-de-origen` | `/root/wt/IT-053` | Siembra de roles en CORE, `migrations/core/0012` y la lista de roles en los `Declaracion*.cs` | 2026-12-03 |
+| IT-036, segunda parte: eventos completos (encadenada sobre IT-051) | programador-1 | `iter/IT-036b-eventos` | `/root/wt/IT-036b` | Aplicación de `Modulos/Inventarios`, `Modulos/Terceros`, `Modulos/Sincronizacion` y el evento de autorización de CORE, con las excepciones de su ficha | 2026-12-03 |
 
 ## Iteraciones cerradas
 
