@@ -334,8 +334,8 @@ CREATE TABLE aut_numero_alterno (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
 -- Equivalencias y sustituciones entre numeros (FR-AUT-005; BR-AUT-004). Una sola fila por par: la bidireccionalidad no se finge con filas duplicadas
--- (la busqueda recorre los dos extremos con UNION). En una sustitucion, el destino sustituye al origen. Los extremos se guardan normalizados y, si el
--- numero existe como parte de referencia o alterno, tambien vinculados; si no, solo normalizados. En 'equivalente' el par (A, B) es el mismo que (B, A).
+-- (la busqueda recorre los dos extremos con UNION). En una sustitucion, el destino sustituye al origen. Los extremos se guardan normalizados (con el
+-- original); a que parte o alterno corresponden se resuelve al buscar, por el numero normalizado, no con columnas. En 'equivalente' el par (A, B) es el mismo que (B, A).
 CREATE TABLE aut_referencia_cruzada (
   id BINARY(16) NOT NULL,
   empresa_id BINARY(16) NULL,

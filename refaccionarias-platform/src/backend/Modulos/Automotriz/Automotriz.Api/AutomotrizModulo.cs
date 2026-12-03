@@ -23,10 +23,22 @@ public sealed class AutomotrizModulo : IModulo
 
         // Integración opcional (arquitectura-modular §4): INV puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeAutomotriz.
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
+
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<ConsultarVehiculos>();
+        servicios.AddScoped<AdministrarAplicaciones>();
+        servicios.AddScoped<AdministrarReferenciasCruzadas>();
+        servicios.AddScoped<AdministrarVinculos>();
+        servicios.AddScoped<AdministrarNumerosAlternos>();
+        servicios.AddScoped<AdministrarVehiculoDeUnidad>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeNavegacion.Mapear(grupo);
+        RutasDeAplicaciones.Mapear(grupo);
+        RutasDeReferenciasYVinculos.Mapear(grupo);
+        RutasDeVehiculoDeUnidad.Mapear(grupo);
     }
 }
