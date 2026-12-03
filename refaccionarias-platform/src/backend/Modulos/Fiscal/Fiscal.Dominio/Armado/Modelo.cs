@@ -32,11 +32,12 @@ public sealed record EncabezadoDeComprobante(
 }
 
 /// <summary>Los decimales con que se escribe cada campo (SPEC-FIS-001 §6.1 punto 10): individual y egreso, 6 y 6; global, 6 en cantidad y 2 en el resto.</summary>
-public sealed record DecimalesEscritos(int Cantidad, int ValorUnitario, int Importe)
+public sealed record DecimalesEscritos(int Cantidad, int ValorUnitario, int Importe, bool BasesRepartidas = false)
 {
     public static DecimalesEscritos Individual { get; } = new(6, 6, 6);
 
-    public static DecimalesEscritos Global { get; } = new(6, 2, 2);
+    /// <summary>En la global, un concepto con varias tasas reparte los centavos de su base entre ellas: cada base es una parte del importe, no todo (punto 10).</summary>
+    public static DecimalesEscritos Global { get; } = new(6, 2, 2, true);
 }
 
 /// <summary>Un traslado de concepto. Con factor «Exento» no hay tasa ni importe. <see cref="Tasa"/> es la fracción (0.160000 = 16 %).</summary>

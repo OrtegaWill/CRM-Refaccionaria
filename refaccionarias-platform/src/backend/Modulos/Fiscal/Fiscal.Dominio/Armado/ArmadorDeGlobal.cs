@@ -52,23 +52,33 @@ public static class ArmadorDeGlobal
 
     internal static ConceptoFiscal ConceptoDeVenta(VentaParaGlobal v)
     {
-        var grupos = v.Grupos.OrderBy(g => g.Tasa).ThenBy(g => g.Impuesto, StringComparer.Ordinal).ToList();
-        var bases = Repartir(Micros.De(v.Subtotal) / Micros.Centavo, grupos.Select(g => Micros.De(g.Base)).ToList(), grupos.Select(g => g.Tasa).ToList());
-        var conImpuesto = grupos.Where(g => g.TipoFactor == "Tasa").ToList();
-        var montos = Repartir(Micros.De(v.Impuestos) / Micros.Centavo, conImpuesto.Select(g => Micros.De(g.Importe)).ToList(), conImpuesto.Select(g => g.Tasa).ToList());
+        var grupos = v.Grupos.OrderBy(g => g.Impuesto, StringComparer.Ordinal).ThenBy(g => g.Tasa).ToList();
+        var subtotal = Micros.De(v.Subtotal) / Micros.Centavo;
+
+        // Los centavos de la base se reparten entre las tasas de cada impuesto. El impuesto que cubre toda la venta suma el subtotal del documento; otro (un IEPS, por ejemplo) suma lo suyo.
+        var bases = new long[grupos.Count];
+        foreach (var impuesto in grupos.Select(g => g.Impuesto).Distinct(StringComparer.Ordinal))
+        {
+            var indices = Enumerable.Range(0, grupos.Count).Where(i => grupos[i].Impuesto == impuesto).ToList();
+            var microsDelImpuesto = indices.Sum(i => Micros.De(grupos[i].Base));
+            var objetivo = Math.Abs(Micros.Centavos(microsDelImpuesto) - subtotal) <= 1 ? subtotal : Micros.Centavos(microsDelImpuesto);
+            var partes = Repartir(objetivo, indices.Select(i => Micros.De(grupos[i].Base)).ToList(), indices.Select(i => grupos[i].Tasa).ToList());
+            for (var k = 0; k < indices.Count; k++)
+            {
+                bases[indices[k]] = partes[k];
+            }
+        }
+
+        var conImpuesto = grupos.Select((g, i) => (Grupo: g, Indice: i)).Where(x => x.Grupo.TipoFactor == "Tasa").ToList();
+        var montos = Repartir(Micros.De(v.Impuestos) / Micros.Centavo, conImpuesto.Select(x => Micros.De(x.Grupo.Importe)).ToList(), conImpuesto.Select(x => x.Grupo.Tasa).ToList());
         var traslados = new List<TrasladoDeConcepto>();
-        var k = 0;
+        var k2 = 0;
         for (var n = 0; n < grupos.Count; n++)
         {
             var g = grupos[n];
-            if (g.TipoFactor == "Tasa")
-            {
-                traslados.Add(new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, g.Tasa / 100m, bases[n] / 100m, montos[k++] / 100m));
-            }
-            else
-            {
-                traslados.Add(new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, null, bases[n] / 100m, null));
-            }
+            traslados.Add(g.TipoFactor == "Tasa"
+                ? new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, g.Tasa / 100m, bases[n] / 100m, montos[k2++] / 100m)
+                : new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, null, bases[n] / 100m, null));
         }
 
         return new ConceptoFiscal(

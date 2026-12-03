@@ -124,11 +124,23 @@ public static class ValidadorDeComprobante
             errores.Add(Falla("ObjetoImp debe ser 02 si y solo si hay traslados."));
         }
 
+        if (escritos.BasesRepartidas)
+        {
+            foreach (var impuesto in concepto.Traslados.GroupBy(t => t.Impuesto, StringComparer.Ordinal))
+            {
+                if (impuesto.Sum(t => t.Base) > baseEsperada)
+                {
+                    errores.Add(Falla($"Las bases del impuesto {impuesto.Key} suman más que importe − descuento ({baseEsperada})."));
+                }
+            }
+        }
+
         foreach (var t in concepto.Traslados)
         {
-            if (t.Base <= 0 || t.Base != baseEsperada)
+            var baseValida = escritos.BasesRepartidas ? t.Base <= baseEsperada : t.Base == baseEsperada;
+            if (t.Base <= 0 || !baseValida)
             {
-                errores.Add(Falla($"La base del traslado {t.Base} debe ser mayor que cero e igual a importe − descuento ({baseEsperada})."));
+                errores.Add(Falla($"La base del traslado {t.Base} debe ser mayor que cero y {(escritos.BasesRepartidas ? "no mayor que" : "igual a")} importe − descuento ({baseEsperada})."));
                 continue;
             }
 
