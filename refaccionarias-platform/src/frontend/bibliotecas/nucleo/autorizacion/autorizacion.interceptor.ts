@@ -1,15 +1,17 @@
 import {
   HttpErrorResponse,
+  HttpEventType,
   HttpEvent,
   HttpHandlerFn,
   HttpInterceptorFn,
   HttpRequest,
 } from '@angular/common/http';
 import { InjectionToken, inject } from '@angular/core';
-import { Observable, catchError, from, switchMap, throwError } from 'rxjs';
+import { Observable, catchError, from, switchMap, tap, throwError } from 'rxjs';
 import { NotificacionServicio } from '@ui/notificacion/notificacion.servicio';
 import { ENTORNO } from '../configuracion/entorno';
 import { CABECERA_IDEMPOTENCIA, claveNueva } from '../idempotencia/idempotencia';
+import { AutorizacionesRecordadas } from './autorizaciones-recordadas';
 import type { PresentadorDeAutorizacion, SolicitudDeAutorizacion } from './autorizacion.tipos';
 
 /** La aplicación registra aquí el diálogo (con carga diferida): este archivo va en el paquete inicial y no lo importa. */
@@ -36,12 +38,6 @@ function esSolicitud(cuerpo: unknown): cuerpo is SolicitudDeAutorizacion {
     typeof c.accion === 'string'
   );
 }
-
-/**
- * Autorizaciones ya concedidas, por `Idempotency-Key` (IT-052). Si la respuesta del reenvío autorizado se pierde, la pantalla repite la
- * operación con el cuerpo original y la misma clave: sin `autorizacionId` el servidor vería otros datos (409). Se vuelve a adjuntar.
- */
-const autorizadasPorClave = new Map<string, string>();
 
 /** La misma petición con `autorizacionId` en su cuerpo y la misma `Idempotency-Key` (o una, si no traía). */
 export function conAutorizacion(
@@ -84,6 +80,7 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
   const presentador = inject(PRESENTADOR_DE_AUTORIZACION, { optional: true });
   if (!presentador) return siguiente(req);
   const notificaciones = inject(NotificacionServicio);
+  const recordadas = inject(AutorizacionesRecordadas);
 
   const enviar = (
     r: HttpRequest<unknown>,
@@ -92,6 +89,13 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
     next: HttpHandlerFn,
   ): Observable<HttpEvent<unknown>> =>
     next(r).pipe(
+      tap((ev) => {
+        // La operación terminó: la clave ya no necesita su autorización.
+        if (ev.type === HttpEventType.Response) {
+          const k = original.headers.get(CABECERA_IDEMPOTENCIA);
+          if (k) recordadas.olvidar(k);
+        }
+      }),
       catchError((e: unknown) => {
         if (!(e instanceof HttpErrorResponse)) return throwError(() => e);
         if (e.status === 428 && esSolicitud(e.error) && ronda < MAXIMO_DE_RONDAS) {
@@ -100,7 +104,7 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
             switchMap((d) => {
               if (d.decision === 'autorizada') {
                 const k = original.headers.get(CABECERA_IDEMPOTENCIA);
-                if (k) autorizadasPorClave.set(k, d.autorizacionId);
+                if (k) recordadas.recordar(k, original.method, original.url, d.autorizacionId);
                 return enviar(
                   conAutorizacion(original, d.autorizacionId),
                   original,
@@ -120,6 +124,9 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
           r !== original &&
           ronda < MAXIMO_DE_RONDAS
         ) {
+          // Una autorización que ya no vale (vencida o usada por otra persona) no se vuelve a adjuntar.
+          const claveVieja = original.headers.get(CABECERA_IDEMPOTENCIA);
+          if (claveVieja) recordadas.olvidar(claveVieja);
           return from(presentador.ofrecerVolverAPedir()).pipe(
             switchMap((otraVez) => {
               if (!otraVez) return throwError(() => e);
@@ -135,7 +142,8 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
       }),
     );
   const clave = req.headers.get(CABECERA_IDEMPOTENCIA);
-  const yaAutorizada = clave ? autorizadasPorClave.get(clave) : undefined;
+  const yaAutorizada = clave ? recordadas.de(clave, req.method, req.url) : undefined;
   const inicial = yaAutorizada ? conAutorizacion(req, yaAutorizada) : req;
-  return enviar(inicial, inicial, 0, siguiente);
+  // `original` es siempre la petición sin autorización: si la recordada ya no vale, se vuelve a pedir desde ahí.
+  return enviar(inicial, req, 0, siguiente);
 };
