@@ -99,6 +99,7 @@ public sealed class SolicitarComprobante(
     }
 
     private const string Carrera = "fis.interno.carrera";
+    private const string PuntoDeGuardado = "fis_solicitar";
 
     private async Task<Resultado<ResultadoDeSolicitud>> SolicitarEnTransaccionAsync(SesionActual sesion, PeticionDeComprobante p, Guid comprobanteId, Guid documentoId, CancellationToken ct)
     {
@@ -214,6 +215,10 @@ public sealed class SolicitarComprobante(
         var tope = await TopeDeCentavosAsync(ct);
 
         // ---------- folio interno, armado y sello ----------
+        // La petición suele llegar ya dentro de la transacción de la idempotencia, y entonces perder la carrera no revierte nada: sin este punto de guardado, el folio
+        // gastado y el comprobante a medias seguirían en la transacción y la respuesta «ya existía» los confirmaría (CP-FIS-60).
+        var transaccion = operacion.Transaccion!;
+        await transaccion.SaveAsync(PuntoDeGuardado, ct);
         var folio = await folios.SiguienteAsync(sesion.SucursalId, TipoDeFolio, ct);
         if (!folio.EsCorrecto)
         {
@@ -268,6 +273,7 @@ public sealed class SolicitarComprobante(
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
+            await transaccion.RollbackAsync(PuntoDeGuardado, ct);
             return Resultado.Fallo<ResultadoDeSolicitud>(new ErrorRegla(Carrera, "Otra petición facturó el documento al mismo tiempo."));
         }
 
