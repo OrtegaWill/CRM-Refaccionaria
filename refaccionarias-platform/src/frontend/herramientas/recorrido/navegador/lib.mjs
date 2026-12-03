@@ -34,7 +34,8 @@ export async function entrar(b, nombre, usuario) {
     if (
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
-      !provocado
+      !provocado &&
+      !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
   });
@@ -162,4 +163,9 @@ export async function autorizarAqui(p, autorizador, motivo) {
   await p.getByLabel('Acceso del autorizador').fill(autorizador.acceso);
   await p.getByLabel('Contraseña del autorizador').fill(autorizador.contrasena);
   await p.getByLabel('Motivo (obligatorio)').fill(motivo);
+  // IT-052: con el diálogo lleno el botón de autorizar sigue a la vista (720 px) sin desplazar la página.
+  const caja = await p.locator('[data-autorizar]').boundingBox();
+  const alto = p.viewportSize()?.height ?? 720;
+  if (!caja || caja.y < 0 || caja.y + caja.height > alto)
+    observado.desbordes.push({ donde: 'botón de autorizar fuera de la ventana', caja, alto });
 }

@@ -150,6 +150,9 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
   host: { '(keydown.escape)': 'bloquearEscMientrasOcupa($event)' },
   // Con 1280x720 el diálogo mide más que la ventana: el cuerpo se desplaza y los botones quedan pegados al borde de abajo.
   styles: `
+    :host {
+      scroll-padding-bottom: calc(var(--space-12, 4rem) + var(--space-4));
+    }
     .acciones {
       position: sticky;
       bottom: calc(-1 * var(--space-4));

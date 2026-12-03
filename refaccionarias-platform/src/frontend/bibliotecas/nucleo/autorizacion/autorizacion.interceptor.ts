@@ -37,6 +37,12 @@ function esSolicitud(cuerpo: unknown): cuerpo is SolicitudDeAutorizacion {
   );
 }
 
+/**
+ * Autorizaciones ya concedidas, por `Idempotency-Key` (IT-052). Si la respuesta del reenvío autorizado se pierde, la pantalla repite la
+ * operación con el cuerpo original y la misma clave: sin `autorizacionId` el servidor vería otros datos (409). Se vuelve a adjuntar.
+ */
+const autorizadasPorClave = new Map<string, string>();
+
 /** La misma petición con `autorizacionId` en su cuerpo y la misma `Idempotency-Key` (o una, si no traía). */
 export function conAutorizacion(
   r: HttpRequest<unknown>,
@@ -92,13 +98,16 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
           const solicitud = e.error;
           return from(presentador.abrirDialogo(solicitud)).pipe(
             switchMap((d) => {
-              if (d.decision === 'autorizada')
+              if (d.decision === 'autorizada') {
+                const k = original.headers.get(CABECERA_IDEMPOTENCIA);
+                if (k) autorizadasPorClave.set(k, d.autorizacionId);
                 return enviar(
                   conAutorizacion(original, d.autorizacionId),
                   original,
                   ronda + 1,
                   next,
                 );
+              }
               if (d.decision === 'pendiente') notificaciones.mostrar(MENSAJE_SOLICITUD_PENDIENTE);
               return throwError(() => e);
             }),
@@ -125,5 +134,8 @@ export const interceptorAutorizacion: HttpInterceptorFn = (req, siguiente) => {
         return throwError(() => e);
       }),
     );
-  return enviar(req, req, 0, siguiente);
+  const clave = req.headers.get(CABECERA_IDEMPOTENCIA);
+  const yaAutorizada = clave ? autorizadasPorClave.get(clave) : undefined;
+  const inicial = yaAutorizada ? conAutorizacion(req, yaAutorizada) : req;
+  return enviar(inicial, inicial, 0, siguiente);
 };

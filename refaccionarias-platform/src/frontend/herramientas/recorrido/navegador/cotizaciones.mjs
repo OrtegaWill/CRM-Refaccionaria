@@ -34,7 +34,17 @@ const totalEsperado = (p, texto) =>
   );
 
 /** Cobra en efectivo lo que hay en el ticket y devuelve lo que dijo la pantalla. */
-async function cobrar(p, recibido, nombre) {
+async function cobrar(p, recibido, nombre, ctx = null) {
+  const corte = { cortado: false, texto: '' };
+  if (ctx)
+    await ctx.route('**/api/v1/pos/ventas', async (route) => {
+      if (!corte.cortado && route.request().method() === 'POST') {
+        corte.cortado = true;
+        observado.redCortadaAposta = true;
+        await route.fetch(); // el servidor sí registra la venta...
+        await route.abort('connectionreset'); // ...pero la respuesta se pierde
+      } else await route.continue();
+    });
   await p.keyboard.press('F9');
   await p.locator('.cobro').waitFor();
   await p.waitForTimeout(400);
@@ -44,11 +54,18 @@ async function cobrar(p, recibido, nombre) {
   const cambio = limpio(await p.locator('[data-cambio]').innerText());
   await foto(p, `${nombre}-cobro`);
   await campo.press('Enter');
+  if (ctx) {
+    await p.locator('.cobro [data-por-confirmar]').waitFor();
+    corte.texto = limpio(await p.locator('.cobro [data-por-confirmar]').innerText());
+    await foto(p, `${nombre}-sin-respuesta`);
+    await p.locator('.cobro [data-reintentar]').click();
+    await ctx.unroute('**/api/v1/pos/ventas');
+  }
   await p.locator('.cobro [data-registrado]').waitFor();
   const registrado = limpio(await p.locator('.cobro [data-registrado]').innerText());
   await foto(p, `${nombre}-cobrada`);
   await p.locator('.cobro [data-nueva-venta]').click();
-  return { cambio, registrado };
+  return { cambio, registrado, corte };
 }
 
 async function abrirCotizacion(p, folio) {
@@ -127,7 +144,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await totalEsperado(p, '$104.40');
     await foto(p, 'Q7-una-pieza-de-la-cotizacion');
     R.primeraVenta = { total: limpio(await p.locator('[data-total-venta]').innerText()) };
-    Object.assign(R.primeraVenta, await cobrar(p, 200, 'Q8'));
+    Object.assign(R.primeraVenta, await cobrar(p, 200, 'Q8', v.ctx));
     R.primeraVenta.cambio = R.primeraVenta.cambio;
   });
 
@@ -192,4 +209,47 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(p, 'Q14-vencida');
     await p.locator('[data-no-convertir]').click();
   });
+
+  await paso(
+    'G. Otra sesión edita la cotización mientras se corrige: se dice y se vuelve a leer',
+    async () => {
+      await abrirCotizacion(p, s.aEditar.folio);
+      await detalle(p).locator('[data-editar]').click();
+      await p.locator('[data-origen-cotizacion]').waitFor();
+      const cab = {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${s.admin.token}`,
+        'X-Dispositivo': s.admin.terminal,
+      };
+      const d = await (
+        await fetch(`${api}/ven/cotizaciones/${s.aEditar.id}`, { headers: cab })
+      ).json();
+      const r = await fetch(`${api}/ven/cotizaciones/${s.aEditar.id}`, {
+        method: 'PUT',
+        headers: { ...cab, 'Idempotency-Key': randomUUID() },
+        body: JSON.stringify({
+          lineas: d.lineas.map((l) => ({
+            lineaId: l.lineaId ?? l.id,
+            conceptoId: l.conceptoId,
+            cantidad: l.cantidad,
+          })),
+          totalEsperado:
+            Number(s.precioNuevo) * d.lineas.reduce((n, l) => n + Number(l.cantidad), 0),
+          observaciones: 'Editada por otra sesión',
+          version: d.version,
+        }),
+      });
+      observado.conflictoAposta = true; // el 409 de versión vieja lo provoca el guion
+      R.ediciónAjena = {
+        estado: r.status,
+        cuerpo: r.status === 200 ? '' : (await r.text()).slice(0, 300),
+        total: d.total,
+        lineas: d.lineas?.length,
+      };
+      await p.locator('[data-guardar-cotizacion]').click();
+      await p.locator('[data-error-accion]').waitFor();
+      R.versionVieja = limpio(await p.locator('[data-error-accion]').innerText());
+      await foto(p, 'Q15-editada-por-otra-sesion');
+    },
+  );
 }

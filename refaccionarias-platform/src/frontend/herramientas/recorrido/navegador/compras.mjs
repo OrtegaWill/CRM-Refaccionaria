@@ -11,6 +11,20 @@ async function elegir(zona, busqueda, texto, opcion) {
   await zona.page().getByRole('option', { name: opcion }).first().click();
 }
 
+/** Corta la respuesta de la PRIMERA escritura que no sea una petición de autorización (428): el servidor la registra y la respuesta se pierde. */
+async function cortarUnaVez(ctx, patron) {
+  const estado = { cortado: false };
+  await ctx.route(patron, async (route) => {
+    if (estado.cortado || route.request().method() !== 'POST') return route.continue();
+    const r = await route.fetch();
+    if (r.status() === 428) return route.fulfill({ response: r });
+    estado.cortado = true;
+    observado.redCortadaAposta = true;
+    return route.abort('connectionreset');
+  });
+  return estado;
+}
+
 export async function recorrer({ navegador, siembra: s }) {
   const R = (observado.datos = { pantallasDelAlmacenista: [] });
   const comprador = await entrar(navegador, 'comprador', s.comprador);
@@ -132,10 +146,22 @@ export async function recorrer({ navegador, siembra: s }) {
     await f.locator('ui-selector').locator('button, [role=combobox]').first().click();
     await c.getByRole('option', { name: /Error de captura/ }).click();
     await foto(c, 'N1-corregir');
+    const corteCorreccion = await cortarUnaVez(
+      comprador.ctx,
+      '**/api/v1/com/recepciones/*/corregir',
+    );
     await f.locator('[data-corregir]').click();
     await autorizarAqui(c, s.autorizador, 'Se contó mal al descargar');
     await c.locator('[data-autorizar]').click();
+    await c.locator('[data-reintentar]').first().waitFor();
+    R.corteCorreccion = {
+      cortado: corteCorreccion.cortado,
+      texto: limpio(await f.innerText()),
+    };
+    await foto(c, 'N1b-correccion-sin-respuesta');
+    await c.locator('[data-reintentar]').first().click();
     await f.waitFor({ state: 'detached' });
+    await comprador.ctx.unroute('**/api/v1/com/recepciones/*/corregir');
     await detalle(c).locator('[data-recepcion]').nth(2).waitFor();
     await foto(c, 'N2-corregida');
   });
@@ -148,8 +174,17 @@ export async function recorrer({ navegador, siembra: s }) {
     await f.locator('ui-selector').locator('button, [role=combobox]').first().click();
     await c.getByRole('option', { name: /Defecto de fábrica/ }).click();
     await foto(c, 'O1-devolver');
+    const corteDevolucion = await cortarUnaVez(comprador.ctx, '**/api/v1/com/devoluciones');
     await f.locator('[data-devolver]').click();
+    await c.locator('[data-reintentar]').first().waitFor();
+    R.corteDevolucion = {
+      cortado: corteDevolucion.cortado,
+      texto: limpio(await f.innerText()),
+    };
+    await foto(c, 'O1b-devolucion-sin-respuesta');
+    await c.locator('[data-reintentar]').first().click();
     await f.locator('[data-devuelta]').waitFor();
+    await comprador.ctx.unroute('**/api/v1/com/devoluciones');
     R.aFavorEnPantalla = limpio(await f.locator('[data-a-favor]').innerText());
     await foto(c, 'O2-devuelta');
     await f.locator('[data-listo]').click();

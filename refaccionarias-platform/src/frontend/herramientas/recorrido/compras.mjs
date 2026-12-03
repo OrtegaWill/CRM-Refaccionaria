@@ -118,6 +118,35 @@ export async function comprobar({ c, s, v, extra }) {
   const total = Math.round((COMPRA.cantidad * COMPRA.costo) / 100); // centavos: 473.10
   const aFavor = DEVUELTA * Math.round(COMPRA.costo / 100); // lo devuelto al costo de la recepción: 94.62
 
+  // 0. Lo que la pantalla dijo ante el corte de red y ante el excedente.
+  const dicePendiente = (x) =>
+    /No se recibió respuesta/.test(x ?? '') && /reintenta con los mismos datos/.test(x ?? '');
+  comprueba(
+    'El corte de red al recibir ocurrió de verdad',
+    D.corteDeRed?.cortado === true,
+    todo(D.corteDeRed),
+  );
+  comprueba(
+    'Tras el corte al recibir la pantalla dice que no hubo respuesta y ofrece repetir sin recapturar',
+    dicePendiente(D.cortePantalla),
+    (D.cortePantalla ?? '').slice(0, 200),
+  );
+  comprueba(
+    'El corte al corregir ocurrió y la pantalla lo explica',
+    D.corteCorreccion?.cortado === true && dicePendiente(D.corteCorreccion?.texto),
+    todo(D.corteCorreccion).slice(0, 200),
+  );
+  comprueba(
+    'El corte al devolver ocurrió y la pantalla lo explica',
+    D.corteDevolucion?.cortado === true && dicePendiente(D.corteDevolucion?.texto),
+    todo(D.corteDevolucion).slice(0, 200),
+  );
+  comprueba(
+    'El excedente dice cuántas piezas sobran (2)',
+    /\b2\b/.test(D.excedenteTexto ?? '') && /(exced|más)/i.test(D.excedenteTexto ?? ''),
+    D.excedenteTexto,
+  );
+
   // 1. La pantalla del comprador, contra el cálculo propio.
   igual(
     'Total de la compra en la lista (10 × 47.31)',

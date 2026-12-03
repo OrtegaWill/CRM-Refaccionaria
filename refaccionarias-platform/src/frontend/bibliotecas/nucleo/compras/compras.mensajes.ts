@@ -40,6 +40,8 @@ export const MENSAJES_COM: Readonly<Record<string, string>> = {
   'com.producto_proveedor.codigo_repetido': 'Ese código de proveedor ya lo usa otro producto.',
   'com.operacion.reintentable':
     'El servidor estaba ocupado y no pudo terminar: repite la operación (no se duplica).',
+  'core.operacion.reintentable':
+    'El servidor estaba ocupado y no pudo terminar: repite la operación (no se duplica).',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
   'core.version_obsoleta':
     'Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',

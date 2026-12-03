@@ -113,6 +113,7 @@ export interface LineaDeRecepcion {
   readonly nombre?: string;
   readonly cantidadRecibida: number;
   readonly cantidadDanada: number;
+  readonly recepcionLineaOrigenId?: string | null;
   readonly recibidaAcumulada: number;
   readonly pendiente: number;
   readonly exceso: number;
@@ -222,7 +223,7 @@ export interface CostoHistorial {
   readonly codigo: string;
   readonly nombre: string;
   readonly costoUnitario: number;
-  readonly recepcion: { readonly id: string; readonly folio: string; readonly compraId: string };
+  readonly recepcion?: { readonly id: string; readonly folio: string; readonly compraId: string };
   readonly fecha: string;
   readonly corregido: boolean;
 }

@@ -77,11 +77,13 @@ export async function preparar(c, s) {
   sql(
     `UPDATE ven_cotizacion SET vigente_hasta = '2020-01-01' WHERE id = UUID_TO_BIN('${vencida.id}')`,
   );
+  const aEditar = await nueva(c, sesion, s, 2, 232);
   const admin = { token: t, terminal: c.tokenTerminal };
   return {
     vendedor,
     jefe,
     aPerder: aPerder.folio,
+    aEditar: { id: aEditar.id, folio: aEditar.folio },
     vencida: vencida.folio,
     admin,
     listaId: s.listaId,
@@ -110,6 +112,17 @@ export async function comprobar({ c, s, v, extra }) {
     importeDe(D.primeraVenta?.total),
     M.primera.total,
   );
+  comprueba(
+    'El corte de red al cobrar ocurrió y la pantalla dice que no hubo respuesta y que se repite con los mismos datos',
+    D.primeraVenta?.corte?.cortado === true &&
+      /No se recibió respuesta/.test(D.primeraVenta.corte.texto ?? ''),
+    todo(D.primeraVenta?.corte),
+  );
+  comprueba(
+    'Una cotización editada por otra sesión: la pantalla lo dice (BR de versión) y se vuelve a leer',
+    D['ediciónAjena']?.estado === 200 && /Otra persona cambió/.test(D.versionVieja ?? ''),
+    todo(D['ediciónAjena']) + ' ' + (D.versionVieja ?? ''),
+  );
   igual('Cambio de la primera venta', importeDe(D.primeraVenta?.cambio), M.primera.cambio);
   comprueba(
     'Con la lista en 130.00 la pantalla avisa que cambiaron los precios y dice el firme (104.40) y el de hoy (130.00)',
@@ -136,7 +149,7 @@ export async function comprobar({ c, s, v, extra }) {
   // 2. La API y la base, contra el cálculo propio.
   const lista = (await c.exigir([200], 'GET', '/ven/cotizaciones?pagina=1&tamano=20', { token: t }))
     .datos;
-  igual('Tres cotizaciones (sin duplicados)', lista.length, 3);
+  igual('Cuatro cotizaciones (sin duplicados)', lista.length, 4);
   const q1 = lista.find((x) => x.folio === D.folio);
   const cot = await c.exigir([200], 'GET', `/ven/cotizaciones/${q1.id}`, { token: t });
   igual('Total cotizado, al centavo', cts(cot.total), M.total);
