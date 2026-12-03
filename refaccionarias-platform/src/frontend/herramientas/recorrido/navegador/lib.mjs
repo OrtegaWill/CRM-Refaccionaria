@@ -15,6 +15,7 @@ export const observado = {
   respuestas404: [],
   datos: {},
   tiempos: [],
+  ultimas: [], // las últimas peticiones de red de todas las personas, para decir la causa de una espera que se agotó
 };
 
 /** El 404 de `GET /pos/turnos/actual` («sin turno abierto») es esperado: no es un error (SPEC-POS-001 §5.1). */
@@ -36,7 +37,8 @@ export async function entrar(b, nombre, usuario) {
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
       !provocado &&
-      !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
+      !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text())) &&
+      !(observado.esperadoConsola && observado.esperadoConsola.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
   });
@@ -45,6 +47,8 @@ export async function entrar(b, nombre, usuario) {
   );
   p.on('response', (r) => {
     const u = r.url().replace(base, '');
+    observado.ultimas.push(`${nombre} ${r.request().method()} ${r.status()} ${u.slice(0, 140)}`);
+    if (observado.ultimas.length > 400) observado.ultimas.splice(0, 200);
     if (r.status() >= 500) observado.http5xx.push({ quien: nombre, estado: r.status(), url: u });
     if (r.status() === 404 && !esperado404(u))
       observado.respuestas404.push({ quien: nombre, url: u });
@@ -109,6 +113,14 @@ export async function sinBotonesTapados(p, donde) {
       if (b.closest('[aria-hidden=true], [inert]')) continue;
       if (b.closest('details:not([open])')) continue; // plegado: no se ve
       const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
+      // Una tabla ancha se desplaza de lado dentro de su región: lo que queda fuera de la parte visible de ese contenedor se alcanza desplazando.
+      let enRegionConScroll = false;
+      for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a).overflowX;
+        if ((o === 'auto' || o === 'scroll') && a.scrollWidth > a.clientWidth + 1)
+          enRegionConScroll = true;
+      }
+      if (enRegionConScroll && (r.right > ancho + 1 || r.left < -1)) continue;
       if (r.right > ancho + 1 || r.left < -1) {
         salida.push({
           nombre,

@@ -26,6 +26,8 @@ export function prepararWeb({ destino, tokenTerminal }) {
     [/\baut:\s*(false|true)\b/, 'aut: true'],
     // IT-054, parte 2: lo mismo con `devoluciones` (cancelar, devolver y reembolsar).
     [/\bdevoluciones:\s*(false|true)\b/, 'devoluciones: true'],
+    // IT-057: `rep` se enciende en la copia del recorrido de reportes.
+    [/\brep:\s*(false|true)\b/, 'rep: true'],
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);

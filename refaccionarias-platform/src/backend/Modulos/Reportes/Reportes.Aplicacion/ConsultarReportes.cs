@@ -33,6 +33,7 @@ public sealed class ConsultarReportes(
     IAlcanceDeConsulta alcances,
     IConfiguracionDeEmpresa empresa,
     EjecucionDeReportes ejecucionComun,
+    IZonaDeLaSucursal zona,
     IReloj reloj)
 {
     private const string CostoConsultar = "cat.costo.consultar";
@@ -66,7 +67,9 @@ public sealed class ConsultarReportes(
             });
         }
 
-        return Resultado.Correcto<object>(new { datos = lista });
+        // La fecha local de la sucursal de la sesión: la pantalla calcula con ella «hoy» y los atajos de periodo, nunca con el reloj de la PC (SPEC-REP-001 §6.1).
+        var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
+        return Resultado.Correcto<object>(new { datos = lista, hoy = hoy.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) });
     }
 
     private static bool PuedeAbrir(ConjuntoDePermisos concedidos, DefinicionDeReporte d) =>
