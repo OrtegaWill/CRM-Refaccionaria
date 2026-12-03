@@ -16,7 +16,9 @@ public sealed record ConceptoResumen(
     Guid? SustitutoId,
     decimal? CostoReferencia,
     Guid? CategoriaId = null,
-    Guid? MarcaId = null);
+    Guid? MarcaId = null,
+    string? UnidadClave = null,
+    string? UnidadNombre = null);
 
 /// <summary>Conceptos de la empresa. Una empresa distinta a la del concepto devuelve nulo, igual que un concepto inexistente.</summary>
 public interface IConceptos
