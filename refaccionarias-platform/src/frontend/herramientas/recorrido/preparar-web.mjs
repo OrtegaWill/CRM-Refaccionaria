@@ -1,5 +1,5 @@
 // Compila la aplicación para el recorrido (IT-049, punto 6) en una COPIA temporal: `entorno.ts` del repositorio no se toca.
-// En la copia se encienden `venPos`, `fin`, `com` y `cotizaciones` y se pone un token de terminal ficticio y aleatorio (el servidor del recorrido
+// Las banderas son las del producto (IT-052). En la copia se pone un token de terminal ficticio y aleatorio (el servidor del recorrido
 // lo admite como terminal de desarrollo); `pcConParDeClaves` se apaga porque el recorrido no enrola una PC con claves.
 import { spawnSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readFileSync, symlinkSync, writeFileSync } from 'node:fs';
@@ -22,15 +22,15 @@ export function prepararWeb({ destino, tokenTerminal }) {
   const cambios = [
     [/tokenTerminal: null/, `tokenTerminal: '${tokenTerminal}'`],
     [/pcConParDeClaves: true/, 'pcConParDeClaves: false'],
-    [/venPos: false/, 'venPos: true'],
-    [/fin: false/, 'fin: true'],
-    [/com: false/, 'com: true'],
-    [/cotizaciones: false/, 'cotizaciones: true'],
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);
     t = t.replace(de, a);
   }
+  // Las banderas son las del producto (IT-052): el guion solo avisa si alguna que necesita está apagada.
+  for (const b of ['venPos', 'fin', 'com', 'cotizaciones'])
+    if (!new RegExp(`\\b${b}:\\s*true\\b`).test(t))
+      throw new Error(`La bandera «${b}» está apagada en entorno.ts y el recorrido la necesita.`);
   writeFileSync(archivo, t);
   const r = spawnSync(
     process.execPath,

@@ -43,6 +43,15 @@ public static class GeneradorDePdfDeCotizacion
 {
     private static readonly CultureInfo Cultura = CultureInfo.InvariantCulture;
 
+    /// <summary>El impuesto y su tasa una sola vez: si el nombre ya trae la tasa (por ejemplo «IVA 16 %»), no se repite.</summary>
+    public static string EtiquetaDeImpuesto(string nombre, decimal tasa)
+    {
+        ArgumentNullException.ThrowIfNull(nombre);
+        var cifra = tasa.ToString("0.##", Cultura);
+        var yaLaTrae = System.Text.RegularExpressions.Regex.IsMatch(nombre, $@"(?<![\d.]){System.Text.RegularExpressions.Regex.Escape(cifra)}(?![\d.]*\d)\s*%", System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+        return yaLaTrae ? nombre : $"{nombre} {cifra} %";
+    }
+
     public static byte[] Generar(DatosDelPdf datos)
     {
         ArgumentNullException.ThrowIfNull(datos);
@@ -169,7 +178,7 @@ public static class GeneradorDePdfDeCotizacion
 
         foreach (var g in impuestos)
         {
-            _ = Totales(seccion, $"{g.Key.Nombre} {g.Key.Tasa.ToString("0.##", Cultura)} %", g.Sum(i => i.Monto), c.Moneda);
+            _ = Totales(seccion, EtiquetaDeImpuesto(g.Key.Nombre, g.Key.Tasa), g.Sum(i => i.Monto), c.Moneda);
         }
 
         var total = Totales(seccion, "Total", c.Total, c.Moneda);
