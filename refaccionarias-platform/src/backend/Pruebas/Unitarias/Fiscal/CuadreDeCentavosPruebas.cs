@@ -103,6 +103,18 @@ public sealed class CuadreDeCentavosPruebas
     }
 
     [Fact]
+    public void BR_CAT_006_con_precios_con_impuesto_el_descuento_de_ven_se_le_quita_el_impuesto()
+    {
+        // 1 × 116.00 con impuesto incluido y 10 %: VEN guarda descuento 11.60 (con el impuesto dentro), base 90 e impuesto 14.40; el CFDI lleva importe 100, descuento 10 y base 90.
+        var r = ArmadorDeIngreso.Armar(Encabezado(), [Linea(1m, 90m, 11.6m, Tasa(Iva, 16m, 14.4m))], 104.4m, preciosConImpuesto: true, topeDeCentavos: 2);
+
+        Assert.Null(r.Error);
+        var c = r.Comprobante!;
+        Assert.Equal((100m, 100m, 10m, 90m, 14.4m), D(c.Conceptos[0]));
+        Assert.Equal((100m, 10m, 14.4m, 104.4m), (c.SubTotal, c.Descuento, c.TotalImpuestosTrasladados, c.Total));
+    }
+
+    [Fact]
     public void BR_CAT_006_sin_tope_configurado_lo_que_no_cuadra_no_se_ajusta_y_responde_BR_CAT_006()
     {
         var lineas = new[] { Linea(1m, 11.7325m, 0.6175m, Tasa(Iva, 16m, 1.8772m)), Linea(1m, 19.17m, 2.13m, Tasa(Iva, 16m, 3.0672m)) };
