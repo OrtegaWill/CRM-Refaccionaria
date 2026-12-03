@@ -49,19 +49,19 @@ public sealed class VolumenDeCorreccionesPruebas(MySqlDesechable mysql, ITestOut
         var motivo = EscenarioVentas.NuevoId();
         await e.EjecutarAsync(
             $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivo}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'V1', 'Motivo V1', 'devolucionVenta', 1, UTC_TIMESTAMP(3))");
+        var cliente = await e.ClienteAsync(m.T, "Cliente Ficticio de Volumen");
         var empresa = $"UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')";
         var sucursal = $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')";
         var guardia = Stopwatch.StartNew();
 
-        await e.EjecutarAsync("SET SESSION cte_max_recursion_depth = 2000000");
         await e.EjecutarAsync("CREATE TABLE numeros_prueba (i INT NOT NULL PRIMARY KEY, id BINARY(16) NOT NULL, linea BINARY(16) NOT NULL, pago BINARY(16) NOT NULL, dev BINARY(16) NOT NULL)");
         await e.EjecutarAsync(
-            $"INSERT INTO numeros_prueba (i, id, linea, pago, dev) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < {Documentos}) "
-            + "SELECT i, UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1) FROM n");
+            $"INSERT INTO numeros_prueba (i, id, linea, pago, dev) WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 1000) "
+            + $"SELECT a.i + (b.i - 1) * 1000, UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1), UUID_TO_BIN(UUID(), 1) FROM n a CROSS JOIN n b WHERE b.i <= {Documentos / 1000}");
         const string Sin = "SET unique_checks = 0; SET foreign_key_checks = 0; ";
         await e.EjecutarAsync(
-            Sin + "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, importe_pagado, "
-            + $"saldo_por_pagar, fecha_local, huella, creado_en) SELECT n.id, {empresa}, {sucursal}, 'VOL-', n.i, CONCAT('VOL-', LPAD(n.i, 7, '0')), 'Cliente Ficticio de Volumen', "
+            Sin + "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, importe_pagado, "
+            + $"saldo_por_pagar, fecha_local, huella, creado_en) SELECT n.id, {empresa}, {sucursal}, 'VOL-', n.i, CONCAT('VOL-', LPAD(n.i, 7, '0')), UUID_TO_BIN('{cliente}'), 'Cliente Ficticio de Volumen', "
             + "(SELECT id FROM core_usuario WHERE nombre_acceso = 'admin'), 'USD', 1, 100, 0, 16, 116, 116, 0, '2026-01-01', REPEAT('a', 64), DATE_ADD('2025-01-01', INTERVAL n.i * 30 SECOND) FROM numeros_prueba n");
         await e.EjecutarAsync(
             Sin + "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, cantidad, cantidad_devuelta, lista_precio_id, "
@@ -75,7 +75,7 @@ public sealed class VolumenDeCorreccionesPruebas(MySqlDesechable mysql, ITestOut
             + $"SELECT n.dev, {empresa}, {sucursal}, n.id, 'VD-', n.i, CONCAT('VD-', LPAD(n.i, 7, '0')), 'reembolso', UUID_TO_BIN('{motivo}'), 116, 116, 116, DATE_ADD('2025-01-02', INTERVAL n.i * 30 SECOND) FROM numeros_prueba n WHERE n.i MOD 10 = 0");
         await e.EjecutarAsync(
             Sin + "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, almacen_id, creado_en) "
-            + $"SELECT UUID_TO_BIN(UUID(), 1), {empresa}, {sucursal}, n.dev, n.id, n.linea, 1, UUID_TO_BIN('{m.Producto}'), 1, 116, 100, 'vendible', UUID_TO_BIN('{m.T.Almacen}'), DATE_ADD('2025-01-02', INTERVAL n.i * 30 SECOND) FROM numeros_prueba n WHERE n.i MOD 10 = 0");
+            + $"SELECT UUID_TO_BIN(UUID(), 1), {empresa}, {sucursal}, n.dev, n.id, n.linea, 1, UUID_TO_BIN('{m.Producto}'), 1, 116, 100, 'noReingresa', NULL, DATE_ADD('2025-01-02', INTERVAL n.i * 30 SECOND) FROM numeros_prueba n WHERE n.i MOD 10 = 0");
         await e.EjecutarAsync(
             Sin + "INSERT INTO pos_pago (id, empresa_id, sucursal_id, turno_id, forma_pago_id, importe, estado, pagado_tipo, pagado_id, compensa_a_id, creado_en) "
             + $"SELECT UUID_TO_BIN(UUID(), 1), {empresa}, {sucursal}, UUID_TO_BIN('{turno}'), 'efectivo', -116, 'confirmado', 'ven.documento', n.id, n.pago, DATE_ADD('2025-01-02', INTERVAL n.i * 30 SECOND) FROM numeros_prueba n WHERE n.i MOD 10 = 0");
