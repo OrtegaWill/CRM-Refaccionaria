@@ -23,6 +23,7 @@ public static class ErroresReportes
     public const string CodigoExportacionCaducada = "rep.exportacion.caducada";
     public const string CodigoUsuarioInactivo = "rep.exportacion.usuario_inactivo";
     public const string CodigoIntentosAgotados = "rep.exportacion.intentos_agotados";
+    public const string CodigoPermisoPerdido = "rep.exportacion.permiso_perdido";
     public const string CodigoErrorInterno = "rep.exportacion.error_interno";
 
     public static ErrorRegla DemasiadasFilas(int filas, int maximo) =>

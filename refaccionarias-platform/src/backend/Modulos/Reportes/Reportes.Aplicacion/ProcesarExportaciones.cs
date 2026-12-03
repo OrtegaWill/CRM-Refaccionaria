@@ -69,6 +69,12 @@ public sealed class ProcesarExportaciones(
             }
 
             var preparada = await ArmarAsync(tomada, cancelacion);
+            if (preparada is null)
+            {
+                await CerrarComoFallidaAsync(tomada, ErroresReportes.CodigoPermisoPerdido, cancelacion);
+                return true;
+            }
+
             var formato = tomada.Formato;
             var maximo = (await parametros.ObtenerAsync(formato == "pdf" ? ParametrosDeReportes.FilasMaximasPdf : ParametrosDeReportes.FilasMaximasHoja, tomada.SucursalId, cancelacion)) is { EsCorrecto: true } r ? r.Valor.Entero : (formato == "pdf" ? 5000 : 200000);
             Resultado<ArchivoGenerado> generado;
@@ -92,7 +98,7 @@ public sealed class ProcesarExportaciones(
                 guardado = await archivos.GuardarAsync(tomada.EmpresaId, tomada.SucursalId, tomada.SolicitoId, salida, generado.Valor.Nombre, generado.Valor.TipoDeContenido, cancelacion);
             }
 
-            if (!await TerminarAsync(tomada, guardado.Value, generado.Valor, cancelacion))
+            if (!await TerminarAsync(tomada, guardado.Value, generado.Valor, preparada.Sucursales, cancelacion))
             {
                 await archivos.BorrarContenidoAsync(tomada.EmpresaId, guardado.Value, CancellationToken.None);   // otro procesador la terminó antes: este archivo sobra
             }
@@ -177,16 +183,18 @@ public sealed class ProcesarExportaciones(
         return tomada.EsCorrecto && tomada.Valor ? await repositorio.PorIdAsync(c.EmpresaId, c.Id, false, cancelacion) : null;
     }
 
-    private async Task<ConsultaPreparada> ArmarAsync(Exportacion e, CancellationToken cancelacion)
+    /// <summary>Arma la consulta con las sucursales que la persona puede consultar hoy; nulo si ya no tiene ninguna o perdió el permiso de la que pidió.</summary>
+    private async Task<ConsultaPreparada?> ArmarAsync(Exportacion e, CancellationToken cancelacion)
     {
         var ejecutor = ejecutores.First(x => x.Definicion.Clave == e.Reporte);
         var d = ejecutor.Definicion;
         var p = e.Parametros;
         var empresa = e.Alcance == "empresa";
-        IReadOnlyList<Guid> sucursales = [e.SucursalId];
-        if (empresa)
+        var vigentes = await alcances.SucursalesConPermisoAsync(e.SolicitoId, e.EmpresaId, e.SoloUsuarioId is null ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
+        IReadOnlyList<Guid> sucursales = empresa ? vigentes : [e.SucursalId];
+        if (empresa ? vigentes.Count == 0 : !vigentes.Contains(e.SucursalId))
         {
-            sucursales = await alcances.SucursalesConPermisoAsync(e.SolicitoId, e.EmpresaId, e.SoloUsuarioId is null ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
+            return null;
         }
 
         var agrupar = d.Agrupaciones.Count == 0 ? null : (p.TryGetValue("agrupar", out var a) && a.Length > 0 ? a : d.AgrupacionPorOmision);
@@ -207,16 +215,16 @@ public sealed class ProcesarExportaciones(
         return new ConsultaPreparada(ejecutor, contexto, empresa, sucursales, orden, 0, e.ConCosto, e.SoloUsuarioId);
     }
 
-    private async Task<bool> TerminarAsync(Exportacion e, Guid archivoId, ArchivoGenerado g, CancellationToken cancelacion)
+    private async Task<bool> TerminarAsync(Exportacion e, Guid archivoId, ArchivoGenerado g, IReadOnlyList<Guid> sucursales, CancellationToken cancelacion)
     {
         var r = await operacion.EjecutarAsync(
             async ct =>
             {
                 var ahora = Truncar(reloj.Ahora);
                 var n = await sql.EjecutarAsync(
-                    "UPDATE rep_exportacion SET estado = 'lista', archivo_id = @f, terminado_en = @a, vence_en = @v, filas = @n, nombre_archivo = @nom, error_codigo = NULL, version = version + 1, actualizado_en = @a "
+                    "UPDATE rep_exportacion SET estado = 'lista', sucursales_generadas = @s, archivo_id = @f, terminado_en = @a, vence_en = @v, filas = @n, nombre_archivo = @nom, error_codigo = NULL, version = version + 1, actualizado_en = @a "
                     + "WHERE id = @i AND empresa_id = @e AND estado = 'procesando' AND version = @ver",
-                    ct, ("@f", archivoId), ("@a", ahora), ("@v", ahora.AddHours(e.HorasDeVida)), ("@n", g.Filas), ("@nom", g.Nombre), ("@i", e.Id), ("@e", e.EmpresaId), ("@ver", e.Version));
+                    ct, ("@s", JsonSerializer.Serialize(sucursales)), ("@f", archivoId), ("@a", ahora), ("@v", ahora.AddHours(e.HorasDeVida)), ("@n", g.Filas), ("@nom", g.Nombre), ("@i", e.Id), ("@e", e.EmpresaId), ("@ver", e.Version));
                 if (n > 0)
                 {
                     await registro.BitacoraAsync(e.Id, "generar", e.Reporte, e.Filtros, e.Formato, g.Filas, ct);

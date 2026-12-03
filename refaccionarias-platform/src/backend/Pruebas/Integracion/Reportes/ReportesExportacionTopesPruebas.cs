@@ -2,7 +2,9 @@ using System.Net;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Reportes.Aplicacion;
@@ -51,6 +53,83 @@ public sealed partial class ReportesExportacionPruebas
         Assert.Equal(HttpStatusCode.OK, (await DescargarAsync(c, propia, idPropia)).R.Estado);
         await c.E.EjecutarAsync(Revocar("solo-propia", "rep.ventas.consultar_propias"));
         Assert.Equal(HttpStatusCode.Forbidden, (await DescargarAsync(c, propia, idPropia)).R.Estado);
+    }
+
+    private static readonly string[] PermisoDeVentas = ["rep.ventas.consultar"];
+
+    /// <summary>Una sucursal más de la empresa (datos inventados).</summary>
+    private static async Task<Guid> NuevaSucursalAsync(ConjuntoDeMargenes c, string codigo)
+    {
+        var id = Guid.NewGuid();
+        await c.E.EjecutarAsync($"INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (UUID_TO_BIN('{id}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), '{codigo}', 'Sucursal {codigo}', UTC_TIMESTAMP(3))");
+        return id;
+    }
+
+    private static async Task AsignarAsync(ConjuntoDeMargenes c, Guid usuario, Guid rol, Guid sucursal)
+    {
+        var r = await c.E.EnOperacionAsync(s => s.GetRequiredService<AsignarRol>().EjecutarAsync(
+            EscenarioDeSesion.OrganizacionId, EscenarioDeSesion.EmpresaId, usuario, rol, TipoDeAlcance.Sucursal, sucursal, SolicitanteDePrueba.Con(PermisoDeVentas), OrigenDelCambio.Anonimo, CancellationToken.None));
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+    }
+
+    private static Task QuitarAsync(ConjuntoDeMargenes c, Guid usuario, Guid sucursal) =>
+        c.E.EjecutarAsync($"DELETE FROM core_asignacion_rol WHERE usuario_id = UUID_TO_BIN('{usuario}') AND alcance_id = UUID_TO_BIN('{sucursal}')");
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_8_un_archivo_de_empresa_se_descarga_solo_con_el_permiso_general_en_todas_las_sucursales_con_que_se_genero()
+    {
+        var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var escenario = c.E;
+        var (usuario, rol) = await c.E.CrearUsuarioConRolAsync("tres-sucursales", PermisoDeVentas, TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId);
+        var tercera = await NuevaSucursalAsync(c, "S9");
+        await AsignarAsync(c, usuario.Id, rol.Id, EscenarioDeSesion.OtraSucursalId);
+        await AsignarAsync(c, usuario.Id, rol.Id, tercera);
+        var token = await c.E.TokenDeAsync("tres-sucursales");
+
+        var id = await EncolarAsync(c, token, "ventas", extra: "&alcance=empresa");
+        Assert.True(await ProcesarAsync(c));
+        Assert.Equal("lista", await c.E.ConsultarEscalarAsync<string>(UnoDe("", id, "estado")));
+        Assert.Equal(3, await c.E.ConsultarEscalarAsync<long>(UnoDe("", id, "JSON_LENGTH(sucursales_generadas)")));
+        Assert.Equal(HttpStatusCode.OK, (await DescargarAsync(c, token, id)).R.Estado);
+
+        // Ahora solo conserva dos: baja datos de tres, se niega.
+        await QuitarAsync(c, usuario.Id, tercera);
+        var negada = await DescargarAsync(c, token, id);
+        Assert.Equal(HttpStatusCode.Forbidden, negada.R.Estado);
+        Assert.Equal("rep.alcance.no_permitido", negada.R.Codigo);
+
+        // Se le devuelve: descarga. Con una sucursal más que entonces, también.
+        await AsignarAsync(c, usuario.Id, rol.Id, tercera);
+        Assert.Equal(HttpStatusCode.OK, (await DescargarAsync(c, token, id)).R.Estado);
+        await AsignarAsync(c, usuario.Id, rol.Id, await NuevaSucursalAsync(c, "S8"));
+        Assert.Equal(HttpStatusCode.OK, (await DescargarAsync(c, token, id)).R.Estado);
+
+        // Un archivo de empresa sin lista guardada se niega.
+        await c.E.EjecutarAsync($"UPDATE rep_exportacion SET sucursales_generadas = NULL WHERE id = UUID_TO_BIN('{id}')");
+        Assert.Equal("rep.alcance.no_permitido", (await DescargarAsync(c, token, id)).R.Codigo);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_8_si_pierde_el_permiso_o_las_sucursales_entre_pedir_y_generar_queda_fallida_sin_archivo()
+    {
+        var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var escenario = c.E;
+        var (de, _) = await c.E.CrearUsuarioConRolAsync("pierde-empresa", PermisoDeVentas, TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId);
+        var (deSucursal, _) = await c.E.CrearUsuarioConRolAsync("pierde-sucursal", PermisoDeVentas, TipoDeAlcance.Sucursal, EscenarioDeSesion.SucursalId);
+        var tEmpresa = await c.E.TokenDeAsync("pierde-empresa");
+        var tSucursal = await c.E.TokenDeAsync("pierde-sucursal");
+        var idEmpresa = await EncolarAsync(c, tEmpresa, "ventas", extra: "&alcance=empresa");
+        var idSucursal = await EncolarAsync(c, tSucursal, "ventas");
+        await QuitarAsync(c, de.Id, EscenarioDeSesion.SucursalId);
+        await QuitarAsync(c, deSucursal.Id, EscenarioDeSesion.SucursalId);
+        Assert.True(await ProcesarAsync(c));
+        Assert.True(await ProcesarAsync(c));
+        foreach (var id in new[] { idEmpresa, idSucursal })
+        {
+            Assert.Equal("fallida", await c.E.ConsultarEscalarAsync<string>(UnoDe("", id, "estado")));
+            Assert.Equal("rep.exportacion.permiso_perdido", await c.E.ConsultarEscalarAsync<string>(UnoDe("", id, "error_codigo")));
+            Assert.Equal(0, await c.E.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM rep_exportacion WHERE id = UUID_TO_BIN('{id}') AND archivo_id IS NOT NULL"));
+        }
     }
 
     [Fact(Timeout = 300_000)]

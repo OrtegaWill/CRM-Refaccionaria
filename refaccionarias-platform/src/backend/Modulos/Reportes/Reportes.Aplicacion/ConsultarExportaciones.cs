@@ -108,7 +108,9 @@ public sealed class ConsultarExportaciones(
         var sucursales = await alcances.SucursalesConPermisoAsync(sesion.UsuarioId, sesion.EmpresaId, general ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
         if (e.Alcance == "empresa")
         {
-            return general && sucursales.Count > 0 ? null : ErroresReportes.AlcanceNoPermitido();
+            // Debe conservar el permiso general en todas las sucursales con las que se generó; las que tenga de más no estorban. Sin lista guardada, se niega.
+            var generadas = e.Sucursales is null ? [] : JsonSerializer.Deserialize<List<Guid>>(e.Sucursales) ?? [];
+            return general && generadas.Count > 0 && generadas.All(sucursales.Contains) ? null : ErroresReportes.AlcanceNoPermitido();
         }
 
         return sucursales.Contains(e.SucursalId) ? null : ErroresReportes.PermisoDenegado();
@@ -140,6 +142,7 @@ public sealed class ConsultarExportaciones(
         ErroresReportes.CodigoDemasiadasFilas => "El reporte tiene más filas de las que admite una exportación.",
         ErroresReportes.CodigoUsuarioInactivo => "La persona que pidió la exportación ya no está activa.",
         ErroresReportes.CodigoModuloDeshabilitado => "El módulo de este reporte no está habilitado.",
+        ErroresReportes.CodigoPermisoPerdido => "La persona perdió el permiso o la sucursal del reporte antes de generarlo.",
         ErroresReportes.CodigoIntentosAgotados => "No se pudo generar el archivo después de varios intentos.",
         _ => "No se pudo generar el archivo.",
     };

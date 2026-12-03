@@ -9,5 +9,5 @@ public sealed record CuentasDeReportes() : CuentasDelModulo(
     Permisos: 6,
     Migraciones: [
         "0001_parametros_de_reportes:9b4da0e3bbd2",
-        "0002_exportaciones:94412d62eb0f",
+        "0002_exportaciones:1ad96b03bba9",
     ]);

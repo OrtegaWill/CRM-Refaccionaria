@@ -10,7 +10,7 @@ namespace Plataforma.Reportes.Aplicacion;
 /// <summary>Una fila de <c>rep_exportacion</c> (SPEC-REP-001 §6.1 punto 4).</summary>
 public sealed record Exportacion(
     Guid Id, Guid EmpresaId, Guid SucursalId, string Reporte, string Filtros, string Formato, string Alcance, string Estado, Guid? ArchivoId, Guid SolicitoId, DateTimeOffset SolicitadoEn,
-    DateTimeOffset? IniciadoEn, DateTimeOffset? TerminadoEn, DateTimeOffset? VenceEn, bool ConCosto, Guid? SoloUsuarioId, string Permisos, int HorasDeVida, int Intentos, int? Filas, string? Nombre, string? ErrorCodigo, int Version)
+    DateTimeOffset? IniciadoEn, DateTimeOffset? TerminadoEn, DateTimeOffset? VenceEn, bool ConCosto, Guid? SoloUsuarioId, string Permisos, int HorasDeVida, int Intentos, int? Filas, string? Nombre, string? ErrorCodigo, int Version, string? Sucursales = null)
 {
     public const string Pendiente = "pendiente";
     public const string Procesando = "procesando";
@@ -28,7 +28,7 @@ public sealed record Exportacion(
 public sealed class RepositorioDeExportaciones(ComandosSql sql)
 {
     private const string Columnas =
-        "id, empresa_id, sucursal_id, reporte, CAST(filtros AS CHAR), formato, alcance, estado, archivo_id, solicito_id, solicitado_en, iniciado_en, terminado_en, vence_en, con_costo, solo_usuario_id, CAST(permisos AS CHAR), horas_de_vida, intentos, filas, nombre_archivo, error_codigo, version";
+        "id, empresa_id, sucursal_id, reporte, CAST(filtros AS CHAR), formato, alcance, estado, archivo_id, solicito_id, solicitado_en, iniciado_en, terminado_en, vence_en, con_costo, solo_usuario_id, CAST(permisos AS CHAR), horas_de_vida, intentos, filas, nombre_archivo, error_codigo, version, CAST(sucursales_generadas AS CHAR)";
 
     public Task<Exportacion?> PorIdAsync(Guid empresaId, Guid id, bool paraActualizar, CancellationToken cancelacion) =>
         sql.PrimeroAsync($"SELECT {Columnas} FROM rep_exportacion WHERE id = @i AND empresa_id = @e{(paraActualizar ? " FOR UPDATE" : string.Empty)}", Leer, cancelacion, ("@i", id), ("@e", empresaId));
@@ -79,7 +79,7 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
         return new Exportacion(
             l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetString(6), l.GetString(7), G(l, 8), l.GetGuid(9), F(l, 10)!.Value,
             F(l, 11), F(l, 12), F(l, 13), l.GetBoolean(14), G(l, 15), l.GetString(16), l.GetInt32(17), l.GetInt32(18), l.IsDBNull(19) ? null : l.GetInt32(19), l.IsDBNull(20) ? null : l.GetString(20),
-            l.IsDBNull(21) ? null : l.GetString(21), l.GetInt32(22));
+            l.IsDBNull(21) ? null : l.GetString(21), l.GetInt32(22), l.IsDBNull(23) ? null : l.GetString(23));
     }
 }
 
