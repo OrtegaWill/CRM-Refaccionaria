@@ -148,6 +148,11 @@ Sonnet para lo diario. Lanza con `model: opus` los trabajos grandes y los
 encargos complicados, y avisa a Ortega para que cambie con `/model opus`
 antes de planear o cerrar una ola.
 
+## Ritmo (DEC-178)
+Mínimo tres agentes con margen, tres fichas listas, revisor lanzado
+mientras corre la CI (rama unida a `main`; sustituye en eso a DEC-108) y
+dos corridas completas de servidor en GitHub como máximo.
+
 ## Control de uso (DEC-171)
 Al iniciar o retomar la sesión, lee `docs/control-uso-sesion.md`, consulta
 `claude -p "/usage"` y programa los controles de la ventana. En cada uno
