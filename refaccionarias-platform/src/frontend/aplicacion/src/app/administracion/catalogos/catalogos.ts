@@ -23,7 +23,6 @@ import {
   CatalogoElemento,
   DatosDeElemento,
   ETIQUETA_CATALOGO,
-  ElementoConReferencia,
   TIPOS_DE_FORMA_DE_PAGO,
 } from './catalogo-elemento';
 
@@ -177,13 +176,12 @@ export class Catalogos {
               {
                 clave: 'requiereReferencia',
                 encabezado: 'Pide folio',
-                valor: (e) =>
-                  (e as ElementoConReferencia).requiereReferencia === true ? 'Sí' : 'No',
+                valor: (e) => (e.requiereReferencia === true ? 'Sí' : 'No'),
               },
             ]
-        : this.nombre() === 'divisiones-territoriales'
-          ? [{ clave: 'nivel', encabezado: 'Nivel', valor: (e) => e.nivel ?? '—' }]
-          : [];
+          : this.nombre() === 'divisiones-territoriales'
+            ? [{ clave: 'nivel', encabezado: 'Nivel', valor: (e) => e.nivel ?? '—' }]
+            : [];
     return [
       { clave: 'clave', encabezado: 'Clave', tipo: 'codigo', peso: 2 },
       { clave: 'descripcion', encabezado: 'Descripción', peso: 4 },
@@ -218,7 +216,8 @@ export class Catalogos {
       this.total.set(r.valor.total);
       if (this.nombre() === 'motivos' && this.nombresDeTipo().size === 0) {
         const tipos = await this.referencias.tiposDeMotivo();
-        if (tipos.ok) this.nombresDeTipo.set(new Map(tipos.valor.datos.map((t) => [t.clave, t.nombre])));
+        if (tipos.ok)
+          this.nombresDeTipo.set(new Map(tipos.valor.datos.map((t) => [t.clave, t.nombre])));
       }
     } else {
       this.datos.set([]);

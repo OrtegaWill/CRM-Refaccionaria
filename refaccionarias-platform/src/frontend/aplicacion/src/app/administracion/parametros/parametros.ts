@@ -19,7 +19,7 @@ import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
 import { ETIQUETA_NIVEL, textoDeValor } from '../compartido/etiquetas';
 import { PERMISO_PARAMETROS } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
-import { ParametroConReferencia, ReferenciasServicio } from '../compartido/referencias.servicio';
+import { ReferenciasServicio } from '../compartido/referencias.servicio';
 import { ParametroEdicion } from './parametro-edicion';
 
 export const TAMANO_DE_PAGINA = 50;
@@ -181,18 +181,20 @@ export class Parametros {
 
   private textoDelValor(p: Parametro): string {
     const v = p.valorEfectivo;
-    if ((p as ParametroConReferencia).referencia && typeof v === 'string')
+    if (p.referencia && typeof v === 'string')
       return v === '' ? 'Sin elegir' : (this.nombres().get(v) ?? textoDeValor(v));
     return textoDeValor(v);
   }
 
   /** Pide al módulo dueño los nombres de lo elegido en cada parámetro de referencia de la página. */
   private async cargarNombres(lista: readonly Parametro[]): Promise<void> {
-    for (const p of lista as readonly ParametroConReferencia[]) {
+    for (const p of lista) {
       if (!p.referencia || p.nivelesPermitidos.length === 0) continue;
       const r = await this.referencias.opcionesDeParametro(p.codigo, p.nivelesPermitidos[0]);
       if (r.ok)
-        this.nombres.update((m) => new Map([...m, ...r.valor.datos.map((o) => [o.id, o.nombre] as const)]));
+        this.nombres.update(
+          (m) => new Map([...m, ...r.valor.datos.map((o) => [o.id, o.nombre] as const)]),
+        );
     }
   }
 

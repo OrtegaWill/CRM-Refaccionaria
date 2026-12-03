@@ -249,10 +249,12 @@ describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 
     const { f, ctl } = await abrir();
     boton(ficha().querySelector('[data-nivel="sucursal"]') as HTMLElement, 'Guardar')?.click();
     await asentar(f);
-    ctl.expectOne(`${LISTA}/ven.almacen_venta`).flush(
-      { codigo: 'core.parametro.referencia_invalida', mensaje: 'x' },
-      { status: 422, statusText: 'Unprocessable' },
-    );
+    ctl
+      .expectOne(`${LISTA}/ven.almacen_venta`)
+      .flush(
+        { codigo: 'core.parametro.referencia_invalida', mensaje: 'x' },
+        { status: 422, statusText: 'Unprocessable' },
+      );
     await asentar(f);
     expect(ficha().querySelector('[data-error]')?.textContent).toContain('ya no está disponible');
   });

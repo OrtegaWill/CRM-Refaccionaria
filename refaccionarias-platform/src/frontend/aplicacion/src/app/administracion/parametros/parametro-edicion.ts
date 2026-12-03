@@ -14,10 +14,8 @@ import { confirmar } from '../compartido/confirmacion';
 import { ETIQUETA_NIVEL, textoDeValor } from '../compartido/etiquetas';
 import {
   OpcionDeReferencia,
-  ParametroConReferencia,
   REFERENCIAS_CONOCIDAS,
   ReferenciasServicio,
-  conMensajePropio,
 } from '../compartido/referencias.servicio';
 import { validarValorDeParametro, valorComoTexto } from './validacion';
 
@@ -87,7 +85,9 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
                     <option [value]="o.id" [selected]="texto(n) === o.id">{{ o.nombre }}</option>
                   }
                   @if (texto(n) !== '' && !conoce(n, texto(n))) {
-                    <option [value]="texto(n)" selected>{{ texto(n) }} (ya no está disponible)</option>
+                    <option [value]="texto(n)" selected>
+                      {{ texto(n) }} (ya no está disponible)
+                    </option>
                   }
                 </select>
               }
@@ -95,44 +95,44 @@ import { validarValorDeParametro, valorComoTexto } from './validacion';
                 <p class="ayuda" data-sin-opciones>{{ sinOpciones() }}</p>
               }
             } @else {
-            @switch (p().tipo) {
-              @case ('logico') {
-                <select
-                  [id]="'valor-' + n"
-                  [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                  (change)="escribir(n, $event)"
-                >
-                  <option value="" [selected]="texto(n) === ''">Elige…</option>
-                  <option value="true" [selected]="texto(n) === 'true'">Sí</option>
-                  <option value="false" [selected]="texto(n) === 'false'">No</option>
-                </select>
+              @switch (p().tipo) {
+                @case ('logico') {
+                  <select
+                    [id]="'valor-' + n"
+                    [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                    (change)="escribir(n, $event)"
+                  >
+                    <option value="" [selected]="texto(n) === ''">Elige…</option>
+                    <option value="true" [selected]="texto(n) === 'true'">Sí</option>
+                    <option value="false" [selected]="texto(n) === 'false'">No</option>
+                  </select>
+                }
+                @case ('lista') {
+                  <select
+                    [id]="'valor-' + n"
+                    [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                    (change)="escribir(n, $event)"
+                  >
+                    <option value="" [selected]="texto(n) === ''">Elige…</option>
+                    @for (o of p().opciones ?? []; track o) {
+                      <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
+                    }
+                  </select>
+                }
+                @default {
+                  <input
+                    [id]="'valor-' + n"
+                    [type]="p().tipo === 'texto' ? 'text' : 'number'"
+                    [attr.step]="p().tipo === 'entero' ? 1 : 'any'"
+                    [attr.min]="p().minimo ?? null"
+                    [attr.max]="p().maximo ?? null"
+                    [attr.aria-invalid]="errores()[n] ? 'true' : null"
+                    [attr.aria-describedby]="errores()[n] ? 'error-' + n : null"
+                    [value]="texto(n)"
+                    (input)="escribir(n, $event)"
+                  />
+                }
               }
-              @case ('lista') {
-                <select
-                  [id]="'valor-' + n"
-                  [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                  (change)="escribir(n, $event)"
-                >
-                  <option value="" [selected]="texto(n) === ''">Elige…</option>
-                  @for (o of p().opciones ?? []; track o) {
-                    <option [value]="o" [selected]="texto(n) === o">{{ o }}</option>
-                  }
-                </select>
-              }
-              @default {
-                <input
-                  [id]="'valor-' + n"
-                  [type]="p().tipo === 'texto' ? 'text' : 'number'"
-                  [attr.step]="p().tipo === 'entero' ? 1 : 'any'"
-                  [attr.min]="p().minimo ?? null"
-                  [attr.max]="p().maximo ?? null"
-                  [attr.aria-invalid]="errores()[n] ? 'true' : null"
-                  [attr.aria-describedby]="errores()[n] ? 'error-' + n : null"
-                  [value]="texto(n)"
-                  (input)="escribir(n, $event)"
-                />
-              }
-            }
             }
             @if (errores()[n]; as e) {
               <p class="ayuda" [id]="'error-' + n" role="alert" data-error-valor>{{ e }}</p>
@@ -173,9 +173,7 @@ export class ParametroEdicion {
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly referencias = inject(ReferenciasServicio);
   private readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
-  protected readonly p = signal<ParametroConReferencia>(
-    inject(DATOS_SUPERPOSICION) as ParametroConReferencia,
-  );
+  protected readonly p = signal<Parametro>(inject(DATOS_SUPERPOSICION) as Parametro);
   /** Un intento por nivel: la clave se reutiliza en los reintentos y cambia con otra operación. */
   private readonly intentos = new Map<NivelDeParametro, IntentoLogico>();
   private cambio = false;
@@ -186,7 +184,9 @@ export class ParametroEdicion {
   protected readonly error = signal<ErrorUi | null>(null);
   protected readonly ocupado = signal(false);
   /** Lo que ofrece el módulo dueño del registro, por nivel; solo si el parámetro apunta a uno (IT-062). */
-  private readonly opciones = signal<Partial<Record<NivelDeParametro, readonly OpcionDeReferencia[]>>>({});
+  private readonly opciones = signal<
+    Partial<Record<NivelDeParametro, readonly OpcionDeReferencia[]>>
+  >({});
 
   protected readonly nivelEfectivo = computed(
     () => ETIQUETA_NIVEL[this.p().nivelEfectivo] ?? this.p().nivelEfectivo,
@@ -310,7 +310,7 @@ export class ParametroEdicion {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(conMensajePropio(r.error));
+      this.error.set(r.error);
       return;
     }
     this.cambio = true;

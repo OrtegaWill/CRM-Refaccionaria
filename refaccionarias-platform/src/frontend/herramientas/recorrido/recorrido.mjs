@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] | tienda (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -27,12 +27,18 @@ const opcionesConValor = ['--capturas', '--reusar-web'];
 const pedidos = args.filter(
   (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
 );
-const desconocidos = pedidos.filter((n) => !TODOS.includes(n));
+// `tienda` (IT-062) parte de una instalación vacía: se pide solo, sin la siembra por API de los demás.
+const SOLO = 'tienda';
+const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && n !== SOLO);
 if (desconocidos.length) {
-  console.error('Recorrido desconocido:', desconocidos.join(', '), '| los hay:', TODOS.join(', '));
+  console.error('Recorrido desconocido:', desconocidos.join(', '), '| los hay:', [...TODOS, SOLO].join(', '));
   process.exit(2);
 }
-const RECORRER = pedidos.length ? TODOS.filter((n) => pedidos.includes(n)) : TODOS;
+if (pedidos.includes(SOLO) && pedidos.length > 1) {
+  console.error('El recorrido «tienda» parte de una instalación vacía: se pide solo.');
+  process.exit(2);
+}
+const RECORRER = pedidos.includes(SOLO) ? [SOLO] : pedidos.length ? TODOS.filter((n) => pedidos.includes(n)) : TODOS;
 const CAPTURAS = opcion('--capturas') ?? join(tmpdir(), 'recorrido-capturas');
 const REUSAR = opcion('--reusar-web');
 const BACKEND = rutaDe('../../../backend', import.meta.url);
@@ -119,8 +125,8 @@ async function main() {
     console.log('Levantando MySQL y el servidor…');
     await levantar({ web, tokenTerminal, estado });
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
-    console.log('Sembrando datos inventados');
-    const s = await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
+    if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
+    const s = RECORRER[0] === SOLO ? {} : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
 
     // Lo que necesita el navegador: sin imprimir contraseñas.
     const pw = join(estado.carpeta, 'pw');
@@ -135,7 +141,7 @@ async function main() {
       // Un paso fallido no tumba el orquestador: se anota como falla y se sigue con el recorrido siguiente.
       let extra;
       try {
-        extra = (await modulo.preparar(c, s, { carpetaNavegador: pw })) ?? {};
+        extra = (await modulo.preparar(c, s, { carpetaNavegador: pw, estado })) ?? {};
       } catch (e) {
         comprueba(`${nombre}: la preparación llegó al final`, false, String(e?.message ?? e));
         continue;

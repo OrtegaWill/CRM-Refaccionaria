@@ -58,6 +58,9 @@ export const MENSAJE_PETICION = 'Revisa los datos e inténtalo de nuevo.';
 /** Textos de los 422 y 409 de CORE por código (catalogo-api §1, IT-011 e IT-015). */
 const MENSAJES_POR_CODIGO: Readonly<Record<string, string>> = {
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.parametro.referencia_invalida':
+    'Eso ya no está disponible: no existe, está inactivo o es de otra empresa o sucursal. Elige otro de la lista.',
+  'core.catalogo.tipo_no_declarado': 'Elige un tipo de la lista: ningún módulo usa ese.',
   'core.asignacion.repetida': 'El usuario ya tiene esa asignación.',
   'core.asignacion.fuera_de_la_empresa': 'Ese alcance no pertenece a tu empresa.',
   'core.asignacion.alcance_excede_el_propio': 'No puedes asignar un alcance mayor que el tuyo.',

@@ -16,7 +16,7 @@ import {
   SuperposicionServicio,
 } from '@ui';
 import { confirmar } from '../compartido/confirmacion';
-import { ReferenciasServicio, TipoDeMotivo, conMensajePropio } from '../compartido/referencias.servicio';
+import { ReferenciasServicio, TipoDeMotivo } from '../compartido/referencias.servicio';
 
 /** Los tipos de forma de pago que admite el servidor y cómo se llaman (IT-062, punto 3). */
 export const TIPOS_DE_FORMA_DE_PAGO: readonly { clave: string; nombre: string }[] = [
@@ -31,9 +31,6 @@ export const ETIQUETA_CATALOGO: Readonly<Record<NombreDeCatalogo, string>> = {
   motivos: 'Motivos',
   'divisiones-territoriales': 'Divisiones territoriales',
 };
-
-/** Un elemento tal como lo manda el servidor desde IT-062: las formas de pago traen si piden referencia. */
-export type ElementoConReferencia = ElementoDeCatalogo & { readonly requiereReferencia?: boolean };
 
 export interface DatosDeElemento {
   readonly catalogo: NombreDeCatalogo;
@@ -173,9 +170,7 @@ export class CatalogoElemento {
   protected readonly clave = signal(this.datos.elemento?.clave ?? '');
   protected readonly descripcion = signal(this.datos.elemento?.descripcion ?? '');
   protected readonly tipo = signal(this.datos.elemento?.tipo ?? '');
-  protected readonly requiereReferencia = signal(
-    (this.datos.elemento as ElementoConReferencia | null)?.requiereReferencia === true,
-  );
+  protected readonly requiereReferencia = signal(this.datos.elemento?.requiereReferencia === true);
   protected readonly tiposDeForma = TIPOS_DE_FORMA_DE_PAGO;
   protected readonly tiposDeMotivo = signal<readonly TipoDeMotivo[]>([]);
   protected readonly errorTipo = signal<string | null>(null);
@@ -243,7 +238,7 @@ export class CatalogoElemento {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(conMensajePropio(r.error));
+      this.error.set(r.error);
       return;
     }
     this.notificaciones.mostrar(actual ? 'Elemento guardado' : 'Elemento creado');
@@ -273,7 +268,7 @@ export class CatalogoElemento {
       descripcion: actual.descripcion,
       ...(actual.tipo ? { tipo: actual.tipo } : {}),
       ...(this.datos.catalogo === 'formas-pago'
-        ? { requiereReferencia: (actual as ElementoConReferencia).requiereReferencia === true }
+        ? { requiereReferencia: actual.requiereReferencia === true }
         : {}),
       ...(actual.nivel ? { nivel: actual.nivel } : {}),
       ...(actual.padreId ? { padreId: actual.padreId } : {}),
@@ -306,7 +301,7 @@ export class CatalogoElemento {
       this.clave.set(fresco.clave);
       this.descripcion.set(fresco.descripcion);
       this.tipo.set(fresco.tipo ?? '');
-      this.requiereReferencia.set((fresco as ElementoConReferencia).requiereReferencia === true);
+      this.requiereReferencia.set(fresco.requiereReferencia === true);
       this.nivel.set(fresco.nivel ?? '');
       this.padreId.set(fresco.padreId ?? '');
       this.error.set(null);
