@@ -125,6 +125,11 @@ public sealed class AdministrarReferenciasCruzadas(
                     return Resultado.Fallo<ReferenciaCruzadaDto>(ErroresAutomotriz.ReferenciaYaExiste(existente));
                 }
 
+                if (tipo == CatalogosDeAutomotriz.TipoSustitucion)
+                {
+                    await TomarCerrojoDeSustitucionesAsync(sesion, ct);
+                }
+
                 if (tipo == CatalogosDeAutomotriz.TipoSustitucion && await FormaCicloAsync(sesion.EmpresaId, origenNormalizado, destinoNormalizado, null, ct))
                 {
                     return Resultado.Fallo<ReferenciaCruzadaDto>(ErroresAutomotriz.CicloDeSustitucion());
@@ -196,6 +201,11 @@ public sealed class AdministrarReferenciasCruzadas(
                     return Resultado.Fallo<ReferenciaCruzadaDto>(ErroresAutomotriz.DatosInvalidos(errores));
                 }
 
+                if (actual.Estado == CatalogosDeAutomotriz.Retirada && estado == CatalogosDeAutomotriz.Vigente && actual.Tipo == CatalogosDeAutomotriz.TipoSustitucion)
+                {
+                    await TomarCerrojoDeSustitucionesAsync(sesion, ct);
+                }
+
                 if (actual.Estado == CatalogosDeAutomotriz.Retirada && estado == CatalogosDeAutomotriz.Vigente && actual.Tipo == CatalogosDeAutomotriz.TipoSustitucion
                     && await FormaCicloAsync(sesion.EmpresaId, actual.NumeroOrigenNormalizado, actual.NumeroDestinoNormalizado, id, ct))
                 {
@@ -216,6 +226,16 @@ public sealed class AdministrarReferenciasCruzadas(
 
     // ---------- apoyo ----------
 
+    /// <summary>
+    /// Serializa las operaciones que agregan o reactivan sustituciones de la empresa: la regla del ciclo mira varias filas y ninguna llave única la protege. El cerrojo
+    /// es una fila por empresa que se bloquea hasta confirmar o revertir; quien llega después ve lo que confirmó el primero.
+    /// </summary>
+    private async Task TomarCerrojoDeSustitucionesAsync(SesionActual sesion, CancellationToken ct)
+    {
+        _ = await sql.EjecutarAsync("INSERT IGNORE INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, 'sustitucion', @ahora)", ct, ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
+        _ = await sql.ContarAsync("SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = @e AND nombre = 'sustitucion' FOR UPDATE", ct, ("@e", sesion.EmpresaId));
+    }
+
     /// <summary>El mismo par y tipo en cualquier estado; en una equivalencia (A, B) es lo mismo que (B, A). Solo dentro de lo que la empresa ve.</summary>
     private async Task<Guid?> BuscarParAsync(Guid empresaId, string tipo, string origen, string destino, CancellationToken ct) =>
         (await sql.ListarAsync(
@@ -224,7 +244,7 @@ public sealed class AdministrarReferenciasCruzadas(
 
     /// <summary>
     /// ¿Agregar «<paramref name="origen"/> sustituida por <paramref name="destino"/>» cierra un ciclo? Sí si desde el destino se llega al origen siguiendo sustituciones
-    /// efectivas. Las lecturas bloquean (rango) para que dos sustituciones opuestas a la vez no se crucen: una espera o se reintenta y la segunda ve a la primera.
+    /// efectivas. Quien llama ya tiene el cerrojo de sustituciones de la empresa, así que dos sustituciones opuestas a la vez no se cruzan.
     /// </summary>
     private async Task<bool> FormaCicloAsync(Guid empresaId, string origen, string destino, Guid? excluirId, CancellationToken ct)
     {
@@ -240,7 +260,7 @@ public sealed class AdministrarReferenciasCruzadas(
                 parametros.AddRange(lote.Select((v, i) => ("@x" + i, (object?)v)));
                 var destinos = await sql.ListarAsync(
                     $"SELECT DISTINCT r.numero_destino_normalizado FROM aut_referencia_cruzada r {SqlDeAutomotriz.UnirVersionActiva("r", "va")} WHERE r.tipo = 'sustitucion' AND {SqlDeAutomotriz.Visible("r")} "
-                    + $"AND {SqlDeAutomotriz.Efectiva("r", "va")} AND (@ex IS NULL OR r.id <> @ex) AND r.numero_origen_normalizado IN ({lista}) FOR UPDATE OF r",
+                    + $"AND {SqlDeAutomotriz.Efectiva("r", "va")} AND (@ex IS NULL OR r.id <> @ex) AND r.numero_origen_normalizado IN ({lista})",
                     l => l.GetString(0), ct, [.. parametros]);
                 foreach (var d in destinos)
                 {

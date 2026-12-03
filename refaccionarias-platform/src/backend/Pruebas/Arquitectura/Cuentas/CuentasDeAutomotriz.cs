@@ -7,4 +7,4 @@ public sealed record CuentasDeAutomotriz() : CuentasDelModulo(
     "aut",
     Rutas: 21,
     Permisos: 2,
-    Migraciones: ["0001_catalogo_automotriz:798a94a30faa"]);
+    Migraciones: ["0001_catalogo_automotriz:f35e8fd60cc1"]);

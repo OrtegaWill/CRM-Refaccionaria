@@ -476,3 +476,14 @@ CREATE TABLE aut_unidad_vehiculo (
   CONSTRAINT ck_aut_unidad_vehiculo_placa CHECK (placa IS NULL OR CHAR_LENGTH(placa) > 0),
   CONSTRAINT ck_aut_unidad_vehiculo_version CHECK (version >= 1)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
+-- Cerrojo por empresa para las reglas que miran varias filas a la vez y no se pueden proteger con una llave unica (por ejemplo, que dos sustituciones
+-- opuestas hechas a la vez no formen un ciclo). La operacion inserta su fila si falta y la bloquea con SELECT ... FOR UPDATE hasta confirmar o revertir.
+CREATE TABLE aut_cerrojo (
+  empresa_id BINARY(16) NOT NULL,
+  nombre VARCHAR(40) COLLATE utf8mb4_bin NOT NULL,
+  creado_en DATETIME(3) NOT NULL,
+  PRIMARY KEY (empresa_id, nombre),
+  CONSTRAINT fk_aut_cerrojo_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
+  CONSTRAINT ck_aut_cerrojo_nombre CHECK (CHAR_LENGTH(TRIM(nombre)) > 0)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;

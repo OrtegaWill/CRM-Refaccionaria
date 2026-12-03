@@ -1,6 +1,5 @@
 using System.Net;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Terceros;
 using Xunit;
@@ -75,7 +74,7 @@ public sealed class NavegacionYUnidadPruebas(MySqlDesechable mysql) : PruebaDeIn
         var exacta = await e.ObtenerAsync("/api/v1/aut/partes-referencia?q=PRB-0001", admin);
 
         Assert.Equal(5, todos.Cuerpo.GetProperty("total").GetInt32());
-        Assert.Equal(["dependeDeMotor", "id", "clave", "nivel", "nombre", "padreId"].OrderBy(x => x, StringComparer.Ordinal), todos.Cuerpo.GetProperty("datos")[0].Claves());
+        Assert.Equal(["clave", "dependeDeMotor", "id", "nivel", "nombre", "padreId"], todos.Cuerpo.GetProperty("datos")[0].Claves());
         Assert.Equal(["CAT-1", "GRP-1", "TIPO-A"], delVehiculo.Cuerpo.GetProperty("datos").EnumerateArray().Select(t => t.GetProperty("clave").GetString()).OrderBy(x => x, StringComparer.Ordinal));
         Assert.Equal(["TIPO-A"], hijos.Cuerpo.GetProperty("datos").EnumerateArray().Select(t => t.GetProperty("clave").GetString()));
         Assert.Equal(2, partes.Cuerpo.GetProperty("total").GetInt32());

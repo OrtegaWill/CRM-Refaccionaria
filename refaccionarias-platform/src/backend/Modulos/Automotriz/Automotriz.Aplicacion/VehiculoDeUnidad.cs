@@ -67,8 +67,8 @@ public sealed class AdministrarVehiculoDeUnidad(
                 }
 
                 var actual = await sql.PrimeroAsync(
-                    "SELECT configuracion_id, numero_serie, placa, version FROM aut_unidad_vehiculo WHERE id = @u AND empresa_id = @e FOR UPDATE",
-                    l => new Actual(Lectura.GuidONulo(l, 0), Lectura.TextoONulo(l, 1), Lectura.TextoONulo(l, 2), l.GetInt32(3)), ct, ("@u", unidadId), ("@e", sesion.EmpresaId));
+                    "SELECT configuracion_id, numero_serie, placa, version FROM aut_unidad_vehiculo WHERE id = @un AND empresa_id = @e FOR UPDATE",
+                    l => new Actual(Lectura.GuidONulo(l, 0), Lectura.TextoONulo(l, 1), Lectura.TextoONulo(l, 2), l.GetInt32(3)), ct, ("@un", unidadId), ("@e", sesion.EmpresaId));
                 var crea = datos.Version is null or 0;
                 if ((crea && actual is not null) || (!crea && actual is null) || (!crea && actual!.Version != datos.Version))
                 {
@@ -109,11 +109,11 @@ public sealed class AdministrarVehiculoDeUnidad(
                 {
                     _ = crea
                         ? await sql.EjecutarAsync(
-                            "INSERT INTO aut_unidad_vehiculo (id, empresa_id, configuracion_id, numero_serie, placa, " + Utiles.ColumnasDeCreacion + $") VALUES (@u, @e, @c, @s, @p, {Utiles.ValoresDeCreacion})",
-                            ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@u", unidadId), ("@e", sesion.EmpresaId), ("@c", configuracionId), ("@s", serie), ("@p", placa)))
+                            "INSERT INTO aut_unidad_vehiculo (id, empresa_id, configuracion_id, numero_serie, placa, " + Utiles.ColumnasDeCreacion + $") VALUES (@un, @e, @c, @s, @p, {Utiles.ValoresDeCreacion})",
+                            ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@un", unidadId), ("@e", sesion.EmpresaId), ("@c", configuracionId), ("@s", serie), ("@p", placa)))
                         : await sql.EjecutarAsync(
-                            $"UPDATE aut_unidad_vehiculo SET configuracion_id = @c, numero_serie = @s, placa = @p, {Utiles.AsignacionDeCambio} WHERE id = @u AND empresa_id = @e",
-                            ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@u", unidadId), ("@e", sesion.EmpresaId), ("@c", configuracionId), ("@s", serie), ("@p", placa)));
+                            $"UPDATE aut_unidad_vehiculo SET configuracion_id = @c, numero_serie = @s, placa = @p, {Utiles.AsignacionDeCambio} WHERE id = @un AND empresa_id = @e",
+                            ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@un", unidadId), ("@e", sesion.EmpresaId), ("@c", configuracionId), ("@s", serie), ("@p", placa)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -145,20 +145,20 @@ public sealed class AdministrarVehiculoDeUnidad(
 
     private async Task<Guid?> OtraConSerieAsync(Guid empresaId, Guid unidadId, string serie, CancellationToken ct) =>
         (await sql.ListarAsync(
-            "SELECT v.id FROM aut_unidad_vehiculo v WHERE v.empresa_id = @e AND v.numero_serie = @s AND v.id <> @u LIMIT 1", l => (Guid?)l.GetGuid(0), ct,
-            ("@e", empresaId), ("@s", serie), ("@u", unidadId))) is { Count: > 0 } r ? r[0] : null;
+            "SELECT v.id FROM aut_unidad_vehiculo v WHERE v.empresa_id = @e AND v.numero_serie = @s AND v.id <> @un LIMIT 1", l => (Guid?)l.GetGuid(0), ct,
+            ("@e", empresaId), ("@s", serie), ("@un", unidadId))) is { Count: > 0 } r ? r[0] : null;
 
     private async Task<VehiculoDeUnidadDto> LeerAsync(Guid empresaId, Guid unidadId, bool bloquear, CancellationToken ct)
     {
         var fila = await sql.PrimeroAsync(
             "SELECT v.configuracion_id, v.numero_serie, v.placa, v.version, mv.nombre, mo.nombre, c.anio, c.motor, c.region FROM aut_unidad_vehiculo v "
             + "LEFT JOIN aut_configuracion c ON c.id = v.configuracion_id LEFT JOIN aut_modelo_vehiculo mo ON mo.id = c.modelo_id LEFT JOIN aut_marca_vehiculo mv ON mv.id = mo.marca_id "
-            + "WHERE v.id = @u AND v.empresa_id = @e" + (bloquear ? " FOR UPDATE OF v" : string.Empty),
+            + "WHERE v.id = @un AND v.empresa_id = @e" + (bloquear ? " FOR UPDATE OF v" : string.Empty),
             l => new VehiculoDeUnidadDto(
                 unidadId, Lectura.GuidONulo(l, 0),
                 l.IsDBNull(4) ? null : new DescripcionDeConfiguracionDto(l.GetString(4), l.GetString(5), l.GetInt32(6), Lectura.TextoONulo(l, 7), l.GetString(8)),
                 Lectura.TextoONulo(l, 1), Lectura.TextoONulo(l, 2), l.GetInt32(3)),
-            ct, ("@u", unidadId), ("@e", empresaId));
+            ct, ("@un", unidadId), ("@e", empresaId));
         return fila ?? new VehiculoDeUnidadDto(unidadId, null, null, null, null, 0);
     }
 }
