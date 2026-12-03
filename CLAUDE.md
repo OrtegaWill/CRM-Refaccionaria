@@ -207,6 +207,9 @@ Resumen obligatorio. El detalle y los comandos están en las skills
     página por módulo; y sesión nueva del coordinador en cada ola.
 
 ## Reglas operativas
+- **Modelos (DEC-177):** Sonnet para lo diario; Opus para planear y
+  cerrar olas, trabajos grandes y encargos complicados, tanto del
+  coordinador como de los programadores. Precisa la tabla de «Agentes».
 - **Control de uso de sesión (DEC-171):** el coordinador aplica
   `docs/control-uso-sesion.md` en cada ventana de 5 horas, sin que se le
   pida, y programa los controles al iniciar o retomar la sesión.
