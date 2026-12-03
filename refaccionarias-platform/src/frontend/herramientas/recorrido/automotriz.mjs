@@ -258,10 +258,22 @@ export async function comprobar({ c, s, v, extra }) {
     { token: t },
   );
   igual('El servidor pide el motor para una parte que depende de él (422)', rfiltro.estado, 422);
+  const filaFiltro = (D.sinMotorFiltro?.filas ?? []).find((f) => f.startsWith('FIL-001')) ?? '';
   comprueba(
-    'Con vehículo sin motor y una parte que lo necesita, la pantalla pide elegir el motor y no lo rellena',
-    (D.sinMotorFiltro?.pideMotor ?? 0) > 0 && !/\bAplica\b/.test(D.sinMotorFiltro?.texto ?? ''),
-    (D.sinMotorFiltro?.texto ?? '').slice(0, 300),
+    'Una parte que depende del motor, con un vehículo sin motor, no se presenta como compatible',
+    /Sin aplicación/.test(filaFiltro) && !/\bAplica\b|Verificar/.test(filaFiltro),
+    filaFiltro,
+  );
+  comprueba(
+    'Partes por vehículo sin motor: no ofrece ningún tipo con aplicación (no los hay) y no inventa uno',
+    /No hay tipos de parte con aplicación a este vehículo/.test(D.tiposSinMotor ?? ''),
+    D.tiposSinMotor,
+  );
+  comprueba(
+    'Con el vehículo sin motor «Ver las partes que no dependen del motor» avisa y nada dice «Aplica»',
+    D.sinMotorTodas?.avisoDeMotor === 1 &&
+      (D.sinMotorTodas?.filas ?? []).every((f) => !/\bAplica\b|Verificar/.test(f)),
+    todo(D.sinMotorTodas),
   );
 
   // 4. Ficha.
@@ -283,6 +295,11 @@ export async function comprobar({ c, s, v, extra }) {
   igual(
     'Registros de vehículo de unidad en la base',
     n('SELECT COUNT(*) FROM aut_unidad_vehiculo'),
+    1,
+  );
+  igual(
+    'Con la serie no estándar guardada se ve un solo aviso (el del servidor), no dos',
+    D.avisosDeSerieVisibles,
     1,
   );
   comprueba(

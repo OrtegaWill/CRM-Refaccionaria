@@ -39,7 +39,7 @@ import {
         [filas]="filas()"
         [claveFila]="clave"
         [cargando]="cargando()"
-        [altoFila]="62"
+        [altoFila]="76"
         [tituloVacio]="tituloVacio()"
         [descripcionVacio]="descripcionVacio()"
         varianteVacio="sin-resultados"
@@ -50,13 +50,15 @@ import {
     </div>
     <ng-template #celdaNombre let-r>
       <span class="nombre-parte">
-        {{ r.nombre }}
-        @if (r.marca) {
-          <span class="ayuda"> · {{ r.marca }}</span>
-        }
+        <span>
+          {{ r.nombre }}
+          @if (r.marca) {
+            <span class="ayuda"> · {{ r.marca }}</span>
+          }
+        </span>
         @if (r.sustituto; as s) {
-          <span class="ayuda" data-reemplazada>
-            Reemplazada por {{ s.codigo }} · {{ s.nombre }}
+          <span class="ayuda renglon-reemplazo" data-reemplazada>
+            Reemplazada por {{ s.codigo }}
             <button
               uiBoton
               type="button"
@@ -78,9 +80,14 @@ import {
       </span>
     </ng-template>
     <ng-template #celdaCompat let-r>
-      @if (compat(r); as c) {
-        <ui-insignia [tono]="c.tono" [texto]="c.texto" [attr.title]="c.ayuda" />
-      }
+      <span class="nombre-parte">
+        @if (compat(r); as c) {
+          <ui-insignia [tono]="c.tono" [texto]="c.texto" [attr.title]="c.ayuda" />
+        }
+        @if (ubicacion(r); as u) {
+          <span class="ayuda" data-ubicacion>{{ u }}</span>
+        }
+      </span>
     </ng-template>
     <ng-template #celdaExistencia let-r>{{ existencia(r) }}</ng-template>
     <ng-template #celdaPrecio let-r>
@@ -106,6 +113,25 @@ import {
     </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  // IT-054: la razón («Por su número alterno»…) va en su propio renglón y se lee completa; antes se cortaba con puntos suspensivos.
+  styles: `
+    .nombre-parte {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-1);
+      min-width: 0;
+      white-space: normal;
+    }
+    .renglon-reemplazo {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .nombre-parte .ayuda {
+      white-space: normal;
+      line-height: 1.25;
+    }
+  `,
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ResultadosDePartes {
@@ -135,6 +161,11 @@ export class ResultadosDePartes {
   protected readonly existencia = (r: Resultado) => textoDeExistencia(r.existencia);
   protected readonly precio = precioVisible;
   protected readonly accion = accionDeResultado;
+  /** «Delantera · Ambos»: la ubicación va bajo la compatibilidad, en la misma celda (antes era una columna que no cabía a 1280 px). */
+  protected readonly ubicacion = (r: Resultado): string => {
+    const a = r.aplicacion ?? r.aplicaciones?.[0];
+    return a ? `${etiquetaDeValor(a.posicion)} · ${etiquetaDeValor(a.lado)}` : '';
+  };
   protected readonly razon = razonDeBusqueda;
   protected readonly dinero = (n: number | null) => (n === null ? '' : importe(n));
 
@@ -152,6 +183,7 @@ export class ResultadosDePartes {
     {
       clave: 'tipoOpcion',
       encabezado: 'Opción',
+      peso: 2,
       valor: (r) => ETIQUETA_DE_OPCION[r.tipoOpcion] ?? etiquetaDeValor(r.tipoOpcion),
     },
     ...(this.conVehiculo()
@@ -159,17 +191,8 @@ export class ResultadosDePartes {
           {
             clave: 'compatibilidad',
             encabezado: 'Compatibilidad',
-            peso: 2,
+            peso: 3,
             plantilla: this.celdaCompat(),
-          },
-          {
-            clave: 'ubicacion',
-            encabezado: 'Posición y lado',
-            peso: 2,
-            valor: (r: Resultado) => {
-              const a = r.aplicacion ?? r.aplicaciones?.[0];
-              return a ? `${etiquetaDeValor(a.posicion)} · ${etiquetaDeValor(a.lado)}` : '';
-            },
           },
         ]
       : []),
@@ -177,7 +200,7 @@ export class ResultadosDePartes {
       clave: 'existencia',
       encabezado: 'Disponible',
       tipo: 'cifra',
-      peso: 2,
+      peso: 3,
       plantilla: this.celdaExistencia(),
     },
     ...(this.conPrecio()
@@ -191,6 +214,6 @@ export class ResultadosDePartes {
           },
         ]
       : []),
-    { clave: 'accion', encabezado: 'Acción', peso: 3, plantilla: this.celdaAccion() },
+    { clave: 'accion', encabezado: 'Acción', peso: 5, plantilla: this.celdaAccion() },
   ]);
 }

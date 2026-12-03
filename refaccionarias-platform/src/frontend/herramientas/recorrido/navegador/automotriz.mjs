@@ -146,7 +146,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await hacer('sustituida', 'BAL-050', 'BAL-OLD', 'C3-pieza-sustituida');
       await hacer('texto', 'balata', 'BAL-GEN');
       await hacer('sinExistencia', 'FIL-300', 'FIL-001', 'C4-sin-existencia');
-      await hacer('sinResultado', 'ZZZ-NO-EXISTE-9', 'No hay');
+      await hacer('sinResultado', 'ZZZ-NO-EXISTE-9', 'Sin resultados');
     },
   );
 
@@ -190,16 +190,31 @@ export async function recorrer({ navegador, siembra: s }) {
       texto: limpio(await texto(c, 4000)),
     };
     await foto(c, 'C7-sin-motor');
-    // Una parte que depende del motor: el servidor pide el motor y la pantalla no lo rellena.
     await c.getByLabel('Buscar parte', { exact: true }).fill('FIL-300');
     await c.waitForTimeout(1200);
-    R.sinMotorFiltro = {
-      texto: limpio(await texto(c, 4000)),
-      pideMotor: await c.locator('[data-motor-requerido], [data-aviso-motor]').count(),
-    };
+    R.sinMotorFiltro = { filas: await renglones(c, 'app-resultados-de-partes') };
     await foto(c, 'C8-sin-motor-filtro');
     await c.locator('[data-quitar-vehiculo]').click();
   });
+
+  await paso(
+    'C5. Partes por vehículo sin motor: no hay tipos con aplicación y no se rellena otro motor',
+    async () => {
+      await irA(c, 'Catálogo', 'Partes por vehículo');
+      await elegirVehiculo(c, 'Sin motor registrado');
+      await c.locator('[data-todas]').waitFor();
+      await c.waitForTimeout(600);
+      R.tiposSinMotor = limpio(await texto(c, 2500));
+      await foto(c, 'C9-tipos-sin-motor');
+      await c.locator('[data-todas]').click();
+      await c.waitForTimeout(1000);
+      R.sinMotorTodas = {
+        filas: await renglones(c, 'app-resultados-de-partes'),
+        avisoDeMotor: await c.locator('[data-aviso-motor]').count(),
+      };
+      await foto(c, 'C11-partes-sin-motor');
+    },
+  );
 
   // ---------------------------------------------------------------- D. Revisar una aplicación
   await paso('D. Revisar una aplicación: de «verificar» a «aplica»', async () => {
@@ -251,12 +266,14 @@ export async function recorrer({ navegador, siembra: s }) {
     R.avisoSerie = await c.locator('[data-aviso-serie]').count();
     await foto(c, 'E1-vehiculo-de-unidad');
     await c.getByRole('button', { name: 'Guardar vehículo' }).click();
-    await c
-      .getByText('Vehículo guardado', { exact: false })
-      .first()
-      .waitFor()
-      .catch(() => {});
-    await c.waitForTimeout(800);
+    // Con una serie no estándar el panel queda abierto con el aviso del servidor (se guardó igual): se lee y se cierra.
+    await c.locator('[data-advertencia-servidor]').waitFor();
+    R.avisoServidor = limpio(await c.locator('[data-advertencia-servidor]').innerText());
+    R.avisosDeSerieVisibles = await c
+      .locator('[data-aviso-serie], [data-advertencia-servidor]')
+      .count();
+    await foto(c, 'E2-vehiculo-guardado');
+    await cerrar(c);
   });
 
   // ---------------------------------------------------------------- F. En el mostrador

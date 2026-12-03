@@ -86,7 +86,7 @@ const compactar = (t: string): string => t.replace(/\s+/g, '').toUpperCase();
         }
         <ui-campo etiqueta="Placa (opcional)" [(valor)]="placa" />
         <ui-campo etiqueta="Número de serie (opcional)" [(valor)]="serie" />
-        @if (serieExtrana()) {
+        @if (serieExtrana() && advertencias().length === 0) {
           <ui-aviso tono="advertencia" data-aviso-serie>
             Este número de serie no tiene el formato estándar (17 caracteres, sin I, O ni Q). Puedes
             guardarlo igual.
