@@ -99,7 +99,8 @@ async function crearPersona(a, { rol, copia, nombre, acceso, alTenerTemporal }) 
   await empresa.click();
   await a.waitForFunction(() =>
     [...document.querySelectorAll('[role=radio]')].some(
-      (e) => e.textContent.trim() === 'Toda la empresa' && e.getAttribute('aria-checked') === 'true',
+      (e) =>
+        e.textContent.trim() === 'Toda la empresa' && e.getAttribute('aria-checked') === 'true',
     ),
   );
   await boton(a, 'Agregar asignación').click();
@@ -207,7 +208,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'B1-usuarios');
   });
 
-  await fase('C', 'Almacén, unidad, impuesto y lista de precios', async () => {
+  await fase('C1', 'Almacén', async () => {
     const a = await admin();
     await irA(a, 'Existencias', 'Almacenes');
     await boton(a, /Nuevo almacén/)
@@ -217,8 +218,11 @@ export async function recorrer({ navegador, siembra: s }) {
     await llenar(a, 'Nombre', 'Almacén principal');
     await boton(a, 'Crear almacén').click();
     await a.getByText('Almacén principal').first().waitFor();
+  });
+  await fase('C2', 'Unidad de medida', async () => {
+    const a = await admin();
     await irA(a, 'Catálogo', 'Clasificaciones');
-    await elegir(a, /Clasificación|Catálogo|Tipo/, 'Unidades de medida');
+    await a.getByRole('radio', { name: 'Unidades de medida' }).click();
     await boton(a, /Nueva unidad/)
       .first()
       .click();
@@ -226,6 +230,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await llenar(a, 'Nombre', 'Pieza');
     await boton(a, /^Crear /).click();
     await a.getByText('Pieza', { exact: true }).first().waitFor();
+  });
+  await fase('C3', 'Impuesto', async () => {
+    const a = await admin();
     await irA(a, 'Catálogo', 'Impuestos');
     await boton(a, /Nuevo impuesto/)
       .first()
@@ -235,6 +242,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await llenar(a, 'Tasa (%)', '16');
     await boton(a, 'Crear impuesto').click();
     await a.getByText('IVA 16 %').first().waitFor();
+  });
+  await fase('C4', 'Lista de precios', async () => {
+    const a = await admin();
     await irA(a, 'Catálogo', 'Listas de precios');
     await boton(a, /Nueva lista/)
       .first()
@@ -249,12 +259,12 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'C1-lista');
   });
 
-  await fase('D', 'Productos y precios', async () => {
+  const productos = [
+    ['BAL-001', 'Balata delantera de prueba', '40.00', '116.00'],
+    ['BAL-EQ1', 'Balata equivalente de prueba', '30.00', '98.00'],
+  ];
+  await fase('D1', 'Productos', async () => {
     const a = await admin();
-    const productos = [
-      ['BAL-001', 'Balata delantera de prueba', '40.00', '116.00'],
-      ['BAL-EQ1', 'Balata equivalente de prueba', '30.00', '98.00'],
-    ];
     for (const [codigo, nombre, costo] of productos) {
       await irA(a, 'Catálogo', 'Conceptos');
       await boton(a, /Nuevo concepto/)
@@ -268,15 +278,16 @@ export async function recorrer({ navegador, siembra: s }) {
       await boton(a, 'Crear concepto').click();
       await a.getByText(codigo, { exact: true }).first().waitFor();
     }
+  });
+  await fase('D2', 'Precios', async () => {
+    const a = await admin();
     for (const [codigo, , , precio] of productos) {
       await irA(a, 'Catálogo', 'Precios');
       await boton(a, 'Nuevo precio').first().click();
       await elegir(a, 'Lista de precios', /Lista de mostrador/);
-      await a
-        .getByLabel(/^Buscar concepto|^Buscar producto/i)
-        .first()
-        .fill(codigo);
-      await a.waitForTimeout(900);
+      const panel = a.getByRole('dialog');
+      await panel.getByLabel(/^Buscar concepto/i).fill(codigo);
+      await panel.getByRole('combobox', { name: 'Concepto', exact: true }).click();
       await a
         .getByRole('option', { name: new RegExp(codigo) })
         .first()
