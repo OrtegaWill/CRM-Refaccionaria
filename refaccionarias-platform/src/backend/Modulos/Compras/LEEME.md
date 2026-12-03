@@ -2,7 +2,7 @@
 
 SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas), `Compras.Aplicacion` (casos de uso, SQL directo), `Compras.Dominio` (errores, validación, reglas), `Compras.Contratos` (permisos, eventos, parámetros, tipos de origen).
 
-## Rutas (19, `/api/v1/com`)
+## Rutas (18, `/api/v1/com`)
 - `productos-proveedor`: `GET`, `GET /{id}`, `POST`, `PUT /{id}` (`com.compra.registrar`). Un solo principal por concepto; se desactiva, no se borra.
 - `compras`: `POST` (con `recepcionInmediata`), `GET`, `GET /{id}` (cualquiera de `com.compra.registrar` o `com.recepcion.registrar`), `PUT /{id}`, `POST /{id}/cancelar`, `POST /{id}/cerrar`.
 - Recepciones: `POST` y `GET /compras/{id}/recepciones`, `GET /recepciones/{id}` (`com.recepcion.registrar`). Sin `PUT`, `PATCH` ni `DELETE` (405).
