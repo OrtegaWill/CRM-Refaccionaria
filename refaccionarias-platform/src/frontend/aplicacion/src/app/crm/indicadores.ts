@@ -8,13 +8,18 @@ import {
   untracked,
 } from '@angular/core';
 import { Router } from '@angular/router';
-import { CrmServicio, type ErrorDeApi, type Indicadores as DatosDeIndicadores } from '@nucleo/crm';
+import {
+  CrmServicio,
+  PendientesCrmServicio,
+  type ErrorDeApi,
+  type Indicadores as DatosDeIndicadores,
+} from '@nucleo/crm';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
 import { ColumnaTabla, Tabla } from '@ui/pesados';
 import { fechaCorta } from './etiquetas';
-import { diasEntre, esFechaReal, mesEnCurso } from './fechas';
+import { diasEntre, esFechaReal, mesDeFecha, mesEnCurso } from './fechas';
 import { PERMISOS_CRM } from './permisos';
 
 /** Máximo del periodo (punto 5, ruta 13): más de eso el servidor responde 422; aquí se avisa antes. */
@@ -103,6 +108,7 @@ export class Indicadores {
   private readonly api = inject(CrmServicio);
   private readonly router = inject(Router);
   private readonly sesion = inject(SesionServicio);
+  private readonly pendientes = inject(PendientesCrmServicio);
 
   protected readonly fechaCorta = fechaCorta;
   protected readonly sinPermiso = computed(
@@ -140,8 +146,22 @@ export class Indicadores {
 
   constructor() {
     effect(() => {
-      if (this.puedeVer()) untracked(() => void this.cargar());
+      if (this.puedeVer()) untracked(() => void this.iniciar());
     });
+  }
+
+  /**
+   * Abre en el mes en curso de la sucursal: la fecha la da `GET /crm/pendientes` (`fecha`), no el reloj de la PC. Si no
+   * se pudo saber, queda el mes de la PC y la persona puede cambiarlo.
+   */
+  private async iniciar(): Promise<void> {
+    if (!this.pendientes.datos()) await this.pendientes.refrescar();
+    const mes = mesDeFecha(this.pendientes.datos()?.fecha ?? '');
+    if (mes) {
+      this.desde.set(mes.desde);
+      this.hasta.set(mes.hasta);
+    }
+    await this.cargar();
   }
 
   protected aplicar(evento: Event): void {

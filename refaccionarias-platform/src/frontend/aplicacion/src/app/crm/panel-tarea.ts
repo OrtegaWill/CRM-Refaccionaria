@@ -1,18 +1,9 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   CrmServicio,
   PendientesCrmServicio,
   type CambioDeTarea,
   type ErrorDeApi,
-  type Persona,
   type ResultadoApi,
   type Tarea,
 } from '@nucleo/crm';
@@ -28,12 +19,12 @@ import {
   NotificacionServicio,
   RefSuperposicion,
 } from '@ui';
-import { Selector } from '@ui/pesados';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { AreaDeTexto } from './area-de-texto';
 import { AYUDA_DE_TEXTO, SITUACION, fechaCorta } from './etiquetas';
 import { esFechaReal } from './fechas';
 import { PERMISOS_CRM } from './permisos';
+import { SelectorResponsable } from './selector-responsable';
 
 export interface DatosDelPanelDeTarea {
   readonly tarea: Tarea;
@@ -68,7 +59,7 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
  */
 @Component({
   selector: 'app-panel-tarea',
-  imports: [Aviso, AreaDeTexto, Boton, Campo, Insignia, Selector],
+  imports: [Aviso, AreaDeTexto, Boton, Campo, Insignia, SelectorResponsable],
   template: `
     <section class="formulario" aria-label="Tarea">
       <dl class="resumen-lista" data-resumen>
@@ -168,11 +159,8 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
               />
             }
             @case ('reasignar') {
-              <ui-selector
+              <app-selector-responsable
                 etiqueta="Nuevo responsable"
-                marcador="Elija una persona"
-                [buscable]="true"
-                [opciones]="opcionesDeResponsable()"
                 [(valor)]="responsableId"
                 [error]="errorResponsable()"
                 [deshabilitado]="bloqueado()"
@@ -215,12 +203,6 @@ export class PanelDeTarea {
   protected readonly asunto = signal(this.datos.tarea.asunto);
   protected readonly fecha = signal(this.datos.tarea.fechaCompromiso);
   protected readonly responsableId = signal<string | null>(null);
-  private readonly responsables = signal<readonly Persona[]>([]);
-  protected readonly opcionesDeResponsable = computed(() =>
-    this.responsables()
-      .filter((p) => p.id !== this.tarea().responsable.id)
-      .map((p) => ({ valor: p.id, etiqueta: p.nombre })),
-  );
 
   protected readonly errorResultado = signal<string | null>(null);
   protected readonly errorAsunto = signal<string | null>(null);
@@ -232,7 +214,6 @@ export class PanelDeTarea {
   protected readonly porConfirmar = this.envio.porConfirmar;
   protected readonly bloqueado = computed(() => this.ocupado() || this.porConfirmar());
   private huboCambio = false;
-  private cargaDeResponsables = false;
 
   constructor() {
     const hay = () =>
@@ -243,17 +224,6 @@ export class PanelDeTarea {
         (this.asunto() !== this.tarea().asunto || this.fecha() !== this.tarea().fechaCompromiso));
     capturaDeLaSesion(hay, () => this.ref.cerrar(this.huboCambio ? this.tarea() : undefined));
     guardarCierreDelPanel(this.ref, hay);
-    effect(() => {
-      if (this.modo() === 'reasignar') untracked(() => void this.cargarResponsables());
-    });
-  }
-
-  private async cargarResponsables(): Promise<void> {
-    if (this.cargaDeResponsables) return;
-    this.cargaDeResponsables = true;
-    const r = await this.api.listarResponsables({ pagina: 1, tamano: 100 });
-    if (r.ok) this.responsables.set(r.valor.datos);
-    else this.error.set(r.error);
   }
 
   protected entrar(modo: Modo): void {

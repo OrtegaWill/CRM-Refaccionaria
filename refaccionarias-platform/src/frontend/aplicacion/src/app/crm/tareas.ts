@@ -16,16 +16,17 @@ import {
   type VencimientoDeTarea,
   PendientesCrmServicio,
   type ErrorDeApi,
-  type Persona,
   type Tarea,
 } from '@nucleo/crm';
 import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { tienePermiso } from '@nucleo/sesion/permisos';
 import { Aviso, Boton, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, Segmentado, Selector, Tabla } from '@ui/pesados';
+import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { SITUACION, fechaCorta } from './etiquetas';
+import { PanelDeNuevaTarea } from './panel-nueva-tarea';
 import { PanelDeTarea } from './panel-tarea';
+import { SelectorResponsable } from './selector-responsable';
 import { PERMISOS_CRM, puedeLeerCrm } from './permisos';
 
 export const TAMANO_DE_TAREAS = 50;
@@ -41,11 +42,25 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
  */
 @Component({
   selector: 'app-crm-tareas',
-  imports: [Aviso, Boton, EstadoVacio, Insignia, PiePaginacion, Segmentado, Selector, Tabla],
+  imports: [
+    Aviso,
+    Boton,
+    EstadoVacio,
+    Insignia,
+    PiePaginacion,
+    Segmentado,
+    SelectorResponsable,
+    Tabla,
+  ],
   template: `
     <section class="pagina" [attr.aria-labelledby]="'titulo-tareas'">
       <header class="encabezado">
         <h2 id="titulo-tareas">{{ equipo ? 'Equipo' : 'Mis tareas' }}</h2>
+        @if (puedeEscribir()) {
+          <button uiBoton type="button" variante="primario" data-nueva-tarea (click)="nueva()">
+            Nueva tarea
+          </button>
+        }
       </header>
 
       @if (sinPermiso()) {
@@ -69,11 +84,9 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             />
           }
           @if (equipo) {
-            <ui-selector
+            <app-selector-responsable
               etiqueta="Responsable"
               marcador="Todas las personas"
-              [buscable]="true"
-              [opciones]="opcionesDeResponsable()"
               [valor]="responsableId()"
               [deshabilitado]="sinResponsable()"
               (valorChange)="cambiarResponsable($event)"
@@ -151,6 +164,10 @@ export class Tareas {
         ? tienePermiso(this.sesion.permisos(), PERMISOS_CRM.consultarTodas)
         : puedeLeerCrm(this.sesion.permisos())),
   );
+  protected readonly puedeEscribir = computed(
+    () =>
+      this.sesion.permisosListos() && tienePermiso(this.sesion.permisos(), PERMISOS_CRM.registrar),
+  );
   protected readonly puedeVer = computed(
     () =>
       this.sesion.permisosListos() &&
@@ -168,7 +185,6 @@ export class Tareas {
   protected readonly datos = signal<readonly Tarea[]>([]);
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
-  private readonly personas = signal<readonly Persona[]>([]);
 
   protected readonly opcionesDeEstado = [
     { valor: 'abierta' as Estado, etiqueta: 'Abiertas' },
@@ -185,9 +201,6 @@ export class Tareas {
       { valor: 'todas' as Vencimiento, etiqueta: 'Todas las abiertas' },
     ];
   });
-  protected readonly opcionesDeResponsable = computed(() =>
-    this.personas().map((p) => ({ valor: p.id, etiqueta: p.nombre })),
-  );
   protected readonly hayFiltro = computed(
     () =>
       this.vencimiento() !== 'todas' ||
@@ -242,12 +255,7 @@ export class Tareas {
   }
 
   private async cargarContadores(): Promise<void> {
-    if (this.equipo) {
-      const r = await this.api.listarResponsables({ pagina: 1, tamano: 100 });
-      if (r.ok) this.personas.set(r.valor.datos);
-    } else {
-      await this.pendientes.refrescar();
-    }
+    if (!this.equipo) await this.pendientes.refrescar();
   }
 
   protected async cargar(): Promise<void> {
@@ -317,6 +325,14 @@ export class Tareas {
     if (pagina < 1 || pagina === this.pagina()) return;
     this.pagina.set(pagina);
     void this.cargar();
+  }
+
+  protected async nueva(): Promise<void> {
+    const ref = this.superposicion.abrirPanel<Tarea, object>(PanelDeNuevaTarea, {
+      titulo: 'Nueva tarea',
+      datos: {},
+    });
+    if (await firstValueFrom(ref.cerrado)) this.recargar();
   }
 
   protected async abrir(t: Tarea): Promise<void> {

@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  signal,
-  untracked,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import {
   CrmServicio,
   PendientesCrmServicio,
@@ -34,6 +26,7 @@ import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura
 import { AreaDeTexto } from './area-de-texto';
 import { AYUDA_DE_TEXTO, ETIQUETA_TIPO, TIPOS_DE_INTERACCION } from './etiquetas';
 import { esFechaReal } from './fechas';
+import { SelectorResponsable } from './selector-responsable';
 
 /** Lo que recibe el panel: el cliente (y el documento) ya puestos. Un solo panel para ficha, cotizaciones y tarea. */
 export interface DatosDelPanelDeRegistro {
@@ -51,7 +44,7 @@ export interface DatosDelPanelDeRegistro {
  */
 @Component({
   selector: 'app-panel-registro',
-  imports: [Aviso, AreaDeTexto, Boton, Campo, Selector],
+  imports: [Aviso, AreaDeTexto, Boton, Campo, Selector, SelectorResponsable],
   template: `
     <form class="formulario" novalidate (submit)="guardar($event)">
       <p class="texto" data-cliente>
@@ -123,19 +116,12 @@ export interface DatosDelPanelDeRegistro {
           [error]="errorFecha()"
           [deshabilitado]="bloqueado()"
         />
-        <ui-selector
+        <app-selector-responsable
           etiqueta="Responsable"
           marcador="Yo"
-          [buscable]="true"
-          [opciones]="responsables()"
           [(valor)]="responsableId"
           [deshabilitado]="bloqueado()"
         />
-        @if (avisoDeResponsables()) {
-          <ui-aviso tono="advertencia" data-sin-responsables>
-            No se pudo cargar la lista de responsables. La tarea quedará a su cargo.
-          </ui-aviso>
-        }
       }
       <div class="acciones">
         <button uiBoton type="button" variante="fantasma" (click)="ref.intentarCerrar()">
@@ -176,8 +162,6 @@ export class PanelDeRegistro {
   protected readonly responsableId = signal<string | null>(null);
 
   protected readonly contactos = signal<readonly { valor: string; etiqueta: string }[]>([]);
-  protected readonly responsables = signal<readonly { valor: string; etiqueta: string }[]>([]);
-  protected readonly avisoDeResponsables = signal(false);
 
   protected readonly errorMomento = signal<string | null>(null);
   protected readonly errorResumen = signal<string | null>(null);
@@ -189,8 +173,6 @@ export class PanelDeRegistro {
   /** Mientras se envía o hay un envío por confirmar, nada se edita: lo escrito está congelado. */
   protected readonly bloqueado = computed(() => this.ocupado() || this.porConfirmar());
 
-  private cargaDeResponsables = false;
-
   constructor() {
     const hay = () =>
       this.resumen().trim() !== '' ||
@@ -200,25 +182,12 @@ export class PanelDeRegistro {
     capturaDeLaSesion(hay, () => this.ref.cerrar());
     guardarCierreDelPanel(this.ref, hay);
     void this.cargarContactos();
-    // Los responsables se piden la primera vez que se abre «Dejar una tarea».
-    effect(() => {
-      if (this.conTarea()) untracked(() => void this.cargarResponsables());
-    });
   }
 
   private async cargarContactos(): Promise<void> {
     // Los contactos son de TER: si no llegan, se registra sin contacto.
     const r = await this.ter.listarContactos(this.datos.tercero.id, true);
     if (r.ok) this.contactos.set(r.valor.datos.map((c) => ({ valor: c.id, etiqueta: c.nombre })));
-  }
-
-  private async cargarResponsables(): Promise<void> {
-    if (this.cargaDeResponsables) return;
-    this.cargaDeResponsables = true;
-    const r = await this.api.listarResponsables({ pagina: 1, tamano: 100 });
-    if (r.ok)
-      this.responsables.set(r.valor.datos.map((p) => ({ valor: p.id, etiqueta: p.nombre })));
-    else this.avisoDeResponsables.set(true);
   }
 
   private validar(): DatosDeInteraccion | null {

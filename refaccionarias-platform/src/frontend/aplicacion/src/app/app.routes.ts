@@ -132,14 +132,16 @@ export const routes: Routes = [
   ...rutasFin,
   // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
   ...rutasCrm,
-  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map((s) => ({
-    path: s.ruta.slice(1),
-    title: s.titulo,
-    loadComponent: () =>
-      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
-    data: { titulo: s.titulo },
-    // Cada sección nueva se cierra con los permisos de su módulo (IT-017).
-    canActivate: [guardiaDeSeccion(s)],
-  })),
+  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(
+    (s) => ({
+      path: s.ruta.slice(1),
+      title: s.titulo,
+      loadComponent: () =>
+        import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
+      data: { titulo: s.titulo },
+      // Cada sección nueva se cierra con los permisos de su módulo (IT-017).
+      canActivate: [guardiaDeSeccion(s)],
+    }),
+  ),
   ...rutasMuestra,
 ];

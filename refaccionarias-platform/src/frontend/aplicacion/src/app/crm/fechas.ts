@@ -27,3 +27,11 @@ export function mesEnCurso(hoy: Date): { desde: string; hasta: string } {
   const ultimo = new Date(a, m + 1, 0).getDate();
   return { desde: `${a}-${dos(m + 1)}-01`, hasta: `${a}-${dos(m + 1)}-${dos(ultimo)}` };
 }
+
+/** Primer y último día del mes de una fecha `AAAA-MM-DD` (la «hoy» de la sucursal que da el servidor). */
+export function mesDeFecha(fecha: string): { desde: string; hasta: string } | null {
+  if (!esFechaReal(fecha)) return null;
+  const [a, m] = fecha.trim().split('-').map(Number);
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return { desde: `${a}-${dos(m)}-01`, hasta: `${a}-${dos(m)}-${dos(ultimo)}` };
+}

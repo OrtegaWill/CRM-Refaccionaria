@@ -7,12 +7,14 @@ import {
   limpiar,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
-import { CRM, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
+import { CRM, PENDIENTES, REGISTRAR, TODAS, configurarCrm, permisosCrm } from './ayudas-de-prueba';
 import { Indicadores } from './indicadores';
 import { mesEnCurso } from './fechas';
 
 const MES = mesEnCurso(new Date());
-const URL1 = `${CRM}/indicadores?desde=${MES.desde}&hasta=${MES.hasta}`;
+// La fecha de la sucursal la da /pendientes (literales propios: febrero de un año bisiesto, lejos del reloj de la PC).
+const URL1 = `${CRM}/indicadores?desde=2028-02-01&hasta=2028-02-29`;
+const URL_PC = `${CRM}/indicadores?desde=${MES.desde}&hasta=${MES.hasta}`;
 const DATOS = {
   periodo: { desde: MES.desde, hasta: MES.hasta, zona: 'America/Mexico_City' },
   tareas: {
@@ -42,6 +44,10 @@ async function montar(permisos = permisosCrm(REGISTRAR, TODAS)) {
   const f = TestBed.createComponent(Indicadores);
   f.detectChanges();
   await asentar(f);
+  if (permisos.some((p) => p.permiso === TODAS)) {
+    ctl.expectOne(`${CRM}/pendientes`).flush({ ...PENDIENTES, fecha: '2028-02-10' });
+    await asentar(f);
+  }
   return { f, ctl, el: f.nativeElement as HTMLElement };
 }
 
@@ -61,6 +67,26 @@ describe('Indicadores (IT-061; SPEC-CRM-001 §6.1, ruta 13; P20)', () => {
     expect(m.el.querySelector('[data-tarjeta-conversion]')?.textContent).toContain('75 %');
     expect(m.el.textContent).toContain('Luis Prueba');
     expect(m.el.textContent).toContain('Marta Prueba');
+  });
+
+  it('el mes en curso sale de la fecha de la sucursal, no del reloj de la PC', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(DATOS);
+    await asentar(m.f);
+    const campos = m.el.querySelectorAll<HTMLInputElement>('ui-campo input');
+    expect(campos[0].value).toBe('2028-02-01');
+    expect(campos[1].value).toBe('2028-02-29');
+  });
+
+  it('si no se sabe la fecha de la sucursal, el mes sale del reloj de la PC y se puede cambiar', async () => {
+    const ctl = configurarCrm();
+    await conSesion(ctl, permisosCrm(REGISTRAR, TODAS));
+    const f = TestBed.createComponent(Indicadores);
+    f.detectChanges();
+    await asentar(f);
+    ctl.expectOne(`${CRM}/pendientes`).flush({}, { status: 500, statusText: 'x' });
+    await asentar(f);
+    ctl.expectOne(URL_PC).flush(DATOS);
   });
 
   it('conversion null es «Sin cierres», no un cero', async () => {
