@@ -282,7 +282,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await irA(k, 'Caja', 'Mi turno');
     await k.getByText('Abrir turno').first().waitFor();
     await k.locator('ui-selector [role=combobox]').first().click();
-    await k.getByRole('option', { name: /C3/ }).click();
+    await k.getByRole('option', { name: /C4/ }).click();
     await k.getByLabel('Fondo inicial').fill('500');
     await k.getByRole('button', { name: 'Abrir turno' }).click();
     await k.locator('[data-turno-abierto]').waitFor();

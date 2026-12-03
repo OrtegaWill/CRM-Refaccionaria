@@ -48,7 +48,7 @@ export async function preparar(c, s, { carpetaNavegador }) {
   );
   await c.exigir([201], 'POST', '/pos/cajas', {
     token: s.admin,
-    cuerpo: { clave: 'C3', nombre: 'Caja tres' },
+    cuerpo: { clave: 'C4', nombre: 'Caja cuatro' },
   });
   writeFileSync(join(carpetaNavegador, 'paquete-con-errores.zip'), zip(seccionesConErrores()));
   writeFileSync(join(carpetaNavegador, 'paquete-sano.zip'), zip(seccionesSanas()));
