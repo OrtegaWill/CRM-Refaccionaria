@@ -26,6 +26,29 @@ public sealed class ConsultasCajaParaReportes(ComandosSql sql) : IConsultasCaja
 
     private static DateTimeOffset Truncar(DateTimeOffset f) => new(f.UtcTicks - (f.UtcTicks % TimeSpan.TicksPerMillisecond), TimeSpan.Zero);
 
+    public async Task<IReadOnlyList<OpcionDeCaja>> OpcionesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string filtro, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        ArgumentNullException.ThrowIfNull(periodo);
+        var (sucursales, p) = Alcance(alcance);
+        var c = $"t.empresa_id = @e AND t.sucursal_id IN ({sucursales}) AND t.abierto_en >= @ini AND t.abierto_en < @fin";
+        p.Add(("@ini", Truncar(periodo.Inicio)));
+        p.Add(("@fin", Truncar(periodo.FinExcluido)));
+        if (alcance.SoloUsuarioId is { } solo)
+        {
+            c += " AND t.usuario_id = @solo";
+            p.Add(("@solo", solo));
+        }
+
+        return filtro switch
+        {
+            "cajaId" => await sql.ListarAsync(
+                $"SELECT DISTINCT ca.id, ca.nombre FROM pos_turno t JOIN pos_caja ca ON ca.id = t.caja_id WHERE {c} ORDER BY ca.nombre, ca.id", l => new OpcionDeCaja(l.GetGuid(0), l.GetString(1)), cancelacion, [.. p]),
+            "cajeroId" => await sql.ListarAsync($"SELECT DISTINCT t.usuario_id FROM pos_turno t WHERE {c}", l => new OpcionDeCaja(l.GetGuid(0), null), cancelacion, [.. p]),
+            _ => [],
+        };
+    }
+
     // ---- cortes ----
 
     public async Task<FilasDeReporte<FilaDeCorte, TotalesDeCortes>> CortesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, FiltroDeCortes filtro, PaginaDeReporte pagina, CancellationToken cancelacion)

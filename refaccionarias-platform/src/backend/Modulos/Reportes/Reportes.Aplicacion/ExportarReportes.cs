@@ -27,7 +27,7 @@ public sealed class ExportarReportes(
 {
     private static readonly TimeSpan LimiteEnLinea = TimeSpan.FromSeconds(30);
 
-    public static bool EsFormato(string? formato) => formato is "xlsx" or "pdf";
+    public static bool EsFormato(string? formato) => formato is not null and not "json" && ConsultarReportes.Formatos.Contains(formato);
 
     public async Task<Resultado<ResultadoDeSolicitud>> SolicitarAsync(SesionActual sesion, string reporte, IReadOnlyDictionary<string, string> peticion, CancellationToken cancelacion)
     {

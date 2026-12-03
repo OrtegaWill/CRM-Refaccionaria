@@ -36,7 +36,8 @@ public sealed class ConsultarReportes(
     IReloj reloj)
 {
     private const string CostoConsultar = "cat.costo.consultar";
-    private static readonly string[] Formatos = ["json"];
+    /// <summary>La única lista de formatos: la definición de <c>GET /rep</c>, la validación y la exportación la usan (<see cref="ExportarReportes.EsFormato"/> deja fuera «json»).</summary>
+    public static readonly IReadOnlyList<string> Formatos = ["json", "xlsx", "pdf"];
     private static readonly TimeSpan LimiteEnLinea = TimeSpan.FromSeconds(30);
 
     public async Task<Resultado<object>> ListarAsync(SesionActual sesion, CancellationToken cancelacion)

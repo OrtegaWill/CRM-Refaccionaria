@@ -68,3 +68,10 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 - **Alcance de empresa:** la columna `sucursal` y la suma por sucursal las pone `ConsultarReportes` (parte 1) y valen para estos reportes; la valuación a una `fecha` usa la sucursal que se ejecuta. `hoy` sale de la zona de la sucursal que se ejecuta (`IZonaDeLaSucursal.FechaLocalDeSucursalAsync`).
 - **`diasSinSalida`:** nulo si nunca hubo salida; una venta de hoy saca el producto de la lista (está dentro de la ventana), así que 0 no aparece en `sin-movimiento`.
 - **Volumen:** umbral de 4 s por reporte con 1,000,000 de movimientos (SPEC: 10 s).
+
+## Lista (`GET /rep`), opciones de filtro y costos (IT-056 parte 4, recorrido en navegador)
+- `formatos` es una sola lista (`ConsultarReportes.Formatos`: json, xlsx, pdf); `ExportarReportes.EsFormato` la usa y deja fuera `json`.
+- Todo total que no es columna sale con `titulo` y `tipo` (`TotalDeReporte.Conocidos`, ya con turnos, turnosAbiertos, faltantes y sobrantes). `ReportesDeListaPruebas` recorre todos los reportes y falla si falta alguno.
+- Opciones: `OpcionesDeCaja` (`cajaId` en pos y ven, `cajeroId` en pos; `IConsultasCaja.OpcionesAsync`: turnos abiertos en el periodo; con alcance propio, solo los suyos) y `OpcionesDeAlmacen` (`IConsultasInventario.OpcionesDeAlmacenAsync`: movimiento en el periodo, o saldo si el reporte es al momento).
+- **Sin opciones por ahora** (la pantalla los omite): `clienteId` (TER solo da nombres por identificador), `conceptoId` y `categoriaId`/`marcaId` de inventario (CAT no ofrece búsqueda ni lista por periodo) y `motivoId` de devoluciones. La prueba de contrato los lista de forma explícita; uno nuevo sin opciones la hace fallar.
+- **Costo de márgenes:** VEN redondea a dos decimales cada renglón mostrado y el total por separado, sobre la suma sin redondear. La suma de los renglones puede diferir del total por centavos de redondeo; el total es el correcto.

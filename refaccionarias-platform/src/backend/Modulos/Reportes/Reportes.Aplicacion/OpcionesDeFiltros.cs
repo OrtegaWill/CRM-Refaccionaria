@@ -1,7 +1,9 @@
 using System.Globalization;
+using Plataforma.Caja.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Reportes.Dominio;
 using Plataforma.Ventas.Contratos;
@@ -71,6 +73,42 @@ public sealed class OpcionesDeExcepciones(IConsultasAutorizaciones autorizacione
         }
 
         return await OpcionesDePersonas.NombrarAsync(usuarios, r.Where(o => o.Id is not null).Select(o => o.Id!.Value), contexto, cancelacion);
+    }
+}
+
+/// <summary>Opciones de caja y cajero (POS): lo que tuvo turno en el periodo. La caja también filtra las ventas, por eso la atiende en los reportes de VEN.</summary>
+public sealed class OpcionesDeCaja(IConsultasCaja caja, IUsuarios usuarios) : IFuenteDeOpciones
+{
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return (filtro == "cajaId" && definicion.Modulo is "pos" or "ven") || (filtro == "cajeroId" && definicion.Modulo == "pos");
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var r = await caja.OpcionesAsync(contexto.Alcance, contexto.Periodo!, contexto.Filtro, cancelacion);
+        return contexto.Filtro == "cajaId"
+            ? [.. r.Where(o => o.Texto is not null).Select(o => new OpcionDeFiltro(o.Id.ToString(), o.Texto!))]
+            : await OpcionesDePersonas.NombrarAsync(usuarios, r.Select(o => o.Id), contexto, cancelacion);
+    }
+}
+
+/// <summary>Opciones de almacén (INV): con movimiento en el periodo (kardex) o con saldo (reportes al momento).</summary>
+public sealed class OpcionesDeAlmacen(IConsultasInventario inventario) : IFuenteDeOpciones
+{
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "inv" && filtro == "almacenId";
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var r = await inventario.OpcionesDeAlmacenAsync(contexto.Alcance, contexto.Periodo, cancelacion);
+        return [.. r.Select(o => new OpcionDeFiltro(o.Id.ToString(), o.Nombre))];
     }
 }
 

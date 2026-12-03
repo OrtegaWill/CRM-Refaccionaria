@@ -11,6 +11,23 @@ namespace Plataforma.Inventarios.Aplicacion;
 /// </summary>
 public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsultasInventario
 {
+    public async Task<IReadOnlyList<OpcionDeAlmacen>> OpcionesDeAlmacenAsync(AlcanceDeReporte alcance, PeriodoDeReporte? periodo, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(alcance);
+        var (c, p) = Condicion(alcance, new FiltroDeInventarioParaReporte(), "x", false);
+        var origen = "inv_saldo";
+        if (periodo is not null)
+        {
+            origen = "inv_movimiento";
+            c += " AND x.creado_en >= @ini AND x.creado_en < @fin";
+            p.Add(("@ini", periodo.Inicio));
+            p.Add(("@fin", periodo.FinExcluido));
+        }
+
+        return await sql.ListarAsync(
+            $"SELECT DISTINCT a.id, a.nombre FROM {origen} x JOIN inv_almacen a ON a.id = x.almacen_id WHERE {c} ORDER BY a.nombre, a.id", l => new OpcionDeAlmacen(l.GetGuid(0), l.GetString(1)), cancelacion, [.. p]);
+    }
+
     /// <summary>Condición común de alcance y filtro. <paramref name="t"/> es el alias de la tabla con <c>empresa_id</c>, <c>sucursal_id</c>, <c>concepto_id</c> y <c>almacen_id</c>; <c>a</c>, el del almacén.</summary>
     private static (string Sql, List<(string, object?)> Parametros) Condicion(AlcanceDeReporte alcance, FiltroDeInventarioParaReporte filtro, string t, bool conAlmacen)
     {
