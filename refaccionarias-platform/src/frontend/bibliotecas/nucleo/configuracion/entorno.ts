@@ -85,6 +85,13 @@ export interface Banderas {
    */
   readonly fin: boolean;
   /**
+   * Seguimiento de clientes (IT-061; SPEC-CRM-001 §6.1): «Seguimiento» en el menú (tareas, cotizaciones, equipo,
+   * indicadores), «Mis pendientes» en el inicio, la pestaña de seguimiento en la ficha del tercero y el seguimiento
+   * de cotizaciones. Apagada hasta que el servidor de CRM esté integrado: con ella apagada no hay menú, ni peticiones
+   * a `/crm`, ni pestañas, y nada cambia.
+   */
+  readonly crm: boolean;
+  /**
    * La interfaz de SPEC-REP-001 (IT-057): lista de reportes, pantalla común de consulta, exportación a hoja de cálculo y PDF, y
    * «Mis exportaciones». Encendida desde que pasó el recorrido contra el servidor real (IT-057): con ella apagada no hay ruta,
    * entrada de menú ni petición a `/rep`.
