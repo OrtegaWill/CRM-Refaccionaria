@@ -50,7 +50,10 @@ public sealed class MySqlDesechable : IAsyncLifetime
         .WithPassword("pruebas-" + Guid.NewGuid().ToString("N"))
         // Poca memoria: el servidor de pruebas comparte máquina con otras ejecuciones y el sistema lo mataba por falta de memoria. El esquema de rendimiento
         // se queda encendido: las pruebas de bloqueos concurrentes lo consultan (data_lock_waits).
-        .WithCommand("--max-connections=1000", "--innodb-buffer-pool-size=64M", "--skip-log-bin")
+        // Datos desechables: no se espera al disco en cada escritura ni se crea un archivo por tabla. Con 111 tablas por base, la misma clase tarda la tercera parte (DEC-162, L45).
+        .WithCommand(
+            "--max-connections=1000", "--innodb-buffer-pool-size=256M", "--skip-log-bin", "--innodb-flush-method=nosync", "--innodb-flush-log-at-trx-commit=0",
+            "--skip-innodb-doublewrite", "--innodb-file-per-table=OFF")
         .Build();
 
     public string Servidor => _cadenaCompartida is null ? _contenedor.Hostname : new MySqlConnectionStringBuilder(_cadenaCompartida).Server;
