@@ -19,6 +19,7 @@ import { ControladorDeCobro } from './cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import { PERMISOS_VEN } from './permisos';
+import { DatosDelSaldoFavor, SaldoFavorDialogo } from './saldo-favor-dialogo';
 
 const SIN_SALDO = new Set(['ven.documento.sin_saldo', 'pos.cobro.excede_saldo']);
 
@@ -69,6 +70,18 @@ const SIN_SALDO = new Set(['ven.documento.sin_saldo', 'pos.cobro.excede_saldo'])
       >
         Cobrar
       </button>
+      @if (puedeSaldoFavor() && d.cliente.id) {
+        <button
+          uiBoton
+          type="button"
+          [attr.aria-label]="'Aplicar saldo a favor a ' + d.folio"
+          [disabled]="ocupado()"
+          data-saldo-favor
+          (click)="aplicarSaldoFavor(d)"
+        >
+          Saldo a favor
+        </button>
+      }
     </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
@@ -92,6 +105,9 @@ export class Pendientes {
 
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
+  );
+  protected readonly puedeSaldoFavor = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.vender),
   );
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeCobrar(),
@@ -128,6 +144,20 @@ export class Pendientes {
   protected readonly claveFila = (d: PendienteDeCobro) => d.documentoId;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
     this.api.listarPendientes({ ...p, ...(this.q().trim() ? { q: this.q().trim() } : {}) });
+
+  /** Aplica el saldo a favor del cliente antes de cobrar el resto (SPEC-VEN-003 §5.1): no pasa por caja ni mueve inventario. */
+  protected aplicarSaldoFavor(d: PendienteDeCobro): void {
+    const datos: DatosDelSaldoFavor = {
+      documentoId: d.documentoId,
+      folio: d.folio,
+      clienteId: d.cliente.id,
+    };
+    const ref = this.superposicion.abrirDialogo<boolean, DatosDelSaldoFavor>(SaldoFavorDialogo, {
+      titulo: `Saldo a favor para ${d.folio}`,
+      datos,
+    });
+    ref.cerrado.subscribe(() => this.lista()?.recargar());
+  }
 
   protected cobrar(d: PendienteDeCobro): void {
     this.otraCaja.set(null);
