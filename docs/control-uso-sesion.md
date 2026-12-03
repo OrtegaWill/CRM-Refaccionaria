@@ -46,6 +46,35 @@ de 2 GB de memoria disponible o las dos filas de pruebas con espera.
 
 Se evalúan en el informe del viernes.
 
+## Organización del equipo (DEC-180)
+
+| Carril | Quién | Trabajo |
+|---|---|---|
+| A · Ruta crítica | programador-1 | Lo que desbloquea la prueba y la siguiente integración |
+| B · Servidor | programador-1, segunda instancia | Otro módulo, sin archivos comunes |
+| C · Pantallas | programador-2 | Interfaz y recorridos |
+| D · Revisión | revisor | Lo entregado |
+| E · Sin servidor | Haiku | Fichas, aceptación, guías y preguntas al contador y al taller |
+
+Máximo cinco agentes y **dos compilando o probando** a la vez.
+
+| Riesgo | Control | Si aun así pasa |
+|---|---|---|
+| Archivos fuera de reserva | `antes-de-revisar.sh`; los LEEME van en la ficha desde el inicio | Se corrige antes de revisar |
+| Exceso de corridas | `antes-de-subir.sh` se niega con dos corridas de servidor | El commit queda local, en turno |
+| Servidor saturado | `antes-de-lanzar.sh`: carga de 1 y 5 minutos, memoria y filas | Solo lectura |
+| Encargos grandes | Un entregable por encargo; dinero se revisa solo, lo demás de dos en dos; relevo a las 70 llamadas | Se corta y se continúa con nota |
+| Revisar antes del verde | Con CI roja el revisor solo mira lo corregido | Mismo ciclo si la corrección es menor |
+| Trabajo encadenado | Se encadena solo después de la revisión | Se une la corrección antes de entregar |
+| Conflictos al integrar | Orden fijo; la segunda rama se une justo antes de su turno | Encargo corto de unión |
+| Relleno en el carril E | Cada entrega alimenta una ficha, un acta o una pregunta | Se cierra el carril |
+| Borrado de ramas | Prohibición en cada encargo | Se detiene al agente y se avisa |
+| Avisos perdidos | Estado en el checkpoint; controles reprogramados al retomar | Se reconstruye desde GitHub y los worktrees |
+
+**Saturación:** con servidor o GitHub llenos, lectura, correcciones
+locales y carril E; con archivos o una decisión pendientes, otra
+iteración y la propuesta escrita.
+
 ## Cola
 
 1. Ruta crítica.

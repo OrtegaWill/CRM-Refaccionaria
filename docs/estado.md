@@ -19,6 +19,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
 | IT-076 Parámetros con buscador | programador-2 | `iter/IT-076-parametros-buscador` | `/root/wt/IT-076` | `app/administracion/parametros` | 2026-12-03 |
+| IT-077 Guiones de control | programador-1 (Haiku) | `iter/IT-077-guiones-control` | `/root/wt/IT-077` | `docs/herramientas/antes-de-*.sh` | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
 | IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | `iter/IT-068-fis-ui` | `/root/wt/IT-068` | `app/fiscal` y `nucleo/fiscal`, nuevos | 2026-12-03 |
