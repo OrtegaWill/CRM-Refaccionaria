@@ -1,8 +1,8 @@
-using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Aplicacion;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Terceros.Contratos;

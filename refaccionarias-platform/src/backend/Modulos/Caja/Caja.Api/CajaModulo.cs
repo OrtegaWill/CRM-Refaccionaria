@@ -1,10 +1,10 @@
-using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Aplicacion;
 using Plataforma.Caja.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 
 namespace Plataforma.Caja.Api;

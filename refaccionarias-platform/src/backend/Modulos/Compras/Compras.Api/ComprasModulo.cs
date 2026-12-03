@@ -1,10 +1,10 @@
-using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Aplicacion;
 using Plataforma.Compras.Contratos;
+using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 
 namespace Plataforma.Compras.Api;
