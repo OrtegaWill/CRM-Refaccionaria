@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**Sesión retomada (2026-12-03):** estado comprobado en GitHub y worktrees. En curso cuatro agentes: IT-062 (programador-2: mutación 3, verificar, PR), IT-057 (recorridos y verificar), revisión ciclo 2 de IT-060 e IT-061 (Opus) e IT-064 (programador-1). La tabla describe el punto de partida.
+
 No hay agentes trabajando ni corridas locales; los agentes y avisos de la sesión anterior ya no existen. `main` limpia y publicada. El MySQL compartido `plataforma-mysql-pruebas` sigue arriba (reutilizarlo; al cerrar la ola, bajarlo). La tercera fila de pruebas (`pruebas3.lock`) quedó libre: usar como máximo dos, salvo que la memoria alcance.
 
 ### Pendiente, en orden
