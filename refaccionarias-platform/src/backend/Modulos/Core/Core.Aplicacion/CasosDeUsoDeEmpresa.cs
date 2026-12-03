@@ -1,5 +1,6 @@
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 
 namespace Plataforma.Core.Aplicacion;
@@ -72,7 +73,8 @@ public sealed class CrearEmpresa(
 public sealed class EditarEmpresa(
     IConexionOperacion operacion,
     IRepositorioEmpresas empresas,
-    IReloj reloj)
+    IReloj reloj,
+    IEnumerable<IOperacionFechadaDeLaEmpresa> operaciones)
 {
     public Task<Resultado<EmpresaDto>> EjecutarAsync(
         Guid organizacionId, Guid empresaId, int versionEsperada, DatosDeEmpresa datos, OrigenDelCambio origen, CancellationToken cancelacion)
@@ -81,17 +83,31 @@ public sealed class EditarEmpresa(
         return operacion.EjecutarAsync(
             async ct =>
             {
+                // Bloquea la fila antes de leerla y de mirar la operación: un documento que se guarda al mismo tiempo toma un bloqueo compartido sobre ella (llave foránea).
+                await empresas.BloquearAsync(empresaId, ct);
                 var empresa = await empresas.BuscarParaModificarAsync(organizacionId, empresaId, ct);
                 if (empresa is null)
                 {
                     return Resultado.Fallo<EmpresaDto>(ErroresCore.NoExiste("Empresa"));
                 }
 
+                var zonaAnterior = empresa.ZonaHoraria;
                 var editada = empresa.Editar(
                     versionEsperada, datos.RazonSocial, datos.IdentificadorFiscal, datos.Moneda, datos.ZonaHoraria, datos.PreciosConImpuesto, reloj.Ahora, origen);
                 if (!editada.EsCorrecto)
                 {
                     return Resultado.Fallo<EmpresaDto>(editada.Error!);
+                }
+
+                if (empresa.ZonaHoraria != zonaAnterior)
+                {
+                    foreach (var modulo in operaciones)
+                    {
+                        if (await modulo.TieneOperacionFechadaAsync(empresaId, ct))
+                        {
+                            return Resultado.Fallo<EmpresaDto>(ErroresCore.ZonaConOperacion());
+                        }
+                    }
                 }
 
                 if (await empresas.ExisteIdentificadorFiscalAsync(organizacionId, empresa.IdentificadorFiscal, empresa.Id, ct))

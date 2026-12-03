@@ -18,7 +18,8 @@ public sealed record PeticionDeCambioDeCaja(string? Nombre, Guid? DispositivoId,
 /// La caja no se borra: se desactiva. La clave no se edita. Una PC en una sola caja. Las cajas reales del negocio no se siembran.
 /// </summary>
 public sealed class AdministrarCajas(
-    IConexionOperacion operacion, ComandosSql sql, IPermisos permisos, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
+    IConexionOperacion operacion, ComandosSql sql, IPermisos permisos, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj,
+    IDispositivoDeLaSucursal dispositivos)
 {
     private const string Seleccion =
         "SELECT c.id, c.clave, c.nombre, c.pc_id, c.activa, c.version, c.creado_en, "
@@ -96,6 +97,11 @@ public sealed class AdministrarCajas(
                 if (await sql.ContarAsync("SELECT COUNT(*) FROM pos_caja WHERE empresa_id = @e AND sucursal_id = @s AND clave = @c", ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", clave)) > 0)
                 {
                     return Resultado.Fallo<CajaDto>(ErroresCaja.CajaClaveRepetida());
+                }
+
+                if (datos.DispositivoId is { } nueva && !await dispositivos.EsActivoDeLaSucursalAsync(sesion.EmpresaId, sesion.SucursalId, nueva, ct))
+                {
+                    return Resultado.Fallo<CajaDto>(ErroresCaja.CajaDispositivoInvalido());
                 }
 
                 if (datos.DispositivoId is { } pc && await PcOcupadaAsync(sesion, pc, null, ct))
@@ -187,6 +193,12 @@ public sealed class AdministrarCajas(
                 if (anterior.TurnoAbierto && ((anterior.Activa && !nuevaActiva) || nuevaPc != anterior.DispositivoId))
                 {
                     return Resultado.Fallo<CajaDto>(ErroresCaja.CajaConTurnoAbierto());
+                }
+
+                // Solo se valida la PC que cambia: una caja cuya PC ya se dio de baja se puede seguir editando sin tocar ese campo.
+                if (nuevaPc is { } nueva && nuevaPc != anterior.DispositivoId && !await dispositivos.EsActivoDeLaSucursalAsync(sesion.EmpresaId, sesion.SucursalId, nueva, ct))
+                {
+                    return Resultado.Fallo<CajaDto>(ErroresCaja.CajaDispositivoInvalido());
                 }
 
                 if (nuevaPc is { } pc && nuevaPc != anterior.DispositivoId && await PcOcupadaAsync(sesion, pc, id, ct))
