@@ -55,8 +55,8 @@ public interface ICredito
     Task<Resultado<DocumentoPorCobrarCreado>> ValidarYCrearDocumentoAsync(
         Guid terceroId, Guid documentoVentaId, decimal importe, DateTimeOffset fechaOperacion, Guid? autorizacionId, CancellationToken cancelacion);
 
-    /// <summary>VEN la llama después de asignar el folio (segunda llamada en la misma transacción) para que el estado de cuenta lo muestre sin consultar a VEN. No altera saldos.</summary>
-    Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, CancellationToken cancelacion);
+    /// <summary>VEN la llama después de asignar el folio (segunda llamada en la misma transacción) para que el estado de cuenta lo muestre sin consultar a VEN. No altera saldos. <paramref name="folio"/> es obligatorio: el texto del folio tal como lo formó CORE (<c>FolioAsignado.Texto</c>); FIN lo guarda y lo muestra tal cual, sin armarlo nunca (la longitud de la serie es configurable, DEC-143). Un folio vacío es un error de programación.</summary>
+    Task FijarFolioAsync(Guid documentoVentaId, string serie, long numero, DateTimeOffset fecha, string folio, CancellationToken cancelacion);
 
     /// <summary>Lectura para el desglose de una devolución. Nulo si el documento no tiene documento por cobrar.</summary>
     Task<SaldoDeDocumento?> SaldoDeDocumentoAsync(Guid documentoVentaId, CancellationToken cancelacion);
@@ -150,6 +150,6 @@ public interface IAbonos
     /// <summary>Errores: <c>fin.abono.ya_registrado</c> (409 con el registro), <c>fin.abono.cliente_no_valido</c>, <c>fin.abono.sin_adeudo</c>, <c>fin.abono.excede_adeudo</c>, <c>fin.abono.excede_saldo</c>, <c>fin.abono.documento_no_es_del_cliente</c>. Un cliente con crédito cancelado sí puede abonar.</summary>
     Task<Resultado<AbonoRegistrado>> RegistrarAsync(RegistrarAbonoComando comando, CancellationToken cancelacion);
 
-    /// <summary>Reversa total. Errores: <c>fin.abono.ya_revertido</c>, <c>fin.abono.saldo_favor_usado</c>. Exige <c>fin.abono.autorizar_reversa</c> (la autorización la consume POS en la misma transacción). Idempotente por <paramref name="origen"/>, cuyo <c>Id</c> es el identificador de la reversa (DEC-143).</summary>
-    Task<Resultado<AbonoRevertido>> RevertirAsync(Guid abonoId, Guid motivoId, Guid? autorizacionId, OrigenDeOperacion origen, DateTimeOffset fechaOperacion, CancellationToken cancelacion);
+    /// <summary>Reversa total. Errores: <c>fin.abono.ya_revertido</c>, <c>fin.abono.saldo_favor_usado</c>. Exige <c>fin.abono.autorizar_reversa</c> (la autorización la consume POS en la misma transacción). Idempotente por <paramref name="origen"/>, cuyo <c>Id</c> es el identificador de la reversa (DEC-143). <paramref name="version"/> es la del abono que la pantalla leyó (DEC-145 punto 5): si no coincide, <c>core.version_obsoleta</c>; nula, no se compara, y aun así la reversa no se ejecuta dos veces (el abono ya revertido es <c>fin.abono.ya_revertido</c>, bajo bloqueo). Sin <paramref name="autorizacionId"/>, FIN pide la autorización (428) con la acción <c>fin.abono.autorizar_reversa</c>; con ella, FIN confía en que POS ya la consumió.</summary>
+    Task<Resultado<AbonoRevertido>> RevertirAsync(Guid abonoId, Guid motivoId, Guid? autorizacionId, OrigenDeOperacion origen, DateTimeOffset fechaOperacion, CancellationToken cancelacion, int? version = null);
 }
