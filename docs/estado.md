@@ -16,7 +16,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
-| IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
 | IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
 | IT-055 Dos cuentas de base de datos (encadenada sobre IT-052) | programador-1 | `iter/IT-055-privilegios-bd` | `/root/wt/IT-055` | `instalador/`, `Anfitrion.Sucursal/Arranque`, comandos del servidor y `Compartido/Datos` | 2026-12-03 |
 | IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
