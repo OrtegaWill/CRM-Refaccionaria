@@ -180,7 +180,7 @@ public sealed class ModulosDeNegocioPruebas
     [InlineData("com", new[] { "com.compra.registrar", "com.recepcion.registrar", "com.recepcion.autorizar", "com.devolucion.registrar" })]
     [InlineData("ven", new[]
     {
-        "ven.cotizacion.crear", "ven.cotizacion.consultar_todas", "ven.venta.crear", "ven.descuento.manual", "ven.descuento.autorizar", "ven.precio.modificar", "ven.precio.autorizar",
+        "ven.cotizacion.crear", "ven.cotizacion.consultar_todas", "ven.venta.crear", "ven.descuento.manual", "ven.descuento.autorizar", "ven.precio.modificar", "ven.precio.autorizar", "ven.margen.autorizar",
         "ven.venta.cancelar", "ven.cancelacion.autorizar", "ven.devolucion.registrar", "ven.devolucion.autorizar", "ven.devolucion.autorizar_fuera_de_plazo", "ven.anticipo.recibir", "ven.anticipo.autorizar",
     })]
     public void AC_IT037_2_los_permisos_declarados_son_los_de_permisos_md_y_cada_uno_lleva_el_prefijo_de_su_modulo(string codigo, string[] permisos)

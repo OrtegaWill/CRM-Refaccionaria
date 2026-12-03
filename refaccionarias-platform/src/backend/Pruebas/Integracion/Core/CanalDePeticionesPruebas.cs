@@ -472,6 +472,12 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
     // ---- toda ruta pasa por el canal ----
 
+    // Rutas que exigen además un segundo permiso que comprueba el caso de uso. Metodo y Patron como en RutaDeLaApi (plantilla de la ruta).
+    private static readonly Dictionary<(string Metodo, string Patron), string> SegundoPermisoPorRuta = new()
+    {
+        [("POST", "/api/v1/pos/ventas")] = "ven.venta.crear", // Cobrar exige pos.cobro.registrar y, además, vender (ven.venta.crear).
+    };
+
     private sealed record RutaDeLaApi(string Metodo, string Patron, AccesoRuta Acceso)
     {
         public string Url(Guid id) => System.Text.RegularExpressions.Regex.Replace(Patron, @"\{[^}]+\}", id.ToString());
@@ -518,10 +524,22 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
             porPermiso[permiso] = await e.TokenDeAsync(nombre);
         }
 
+        // Con los dos permisos de cada ruta de la tabla: el segundo lo comprueba el caso de uso, no el canal.
+        var conLosDos = new Dictionary<(string Metodo, string Patron), string>();
+        foreach (var (clave, segundo) in SegundoPermisoPorRuta)
+        {
+            var principal = rutas.Single(r => r.Metodo == clave.Metodo && r.Patron == clave.Patron).Acceso.Permiso!;
+            var nombre = "dos-" + principal.Replace('.', '-') + "-" + segundo.Replace('.', '-');
+            await e.CrearUsuarioConRolAsync(nombre, [principal, segundo]);
+            conLosDos[clave] = await e.TokenDeAsync(nombre);
+        }
+
         foreach (var ruta in rutas)
         {
             var url = ruta.Url(Guid.NewGuid());
             var metodo = new HttpMethod(ruta.Metodo);
+            var clave = (ruta.Metodo, ruta.Patron);
+            var tieneSegundo = SegundoPermisoPorRuta.ContainsKey(clave);
 
             // 1. Sin terminal ni token: 403.
             var sinNada = await e.EnviarAsync(metodo, url, token: null, dispositivo: null);
@@ -542,8 +560,17 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
                         $"{ruta}: con solo '{permiso}' debía dar 403 core.permiso.denegado y dio {(int)respuesta.Estado} {respuesta.Codigo}.");
                 }
 
+                // 3b. Con solo su permiso, una ruta con segundo permiso se rechaza en el caso de uso: 403 de permiso.
+                if (tieneSegundo)
+                {
+                    var soloSuPermiso = await e.EnviarAsync(metodo, url, porPermiso[exigido]);
+                    Assert.True(
+                        soloSuPermiso.Estado == HttpStatusCode.Forbidden && soloSuPermiso.Codigo == "core.permiso.denegado",
+                        $"{ruta}: con solo '{exigido}' debía dar 403 core.permiso.denegado y dio {(int)soloSuPermiso.Estado} {soloSuPermiso.Codigo}.");
+                }
+
                 // 4. Con su permiso la ruta se ejecuta: ni 401 ni 403 ni 405 ni 500.
-                var conPermiso = await e.EnviarAsync(metodo, url, porPermiso[exigido]);
+                var conPermiso = await e.EnviarAsync(metodo, url, tieneSegundo ? conLosDos[clave] : porPermiso[exigido]);
                 Assert.True(
                     conPermiso.Estado is not (HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden or HttpStatusCode.MethodNotAllowed or HttpStatusCode.InternalServerError),
                     $"{ruta}: con su permiso dio {(int)conPermiso.Estado}: {conPermiso.Texto}");

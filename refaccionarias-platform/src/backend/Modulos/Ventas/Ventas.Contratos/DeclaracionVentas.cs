@@ -19,6 +19,9 @@ public static class PermisosDeVentas
     public const string PrecioModificar = "ven.precio.modificar";
     public const string PrecioAutorizar = "ven.precio.autorizar";
 
+    /// <summary>DEC-148: el margen no comparte permiso con el precio (unidades distintas). No admite límite numérico: quien lo tiene autoriza cualquier margen.</summary>
+    public const string MargenAutorizar = "ven.margen.autorizar";
+
     /// <summary>Solicitar la cancelación de una venta; la autoriza <see cref="CancelacionAutorizar"/>.</summary>
     public const string VentaCancelar = "ven.venta.cancelar";
 
@@ -77,7 +80,8 @@ public static class DeclaracionVentas
             new(PermisosDeVentas.DescuentoManual, "Dar un descuento a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
             new(PermisosDeVentas.DescuentoAutorizar, "Autorizar un descuento a mano sobre el límite de otra persona", AdmiteLimite: true, RolesSemilla: RolesSemilla),
             new(PermisosDeVentas.PrecioModificar, "Cambiar un precio a mano, hasta el límite del rol", AdmiteLimite: true, RolesSemilla: RolesSemilla),
-            new(PermisosDeVentas.PrecioAutorizar, "Autorizar un precio a mano o bajo el margen mínimo", AdmiteLimite: true, RolesSemilla: RolesSemilla),
+            new(PermisosDeVentas.PrecioAutorizar, "Autorizar un precio a mano sobre el límite de otra persona (en porcentaje)", AdmiteLimite: true, RolesSemilla: RolesSemilla),
+            new(PermisosDeVentas.MargenAutorizar, "Autorizar una venta bajo el margen mínimo", RolesSemilla: RolesSemilla),
             new(PermisosDeVentas.VentaCancelar, "Solicitar la cancelación de una venta", RolesSemilla: RolesSemilla),
             new(PermisosDeVentas.CancelacionAutorizar, "Autorizar la cancelación de una venta", RolesSemilla: RolesSemilla),
             new(PermisosDeVentas.DevolucionRegistrar, "Registrar devoluciones de venta", RolesSemilla: RolesSemilla),

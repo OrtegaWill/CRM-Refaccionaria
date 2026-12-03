@@ -1,0 +1,84 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Plataforma.Caja.Aplicacion;
+using Plataforma.Caja.Contratos;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+using Plataforma.Ventas.Contratos;
+
+namespace Plataforma.Caja.Api;
+
+/// <summary>
+/// La venta con cobro, el cobro de documentos, la consulta de un pago, los pendientes de cobro y el comprobante (SPEC-POS-001 §5.1). Leen, llaman al caso de uso y responden;
+/// sin reglas. Ninguna ruta acepta empresa, sucursal, turno ni cajero: salen de la sesión. Cobrar exige <c>pos.cobro.registrar</c>; vender, además, <c>ven.venta.crear</c>.
+/// </summary>
+internal static class RutasDeCobros
+{
+    public static void Mapear(IEndpointRouteBuilder grupo)
+    {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo * 4);
+        grupo.MapPost("/ventas", VenderAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapPost("/cobros", CobrarAsync).ConPermiso(PermisosDeCaja.CobroRegistrar).Idempotente().WithMetadata(limite);
+        grupo.MapGet("/pagos/{pagoId:guid}", ObtenerPagoAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
+        grupo.MapGet("/pendientes-cobro", PendientesAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
+        grupo.MapGet("/comprobantes/{documentoId:guid}", ComprobanteAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
+    }
+
+    private static async Task<IResult> VenderAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, CobrarVentas caso, CancellationToken ct)
+    {
+        // Es la confirmación de VEN con cobro: además del permiso de cobrar, el de vender.
+        if (!await permisos.TieneAsync(PermisosDeVentas.VentaCrear, ct))
+        {
+            return RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, Caja.Dominio.ErroresCaja.PermisoDenegado());
+        }
+
+        var peticion = await RespuestasApi.LeerAsync<VentaConCobroPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await caso.CobrarAsync(c.SesionRequerida, peticion, ct);
+        return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/ven/documentos/{r.Valor.Id}" : string.Empty);
+    }
+
+    private static async Task<IResult> CobrarAsync(HttpContext http, IContextoOperacion c, CobrarDocumentos caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<CobroPeticion>(http, ct);
+        if (peticion is null)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        var r = await caso.CobrarAsync(c.SesionRequerida, peticion, ct);
+        return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/pos/pagos/{r.Valor.Pagos[0].PagoId}" : string.Empty);
+    }
+
+    private static async Task<IResult> ObtenerPagoAsync(Guid pagoId, HttpContext http, IContextoOperacion c, CobrarDocumentos caso, CancellationToken ct) =>
+        RespuestasCaja.Respuesta(http, await caso.ObtenerPagoAsync(c.SesionRequerida, pagoId, ct));
+
+    private static async Task<IResult> PendientesAsync(HttpContext http, IContextoOperacion c, CobrarDocumentos caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "clienteId", out var cliente) || !ParametrosDeConsulta.TryGuid(http, "capturadoPor", out var capturado)
+            || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde) || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasCaja.Respuesta(
+            http, await caso.PendientesAsync(c.SesionRequerida, new FiltroDePendientes(ParametrosDeConsulta.Texto(http, "q"), cliente, desde, hasta, capturado), pagina, ct));
+    }
+
+    private static async Task<IResult> ComprobanteAsync(Guid documentoId, HttpContext http, IContextoOperacion c, ConsultarComprobantes caso, CancellationToken ct)
+    {
+        if (!ParametrosDeConsulta.TryBooleano(http, "copia", out var copia))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return RespuestasCaja.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, documentoId, copia ?? false, ParametrosDeConsulta.Texto(http, "formato"), ct));
+    }
+}

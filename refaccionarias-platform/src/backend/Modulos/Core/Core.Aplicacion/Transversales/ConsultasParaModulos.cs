@@ -77,6 +77,10 @@ public sealed class ConsultaDeMotivos(ComandosSql sql) : IMotivos
         await sql.ContarAsync(
             "SELECT COUNT(*) FROM core_motivo WHERE id = @m AND activo = 1 AND (empresa_id IS NULL OR empresa_id = @e)", cancelacion, ("@m", motivoId), ("@e", empresaId)) > 0;
 
+    public async Task<bool> ExisteActivoDeTipoAsync(Guid empresaId, Guid motivoId, string tipo, CancellationToken cancelacion) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_motivo WHERE id = @m AND activo = 1 AND tipo = @t AND (empresa_id IS NULL OR empresa_id = @e)", cancelacion, ("@m", motivoId), ("@t", tipo), ("@e", empresaId)) > 0;
+
     public async Task<string?> DescripcionAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion) =>
         (await sql.ListarAsync(
             "SELECT descripcion FROM core_motivo WHERE id = @m AND (empresa_id IS NULL OR empresa_id = @e)", l => l.GetString(0), cancelacion, ("@m", motivoId), ("@e", empresaId))).SingleOrDefault();

@@ -23,10 +23,26 @@ public sealed class CajaModulo : IModulo
 
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
+
+        servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<AccesoATurnos>();
+        servicios.AddScoped<AdministrarCajas>();
+        servicios.AddScoped<AdministrarTurnos>();
+        servicios.AddScoped<AdministrarMovimientos>();
+        servicios.AddScoped<AdministrarCortes>();
+        servicios.AddScoped<AdministrarVentasEnEspera>();
+        servicios.AddScoped<RegistroDePagos>();
+        servicios.AddScoped<CobrarVentas>();
+        servicios.AddScoped<CobrarDocumentos>();
+        servicios.AddScoped<ConsultarComprobantes>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
     {
         ArgumentNullException.ThrowIfNull(grupo);
+        RutasDeCajas.Mapear(grupo);
+        RutasDeTurnos.Mapear(grupo);
+        RutasDeVentasEnEspera.Mapear(grupo);
+        RutasDeCobros.Mapear(grupo);
     }
 }
