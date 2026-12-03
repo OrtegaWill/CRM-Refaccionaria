@@ -20,7 +20,19 @@ public static class ParametrosDeVentas
 }
 
 /// <summary>Una línea pedida, igual para calcular y para confirmar. <see cref="AutorizaNegativo"/> es la única decisión de faltante que viaja (DEC-137 punto 2).</summary>
-public sealed record LineaSolicitada(Guid LineaId, Guid ConceptoId, decimal Cantidad, Guid? AlmacenId, decimal? PrecioManual, decimal? DescuentoManual, bool AutorizaNegativo);
+public sealed record LineaSolicitada(
+    Guid LineaId, Guid ConceptoId, decimal Cantidad, Guid? AlmacenId, decimal? PrecioManual, decimal? DescuentoManual, bool AutorizaNegativo, Guid? CotizacionLineaId = null, LineaFirme? Firme = null);
+
+/// <summary>Una autorización de la cotización que la venta hereda sin consumir otra (SPEC-VEN-002 §5.1, duda T2).</summary>
+public sealed record AutorizacionHeredada(string Accion, string Excepcion, Guid AutorizacionId, Guid AutorizadorId);
+
+/// <summary>
+/// Lo cotizado de una línea que se convierte, mientras la cotización esté vigente (BR-VEN-001, BR-VEN-002): precio de lista, lista, descuento e impuestos son los copiados
+/// y con ellos se vuelve a calcular el importe de la cantidad que se convierte con el mismo algoritmo de la venta. Sin excepciones: ya se autorizaron al cotizar.
+/// </summary>
+public sealed record LineaFirme(
+    Guid CotizacionLineaId, string Tipo, string Codigo, string Nombre, string UnidadClave, string UnidadNombre, Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioManual,
+    string DescuentoTipo, decimal DescuentoPorcentaje, Guid? ReglaId, bool PreciosConImpuesto, IReadOnlyList<ImpuestoAplicable> Impuestos, IReadOnlyList<AutorizacionHeredada> Autorizaciones);
 
 /// <summary>Una línea con todo lo que la confirmación necesita: la copia de lo vendido, sus importes, de dónde sale y cuánto falta. El costo se queda aquí: nunca sale en una respuesta de cálculo.</summary>
 internal sealed record LineaPreparada(
@@ -66,15 +78,34 @@ internal sealed record ReglaVigente(Guid Id, string Tipo, Guid? ConceptoId, Guid
 /// </summary>
 public sealed class CalcularPrecios(
     IContextoOperacion contexto, IReloj reloj, IPermisos permisos, ITerceros terceros, IConceptos conceptos, IPrecios precios, IMargenesMinimos margenes, IParametros parametros,
-    IConfiguracionDeEmpresa empresa, IIntegracionOpcional<IExistencias> existencias, ComandosSql sql, IGeneradorIdentificador identificadores) : ICalculoPrecios
+    IConfiguracionDeEmpresa empresa, IIntegracionOpcional<IExistencias> existencias, ComandosSql sql, IGeneradorIdentificador identificadores, CotizacionDeOrigen origen) : ICalculoPrecios
 {
     public const decimal CantidadMaxima = 9_999_999_999.9999m;
 
     public async Task<Resultado<CalculoDePrecios>> CalcularAsync(CalcularPreciosPeticion peticion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(peticion);
-        var lineas = (peticion.Lineas ?? []).Select(l => new LineaSolicitada(l.LineaId ?? identificadores.Nuevo(), l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, false)).ToList();
-        var preparada = await PrepararAsync(peticion.ClienteId, lineas, paraConfirmar: false, cancelacion);
+        var lineas = (peticion.Lineas ?? []).Select(l => new LineaSolicitada(l.LineaId ?? identificadores.Nuevo(), l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, false, l.CotizacionLineaId)).ToList();
+        var clienteId = peticion.ClienteId;
+        if (peticion.CotizacionId is { } cotizacionId || lineas.Any(l => l.CotizacionLineaId is not null))
+        {
+            // Calcular con una cotización de origen: los mismos precios firmes que usará la confirmación, sin bloquear nada.
+            if (peticion.CotizacionId is not { } origenId)
+            {
+                return Resultado.Fallo<CalculoDePrecios>(ErroresVentas.DatoInvalido("cotizacionId", "Es obligatorio cuando una línea trae cotizacionLineaId."));
+            }
+
+            var resuelta = await origen.ResolverAsync(origenId, peticion.ClienteId, lineas, bloquear: false, cancelacion);
+            if (!resuelta.EsCorrecto)
+            {
+                return Resultado.Fallo<CalculoDePrecios>(resuelta.Error!);
+            }
+
+            lineas = [.. resuelta.Valor.Lineas];
+            clienteId = resuelta.Valor.ClienteId;
+        }
+
+        var preparada = await PrepararAsync(clienteId, lineas, paraConfirmar: false, cancelacion);
         return preparada.EsCorrecto ? Resultado.Correcto(preparada.Valor.ACalculo(peticion.IncluirExistencia ?? true)) : Resultado.Fallo<CalculoDePrecios>(preparada.Error!);
     }
 
@@ -82,8 +113,10 @@ public sealed class CalcularPrecios(
     /// Valida y calcula. Con <paramref name="paraConfirmar"/> responde con los códigos de «Confirmar»: el cliente o el concepto que no existe es un 422 propio (no un 404),
     /// el cliente bloqueado no compra y una línea con existencias necesita almacén de salida.
     /// </summary>
-    internal async Task<Resultado<VentaPreparada>> PrepararAsync(Guid? clienteId, IReadOnlyList<LineaSolicitada> lineas, bool paraConfirmar, CancellationToken cancelacion)
+    internal async Task<Resultado<VentaPreparada>> PrepararAsync(Guid? clienteId, IReadOnlyList<LineaSolicitada> lineas, bool paraConfirmar, CancellationToken cancelacion, bool paraCotizar = false)
     {
+        // Cotizar usa este mismo cálculo (SPEC-VEN-002 §5.1): responde con los códigos de «Confirmar» y admite al prospecto; no exige almacén ni bloquea por cliente bloqueado.
+        var codigosDeConfirmar = paraConfirmar || paraCotizar;
         var sesion = contexto.SesionRequerida;
         var fecha = Utiles.Truncar(reloj.Ahora);
         if (Forma(lineas) is { } mal)
@@ -106,10 +139,10 @@ public sealed class CalcularPrecios(
         var cliente = clienteId is { } id ? await terceros.ObtenerAsync(sesion.EmpresaId, id, cancelacion) : await terceros.PublicoEnGeneralAsync(sesion.EmpresaId, cancelacion);
         if (cliente is null)
         {
-            return Resultado.Fallo<VentaPreparada>(paraConfirmar ? ErroresVentas.ClienteInvalido() : ErroresVentas.NoExiste("El cliente"));
+            return Resultado.Fallo<VentaPreparada>(codigosDeConfirmar ? ErroresVentas.ClienteInvalido() : ErroresVentas.NoExiste("El cliente"));
         }
 
-        if (cliente.Estado != "activo" || (!cliente.EsPublicoGeneral && !cliente.Roles.Contains("cliente")))
+        if (cliente.Estado != "activo" || (!cliente.EsPublicoGeneral && !cliente.Roles.Contains("cliente") && !(paraCotizar && cliente.Roles.Contains("prospecto"))))
         {
             return Resultado.Fallo<VentaPreparada>(ErroresVentas.ClienteInvalido());
         }
@@ -132,7 +165,7 @@ public sealed class CalcularPrecios(
         {
             if (!resumenes.TryGetValue(lineas[i].ConceptoId, out var resumen))
             {
-                return Resultado.Fallo<VentaPreparada>(paraConfirmar ? ErroresVentas.ConceptoInvalido($"lineas[{i}].conceptoId") : ErroresVentas.NoExiste("El concepto"));
+                return Resultado.Fallo<VentaPreparada>(codigosDeConfirmar ? ErroresVentas.ConceptoInvalido($"lineas[{i}].conceptoId") : ErroresVentas.NoExiste("El concepto"));
             }
 
             if (resumen.Estado == "inactivo")
@@ -154,6 +187,11 @@ public sealed class CalcularPrecios(
         for (var i = 0; i < lineas.Count; i++)
         {
             var conceptoId = lineas[i].ConceptoId;
+            if (lineas[i].Firme is not null)
+            {
+                continue;
+            }
+
             if (!copias.ContainsKey(conceptoId) && await precios.CopiaParaLaLineaAsync(sesion.EmpresaId, conceptoId, lista, fecha, cancelacion) is { } copia && copia.Precio.Importe > 0)
             {
                 copias[conceptoId] = copia;
@@ -171,6 +209,15 @@ public sealed class CalcularPrecios(
             return Resultado.Fallo<VentaPreparada>(ErroresVentas.SinPrecio(sinPrecio));
         }
 
+        // La copia de cada línea: la del catálogo de hoy o, si viene de una cotización vigente, la cotizada (el mismo concepto puede ir con los dos precios en una venta).
+        var copiaDe = new CopiaDeLoVendido[lineas.Count];
+        for (var i = 0; i < lineas.Count; i++)
+        {
+            copiaDe[i] = lineas[i].Firme is { } firme
+                ? await CopiaFirmeAsync(sesion.EmpresaId, lineas[i].ConceptoId, firme, lista, resumenes[lineas[i].ConceptoId], fecha, cancelacion)
+                : copias[lineas[i].ConceptoId];
+        }
+
         // Existencia y costo promedio, solo con INV habilitado y para lo que maneja existencias (BR-CAT-005).
         var inventario = await existencias.ObtenerAsync(cancelacion);
         var almacenPorOmision = inventario is null ? null : await ParametroGuidAsync(ParametrosDeVentas.AlmacenDeVenta, cancelacion);
@@ -180,13 +227,13 @@ public sealed class CalcularPrecios(
         {
             for (var i = 0; i < lineas.Count; i++)
             {
-                if (!copias[lineas[i].ConceptoId].ManejaExistencias)
+                if (!copiaDe[i].ManejaExistencias)
                 {
                     continue;
                 }
 
                 almacenes[i] = lineas[i].AlmacenId ?? almacenPorOmision;
-                if (almacenes[i] is null && paraConfirmar)
+                if (almacenes[i] is null && paraConfirmar && !paraCotizar)
                 {
                     return Resultado.Fallo<VentaPreparada>(ErroresVentas.SinAlmacen($"lineas[{i}].almacenId"));
                 }
@@ -218,9 +265,9 @@ public sealed class CalcularPrecios(
         for (var i = 0; i < lineas.Count; i++)
         {
             var linea = lineas[i];
-            var copia = copias[linea.ConceptoId];
+            var copia = copiaDe[i];
             var existencia = almacenes[i] is { } almacen && consultadas.TryGetValue((almacen, linea.ConceptoId), out var c) ? c : null;
-            decimal? costo = existencia?.CostoPromedio;
+            decimal? costo = linea.Firme is null ? existencia?.CostoPromedio : null;
             decimal? minimo = null;
             if (costo is > 0)
             {
@@ -230,11 +277,24 @@ public sealed class CalcularPrecios(
                 }
             }
 
-            var (candidatos, reglaPorTipo) = Candidatos(reglas, condiciones, copia, linea.Cantidad, fecha);
-            var importes = CalculadoraDePrecios.CalcularLinea(
-                new LineaPorCalcular(
-                    linea.Cantidad, copia.Precio.Importe, linea.PrecioManual, linea.DescuentoManual, candidatos, [.. copia.Impuestos.Select(x => new ImpuestoAplicable(x.Clave, x.Nombre, x.Tasa))], costo, minimo),
-                copia.Precio.ImpuestoIncluido, limites);
+            var (candidatos, reglaPorTipo) = linea.Firme is null ? Candidatos(reglas, condiciones, copia, linea.Cantidad, fecha) : (Array.Empty<DescuentoCandidato>(), new Dictionary<string, Guid?>());
+            LineaConImportes importes;
+            if (linea.Firme is { } f)
+            {
+                // Precio firme: el mismo algoritmo con lo cotizado. Sus excepciones ya se autorizaron al cotizar, y con otro cliente o con otro precio la línea ni siquiera llega aquí.
+                importes = CalculadoraDePrecios.CalcularLinea(
+                    new LineaPorCalcular(
+                        linea.Cantidad, f.PrecioLista, f.PrecioManual, null, f.DescuentoTipo == TiposDeDescuento.Ninguno ? [] : [new DescuentoCandidato(f.DescuentoTipo, f.DescuentoPorcentaje)], f.Impuestos),
+                    f.PreciosConImpuesto, limites) with
+                { Excepciones = [] };
+            }
+            else
+            {
+                importes = CalculadoraDePrecios.CalcularLinea(
+                    new LineaPorCalcular(
+                        linea.Cantidad, copia.Precio.Importe, linea.PrecioManual, linea.DescuentoManual, candidatos, [.. copia.Impuestos.Select(x => new ImpuestoAplicable(x.Clave, x.Nombre, x.Tasa))], costo, minimo),
+                    copia.Precio.ImpuestoIncluido, limites);
+            }
 
             // El faltante se acumula por producto y almacén: dos líneas del mismo producto no cuentan dos veces el mismo disponible.
             var faltante = 0m;
@@ -246,11 +306,22 @@ public sealed class CalcularPrecios(
             }
 
             preparadas.Add(new LineaPreparada(
-                linea, copia, almacenes[i], inventario is not null && copia.ManejaExistencias, importes, reglaPorTipo.GetValueOrDefault(importes.Descuento.Tipo), existencia?.Disponible, faltante));
+                linea, copia, almacenes[i], inventario is not null && copia.ManejaExistencias, importes, linea.Firme is { } firmeDeLinea ? firmeDeLinea.ReglaId : reglaPorTipo.GetValueOrDefault(importes.Descuento.Tipo), existencia?.Disponible, faltante));
         }
 
         var totales = CalculadoraDePrecios.Totalizar([.. preparadas.Select(p => p.Importes)]);
-        return Resultado.Correcto(new VentaPreparada(cliente, lista, copias[lineas[0].ConceptoId].Precio.ImpuestoIncluido, moneda, fecha, preparadas, totales, inventario is not null));
+        return Resultado.Correcto(new VentaPreparada(cliente, lista, copiaDe[0].Precio.ImpuestoIncluido, moneda, fecha, preparadas, totales, inventario is not null));
+    }
+
+    /// <summary>La copia de una línea que viene de una cotización vigente: lo cotizado, con la existencia y la categoría que el catálogo diga hoy (el precio de hoy no se usa).</summary>
+    private async Task<CopiaDeLoVendido> CopiaFirmeAsync(Guid empresaId, Guid conceptoId, LineaFirme firme, Guid lista, ConceptoResumen resumen, DateTimeOffset fecha, CancellationToken cancelacion)
+    {
+        var actual = await precios.CopiaParaLaLineaAsync(empresaId, conceptoId, lista, fecha, cancelacion);
+        return new CopiaDeLoVendido(
+            conceptoId, firme.Tipo, firme.Codigo, firme.Nombre, resumen.UnidadMedidaId, resumen.ManejaExistencias,
+            new PrecioVigente(Guid.Empty, conceptoId, firme.ListaPrecioId, firme.PrecioLista, firme.PreciosConImpuesto, Guid.Empty, fecha, null),
+            [.. firme.Impuestos.Select(x => new ImpuestoDeConcepto(Guid.Empty, x.Clave, x.Nombre, x.Tasa))], firme.UnidadClave, firme.UnidadNombre,
+            actual?.CategoriaId ?? resumen.CategoriaId, actual?.CategoriaNombre, actual?.MarcaNombre);
     }
 
     /// <summary>Forma de las líneas: todo error de forma junto, y BR-VEN-004 si una línea trae precio y descuento a mano a la vez.</summary>
