@@ -190,7 +190,8 @@ public sealed class CargaEnSegundoPlanoPruebas(MySqlDesechable mysql) : PruebaDe
     [Fact(Timeout = 600_000)]
     public async Task Un_paquete_que_pasa_del_tope_por_parametro_es_422_y_uno_con_errores_en_segundo_plano_queda_con_errores_sin_tocar_datos()
     {
-        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes(tope: "6000"));
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes(tope: "6000"),
+            servicios: s => s.AddSingleton(new LimitesDePaquete { FilasEnSegundoPlano = 6000 })); // el anfitrión lee los límites antes de que se sumen los ajustes de la prueba
         var admin = await e.AdminAutAsync();
         var demasiado = await CargarAsync(e, admin, 1, SoloMarcas(6001));
         var malas = new StringBuilder("clave,nombre\n");
@@ -199,7 +200,8 @@ public sealed class CargaEnSegundoPlanoPruebas(MySqlDesechable mysql) : PruebaDe
             _ = malas.Append(i == 4000 ? ",Sin clave\n" : $"M-{i},Marca de prueba\n");
         }
 
-        var r = await CargarAsync(e, admin, 1, Zip(("marcas.csv", malas.ToString())));
+        Assert.True(demasiado.Estado == HttpStatusCode.UnprocessableEntity, demasiado.Texto);
+        var r = await CargarAsync(e, admin, 2, Zip(("marcas.csv", malas.ToString())));
         Assert.True(r.Estado == HttpStatusCode.Accepted, r.Texto);
         Assert.True(await CorrerAsync(e));
         var id = r.Cuerpo.GetProperty("id").GetString()!;
