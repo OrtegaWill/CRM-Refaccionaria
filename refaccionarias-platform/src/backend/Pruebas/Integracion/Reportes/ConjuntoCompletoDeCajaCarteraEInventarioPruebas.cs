@@ -114,7 +114,7 @@ public sealed class ConjuntoCompletoDeCajaCarteraEInventarioPruebas(MySqlDesecha
         Assert.True(pedida.Estado == HttpStatusCode.PreconditionRequired, pedida.Texto);
         var solicitud = pedida.Propiedad("solicitudId")!;
         Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", aprueba, new { motivo = "Autorizado en la prueba" })).Estado);
-        var reembolso = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", atiende, Cuerpo([solicitud]));
+        var reembolso = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", atiende, Cuerpo([solicitud]), "r2-" + operacion);
         Assert.True(reembolso.Estado == HttpStatusCode.Created, reembolso.Texto);
         Assert.Equal(t2, reembolso.Propiedad("turnoId"));
 
