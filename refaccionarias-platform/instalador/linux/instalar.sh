@@ -141,9 +141,17 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
   MODO=igual
 else MODO=actualizar; fi
-# ¿La versión instalada era de una sola cuenta? Se decide antes de que esta ejecución cree migrar.env: sin ese archivo, la versión que se restaurará espera una cuenta con todo.
+# ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
+# archivo se queda. Por eso, antes de crearlo se deja la marca secretos/una-cuenta, que se conserva al restaurar y se borra solo cuando una
+# actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
+UNA_CUENTA_MARCA="$CARPETA/secretos/una-cuenta"
 ERA_UNA_CUENTA=0
-[ "$MODO" = actualizar ] && [ ! -f "$CARPETA/secretos/migrar.env" ] && ERA_UNA_CUENTA=1
+if [ "$MODO" = actualizar ]; then
+  if [ ! -f "$CARPETA/secretos/migrar.env" ]; then
+    [ -d "$CARPETA/secretos" ] && { : > "$UNA_CUENTA_MARCA"; chmod 600 "$UNA_CUENTA_MARCA"; sync "$UNA_CUENTA_MARCA" 2> /dev/null || true; }
+    ERA_UNA_CUENTA=1
+  elif [ -e "$UNA_CUENTA_MARCA" ]; then ERA_UNA_CUENTA=1; fi
+fi
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -594,6 +602,7 @@ arrancar_y_verificar() { systemctl enable "$UNIDAD" > /dev/null 2>&1; systemctl 
 CODIGO_PENDIENTE=0
 case "$MODO" in
   nueva)
+    rm -f "$UNA_CUENTA_MARCA"
     systemctl stop "$UNIDAD" 2> /dev/null || true
     copiar_version
     if [ -n "$RESTAURAR_BASE" ]; then
@@ -620,6 +629,7 @@ case "$MODO" in
     systemctl enable "$UNIDAD" > /dev/null 2>&1
     if ! systemctl is-active --quiet "$UNIDAD"; then systemctl start "$UNIDAD"; elif [ "$cambios" = 1 ]; then systemctl restart "$UNIDAD"; fi
     verificar_instalacion || die "La verificación falló."
+    rm -f "$UNA_CUENTA_MARCA"
     ;;
   actualizar)
     info "Actualizando de $INSTALADO_VERSION a $VERSION"
@@ -629,6 +639,7 @@ case "$MODO" in
     copiar_version
     if migrar_base && arrancar_y_verificar; then
       anotar_version
+      rm -f "$UNA_CUENTA_MARCA"
       info "Actualización a $VERSION terminada."
     else
       journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true

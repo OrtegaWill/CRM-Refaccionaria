@@ -110,8 +110,17 @@ elseif ($versionInstalada -eq $version) {
     if ($huellaInstalada -ne $huella) { Fallar "La versión $version ya está instalada pero con otro contenido. Cambie el número de versión del paquete." }
     $modo = 'igual'
 } else { $modo = 'actualizar' }
-# ¿La versión instalada era de una sola cuenta? Se decide antes de que esta ejecución cree migrar.env: sin ese archivo, la versión que se restaurará espera una cuenta con todo.
-$eraUnaCuenta = ($modo -eq 'actualizar') -and -not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos\migrar.env'))
+# ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
+# archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
+# actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
+$unaCuentaMarca = Join-Path $Carpeta 'secretos\una-cuenta'
+$eraUnaCuenta = $false
+if ($modo -eq 'actualizar') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos\migrar.env'))) {
+        if (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos') -PathType Container) { [IO.File]::WriteAllText($unaCuentaMarca, '1') }
+        $eraUnaCuenta = $true
+    } elseif (Test-Path -LiteralPath $unaCuentaMarca) { $eraUnaCuenta = $true }
+}
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -591,6 +600,7 @@ function Arrancar-Y-Verificar { Iniciar-Servicio; return (Verificar-Instalacion)
 
 switch ($modo) {
     'nueva' {
+        Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
         Detener-Servicio
         Copiar-Version
         if ($RestaurarBase) {
@@ -612,6 +622,7 @@ switch ($modo) {
         $cambios = ([bool]$certCambio) -or $cfgCambio
         if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
         if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
+        Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
     }
     'actualizar' {
         Info "Actualizando de $versionInstalada a $version"
@@ -622,7 +633,7 @@ switch ($modo) {
         Copiar-Version
         $bien = (Migrar-Base)
         if ($bien) { $bien = (Arrancar-Y-Verificar) }
-        if ($bien) { Anotar-Version; Info "Actualización a $version terminada." }
+        if ($bien) { Anotar-Version; Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue; Info "Actualización a $version terminada." }
         else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."

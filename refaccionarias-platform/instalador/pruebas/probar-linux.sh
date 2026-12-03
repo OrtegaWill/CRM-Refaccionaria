@@ -62,6 +62,16 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
 variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;" "9003_prueba_falla.sql=ESTO NO ES SQL;"
 
+# v4: la migración es buena (migrar termina y deja limitada la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
+# v5: una actualización correcta desde v2.
+sin_web() {  # carpeta-de-paquete: deja sin HTML la aplicación web y recalcula la huella
+  find "$1/wwwroot" -name '*.html' -exec sh -c 'echo "sin web" > "$0"' {} \;
+  "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$1" --escribir > /dev/null
+}
+variante "$T/v2/p" "$VER1-d" "$T/v4/p" "9004_prueba_migra_bien.sql=CREATE TABLE core_prueba_migra (id INT PRIMARY KEY) ENGINE=InnoDB;"
+sin_web "$T/v4/p"
+variante "$T/v2/p" "$VER1-e" "$T/v5/p" "9005_prueba_buena.sql=CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;"
+
 ARGS=(--sucursal-nombre "Sucursal de prueba" --sucursal-codigo S1 --direccion "$NOMBRE_PRUEBA,$IP_PRUEBA" --puerto "$PUERTO" --carpeta "$CARPETA"
       --nombre-servicio "$SERVICIO" --base-datos "$BASE" --organizacion "Organizacion de prueba" --razon-social "Empresa de prueba SA" --identificador-fiscal "XAXX010101000"
       --moneda MXN --zona-horaria America/Mexico_City --precios-con-impuesto si --admin-nombre-acceso admin --admin-nombre "Administrador de prueba" --primera-pc-nombre "Caja de prueba" --primera-pc-tipo caja --mysql "$MODO" --mysql-puerto "$MYSQL_PUERTO")
@@ -208,10 +218,23 @@ consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "desd
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "desde una sola cuenta el servicio no responde"
 pasa "IT-055: desde una sola cuenta, la restauración la devuelve a una sola cuenta y el servicio sigue arriba"
-# La siguiente actualización correcta vuelve a converger a dos cuentas.
-"$CARPETA/comando.sh" migrar > "$T/migrar-final.txt" 2>&1 || falla "migrar tras restaurar: $(tail -3 "$T/migrar-final.txt")"
-verificar_limitada "tras volver a converger"
-pasa "IT-055: migrar tras la restauración vuelve a dejar la cuenta de operar limitada"
+[ -e "$CARPETA/secretos/una-cuenta" ] || falla "tras la primera actualización fallida desde una sola cuenta no quedó la marca una-cuenta"
+# Segunda actualización rota seguida: migrar SÍ termina y limita la cuenta; la verificación falla. Ya existe migrar.env, pero la versión restaurada es de una sola cuenta.
+if instalar "$T/v4/p" > "$T/salida5.txt" 2>&1; then falla "la actualización con aplicación web rota terminó bien"; fi
+grep -q "restaur" "$T/salida5.txt" || falla "la segunda actualización rota no dijo que restauró"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "la segunda actualización rota no volvió a la versión anterior"
+[ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_migra'")" = 0 ] || falla "la base conserva la migración de la actualización restaurada"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "tras la segunda actualización rota la versión de una sola cuenta quedó sin privilegios para escribir"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras la segunda actualización rota el servicio no responde"
+[ -e "$CARPETA/secretos/una-cuenta" ] || falla "la marca una-cuenta no sobrevivió a la segunda actualización rota"
+pasa "IT-055: dos actualizaciones rotas seguidas desde una sola cuenta; la versión anterior responde y su cuenta puede escribir"
+# Una actualización correcta deja la cuenta limitada y sin marca.
+instalar "$T/v5/p" > "$T/salida6.txt" 2>&1 || { tail -20 "$T/salida6.txt"; falla "la actualización correcta desde una sola cuenta falló"; }
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-e" ] || falla "la actualización correcta no cambió la versión"
+[ ! -e "$CARPETA/secretos/una-cuenta" ] || falla "la actualización correcta no borró la marca una-cuenta"
+verificar_limitada "tras la actualización correcta"
+pasa "IT-055: una actualización correcta deja la cuenta de operar limitada y sin la marca una-cuenta"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null

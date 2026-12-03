@@ -37,6 +37,13 @@ function Variante([string]$Origen, [string]$Version, [string]$Salida, [hashtable
 Variante $V1 "$ver1-b" (Join-Path $T 'v2') @{ '9001_prueba_instalador.sql' = 'CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;' }
 Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
 
+# v4: la migración es buena (migrar termina y limita la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
+# v5: una actualización correcta desde v2.
+Variante (Join-Path $T 'v2') "$ver1-d" (Join-Path $T 'v4') @{ '9004_prueba_migra_bien.sql' = 'CREATE TABLE core_prueba_migra (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+Get-ChildItem (Join-Path $T 'v4\wwwroot') -Recurse -Filter '*.html' | ForEach-Object { [IO.File]::WriteAllText($_.FullName, 'sin web') }
+[IO.File]::WriteAllText((Join-Path $T 'v4\HUELLA'), (Huella-Carpeta (Join-Path $T 'v4')) + "`n")
+Variante (Join-Path $T 'v2') "$ver1-e" (Join-Path $T 'v5') @{ '9005_prueba_buena.sql' = 'CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+
 $args1 = @{
     SucursalNombre = 'Sucursal de prueba'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
     BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'; AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'
@@ -187,9 +194,22 @@ try {
     Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -eq 0) 'desde una sola cuenta, la restauración devolvió los privilegios de esa versión'
     $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { $volvio = Salud; if (-not $volvio) { Start-Sleep -Seconds 1 } }
     Afirmar $volvio 'desde una sola cuenta, el servicio responde tras restaurar'
-    $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
-    Afirmar ($m.Codigo -eq 0) 'migrar tras la restauración'
-    Verificar-Limitada 'tras volver a converger'
+    $marca = Join-Path $Carpeta 'secretos\una-cuenta'
+    Afirmar (Test-Path -LiteralPath $marca) 'tras la primera actualización fallida desde una sola cuenta quedó la marca una-cuenta'
+    # Segunda actualización rota seguida: migrar SÍ termina y limita la cuenta; la verificación falla. Ya existe migrar.env, pero la versión restaurada es de una sola cuenta.
+    $fallo = $false; try { Instalar (Join-Path $T 'v4') } catch { $fallo = $true; Write-Host "$_" }
+    Afirmar $fallo 'la actualización con aplicación web rota termina con error'
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la segunda actualización rota volvió a la versión anterior'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_prueba_migra'") -eq '0') 'la base no conserva la migración de la actualización restaurada'
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -eq 0) 'tras la segunda actualización rota la versión de una sola cuenta puede escribir'
+    $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { $volvio = Salud; if (-not $volvio) { Start-Sleep -Seconds 1 } }
+    Afirmar $volvio 'tras la segunda actualización rota el servicio responde'
+    Afirmar (Test-Path -LiteralPath $marca) 'la marca una-cuenta sobrevivió a la segunda actualización rota'
+    # Una actualización correcta deja la cuenta limitada y sin marca.
+    Instalar (Join-Path $T 'v5')
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
+    Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
+    Verificar-Limitada 'tras la actualización correcta'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
