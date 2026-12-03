@@ -20,6 +20,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 | IT-047 Cotizaciones en el servidor (encadenada sobre IT-040) | programador-5 | `iter/IT-047-cotizaciones` | `/root/wt/IT-047` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` | 2026-12-02 |
 | IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
+| IT-049 Encender ventas, caja y crédito en pantalla (encadenada sobre IT-045) | programador-2 | `iter/IT-049-encender-pantallas` | `/root/wt/IT-049` | `src/frontend` completo | 2026-12-03 |
 
 ## Iteraciones cerradas
 
