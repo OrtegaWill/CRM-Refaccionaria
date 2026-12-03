@@ -185,6 +185,12 @@ public sealed class DevolverVenta(
                 return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.DestinoNoValido("lineas", "La línea no tiene salida de inventario que compensar."));
             }
 
+            // Hoy ConfirmarVenta registra una sola salida por línea y nada más escribe ese origen. Dos salidas compensarían con el mismo origen y INV rechazaría la segunda: se dice claro.
+            if (salidas.Count > 1)
+            {
+                return Resultado.Fallo<DevolucionRegistrada>(ErroresVentas.DatoInvalido("lineas", "La línea tiene más de una salida de inventario; esta versión compensa una sola por línea."));
+            }
+
             var yaDevuelta = c.Linea.CantidadDevuelta;
             var porDevolver = c.Cantidad;
             Guid? primero = null;

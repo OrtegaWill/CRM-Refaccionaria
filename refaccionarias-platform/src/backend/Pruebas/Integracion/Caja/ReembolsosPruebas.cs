@@ -422,7 +422,11 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         // El cajero de la venta no tiene el permiso de devolver: 403, y nada se mueve.
         var sinPermiso = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]), token: w.M.Cajero);
         Assert.Equal(HttpStatusCode.Forbidden, sinPermiso.Estado);
-        // Sin autorización: 428 con la solicitud; el cajero no se autoriza solo.
+        // Sin autorización: 428 con la solicitud; el cajero no se autoriza solo (no tiene el permiso de autorizar) y la solicitud sigue sin aprobar.
+        var pedida = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
+        Assert.Equal(HttpStatusCode.PreconditionRequired, pedida.Estado);
+        var propia = await w.M.E.PublicarAsync($"/api/v1/core/autorizaciones/{pedida.Propiedad("solicitudId")}/aprobar", w.Atiende, new { motivo = "Me autorizo yo" });
+        Assert.Equal(HttpStatusCode.Forbidden, propia.Estado);
         var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
         var primera = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
         Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
@@ -570,6 +574,156 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         Assert.Equal(2, await NegativosAsync(w));
         Assert.Equal(100m - 60.50m, await EfectivoEsperadoAsync(w, w.Turno2));
+    }
+
+    private static async Task<(string Doc, RespuestaHttp Venta)> VenderConAsync(Mundo w, string producto, decimal precio, decimal cantidad, params object[] pagos)
+    {
+        var doc = EscenarioVentas.NuevoId();
+        var cuerpo = new { documentoId = doc, lineas = new[] { new { lineaId = Guid.Parse(doc), conceptoId = producto, cantidad } }, totalEsperado = precio * cantidad, aCredito = false, pagos };
+        var r = await w.M.E.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/ventas", w.M.Cajero, cuerpo, null);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return (doc, r);
+    }
+
+    private static async Task<decimal> SumaDeTurnoAsync(Mundo w, string turno) =>
+        await w.M.E.ConsultarEscalarAsync<decimal>($"SELECT COALESCE(SUM(importe), 0) FROM pos_pago WHERE turno_id = UUID_TO_BIN('{turno}')");
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_con_cambio_y_otra_forma_de_pago_el_tope_del_efectivo_es_lo_que_quedo_en_caja_y_el_turno_baja_solo_eso()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 100m);
+        using var marco = w.M;
+        var producto = await w.M.E.ProductoAsync(w.M.T, "ATO-37", 100.37m, existencia: 50m);
+        // Total 100.37: tarjeta 40.00 y efectivo 100.37 (cambio 40.00): en caja quedaron 60.37 de efectivo y 40.00 de tarjeta.
+        var (doc, venta) = await VenderConAsync(w, producto, 100.37m, 1m, MarcoDeCobro.Pago("tarjeta", 40.00m, "APR-9"), MarcoDeCobro.Pago("efectivo", 100.37m));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var turno1 = await EfectivoEsperadoAsync(w, w.Turno1);
+        Assert.Equal(60.37m, turno1);
+        var autorizacion = await AutorizarAsync(w, Cancelacion(w, doc, version, [R("efectivo", 60.37m, pEf), R("tarjeta", 40.00m, pTar, "R-9")]));
+
+        // Más efectivo que el neto (todo el total en efectivo): 422 con lo reembolsable, sin pagos negativos ni documento cambiado.
+        var mas = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100.37m, pEf)], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_pagado"), (mas.Estado, mas.Codigo));
+        Assert.Equal(60.37m, mas.Cuerpo.GetProperty("reembolsable").GetDecimal());
+        Assert.Equal(pEf, mas.Propiedad("pagoId"));
+        Assert.Equal(0, await NegativosAsync(w));
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_cancelacion"));
+        Assert.Equal(version, (await w.M.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", w.Atiende)).Cuerpo.GetProperty("version").GetInt32());
+
+        // Repartido bien: 60.37 en efectivo y 40.00 en tarjeta; el esperado de quien atiende baja solo 60.37.
+        var bien = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 60.37m, pEf), R("tarjeta", 40.00m, pTar, "R-9")], autorizaciones: [autorizacion]));
+        Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(2, await NegativosAsync(w));
+        Assert.Equal(100m - 60.37m, await EfectivoEsperadoAsync(w, w.Turno2));
+        Assert.Equal(turno1, await EfectivoEsperadoAsync(w, w.Turno1));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_dos_cobros_en_turnos_distintos_devueltos_en_dos_partes_por_un_tercer_cajero_salen_de_su_turno_y_respetan_orden_y_topes()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 0m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var producto = await e.ProductoAsync(w.M.T, "ATO-37", 100.37m, existencia: 50m);
+        var doc = EscenarioVentas.NuevoId();
+        var pendiente = await e.VenderAsync(w.M.Cajero, doc, [new(producto, 2m)], 200.74m);
+        Assert.True(pendiente.Estado == HttpStatusCode.Created, pendiente.Texto);
+        var c1 = await w.M.CobrarAsync(w.M.Cajero, doc, [MarcoDeCobro.Pago("efectivo", 50.11m)]);
+        Assert.True(c1.Estado == HttpStatusCode.Created, c1.Texto);
+        // El reloj de la prueba es fijo: el primer cobro se manda una hora atrás para que haya un antes y un después.
+        await e.EjecutarAsync("UPDATE pos_pago SET creado_en = DATE_SUB(creado_en, INTERVAL 1 HOUR)");
+        var turnoVersion = (await e.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno1}", w.M.Cajero)).Cuerpo.GetProperty("version").GetInt32();
+        var corte = await e.CorteAsync(w.M.Cajero, w.Turno1, turnoVersion, 50.11m);
+        Assert.True(corte.Estado == HttpStatusCode.Created, corte.Texto);
+        var c2 = await w.M.CobrarAsync(w.Atiende, doc, [MarcoDeCobro.Pago("tarjeta", 150.63m, "APR-2")]);
+        Assert.True(c2.Estado == HttpStatusCode.Created, c2.Texto);
+        var pEf = PagoDe(c1, "efectivo");
+        var pTar = PagoDe(c2, "tarjeta");
+
+        // Un tercer cajero, con su propio turno y fondo, devuelve.
+        var tercero = await e.ConPermisosAsync("tercero", [.. EscenarioVentas.Todos.Concat(MarcoDeCobro.PermisosDeCobrador).Concat(["ven.venta.cancelar", "ven.devolucion.registrar"]).Distinct()]);
+        var turno3 = await w.M.TurnoAbiertoAsync(tercero, w.M.Caja1, 300m);
+        var v3 = w with { Atiende = tercero };
+        var d = (await e.ObtenerAsync($"/api/v1/ven/documentos/{doc}", tercero)).Cuerpo;
+        var linea = d.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var version = d.GetProperty("version").GetInt32();
+        var antes1 = await SumaDeTurnoAsync(w, w.Turno1);
+        var antes2 = await SumaDeTurnoAsync(w, w.Turno2);
+        var a1 = await AutorizarAsync(v3, Devolucion(v3, doc, version, 1m, [R("efectivo", 50.11m, pEf), R("tarjeta", 50.26m, pTar, "R-1")], linea: linea));
+
+        // Parte 1: más efectivo que lo cobrado primero (tope del pago) y la tarjeta antes que el efectivo (orden): ninguna pasa.
+        var tope = await PostAsync(v3, Devolucion(v3, doc, version, 1m, [R("efectivo", 60.00m, pEf), R("tarjeta", 40.37m, pTar, "R-1")], autorizaciones: [a1], linea: linea));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_pagado"), (tope.Estado, tope.Codigo));
+        Assert.Equal(50.11m, tope.Cuerpo.GetProperty("reembolsable").GetDecimal());
+        var alReves = await PostAsync(v3, Devolucion(v3, doc, version, 1m, [R("tarjeta", 100.37m, pTar, "R-1")], autorizaciones: [a1], linea: linea));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.orden_no_valido"), (alReves.Estado, alReves.Codigo));
+        Assert.Equal(0, await NegativosAsync(w));
+
+        var p1 = await PostAsync(v3, Devolucion(v3, doc, version, 1m, [R("efectivo", 50.11m, pEf), R("tarjeta", 50.26m, pTar, "R-1")], autorizaciones: [a1], linea: linea));
+        Assert.True(p1.Estado == HttpStatusCode.Created, p1.Texto);
+
+        // Parte 2: lo que queda de la tarjeta (150.63 - 50.26), y un centavo más no se acepta.
+        var version2 = (await e.ObtenerAsync($"/api/v1/ven/documentos/{doc}", tercero)).Cuerpo.GetProperty("version").GetInt32();
+        var a2 = await AutorizarAsync(v3, Devolucion(v3, doc, version2, 1m, [R("tarjeta", 100.37m, pTar, "R-2")], linea: linea));
+        var centavo = await PostAsync(v3, Devolucion(v3, doc, version2, 1m, [R("tarjeta", 100.38m, pTar, "R-2")], autorizaciones: [a2], linea: linea));
+        Assert.True(centavo.Estado == HttpStatusCode.UnprocessableEntity, centavo.Texto);
+        Assert.Equal(2, await NegativosAsync(w));
+        var p2 = await PostAsync(v3, Devolucion(v3, doc, version2, 1m, [R("tarjeta", 100.37m, pTar, "R-2")], autorizaciones: [a2], linea: linea));
+        Assert.True(p2.Estado == HttpStatusCode.Created, p2.Texto);
+
+        // Lo devuelto salió del turno del tercero; los turnos de los dos cobros no cambiaron.
+        Assert.Equal(-200.74m, await SumaDeTurnoAsync(w, turno3));
+        Assert.Equal(antes1, await SumaDeTurnoAsync(w, w.Turno1));
+        Assert.Equal(antes2, await SumaDeTurnoAsync(w, w.Turno2));
+        Assert.Equal(300m - 50.11m, await EfectivoEsperadoAsync(w, turno3));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_dos_reembolsos_a_la_vez_del_mismo_pago_con_traslape_real_uno_pasa_el_otro_recibe_su_error_y_no_se_devuelve_mas_de_lo_pagado()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 500m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var producto = await e.ProductoAsync(w.M.T, "ATO-37", 100.37m, existencia: 50m);
+        var (doc, venta) = await VenderConAsync(w, producto, 100.37m, 2m, MarcoDeCobro.Pago("efectivo", 200.74m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var a1 = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100.37m, pEf)]));
+        var a2 = await AutorizarAsync(w, Devolucion(w, doc, version, 2m, [R("efectivo", 200.74m, pEf)]));
+        var turnoVersion = (await e.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno2}", w.Atiende)).Cuerpo.GetProperty("version").GetInt32();
+        Assert.True(turnoVersion >= 1);
+
+        RespuestaHttp? uno = null, dos = null;
+        await using (var conexion = new MySqlConnection(e.Cadena))
+        {
+            await conexion.OpenAsync();
+            await using var transaccion = await conexion.BeginTransactionAsync();
+            await using (var orden = new MySqlCommand($"SELECT id FROM pos_turno WHERE id = UUID_TO_BIN('{w.Turno2}') FOR UPDATE", conexion, transaccion))
+            {
+                _ = await orden.ExecuteScalarAsync();
+            }
+
+            var tareas = new[]
+            {
+                Task.Run(async () => uno = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100.37m, pEf)], autorizaciones: [a1]), clave: "tr-1")),
+                Task.Run(async () => dos = await PostAsync(w, Devolucion(w, doc, version, 2m, [R("efectivo", 200.74m, pEf)], autorizaciones: [a2]), clave: "tr-2")),
+            };
+            await EsperarBloqueadasAsync(e, 2);
+            Assert.All(tareas, t => Assert.False(t.IsCompleted, "Una operación terminó sin esperar el turno."));
+            await transaccion.CommitAsync();
+            await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(90));
+        }
+
+        var resultados = new[] { uno!, dos! };
+        Assert.DoesNotContain(resultados, r => (int)r.Estado >= 500);
+        Assert.Equal(1, resultados.Count(r => r.Estado == HttpStatusCode.Created));
+        Assert.Equal(1, resultados.Count(r => (int)r.Estado is >= 400 and < 500));
+        var devuelto = -await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe), 0) FROM pos_pago WHERE importe < 0");
+        Assert.True(devuelto is 100.37m or 200.74m, devuelto.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(devuelto, await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe_reembolsado), 0) FROM ven_devolucion"));
+        Assert.Equal(500m - devuelto, await EfectivoEsperadoAsync(w, w.Turno2));
     }
 
     private static async Task EsperarBloqueadasAsync(EscenarioDeSesion e, int esperas)

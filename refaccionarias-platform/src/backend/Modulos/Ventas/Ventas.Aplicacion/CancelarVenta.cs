@@ -131,6 +131,12 @@ public sealed class CancelarVenta(
             foreach (var linea in lineas.Where(l => l.AlmacenId is not null && !l.SurtidaPorOrigen))
             {
                 var salidas = (await inv.PorOrigenAsync(Correcciones.OrigenDeSalida, documento.Id, linea.Id, cancelacion)).Where(m => m.Sentido < 0).ToList();
+                // Una sola salida por línea (ConfirmarVenta); con dos, la segunda compensación repetiría el origen y INV la rechazaría.
+                if (salidas.Count > 1)
+                {
+                    return Resultado.Fallo<VentaCancelada>(ErroresVentas.DatoInvalido("lineas", "La línea tiene más de una salida de inventario; esta versión compensa una sola por línea."));
+                }
+
                 foreach (var salida in salidas)
                 {
                     var compensada = await inv.CompensarAsync(
