@@ -99,6 +99,7 @@ export async function comprobar({ c, s, v, extra }) {
     token: t,
   });
   igual('Corte de red al cargar: se cortó una vez', D.cargaCortada, true);
+  console.log('POST /aut/versiones del navegador, en orden:', JSON.stringify(D.cargas));
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');
   comprueba(

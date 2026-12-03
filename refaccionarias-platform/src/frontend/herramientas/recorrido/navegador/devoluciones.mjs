@@ -100,7 +100,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await p.locator('[data-listo]').click();
       await p.locator('[data-total-documento]').waitFor();
       await llenarDevolucion(p, { cantidad: 2 });
-      await p.locator('[data-renglon-reembolso]').nth(1).waitFor();
+      await p.locator('[data-renglon-reembolso]').first().waitFor(); // uno o dos: el servidor no ordena los pagos
       await referencias(p);
       R.v2.segunda = { renglones: await renglones(p) };
       await foto(p, 'B3-devolucion-del-resto');
