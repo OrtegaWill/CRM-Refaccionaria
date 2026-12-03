@@ -588,8 +588,49 @@ public sealed class AdministrarUnidades(
 }
 
 /// <summary>Contrato en proceso de unidades (<see cref="IUnidades"/>) para TAL y AUT.</summary>
-public sealed class UnidadesEnProceso(ComandosSql sql) : IUnidades
+public sealed class UnidadesEnProceso(ComandosSql sql, IConexionOperacion operacion, IContextoOperacion contexto, RegistroDeCambios registro, IReloj reloj) : IUnidades
 {
+    /// <summary>El mayor valor que cabe en <c>ter_unidad.lectura_uso</c> (<c>DECIMAL(14,4)</c>).</summary>
+    private const decimal LecturaMaxima = 9_999_999_999.9999m;
+
+    private const string SeleccionDeLectura = "SELECT lectura_uso FROM ter_unidad WHERE id = @i AND empresa_id = @e FOR UPDATE";
+
+    public Task<Resultado<decimal>> RegistrarLecturaAsync(Guid empresaId, Guid unidadId, decimal lectura, bool permitirMenor, CancellationToken cancelacion) =>
+        operacion.EjecutarAsync(
+            async ct =>
+            {
+                var sesion = contexto.SesionRequerida;
+                if (lectura is < 0m or > LecturaMaxima)
+                {
+                    return Resultado.Fallo<decimal>(ErroresTerceros.DatoInvalido("lectura", "Va de 0 a 9999999999.9999."));
+                }
+
+                // Lectura con bloqueo: ve lo último confirmado aunque la transacción de quien llama ya hubiera leído la unidad.
+                var filas = empresaId == sesion.EmpresaId
+                    ? await sql.ListarAsync(SeleccionDeLectura, l => Lectura.DecimalONulo(l, 0), ct, ("@e", empresaId), ("@i", unidadId))
+                    : [];
+                if (filas.Count == 0)
+                {
+                    return Resultado.Fallo<decimal>(ErroresTerceros.NoExiste("Unidad"));
+                }
+
+                var anterior = filas[0];
+                if (anterior is { } actual && (lectura == actual || (lectura < actual && !permitirMenor)))
+                {
+                    return Resultado.Correcto(actual);
+                }
+
+                _ = await sql.EjecutarAsync(
+                    $"UPDATE ter_unidad SET lectura_uso = @l, {Utiles.AsignacionDeCambio} WHERE id = @i AND empresa_id = @e",
+                    ct, Utiles.Origen(sesion, reloj.Ahora).Con(("@l", lectura), ("@i", unidadId), ("@e", empresaId)));
+                var guardada = (await sql.ListarAsync(SeleccionDeLectura, l => l.GetDecimal(0), ct, ("@e", empresaId), ("@i", unidadId)))[0];
+                await registro.BitacoraAsync(
+                    "ter_unidad", unidadId, "cambio", new Dictionary<string, object?> { ["lecturaUso"] = anterior }, new Dictionary<string, object?> { ["lecturaUso"] = guardada }, ct);
+                await registro.EventoAsync(sesion, EventosDeUnidades.Actualizada, await FotoDeRegistro.UnidadAsync(sql, empresaId, unidadId, ct), ct);
+                return Resultado.Correcto(guardada);
+            },
+            cancelacion);
+
     public async Task<UnidadResumen?> ObtenerAsync(Guid empresaId, Guid unidadId, CancellationToken cancelacion) =>
         await sql.PrimeroAsync(
             "SELECT u.id, u.tipo_unidad_id, u.identificador, u.descripcion, u.medida_uso, u.lectura_uso, u.estado, p.tercero_id FROM ter_unidad u "
