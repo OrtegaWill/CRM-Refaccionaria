@@ -39,7 +39,7 @@ public sealed class Reembolsar(
     public const string TipoDevolucion = "devolucion";
     private const int MaximoDeReembolsos = 20;
 
-    private sealed record Original(Guid Id, Guid TurnoId, string FormaPagoId, decimal Importe, decimal Cambio);
+    private sealed record Original(Guid Id, Guid TurnoId, string FormaPagoId, decimal Importe, decimal Cambio, DateTime Cobro);
 
     private sealed record Renglon(Guid PagoId, Guid Compensa, string FormaPagoId, decimal Importe, string? Referencia, bool EsEfectivo);
 
@@ -126,14 +126,14 @@ public sealed class Reembolsar(
 
                 // 6) Con el documento ya bloqueado, los pagos originales: cada reembolso no excede lo reembolsable de su pago, en su misma forma y en el orden en que se cobró.
                 var originales = await sql.ListarAsync(
-                    "SELECT id, turno_id, forma_pago_id, importe, cambio FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe > 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id FOR UPDATE",
-                    l => new Original(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4)), ct,
+                    "SELECT id, turno_id, forma_pago_id, importe, cambio, creado_en FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe > 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id FOR UPDATE",
+                    l => new Original(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDateTime(5)), ct,
                     ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
                 var yaDevuelto = (await sql.ListarAsync(
                     "SELECT c.compensa_a_id, SUM(-c.importe) FROM pos_pago c JOIN pos_pago o ON o.id = c.compensa_a_id WHERE o.pagado_tipo = @t AND o.pagado_id = @d AND c.importe < 0 AND c.empresa_id = @e AND c.sucursal_id = @s GROUP BY c.compensa_a_id",
                     l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
                     .ToDictionary(x => x.Pago, x => x.Suma);
-                var reembolsables = originales.Select(o => new PagoReembolsable(o.Id, o.Importe - o.Cambio - yaDevuelto.GetValueOrDefault(o.Id))).ToList();
+                var reembolsables = originales.Select(o => new PagoReembolsable(o.Id, o.Importe - o.Cambio - yaDevuelto.GetValueOrDefault(o.Id), o.Cobro)).ToList();
                 for (var i = 0; i < renglones.Count; i++)
                 {
                     var r = renglones[i];
@@ -158,12 +158,14 @@ public sealed class Reembolsar(
                     }
                 }
 
+                // El orden de cobro: lo devuelto a cada cobro (los pagos de una misma venta o cobro no tienen orden entre sí) es lo que dice la regla.
                 var esperado = RepartoDeReembolsos.Esperado(reembolsables, total);
-                var pedido = renglones.GroupBy(r => r.Compensa).ToDictionary(g => g.Key, g => g.Sum(x => x.Importe));
-                if (esperado is null || esperado.Count != pedido.Count || esperado.Any(e => pedido.GetValueOrDefault(e.PagoId) != e.Importe))
+                var cobroDe = originales.ToDictionary(o => o.Id, o => o.Cobro);
+                var pedido = renglones.GroupBy(r => cobroDe[r.Compensa]).ToDictionary(g => g.Key, g => g.Sum(x => x.Importe));
+                if (esperado is null || esperado.Count != pedido.Count || esperado.Any(e => pedido.GetValueOrDefault(e.Cobro) != e.Importe))
                 {
                     return Resultado.Fallo<ReembolsoRegistradoDto>(
-                        ErroresCaja.ReembolsoOrdenNoValido([.. (esperado ?? []).Select(e => (object)new { pagoId = e.PagoId, importe = e.Importe })]));
+                        ErroresCaja.ReembolsoOrdenNoValido([.. (esperado ?? []).Select(e => (object)new { cobradoEn = e.Cobro, importe = e.Importe })]));
                 }
 
                 // Un reembolso en efectivo no puede exceder el efectivo esperado del turno de quien atiende (sin revelar el monto).

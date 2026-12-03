@@ -1,0 +1,423 @@
+using System.Globalization;
+using System.Net;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Ventas;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Caja;
+
+/// <summary>
+/// <c>POST /pos/reembolsos</c> (SPEC-POS-001 §5.1, SPEC-VEN-003 §5.1; IT-050 parte 2): pagos negativos, tope por pago, forma, orden de cobro, efectivo del turno, autorizaciones, todo o nada y carreras.
+/// Datos ficticios; los códigos y las rutas van escritos aquí con literales propios (L4).
+/// </summary>
+public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const string Ruta = "/api/v1/pos/reembolsos";
+
+    private sealed record Mundo(MarcoDeCobro M, string Atiende, string Gerente, string Motivo, string Turno1, string Turno2);
+
+    private async Task<Mundo> PrepararAsync(decimal fondoDeQuienAtiende = 100m, Fallas? fallas = null)
+    {
+        var m = await MarcoDeCobro.CrearAsync(MySql, RutaDeMigracionesDelProducto, fallas);
+        var atiende = await m.E.ConPermisosAsync("atiende", [.. EscenarioVentas.Todos.Concat(MarcoDeCobro.PermisosDeCobrador).Concat(["ven.venta.cancelar", "ven.devolucion.registrar"]).Distinct()]);
+        var gerente = await m.E.ConPermisosAsync("gerente", "ven.cancelacion.autorizar", "ven.devolucion.autorizar", "ven.devolucion.autorizar_fuera_de_plazo");
+        await m.E.SerieAsync(m.T.Admin, "ven.devolucion");
+        var motivo = EscenarioVentas.NuevoId();
+        await m.E.EjecutarAsync(
+            $"INSERT INTO core_motivo (id, empresa_id, clave, descripcion, tipo, activo, creado_en) VALUES (UUID_TO_BIN('{motivo}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'R1', 'Motivo R1', 'devolucionVenta', 1, UTC_TIMESTAMP(3)), "
+            + $"(UUID_TO_BIN('{EscenarioVentas.NuevoId()}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'R2', 'Motivo R2', 'cancelacionVenta', 1, UTC_TIMESTAMP(3))");
+        var cancelar = await m.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_motivo WHERE clave = 'R2'");
+        var t1 = await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var t2 = await m.TurnoAbiertoAsync(atiende, m.Caja2, fondoDeQuienAtiende);
+        return new Mundo(m, atiende, gerente, motivo + "|" + cancelar, t1, t2);
+    }
+
+    private static string MotivoDevolver(Mundo w) => w.Motivo.Split('|')[0];
+
+    private static string MotivoCancelar(Mundo w) => w.Motivo.Split('|')[1];
+
+    private static object R(string forma, decimal importe, string compensa, string? referencia = null, Guid? id = null) =>
+        new { pagoId = id ?? Guid.CreateVersion7(), compensaAPagoId = compensa, formaPagoId = forma, importe, referencia };
+
+    private static object Cancelacion(Mundo w, string doc, int version, object[] reembolsos, string? operacion = null, string[]? autorizaciones = null) =>
+        new { tipo = "cancelacion", operacionId = operacion ?? EscenarioVentas.NuevoId(), documentoId = doc, motivoId = MotivoCancelar(w), observaciones = "Prueba", version, reembolsos, autorizacionIds = autorizaciones };
+
+    private static object Devolucion(Mundo w, string doc, int version, decimal cantidad, object[] reembolsos, string? operacion = null, string[]? autorizaciones = null, string? linea = null) =>
+        new
+        {
+            tipo = "devolucion", operacionId = operacion ?? EscenarioVentas.NuevoId(), documentoId = doc, motivoId = MotivoDevolver(w), observaciones = "Prueba", version,
+            lineas = new[] { new { lineaId = linea ?? doc, cantidad, destino = "vendible" } }, reembolsos, autorizacionIds = autorizaciones,
+        };
+
+    private static Task<RespuestaHttp> PostAsync(Mundo w, object cuerpo, string? clave = null, string? token = null) => w.M.E.ConClaveAsync(HttpMethod.Post, Ruta, token ?? w.Atiende, cuerpo, clave);
+
+    /// <summary>Pide (428), el gerente aprueba y devuelve el identificador de la autorización, para reenviar la misma operación las veces que haga falta.</summary>
+    private static async Task<string> AutorizarAsync(Mundo w, object cuerpoSinAutorizacion)
+    {
+        var pedida = await PostAsync(w, cuerpoSinAutorizacion);
+        Assert.True(pedida.Estado == HttpStatusCode.PreconditionRequired, pedida.Texto);
+        var solicitud = pedida.Propiedad("solicitudId")!;
+        var aprobada = await w.M.E.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/aprobar", w.Gerente, new { motivo = "Autorizado en la prueba" });
+        Assert.True(aprobada.Estado == HttpStatusCode.OK, aprobada.Texto);
+        return solicitud;
+    }
+
+    private static string PagoDe(RespuestaHttp venta, string forma) =>
+        venta.Cuerpo.GetProperty("pagos").EnumerateArray().Single(p => p.GetProperty("formaPagoId").GetString() == forma).GetProperty("pagoId").GetString()!;
+
+    private static async Task<(string Doc, RespuestaHttp Venta)> VenderAsync(Mundo w, decimal cantidad, params object[] pagos)
+    {
+        var doc = EscenarioVentas.NuevoId();
+        var r = await w.M.VenderAsync(w.M.Cajero, doc, 100m * cantidad, pagos, cantidad: cantidad);
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return (doc, r);
+    }
+
+    private static string Num(decimal d) => d.ToString(CultureInfo.InvariantCulture);
+
+    private static async Task<decimal> EfectivoEsperadoAsync(Mundo w, string turno) =>
+        (await w.M.E.ObtenerAsync($"/api/v1/pos/turnos/{turno}", w.M.Supervisor)).Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe("efectivo");
+
+    private static Task<long> NegativosAsync(Mundo w, string? donde = null) => w.M.E.ContarAsync("pos_pago", "importe < 0" + (donde is null ? string.Empty : " AND " + donde));
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_una_cancelacion_reembolsa_cada_pago_en_su_forma_en_el_turno_de_quien_atiende_y_el_efectivo_esperado_cuadra_al_centavo()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 60.50m), MarcoDeCobro.Pago("tarjeta", 39.50m, "APR-1"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        Assert.Equal(60.50m, await EfectivoEsperadoAsync(w, w.Turno1));
+        Assert.Equal(100m, await EfectivoEsperadoAsync(w, w.Turno2));
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var sinAutorizar = Cancelacion(w, doc, version, [R("efectivo", 60.50m, pEf), R("tarjeta", 39.50m, pTar, "REF-77")]);
+        var autorizacion = await AutorizarAsync(w, sinAutorizar);
+
+        var r = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 60.50m, pEf), R("tarjeta", 39.50m, pTar, "REF-77")], autorizaciones: [autorizacion]));
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal((100m, w.Turno2, "cancelacion"), (r.Cuerpo.GetProperty("importeAReembolsar").GetDecimal(), r.Propiedad("turnoId"), r.Propiedad("tipo")));
+        Assert.Equal(2, r.Cuerpo.GetProperty("reembolsos").GetArrayLength());
+        Assert.Equal("cancelado", r.Cuerpo.GetProperty("resultado").GetProperty("estado").GetString());
+        Assert.Equal(100m, r.Cuerpo.GetProperty("resultado").GetProperty("reembolsado").GetDecimal());
+        Assert.Equal(2, await NegativosAsync(w, $"turno_id = UUID_TO_BIN('{w.Turno2}')"));
+        Assert.Equal(1, await e.ContarAsync("pos_pago", $"importe = -60.50 AND forma_pago_id = 'efectivo' AND compensa_a_id = UUID_TO_BIN('{pEf}') AND cambio = 0 AND referencia IS NULL"));
+        Assert.Equal(1, await e.ContarAsync("pos_pago", $"importe = -39.50 AND forma_pago_id = 'tarjeta' AND compensa_a_id = UUID_TO_BIN('{pTar}') AND referencia = 'REF-77'"));
+        // Los pagos originales no cambian; el turno de la venta sigue como estaba y el de quien atiende baja exactamente lo devuelto.
+        Assert.Equal(2, await e.ContarAsync("pos_pago", "importe > 0"));
+        Assert.Equal(60.50m, await EfectivoEsperadoAsync(w, w.Turno1));
+        Assert.Equal(39.50m, await EfectivoEsperadoAsync(w, w.Turno2));
+        Assert.Equal(100m, await e.ConsultarEscalarAsync<decimal>($"SELECT importe_reembolsado FROM ven_cancelacion WHERE documento_id = UUID_TO_BIN('{doc}')"));
+        Assert.Equal(50m, await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen));
+        Assert.Equal(2, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.pago.devuelto'"));
+        Assert.Equal(2, await e.ContarAsync("core_bitacora", "entidad = 'pos_pago' AND accion = 'devolver'"));
+        Assert.Equal(2, await e.ContarAsync("ven_documento_pago_aplicado", "tipo = 'reembolso'"));
+        var reembolso = r.Cuerpo.GetProperty("reembolsos")[0].GetProperty("pagoId").GetString();
+        var consulta = await e.ObtenerAsync($"/api/v1/pos/pagos/{reembolso}", w.Atiende);
+        Assert.Equal((HttpStatusCode.OK, -60.50m), (consulta.Estado, consulta.Cuerpo.GetProperty("importe").GetDecimal()));
+        var comprobante = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{doc}", w.Atiende);
+        Assert.Equal(2, comprobante.Cuerpo.GetProperty("reembolsos").GetArrayLength());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_POS_corte_el_corte_del_turno_cuadra_al_centavo_despues_de_un_reembolso_en_efectivo()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var pEf = PagoDe(venta, "efectivo");
+        var cuerpo = Devolucion(w, doc, venta.Cuerpo.GetProperty("version").GetInt32(), 1m, [R("efectivo", 100m, pEf)]);
+        var autorizacion = await AutorizarAsync(w, cuerpo);
+        var r = await PostAsync(w, Devolucion(w, doc, venta.Cuerpo.GetProperty("version").GetInt32(), 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno2));
+
+        var version = (await e.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno2}", w.Atiende)).Cuerpo.GetProperty("version").GetInt32();
+        var corte = await e.CorteAsync(w.Atiende, w.Turno2, version, 0m);
+
+        Assert.True(corte.Estado == HttpStatusCode.Created, corte.Texto);
+        Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>("SELECT f.esperado FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.turno_id = UUID_TO_BIN('" + w.Turno2 + "') AND c.tipo = 'corte' AND f.forma_pago_id = 'efectivo'"));
+        Assert.Equal(0m, await e.ConsultarEscalarAsync<decimal>("SELECT f.diferencia FROM pos_corte_forma f JOIN pos_corte c ON c.id = f.corte_id WHERE c.turno_id = UUID_TO_BIN('" + w.Turno2 + "') AND c.tipo = 'corte' AND f.forma_pago_id = 'efectivo'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_una_devolucion_parcial_devuelve_en_el_orden_en_que_se_cobro_y_otro_orden_no_se_acepta()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        // Dos cobros distintos del mismo documento: primero 50 en efectivo y después 150 con tarjeta.
+        var doc = await w.M.PendienteAsync(w.M.Cajero, 2m);
+        var c1 = await w.M.CobrarAsync(w.M.Cajero, doc, [MarcoDeCobro.Pago("efectivo", 50m)]);
+        // El reloj de la prueba es fijo: el primer cobro se manda una hora atrás para que haya un antes y un después.
+        await w.M.E.EjecutarAsync("UPDATE pos_pago SET creado_en = DATE_SUB(creado_en, INTERVAL 1 HOUR)");
+        var c2 = await w.M.CobrarAsync(w.M.Cajero, doc, [MarcoDeCobro.Pago("tarjeta", 150m, "APR-2")]);
+        Assert.True(c1.Estado == HttpStatusCode.Created && c2.Estado == HttpStatusCode.Created, c2.Texto);
+        var pEf = PagoDe(c1, "efectivo");
+        var pTar = PagoDe(c2, "tarjeta");
+        var version = (await w.M.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", w.Atiende)).Cuerpo.GetProperty("version").GetInt32();
+        var linea = (await w.M.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", w.Atiende)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 50m, pEf), R("tarjeta", 50m, pTar, "R-1")], linea: linea));
+
+        var alReves = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("tarjeta", 100m, pTar, "R-1")], autorizaciones: [autorizacion], linea: linea));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.orden_no_valido"), (alReves.Estado, alReves.Codigo));
+        Assert.Equal(0, await NegativosAsync(w));
+        Assert.Equal(0, await w.M.E.ContarAsync("ven_devolucion"));
+
+        var bien = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 50m, pEf), R("tarjeta", 50m, pTar, "R-1")], autorizaciones: [autorizacion], linea: linea));
+        Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(2, await NegativosAsync(w));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_devolucion", "importe_reembolsado = 100.00"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_nunca_se_reembolsa_mas_de_lo_pagado_por_ese_pago_ni_en_otra_forma_ni_sin_referencia_ni_mas_efectivo_del_que_hay()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 0m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 60m), MarcoDeCobro.Pago("tarjeta", 40m, "APR-3"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")]));
+
+        // Más de lo pagado por el pago: 70 contra los 60 que pagó en efectivo (la suma sí es la de la devolución).
+        var mas = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 70m, pEf), R("tarjeta", 30m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_pagado"), (mas.Estado, mas.Codigo));
+        Assert.Equal(60m, mas.Cuerpo.GetProperty("reembolsable").GetDecimal());
+        Assert.Equal(pEf, mas.Propiedad("pagoId"));
+
+        // Otra forma de pago que la del pago original.
+        var forma = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("tarjeta", 60m, pEf, "R-2"), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.forma_no_permitida"), (forma.Estado, forma.Codigo));
+
+        // Una tarjeta sin referencia, antes de tocar nada; y la suma distinta de la devolución.
+        var sinReferencia = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar)], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "BR-POS-002"), (sinReferencia.Estado, sinReferencia.Codigo));
+        var distinta = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 30m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "ven.devolucion.reembolso_distinto"), (distinta.Estado, distinta.Codigo));
+        Assert.Equal(100m, distinta.Cuerpo.GetProperty("aResolver").GetDecimal());
+
+        // Un pago que no es de este documento.
+        var (_, otraVenta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 100m));
+        var ajeno = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, PagoDe(otraVenta, "efectivo")), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (ajeno.Estado, ajeno.Codigo));
+
+        // Quien atiende no tiene efectivo (fondo 0): no se devuelve efectivo, y el monto no se revela.
+        var sinEfectivo = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_efectivo"), (sinEfectivo.Estado, sinEfectivo.Codigo));
+        Assert.DoesNotContain("60", sinEfectivo.Texto, StringComparison.Ordinal);
+        Assert.Equal(0, await NegativosAsync(w));
+        Assert.Equal(0, await e.ContarAsync("ven_devolucion"));
+        Assert.Equal(48m, await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen));
+
+        // El supervisor registra una entrada de caja y se reintenta con una clave nueva: pasa.
+        var motivo = await e.MotivoAsync(w.M.Admin);
+        Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(w.Atiende, w.Turno2, "entrada", 60m, motivo)).Estado);
+        var bien = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 60m, pEf), R("tarjeta", 40m, pTar, "R-2")], autorizaciones: [autorizacion]), clave: "reintento-nueva");
+        Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno2));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_una_venta_con_cambio_se_reembolsa_lo_que_quedo_en_caja_y_no_lo_entregado()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 150m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var autorizacion = await AutorizarAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)]));
+
+        // Lo entregado (150) no es lo que quedó en caja (100): el pago solo tiene 100 por devolver.
+        var entregado = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 150m, pEf)], autorizaciones: [autorizacion]));
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, entregado.Estado);
+        Assert.Equal("ven.cancelacion.reembolso_distinto", entregado.Codigo);
+        Assert.Equal(100m, entregado.Cuerpo.GetProperty("importeAReembolsar").GetDecimal());
+        Assert.Equal(0, await NegativosAsync(w));
+
+        var bien = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
+        Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(1, await e.ContarAsync("pos_pago", "importe = -100.00 AND cambio = 0"));
+        Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno2) - 0m);
+        Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno1) - 100m);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_repetir_la_operacion_no_devuelve_el_dinero_dos_veces_con_la_misma_clave_ni_con_otra()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var operacion = EscenarioVentas.NuevoId();
+        var pagoId = Guid.CreateVersion7();
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf, id: pagoId)], operacion));
+        object Cuerpo(Guid? pago = null) => Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf, id: pago ?? pagoId)], operacion, [autorizacion]);
+
+        var primera = await PostAsync(w, Cuerpo(), clave: "misma-clave");
+        Assert.Equal(HttpStatusCode.Created, primera.Estado);
+        var igual = await PostAsync(w, Cuerpo(), clave: "misma-clave");
+        Assert.Equal((HttpStatusCode.Created, primera.Texto), (igual.Estado, igual.Texto));
+        Assert.Equal(1, await NegativosAsync(w));
+
+        // Otra clave y el mismo pagoId: el dinero ya salió.
+        var mismoPago = await PostAsync(w, Cuerpo(), clave: "otra-clave");
+        Assert.Equal((HttpStatusCode.Conflict, "pos.pago.ya_registrado"), (mismoPago.Estado, mismoPago.Codigo));
+        // Otra clave, otro pagoId y la misma operación: la devolución ya está registrada.
+        var otraOperacion = await PostAsync(w, Cuerpo(Guid.CreateVersion7()), clave: "tercera-clave");
+        Assert.Equal((HttpStatusCode.Conflict, "ven.devolucion.ya_registrada"), (otraOperacion.Estado, otraOperacion.Codigo));
+        Assert.Equal(1, await NegativosAsync(w));
+        Assert.Equal(1, await e.ContarAsync("ven_devolucion"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_si_falla_inventario_folio_evento_o_bitacora_no_queda_ni_devolucion_ni_pago_negativo_ni_salida_ni_folio()
+    {
+        var fallas = new Fallas();
+        var w = await PrepararAsync(fallas: fallas);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 100m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
+        var existencia = await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen);
+        var eventos = await e.ContarAsync("syn_bandeja_salida", "tipo IN ('pos.pago.devuelto', 'ven.devolucion.registrada')");
+        var folio = await e.FolioSiguienteAsync();
+
+        var disparadores = new Dictionary<string, (string Tabla, string Cuando)>
+        {
+            ["inv"] = ("inv_movimiento", "1 = 1"),
+            ["pos"] = ("pos_pago", "NEW.importe < 0"),
+            ["aplicado"] = ("ven_documento_pago_aplicado", "NEW.tipo = 'reembolso'"),
+            ["bitacora"] = ("core_bitacora", "NEW.entidad = 'pos_pago' AND NEW.accion = 'devolver'"),
+            ["folio"] = ("ven_devolucion", "1 = 1"), // el folio ya se tomó y la devolución no se guarda: el folio debe volver
+        };
+        foreach (var paso in new[] { "inv", "pos", "aplicado", "folio", "evento", "bitacora" })
+        {
+            fallas.Paso = disparadores.ContainsKey(paso) ? null : paso;
+            fallas.Limpiar();
+            if (disparadores.TryGetValue(paso, out var d))
+            {
+                await e.EjecutarAsync($"CREATE TRIGGER prueba_falla_{paso} BEFORE INSERT ON {d.Tabla} FOR EACH ROW IF {d.Cuando} THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla inyectada'; END IF");
+            }
+
+            var r = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]), clave: "falla-" + paso);
+            if (d.Tabla is not null)
+            {
+                await e.EjecutarAsync($"DROP TRIGGER prueba_falla_{paso}");
+            }
+
+            Assert.True(r.Estado == HttpStatusCode.InternalServerError, paso + ": " + r.Texto);
+            Assert.Equal(0, await NegativosAsync(w));
+            Assert.Equal(0, await e.ContarAsync("ven_devolucion"));
+            Assert.Equal(0, await e.ContarAsync("ven_documento_pago_aplicado", "tipo = 'reembolso'"));
+            Assert.Equal(existencia, await e.ExistenciaAsync(w.M.Producto, w.M.T.Almacen));
+            Assert.Equal(eventos, await e.ContarAsync("syn_bandeja_salida", "tipo IN ('pos.pago.devuelto', 'ven.devolucion.registrada')"));
+            Assert.Equal(folio, await e.FolioSiguienteAsync());
+        }
+
+        // Sin la falla, la misma autorización sigue sirviendo: no se gastó en los intentos revertidos.
+        fallas.Paso = null;
+        var bien = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]), clave: "falla-ninguna");
+        Assert.True(bien.Estado == HttpStatusCode.Created, bien.Texto);
+        Assert.Equal(1, await NegativosAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_una_autorizacion_sirve_una_sola_vez_y_sin_el_permiso_de_la_operacion_no_se_reembolsa()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+
+        // El cajero de la venta no tiene el permiso de devolver: 403, y nada se mueve.
+        var sinPermiso = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]), token: w.M.Cajero);
+        Assert.Equal(HttpStatusCode.Forbidden, sinPermiso.Estado);
+        // Sin autorización: 428 con la solicitud; el cajero no se autoriza solo.
+        var autorizacion = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
+        var primera = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
+        Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
+
+        // Una autorización de otro documento (mismo importe, mismas piezas) no sirve para este: va ligada al documento.
+        var (otroDoc, otraVenta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var deOtro = await AutorizarAsync(w, Devolucion(w, otroDoc, otraVenta.Cuerpo.GetProperty("version").GetInt32(), 1m, [R("efectivo", 100m, PagoDe(otraVenta, "efectivo"))]));
+        var ajena = await PostAsync(w, Devolucion(w, doc, version + 1, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [deOtro]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.autorizacion.no_valida"), (ajena.Estado, ajena.Codigo));
+
+        // La misma autorización otra vez, para otro contenido (la otra unidad): no vale.
+        var otra = await PostAsync(w, Devolucion(w, doc, version + 1, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]));
+        Assert.True(otra.Estado == HttpStatusCode.UnprocessableEntity, otra.Texto);
+        Assert.Equal("core.autorizacion.no_valida", otra.Codigo);
+        Assert.Equal(1, await NegativosAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_dos_devoluciones_a_la_vez_del_mismo_documento_nunca_devuelven_mas_de_lo_pagado()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 500m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 200m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var a1 = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)]));
+        var a2 = await AutorizarAsync(w, Devolucion(w, doc, version, 2m, [R("efectivo", 200m, pEf)]));
+
+        var uno = PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 100m, pEf)], autorizaciones: [a1]), clave: "carrera-1");
+        var dos = PostAsync(w, Devolucion(w, doc, version, 2m, [R("efectivo", 200m, pEf)], autorizaciones: [a2]), clave: "carrera-2");
+        var resultados = await Task.WhenAll(uno, dos);
+
+        Assert.Equal(1, resultados.Count(r => r.Estado == HttpStatusCode.Created));
+        Assert.DoesNotContain(resultados, r => (int)r.Estado >= 500);
+        var devuelto = -await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe), 0) FROM pos_pago WHERE importe < 0");
+        Assert.True(devuelto is 100m or 200m, devuelto.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(devuelto, await e.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe_reembolsado), 0) FROM ven_devolucion"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_POS_un_reembolso_y_un_cobro_a_la_vez_en_el_mismo_turno_no_se_bloquean_y_el_efectivo_cuadra()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 100m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var pendiente = await w.M.PendienteAsync(w.Atiende);
+        var autorizacion = await AutorizarAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)]));
+
+        var reembolso = PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]), clave: "rv-1");
+        var cobro = w.M.CobrarAsync(w.Atiende, pendiente, [MarcoDeCobro.Pago("efectivo", 100m)], clave: "rv-2");
+        var resultados = await Task.WhenAll(reembolso, cobro);
+
+        Assert.Equal(HttpStatusCode.Created, resultados[0].Estado);
+        Assert.True(resultados[1].Estado == HttpStatusCode.Created, resultados[1].Texto);
+        Assert.Equal(100m, await EfectivoEsperadoAsync(w, w.Turno2));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_POS_los_datos_mal_formados_y_los_tipos_que_no_son_de_esta_entrega_se_rechazan_sin_tocar_nada()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var inexistente = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, [R("efectivo", 10m, EscenarioVentas.NuevoId())]));
+        Assert.Equal(HttpStatusCode.NotFound, inexistente.Estado);
+        var anticipo = await PostAsync(w, new { tipo = "anticipo", operacionId = EscenarioVentas.NuevoId(), documentoId = EscenarioVentas.NuevoId(), version = 1, reembolsos = new[] { R("efectivo", 10m, EscenarioVentas.NuevoId()) } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, anticipo.Estado);
+        var vacio = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, []));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (vacio.Estado, vacio.Codigo));
+        Assert.Equal(0, await NegativosAsync(w));
+    }
+}
