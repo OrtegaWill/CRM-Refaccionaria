@@ -141,6 +141,9 @@ elif [ "$INSTALADO_VERSION" = "$VERSION" ]; then
   [ "$INSTALADO_HUELLA" = "$HUELLA" ] || die "La versión $VERSION ya está instalada pero con otro contenido. Cambie el número de versión del paquete."
   MODO=igual
 else MODO=actualizar; fi
+# ¿La versión instalada era de una sola cuenta? Se decide antes de que esta ejecución cree migrar.env: sin ese archivo, la versión que se restaurará espera una cuenta con todo.
+ERA_UNA_CUENTA=0
+[ "$MODO" = actualizar ] && [ ! -f "$CARPETA/secretos/migrar.env" ] && ERA_UNA_CUENTA=1
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -472,12 +475,21 @@ respaldar_base() {  # imprime la ruta del respaldo
 restaurar_base() {  # ruta del respaldo
   cargar_base "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$1"
 }
-# Tras restaurar la versión anterior (de una sola cuenta) su cuenta recupera lo que esa versión espera; la próxima actualización vuelve a converger.
+# Tras restaurar la versión anterior, la cuenta de operar queda como esa versión la espera (IT-055):
+#  - si era de una sola cuenta, recupera todo a nivel de base (la próxima actualización vuelve a converger);
+#  - si ya era de dos, no se le da más: se converge con la versión restaurada (su comando "migrar" concede y quita según sus propias declaraciones).
+# Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
 devolver_cuenta_unica() {
   local h sql="" anfitrion_usuario="${MYSQL_HOST_USU:-localhost 127.0.0.1}"
   for h in $anfitrion_usuario; do sql="$sql GRANT ALL PRIVILEGES ON \`$BASE\`.* TO '$APP_USUARIO'@'$h';"; done
-  mysql_mig <<< "$sql" || registrar "no se pudo devolver la cuenta única"
+  mysql_mig <<< "$sql" || die "Se restauró la versión $INSTALADO_VERSION pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación."
 }
+converger_cuentas_restauradas() {
+  "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/converger.txt" 2>&1 \
+    || { tail -10 "$TMP_MYSQL/converger.txt" >&2; die "Se restauró la versión $INSTALADO_VERSION pero no se pudieron reajustar los privilegios de la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación."; }
+  registrar "privilegios reajustados con la versión restaurada"
+}
+restaurar_privilegios() { if [ "$ERA_UNA_CUENTA" = 1 ]; then devolver_cuenta_unica; else converger_cuentas_restauradas; fi; }
 restaurar_archivos() {
   local previa="$CARPETA/previa" x
   for x in servidor wwwroot migraciones; do rm -rf "${CARPETA:?}/$x"; mv "$previa/$x" "$CARPETA/$x"; done
@@ -624,7 +636,7 @@ case "$MODO" in
       systemctl stop "$UNIDAD" 2> /dev/null || true
       restaurar_archivos || die "No se pudieron restaurar los archivos de la versión anterior (están en $CARPETA/previa)."
       restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
-      devolver_cuenta_unica
+      restaurar_privilegios
       systemctl restart "$UNIDAD"
       verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
       die "La actualización a $VERSION falló y se restauró la versión $INSTALADO_VERSION con su base."

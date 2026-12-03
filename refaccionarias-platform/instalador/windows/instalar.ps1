@@ -110,6 +110,8 @@ elseif ($versionInstalada -eq $version) {
     if ($huellaInstalada -ne $huella) { Fallar "La versión $version ya está instalada pero con otro contenido. Cambie el número de versión del paquete." }
     $modo = 'igual'
 } else { $modo = 'actualizar' }
+# ¿La versión instalada era de una sola cuenta? Se decide antes de que esta ejecución cree migrar.env: sin ese archivo, la versión que se restaurará espera una cuenta con todo.
+$eraUnaCuenta = ($modo -eq 'actualizar') -and -not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos\migrar.env'))
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -463,13 +465,21 @@ function Respaldar-Base {
     return $null
 }
 function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfMig $clienteMysql $BaseDatos $Gz $tmpMysql) }
-# Tras restaurar la versión anterior (de una sola cuenta) su cuenta recupera lo que esa versión espera; la próxima actualización vuelve a converger.
+# Tras restaurar la versión anterior, la cuenta de operar queda como esa versión la espera (IT-055):
+#  - si era de una sola cuenta, recupera todo a nivel de base (la próxima actualización vuelve a converger);
+#  - si ya era de dos, no se le da más: se converge con la versión restaurada (su comando "migrar" concede y quita según sus propias declaraciones).
+# Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
 function Devolver-CuentaUnica {
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
     $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n" }
     $r = Invoke-Sql $cnfMig $sql $BaseDatos
-    if ($r.Codigo -ne 0) { Escribir-Registro 'no se pudo devolver la cuenta única' }
+    if ($r.Codigo -ne 0) { Fallar "Se restauró la versión $versionInstalada pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación." }
 }
+function Converger-CuentasRestauradas {
+    if (-not (Migrar-Base)) { Fallar "Se restauró la versión $versionInstalada pero no se pudieron reajustar los privilegios de la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación." }
+    Escribir-Registro 'privilegios reajustados con la versión restaurada'
+}
+function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
 
 # Comando del servidor (migrar, primera-configuracion, codigo-primera-pc, desbloquear-usuario) con la configuración del servicio.
 function Escribir-Comando {
@@ -619,7 +629,7 @@ switch ($modo) {
             Detener-Servicio
             Restaurar-Archivos
             if (-not (Restaurar-Base $respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $respaldo; ver LEEME, sección Recuperación." }
-            Devolver-CuentaUnica
+            Restaurar-Privilegios
             Iniciar-Servicio
             if (-not (Verificar-Instalacion)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
             Fallar "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
