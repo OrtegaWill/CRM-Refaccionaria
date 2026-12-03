@@ -24,7 +24,7 @@ public sealed class ContextosDeDatos(IServiceCollection servicios)
 
 /// <summary>
 /// El único reintento de la plataforma: repite la operación completa ante un bloqueo mutuo o una espera agotada de MySQL (1213 y 1205; SPEC-SYN-002 §13.1, punto 4;
-/// DEC-139). Lo usan el filtro de idempotencia del anfitrión y los módulos donde son dueños de su transacción. Reglas:
+/// DEC-139) o cuando otra petición ganó esa misma operación (<see cref="OperacionGanadaPorOtraException"/>). Lo usan el filtro de idempotencia del anfitrión y los módulos donde son dueños de su transacción. Reglas:
 /// <list type="bullet">
 /// <item>Solo reintenta el dueño externo de la transacción. Quien corre dentro de la transacción de otro deja subir el error: su dueño es el único que puede repetirlo todo.</item>
 /// <item>Cada intento corre entero, desde cero, en una transacción nueva: la anterior ya se revirtió completa, así que ningún efecto se repite. Antes de repetir, la
@@ -73,7 +73,7 @@ public static class ReintentoDeOperacion
             {
                 return await intento(numero, cancelacion);
             }
-            catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
+            catch (Exception ex) when (ErroresDeBloqueo.Es(ex) || OperacionGanadaPorOtraException.Es(ex))
             {
                 if (numero >= Intentos || puedeRepetirse?.Invoke() == false)
                 {
