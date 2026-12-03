@@ -66,12 +66,12 @@ function ConsultaApp([string]$Sql) {
 }
 # Privilegios limitados de la cuenta de operar: lectura permitida; escribir en bitácora, editar movimientos y crear tablas, negados; a nivel de base solo LOCK TABLES.
 function Verificar-Limitada([string]$Cuando) {
-    Afirmar ((ConsultaApp 'SELECT COUNT(*) FROM core_bitacora').Codigo -eq 0) "$Cuando: la cuenta de operar lee la bitácora"
-    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -ne 0) "$Cuando: DELETE en la bitácora negado"
-    Afirmar ((ConsultaApp 'UPDATE inv_movimiento SET id = id WHERE 1 = 0').Codigo -ne 0) "$Cuando: UPDATE en movimientos negado"
-    Afirmar ((ConsultaApp 'CREATE TABLE tabla_ajena (id INT)').Codigo -ne 0) "$Cuando: CREATE TABLE negado"
+    Afirmar ((ConsultaApp 'SELECT COUNT(*) FROM core_bitacora').Codigo -eq 0) "${Cuando}: la cuenta de operar lee la bitácora"
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -ne 0) "${Cuando}: DELETE en la bitácora negado"
+    Afirmar ((ConsultaApp 'UPDATE inv_movimiento SET id = id WHERE 1 = 0').Codigo -ne 0) "${Cuando}: UPDATE en movimientos negado"
+    Afirmar ((ConsultaApp 'CREATE TABLE tabla_ajena (id INT)').Codigo -ne 0) "${Cuando}: CREATE TABLE negado"
     $g = (ConsultaApp 'SHOW GRANTS').Salida -split "`r?`n" | Where-Object { $_ -match ('ON `' + $base + '`\.\*') -and $_ -notmatch '^GRANT LOCK TABLES ON' }
-    Afirmar (-not $g) "$Cuando: sin privilegios a nivel de base salvo LOCK TABLES"
+    Afirmar (-not $g) "${Cuando}: sin privilegios a nivel de base salvo LOCK TABLES"
 }
 function Salud { try { return ((Obtener-Https 'localhost' $Puerto '/api/v1/core/salud' $ca) -match '"estado":"ok"') } catch { return $false } }
 function Instantanea {
