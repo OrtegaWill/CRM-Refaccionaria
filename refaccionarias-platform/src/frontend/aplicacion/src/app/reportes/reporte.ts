@@ -41,7 +41,6 @@ import {
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { PiePaginacion } from '../administracion/compartido/pie-paginacion';
 import { aFechaIso } from '../ter-cat/comun';
-import { hoy } from '../inventarios/comun-inv';
 import { descargarArchivo } from './descargar';
 import { ExportacionesPanel } from './exportaciones-panel';
 import { formatearValor, legible } from './formato';
@@ -411,6 +410,9 @@ export class Reporte {
       }));
   });
 
+  /** «Hoy» en la sucursal, como lo mandó `GET /rep` al abrir el reporte. */
+  private hoy = '';
+
   constructor() {
     inject(DestroyRef).onDestroy(() => this.vista++);
     // Ir de un reporte a otro reutiliza esta pantalla: el cambio de `:reporte` la reinicia por completo.
@@ -451,6 +453,7 @@ export class Reporte {
       this.estado.set('no-disponible');
       return;
     }
+    this.hoy = r.valor.hoy;
     this.definicion.set(d);
     this.estado.set('listo');
     this.iniciar();
@@ -461,7 +464,8 @@ export class Reporte {
     const q = this.ruta.snapshot.queryParamMap;
     const b: Filtros = {};
     for (const f of this.filtros()) b[f.clave] = q.get(f.clave) ?? '';
-    if (this.conPeriodo() && !b['desde'] && !b['hasta']) Object.assign(b, periodoDe('hoy', hoy()));
+    if (this.conPeriodo() && !b['desde'] && !b['hasta'])
+      Object.assign(b, periodoDe('hoy', this.hoy));
     const agrupar = this.filtros().find((f) => f.clave === 'agrupar');
     if (agrupar && !b['agrupar']) b['agrupar'] = agrupar.opciones?.[0] ?? '';
     this.borrador.set(b);
@@ -496,7 +500,7 @@ export class Reporte {
   }
 
   protected atajo(a: AtajoDePeriodo): void {
-    const p = periodoDe(a, hoy());
+    const p = periodoDe(a, this.hoy);
     this.poner('desde', p.desde);
     this.poner('hasta', p.hasta);
   }

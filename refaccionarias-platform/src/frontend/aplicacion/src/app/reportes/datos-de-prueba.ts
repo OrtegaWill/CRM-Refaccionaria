@@ -109,7 +109,8 @@ export const MARGENES: RespuestaDeReporte = {
   total: 1,
 };
 
-export const LISTA = (...d: DefinicionDeReporte[]) => ({ datos: d });
+export const HOY_DE_LA_SUCURSAL = '2026-12-03';
+export const LISTA = (...d: DefinicionDeReporte[]) => ({ datos: d, hoy: HOY_DE_LA_SUCURSAL });
 
 const P = [
   {

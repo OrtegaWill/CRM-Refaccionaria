@@ -69,6 +69,8 @@ export interface DefinicionDeReporte {
 }
 
 export interface RespuestaDeLista {
+  /** La fecha local `AAAA-MM-DD` de la sucursal de la sesión: de ella salen «hoy» y los atajos, no del reloj de la PC. */
+  readonly hoy: string;
   readonly datos: readonly DefinicionDeReporte[];
 }
 

@@ -30,7 +30,7 @@ describe('ReportesServicio: rutas y parámetros de SPEC-REP-001 §6.1 (IT-057)',
     const q = ctl.expectOne(BASE);
     expect(q.request.method).toBe('GET');
     expect(q.request.params.keys()).toEqual([]);
-    q.flush({ datos: [] });
+    q.flush({ datos: [], hoy: '2026-12-03' });
   });
 
   it('consulta: filtros, orden, página y tamaño; nunca empresa ni sucursal; vacíos no viajan', async () => {
@@ -123,7 +123,7 @@ describe('ReportesServicio: rutas y parámetros de SPEC-REP-001 §6.1 (IT-057)',
     void api.listarExportaciones(1, 20);
     const l = ctl.expectOne((r) => r.url === `${BASE}/exportaciones`);
     expect(l.request.params.get('pagina')).toBe('1');
-    l.flush({ datos: [] });
+    l.flush({ datos: [], hoy: '2026-12-03' });
     void api.obtenerExportacion('e-1');
     ctl.expectOne(`${BASE}/exportaciones/e-1`).flush({});
     const d = api.descargarExportacion('e-1');

@@ -96,6 +96,31 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     expect(el.querySelector('tfoot [data-clave="documentos"]')!.textContent!.trim()).toBe('5');
   });
 
+  it('AC-IT057-5: con la PC en otra fecha y otra zona, «hoy» y los atajos salen de la fecha de la sucursal', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2031-07-15T23:30:00+14:00'));
+    try {
+      const { ctl, el, f } = await montar('/reportes/ventas', PIDE);
+      const pedido = unaConsulta(ctl).request.params;
+      expect([pedido.get('desde'), pedido.get('hasta')]).toEqual(['2026-12-03', '2026-12-03']);
+      for (const [atajo, desde, hasta] of [
+        ['Ayer', '2026-12-02', '2026-12-02'],
+        ['Esta semana', '2026-11-30', '2026-12-03'],
+        ['Este mes', '2026-12-01', '2026-12-03'],
+        ['Mes anterior', '2026-11-01', '2026-11-30'],
+      ]) {
+        porTexto(el, 'button', atajo)!.click();
+        await asentar(f);
+        enviar(el);
+        await asentar(f);
+        const q = consultas(ctl).at(-1)!.request.params;
+        expect([atajo, q.get('desde'), q.get('hasta')]).toEqual([atajo, desde, hasta]);
+      }
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it('criterio 1: sin ajuste (cero) no hay renglón de redondeo', async () => {
     const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
     unaConsulta(ctl).flush({
