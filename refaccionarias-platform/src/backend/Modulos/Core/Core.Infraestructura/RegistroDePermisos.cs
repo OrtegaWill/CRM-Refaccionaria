@@ -74,8 +74,9 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, IReloj re
                 var concesiones = 0;
                 foreach (var (_, permiso) in declaraciones.Where(d => d.Permiso.RolesDeOrigen.Count > 0))
                 {
-                    foreach (var nombreRol in permiso.RolesDeOrigen)
+                    foreach (var entrada in permiso.RolesDeOrigen)
                     {
+                        var (nombreRol, limiteDeOrigen) = SepararLimite(entrada);
                         Guid? rolId = null;
                         await using (var busca = Comando("SELECT id FROM core_rol WHERE es_semilla = 1 AND nombre = @n", ("@n", nombreRol)))
                         {
@@ -98,8 +99,8 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, IReloj re
                         }
 
                         await Ejecutar(
-                            "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES (@id, @r, @p, NULL, @ahora)",
-                            ct, ("@id", IdentificadorDe($"{rol}|{permiso.Codigo}")), ("@r", rol), ("@p", permisoId), ("@ahora", ahora));
+                            "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES (@id, @r, @p, @l, @ahora)",
+                            ct, ("@id", IdentificadorDe($"{rol}|{permiso.Codigo}")), ("@r", rol), ("@p", permisoId), ("@l", limiteDeOrigen is { } l ? (object)l : DBNull.Value), ("@ahora", ahora));
                         concesiones++;
                     }
                 }
@@ -108,6 +109,18 @@ internal sealed class RegistroDePermisos(IConexionOperacion operacion, IReloj re
             },
             cancelacion);
         return resultado.Valor;
+    }
+
+    /// <summary>
+    /// «Rol» o «Rol=0»: el rol semilla que trae el permiso y, tras el signo igual, el límite con el que nace. Sin límite, el rol lo trae sin tope; solo los
+    /// permisos que admiten límite lo llevan. La matriz da «L» sin cifra, así que el rol nace con 0 y lo que exceda pide autorización (IT-053).
+    /// </summary>
+    internal static (string Rol, decimal? Limite) SepararLimite(string entrada)
+    {
+        var corte = entrada.LastIndexOf('=');
+        return corte < 0
+            ? (entrada, null)
+            : (entrada[..corte], decimal.Parse(entrada[(corte + 1)..], System.Globalization.CultureInfo.InvariantCulture));
     }
 
     private DbCommand Comando(string sql, params (string Nombre, object Valor)[] parametros)

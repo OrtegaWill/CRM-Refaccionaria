@@ -32,6 +32,16 @@ export const MENSAJES_COM: Readonly<Record<string, string>> = {
     'Esa recepción ya generó un movimiento con otras cantidades.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otra línea o de otro valor. Vuelve a pedirla.',
+  'com.compra.ya_registrada': 'Esa compra ya estaba registrada con otro contenido.',
+  'com.compra.transicion_invalida': 'La compra está en un estado que no admite esa operación.',
+  'com.recepcion.no_corregible':
+    'Esa recepción no se corrige: una recepción correctiva no se corrige otra vez.',
+  'com.producto_proveedor.repetido': 'Ese proveedor ya tiene ese producto.',
+  'com.producto_proveedor.codigo_repetido': 'Ese código de proveedor ya lo usa otro producto.',
+  'com.operacion.reintentable':
+    'El servidor estaba ocupado y no pudo terminar: repite la operación (no se duplica).',
+  'core.operacion.reintentable':
+    'El servidor estaba ocupado y no pudo terminar: repite la operación (no se duplica).',
   'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
   'core.version_obsoleta':
     'Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',

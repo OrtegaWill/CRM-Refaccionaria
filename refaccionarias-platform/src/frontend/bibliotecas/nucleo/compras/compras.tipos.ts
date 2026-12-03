@@ -17,7 +17,7 @@ export interface LineaDeCompra {
   readonly conceptoId: string;
   readonly codigo: string;
   readonly nombre: string;
-  readonly unidad: { readonly clave: string; readonly nombre: string };
+  readonly unidad: { readonly id?: string; readonly clave: string; readonly nombre: string };
   readonly cantidad: number;
   readonly recibida: number;
   readonly danada: number;
@@ -113,6 +113,7 @@ export interface LineaDeRecepcion {
   readonly nombre?: string;
   readonly cantidadRecibida: number;
   readonly cantidadDanada: number;
+  readonly recepcionLineaOrigenId?: string | null;
   readonly recibidaAcumulada: number;
   readonly pendiente: number;
   readonly exceso: number;
@@ -130,6 +131,7 @@ export interface Recepcion {
   readonly estadoCompra: EstadoDeCompra;
   readonly tipo?: 'recepcion' | 'correccion';
   readonly almacenId: string;
+  readonly observaciones?: string | null;
   readonly lineas: readonly LineaDeRecepcion[];
   /** Correcciones y devoluciones que la afectan, solo en el detalle. */
   readonly correcciones?: readonly { readonly id: string; readonly folio?: string }[];
@@ -221,7 +223,7 @@ export interface CostoHistorial {
   readonly codigo: string;
   readonly nombre: string;
   readonly costoUnitario: number;
-  readonly recepcion: { readonly id: string; readonly folio: string; readonly compraId: string };
+  readonly recepcion?: { readonly id: string; readonly folio: string; readonly compraId: string };
   readonly fecha: string;
   readonly corregido: boolean;
 }

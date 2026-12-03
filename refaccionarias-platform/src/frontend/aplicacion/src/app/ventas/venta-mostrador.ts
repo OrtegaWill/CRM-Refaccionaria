@@ -1,3 +1,5 @@
+import { ENTORNO } from '@nucleo/configuracion/entorno';
+import { FinanzasServicio } from '@nucleo/finanzas';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -64,6 +66,7 @@ import { CarritoDeVenta, LineaCapturada } from './carrito';
 import { descargarPdfDeCotizacion, fechaLocalDeHoy, prepararConversion } from './cotizacion-flujo';
 import { ColaDeLectura } from './cola-de-lectura';
 import { ControladorDeCobro } from './cobro';
+import { CreditoDelCliente } from './credito-venta';
 import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
 import { abrirComprobante } from './comprobante';
 import {
@@ -156,7 +159,10 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             Otra pestaña tiene un cobro en curso. Termínalo allá antes de cobrar aquí.
           </ui-aviso>
         }
-        <app-envio-sin-respuesta [controlador]="controlador" />
+        <app-envio-sin-respuesta
+          [controlador]="controlador"
+          (resuelta)="alResolverAnterior($event)"
+        />
         @if (diferenciaDeTotal(); as d) {
           <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
             El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revisa el
@@ -187,12 +193,18 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
         }
         @if (ultima(); as u) {
           <ui-aviso tono="correcto" data-ultima-venta>
-            {{ u.pendiente ? 'Documento pendiente de cobro' : 'Última venta' }}: folio
+            {{
+              u.credito
+                ? 'Venta a crédito'
+                : u.pendiente
+                  ? 'Documento pendiente de cobro'
+                  : 'Última venta'
+            }}: folio
             <code>{{ u.folio }}</code>
             @if (u.cambio !== undefined && esMayor(u.cambio, 0)) {
               · cambio {{ importe(u.cambio) }}
             }
-            .
+            <span>.</span>
             <button uiBoton type="button" data-reimprimir (click)="imprimirUltima()">
               {{ yaImpreso(u.documentoId) ? 'Reimprimir comprobante' : 'Imprimir comprobante' }}
             </button>
@@ -404,6 +416,66 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             @if (errorDeAccion(); as e) {
               <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
             }
+            @if (creditoEncendido() && puedeVender()) {
+              <section class="credito-venta" aria-label="Crédito del cliente" data-credito-venta>
+                @if (carrito.cliente(); as c) {
+                  @if (puedeVerLinea()) {
+                    @switch (credito.estado()) {
+                      @case ('cargando') {
+                        <p class="texto" role="status">Consultando el crédito de {{ c.nombre }}…</p>
+                      }
+                      @case ('con-linea') {
+                        @if (credito.linea(); as l) {
+                          <dl class="totales" data-linea-credito>
+                            <dt>Límite de crédito</dt>
+                            <dd>{{ importe(l.limite) }}</dd>
+                            <dt>Saldo</dt>
+                            <dd>{{ importe(l.saldo) }}</dd>
+                            <dt>Disponible</dt>
+                            <dd data-credito-disponible>{{ importe(l.disponible) }}</dd>
+                          </dl>
+                          @if (l.vencido.bloqueado) {
+                            <ui-aviso tono="advertencia" data-credito-vencido>
+                              El cliente tiene documentos vencidos: vender a crédito necesita la
+                              autorización de otra persona.
+                            </ui-aviso>
+                          } @else if (excedeElDisponible()) {
+                            <ui-aviso tono="advertencia" data-credito-excede>
+                              El total pasa del crédito disponible: vender a crédito necesita la
+                              autorización de otra persona.
+                            </ui-aviso>
+                          }
+                        }
+                      }
+                      @case ('sin-linea') {
+                        <ui-aviso tono="advertencia" data-credito-sin-linea>
+                          {{ c.nombre }} no tiene crédito asignado. Se puede asignar en Crédito.
+                        </ui-aviso>
+                      }
+                      @case ('error') {
+                        <ui-aviso tono="advertencia" data-credito-error>
+                          No se pudo consultar el crédito del cliente. El servidor decide al vender.
+                        </ui-aviso>
+                      }
+                    }
+                  }
+                } @else {
+                  <p class="texto" data-credito-publico>
+                    Para vender a crédito elige un cliente (<kbd uiTecla>F3</kbd>). Al público en
+                    general no se le da crédito.
+                  </p>
+                }
+                <button
+                  uiBoton
+                  type="button"
+                  data-a-credito
+                  [disabled]="!puedeVenderACredito()"
+                  (click)="venderACredito()"
+                >
+                  Vender a crédito <kbd uiTecla>Alt+C</kbd>
+                </button>
+              </section>
+            }
             <div class="fila-acciones">
               @if (puedeCobrar()) {
                 <button
@@ -501,11 +573,33 @@ export class VentaMostrador {
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeVender() && !this.puedeCotizar(),
   );
+  /** Sin la bandera `fin` no hay crédito en esta pantalla: ni botón, ni atajo, ni consulta (IT-049). */
+  protected readonly creditoEncendido = signal(inject(ENTORNO).banderas?.fin === true);
+  protected readonly credito = new CreditoDelCliente(inject(FinanzasServicio));
+  protected readonly puedeVerLinea = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.verCredito),
+  );
+  /** Solo para avisar: el total del servidor contra el disponible del servidor. Quien decide es el servidor (428). */
+  protected readonly excedeElDisponible = computed(() => {
+    const l = this.credito.linea();
+    const total = this.carrito.total();
+    return l !== null && total !== null && esMayor(total, l.disponible);
+  });
+  protected readonly puedeVenderACredito = computed(
+    () =>
+      this.creditoEncendido() &&
+      this.cobrable() &&
+      this.carrito.cliente() !== null &&
+      this.credito.estado() !== 'sin-linea' &&
+      this.credito.estado() !== 'cargando',
+  );
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
   );
-  protected readonly puedeCotizar = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
+  /** Sin la bandera `cotizaciones` no hay botón, ni conversión, ni corrección de cotizaciones (IT-049). */
+  private readonly cotizacionesEncendidas = inject(ENTORNO).banderas?.cotizaciones === true;
+  protected readonly puedeCotizar = computed(
+    () => this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
   protected readonly puedeAjustar = computed(
     () =>
@@ -529,6 +623,7 @@ export class VentaMostrador {
     documentoId: string;
     cambio?: number;
     pendiente: boolean;
+    credito?: boolean;
   } | null>(null);
 
   private numeroDeBusqueda = 0;
@@ -566,6 +661,12 @@ export class VentaMostrador {
   );
 
   constructor() {
+    // La línea del cliente del ticket, solo si la bandera está encendida y la persona puede verla.
+    effect(() => {
+      const c = this.carrito.cliente();
+      const ver = this.creditoEncendido() && this.puedeVerLinea();
+      untracked(() => void this.credito.cargar(ver && c ? c.id : null));
+    });
     capturaDeLaSesion(
       () => this.carrito.hayCaptura() || this.controlador.sinRespuesta || this.cola.ocupada(),
       () => {
@@ -598,6 +699,7 @@ export class VentaMostrador {
             documentoId: r.documentoId,
             ...(r.cambio !== undefined ? { cambio: r.cambio } : {}),
             pendiente: modo === 'pendiente',
+            ...(modo === 'credito' ? { credito: true } : {}),
           });
         }
         if (modo !== 'documento') {
@@ -607,7 +709,7 @@ export class VentaMostrador {
           this.diferenciaDeTotal.set(null);
         }
         // Un documento pendiente no abre diálogo: queda a la vista y la pantalla sigue con otra venta.
-        if (modo === 'pendiente') this.controlador.nuevaVenta();
+        if (modo === 'pendiente' || modo === 'credito') this.controlador.nuevaVenta();
       });
     });
 
@@ -637,6 +739,15 @@ export class VentaMostrador {
         accion: () => void this.cobrar(),
       }),
     ];
+    if (this.creditoEncendido())
+      baja.push(
+        this.atajos.registrar({
+          tecla: 'Alt+C',
+          alcance: 'pantalla',
+          descripcion: 'Vender a crédito',
+          accion: () => void this.venderACredito(),
+        }),
+      );
     inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
 
     void this.iniciar();
@@ -650,6 +761,8 @@ export class VentaMostrador {
     let otraViva = usuario !== null && cobrosDeOtraPestana(usuario).length > 0;
     let pendiente: EntradaDeDiario | undefined;
     for (const e of usuario ? cobrosSinResolver(usuario) : []) {
+      // El abono lo recupera su propia pantalla (Crédito): aquí no se toca.
+      if (e.tipo === 'abono') continue;
       // Con Web Locks, la vida la dice el candado: una pestaña en segundo plano con el reloj limitado no está muerta.
       if (e.dueno !== duenoDeEstaPestana() && (await pestanaViva(e.dueno)) === true)
         otraViva = true;
@@ -682,7 +795,7 @@ export class VentaMostrador {
     if (recuperar) await this.recuperarDeEspera(recuperar);
     const convertir = this.ruta.snapshot.queryParamMap.get('cotizacion');
     const corregir = this.ruta.snapshot.queryParamMap.get('editarCotizacion');
-    if (convertir || corregir) {
+    if ((convertir || corregir) && this.cotizacionesEncendidas) {
       // Se quita de la dirección: recargar no debe convertir otra vez.
       void this.router.navigate([], {
         queryParams: { cotizacion: null, editarCotizacion: null },
@@ -698,6 +811,15 @@ export class VentaMostrador {
       else if (convertir) await this.convertirCotizacion(convertir);
       else if (corregir) await this.corregirCotizacion(corregir);
     }
+  }
+
+  /** Una operación anterior que había quedado sin confirmar ya se supo: si quedó hecha, su folio queda a la vista. */
+  protected alResolverAnterior(x: { documentoId: string; existe: 'si' | 'no' }): void {
+    this.avisoDeRecuperacion.set(
+      x.existe === 'si'
+        ? 'El cobro anterior sí quedó registrado. No se cobró de nuevo.'
+        : 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+    );
   }
 
   protected async revisarTurno(): Promise<void> {
@@ -1176,14 +1298,26 @@ export class VentaMostrador {
     if (!base) return;
     this.errorDeAccion.set(null);
     await this.controlador.dejarPendiente(base);
-    await this.atenderRechazo(base.totalEsperado);
+    await this.atenderRechazo(base.totalEsperado, false);
+  }
+
+  /** Venta a crédito (SPEC-VEN-001 §6.1): el cuerpo lleva `aCredito`; no se abre el cobro. El 428 lo atiende el interceptor. */
+  protected async venderACredito(): Promise<void> {
+    if (!this.puedeVenderACredito()) return;
+    this.carrito.aCredito.set(true);
+    const base = this.carrito.peticionDeVenta();
+    if (!base) return;
+    this.errorDeAccion.set(null);
+    await this.controlador.venderACredito(base);
+    if (this.controlador.fase() !== 'registrado') this.carrito.aCredito.set(false);
+    await this.atenderRechazo(base.totalEsperado, false);
   }
 
   /**
    * El servidor rechazó la venta con algo que se resuelve en esta pantalla. Devuelve `true` si hay que cerrar el diálogo de
    * cobro: el total cambió (se explica y se muestra el cálculo nuevo) o hay faltantes (se decide qué hacer con cada uno).
    */
-  private async atenderRechazo(totalQueSeVio: number): Promise<boolean> {
+  private async atenderRechazo(totalQueSeVio: number, enDialogo = true): Promise<boolean> {
     const e = this.controlador.error();
     if (!e) return false;
     if (e.codigo === CODIGO_DESACTUALIZADO) {
@@ -1203,7 +1337,8 @@ export class VentaMostrador {
       void this.decidirFaltantes(lineas);
       return true;
     }
-    this.errorDeAccion.set(this.controlador.fase() === 'captura' ? null : e);
+    // En el diálogo de cobro el error se ve ahí; fuera de él (pendiente, crédito) se dice en la pantalla.
+    this.errorDeAccion.set(enDialogo && this.controlador.fase() === 'captura' ? null : e);
     return false;
   }
 

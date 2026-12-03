@@ -345,6 +345,39 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
       ).toContain('no quedó registrado');
       expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
     });
+
+    it('IT-049 punto 5: al recargar sin red solo se puede consultar; no se congela la captura y se libera al saber (404)', async () => {
+      const { m, original } = await conRespuestaPerdida();
+      const documentoId = original.request.body.documentoId;
+      m.f.destroy();
+      const f2 = TestBed.createComponent(VentaMostrador);
+      f2.detectChanges();
+      m.ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+      await asentar(f2);
+      m.ctl.expectOne(`${VEN}/documentos/${documentoId}`).error(new ProgressEvent('error'));
+      await asentar(f2);
+      const el = f2.nativeElement as HTMLElement;
+      const aviso = el.querySelector('[data-sin-confirmar]');
+      expect(aviso?.textContent).toContain('solo se puede consultar');
+      expect(el.querySelector('[data-por-confirmar]')).toBeNull();
+      expect(el.querySelector('[data-reintentar]')).toBeNull();
+      // El cajero no queda atorado: puede capturar otra venta distinta.
+      expect(el.querySelector<HTMLInputElement>('ui-busqueda input')?.disabled).toBe(false);
+      (el.querySelector('[data-consultar-anterior]') as HTMLButtonElement).click();
+      await asentar(f2);
+      m.ctl.expectOne(`${VEN}/documentos/${documentoId}`).error(new ProgressEvent('error'));
+      await asentar(f2);
+      expect(el.querySelector('[data-sigue-sin-saber]')).not.toBeNull();
+      (el.querySelector('[data-consultar-anterior]') as HTMLButtonElement).click();
+      await asentar(f2);
+      m.ctl
+        .expectOne(`${VEN}/documentos/${documentoId}`)
+        .flush({}, { status: 404, statusText: 'x' });
+      await asentar(f2);
+      expect(el.querySelector('[data-sin-confirmar]')).toBeNull();
+      expect(el.querySelector('[data-recuperacion]')?.textContent).toContain('no quedó registrado');
+      expect(localStorage.getItem('pos.diario-de-cobros')).toBeNull();
+    });
   });
 
   it('criterio 7: sin formas de pago configuradas lo dice y no deja cobrar', async () => {

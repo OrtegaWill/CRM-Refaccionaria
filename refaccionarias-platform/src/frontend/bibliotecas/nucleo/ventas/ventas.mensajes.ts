@@ -23,6 +23,10 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
   'ven.documento.pago_excede_saldo': 'El pago es mayor que el saldo del documento.',
   'ven.credito.cliente_no_identificado': 'No se puede dar crédito al público en general.',
   'ven.credito.modulo_no_disponible': 'El crédito no está disponible.',
+  'fin.credito.sin_linea': 'Este cliente no tiene crédito asignado.',
+  'fin.credito.cancelada': 'El crédito de este cliente está cancelado: no puede comprar a crédito.',
+  'fin.credito.bloqueado':
+    'El cliente tiene documentos vencidos y no puede comprar a crédito hasta ponerse al corriente.',
   'ven.regla.referencia_no_valida': 'El producto o la categoría no existe o está inactivo.',
   'core.autorizacion.no_valida':
     'La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.',

@@ -80,13 +80,13 @@ caja esté integrado): apagada, `/venta`, `/ventas` y `/caja` siguen siendo la p
 código diferido; sin palabras del giro, lo vigila `herramientas/giro-ventas.prueba.mjs`). Pantallas en
 `aplicacion/src/app/ventas/`:
 
-| Pantalla               | Permiso                                                                                    | Notas                                                                                                    |
-| ---------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------- |
-| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra. La búsqueda es un punto de extensión |
-| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                 |
-| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                              |
-| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                   |
-| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                       |
+| Pantalla               | Permiso                                                                                    | Notas                                                                                                                                                                                                             |
+| ---------------------- | ------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Venta de mostrador     | `ven.venta.crear` (cobrar: `pos.cobro.registrar`)                                          | `F2` busca, Enter agrega, `F3` cliente, `F8` en espera, `F9` cobra, `Alt+C` vende a crédito (bandera `fin`, solo con cliente; la línea se ve con `fin.credito.administrar`). La búsqueda es un punto de extensión |
+| Documentos y en espera | `ven.venta.crear` o `rep.ventas.consultar`                                                 | Un documento confirmado no se edita ni se borra; reimprimir es una copia                                                                                                                                          |
+| Reglas de descuento    | `cat.precio.administrar`                                                                   | No se borran: se desactivan                                                                                                                                                                                       |
+| Mi turno, pendientes   | `pos.turno.abrir`, `pos.movimiento.registrar`, `pos.corte.realizar`, `pos.cobro.registrar` | Corte a ciegas: el esperado no entra a la memoria con el turno abierto                                                                                                                                            |
+| Turnos y cajas         | `pos.turno.reabrir`; `core.sucursal.administrar`                                           | Reabrir exige motivo y no pide 428                                                                                                                                                                                |
 
 Reglas que no se rompen: la pantalla **no decide dinero** (muestra lo que calcula el servidor y manda `totalEsperado`); con la
 respuesta perdida de un cobro el envío queda congelado (misma clave, mismo cuerpo) y solo se repite o se consulta; el diario
@@ -94,6 +94,50 @@ local (`nucleo/pos/diario-de-cobro.ts`, única excepción de `localStorage`) gua
 topes y leyendas vienen del servidor y, sin ellos, la pantalla lo dice. Cada código leído entra a una cola (`cola-de-lectura.ts`): se agrega en orden aunque las respuestas lleguen revueltas, y uno sin resultado, con varios o con error queda visible hasta atenderlo y no deja cobrar. El diario distingue pestañas (dueño y latido): una pestaña no consulta ni borra el cobro en curso de otra viva. El comprobante se diseña para la térmica de 80 mm
 (DEC-136; 58 mm es opción) y se imprime por el controlador de Windows desde el navegador: sin comandos directos a la impresora
 ni al cajón.
+
+## Recorrido contra el servidor real (IT-049)
+
+Un solo comando, **a mano** (no corre en la integración continua ni en `npm run verificar`: necesita Docker, el SDK de .NET y red
+para bajar Playwright):
+
+```text
+export PATH=/opt/dotnet:$PATH DOTNET_ROOT=/opt/dotnet        # si dotnet no está en el PATH
+node herramientas/recorrido/recorrido.mjs [--capturas <carpeta>] [--reusar-web <carpeta>]
+```
+
+Levanta desde cero un MySQL propio (contenedor con nombre propio), el servidor compilado en Release (lo compila si falta) y una
+**copia** de la aplicación con `venPos` y `fin` encendidas (`entorno.ts` no se toca); siembra datos inventados por la API
+(contraseñas al azar que no se imprimen); opera con un navegador real en un contenedor de Playwright (clics, teclado y atajos; nunca
+`page.goto`, que perdería la sesión) y comprueba al centavo contra su propio cálculo, la API y la base. **Apaga todo siempre**, aunque
+falle. Recorre: abrir turno (fondo 500.00), venta de contado (2 piezas, paga 300.00, cambio 68.00), corte de red en mitad del cobro
+sin duplicar, venta a crédito (3 piezas), la línea del cliente vista por el supervisor, abono de 100.00, retiro de 150.00, arqueo a
+ciegas, corte con diferencia de 2.00 que autoriza el supervisor desde su sesión, y el corte del turno de otra persona con motivo.
+Comprueba también: nada de diferencia ni esperado en la pantalla del cajero antes del cierre, sin duplicados, sin errores de consola
+(se descuentan el 404 de «sin turno», el 428 de la autorización y el corte de red provocado), sin 5xx y sin desplazamiento horizontal a
+1280×720. Las capturas (tema claro y oscuro) van a la carpeta de `--capturas` (por omisión, la temporal del sistema), nunca al
+repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el guion sin recompilar (solo para depurar).
+
+### Recorridos de compras y cotizaciones (IT-052)
+
+`recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [menus] [opciones]`. Sin
+nombres corre los cuatro, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
+nombre: `navegador/<nombre>.mjs` (el guion que opera la pantalla, sin `page.goto`) y `<nombre>.mjs` (`preparar` siembra lo propio y
+`comprobar` verifica al centavo contra su cálculo, la API y la base). Las banderas `com` y `cotizaciones` se encienden solo en la
+copia de la aplicación; `entorno.ts` no se toca.
+
+| Recorrido      | Qué hace                                                                                                                                                                                                                                       | Qué prueba                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `compras`      | Compra, recepción parcial con dañados y corte de red al recibir, excedente que autoriza otra persona, corrección, devolución al proveedor, historial de costo y existencia. Se corre con y sin costo: un almacenista sin `cat.costo.consultar` | Sin duplicar la recepción tras el corte, costo promedio y existencia al centavo, y ningún costo en pantalla, aviso ni PDF sin el permiso                  |
+| `cotizaciones` | Cotiza con 10 % de descuento autorizado por otra persona, baja el PDF y lo convierte a imagen, convierte 1 pieza y la cobra, sube la lista a 130.00 y convierte el resto, pierde una con motivo y encuentra una vencida                        | El precio firme (104.40) con la lista en 130.00, total, base e IVA al centavo, sin ventas duplicadas, PDF con folio, cliente y total, sin costo ni margen |
+
+### Recorrido de menús por rol (IT-052)
+
+`node herramientas/recorrido/recorrido.mjs menus` (o junto con los otros). Para cada rol de origen del servidor (Cajero, Vendedor, Supervisor, Gerente de sucursal, Almacenista, Comprador, Administrativo, Dirección (consulta) y Administrador de empresa) el orquestador **copia el rol** (`POST /core/roles/{id}/copiar`), crea una persona con la copia asignada, y el navegador entra, abre cada sección del riel y cada subsección. Comprueba: el menú tiene secciones; ninguna pantalla dice «pendiente» ni queda vacía; sin 403, errores de consola ni 5xx; sin desplazamiento horizontal a 1280×720; el rótulo del riel no se parte a media palabra (solo «Administración» y «Existencias» llevan guion blando). Imprime el menú de cada rol. Capturas claras de todo y oscuras de la primera sección, en `--capturas`.
+
+Los otros recorridos usan copias de roles de origen donde alcanzan (`usuarioConOrigen` en `sembrar.mjs`): cajeros (Cajero), comprador, almacenista y administrador (Comprador, Almacenista, Administrador de empresa) y el gerente que autoriza el descuento. Donde el rol de origen no alcanza lleva su rol armado a mano o la copia del administrador, y está dicho en el código: el Vendedor no abre turno ni cobra (`pos.turno.abrir`, `pos.cobro.registrar`); el Supervisor no ve la línea de crédito ni autoriza excedentes (`fin.credito.administrar`, `fin.credito.autorizar_excedente`); `com.recepcion.autorizar` solo la trae el Administrador de empresa.
+
+La autorización del descuento se hace en el diálogo «Autorizar aquí», que a 1280×720 mide más que la ventana: su cuerpo se desplaza y
+los botones quedan pegados al borde de abajo (`dialogo-autorizacion.ts`, con su prueba).
 
 ## Inventarios en la interfaz (IT-030)
 
@@ -342,6 +386,7 @@ Pantallas de SPEC-TER-001 y SPEC-CAT-001 (§5.1, con DEC-115 y DEC-116), detrás
 Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantallas. Mismo contrato que IT-028 (servidor); la bandera sigue siendo `terCat`.
 
 - **C1:** `terceros/clasificaciones-ter.ts`, en `/clientes/clasificaciones`: clasificaciones de clientes (`ter.tercero.editar`) y tipos de unidad (`ter.unidad.administrar`). El formulario de unidad sin tipos lleva ahí (`?vista=tipos`).
+- **Autorización recordada (IT-052):** si el reenvío autorizado pierde su respuesta (corte de red), la pantalla repite el cuerpo original con la misma `Idempotency-Key`; `AutorizacionesRecordadas` (`autorizacion/autorizaciones-recordadas.ts`) la vuelve a adjuntar para que el servidor no vea otros datos (409). Solo en memoria, por clave, método y ruta; se olvida al terminar la operación, al cerrar sesión o al entrar otra persona, y guarda 20 como máximo (la más vieja sale). Si la recordada ya no vale (422 `core.autorizacion.no_valida`: vencida o usada por otra persona) se olvida y se ofrece volver a pedir, con una clave nueva: la operación vieja nunca se aplicó, no se duplica.
 - **C2:** el mensaje del 428 y el diálogo dicen que, tras esperar a otra persona, se vuelve a guardar con los mismos datos; la repetición viaja sin `autorizacionId` y el servidor usa la autorización aprobada.
 - **C3:** la tabla de precios muestra código y nombre del producto. El precio solo trae `conceptoId`: se pide cada concepto una vez (de seis en seis). Si el servidor agrega `concepto` al precio, se usa sin pedir nada.
 - **C4:** `GET /core/sesiones/permisos` trae `modulosDeLaPc` (`SesionServicio.modulosDeLaPc`; sin el dato, todos). El menú, la paleta y `guardiaDeSeccion` lo siguen; por la dirección, `/modulo-no-admitido` dice que **esta PC** no abre el módulo. El 403 `syn.dispositivo.modulo_no_admitido` tiene su mensaje. Una lista con error ya no pinta «todavía no hay datos».

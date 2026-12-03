@@ -25,7 +25,8 @@ export interface Autorizacion {
   readonly accion: string;
   readonly documentoTipo: string;
   readonly documentoId: string;
-  readonly valorSolicitado: number;
+  /** Nulo cuando la solicitud es reservada y quien la lee fue quien la pidió sin poder autorizarla (DEC-153). */
+  readonly valorSolicitado: number | null;
   readonly unidad?: UnidadDeValor | null;
   readonly motivo?: string | null;
   /** Una frase que dice qué se autoriza (DEC-137, IT-034). Sin ella, un texto genérico. */
@@ -51,9 +52,12 @@ export interface SolicitudDeAutorizacion {
   readonly motivoRequerido: boolean;
   readonly descripcion?: string | null;
   readonly detalles?: readonly DetalleDeAutorizacion[] | null;
-  readonly valorSolicitado: number;
+  /** Ausentes cuando la solicitud es reservada: quien corta sin poder autorizar no lee ningún importe (DEC-153). */
+  readonly valorSolicitado?: number;
   readonly unidad?: UnidadDeValor | null;
-  readonly limiteUsuario: number;
+  readonly limiteUsuario?: number;
+  /** `true`: otra persona debe autorizar y quien pidió no ve valor, límite, formas ni detalles (DEC-153). */
+  readonly reservada?: boolean;
 }
 
 export interface CredencialesDeAutorizador {

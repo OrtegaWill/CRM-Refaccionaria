@@ -2,10 +2,14 @@ import type { PermisoConcedido } from './sesion.tipos';
 
 /**
  * Un prefijo que empieza con `*` es un sufijo: `*.autorizar` coincide con todo permiso que termina en
- * `.autorizar` (los permisos de autorizar los declara cada módulo; IT-020, SPEC-CORE-002 §5.1).
+ * `.autorizar` o en `.autorizar_<algo>` (los permisos de autorizar los declara cada módulo; IT-020, SPEC-CORE-002 §5.1).
  */
 function coincide(permiso: string, patron: string): boolean {
-  return patron.startsWith('*') ? permiso.endsWith(patron.slice(1)) : permiso.startsWith(patron);
+  if (!patron.startsWith('*')) return permiso.startsWith(patron);
+  const sufijo = patron.slice(1);
+  // También las variantes `.autorizar_<algo>` (`pos.corte.autorizar_diferencia`, `fin.credito.autorizar_excedente`): sin
+  // esto, quien solo puede autorizar un corte no veía la bandeja donde está la solicitud (IT-049, recorrido).
+  return permiso.endsWith(sufijo) || permiso.includes(sufijo + '_');
 }
 
 /**

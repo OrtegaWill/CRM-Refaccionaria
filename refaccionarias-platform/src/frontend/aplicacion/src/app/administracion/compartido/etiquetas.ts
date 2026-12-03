@@ -81,7 +81,9 @@ const FORMATO_IMPORTE = new Intl.NumberFormat('es-MX', {
  * Valor de una autorización con su unidad (SPEC-CORE-002 §5.1, precisión 4): «10 %», «$1,250.00»,
  * «3 unidades». Sin unidad (o con una desconocida) se muestra el número tal cual.
  */
-export function textoDeValorConUnidad(valor: number, unidad?: string | null): string {
+export function textoDeValorConUnidad(valor: number | null, unidad?: string | null): string {
+  // Una solicitud reservada no trae valor para quien la pidió (DEC-153): no se muestra ni se deduce.
+  if (valor === null) return 'Lo ve quien autoriza';
   switch (unidad) {
     case 'porcentaje':
       return `${FORMATO_NUMERO.format(valor)} %`;

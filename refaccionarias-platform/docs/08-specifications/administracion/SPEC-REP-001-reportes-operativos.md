@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | REP |
 | Entrega | E1 (indicadores de taller en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** para E1 el 2026-12-03 por delegación del dueño del producto (DEC-160), que la confirma al revisarla |
 | Depende de | SPEC-VEN-001, SPEC-INV-001, SPEC-POS-001, SPEC-FIN-001; en E2, SPEC-TAL-001 y SPEC-TAL-004 |
 | Decisiones | ADR-005 (REP solo lee consultas publicadas) |
 
@@ -103,11 +103,11 @@ Cada reporte contra el conjunto de datos de demostración con resultado conocido
 
 ## 13. Preguntas abiertas
 
-1. ¿Las ventas se reportan por fecha de documento y las devoluciones por su propia fecha (propuesto), o las devoluciones se restan del día de la venta original?
+1. Resuelta (DEC-160): las ventas, por la fecha del documento; las devoluciones, por su propia fecha.
 2. Qué reportes usa hoy el cliente de validación y con qué cortes.
 
 ## 14. Aprobación
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Coordinador, por delegación del dueño del producto | 2026-12-03 | Aprobada para E1 (DEC-160) |

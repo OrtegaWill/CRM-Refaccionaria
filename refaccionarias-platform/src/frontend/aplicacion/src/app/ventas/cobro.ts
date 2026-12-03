@@ -37,10 +37,12 @@ export interface CobroResuelto {
   readonly pagos?: readonly PagoRegistrado[];
 }
 
-export type ModoDeCobro = 'venta' | 'documento' | 'pendiente';
+export type ModoDeCobro = 'venta' | 'documento' | 'pendiente' | 'credito';
 
 interface DatosDelEnvio {
   readonly modo: ModoDeCobro;
+  /** Un abono se anota aparte en el diario: su pantalla lo recupera y la del mostrador no. */
+  readonly abono?: boolean;
   readonly documentoId: string;
   readonly pagoIds: readonly string[];
 }
@@ -49,6 +51,14 @@ type RespuestaDeEnvio = ResultadoApi<VentaConCobro | CobroRegistrado | VentaConf
 
 /** Códigos que significan «eso ya estaba registrado» y traen el folio al nivel del error. */
 const YA_REGISTRADO = new Set(['ven.documento.ya_confirmado', 'pos.pago.ya_registrado']);
+
+/** Un cobro de una sesión anterior del que el servidor no contestó si existe: solo se puede consultar (IT-049, punto 5). */
+export interface CobroSinConfirmar {
+  readonly documentoId: string;
+  readonly modo: ModoDeCobro;
+  readonly abono: boolean;
+  readonly pagoIds: readonly string[];
+}
 
 /**
  * El cobro de una venta nueva, de un documento ya confirmado o de un documento que se deja pendiente de cobro. Envuelve el
@@ -61,6 +71,14 @@ export class ControladorDeCobro {
   readonly resuelto = signal<CobroResuelto | null>(null);
   /** Qué se está cobrando: una venta nueva, un documento ya confirmado o un documento que se deja pendiente. */
   readonly modo = signal<ModoDeCobro>('venta');
+
+  /**
+   * Lo que se recuperó tras recargar y el servidor no pudo confirmar (red caída, 5xx). No hay cuerpo que repetir: solo se
+   * consulta. No congela la captura (el cajero puede seguir con otra venta distinta), pero esa misma operación no se
+   * vuelve a lanzar mientras no se resuelva.
+   */
+  readonly sinConfirmar = signal<readonly CobroSinConfirmar[]>([]);
+  private readonly latidosApartados = new Map<string, ReturnType<typeof setInterval>>();
 
   private readonly envio = new EnvioCongelado<DatosDelEnvio, RespuestaDeEnvio>();
   private ultimo: DatosDelEnvio | null = null;
@@ -93,10 +111,11 @@ export class ControladorDeCobro {
     );
   }
 
-  async cobrarDocumento(cuerpo: CobroPeticion): Promise<void> {
+  async cobrarDocumento(cuerpo: CobroPeticion, abono = false): Promise<void> {
     await this.lanzar(
       {
         modo: 'documento',
+        ...(abono ? { abono } : {}),
         documentoId: cuerpo.documentoId,
         pagoIds: cuerpo.pagos.map((p) => p.pagoId),
       },
@@ -111,12 +130,21 @@ export class ControladorDeCobro {
     );
   }
 
+  /** Venta a crédito (SPEC-VEN-001 §6.1): `POST /ven/documentos` con `aCredito: true` y sin pagos; no abre el cobro. */
+  async venderACredito(cuerpo: ConfirmarVentaPeticion): Promise<void> {
+    await this.lanzar({ modo: 'credito', documentoId: cuerpo.documentoId, pagoIds: [] }, (clave) =>
+      this.ventas.confirmarPendiente({ ...cuerpo, aCredito: true }, clave),
+    );
+  }
+
   private async lanzar(
     datos: DatosDelEnvio,
     llamada: (clave: string) => Promise<RespuestaDeEnvio>,
   ): Promise<void> {
     if (this.envio.porConfirmar() || this.fase() === 'enviando' || this.fase() === 'consultando')
       return;
+    // La misma operación que quedó sin confirmar tras recargar no sale otra vez hasta saber qué pasó con la primera.
+    if (this.sinConfirmar().some((x) => x.documentoId === datos.documentoId)) return;
     this.error.set(null);
     this.fase.set('enviando');
     this.modo.set(datos.modo);
@@ -171,24 +199,66 @@ export class ControladorDeCobro {
     this.fase.set('captura');
   }
 
-  /** Después de recargar: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra de nuevo. */
+  /**
+   * Después de recargar: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra de nuevo. Con una
+   * respuesta que no dice ni sí ni no (sin red, 5xx) la entrada queda en `sinConfirmar`: solo se puede consultar de nuevo,
+   * y la pantalla sigue libre para otra venta distinta.
+   */
   async recuperar(e: EntradaDeDiario): Promise<void> {
     // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
     if (!tomarCobro(e.documentoId)) return;
-    this.ultimo = {
+    const datos: DatosDelEnvio = {
       modo: e.tipo === 'venta' ? 'venta' : 'documento',
+      ...(e.tipo === 'abono' ? { abono: true } : {}),
       documentoId: e.documentoId,
       pagoIds: e.pagoIds,
     };
+    this.ultimo = datos;
     await this.consultar();
     if (this.fase() === 'no-registrado') {
       resolverCobro(e.documentoId);
+    } else if (this.fase() === 'por-confirmar') {
+      // Sin respuesta definitiva y sin cuerpo que repetir: se aparta para consultarla después.
+      this.fase.set('captura');
+      this.ultimo = null;
+      this.sinConfirmar.update((a) => [
+        ...a.filter((x) => x.documentoId !== e.documentoId),
+        {
+          documentoId: e.documentoId,
+          modo: datos.modo,
+          abono: e.tipo === 'abono',
+          pagoIds: e.pagoIds,
+        },
+      ]);
+      this.latidosApartados.set(
+        e.documentoId,
+        setInterval(() => renovarLatido(e.documentoId), INTERVALO_DEL_LATIDO_MS),
+      );
     }
+  }
+
+  /** Vuelve a preguntar por una operación apartada. `si`: quedó hecha (no se repite); `no`: no existe y se libera. */
+  async consultarSinConfirmar(documentoId: string): Promise<'si' | 'no' | 'desconocido'> {
+    const x = this.sinConfirmar().find((y) => y.documentoId === documentoId);
+    if (!x) return 'desconocido';
+    const r = await this.consultaCruda({ modo: x.modo, documentoId, pagoIds: x.pagoIds });
+    const existe = r.ok ? 'si' : r.error.clase === 'no-existe' ? 'no' : 'desconocido';
+    if (existe !== 'desconocido') {
+      const t = this.latidosApartados.get(documentoId);
+      if (t !== undefined) clearInterval(t);
+      this.latidosApartados.delete(documentoId);
+      resolverCobro(documentoId);
+      this.sinConfirmar.update((a) => a.filter((y) => y.documentoId !== documentoId));
+    }
+    return existe;
   }
 
   /** La sesión terminó o la pantalla se limpió: el envío no pasa a otra persona. */
   descartar(): void {
     this.detenerLatido();
+    this.latidosApartados.forEach((t) => clearInterval(t));
+    this.latidosApartados.clear();
+    this.sinConfirmar.set([]);
     this.envio.descartar();
     this.ultimo = null;
     this.error.set(null);
@@ -204,11 +274,14 @@ export class ControladorDeCobro {
     this.fase.set('captura');
   }
 
+  private consultaCruda(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
+    return d.modo === 'documento' && d.pagoIds[0]
+      ? this.pos.consultarPago(d.pagoIds[0])
+      : this.ventas.obtenerDocumento(d.documentoId);
+  }
+
   private async existe(d: DatosDelEnvio): Promise<'si' | 'no' | 'desconocido'> {
-    const r =
-      d.modo === 'documento' && d.pagoIds[0]
-        ? await this.pos.consultarPago(d.pagoIds[0])
-        : await this.ventas.obtenerDocumento(d.documentoId);
+    const r = await this.consultaCruda(d);
     if (r.ok) {
       const doc = 'folio' in r.valor ? r.valor : null;
       this.resuelto.set({ documentoId: d.documentoId, folio: doc?.folio ?? '' });
@@ -234,7 +307,7 @@ export class ControladorDeCobro {
     if (usuario === null) return;
     anotarCobro({
       usuarioId: usuario,
-      tipo: d.modo === 'documento' ? 'documento' : 'venta',
+      tipo: d.abono ? 'abono' : d.modo === 'documento' ? 'documento' : 'venta',
       clave,
       documentoId: d.documentoId,
       pagoIds: d.pagoIds,

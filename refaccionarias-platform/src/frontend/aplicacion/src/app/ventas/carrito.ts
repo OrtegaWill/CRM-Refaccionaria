@@ -66,6 +66,8 @@ export class CarritoDeVenta {
   /** Con un cobro sin confirmar nada se edita ni se recalcula: se repite ese mismo envío (L27). */
   readonly congelado = signal(false);
   readonly origen = signal<OrigenDeCotizacion | null>(null);
+  /** La venta se hace a crédito (SPEC-VEN-001 §6.1): solo con cliente identificado; se decide al pulsar «Vender a crédito». */
+  readonly aCredito = signal(false);
   /** El identificador de la cotización nueva que se guarde desde este ticket: estable para que un reintento no la duplique. */
   readonly cotizacionNuevaId = signal(uuidV7());
 
@@ -149,6 +151,7 @@ export class CarritoDeVenta {
   fijarCliente(c: ClienteElegido | null): void {
     if (this.congelado()) return;
     this.cliente.set(c);
+    if (c === null) this.aCredito.set(false);
     void this.recalcular();
   }
 
@@ -267,6 +270,7 @@ export class CarritoDeVenta {
     this.errorDeCalculo.set(null);
     this.congelado.set(false);
     this.origen.set(null);
+    this.aCredito.set(false);
     this.cotizacionNuevaId.set(uuidV7());
     this.documentoId.set(uuidV7());
   }
@@ -315,7 +319,7 @@ export class CarritoDeVenta {
         ...(l.cotizacionLineaId ? { cotizacionLineaId: l.cotizacionLineaId } : {}),
       })),
       totalEsperado: total,
-      aCredito: false,
+      aCredito: this.aCredito() && c !== null,
     };
   }
 
