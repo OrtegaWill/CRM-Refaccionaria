@@ -7,5 +7,6 @@
     <ProjectReference Include="../Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../Reportes.Aplicacion/Plataforma.Reportes.Aplicacion.csproj" />
     <ProjectReference Include="../Reportes.Dominio/Plataforma.Reportes.Dominio.csproj" />
+    <ProjectReference Include="../../Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
   </ItemGroup>
 </Project>

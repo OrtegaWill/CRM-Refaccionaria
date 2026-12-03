@@ -1,0 +1,41 @@
+using Plataforma.Core.Contratos;
+using Plataforma.Reportes.Dominio;
+using Plataforma.Compartido;
+
+namespace Plataforma.Reportes.Aplicacion;
+
+/// <summary>Todo lo que un reporte necesita para ejecutarse: ya validado y con el alcance armado por REP (nunca con lo que envía el cliente).</summary>
+public sealed record ContextoDeEjecucion(
+    DefinicionDeReporte Definicion,
+    SesionActual Sesion,
+    AlcanceDeReporte Alcance,
+    PeriodoDeReporte? Periodo,
+    string? Agrupar,
+    IReadOnlyDictionary<string, string> Parametros,
+    PaginaDeReporte Pagina)
+{
+    public Guid? Identificador(string clave) => Parametros.TryGetValue(clave, out var v) && Guid.TryParse(v, out var g) ? g : null;
+
+    public string? Texto(string clave) => Parametros.TryGetValue(clave, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
+
+    /// <summary>El vendedor del filtro: con alcance propio, siempre el usuario de la sesión.</summary>
+    public Guid? VendedorId => Alcance.SoloUsuarioId ?? Identificador("vendedorId");
+}
+
+public sealed record AvisoDeReporte(string Codigo, string Mensaje);
+
+/// <summary>Lo que devuelve un reporte: columnas, filas (una propiedad por columna, más los identificadores para abrir el documento), totales de todo el filtro y avisos.</summary>
+public sealed record ResultadoDeEjecucion(
+    IReadOnlyList<ColumnaDeReporte> Columnas,
+    IReadOnlyList<IReadOnlyDictionary<string, object?>> Datos,
+    IReadOnlyDictionary<string, object?> Totales,
+    int Total,
+    IReadOnlyList<AvisoDeReporte> Avisos);
+
+/// <summary>Un reporte. REP no lee tablas ajenas: cada ejecutor compone la consulta que publica el módulo dueño.</summary>
+public interface IEjecutorDeReporte
+{
+    DefinicionDeReporte Definicion { get; }
+
+    Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion);
+}

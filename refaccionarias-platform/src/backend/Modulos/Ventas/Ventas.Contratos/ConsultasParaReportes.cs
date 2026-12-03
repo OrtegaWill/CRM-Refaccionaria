@@ -18,8 +18,7 @@ public enum AgrupacionDeVentas
 }
 
 /// <summary>
-/// Filtros de las consultas de ventas. <see cref="TurnoIds"/> es el filtro por caja ya resuelto por REP; <see cref="SinTurno"/> incluye los documentos sin turno
-/// (confirmados sin cobro). Marca y categoría son las copiadas en la línea.
+/// Filtros de las consultas de ventas. <see cref="TurnoIds"/> es el filtro por caja ya resuelto por REP; Marca y categoría son las copiadas en la línea.
 /// </summary>
 public sealed record FiltroDeVentas(
     AgrupacionDeVentas Agrupar,

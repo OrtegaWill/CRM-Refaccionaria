@@ -1,0 +1,215 @@
+using System.Globalization;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Reportes.Contratos;
+using Plataforma.Reportes.Dominio;
+
+namespace Plataforma.Reportes.Aplicacion;
+
+/// <summary>Un parámetro de la petición que no tiene la forma esperada (fecha, número o identificador ilegible): 400.</summary>
+public sealed class PeticionDeReporteMalFormadaException : Exception
+{
+    public PeticionDeReporteMalFormadaException()
+        : base("Fecha, número o identificador ilegible.")
+    {
+    }
+}
+
+/// <summary>
+/// Lista y consulta de reportes (SPEC-REP-001 §6.1). Solo lectura (BR-REP-001): la consulta corre completa en una transacción de solo lectura con vista consistente, de modo que filas y
+/// totales salen del mismo instante, y se cancela a los 30 segundos. Ninguna ruta acepta empresa ni sucursal: salen de la sesión.
+/// </summary>
+public sealed class ConsultarReportes(
+    IEnumerable<IEjecutorDeReporte> ejecutores,
+    IPermisos permisos,
+    IModulosHabilitados modulos,
+    IParametros parametros,
+    IPeriodosDeReporte periodos,
+    IAlcanceDeConsulta alcances,
+    IConfiguracionDeEmpresa empresa,
+    ComandosSql sql,
+    IReloj reloj)
+{
+    private static readonly string[] Formatos = ["json"];
+    private static readonly TimeSpan LimiteEnLinea = TimeSpan.FromSeconds(30);
+
+    public async Task<Resultado<object>> ListarAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var lista = new List<object>();
+        foreach (var d in ejecutores.Select(e => e.Definicion).OrderBy(d => d.Grupo, StringComparer.Ordinal).ThenBy(d => d.Clave, StringComparer.Ordinal))
+        {
+            if (!PuedeAbrir(concedidos, d) || !await modulos.EstaHabilitadoAsync(d.Modulo, sesion, cancelacion))
+            {
+                continue;
+            }
+
+            lista.Add(new
+            {
+                reporte = d.Clave,
+                titulo = d.Titulo,
+                grupo = d.Grupo,
+                tiempo = d.Tiempo == TiempoDeReporte.Periodo ? "periodo" : "momento",
+                filtros = d.Filtros.Select(f => new { clave = f.Clave, titulo = f.Titulo, tipo = f.Tipo, obligatorio = f.Obligatorio, opciones = f.Opciones }),
+                agrupaciones = d.Agrupaciones.Count == 0 ? null : d.Agrupaciones,
+                formatos = Formatos,
+                admiteEmpresa = DefinicionDeReporte.AdmiteEmpresa && concedidos.Tiene(d.PermisoGeneral),
+            });
+        }
+
+        return Resultado.Correcto<object>(new { datos = lista });
+    }
+
+    private static bool PuedeAbrir(ConjuntoDePermisos concedidos, DefinicionDeReporte d) =>
+        concedidos.Tiene(d.PermisoGeneral) || (d.PermisoPropio is not null && concedidos.Tiene(d.PermisoPropio));
+
+    /// <summary>Ejecuta un reporte. Lanza <see cref="PeticionDeReporteMalFormadaException"/> si un parámetro no tiene la forma esperada.</summary>
+    public async Task<Resultado<object>> ConsultarAsync(SesionActual sesion, string clave, IReadOnlyDictionary<string, string> parametrosDePeticion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(parametrosDePeticion);
+        var ejecutor = ejecutores.FirstOrDefault(e => e.Definicion.Clave == clave);
+        if (ejecutor is null)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.NoExiste());
+        }
+
+        var d = ejecutor.Definicion;
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var general = concedidos.Tiene(d.PermisoGeneral);
+        if (!PuedeAbrir(concedidos, d))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.PermisoDenegado());
+        }
+
+        if (!await modulos.EstaHabilitadoAsync(d.Modulo, sesion, cancelacion))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.ModuloDeshabilitado());
+        }
+
+        // Alcance propio: el filtro de persona es siempre el usuario de la sesión; pedir el de otra persona es 403.
+        Guid? soloUsuario = general ? null : sesion.UsuarioId;
+        if (soloUsuario is not null && parametrosDePeticion.TryGetValue("vendedorId", out var pedido) && !(Guid.TryParse(pedido, out var g) && g == sesion.UsuarioId))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.PermisoDenegado());
+        }
+
+        var alcanceDeEmpresa = parametrosDePeticion.TryGetValue("alcance", out var alc) && alc == "empresa";
+        IReadOnlyList<Guid> sucursales = [sesion.SucursalId];
+        if (alcanceDeEmpresa)
+        {
+            sucursales = await alcances.SucursalesConPermisoAsync(sesion.UsuarioId, sesion.EmpresaId, general ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
+            if (sucursales.Count == 0 || !general)
+            {
+                return Resultado.Fallo<object>(ErroresReportes.AlcanceNoPermitido());
+            }
+        }
+
+        var agrupar = d.Agrupaciones.Count == 0 ? null : (parametrosDePeticion.TryGetValue("agrupar", out var a) && a.Length > 0 ? a : d.AgrupacionPorOmision);
+        if (agrupar is not null && !d.Agrupaciones.Contains(agrupar, StringComparer.Ordinal))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.DatosInvalidos("agrupar", "La agrupación no existe en este reporte."));
+        }
+
+        var columnas = d.ColumnasDe(agrupar).Where(c => !c.EsCosto || concedidos.Tiene("cat.costo.consultar")).ToList();
+        var ordenables = columnas.Where(c => c.Tipo != "persona" && c.Clave != "caja").Select(c => c.Clave).ToList();
+        var orden = ReglasDeReporte.ValidarOrden(parametrosDePeticion.GetValueOrDefault("orden"), d.OrdenDe(agrupar), ordenables);
+        if (!orden.EsCorrecto)
+        {
+            return Resultado.Fallo<object>(orden.Error!);
+        }
+
+        var pagina = Entero(parametrosDePeticion, "pagina", 1);
+        var tamano = Entero(parametrosDePeticion, "tamano", ReglasDeReporte.TamanoPorOmision);
+        if (pagina < 1 || tamano < 1)
+        {
+            throw new PeticionDeReporteMalFormadaException();
+        }
+
+        tamano = Math.Min(tamano, ReglasDeReporte.TamanoMaximo);
+
+        PeriodoDeReporte? periodo = null;
+        if (d.Tiempo == TiempoDeReporte.Periodo)
+        {
+            var maximo = await ParametroAsync(ParametrosDeReportes.PeriodoMaximoDias, 93, cancelacion);
+            var maximoExportacion = await ParametroAsync(ParametrosDeReportes.PeriodoMaximoExportacionDias, 1100, cancelacion);
+            var fechas = ReglasDeReporte.ValidarPeriodo(Fecha(parametrosDePeticion, "desde"), Fecha(parametrosDePeticion, "hasta"), maximo, maximoExportacion);
+            if (!fechas.EsCorrecto)
+            {
+                return Resultado.Fallo<object>(fechas.Error!);
+            }
+
+            periodo = await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, fechas.Valor.Desde, fechas.Valor.Hasta, cancelacion);
+        }
+
+        var conCosto = concedidos.Tiene("cat.costo.consultar");
+        var alcance = new AlcanceDeReporte(sesion.EmpresaId, sucursales, soloUsuario, conCosto);
+        var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave));
+
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+        limite.CancelAfter(LimiteEnLinea);
+        Resultado<ResultadoDeEjecucion> ejecucion;
+        try
+        {
+            ejecucion = await EnTransaccionDeLecturaAsync(() => ejecutor.EjecutarAsync(contexto, limite.Token), limite.Token);
+        }
+        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.ConsultaDemasiadoAmplia());
+        }
+
+        if (!ejecucion.EsCorrecto)
+        {
+            return Resultado.Fallo<object>(ejecucion.Error!);
+        }
+
+        var r = ejecucion.Valor;
+        return Resultado.Correcto<object>(new Dictionary<string, object?>
+        {
+            ["reporte"] = d.Clave,
+            ["periodo"] = periodo is null ? null : new { desde = periodo.Desde, hasta = periodo.Hasta, zona = periodo.Zona },
+            ["alcance"] = alcanceDeEmpresa ? "empresa" : "sucursal",
+            ["generadoEn"] = reloj.Ahora,
+            ["moneda"] = await empresa.MonedaAsync(sesion.EmpresaId, cancelacion),
+            ["agrupar"] = agrupar,
+            ["columnas"] = r.Columnas.Select(c => new { clave = c.Clave, titulo = c.Titulo, tipo = c.Tipo }),
+            ["datos"] = r.Datos,
+            ["totales"] = r.Totales,
+            ["avisos"] = r.Avisos,
+            ["pagina"] = pagina,
+            ["tamano"] = tamano,
+            ["total"] = r.Total,
+        });
+    }
+
+    private async Task<int> ParametroAsync(string codigo, int omision, CancellationToken cancelacion)
+    {
+        var r = await parametros.ObtenerAsync(codigo, cancelacion);
+        return r.EsCorrecto ? r.Valor.Entero : omision;
+    }
+
+    /// <summary>Vista consistente y de solo lectura: filas, totales y páginas salen del mismo instante (§6.1 punto 1).</summary>
+    private async Task<T> EnTransaccionDeLecturaAsync<T>(Func<Task<T>> trabajo, CancellationToken cancelacion)
+    {
+        await sql.EjecutarAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ", cancelacion);
+        await sql.EjecutarAsync("START TRANSACTION READ ONLY", cancelacion);
+        try
+        {
+            return await trabajo();
+        }
+        finally
+        {
+            await sql.EjecutarAsync("COMMIT", CancellationToken.None);
+        }
+    }
+
+    private static int Entero(IReadOnlyDictionary<string, string> p, string clave, int omision) =>
+        p.TryGetValue(clave, out var v) && v.Length > 0 ? (int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : throw new PeticionDeReporteMalFormadaException()) : omision;
+
+    private static DateOnly? Fecha(IReadOnlyDictionary<string, string> p, string clave) =>
+        p.TryGetValue(clave, out var v) && v.Length > 0
+            ? (DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : throw new PeticionDeReporteMalFormadaException())
+            : null;
+}
