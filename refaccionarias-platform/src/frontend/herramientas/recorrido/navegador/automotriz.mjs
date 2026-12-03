@@ -345,7 +345,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(c, 'G1-versiones');
     await c.getByRole('button', { name: 'Descartar la versión 3' }).click();
     await c.getByLabel('Motivo').fill('Prueba ficticia de volumen');
-    await c.getByRole('button', { name: 'Descartar', exact: true }).last().click();
+    await c.getByRole('button', { name: 'Descartar versión', exact: true }).click();
     await c.getByRole('button', { name: 'Descartar la versión 3' }).waitFor({ state: 'detached' });
     R.trasDescartar = limpio(await texto(c, 3000));
   });
