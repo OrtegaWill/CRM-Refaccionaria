@@ -14,4 +14,7 @@ public interface IAlmacenes
 
     /// <summary>El identificador del único almacén vendible activo de la sucursal; nulo si no hay ninguno o hay más de uno.</summary>
     Task<Guid?> UnicoVendibleAsync(CancellationToken cancelacion);
+
+    /// <summary>El identificador del único almacén no vendible activo de la sucursal (destino por omisión de una devolución de VEN); nulo si no hay ninguno o hay más de uno.</summary>
+    Task<Guid?> UnicoNoVendibleAsync(CancellationToken cancelacion);
 }

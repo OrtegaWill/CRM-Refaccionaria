@@ -31,14 +31,14 @@ public sealed class RegistroDePagos(ComandosSql sql, AccesoATurnos acceso, IForm
         new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetDecimal(3), l.GetDecimal(4), Lectura.TextoONulo(l, 5), l.GetString(6), l.GetGuid(7), l.GetString(8), Lectura.GuidONulo(l, 9));
 
     /// <summary>El turno abierto del propio usuario, con <c>FOR SHARE</c>. Sin turno, de un día anterior o en una PC con otra caja asignada, no se cobra (BR-POS-001).</summary>
-    public async Task<Resultado<TurnoFila>> TurnoParaCobrarAsync(SesionActual sesion, CancellationToken ct)
+    public async Task<Resultado<TurnoFila>> TurnoParaCobrarAsync(SesionActual sesion, CancellationToken ct, string bloqueo = "FOR SHARE")
     {
         ArgumentNullException.ThrowIfNull(sesion);
         // Se busca sin bloqueo y se bloquea por llave primaria, como el corte: tomar el bloqueo primero por el índice del usuario y luego por la fila cruza el orden con el
         // del corte (que cambia la fila y sus índices) y causa interbloqueos.
         var ids = await sql.ListarAsync(
             "SELECT id FROM pos_turno WHERE usuario_abierto_id = @u AND empresa_id = @e AND sucursal_id = @s", l => l.GetGuid(0), ct, ("@u", sesion.UsuarioId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
-        var turno = ids.Count > 0 ? await acceso.LeerAsync(sesion, ids[0], "FOR SHARE", ct) : null;
+        var turno = ids.Count > 0 ? await acceso.LeerAsync(sesion, ids[0], bloqueo, ct) : null;
         if (turno is not null && (turno.Estado != "abierto" || turno.UsuarioId != sesion.UsuarioId))
         {
             turno = null;

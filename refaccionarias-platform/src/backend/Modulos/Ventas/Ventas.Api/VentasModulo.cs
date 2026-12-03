@@ -27,6 +27,7 @@ public sealed class VentasModulo : IModulo
         // Integraciones opcionales (arquitectura-modular §4): INV y FIN pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeVentas.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
         servicios.AgregarIntegracionOpcional<IReservas>("inv");
+        servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
         servicios.AgregarIntegracionOpcional<ICredito>("fin");
         servicios.AgregarIntegracionOpcional<ISaldosFavor>("fin");
@@ -41,6 +42,15 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<IConfirmacionVentas>(p => p.GetRequiredService<ConfirmarVenta>());
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
         servicios.AddScoped<AdministrarReglasDeDescuento>();
+
+        // Cancelaciones y devoluciones (SPEC-VEN-003, IT-050): sin dinero de caja; POS las llamará dentro de su transacción en la parte 2.
+        servicios.AddScoped<LectorDeDocumento>();
+        servicios.AddScoped<CancelarVenta>();
+        servicios.AddScoped<ICancelacionDeVentas>(p => p.GetRequiredService<CancelarVenta>());
+        servicios.AddScoped<AplicarSaldoFavor>();
+        servicios.AddScoped<ConsultarDevoluciones>();
+        servicios.AddScoped<DevolverVenta>();
+        servicios.AddScoped<IDevolucionDeVentas>(p => p.GetRequiredService<DevolverVenta>());
 
         // Cotizaciones (SPEC-VEN-002, IT-047): el mismo cálculo y las mismas autorizaciones de la venta; la tarea diaria de vencimiento corre sin sesión.
         servicios.AddScoped<CotizacionDeOrigen>();
@@ -59,5 +69,6 @@ public sealed class VentasModulo : IModulo
         RutasDeVentas.Mapear(grupo);
         RutasDeReglasDeDescuento.Mapear(grupo);
         RutasDeCotizaciones.Mapear(grupo);
+        RutasDeCorrecciones.Mapear(grupo);
     }
 }

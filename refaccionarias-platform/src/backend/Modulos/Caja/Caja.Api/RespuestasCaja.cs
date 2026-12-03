@@ -12,7 +12,7 @@ internal static class RespuestasCaja
         error.Codigo switch
         {
             ErroresCaja.CodigoTurnoNoAbierto => RespuestasApi.Error(http, StatusCodes.Status404NotFound, RespuestasApi.TipoNoEncontrado, error),
-            var c when c.EndsWith(".ya_registrado", StringComparison.Ordinal) => RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error),
+            var c when c.EndsWith(".ya_registrado", StringComparison.Ordinal) || c.EndsWith(".ya_registrada", StringComparison.Ordinal) => RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error),
             _ => RespuestasApi.ErrorDeRegla(http, error),
         };
 
