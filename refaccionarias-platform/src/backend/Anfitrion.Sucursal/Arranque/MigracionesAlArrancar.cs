@@ -95,16 +95,12 @@ public sealed class MigracionesAlArrancar(
         var baseDatos = new MySqlConnectionStringBuilder(cadenaMigrar).Database;
         try
         {
-            string usuario;
-            string anfitrion;
-            await using (var comoOperar = await reintentos.AbrirAsync(CadenaConexionPlataforma.Normalizar(cadenaOperar), cancelacion))
-            {
-                (usuario, anfitrion) = await ConcesionDePrivilegios.CuentaDeLaConexionAsync(comoOperar, cancelacion);
-            }
-
+            // La cuenta de operar entra sin base: aún puede no tener privilegio alguno sobre ella.
+            var sinBase = new MySqlConnectionStringBuilder(CadenaConexionPlataforma.Normalizar(cadenaOperar)) { Database = string.Empty }.ConnectionString;
+            await using var comoOperar = await reintentos.AbrirAsync(sinBase, cancelacion);
             await using var comoMigrar = await reintentos.AbrirAsync(CadenaConexionPlataforma.Normalizar(cadenaMigrar), cancelacion);
             var resumen = await ConcesionDePrivilegios.ConcederAsync(
-                comoMigrar, baseDatos, usuario, anfitrion, CuentasDeBaseDeDatos.Declaraciones, declaraciones.Select(d => d.Codigo), cancelacion);
+                comoMigrar, comoOperar, baseDatos, CuentasDeBaseDeDatos.Declaraciones, declaraciones.Select(d => d.Codigo), cancelacion);
             registro.LogInformation(
                 "Privilegios de la cuenta de operar: {Concedidos} concedidos, {Quitados} quitados, {SinDeclarar} tablas sin declarar", resumen.Concedidos, resumen.Quitados, resumen.TablasSinDeclarar);
         }

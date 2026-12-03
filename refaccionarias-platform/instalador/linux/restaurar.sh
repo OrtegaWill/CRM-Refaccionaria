@@ -136,7 +136,7 @@ EXITO=1
 echo "== Comprobando lo restaurado"
 CNF="$TMP/c.cnf"; MY="$CARPETA/mysql/bin/mysql"; [ -x "$MY" ] || MY="$(command -v mysql)"
 BASE_R="$(valor --base-datos BASE)"; ANF="$(valor --mysql-anfitrion MYSQL_ANF)"; ANF="${ANF:-127.0.0.1}"
-( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$ANF" "$(valor --mysql-puerto MYSQL_PUERTO)" "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")" > "$CNF" ); chmod 600 "$CNF"
+( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_mig\npassword=%s\n' "$ANF" "$(valor --mysql-puerto MYSQL_PUERTO)" "$(cat "$CARPETA/secretos/mysql-migracion.clave")" > "$CNF" ); chmod 600 "$CNF"
 PUERTO_MYSQL="$(valor --mysql-puerto MYSQL_PUERTO)"
 # Si esta comprobación falla, la instalación ya está hecha: se dice qué quedó en la base y cómo seguir (no se borra nada por su cuenta).
 fallo_comprobacion() {

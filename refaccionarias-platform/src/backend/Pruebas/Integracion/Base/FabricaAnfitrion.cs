@@ -19,6 +19,12 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
     public ProveedorRegistroCapturado Registro { get; } = new();
 
     // Por omisión no toca ninguna base: las pruebas que la necesitan la configuran con ConConfiguracion.
+    /// <summary>
+    /// Las cuentas de las bases desechables (IT-055). El arnés las registra al crear cada base; si una configuración usa la cadena de administrador de una base con
+    /// cuentas, el servidor se conecta con la de operar y migra con la de migrar. Sin el registro (o con una sola cuenta) todo sigue como antes.
+    /// </summary>
+    public static MySqlDesechable? Servidor { get; set; }
+
     private IReadOnlyDictionary<string, string?> _configuracion = new Dictionary<string, string?>
     {
         ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
@@ -31,8 +37,30 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
 
     public FabricaAnfitrion ConConfiguracion(IReadOnlyDictionary<string, string?> configuracion)
     {
-        _configuracion = configuracion;
+        _configuracion = ConCuentas(configuracion);
         return this;
+    }
+
+    private static IReadOnlyDictionary<string, string?> ConCuentas(IReadOnlyDictionary<string, string?> configuracion)
+    {
+        const string clave = "Plataforma:BaseDatos:CadenaConexion";
+        if (Servidor is null || !configuracion.TryGetValue(clave, out var cadena) || string.IsNullOrEmpty(cadena) || Servidor.CuentasDe(cadena) is not { } cuentas)
+        {
+            return configuracion;
+        }
+
+        var nueva = new Dictionary<string, string?>(configuracion) { [clave] = cuentas.Operar };
+        if (configuracion.GetValueOrDefault("Plataforma:Migraciones:EjecutarAlArrancar") == "true")
+        {
+            nueva["Plataforma:BaseDatos:CadenaConexionMigrar"] = cuentas.Migrar;
+        }
+        else if (MySqlDesechable.ConcederAhora(cadena, cuentas) == 0)
+        {
+            // La base no tiene tablas que conceder (la prueba no migra): se queda con la cuenta de administrador, como antes.
+            return configuracion;
+        }
+
+        return nueva;
     }
 
     /// <summary>Módulos que el producto contiene pero que el anfitrión no carga: se migran igual (ADR-014 D4).</summary>

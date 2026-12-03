@@ -20,7 +20,7 @@ public static partial class ConcesionDePrivilegios
     private static partial Regex NombreValido();
 
     /// <summary>Pide al servidor la cuenta exacta (usuario y anfitrión) con la que entra la conexión dada: es la que se concede.</summary>
-    public static async Task<(string Usuario, string Anfitrion)> CuentaDeLaConexionAsync(MySqlConnection conexion, CancellationToken cancelacion)
+    private static async Task<(string Usuario, string Anfitrion)> CuentaDeLaConexionAsync(MySqlConnection conexion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(conexion);
         await using var comando = new MySqlCommand("SELECT CURRENT_USER()", conexion);
@@ -47,11 +47,16 @@ public static partial class ConcesionDePrivilegios
         return deseados;
     }
 
+    /// <summary>
+    /// Converge los privilegios de la cuenta de la conexión <paramref name="operar"/> (abierta sin base; es la que dice a quién conceder y la única que ve sus
+    /// propios privilegios: MySQL no deja a la cuenta de migrar leer los de otra) con la conexión <paramref name="migrar"/>, que ejecuta los GRANT y REVOKE.
+    /// </summary>
     public static async Task<ResumenDeConcesion> ConcederAsync(
-        MySqlConnection migrar, string baseDatos, string usuario, string anfitrion,
+        MySqlConnection migrar, MySqlConnection operar, string baseDatos,
         IEnumerable<DeclaracionDeTablas> declaraciones, IEnumerable<string> modulosDelProducto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(migrar);
+        ArgumentNullException.ThrowIfNull(operar);
         ArgumentNullException.ThrowIfNull(declaraciones);
         ArgumentNullException.ThrowIfNull(modulosDelProducto);
         if (!NombreValido().IsMatch(baseDatos))
@@ -59,6 +64,7 @@ public static partial class ConcesionDePrivilegios
             throw new InvalidOperationException("El nombre de la base no es válido para conceder privilegios.");
         }
 
+        var (usuario, anfitrion) = await CuentaDeLaConexionAsync(operar, cancelacion);
         var cuenta = $"'{usuario.Replace("'", "''", StringComparison.Ordinal)}'@'{anfitrion.Replace("'", "''", StringComparison.Ordinal)}'";
         var existentes = (await Leer(migrar, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_type = 'BASE TABLE'", cancelacion))
             .Select(f => f[0]).ToHashSet(StringComparer.Ordinal);
@@ -66,7 +72,8 @@ public static partial class ConcesionDePrivilegios
 
         var actuales = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
         foreach (var fila in await Leer(
-                     migrar, "SELECT table_name, privilege_type FROM information_schema.table_privileges WHERE grantee = @g AND table_schema = DATABASE()", cancelacion, ("@g", cuenta)))
+                     operar, "SELECT table_name, privilege_type FROM information_schema.table_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema = @b",
+                     cancelacion, ("@u", usuario), ("@h", anfitrion), ("@b", baseDatos)))
         {
             if (!actuales.TryGetValue(fila[0], out var conjunto))
             {
@@ -76,32 +83,40 @@ public static partial class ConcesionDePrivilegios
             conjunto.Add(fila[1]);
         }
 
+        // Las sentencias van juntas en un solo viaje a MySQL: son ~100 y cada viaje cuesta (la batería de integración crea una base por prueba).
+        var concesiones = new List<string>();
         var concedidos = 0;
         foreach (var (tabla, operaciones) in deseados.OrderBy(d => d.Key, StringComparer.Ordinal))
         {
             var faltan = Nombres(operaciones).Where(p => !(actuales.GetValueOrDefault(tabla)?.Contains(p) ?? false)).ToList();
             if (faltan.Count > 0)
             {
-                await Ejecutar(migrar, $"GRANT {string.Join(", ", faltan)} ON `{baseDatos}`.`{tabla}` TO {cuenta}", cancelacion);
+                concesiones.Add($"GRANT {string.Join(", ", faltan)} ON `{baseDatos}`.`{tabla}` TO {cuenta}");
                 concedidos += faltan.Count;
             }
         }
 
+        await Ejecutar(migrar, string.Join(';', concesiones), cancelacion);
+
         var quitados = 0;
+        var retiros = new List<string>();
         foreach (var (tabla, privilegios) in actuales.OrderBy(a => a.Key, StringComparer.Ordinal))
         {
             var deseado = deseados.TryGetValue(tabla, out var d) ? Nombres(d).ToHashSet(StringComparer.OrdinalIgnoreCase) : [];
             var sobran = privilegios.Where(p => !deseado.Contains(p)).OrderBy(p => p, StringComparer.Ordinal).ToList();
             if (sobran.Count > 0 && existentes.Contains(tabla))
             {
-                await Ejecutar(migrar, $"REVOKE {string.Join(", ", sobran)} ON `{baseDatos}`.`{tabla}` FROM {cuenta}", cancelacion);
+                retiros.Add($"REVOKE {string.Join(", ", sobran)} ON `{baseDatos}`.`{tabla}` FROM {cuenta}");
                 quitados += sobran.Count;
             }
         }
 
+        await Ejecutar(migrar, string.Join(';', retiros), cancelacion);
+
         // Una instalación de una sola cuenta le dio todo a nivel de base: se quita al final, cuando ya tiene sus privilegios por tabla.
         var nivelBase = await Leer(
-            migrar, "SELECT COUNT(*) FROM information_schema.schema_privileges WHERE grantee = @g AND table_schema = DATABASE()", cancelacion, ("@g", cuenta));
+            operar, "SELECT COUNT(*) FROM information_schema.schema_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema = @b",
+            cancelacion, ("@u", usuario), ("@h", anfitrion), ("@b", baseDatos));
         if (nivelBase.Count > 0 && int.Parse(nivelBase[0][0], CultureInfo.InvariantCulture) > 0)
         {
             await Ejecutar(migrar, $"REVOKE ALL PRIVILEGES ON `{baseDatos}`.* FROM {cuenta}", cancelacion);
@@ -137,6 +152,11 @@ public static partial class ConcesionDePrivilegios
 
     private static async Task Ejecutar(MySqlConnection conexion, string sql, CancellationToken cancelacion)
     {
+        if (string.IsNullOrEmpty(sql))
+        {
+            return;
+        }
+
         await using var comando = new MySqlCommand(sql, conexion);
         await comando.ExecuteNonQueryAsync(cancelacion);
     }

@@ -106,7 +106,7 @@ try {
     # ------------------------------------------------------------ contenido
     $cont = Join-Path $temporal 'contenido'; New-Item -ItemType Directory $cont | Out-Null
     $cnf = Join-Path $temporal 'aplicacion.cnf'
-    [IO.File]::WriteAllText($cnf, ("[client]`nhost={0}`nport={1}`nuser=plataforma_app`npassword={2}`n" -f $conf['MysqlAnfitrion'], $conf['MysqlPuerto'], (Leer-Protegido (Join-Path $sec 'mysql-aplicacion.clave.dpapi'))))
+    [IO.File]::WriteAllText($cnf, ("[client]`nhost={0}`nport={1}`nuser=plataforma_mig`npassword={2}`n" -f $conf['MysqlAnfitrion'], $conf['MysqlPuerto'], (Leer-Protegido (Join-Path $sec 'mysql-migracion.clave.dpapi'))))
     $dump = Join-Path $Carpeta 'mysql\bin\mysqldump.exe'
     if (-not (Test-Path $dump)) { $c = Get-Command mysqldump.exe -ErrorAction SilentlyContinue; if ($c) { $dump = $c.Source } else { Fallar-Respaldo 'Falta mysqldump.' } }
     if (-not (Volcar-Base $cnf $dump $base (Join-Path $cont 'base.sql.gz'))) { Fallar-Respaldo 'No se pudo volcar la base de datos.' }

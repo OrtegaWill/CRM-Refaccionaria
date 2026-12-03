@@ -44,6 +44,7 @@ public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRu
         try
         {
             CadenaConexionPlataforma.Validar(configuracion[ClavesConfiguracion.CadenaConexion]);
+            CadenaConexionPlataforma.Validar(configuracion[CuentasDeBaseDeDatos.CadenaMigrar]);
         }
         catch (CadenaConexionInvalidaException excepcion)
         {
