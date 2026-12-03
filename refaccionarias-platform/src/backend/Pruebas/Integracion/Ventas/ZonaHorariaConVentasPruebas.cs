@@ -152,8 +152,8 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         await using var _t = transaccion;
 
         var cambio = e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Mexico_City"));
-        var termino = await Task.WhenAny(cambio, Task.Delay(2500));
-        Assert.False(ReferenceEquals(termino, cambio), "El cambio de zona no esperó a la venta sin confirmar: no tomó el bloqueo de la empresa.");
+        // El cambio de zona debe esperar a la venta sin confirmar: si termina antes del plazo, no tomó el bloqueo de la empresa.
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => cambio.WaitAsync(TimeSpan.FromMilliseconds(2500)));
         Assert.Equal("UTC", await ZonaAsync(e));
 
         await transaccion.CommitAsync();
@@ -173,8 +173,8 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         await using var _t = transaccion;
 
         var cambio = e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Mexico_City"));
-        var termino = await Task.WhenAny(cambio, Task.Delay(2500));
-        Assert.False(ReferenceEquals(termino, cambio), "El cambio de zona no esperó a la venta sin confirmar: no tomó el bloqueo de la empresa.");
+        // El cambio de zona debe esperar a la venta sin confirmar: si termina antes del plazo, no tomó el bloqueo de la empresa.
+        _ = await Assert.ThrowsAsync<TimeoutException>(() => cambio.WaitAsync(TimeSpan.FromMilliseconds(2500)));
 
         await transaccion.RollbackAsync();
         var r = await cambio;
