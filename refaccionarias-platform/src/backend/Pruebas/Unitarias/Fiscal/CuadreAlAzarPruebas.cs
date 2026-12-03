@@ -147,6 +147,33 @@ public sealed class CuadreAlAzarPruebas(ITestOutputHelper salida)
         salida.WriteLine($"{combinacion}: {incluidas} incluidas, {excluidas} excluidas");
     }
 
+    [Fact]
+    public void BR_CAT_006_con_tope_de_un_centavo_nunca_se_ajusta_mas_de_un_centavo_ni_se_mueve_un_concepto_mas_de_un_centavo()
+    {
+        var azar = new Random(77);
+        var rechazadas = 0;
+        foreach (var combinacion in GeneradorDeVentas.Combinaciones)
+        {
+            for (var n = 0; n < 400; n++)
+            {
+                var venta = GeneradorDeVentas.Generar(azar, combinacion);
+                var r = ArmadorDeIngreso.Armar(Encabezado(), venta.Lineas, venta.Total, venta.ConImpuestoIncluido, 1);
+                if (r.Error is not null)
+                {
+                    rechazadas++;
+                    Assert.Equal("BR-CAT-006", r.Error.Codigo);
+                    continue;
+                }
+
+                Assert.True(Math.Abs(r.Comprobante!.AjusteTotal) <= 0.01m, $"{combinacion} venta {n}: ajuste {r.Comprobante.AjusteTotal}");
+                Assert.All(r.Comprobante.Conceptos, k => Assert.True(Math.Abs(k.Ajuste) <= 0.01m, $"{combinacion} venta {n}: movimiento {k.Ajuste}"));
+            }
+        }
+
+        salida.WriteLine($"Con tope de un centavo se rechazaron {rechazadas} de {GeneradorDeVentas.Combinaciones.Count * 400}.");
+        Assert.True(rechazadas > 0);
+    }
+
     internal static List<GrupoDeVenta> Grupos(VentaAlAzar venta)
     {
         var grupos = new Dictionary<(string, string, decimal), (decimal Base, decimal Monto)>();
