@@ -4,6 +4,7 @@ using System.Text;
 using System.Text.Json;
 using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
@@ -38,15 +39,16 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     private static string Fila(string parte, string posicion = "delantera", string nota = "Nota de prueba", string fuente = "Fuente de prueba") =>
         $"{parte},MARCA-PRUEBA,MODELO-PRUEBA,2020,Motor de prueba A,MX,{posicion},ambos,{fuente},{nota}\n";
 
-    private static byte[] Paquete(string aplicaciones, string referencias = "PRB-0001,PRB-0002,equivalente,Fuente de prueba,\n") =>
-        Zip(
+    private static byte[] Paquete(string aplicaciones, string referencias = "PRB-0001,PRB-0002,equivalente,Fuente de prueba,\n", params (string Nombre, byte[] Contenido)[] extras) =>
+        Zip([
+            .. extras,
             Csv("marcas.csv", "clave,nombre\nMARCA-PRUEBA,Marca de prueba\n"),
             Csv("modelos.csv", "marca,clave,nombre\nMARCA-PRUEBA,MODELO-PRUEBA,Modelo de prueba\n"),
             Csv("configuraciones.csv", "marca,modelo,anio,motor,region\nMARCA-PRUEBA,MODELO-PRUEBA,2020,Motor de prueba A,MX\n"),
             Csv("tiposParte.csv", "clave,nombre,nivel,padre,dependeDeMotor\nTIPO-PRUEBA,Tipo de prueba,tipo,,true\n"),
             Csv("partes.csv", "numero,tipoParte,marcaParte,descripcion\nPRB-0001,TIPO-PRUEBA,,Parte uno\nPRB-0002,TIPO-PRUEBA,,Parte dos\nPRB-0003,TIPO-PRUEBA,,Parte tres\n"),
             Csv("aplicaciones.csv", Cabecera + aplicaciones),
-            Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\n" + referencias));
+            Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\n" + referencias)]);
 
     private static async Task<RespuestaHttp> CargarAsync(EscenarioDeSesion e, string token, int numero, byte[] zip, string? clave = null)
     {
@@ -415,5 +417,52 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         (await AccionAsync(e, admin, Id(limpio), "activar", new { version = 1 })).Es(HttpStatusCode.UnprocessableEntity, "aut.referencia.ciclo_de_sustitucion");
         Assert.Equal("validada", await e.ConsultarEscalarAsync<string>($"SELECT estado FROM aut_version_catalogo WHERE id = UUID_TO_BIN('{Id(limpio)}')"));
         Assert.Equal(0, await e.ContarAsync("aut_version_catalogo", "estado = 'activa'"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_AUT_005_sinonimos_vinculos_y_numeros_alternos_del_paquete_se_validan_se_crean_sin_duplicar_y_no_se_retiran()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var unidad = await e.UnidadAsync(admin);
+        _ = await e.ConceptoOkAsync(admin, unidad, "CON-1");
+        _ = await e.ConceptoOkAsync(admin, unidad, "SRV-1", tipo: "servicio");
+
+        var malo = await CargarAsync(e, admin, 1, Paquete(
+            Fila("PRB-0001"), extras:
+            [
+                Csv("sinonimos.csv", "termino,tipoParte,numeroParte\nTermino de prueba,TIPO-PRUEBA,\nOtro de prueba,,PRB-0001\nDos destinos,TIPO-PRUEBA,PRB-0001\n"),
+                Csv("vinculos.csv", "codigoConcepto,numeroParte,tipoOpcion\nCON-1,PRB-0001,original\nSRV-1,PRB-0001,original\nNO-HAY,PRB-0001,original\nCON-1,PRB-9999,original\nCON-1,PRB-0002,rara\n"),
+                Csv("numerosAlternos.csv", "codigoConcepto,numero\nCON-1,ALT-0001\nNO-HAY,ALT-2\n"),
+            ]));
+        Assert.Equal("conErrores", malo.Propiedad("estado"));
+        var errores = malo.Cuerpo.GetProperty("errores").EnumerateArray().Select(x => (x.GetProperty("seccion").GetString(), x.GetProperty("codigo").GetString())).ToList();
+        Assert.Equal(2, errores.Count(x => x is ("vinculos", "aut.paquete.concepto_no_existe")));
+        Assert.Contains(("numerosAlternos", "aut.paquete.concepto_no_existe"), errores);
+        Assert.Contains(("vinculos", "aut.paquete.referencia_no_valida"), errores);
+        Assert.Contains(("vinculos", "aut.paquete.valor_no_valido"), errores);
+        Assert.Contains(("sinonimos", "aut.paquete.valor_no_valido"), errores);
+        Assert.Equal(0, await e.ContarAsync("aut_sinonimo") + await e.ContarAsync("aut_vinculo_concepto") + await e.ContarAsync("aut_numero_alterno"));
+        (await AccionAsync(e, admin, Id(malo), "descartar", new { version = 1, motivo = "Paquete de prueba con errores" })).Es(HttpStatusCode.OK);
+
+        (string, byte[])[] Extras(string tipoDelPrimero, bool conAlterno) =>
+        [
+            Csv("sinonimos.csv", "termino,tipoParte,numeroParte\nTermino de prueba,TIPO-PRUEBA,\nOtro de prueba,,PRB-0001\n"),
+            Csv("vinculos.csv", $"codigoConcepto,numeroParte,tipoOpcion\nCON-1,PRB-0001,{tipoDelPrimero}\nCON-1,PRB-0002,equivalente\n"),
+            Csv("numerosAlternos.csv", "codigoConcepto,numero\n" + (conAlterno ? "CON-1,alt 0001\n" : string.Empty)),
+        ];
+
+        var v1 = await CargarAsync(e, admin, 1, Paquete(Fila("PRB-0001"), extras: Extras("original", true)));
+        Assert.Equal("validada", v1.Propiedad("estado"));
+        Assert.Equal((2, 2, 1), (await e.ContarAsync("aut_sinonimo"), await e.ContarAsync("aut_vinculo_concepto"), await e.ContarAsync("aut_numero_alterno")));
+        Assert.Equal(1, await e.ContarAsync("aut_numero_alterno", "numero_normalizado = 'ALT0001' AND numero = 'alt 0001'"));
+        (await AccionAsync(e, admin, Id(v1), "activar", new { version = 1 })).Es(HttpStatusCode.OK);
+
+        // Otra versión: el vínculo cambia de opción; los sinónimos y el alterno que ya no vienen no se retiran ni se duplican.
+        var v2 = await CargarAsync(e, admin, 2, Paquete(Fila("PRB-0001"), extras: Extras("generica", false)));
+        Assert.Equal("validada", v2.Propiedad("estado"));
+        Assert.Equal((2, 2, 1), (await e.ContarAsync("aut_sinonimo"), await e.ContarAsync("aut_vinculo_concepto"), await e.ContarAsync("aut_numero_alterno")));
+        Assert.Equal(1, await e.ContarAsync("aut_vinculo_concepto", "tipo_opcion = 'generica'"));
+        Assert.Equal(1, await e.ContarAsync("aut_numero_alterno", "activo = 1"));
     }
 }

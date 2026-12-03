@@ -51,6 +51,7 @@ public static class ErroresAutomotriz
     public const string PaqueteColumnaFaltante = "aut.paquete.columna_faltante";
     public const string PaqueteMotorRequerido = "aut.configuracion.motor_requerido";
     public const string PaqueteCicloDeSustitucion = "aut.referencia.ciclo_de_sustitucion";
+    public const string PaqueteConceptoNoExiste = "aut.paquete.concepto_no_existe";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-AUT-001 §7).", detalle);

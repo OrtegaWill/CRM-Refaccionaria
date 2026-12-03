@@ -41,6 +41,9 @@ public static class LectorDePaquete
     public const string Partes = "partes";
     public const string Aplicaciones = "aplicaciones";
     public const string ReferenciasCruzadas = "referenciasCruzadas";
+    public const string Sinonimos = "sinonimos";
+    public const string Vinculos = "vinculos";
+    public const string NumerosAlternos = "numerosAlternos";
 
     /// <summary>Secciones admitidas y sus columnas (las obligatorias y, después, las opcionales).</summary>
     public static readonly IReadOnlyDictionary<string, (string[] Obligatorias, string[] Opcionales)> Secciones = new Dictionary<string, (string[], string[])>
@@ -52,6 +55,9 @@ public static class LectorDePaquete
         [Partes] = (["numero", "tipoParte"], ["marcaParte", "descripcion"]),
         [Aplicaciones] = (["numeroParte", "marca", "modelo", "anio", "posicion", "lado", "fuente"], ["marcaParte", "motor", "region", "nota"]),
         [ReferenciasCruzadas] = (["numeroOrigen", "numeroDestino", "tipo", "fuente"], ["nota"]),
+        [Sinonimos] = (["termino"], ["tipoParte", "numeroParte", "marcaParte"]),
+        [Vinculos] = (["codigoConcepto", "numeroParte", "tipoOpcion"], ["marcaParte"]),
+        [NumerosAlternos] = (["codigoConcepto", "numero"], []),
     };
 
     private static readonly UTF8Encoding Utf8Estricto = new(false, true);

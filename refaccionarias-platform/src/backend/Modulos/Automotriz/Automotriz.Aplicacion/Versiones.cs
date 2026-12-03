@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using System.Text.Json;
 using Plataforma.Automotriz.Contratos;
 using Plataforma.Automotriz.Dominio;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
@@ -49,7 +50,7 @@ public sealed record DatosDeDescarte(string? Motivo, int? Version);
 /// Todo (carga, activación y descarte) toma el cerrojo <c>version</c> de la empresa: una sola operación sobre las versiones a la vez.
 /// </summary>
 public sealed class AdministrarVersiones(
-    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IUsuarios usuarios, LimitesDePaquete limites)
+    IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IUsuarios usuarios, IConceptos conceptos, LimitesDePaquete limites)
 {
     private const string Columnas =
         "v.id, v.numero, v.estado, v.nombre_archivo, v.hash, v.total_filas, v.filas_procesadas, v.filas_con_error, v.resumen, v.creado_por, v.creado_en, v.validada_en, v.activada_en, v.motivo_descarte, v.empresa_id, v.version";
@@ -111,7 +112,7 @@ public sealed class AdministrarVersiones(
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 var total = secciones.Sum(s => s.Filas.Count);
                 var carga = new Carga(sesion, id, numero, ahora, await ReglasAsync(sesion.EmpresaId, ct));
-                var errores = await new ValidadorDePaquete(sql, sesion.EmpresaId, carga.Reglas).ValidarAsync(secciones, ct);
+                var errores = await new ValidadorDePaquete(sql, sesion.EmpresaId, carga.Reglas, conceptos).ValidarAsync(secciones, ct);
                 var filasConError = errores.Select(e => (e.Seccion, e.Fila)).Distinct().Count();
                 _ = await sql.EjecutarAsync(
                     "INSERT INTO aut_version_catalogo (id, empresa_id, numero, estado, nombre_archivo, hash, total_filas, filas_procesadas, filas_con_error, resumen, validada_en, " + Utiles.ColumnasDeCreacion + ") "
@@ -130,7 +131,7 @@ public sealed class AdministrarVersiones(
                 }
                 else
                 {
-                    var resumen = await new AplicadorDePaquete(sql, identificadores, carga).AplicarAsync(secciones, ct);
+                    var resumen = await new AplicadorDePaquete(sql, identificadores, carga, conceptos).AplicarAsync(secciones, ct);
                     _ = await sql.EjecutarAsync("UPDATE aut_version_catalogo SET resumen = @r WHERE id = @id", ct, ("@r", JsonSerializer.Serialize(resumen)), ("@id", id));
                 }
 

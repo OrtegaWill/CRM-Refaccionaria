@@ -1,5 +1,6 @@
 using System.Globalization;
 using Plataforma.Automotriz.Dominio;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
@@ -14,7 +15,7 @@ internal sealed record ErrorFila(string Seccion, int Fila, string? Columna, stri
 /// Validación completa del paquete antes de tocar nada (SPEC-AUT-001 §5.1, «Proceso»): llaves repetidas, referencias que no existen ni en el paquete ni en el
 /// catálogo visible, valores fuera de catálogo, motor obligatorio (BR-AUT-002) y ciclos de sustitución dentro del paquete. Solo lee.
 /// </summary>
-internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnlyList<ReglaDeMarca> reglas)
+internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnlyList<ReglaDeMarca> reglas, IConceptos conceptos)
 {
     private readonly List<ErrorFila> errores = [];
     private readonly HashSet<string> marcas = [];
@@ -26,7 +27,7 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
     public async Task<List<ErrorFila>> ValidarAsync(IReadOnlyList<SeccionDePaquete> secciones, CancellationToken ct)
     {
         var por = secciones.ToDictionary(s => s.Nombre, StringComparer.Ordinal);
-        foreach (var nombre in new[] { LectorDePaquete.Marcas, LectorDePaquete.Modelos, LectorDePaquete.Configuraciones, LectorDePaquete.TiposParte, LectorDePaquete.Partes, LectorDePaquete.Aplicaciones, LectorDePaquete.ReferenciasCruzadas })
+        foreach (var nombre in new[] { LectorDePaquete.Marcas, LectorDePaquete.Modelos, LectorDePaquete.Configuraciones, LectorDePaquete.TiposParte, LectorDePaquete.Partes, LectorDePaquete.Aplicaciones, LectorDePaquete.ReferenciasCruzadas, LectorDePaquete.Sinonimos, LectorDePaquete.Vinculos, LectorDePaquete.NumerosAlternos })
         {
             if (!por.TryGetValue(nombre, out var s))
             {
@@ -210,9 +211,107 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
 
             case LectorDePaquete.Aplicaciones:
                 return await ValidarAplicacionAsync(f, ct);
+            case LectorDePaquete.Sinonimos:
+                return await ValidarSinonimoAsync(f, ct);
+            case LectorDePaquete.Vinculos:
+                return await ValidarVinculoAsync(f, ct);
+            case LectorDePaquete.NumerosAlternos:
+                {
+                    const string S = LectorDePaquete.NumerosAlternos;
+                    var codigo = await ConceptoAsync(S, f, ct);
+                    var numero = Numero(S, f, "numero", string.Empty);
+                    return codigo is null || numero is null ? null : codigo + "|" + numero;
+                }
+
             default:
                 return ValidarReferencia(f, grafo);
         }
+    }
+
+    /// <summary>El código de CAT del concepto de la fila, si existe, está activo y es un producto (<c>aut.paquete.concepto_no_existe</c>).</summary>
+    private async Task<string?> ConceptoAsync(string seccion, FilaDePaquete f, CancellationToken ct)
+    {
+        var codigo = Texto(seccion, f, "codigoConcepto", 100, true);
+        if (codigo.Length == 0)
+        {
+            return null;
+        }
+
+        if (await conceptos.BuscarPorCodigoAsync(empresa, codigo, ct) is not { Estado: not "inactivo", Tipo: "producto" })
+        {
+            Error(seccion, f, "codigoConcepto", ErroresAutomotriz.PaqueteConceptoNoExiste, "CAT no tiene un producto activo con ese código.");
+            return null;
+        }
+
+        return codigo;
+    }
+
+    /// <summary>La parte de referencia (número normalizado y marca de la parte) existe en el paquete o en el catálogo visible.</summary>
+    private async Task<string?> ParteExistenteAsync(string seccion, FilaDePaquete f, string columnaNumero, CancellationToken ct)
+    {
+        var marcaParte = Texto(seccion, f, "marcaParte", 100, false);
+        var normalizado = Numero(seccion, f, columnaNumero, marcaParte);
+        if (normalizado is null)
+        {
+            return null;
+        }
+
+        if (!partes.ContainsKey(normalizado + "|" + marcaParte)
+            && !await ExisteAsync("aut_parte_referencia x WHERE {V} AND x.numero_normalizado = @n AND x.marca_parte_clave = @m", ct, ("@n", normalizado), ("@m", marcaParte)))
+        {
+            Error(seccion, f, columnaNumero, ErroresAutomotriz.PaqueteReferenciaNoValida, "La parte no existe ni en el paquete ni en el catálogo.");
+            return null;
+        }
+
+        return normalizado + "|" + marcaParte;
+    }
+
+    private async Task<string?> ValidarVinculoAsync(FilaDePaquete f, CancellationToken ct)
+    {
+        const string S = LectorDePaquete.Vinculos;
+        var codigo = await ConceptoAsync(S, f, ct);
+        var parte = await ParteExistenteAsync(S, f, "numeroParte", ct);
+        if (f.Valor("tipoOpcion") is not ("original" or "equivalente" or "generica"))
+        {
+            Error(S, f, "tipoOpcion", ErroresAutomotriz.PaqueteValorNoValido, "Valores: original, equivalente, generica.");
+        }
+
+        return codigo is null || parte is null ? null : codigo + "|" + parte;
+    }
+
+    private async Task<string?> ValidarSinonimoAsync(FilaDePaquete f, CancellationToken ct)
+    {
+        const string S = LectorDePaquete.Sinonimos;
+        var termino = Texto(S, f, "termino", 100, true);
+        var normalizado = NormalizadorNumeroParte.Normalizar(termino);
+        if (termino.Length > 0 && normalizado.Length == 0)
+        {
+            Error(S, f, "termino", ErroresAutomotriz.NumeroVacio, "No deja ningún carácter al normalizarlo.");
+        }
+
+        var tipo = Texto(S, f, "tipoParte", 100, false);
+        var tieneNumero = f.Valor("numeroParte").Length > 0;
+        if ((tipo.Length > 0) == tieneNumero)
+        {
+            Error(S, f, tieneNumero ? "tipoParte" : "numeroParte", ErroresAutomotriz.PaqueteValorNoValido, "El destino es un tipo de parte o una parte, uno solo.");
+            return null;
+        }
+
+        string? destino;
+        if (tieneNumero)
+        {
+            destino = await ParteExistenteAsync(S, f, "numeroParte", ct);
+        }
+        else
+        {
+            destino = tipos.ContainsKey(tipo) || await ExisteAsync("aut_tipo_parte x WHERE {V} AND x.clave = @a", ct, ("@a", tipo)) ? "T:" + tipo : null;
+            if (destino is null)
+            {
+                Error(S, f, "tipoParte", ErroresAutomotriz.PaqueteReferenciaNoValida, "El tipo de parte no existe ni en el paquete ni en el catálogo.");
+            }
+        }
+
+        return destino is null || normalizado.Length == 0 ? null : normalizado + "|" + destino;
     }
 
     private async Task<string?> ValidarAplicacionAsync(FilaDePaquete f, CancellationToken ct)
@@ -375,7 +474,7 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
 internal sealed record FilaVersionada(Guid Id, string Estado, int? Desde, int? Hasta, Guid? VersionId, string? Nota, string Fuente, bool Revisada, Guid? RevisadaPor, DateTimeOffset? RevisadaEn);
 
 /// <summary>Aplica un paquete ya validado (en la transacción de la carga) y deshace o completa lo que dejó la carga al descartar o activar.</summary>
-internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificador identificadores, Carga carga)
+internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificador identificadores, Carga carga, IConceptos conceptos)
 {
     private static readonly (string Tabla, string Marca, bool Revision)[] Versionadas = [("aut_aplicacion", "aplicacion", true), ("aut_referencia_cruzada", "referencia", false)];
 
@@ -450,10 +549,111 @@ internal sealed class AplicadorDePaquete(ComandosSql sql, IGeneradorIdentificado
             resumen[referencias.Nombre]["retirados"] = await CerrarAsync(Versionadas[1], ct);
         }
 
+        if (por.TryGetValue(LectorDePaquete.Sinonimos, out var sinonimos))
+        {
+            foreach (var f in sinonimos.Filas)
+            {
+                await SinonimoAsync(f, ct);
+            }
+        }
+
+        if (por.TryGetValue(LectorDePaquete.Vinculos, out var vinculos))
+        {
+            foreach (var f in vinculos.Filas)
+            {
+                await VinculoAsync(f, ct);
+            }
+        }
+
+        if (por.TryGetValue(LectorDePaquete.NumerosAlternos, out var alternos))
+        {
+            foreach (var f in alternos.Filas)
+            {
+                await AlternoAsync(f, ct);
+            }
+        }
+
         return resumen;
     }
 
     private void Contar(string seccion, string clave) => resumen[seccion][clave]++;
+
+    // Vínculos, números alternos y sinónimos no se versionan: crear o dejar igual por su llave natural, y reactivar lo desactivado (la versión nueva no los retira).
+    private async Task<Guid> ConceptoAsync(string codigo, CancellationToken ct) =>
+        (await conceptos.BuscarPorCodigoAsync(Empresa, codigo, ct))?.Id ?? throw new InvalidOperationException("El paquete validado trae un concepto que ya no existe.");
+
+    private Task<Guid> ParteAsync(FilaDePaquete f, string columna, CancellationToken ct)
+    {
+        var marca = f.Valor("marcaParte");
+        var normalizado = NormalizadorNumeroParte.Normalizar(f.Valor(columna), carga.Reglas.FirstOrDefault(r => r.MarcaParte == marca));
+        return IdAsync("aut_parte_referencia x WHERE {V} AND x.numero_normalizado = @n AND x.marca_parte_clave = @m", ct, ("@n", normalizado), ("@m", marca));
+    }
+
+    private async Task ReactivarOContarAsync(string seccion, string tabla, (Guid Id, bool Activo, string? Tipo) actual, string? tipoNuevo, CancellationToken ct)
+    {
+        if (actual.Activo && (tipoNuevo is null || tipoNuevo == actual.Tipo))
+        {
+            Contar(seccion, "sinCambio");
+            return;
+        }
+
+        var tipo = tipoNuevo is null ? string.Empty : ", tipo_opcion = @t";
+        _ = await sql.EjecutarAsync($"UPDATE {tabla} SET activo = 1{tipo}, {Utiles.AsignacionDeCambio} WHERE id = @id", ct, origen.Con(("@id", actual.Id), ("@t", tipoNuevo)));
+        Contar(seccion, "actualizados");
+    }
+
+    private async Task VinculoAsync(FilaDePaquete f, CancellationToken ct)
+    {
+        var (concepto, parte, tipo) = (await ConceptoAsync(f.Valor("codigoConcepto"), ct), await ParteAsync(f, "numeroParte", ct), f.Valor("tipoOpcion"));
+        var actual = (await sql.ListarAsync("SELECT id, activo, tipo_opcion FROM aut_vinculo_concepto WHERE concepto_id = @c AND parte_referencia_id = @p", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)l.GetString(2)), ct, ("@c", concepto), ("@p", parte))).Primero();
+        if (actual != default)
+        {
+            await ReactivarOContarAsync(LectorDePaquete.Vinculos, "aut_vinculo_concepto", actual, tipo, ct);
+            return;
+        }
+
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO aut_vinculo_concepto (id, empresa_id, concepto_id, parte_referencia_id, tipo_opcion, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @c, @p, @t, 1, {Utiles.ValoresDeCreacion})",
+            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@c", concepto), ("@p", parte), ("@t", tipo)));
+        Contar(LectorDePaquete.Vinculos, "creados");
+    }
+
+    private async Task AlternoAsync(FilaDePaquete f, CancellationToken ct)
+    {
+        var concepto = await ConceptoAsync(f.Valor("codigoConcepto"), ct);
+        var normalizado = NormalizadorNumeroParte.Normalizar(f.Valor("numero"));
+        var actual = (await sql.ListarAsync("SELECT id, activo FROM aut_numero_alterno WHERE concepto_id = @c AND numero_normalizado = @n", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)null), ct, ("@c", concepto), ("@n", normalizado))).Primero();
+        if (actual != default)
+        {
+            await ReactivarOContarAsync(LectorDePaquete.NumerosAlternos, "aut_numero_alterno", actual, null, ct);
+            return;
+        }
+
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO aut_numero_alterno (id, empresa_id, concepto_id, numero, numero_normalizado, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @c, @nu, @n, 1, {Utiles.ValoresDeCreacion})",
+            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@c", concepto), ("@nu", f.Valor("numero")), ("@n", normalizado)));
+        Contar(LectorDePaquete.NumerosAlternos, "creados");
+    }
+
+    private async Task SinonimoAsync(FilaDePaquete f, CancellationToken ct)
+    {
+        var normalizado = NormalizadorNumeroParte.Normalizar(f.Valor("termino"));
+        var esParte = f.Valor("numeroParte").Length > 0;
+        var destino = esParte ? await ParteAsync(f, "numeroParte", ct) : await IdAsync("aut_tipo_parte x WHERE {V} AND x.clave = @k", ct, ("@k", f.Valor("tipoParte")));
+        var actual = (await sql.ListarAsync(
+            "SELECT id, activo FROM aut_sinonimo WHERE empresa_id = @e AND termino_normalizado = @t AND destino_clave = @d", l => (l.GetGuid(0), l.GetInt32(1) != 0, (string?)null), ct, ("@e", Empresa), ("@t", normalizado), ("@d", destino))).Primero();
+        if (actual != default)
+        {
+            await ReactivarOContarAsync(LectorDePaquete.Sinonimos, "aut_sinonimo", actual, null, ct);
+            return;
+        }
+
+        var columna = esParte ? "parte_referencia_id" : "tipo_parte_id";
+        _ = await sql.EjecutarAsync(
+            $"INSERT INTO aut_sinonimo (id, empresa_id, termino, termino_normalizado, {columna}, activo, " + Utiles.ColumnasDeCreacion + $") VALUES (@id, @e, @t, @n, @d, 1, {Utiles.ValoresDeCreacion})",
+            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", Empresa), ("@t", f.Valor("termino")), ("@n", normalizado), ("@d", destino)));
+        Contar(LectorDePaquete.Sinonimos, "creados");
+    }
 
     private static string? Vacio(string v) => v.Length == 0 ? null : v;
 
