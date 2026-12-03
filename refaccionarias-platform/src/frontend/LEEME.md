@@ -120,7 +120,7 @@ repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el 
 ### Recorridos de compras y cotizaciones (IT-052)
 
 `recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [menus] [opciones]`. Sin
-nombres corre los cuatro, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
+nombres corre los cinco, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
 nombre: `navegador/<nombre>.mjs` (el guion que opera la pantalla, sin `page.goto`) y `<nombre>.mjs` (`preparar` siembra lo propio y
 `comprobar` verifica al centavo contra su cálculo, la API y la base). Las banderas `com` y `cotizaciones` se encienden solo en la
 copia de la aplicación; `entorno.ts` no se toca.
@@ -129,6 +129,10 @@ copia de la aplicación; `entorno.ts` no se toca.
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `compras`      | Compra, recepción parcial con dañados y corte de red al recibir, excedente que autoriza otra persona, corrección, devolución al proveedor, historial de costo y existencia. Se corre con y sin costo: un almacenista sin `cat.costo.consultar` | Sin duplicar la recepción tras el corte, costo promedio y existencia al centavo, y ningún costo en pantalla, aviso ni PDF sin el permiso                  |
 | `cotizaciones` | Cotiza con 10 % de descuento autorizado por otra persona, baja el PDF y lo convierte a imagen, convierte 1 pieza y la cobra, sube la lista a 130.00 y convierte el resto, pierde una con motivo y encuentra una vencida                        | El precio firme (104.40) con la lista en 130.00, total, base e IVA al centavo, sin ventas duplicadas, PDF con folio, cliente y total, sin costo ni margen |
+
+### Recorrido automotriz (IT-054)
+
+`node herramientas/recorrido/recorrido.mjs automotriz` (o junto con los demás: `venta compras cotizaciones automotriz menus`, 832 comprobaciones). La bandera `aut` se enciende solo en la copia de la aplicación; `entorno.ts` no se toca. Carga paquetes (con errores, sano y de 5,120 filas en segundo plano), busca por alterno, equivalente y pieza sustituida, revisa una aplicación, asigna vehículo a una unidad, vende buscando por alterno y comprueba que quien no tiene `cat.precio.consultar` no ve precios. Usa la caja C4 (C3 es de cotizaciones) y repone la lista de BAL-001 a 116.00 porque cotizaciones la deja en 130.00. Un vehículo sin motor no admite aplicaciones de tipos que dependen del motor (la importación lo rechaza), por eso el aviso `aut.motor_requerido` del servidor solo se prueba en los componentes. Pantallas: `aplicacion/src/app/automotriz/` (la carga de versiones va plegada para que la lista quede a la vista a 720 px).
 
 ### Recorrido de menús por rol (IT-052)
 
