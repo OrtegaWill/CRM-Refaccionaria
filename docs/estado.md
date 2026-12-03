@@ -24,7 +24,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-078 CRM encendido y recorrido | programador-2 | `iter/IT-078-crm-encender` | `/root/wt/IT-078` | `entorno*.ts`, `herramientas/recorrido`, `herramientas/navegador` | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
-| IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | `iter/IT-068-fis-ui` | `/root/wt/IT-068` | `app/fiscal` y `nucleo/fiscal`, nuevos | 2026-12-03 |
+| IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | `iter/IT-068-fis-ui` | `/root/wt/IT-068` | `app/fiscal` y `nucleo/fiscal`, nuevos, más `herramientas/bundle-inicial.prueba.mjs` (una línea) | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
 | IT-067 Facturación: contratos neutros (iteración A) | programador-2 | `iter/IT-067-fis-contratos` | `/root/wt/IT-067` | Lo que dice su ficha, más los LEEME de Ventas y Caja | 2026-12-03 |
 | IT-066 Efectivo vigente con turnos abiertos | programador-1 | `iter/IT-066-efectivo-vigente` | `/root/wt/IT-066` | Lo que dice su ficha | 2026-12-03 |
