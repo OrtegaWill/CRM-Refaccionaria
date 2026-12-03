@@ -247,7 +247,11 @@ export function leerHoja(archivo) {
       const cuerpo = c[2] ?? '';
       if (tipo === 'inlineStr')
         celdas.push(
-          sinXml([...cuerpo.matchAll(/<(?:x:)?t[^>]*>([\s\S]*?)<\/(?:x:)?t>/g)].map((x) => x[1]).join('')),
+          sinXml(
+            [...cuerpo.matchAll(/<(?:x:)?t[^>]*>([\s\S]*?)<\/(?:x:)?t>/g)]
+              .map((x) => x[1])
+              .join(''),
+          ),
         );
       else if (tipo === 's')
         celdas.push(compartidas[Number(/<(?:x:)?v>(\d+)<\/(?:x:)?v>/.exec(cuerpo)?.[1])] ?? '');
@@ -420,7 +424,11 @@ export async function comprobar({ c, s, v, extra, estado }) {
     const f = mg.find((r) => String(r.grupo ?? r.producto ?? r.codigo ?? '').includes(codigo));
     comprueba(`Márgenes: hay fila de ${codigo}`, Boolean(f), JSON.stringify(mg).slice(0, 300));
     if (!f) continue;
-    igual(`Márgenes ${codigo}: costo (importe de dos decimales, redondeado)`, cts2(f.costo), Math.round(x.costo / 100));
+    igual(
+      `Márgenes ${codigo}: costo (importe de dos decimales, redondeado)`,
+      cts2(f.costo),
+      Math.round(x.costo / 100),
+    );
     igual(`Márgenes ${codigo}: venta sin impuesto`, cts2(f.ventaSinImpuesto), Math.round(x.base));
   }
   // Sin costo: ni columna ni total ni valor en la pantalla de quien no lo tiene.

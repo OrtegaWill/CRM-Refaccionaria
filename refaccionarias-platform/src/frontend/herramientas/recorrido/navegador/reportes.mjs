@@ -260,8 +260,25 @@ async function conCausa(p, quien, def, nota, que, e, desde) {
     .catch(() => ({}));
   const peticiones = observado.ultimas.slice(Math.max(0, desde - 1)).slice(-8);
   return new Error(
-    `${quien}/${def.reporte} ${nota}: ${que}. Pantalla ${JSON.stringify(pantalla)}. Peticiones ${JSON.stringify(peticiones)}. Captura ${archivo}.png. ${String(e?.message ?? e).split('\n')[0]}`,
+    `${quien}/${def.reporte} ${nota}: ${que}. Pantalla ${JSON.stringify(pantalla)}. Peticiones ${JSON.stringify(peticiones)}. Captura ${archivo}.png. ${String(
+      e?.message ?? e,
+    )
+      .replace(/\s+/g, ' ')
+      .slice(0, 1500)}`,
   );
+}
+
+/**
+ * Cierra las notificaciones en cola, como lo haría quien quiere usar lo que tapan (abajo a la derecha, sobre la paginación).
+ * Cada una dura 3 s y se pausa con el cursor encima (SC-007): tras varias exportaciones seguidas la cola dura más que la espera.
+ */
+async function sinAvisos(p) {
+  const cerrar = p.locator('ui-notificaciones button[aria-label="Cerrar notificación"]');
+  for (let i = 0; i < 20 && (await cerrar.count()) > 0; i++)
+    await cerrar
+      .first()
+      .click({ timeout: 1000 })
+      .catch(() => {});
 }
 
 /** Hace `accion`, espera la consulta que provoca y la deja anotada junto con lo que la pantalla escribió. */
@@ -272,6 +289,7 @@ async function consultar(
   accion,
   { nota = '', conCosto = true, opcional = false } = {},
 ) {
+  await sinAvisos(p);
   const espera = p.waitForResponse(esConsulta(def.reporte), {
     timeout: opcional ? 4000 : ESPERA_MS,
   });
@@ -1075,7 +1093,12 @@ export async function recorrer({ navegador, siembra: s }) {
       });
       await a.keyboard.press('Escape');
       observado.esperadoConsola = null;
-      const bit = await api(s, s.adminDeApi, 'GET', '/core/bitacora?pagina=1&tamano=50');
+      const bit = await api(
+        s,
+        s.adminDeApi,
+        'GET',
+        `/core/bitacora?desde=${sumaDias(hoyIso(), -1)}&hasta=${sumaDias(hoyIso(), 1)}&pagina=1&tamano=50`,
+      );
       D.estados['la bitácora conoce las exportaciones'] = {
         ok: bit.estado === 200 && /rep\.exportacion|rep\.reporte|exportaci/i.test(bit.texto),
         detalle: `${bit.estado} ${String(bit.texto).slice(0, 300)}`,
