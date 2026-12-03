@@ -1,4 +1,5 @@
 using System.Net;
+using Plataforma.Caja.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
