@@ -16,7 +16,7 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
 {
     private static async Task ClonarAsync(EscenarioDeSesion e, string tabla, string plantilla, int total, IReadOnlyDictionary<string, string> sobre, params string[] omitir)
     {
-        var columnas = (await e.ConsultarEscalarAsync<string>($"SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '{tabla}'")).Split(',').Where(c => !omitir.Contains(c)).ToList();
+        var columnas = (await e.ConsultarEscalarAsync<string>($"SELECT GROUP_CONCAT(column_name ORDER BY ordinal_position) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = '{tabla}' AND extra NOT LIKE '%GENERATED%'")).Split(',').Where(c => !omitir.Contains(c)).ToList();
         var lista = string.Join(", ", columnas);
         var expresiones = string.Join(", ", columnas.Select(c => sobre.TryGetValue(c, out var x) ? x : "x." + c));
         for (var desde = 1; desde <= total; desde += 25_000)
