@@ -225,7 +225,7 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
     private async Task InsertarAsync(Guid versionId, bool esNueva, ArchivoLeido archivo, DateTimeOffset ahora, Action<int>? alTerminarLote, CancellationToken cancelacion)
     {
         _ = esNueva
-            ? await InsertarVersionAsync("INSERT", versionId, "cargando", archivo, ahora, cancelacion)
+            ? await InsertarVersionAsync("INSERT INTO fis_catalogo_version", versionId, "cargando", archivo, ahora, cancelacion)
             : await sql.EjecutarAsync("UPDATE fis_catalogo_version SET estado = 'cargando', actualizado_en = @ahora WHERE id = @id", cancelacion, ("@id", versionId), ("@ahora", ahora));
         var numeroDeLote = 0;
         foreach (var catalogo in archivo.Catalogos)
@@ -238,9 +238,9 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
         }
     }
 
-    private Task<int> InsertarVersionAsync(string verbo, Guid versionId, string estado, ArchivoLeido archivo, DateTimeOffset ahora, CancellationToken cancelacion) =>
+    private Task<int> InsertarVersionAsync(string insercion, Guid versionId, string estado, ArchivoLeido archivo, DateTimeOffset ahora, CancellationToken cancelacion) =>
         sql.EjecutarAsync(
-            verbo + " INTO fis_catalogo_version (id, nombre_archivo, sha256, publicado_en, estado, filas, creado_en, version) VALUES (@id, @n, @h, @p, @e, 0, @ahora, 1)",
+            insercion + " (id, nombre_archivo, sha256, publicado_en, estado, filas, creado_en, version) VALUES (@id, @n, @h, @p, @e, 0, @ahora, 1)",
             cancelacion, ("@id", versionId), ("@n", archivo.Original), ("@h", archivo.Huella), ("@p", Utiles.Dia(archivo.PublicadoEn)), ("@e", estado), ("@ahora", ahora));
 
     /// <summary>Deja constancia, sin ninguna fila, de que el archivo no entró. <c>IGNORE</c>: si otra carga del mismo archivo ya anotó su versión, vale la suya.</summary>
@@ -248,7 +248,7 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
-                _ = await InsertarVersionAsync("INSERT IGNORE", versionId, "fallida", archivo, ahora, ct);
+                _ = await InsertarVersionAsync("INSERT IGNORE INTO fis_catalogo_version", versionId, "fallida", archivo, ahora, ct);
                 return Resultado.Correcto();
             },
             CancellationToken.None);
