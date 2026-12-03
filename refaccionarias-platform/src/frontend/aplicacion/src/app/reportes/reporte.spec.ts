@@ -3,7 +3,15 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
-import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  campoPorEtiqueta,
+  configurar,
+  escribir,
+  limpiar,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
 import {
   DEF_EXISTENCIAS,
@@ -180,6 +188,32 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     enviar(el);
     await asentar(f);
     expect(unaConsulta(ctl).request.params.get('vendedorId')).toBe('id-zeta');
+  });
+
+  it('selectores: con el periodo a medio escribir no se piden opciones (el servidor respondía 400); con una fecha completa, sí', async () => {
+    const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
+    opcionesPedidas(ctl)[0].flush({ datos: [] });
+    consultas(ctl);
+    const desde = campoPorEtiqueta(el, 'Desde')!;
+    for (const t of ['2', '2026', '2026-1', '2026-12', '2026-12-0']) {
+      escribir(desde, t);
+      await asentar(f);
+    }
+    expect(opcionesPedidas(ctl).length).toBe(0);
+    escribir(desde, '2026-12-02');
+    await asentar(f);
+    const q = opcionesPedidas(ctl);
+    expect(q.length).toBe(1);
+    expect(q[0].request.params.get('desde')).toBe('2026-12-02');
+    q[0].flush({ datos: [] });
+  });
+
+  it('exportar: un formato que la pantalla no sabe pedir («json») no se ofrece como «Hoja de cálculo»', async () => {
+    const lista = LISTA({ ...DEF_VENTAS, formatos: ['json'] as never });
+    const { ctl, el } = await montar(`/reportes/ventas?${PERIODO}`, PIDE, lista);
+    expect(el.querySelector('[data-exportar]')).toBeNull();
+    expect(el.textContent).not.toContain('Hoja de cálculo');
+    ctl.match(() => true);
   });
 
   it('selectores: la búsqueda va al servidor con q', async () => {

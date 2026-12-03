@@ -28,7 +28,7 @@ const total = (x) => cts(x.piezas * x.producto.precio);
 M.c7 = {
   documentos: 2,
   ventaBruta: total(M.A) + total(M.B), // 406.00
-  impuestos: Math.round(0.16 * base(total(M.A))) + Math.round(0.16 * base(total(M.B))), // 32.00 + 24.00
+  impuestos: Math.round(0.16 * base(total(M.A) / 100)) + Math.round(0.16 * base(total(M.B) / 100)), // 32.00 + 24.00
   cobradoNeto: total(M.A) + total(M.B) + cts(M.abono), // 506.00
   deVentas: total(M.A) + total(M.B),
   deAbonos: cts(M.abono),

@@ -54,13 +54,13 @@ async function api(siembra, persona, metodo, ruta, cuerpo) {
 
 /** Cambia un parámetro de empresa; si el servidor pide la versión vigente, la lee y repite una vez. */
 async function ponerParametro(siembra, codigo, valor) {
-  let r = await api(siembra, siembra.adminDeApi, 'PUT', `/core/parametros/${codigo}`, { nivel: 'empresa', valor });
+  let r = await api(siembra, siembra.adminDeApi, 'PUT', `/core/parametros/${codigo}`, { nivel: 'empresa', valor: Number(valor) });
   if (r.estado === 200) return r;
   const l = await api(siembra, siembra.adminDeApi, 'GET', '/core/parametros');
   const buscar = (x) => (x && typeof x === 'object' ? (x.codigo === codigo ? x : Object.values(x).map(buscar).find(Boolean)) : null);
   const f = buscar(l.cuerpo);
   const version = f?.version ?? f?.valores?.find?.((v) => v.nivel === 'empresa')?.version;
-  r = await api(siembra, siembra.adminDeApi, 'PUT', `/core/parametros/${codigo}`, { nivel: 'empresa', valor, version });
+  r = await api(siembra, siembra.adminDeApi, 'PUT', `/core/parametros/${codigo}`, { nivel: 'empresa', valor: Number(valor), version });
   return r;
 }
 
@@ -171,11 +171,13 @@ async function consultar(p, quien, def, accion, { nota = '', conCosto = true, op
 }
 
 async function aLaLista(p) {
-  const respuesta = p.waitForResponse((r) => r.request().method() === 'GET' && /\/api\/v1\/rep$/.test(r.url()), { timeout: 15000 });
+  // Ya en la lista, pulsar «Reportes» no vuelve a pedirla: no hay respuesta que esperar (la espera de 15 s del primer intento era esto).
+  const yaEstaba = /\/reportes\/?$/.test(new URL(p.url()).pathname);
+  const respuesta = yaEstaba ? null : p.waitForResponse((r) => r.request().method() === 'GET' && /\/api\/v1\/rep$/.test(r.url()), { timeout: ESPERA_MS });
   await irA(p, 'Reportes');
   const r = await respuesta;
   await p.locator('a[data-reporte], [data-sin-reportes]').first().waitFor();
-  return r.status() === 200 ? (await r.json()).datos : null;
+  return r ? (r.status() === 200 ? (await r.json()).datos : null) : [];
 }
 
 async function abrir(p, quien, def, opciones = {}) {
@@ -319,8 +321,8 @@ export async function recorrer({ navegador, siembra: s }) {
         for (let k = 0; k < 3; k++) {
           const q = await consultar(a, 'admin', def, () => botones.nth(1).click(), { nota: `orden por la 2.ª columna, clic ${k + 1}` });
           if (q?.estado === 200) {
-            const marca = (await leer(a)).orden[1];
-            const esperado = ['ascending', 'descending', null][k];
+            const marca = (await leer(a)).orden[1] ?? 'none'; // sin orden, `aria-sort="none"` o ausente es lo mismo
+            const esperado = ['ascending', 'descending', 'none'][k];
             if (marca !== esperado) D.discrepancias.push(`${def.reporte}: aria-sort ${marca}, esperado ${esperado}`);
           }
         }
@@ -378,6 +380,7 @@ export async function recorrer({ navegador, siembra: s }) {
     for (const r of ['margenes', 'ventas-bajo-margen', 'existencias', 'sin-movimiento']) {
       const def = L.find((x) => x.reporte === r);
       if (!def) continue;
+      await aLaLista(sc.p);
       const q0 = await abrir(sc.p, 'sinCosto', def, { conCosto: false, opcional: true });
       if (q0?.cuerpo) {
         const t = limpio(await sc.p.locator('main, body').first().innerText());
@@ -455,10 +458,14 @@ export async function recorrer({ navegador, siembra: s }) {
     await reabrir(a, 'admin', dc);
     const qc = await consultar(a, 'admin', dc, async () => { await elegir(a, tituloDe(dc, 'cajaId'), /Caja siete/); await consultarYa(a); }, { nota: 'para exportar' });
     await bajar(a, () => a.locator('[data-exportar=xlsx]').click(), 'cobros hoja en línea', 'xlsx', { titulos: qc.cuerpo.columnas.map((c) => c.titulo), valores: [String(qc.cuerpo.totales.neto)], filasEsperadas: qc.cuerpo.datos.length });
+  });
+  await fase('6. Exportar en línea: existencias del almacén propio en PDF', async () => {
     const de = defDe('existencias');
     await reabrir(a, 'admin', de);
     await consultar(a, 'admin', de, async () => { await elegir(a, tituloDe(de, 'almacenId'), /Almacén de reportes/); await consultarYa(a); }, { nota: 'para exportar' });
     await bajar(a, () => a.locator('[data-exportar=pdf]').click(), 'existencias PDF en línea', 'pdf', { titulos: [de.titulo], valoresPdf: ['208.66', '135.69', '344.35'] });
+  });
+  await fase('6. Exportar en línea: márgenes con y sin costo', async () => {
     // Márgenes con costo (administrador) y sin costo (el archivo tampoco lo lleva).
     const dm = defDe('margenes');
     await reabrir(a, 'admin', dm);
@@ -531,7 +538,7 @@ export async function recorrer({ navegador, siembra: s }) {
     D.estados['el máximo en línea vuelve a 93'] = { ok: sube.estado === 200, detalle: sube.texto.slice(0, 200) };
     const def = defDe('ventas');
     await aLaLista(a);
-    await a.locator('a[data-reporte]').filter({ has: a.locator('strong', { hasText: /^Ventas$/ }) }).first().focus();
+    await a.locator('a[data-reporte]').filter({ has: a.locator('strong', { hasText: new RegExp(`^${esc(def.titulo)}$`) }) }).first().focus();
     const esperaAbrir = a.waitForResponse(esConsulta('ventas'), { timeout: 25000 });
     await a.keyboard.press('Enter');
     await esperaAbrir;
@@ -595,6 +602,10 @@ export async function recorrer({ navegador, siembra: s }) {
     await asentar(a);
     D.red['consultar: el aviso es claro, conserva los filtros, no muestra cifras y reintentar trae la tabla'] = { ok: cortada && conservo && sinCifras && rr.status() === 200 && (await a.locator('app-tabla-reporte').count()) === 1 && !/ERR_|fetch|undefined/.test(textoError), detalle: { cortada, conservo, sinCifras, textoError, estado: rr.status() } };
     await admin.ctx.unroute('**/api/v1/rep/ventas?*');
+    observado.redCortadaAposta = false;
+  });
+  await fase('9. Un corte de red al exportar', async () => {
+    observado.redCortadaAposta = true;
     // Exportar: el servidor responde y la respuesta se pierde; repetir no duplica ni falla.
     let cortada2 = false;
     await admin.ctx.route('**/api/v1/rep/ventas?*formato=xlsx*', async (route) => {
@@ -617,17 +628,14 @@ export async function recorrer({ navegador, siembra: s }) {
     const api403 = await api(s, P.admin, 'GET', '/rep');
     D.permisos['módulo deshabilitado: GET /rep responde 403 core.modulo.deshabilitado'] = { ok: d.estado < 300 && api403.estado === 403 && api403.cuerpo?.codigo === 'core.modulo.deshabilitado', detalle: { deshabilitar: d.estado, rep: api403.estado, codigo: api403.cuerpo?.codigo } };
     observado.esperadoConsola = /\b403 \(Forbidden\)/;
-    await a.getByRole('button', { name: 'Todos los reportes' }).click().catch(() => {});
+    // La lista que ya estaba en pantalla no se vuelve a pedir: se sale a otra sección y se vuelve a Reportes, como haría la persona.
+    await irA(a, 'Clientes');
+    await a.waitForTimeout(500);
+    await irA(a, 'Reportes').catch(() => {});
     await a.waitForTimeout(1500);
     let t = limpio(await a.locator('body').innerText());
     const enRiel = await a.getByRole('link', { name: 'Reportes', exact: true }).count();
-    let detalle = { enRiel, antes: t.slice(0, 200) };
-    if (enRiel) {
-      await irA(a, 'Reportes').catch(() => {});
-      await a.waitForTimeout(1500);
-      t = limpio(await a.locator('body').innerText());
-      detalle = { ...detalle, despues: t.slice(0, 300) };
-    }
+    const detalle = { enRiel, texto: t.slice(0, 400) };
     await foto(a, 'R20-modulo-deshabilitado');
     D.permisos['módulo deshabilitado: la pantalla lo dice en palabras, sin códigos ni cifras'] = {
       ok: !/core\.modulo|rep\.|undefined|\bnull\b/.test(t) && !(await a.locator('app-tabla-reporte').count()) && (!enRiel || /no está|deshabilit|no disponible|sin reportes|módulo/i.test(t)),

@@ -377,10 +377,13 @@ export class Reporte {
       this.filtros().some((f) => f.clave === 'hasta'),
   );
   protected readonly formatos = computed(() =>
-    (this.definicion()?.formatos ?? []).map((v) => ({
-      valor: v,
-      etiqueta: v === 'pdf' ? 'PDF' : 'Hoja de cálculo',
-    })),
+    // Solo los dos formatos que la pantalla sabe pedir: otro valor de `formatos` no ofrece un botón que diría «Hoja de cálculo» y pediría otra cosa.
+    (this.definicion()?.formatos ?? [])
+      .filter((v) => v === 'xlsx' || v === 'pdf')
+      .map((v) => ({
+        valor: v,
+        etiqueta: v === 'pdf' ? 'PDF' : 'Hoja de cálculo',
+      })),
   );
 
   /** Las columnas del servidor, sin las de costo ni margen si no hay permiso (criterio 2). */

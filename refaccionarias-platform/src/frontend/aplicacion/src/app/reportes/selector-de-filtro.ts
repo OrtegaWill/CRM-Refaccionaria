@@ -18,6 +18,9 @@ import { Busqueda, OpcionSelector, Selector } from '@ui/pesados';
  * (`GET /rep/{reporte}/opciones/{filtro}`; SPEC-REP-001 §6.1, precisiones). Nadie escribe un identificador. La búsqueda se
  * hace en el servidor y la opción elegida se conserva aunque otra búsqueda ya no la traiga.
  */
+/** Vacía (sin periodo) o `AAAA-MM-DD`: lo único que el servidor acepta como `desde` y `hasta`. */
+const fechaCompletaOVacia = (v: string): boolean => v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v);
+
 @Component({
   selector: 'app-selector-de-filtro',
   imports: [Busqueda, Selector],
@@ -93,6 +96,8 @@ export class SelectorDeFiltro {
 
   private async pedir(): Promise<void> {
     const mio = ++this.numero;
+    // Un periodo a medio escribir («2026-1») no es una fecha: el servidor lo rechazaría con 400. Se espera a que esté completo.
+    if (!fechaCompletaOVacia(this.desde()) || !fechaCompletaOVacia(this.hasta())) return;
     const r = await this.api.opciones(this.reporte(), this.filtro(), {
       desde: this.desde(),
       hasta: this.hasta(),

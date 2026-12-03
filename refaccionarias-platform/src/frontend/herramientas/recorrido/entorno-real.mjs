@@ -78,6 +78,12 @@ export async function levantar({
     await esperar(2000);
     if (i === 89) throw new Error('MySQL no respondió a tiempo');
   }
+  // `ping` responde también al servidor temporal de la inicialización de la imagen: se espera a que la clave de root ya sirva.
+  for (let i = 0; i < 60; i++) {
+    if (docker('exec', NOMBRE, 'mysql', '-uroot', `-p${CLAVE_ROOT}`, '-e', 'SELECT 1').status === 0) break;
+    await esperar(2000);
+    if (i === 59) throw new Error('MySQL no aceptó la clave de root a tiempo');
+  }
   // Como el instalador: la cuenta de migrar es dueña de la base; la de operar no recibe nada, el comando «migrar» le concede tabla por tabla.
   const claveOperar = 'op-' + randomBytes(9).toString('hex');
   const claveMigrar = 'mg-' + randomBytes(9).toString('hex');

@@ -110,6 +110,13 @@ export async function sinBotonesTapados(p, donde) {
       if (b.closest('[aria-hidden=true], [inert]')) continue;
       if (b.closest('details:not([open])')) continue; // plegado: no se ve
       const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
+      // Una tabla ancha se desplaza de lado dentro de su región: lo que queda fuera de la parte visible de ese contenedor se alcanza desplazando.
+      let enRegionConScroll = false;
+      for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) {
+        const o = getComputedStyle(a).overflowX;
+        if ((o === 'auto' || o === 'scroll') && a.scrollWidth > a.clientWidth + 1) enRegionConScroll = true;
+      }
+      if (enRegionConScroll && (r.right > ancho + 1 || r.left < -1)) continue;
       if (r.right > ancho + 1 || r.left < -1) {
         salida.push({
           nombre,
