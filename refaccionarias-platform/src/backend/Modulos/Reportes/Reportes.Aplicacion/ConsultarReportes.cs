@@ -28,6 +28,7 @@ public sealed class ConsultarReportes(
     IPeriodosDeReporte periodos,
     IAlcanceDeConsulta alcances,
     IConfiguracionDeEmpresa empresa,
+    ISucursales sucursalesDeLaEmpresa,
     ComandosSql sql,
     IReloj reloj)
 {
@@ -146,14 +147,16 @@ public sealed class ConsultarReportes(
 
         var conCosto = concedidos.Tiene("cat.costo.consultar");
         var alcance = new AlcanceDeReporte(sesion.EmpresaId, sucursales, soloUsuario, conCosto);
-        var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave));
+        var paginaPedida = new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave);
+        var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, paginaPedida);
 
         using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
         limite.CancelAfter(LimiteEnLinea);
         Resultado<ResultadoDeEjecucion> ejecucion;
         try
         {
-            ejecucion = await EnTransaccionDeLecturaAsync(() => ejecutor.EjecutarAsync(contexto, limite.Token), limite.Token);
+            ejecucion = await EnTransaccionDeLecturaAsync(
+                () => alcanceDeEmpresa ? EjecutarPorSucursalAsync(ejecutor, contexto, sucursales, limite.Token) : ejecutor.EjecutarAsync(contexto, limite.Token), limite.Token);
         }
         catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
         {
@@ -183,6 +186,62 @@ public sealed class ConsultarReportes(
             ["total"] = r.Total,
         });
     }
+
+    /// <summary>
+    /// Alcance de empresa (§6.1 punto 1): cada sucursal cubierta se ejecuta con su propio alcance, todas las filas en el orden pedido, y el resultado agrega la columna <c>sucursal</c> (primera) con las
+    /// filas por sucursal (por nombre) y los totales sumados. La página se corta al final, sobre todas las filas.
+    /// </summary>
+    private async Task<Resultado<ResultadoDeEjecucion>> EjecutarPorSucursalAsync(IEjecutorDeReporte ejecutor, ContextoDeEjecucion contexto, IReadOnlyList<Guid> sucursales, CancellationToken cancelacion)
+    {
+        var conocidas = new List<SucursalConsultada>();
+        foreach (var id in sucursales)
+        {
+            if (await sucursalesDeLaEmpresa.ConsultarAsync(contexto.Sesion.EmpresaId, id, cancelacion) is { } s)
+            {
+                conocidas.Add(s);
+            }
+        }
+
+        var datos = new List<IReadOnlyDictionary<string, object?>>();
+        var totales = new Dictionary<string, object?>();
+        var avisos = new List<AvisoDeReporte>();
+        IReadOnlyList<ColumnaDeReporte> columnas = [];
+        foreach (var s in conocidas.OrderBy(x => x.Nombre, StringComparer.Ordinal).ThenBy(x => x.Id))
+        {
+            var propio = contexto with { Alcance = contexto.Alcance with { SucursalIds = [s.Id] }, Pagina = contexto.Pagina with { Saltar = 0, Tomar = int.MaxValue } };
+            var r = await ejecutor.EjecutarAsync(propio, cancelacion);
+            if (!r.EsCorrecto)
+            {
+                return r;
+            }
+
+            columnas = r.Valor.Columnas;
+            foreach (var fila in r.Valor.Datos)
+            {
+                datos.Add(new Dictionary<string, object?>(fila) { ["sucursal"] = s.Nombre });
+            }
+
+            foreach (var (clave, valor) in r.Valor.Totales)
+            {
+                totales[clave] = totales.TryGetValue(clave, out var previo) ? SumarTotal(previo, valor) : valor;
+            }
+
+            avisos.AddRange(r.Valor.Avisos.Where(a => !avisos.Contains(a)));
+        }
+
+        var pagina = datos.Skip(contexto.Pagina.Saltar).Take(contexto.Pagina.Tomar).ToList();
+        return Resultado.Correcto(new ResultadoDeEjecucion([new ColumnaDeReporte("sucursal", "Sucursal", "texto"), .. columnas], pagina, totales, datos.Count, avisos));
+    }
+
+    private static object? SumarTotal(object? x, object? y) =>
+        (x, y) switch
+        {
+            (decimal a, decimal b) => a + b,
+            (long a, long b) => a + b,
+            (int a, int b) => a + b,
+            (null, _) => y,
+            _ => x,
+        };
 
     private async Task<int> ParametroAsync(string codigo, int omision, CancellationToken cancelacion)
     {

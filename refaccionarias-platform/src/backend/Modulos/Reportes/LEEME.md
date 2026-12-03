@@ -17,11 +17,12 @@ Ninguna tabla propia. `database/migrations/rep/0001`: parámetros `rep.periodo_m
 ## Reglas que no se ven en el código
 - Venta = documentos con `creado_en` en el periodo en cualquier estado; cancelaciones y devoluciones restan en SU fecha, atribuidas al vendedor del documento original. Nunca se filtra por estado.
 - Cada consulta corre en una transacción de solo lectura (REPEATABLE READ): filas y totales salen del mismo instante. Los totales son de todo el filtro.
-- Alcance propio: el filtro de vendedor es siempre la sesión; pedir otro es 403 `core.permiso.denegado`. `alcance=empresa` exige el permiso general (con el propio, 403) y suma las sucursales donde el usuario lo tiene; la columna `sucursal` aún no se agrega.
+- Alcance propio: el filtro de vendedor es siempre la sesión; pedir otro es 403 `core.permiso.denegado`. `alcance=empresa` exige el permiso general (con el propio, 403) y suma las sucursales donde el usuario lo tiene: ejecuta cada una con su alcance, agrega la columna `sucursal` (primera; filas por sucursal en el orden pedido) y suma los totales.
 - `rep.moneda.mezclada` no puede ocurrir en E1 (toda venta toma la moneda de la empresa); el código existe y no se lanza. Lo demuestra una prueba.
 
 ## Trampas
 - REP nunca lee tablas ajenas: cada módulo implementa su `ConsultasParaReportes` sobre las suyas.
 - Pruebas: el conjunto `ConjuntoDeVentas` arma todo por la API; los totales esperados están escritos a mano. Los documentos de "otra sucursal" se logran moviendo filas con SQL (`ReportesDeAlcancePruebas`).
 - Volumen: `VolumenDeReportesPruebas` con `PLATAFORMA_VOLUMEN_REP=1` (y `PLATAFORMA_VOLUMEN_REP_DOCS`); no corre en la CI.
+- Volumen (200,000 documentos): índice `ven/0005` (empresa, producto, creado_en, id) para el nombre del producto (última venta); sin él, ventas por producto y más vendidos tardaban 1.5 s y crecían con el catálogo.
 - Importes de prueba con decimales distintivos; `JsonElement.Parse`, nunca `JsonDocument.Parse(...).RootElement` (CA2026).
