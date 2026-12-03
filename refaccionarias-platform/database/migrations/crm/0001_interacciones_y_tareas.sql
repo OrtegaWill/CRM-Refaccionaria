@@ -28,7 +28,6 @@ CREATE TABLE crm_interaccion (
   CONSTRAINT fk_crm_interaccion_empresa_id FOREIGN KEY (empresa_id) REFERENCES core_empresa (id),
   CONSTRAINT fk_crm_interaccion_sucursal_id FOREIGN KEY (sucursal_id) REFERENCES core_sucursal (id),
   CONSTRAINT fk_crm_interaccion_tercero_id FOREIGN KEY (tercero_id) REFERENCES ter_tercero (id),
-  CONSTRAINT fk_crm_interaccion_contacto_id FOREIGN KEY (contacto_id) REFERENCES ter_contacto (id),
   CONSTRAINT fk_crm_interaccion_creado_por FOREIGN KEY (creado_por) REFERENCES core_usuario (id),
   CONSTRAINT ck_crm_interaccion_tipo CHECK (tipo IN ('nota', 'llamada', 'visita', 'mensaje', 'queja')),
   CONSTRAINT ck_crm_interaccion_resumen CHECK (CHAR_LENGTH(TRIM(resumen)) > 0),
