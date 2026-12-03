@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -20,7 +20,7 @@ import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
 
-const TODOS = ['venta', 'compras', 'cotizaciones', 'menus'];
+const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const opcionesConValor = ['--capturas', '--reusar-web'];
@@ -132,7 +132,14 @@ async function main() {
     for (const nombre of RECORRER) {
       const modulo = await import(`./${nombre}.mjs`);
       console.log(`\n=== Recorrido: ${nombre} ===`);
-      const extra = (await modulo.preparar(c, s)) ?? {};
+      // Un paso fallido no tumba el orquestador: se anota como falla y se sigue con el recorrido siguiente.
+      let extra;
+      try {
+        extra = (await modulo.preparar(c, s, { carpetaNavegador: pw })) ?? {};
+      } catch (e) {
+        comprueba(`${nombre}: la preparación llegó al final`, false, String(e?.message ?? e));
+        continue;
+      }
       writeFileSync(
         join(pw, 'siembra.json'),
         JSON.stringify({
@@ -163,7 +170,15 @@ async function main() {
           falloDelNavegador.message,
         );
       tiempos[nombre] = v.tiempos;
-      await modulo.comprobar({ c, s, v, extra, estado });
+      try {
+        await modulo.comprobar({ c, s, v, extra, estado });
+      } catch (e) {
+        comprueba(
+          `${nombre}: las comprobaciones llegaron al final`,
+          false,
+          String(e?.message ?? e),
+        );
+      }
     }
     fallos += resumen(tiempos, CAPTURAS);
     if (fallos > 0) process.exitCode = 1;

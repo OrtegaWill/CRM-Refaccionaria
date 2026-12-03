@@ -201,7 +201,12 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
           }
         }
 
-        <table class="tabla-simple" aria-label="Productos de la compra" data-lineas>
+        <table
+          class="tabla-simple"
+          [class.tabla-recibiendo]="modo() === 'recibir'"
+          aria-label="Productos de la compra"
+          data-lineas
+        >
           <thead>
             <tr>
               <th scope="col">Producto</th>

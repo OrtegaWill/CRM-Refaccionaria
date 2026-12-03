@@ -15,7 +15,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
 | IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
 | IT-056, parte 3: opciones de filtros, márgenes y excepciones | programador-5 | `iter/IT-056c-margenes` | `/root/wt/IT-056c` | Archivos nuevos de `Reportes`, Ventas y CORE, y la definición común de los reportes | 2026-12-03 |
 | IT-057 Pantallas de reportes y su recorrido (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes`, `nucleo/reportes`, `entorno*.ts`, `herramientas/` (salvo el guion nuevo de IT-062) y los LEEME | 2026-12-03 |
@@ -23,7 +22,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
 | IT-062 Preparar la tienda solo con pantallas (**bloquea la prueba de Ortega**) | programador-2 | `iter/IT-062-preparar-tienda` | `/root/wt/IT-062` | Parámetros y catálogos de CORE, `app/administracion` y cobro, según su ficha | 2026-12-03 |
-| Documentos: ajuste de centavos de SPEC-FIS-001 y cuestionario para el contador | un redactor | `doc/contador` | `/root/wt/DOC-contador` | SPEC-FIS-001 y `docs/cuestionario-contador.md` | 2026-12-03 |
 
 ## Iteraciones cerradas
 
@@ -79,6 +77,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 5c | **Precisiones de eventos** antes de la sincronización: las cuatro diferencias de la ficha IT-036 (orden de `convertida`, saldo de `fin.credito.bloqueado`, campos de `ven.documento.confirmado` y `excedenteTipo`) | SPEC-SYN-002 §13 | — | IT-036 e IT-050 |
 | 5f | **Exportaciones grandes más rápidas:** una hoja de 200,000 filas tarda 149 s en segundo plano porque cada parte salta filas y recalcula los totales; recorrer por llave y calcular los totales una vez. Y que `IArchivosGenerados` acepte un identificador dado, para no dejar un archivo suelto si el proceso muere a media generación | SPEC-REP-001 | — | IT-056 |
 | 5g | **Existencia inicial capturada en pantalla** para pocos productos (hoy solo por archivo) y **plantilla descargable del paquete automotriz** (hoy se arma a mano) | SPEC-INV-001 y SPEC-AUT-001 | — | IT-062 |
+| 5h | **Devolución de piezas de centavos:** `DevolverVenta.cs` carga el centavo final a la última línea devuelta; si esa línea vale centavos puede quedar negativa y la base la rechaza. Visto por simulación (143 líneas en 70,000 ventas de importes mínimos, ninguna en las normales); falta reproducirlo en el servidor | SPEC-VEN-003 | — | — |
 | 6a | **Facturación sin PAC:** SPEC-FIS-001 detallada, en borrador. Con la aprobación de Ortega (F1) se pueden programar los contratos neutros, el armado y sello, la configuración, la cola con simulador, el PDF, las notas de crédito y la global. Esperan el PAC elegido el adaptador real, y al contador los valores | SPEC-FIS-001 (borrador) | — | IT-060 e IT-062 |
 | 6b | **Taller (E2):** SPEC-TAL-001 a 004 detalladas y conciliadas, en borrador; orden único de 28 iteraciones (SPEC-TAL-001 §H) y 12 contratos que faltan (§F). Preguntas en `docs/cuestionario-taller.md`: 26 para el cliente y 16 para Ortega. Sin respuesta del cliente se pueden programar OC-01 (INV; exige solicitud de cambio a SPEC-INV-001 y DEC-122), OC-02, OC-03 (anticipos, SPEC-VEN-003 ya aprobada) y OC-06 (necesita C1 y C2) | SPEC-TAL (borrador) | — | Después de E1 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |

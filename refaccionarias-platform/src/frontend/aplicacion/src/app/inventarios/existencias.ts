@@ -189,7 +189,7 @@ export class Existencias {
           },
         ]
       : []),
-    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (s: Saldo) => `${s.conceptoId}|${s.almacenId}`;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
