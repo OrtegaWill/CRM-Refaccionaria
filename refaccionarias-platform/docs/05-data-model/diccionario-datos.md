@@ -314,6 +314,11 @@ Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la coti
 | `importe_reembolsado` | Importe | Sí | Pagos negativos de caja |
 | `importe_saldo_favor` | Importe | Sí | Registrado como saldo a favor |
 | `importe_credito` | Importe | Sí | Descontado del documento por cobrar |
+| `importe_saldo_pendiente` | Importe | Sí | Descontado del saldo por pagar del documento (nombre en el código; la propuesta decía `importe_pendiente`) |
+| `importe_saldo_favor_aplicado` | Importe | Sí | Saldo a favor que el documento había aplicado y se regresa |
+| `importe_anticipos` | Importe | Sí | Anticipos aplicados que se regresan (E2; hoy en cero) |
+| `saldo_favor_id` | Identificador | No | Saldo a favor generado, cuando la resolución es `saldoFavor` |
+| `folio` | Texto | Sí | `folio_serie` y `folio_numero` unidos (columna agregada por la tabla) |
 | `autorizacion_id` | Identificador | Sí | Acción `ven.devolucion.autorizar` |
 | `autorizacion_plazo_id` | Identificador | No | Acción `ven.devolucion.autorizar_fuera_de_plazo`; solo si estaba fuera de plazo |
 
@@ -1604,7 +1609,7 @@ Restricciones: llave primaria empresa_id, tercero_id.
 
 1. `pos_venta_espera.contenido`: JSON con las líneas del carrito. Al recuperarla, el servidor recalcula precios y existencias; no es una copia de lo vendido.
 2. `ven_cancelacion`, `ven_devolucion`, `ven_anticipo_aplicacion`, `fin_abono` y `com_devolucion` llevan `observaciones` (texto, opcional), `motivo_id` y `autorizacion_id` cuando su contrato los pide.
-3. `ven_devolucion` guarda su desglose en importes propios: `importe_pendiente`, `importe_credito`, `importe_caja`, `importe_saldo_favor` e `importe_anticipos`. Su suma es el total devuelto. No tiene estado: nace aplicada y no se edita.
+3. `ven_devolucion` guarda su desglose en importes propios: `importe_saldo_pendiente`, `importe_credito`, `importe_caja`, `importe_saldo_favor_aplicado` e `importe_anticipos` (la restricción `ck_ven_devolucion_desglose` exige que sumen `importe`); además `importe_reembolsado` e `importe_saldo_favor`. Su suma es el total devuelto. No tiene estado: nace aplicada y no se edita.
 4. Una reversa es una fila nueva con `tipo` = `reversa` y `revierte_a_id` único. La original no se modifica.
 5. `com_recepcion` correctiva: `corrige_a_id`, `motivo_id` y `autorizacion_id`. Sus líneas guardan la **diferencia** en negativo, nunca el valor corregido.
 6. `ven_aplicacion_saldo_favor`: nombre de la propuesta; **no existe en el código**. Aplicar saldo a favor deja una fila de tipo `saldoFavor` en `ven_documento_pago_aplicado` (migración `ven/0004`) y su movimiento en `fin_saldo_favor_aplicacion`.
