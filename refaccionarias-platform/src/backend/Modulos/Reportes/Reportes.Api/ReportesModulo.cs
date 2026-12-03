@@ -23,7 +23,21 @@ public sealed class ReportesModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<EjecucionDeReportes>();
         servicios.AddScoped<ConsultarReportes>();
+        servicios.AddScoped<GeneradorDeArchivoDeReporte>();
+        servicios.AddScoped<RepositorioDeExportaciones>();
+        servicios.AddScoped<RegistroDeExportaciones>();
+        servicios.AddScoped<ExportarReportes>();
+        servicios.AddScoped<ConsultarExportaciones>();
+        servicios.AddScoped<ProcesarExportaciones>();
+        servicios.AddHostedService<ProcesadorDeExportaciones>();
+        servicios.AddScoped<ConsultarOpcionesDeReporte>();
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeMargenes(p.GetRequiredService<IConsultasVentas>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentasBajoMargen(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IPermisos>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetService<IConsultasCaja>(), p.GetService<Plataforma.Core.Contratos.IPermisos>(), p.GetService<Plataforma.Core.Contratos.IFormasDePago>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDescuentos(p.GetRequiredService<IConsultasVentas>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDescuentosAutorizados(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
