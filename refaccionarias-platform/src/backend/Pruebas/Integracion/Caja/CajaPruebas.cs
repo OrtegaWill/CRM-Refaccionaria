@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Plataforma.Caja.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -133,12 +134,48 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         }
 
         var desactivacion = EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", false);
-        Assert.NotSame(desactivacion, await Task.WhenAny(desactivacion, Task.Delay(TimeSpan.FromSeconds(3))));
+        // WaitAsync no cancela la petición: deja de esperarla a los 3 s y libera su temporizador. Si termina antes, falla.
+        await Assert.ThrowsAsync<TimeoutException>(() => desactivacion.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.False(desactivacion.IsCompleted);
         await enVuelo.CommitAsync();
 
         var r = await desactivacion.WaitAsync(TimeSpan.FromSeconds(60));
         Assert.Equal(ConTurnos, r.Codigo);
         Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
+    }
+
+    /// <summary>
+    /// Lo que de lo esperado aparece en un texto. Antes se quitan los valores aleatorios (identificadores, correlación y marcas de
+    /// tiempo, solo con su forma completa), porque sus dígitos pueden formar por azar un importe corto.
+    /// </summary>
+    private static string[] Fugas(string texto)
+    {
+        var limpio = Regex.Replace(texto, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "<id>");
+        limpio = Regex.Replace(limpio, "(?<=\"correlacion\":\")[0-9a-f]{32}(?=\")", "<id>");
+        limpio = Regex.Replace(limpio, "(?<=\")\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?(?=\")", "<fecha>");
+        return new[] { "esperado", "1234", "321.45", "2012", "777.77", "diferencia\":" }.Where(s => limpio.Contains(s, StringComparison.Ordinal)).ToArray();
+    }
+
+    [Fact]
+    public void AC_POS_02_la_busqueda_de_lo_esperado_ignora_los_valores_aleatorios_y_no_deja_pasar_una_fuga()
+    {
+        const string Aleatorios = """{"id":"019a2012-1234-7777-a321-123411304b85","correlacion":"019a1234201277778321123411304b85","abiertoEn":"2026-12-03T14:20:12.1234201Z"}""";
+        Assert.Empty(Fugas(Aleatorios));
+
+        foreach (var (texto, fuga) in new[]
+        {
+            ("""{"esperado":{}}""", "esperado"),
+            ("""{"importe":1234.56}""", "1234"),
+            ("""{"centavos":123456}""", "1234"),
+            ("""{"id":"019a2012-1234-7777-a321-123411304b85","disponible":"321.45"}""", "321.45"),
+            ("""{"detalle":"Hay 2012.33 en el turno 019a2012-1234-7777-a321-123411304b85."}""", "2012"),
+            ("""{"correlacion":"Hay 777.77"}""", "777.77"),
+            ("""{"abiertoEn":"2026-12-03T14:00:00Z 1234.56"}""", "1234"),
+            ("""{"diferencia":0}""", "diferencia\":"),
+        })
+        {
+            Assert.Equal([fuga], Fugas(texto));
+        }
     }
 
     [Fact(Timeout = 240_000)]
@@ -157,15 +194,10 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         var lista = await e.ObtenerAsync($"/api/v1/pos/turnos?estado=abierto", m.Cajero);
         foreach (var r in new[] { actual, arqueo, excede, pide, lista })
         {
-            foreach (var secreto in new[] { "esperado", "1234", "321.45", "2012", "777.77", "diferencia\":" })
-            {
-                if (secreto == "777.77" && r == actual)
-                {
-                    continue; // el fondo lo declara quien abre: no es lo esperado
-                }
-
-                Assert.DoesNotContain(secreto, r.Texto.Replace("fondoInicial\":777.77", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
-            }
+            var fugas = Fugas(r.Texto.Replace("fondoInicial\":777.77", string.Empty, StringComparison.Ordinal))
+                .Where(secreto => !(secreto == "777.77" && r == actual)) // el fondo lo declara quien abre: no es lo esperado
+                .ToArray();
+            Assert.True(fugas.Length == 0, $"Sale antes de cerrar: {string.Join(", ", fugas)} en {r.Texto}");
         }
 
         Assert.Equal(HttpStatusCode.Created, arqueo.Estado);
