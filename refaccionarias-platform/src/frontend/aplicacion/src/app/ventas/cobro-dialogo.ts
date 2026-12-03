@@ -309,7 +309,9 @@ export class CobroDialogo {
     if (clave === this.propuesta) this.propuesta = null;
     this.importes.update((m) => {
       const nuevo = { ...m, [clave]: texto };
-      return this.propuesta === null ? nuevo : { ...nuevo, [this.propuesta]: this.propuestaSegun(nuevo) };
+      return this.propuesta === null
+        ? nuevo
+        : { ...nuevo, [this.propuesta]: this.propuestaSegun(nuevo) };
     });
   }
 
@@ -321,7 +323,9 @@ export class CobroDialogo {
         const monto = t.trim() === '' ? null : leerImporte(t.trim());
         return monto ? sumar(suma, monto) : suma;
       }, 0);
-    return esMayor(this.datos.total, otros) ? importeComoTexto(restar(this.datos.total, otros)) : '';
+    return esMayor(this.datos.total, otros)
+      ? importeComoTexto(restar(this.datos.total, otros))
+      : '';
   }
 
   protected fijarReferencia(clave: string, texto: string): void {
