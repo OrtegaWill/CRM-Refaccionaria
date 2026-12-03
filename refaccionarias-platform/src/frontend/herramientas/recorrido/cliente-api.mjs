@@ -37,7 +37,12 @@ export class ClienteApi {
 
   async iniciarSesion(nombreAcceso, contrasena) {
     const r = await this.llamar('POST', '/core/sesiones', { cuerpo: { nombreAcceso, contrasena } });
-    if (r.estado !== 200) throw new Error(`Inicio de sesión de ${nombreAcceso}: ${r.estado} ${r.texto.slice(0, 300)}`);
-    return { token: r.cuerpo.tokens.tokenAcceso, debeCambiar: r.cuerpo.debeCambiarContrasena, usuarioId: r.cuerpo.usuarioId };
+    if (r.estado !== 200)
+      throw new Error(`Inicio de sesión de ${nombreAcceso}: ${r.estado} ${r.texto.slice(0, 300)}`);
+    return {
+      token: r.cuerpo.tokens.tokenAcceso,
+      debeCambiar: r.cuerpo.debeCambiarContrasena,
+      usuarioId: r.cuerpo.usuarioId,
+    };
   }
 }

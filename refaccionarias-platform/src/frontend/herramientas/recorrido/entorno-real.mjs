@@ -19,8 +19,7 @@ const RAIZ = rutaDe('../../../backend', import.meta.url);
 const NOMBRE = `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
 const CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
-export const nuevoTokenDeTerminal = () =>
-  'terminal-recorrido-' + randomBytes(16).toString('hex');
+export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
 

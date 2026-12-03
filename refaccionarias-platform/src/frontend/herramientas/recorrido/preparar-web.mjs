@@ -11,9 +11,12 @@ const RAIZ = rutaDe('../..', import.meta.url);
 /** Devuelve la carpeta `browser` de la aplicación compilada dentro de `destino`. */
 export function prepararWeb({ destino, tokenTerminal }) {
   mkdirSync(destino, { recursive: true });
-  for (const f of ['angular.json', 'tsconfig.json', 'package.json']) cpSync(join(RAIZ, f), join(destino, f));
-  for (const d of ['aplicacion', 'bibliotecas']) cpSync(join(RAIZ, d), join(destino, d), { recursive: true });
-  if (!existsSync(join(destino, 'node_modules'))) symlinkSync(join(RAIZ, 'node_modules'), join(destino, 'node_modules'), 'dir');
+  for (const f of ['angular.json', 'tsconfig.json', 'package.json'])
+    cpSync(join(RAIZ, f), join(destino, f));
+  for (const d of ['aplicacion', 'bibliotecas'])
+    cpSync(join(RAIZ, d), join(destino, d), { recursive: true });
+  if (!existsSync(join(destino, 'node_modules')))
+    symlinkSync(join(RAIZ, 'node_modules'), join(destino, 'node_modules'), 'dir');
   const archivo = join(destino, 'aplicacion/src/app/entorno.ts');
   let t = readFileSync(archivo, 'utf8');
   const cambios = [
@@ -27,7 +30,14 @@ export function prepararWeb({ destino, tokenTerminal }) {
     t = t.replace(de, a);
   }
   writeFileSync(archivo, t);
-  const r = spawnSync(process.execPath, [join(destino, 'node_modules/@angular/cli/bin/ng.js'), 'build'], { cwd: destino, encoding: 'utf8' });
-  if (r.status !== 0) throw new Error('La compilación de la copia falló:\n' + r.stdout.slice(-2000) + r.stderr.slice(-2000));
+  const r = spawnSync(
+    process.execPath,
+    [join(destino, 'node_modules/@angular/cli/bin/ng.js'), 'build'],
+    { cwd: destino, encoding: 'utf8' },
+  );
+  if (r.status !== 0)
+    throw new Error(
+      'La compilación de la copia falló:\n' + r.stdout.slice(-2000) + r.stderr.slice(-2000),
+    );
   return join(destino, 'dist/aplicacion/browser');
 }
