@@ -277,6 +277,62 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
         Assert.True(Assert.Single(await EventosAsync(e, "inv.almacen.registrado")).Secuencia < movimiento.Secuencia);
     }
 
+    /// <summary>Conteo completo de un almacén: captura las cantidades dadas, lo cierra y otra persona autoriza las líneas de esos productos.</summary>
+    private static async Task ContarYAjustarAsync(EscenarioDeSesion e, string contador, string autoriza, string almacen, IReadOnlyDictionary<string, (string Codigo, decimal Cantidad)> conteo)
+    {
+        var id = (await e.PublicarAsync("/api/v1/inv/conteos", contador, new { almacenId = almacen, tipo = "completo" })).Propiedad("id")!;
+        var capturado = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/capturar", contador, new { lineas = conteo.Select(c => new { conceptoId = c.Key, cantidad = c.Value.Cantidad }).ToArray(), version = 1 });
+        Assert.True(capturado.Estado == HttpStatusCode.OK, capturado.Texto);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/inv/conteos/{id}/cerrar", contador, new { version = 2 })).Estado);
+        var cerrado = await e.ObtenerAsync($"/api/v1/inv/conteos/{id}", autoriza);
+        var codigos = conteo.Values.Select(v => v.Codigo).ToHashSet(StringComparer.Ordinal);
+        var lineas = cerrado.Cuerpo.GetProperty("lineas").EnumerateArray().Where(l => codigos.Contains(l.GetProperty("codigo").GetString()!)).Select(l => l.GetProperty("id").GetString()).ToArray();
+        var aplicado = await e.PublicarAsync($"/api/v1/inv/conteos/{id}/autorizar", autoriza, new { lineaIds = lineas, motivo = "Diferencia de conteo", version = 3 });
+        Assert.True(aplicado.Estado == HttpStatusCode.OK, aplicado.Texto);
+    }
+
+    /// <summary>
+    /// IT-036, criterio 5, caso dirigido (SPEC-INV-001, BR-INV-008): salida autorizada que deja la existencia en negativo, regularización con una entrada a otro costo y ajustes por conteo.
+    /// Existencia y promedio esperados paso a paso, calculados a mano en la prueba; los eventos dicen lo mismo y la reconstrucción con solo eventos coincide con la sucursal.
+    /// </summary>
+    [Fact(Timeout = 240_000)]
+    public async Task CP_IT036_5_los_eventos_reconstruyen_negativo_regularizacion_a_otro_costo_y_ajustes_por_conteo_con_numeros_a_mano()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
+        var admin = await e.AdminAsync();
+        var autoriza = await e.UsuarioConLimiteAsync("autoriza", [PermisosDeInventarios.NegativoAutorizar, PermisosDeInventarios.AjusteAutorizar], null);
+        await e.NegativoPermitidoAsync(admin, true);
+        var almacen = await e.AlmacenAsync(admin, "NEG1");
+        var producto = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "NEG-P");
+
+        // Entrada 4 a 10 → existencia 4, promedio 10.
+        Assert.True((await e.EntradaAsync(admin, producto, almacen, 4m, 10m)).EsCorrecto);
+        // Salida autorizada de 6 con solo 4 → existencia -2; la salida no cambia el promedio: 10.
+        Assert.True((await LibroDeMovimientosPruebas.SalidaAutorizadaAsync(e, admin, autoriza, producto, almacen, 6m)).EsCorrecto);
+        // Entrada 5 a 16 con existencia -2 (<= 0): el promedio vuelve a ser el costo de la entrada, 16, y no una mezcla con el 10 anterior. Existencia 3.
+        Assert.True((await e.EntradaAsync(admin, producto, almacen, 5m, 16m)).EsCorrecto);
+        // Conteo: se cuenta 1 con 3 en el sistema → ajuste de -2. Existencia 1, promedio 16.
+        await ContarYAjustarAsync(e, admin, autoriza, almacen, new Dictionary<string, (string, decimal)> { [producto] = ("NEG-P", 1m) });
+        // Entrada 3 a 20 con existencia 1 a 16: (1 * 16 + 3 * 20) / 4 = 19. Existencia 4.
+        Assert.True((await e.EntradaAsync(admin, producto, almacen, 3m, 20m)).EsCorrecto);
+        // Conteo: se cuentan 6 con 4 en el sistema → ajuste de +2 al promedio vigente: (4 * 19 + 2 * 19) / 6 = 19. Existencia 6.
+        await ContarYAjustarAsync(e, admin, autoriza, almacen, new Dictionary<string, (string, decimal)> { [producto] = ("NEG-P", 6m) });
+
+        var esperado = new (decimal Existencia, decimal Promedio)[]
+        {
+            (4m, 10m),
+            (4m - 6m, 10m),
+            (-2m + 5m, 16m),
+            (3m - 2m, 16m),
+            (1m + 3m, (1m * 16m + 3m * 20m) / 4m),
+            (4m + 2m, (4m * 19m + 2m * 19m) / 6m),
+        };
+        var eventos = (await EventosAsync(e, "inv.movimiento.registrado")).ToList();
+        Assert.Equal(esperado.Select(x => (x.Existencia, x.Promedio)), eventos.Select(ev => (ev.Cuerpo.GetProperty("existenciaResultante").GetDecimal(), ev.Cuerpo.GetProperty("costoPromedioResultante").GetDecimal())));
+        Assert.Contains(eventos, ev => ev.Cuerpo.GetProperty("tipo").GetString() == "ajusteConteo");
+        await ReconstruirAsync(e, eventos, 1);
+    }
+
     /// <summary>Reconstruye existencias y costo promedio solo con los eventos de movimiento y los compara con los saldos y costos de la sucursal.</summary>
     private static async Task ReconstruirAsync(EscenarioDeSesion e, List<Evento> eventos, int productosEsperados)
     {
@@ -310,7 +366,8 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
         foreach (var (concepto, lista) in pasos.OrderBy(p => p.Key, StringComparer.Ordinal))
         {
             var promedios = CalculoIndependiente.Reproducir(lista);
-            Assert.Equal(lista.Where(p => p.Sentido > 0).Select(p => p.PromedioGuardado), promedios.Where((_, i) => lista[i].Sentido > 0));
+            // En todos los pasos: entradas, salidas, existencia negativa y su regularización, y ajustes por conteo.
+            Assert.Equal(lista.Select(p => p.PromedioGuardado), promedios);
             reconstruidos.Add($"{concepto}|{promedios[^1].ToString("0.####", System.Globalization.CultureInfo.InvariantCulture)}");
         }
 
@@ -327,10 +384,11 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
         var admin = await e.AdminAsync();
-        var autoriza = await e.UsuarioConLimiteAsync("autoriza", [PermisosDeInventarios.TraspasoAutorizar, PermisosDeInventarios.AjusteAutorizar], null);
+        var autoriza = await e.UsuarioConLimiteAsync("autoriza", [PermisosDeInventarios.TraspasoAutorizar, PermisosDeInventarios.AjusteAutorizar, PermisosDeInventarios.NegativoAutorizar], null);
         var unidad = await e.UnidadAsync(admin);
         var almacenes = new[] { await e.AlmacenAsync(admin, "AZ1"), await e.AlmacenAsync(admin, "AZ2") };
         var danados = await e.AlmacenAsync(admin, "AZD", "noVendible");
+        await e.NegativoPermitidoAsync(admin, true);
         var productos = new List<string>();
         for (var i = 0; i < 4; i++)
         {
@@ -365,7 +423,11 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
                     break;
                 case 3:
                 case 4:
-                    var salida = await e.SalidaAsync(admin, producto, almacen, cantidad);
+                    // Una de cada tres sale por encima de lo que hay, con autorización: existencia negativa que luego cubren las entradas.
+                    var excede = azar.Next(3) == 0 || await e.ExistenciaAsync(producto, almacen) < cantidad;
+                    var salida = excede
+                        ? await LibroDeMovimientosPruebas.SalidaAutorizadaAsync(e, admin, autoriza, producto, almacen, Math.Max(0m, await e.ExistenciaAsync(producto, almacen)) + cantidad)
+                        : await e.SalidaAsync(admin, producto, almacen, cantidad);
                     if (salida.EsCorrecto)
                     {
                         vivos.Add((salida.Valor[0].MovimientoId, -1, producto));
@@ -379,7 +441,14 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
                         var original = vivos[azar.Next(vivos.Count)];
                         var tipo = original.Sentido > 0 ? "salida_devolucion_proveedor" : "entrada_devolucion_cliente";
                         var otro = original.Sentido < 0 && azar.Next(2) == 0 ? Guid.Parse(danados) : (Guid?)null;
-                        _ = await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original.Id, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, null, CancellationToken.None, otro));
+                        try
+                        {
+                            _ = await e.ComoAsync(admin, s => s.GetRequiredService<IMovimientosPorDocumento>().CompensarAsync(original.Id, EscenarioInventarios.Linea("ven.devolucion_linea"), tipo, null, CancellationToken.None, otro));
+                        }
+                        catch (Plataforma.Core.Contratos.RequiereAutorizacionException)
+                        {
+                            // La devolución a proveedor que dejaría la existencia en negativo pide autorización: no entra a la secuencia.
+                        }
                     }
 
                     break;
@@ -404,6 +473,17 @@ public sealed class EventosCompletosPruebas(MySqlDesechable mysql) : PruebaDeInt
             }
         }
 
+        // Ajustes por conteo con la existencia negativa o positiva que haya quedado.
+        var codigos = productos.Select((p, i) => (Id: p, Codigo: "AZE-" + i)).ToList();
+        var conteo = new Dictionary<string, (string, decimal)>();
+        foreach (var (id, codigo) in codigos)
+        {
+            conteo[id] = (codigo, Math.Max(0m, await e.ExistenciaAsync(id, almacenes[0])) + 2m);
+        }
+
+        await ContarYAjustarAsync(e, admin, autoriza, almacenes[0], conteo);
+        Assert.True(await e.ContarAsync("inv_movimiento", "tipo = 'ajuste_conteo'") >= 2, "La secuencia debe incluir ajustes por conteo.");
+        Assert.True(await e.ContarAsync("inv_movimiento", "existencia_resultante < 0") >= 1, "La secuencia debe incluir existencia negativa.");
         Assert.True(traspasos >= 2, "La secuencia debe incluir traspasos: " + traspasos);
         var eventos = await EventosAsync(e, "inv.movimiento.registrado");
         Assert.Equal(await e.ContarAsync("inv_movimiento"), eventos.Count);

@@ -531,7 +531,7 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{rechazada}/rechazar", supervisor, new { motivo = "No procede" })).Estado);
         Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{reservada}/aprobar", supervisor, new { motivo = "Visto bueno" })).Estado);
 
-        var cuerpos = (await FilasAsync(e, "SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'core.autorizacion.resuelta' ORDER BY secuencia")).Select(f => System.Text.Json.JsonDocument.Parse((string)f[0]).RootElement).ToList();
+        var cuerpos = (await FilasAsync(e, "SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'core.autorizacion.resuelta' ORDER BY secuencia")).Select(f => System.Text.Json.JsonElement.Parse((string)f[0])).ToList();
         Assert.Equal(3, cuerpos.Count);
         string Texto(System.Text.Json.JsonElement c, string p) => c.GetProperty(p).ToString();
 
