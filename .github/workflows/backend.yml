@@ -65,8 +65,9 @@ jobs:
       - name: Pruebas de arquitectura
         run: dotnet test ${{ env.RAIZ }}/Pruebas/Arquitectura --configuration Release --no-build
 
-  # La integración se reparte en tres grupos en paralelo: junta pasaba de 22 minutos (L20). Los filtros se complementan:
-  # «modulos» corre todo lo que no está en los otros dos, así que un módulo nuevo entra solo y ninguna prueba queda fuera.
+  # La integración se reparte en cinco grupos en paralelo: junta pasaba de 22 minutos (L20) y «modulos» llegó a 30 (L41).
+  # Los filtros se complementan: «modulos» corre todo lo que no está en los demás, así que un módulo nuevo entra solo y
+  # ninguna prueba queda fuera. Al agregar un grupo, su carpeta se excluye en «modulos».
   integracion:
     name: "Servidor: integración (${{ matrix.grupo }})"
     runs-on: ubuntu-latest
@@ -79,8 +80,12 @@ jobs:
             filtro: "FullyQualifiedName~Integracion.Core."
           - grupo: plataforma
             filtro: "FullyQualifiedName~Integracion.Anfitrion.|FullyQualifiedName~Integracion.Base.|FullyQualifiedName~Integracion.Datos.|FullyQualifiedName~Integracion.Migraciones.|FullyQualifiedName~Integracion.Sincronizacion.|FullyQualifiedName~Integracion.Transversales."
+          - grupo: ventas y caja
+            filtro: "FullyQualifiedName~Integracion.Ventas.|FullyQualifiedName~Integracion.Caja.|FullyQualifiedName~Integracion.Finanzas."
+          - grupo: inventario y compras
+            filtro: "FullyQualifiedName~Integracion.Inventarios.|FullyQualifiedName~Integracion.Compras."
           - grupo: modulos
-            filtro: "FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales."
+            filtro: "FullyQualifiedName!~Integracion.Core.&FullyQualifiedName!~Integracion.Anfitrion.&FullyQualifiedName!~Integracion.Base.&FullyQualifiedName!~Integracion.Datos.&FullyQualifiedName!~Integracion.Migraciones.&FullyQualifiedName!~Integracion.Sincronizacion.&FullyQualifiedName!~Integracion.Transversales.&FullyQualifiedName!~Integracion.Ventas.&FullyQualifiedName!~Integracion.Caja.&FullyQualifiedName!~Integracion.Finanzas.&FullyQualifiedName!~Integracion.Inventarios.&FullyQualifiedName!~Integracion.Compras."
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
