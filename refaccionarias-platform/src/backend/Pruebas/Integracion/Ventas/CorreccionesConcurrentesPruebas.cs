@@ -1,8 +1,13 @@
 using System.Net;
+using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
+using Plataforma.Compartido;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Ventas.Contratos;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Ventas;
@@ -120,5 +125,95 @@ public sealed class CorreccionesConcurrentesPruebas(MySqlDesechable mysql) : Pru
         var regresado = await m.E.ExistenciaAsync(p, m.T.Almacen) - existenciaVendida;
         Assert.Equal(cancelaciones == 1 ? 4m : 2m, regresado);
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
+    }
+
+    /// <summary>Como <see cref="TraslapadasAsync"/>, pero retiene una fila cualquiera (SQL dado) y deja que cada operación guarde su resultado.</summary>
+    private static async Task TraslapeSobreAsync(EscenarioDeSesion e, string filaParaRetener, params Func<Task>[] operaciones)
+    {
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var transaccion = await conexion.BeginTransactionAsync();
+        await using (var orden = new MySqlCommand(filaParaRetener, conexion, transaccion))
+        {
+            _ = await orden.ExecuteScalarAsync();
+        }
+
+        var tareas = operaciones.Select(o => Task.Run(o)).ToArray();
+        await EsperarBloqueadasAsync(e, operaciones.Length);
+        Assert.All(tareas, t => Assert.False(t.IsCompleted, "Una operación terminó sin esperar la fila retenida."));
+        await transaccion.CommitAsync();
+        await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(90));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Criterio_2_devolver_y_cobrar_a_la_vez_el_mismo_documento_cuadran_al_centavo_gane_quien_gane()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = m.E;
+        var p = await m.E.ProductoAsync(m.T, "CON-4", 37.45m, existencia: 20m);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente cobro y devolucion");
+        var doc = await m.VenderAsync([new(p, 4m)], cliente);
+        var total = await m.E.ConsultarEscalarAsync<decimal>($"SELECT total FROM ven_documento WHERE id = UUID_TO_BIN('{doc}')");
+        var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var version = await m.VersionAsync(doc);
+        object[] dos = [EscenarioCorrecciones.Linea(linea, 2m)];
+        var devolucionId = EscenarioVentas.NuevoId();
+        var autorizacion = await m.AprobarSolicitudAsync(await m.DevolverAsync(doc, version, dos, "saldoFavor", devolucionId));
+
+        RespuestaHttp? devuelta = null;
+        Resultado<PagoAplicado>? cobro = null;
+        await TraslapeSobreAsync(
+            m.E, $"SELECT id FROM ven_documento WHERE id = UUID_TO_BIN('{doc}') FOR UPDATE",
+            async () => devuelta = await m.DevolverAsync(doc, version, dos, "saldoFavor", devolucionId, [autorizacion]),
+            async () => cobro = await m.E.EnProcesoAsync(m.Cajero, s => s.GetRequiredService<IPagosDeDocumento>().AplicarAsync(Guid.Parse(doc), Guid.CreateVersion7(), total, CancellationToken.None)));
+
+        Assert.DoesNotContain((int)devuelta!.Estado, new[] { 500, 502, 503 });
+        var cobrado = cobro!.EsCorrecto ? total : 0m;
+        var aSaldoPendiente = await m.E.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe_saldo_pendiente), 0) FROM ven_devolucion");
+        var devueltoTotal = await m.E.ConsultarEscalarAsync<decimal>("SELECT COALESCE(SUM(importe), 0) FROM ven_devolucion");
+        var saldoDocumento = await m.E.ConsultarEscalarAsync<decimal>($"SELECT saldo_por_pagar FROM ven_documento WHERE id = UUID_TO_BIN('{doc}')");
+        // Lo que se debía, menos lo cobrado y lo que la devolución bajó del adeudo: el saldo del documento, nunca negativo; el resto de lo devuelto es del cliente.
+        Assert.True(saldoDocumento >= 0m, saldoDocumento.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        Assert.Equal(total - cobrado - aSaldoPendiente, saldoDocumento);
+        Assert.Equal(devueltoTotal - aSaldoPendiente, await m.SaldoFavorAsync(cliente));
+        Assert.Equal(devuelta.Estado == HttpStatusCode.Created ? 1 : 0, await m.E.ContarAsync("ven_devolucion"));
+        await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Criterio_2_devolver_y_abonar_a_la_vez_el_mismo_credito_cuadran_el_saldo_del_documento_y_el_del_cliente()
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = m.E;
+        var p = await m.E.ProductoAsync(m.T, "CON-5", 100m, existencia: 50m, costo: 41.37m);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente abono y devolucion");
+        _ = await m.E.LineaOkAsync(m.AdminFin, cliente, 5000m, 30);
+        await m.E.SerieDeAbonosAsync(m.T.Admin);
+        var doc = await m.VenderAsync([new(p, 10m)], cliente, aCredito: true);
+        var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var version = await m.VersionAsync(doc);
+        var porCobrar = await m.PorCobrarAsync(doc);
+        var inicial = await m.SaldoFinAsync(doc);
+        var abono = 300m;
+        object[] ochoPiezas = [EscenarioCorrecciones.Linea(linea, 8m)];
+        var devolucionId = EscenarioVentas.NuevoId();
+        var autorizacion = await m.AprobarSolicitudAsync(await m.DevolverAsync(doc, version, ochoPiezas, "saldoFavor", devolucionId));
+
+        RespuestaHttp? devuelta = null;
+        Resultado<AbonoRegistrado>? abonado = null;
+        await TraslapeSobreAsync(
+            m.E, $"SELECT id FROM fin_documento_cobrar WHERE id = UUID_TO_BIN('{porCobrar}') FOR UPDATE",
+            async () => devuelta = await m.DevolverAsync(doc, version, ochoPiezas, "saldoFavor", devolucionId, [autorizacion]),
+            async () => abonado = await m.E.AbonarAsync(m.AdminFin, cliente, abono, aplicaciones: [new AplicacionDeAbonoSolicitada(porCobrar, abono)]));
+
+        Assert.Equal(HttpStatusCode.Created, devuelta!.Estado);
+        var abonoAplicado = abonado!.EsCorrecto ? abono : 0m;
+        var devuelto = await m.E.ConsultarEscalarAsync<decimal>("SELECT importe FROM ven_devolucion");
+        var saldo = await m.SaldoFinAsync(doc);
+        var favor = await m.SaldoFavorAsync(cliente);
+        // Se debía el inicial: lo abonado y lo devuelto lo bajan, sin pasar de cero; lo devuelto de más (ya pagado por el cliente) es saldo a favor.
+        Assert.Equal(Math.Max(0m, inicial - abonoAplicado - devuelto), saldo);
+        Assert.Equal(Math.Max(0m, abonoAplicado + devuelto - inicial), favor);
+        Assert.True(saldo >= 0m && favor >= 0m);
     }
 }

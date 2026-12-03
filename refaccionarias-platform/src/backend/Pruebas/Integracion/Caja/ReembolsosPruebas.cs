@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Net;
+using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
@@ -48,8 +49,15 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
     private static object Devolucion(Mundo w, string doc, int version, decimal cantidad, object[] reembolsos, string? operacion = null, string[]? autorizaciones = null, string? linea = null) =>
         new
         {
-            tipo = "devolucion", operacionId = operacion ?? EscenarioVentas.NuevoId(), documentoId = doc, motivoId = MotivoDevolver(w), observaciones = "Prueba", version,
-            lineas = new[] { new { lineaId = linea ?? doc, cantidad, destino = "vendible" } }, reembolsos, autorizacionIds = autorizaciones,
+            tipo = "devolucion",
+            operacionId = operacion ?? EscenarioVentas.NuevoId(),
+            documentoId = doc,
+            motivoId = MotivoDevolver(w),
+            observaciones = "Prueba",
+            version,
+            lineas = new[] { new { lineaId = linea ?? doc, cantidad, destino = "vendible" } },
+            reembolsos,
+            autorizacionIds = autorizaciones,
         };
 
     private static Task<RespuestaHttp> PostAsync(Mundo w, object cuerpo, string? clave = null, string? token = null) => w.M.E.ConClaveAsync(HttpMethod.Post, Ruta, token ?? w.Atiende, cuerpo, clave);
@@ -454,5 +462,76 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         var vacio = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, []));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (vacio.Estado, vacio.Codigo));
         Assert.Equal(0, await NegativosAsync(w));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_un_reembolso_y_el_corte_del_mismo_turno_a_la_vez_cuadran_el_esperado_gane_quien_gane()
+    {
+        var w = await PrepararAsync(fondoDeQuienAtiende: 100m);
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 1m, MarcoDeCobro.Pago("efectivo", 100m));
+        var pEf = PagoDe(venta, "efectivo");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+        var autorizacion = await AutorizarAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)]));
+        var turnoVersion = (await e.ObtenerAsync($"/api/v1/pos/turnos/{w.Turno2}", w.Atiende)).Cuerpo.GetProperty("version").GetInt32();
+
+        // Quien atiende declara lo que hay antes del reembolso (el fondo): cuadra solo si el corte gana.
+        RespuestaHttp? reembolso = null, corte = null;
+        await using (var conexion = new MySqlConnection(e.Cadena))
+        {
+            await conexion.OpenAsync();
+            await using var transaccion = await conexion.BeginTransactionAsync();
+            await using (var orden = new MySqlCommand($"SELECT id FROM pos_turno WHERE id = UUID_TO_BIN('{w.Turno2}') FOR UPDATE", conexion, transaccion))
+            {
+                _ = await orden.ExecuteScalarAsync();
+            }
+
+            var tareas = new[]
+            {
+                Task.Run(async () => reembolso = await PostAsync(w, Cancelacion(w, doc, version, [R("efectivo", 100m, pEf)], autorizaciones: [autorizacion]), clave: "rc-1")),
+                Task.Run(async () => corte = await e.CorteAsync(w.Atiende, w.Turno2, turnoVersion, 100m)),
+            };
+            await EsperarBloqueadasAsync(e, 2);
+            Assert.All(tareas, t => Assert.False(t.IsCompleted, "Una operación terminó sin esperar el turno."));
+            await transaccion.CommitAsync();
+            await Task.WhenAll(tareas).WaitAsync(TimeSpan.FromSeconds(90));
+        }
+
+        Assert.DoesNotContain(new[] { reembolso!, corte! }, r => (int)r.Estado >= 500);
+        var cerrados = await e.ContarAsync("pos_corte", "tipo = 'corte'");
+        var negativos = await NegativosAsync(w);
+        if (corte!.Estado == HttpStatusCode.Created)
+        {
+            // Ganó el corte: el turno quedó cerrado con lo que había y el reembolso no entró en él.
+            Assert.Equal((1L, 0L), (cerrados, negativos));
+            Assert.NotEqual(HttpStatusCode.Created, reembolso!.Estado);
+        }
+        else
+        {
+            // Ganó el reembolso: el corte con el fondo ya no cuadra y no cierra; el esperado quedó en cero, al centavo.
+            Assert.Equal((HttpStatusCode.Created, 0L, 1L), (reembolso!.Estado, cerrados, negativos));
+            Assert.Equal(HttpStatusCode.PreconditionRequired, corte.Estado);
+            Assert.Equal(0m, await EfectivoEsperadoAsync(w, w.Turno2));
+        }
+    }
+
+    private static async Task EsperarBloqueadasAsync(EscenarioDeSesion e, int esperas)
+    {
+        var baseDeDatos = await e.ConsultarEscalarAsync<string>("SELECT DATABASE()");
+        for (var i = 0; i < 300; i++)
+        {
+            var n = await e.ConsultarEscalarAsync<long>(
+                "SELECT COUNT(*) FROM information_schema.innodb_trx t JOIN information_schema.processlist p ON p.id = t.trx_mysql_thread_id "
+                + $"WHERE t.trx_state = 'LOCK WAIT' AND p.db = '{baseDeDatos}'");
+            if (n >= esperas)
+            {
+                return;
+            }
+
+            await Task.Delay(100);
+        }
+
+        Assert.Fail($"No llegaron a esperar {esperas} transacciones.");
     }
 }
