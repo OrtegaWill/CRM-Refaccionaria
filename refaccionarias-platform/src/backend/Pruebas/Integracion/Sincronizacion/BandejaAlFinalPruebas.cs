@@ -536,7 +536,7 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         string Texto(System.Text.Json.JsonElement c, string p) => c.GetProperty(p).ToString();
 
         // Aprobada: quién pidió, quién resolvió, qué, cuánto y sobre qué documento.
-        Assert.Equal($"{aprobada}|{ModuloDeMostradorDePrueba.Autorizar}|aprobada|10|{docAprobado}|False", $"{Texto(cuerpos[0], "autorizacionId")}|{Texto(cuerpos[0], "accion")}|{Texto(cuerpos[0], "estado")}|{Texto(cuerpos[0], "valorSolicitado")}|{Texto(cuerpos[0], "documentoId")}|{Texto(cuerpos[0], "reservada")}");
+        Assert.Equal($"{aprobada}|{ModuloDeMostradorDePrueba.Autorizar}|aprobada|10|{docAprobado}|False", $"{Texto(cuerpos[0], "autorizacionId")}|{Texto(cuerpos[0], "accion")}|{Texto(cuerpos[0], "estado")}|{cuerpos[0].GetProperty("valorSolicitado").GetDecimal():0.####}|{Texto(cuerpos[0], "documentoId")}|{Texto(cuerpos[0], "reservada")}");
         Assert.Equal(System.Text.Json.JsonValueKind.String, cuerpos[0].GetProperty("autorizadorId").ValueKind);
         Assert.NotEqual(Texto(cuerpos[0], "solicitanteId"), Texto(cuerpos[0], "autorizadorId"));
         Assert.Equal("rechazada", Texto(cuerpos[1], "estado"));

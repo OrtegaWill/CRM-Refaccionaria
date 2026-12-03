@@ -65,7 +65,7 @@ public sealed class EventosDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIn
         var direccion = Assert.Single(ultimo.GetProperty("direcciones").EnumerateArray());
         Assert.Equal("fiscal|Calle 1|68000|Oaxaca", $"{direccion.GetProperty("tipo")}|{direccion.GetProperty("calle")}|{direccion.GetProperty("codigoPostal")}|{direccion.GetProperty("municipio")}");
         var cliente = ultimo.GetProperty("condicionesCliente");
-        Assert.Equal("5|15", $"{cliente.GetProperty("descuentoPorcentaje")}|{cliente.GetProperty("descuentoTope")}");
+        Assert.Equal("5|15", $"{cliente.GetProperty("descuentoPorcentaje").GetDecimal():0.####}|{cliente.GetProperty("descuentoTope").GetDecimal():0.####}");
         Assert.Equal(JsonValueKind.Null, ultimo.GetProperty("condicionesProveedor").ValueKind);
 
         // El evento anterior (solo el contacto) todavía no tiene dirección: cada uno es la foto del momento.
