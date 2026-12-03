@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.RegularExpressions;
 using Plataforma.Caja.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -60,6 +61,123 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(HttpStatusCode.MethodNotAllowed, (await e.EliminarAsync($"/api/v1/pos/turnos/{turno}/corte", m.Cajero)).Estado);
     }
 
+    private const string ConTurnos = "core.catalogo.efectivo_con_turnos_abiertos";
+
+    private static async Task<(string Id, int Version)> FormaAsync(EscenarioDeSesion e, string admin, string clave)
+    {
+        var f = (await e.ObtenerAsync("/api/v1/core/catalogos/formas-pago?tamano=50", admin)).Cuerpo.GetProperty("datos").EnumerateArray()
+            .Single(x => x.GetProperty("clave").GetString() == clave);
+        return (f.GetProperty("id").GetString()!, f.GetProperty("version").GetInt32());
+    }
+
+    private static Task<RespuestaHttp> EditarFormaAsync(EscenarioDeSesion e, string admin, (string Id, int Version) f, string clave, string tipo, bool activo) =>
+        e.ReemplazarAsync($"/api/v1/core/catalogos/formas-pago/{f.Id}", admin, new { clave, descripcion = "Forma " + clave, tipo, requiereReferencia = false, activo, version = f.Version });
+
+    /// <summary>Una forma en efectivo propia de la empresa, que sí se puede editar (las de la plataforma no).</summary>
+    private static async Task<(string Id, int Version)> EfectivoPropioAsync(EscenarioDeSesion e, string admin)
+    {
+        var r = await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", admin, new { clave = "caja-chica", descripcion = "Caja chica", tipo = "efectivo", requiereReferencia = false });
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return await FormaAsync(e, admin, "caja-chica");
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_173_una_forma_en_efectivo_no_se_desactiva_con_turnos_abiertos_y_si_sin_ellos()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var efectivo = await EfectivoPropioAsync(e, m.Admin);
+        var vales = await FormaAsync(e, m.Admin, "vales");
+        var turno = await e.TurnoAsync(m.Supervisor, m.Caja, 10m);
+
+        var rechazada = await EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", false);
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, rechazada.Estado);
+        Assert.Equal(ConTurnos, rechazada.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
+        Assert.Equal(0, await e.ContarAsync("core_bitacora", "entidad = 'forma_pago' AND accion = 'desactivar'"));
+
+        // Solo la desactivación y solo el efectivo: renombrar la descripción y desactivar otra forma siguen igual.
+        Assert.Equal(HttpStatusCode.OK, (await EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", true)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await EditarFormaAsync(e, m.Admin, vales, "vales", "otro", false)).Estado);
+
+        // Un turno abierto de otra empresa no estorba; sin turnos propios, se desactiva.
+        var cajaAjena = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            "INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, activa, creado_en) VALUES "
+            + $"(UUID_TO_BIN('{cajaAjena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), 'AJENA', 'Caja ajena', 1, UTC_TIMESTAMP(3))");
+        Assert.Equal(HttpStatusCode.Created, (await e.CorteAsync(m.Supervisor, turno, 1, 10m)).Estado);
+        await e.EjecutarAsync(
+            "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}'), UUID_TO_BIN('{cajaAjena}'), usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')");
+        var desactivada = await EditarFormaAsync(e, m.Admin, await FormaAsync(e, m.Admin, "caja-chica"), "caja-chica", "efectivo", false);
+        Assert.True(desactivada.Estado == HttpStatusCode.OK, desactivada.Texto);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task DEC_173_la_desactivacion_espera_a_un_turno_que_se_esta_abriendo_y_se_rechaza_al_confirmarse()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var efectivo = await EfectivoPropioAsync(e, m.Admin);
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja);
+
+        // El turno queda cerrado y una apertura nueva va en vuelo: insertada y sin confirmar, como la ve la desactivación que llega a la vez.
+        await e.EjecutarAsync($"UPDATE pos_turno SET estado = 'cerrado', cerrado_en = abierto_en WHERE id = UUID_TO_BIN('{turno}')");
+        await using var conexion = new MySqlConnector.MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var enVuelo = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        var apertura = "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, reaperturas, creado_en) "
+            + $"SELECT UUID_TO_BIN('{Guid.CreateVersion7()}'), empresa_id, sucursal_id, caja_id, usuario_id, 'abierto', abierto_en, 0, 0, creado_en FROM pos_turno WHERE id = UUID_TO_BIN('{turno}')";
+        await using (var orden = new MySqlConnector.MySqlCommand(apertura, conexion, enVuelo))
+        {
+            Assert.Equal(1, await orden.ExecuteNonQueryAsync());
+        }
+
+        var desactivacion = EditarFormaAsync(e, m.Admin, efectivo, "caja-chica", "efectivo", false);
+        // WaitAsync no cancela la petición: deja de esperarla a los 3 s y libera su temporizador. Si termina antes, falla.
+        await Assert.ThrowsAsync<TimeoutException>(() => desactivacion.WaitAsync(TimeSpan.FromSeconds(3)));
+        Assert.False(desactivacion.IsCompleted);
+        await enVuelo.CommitAsync();
+
+        var r = await desactivacion.WaitAsync(TimeSpan.FromSeconds(60));
+        Assert.Equal(ConTurnos, r.Codigo);
+        Assert.Equal(1, await e.ContarAsync("core_forma_pago", "clave = 'caja-chica' AND activo = 1"));
+    }
+
+    /// <summary>
+    /// Lo que de lo esperado aparece en un texto. Antes se quitan los valores aleatorios (identificadores, correlación y marcas de
+    /// tiempo, solo con su forma completa), porque sus dígitos pueden formar por azar un importe corto.
+    /// </summary>
+    private static string[] Fugas(string texto)
+    {
+        var limpio = Regex.Replace(texto, "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}", "<id>");
+        limpio = Regex.Replace(limpio, "(?<=\"correlacion\":\")[0-9a-f]{32}(?=\")", "<id>");
+        limpio = Regex.Replace(limpio, "(?<=\")\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d+)?(Z|[+-]\\d{2}:\\d{2})?(?=\")", "<fecha>");
+        return new[] { "esperado", "1234", "321.45", "2012", "777.77", "diferencia\":" }.Where(s => limpio.Contains(s, StringComparison.Ordinal)).ToArray();
+    }
+
+    [Fact]
+    public void AC_POS_02_la_busqueda_de_lo_esperado_ignora_los_valores_aleatorios_y_no_deja_pasar_una_fuga()
+    {
+        const string Aleatorios = """{"id":"019a2012-1234-7777-a321-123411304b85","correlacion":"019a1234201277778321123411304b85","abiertoEn":"2026-12-03T14:20:12.1234201Z"}""";
+        Assert.Empty(Fugas(Aleatorios));
+
+        foreach (var (texto, fuga) in new[]
+        {
+            ("""{"esperado":{}}""", "esperado"),
+            ("""{"importe":1234.56}""", "1234"),
+            ("""{"centavos":123456}""", "1234"),
+            ("""{"id":"019a2012-1234-7777-a321-123411304b85","disponible":"321.45"}""", "321.45"),
+            ("""{"detalle":"Hay 2012.33 en el turno 019a2012-1234-7777-a321-123411304b85."}""", "2012"),
+            ("""{"correlacion":"Hay 777.77"}""", "777.77"),
+            ("""{"abiertoEn":"2026-12-03T14:00:00Z 1234.56"}""", "1234"),
+            ("""{"diferencia":0}""", "diferencia\":"),
+        })
+        {
+            Assert.Equal([fuga], Fugas(texto));
+        }
+    }
+
     [Fact(Timeout = 240_000)]
     public async Task AC_POS_02_el_corte_es_a_ciegas_lo_esperado_no_sale_por_ninguna_ruta_error_ni_evento_antes_de_cerrar()
     {
@@ -76,15 +194,10 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         var lista = await e.ObtenerAsync($"/api/v1/pos/turnos?estado=abierto", m.Cajero);
         foreach (var r in new[] { actual, arqueo, excede, pide, lista })
         {
-            foreach (var secreto in new[] { "esperado", "1234", "321.45", "2012", "777.77", "diferencia\":" })
-            {
-                if (secreto == "777.77" && r == actual)
-                {
-                    continue; // el fondo lo declara quien abre: no es lo esperado
-                }
-
-                Assert.DoesNotContain(secreto, r.Texto.Replace("fondoInicial\":777.77", string.Empty, StringComparison.Ordinal), StringComparison.Ordinal);
-            }
+            var fugas = Fugas(r.Texto.Replace("fondoInicial\":777.77", string.Empty, StringComparison.Ordinal))
+                .Where(secreto => !(secreto == "777.77" && r == actual)) // el fondo lo declara quien abre: no es lo esperado
+                .ToArray();
+            Assert.True(fugas.Length == 0, $"Sale antes de cerrar: {string.Join(", ", fugas)} en {r.Texto}");
         }
 
         Assert.Equal(HttpStatusCode.Created, arqueo.Estado);
@@ -420,28 +533,33 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
     }
 
     [Fact(Timeout = 240_000)]
-    public async Task BR_POS_001_el_fondo_y_los_movimientos_van_siempre_a_la_misma_forma_de_efectivo_aunque_se_desactive_o_haya_otra()
+    public async Task BR_POS_001_el_fondo_y_los_movimientos_van_a_la_forma_de_efectivo_activa_y_sin_ninguna_activa_no_desaparecen()
     {
         var m = await PrepararAsync();
         using var e = m.E;
+        // IT-062: una forma en efectivo inactiva, aunque su clave sea la menor, no se queda con el fondo.
+        Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", m.Admin, new { clave = "aaa-baja", descripcion = "Efectivo dado de baja", tipo = "efectivo", requiereReferencia = false })).Estado);
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'aaa-baja'");
         var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
         Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(m.Cajero, turno, "entrada", 10m, m.Motivo)).Estado);
         await e.PagoAsync(turno, "efectivo", 50m);
         decimal Esperado(RespuestaHttp r, string forma) => r.Cuerpo.GetProperty("resumen").GetProperty("esperado").Importe(forma);
         Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
 
-        // La forma se desactiva con el turno abierto: el fondo y los movimientos no desaparecen.
+        // La única activa se desactiva con el turno abierto: el fondo y los movimientos no desaparecen.
         await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo'");
-        Assert.Equal(160m, Esperado(await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor), "efectivo"));
         Assert.Equal("pos.movimiento.excede_efectivo", (await e.MovimientoAsync(m.Cajero, turno, "retiro", 160.01m, m.Motivo)).Codigo);
 
-        // Aparece otra de efectivo con la clave mayor: no se reparte, sigue en la misma.
+        // Con dos activas, el fondo y los movimientos van a la de clave menor; la otra solo suma sus pagos.
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 1 WHERE clave = 'efectivo'");
         Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync("/api/v1/core/catalogos/formas-pago", m.Admin, new { clave = "efectivo2", descripcion = "Efectivo dos", tipo = "efectivo", requiereReferencia = false })).Estado);
         await e.PagoAsync(turno, "efectivo2", 7m);
         var vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
         Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
-        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo2'");
+
+        // La de clave menor se desactiva y queda otra activa: el fondo y los movimientos pasan a la activa, sin perder un centavo.
+        await e.EjecutarAsync("UPDATE core_forma_pago SET activo = 0 WHERE clave = 'efectivo'");
         vista = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor);
-        Assert.Equal((160m, 7m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
+        Assert.Equal((50m, 117m), (Esperado(vista, "efectivo"), Esperado(vista, "efectivo2")));
     }
 }

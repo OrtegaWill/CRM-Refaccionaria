@@ -144,3 +144,11 @@
   flex-direction: column;
   gap: var(--space-3);
 }
+
+/* IT-062: casilla con su texto en una fila. */
+.casilla-fila {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font: var(--text-body);
+}

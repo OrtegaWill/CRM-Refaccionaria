@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Caja.Aplicacion;
 using Plataforma.Caja.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 
 namespace Plataforma.Caja.Api;
@@ -21,11 +22,14 @@ public sealed class CajaModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
 
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCaja>();
+
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
 
         servicios.AddHostedService<VerificacionDeArranqueDeCaja>();
         servicios.AddScoped<RegistroDeCambios>();
+        servicios.AddScoped<ITurnosConEfectivoAbiertos, TurnosAbiertosDeLaEmpresa>();
         servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();
         servicios.AddScoped<AccesoATurnos>();
         servicios.AddScoped<AdministrarCajas>();
