@@ -133,6 +133,24 @@ public sealed class ReportesDeVentasPruebas(MySqlDesechable mysql) : PruebaDeInt
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_IT056_1_BR_REP_001_la_devolucion_se_resta_al_vendedor_del_documento_original_y_no_a_quien_la_registra()
+    {
+        var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var _ = c.E;
+        var propio = await c.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_usuario WHERE nombre_acceso = 'vendedor-propio'");
+
+        // Quien registra las dos devoluciones del documento E es el vendedor propio, que no vendió E.
+        await c.E.EjecutarAsync($"UPDATE ven_devolucion SET creado_por = UUID_TO_BIN('{propio}')");
+        var r = await c.ConsultarAsync("ventas", "2026-11-30", "2026-12-03", consulta: "&agrupar=vendedor");
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        var filas = r.Cuerpo.GetProperty("datos").EnumerateArray().ToList();
+        var fila = filas.Single(f => f.GetProperty("vendedor").GetProperty("id").GetString() == propio);
+        Assert.Equal(0m, D(fila, "devuelto"));
+        Assert.Equal(40.60m, D(fila, "ventaNeta"));
+        Assert.Equal(255.20m, filas.Sum(f => D(f, "devuelto")));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_IT056_1_los_totales_son_de_todo_el_filtro_y_no_de_la_pagina_y_el_periodo_se_valida()
     {
         var c = await ConjuntoDeVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);

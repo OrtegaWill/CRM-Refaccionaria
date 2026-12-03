@@ -32,9 +32,13 @@ public sealed record DefinicionDeReporte(
     string AgrupacionPorOmision,
     IReadOnlyDictionary<string, IReadOnlyList<ColumnaDeReporte>> ColumnasPorAgrupacion,
     string OrdenPorOmision,
-    IReadOnlyDictionary<string, string>? OrdenPorAgrupacion = null)
+    IReadOnlyDictionary<string, string>? OrdenPorAgrupacion = null,
+    IReadOnlyList<TotalDeReporte>? Totales = null)
 {
     public static bool AdmiteEmpresa => true;
+
+    /// <summary>Los totales que declara el reporte y cómo se juntan entre sucursales.</summary>
+    public IReadOnlyList<TotalDeReporte> TotalesDeclarados => Totales ?? [];
 
     /// <summary>Las columnas de la agrupación (o las únicas del reporte, con clave vacía).</summary>
     public IReadOnlyList<ColumnaDeReporte> ColumnasDe(string? agrupar) =>

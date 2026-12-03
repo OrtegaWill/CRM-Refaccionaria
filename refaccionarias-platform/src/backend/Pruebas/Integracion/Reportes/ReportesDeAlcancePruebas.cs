@@ -66,6 +66,14 @@ public sealed class ReportesDeAlcancePruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal("empresa", empresa.Cuerpo.GetProperty("alcance").GetString());
         Assert.Equal(556.80m, D(empresa.Cuerpo.GetProperty("totales"), "ventaNeta"));
         Assert.Equal(1293.40m, D(empresa.Cuerpo.GetProperty("totales"), "ventaBruta"));
+
+        // SPEC-REP-001 §6.1 punto 1: con alcance de empresa, la columna `sucursal` va primero y cada fila dice de cuál es; sin él, no hay columna.
+        Assert.Equal("sucursal", empresa.Cuerpo.GetProperty("columnas")[0].GetProperty("clave").GetString());
+        Assert.DoesNotContain(sucursal.Cuerpo.GetProperty("columnas").EnumerateArray(), x => x.GetProperty("clave").GetString() == "sucursal");
+        var porSucursal = empresa.Cuerpo.GetProperty("datos").EnumerateArray().GroupBy(f => f.GetProperty("sucursal").GetString()).ToDictionary(g => g.Key!, g => g.Sum(f => D(f, "ventaNeta")));
+        Assert.Equal(2, porSucursal.Count);
+        Assert.Equal([139.20m, 417.60m], porSucursal.Values.OrderBy(x => x).ToArray());
+        Assert.Equal(8, empresa.Cuerpo.GetProperty("total").GetInt32());
     }
 
     [Fact(Timeout = 300_000)]

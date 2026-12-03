@@ -1,6 +1,6 @@
+using Plataforma.Compartido;
 using Plataforma.Core.Contratos;
 using Plataforma.Reportes.Dominio;
-using Plataforma.Compartido;
 
 namespace Plataforma.Reportes.Aplicacion;
 
