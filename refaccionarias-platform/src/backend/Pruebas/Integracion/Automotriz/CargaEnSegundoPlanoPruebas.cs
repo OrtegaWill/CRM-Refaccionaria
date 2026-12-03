@@ -138,6 +138,32 @@ public sealed class CargaEnSegundoPlanoPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 600_000)]
+    public async Task BR_AUT_005_dos_procesadores_a_la_vez_sobre_una_carga_de_varios_lotes_dejan_los_mismos_datos_resumen_y_avance_que_uno_solo()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes());
+        var admin = await e.AdminAutAsync();
+        var r = await CargarAsync(e, admin, 1, SoloMarcas(5001));
+        var id = r.Cuerpo.GetProperty("id").GetString()!;
+        Assert.Equal(HttpStatusCode.Accepted, r.Estado);
+
+        var corridas = await Task.WhenAll(CorrerAsync(e), CorrerAsync(e));
+
+        Assert.All(corridas, c => Assert.True(c));
+        var listo = await e.ObtenerAsync($"{Ruta}/{id}", admin);
+        Assert.Equal("validada", listo.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(100, listo.Cuerpo.GetProperty("avance").GetInt32());
+        Assert.Equal(5001, listo.Cuerpo.GetProperty("filasProcesadas").GetInt32());
+        var marcas = listo.Cuerpo.GetProperty("resumen").GetProperty("marcas");
+        Assert.Equal(5001, marcas.GetProperty("creados").GetInt32());
+        Assert.Equal(0, marcas.GetProperty("actualizados").GetInt32());
+        Assert.Equal(0, marcas.GetProperty("sinCambio").GetInt32());
+        Assert.Equal(0, marcas.GetProperty("retirados").GetInt32());
+        Assert.Equal(5001, await e.ContarAsync("aut_marca_vehiculo"));
+        Assert.Equal(1, await e.ContarAsync("aut_version_catalogo", "estado = 'validada' AND intentos = 0 AND contenido IS NULL"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'aut_version_catalogo' AND accion = 'validar'"));
+    }
+
+    [Fact(Timeout = 600_000)]
     public async Task El_procesador_de_fondo_lleva_una_carga_hasta_validada_sin_que_nadie_lo_mande()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes("1"));

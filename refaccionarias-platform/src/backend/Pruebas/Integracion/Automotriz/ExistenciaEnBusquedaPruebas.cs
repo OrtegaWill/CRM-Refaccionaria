@@ -2,6 +2,7 @@ using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
@@ -98,6 +99,34 @@ public sealed class ExistenciaEnBusquedaPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal("MXN", busqueda.Cuerpo.GetProperty("lista").GetProperty("moneda").GetString());
         Assert.True(busqueda.Cuerpo.GetProperty("lista").GetProperty("impuestoIncluido").GetBoolean());
         Assert.Equal(Ord("id", "nombre", "moneda", "impuestoIncluido"), partes.Cuerpo.GetProperty("lista").Claves());
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_AUT_006_una_existencia_negativa_se_muestra_como_cero_y_cuenta_como_no_disponible_en_el_orden_y_sin_precio()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
+        var s = await EscenaAsync(e);
+        var negativa = await PiezaAsync(s, "PRB-A-NEG", "PRB-0430", "PRB0430", 2m);
+        _ = await PiezaAsync(s, "PRB-C-CON", "PRB-0431", "PRB0431", 7m);
+        var sup = await e.UsuarioAsync("sup", PermisosDeInventarios.NegativoAutorizar);
+        await e.NegativoPermitidoAsync(s.Admin, true);
+        var origen = EscenarioInventarios.Linea("ven.documento_linea");
+        var pide = await Assert.ThrowsAsync<RequiereAutorizacionException>(() => e.SalidaAsync(s.Admin, negativa, s.Almacen, 5m, origen));
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{pide.Solicitud.SolicitudId}/aprobar", sup, new { motivo = "Caso de prueba" })).Estado);
+        var salida = await e.SalidaAsync(s.Admin, negativa, s.Almacen, 5m, origen, pide.Solicitud.SolicitudId);
+        Assert.Equal(-3m, salida.Valor[0].ExistenciaResultante);
+
+        var busqueda = await e.ObtenerAsync($"/api/v1/aut/busqueda?q=Concepto%20de%20prueba&configuracionId={s.Configuracion}&listaPrecioId={s.Lista}", s.Admin);
+        var ficha = await e.ObtenerAsync($"/api/v1/aut/partes/{negativa}/ficha?listaPrecioId={s.Lista}", s.Admin);
+
+        Assert.Equal(["PRB-C-CON", "PRB-A-NEG"], Codigos(busqueda.Cuerpo));
+        var neg = Dato(busqueda.Cuerpo, "PRB-A-NEG");
+        Assert.Equal(0m, neg.GetProperty("existencia").GetDecimal());
+        Assert.Equal("agotado", neg.GetProperty("disponibilidad").GetProperty("estado").GetString());
+        Assert.Equal(0m, neg.GetProperty("disponibilidad").GetProperty("existencia").GetDecimal());
+        Assert.False(neg.TryGetProperty("precio", out _));
+        Assert.Equal(0m, ficha.Cuerpo.GetProperty("disponibilidad").GetProperty("existencia").GetDecimal());
+        Assert.Equal("agotado", ficha.Cuerpo.GetProperty("disponibilidad").GetProperty("estado").GetString());
     }
 
     [Fact(Timeout = 300_000)]

@@ -27,6 +27,8 @@ public sealed class CargaEnSegundoPlano(
 
     private sealed record Lote(SeccionDePaquete Seccion, bool Ultimo, int Hasta);
 
+    private enum ResultadoDeLote { Aplicado, YaAplicado, Detener }
+
     /// <summary>¿Hay algo en cola? Consulta mínima, sin construir el resto de los servicios.</summary>
     public async Task<bool> HayPendientesAsync(CancellationToken cancelacion) =>
         await sql.ContarAsync("SELECT COUNT(*) FROM aut_version_catalogo WHERE estado = 'cargando' AND contenido IS NOT NULL", cancelacion) > 0;
@@ -114,8 +116,16 @@ public sealed class CargaEnSegundoPlano(
                 return;
             }
 
-            await AplicarLoteAsync(p, sesion, reglas, lote, cancelacion);
-            hecho++;
+            var resultado = await AplicarLoteAsync(p, sesion, reglas, lote, cancelacion);
+            if (resultado == ResultadoDeLote.Detener)
+            {
+                return; // Otro procesador lleva la versión por otro camino o ya la cerró: este se retira sin contar nada.
+            }
+
+            if (resultado == ResultadoDeLote.Aplicado)
+            {
+                hecho++;
+            }
         }
 
         // Fase 3: validada. El avance llega a 100 solo aquí.
@@ -123,6 +133,12 @@ public sealed class CargaEnSegundoPlano(
             async ct =>
             {
                 await Cerrojos.TomarAsync(sql, reloj, p.EmpresaId, Cerrojos.Version, ct);
+                var actual = await LeerAvanceAsync(p.Id, ct);
+                if (actual is not { Estado: "cargando" } || actual.Procesadas < acumulado)
+                {
+                    return Resultado.Correcto(); // Ya la cerró otro procesador, o faltan lotes por aplicar.
+                }
+
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 var cambiadas = await sql.EjecutarAsync(
                     "UPDATE aut_version_catalogo SET estado = 'validada', validada_en = @ahora, avance = 100, filas_procesadas = total_filas, contenido = NULL, detalle = NULL, intentos = 0 WHERE id = @i AND estado = 'cargando'",
@@ -167,10 +183,19 @@ public sealed class CargaEnSegundoPlano(
         }
     }
 
-    private async Task AplicarLoteAsync(Pendiente p, SesionActual sesion, IReadOnlyList<ReglaDeMarca> reglas, Lote lote, CancellationToken cancelacion) =>
+    private sealed record Avance(string Estado, int Procesadas);
+
+    /// <summary>Estado y avance de la versión con bloqueo de fila: se llama dentro de la transacción y bajo el cerrojo de versión.</summary>
+    private Task<Avance?> LeerAvanceAsync(Guid id, CancellationToken ct) =>
+        sql.PrimeroAsync("SELECT estado, filas_procesadas FROM aut_version_catalogo WHERE id = @i FOR UPDATE", l => new Avance(l.GetString(0), l.GetInt32(1)), ct, ("@i", id));
+
+    private async Task<ResultadoDeLote> AplicarLoteAsync(Pendiente p, SesionActual sesion, IReadOnlyList<ReglaDeMarca> reglas, Lote lote, CancellationToken cancelacion)
+    {
+        var resultado = ResultadoDeLote.Aplicado;
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
+                resultado = ResultadoDeLote.Aplicado;
                 // Orden de cerrojos: version, sustitucion (solo si el lote agrega sustituciones) y filas.
                 await Cerrojos.TomarAsync(sql, reloj, p.EmpresaId, Cerrojos.Version, ct);
                 if (lote.Seccion.Nombre == LectorDePaquete.ReferenciasCruzadas)
@@ -178,10 +203,23 @@ public sealed class CargaEnSegundoPlano(
                     await Cerrojos.TomarAsync(sql, reloj, p.EmpresaId, Cerrojos.Sustitucion, ct);
                 }
 
-                var estado = await sql.EscalarAsync("SELECT estado FROM aut_version_catalogo WHERE id = @i", ct, ("@i", p.Id));
-                if (estado as string != "cargando")
+                var actual = await LeerAvanceAsync(p.Id, ct);
+                if (actual is not { Estado: "cargando" })
                 {
-                    throw new InvalidOperationException("La versión ya no está cargando.");
+                    resultado = ResultadoDeLote.Detener;
+                    return Resultado.Correcto();
+                }
+
+                if (actual.Procesadas >= lote.Hasta)
+                {
+                    resultado = ResultadoDeLote.YaAplicado;
+                    return Resultado.Correcto();
+                }
+
+                if (actual.Procesadas != lote.Hasta - lote.Seccion.Filas.Count)
+                {
+                    resultado = ResultadoDeLote.Detener;
+                    return Resultado.Correcto();
                 }
 
                 var carga = new Carga(sesion, p.Id, p.Numero, reloj.Ahora, reglas);
@@ -205,12 +243,19 @@ public sealed class CargaEnSegundoPlano(
                 return Resultado.Correcto();
             },
             cancelacion);
+        return resultado;
+    }
 
     private async Task GuardarErroresAsync(Pendiente p, List<ErrorFila> errores, CancellationToken cancelacion) =>
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
                 await Cerrojos.TomarAsync(sql, reloj, p.EmpresaId, Cerrojos.Version, ct);
+                if (await LeerAvanceAsync(p.Id, ct) is not { Estado: "cargando", Procesadas: 0 })
+                {
+                    return Resultado.Correcto(); // Otro procesador ya guardó los errores o ya empezó a aplicar.
+                }
+
                 var ahora = Utiles.Truncar(reloj.Ahora);
                 foreach (var e in errores.Take(1000))
                 {
@@ -239,17 +284,16 @@ public sealed class CargaEnSegundoPlano(
             },
             cancelacion);
 
-    private async Task FallarAsync(Pendiente p, string detalle, CancellationToken cancelacion)
-    {
-        var intentos = (int)Convert.ToInt64(await sql.EscalarAsync("SELECT intentos FROM aut_version_catalogo WHERE id = @i", cancelacion, ("@i", p.Id)) ?? 0, CultureInfo.InvariantCulture) + 1;
+    private async Task FallarAsync(Pendiente p, string detalle, CancellationToken cancelacion) =>
         _ = await operacion.EjecutarAsync(
             async ct =>
             {
+                // El conteo de fallos seguidos se suma en la base, bajo el cerrojo: dos procesadores no se pisan el contador.
+                await Cerrojos.TomarAsync(sql, reloj, p.EmpresaId, Cerrojos.Version, ct);
                 _ = await sql.EjecutarAsync(
-                    "UPDATE aut_version_catalogo SET intentos = @n, detalle = @d, estado = IF(@n >= @max, 'incompleta', estado), contenido = IF(@n >= @max, NULL, contenido) WHERE id = @i AND estado = 'cargando'",
-                    ct, ("@n", intentos), ("@max", IntentosMaximos), ("@d", detalle), ("@i", p.Id));
+                    "UPDATE aut_version_catalogo SET intentos = intentos + 1, detalle = @d, estado = IF(intentos >= @max, 'incompleta', estado), contenido = IF(intentos >= @max, NULL, contenido) WHERE id = @i AND estado = 'cargando'",
+                    ct, ("@max", IntentosMaximos), ("@d", detalle), ("@i", p.Id));
                 return Resultado.Correcto();
             },
             cancelacion);
-    }
 }

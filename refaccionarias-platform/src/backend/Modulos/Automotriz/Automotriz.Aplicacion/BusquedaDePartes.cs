@@ -66,7 +66,9 @@ public sealed class ExistenciaDeSucursal(IPermisos permisos, IIntegracionOpciona
             return null;
         }
 
-        return await existencias.DisponibleVendibleAsync(conceptoIds, cancelacion);
+        // Una existencia negativa (BR-INV-006) se muestra como 0 y cuenta como no disponible, en el orden y en BR-AUT-006.
+        var disponible = await existencias.DisponibleVendibleAsync(conceptoIds, cancelacion);
+        return disponible.ToDictionary(p => p.Key, p => Math.Max(0m, p.Value));
     }
 }
 
