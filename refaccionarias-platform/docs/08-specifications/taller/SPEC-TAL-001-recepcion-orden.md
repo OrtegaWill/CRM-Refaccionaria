@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | TAL |
 | Entrega | E2 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TER-001 (terceros y unidades), SPEC-CORE-001, SPEC-CORE-002 (folios, archivos) |
 | Decisiones | DEC-036, DEC-041, DEC-054 |
 
@@ -563,4 +563,4 @@ El resto, con recomendación y consecuencia: C1 a C3 del modelo común y N1 a N1
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
