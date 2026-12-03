@@ -175,6 +175,32 @@ public sealed class CatalogosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         "SELECT d.descripcion FROM fis_catalogo_valor d JOIN fis_catalogo_version v ON v.id = d.version_id WHERE v.estado = 'vigente' AND d.catalogo = 'c_CodigoPostal' AND d.clave = '00001'");
 
     [Fact(Timeout = 180_000)]
+    public async Task CP_FIS_78_con_el_zip_en_la_configuracion_el_servidor_lo_carga_al_arrancar()
+    {
+        var carpeta = Directory.CreateTempSubdirectory("fis-arranque").FullName;
+        try
+        {
+            var zip = Path.Combine(carpeta, "catalogos.zip");
+            await File.WriteAllBytesAsync(zip, Zip("original-del-arranque"));
+
+            using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, new Dictionary<string, string?> { ["Plataforma:Fiscal:CatalogosZip"] = zip });
+
+            var vigentes = 0L;
+            for (var i = 0; i < 600 && vigentes == 0; i++)
+            {
+                await Task.Delay(100);
+                vigentes = await e.ContarAsync("fis_catalogo_version", "estado = 'vigente'");
+            }
+
+            Assert.Equal(1, vigentes);
+        }
+        finally
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+    }
+
+    [Fact(Timeout = 180_000)]
     public async Task CP_FIS_78_Mutacion13_una_clave_vencida_o_futura_no_se_acepta_y_la_que_vence_hoy_si()
     {
         using var f = await EscenarioAsync();
