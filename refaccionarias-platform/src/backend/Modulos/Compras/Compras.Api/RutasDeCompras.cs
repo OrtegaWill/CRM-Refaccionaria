@@ -52,19 +52,13 @@ internal static class RutasDeCompras
         grupo.MapGet("/costos-historial", ListarCostosAsync).ConSesion();
     }
 
-    /// <summary>Como <see cref="RespuestasApi.ErrorDeRegla"/>, más el 409 de un identificador ya registrado.</summary>
-    private static IResult ErrorDeCompras(HttpContext http, ErrorRegla error) =>
-        error.Codigo.EndsWith(".ya_registrada", StringComparison.Ordinal)
-            ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, error)
-            : RespuestasApi.ErrorDeRegla(http, error);
-
     private static IResult Respuesta<T>(HttpContext http, Resultado<T> r)
         where T : notnull =>
-        r.EsCorrecto ? RespuestasApi.Json(r.Valor) : ErrorDeCompras(http, r.Error!);
+        r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
 
     private static IResult Creado<T>(HttpContext http, Resultado<T> r, Func<T, string> ubicacion)
         where T : notnull =>
-        r.EsCorrecto ? RespuestasApi.Creado(ubicacion(r.Valor), r.Valor) : ErrorDeCompras(http, r.Error!);
+        r.EsCorrecto ? RespuestasApi.Creado(ubicacion(r.Valor), r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
 
     // ---- productos por proveedor ----
 
