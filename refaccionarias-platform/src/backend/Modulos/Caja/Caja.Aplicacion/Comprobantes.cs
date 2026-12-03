@@ -30,7 +30,8 @@ public sealed record SucursalDeComprobanteDto(string Codigo, string Nombre, [pro
 public sealed record ComprobanteDto(
     bool EsCopia, string Formato, EmpresaDeComprobanteDto? Empresa, SucursalDeComprobanteDto? Sucursal, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentoDeComprobanteDto? Documento,
     IReadOnlyList<PagoDeComprobanteDto> Pagos, decimal SaldoPorPagar, PersonaDto? Cajero, CajaDeComprobanteDto? Caja, IReadOnlyList<string> Leyendas,
-    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AbonoDeComprobanteDto? Abono = null);
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AbonoDeComprobanteDto? Abono = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] IReadOnlyList<PagoDeComprobanteDto>? Reembolsos = null);
 
 /// <summary>
 /// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1). Todo sale de las copias de la venta y de los pagos guardados (BR-VEN-007), nunca del catálogo vivo, y no trae costo
@@ -72,6 +73,18 @@ public sealed class ConsultarComprobantes(
                     renglones.Add(new PagoDeComprobanteDto(p.FormaPagoId, forma?.Descripcion ?? p.FormaPagoId, p.Importe, p.Cambio, p.Referencia));
                 }
 
+                // Los reembolsos del documento (pagos negativos) y la persona y la caja que los hicieron: el comprobante de un reembolso.
+                var devueltos = await sql.ListarAsync(
+                    "SELECT forma_pago_id, importe, referencia FROM pos_pago WHERE pagado_tipo = @t AND pagado_id = @d AND importe < 0 AND empresa_id = @e AND sucursal_id = @s ORDER BY creado_en, id",
+                    l => (Forma: l.GetString(0), Importe: l.GetDecimal(1), Referencia: Lectura.TextoONulo(l, 2)), ct,
+                    ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", documentoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+                var reembolsos = new List<PagoDeComprobanteDto>(devueltos.Count);
+                foreach (var d in devueltos)
+                {
+                    var forma = await formas.ObtenerAsync(sesion.EmpresaId, d.Forma, ct);
+                    reembolsos.Add(new PagoDeComprobanteDto(d.Forma, forma?.Descripcion ?? d.Forma, d.Importe, 0m, d.Referencia));
+                }
+
                 PersonaDto? cajero = null;
                 CajaDeComprobanteDto? caja = null;
                 if (cobros.Count > 0)
@@ -102,7 +115,7 @@ public sealed class ConsultarComprobantes(
                         documento is null ? null : new DocumentoDeComprobanteDto(
                             documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
                             [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
-                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono));
+                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono, reembolsos.Count > 0 ? reembolsos : null));
             },
             cancelacion);
     }
