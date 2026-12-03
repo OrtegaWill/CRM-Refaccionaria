@@ -25,6 +25,7 @@ public sealed class InmutabilidadDeMovimientosPruebas
         ("Modulos/Core/Core.Aplicacion/Transversales/Bitacora.cs", "core_bitacora", "SELECT armado por partes (el texto de FROM va aparte del SELECT); solo lectura."),
         ("Modulos/Core/Core.Aplicacion/Transversales/ConsultasParaModulos.cs", "core_bitacora", "SELECT armado por partes; solo lectura."),
         ("Modulos/Inventarios/Inventarios.Aplicacion/Consultas.cs", "inv_movimiento", "SELECT armado por partes y expresión de tabla común; solo lectura."),
+        ("Modulos/Inventarios/Inventarios.Aplicacion/ConsultasInventarioParaReportes.cs", "inv_movimiento", "SELECT armado por partes y expresión de tabla común (reportes); solo lectura."),
         ("Modulos/Inventarios/Inventarios.Aplicacion/Reposicion.cs", "inv_movimiento", "SELECT armado por partes; solo lectura."),
         ("Modulos/Inventarios/Inventarios.Aplicacion/MovimientoManual.cs", "inv_movimiento", "Nombre de entidad que se pasa a la bitácora, no una sentencia."),
     ];

@@ -22,7 +22,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-056, parte 2: reportes de inventario, caja y cartera | programador-3 | `iter/IT-056b-inventario-caja` | `/root/wt/IT-056b` | Archivos nuevos de `Reportes`, Inventarios, Caja y Finanzas, según su ficha | 2026-12-03 |
 | IT-056, parte 3: opciones de filtros, márgenes y excepciones | programador-5 | `iter/IT-056c-margenes` | `/root/wt/IT-056c` | Archivos nuevos de `Reportes`, Ventas y CORE, y la definición común de los reportes | 2026-12-03 |
 | IT-057 Pantallas de reportes (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes` y `nucleo/reportes` | 2026-12-03 |
-| IT-058 El gerente autoriza recibir de más (DEC-163) | programador-1 | `iter/IT-058-gerente-recepcion` | `/root/wt/IT-058` | `DeclaracionCompras.cs` y sus pruebas de permisos | 2026-12-03 |
 
 ## Iteraciones cerradas
 

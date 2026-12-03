@@ -26,3 +26,6 @@ Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones),
 - El evento se acumula al publicar y se escribe antes de confirmar: ningún módulo lee la secuencia.
 - `ContratoDeAlmacenes.cs` y `ConsultaDeExistencias` los modifican otras iteraciones; avisar antes de tocarlos.
 - Pruebas: `Pruebas/Integracion/Inventarios`. Las de bloqueos retienen `inv_costo` con otra conexión y ponen `SET SESSION innodb_lock_wait_timeout`; nunca `SET GLOBAL` (el MySQL de pruebas es compartido).
+
+## Índices para reportes (IT-056 parte 2)
+`inv/0003` (rotación: última salida) e `inv/0004` (`ix_inv_movimiento_entrada`: última entrada por producto y almacén, un salto por par). Costo medido de `inv/0004` al registrar movimientos: unos 11 % más por lote de 20,000 sobre 300,000 filas (480 ms contra 527 ms). `IConsultasInventario` (reportes) devuelve todas las filas del filtro; lo cruza y pagina REP.
