@@ -4,7 +4,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
@@ -18,11 +17,12 @@ public sealed class ArchivosGeneradosPruebas(MySqlDesechable mysql) : PruebaDeIn
     public async Task AC_IT056_T7_se_guarda_se_abre_no_sale_por_la_ruta_publica_y_al_borrar_el_contenido_queda_la_fila()
     {
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        var token = await EscenarioCatalogo.UsuarioAsync(e, "generador", ["ven.venta.crear"]);
+        var (usuario, _) = await e.CrearUsuarioConRolAsync("generador", ["ven.venta.crear"]);
+        var token = await e.TokenDeAsync("generador");
         var contenido = Encoding.UTF8.GetBytes("a;b\n1;2\n");
 
         var id = (await e.EnProcesoAsync(token, async s => Resultado.Correcto(await s.GetRequiredService<IArchivosGenerados>().GuardarAsync(
-            EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, Guid.CreateVersion7(), new MemoryStream(contenido), "ventas_S1_2026-12-01_2026-12-02.csv", "text/csv", CancellationToken.None)))).Valor;
+            EscenarioDeSesion.EmpresaId, EscenarioDeSesion.SucursalId, usuario.Id, new MemoryStream(contenido), "ventas_S1_2026-12-01_2026-12-02.csv", "text/csv", CancellationToken.None)))).Valor;
 
         var leido = (await e.EnProcesoAsync(token, async s =>
         {

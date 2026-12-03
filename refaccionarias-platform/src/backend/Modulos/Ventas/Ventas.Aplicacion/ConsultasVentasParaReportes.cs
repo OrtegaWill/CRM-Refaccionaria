@@ -206,7 +206,7 @@ public sealed partial class ConsultasVentasParaReportes(ComandosSql sql, IAutori
             FiltrosDeLinea(c, f.ConceptoId, f.Marca, f.Categoria);
             return await sql.ListarAsync(
                 $"SELECT {seleccion}, {campos}" + desde + c.Sql + " GROUP BY 1",
-                l => (K: l.IsDBNull(0) ? string.Empty : l.GetString(0), X: l.IsDBNull(1) ? 0m : l.GetDecimal(1), Y: l.IsDBNull(2) ? 0m : l.GetDecimal(2), N: l.IsDBNull(3) ? 0L : l.GetInt64(3)),
+                l => (K: l.IsDBNull(0) ? string.Empty : l.GetString(0), X: l.IsDBNull(1) ? 0m : Convert.ToDecimal(l.GetValue(1), CultureInfo.InvariantCulture), Y: l.IsDBNull(2) ? 0m : Convert.ToDecimal(l.GetValue(2), CultureInfo.InvariantCulture), N: l.IsDBNull(3) ? 0L : Convert.ToInt64(l.GetValue(3), CultureInfo.InvariantCulture)),
                 ct, [.. c.Parametros]);
         }
 
