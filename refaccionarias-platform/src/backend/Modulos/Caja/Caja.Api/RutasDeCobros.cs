@@ -45,12 +45,24 @@ internal static class RutasDeCobros
         return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/ven/documentos/{r.Valor.Id}" : string.Empty);
     }
 
-    private static async Task<IResult> CobrarAsync(HttpContext http, IContextoOperacion c, CobrarDocumentos caso, CancellationToken ct)
+    private static async Task<IResult> CobrarAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, CobrarDocumentos caso, CobrarAbonos abonos, CancellationToken ct)
     {
         var peticion = await RespuestasApi.LeerAsync<CobroPeticion>(http, ct);
         if (peticion is null)
         {
             return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        if (peticion.DocumentoTipo == CobrarAbonos.DocumentoDeAbono)
+        {
+            // El abono es un pago en un turno que FIN aplica a la deuda: además de cobrar, el permiso de abonar (SPEC-FIN-001 §5.1).
+            if (!await permisos.TieneAsync(CobrarAbonos.PermisoDeAbonar, ct))
+            {
+                return RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, Caja.Dominio.ErroresCaja.PermisoDenegado());
+            }
+
+            var abonado = await abonos.CobrarAsync(c.SesionRequerida, peticion, ct);
+            return RespuestasCaja.Creado(http, abonado, abonado.EsCorrecto ? $"/api/v1/pos/pagos/{abonado.Valor.Pagos[0].PagoId}" : string.Empty);
         }
 
         var r = await caso.CobrarAsync(c.SesionRequerida, peticion, ct);

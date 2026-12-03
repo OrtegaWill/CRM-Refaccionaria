@@ -42,6 +42,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<ConsultasDeUsuarios>();
         servicios.AddScoped<ConsultasDeRoles>();
         servicios.AddScoped<ISucursales, ConsultaDeSucursales>();
+        servicios.AddScoped<IDatosDelComprobante, ServicioDeDatosDelComprobante>();
 
         // Usuarios y sesión (SPEC-CORE-001, paso 3). Los valores de la sesión llegan por configuración y se validan al arrancar.
         servicios.AddSingleton<IValidateOptions<OpcionesDeSesion>, ValidadorDeOpcionesDeSesion>();

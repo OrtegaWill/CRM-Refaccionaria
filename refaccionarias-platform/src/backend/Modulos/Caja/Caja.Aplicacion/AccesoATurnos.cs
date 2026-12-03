@@ -30,6 +30,13 @@ public sealed class AccesoATurnos(ComandosSql sql, IPermisos permisos, IUsuarios
     /// <summary>Quien tiene este permiso ve todos los turnos de la sucursal y el efectivo esperado de un turno abierto.</summary>
     public Task<bool> VeTodosAsync(CancellationToken ct) => permisos.TieneAsync(PermisosDeCaja.CorteAutorizarDiferencia, ct);
 
+    /// <summary>
+    /// Quien puede cortar el turno de otra persona (DEC-149: <c>pos.corte.realizar</c> con alcance de sucursal). El permiso no distingue alcance propio de alcance de sucursal; lo que
+    /// distingue al supervisor y al gerente del cajero es el mismo permiso que ya les da ver todos los turnos de la sucursal (§5.1, duda T5). Cambia aquí si el negocio fija otro.
+    /// </summary>
+    public async Task<bool> PuedeCortarAjenosAsync(CancellationToken ct) =>
+        await permisos.TieneAsync(PermisosDeCaja.CorteRealizar, ct) && await VeTodosAsync(ct);
+
     public async Task<bool> PuedeVerAsync(SesionActual sesion, TurnoFila t, CancellationToken ct) => t.UsuarioId == sesion.UsuarioId || await VeTodosAsync(ct);
 
     /// <summary>El esperado de cada forma de pago con lo ya confirmado: pagos, cambio, devoluciones, entradas, salidas y retiros (SPEC-POS-001 §5.1).</summary>

@@ -50,6 +50,24 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
             contexto.Response.StatusCode = StatusCodes.Status428PreconditionRequired;
             contexto.Response.ContentType = "application/json";
             var s = requiere.Solicitud;
+            if (s.Reservada)
+            {
+                // DEC-153: quien cortó no lee el valor, el límite ni lo que se desglosa; solo que otra persona debe autorizar.
+                await JsonSerializer.SerializeAsync(
+                    contexto.Response.Body,
+                    new
+                    {
+                        tipo = "requiere-autorizacion",
+                        solicitudId = s.SolicitudId,
+                        accion = s.Accion,
+                        motivoRequerido = s.MotivoRequerido,
+                        reservada = true,
+                        descripcion = "Hay una diferencia que otra persona debe autorizar",
+                    },
+                    OpcionesJson);
+                return;
+            }
+
             await JsonSerializer.SerializeAsync(
                 contexto.Response.Body,
                 new
