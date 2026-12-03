@@ -13,12 +13,24 @@ const n = (q) => Number(sql(q)[0]?.[0]);
 
 export async function comprobar({ v }) {
   const D = v.datos;
-  igual('Documentos de venta (efectivo y tarjeta)', n('SELECT COUNT(*) FROM ven_documento'), 2);
-  // Efectivo de la venta 1, efectivo y terminal de la venta mixta, y el reembolso de la devolución (en negativo).
-  igual('Pagos registrados', n('SELECT COUNT(*) FROM pos_pago'), 4);
+  igual('Documentos de venta (efectivo, tarjeta y la cancelada)', n('SELECT COUNT(*) FROM ven_documento'), 3);
+  // Efectivo de la venta 1, efectivo y terminal de la venta mixta, el reembolso de la devolución, y el cobro y el
+  // reembolso de la venta cancelada (los reembolsos, en negativo).
+  igual('Pagos registrados', n('SELECT COUNT(*) FROM pos_pago'), 6);
+  igual('Cancelaciones registradas', n('SELECT COUNT(*) FROM ven_cancelacion'), 1);
+  comprueba(
+    'La cancelación reembolsó 348.00 en caja',
+    /348\.00/.test(D.reembolsado ?? ''),
+    String(D.reembolsado),
+  );
+  comprueba(
+    'El panel de devolución no muestra nombres internos',
+    D.nombresInternos === false && /plazo/.test(D.avisoPlazo ?? ''),
+    String(D.avisoPlazo),
+  );
   igual('Devoluciones registradas', n('SELECT COUNT(*) FROM ven_devolucion'), 1);
   comprueba(
-    'Los motivos creados en pantalla sirvieron para devolver',
+    'Los motivos creados en pantalla sirvieron para devolver y cancelar',
     n("SELECT COUNT(*) FROM core_motivo WHERE clave IN ('CAN','DEV')") === 2,
   );
   comprueba('Un turno cerrado por corte', n('SELECT COUNT(*) FROM pos_corte') >= 1);

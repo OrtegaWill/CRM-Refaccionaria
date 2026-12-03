@@ -468,6 +468,9 @@ export async function recorrer({ navegador, siembra: s }) {
     for (const campo of await p.getByLabel(/Referencia del reembolso con/).all())
       await campo.fill('REF-DEV-T');
     await foto(p, 'K1-devolucion');
+    // El aviso del plazo sin configurar se lee en palabras: ningún nombre interno en el panel.
+    R.avisoPlazo = limpio(await p.locator('[data-advertencia]').first().innerText());
+    R.nombresInternos = /\bven\.|devolucion_dias/.test(limpio(await texto(p, 20000)));
     await p.locator('[data-registrar]').click();
     await autorizarAqui(p, supervisor, 'Devolución de prueba autorizada');
     await p.locator('[data-autorizar]').click();
@@ -478,6 +481,33 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.getByRole('dialog').waitFor({ state: 'hidden' });
   });
 
+  await fase('K2', 'Cancelar una venta, con el motivo creado en pantalla', async () => {
+    const p = (await sesion('cajero')).p;
+    const supervisor = await sesion('gerente');
+    await vender(p, 3); // 348.00 en efectivo exacto: al cancelar, la caja y la existencia quedan como estaban
+    await p.locator('[data-forma="contado"] input').fill('348');
+    await p.locator('[data-forma="contado"] input').press('Enter');
+    await p.locator('.cobro [data-registrado] code').waitFor();
+    const folio = limpio(await p.locator('.cobro [data-registrado] code').innerText());
+    await p.locator('.cobro [data-nueva-venta]').click();
+    await irA(p, 'Ventas', 'Documentos');
+    await p.getByRole('button', { name: `Ver documento ${folio}` }).click();
+    await p.locator('[data-total-documento]').waitFor();
+    await p.locator('[data-cancelar]').click();
+    await p.locator('[data-reembolso]').waitFor();
+    await elegir(p, 'Motivo de la cancelación', 'Error de captura');
+    await foto(p, 'K3-cancelar');
+    await p.locator('[data-cancelar-venta]').click();
+    await autorizarAqui(p, supervisor, 'Cancelación de prueba autorizada');
+    await p.locator('[data-autorizar]').click();
+    await p.locator('[data-cancelada]').waitFor();
+    R.reembolsado = limpio(await p.locator('[data-reembolsado]').innerText());
+    await foto(p, 'K4-cancelada');
+    await p.locator('[data-listo]').click();
+    await p.keyboard.press('Escape');
+    await p.getByRole('dialog').waitFor({ state: 'hidden' });
+  });
+
   await fase('L', 'Corte del turno', async () => {
     const p = (await sesion('cajero')).p;
     await irA(p, 'Caja', 'Mi turno');
@@ -485,6 +515,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-corte]').click();
     await p.locator('app-corte-dialogo').waitFor();
     // 500.00 de fondo + 232.00 (300.00 menos 68.00 de cambio) + 16.00 de la venta mixta - 116.00 devueltos en efectivo
+    // (la venta cancelada suma 348.00 y se reembolsan 348.00: no cambia nada)
     await p.getByLabel('Contado en Efectivo de mostrador').fill('632');
     await p.getByLabel('Contado en Tarjeta de terminal').fill('100');
     await foto(p, 'L1-corte');
