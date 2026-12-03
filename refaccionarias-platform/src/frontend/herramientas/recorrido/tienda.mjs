@@ -21,7 +21,11 @@ export async function comprobar({ v }) {
     n("SELECT COUNT(*) FROM core_motivo WHERE clave IN ('CAN','DEV')") === 2,
   );
   comprueba('Un turno cerrado por corte', n('SELECT COUNT(*) FROM pos_corte') >= 1);
-  igual('Existencia de BAL-001 al final', D.existenciaFinal, D.existenciaEsperada);
+  igual(
+    'Existencia de BAL-001 al final en pantalla (50 - 3 + 1 devuelta = 48)',
+    D.existenciaFinal,
+    D.existenciaEsperada,
+  );
   comprueba(
     'El efectivo capturado no se borró al pasar a tarjeta',
     D.efectivoConservado === true,

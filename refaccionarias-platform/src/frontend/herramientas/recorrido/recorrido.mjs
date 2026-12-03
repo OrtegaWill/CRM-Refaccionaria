@@ -31,14 +31,23 @@ const pedidos = args.filter(
 const SOLO = 'tienda';
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n) && n !== SOLO);
 if (desconocidos.length) {
-  console.error('Recorrido desconocido:', desconocidos.join(', '), '| los hay:', [...TODOS, SOLO].join(', '));
+  console.error(
+    'Recorrido desconocido:',
+    desconocidos.join(', '),
+    '| los hay:',
+    [...TODOS, SOLO].join(', '),
+  );
   process.exit(2);
 }
 if (pedidos.includes(SOLO) && pedidos.length > 1) {
   console.error('El recorrido «tienda» parte de una instalación vacía: se pide solo.');
   process.exit(2);
 }
-const RECORRER = pedidos.includes(SOLO) ? [SOLO] : pedidos.length ? TODOS.filter((n) => pedidos.includes(n)) : TODOS;
+const RECORRER = pedidos.includes(SOLO)
+  ? [SOLO]
+  : pedidos.length
+    ? TODOS.filter((n) => pedidos.includes(n))
+    : TODOS;
 const CAPTURAS = opcion('--capturas') ?? join(tmpdir(), 'recorrido-capturas');
 const REUSAR = opcion('--reusar-web');
 const BACKEND = rutaDe('../../../backend', import.meta.url);
@@ -126,7 +135,10 @@ async function main() {
     await levantar({ web, tokenTerminal, estado });
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
     if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
-    const s = RECORRER[0] === SOLO ? {} : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
+    const s =
+      RECORRER[0] === SOLO
+        ? {}
+        : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
 
     // Lo que necesita el navegador: sin imprimir contraseñas.
     const pw = join(estado.carpeta, 'pw');
