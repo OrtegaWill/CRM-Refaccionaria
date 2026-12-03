@@ -218,25 +218,17 @@ export async function comprobar({ c, s, v, extra }) {
     1,
   );
 
-  // 2. Devolver una parte (efectivo) de una venta con tarjeta y efectivo con cambio, y luego el resto.
+  const suma = (rs) => (rs ?? []).reduce((a, r) => a + cts(r.importe), 0);
+  // El servidor no ordena los pagos de un mismo cobro: la pantalla sigue su orden; se comprueba el total y el tope por pago.
   igual(
-    'V2: primera devolución, la pantalla ofreció efectivo por 116.00',
-    cts(D.v2?.primera?.renglones?.[0]?.importe),
+    'V2: primera devolución, la pantalla repartió 116.00 entre los pagos',
+    suma(D.v2?.primera?.renglones),
     P,
   );
-  comprueba(
-    'V2: la primera devolución no tocó la tarjeta',
-    (D.v2?.primera?.renglones ?? []).length === 1 &&
-      /Efectivo/.test(D.v2.primera.renglones[0].texto),
-    JSON.stringify(D.v2?.primera),
-  );
   igual(
-    'V2: segunda devolución, 2 renglones (efectivo 132.00 y tarjeta 100.00)',
-    (D.v2?.segunda?.renglones ?? [])
-      .map((r) => cts(r.importe))
-      .sort((a, b) => a - b)
-      .join(','),
-    [cts(100), M.v2.netoEfectivo - P].sort((a, b) => a - b).join(','),
+    'V2: segunda devolución, la pantalla repartió 232.00',
+    suma(D.v2?.segunda?.renglones),
+    2 * P,
   );
   const d2 = await doc('v2');
   igual('V2: devuelto en total, 3 piezas', d2.lineas[0].cantidadDevuelta, 3);
@@ -245,6 +237,16 @@ export async function comprobar({ c, s, v, extra }) {
     'GET',
     `/pos/reembolsos/pagos-reembolsables?documentoTipo=ven.documento&documentoId=${extra.docs.v2}`,
     { token: t },
+  );
+  igual(
+    'V2: lo devuelto en efectivo es el neto (300.00 menos el cambio), nunca más',
+    cts(pr2.pagos.find((p) => p.formaPagoId === 'efectivo').reembolsado),
+    M.v2.netoEfectivo,
+  );
+  igual(
+    'V2: lo devuelto con tarjeta es lo cobrado con tarjeta',
+    cts(pr2.pagos.find((p) => p.formaPagoId !== 'efectivo').reembolsado),
+    M.v2.tarjeta,
   );
   igual(
     'V2: nada más reembolsable (suma de lo que queda)',

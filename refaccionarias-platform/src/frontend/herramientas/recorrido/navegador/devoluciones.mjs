@@ -42,6 +42,11 @@ async function llenarDevolucion(p, { cantidad, destino = 'Regresa a la venta', r
   await p.locator('[data-importe-devolucion]').waitFor();
   await elegirEn(p, 'Motivo de la devolución', 'Devolución de prueba');
 }
+/** Escribe la referencia de cada reembolso electrónico que la pantalla pida (BR-POS-002). */
+const referencias = async (p) => {
+  for (const campo of await p.getByLabel(/Referencia del reembolso con/).all())
+    await campo.fill('REF-DEV-R');
+};
 const renglones = async (p) =>
   Promise.all(
     (await p.locator('[data-renglon-reembolso]').all()).map(async (r) => {
@@ -83,6 +88,7 @@ export async function recorrer({ navegador, siembra: s }) {
     async () => {
       await abrirDocumento(p, F.v2);
       await llenarDevolucion(p, { cantidad: 1 });
+      await referencias(p);
       await p.locator('[data-reembolso]').waitFor();
       R.v2 = { primera: { renglones: await renglones(p) } };
       await foto(p, 'B1-devolucion-parcial');
@@ -94,8 +100,7 @@ export async function recorrer({ navegador, siembra: s }) {
       await p.locator('[data-total-documento]').waitFor();
       await llenarDevolucion(p, { cantidad: 2 });
       await p.locator('[data-renglon-reembolso]').nth(1).waitFor();
-      // La tarjeta pide la referencia del reembolso (BR-POS-002).
-      await p.getByLabel(/Referencia del reembolso con/).fill('REF-DEV-2-R');
+      await referencias(p);
       R.v2.segunda = { renglones: await renglones(p) };
       await foto(p, 'B3-devolucion-del-resto');
       await p.locator('[data-registrar]').click();
