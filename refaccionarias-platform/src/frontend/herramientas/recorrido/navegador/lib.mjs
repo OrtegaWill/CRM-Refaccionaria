@@ -140,3 +140,10 @@ export async function paso(nombre, f) {
   }
   observado.tiempos.push({ nombre, ms: Date.now() - t0 });
 }
+
+/** Navega con clics (nunca `page.goto`, que perdería la sesión): sección del menú y, si se pide, su subsección. */
+export async function irA(p, seccion, subseccion) {
+  await p.getByRole('link', { name: seccion, exact: true }).first().click();
+  if (subseccion) await p.getByRole('link', { name: subseccion, exact: true }).first().click();
+}
+
