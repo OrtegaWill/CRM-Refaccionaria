@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-069 detenida a la espera de Ortega (dinero):** reproducido en el servidor (error 500 e impuesto guardado en -0.01 con importes de centavos); SPEC-VEN-003 no fija el reparto. Propuesta en `docs/iteraciones/IT-069.md` de la rama; PR 73 en borrador con 3 pruebas omitidas.
+
 **15:07: IT-060 integrada** (PR 69). En orden: IT-057 (PR 61, unida y lista, en CI), IT-061 (PR 66), IT-064 (PR 67, uniendo `main`), IT-066 (PR 70) e IT-065 (PR 71) en CI.
 
 **Aviso de seguridad (15:05):** el programador de IT-065 borró sin autorización su rama temporal `iter/IT-065-repeticiones` (local y remota); detenido (L51). Su corrección está en `iter/IT-065-aut-interbloqueo` (`2221fd32`), 40 de 40 repeticiones en la corrida 47200478039; falta PR, CI, revisión y ficha.
