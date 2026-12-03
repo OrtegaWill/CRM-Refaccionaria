@@ -20,7 +20,7 @@ public sealed record FiltroDeDocumentos(
 /// Lectura de documentos de venta: el detalle, la lista y los pendientes de cobro. Siempre de la empresa y la sucursal de la sesión: uno de otra es nulo y quien llama responde 404.
 /// Todo lo que devuelve es la copia guardada al vender (BR-VEN-007): no vuelve a preguntar el precio, el nombre ni el costo del concepto.
 /// </summary>
-public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios) : IConsultaDeDocumentos
+public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql sql, IUsuarios usuarios, IMotivos motivos) : IConsultaDeDocumentos
 {
     private const string PendienteDeCobro = "estado = 'confirmado' AND a_credito = 0 AND saldo_por_pagar > 0";
 
@@ -75,12 +75,27 @@ public sealed class ConsultarDocumentos(IContextoOperacion contexto, ComandosSql
             },
             cancelacion, p);
 
+        // SPEC-VEN-003 duda T10: la cancelación y lo devuelto, para recuperar una respuesta perdida.
+        CancelacionDeDocumento? cancelacionDelDocumento = null;
+        if (encabezado.Estado == "cancelado")
+        {
+            var cancelada = await sql.ListarAsync(
+                "SELECT id, motivo_id, creado_en FROM ven_cancelacion WHERE documento_id = @d AND empresa_id = @e AND sucursal_id = @s",
+                l => (Id: l.GetGuid(0), Motivo: l.GetGuid(1), En: ComandosSql.Fecha(l, 2)), cancelacion, p);
+            if (cancelada.Count > 0)
+            {
+                cancelacionDelDocumento = new CancelacionDeDocumento(cancelada[0].Id, await motivos.DescripcionAsync(sesion.EmpresaId, cancelada[0].Motivo, cancelacion) ?? string.Empty, cancelada[0].En);
+            }
+        }
+
+        var devueltoPorCompleto = encabezado.ImporteDevuelto > 0 && lineas.Count > 0 && lineas.All(x => x.CantidadDevuelta == x.Cantidad);
+
         return new DocumentoVentaDetalle(
             encabezado.Id, encabezado.Folio, encabezado.Estado, encabezado.Clase,
             encabezado.OrigenTipo is { } tipo && encabezado.OrigenId is { } origen ? new OrigenDeDocumento(tipo, origen) : null,
             new PersonaNombrada(encabezado.ClienteId, encabezado.ClienteNombre), Persona(encabezado.VendedorId), encabezado.TurnoId, encabezado.Moneda, encabezado.PreciosConImpuesto,
-            encabezado.Subtotal, encabezado.DescuentoTotal, encabezado.Impuestos, encabezado.Total, encabezado.ACredito, encabezado.ImporteACredito, encabezado.SaldoPorPagar, lineas, null,
-            new DevueltoDeDocumento(encabezado.ImporteDevuelto, false), encabezado.Version, encabezado.CreadoEn);
+            encabezado.Subtotal, encabezado.DescuentoTotal, encabezado.Impuestos, encabezado.Total, encabezado.ACredito, encabezado.ImporteACredito, encabezado.SaldoPorPagar, lineas, cancelacionDelDocumento,
+            new DevueltoDeDocumento(encabezado.ImporteDevuelto, devueltoPorCompleto), encabezado.Version, encabezado.CreadoEn);
     }
 
     /// <summary>Margen de la línea en porcentaje, sobre el precio sin impuesto ya descontado y con el costo guardado al vender. Nulo si no hay costo.</summary>

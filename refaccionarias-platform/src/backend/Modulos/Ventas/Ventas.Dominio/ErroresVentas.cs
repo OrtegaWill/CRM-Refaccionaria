@@ -166,4 +166,68 @@ public static class ErroresVentas
 
     public static ErrorRegla MotivoRequerido() =>
         new(CotizacionMotivoRequerido, "Indique el motivo de la pérdida: debe ser uno del catálogo.", [new DetalleError("motivoId", "Es obligatorio y del catálogo.")]);
+
+    // ---------- IT-050: cancelaciones y devoluciones (SPEC-VEN-003 §5.1) ----------
+
+    public const string CancelacionYaRegistrada = "ven.cancelacion.ya_registrada";
+    public const string CancelacionConDevoluciones = "ven.cancelacion.con_devoluciones";
+    public const string CancelacionFueraDePlazo = "ven.cancelacion.fuera_de_plazo";
+    public const string CancelacionMotivoRequerido = "ven.cancelacion.motivo_requerido";
+    public const string CancelacionReembolsoDistinto = "ven.cancelacion.reembolso_distinto";
+    public const string OperacionRequiereCaja = "ven.operacion.requiere_caja";
+    public const string DevolucionYaRegistrada = "ven.devolucion.ya_registrada";
+    public const string DevolucionSinLineas = "ven.devolucion.sin_lineas";
+    public const string DevolucionDestinoNoValido = "ven.devolucion.destino_no_valido";
+    public const string DevolucionClienteNoIdentificado = "ven.devolucion.cliente_no_identificado";
+    public const string DevolucionReembolsoDistinto = "ven.devolucion.reembolso_distinto";
+    public const string DevolucionMotivoRequerido = "ven.devolucion.motivo_requerido";
+    public const string DevolucionExcedePagado = "ven.devolucion.excede_pagado";
+    public const string DevolucionCantidadExcede = "BR-VEN-013";
+
+    public static ErrorRegla CancelacionRepetida(Guid cancelacionId) =>
+        new(CancelacionYaRegistrada, "Ese identificador de cancelación ya se usó.") { Datos = new Dictionary<string, object?> { ["cancelacionId"] = cancelacionId } };
+
+    public static ErrorRegla CancelacionConDevolucionesPrevias() =>
+        new(CancelacionConDevoluciones, "El documento ya tiene devoluciones: lo que falta se devuelve, no se cancela.");
+
+    public static ErrorRegla CancelacionTardia(int dias, int plazo) =>
+        new(CancelacionFueraDePlazo, "Pasó el plazo de cancelación: corresponde una devolución.") { Datos = new Dictionary<string, object?> { ["diasTranscurridos"] = dias, ["plazoDias"] = plazo } };
+
+    public static ErrorRegla CancelacionBloqueada(string motivo) =>
+        new(DocumentoCancelacionBloqueada, "Otro módulo impide cancelar este documento.") { Datos = new Dictionary<string, object?> { ["motivo"] = motivo } };
+
+    public static ErrorRegla SinMotivoDeCancelacion() =>
+        new(CancelacionMotivoRequerido, "Indique el motivo de la cancelación: debe ser uno del catálogo.", [new DetalleError("motivoId", "Es obligatorio y del catálogo.")]);
+
+    public static ErrorRegla SinMotivoDeDevolucion() =>
+        new(DevolucionMotivoRequerido, "Indique el motivo de la devolución: debe ser uno del catálogo.", [new DetalleError("motivoId", "Es obligatorio y del catálogo.")]);
+
+    public static ErrorRegla RequiereCaja(decimal importeAReembolsar) =>
+        new(OperacionRequiereCaja, "Hay dinero que devolver en caja: la operación se hace por el reembolso de la caja.") { Datos = new Dictionary<string, object?> { ["importeAReembolsar"] = importeAReembolsar } };
+
+    public static ErrorRegla ReembolsoDeCancelacionDistinto(decimal esperado) =>
+        new(CancelacionReembolsoDistinto, "Lo reembolsado no es lo que se pagó por el documento.") { Datos = new Dictionary<string, object?> { ["importeAReembolsar"] = esperado } };
+
+    public static ErrorRegla ReembolsoDeDevolucionDistinto(decimal aResolver) =>
+        new(DevolucionReembolsoDistinto, "Lo reembolsado no es lo que corresponde devolver.") { Datos = new Dictionary<string, object?> { ["aResolver"] = aResolver } };
+
+    public static ErrorRegla DevolucionRepetida(Guid devolucionId, object? registro) =>
+        new(DevolucionYaRegistrada, "Esa devolución ya se registró.") { Datos = new Dictionary<string, object?> { ["devolucionId"] = devolucionId, ["devolucion"] = registro } };
+
+    public static ErrorRegla DevolucionSinLineasPedidas() => new(DevolucionSinLineas, "La devolución no tiene líneas.");
+
+    public static ErrorRegla DevolucionExcede(IReadOnlyList<object> lineas) =>
+        new(DevolucionCantidadExcede, "Se devuelve más de lo vendido menos lo ya devuelto (BR-VEN-013).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };
+
+    public static ErrorRegla DestinoNoValido(string campo, string mensaje) =>
+        new(DevolucionDestinoNoValido, "El destino de la pieza no es válido para esta línea.", [new DetalleError(campo, mensaje)]);
+
+    public static ErrorRegla DevolucionSinCliente() =>
+        new(DevolucionClienteNoIdentificado, "El saldo a favor necesita un cliente identificado: no se hace al público en general.");
+
+    public static ErrorRegla DevolucionMayorQueLoPagado(decimal sinFuente) =>
+        new(DevolucionExcedePagado, "No hay de dónde devolver tanto: el documento no recibió ese dinero en caja.") { Datos = new Dictionary<string, object?> { ["faltante"] = sinFuente } };
+
+    public static ErrorRegla SinAlmacenNoVendible(string campo) =>
+        new(AlmacenNoDefinido, "No está definido el almacén de piezas no vendibles (parámetro ven.almacen_no_vendible) y la línea no indica uno.", [new DetalleError(campo, "Sin almacén no vendible.")]);
 }

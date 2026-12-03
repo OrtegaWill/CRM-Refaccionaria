@@ -42,6 +42,14 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
         servicios.AddScoped<AdministrarReglasDeDescuento>();
 
+        // Cancelaciones y devoluciones (SPEC-VEN-003, IT-050): sin dinero de caja; POS las llamará dentro de su transacción en la parte 2.
+        servicios.AddScoped<LectorDeDocumento>();
+        servicios.AddScoped<CancelarVenta>();
+        servicios.AddScoped<ICancelacionDeVentas>(p => p.GetRequiredService<CancelarVenta>());
+        servicios.AddScoped<ConsultarDevoluciones>();
+        servicios.AddScoped<DevolverVenta>();
+        servicios.AddScoped<IDevolucionDeVentas>(p => p.GetRequiredService<DevolverVenta>());
+
         // Cotizaciones (SPEC-VEN-002, IT-047): el mismo cálculo y las mismas autorizaciones de la venta; la tarea diaria de vencimiento corre sin sesión.
         servicios.AddScoped<CotizacionDeOrigen>();
         servicios.AddScoped<ConsultarCotizaciones>();
@@ -59,5 +67,6 @@ public sealed class VentasModulo : IModulo
         RutasDeVentas.Mapear(grupo);
         RutasDeReglasDeDescuento.Mapear(grupo);
         RutasDeCotizaciones.Mapear(grupo);
+        RutasDeCorrecciones.Mapear(grupo);
     }
 }
