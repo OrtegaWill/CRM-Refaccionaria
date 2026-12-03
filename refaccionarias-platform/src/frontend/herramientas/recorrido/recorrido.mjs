@@ -29,7 +29,15 @@ import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
 
-const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus', 'reportes'];
+const TODOS = [
+  'venta',
+  'compras',
+  'cotizaciones',
+  'automotriz',
+  'devoluciones',
+  'menus',
+  'reportes',
+];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const opcionesConValor = ['--capturas', '--reusar-web', '--fases', '--reportes'];
@@ -209,7 +217,11 @@ async function main() {
       );
       let falloDelNavegador = null;
       try {
-        await correrNavegador({ carpetaPw: pw, capturas: CAPTURAS, minutos: nombre === 'reportes' ? 25 : 8 });
+        await correrNavegador({
+          carpetaPw: pw,
+          capturas: CAPTURAS,
+          minutos: nombre === 'reportes' ? 25 : 8,
+        });
       } catch (e) {
         falloDelNavegador = e;
       }
@@ -242,7 +254,8 @@ async function main() {
     bien = true;
   } finally {
     spawnSync('docker', ['rm', '-f', NOMBRE_PW]);
-    if (REUSAR_ENTORNO || (MANTENER && bien)) console.log('MySQL y servidor se dejan vivos; apagar con --apagar.');
+    if (REUSAR_ENTORNO || (MANTENER && bien))
+      console.log('MySQL y servidor se dejan vivos; apagar con --apagar.');
     else apagar(estado);
   }
 }

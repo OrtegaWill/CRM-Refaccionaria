@@ -114,7 +114,8 @@ export async function sinBotonesTapados(p, donde) {
       let enRegionConScroll = false;
       for (let a = b.parentElement; a && a !== document.body; a = a.parentElement) {
         const o = getComputedStyle(a).overflowX;
-        if ((o === 'auto' || o === 'scroll') && a.scrollWidth > a.clientWidth + 1) enRegionConScroll = true;
+        if ((o === 'auto' || o === 'scroll') && a.scrollWidth > a.clientWidth + 1)
+          enRegionConScroll = true;
       }
       if (enRegionConScroll && (r.right > ancho + 1 || r.left < -1)) continue;
       if (r.right > ancho + 1 || r.left < -1) {

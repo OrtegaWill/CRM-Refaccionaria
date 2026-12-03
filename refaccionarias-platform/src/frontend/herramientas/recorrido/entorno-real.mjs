@@ -19,7 +19,8 @@ const RAIZ = rutaDe('../../../backend', import.meta.url);
 // `RECORRIDO_NOMBRE` y `RECORRIDO_CLAVE_ROOT` fijan el contenedor para reutilizarlo entre corridas (`--mantener` de recorrido.mjs).
 export const NOMBRE = process.env.RECORRIDO_NOMBRE ?? `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
-const CLAVE_ROOT = process.env.RECORRIDO_CLAVE_ROOT ?? 'recorrido-' + randomBytes(9).toString('hex');
+const CLAVE_ROOT =
+  process.env.RECORRIDO_CLAVE_ROOT ?? 'recorrido-' + randomBytes(9).toString('hex');
 // Las dos cuentas de una instalación de verdad (IT-055): el servidor opera con una que solo toca datos y migra con otra.
 const CUENTA_OPERAR = 'plataforma_app';
 const CUENTA_MIGRAR = 'plataforma_mig';
@@ -45,7 +46,11 @@ function docker(...args) {
 /** Un estado vacío: quien llama lo pasa a `levantar` y siempre puede apagarlo, aunque `levantar` falle a medias. */
 export const estadoNuevo = (carpeta) => {
   if (carpeta) mkdirSync(carpeta, { recursive: true });
-  return { nombre: NOMBRE, servidor: null, carpeta: carpeta ?? mkdtempSync(join(tmpdir(), 'recorrido-')) };
+  return {
+    nombre: NOMBRE,
+    servidor: null,
+    carpeta: carpeta ?? mkdtempSync(join(tmpdir(), 'recorrido-')),
+  };
 };
 
 export async function levantar({
@@ -80,7 +85,8 @@ export async function levantar({
   }
   // `ping` responde también al servidor temporal de la inicialización de la imagen: se espera a que la clave de root ya sirva.
   for (let i = 0; i < 60; i++) {
-    if (docker('exec', NOMBRE, 'mysql', '-uroot', `-p${CLAVE_ROOT}`, '-e', 'SELECT 1').status === 0) break;
+    if (docker('exec', NOMBRE, 'mysql', '-uroot', `-p${CLAVE_ROOT}`, '-e', 'SELECT 1').status === 0)
+      break;
     await esperar(2000);
     if (i === 59) throw new Error('MySQL no aceptó la clave de root a tiempo');
   }
@@ -96,8 +102,10 @@ export async function levantar({
     '-e',
     `CREATE USER '${CUENTA_OPERAR}'@'%' IDENTIFIED BY '${claveOperar}'; CREATE USER '${CUENTA_MIGRAR}'@'%' IDENTIFIED BY '${claveMigrar}'; GRANT ALL PRIVILEGES ON \`recorrido\`.* TO '${CUENTA_MIGRAR}'@'%' WITH GRANT OPTION;`,
   );
-  if (cuentas.status !== 0) throw new Error('No se crearon las dos cuentas: ' + cuentas.stderr.replace(CLAVE_ROOT, '***'));
-  const cadena = (u, c) => `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${u};Password=${c}`;
+  if (cuentas.status !== 0)
+    throw new Error('No se crearon las dos cuentas: ' + cuentas.stderr.replace(CLAVE_ROOT, '***'));
+  const cadena = (u, c) =>
+    `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${u};Password=${c}`;
   const dll = join(
     RAIZ,
     'Anfitrion.Sucursal/bin/Release/net10.0/Plataforma.Anfitrion.Sucursal.dll',
@@ -112,7 +120,10 @@ export async function levantar({
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
   };
   // Solo los comandos llevan la cuenta de migrar; el servicio no (como `comando.sh` del instalador).
-  const envComandos = { ...env, Plataforma__BaseDatos__CadenaConexionMigrar: cadena(CUENTA_MIGRAR, claveMigrar) };
+  const envComandos = {
+    ...env,
+    Plataforma__BaseDatos__CadenaConexionMigrar: cadena(CUENTA_MIGRAR, claveMigrar),
+  };
   const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envComandos, encoding: 'utf8' });
   const c = dotnet(
     'primera-configuracion',
@@ -158,7 +169,15 @@ export async function levantar({
   // El instalador arranca el servicio con `EjecutarAlArrancar=false`: la estructura ya la migró el comando.
   env.Plataforma__Migraciones__EjecutarAlArrancar = 'false';
   estado.servidor = persistente
-    ? spawn('dotnet', [dll], { env, stdio: ['ignore', openSync(join(estado.carpeta, 'servidor.log'), 'a'), openSync(join(estado.carpeta, 'servidor.log'), 'a')], detached: true })
+    ? spawn('dotnet', [dll], {
+        env,
+        stdio: [
+          'ignore',
+          openSync(join(estado.carpeta, 'servidor.log'), 'a'),
+          openSync(join(estado.carpeta, 'servidor.log'), 'a'),
+        ],
+        detached: true,
+      })
     : spawn('dotnet', [dll], { env, stdio: 'ignore' });
   if (persistente) estado.servidor.unref();
   estado.servidorPid = estado.servidor.pid;

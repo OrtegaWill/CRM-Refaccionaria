@@ -57,7 +57,13 @@ export async function preparar(c, s) {
   ).datos;
   const ef = formas.find((f) => f.tipo === 'efectivo');
   // Personas. El administrador de reportes es una copia del rol de origen (ve costos); «sin costo» lleva solo lo de reportes.
-  const admin = await usuarioConOrigen(c, s, 'Administrador de empresa', 'repadmin', 'Administrador de reportes');
+  const admin = await usuarioConOrigen(
+    c,
+    s,
+    'Administrador de empresa',
+    'repadmin',
+    'Administrador de reportes',
+  );
   const sinCosto = await usuarioConRol(c, t, s.empresaId, 'repsincosto', 'Gerente sin costos', [
     'rep.ventas.consultar',
     'rep.caja.consultar',
@@ -110,11 +116,22 @@ export async function preparar(c, s) {
         },
       });
   }
-  const c7 = await c.exigir([201], 'POST', '/pos/cajas', { token: t, cuerpo: { clave: 'C7', nombre: 'Caja siete' } });
-  const c8 = await c.exigir([201], 'POST', '/pos/cajas', { token: t, cuerpo: { clave: 'C8', nombre: 'Caja ocho' } });
+  const c7 = await c.exigir([201], 'POST', '/pos/cajas', {
+    token: t,
+    cuerpo: { clave: 'C7', nombre: 'Caja siete' },
+  });
+  const c8 = await c.exigir([201], 'POST', '/pos/cajas', {
+    token: t,
+    cuerpo: { clave: 'C8', nombre: 'Caja ocho' },
+  });
   const cliente = await c.exigir([201], 'POST', '/ter/terceros', {
     token: t,
-    cuerpo: { tipoPersona: 'moral', nombre: 'Clientela de Reportes SA', roles: ['cliente'], confirmaDistinto: true },
+    cuerpo: {
+      tipoPersona: 'moral',
+      nombre: 'Clientela de Reportes SA',
+      roles: ['cliente'],
+      confirmaDistinto: true,
+    },
   });
   await c.exigir([200, 201], 'PUT', `/fin/creditos/${cliente.id}`, {
     token: t,
@@ -124,8 +141,14 @@ export async function preparar(c, s) {
   const t1 = (await c.iniciarSesion(r1.acceso, r1.contrasena)).token;
   const t2 = (await c.iniciarSesion(r2.acceso, r2.contrasena)).token;
   const tv = (await c.iniciarSesion(vendedor.acceso, vendedor.contrasena)).token;
-  const turno1 = await c.exigir([201], 'POST', '/pos/turnos', { token: t1, cuerpo: { cajaId: c7.id, fondoInicial: M.fondoC7 } });
-  await c.exigir([201], 'POST', '/pos/turnos', { token: t2, cuerpo: { cajaId: c8.id, fondoInicial: M.fondoC8 } });
+  const turno1 = await c.exigir([201], 'POST', '/pos/turnos', {
+    token: t1,
+    cuerpo: { cajaId: c7.id, fondoInicial: M.fondoC7 },
+  });
+  await c.exigir([201], 'POST', '/pos/turnos', {
+    token: t2,
+    cuerpo: { cajaId: c8.id, fondoInicial: M.fondoC8 },
+  });
   const vender = (token, x, recibido) =>
     c.exigir([201], 'POST', '/pos/ventas', {
       token,
@@ -134,7 +157,13 @@ export async function preparar(c, s) {
         lineas: [{ lineaId: randomUUID(), conceptoId: ids[x.producto.codigo], cantidad: x.piezas }],
         totalEsperado: x.piezas * x.producto.precio,
         aCredito: false,
-        pagos: [{ pagoId: randomUUID(), formaPagoId: ef.clave, importe: recibido ?? x.piezas * x.producto.precio }],
+        pagos: [
+          {
+            pagoId: randomUUID(),
+            formaPagoId: ef.clave,
+            importe: recibido ?? x.piezas * x.producto.precio,
+          },
+        ],
       },
     });
   await vender(t1, M.A, M.A.recibido);
@@ -189,11 +218,19 @@ export async function preparar(c, s) {
 
 // ---------------------------------------------------------------- lectura de los archivos descargados
 const unzip = (archivo, interior) => {
-  const r = spawnSync('unzip', ['-p', archivo, interior], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const r = spawnSync('unzip', ['-p', archivo, interior], {
+    encoding: 'utf8',
+    maxBuffer: 64 << 20,
+  });
   return r.status === 0 ? r.stdout : '';
 };
 const sinXml = (t) =>
-  t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+  t
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&apos;/g, "'")
+    .replace(/&amp;/g, '&');
 
 /** Las celdas de la primera hoja, por filas: texto (en línea o compartido) o número tal cual. */
 export function leerHoja(archivo) {
@@ -209,8 +246,11 @@ export function leerHoja(archivo) {
       const tipo = /t="(\w+)"/.exec(c[1])?.[1];
       const cuerpo = c[2] ?? '';
       if (tipo === 'inlineStr')
-        celdas.push(sinXml([...cuerpo.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join('')));
-      else if (tipo === 's') celdas.push(compartidas[Number(/<v>(\d+)<\/v>/.exec(cuerpo)?.[1])] ?? '');
+        celdas.push(
+          sinXml([...cuerpo.matchAll(/<t[^>]*>([\s\S]*?)<\/t>/g)].map((x) => x[1]).join('')),
+        );
+      else if (tipo === 's')
+        celdas.push(compartidas[Number(/<v>(\d+)<\/v>/.exec(cuerpo)?.[1])] ?? '');
       else celdas.push(/<v>([^<]*)<\/v>/.exec(cuerpo)?.[1] ?? '');
     }
     filas.push(celdas);
@@ -218,7 +258,10 @@ export function leerHoja(archivo) {
   return filas;
 }
 export function leerPdf(archivo) {
-  const r = spawnSync('pdftotext', ['-layout', archivo, '-'], { encoding: 'utf8', maxBuffer: 64 << 20 });
+  const r = spawnSync('pdftotext', ['-layout', archivo, '-'], {
+    encoding: 'utf8',
+    maxBuffer: 64 << 20,
+  });
   return r.status === 0 ? r.stdout : '';
 }
 export const sinEspacios = (t) => String(t).replace(/\s+/g, '');
@@ -234,7 +277,11 @@ export async function comprobar({ c, s, v, extra, estado }) {
   const D = v.datos.reportes ?? {};
   const tokens = {};
   const tokenDe = async (quien) => (tokens[quien] ??= await como(c, extra.personas[quien]));
-  comprueba('Reportes: el guion llegó al final de todas sus partes', D.terminado === true, JSON.stringify(D.pendiente ?? ''));
+  comprueba(
+    'Reportes: el guion llegó al final de todas sus partes',
+    D.terminado === true,
+    JSON.stringify(D.pendiente ?? ''),
+  );
 
   // 1. Lo que la pantalla mostró es lo que el servidor devuelve ahora (sin `generadoEn`, que cambia).
   let comparadas = 0;
@@ -245,30 +292,73 @@ export async function comprobar({ c, s, v, extra, estado }) {
     const token = await tokenDe(q.quien);
     const r = await c.llamar('GET', consulta(q.url), { token });
     comparadas++;
-    if (r.estado !== 200 || sinHora(r.cuerpo) !== sinHora(q.cuerpo)) distintas.push(`${q.quien} ${q.url} -> ${r.estado}`);
+    if (r.estado !== 200 || sinHora(r.cuerpo) !== sinHora(q.cuerpo))
+      distintas.push(`${q.quien} ${q.url} -> ${r.estado}`);
   }
-  igual('Respuestas que recibió la pantalla distintas de las del servidor ahora', distintas.length, 0);
+  igual(
+    'Respuestas que recibió la pantalla distintas de las del servidor ahora',
+    distintas.length,
+    0,
+  );
   comprueba('Detalle de las distintas', distintas.length === 0, distintas.slice(0, 5).join(' | '));
-  comprueba(`Se compararon consultas con el servidor (${comparadas})`, comparadas >= 40, `comparadas=${comparadas}`);
-  igual('La pantalla escribió cada celda y cada total como lo manda el servidor (discrepancias)', (D.discrepancias ?? []).length, 0);
-  comprueba('Detalle de discrepancias', (D.discrepancias ?? []).length === 0, JSON.stringify((D.discrepancias ?? []).slice(0, 5)));
+  comprueba(
+    `Se compararon consultas con el servidor (${comparadas})`,
+    comparadas >= 40,
+    `comparadas=${comparadas}`,
+  );
+  igual(
+    'La pantalla escribió cada celda y cada total como lo manda el servidor (discrepancias)',
+    (D.discrepancias ?? []).length,
+    0,
+  );
+  comprueba(
+    'Detalle de discrepancias',
+    (D.discrepancias ?? []).length === 0,
+    JSON.stringify((D.discrepancias ?? []).slice(0, 5)),
+  );
   // Selectores: las opciones del filtro en pantalla son las del servidor.
   let opcionesIguales = 0;
   const opcionesDistintas = [];
   for (const o of D.opciones ?? []) {
-    const r = await c.llamar('GET', `/rep/${o.reporte}/opciones/${o.filtro}?desde=${o.desde}&hasta=${o.hasta}&pagina=1&tamano=20`, { token: await tokenDe(o.quien) });
+    const r = await c.llamar(
+      'GET',
+      `/rep/${o.reporte}/opciones/${o.filtro}?desde=${o.desde}&hasta=${o.hasta}&pagina=1&tamano=20`,
+      { token: await tokenDe(o.quien) },
+    );
     const nombres = (r.cuerpo?.datos ?? []).map((x) => x.nombre);
     const ok = r.estado === 200 && JSON.stringify(nombres) === JSON.stringify(o.enPantalla);
-    ok ? opcionesIguales++ : opcionesDistintas.push(`${o.reporte}/${o.filtro}: pantalla=${JSON.stringify(o.enPantalla)} servidor=${JSON.stringify(nombres)}`);
+    ok
+      ? opcionesIguales++
+      : opcionesDistintas.push(
+          `${o.reporte}/${o.filtro}: pantalla=${JSON.stringify(o.enPantalla)} servidor=${JSON.stringify(nombres)}`,
+        );
   }
   igual('Selectores con opciones distintas de las del servidor', opcionesDistintas.length, 0);
-  comprueba('Detalle de selectores', opcionesDistintas.length === 0, opcionesDistintas.slice(0, 3).join(' | '));
-  comprueba(`Se revisaron selectores con opciones reales (${opcionesIguales})`, opcionesIguales >= 8, `iguales=${opcionesIguales}`);
+  comprueba(
+    'Detalle de selectores',
+    opcionesDistintas.length === 0,
+    opcionesDistintas.slice(0, 3).join(' | '),
+  );
+  comprueba(
+    `Se revisaron selectores con opciones reales (${opcionesIguales})`,
+    opcionesIguales >= 8,
+    `iguales=${opcionesIguales}`,
+  );
   // Ningún reporte de la lista se quedó sin abrir.
   const definidos = (D.lista ?? []).map((x) => x.reporte);
-  const abiertos = new Set((D.consultas ?? []).filter((q) => q.quien === 'admin').map((q) => q.reporte));
-  igual('Reportes de la lista que el guion no abrió', definidos.filter((x) => !abiertos.has(x)).join(',') || 'ninguno', 'ninguno');
-  comprueba(`Hay reportes en la lista (${definidos.length})`, definidos.length >= 17, definidos.join(','));
+  const abiertos = new Set(
+    (D.consultas ?? []).filter((q) => q.quien === 'admin').map((q) => q.reporte),
+  );
+  igual(
+    'Reportes de la lista que el guion no abrió',
+    definidos.filter((x) => !abiertos.has(x)).join(',') || 'ninguno',
+    'ninguno',
+  );
+  comprueba(
+    `Hay reportes en la lista (${definidos.length})`,
+    definidos.length >= 17,
+    definidos.join(','),
+  );
 
   // 2. Cifras que el guion sabe: lo vendido, cobrado, debido y existente.
   const K = D.conocidos ?? {};
@@ -278,8 +368,16 @@ export async function comprobar({ c, s, v, extra, estado }) {
   igual('C7: venta bruta', cts2(K.ventasC7?.totales?.ventaBruta), M.c7.ventaBruta);
   igual('C7: venta neta', cts2(K.ventasC7?.totales?.ventaNeta), M.c7.ventaBruta);
   igual('C7: impuestos', cts2(K.ventasC7?.totales?.impuestos), M.c7.impuestos);
-  igual('C7: venta sin impuestos', cts2(K.ventasC7?.totales?.ventaNetaSinImpuesto), M.c7.ventaSinImpuesto);
-  igual('R1: documentos (dos de caja y uno a crédito)', n(K.vendedoresR1?.totales?.documentos), M.r1.documentos);
+  igual(
+    'C7: venta sin impuestos',
+    cts2(K.ventasC7?.totales?.ventaNetaSinImpuesto),
+    M.c7.ventaSinImpuesto,
+  );
+  igual(
+    'R1: documentos (dos de caja y uno a crédito)',
+    n(K.vendedoresR1?.totales?.documentos),
+    M.r1.documentos,
+  );
   igual('R1: venta bruta', cts2(K.vendedoresR1?.totales?.ventaBruta), M.r1.ventaBruta);
   igual('Cobros de C7: neto', cts2(K.cobrosC7?.totales?.neto), M.c7.cobradoNeto);
   igual('Cobros de C7: de ventas', cts2(K.cobrosC7?.totales?.deVentas), M.c7.deVentas);
@@ -287,14 +385,34 @@ export async function comprobar({ c, s, v, extra, estado }) {
   igual('Corte de C7: esperado', cts2(K.cortesC7?.totales?.esperado), M.c7.esperado);
   igual('Corte de C7: declarado', cts2(K.cortesC7?.totales?.declarado), M.c7.esperado);
   igual('Corte de C7: diferencia', cts2(K.cortesC7?.totales?.diferencia), 0);
-  igual('Corte de C8: el turno abierto no muestra esperado', K.cortesC8?.filaAbierta?.esperado ?? '—', '—');
-  igual('Cartera: saldo del cliente propio (crédito 464.00 − abono 100.00)', cts2(K.cartera?.fila?.saldo), M.cartera);
+  igual(
+    'Corte de C8: el turno abierto no muestra esperado',
+    K.cortesC8?.filaAbierta?.esperado ?? '—',
+    '—',
+  );
+  igual(
+    'Cartera: saldo del cliente propio (crédito 464.00 − abono 100.00)',
+    cts2(K.cartera?.fila?.saldo),
+    M.cartera,
+  );
   igual('Cartera: nada vencido', cts2(K.cartera?.fila?.vencido), 0);
   igual('Existencias del almacén propio: filas', K.existenciasRep?.filas, 2);
-  igual('Existencias del almacén propio: valor (a centavos por fila)', cts2(K.existenciasRep?.totales?.valor), M.valorAlmacenRep);
-  igual('Vendedora: solo su documento (116.00)', cts2(K.vendedoraVentas?.totales?.ventaBruta), M.v.ventaBruta);
+  igual(
+    'Existencias del almacén propio: valor (a centavos por fila)',
+    cts2(K.existenciasRep?.totales?.valor),
+    M.valorAlmacenRep,
+  );
+  igual(
+    'Vendedora: solo su documento (116.00)',
+    cts2(K.vendedoraVentas?.totales?.ventaBruta),
+    M.v.ventaBruta,
+  );
   igual('Vendedora: un documento', n(K.vendedoraVentas?.totales?.documentos), 1);
-  igual('Cajero de C7: su efectivo es el de su turno', cts2(K.cajeroCobros?.totales?.neto), M.c7.cobradoNeto);
+  igual(
+    'Cajero de C7: su efectivo es el de su turno',
+    cts2(K.cajeroCobros?.totales?.neto),
+    M.c7.cobradoNeto,
+  );
   igual('Cajero de C7: solo ve su corte', K.cajeroCortes?.filas, 1);
   // Márgenes de R1 con costo, a mano.
   const mg = K.margenesR1?.filas ?? [];
@@ -308,14 +426,30 @@ export async function comprobar({ c, s, v, extra, estado }) {
   // Sin costo: ni columna ni total ni valor en la pantalla de quien no lo tiene.
   const SC = D.sinCosto ?? {};
   igual('Sin costo: columnas o totales de costo en pantalla', (SC.clavesDeCosto ?? []).length, 0);
-  comprueba('Sin costo: detalle', (SC.clavesDeCosto ?? []).length === 0, JSON.stringify(SC.clavesDeCosto));
-  igual('Sin costo: la venta sin impuesto de márgenes sí se ve', cts2(SC.ventaSinImpuesto), Math.round(M.margen[P1.codigo].base + M.margen[P2.codigo].base));
-  igual('Sin costo: ningún texto de pantalla trae un costo ni un margen conocido', (SC.textosConValor ?? []).length, 0);
+  comprueba(
+    'Sin costo: detalle',
+    (SC.clavesDeCosto ?? []).length === 0,
+    JSON.stringify(SC.clavesDeCosto),
+  );
+  igual(
+    'Sin costo: la venta sin impuesto de márgenes sí se ve',
+    cts2(SC.ventaSinImpuesto),
+    Math.round(M.margen[P1.codigo].base + M.margen[P2.codigo].base),
+  );
+  igual(
+    'Sin costo: ningún texto de pantalla trae un costo ni un margen conocido',
+    (SC.textosConValor ?? []).length,
+    0,
+  );
 
   // 3. Archivos descargados: se abren y se comparan con la pantalla y con el servidor.
   const carpeta = join(estado.carpeta, 'pw', 'descargas');
   const archivos = existsSync(carpeta) ? readdirSync(carpeta) : [];
-  comprueba(`Se descargaron archivos (${archivos.length})`, archivos.length >= 4, archivos.join(', '));
+  comprueba(
+    `Se descargaron archivos (${archivos.length})`,
+    archivos.length >= 4,
+    archivos.join(', '),
+  );
   for (const e of D.exportaciones ?? []) {
     const ruta = join(carpeta, e.archivo);
     comprueba(`Exportación «${e.etiqueta}»: el archivo existe`, existsSync(ruta), e.archivo);
@@ -323,37 +457,76 @@ export async function comprobar({ c, s, v, extra, estado }) {
     if (e.formato === 'xlsx') {
       const filas = leerHoja(ruta);
       const plano = filas.flat().join('\u0001');
-      comprueba(`Exportación «${e.etiqueta}»: la hoja trae filas`, filas.length > 3, `filas=${filas.length}`);
-      for (const t of e.titulos ?? []) comprueba(`Exportación «${e.etiqueta}»: columna «${t}»`, plano.includes(t), '');
-      for (const tt of e.prohibidos ?? []) comprueba(`Exportación «${e.etiqueta}»: sin «${tt}»`, !plano.includes(tt), tt);
+      comprueba(
+        `Exportación «${e.etiqueta}»: la hoja trae filas`,
+        filas.length > 3,
+        `filas=${filas.length}`,
+      );
+      for (const t of e.titulos ?? [])
+        comprueba(`Exportación «${e.etiqueta}»: columna «${t}»`, plano.includes(t), '');
+      for (const tt of e.prohibidos ?? [])
+        comprueba(`Exportación «${e.etiqueta}»: sin «${tt}»`, !plano.includes(tt), tt);
       for (const x of e.valores ?? []) {
         // Los números van como número; se comparan sin formato.
-        const ok = filas.flat().some((cel) => cel === x || (x !== '' && Number.isFinite(Number(x)) && cel !== '' && Math.abs(Number(cel) - Number(x)) < 0.00005));
+        const ok = filas
+          .flat()
+          .some(
+            (cel) =>
+              cel === x ||
+              (x !== '' &&
+                Number.isFinite(Number(x)) &&
+                cel !== '' &&
+                Math.abs(Number(cel) - Number(x)) < 0.00005),
+          );
         comprueba(`Exportación «${e.etiqueta}»: trae ${x}`, ok, '');
       }
       if (e.filasEsperadas !== undefined) {
         const encabezado = filas.findIndex((f) => (e.titulos ?? []).every((t) => f.includes(t)));
-        const datos = encabezado < 0 ? [] : filas.slice(encabezado + 1).filter((f) => f.some((x) => x !== ''));
-        comprueba(`Exportación «${e.etiqueta}»: al menos las ${e.filasEsperadas} filas del servidor`, datos.length >= e.filasEsperadas, `filas de datos=${datos.length}`);
+        const datos =
+          encabezado < 0 ? [] : filas.slice(encabezado + 1).filter((f) => f.some((x) => x !== ''));
+        comprueba(
+          `Exportación «${e.etiqueta}»: al menos las ${e.filasEsperadas} filas del servidor`,
+          datos.length >= e.filasEsperadas,
+          `filas de datos=${datos.length}`,
+        );
       }
     } else {
       const texto = leerPdf(ruta);
       const plano = sinEspacios(texto);
-      comprueba(`Exportación «${e.etiqueta}»: el PDF trae texto`, texto.length > 100, `largo=${texto.length}`);
-      for (const t of e.titulos ?? []) comprueba(`Exportación «${e.etiqueta}»: PDF con «${t}»`, plano.includes(sinEspacios(t)), '');
-      for (const tt of e.prohibidos ?? []) comprueba(`Exportación «${e.etiqueta}»: PDF sin «${tt}»`, !plano.includes(sinEspacios(tt)), tt);
-      for (const x of e.valoresPdf ?? []) comprueba(`Exportación «${e.etiqueta}»: PDF con ${x}`, plano.includes(sinEspacios(x)), '');
+      comprueba(
+        `Exportación «${e.etiqueta}»: el PDF trae texto`,
+        texto.length > 100,
+        `largo=${texto.length}`,
+      );
+      for (const t of e.titulos ?? [])
+        comprueba(
+          `Exportación «${e.etiqueta}»: PDF con «${t}»`,
+          plano.includes(sinEspacios(t)),
+          '',
+        );
+      for (const tt of e.prohibidos ?? [])
+        comprueba(
+          `Exportación «${e.etiqueta}»: PDF sin «${tt}»`,
+          !plano.includes(sinEspacios(tt)),
+          tt,
+        );
+      for (const x of e.valoresPdf ?? [])
+        comprueba(`Exportación «${e.etiqueta}»: PDF con ${x}`, plano.includes(sinEspacios(x)), '');
     }
   }
 
   // 4. Permisos, módulo y red.
   const P = D.permisos ?? {};
-  for (const [k, v1] of Object.entries(P)) comprueba(`Permisos: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
+  for (const [k, v1] of Object.entries(P))
+    comprueba(`Permisos: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
   const R = D.red ?? {};
-  for (const [k, v1] of Object.entries(R)) comprueba(`Red: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
+  for (const [k, v1] of Object.entries(R))
+    comprueba(`Red: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
   const T = D.teclado ?? {};
-  for (const [k, v1] of Object.entries(T)) comprueba(`Teclado: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
-  for (const [k, v1] of Object.entries(D.estados ?? {})) comprueba(`Estados: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
+  for (const [k, v1] of Object.entries(T))
+    comprueba(`Teclado: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
+  for (const [k, v1] of Object.entries(D.estados ?? {}))
+    comprueba(`Estados: ${k}`, v1.ok === true, JSON.stringify(v1.detalle ?? ''));
   limpieza(v, 'Reportes');
   // Bitácora: cada exportación y cada descarga queda registrada, sin contenido (BR-CORE-003).
   const exportadas = (D.exportaciones ?? []).length;
