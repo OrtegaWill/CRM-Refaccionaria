@@ -107,12 +107,14 @@ public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsulta
             },
             cancelacion, [.. p]);
         var (cs, ps) = Condicion(alcance, filtro, "s", true);
-        var sin = await sql.ContarAsync(
-            "SELECT COUNT(*) FROM inv_saldo s JOIN inv_almacen a ON a.id = s.almacen_id "
+        // Un producto sin punto de reorden en alguno de sus almacenes con existencia; REP lo cuenta una vez, ya filtrado por CAT.
+        var sin = await sql.ListarAsync(
+            "SELECT DISTINCT s.concepto_id FROM inv_saldo s JOIN inv_almacen a ON a.id = s.almacen_id "
             + "LEFT JOIN inv_producto_almacen pa ON pa.almacen_id = s.almacen_id AND pa.concepto_id = s.concepto_id AND pa.sucursal_id = s.sucursal_id "
             + $"WHERE {cs} AND s.existencia > 0 AND pa.punto_reorden IS NULL",
+            l => l.GetGuid(0),
             cancelacion, [.. ps]);
-        return new ResultadoPorAgotarse(filas, (int)sin);
+        return new ResultadoPorAgotarse(filas, sin);
     }
 
     public async Task<IReadOnlyList<FilaSinMovimiento>> SinMovimientoAsync(AlcanceDeReporte alcance, FiltroDeInventarioParaReporte filtro, DateTimeOffset desde, CancellationToken cancelacion)

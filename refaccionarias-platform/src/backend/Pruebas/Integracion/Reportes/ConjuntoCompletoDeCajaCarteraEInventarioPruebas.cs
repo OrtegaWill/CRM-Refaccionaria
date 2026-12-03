@@ -12,6 +12,7 @@ using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Plataforma.Pruebas.Integracion.Reportes;
 
@@ -22,7 +23,7 @@ namespace Plataforma.Pruebas.Integracion.Reportes;
 /// 50.15 en tarjeta sin aplicación. Caja 3, T3 (otro): turno abierto con una venta de 127.60. A crédito: D1 (3) y D2 (2) para el cliente 1 y D3 (1) para el cliente 2.
 /// Inventario: REP-T (traspaso recibido de 4 y otro enviado de 2), REP-R (reservas), REP-N (negativo regularizado en parte) y REP-M (negativo regularizado por completo).
 /// </summary>
-public sealed class ConjuntoCompletoDeCajaCarteraEInventarioPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private static decimal D(JsonElement e, string p) => e.GetProperty(p).GetDecimal();
 

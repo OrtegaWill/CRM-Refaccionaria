@@ -16,8 +16,8 @@ public sealed record FilaDeExistencia(
 public sealed record FilaPorAgotarse(
     Guid SucursalId, Guid ConceptoId, Guid AlmacenId, string Almacen, decimal Existencia, decimal Disponible, decimal EnTransito, decimal? Minimo, decimal PuntoReorden, decimal? Maximo, decimal? Sugerido);
 
-/// <summary>Productos con existencia que no tienen punto de reorden (para el aviso del reporte).</summary>
-public sealed record ResultadoPorAgotarse(IReadOnlyList<FilaPorAgotarse> Filas, int SinPuntoDeReorden);
+/// <summary>Productos con existencia que no tienen punto de reorden (para el aviso del reporte), uno por producto y sin repetirse entre almacenes: REP los clasifica con CAT para respetar categoría, marca y texto.</summary>
+public sealed record ResultadoPorAgotarse(IReadOnlyList<FilaPorAgotarse> Filas, IReadOnlyList<Guid> ConceptosSinPuntoDeReorden);
 
 public sealed record FilaSinMovimiento(
     Guid SucursalId, Guid ConceptoId, Guid AlmacenId, string Almacen, decimal Existencia, DateTimeOffset? UltimaSalida, DateTimeOffset? UltimaEntrada, decimal? CostoPromedio);

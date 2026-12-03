@@ -85,6 +85,9 @@ internal static class ComposicionDeReportes
     public static IReadOnlyList<ColumnaDeReporte> Columnas(DefinicionDeReporte d, bool conCosto, params string[] omitir) =>
         [.. d.ColumnasDe(null).Where(c => (conCosto || !c.EsCosto) && !omitir.Contains(c.Clave))];
 
+    /// <summary>La sucursal que se ejecuta: con alcance de empresa, cada pasada trae una sola; si no, la de la sesión.</summary>
+    public static Guid SucursalEjecutada(ContextoDeEjecucion contexto) => contexto.Alcance.SucursalIds.Count == 1 ? contexto.Alcance.SucursalIds[0] : contexto.Sesion.SucursalId;
+
     public static AlcanceDeReporte ParaModulo(ContextoDeEjecucion contexto) => contexto.Alcance;
 
     public static FiltroDeInventarioParaReporte FiltroDeInventario(ContextoDeEjecucion contexto, bool incluirCero = false)
@@ -130,7 +133,7 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
             }
 
             // El cierre de ese día local: el inicio del día siguiente en la zona de la sucursal, nunca el día UTC.
-            corte = (await periodos.ResolverAsync(contexto.Alcance.EmpresaId, contexto.Sesion.SucursalId, fecha, fecha, cancelacion)).FinExcluido;
+            corte = (await periodos.ResolverAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), fecha, fecha, cancelacion)).FinExcluido;
         }
 
         var incluirCero = contexto.Texto("incluirCero") is "true" or "True" or "1";
@@ -214,8 +217,10 @@ public sealed class ReporteDePorAgotarse(IConsultasInventario inventario, IConsu
             fila["sugerido"] = x.Fila.Sugerido;
             return fila;
         }).ToList();
-        List<AvisoDeReporte> avisos = r.SinPuntoDeReorden > 0
-            ? [new("rep.inventario.sin_punto_reorden", $"{r.SinPuntoDeReorden.ToString(CultureInfo.InvariantCulture)} productos con existencia no tienen punto de reorden y no aparecen.")]
+        // El aviso respeta los mismos filtros que la lista, también los de CAT (categoría, marca y texto).
+        var sinPunto = (await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, r.ConceptosSinPuntoDeReorden, c => c, cancelacion)).Count;
+        List<AvisoDeReporte> avisos = sinPunto > 0
+            ? [new("rep.inventario.sin_punto_reorden", $"{sinPunto.ToString(CultureInfo.InvariantCulture)} productos con existencia no tienen punto de reorden y no aparecen.")]
             : [];
         return Resultado.Correcto(new ResultadoDeEjecucion(ComposicionDeReportes.Columnas(Definicion, false), ComposicionDeReportes.Pagina(datos, contexto.Pagina), new Dictionary<string, object?> { ["productos"] = datos.Count }, datos.Count, avisos));
     }
@@ -243,7 +248,7 @@ public sealed class ReporteDeSinMovimiento(IConsultasInventario inventario, ICon
         var conCosto = contexto.Alcance.ConCosto;
         var hoy = await zona.FechaLocalAsync(reloj.Ahora, cancelacion);
         var primerDia = hoy.AddDays(-(dias - 1));
-        var ventana = await periodos.ResolverAsync(contexto.Alcance.EmpresaId, contexto.Sesion.SucursalId, primerDia, primerDia, cancelacion);
+        var ventana = await periodos.ResolverAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), primerDia, primerDia, cancelacion);
         var tz = TimeZoneInfo.FindSystemTimeZoneById(ventana.Zona);
         var filas = await inventario.SinMovimientoAsync(contexto.Alcance, ComposicionDeReportes.FiltroDeInventario(contexto), ventana.Inicio, cancelacion);
         var clasificadas = await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, filas, f => f.ConceptoId, cancelacion);

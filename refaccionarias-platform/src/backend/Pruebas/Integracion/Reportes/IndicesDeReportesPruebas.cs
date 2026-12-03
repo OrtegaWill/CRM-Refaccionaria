@@ -15,17 +15,20 @@ public sealed class IndicesDeReportesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
     private static string Suc => $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')";
 
+    /// <summary>Los tres índices y la consulta que cada uno sirve; la prueba de volumen los vuelve a mirar con datos y sin forzarlos.</summary>
+    internal static (string Indice, string Tabla, string Consulta)[] Casos => new (string Indice, string Tabla, string Consulta)[]
+    {
+            ("ix_pos_pago_reportes", "pos_pago p", $"SELECT p.forma_pago_id, COUNT(*), SUM(p.importe), SUM(p.cambio) FROM pos_pago p {{0}} WHERE p.empresa_id = {Id} AND p.sucursal_id = {Suc} AND p.creado_en >= '2026-12-01' AND p.creado_en < '2026-12-02' GROUP BY p.forma_pago_id"),
+            ("ix_inv_movimiento_rotacion", "inv_movimiento m", $"SELECT MAX(m.creado_en) FROM inv_movimiento m {{0}} WHERE m.sucursal_id = {Suc} AND m.concepto_id = {Id} AND m.almacen_id = {Id} AND m.tipo IN ('salida_venta', 'salida_consumo_orden')"),
+            ("ix_fin_documento_cobrar_cartera", "fin_documento_cobrar d", $"SELECT d.tercero_id, COUNT(*), SUM(d.saldo) FROM fin_documento_cobrar d {{0}} WHERE d.empresa_id = {Id} AND d.sucursal_id = {Suc} AND d.saldo > 0 GROUP BY d.tercero_id"),
+            };
+
     [Fact(Timeout = 300_000)]
     public async Task AC_REP_001_los_indices_de_cobros_rotacion_y_cartera_resuelven_sus_consultas()
     {
         var m = await EscenarioCorrecciones.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         using var marco = m.E;
-        var casos = new (string Indice, string Tabla, string Consulta)[]
-        {
-            ("ix_pos_pago_reportes", "pos_pago p", $"SELECT p.forma_pago_id, COUNT(*), SUM(p.importe), SUM(p.cambio) FROM pos_pago p {{0}} WHERE p.empresa_id = {Id} AND p.sucursal_id = {Suc} AND p.creado_en >= '2026-12-01' AND p.creado_en < '2026-12-02' GROUP BY p.forma_pago_id"),
-            ("ix_inv_movimiento_rotacion", "inv_movimiento m", $"SELECT MAX(m.creado_en) FROM inv_movimiento m {{0}} WHERE m.sucursal_id = {Suc} AND m.concepto_id = {Id} AND m.almacen_id = {Id} AND m.tipo IN ('salida_venta', 'salida_consumo_orden')"),
-            ("ix_fin_documento_cobrar_cartera", "fin_documento_cobrar d", $"SELECT d.tercero_id, COUNT(*), SUM(d.saldo) FROM fin_documento_cobrar d {{0}} WHERE d.empresa_id = {Id} AND d.sucursal_id = {Suc} AND d.saldo > 0 GROUP BY d.tercero_id"),
-        };
+        var casos = Casos;
         var salida = new List<string>();
         foreach (var (indice, _, consulta) in casos)
         {
