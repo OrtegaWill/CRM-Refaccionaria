@@ -28,16 +28,17 @@ public sealed record SucursalDeComprobanteDto(string Codigo, string Nombre, [pro
 /// <c>leyendas</c> es valor del negocio pendiente (SPEC-POS-001 duda N10) y viaja vacío. Nada se inventa.
 /// </summary>
 public sealed record ComprobanteDto(
-    bool EsCopia, string Formato, EmpresaDeComprobanteDto? Empresa, SucursalDeComprobanteDto? Sucursal, DocumentoDeComprobanteDto Documento, IReadOnlyList<PagoDeComprobanteDto> Pagos, decimal SaldoPorPagar,
-    PersonaDto? Cajero, CajaDeComprobanteDto? Caja, IReadOnlyList<string> Leyendas);
+    bool EsCopia, string Formato, EmpresaDeComprobanteDto? Empresa, SucursalDeComprobanteDto? Sucursal, [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] DocumentoDeComprobanteDto? Documento,
+    IReadOnlyList<PagoDeComprobanteDto> Pagos, decimal SaldoPorPagar, PersonaDto? Cajero, CajaDeComprobanteDto? Caja, IReadOnlyList<string> Leyendas,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] AbonoDeComprobanteDto? Abono = null);
 
 /// <summary>
 /// <c>GET /pos/comprobantes/{documentoId}</c> (SPEC-POS-001 §5.1). Todo sale de las copias de la venta y de los pagos guardados (BR-VEN-007), nunca del catálogo vivo, y no trae costo
 /// ni margen. Cada reimpresión (<c>copia=true</c>) queda en bitácora.
 /// </summary>
 public sealed class ConsultarComprobantes(
-    IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro,
-    IDatosDelComprobante? datosDelNegocio = null)
+    IConexionOperacion operacion, ComandosSql sql, IConsultaDeDocumentos documentos, RegistroDePagos pagos, AbonosCobrados abonosCobrados, IFormasDePago formas, IUsuarios usuarios, RegistroDeCambios registro,
+    IDatosDelComprobante datosDelNegocio)
 {
     public const string Reimpreso = "pos.comprobante.reimpreso";
 
@@ -56,12 +57,14 @@ public sealed class ConsultarComprobantes(
             async ct =>
             {
                 var documento = await documentos.ObtenerAsync(documentoId, ct);
-                if (documento is null)
+                var abono = documento is null ? await abonosCobrados.ObtenerAsync(sesion, documentoId, ct) : null;
+                if (documento is null && abono is null)
                 {
                     return Resultado.Fallo<ComprobanteDto>(ErroresCaja.NoExiste());
                 }
 
-                var cobros = await pagos.DeDocumentoAsync(sesion, RegistroDePagos.DocumentoDeVenta, documentoId, ct);
+                var folio = documento?.Folio ?? abono!.Folio;
+                var cobros = await pagos.DeDocumentoAsync(sesion, abono is null ? RegistroDePagos.DocumentoDeVenta : CobrarAbonos.DocumentoDeAbono, documentoId, ct);
                 var renglones = new List<PagoDeComprobanteDto>(cobros.Count);
                 foreach (var p in cobros)
                 {
@@ -87,19 +90,19 @@ public sealed class ConsultarComprobantes(
                 if (copia)
                 {
                     await registro.BitacoraAsync(
-                        "pos_comprobante", documentoId, Reimpreso, null, new Dictionary<string, object?> { ["folio"] = documento.Folio, ["formato"] = elegido }, ct);
+                        "pos_comprobante", documentoId, Reimpreso, null, new Dictionary<string, object?> { ["folio"] = folio, ["formato"] = elegido }, ct);
                 }
 
-                var negocio = datosDelNegocio is null ? null : await datosDelNegocio.ObtenerAsync(ct);
+                var negocio = await datosDelNegocio.ObtenerAsync(ct);
                 return Resultado.Correcto(
                     new ComprobanteDto(
                         copia, elegido,
                         negocio?.Empresa is { } em ? new EmpresaDeComprobanteDto(em.Nombre, em.IdentificadorFiscal, em.Direccion) : null,
                         negocio?.Sucursal is { } su ? new SucursalDeComprobanteDto(su.Codigo, su.Nombre, su.Direccion) : null,
-                        new DocumentoDeComprobanteDto(
+                        documento is null ? null : new DocumentoDeComprobanteDto(
                             documento.Folio, documento.CreadoEn, new ClienteDeComprobanteDto(documento.Cliente.Nombre), documento.Moneda, documento.PreciosConImpuesto,
                             [.. documento.Lineas.Select(l => new LineaDeComprobanteDto(l.Codigo, l.Descripcion, l.Cantidad, l.PrecioAplicado, l.Importe))], documento.Subtotal, documento.Impuestos, documento.Total),
-                        renglones, documento.SaldoPorPagar, cajero, caja, []));
+                        renglones, documento?.SaldoPorPagar ?? 0m, cajero, caja, [], abono));
             },
             cancelacion);
     }

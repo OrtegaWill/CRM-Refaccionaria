@@ -175,4 +175,19 @@ public sealed class CierreDeCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Contains("510", volcado, StringComparison.Ordinal);
         Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'pos.movimiento.registrado'"));
     }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_POS_DEC149_cortar_un_turno_ajeno_exige_los_dos_permisos_realizar_y_autorizar_la_diferencia()
+    {
+        var m = await PrepararAsync();
+        using var e = m.E;
+        var turno = await e.TurnoAsync(m.Cajero, m.Caja, 100m);
+        // Solo autorizar la diferencia, sin poder realizar cortes: la ruta lo rechaza. Solo realizar, sin autorizar: el turno ajeno no existe para él.
+        var soloAutoriza = await e.ConPermisosAsync("soloautoriza", PermisosDeCaja.CorteAutorizarDiferencia);
+        Assert.Equal(HttpStatusCode.Forbidden, (await CortarComoAsync(m, soloAutoriza, turno, 1, 100m, "Sin permiso de cortar")).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await CortarComoAsync(m, m.Otro, turno, 1, 100m, "Sin permiso de ver todo")).Estado);
+        Assert.Equal("abierto", (await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", m.Supervisor)).Propiedad("estado"));
+        var ambos = await e.ConPermisosAsync("ambos", PermisosDeCaja.CorteRealizar, PermisosDeCaja.CorteAutorizarDiferencia);
+        Assert.Equal(HttpStatusCode.Created, (await CortarComoAsync(m, ambos, turno, 1, 100m, "Tiene los dos permisos")).Estado);
+    }
 }
