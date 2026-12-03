@@ -59,6 +59,8 @@ export interface Parametro {
   /** Nivel del que sale el valor efectivo (el contrato no lista los valores: puede ser también el de omisión). */
   readonly nivelEfectivo: string;
   readonly valores: readonly ValorDeParametro[];
+  /** Clave opaca de lo que el parámetro elige (IT-062); nula o ausente si es un valor común. */
+  readonly referencia?: string | null;
 }
 
 /** Cuerpo de `PUT /core/parametros/{codigo}`: `valor: null` quita la excepción del nivel. */
@@ -83,6 +85,8 @@ export interface ElementoDeCatalogo {
   /** `divisiones-territoriales`. */
   readonly nivel?: string | null;
   readonly padreId?: string | null;
+  /** `formas-pago` (IT-062): si pide referencia al cobrar. */
+  readonly requiereReferencia?: boolean;
 }
 
 export interface DatosDeElementoDeCatalogo {

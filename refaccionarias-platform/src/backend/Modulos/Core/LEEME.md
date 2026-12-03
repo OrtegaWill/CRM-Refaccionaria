@@ -6,3 +6,4 @@
 - **Un rol semilla no se edita ni se asigna:** se copia a la empresa (`POST /core/roles/{id}/copiar`) y se asigna la copia (DEC-080).
 - **Prueba de la matriz:** `Pruebas/Arquitectura/RolesDeOrigenPruebas.cs` lee `permisos.md`.
 - **Trampas:** hay varios roles semilla; toda consulta `WHERE es_semilla = 1` debe filtrar por nombre.
+- **Forma que recibe el fondo (`IFormasDePago.ClaveDeEfectivoAsync`, IT-062):** la de efectivo **activa** de clave menor. Con **dos activas**, el fondo, las entradas, las salidas y los retiros van solo a la de clave menor; la otra suma únicamente sus pagos. Si no queda ninguna activa, la inactiva de clave menor, para que el dinero de un turno abierto no desaparezca. Cambiar cuál está activa con un turno abierto mueve el fondo de renglón en el esperado (los cortes ya guardados no cambian).

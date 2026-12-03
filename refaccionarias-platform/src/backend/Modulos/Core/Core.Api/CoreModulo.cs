@@ -92,6 +92,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IFolios, ServicioDeFolios>();
         servicios.AddScoped<AdministrarSeries>();
         servicios.AddScoped<SeriesDeSucursal>();
+        servicios.AddScoped<ExtensionesDeModulos>();
         servicios.AddScoped<ServicioDeParametros>();
         servicios.AddScoped<IParametros>(proveedor => proveedor.GetRequiredService<ServicioDeParametros>());
         servicios.AddScoped<AdministrarCatalogos>();

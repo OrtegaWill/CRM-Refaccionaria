@@ -149,6 +149,25 @@ describe('Catálogos generales (IT-020, alcance 6; SPEC-CORE-002 §5.1)', () => 
     expect(boton(ficha(), 'Desactivar')).not.toBeNull();
   });
 
+  it('DEC-173: desactivar el efectivo con turnos de caja abiertos explica por qué y no cambia nada', async () => {
+    const { f, ctl, el } = await montar();
+    boton(el, 'Editar MXN')?.click();
+    await asentar(f);
+    boton(ficha(), 'Desactivar')?.click();
+    await asentar(f);
+    boton(document.querySelector('[role="alertdialog"]') as HTMLElement, 'Desactivar')?.click();
+    await asentar(f);
+    ctl
+      .expectOne(`${BASE}/monedas/m-1`)
+      .flush(
+        { codigo: 'core.catalogo.efectivo_con_turnos_abiertos' },
+        { status: 422, statusText: 'x' },
+      );
+    await asentar(f);
+    expect(ficha().querySelector('[data-error]')?.textContent).toContain('turnos de caja abiertos');
+    expect(boton(ficha(), 'Desactivar')).not.toBeNull();
+  });
+
   it('409 por versión: ofrece recargar', async () => {
     const { f, ctl, el } = await montar();
     boton(el, 'Editar MXN')?.click();

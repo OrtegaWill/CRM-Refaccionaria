@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Aplicacion;
 using Plataforma.Inventarios.Contratos;
 
@@ -16,6 +17,10 @@ public sealed class InventariosModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacen>();
+        servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacenNoVendible>();
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeInventarios>();
         servicios.AddScoped<IConsultasInventario, ConsultasInventarioParaReportes>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<LibroDeMovimientos>();
