@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-03, sesión retomada:** en curso IT-057, IT-062 e IT-064, y la revisión (ciclo 2) de IT-060 e IT-061. Las reservas siguen vigentes; qué falta en cada una está en `docs/CHECKPOINT.md`, «Relevo de sesión».
+
 **Pausa levantada (DEC-098).** Aceptación por tanda y aprobador según el riesgo. Un programador solo toca archivos de una reserva vigente a su nombre. **Delegación vigente (DEC-071 y DEC-076):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación; lo técnico menor lo decide el coordinador y lo informa (A); una recomendación de negocio sin respuesta en el siguiente mensaje se adopta por omisión, marcada y revisable, salvo dinero, datos reales, lo fiscal o lo que ve el cliente (B); aceptaciones y preguntas van agrupadas por tanda (D). La aceptación final de cada iteración sigue siendo de Ortega, con respuesta expresa.
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
@@ -19,7 +21,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
 | IT-062 Preparar la tienda solo con pantallas (**bloquea la prueba de Ortega**) | programador-2 | `iter/IT-062-preparar-tienda` | `/root/wt/IT-062` | Parámetros y catálogos de CORE, `app/administracion` y cobro, según su ficha | 2026-12-03 |
-| IT-063 Facturación: armado del comprobante (iteración B) | programador-1 | `iter/IT-063-fis-armado` | `/root/wt/IT-063` | `Modulos/Fiscal` (nuevo, sin base de datos) | 2026-12-03 |
 | IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
 
 ## Iteraciones cerradas
@@ -80,6 +81,8 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 5i | **Filtros de reportes que faltan:** cliente, producto, categoría y marca de inventario, y motivo de devolución. Necesitan una búsqueda por nombre en TER, CAT y CORE | SPEC-REP-001 §6.1 | — | IT-056 |
 | 5j | **Prueba intermitente** en `ventas/cancelar-devolver.spec.ts` («respuesta perdida de un reembolso»): el texto guardado casó una vez con `/206|importe|Efectivo/`, probablemente por un identificador al azar | — | — | — |
 | 5k | **Índice para el cierre de cotizaciones convertidas** (`ven_cotizacion` por empresa, sucursal, estado y actualización): hoy 609 ms con 200,000, dentro de la meta | SPEC-CRM-001 | — | IT-060 |
+| 5l | **Parámetros sin buscador** (lista larga que solo se acota por módulo, con códigos) y comprobar que `com.almacen_danados` tenga selector | SPEC-CORE-002 | — | IT-062 |
+| 5m | **Facturación, menor:** la comparación de «texto no limpio» en `TextosDelComprobante.Validar` no la cubre ninguna prueba; o sobra o falta la prueba | SPEC-FIS-001 | — | IT-064 |
 | 6a | **Facturación sin PAC (DEC-167):** después de IT-063 (B) siguen A (contratos neutros en VEN y POS, al terminar IT-060), C (configuración; F20 resuelta con DEC-168; comparte el registro de módulos con IT-060, así que empieza cuando esta termine), P1 (pantallas de configuración), D con P2, y E, F, G y P3. Esperan: H (PAC), I (correo) y J (complemento de pago) | SPEC-FIS-001, aprobada para construir | — | Ver su §6.1, punto 19 |
 | 6b | **Taller (E2):** SPEC-TAL-001 a 004 detalladas y conciliadas, en borrador; orden único de 28 iteraciones (SPEC-TAL-001 §H) y 12 contratos que faltan (§F). Preguntas en `docs/cuestionario-taller.md`: 26 para el cliente y 16 para Ortega. Sin respuesta del cliente se pueden programar OC-01 (INV; exige solicitud de cambio a SPEC-INV-001 y DEC-122), OC-02, OC-03 (anticipos, SPEC-VEN-003 ya aprobada) y OC-06 (C1 y C2 resueltas, DEC-169) | SPEC-TAL (borrador) | — | Después de E1 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
