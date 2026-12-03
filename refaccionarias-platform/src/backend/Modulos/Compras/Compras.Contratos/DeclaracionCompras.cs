@@ -66,3 +66,31 @@ public static class IntegracionesOpcionalesDeCompras
         ["fin"] = "La compra no genera adeudo en el sistema: no hay cuentas por pagar en E1.",
     };
 }
+
+/// <summary>Códigos de los parámetros de COM (sin valor del negocio sembrado: duda N2 y N3 de SPEC-COM-001).</summary>
+public static class ParametrosDeCompras
+{
+    /// <summary>Porcentaje de la cantidad comprada que se puede recibir de más sin autorización; sin valor, 0.</summary>
+    public const string ToleranciaRecepcion = "com.tolerancia_recepcion";
+
+    /// <summary><c>soloDiferencia</c> (por omisión) o <c>noVendible</c>.</summary>
+    public const string DanadosDestino = "com.danados_destino";
+
+    public const string AlmacenDanados = "com.almacen_danados";
+}
+
+/// <summary>Los tipos de <c>origen.tipo</c> que COM pone en los movimientos de INV (SPEC-COM-001 §5.1; BR-INV-009: una línea produce a lo más un movimiento por tipo y origen).</summary>
+public static class OrigenesDeCompras
+{
+    public const string LineaDeRecepcion = "com.recepcion_linea";
+    public const string LineaDeRecepcionDanada = "com.recepcion_linea_danada";
+    public const string Correccion = "com.recepcion_correccion";
+    public const string LineaDeDevolucion = "com.devolucion_linea";
+}
+
+/// <summary>Tipos de movimiento de INV que usa COM.</summary>
+public static class TiposDeMovimientoCompra
+{
+    public const string EntradaCompra = "entrada_compra";
+    public const string SalidaDevolucionProveedor = "salida_devolucion_proveedor";
+}

@@ -165,6 +165,8 @@ CREATE TABLE com_recepcion_linea (
   movimiento_danados_id BINARY(16) NULL,
   almacen_danados_id BINARY(16) NULL,
   exceso DECIMAL(14,4) NOT NULL DEFAULT 0,
+  acumulada_resultante DECIMAL(14,4) NOT NULL DEFAULT 0,
+  costo_promedio_resultante DECIMAL(14,4) NULL,
   autorizacion_id BINARY(16) NULL,
   creado_en DATETIME(3) NOT NULL,
   PRIMARY KEY (id),
