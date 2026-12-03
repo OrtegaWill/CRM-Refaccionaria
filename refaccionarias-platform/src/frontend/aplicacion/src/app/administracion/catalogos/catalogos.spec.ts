@@ -181,9 +181,10 @@ describe('Catálogos generales (IT-020, alcance 6; SPEC-CORE-002 §5.1)', () => 
         { status: 422, statusText: 'x' },
       );
     await asentar(f);
-    expect(ficha().querySelector('[data-error]')?.textContent).toContain(
-      'cambia cuál forma de pago en efectivo usa la caja',
-    );
+    const texto = ficha().querySelector('[data-error]')?.textContent ?? '';
+    expect(texto).toContain('No se puede cambiar cuál es la forma de pago en efectivo');
+    expect(texto).toContain('Se hace al cerrar los turnos.');
+    expect(texto).not.toMatch(/desactiva|cambia cuál forma de pago en efectivo usa/);
   });
 
   it('409 por versión: ofrece recargar', async () => {
