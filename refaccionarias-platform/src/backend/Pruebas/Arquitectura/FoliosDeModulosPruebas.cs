@@ -8,7 +8,7 @@ namespace Plataforma.Pruebas.Arquitectura;
 /// <summary>
 /// IT-051, criterio 4: todo tipo de folio que un módulo pide (<c>SiguienteAsync(sucursal, "tipo", …)</c>, una constante <c>TipoDeFolio</c> o las constantes de una clase
 /// <c>FoliosDe…</c>) existe en el catálogo de CORE (<see cref="SeriesDeFolio.Catalogo"/>). Un tipo que CORE no crea hace que toda operación de ese módulo responda
-/// <c>core.serie.no_disponible</c> en una instalación real (el error de <c>ven.venta</c>). Se lee el código fuente: no hay lista escrita a mano.
+/// <c>core.serie.no_disponible</c> en una instalación real (un tipo que CORE no crea). Se lee el código fuente: no hay lista escrita a mano.
 /// </summary>
 public static partial class FoliosDeModulosPruebas
 {

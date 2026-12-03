@@ -25,7 +25,7 @@ public sealed class ConfirmarVenta(
     IGeneradorIdentificador identificadores)
     : IConfirmacionVentas
 {
-    public const string TipoDeFolio = "ven.venta";
+    public const string TipoDeFolio = "ven.documento";
     public const string OrigenDeLinea = "ven.documento_linea";
     public const string DocumentoDeAutorizacion = "ven.documento";
     public const string TipoDeSalida = "salida_venta";

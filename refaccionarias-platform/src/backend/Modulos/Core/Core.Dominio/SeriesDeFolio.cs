@@ -19,7 +19,7 @@ public static class SeriesDeFolio
     /// <summary>Tipo de documento y letra del prefijo. Las letras no se repiten.</summary>
     public static IReadOnlyList<(string Tipo, char Letra)> Catalogo { get; } =
     [
-        ("ven.venta", 'V'),
+        ("ven.documento", 'V'),
         ("ven.cotizacion", 'C'),
         ("ven.devolucion", 'D'),
         ("ven.anticipo", 'B'),

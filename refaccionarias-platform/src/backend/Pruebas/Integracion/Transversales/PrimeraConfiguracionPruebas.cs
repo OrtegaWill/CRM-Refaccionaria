@@ -182,10 +182,10 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(string.Join(',', PrefijosDeS1.Order(StringComparer.Ordinal)), await EscalarAsync(cadena,
             "SELECT GROUP_CONCAT(s.prefijo ORDER BY s.prefijo SEPARATOR ',') FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1'"));
         // Literales del contrato: código de sucursal, letra del documento, guion y número de 6 cifras.
-        Assert.Equal("S1V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1' AND s.tipo_documento = 'ven.venta'"));
-        Assert.Equal("S11V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S11' AND s.tipo_documento = 'ven.venta'"));
+        Assert.Equal("S1V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1' AND s.tipo_documento = 'ven.documento'"));
+        Assert.Equal("S11V-000001", await EscalarAsync(cadena, "SELECT CONCAT(s.prefijo, LPAD(s.siguiente, s.longitud, '0')) FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S11' AND s.tipo_documento = 'ven.documento'"));
         Assert.Equal(
-            "ven.venta,ven.cotizacion,ven.devolucion,ven.anticipo,pos.corte,com.compra,com.recepcion,com.devolucion,fin.abono,inv.conteo,inv.ajuste,inv.traspaso",
+            "ven.documento,ven.cotizacion,ven.devolucion,ven.anticipo,pos.corte,com.compra,com.recepcion,com.devolucion,fin.abono,inv.conteo,inv.ajuste,inv.traspaso",
             await EscalarAsync(cadena, "SELECT GROUP_CONCAT(s.tipo_documento ORDER BY FIND_IN_SET(RIGHT(s.prefijo, 2), 'V-,C-,D-,B-,K-,O-,R-,E-,A-,N-,J-,T-') SEPARATOR ',') FROM core_serie_folio s JOIN core_sucursal u ON u.id = s.sucursal_id WHERE u.codigo = 'S1' AND FIND_IN_SET(RIGHT(s.prefijo, 2), 'V-,C-,D-,B-,K-,O-,R-,E-,A-,N-,J-,T-') > 0"));
     }
 
@@ -199,13 +199,13 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         _ = await EscalarAsync(cadena, "UPDATE core_sucursal SET codigo = 'SUCURSALMUYLARGA'");
         _ = await EscalarAsync(cadena,
             "INSERT INTO core_serie_folio (id, empresa_id, sucursal_id, tipo_documento, prefijo, siguiente, longitud, folios_emitidos, activa, creado_en, version) "
-            + "SELECT UUID_TO_BIN(UUID()), empresa_id, id, 'ven.venta', 'MAN-', 50, 4, 49, 1, UTC_TIMESTAMP(3), 1 FROM core_sucursal");
+            + "SELECT UUID_TO_BIN(UUID()), empresa_id, id, 'ven.documento', 'MAN-', 50, 4, 49, 1, UTC_TIMESTAMP(3), 1 FROM core_sucursal");
 
         var (salida, _, errores) = await CorrerAsync(cadena, [ComandosDelServidor.PrimeraConfiguracion, .. ConCodigo("SUCURSALMUYLARGA")]);
 
         Assert.True(salida == 0, errores);
         Assert.Equal("12", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
-        Assert.Equal("MAN-|50|4|49", await EscalarAsync(cadena, "SELECT CONCAT_WS('|', prefijo, siguiente, longitud, folios_emitidos) FROM core_serie_folio WHERE tipo_documento = 'ven.venta'"));
+        Assert.Equal("MAN-|50|4|49", await EscalarAsync(cadena, "SELECT CONCAT_WS('|', prefijo, siguiente, longitud, folios_emitidos) FROM core_serie_folio WHERE tipo_documento = 'ven.documento'"));
         Assert.Equal("12", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
         Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE CHAR_LENGTH(prefijo) > 10 OR prefijo NOT REGEXP '-$' OR prefijo REGEXP '[0-9]$'"));
         Assert.Equal("1", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.cotizacion' AND prefijo REGEXP '^SUCUR..C-$'"));
@@ -230,7 +230,7 @@ public sealed class PrimeraConfiguracionPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal("13", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio"));
         Assert.Equal("13", await EscalarAsync(cadena, "SELECT COUNT(DISTINCT prefijo) FROM core_serie_folio"));
         Assert.Equal("S1V-", await EscalarAsync(cadena, "SELECT prefijo FROM core_serie_folio WHERE tipo_documento = 'otro.documento'"));
-        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.venta' AND prefijo = 'S1V-'"));
+        Assert.Equal("0", await EscalarAsync(cadena, "SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = 'ven.documento' AND prefijo = 'S1V-'"));
     }
 
     [Fact(Timeout = 120_000)]
