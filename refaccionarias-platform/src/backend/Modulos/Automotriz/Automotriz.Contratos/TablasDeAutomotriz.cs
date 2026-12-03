@@ -9,11 +9,10 @@ namespace Plataforma.Automotriz.Contratos;
 /// </summary>
 public static class TablasDeAutomotriz
 {
-    // aut_cerrojo lleva Actualizar solo porque MySQL exige UPDATE o DELETE para SELECT ... FOR UPDATE (el cerrojo de empresa); ningun codigo la actualiza.
     public static DeclaracionDeTablas Declaracion { get; } = new("aut",
     [
         new("aut_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("aut_configuracion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("aut_marca_vehiculo", OperacionesDeTabla.Leer),
         new("aut_modelo_vehiculo", OperacionesDeTabla.Leer),
