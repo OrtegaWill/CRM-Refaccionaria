@@ -2,6 +2,18 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**16:05: DEC-181** (sin máximo fijo de agentes). IT-061 integrada (PR 66). Lanzadas IT-072, IT-075, IT-078, corrección y revisión de IT-068 y la guía de prueba. Fichas listas: IT-079 a IT-081. IT-073 espera la revisión de IT-068. Borrador de acta en `docs/aceptacion/`.
+
+**16:00: DEC-180** (organización del equipo) aprobada, sin el control de cuota semanal; guiones en IT-077. IT-076 entregada (PR 77). IT-070 corregida en local, falta subirla.
+
+**15:55:** IT-070 entregada (PR 76), en revisión; IT-069 continúa encadenada sobre ella, con Opus; IT-076 lanzada. PR 71 en verde en Ubuntu: falta unir `main` y Windows. PR 66 marcado listo, en CI.
+
+**15:48: IT-057 integrada** (PR 61). IT-061 actualizándose con `main`. Revisión por lectura: IT-065 e IT-066 pasan condicionadas a CI (a IT-065 le falta la mutación y la ficha); IT-067 pasa en código, reserva ampliada a sus dos LEEME. IT-071 espera CI.
+
+**DEC-179 (reparto del centavo) aprobada** y escrita en las especificaciones y el cuestionario. IT-069 continúa cuando IT-070 entregue `ven/0007`; con Opus. IT-074 va después de IT-069.
+
+**15:45:** IT-064 revisada, PASA (`0b05d36f`); se marca lista cuando haya turno de CI (DEC-178: dos corridas de servidor). Pendientes en IT-075 e IT-073. IT-061 unida sobre IT-057 (`6782da51`). En curso: IT-070, IT-071 y revisión por lectura de IT-065, 066 y 067. Fichas listas: IT-072 a IT-075. Servidor saturado (carga 12 a 15).
+
 **IT-069 detenida a la espera de Ortega (dinero):** reproducido en el servidor (error 500 e impuesto guardado en -0.01 con importes de centavos); SPEC-VEN-003 no fija el reparto. Propuesta en `docs/iteraciones/IT-069.md` de la rama; PR 73 en borrador con 3 pruebas omitidas.
 
 **15:07: IT-060 integrada** (PR 69). En orden: IT-057 (PR 61, unida y lista, en CI), IT-061 (PR 66), IT-064 (PR 67, uniendo `main`), IT-066 (PR 70) e IT-065 (PR 71) en CI.

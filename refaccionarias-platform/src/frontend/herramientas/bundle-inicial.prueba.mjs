@@ -33,6 +33,10 @@ const ARRANQUE = [
   'aplicacion/src/app/compras/permisos.ts',
   'aplicacion/src/app/credito/rutas.ts',
   'aplicacion/src/app/credito/permisos.ts',
+  // IT-061: las rutas y los permisos de CRM van en el paquete inicial; las pantallas se cargan al entrar.
+  'aplicacion/src/app/crm/rutas.ts',
+  'aplicacion/src/app/crm/permisos.ts',
+  'aplicacion/src/app/inicio/rutas.ts',
   'aplicacion/src/app/terceros/secciones-de-unidad.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
   'aplicacion/src/app/activar-pc/activar-pc.ts',
@@ -59,6 +63,9 @@ const DIFERIDO = [
   /^aplicacion\/src\/app\/ventas\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/compras\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/credito\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/crm\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/inicio\/(?!rutas\.ts$)/,
+  /^aplicacion\/src\/app\/reportes\/(?!rutas\.ts$|permisos\.ts$)/,
 ];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);
@@ -96,6 +103,7 @@ describe('El paquete inicial no arrastra lo diferido (IT-016, bundle)', () => {
     '@nucleo/automotriz',
     '@nucleo/ventas',
     '@nucleo/pos',
+    '@nucleo/crm',
   ]) {
     it(`${origen} solo se importa desde código diferido`, () => {
       const fuera = archivos

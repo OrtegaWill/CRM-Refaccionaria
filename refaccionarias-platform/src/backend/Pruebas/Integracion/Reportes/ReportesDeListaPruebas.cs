@@ -74,4 +74,22 @@ public sealed class ReportesDeListaPruebas(MySqlDesechable mysql) : PruebaDeInte
         var vacio = await c.E.ObtenerAsync("/api/v1/rep/cortes/opciones/cajaId?desde=2026-01-01&hasta=2026-01-02", token);
         Assert.Empty(vacio.Cuerpo.GetProperty("datos").EnumerateArray());
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_IT057_5_GET_rep_manda_hoy_con_la_fecha_local_de_la_sucursal_de_la_sesion()
+    {
+        var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var escenario = c.E;
+        var token = await EscenarioCatalogo.UsuarioAsync(c.E, "ve-hoy", Permisos);
+
+        // 05:59 UTC del 2 de diciembre todavía es 1 de diciembre en America/Mexico_City (UTC-6); dos minutos después ya es 2.
+        c.E.Reloj.Ahora = new DateTimeOffset(2026, 12, 2, 5, 59, 0, TimeSpan.Zero);
+        var antes = await c.E.ObtenerAsync("/api/v1/rep", token);
+        Assert.True(antes.Estado == HttpStatusCode.OK, antes.Texto);
+        Assert.Equal("2026-12-01", antes.Cuerpo.GetProperty("hoy").GetString());
+
+        c.E.Reloj.Ahora = new DateTimeOffset(2026, 12, 2, 6, 1, 0, TimeSpan.Zero);
+        var despues = await c.E.ObtenerAsync("/api/v1/rep", token);
+        Assert.Equal("2026-12-02", despues.Cuerpo.GetProperty("hoy").GetString());
+    }
 }
