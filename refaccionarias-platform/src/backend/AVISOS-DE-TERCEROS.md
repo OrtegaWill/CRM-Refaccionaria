@@ -31,3 +31,40 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
+
+## Exportación de reportes (IT-056 parte 4): PDFsharp, MigraDoc y Open XML SDK
+
+El servidor genera los PDF con **PDFsharp y MigraDoc** (paquete `PDFsharp-MigraDoc`, empira Software GmbH, https://www.pdfsharp.net) y las hojas de cálculo con el **Open XML SDK**
+(paquete `DocumentFormat.OpenXml`, Microsoft, https://github.com/dotnet/Open-XML-SDK). Los tres se publican bajo la licencia MIT; no llevan componentes del sistema ni dependencias GPL.
+Se usan como paquetes NuGet sin modificarlos: el aviso de derechos y el texto de la licencia viajan en cada paquete (carpeta del paquete, archivo `LICENSE`).
+
+```text
+MIT License
+
+Copyright (c) empira Software GmbH (PDFsharp y MigraDoc) y Microsoft Corporation (Open XML SDK)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+## Liberation Sans: tipografía del PDF
+
+Los PDF (cotizaciones de ventas y reportes) incrustan la familia **Liberation Sans**, regular y negrita (`Compartido/Pdf/Fuentes/LiberationSans-Regular.ttf` y `LiberationSans-Bold.ttf`), para que el documento
+salga igual en Windows y en Linux sin pedirle fuentes al sistema. Copyright (c) 2010 Google Corporation con los nombres reservados Arimo, Tinos y Cousine; copyright (c) 2012 Red Hat, Inc. con el nombre
+reservado Liberation. Se publica bajo la licencia **SIL Open Font License 1.1** (OFL), cuyo texto completo está en `Compartido/Pdf/Fuentes/OFL-LiberationSans.txt` y viaja junto a las fuentes. Las fuentes
+no se modifican ni se venden por separado.

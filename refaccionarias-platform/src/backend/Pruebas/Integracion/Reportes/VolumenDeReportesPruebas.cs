@@ -3,6 +3,7 @@ using System.Globalization;
 using System.Net;
 using MySqlConnector;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
@@ -70,9 +71,9 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
                 + $"IF(n.i MOD 2 = 0, UUID_TO_BIN('{v1}'), UUID_TO_BIN('{v2}')), (SELECT moneda FROM core_empresa LIMIT 1), 1, 300, 0, 48, 348, 348, 0, '2026-01-01', REPEAT('a', 64), {momento} FROM numeros_prueba n" + rango);
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, marca_nombre, categoria_nombre, unidad_clave, unidad_nombre, cantidad, "
-                + $"lista_precio_id, precio_lista, precio_aplicado, base, importe, creado_en) SELECT UNHEX(MD5(CONCAT('l', n.i, '-', k.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), k.i, "
+                + $"lista_precio_id, precio_lista, precio_aplicado, base, importe, costo_unitario, creado_en) SELECT UNHEX(MD5(CONCAT('l', n.i, '-', k.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), k.i, "
                 + $"UUID_TO_BIN('{c.P1}'), 'producto', CONCAT('VOL-', k.i), CONCAT('Artículo de volumen ', k.i), CONCAT('Marca ', n.i MOD 20), CONCAT('Categoría ', n.i MOD 8), 'PZA', 'Pieza', 1, "
-                + $"UNHEX(MD5('lista')), 116, 116, 100, 116, {momento} FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
+                + $"UNHEX(MD5('lista')), 116, 116, 100, 116, 40.5, {momento} FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
             await e.EjecutarAsync(
                 Sin + "INSERT INTO ven_documento_linea_impuesto (id, empresa_id, linea_id, numero, clave, nombre, tasa, monto) "
                 + $"SELECT UNHEX(MD5(CONCAT('t', n.i, '-', k.i))), {empresa}, UNHEX(MD5(CONCAT('l', n.i, '-', k.i))), 1, 'IVA', 'IVA', 16, 16 FROM numeros_prueba n JOIN (SELECT 1 AS i UNION ALL SELECT 2 UNION ALL SELECT 3) k" + rango);
@@ -83,8 +84,16 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
                 Sin + "INSERT INTO ven_devolucion (id, empresa_id, sucursal_id, documento_id, folio_serie, folio_numero, folio, resolucion, motivo_id, importe, importe_caja, importe_reembolsado, creado_en) "
                 + $"SELECT UNHEX(MD5(CONCAT('v', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('d', n.i))), 'VD-', n.i, CONCAT('VD-', LPAD(n.i, 7, '0')), 'reembolso', UUID_TO_BIN('{motivo}'), 116, 116, 116, DATE_ADD({momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
             await e.EjecutarAsync(
-                Sin + "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, creado_en) "
-                + $"SELECT UNHEX(MD5(CONCAT('x', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('v', n.i))), UNHEX(MD5(CONCAT('d', n.i))), UNHEX(MD5(CONCAT('l', n.i, '-1'))), 1, UUID_TO_BIN('{c.P1}'), 1, 116, 100, 'noReingresa', DATE_ADD({momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
+                Sin + "INSERT INTO ven_devolucion_linea (id, empresa_id, sucursal_id, devolucion_id, documento_id, linea_id, numero, concepto_id, cantidad, importe, base, destino, costo_unitario, creado_en) "
+                + $"SELECT UNHEX(MD5(CONCAT('x', n.i))), {empresa}, {sucursal}, UNHEX(MD5(CONCAT('v', n.i))), UNHEX(MD5(CONCAT('d', n.i))), UNHEX(MD5(CONCAT('l', n.i, '-1'))), 1, UUID_TO_BIN('{c.P1}'), 1, 116, 100, 'noReingresa', 40.5, DATE_ADD({momento}, INTERVAL 1 DAY) FROM numeros_prueba n" + rango + " AND n.i MOD 20 <> 0 AND n.i MOD 10 = 0");
+            // Una venta de cada diez lleva autorización de margen (IT-056 parte 3), y una autorización de CORE por cada cuatro documentos (excepciones).
+            await e.EjecutarAsync(
+                Sin + "INSERT INTO ven_documento_linea_autorizacion (id, empresa_id, linea_id, accion, excepcion, autorizacion_id, autorizador_id, heredada) "
+                + $"SELECT UNHEX(MD5(CONCAT('m', n.i))), {empresa}, UNHEX(MD5(CONCAT('l', n.i, '-1'))), 'ven.margen.autorizar', 'margen', UNHEX(MD5(CONCAT('a', n.i))), UUID_TO_BIN('{v1}'), 0 FROM numeros_prueba n" + rango + " AND n.i MOD 10 = 5");
+            await e.EjecutarAsync(
+                Sin + "INSERT INTO core_autorizacion (id, empresa_id, sucursal_id, accion, documento_tipo, documento_id, valor_solicitado, unidad, solicitante_id, autorizador_id, estado, solicitada_en, resuelta_en, vence_en, usada_en, creado_en) "
+                + $"SELECT UNHEX(MD5(CONCAT('a', n.i))), {empresa}, {sucursal}, 'ven.margen.autorizar', 'ven.documento', UNHEX(MD5(CONCAT('d', n.i))), 12.5, 'porcentaje', UUID_TO_BIN('{v2}'), UUID_TO_BIN('{v1}'), 'usada', {momento}, {momento}, "
+                + $"DATE_ADD({momento}, INTERVAL 1 HOUR), {momento}, {momento} FROM numeros_prueba n" + rango + " AND n.i MOD 4 = 1");
         }
 
         await e.EjecutarAsync("ANALYZE TABLE ven_documento, ven_documento_linea, ven_documento_linea_impuesto, ven_cancelacion, ven_devolucion, ven_devolucion_linea");
@@ -116,18 +125,35 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
             salida.WriteLine($"  consulta directa: {cronometro.Elapsed.TotalSeconds:0.00} s, {n} filas");
         }
 
+        var margenes = await EscenarioCatalogo.UsuarioAsync(e, "margen-volumen", ["rep.margen.consultar", "cat.costo.consultar", "core.bitacora.consultar"]);
+        foreach (var plan in new[]
+        {
+            $"SELECT a.id, a.solicitada_en, a.accion FROM core_autorizacion a WHERE a.empresa_id = {empresa} AND a.sucursal_id IN ({sucursal}) AND a.solicitada_en >= '2024-06-01 06:00:00' AND a.solicitada_en < '2024-07-01 06:00:00' ORDER BY a.solicitada_en DESC, a.id LIMIT 50",
+            $"SELECT d.id FROM ven_documento d JOIN ven_documento_linea l ON l.documento_id = d.id JOIN ven_documento_linea_autorizacion a ON a.linea_id = l.id WHERE {emp} AND {rangoD} AND a.excepcion = 'margen' ORDER BY d.creado_en DESC, d.id, l.id, a.id LIMIT 50",
+        })
+        {
+            var explicacion = string.Join(" | ", await ExplainAsync(e.Cadena, plan));
+            salida.WriteLine("EXPLAIN (parte 3): " + explicacion);
+            if (plan.Contains("core_autorizacion", StringComparison.Ordinal))
+            {
+                // core/0013: la consulta de excepciones usa el índice por (empresa, sucursal, solicitada_en, id), no el de estado.
+                Assert.Contains("ix_core_autorizacion_empresa_id_sucursal_id_solicitada_en", explicacion, StringComparison.Ordinal);
+            }
+        }
+
         var peor = new Dictionary<string, double>();
         var fallas = new List<string>();
         var mes = "desde=2024-06-01&hasta=2024-06-30";
         var consultas = new[]
         {
             "ventas", "ventas&agrupar=vendedor", "ventas&agrupar=producto", "ventas&agrupar=marca", "ventas&agrupar=categoria", "descuentos", "descuentos-autorizados", "devoluciones", "mas-vendidos", "vendedores",
+            "margenes", "margenes&agrupar=marca", "margenes&agrupar=categoria", "ventas-bajo-margen", "excepciones",
         };
         foreach (var q in consultas)
         {
             var ruta = q.Split('&', 2);
             var reloj = Stopwatch.StartNew();
-            var r = await e.ObtenerAsync($"/api/v1/rep/{ruta[0]}?{mes}{(ruta.Length > 1 ? "&" + ruta[1] : string.Empty)}", c.Reportero);
+            var r = await e.ObtenerAsync($"/api/v1/rep/{ruta[0]}?{mes}{(ruta.Length > 1 ? "&" + ruta[1] : string.Empty)}", ruta[0] is "margenes" or "ventas-bajo-margen" or "excepciones" ? margenes : c.Reportero);
             reloj.Stop();
             peor[q] = reloj.Elapsed.TotalSeconds;
             if (r.Estado != HttpStatusCode.OK)
@@ -141,7 +167,9 @@ public sealed class VolumenDeReportesPruebas(MySqlDesechable mysql, ITestOutputH
         Assert.Empty(fallas);
         foreach (var (q, t) in peor)
         {
-            Assert.True(t <= 10, $"{q} tardó {t:0.0} s");
+            // Con 200,000 documentos cada reporte de un mes baja de 2 s (IT-056 parte 3); con un millón, 10 s (NFR-REN-06).
+            var tope = documentos <= 200_000 ? 2.0 : 10.0;
+            Assert.True(t <= tope, $"{q} tardó {t:0.00} s (tope {tope:0} s). Todos: " + string.Join("; ", peor.Select(x => $"{x.Key} {x.Value:0.00}")));
         }
 
         // Venta de mostrador simultánea: cada venta sola, y mientras se generan los reportes del mes.

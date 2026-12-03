@@ -31,8 +31,13 @@ public sealed record FilaDeReserva(
     Guid Id, Guid SucursalId, Guid ConceptoId, Guid AlmacenId, string Almacen, DateTimeOffset Fecha, string OrigenTipo, Guid OrigenId, decimal Cantidad, decimal Consumida, decimal Pendiente,
     DateTimeOffset? VigenteHasta, bool Vencida, Guid? CreadaPor);
 
+public sealed record OpcionDeAlmacen(Guid Id, string Nombre);
+
 public interface IConsultasInventario
 {
+    /// <summary>Almacenes del alcance con movimiento en el periodo o, con <paramref name="periodo"/> nulo (reporte al momento), con saldo.</summary>
+    Task<IReadOnlyList<OpcionDeAlmacen>> OpcionesDeAlmacenAsync(AlcanceDeReporte alcance, PeriodoDeReporte? periodo, CancellationToken cancelacion);
+
     /// <summary>Existencias al momento (<paramref name="corte"/> nulo) o al cierre del día anterior a <paramref name="corte"/> (instante excluido, ya en la zona de la sucursal por REP).</summary>
     Task<IReadOnlyList<FilaDeExistencia>> ExistenciasAsync(AlcanceDeReporte alcance, FiltroDeInventarioParaReporte filtro, DateTimeOffset? corte, CancellationToken cancelacion);
 
