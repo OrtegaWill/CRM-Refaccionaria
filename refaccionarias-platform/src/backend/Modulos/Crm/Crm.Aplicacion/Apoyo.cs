@@ -7,7 +7,12 @@ using Plataforma.Terceros.Contratos;
 namespace Plataforma.Crm.Aplicacion;
 
 /// <summary>Lo que comparten los casos de uso de CRM: permisos de la sesión, el día local de la sucursal, los parámetros y la validación del tercero y de quien atiende.</summary>
-public sealed class ApoyoDeSeguimiento(IPermisos permisos, IParametros parametros, IZonaDeLaSucursal zona, IReloj reloj, ITerceros terceros, IUsuariosConPermiso responsables)
+/// <summary>Una fuente de documentos por seguir disponible para la sesión, con el alcance con que ella la ve.</summary>
+public sealed record FuenteDisponible(IDocumentosPorSeguir Fuente, AlcanceDeSeguimiento Alcance);
+
+public sealed class ApoyoDeSeguimiento(
+    IPermisos permisos, IParametros parametros, IZonaDeLaSucursal zona, IReloj reloj, ITerceros terceros, IUsuariosConPermiso responsables, IEnumerable<IDocumentosPorSeguir> fuentes,
+    IModulosHabilitados habilitados)
 {
     public Task<bool> PuedeRegistrarAsync(CancellationToken cancelacion) => permisos.TieneAsync(PermisosDeCrm.ActividadRegistrar, cancelacion);
 
@@ -41,15 +46,66 @@ public sealed class ApoyoDeSeguimiento(IPermisos permisos, IParametros parametro
     public async Task<bool> PuedeAtenderAsync(Guid empresaId, Guid sucursalId, Guid usuarioId, CancellationToken cancelacion) =>
         (await responsables.FiltrarAsync(empresaId, sucursalId, PermisosDeCrm.ActividadRegistrar, [usuarioId], cancelacion)).Contains(usuarioId);
 
-    /// <summary>
-    /// El documento relacionado debe ser de una fuente disponible para el usuario, visible para él y del mismo tercero. Hasta la parte 2 no hay fuentes: siempre se rechaza, sin decir cuál
-    /// de las tres condiciones falló (BR-CRM-004).
-    /// </summary>
-#pragma warning disable CA1822 // Hasta la parte 2 no usa datos de la instancia; después consulta las fuentes registradas.
-    public Task<Resultado<RelacionadoDto>> ResolverRelacionadoAsync(SesionActual sesion, string tipo, Guid id, Guid terceroId, CancellationToken cancelacion)
+    public async Task<int> DiasVencidosAsync(CancellationToken cancelacion)
     {
-        _ = (sesion, tipo, id, terceroId, cancelacion);
-        return Task.FromResult(Resultado.Fallo<RelacionadoDto>(ErroresCrm.RelacionadoNoValido()));
+        var p = await parametros.ObtenerAsync(ParametrosDeCrm.SeguimientoVencidasDias, cancelacion);
+        return p.EsCorrecto ? p.Valor.Entero : 30;
     }
-#pragma warning restore CA1822
+
+    /// <summary>
+    /// Las fuentes que la sesión puede usar, por <c>Tipo</c>: su módulo está habilitado y el usuario tiene el <c>PermisoRequerido</c>. <c>SoloResponsableId</c> es el usuario, salvo que
+    /// tenga a la vez <c>crm.actividad.consultar_todas</c> y el <c>PermisoVerTodos</c> de la fuente: nadie ve por CRM lo que su módulo le negaría (SPEC-CRM-001 §6.1 punto 2).
+    /// </summary>
+    public async Task<IReadOnlyList<FuenteDisponible>> FuentesAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var disponibles = new List<FuenteDisponible>();
+        var verTodasEnCrm = await PuedeVerTodasAsync(cancelacion);
+        foreach (var fuente in fuentes.OrderBy(f => f.Tipo, StringComparer.Ordinal))
+        {
+            if (!await habilitados.EstaHabilitadoAsync(fuente.Modulo, sesion, cancelacion) || !await permisos.TieneAsync(fuente.PermisoRequerido, cancelacion))
+            {
+                continue;
+            }
+
+            var todas = verTodasEnCrm && await permisos.TieneAsync(fuente.PermisoVerTodos, cancelacion);
+            disponibles.Add(new FuenteDisponible(fuente, new AlcanceDeSeguimiento(sesion.EmpresaId, sesion.SucursalId, todas ? null : sesion.UsuarioId)));
+        }
+
+        return disponibles;
+    }
+
+    /// <summary>Las fuentes de los indicadores: módulo habilitado y el <c>PermisoVerTodos</c> de la fuente (el agregado de todos solo lo ve quien podría ver todos los documentos).</summary>
+    public async Task<IReadOnlyList<IDocumentosPorSeguir>> FuentesParaIndicadoresAsync(SesionActual sesion, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        var disponibles = new List<IDocumentosPorSeguir>();
+        foreach (var fuente in fuentes.OrderBy(f => f.Tipo, StringComparer.Ordinal))
+        {
+            if (await habilitados.EstaHabilitadoAsync(fuente.Modulo, sesion, cancelacion) && await permisos.TieneAsync(fuente.PermisoVerTodos, cancelacion))
+            {
+                disponibles.Add(fuente);
+            }
+        }
+
+        return disponibles;
+    }
+
+    /// <summary>
+    /// El documento relacionado debe ser de una fuente disponible para el usuario, visible para él y del mismo tercero. Si cualquiera de las tres falla, el mismo 422, sin decir cuál
+    /// (BR-CRM-004).
+    /// </summary>
+    public async Task<Resultado<RelacionadoDto>> ResolverRelacionadoAsync(SesionActual sesion, string tipo, Guid id, Guid terceroId, CancellationToken cancelacion)
+    {
+        var fuente = (await FuentesAsync(sesion, cancelacion)).FirstOrDefault(f => f.Fuente.Tipo == tipo);
+        if (fuente is null)
+        {
+            return Resultado.Fallo<RelacionadoDto>(ErroresCrm.RelacionadoNoValido());
+        }
+
+        var documentos = await fuente.Fuente.ObtenerAsync(fuente.Alcance, [id], cancelacion);
+        return documentos.TryGetValue(id, out var documento) && documento.TerceroId == terceroId
+            ? Resultado.Correcto(new RelacionadoDto(tipo, id, documento.Folio))
+            : Resultado.Fallo<RelacionadoDto>(ErroresCrm.RelacionadoNoValido());
+    }
 }

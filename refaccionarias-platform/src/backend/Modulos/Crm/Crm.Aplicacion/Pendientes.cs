@@ -52,6 +52,25 @@ public sealed class ConsultarPendientes(ComandosSql sql, IUsuarios usuarios, ITe
             equipo = new EquipoPendienteDto(vencidas, porResponsable.Where(r => !capaces.Contains(r.Id)).Sum(r => r.Cuantas));
         }
 
-        return Resultado.Correcto(new PendientesDto(hoy, cuentas.Vencidas, cuentas.Hoy, cuentas.PorVencer, [.. filas.Select(f => nombres.Tarea(f, hoy, dias))], [], equipo));
+        var documentos = new List<DocumentoPendienteDto>();
+        var diasVencidos = await apoyo.DiasVencidosAsync(cancelacion);
+        foreach (var f in await apoyo.FuentesAsync(sesion, cancelacion))
+        {
+#pragma warning disable CA1031 // Una fuente que falla se omite y el resto se entrega (SPEC-CRM-001 §6.1 punto 5, ruta 11).
+            try
+            {
+                // Todo es propio, aunque el usuario pueda ver a los demás.
+                var propio = f.Alcance with { SoloResponsableId = sesion.UsuarioId };
+                var pagina = await f.Fuente.ListarAsync(propio, new FiltroDeSeguimiento(VistaDeSeguimiento.PorVencer, hoy, dias, diasVencidos, null, null), 0, 0, cancelacion);
+                documentos.Add(new DocumentoPendienteDto(f.Fuente.Tipo, f.Fuente.Titulo, pagina.Total));
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                // Se omite esta fuente.
+            }
+#pragma warning restore CA1031
+        }
+
+        return Resultado.Correcto(new PendientesDto(hoy, cuentas.Vencidas, cuentas.Hoy, cuentas.PorVencer, [.. filas.Select(f => nombres.Tarea(f, hoy, dias))], documentos, equipo));
     }
 }

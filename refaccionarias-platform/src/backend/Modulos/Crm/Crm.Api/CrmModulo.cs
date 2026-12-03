@@ -24,6 +24,8 @@ public sealed class CrmModulo : IModulo
         servicios.AddScoped<AdministrarTareas>();
         servicios.AddScoped<AdministrarInteracciones>();
         servicios.AddScoped<ConsultarPendientes>();
+        servicios.AddScoped<ConsultarSeguimiento>();
+        servicios.AddScoped<ConsultarIndicadores>();
         servicios.AddScoped<RevisarTareasDeCrm>();
         servicios.AddScoped<ISeccionHistorialTercero, HistorialDeSeguimiento>();
         servicios.AddHostedService<TareaDeRecordatoriosDeCrm>();

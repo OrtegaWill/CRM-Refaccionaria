@@ -105,5 +105,45 @@ internal static class RutasDeCrm
 
         grupo.MapGet("/pendientes", async (HttpContext http, IContextoOperacion c, ConsultarPendientes caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, ct))).ConSesion();
+
+        grupo.MapGet("/seguimiento", async (HttpContext http, IContextoOperacion c, ConsultarSeguimiento caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "responsableId", out var responsable) || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var filtro = new FiltroDeSeguimientoCrm(ParametrosDeConsulta.Texto(http, "tipo"), ParametrosDeConsulta.Texto(http, "vista"), responsable, tercero);
+            return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, filtro, pagina, ct));
+        }).ConSesion();
+
+        grupo.MapGet("/indicadores", async (HttpContext http, IContextoOperacion c, ConsultarIndicadores caso, CancellationToken ct) =>
+        {
+            if (!TryLeerDia(http, "desde", out var desde) || !TryLeerDia(http, "hasta", out var hasta))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, desde, hasta, ct));
+        }).ConPermiso(PermisosDeCrm.ActividadConsultarTodas);
+    }
+
+    /// <summary>Una fecha de calendario <c>AAAA-MM-DD</c>; ausente es válido (la regla de obligatoria la aplica el caso de uso con un 422), ilegible no.</summary>
+    private static bool TryLeerDia(HttpContext http, string nombre, out DateOnly? valor)
+    {
+        valor = null;
+        var texto = ParametrosDeConsulta.Texto(http, nombre);
+        if (texto is null)
+        {
+            return true;
+        }
+
+        if (!DateOnly.TryParseExact(texto, "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out var d))
+        {
+            return false;
+        }
+
+        valor = d;
+        return true;
     }
 }
