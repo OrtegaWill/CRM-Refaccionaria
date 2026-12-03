@@ -105,90 +105,90 @@ internal sealed class ValidadorDePaquete(ComandosSql sql, Guid empresa, IReadOnl
         switch (seccion)
         {
             case LectorDePaquete.Marcas:
-            {
-                var clave = Texto(seccion, f, "clave", 100, true);
-                _ = Texto(seccion, f, "nombre", 200, true);
-                _ = marcas.Add(clave);
-                return clave;
-            }
+                {
+                    var clave = Texto(seccion, f, "clave", 100, true);
+                    _ = Texto(seccion, f, "nombre", 200, true);
+                    _ = marcas.Add(clave);
+                    return clave;
+                }
 
             case LectorDePaquete.Modelos:
-            {
-                var marca = Texto(seccion, f, "marca", 100, true);
-                var clave = Texto(seccion, f, "clave", 100, true);
-                _ = Texto(seccion, f, "nombre", 200, true);
-                if (marca.Length > 0 && !marcas.Contains(marca) && !await ExisteAsync("aut_marca_vehiculo x WHERE {V} AND x.clave = @a", ct, ("@a", marca)))
                 {
-                    Error(seccion, f, "marca", ErroresAutomotriz.PaqueteReferenciaNoValida, "La marca no existe ni en el paquete ni en el catálogo.");
-                }
+                    var marca = Texto(seccion, f, "marca", 100, true);
+                    var clave = Texto(seccion, f, "clave", 100, true);
+                    _ = Texto(seccion, f, "nombre", 200, true);
+                    if (marca.Length > 0 && !marcas.Contains(marca) && !await ExisteAsync("aut_marca_vehiculo x WHERE {V} AND x.clave = @a", ct, ("@a", marca)))
+                    {
+                        Error(seccion, f, "marca", ErroresAutomotriz.PaqueteReferenciaNoValida, "La marca no existe ni en el paquete ni en el catálogo.");
+                    }
 
-                _ = modelos.Add(marca + "|" + clave);
-                return marca + "|" + clave;
-            }
+                    _ = modelos.Add(marca + "|" + clave);
+                    return marca + "|" + clave;
+                }
 
             case LectorDePaquete.Configuraciones:
-            {
-                var (marca, modelo) = (Texto(seccion, f, "marca", 100, true), Texto(seccion, f, "modelo", 100, true));
-                var anio = Anio(seccion, f);
-                var motor = Texto(seccion, f, "motor", 100, false);
-                var region = Texto(seccion, f, "region", 10, false);
-                region = region.Length == 0 ? "MX" : region;
-                if (marca.Length > 0 && modelo.Length > 0 && !modelos.Contains(marca + "|" + modelo) && !await ExisteAsync(
-                    "aut_modelo_vehiculo x JOIN aut_marca_vehiculo a ON a.id = x.marca_id WHERE {V} AND a.clave = @a AND x.clave = @b", ct, ("@a", marca), ("@b", modelo)))
                 {
-                    Error(seccion, f, "modelo", ErroresAutomotriz.PaqueteReferenciaNoValida, "El modelo no existe ni en el paquete ni en el catálogo.");
-                }
+                    var (marca, modelo) = (Texto(seccion, f, "marca", 100, true), Texto(seccion, f, "modelo", 100, true));
+                    var anio = Anio(seccion, f);
+                    var motor = Texto(seccion, f, "motor", 100, false);
+                    var region = Texto(seccion, f, "region", 10, false);
+                    region = region.Length == 0 ? "MX" : region;
+                    if (marca.Length > 0 && modelo.Length > 0 && !modelos.Contains(marca + "|" + modelo) && !await ExisteAsync(
+                        "aut_modelo_vehiculo x JOIN aut_marca_vehiculo a ON a.id = x.marca_id WHERE {V} AND a.clave = @a AND x.clave = @b", ct, ("@a", marca), ("@b", modelo)))
+                    {
+                        Error(seccion, f, "modelo", ErroresAutomotriz.PaqueteReferenciaNoValida, "El modelo no existe ni en el paquete ni en el catálogo.");
+                    }
 
-                var llave = string.Join('|', marca, modelo, anio, motor, region);
-                _ = configuraciones.Add(llave);
-                return llave;
-            }
+                    var llave = string.Join('|', marca, modelo, anio, motor, region);
+                    _ = configuraciones.Add(llave);
+                    return llave;
+                }
 
             case LectorDePaquete.TiposParte:
-            {
-                var clave = Texto(seccion, f, "clave", 100, true);
-                _ = Texto(seccion, f, "nombre", 200, true);
-                var nivel = f.Valor("nivel");
-                if (nivel is not ("categoria" or "grupo" or "tipo"))
                 {
-                    Error(seccion, f, "nivel", ErroresAutomotriz.PaqueteValorNoValido, "Valores: categoria, grupo, tipo.");
-                }
+                    var clave = Texto(seccion, f, "clave", 100, true);
+                    _ = Texto(seccion, f, "nombre", 200, true);
+                    var nivel = f.Valor("nivel");
+                    if (nivel is not ("categoria" or "grupo" or "tipo"))
+                    {
+                        Error(seccion, f, "nivel", ErroresAutomotriz.PaqueteValorNoValido, "Valores: categoria, grupo, tipo.");
+                    }
 
-                var padre = Texto(seccion, f, "padre", 100, false);
-                if (padre.Length > 0 && padre == clave)
-                {
-                    Error(seccion, f, "padre", ErroresAutomotriz.PaqueteValorNoValido, "Un tipo no puede ser su propio padre.");
-                }
+                    var padre = Texto(seccion, f, "padre", 100, false);
+                    if (padre.Length > 0 && padre == clave)
+                    {
+                        Error(seccion, f, "padre", ErroresAutomotriz.PaqueteValorNoValido, "Un tipo no puede ser su propio padre.");
+                    }
 
-                var depende = Booleano(f.Valor("dependeDeMotor"));
-                if (depende is null)
-                {
-                    Error(seccion, f, "dependeDeMotor", ErroresAutomotriz.PaqueteValorNoValido, "Valores: true, false.");
-                }
+                    var depende = Booleano(f.Valor("dependeDeMotor"));
+                    if (depende is null)
+                    {
+                        Error(seccion, f, "dependeDeMotor", ErroresAutomotriz.PaqueteValorNoValido, "Valores: true, false.");
+                    }
 
-                tipos[clave] = depende ?? true;
-                return clave;
-            }
+                    tipos[clave] = depende ?? true;
+                    return clave;
+                }
 
             case LectorDePaquete.Partes:
-            {
-                var marcaParte = Texto(seccion, f, "marcaParte", 100, false);
-                var normalizado = Numero(seccion, f, "numero", marcaParte);
-                _ = Texto(seccion, f, "descripcion", 500, false);
-                var tipo = Texto(seccion, f, "tipoParte", 100, true);
-                if (tipo.Length > 0 && !tipos.ContainsKey(tipo) && !await ExisteAsync("aut_tipo_parte x WHERE {V} AND x.clave = @a", ct, ("@a", tipo)))
                 {
-                    Error(seccion, f, "tipoParte", ErroresAutomotriz.PaqueteReferenciaNoValida, "El tipo de parte no existe ni en el paquete ni en el catálogo.");
-                }
+                    var marcaParte = Texto(seccion, f, "marcaParte", 100, false);
+                    var normalizado = Numero(seccion, f, "numero", marcaParte);
+                    _ = Texto(seccion, f, "descripcion", 500, false);
+                    var tipo = Texto(seccion, f, "tipoParte", 100, true);
+                    if (tipo.Length > 0 && !tipos.ContainsKey(tipo) && !await ExisteAsync("aut_tipo_parte x WHERE {V} AND x.clave = @a", ct, ("@a", tipo)))
+                    {
+                        Error(seccion, f, "tipoParte", ErroresAutomotriz.PaqueteReferenciaNoValida, "El tipo de parte no existe ni en el paquete ni en el catálogo.");
+                    }
 
-                if (normalizado is null)
-                {
-                    return null;
-                }
+                    if (normalizado is null)
+                    {
+                        return null;
+                    }
 
-                partes[normalizado + "|" + marcaParte] = tipo;
-                return normalizado + "|" + marcaParte;
-            }
+                    partes[normalizado + "|" + marcaParte] = tipo;
+                    return normalizado + "|" + marcaParte;
+                }
 
             case LectorDePaquete.Aplicaciones:
                 return await ValidarAplicacionAsync(f, ct);
