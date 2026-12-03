@@ -483,7 +483,15 @@ export class DevolucionPanel implements OnInit {
     const p = this.pagos();
     if (!c || p === null || this.resolucion() !== 'reembolso' || !esMayor(c.desglose.aResolver, 0))
       return null;
-    return repartirReembolso(p, c.desglose.aResolver, (/* un id por pago */) => '');
+    const r = repartirReembolso(p, c.desglose.aResolver, () => '');
+    // Un id estable por pago: la referencia que se escribe se guarda con él y es la misma que viaja al registrar (IT-054).
+    return {
+      ...r,
+      renglones: r.renglones.map((x) => ({
+        ...x,
+        pagoId: this.idsDePago.get(x.compensaAPagoId) ?? this.fijarId(x.compensaAPagoId),
+      })),
+    };
   });
 
   protected readonly opcionesDeMotivo = computed(() =>

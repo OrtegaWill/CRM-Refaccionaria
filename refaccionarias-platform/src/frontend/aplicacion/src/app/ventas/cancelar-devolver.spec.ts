@@ -5,6 +5,7 @@ import type { Pestana } from '@nucleo/comun/pestana';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
+  campoPorEtiqueta,
   boton,
   conSesion,
   configurar,
@@ -480,6 +481,58 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     });
   });
 
+  it('IT-054: la referencia del reembolso con tarjeta viaja con el pago de la tarjeta y solo con él (respuesta real: forma por clave)', async () => {
+    const m = await devolucion();
+    m.c.destinos.set({ 'l-1': 'vendible' });
+    escribir(m.el.querySelector('[data-devolver]'), '1');
+    await asentar(m.f);
+    await esperarMs(300);
+    m.ctl.expectOne(CALCULAR).flush(CALCULO);
+    await asentar(m.f);
+    m.ctl
+      .expectOne((r) => r.url === PAGOS)
+      .flush({
+        pagos: [
+          { ...EFECTIVO, reembolsable: 100 },
+          {
+            ...EFECTIVO,
+            pagoId: 'pg-2',
+            formaPagoId: 'tarjeta',
+            descripcion: 'Tarjeta',
+            reembolsable: 100,
+          },
+        ],
+        turnoActual: TURNO,
+      });
+    m.ctl
+      .expectOne((r) => r.url === FORMAS_URL)
+      .flush(
+        pagina([
+          { id: 'f-1', clave: 'f-1' },
+          { id: 'f-2', clave: 'tarjeta', requiereReferencia: true },
+        ]),
+      );
+    await asentar(m.f);
+    m.c.motivoId.set('mo-1');
+    await asentar(m.f);
+    (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    m.ctl.expectNone(REEMBOLSOS); // sin referencia no se envía
+    expect(m.el.textContent).toContain('Escribe la referencia del reembolso');
+    escribir(campoPorEtiqueta(m.el, 'Referencia del reembolso con Tarjeta'), 'REF-77');
+    await asentar(m.f);
+    (m.el.querySelector('[data-registrar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const b = m.ctl.expectOne(REEMBOLSOS).request.body as {
+      reembolsos: Record<string, unknown>[];
+    };
+    expect(b.reembolsos.map((x) => [x['compensaAPagoId'], x['importe'], x['referencia']])).toEqual([
+      ['pg-1', 100, undefined],
+      ['pg-2', 17.5, 'REF-77'],
+    ]);
+    expect(new Set(b.reembolsos.map((x) => x['pagoId'])).size).toBe(2);
+  });
+
   it('criterio 3 (BR-VEN-013): no deja devolver más de lo que queda y no pide cálculo', async () => {
     const m = await devolucion();
     escribir(m.el.querySelector('[data-devolver]'), '2');
@@ -619,6 +672,22 @@ describe('Acciones del detalle de un documento (IT-042)', () => {
   it('sin permiso, ninguna de las dos acciones aparece', async () => {
     await abrir(['rep.ventas.consultar']);
     expect(capa().querySelector('[data-devolver]')).toBeNull();
+    expect(capa().querySelector('[data-cancelar]')).toBeNull();
+  });
+
+  it('IT-054: el servidor manda devuelto en ceros en toda venta sin devoluciones: sí se cancela (respuesta real)', async () => {
+    await abrir(['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar'], {
+      devuelto: { importe: 0, total: false },
+    });
+    expect(capa().querySelector('[data-cancelar]')).not.toBeNull();
+    expect(capa().querySelector('[data-devolver]')).not.toBeNull();
+  });
+
+  it('BR-VEN-009: una venta con devoluciones parciales tampoco se cancela', async () => {
+    await abrir(['rep.ventas.consultar', 'ven.devolucion.registrar', 'ven.venta.cancelar'], {
+      devuelto: { importe: 116, total: false },
+    });
+    expect(capa().querySelector('[data-devolver]')).not.toBeNull();
     expect(capa().querySelector('[data-cancelar]')).toBeNull();
   });
 
