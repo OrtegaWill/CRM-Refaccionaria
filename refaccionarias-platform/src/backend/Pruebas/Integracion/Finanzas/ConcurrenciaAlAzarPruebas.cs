@@ -1,0 +1,116 @@
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Inventarios;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Finanzas;
+
+/// <summary>
+/// IT-043 criterio 5 (BR-FIN-004): después de una corrida al azar y concurrente de ventas, abonos, reversas, devoluciones, cancelaciones y saldos a favor, el saldo de cada documento y de cada
+/// saldo a favor es igual a la suma de sus movimientos; ninguna operación se bloquea con otra y nada queda negativo. La semilla es fija para repetir la corrida.
+/// </summary>
+public sealed class ConcurrenciaAlAzarPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    [Fact(Timeout = 400_000)]
+    public async Task AC_FIN_05_el_saldo_es_la_suma_de_los_movimientos_despues_de_una_corrida_al_azar_concurrente()
+    {
+        using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var admin = await e.UsuarioFinAsync("admin");
+        await e.SerieDeAbonosAsync(admin);
+        var supervisor = await e.UsuarioFinAsync("supervisor", PermisosDeFinanzas.AbonoAutorizarReversa);
+        var motivo = await e.MotivoDeReversaAsync(admin);
+        var clientes = new List<string>();
+        for (var i = 0; i < 4; i++)
+        {
+            clientes.Add(await e.LineaOkAsync(admin, await e.ClienteAsync(admin, $"Cliente al azar {i}"), 1_000_000m, 30));
+        }
+
+        var azar = new Random(20261202);
+        var numero = 0;
+        var inesperadas = new List<string>();
+
+        async Task<IReadOnlyList<(Guid Venta, Guid Cobrar)>> DocumentosAsync(string cliente)
+        {
+            var filas = new List<(Guid, Guid)>();
+            var ids = await e.ConsultarEscalarAsync<string>(
+                $"SELECT COALESCE(GROUP_CONCAT(CONCAT(BIN_TO_UUID(documento_venta_id), ':', BIN_TO_UUID(id))), '') FROM fin_documento_cobrar WHERE tercero_id = UUID_TO_BIN('{cliente}')");
+            foreach (var par in ids.Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var partes = par.Split(':');
+                filas.Add((Guid.Parse(partes[0]), Guid.Parse(partes[1])));
+            }
+
+            return filas;
+        }
+
+        for (var ola = 0; ola < 10; ola++)
+        {
+            var tareas = new List<Task>();
+            for (var i = 0; i < 8; i++)
+            {
+                var cliente = clientes[azar.Next(clientes.Count)];
+                var tipo = azar.Next(8);
+                var monto = azar.Next(1, 40) * 10m + azar.Next(0, 100) / 100m;
+                var documentos = await DocumentosAsync(cliente);
+                var uno = documentos.Count == 0 ? default : documentos[azar.Next(documentos.Count)];
+                var n = Interlocked.Increment(ref numero);
+                tareas.Add(Task.Run(async () =>
+                {
+                    try
+                    {
+                        switch (tipo)
+                        {
+                            case 0 or 1:
+                                _ = await e.VentaConFolioAsync(admin, cliente, monto + 100m, n);
+                                break;
+                            case 2 or 3:
+                                _ = await e.AbonarAsync(admin, cliente, monto, excedente: ExcedenteDeAbono.SaldoFavor);
+                                break;
+                            case 4 when documentos.Count > 0:
+                                _ = await e.ComoAsync(admin, s => s.GetRequiredService<ICredito>().ReducirSaldoDeDocumentoAsync(uno.Venta, monto, new OrigenDeOperacion("ven.devolucion", Guid.CreateVersion7()), CancellationToken.None));
+                                break;
+                            case 5 when documentos.Count > 0 && azar.Next(3) == 0:
+                                _ = await e.ComoAsync(admin, s => s.GetRequiredService<ICredito>().CancelarDocumentoPorCobrarAsync(uno.Venta, new OrigenDeOperacion("ven.cancelacion", uno.Venta), CancellationToken.None));
+                                break;
+                            case 6:
+                                _ = await e.ComoAsync(admin, s => s.GetRequiredService<ISaldosFavor>().AplicarAsync(Guid.Parse(cliente), new OrigenDeOperacion("ven.documento", Guid.CreateVersion7()), monto, CancellationToken.None));
+                                break;
+                            case 7:
+                                var abono = await e.ConsultarEscalarAsync<string>($"SELECT COALESCE(BIN_TO_UUID((SELECT id FROM fin_abono WHERE tercero_id = UUID_TO_BIN('{cliente}') AND estado = 'vigente' LIMIT 1)), '')");
+                                if (abono.Length > 0)
+                                {
+                                    _ = await e.ReversaAutorizadaAsync(admin, supervisor, Guid.Parse(abono), motivo);
+                                }
+
+                                break;
+                            default:
+                                break;
+                        }
+                    }
+                    catch (RequiereAutorizacionException)
+                    {
+                        // Una venta sin disponible: la autorización pendiente no guarda nada.
+                    }
+                    catch (Exception ex)
+                    {
+                        lock (inesperadas)
+                        {
+                            inesperadas.Add(ex.GetType().Name + ": " + ex.Message);
+                        }
+                    }
+                }));
+            }
+
+            await Task.WhenAll(tareas);
+        }
+
+        Assert.Empty(inesperadas);
+        await e.AssertSaldosIgualesALosMovimientosAsync();
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE saldo < 0 OR saldo > importe"));
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_saldo_favor WHERE saldo < 0 OR saldo > importe"));
+        Assert.True(await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_abono_aplicacion") > 20, "La corrida debe haber movido dinero de verdad.");
+        Assert.Equal(0, await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM fin_documento_cobrar WHERE estado = 'saldado' AND saldo <> 0"));
+    }
+}
