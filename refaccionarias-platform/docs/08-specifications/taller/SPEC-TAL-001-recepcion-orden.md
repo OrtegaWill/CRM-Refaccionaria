@@ -71,23 +71,30 @@ Un solo punto del dominio, `Orden.CambiarEstado(destino, accion, contexto)`, val
 | 5 | `presupuestada` | `autorizada` | `tal.presupuesto.registrar_autorizacion` | Registrar autorización | Al menos una línea autorizada, con evidencia | 002 |
 | 6 | `presupuestada` | `rechazada` | `tal.presupuesto.registrar_autorizacion` | Registrar autorización | Todas las líneas rechazadas, con evidencia | 002 |
 | 7 | `rechazada` | `presupuestada` | `tal.presupuesto.elaborar` | Enviar una versión nueva | Sin documento comercial. **Pendiente de C2** | 002 |
-| 8 | `autorizada` | `en_espera_refaccion` | Sistema | Registrar autorización (misma transacción que 5), o entregar sin existencia | Hay **faltante por surtir** (abajo) | 002, 003 |
+| 8 | `autorizada` | `en_espera_refaccion` | Sistema | `RevisarEspera` (abajo): registrar o corregir una autorización (misma transacción que 5), devolver pidiendo reposición, ajustar lo requerido, sustituir, completar reservas o la tarea | Hay **faltante por surtir** (abajo) | 002, 003 |
 | 9 | `autorizada` | `en_proceso` | `tal.actividad.registrar` | Iniciar la primera actividad | Técnico y bahía asignados | 003 |
-| 10 | `en_proceso` | `en_espera_refaccion` | Sistema | Autorizar un complementario, sustituir o surtir | Hay faltante por surtir | 002, 003 |
-| 11 | `en_espera_refaccion` | `en_proceso` | Sistema | Se completa la reserva, o la línea con faltante se cancela | Ya no hay faltante | 003 |
-| 12 | `en_proceso` | `en_control_calidad` | `tal.actividad.registrar` | Terminar el trabajo | Actividades terminadas o canceladas con motivo, sin faltante y `complementario_pendiente = 0` | 003 |
+| 10 | `en_proceso` | `en_espera_refaccion` | Sistema | `RevisarEspera`, en las mismas operaciones que 8 y al autorizar un complementario | Hay faltante por surtir | 002, 003 |
+| 11 | `en_espera_refaccion` | `en_proceso` | Sistema | `RevisarEspera`: se completó la reserva, o lo que faltaba ya no se requiere, se sustituyó o se rechazó | Ya no hay faltante, aunque nadie haya empezado a trabajar (CP-TAL-68) | 002, 003 |
+| 12 | `en_proceso` | `en_control_calidad` | `tal.actividad.registrar` | Terminar el trabajo | Actividades terminadas o canceladas con motivo, nada pendiente de entregar (`pendiente = 0` en toda línea, no solo sin faltante) y `complementario_pendiente = 0` | 003 |
 | 13 | `en_control_calidad` | `en_proceso` | `tal.calidad.liberar` | Calidad «no pasa» | Motivo | 004 |
 | 14 | `en_control_calidad` | `terminada` | `tal.orden.cerrar` | Cierre técnico | BR-TAL-011 completa | 004 |
 | 15 | `rechazada` | `terminada` | `tal.orden.cerrar` | Cierre técnico | Sin reservas ni consumos | 004 |
 | 16 | `terminada` | `lista_entrega` | Sistema | Cierre técnico (misma transacción que 14 o 15) | Documento comercial creado, o nada que cobrar | 004 |
 | 17 | `lista_entrega` | `terminada` | Sistema | Se canceló el documento comercial | Antes de la entrega; SPEC-TAL-004 §8 | 004 |
 | 18 | `lista_entrega` | `entregada` | `tal.orden.entregar` | Entregar | BR-TAL-013, lectura de salida y aceptación | 004 |
-| 19 | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada` | `cancelada` | `tal.orden.cancelar` | Cancelar | BR-TAL-017; consumo neto cero o clasificado | 001 |
-| 20 | `en_espera_refaccion` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 19 y ninguna actividad iniciada. **Pendiente de C3** | 001 |
+| 19 | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada` | `cancelada` | `tal.orden.cancelar` | Cancelar | BR-TAL-017; en cada línea, consumo neto cero o clasificado completo | 001 |
+| 20 | `en_espera_refaccion` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 19 y ninguna actividad de trabajo iniciada. **Pendiente de C3** | 001 |
+| 21 | `en_proceso` | `cancelada` | `tal.orden.cancelar` | Cancelar | Las de 20: la orden llegó aquí por la fila 11, sin que nadie empezara. **Pendiente de C3** | 001 |
 
 - **Finales:** `entregada` y `cancelada`. No se reabren; un regreso es una orden nueva. **Abiertas:** todas las demás.
 - **Pendiente de Cn:** esa fila se agrega a la tabla solo si la duda se aprueba; sin ella el resto del contrato no cambia.
-- **Faltante por surtir:** `Σ (cantidad_autorizada − cantidad_consumida − reservado vivo en INV) > 0` en las líneas de refacción `autorizada` que manejan existencias. Basta una línea (CP-TAL-68). Sin INV habilitado siempre es cero. En `en_espera_refaccion` se puede entregar lo ya reservado y trabajar en las demás líneas (SPEC-TAL-003): el estado avisa, no detiene.
+- **Cantidades de surtido** de una línea de refacción `autorizada` que maneja existencias. Una sola fórmula para las cuatro especificaciones; SPEC-TAL-003 §6.1, punto 1, la usa:
+  - `pendiente` = `cantidad_autorizada − cantidad_consumida − cantidad_no_requerida`: lo que falta entregar; nunca es negativo.
+  - `reservada` = lo pendiente de su reserva en INV, **solo si la reserva está `activa`** (INV conserva la cantidad en una liberada).
+  - **`faltante` = `pendiente − reservada`.** Es el «faltante por surtir», `porSurtir` en JSON. Lo que ya no se requiere no falta: devolver un sobrante no pone la orden en espera.
+  - `objetivoDeReserva` = todo lo entregado, sin restar devoluciones, `+ pendiente`. Es **siempre** el total que se pasa a `ReservarAsync`, también al autorizar y al corregir, porque INV no descuenta las devoluciones de lo consumido.
+- **`RevisarEspera(orden)`** es la única función que decide las filas 8, 10 y 11. La llama, después de mover las reservas y en su transacción, toda operación que cambie alguna de esas cantidades. Basta una línea con `faltante > 0` (CP-TAL-68). **Intentar una entrega sin existencia no cambia el estado:** responde 422 y se revierte todo. Sin INV habilitado, el faltante siempre es cero. En `en_espera_refaccion` se entrega lo ya reservado y se trabaja en las demás líneas: el estado avisa, no detiene.
+- **Una refacción que no maneja existencias** se entrega y se devuelve igual, sin reserva ni movimiento, como si INV no estuviera.
 - **Complementario:** no cambia el estado de la orden; enciende `complementario_pendiente` desde que se crea su borrador hasta que se autoriza, se rechaza o se descarta.
 - **Dos cambios en una transacción** (5 y 8; 14 y 16) dejan dos renglones de bitácora, en orden.
 
@@ -99,11 +106,12 @@ Un solo punto del dominio, `Orden.CambiarEstado(destino, accion, contexto)`, val
 | `propuesta` | `autorizada` o `rechazada` | El cliente decide sobre la versión enviada | 002 |
 | `propuesta` | `cancelada` | Se retira del borrador, o se descarta su versión | 002 |
 | `rechazada` | `propuesta` | Se incluye otra vez en una versión nueva | 002 |
-| `autorizada` ⇄ `rechazada` | | Otra autorización corrige la anterior; a `rechazada` solo con consumo neto cero, y libera su reserva | 002 |
+| `autorizada` ⇄ `rechazada` | | Otra autorización corrige la anterior; a `rechazada` solo con consumo neto cero, y libera su reserva. En los dos sentidos, `cantidad_no_requerida` vuelve a cero | 002 |
 | `autorizada` | `realizada` | Mano de obra terminada, o refacción surtida e instalada | 003 |
-| `autorizada` | `cancelada` | Con motivo (también «sustituida»), consumo neto cero; libera su reserva | 003 |
+| `autorizada` | `cancelada` | Con la orden abierta: con motivo (también «sustituida»), consumo neto cero; libera su reserva | 003 |
+| `autorizada` | `cancelada` | **Al cancelar la orden completa:** consumo neto cero, o todo clasificado en `tal_consumo_no_cobrado`. La línea conserva su `cantidad_consumida`, que es lo que de verdad salió del almacén, y `cantidad_cobrada` en cero; libera su reserva | 001 |
 
-Solo `autorizada` se surte y se ejecuta (BR-TAL-003). Las cuatro cantidades (BR-TAL-019): **presupuestada** (editable solo en borrador), **autorizada** (002), **consumida** (003: refacción = entregado − devuelto; mano de obra = realizado) y **cobrada** (004). Cada especificación escribe solo la suya. La mano de obra repetida son líneas distintas: nunca se juntan (BR-TAL-014).
+Solo `autorizada` se surte y se ejecuta (BR-TAL-003). Las cuatro cantidades (BR-TAL-019): **presupuestada** (editable solo en borrador), **autorizada** (002), **consumida** (003: refacción = entregado − devuelto; mano de obra = realizado) y **cobrada** (004). Cada especificación escribe solo la suya. `cantidad_no_requerida` no es una quinta cantidad del trabajo: es la parte de lo autorizado que ya no hace falta; la escribe 003, y 002 solo la regresa a cero al corregir. La mano de obra repetida son líneas distintas: nunca se juntan (BR-TAL-014).
 
 ### D. Tablas comunes
 
@@ -152,9 +160,10 @@ Llaves e índices: única `(sucursal_id, folio_serie, folio_numero)`; `(empresa_
 | `compatibilidad` | `VARCHAR(20)` nulo | `aplica`, `verificar`, `sin_aplicacion`; nulo sin AUT. Solo informa |
 | `lista_precio_id`, `precio_lista`, `precio_convenido`, `descuento_manual`, `descuento_tipo`, `descuento_porcentaje`, `descuento_monto`, `precio_aplicado`, `base`, `impuestos`, `importe` | Como `ven_cotizacion_linea` | Lo que calculó VEN; TAL no calcula |
 | `cantidad_presupuestada`, `cantidad_autorizada`, `cantidad_consumida`, `cantidad_cobrada` | `DECIMAL(14,4)` | Nacen en cero, salvo la primera |
+| `cantidad_no_requerida`, `no_requerida_motivo` | `DECIMAL(14,4)`, `VARCHAR(300)` nulo | Nace en cero. Aquí y no en una tabla de 003, para que autorizar, corregir y surtir usen el mismo dato |
 | `estado`, `motivo_cancelacion` | `VARCHAR(20)`, `VARCHAR(300)` nulo | Tabla C |
 
-Restricciones: `0 <= autorizada <= presupuestada`, `0 <= consumida <= autorizada`, `0 <= cobrada <= autorizada`; `propuesta` y `rechazada` tienen autorizada cero; `cancelada` exige motivo. Índices `(orden_id, estado)`, `(presupuesto_id)`, `(empresa_id, concepto_id, estado)` (quién espera esa pieza).
+Restricciones: `0 <= autorizada <= presupuestada`, `0 <= consumida`, `0 <= no_requerida`, `consumida + no_requerida <= autorizada`, `0 <= cobrada <= autorizada`; `propuesta` y `rechazada` tienen autorizada, consumida y no requerida en cero; `cancelada` exige motivo. Índices `(orden_id, estado)`, `(presupuesto_id)`, `(empresa_id, concepto_id, estado)` (quién espera esa pieza).
 
 **`tal_presupuesto`** — operar: leer, insertar, actualizar
 
@@ -180,25 +189,76 @@ Las columnas de copia y precio de `tal_orden_linea` más `presupuesto_id`, `orde
 - **Aislamiento:** empresa y sucursal de la sesión en cada consulta; otra sucursal o empresa, 404 `core.no_existe`.
 - **Mecánico:** sin `tal.orden.consultar_todas` solo existen para él las órdenes con asignación vigente (SPEC-TAL-003); las demás, 404. Sin `tal.importe.consultar`, ningún precio, descuento, impuesto ni total viaja: los campos se omiten.
 
-### F. Lo que falta en otros módulos
+### F. Contratos que faltan en otros módulos
 
-| Contrato | Dueño | Estado en `main` | Lo necesitan |
-|---|---|---|---|
-| `ICalculoPorOrigen` (cálculo con precio convenido o firme, 002 §6.1) | VEN | No existe | 002, 004 |
-| `IDocumentosPorOrigen`, `IAnticipos` | VEN | Declarados en `Correcciones.cs`, **sin implementación** | 001 (cancelar), 004 |
-| Copia firme (precio de lista, descuento e impuestos autorizados) en `LineaPorOrigen` | VEN | `LineaPorOrigen` solo lleva `PrecioAplicado` a cuatro decimales y `Descuento`; con eso el total puede diferir por centavos del autorizado | 004 |
-| `IReservas.ConsultarDelDocumentoAsync(tipo, documentoId)` (todas las reservas de la orden en una consulta) | INV | Solo hay consulta por línea | 002, 003, 004 |
-| `IServicios` (precio mínimo y duración) e impuestos de un concepto sin precio | CAT | Los datos existen en `cat_servicio_detalle`; no hay contrato | 002 |
-| `IUnidades.RegistrarLecturaAsync` | TER | No existe | 001, 004 |
-| `IArchivosVinculados` (comprobar que un archivo es de esta orden) | CORE | No existe | 001, 002, 004 |
-| Reaccionar a un evento dentro del servidor («documento pagado», «entró la pieza») | CORE o SYN | `IEventos` solo publica en la bandeja; **nadie consume** | 003, 004 |
-| Avisos a una persona | CORE | No existe. En E2, las alertas del tablero | 001 a 004 |
+Lista única: los puntos de «contratos» de las cuatro especificaciones remiten aquí. Los escribe el módulo dueño, sin nada de taller, y ninguno se suple leyendo tablas ajenas. «Iteración» es la del orden de construcción (H). Revisado contra el código el 2026-12-03.
+
+| # | Contrato | Dueño | Qué falta | Detalle | Lo usan | Iteración |
+|---|---|---|---|---|---|---|
+| K1 | `IReservas.ReservarAsync` sobre una reserva `consumida` | INV | Hoy responde `inv.reserva.transicion_invalida`. Debe reactivarla si el objetivo es mayor que lo consumido, tomar lo que haya y dejarla como estaba si no hay nada. Cambia SPEC-INV-001 §5.1 y DEC-122, punto 1 | 003 T1 | 002, 003 | OC-01 |
+| K2 | `IReservas.ConsultarDeDocumentosAsync(string origenTipo, IReadOnlyCollection<Guid> documentoIds, CancellationToken)` → `IReadOnlyDictionary<Guid, ReservaConsultada>`, por línea de origen | INV | Solo hay consulta por línea. Sirve a una orden, a la lista de surtido y al tablero: es un solo método, no dos | 003 T2 | 001 a 004 | OC-01 |
+| K3 | `IReservasDesatendidas.ReservarAsync` (sin sesión) | INV | `IReservas` toma al usuario de la sesión y una tarea no la tiene | 003 T5 | 003 | OC-01 |
+| K4 | `IServicios.ObtenerVariosAsync` (precio mínimo y duración) | CAT | Los datos están en `cat_servicio_detalle`; no hay contrato | 002 §6.1, punto 3 | 002 | OC-02 |
+| K5 | `IConceptos.ImpuestosAsync` (impuestos de un concepto sin precio de lista) | CAT | No existe | 002 §6.1, punto 3 | K8 | OC-02 |
+| K6 | `IEquivalencias.SonEquivalentesAsync` | CAT | Solo por HTTP y en `cat_equivalencia` | 003 T3 | 003 | OC-02 |
+| K7 | `IUnidades.RegistrarLecturaAsync` | TER | No existe | 001 §6.1, punto 7 | 001, 004 | OC-02 |
+| K8 | `ICalculoPorOrigen`, con `CopiaFirme` | VEN | No existe como contrato; el cálculo ya está por dentro | 002 §6.1, punto 3 | 002 a 004 | OC-04 |
+| K9 | `IAnticipos`, sus tablas y rutas, y su cobro y devolución en POS | VEN y POS | Declarado en `Correcciones.cs`, sin implementación. **Su especificación, SPEC-VEN-003, ya está aprobada** | SPEC-VEN-003 §5.1 | 001, 004 | OC-03 |
+| K10 | `IDocumentosPorOrigen` | VEN | Declarado, sin implementación. Antes de escribirla se agregan a `LineaPorOrigen` la `CopiaFirme` (con solo `PrecioAplicado` el total difiere por centavos del autorizado) y el costo, y la llave única del documento vigente por origen y clase | 002 T4; 004 T1 y T2 | 004 | OC-05 |
+| K11 | `ISaldoDeDocumentos` (bloquear y consultar saldos, pasar el saldo a crédito) | VEN | No existe | 004 T4 | 004 | OC-05 |
+| K12 | `IArchivosVinculados.ObtenerAsync` | CORE | No existe | 001 §6.1, punto 7 | 001 a 004 | OC-06 |
+
+**No son contratos y van en OC-06:** roles de taller y letra de la serie de folios (CORE), y módulos por tipo de PC (SYN): `ter`, `cat` y `aut` a Taller, `tal` a Almacén y a Caja, **en una sola migración**. **Se usan como ya están:** `IRestriccionesDeDocumento` (VEN), `CompensarAsync`, `IExistencias` e `IAlmacenes` (INV). **No se construyen en E2:** reaccionar a eventos dentro del servidor (en su lugar, la tarea de reservas de 003 y la pregunta a VEN al entregar de 004) y los avisos a una persona (en su lugar, las alertas del tablero).
 
 ### G. Dudas del modelo común
 
 - **C1 (negocio, decide Ortega).** ¿Se puede presupuestar sin pasar por diagnóstico cuando el cliente ya sabe lo que quiere? US-TAL-006 lo pide y el diagrama no lo permite. Recomendación: **sí** (fila 4). Si no: hay que asignar un técnico a un diagnóstico que no se hará.
 - **C2 (negocio, decide Ortega).** El cliente rechazó todo y luego cambia de opinión, con la unidad todavía en el taller. Recomendación: **se envía una versión nueva en la misma orden** (fila 7). Si no: se cierra esa orden y se abre otra, con otra recepción y otro folio.
-- **C3 (negocio, decide Ortega).** Una orden en espera de refacción, sin nada entregado ni iniciado, ¿se puede cancelar? Recomendación: **sí** (fila 20). Si no: el cliente que se cansa de esperar deja una orden abierta que nadie puede cerrar.
+- **C3 (negocio, decide Ortega).** Una orden autorizada en la que nadie ha empezado a trabajar, pero que está en espera de refacción o ya salió de la espera porque la pieza llegó, ¿se puede cancelar? Recomendación: **sí** (filas 20 y 21), devolviendo o clasificando lo entregado. Si no: el cliente que se cansa de esperar deja una orden abierta que nadie puede cerrar, y la que sí se podía cancelar por la mañana deja de poderse por la tarde solo porque llegó la pieza.
+
+### H. Orden de construcción
+
+Orden único de las cuatro especificaciones; sustituye a las tablas de iteraciones de cada una. Todas son complejas (DEC-104). La columna «Antes» dice el nombre anterior.
+
+| # | Contenido | Módulos que toca | Depende de | Antes | ¿Sin respuesta del cliente? |
+|---|---|---|---|---|---|
+| **OC-01** | K1, K2 y K3 | INV | — | R1, 002-1 | **Sí, completa** |
+| **OC-02** | K4 a K7 | CAT, TER | — | R1, 002-1, 001-1 | **Sí, completa** |
+| **OC-03** | K9: anticipos, con su cobro y devolución en caja | VEN, POS | — | C1 | **Sí, completa** (SPEC-VEN-003 aprobada) |
+| OC-04 | K8 | VEN | OC-02, OC-03 | 002-1 | **Sí, completa** |
+| OC-05 | K10 y K11 | VEN | OC-03, OC-04 | C2 | **Sí, completa** |
+| **OC-06** | Módulo `tal`, migración `tal/0001`, máquina de estados con su prueba de tabla, permisos, roles, tipos de PC, serie de folios; K12 | TAL, CORE, SYN | — | 001-1, T8 de 003, T6 de 004 | **Sí, completa** |
+| OC-07 | Abrir, recepción, borradores, listas y campos, aceptación, archivos, detalle, bitácora y comprobante | TAL | OC-02, OC-06 | 001-2 | Sí. Campos, listas y textos son datos que se capturan después |
+| OC-08 | Técnicos, bahías y asignaciones | TAL | OC-07 | R2 | Sí |
+| OC-09 | Hallazgos, borrador y líneas con cálculo; migración de línea, presupuesto y autorización | TAL | OC-04, OC-08 | 002-2 | Sí, con una respuesta deseable antes: quién paga (001 N6) |
+| OC-10 | Enviar con excepciones, versiones, descartar, consulta e impresión | TAL | OC-09 | 002-3 | Sí. Vigencia y precios mínimos son parámetros y datos |
+| OC-11 | Autorización total, parcial y rechazo, con reserva, espera, recomendaciones y cargo por diagnóstico; `RevisarEspera`, que las siguientes solo llaman | TAL | OC-01, OC-10 | 002-4 | Sí. Medios, firma, almacén y cargo son parámetros |
+| OC-12 | Solicitar, entregar, devolver y ajustar lo requerido; implementación sin INV | TAL | OC-11 | R3 | Sí, con la regla confirmada de no entregar sin autorización |
+| OC-13 | Complementario y corrección de autorizaciones | TAL | OC-12 | 002-5 | Sí |
+| OC-14 | Sustitución (también su aplicación al autorizar, en el código de OC-11) y tarea de reservas | TAL | OC-02, OC-13 | R4, T12 de 003 | Sí. El turno entre órdenes (003 N7) sigue la recomendación; cambiarlo es cambiar un orden de consulta |
+| OC-15 | Actividades, tramos, incidencias y terminar el trabajo | TAL | OC-12 | R5 | Sí. Una actividad a la vez por mecánico (003 N5) es una llave: si el cliente dice otra cosa, se quita |
+| OC-16 | Cancelar la orden, con reservas, anticipos y clasificación de lo que no regresa; crea `tal_consumo_no_cobrado` sin `cierre_id` | TAL | OC-03, OC-12, OC-15 | 001-5 y parte de C4 | Sí |
+| OC-17 | Control de calidad y regreso a trabajo | TAL | OC-15 | C3 | Sí. La lista es un dato y la revisión independiente, un parámetro |
+| OC-18 | Condiciones, cierre, nuevo cierre, complementario de cobro y restricción de cancelación; agrega `cierre_id` | TAL | OC-05, OC-14, OC-16, OC-17 | C4 | Sí |
+| OC-19 | Crédito, entrega, garantías, comprobante y reingreso | TAL | OC-18 | C5 | Sí. Los plazos de garantía son parámetros vacíos |
+| OC-20 | Tablero, expediente y vista única del cliente. OC-13, 15, 17 y 19 le agregan sus alertas y garantías | TAL | OC-11 | 001-4 | Sí |
+| OC-21 | Citas, con su pantalla | TAL e interfaz | OC-07 | 001-4 | **No:** se espera la respuesta sobre citas (001 N5). Si no las usa, no se construye en E2 |
+| OC-22 | Pantallas: recepción, ficha y configuración del taller | Interfaz | Contrato de OC-07 | 001-3 | Sí |
+| OC-23 | Pantallas: diagnóstico, presupuesto y autorización con firma | Interfaz | Contrato de OC-09 a OC-13; OC-22 | 002-6 | Sí |
+| OC-24 | Pantallas: surtido, devolución, refacciones de la orden y cancelar | Interfaz | Contrato de OC-12, OC-14 y OC-16; OC-22 | R6 | Sí |
+| OC-25 | Pantallas: mis trabajos, asignación, técnicos y bahías | Interfaz | Contrato de OC-08 y OC-15; OC-22 | R7 | Sí |
+| OC-26 | Pantallas: calidad, cierre, entrega y garantías; insignia y anticipo en caja | Interfaz | Contrato de OC-03 y OC-17 a OC-19; OC-22 | C6 | Sí |
+| OC-27 | Pantallas: tablero y expediente | Interfaz | Contrato de OC-20; OC-22 | 001-4 | Sí |
+| OC-28 | PI-TAL-01 a 11 y los tres recorridos de SPEC-TAL-004 §14, por la interfaz; demo de E2 | Pruebas | Todas, salvo OC-21 | C7 | Sí, con datos inventados |
+
+**«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. No quita dos condiciones: la especificación tiene que estar aprobada (regla dura 1; solo la de OC-03 ya lo está) y las dudas del dueño del producto se resuelven antes de su iteración: C1 y C2 antes de OC-06, porque son filas de la tabla de estados; C3, antes de OC-16.
+
+**En paralelo**
+- **Primer bloque, cuatro a la vez:** OC-01 (INV), OC-02 (CAT y TER), OC-03 (VEN y POS) y OC-06 (TAL, CORE y SYN). No comparten módulo ni carpeta de migraciones.
+- **VEN, en fila:** OC-03, OC-04, OC-05, mientras avanza TAL.
+- **TAL en el servidor, en fila:** OC-07 a OC-20, una a la vez, porque la reserva de archivos es por módulo. El orden es el de la tabla; OC-20 puede adelantarse a cualquier punto después de OC-11, y OC-17 y OC-16 pueden intercambiarse.
+- **Pantallas, junto al servidor:** cada una desde que su contrato está aprobado, con otro programador. OC-22 va primero porque crea la ficha y las rutas que las demás llenan; después, dos a la vez si sus carpetas son distintas.
+- **Ruta crítica:** OC-02 y OC-06 → OC-07 → OC-08 → OC-09 → OC-10 → OC-11 → OC-12 → OC-13 → OC-14 → OC-18 → OC-19 → OC-28, con OC-04 lista antes de OC-09 y OC-15 a OC-17 antes de OC-18.
 
 ## 5. Contratos de API
 
@@ -240,7 +300,7 @@ Respuesta del tablero: una lista por estado abierto; cada tarjeta con `ordenId`,
 
 - Recepción: `03-business-processes/procesos-taller.md` §1 y UC-TAL-02.
 - Máquina de estados: `procesos-taller.md` §2. Se implementa en un solo lugar del dominio (`Orden.CambiarEstado`), que valida la transición y su condición, y escribe el evento de la orden. Ningún otro código asigna el estado.
-- Cancelación: UC-TAL-12. Llama a "liberar reservas" de INV; exige que el consumo neto de cada línea sea cero o esté clasificado (SPEC-TAL-004 §4).
+- Cancelación: UC-TAL-12. Llama a "liberar reservas" de INV; exige que el consumo neto de cada línea sea cero o esté clasificado (SPEC-TAL-004 §6.1, punto 9).
 
 ### 6.1 Contrato detallado para construir
 
@@ -327,16 +387,17 @@ Las fotografías no se exigen para abrir, porque se suben después de que la ord
 **Aceptación:** `{ nombre, archivoId, huella, version }` o `{ sinAceptacionMotivo, version }`; las dos o ninguna, 422 `core.datos_invalidos`. `huella` es la que devolvió `GET …/recepcion` (SHA-256 del contenido en forma canónica): si la recepción cambió mientras el cliente firmaba, 409 `tal.recepcion.cambio`. El archivo debe ser imagen o PDF subido a la firma de ingreso de **esta** orden: 422 `tal.archivo.no_valido`. Con firma, `sinAceptacion` pasa a falso y la recepción queda congelada. Con motivo, la orden sigue marcada; puede firmarse después. Sin firma ni motivo la orden no pasa a diagnóstico ni a presupuesto: 422 `tal.recepcion.sin_aceptacion` (N7). Solo mientras la orden esté abierta.
 
 **Cancelar:** `{ motivo, autorizacionId?, version }`, `motivo` de 5 a 300 caracteres. Responde 200 con la orden.
-1. Bloquea la orden y valida la transición (filas 19 y 20).
-2. Consumo neto cero, o clasificado por SPEC-TAL-004; si no, 422 `BR-TAL-017` con `lineas: [ { lineaId, codigo, consumida, sinClasificar } ]`.
+1. Bloquea la orden y valida la transición (filas 19 a 21). Con una actividad de trabajo iniciada, aunque esté pausada o terminada, 409 `tal.orden.transicion_invalida`: se cancelan las líneas sin hacer, se termina y se cobra lo hecho.
+2. Por línea, `sinClasificar` = consumida menos lo ya clasificado con SPEC-TAL-004 §6.1, punto 9; debe ser cero. Si no, 422 `BR-TAL-017` con `lineas: [ { lineaId, codigo, consumida, sinClasificar } ]`.
 3. Anticipos con saldo (`IAnticipos.ConsultarAsync(clienteId, origen)`): 422 `tal.orden.anticipo_pendiente` con sus folios. Primero se devuelven en caja (UC-TAL-12; N9). Mientras VEN no implemente `IAnticipos`, no hay anticipos y el paso se omite.
 4. Quien tiene límite 0 en `tal.orden.cancelar`: `IAutorizaciones.ExigirAsync` con acción `tal.orden.cancelacion.autorizar`, documento `tal.orden` e `ordenId`, valor 1 en `Cantidad`, motivo obligatorio y detalles folio, cliente, unidad y estado. Es un 428 la primera vez.
 5. `IReservas.LiberarReservaAsync("tal.orden_linea", ordenId, null, motivo)`, si INV está habilitado.
-6. Líneas `propuesta` y `autorizada` a `cancelada`; versión abierta a `descartado`; `complementarioPendiente` a falso; orden `cancelada`; evento. El folio se conserva.
+6. Líneas `propuesta` y `autorizada` a `cancelada` con el motivo de la cancelación. La que tiene consumo clasificado también, y conserva `cantidad_consumida` y sus filas de `tal_consumo_no_cobrado` (modelo común C): no se cobra y no da garantía.
+7. Versión abierta a `descartado`; `complementarioPendiente` a falso; actividades sin terminar a `cancelada`, con su tramo cerrado; asignaciones vigentes con `hasta`, para no dejar ocupados al técnico ni a la bahía; orden `cancelada`; evento. El folio se conserva. No nace documento comercial y no se mueve existencia: solo se suelta lo reservado.
 
 **Tablero:** `?tecnicoId&bahiaId&soloRetrasadas`. `{ generadoEn, truncado, columnas: [ { estado, total, tarjetas: [ { ordenId, folio, unidad, vehiculo, cliente, tecnico, bahia, fechaPrometida, diasEnEstado, alertas } ] } ] }`. Una columna por estado abierto, en el orden de `procesos-taller.md` §4; `rechazada` y `terminada` solo si tienen órdenes. Dentro, por fecha prometida (sin fecha, al final) y luego `estadoDesde`. Máximo 300 tarjetas. Alertas: `retraso`, `complementarioPendiente`, `sinAceptacion`, `presupuestoVencido`, `refaccionFaltante`. No hay umbrales inventados: «lleva N días» se muestra, no se juzga. Se resuelve en dos consultas, sin una por tarjeta.
 
-**Expediente:** `{ unidad, propietarioActual, ordenes: { total, datos: [ { id, folio, fecha, estado, cliente, motivoIngreso, lecturaUso, trabajos: [ … ], refacciones: [ { codigo, descripcion, cantidad } ], totalAutorizado? } ] }, recomendaciones: [ { hallazgoId, ordenId, folio, descripcion, gravedad, fecha } ], garantias: [ … ] (004) }`. Por empresa y no por sucursal: incluye las órdenes de otros propietarios (BR-TER-004) y, cuando haya sincronización, las de otras sucursales; abrir el detalle de una de otra sucursal es 404. `refacciones` usa lo consumido, no lo presupuestado. Las mismas órdenes alimentan la vista única del cliente (`ISeccionHistorialTercero`, título «Órdenes de servicio», permiso `tal.orden.consultar_todas`).
+**Expediente:** `{ unidad, propietarioActual, ordenes: { total, datos: [ { id, folio, fecha, estado, cliente, motivoIngreso, lecturaUso, trabajos: [ … ], refacciones: [ { codigo, descripcion, cantidad } ], totalAutorizado? } ] }, recomendaciones: [ { hallazgoId, ordenId, folio, descripcion, gravedad, fecha } ], garantias: [ … ] (004) }`. Por empresa y no por sucursal: incluye las órdenes de otros propietarios (BR-TER-004) y, cuando haya sincronización, las de otras sucursales; abrir el detalle de una de otra sucursal es 404. `refacciones` usa lo consumido, no lo presupuestado; de una orden `cancelada` solo van folio, fecha, estado y motivo, sin trabajos ni refacciones. Las mismas órdenes alimentan la vista única del cliente (`ISeccionHistorialTercero`, título «Órdenes de servicio», permiso `tal.orden.consultar_todas`).
 
 **Citas.** `{ citaId, clienteId, unidadId?, motivo, momento, duracionMin }`, `duracionMin` de 5 a 1440. Editar y cancelar (`{ motivo, version }`) solo `agendada`: 409 `tal.cita.transicion_invalida`. `no-asistio` solo después de su hora. `recibir` es una **preparación sin efecto**, como convertir una cotización: devuelve el cuerpo de «Abrir» con los datos de la cita; la cita cambia cuando la orden se abre. Dos citas a la misma hora no se impiden (la capacidad es V1). El calendario se pide por fechas locales de la sucursal.
 
@@ -371,6 +432,8 @@ Los borradores de recepción no publican. Las listas y los campos se distribuyen
 - La pantalla reduce la imagen a 1600 píxeles por lado en JPEG antes de subirla y quita la ubicación. La firma es un PNG del trazo; en papel, la fotografía o el PDF de la hoja firmada sirve igual (N3).
 
 #### 7. Contratos nuevos que pide a otros módulos
+
+Son K7 y K12 del modelo común F; su forma exacta es esta.
 - **TER, `IUnidades.RegistrarLecturaAsync(empresaId, unidadId, lectura, permitirMenor, cancelacion)`** → `Resultado<decimal>` con la lectura guardada. Dentro de la transacción de quien llama; una menor sin permiso devuelve la actual y no cambia nada.
 - **CORE, `IArchivosVinculados.ObtenerAsync(entidad, entidadId, archivoIds, cancelacion)`** → los archivos que existen y están vinculados a esa entidad: `{ id, nombre, tipo, tamano, resumen, creadoEn }`. Solo lectura, de la empresa y sucursal de la sesión.
 
@@ -398,7 +461,7 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 4. Misma clave: una orden. Otra clave con el mismo `ordenId`: 409.
 5. Unidad de otro propietario, de baja o de otra empresa; cliente bloqueado; «público en general».
 6. Firma: con huella vieja, 409; con un archivo de otra orden, 422; después de firmar, editar la recepción, 409. Sin firma y con motivo: marca «sin aceptación» (CP-TAL-51).
-7. Cancelar con reserva: el disponible vuelve a su valor (AC-TAL-19). Con piezas sin devolver, 422 (CP-TAL-71). El asesor recibe 428 y quien pidió no se autoriza a sí mismo.
+7. Cancelar con reserva: el disponible vuelve a su valor (AC-TAL-19). Con piezas sin devolver, 422 (CP-TAL-71). Con una pieza clasificada, la línea queda `cancelada` con su consumo. En `en_proceso` sin actividad iniciada, procede; con una iniciada, 409. El asesor recibe 428 y quien pidió no se autoriza a sí mismo.
 8. Mecánico no asignado: 404 en orden, bitácora, recepción y fotografía; asignado: sin importes. Tablero y expediente: 403.
 9. Cita a recepción y cancelada sin motivo (CP-TAL-52). Expediente tras cambio de propietario y con recomendación pendiente (AC-TAL-22).
 10. Tablero con 100 órdenes abiertas sobre 20,000 históricas en 2 segundos o menos.
@@ -406,15 +469,9 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 
 **Deben morir:** quitar `sucursal_id` de una consulta; permitir una transición fuera de la tabla; asignar el folio antes de validar; no comparar la huella al firmar; no liberar reservas al cancelar; cancelar con consumo sin clasificar; saltar la autorización con límite 0; no filtrar por asignación; aceptar un archivo de otra orden.
 
-#### 10. Iteraciones, en orden
+#### 10. Iteraciones
 
-| # | Contenido | Clase | Depende de |
-|---|---|---|---|
-| 001-1 | Módulo `tal`, migración `tal/0001`, máquina de estados con su prueba de tabla, permisos, tres roles, tipo de PC, serie de folios; contratos nuevos de TER y CORE | Compleja | — |
-| 001-2 | Abrir, recepción, borradores, listas y campos, aceptación, archivos, detalle, lista, bitácora y comprobante | Compleja | 001-1 |
-| 001-3 | Pantallas: recepción, ficha y configuración, en escritorio, tableta y teléfono | Compleja | Contrato de 001-2 |
-| 001-4 | Tablero, expediente, vista única del cliente y citas, con sus pantallas | Compleja | 001-2 |
-| 001-5 | Cancelar, con reservas, consumo y anticipos | Compleja (inventario) | 001-2; SPEC-TAL-002 autorización y SPEC-TAL-003 entrega para cubrir el caso 7 |
+Modelo común H: OC-06, OC-07, OC-16, OC-20, OC-21, OC-22 y OC-27.
 
 #### 11. Dudas
 
@@ -423,8 +480,8 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 - **N2.** Puntos de la lista de verificación de ingreso. Recomendación: que entregue la hoja que usa hoy. Sin ella, el paso no aparece en la recepción; el sistema no la inventa.
 - **N3.** ¿Firma en pantalla, en papel digitalizado o ambas? Recomendación: **ambas**; el servidor las trata igual. Solo pantalla: exige tableta en recepción. Solo papel: hay que fotografiar cada hoja.
 - **N4.** Texto que el cliente acepta al firmar (responsabilidad por pertenencias, plazo para recoger, uso de sus datos). Recomendación: que lo dé el negocio con su asesor legal. Mientras tanto el comprobante lleva solo los datos capturados, sin condiciones, y protege menos.
-- **N5.** ¿Trabaja con citas o por orden de llegada? Recomendación: construir citas al final (001-4). Si no las usa, basta no dar el permiso.
-- **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, hay que agregar «quién paga» a la orden antes de 001-1, porque cambia el documento comercial.
+- **N5.** ¿Trabaja con citas o por orden de llegada? Recomendación: construir citas al final (OC-21), cuando conteste. Si no las usa, no se construyen en E2.
+- **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, se agrega «quién paga» a la orden antes de OC-09, porque de él salen los precios, el crédito y el documento comercial. Es una columna más: no detiene OC-06 a OC-08.
 
 **Las decide Ortega**
 - **N7.** ¿Se puede empezar sin firma? Recomendación: sí, **con motivo registrado**; sin firma ni motivo no se avanza. Exigir firma siempre: detiene las unidades que deja un chofer. No exigir nada: se pierde la constancia.
@@ -451,7 +508,7 @@ Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
 | Puntos obligatorios de la lista de verificación respondidos | BR-TAL-020 | 422 |
 | Lectura de uso no menor que la última registrada, salvo confirmación con nota | — | Advertencia |
 | Transición válida | BR-TAL-002 | 409 |
-| Cancelación solo desde Recibida, En diagnóstico, Presupuestada o Autorizada | BR-TAL-017 | 409 |
+| Cancelación solo desde los estados de las filas 19 a 21 del modelo común B | BR-TAL-017 | 409 |
 
 ## 8. Excepciones y recuperación
 
@@ -492,7 +549,7 @@ Permisos de la sección 5. El expediente respeta el aislamiento por empresa: una
 | Contrato publicado | Sección "órdenes de servicio" para la vista única del tercero (TER) |
 | Pruebas | Las de la sección 10 |
 
-Orden de implementación: 1) entidad `Orden` con máquina de estados y sus pruebas; 2) apertura con recepción mínima; 3) ficha, verificación y pertenencias; 4) fotografías y aceptación; 5) bitácora y detalle; 6) tablero; 7) expediente; 8) citas; 9) cancelación; 10) ajuste a tableta.
+Orden de implementación: modelo común H.
 
 ## 12. Preguntas abiertas
 
@@ -500,7 +557,7 @@ Orden de implementación: 1) entidad `Orden` con máquina de estados y sus prueb
 2. ¿Firma en pantalla, en papel digitalizado, o ambas? (N3 de §6.1).
 3. ¿Citas o atención por orden de llegada? (pregunta 9 al negocio; N5 de §6.1).
 
-El resto, con recomendación y consecuencia: C1 a C3 del modelo común y N1 a N10 y T1 a T7 de §6.1.
+El resto, con recomendación y consecuencia: C1 a C3 del modelo común y N1 a N10 y T1 a T7 de §6.1. Las preguntas para el cliente y para el dueño del producto, de las cuatro especificaciones y sin repetir, están en `docs/cuestionario-taller.md`.
 
 ## 13. Aprobación
 

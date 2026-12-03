@@ -129,9 +129,9 @@ public sealed record ImpuestoFirme(string Clave, string Nombre, decimal Tasa);
 
 Es el cálculo que VEN ya hace por dentro con `LineaFirme` para cotizaciones (`CalcularPrecios.PrepararAsync`): se publica, no se escribe otro. Los errores de VEN (`ven.precio.sin_precio`, `ven.concepto.inactivo`, `BR-VEN-004`…) suben tal cual.
 
-Otros contratos nuevos:
-- **CAT, `IServicios.ObtenerVariosAsync(empresaId, conceptoIds)`** → `{ conceptoId, precioMinimo?, duracionEstimadaMinutos? }` (los datos de `cat_servicio_detalle`), e **`IConceptos.ImpuestosAsync(empresaId, conceptoIds)`**, que usa VEN cuando no hay precio de lista.
-- **INV, `IReservas.ConsultarDelDocumentoAsync(origenTipo, documentoId)`** → las reservas de la orden, por línea, en una consulta.
+Los demás contratos que usa están en el modelo común F. La forma de los dos de CAT es esta:
+- **`IServicios.ObtenerVariosAsync(empresaId, conceptoIds)`** (K4) → `{ conceptoId, precioMinimo?, duracionEstimadaMinutos? }`.
+- **`IConceptos.ImpuestosAsync(empresaId, conceptoIds)`** (K5) → los impuestos vigentes por concepto; la usa VEN cuando no hay precio de lista.
 
 #### 4. Rutas
 
@@ -147,7 +147,7 @@ Otros contratos nuevos:
 
 **Hallazgos.** `{ hallazgoId, descripcion, gravedad, clase }`; `PUT` agrega `version` (de la orden). Las fotografías se suben después con entidad `tal_hallazgo` y `entidadId` = hallazgo. Estados de la orden: desde `enDiagnostico` hasta `enControlCalidad`, sin `rechazada`. Se edita mientras esté `abierto` y ninguna línea enviada lo cite: 409 `tal.hallazgo.ya_presupuestado`. «Descartar» pide motivo. «Atender» pide `{ ordenId }` de otra orden de la misma unidad y saca la recomendación del expediente. Un mecánico sin asignación vigente recibe 404. Sin hallazgos se puede presupuestar igual (UC-TAL-03 FA1).
 
-**Objeto presupuesto** (`PresupuestoDetalle`): `{ id, version, esComplementario, estado, vencido, vigenteHasta, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, observaciones, lineas: [ LineaOrden ], advertencias, huella, enviadoEn, enviadoPor, ordenVersion }`. **`LineaOrden`:** `{ id, numero, tipo, libre, conceptoId, codigo, descripcion, unidad: { clave, nombre }, cantidades: { presupuestada, autorizada, consumida, cobrada, reservada, porSurtir }, estado, almacenId, existencia?: { disponible }, precioLista, precioConvenido, precioAplicado, descuento: { tipo, porcentaje, monto }, impuestos: [ … ], importe, tecnicoId, tiempoEstimadoMin, hallazgoId, compatibilidad, autorizacionesInternas: [ … ] }`. `reservada` y `porSurtir` salen de INV al leer; no se guardan. Nunca viaja costo ni margen.
+**Objeto presupuesto** (`PresupuestoDetalle`): `{ id, version, esComplementario, estado, vencido, vigenteHasta, moneda, preciosConImpuesto, subtotal, descuentoTotal, impuestos, total, observaciones, lineas: [ LineaOrden ], advertencias, huella, enviadoEn, enviadoPor, ordenVersion }`. **`LineaOrden`:** `{ id, numero, tipo, libre, conceptoId, codigo, descripcion, unidad: { clave, nombre }, cantidades: { presupuestada, autorizada, consumida, noRequerida, cobrada, reservada, porSurtir }, estado, almacenId, existencia?: { disponible }, precioLista, precioConvenido, precioAplicado, descuento: { tipo, porcentaje, monto }, impuestos: [ … ], importe, tecnicoId, tiempoEstimadoMin, hallazgoId, compatibilidad, autorizacionesInternas: [ … ] }`. `reservada` y `porSurtir` son las del modelo común B; salen de INV al leer, con K2, y no se guardan. Nunca viaja costo ni margen.
 
 **Crear versión:** `{ presupuestoId, esComplementario, version }`, 201 con el objeto en `borrador`.
 
@@ -196,17 +196,20 @@ En otro estado, o con el indicador equivocado: 409 `tal.presupuesto.estado_no_va
 - **Efecto, una sola transacción:**
   1. Guarda la autorización y sus líneas. `total_autorizado` lo calcula VEN con la copia firme de las autorizadas.
   2. Líneas a `autorizada` (cantidad autorizada = la de la versión, `presupuesto_linea_id` = su copia) o `rechazada`; versión a `autorizado` (total o parcial) o `rechazado`.
-  3. Por cada refacción autorizada que maneja existencias, con INV habilitado y en orden de concepto y almacén: `IReservas.ReservarAsync(("tal.orden_linea", ordenId, lineaId), conceptoId, almacenId, cantidadAutorizada, vigenteHasta: null, admiteParcial: true)`. Una reserva de orden no vence sola (diccionario §7). **No hay salida** (BR-TAL-007).
-  4. Cada línea rechazada deja su recomendación: si tiene hallazgo, pasa a `recomendacion`; si no, nace uno con origen `rechazo`.
-  5. Estado: todo rechazado en el principal → `rechazada`; algo autorizado → `autorizada` y, si hay faltante por surtir, además `enEsperaRefaccion` (fila 8). En un complementario la orden sigue igual, salvo que haya faltante (fila 10); apaga `complementarioPendiente`.
-  6. Renglones, bitácora con quién registró y desde qué equipo, y eventos.
-- **Responde 201:** `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { lineaId, estado, autorizada, reservada, porSurtir } ], version }`.
+  3. **Sustitución.** Si una línea autorizada tiene `sustituye_a_id`, aplica sobre la original `Sustitucion.Aplicar` (SPEC-TAL-003 §6.1, punto 6): suma a lo no requerido de la original la cantidad que la nueva reemplaza, con motivo «sustituida», y si ya no le queda nada pendiente ni consumido la pasa a `cancelada`. Si mientras el cliente decidía se entregó la original y ya no le queda esa cantidad pendiente, 422 `tal.sustitucion.excede_pendiente` con la línea y nada se guarda: primero se devuelve la pieza pidiendo reposición, o se descarta el complementario. Nunca quedan autorizadas las dos piezas para el mismo hueco.
+  4. **Reserva**, con INV habilitado. Junta todas las líneas que cambiaron (las originales sustituidas bajan o liberan, las autorizadas suben) y llama a INV en orden de concepto y almacén: `IReservas.ReservarAsync(("tal.orden_linea", ordenId, lineaId), conceptoId, almacenId, objetivoDeReserva, vigenteHasta: null, admiteParcial: true)`. En una línea que nunca se ha surtido, el objetivo es la cantidad autorizada. Una reserva de orden no vence sola (diccionario §7). **No hay salida** (BR-TAL-007).
+  5. Cada línea rechazada deja su recomendación: si tiene hallazgo, pasa a `recomendacion`; si no, nace uno con origen `rechazo`. Excepción: rechazar una sustituta no deja recomendación, porque la pieza original sigue autorizada y pendiente.
+  6. Estado: todo rechazado en el principal → `rechazada`; algo autorizado → `autorizada`. En un complementario la orden sigue igual y se apaga `complementarioPendiente`. En los dos casos, al final, `RevisarEspera` (filas 8, 10 y 11): autorizar una sustituta con existencia puede sacar la orden de la espera.
+  7. Renglones, bitácora con quién registró y desde qué equipo, y eventos.
+- **Responde 201:** `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { lineaId, estado, autorizada, noRequerida, reservada, porSurtir } ], version }`, con las originales sustituidas incluidas.
 - **Precio:** rige el de la versión autorizada aunque después cambie la lista, el descuento o la tasa del catálogo (BR-CAT-002), hasta el documento comercial. Un cambio de tasa por ley se valida con FIS (T4).
 
 **Corregir** una autorización mal registrada, o registrar que el cliente cambió de opinión: la misma ruta con `corrigeId` (la última de esa versión) y `motivoCorreccion`. No edita nada. Solo en `autorizada`, `enProceso` o `enEsperaRefaccion`, sin exigir vigencia.
-- De autorizada a rechazada: consumo neto cero y sin actividad iniciada; si no, 422 `tal.autorizacion.linea_con_trabajo` con las líneas. Libera su reserva (`LiberarReservaAsync`).
-- De rechazada a autorizada: se reserva como arriba y su recomendación vuelve a `necesario`.
-- Si no quedaría ninguna línea autorizada en la orden: 422 `tal.autorizacion.sin_lineas`; lo que corresponde es cancelar. Después se revisa el faltante (filas 8, 10 y 11).
+- Lleva otra vez todas las líneas de la versión. Solo cambian las que traen una decisión distinta; una línea ya `realizada` o `cancelada`, o que tiene una sustituta viva que heredó su autorización, solo admite la decisión que tenía: si no, 422 `tal.autorizacion.linea_con_trabajo`. Para quitar una sustituta se ajusta lo requerido (SPEC-TAL-003).
+- De autorizada a rechazada: consumo neto cero y sin actividad iniciada; si no, el mismo 422 con las líneas. Cantidad autorizada y `cantidad_no_requerida` quedan en cero y se libera su reserva (`LiberarReservaAsync`). Rechazar una sustituta no revive a la original: si todavía hace falta, se baja lo no requerido de la original o, si quedó `cancelada`, se presupuesta de nuevo.
+- De rechazada a autorizada: `cantidad_no_requerida` empieza en cero, se aplica la sustitución si la línea reemplaza a otra y no se había aplicado ya, se reserva con `objetivoDeReserva` como arriba (pudo haberse entregado y devuelto antes) y su recomendación vuelve a `necesario`.
+- **Todo lo autorizado vuelve a requerirse:** lo que se había ajustado a «ya no hace falta» en una línea que cambió no se conserva. En las que no cambiaron, sí.
+- Si no quedaría ninguna línea autorizada en la orden: 422 `tal.autorizacion.sin_lineas`; lo que corresponde es cancelar. Al final, `RevisarEspera` (filas 8, 10 y 11).
 
 **Rechazo y cargo por diagnóstico.** Con `tal.diagnostico_cobrar_al_rechazar` encendido y la orden en `rechazada`, la misma transacción agrega una línea `concepto` del `tal.concepto_diagnostico`, cantidad 1, con precio de VEN, ya `autorizada` y con renglón «Cargo por política». Sin concepto o sin precio, el rechazo se registra igual, la línea no se crea y la respuesta trae la advertencia `tal.diagnostico.cargo_no_configurado`. Si C2 regresa la orden a `presupuestada`, esa línea se cancela.
 
@@ -217,7 +220,7 @@ En otro estado, o con el indicador equivocado: 409 `tal.presupuesto.estado_no_va
 | Evento | Cuándo | Cuerpo |
 |---|---|---|
 | `tal.orden.presupuestada` | Enviar, también un complementario | `{ ordenId, folio, clienteId, unidadId, ordenEstado, presupuesto: { id, version, esComplementario, vigenteHasta, huella, totales, lineas completas con impuestos }, reemplazaA, version }` |
-| `tal.orden.autorizada` | Al menos una línea autorizada | `{ ordenId, folio, ordenEstado, esComplementario, autorizacion: { id, presupuestoId, resultado, medio, autorizoNombre, evidenciaArchivoId, totalAutorizado, corrigeId, registroId, creadoEn }, lineas: [ { lineaId, decision, cantidadAutorizada } ], version }` |
+| `tal.orden.autorizada` | Al menos una línea autorizada | `{ ordenId, folio, ordenEstado, esComplementario, autorizacion: { id, presupuestoId, resultado, medio, autorizoNombre, evidenciaArchivoId, totalAutorizado, corrigeId, registroId, creadoEn }, lineas: [ { lineaId, decision, cantidadAutorizada } ], lineasSustituidas: [ { lineaId, noRequerida, estado } ], version }` |
 | `tal.orden.rechazada` | Todas rechazadas | El mismo cuerpo, más `cargoDiagnosticoLineaId` |
 | `tal.recomendacion.registrada` | Una por recomendación nueva | `{ hallazgoId, ordenId, folio, clienteId, unidadId, descripcion, gravedad, origen }` |
 | `tal.hallazgo.guardado`, `tal.presupuesto.descartado` **(nuevos)** | Alta, cambio y cierre de hallazgo; descarte | La fila completa |
@@ -252,23 +255,16 @@ Además de §10, con datos ficticios, por HTTP:
 6. Cambia el precio, el descuento o la tasa en CAT después de enviar: la autorización conserva la copia y el total.
 7. Rechazo total: `rechazada`, sin reservas (CP-TAL-58); con el cargo apagado, encendido y mal configurado.
 8. Complementario con la orden `enProceso`: no cambia el estado; su refacción no se surte antes de autorizarse (AC-TAL-17); rechazado, queda como recomendación y lo demás sigue (CP-TAL-59).
-9. Corrección: línea sin consumo se rechaza y libera su reserva; con consumo, 422.
+9. Corrección: línea sin consumo se rechaza y libera su reserva; con consumo, 422. Autorizadas 3, entregada 1, devuelta 1 que ya no hacía falta: se rechaza y se vuelve a autorizar; quedan no requerida 0 y reservadas 3, no 2. Autorizar una sustituta deja a la original sin pendiente y sin reserva; con la original ya entregada, 422.
 10. Diez registros a la vez sobre la misma versión: una autorización y una reserva por línea. Dos órdenes por la última pieza.
 11. INV deshabilitado: se autoriza sin reserva y sin espera. AUT deshabilitado: sin compatibilidad.
 12. Mecánico: registra hallazgo si está asignado, 404 si no; ninguna respuesta le trae importes. Evidencia de otra orden: 422. `UPDATE` sobre `tal_autorizacion` y `tal_presupuesto_linea`: falla por privilegio.
 
-**Deben morir:** aceptar una versión que no es la vigente; comparar el vencimiento con la fecha UTC; `<` por `<=` en el precio mínimo; reservar la cantidad presupuestada de líneas rechazadas; registrar una salida al autorizar; recalcular con el catálogo vivo al autorizar; sumar descuentos; permitir autorizar sin evidencia; no ligar la autorización interna a la huella; liberar la reserva de otra línea al corregir; regresar la orden a `presupuestada` por un complementario.
+**Deben morir:** aceptar una versión que no es la vigente; comparar el vencimiento con la fecha UTC; `<` por `<=` en el precio mínimo; reservar la cantidad presupuestada de líneas rechazadas; registrar una salida al autorizar; recalcular con el catálogo vivo al autorizar; sumar descuentos; permitir autorizar sin evidencia; no ligar la autorización interna a la huella; liberar la reserva de otra línea al corregir; no poner en cero lo no requerido al corregir; reservar la sustituta sin descontar la original; regresar la orden a `presupuestada` por un complementario.
 
-#### 9. Iteraciones, en orden
+#### 9. Iteraciones
 
-| # | Contenido | Clase | Depende de |
-|---|---|---|---|
-| 002-1 | Contratos de núcleo: `ICalculoPorOrigen` (VEN), `IServicios` e impuestos (CAT), reservas de un documento (INV), con sus pruebas | Compleja (dinero) | E1 cerrada |
-| 002-2 | Migración, hallazgos, borrador y líneas con cálculo | Compleja | 001-2, 002-1 y técnicos y asignación de SPEC-TAL-003 |
-| 002-3 | Enviar con excepciones, versiones, descartar, consulta e impresión | Compleja (dinero) | 002-2 |
-| 002-4 | Autorización total, parcial y rechazo, con reserva, espera, recomendaciones y cargo por diagnóstico | Compleja (inventario) | 002-3 |
-| 002-5 | Complementario y corrección | Compleja (inventario) | 002-4 |
-| 002-6 | Pantallas: diagnóstico, editor, autorización con firma | Compleja | Contrato de 002-2 a 002-5; puede ir en paralelo desde 002-3 |
+Modelo común H: OC-04, OC-09 a OC-11, OC-13 y OC-23.
 
 #### 10. Dudas
 
@@ -285,14 +281,14 @@ Además de §10, con datos ficticios, por HTTP:
 
 **Las decide Ortega**
 - **N10.** ¿El mecánico propone líneas o solo hallazgos? Recomendación: **solo hallazgos**; el asesor arma el presupuesto. Si propone líneas, ahorra captura pero ve conceptos y cantidades que después alguien debe revisar.
-- **N11.** Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar en lo demás? CP-TAL-68 dice que sí y §8 decía «si nada puede iniciarse». Recomendación: **sí**, porque la marca no detiene el trabajo. Si no: la falta solo se ve abriendo la orden.
+- **N11.** Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar en lo demás? CP-TAL-68 dice que sí; `procesos-taller.md` §2 dice «falta una refacción para iniciar». Recomendación: **sí**, porque la marca no detiene el trabajo. Si no: la falta solo se ve abriendo la orden.
 - **N12.** El cliente cambia de opinión sobre una línea ya autorizada. Recomendación: se permite mientras no se haya entregado la pieza ni iniciado el trabajo, con motivo. Si no se permite: hay que cancelar la orden completa.
 
 **Técnicas (decide el coordinador)**
 - **T1.** `ICalculoPorOrigen` en lugar de ampliar `ICalculoPrecios`. Recomendación: contrato aparte, para no abrir un precio sin permiso en la ruta del mostrador.
 - **T2.** Mano de obra libre con un concepto genérico, porque `ven_documento_linea.concepto_id` es obligatorio y de él salen los impuestos. El diccionario §15 decía «nulo». Recomendación: parámetro y corregir el diccionario.
 - **T3.** El precio mínimo de CAT se compara en la misma forma que el precio de la empresa (con o sin impuesto). Recomendación: sí; es como se captura.
-- **T4.** Para cobrar lo autorizado al centavo, `LineaPorOrigen` debe llevar la `CopiaFirme`. `IDocumentosPorOrigen` aún no tiene implementación: se amplía antes de escribirla (SPEC-TAL-004). Recomendación: sí; la tasa que cambia por ley la resuelve FIS (BR-FIS-005).
+- **T4.** Para cobrar lo autorizado al centavo, `LineaPorOrigen` debe llevar la `CopiaFirme`. `IDocumentosPorOrigen` aún no tiene implementación: se amplía antes de escribirla (K10). Recomendación: sí; la tasa que cambia por ley la resuelve FIS (BR-FIS-005).
 - **T5.** Los borradores no viajan a la central. Recomendación: sí, es excepción a «cada versión viaja», y se anota en `catalogo-api.md` §7.
 - **T6.** Ruta `calcular` de una versión, dos eventos y `tal_hallazgo.origen` no estaban en el expediente. Recomendación: registrarlos en la misma solicitud de cambio que SPEC-TAL-001 T7.
 
@@ -324,7 +320,7 @@ sequenceDiagram
 
 ### 6.4 Trabajo adicional
 
-Con la orden En proceso, el técnico registra un hallazgo; el asesor crea líneas nuevas en estado propuesta y un presupuesto con `es_complementario`. La orden conserva su estado y enciende `complementario_pendiente`. La autorización del complementario sigue el flujo 6.2 solo sobre sus líneas. Mientras tanto, las líneas ya autorizadas siguen su curso.
+Con la orden Autorizada, En proceso o En espera de refacción, el técnico registra un hallazgo; el asesor crea líneas nuevas en estado propuesta y un presupuesto con `es_complementario`. La orden conserva su estado y enciende `complementario_pendiente`. La autorización del complementario sigue el flujo 6.2 solo sobre sus líneas. Mientras tanto, las líneas ya autorizadas siguen su curso.
 
 ### 6.5 Rechazo y cargo por diagnóstico
 
@@ -339,7 +335,7 @@ Rechazo total: la orden pasa a Rechazada sin reservas. Si el parámetro "cobrar 
 | Un solo descuento por línea, el mayor | BR-VEN-004 | Calculado por VEN |
 | Mano de obra por debajo del precio mínimo exige autorización interna | BR-TAL-014 | 428 |
 | El mismo servicio dos veces crea dos líneas | BR-TAL-014 | — |
-| La orden está Presupuestada, o En proceso con complementario pendiente | BR-TAL-002 | 409 |
+| La orden está Presupuestada; o Autorizada, En proceso o En espera de refacción con complementario enviado | BR-TAL-002 | 409 |
 | La versión es la vigente y no está vencida | — | 422 |
 | Toda línea de la versión está en autorizadas o en rechazadas | BR-TAL-004 | 422 |
 | Medio presencial exige archivo de firma, salvo parámetro | BR-TAL-004 | 422 |
@@ -350,7 +346,7 @@ Rechazo total: la orden pasa a Rechazada sin reservas. Si el parámetro "cobrar 
 | Situación | Tratamiento |
 |---|---|
 | Autorización registrada con un error | No se edita: se registra otra autorización que la corrige; la bitácora conserva ambas. Si ya hubo entregas de una línea que ahora se rechaza, se exige la devolución antes |
-| Sin existencia de una refacción autorizada | Reserva parcial o nula; la línea queda pendiente de surtir y la orden pasa a En espera de refacción si nada puede iniciarse |
+| Sin existencia de una refacción autorizada | Reserva parcial o nula; la línea queda pendiente de surtir y la orden pasa a En espera de refacción, que avisa y no detiene (N11) |
 | El precio de lista cambió entre el envío y la autorización | Rige el precio de la versión, mientras esté vigente (misma idea que BR-CAT-002) |
 | El cliente autoriza después del vencimiento | El asesor genera una versión nueva con precios actuales |
 | Dos asesores registran a la vez | Control de versión de la orden: el segundo recibe 409 |
@@ -378,14 +374,14 @@ Rechazo total: la orden pasa a Rechazada sin reservas. Si el parámetro "cobrar 
 | Entidades | `Hallazgo`, `OrdenLinea` (con las cuatro cantidades), `Presupuesto`, `PresupuestoLinea`, `AutorizacionCliente`, `AutorizacionLinea`; métodos de `Orden`: `AgregarLinea`, `EnviarPresupuesto`, `RegistrarAutorizacion`, `AbrirComplementario` |
 | Contratos de entrada y salida | `HallazgoPeticion`, `LineaOrdenPeticion`, `PresupuestoRespuesta`, `RegistrarAutorizacionPeticion`, `AutorizacionRespuesta` (con reservado y pendiente por línea) |
 | Casos de uso | `RegistrarHallazgo`, `AgregarLinea`, `CrearVersionPresupuesto`, `EnviarPresupuesto`, `RegistrarAutorizacion`, `AbrirPresupuestoComplementario` |
-| Contratos usados | `Ventas.Contratos.ICalculoPrecios`, `Inventarios.Contratos.IReservas`, `Catalogo.Contratos.IConceptos`, `Core.Contratos.IAutorizaciones` |
+| Contratos usados | `Ventas.Contratos.ICalculoPorOrigen`, `Inventarios.Contratos.IReservas`, `Catalogo.Contratos.IConceptos`, `Core.Contratos.IAutorizaciones` |
 | Rutas (DEC-067) | grupo `Hallazgos`, grupo `LineasOrden`, grupo `Presupuestos`, grupo `AutorizacionesCliente` |
 | Eventos | `tal.orden.presupuestada`, `tal.orden.autorizada`, `tal.orden.rechazada`, `tal.recomendacion.registrada` |
 | Migraciones | Las seis tablas; restricciones `autorizada <= presupuestada`; parámetros (vigencia, exigir firma, cobrar diagnóstico) |
 | Interfaz | Captura de hallazgos con fotografías (tableta); editor de presupuesto con existencia por línea; vista imprimible; diálogo de autorización línea por línea con captura de firma; indicador de complementario pendiente |
 | Pruebas | Las de la sección 10 |
 
-Orden de implementación: 1) hallazgos; 2) líneas y cálculo con VEN; 3) versiones y envío; 4) autorización total; 5) reserva; 6) parcial y rechazo; 7) complementario; 8) impresión; 9) interfaz de tableta.
+Orden de implementación: modelo común H.
 
 ## 12. Preguntas abiertas
 
@@ -394,7 +390,7 @@ Orden de implementación: 1) hallazgos; 2) líneas y cálculo con VEN; 3) versio
 3. Vigencia del presupuesto.
 4. ¿El técnico puede proponer líneas o solo hallazgos?
 
-Con recomendación y consecuencia: N1 a N12 y T1 a T6 de §6.1, y C1 a C3 del modelo común (SPEC-TAL-001).
+Con recomendación y consecuencia: N1 a N12 y T1 a T6 de §6.1, y C1 a C3 del modelo común (SPEC-TAL-001). Las que contesta el cliente, sin repetir: `docs/cuestionario-taller.md`.
 
 ## 13. Aprobación
 

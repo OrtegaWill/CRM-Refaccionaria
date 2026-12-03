@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Módulo | TAL (usa VEN por contrato; escucha a POS) |
+| Módulo | TAL (usa VEN por contrato) |
 | Entrega | E2 |
 | Estado | Borrador — pendiente de aprobación del dueño del producto |
 | Depende de | SPEC-TAL-003, SPEC-VEN-001, SPEC-VEN-003 (anticipos y documentos de otro origen), SPEC-POS-001 |
@@ -85,7 +85,7 @@ Salida: identificador y folio del documento, total y saldo por pagar. VEN aplica
 
 ### 6.1 Contrato detallado para construir
 
-Precisa el alcance de §2. Usa el «Modelo común de la orden» de SPEC-TAL-001 (en adelante **MC**) y las reglas comunes de SPEC-TAL-003 §6.1, punto 1, sin repetirlas. **Donde difiera de §4, §5, §6.2 a §6.4, §7, §8 u §11, prevalece esta sección.** VEN declara `IDocumentosPorOrigen` e `IAnticipos` en `Correcciones.cs` pero **no los implementa, y las tablas de anticipos no existen**: se construyen antes (punto 13). Dudas al final: N de negocio, T técnica.
+Precisa el alcance de §2. Usa el «Modelo común de la orden» de SPEC-TAL-001 (en adelante **MC**) y las reglas comunes de SPEC-TAL-003 §6.1, punto 1, sin repetirlas. **Donde difiera de §4, §5, §6.2 a §6.4, §7, §8 u §11, prevalece esta sección.** VEN declara `IDocumentosPorOrigen` e `IAnticipos` en `Correcciones.cs` pero **no los implementa, y las tablas de anticipos no existen**: se construyen antes (OC-03 y OC-05 de MC §H). Dudas al final: N de negocio, T técnica.
 
 #### 1. Reglas comunes
 - **El cierre crea el documento; nadie más.** Ni la autorización, ni la calidad, ni la caja, ni la entrega. Hay un documento `principal` vigente por orden (BR-TAL-012), y como máximo uno `complementario` (T3).
@@ -165,7 +165,7 @@ Convenciones y columnas comunes de SPEC-TAL-003 §6.1, punto 3. Llaves foráneas
 | `reservas-vivas` | INV tiene una reserva `activa` de la orden. El cierre **no** la libera: se ajusta la línea (SPEC-TAL-003) |
 | `calidad-sin-aprobar` | La última ronda no es `pasa`. No se exige en una orden `rechazada` |
 | `complementario-pendiente` | `complementario_pendiente = 1` |
-| `consumo-sin-clasificar` | Una línea que no entra al documento tiene consumo sin clasificar. MC §C lo impide; se revisa igual. Lo demás cuadra solo: la consulta supone que todo lo consumido se cobra, y el cierre cobra lo consumido menos lo que se clasifique |
+| `consumo-sin-clasificar` | Una línea que no entra al documento tiene consumo sin clasificar. MC §C lo impide, porque solo al cancelar la orden completa una línea se cancela con consumo, y esa orden no se cierra; se revisa igual. Lo demás cuadra solo: la consulta supone que todo lo consumido se cobra, y el cierre cobra lo consumido menos lo que se clasifique |
 | `concepto-no-vendible` | VEN rechazaría una línea (`ven.concepto.inactivo`) o al cliente (`ven.cliente.no_valido`, `ven.cliente.bloqueado`; N9) |
 
 La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fallan, **todas juntas**, con la misma forma (AC-TAL-11).
@@ -180,7 +180,7 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
   3. Con algo no cobrado, `IAutorizaciones.ExigirAsync`: acción `tal.consumo_no_cobrado.autorizar` (permiso nuevo, T5), documento `tal.orden` y `ordenId`, valor la suma de `precio × cantidad` de lo no cobrado, unidad `Importe`, `limiteUsuario` 0, motivo requerido y detalles folio, pieza, cantidad y clasificación. Un solo 428 por cierre. Las tres clasificaciones lo piden (N4).
   4. `IAnticipos.ConsultarAsync(clienteId, OrigenDeDocumento("tal.orden", ordenId))`: los aplica del más antiguo al más reciente hasta cubrir el total. Lo que sobra queda como saldo del anticipo y se devuelve por caja (SPEC-VEN-003); TAL lo avisa en la respuesta.
   5. `IDocumentosPorOrigen.CrearAsync` con `Clase: Principal`, la `CopiaFirme` de cada línea (SPEC-TAL-002 §6.1, punto 3 y T4: de `tal_presupuesto_linea` y sus impuestos o, en una sustituta, de la propia línea y `tal_sustitucion_impuesto`), `SurtidaPorOrigen: true` en las refacciones, `OrigenLineaId` la línea de la orden, el costo (T2), `TotalEsperado` y `ClaveIdempotencia: "tal.orden:{ordenId}:principal:{numero}"`. `DocumentoId` y `LineaId` los genera el servidor.
-  6. Inserta `tal_cierre`, `tal_cierre_linea` y `tal_consumo_no_cobrado`; escribe `cantidad_cobrada`, `documento_venta_id`, folio, `terminada_en` y `lista_entrega_en`; hace las dos transiciones; bitácora y `tal.orden.terminada`.
+  6. Inserta `tal_cierre`, `tal_cierre_linea` y `tal_consumo_no_cobrado`; escribe `cantidad_cobrada`, `documento_venta_id`, folio, `terminada_en` y `lista_entrega_en`; hace las dos transiciones; cierra las asignaciones vigentes (`hasta`), para soltar al técnico y la bahía; bitácora y `tal.orden.terminada`.
 - **Sin nada que cobrar** (rechazo sin cargo, todo cancelado o todo clasificado): se salta 4 y 5, el cierre queda con documento nulo y la orden pasa a `lista_entrega`. Con un anticipo con saldo, el cierre procede y la respuesta avisa que hay que devolverlo.
 - **No existe «documento a medias».** Si VEN falla, nada cambia: la orden sigue en `en_control_calidad` y se vuelve a intentar. Sustituye a RE1 de UC-TAL-09, que la dejaba en Terminada.
 - **Errores:** 422 `BR-TAL-011`, 422 `BR-TAL-021` (clasificación faltante o cantidad que no cuadra), 422 `ven.calculo.desactualizado` (el total cambió: se vuelve a consultar; nunca se ajusta solo), los `ven.*` de `IDocumentosPorOrigen`, 428.
@@ -190,7 +190,7 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 
 | Situación | Operación |
 |---|---|
-| Faltó cobrar algo ya consumido y clasificado como no cobrado | `POST /ordenes/{id}/cobro-complementario` `{ cierreId, lineas: [{ lineaId, cantidad }], totalEsperado, autorizacionId?, version }` (`tal.orden.cerrar`, con 428 `tal.consumo_no_cobrado.autorizar`): documento de clase `complementario`, solo por cantidades no cobradas, antes o después de entregar. **No sirve para trabajo nuevo**, que es otra orden. Uno por orden (T3) |
+| Faltó cobrar algo ya consumido y clasificado como no cobrado | `POST /ordenes/{id}/cobro-complementario` `{ cierreId, lineas: [{ lineaId, cantidad }], totalEsperado, autorizacionId?, version }` (`tal.orden.cerrar`, con 428 `tal.consumo_no_cobrado.autorizar`): documento de clase `complementario`, solo por cantidades no cobradas, antes o después de entregar. **No sirve para trabajo nuevo**, que es otra orden. El tope por línea es el del reingreso (punto 9): lo que ya volvió al almacén no se cobra. Uno por orden (T3) |
 | Se cobró de más | Devolución en VEN sobre el documento, con destino `noReingresa` (SPEC-VEN-003). TAL no cambia `cantidad_cobrada`: lo devuelto lo dice VEN. Si la pieza vuelve, punto 9 |
 | El documento estaba mal y no se ha entregado | Se cancela en VEN (con su autorización y su plazo) y se vuelve a cerrar: el cierre anterior pasa a `reemplazado` y el nuevo genera otro documento con la clasificación que se indique. Los anticipos regresaron a su saldo al cancelar y se aplican otra vez |
 | Cancelar el documento de una orden `entregada` | VEN lo rechaza con `ven.documento.cancelacion_bloqueada`: TAL implementa `IRestriccionesDeDocumento` y responde «La unidad ya se entregó; registra una devolución». Ahí corresponde una devolución |
@@ -219,11 +219,11 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 - **Factura:** se emite sobre el documento de venta, antes o después de entregar (FIS). La entrega no la espera (BR-FIS-001; N5).
 
 #### 9. Piezas que se mueven fuera del camino normal
-- **Cancelar una orden con piezas ya entregadas** (MC §B, filas 19 y 20). Antes de iniciar trabajo el almacén pudo haber entregado. Cada pieza tiene una de dos salidas, y sin ellas SPEC-TAL-001 responde 422 `BR-TAL-017`:
+- **Cancelar una orden con piezas ya entregadas** (MC §B, filas 19 a 21). Antes de iniciar trabajo el almacén pudo haber entregado. Cada pieza tiene una de dos salidas, y mientras falte alguna SPEC-TAL-001 responde 422 `BR-TAL-017`:
   1. **Se devuelve:** devolución normal de SPEC-TAL-003 con `reponer: false`.
-  2. **No puede regresar:** `POST /ordenes/{id}/clasificar-consumo` `{ consumos: [{ lineaId, cantidad, clasificacion, motivo }], autorizacionId?, version }` (`tal.orden.cancelar`), en `autorizada` y `en_espera_refaccion`, con el mismo 428 del cierre. Inserta `tal_consumo_no_cobrado` con `cierre_id` nulo. No mueve inventario: la salida ya ocurrió. Si la orden al final no se cancela, el cierre cuenta esas filas como ya clasificadas y no pide autorizarlas otra vez.
+  2. **No puede regresar:** `POST /ordenes/{id}/clasificar-consumo` `{ consumos: [{ lineaId, cantidad, clasificacion, motivo }], autorizacionId?, version }` (`tal.orden.cancelar`), en `autorizada`, `en_espera_refaccion` y `en_proceso`, sin actividad de trabajo iniciada, con el mismo 428 del cierre. La suma clasificada de una línea no pasa de lo consumido (422 `BR-TAL-021`). Inserta `tal_consumo_no_cobrado` con `cierre_id` nulo. No mueve inventario: la salida ya ocurrió. Al cancelar, la línea queda `cancelada` y conserva su consumo y su clasificación (MC §C). Si la orden al final no se cancela, el cierre cuenta esas filas como ya clasificadas y no pide autorizarlas otra vez.
 - **Con trabajo empezado no se cancela** (UC-TAL-12, EX1): se cancelan las líneas sin hacer, se devuelven las piezas, se termina el trabajo y se cobra lo hecho.
-- **Pieza que vuelve después del cierre — `POST /ordenes/{id}/reingresos`** `{ reingresoId, lineaId, entregaOriginalId, cantidad, condicion, motivo, nota?, almacenDestinoId?, version }` (`tal.refaccion.devolver`), en `lista_entrega` y `entregada`. Es la devolución de SPEC-TAL-003 (misma tabla, misma compensación, origen `tal.entrega_refaccion`), con `reponer: false` y un tope distinto: la cantidad no pasa de **lo no cobrado más lo que VEN ya devolvió de esa línea** (`LineaDeDocumento.CantidadDevuelta`, buscada por `documento_linea_id`) menos lo ya reingresado. Si excede: 422 `tal.reingreso.sin_devolucion` («Primero registra la devolución en ventas»). Baja `cantidad_consumida`; no cambia `cantidad_cobrada`, que es lo que se cobró.
+- **Pieza que vuelve después del cierre — `POST /ordenes/{id}/reingresos`** `{ reingresoId, lineaId, entregaOriginalId, cantidad, condicion, motivo, nota?, almacenDestinoId?, version }` (`tal.refaccion.devolver`), en `lista_entrega`, `entregada` y `cancelada` (una pieza que se dio por perdida y apareció). Es la devolución de SPEC-TAL-003 (misma tabla, misma compensación, origen `tal.entrega_refaccion`), con `reponer: false` y un tope distinto: la cantidad no pasa de **`consumida − cobrada + devuelta`**, donde `devuelta` es lo que VEN ya devolvió de esa línea (`LineaDeDocumento.CantidadDevuelta`, buscada por `documento_linea_id`; cero si no hubo documento). Lo ya reingresado no se resta aparte, porque cada reingreso baja la consumida. Si excede: 422 `tal.reingreso.sin_devolucion` («Primero registra la devolución en ventas»). Baja `cantidad_consumida`; no cambia `cantidad_cobrada`, que es lo que se cobró.
 
 #### 10. Garantía y reingreso
 - **Nace al entregar** (BR-TAL-015), una por línea `realizada` de mano de obra o refacción con cantidad cobrada o clasificada. No hay garantía de lo no realizado ni de un complementario rechazado.
@@ -234,12 +234,7 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 
 #### 11. Contratos, permisos, parámetros y eventos
 
-| Módulo | Ya existe | Nuevo o cambio, del módulo dueño |
-|---|---|---|
-| VEN | `IDocumentosPorOrigen` e `IAnticipos` (declarados), `IRestriccionesDeDocumento`, `IConsultaDeDocumentos.ObtenerAsync` | Implementar los dos primeros, con `ven_anticipo` y `ven_anticipo_aplicacion` (SPEC-VEN-003 §5.1); **T1**, **T2** y **T4**; `ICalculoPorOrigen` en su forma firme (002-1), con las cantidades a cobrar, para el total de las condiciones de cierre |
-| POS | Cobro de `ven.documento` | Recibir y devolver `ven.anticipo` (SPEC-VEN-003 §5.1) |
-| INV | `CompensarAsync` (punto 9) | Reservas de un documento en una consulta (SPEC-TAL-003, T2) |
-| TER, CORE | — | `RegistrarLecturaAsync`, `IArchivosVinculados` (MC §F) |
+Los que faltan están en MC §F: K2 (INV), K7 (TER), K8, K9, K10 y K11 (VEN y POS) y K12 (CORE). Para el total de las condiciones de cierre se usa K8 en su forma firme, con las cantidades a cobrar. Ya existen y se usan: de VEN, `IRestriccionesDeDocumento` (TAL la implementa) e `IConsultaDeDocumentos.ObtenerAsync`; de INV, `CompensarAsync` (punto 9); de POS, el cobro de `ven.documento`.
 
 - **Orden de bloqueo:** el de SPEC-TAL-003 §6.1, punto 5. En el cierre: orden, líneas, autorización, anticipos, folio. Al entregar: orden, documento. TAL toma siempre la orden antes que el documento; VEN, al cancelar, bloquea el documento y pregunta a TAL, que **lee sin bloquear**. Con `READ COMMITTED` eso basta:
   - cancela primero: la entrega espera el documento, lo ve `cancelado` y se rechaza;
@@ -310,23 +305,15 @@ Al final: saldo de R igual a la suma de sus movimientos; costo de R en la línea
 8. Cancelar el documento y volver a cerrar: dos documentos en la historia, uno vigente, los anticipos aplicados una vez, cero movimientos nuevos.
 9. Rechazo con y sin cargo (PI-TAL-05). Calidad que no pasa dos veces, y revisión de quien ejecutó (AC-TAL-18).
 10. Orden autorizada con una pieza entregada: se cancela devolviéndola, y se cancela clasificándola (PI-TAL-06).
-11. Reingreso después del cierre: sin devolución en VEN se rechaza; con ella entra una vez, y VEN no reingresa por su cuenta.
+11. Reingreso después del cierre: sin devolución en VEN se rechaza; con ella entra una vez, y VEN no reingresa por su cuenta. Una pieza clasificada de una orden cancelada entra una vez; la segunda se rechaza.
 12. Garantía: último día, por uso, por el que llegue primero y con cambio de horario (AC-TAL-20).
 13. Mano de obra libre y otra sucursal, 404; mecánico, sin importes en ninguna respuesta.
 
 **Mutaciones que deben morir:** mandar una refacción con `SurtidaPorOrigen: false`; cobrar lo autorizado en lugar de lo consumido; quitar el bloqueo de la orden en el cierre **y** la llave única de `tal_cierre` (cada una sola puede sobrevivir); crear el documento antes de verificar las condiciones; no comparar el total esperado; aplicar un anticipo de otra orden; cerrar sin autorización con consumo no cobrado; no contar la última ronda sino cualquiera; comparar al revisor solo con los asignados vigentes; entregar sin bloquear el documento; tratar un documento cancelado como sin saldo; permitir la entrega con saldo sin 428; que la restricción de TAL siempre permita cancelar; sumar un día de más o de menos a la garantía; reingresar sin tope.
 
-#### 14. Iteraciones, en orden
+#### 14. Iteraciones
 
-| # | Contenido | Módulo | Clase | Necesita |
-|---|---|---|---|---|
-| C1 | `IAnticipos` con sus tablas, rutas de VEN y recepción y devolución en POS | VEN, POS | Compleja (dinero) | Nada de TAL: puede ir antes |
-| C2 | `IDocumentosPorOrigen` con la copia firme, T1, T2 y T4 | VEN | Compleja (dinero) | C1 y 002-1 |
-| C3 | Control de calidad y regreso a trabajo | TAL | Compleja | R5 de SPEC-TAL-003 |
-| C4 | Condiciones, cierre, clasificación, cierre de nuevo, complementario y restricción de cancelación | TAL | Compleja (dinero e inventario) | C2, C3, R3 |
-| C5 | Crédito, entrega, garantías, comprobante y reingreso | TAL | Compleja (dinero e inventario) | C4 |
-| C6 | Pantallas de calidad, cierre, entrega y garantías; insignia y anticipo en caja | Interfaz | Compleja | Este contrato; en paralelo con C3 a C5 |
-| C7 | PI-TAL-01 a 11 por la interfaz y demo de E2 | Pruebas | Compleja | Todas |
+MC §H: OC-03, OC-05, OC-16 a OC-19, OC-26 y OC-28.
 
 #### 15. Dudas
 **De negocio. Solo las puede contestar el cliente:**
@@ -348,7 +335,7 @@ Al final: saldo de R igual a la suma de sus movimientos; costo de R en la línea
 - **T3. Un solo documento complementario por orden,** por la misma llave. **Recomendación:** aceptarlo en E2; lo que aparezca después es otra orden o una venta de mostrador.
 - **T4. Contrato nuevo de VEN, `ISaldoDeDocumentos`:** `BloquearAsync(documentoId)` → `{ estado, total, aCredito, saldoPorPagar, version }`, con `FOR UPDATE`; `ConsultarVariosAsync(documentoIds)`, sin bloqueo, para el tablero; y `PasarSaldoACreditoAsync(documentoId, autorizacionCreditoId?)`, que bloquea el documento, llama a `ICredito.ValidarYCrearDocumentoAsync` por el saldo y a `FijarFolioAsync`, deja `a_credito = 1`, `importe_a_credito` y saldo cero, y publica `ven.documento.pagado`. Hoy el crédito solo se decide al confirmar (`ConfirmarVentaComando.ACredito`) y `CrearDocumentoPorOrigenComando` no lo lleva. **Recomendación:** esto y no un campo más al crear, porque al cerrar todavía no se sabe cómo pagará el cliente.
 - **T5.** Agregar `tal.consumo_no_cobrado.autorizar` a `permisos.md`. No sirve `tal.entrega.sin_pago.autorizar`: son decisiones distintas.
-- **T6. La caja no puede buscar una orden por folio:** la PC de Caja no admite `tal` y POS no puede depender de TAL. **Recomendación:** que SYN agregue `tal` a Caja y la pantalla busque con `GET /tal/ordenes?q=` antes de enviar el origen a POS; el cajero ya tiene `tal.orden.consultar`.
+- **T6. La caja no puede buscar una orden por folio:** la PC de Caja no admite `tal` y POS no puede depender de TAL. **Recomendación:** que SYN agregue `tal` a Caja, en la migración única de OC-06 (MC §F), y la pantalla busque con `GET /tal/ordenes?q=` antes de enviar el origen a POS; el cajero ya tiene `tal.orden.consultar`.
 - **T7. Documentos del expediente por poner al día al aprobar:** `catalogo-api.md` §6 y §7 (rutas y eventos nuevos), `catalogo-tablas.md` y `modelo-fisico.md` §4 (`tal_cierre`, `tal_cierre_linea`, `tal_control_calidad_prueba`), UC-TAL-09 RE1, `arquitectura-modular.md` §5 («TAL lo escucha»), y SPEC-VEN-003 §5.1 por T1, T2 y T4.
 
 ### 6.2 Condiciones de cierre (BR-TAL-011)
@@ -357,8 +344,8 @@ Al final: saldo de R igual a la suma de sus movimientos; costo de R en la línea
 |---|---|
 | Líneas autorizadas realizadas o canceladas con motivo | Estado de cada línea |
 | Actividades terminadas o canceladas | `tal_actividad` |
-| Sin reservas vivas | Consulta a INV por origen; las no surtidas se liberan en el cierre solo si su línea está cancelada |
-| Consumo conciliado | Para cada refacción: consumida = cobrada + no cobrada clasificada |
+| Sin reservas vivas | Consulta a INV por origen; el cierre no libera ninguna |
+| Consumo conciliado | Para cada refacción: consumida = cobrada + no cobrada clasificada. Lo no requerido no se consumió y no entra |
 | Control de calidad aprobado | Último registro con resultado "pasa", por persona distinta del ejecutor si el parámetro lo exige |
 | Sin complementario pendiente | Indicador de la orden |
 
@@ -396,7 +383,7 @@ Si no hay nada que cobrar (rechazo sin cargo, garantía total), no se crea docum
 
 ### 6.4 Pago y entrega
 
-VEN o POS publican `ven.documento.pagado`. TAL lo escucha y marca la orden como pagada. La entrega procede si: el documento no tiene saldo; o el saldo está a crédito en FIN; o existe una autorización de entrega con saldo (`tal.entrega.sin_pago.autorizar`); o no hubo documento. Al entregar se crean las garantías, la orden pasa a Entregada y se publica `tal.orden.entregada`.
+TAL no escucha el pago: al entregar pregunta a VEN el saldo del documento, con el documento bloqueado (§6.1, punto 8). La entrega procede si: el documento no tiene saldo; o el saldo está a crédito en FIN; o existe una autorización de entrega con saldo (`tal.entrega.sin_pago.autorizar`); o no hubo documento. Al entregar se crean las garantías, la orden pasa a Entregada y se publica `tal.orden.entregada`.
 
 ## 7. Validaciones
 
@@ -439,10 +426,10 @@ Los permisos de la sección 5.1. La autorización de entrega con saldo y la clas
 
 | Elemento | A crear |
 |---|---|
-| Entidades | `ControlCalidad`, `ConsumoNoCobrado`, `EntregaUnidad`, `Garantia`; métodos de `Orden`: `VerificarCondicionesCierre`, `CerrarTecnicamente`, `MarcarPagada`, `Entregar` |
+| Entidades | `ControlCalidad`, `ConsumoNoCobrado`, `EntregaUnidad`, `Garantia`; métodos de `Orden`: `VerificarCondicionesCierre`, `CerrarTecnicamente`, `Entregar` |
 | Contratos de entrada y salida | `ControlCalidadPeticion`, `CondicionesCierreRespuesta`, `CerrarOrdenPeticion`, `CerrarOrdenRespuesta`, `EntregarOrdenPeticion`, `GarantiaElemento` |
-| Casos de uso | `RegistrarControlCalidad`, `ConsultarCondicionesCierre`, `CerrarOrden`, `EntregarOrden`, `AlPagarseDocumento` (manejador de evento) |
-| Contratos usados | `Ventas.Contratos.IDocumentosPorOrigen`, `IAnticipos`; `Inventarios.Contratos.IReservas`; `Finanzas.Contratos.ICredito` (opcional) |
+| Casos de uso | `RegistrarControlCalidad`, `ConsultarCondicionesCierre`, `CerrarOrden`, `EntregarOrden`, `ClasificarConsumo`, `ReingresarPieza`, `PasarACredito` |
+| Contratos usados | `Ventas.Contratos.IDocumentosPorOrigen`, `IAnticipos`; `ISaldoDeDocumentos`; `Inventarios.Contratos.IReservas` |
 | Modifica en VEN | Operación de creación por origen, líneas surtidas por origen, clase de documento, evento `ven.documento.pagado` (SPEC-VEN-003) |
 | Rutas (DEC-067) | grupo `Calidad`; acciones `cerrar` y `entregar` en grupo `Ordenes`; grupo `Garantias` |
 | Eventos | `tal.orden.terminada`, `tal.orden.entregada`, `tal.garantia.otorgada` |
@@ -450,11 +437,11 @@ Los permisos de la sección 5.1. La autorización de entrega con saldo y la clas
 | Interfaz | Pantalla de control de calidad; panel "listo para cerrar" con condiciones en verde o rojo; clasificación de consumos no cobrados; pantalla de entrega con firma; sección de garantías en el expediente; en caja, las órdenes aparecen en pendientes de cobro |
 | Pruebas | Las de la sección 10 |
 
-Orden de implementación: 1) control de calidad; 2) condiciones de cierre; 3) contrato con VEN (requiere SPEC-VEN-003); 4) cierre con documento; 5) evento de pago; 6) entrega; 7) garantías; 8) complementario y casos de corrección; 9) prueba de extremo a extremo.
+Orden de implementación: MC §H.
 
 ## 12. Preguntas abiertas
 
-Cada una está desarrollada, con recomendación y consecuencias, en las dudas N de §6.1; las de esta lista se conservan como origen.
+Cada una está desarrollada, con recomendación y consecuencias, en las dudas N de §6.1; las de esta lista se conservan como origen. Las que contesta el cliente, sin repetir: `docs/cuestionario-taller.md`.
 
 1. ¿Quién revisa antes de entregar? (pregunta 10 al negocio).
 2. Garantías por defecto en mano de obra y refacciones (pregunta 7).
@@ -466,3 +453,85 @@ Cada una está desarrollada, con recomendación y consecuencias, en las dudas N 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | Pendiente | Pendiente |
+
+## 14. Recorridos de ejemplo
+
+Tres órdenes completas, seguidas a mano sobre las cuatro especificaciones. **Todos los números son inventados.** Precios sin impuesto, con 16 % de ejemplo. Son casos de prueba de OC-28, además de PI-TAL-01.
+
+Cómo se lee: «Exist. / res.» es la existencia y lo reservado en el almacén vendible. «C · NR · P · F» son, por línea, consumida, no requerida, pendiente y faltante. «Mov.» cuenta los movimientos de inventario que hizo la orden. Siempre se cumple: `pendiente = autorizada − consumida − no requerida`, `faltante = pendiente − reservada`.
+
+### 14.1 Orden normal, con surtido parcial y una pieza que se repone
+
+Mano de obra S, 1 × 800.00. Refacción R, 4 × 250.00, con solo 3 en existencia. Total: 1,800.00 + 288.00 = **2,088.00**.
+
+| # | Paso | Estado de la orden | R: exist. / res. | R: C · NR · P · F | Mov. | Documento | Cobrado |
+|---|---|---|---|---|---|---|---|
+| 1 | Abrir y recibir | `recibida` | 3 / 0 | — | 0 | — | 0 |
+| 2 | Asignar el diagnóstico; hallazgo | `en_diagnostico` | 3 / 0 | — | 0 | — | 0 |
+| 3 | Enviar el presupuesto | `presupuestada` | 3 / 0 | — | 0 | — | 0 |
+| 4 | El cliente autoriza todo: se reserva lo que hay | `autorizada` y, en la misma operación, `en_espera_refaccion` | 3 / **3** | 0 · 0 · 4 · 1 | 0 | — | 0 |
+| 5 | Asignar mecánico y bahía; comenzar S | `en_espera_refaccion` (avisa, no detiene) | 3 / 3 | 0 · 0 · 4 · 1 | 0 | — | 0 |
+| 6 | Entregar 2 al mecánico | `en_espera_refaccion` | **1 / 1** | 2 · 0 · 2 · 1 | 1 | — | 0 |
+| 7 | Entregar 1. La reserva queda `consumida` | `en_espera_refaccion` | **0 / 0** | 3 · 0 · 1 · 1 | 2 | — | 0 |
+| 8 | Intentar entregar la cuarta: 422, nada cambia | `en_espera_refaccion` | 0 / 0 | 3 · 0 · 1 · 1 | 2 | — | 0 |
+| 9 | Una venía defectuosa: devolver 1 al almacén no vendible, **con** reposición | `en_espera_refaccion` | 0 / 0 (y 1 en el no vendible) | 2 · 0 · 2 · 2 | 3 | — | 0 |
+| 10 | Compras recibe 5 | `en_espera_refaccion` | **5** / 0 | 2 · 0 · 2 · 2 | 3 | — | 0 |
+| 11 | La tarea completa la reserva: objetivo 3 entregadas + 2 pendientes = 5; toma 2 | `en_proceso` | 5 / **2** | 2 · 0 · 2 · 0 | 3 | — | 0 |
+| 12 | Entregar 2 | `en_proceso` | **3 / 0** | 4 · 0 · 0 · 0 | 4 | — | 0 |
+| 13 | Terminar S y terminar el trabajo | `en_control_calidad` | 3 / 0 | 4 · 0 · 0 · 0 | 4 | — | 0 |
+| 14 | Calidad pasa | `en_control_calidad` | 3 / 0 | igual | 4 | — | 0 |
+| 15 | Cierre técnico: 1 × S y 4 × R surtidas por la orden | `terminada` y `lista_entrega` | 3 / 0 | igual; cobrada 4 | 4 | **1, por 2,088.00** | 0 |
+| 16 | Cobrar en caja | `lista_entrega` | 3 / 0 | igual | 4 | 1, saldo 0 | 2,088.00 |
+| 17 | Entregar la unidad | `entregada` | 3 / 0 | igual | 4 | 1 | 2,088.00 |
+
+**Cuadra:** 3 + 5 de compra − 5 entregadas = 3 en el vendible, y 1 en el no vendible. Salieron 5, regresó 1, se consumieron y se cobraron 4. El paso 11 necesita K1: sin ese cambio en INV la reserva ya consumida no se puede volver a usar.
+
+### 14.2 Orden con ampliación y pieza sustituida
+
+Mano de obra S, 1 × 600.00. Refacción F, 2 × 400.00, con 1 en existencia. Total del presupuesto 1: 1,400.00 + 224.00 = **1,624.00**. Hay además H, que reemplaza a F y cuesta más (450.00; existencia 5), y P (50.00; existencia 10). El cliente deja un anticipo de 1,000.00.
+
+| # | Paso | Estado de la orden | F | H | P | F: C · NR · P · F | Mov. | Documento | Dinero recibido |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Autoriza el presupuesto 1 | `autorizada` y `en_espera_refaccion` | 1 / **1** | 5 / 0 | 10 / 0 | 0 · 0 · 2 · 1 | 0 | — | 0 |
+| 2 | La caja recibe el anticipo a nombre de la orden | `en_espera_refaccion` | 1 / 1 | 5 / 0 | 10 / 0 | igual | 0 | — | 1,000.00 |
+| 3 | Entregar 1 × F; comenzar S | `en_espera_refaccion` | **0 / 0** | 5 / 0 | 10 / 0 | 1 · 0 · 1 · 1 | 1 | — | 1,000.00 |
+| 4 | Sustituir la F que falta por H. Cuesta más: no hereda; nace `propuesta` en un complementario | `en_espera_refaccion`, complementario pendiente | 0 / 0 | 5 / 0 | 10 / 0 | 1 · 0 · 1 · 1 | 1 | — | 1,000.00 |
+| 5 | Ampliación en el mismo complementario: mano de obra S2, 1 × 250.00, y 2 × P. Se envía: 800.00 + 128.00 = **928.00** | igual; no regresa a `presupuestada` | 0 / 0 | 5 / 0 | 10 / 0 | igual | 1 | — | 1,000.00 |
+| 6 | El cliente lo autoriza: a F se le suma 1 no requerida; se reservan 1 × H y 2 × P | `en_proceso` (ya no falta nada) | 0 / 0 | 5 / **1** | 10 / **2** | 1 · **1** · 0 · 0 | 1 | — | 1,000.00 |
+| 7 | Entregar 1 × H y 2 × P | `en_proceso` | 0 / 0 | **4 / 0** | **8 / 0** | igual | 3 | — | 1,000.00 |
+| 8 | Sobró 1 × P: devolver **sin** reposición. P queda 1 · 1 · 0 · 0 | `en_proceso` (no cae en espera) | 0 / 0 | 4 / 0 | **9** / 0 | igual | 4 | — | 1,000.00 |
+| 9 | Terminar S, S2 y el trabajo; calidad pasa | `en_control_calidad` | 0 / 0 | 4 / 0 | 9 / 0 | igual | 4 | — | 1,000.00 |
+| 10 | Cierre: S 600 + F 400 + H 450 + P 50 + S2 250 = 1,750.00, más 280.00. Se aplica el anticipo | `terminada` y `lista_entrega` | 0 / 0 | 4 / 0 | 9 / 0 | igual; cobrada 1 | 4 | **1, por 2,030.00**; por pagar 1,030.00 | 1,000.00 |
+| 11 | Cobrar el resto | `lista_entrega` | 0 / 0 | 4 / 0 | 9 / 0 | igual | 4 | 1, saldo 0 | 2,030.00 |
+| 12 | Entregar la unidad | `entregada` | 0 / 0 | 4 / 0 | 9 / 0 | igual | 4 | 1 | 2,030.00 |
+
+**Cuadra:** lo autorizado fue 1,624.00 + 928.00 = 2,552.00; menos una F sustituida (464.00) y una P que sobró (58.00), 2,030.00. Si en el paso 6 la F pendiente ya se hubiera entregado, la autorización se rechaza hasta devolverla: el cliente nunca paga dos piezas por el mismo hueco. Si el cliente dice que no a H, la F original sigue autorizada y la orden, en espera.
+
+### 14.3 Orden cancelada con piezas ya entregadas
+
+Mano de obra S, 1 × 500.00. Refacciones R, 3 × 250.00, con 2 en existencia, y Q, 4 × 90.00, con 10. Total: 1,610.00 + 257.60 = **1,867.60**. Anticipo de 500.00.
+
+| # | Paso | Estado de la orden | R | Q | R: C · NR · P · F | Q: C · NR · P · F | Mov. | Documento | Anticipo en poder del taller |
+|---|---|---|---|---|---|---|---|---|---|
+| 1 | Autoriza todo | `autorizada` y `en_espera_refaccion` | 2 / **2** | 10 / **4** | 0 · 0 · 3 · 1 | 0 · 0 · 4 · 0 | 0 | — | 0 |
+| 2 | La caja recibe el anticipo | `en_espera_refaccion` | 2 / 2 | 10 / 4 | igual | igual | 0 | — | 500.00 |
+| 3 | Entregar 2 × R y 1 × Q. Nadie comienza el trabajo | `en_espera_refaccion` | **0 / 0** | **9 / 3** | 2 · 0 · 1 · 1 | 1 · 0 · 3 · 0 | 2 | — | 500.00 |
+| 4 | Llega 1 × R y la tarea la reserva | `en_proceso`, sin actividad iniciada | **1 / 1** | 9 / 3 | 2 · 0 · 1 · 0 | igual | 2 | — | 500.00 |
+| 5 | El cliente desiste. Intentar cancelar: 422 `BR-TAL-017` (2 × R y 1 × Q sin resolver) | `en_proceso` | 1 / 1 | 9 / 3 | igual | igual | 2 | — | 500.00 |
+| 6 | Devolver 2 × R, **sin** reposición | `en_proceso` | **3** / 1 | 9 / 3 | 0 · 2 · 1 · 0 | igual | 3 | — | 500.00 |
+| 7 | La Q ya se abrió y no puede volver: se clasifica como cargo interno, con autorización por 90.00 | `en_proceso` | 3 / 1 | 9 / 3 | igual | igual; clasificada 1 | 3 | — | 500.00 |
+| 8 | Intentar cancelar: 422 `tal.orden.anticipo_pendiente` | `en_proceso` | 3 / 1 | 9 / 3 | igual | igual | 3 | — | 500.00 |
+| 9 | La caja devuelve el anticipo | `en_proceso` | 3 / 1 | 9 / 3 | igual | igual | 3 | — | 0 |
+| 10 | Cancelar (fila 21): se sueltan las reservas | `cancelada` | 3 / **0** | 9 / **0** | línea `cancelada`, consumida 0 | línea `cancelada`, **consumida 1**, cobrada 0 | 3 | **ninguno** | 0 |
+
+**Cuadra:** R: 2 + 1 de compra, y las 3 están en el almacén. Q: 10 − 1 = 9, y la que falta tiene autorización, motivo y responsable. No hubo venta ni cobro. Si esa Q apareciera cerrada y en buen estado, entra una sola vez como reingreso (§6.1, punto 9). Si alguien hubiera comenzado el trabajo, la orden no se cancela: se cierra y se cobra lo hecho.
+
+### 14.4 Qué se corrigió al recorrerlas
+
+- El faltante descuenta lo que ya no se requiere (14.2, pasos 6 y 8), y una reserva liberada en INV no cuenta como reservada.
+- Una entrega rechazada no cambia el estado (14.1, paso 8); una devolución con reposición sí puede hacerlo.
+- El total que se reserva es siempre lo entregado más lo pendiente, también al corregir una autorización (14.1, paso 11).
+- Una orden que sale de la espera pasa a `en_proceso` aunque nadie haya empezado, y desde ahí no se podía cancelar (14.3, paso 4): fila 21, dentro de la duda C3.
+- Al cancelar, una línea con consumo clasificado queda `cancelada` y conserva su consumo (14.3, paso 10).
+- El cierre y la cancelación sueltan al mecánico y la bahía.
+- Para terminar el trabajo no basta con que no falte nada: tampoco debe quedar algo reservado sin entregar.
