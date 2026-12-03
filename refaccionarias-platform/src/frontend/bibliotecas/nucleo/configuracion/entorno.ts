@@ -86,8 +86,8 @@ export interface Banderas {
   readonly fin: boolean;
   /**
    * La interfaz de SPEC-REP-001 (IT-057): lista de reportes, pantalla común de consulta, exportación a hoja de cálculo y PDF, y
-   * «Mis exportaciones». Apagada hasta que el servidor de reportes (IT-056) esté integrado: con ella apagada no hay ruta, entrada
-   * de menú ni petición a `/rep`.
+   * «Mis exportaciones». Encendida desde que pasó el recorrido contra el servidor real (IT-057): con ella apagada no hay ruta,
+   * entrada de menú ni petición a `/rep`.
    */
   readonly rep: boolean;
 }

@@ -1,6 +1,6 @@
 # Pantallas de reportes (IT-057, SPEC-REP-001 §6.1)
 
-Detrás de la bandera `rep` (apagada hasta que pase el recorrido contra el servidor real de IT-056).
+Detrás de la bandera `rep`, encendida desde que pasó el recorrido contra el servidor real (`herramientas/recorrido`, guion `reportes`). Los avisos breves van en la barra superior para no tapar la paginación.
 
 ## Rutas
 

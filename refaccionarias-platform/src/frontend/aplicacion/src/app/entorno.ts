@@ -30,7 +30,7 @@ export const entorno: Entorno = {
     // Compras y crédito encendidas: integrados y recorridos (IT-038, IT-052).
     com: true,
     fin: true,
-    // Apagada hasta que el servidor de reportes esté integrado (IT-056, IT-057).
-    rep: false,
+    // Reportes encendidos: integrados y recorridos contra el servidor real (IT-056, IT-057).
+    rep: true,
   },
 };
