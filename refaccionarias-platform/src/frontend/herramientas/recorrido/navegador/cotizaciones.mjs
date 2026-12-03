@@ -176,7 +176,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await detalle(p).locator('[data-perdida]').waitFor();
     R.perdida = limpio(await detalle(p).locator('[data-perdida]').innerText());
     await foto(p, 'Q13-perdida');
-    await detalle(p).getByRole('button', { name: 'Cerrar', exact: true }).click();
+    // El botón de cerrar es del encabezado del panel, fuera del detalle.
+    await p.getByRole('button', { name: 'Cerrar', exact: true }).click();
   });
 
   await paso('F. Una vencida no se convierte sin avisar', async () => {
