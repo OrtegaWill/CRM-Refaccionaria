@@ -3,6 +3,7 @@ using Plataforma.Crm.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Terceros;
+using Plataforma.Pruebas.Integracion.Ventas;
 using Plataforma.Terceros.Contratos;
 using Xunit;
 
@@ -51,6 +52,41 @@ internal static class EscenarioCrm
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         return r.Propiedad("id")!;
     }
+
+    public const string CotizacionCrear = "ven.cotizacion.crear";
+    public const string CotizacionTodas = "ven.cotizacion.consultar_todas";
+
+    /// <summary>La tienda con cotizaciones: serie, vigencia por omisión de 30 días, un cliente y un producto de 100 con impuesto incluido. Datos ficticios.</summary>
+    internal sealed record MundoCrm(Tienda T, string Cliente, string Producto);
+
+    internal static async Task<MundoCrm> ConVentasAsync(this EscenarioDeSesion e)
+    {
+        var t = await e.TiendaAsync();
+        var serie = await e.PublicarAsync("/api/v1/core/series", t.Admin, new { tipoDocumento = "ven.cotizacion", prefijo = "S1C-", siguiente = 1, longitud = 6 });
+        Assert.True(serie.Estado == HttpStatusCode.Created, serie.Texto);
+        await e.ParametroAsync(t.Admin, "ven.cotizacion_vigencia_dias", "sucursal", "30");
+        var cliente = await e.ClienteAsync(t, "Cliente Cotizado Ficticio");
+        var producto = await e.ProductoAsync(t, "CRM-1", 100m, existencia: 100m, costo: 47.31m);
+        return new MundoCrm(t, cliente, producto);
+    }
+
+    /// <summary>Cotiza por la API (como lo haría el vendedor del token) y devuelve su identificador y su folio.</summary>
+    internal static async Task<(string Id, string Folio)> CotizarAsync(this EscenarioDeSesion e, MundoCrm m, string token, string? cliente = null)
+    {
+        var id = EscenarioVentas.NuevoId();
+        var r = await e.ConClaveAsync(
+            HttpMethod.Post, "/api/v1/ven/cotizaciones", token,
+            new { cotizacionId = id, clienteId = cliente ?? m.Cliente, lineas = new[] { new { lineaId = EscenarioVentas.NuevoId(), conceptoId = m.Producto, cantidad = 1m } }, totalEsperado = 100m },
+            Guid.NewGuid().ToString());
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        return (id, r.Propiedad("folio")!);
+    }
+
+    /// <summary>Andamiaje de prueba: deja la cotización con la vigencia y el estado dados (a mano, sin pasar por la API).</summary>
+    internal static Task FijarCotizacionAsync(this EscenarioDeSesion e, string id, int vigenciaEnDias, string estado = "abierta", string? actualizadoEn = null) =>
+        e.EjecutarAsync(
+            $"UPDATE ven_cotizacion SET vigente_hasta = '{e.Dia(vigenciaEnDias)}', estado = '{estado}'" + (actualizadoEn is null ? string.Empty : $", actualizado_en = '{actualizadoEn}'")
+            + (estado == "perdida" ? $", perdida_motivo_id = UUID_TO_BIN('{Guid.NewGuid()}')" : string.Empty) + $" WHERE id = UUID_TO_BIN('{id}')");
 
     public static Task<long> EventosAsync(this EscenarioDeSesion e, string tipo) => e.ContarAsync("syn_bandeja_salida", $"tipo = '{tipo}'");
 }
