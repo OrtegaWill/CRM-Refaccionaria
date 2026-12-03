@@ -1,7 +1,7 @@
+using System.Diagnostics;
 using Plataforma.Fiscal.Dominio.Armado;
 using Plataforma.Fiscal.Dominio.Validacion;
 using Plataforma.Ventas.Dominio;
-using System.Diagnostics;
 using Xunit;
 using Xunit.Abstractions;
 using static Plataforma.Pruebas.Unitarias.Fiscal.DatosDePrueba;
