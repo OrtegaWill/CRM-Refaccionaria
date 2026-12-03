@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Builder;
-using Plataforma.Compartido.Modulos;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using MySqlConnector;
@@ -7,6 +6,7 @@ using Plataforma.Anfitrion.Sucursal.Arranque;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Migraciones;
+using Plataforma.Compartido.Modulos;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 

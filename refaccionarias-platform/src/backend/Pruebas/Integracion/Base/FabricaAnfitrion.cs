@@ -49,14 +49,21 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
             return configuracion;
         }
 
-        var nueva = new Dictionary<string, string?>(configuracion) { [clave] = cuentas.Operar };
+        // Se conserva el servidor y el puerto de la cadena original (una prueba puede apuntarla a un proxy): solo cambian la cuenta y su contraseña.
+        string Con(string cuenta)
+        {
+            var de = new MySqlConnector.MySqlConnectionStringBuilder(cuenta);
+            return new MySqlConnector.MySqlConnectionStringBuilder(cadena) { UserID = de.UserID, Password = de.Password }.ConnectionString;
+        }
+
+        var nueva = new Dictionary<string, string?>(configuracion) { [clave] = Con(cuentas.Operar) };
         if (configuracion.GetValueOrDefault("Plataforma:Migraciones:EjecutarAlArrancar") == "true")
         {
-            nueva["Plataforma:BaseDatos:CadenaConexionMigrar"] = cuentas.Migrar;
+            nueva["Plataforma:BaseDatos:CadenaConexionMigrar"] = Con(cuentas.Migrar);
         }
-        else if (MySqlDesechable.ConcederAhora(cadena, cuentas) == 0)
+        else if (!MySqlDesechable.TieneTodasLasMigraciones(cuentas) || MySqlDesechable.ConcederAhora(cadena, cuentas) == 0)
         {
-            // La base no tiene tablas que conceder (la prueba no migra): se queda con la cuenta de administrador, como antes.
+            // La base no tiene tablas que conceder, o la prueba la dejó a medias a propósito (faltan tablas de control de módulos, que una cuenta sin privilegios no distingue de una negada): se queda con la cuenta de administrador, como antes.
             return configuracion;
         }
 

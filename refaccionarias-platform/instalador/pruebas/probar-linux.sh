@@ -73,8 +73,8 @@ instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" )
 
 consulta() {
   local c; c="$(mktemp)"; chmod 600 "$c"
-  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=${CUENTA_PRUEBA:-plataforma_mig}\npassword=%s\n' "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"
-  else printf '[client]\nhost=%s\nport=%s\nuser=${CUENTA_PRUEBA:-plataforma_mig}\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"; fi
+  if [ "$MODO" = instalar ]; then printf '[client]\nhost=127.0.0.1\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_PUERTO" "${CUENTA_PRUEBA:-plataforma_mig}" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"
+  else printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "${CUENTA_PRUEBA:-plataforma_mig}" "$(cat "$CARPETA/secretos/${CLAVE_PRUEBA:-mysql-migracion.clave}")" > "$c"; fi
   mysql --defaults-extra-file="$c" -N "$BASE" -e "$1"; local r=$?; rm -f "$c"; return $r
 }
 instantanea() {  # lo que no debe cambiar en una reinstalación idempotente
