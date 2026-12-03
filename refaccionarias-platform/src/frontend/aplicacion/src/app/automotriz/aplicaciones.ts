@@ -230,7 +230,7 @@ export class Aplicaciones {
           ? `${a.revisadaPor.nombre} · ${mostrarFecha(a.revisadaEn)}`
           : '',
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 4, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 6, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (a: Aplicacion) => a.id;
   protected readonly consulta = (p: { pagina: number; tamano: number }) =>
