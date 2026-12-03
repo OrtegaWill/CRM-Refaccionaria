@@ -5,6 +5,6 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Automotriz (aut): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
 public sealed record CuentasDeAutomotriz() : CuentasDelModulo(
     "aut",
-    Rutas: 0,
+    Rutas: 29,
     Permisos: 2,
-    Migraciones: []);
+    Migraciones: ["0001_catalogo_automotriz:adf4b6ed1286", "0002_carga_en_segundo_plano:5d61b8d9b508"]);

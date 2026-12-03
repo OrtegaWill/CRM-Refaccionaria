@@ -31,9 +31,20 @@ public static class EventosDeInventarios
     public const string ConteoCerrado = "inv.conteo.cerrado";
     public const string ConteoAutorizado = "inv.conteo.autorizado";
     public const string AjusteAutorizado = "inv.ajuste.autorizado";
+    public const string TraspasoSolicitado = "inv.traspaso.solicitado";
+    public const string TraspasoAutorizado = "inv.traspaso.autorizado";
+    public const string TraspasoRechazado = "inv.traspaso.rechazado";
+    public const string AjusteSolicitado = "inv.ajuste.solicitado";
+    public const string AjusteRechazado = "inv.ajuste.rechazado";
+    public const string ConteoCancelado = "inv.conteo.cancelado";
     public const string TraspasoEnviado = "inv.traspaso.enviado";
     public const string TraspasoRecibido = "inv.traspaso.recibido";
     public const string TraspasoCerrado = "inv.traspaso.cerrado";
+    public const string AlmacenRegistrado = "inv.almacen.registrado";
+    public const string AlmacenActualizado = "inv.almacen.actualizado";
+    public const string UbicacionRegistrada = "inv.ubicacion.registrada";
+    public const string UbicacionActualizada = "inv.ubicacion.actualizada";
+    public const string ProductoAlmacenActualizado = "inv.producto_almacen.actualizado";
 }
 
 /// <summary>Declaración del módulo INV: depende de CAT (y por él de CORE) y declara sus permisos. El rol semilla «Administrador de empresa» los trae todos.</summary>

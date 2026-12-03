@@ -10,6 +10,7 @@ public static class PermisosDeAutomotriz
 {
     public const string CatalogoImportar = "aut.catalogo.importar";
     public const string CompatibilidadRevisar = "aut.compatibilidad.revisar";
+
 }
 
 /// <summary>Tipos de evento que publica AUT en la misma transacción del cambio (regla dura 11; SPEC-AUT-001 §5.1). Cargar una versión publica uno por versión, no uno por fila.</summary>
@@ -22,6 +23,8 @@ public static class EventosDeAutomotriz
     public const string ReferenciaCruzadaActualizada = "aut.referencia_cruzada.actualizada";
     public const string VinculoRegistrado = "aut.vinculo.registrado";
     public const string VinculoActualizado = "aut.vinculo.actualizado";
+    public const string NumeroAlternoRegistrado = "aut.numero_alterno.registrado";
+    public const string NumeroAlternoActualizado = "aut.numero_alterno.actualizado";
     public const string VersionActivada = "aut.version.activada";
     public const string UnidadVehiculoActualizado = "aut.unidad_vehiculo.actualizado";
 }

@@ -325,7 +325,7 @@ public sealed class AdministrarTerceros(
 
                 var creado = (await _lector.UnoAsync(sesion.EmpresaId, id, ct))!;
                 await registro.BitacoraAsync("ter_tercero", id, "alta", null, Foto(creado), ct);
-                await registro.EventoAsync(sesion, EventosDeTerceros.TerceroCreado, Evento(creado), ct);
+                await registro.EventoAsync(sesion, EventosDeTerceros.TerceroCreado, await FotoDeRegistro.TerceroAsync(sql, sesion.EmpresaId, id, null, ct), ct);
                 return Resultado.Correcto(creado);
             },
             cancelacion);
@@ -581,7 +581,7 @@ public sealed class AdministrarTerceros(
                 }
 
                 await registro.BitacoraAsync("ter_tercero", id, accion, antes, despues, ct);
-                await registro.EventoAsync(sesion, EventosDeTerceros.TerceroActualizado, Evento(cambiado), ct);
+                await registro.EventoAsync(sesion, EventosDeTerceros.TerceroActualizado, await FotoDeRegistro.TerceroAsync(sql, sesion.EmpresaId, id, actual.Version, ct), ct);
                 return Resultado.Correcto(cambiado);
             },
             cancelacion);
@@ -626,15 +626,13 @@ public sealed class AdministrarTerceros(
         ["roles"] = string.Join(",", t.Roles),
     };
 
-    private static object Evento(TerceroDto t) => new { t.Id, t.Nombre, t.Estado, t.Roles, t.BloqueadoVentas, t.BloqueadoCompras, t.Version };
-
     /// <summary>Registra un cambio de un tercero hecho desde otro caso de uso del módulo (contactos, direcciones, condiciones): bitácora propia y el evento.</summary>
     internal static async Task AvisarCambioAsync(ComandosSql sql, RegistroDeCambios registro, SesionActual sesion, Guid terceroId, DateTimeOffset ahora, CancellationToken ct)
     {
         _ = await sql.EjecutarAsync(
             $"UPDATE ter_tercero SET {Utiles.AsignacionDeCambio} WHERE id = @id AND empresa_id = @e", ct, Utiles.Origen(sesion, ahora).Con(("@id", terceroId), ("@e", sesion.EmpresaId)));
         var dto = (await new LectorDeTerceros(sql).UnoAsync(sesion.EmpresaId, terceroId, ct))!;
-        await registro.EventoAsync(sesion, EventosDeTerceros.TerceroActualizado, Evento(dto), ct);
+        await registro.EventoAsync(sesion, EventosDeTerceros.TerceroActualizado, await FotoDeRegistro.TerceroAsync(sql, sesion.EmpresaId, terceroId, dto.Version - 1, ct), ct);
     }
 }
 
