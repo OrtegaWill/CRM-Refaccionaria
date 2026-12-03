@@ -20,7 +20,7 @@ public sealed record AplicacionDeAbonoDto(Guid DocumentoPorCobrarId, string Foli
 public sealed record SaldoFavorDeAbonoDto(Guid Id, decimal Importe);
 
 public sealed record AbonoCobradoDetalleDto(
-    Guid Id, string Folio, Guid TerceroId, string TerceroNombre, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones,
+    Guid Id, string Folio, Guid TerceroId, string TerceroNombre, string Moneda, decimal Importe, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] SaldoFavorDeAbonoDto? SaldoFavor, decimal SaldoRestanteDelCliente);
 
 /// <summary>La respuesta 201 de un abono por caja: la de un cobro con <c>documentoTipo: "fin.abono"</c> y el bloque <c>abono</c> (SPEC-FIN-001 §5.1).</summary>
@@ -29,23 +29,23 @@ public sealed record AbonoCobradoDto(
 
 /// <summary>El abono tal como se guardó al cobrarlo, para su comprobante.</summary>
 public sealed record AbonoDeComprobanteDto(
-    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, string TerceroNombre, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente);
+    Guid Id, string Folio, DateTimeOffset CreadoEn, Guid TerceroId, string TerceroNombre, string Moneda, decimal Importe, decimal Cambio, IReadOnlyList<AplicacionDeAbonoDto> Aplicaciones, decimal SaldoRestanteDelCliente);
 
 /// <summary>Copia del abono cobrado (<c>pos_abono_cobrado</c>): POS no lee las tablas de FIN.</summary>
 public sealed class AbonosCobrados(ComandosSql sql)
 {
     public Task<int> GuardarAsync(
-        SesionActual sesion, Guid turnoId, Guid abonoId, AbonoRegistrado abono, DateTimeOffset ahora, CancellationToken ct)
+        SesionActual sesion, Guid turnoId, Guid abonoId, AbonoRegistrado abono, string moneda, DateTimeOffset ahora, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(abono);
         var aplicaciones = JsonSerializer.Serialize(abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe, a.SaldoDespues)), RespuestasApi.OpcionesJson);
         return sql.EjecutarAsync(
-            "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, " + Utiles.ColumnasDeCreacion
-            + ") VALUES (@id, @e, @s, @t, @fo, @te, @tn, @imp, @cam, @sal, @ap, " + Utiles.ValoresDeCreacion + ")",
+            "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, moneda, importe, cambio, saldo_restante, aplicaciones, " + Utiles.ColumnasDeCreacion
+            + ") VALUES (@id, @e, @s, @t, @fo, @te, @tn, @mon, @imp, @cam, @sal, @ap, " + Utiles.ValoresDeCreacion + ")",
             ct,
             Utiles.Origen(Actor.De(sesion), ahora).Con(
-                ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@fo", abono.Folio), ("@te", abono.TerceroId), ("@tn", abono.TerceroNombre), ("@imp", abono.Importe),
+                ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@fo", abono.Folio), ("@te", abono.TerceroId), ("@tn", abono.TerceroNombre), ("@mon", moneda), ("@imp", abono.Importe),
                 ("@cam", abono.Cambio), ("@sal", abono.SaldoRestanteDelCliente), ("@ap", aplicaciones)));
     }
 
@@ -53,9 +53,9 @@ public sealed class AbonosCobrados(ComandosSql sql)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var filas = await sql.ListarAsync(
-            "SELECT id, folio, creado_en, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones FROM pos_abono_cobrado WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
+            "SELECT id, folio, creado_en, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, moneda FROM pos_abono_cobrado WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
             l => new AbonoDeComprobanteDto(
-                l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetString(4), l.GetDecimal(5), l.GetDecimal(6),
+                l.GetGuid(0), l.GetString(1), ComandosSql.Fecha(l, 2), l.GetGuid(3), l.GetString(4), l.GetString(9), l.GetDecimal(5), l.GetDecimal(6),
                 JsonSerializer.Deserialize<List<AplicacionDeAbonoDto>>(l.GetString(8), RespuestasApi.OpcionesJson) ?? [], l.GetDecimal(7)),
             ct, ("@id", abonoId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
         return filas.Count == 0 ? null : filas[0];
@@ -67,7 +67,7 @@ public sealed class AbonosCobrados(ComandosSql sql)
 /// llama a FIN por <see cref="IAbonos"/> (nunca a sus tablas), que bloquea los documentos y aplica. El turno se toma <c>FOR SHARE</c> antes que FIN, el mismo orden que el cobro de una
 /// venta. Todo o nada: si FIN o un pago fallan, no queda abono, ni pago, ni copia. El importe del abono es lo entregado menos el cambio que FIN devuelva.
 /// </summary>
-public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcional<IAbonos> fin, RegistroDePagos pagos, AbonosCobrados copias, RegistroDeCambios registro, IReloj reloj)
+public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcional<IAbonos> fin, RegistroDePagos pagos, AbonosCobrados copias, IConfiguracionDeEmpresa empresa, RegistroDeCambios registro, IReloj reloj)
 {
     public const string DocumentoDeAbono = "fin.abono";
     public const string PermisoDeAbonar = "fin.abono.registrar";
@@ -181,7 +181,9 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                     return Resultado.Fallo<AbonoCobradoDto>(error);
                 }
 
-                _ = await copias.GuardarAsync(sesion, turno.Valor.Id, abono.Id, abono, Utiles.Truncar(ahora), ct);
+                // La misma fuente que el documento de venta (VEN): la moneda de la empresa; se copia al cobrar.
+                var moneda = await empresa.MonedaAsync(sesion.EmpresaId, ct) ?? string.Empty;
+                _ = await copias.GuardarAsync(sesion, turno.Valor.Id, abono.Id, abono, moneda, Utiles.Truncar(ahora), ct);
                 await registro.BitacoraAsync(
                     "pos_abono_cobrado", abono.Id, "registrar", null,
                     new Dictionary<string, object?> { ["folio"] = abono.Folio, ["turnoId"] = turno.Valor.Id, ["terceroId"] = abono.TerceroId, ["importe"] = abono.Importe, ["cambio"] = abono.Cambio }, ct);
@@ -190,7 +192,7 @@ public sealed class CobrarAbonos(IConexionOperacion operacion, IIntegracionOpcio
                     new AbonoCobradoDto(
                         DocumentoDeAbono, abono.Id, abono.Folio, abono.Importe + 0.00m, abono.Cambio + 0.00m, RegistroDePagos.Dtos(reparto), turno.Valor.Id,
                         new AbonoCobradoDetalleDto(
-                            abono.Id, abono.Folio, abono.TerceroId, abono.TerceroNombre, abono.Importe + 0.00m,
+                            abono.Id, abono.Folio, abono.TerceroId, abono.TerceroNombre, moneda, abono.Importe + 0.00m,
                             [.. abono.Aplicaciones.Select(a => new AplicacionDeAbonoDto(a.DocumentoPorCobrarId, a.Folio, a.Importe + 0.00m, a.SaldoDespues + 0.00m))],
                             abono.SaldoFavor is { } f ? new SaldoFavorDeAbonoDto(f.Id, f.Importe + 0.00m) : null, abono.SaldoRestanteDelCliente + 0.00m)));
             },
