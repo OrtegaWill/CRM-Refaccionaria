@@ -11,6 +11,7 @@
     <PackageReference Include="TimeZoneConverter" />
     <ProjectReference Include="../../Modulos/Catalogo/Catalogo.Dominio/Plataforma.Catalogo.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Dominio/Plataforma.Terceros.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Dominio/Plataforma.Fiscal.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Dominio/Plataforma.Inventarios.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Dominio/Plataforma.Automotriz.Dominio.csproj" />

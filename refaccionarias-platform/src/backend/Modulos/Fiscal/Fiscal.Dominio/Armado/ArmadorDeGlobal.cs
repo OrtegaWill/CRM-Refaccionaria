@@ -1,0 +1,104 @@
+namespace Plataforma.Fiscal.Dominio.Armado;
+
+/// <summary>
+/// Armado de la factura global (SPEC-FIS-001 §6.1 puntos 10 y 12): un concepto por venta con los importes a centavos del documento y dos decimales. Con varias tasas, los centavos
+/// de la base y de los impuestos se reparten por el mayor residuo de sus sumas a seis decimales y, en empate, la tasa menor primero. Una venta que no pasa el validador se excluye con su motivo.
+/// </summary>
+public static class ArmadorDeGlobal
+{
+    public const string MotivoNoPasaElValidador = "fis.global.no_pasa_validador";
+
+    // Con <see cref="EncabezadoDeComprobante.InformacionGlobal"/> y los valores de <see cref="ValoresDeLaGlobal"/>.
+    public static ResultadoDeGlobal Armar(EncabezadoDeComprobante encabezado, IReadOnlyList<VentaParaGlobal> ventas)
+    {
+        ArgumentNullException.ThrowIfNull(encabezado);
+        ArgumentNullException.ThrowIfNull(ventas);
+        var conceptos = new List<ConceptoFiscal>();
+        var incluidas = new List<VentaParaGlobal>();
+        var excluidas = new List<VentaExcluida>();
+        foreach (var v in ventas)
+        {
+            var concepto = ConceptoDeVenta(v);
+            var errores = Validacion.ValidadorDeComprobante.ValidarConcepto(concepto, DecimalesEscritos.Global);
+            if (errores.Count > 0 || v.Subtotal + v.Impuestos != v.Total)
+            {
+                excluidas.Add(new VentaExcluida(v.Folio, errores.Count > 0 ? errores[0].Mensaje : "El total de la venta no es la suma de su subtotal y sus impuestos."));
+                continue;
+            }
+
+            conceptos.Add(concepto);
+            incluidas.Add(v);
+        }
+
+        if (conceptos.Count == 0)
+        {
+            return new ResultadoDeGlobal(null, excluidas, new ErrorFiscal(MotivoNoPasaElValidador, "Ninguna venta entra a la global."));
+        }
+
+        var grupos = conceptos.SelectMany(c => c.Traslados)
+            .GroupBy(t => (t.Impuesto, t.TipoFactor, t.Tasa))
+            .OrderBy(g => g.Key.Impuesto, StringComparer.Ordinal).ThenBy(g => g.Key.TipoFactor, StringComparer.Ordinal).ThenBy(g => g.Key.Tasa)
+            .Select(g => new GrupoDeTraslado(g.Key.Impuesto, g.Key.TipoFactor, g.Key.Tasa, g.Sum(t => t.Base), g.Key.TipoFactor == "Tasa" ? g.Sum(t => t.Importe ?? 0m) : null))
+            .ToList();
+        var subtotal = conceptos.Sum(c => c.Importe);
+        var impuestos = grupos.Where(g => g.Importe is not null).Sum(g => g.Importe!.Value);
+        var comprobante = new Comprobante(encabezado, conceptos, subtotal, null, grupos, grupos.Any(g => g.Importe is not null) ? impuestos : null, subtotal + impuestos);
+        var totalDeVentas = incluidas.Sum(v => v.Total);
+        var final = Validacion.ValidadorDeComprobante.Validar(comprobante, totalDeVentas);
+        return final.Count > 0
+            ? new ResultadoDeGlobal(null, excluidas, new ErrorFiscal(MotivoNoPasaElValidador, final[0].Mensaje))
+            : new ResultadoDeGlobal(comprobante, excluidas, null);
+    }
+
+    internal static ConceptoFiscal ConceptoDeVenta(VentaParaGlobal v)
+    {
+        var grupos = v.Grupos.OrderBy(g => g.Tasa).ThenBy(g => g.Impuesto, StringComparer.Ordinal).ToList();
+        var bases = Repartir(Micros.De(v.Subtotal) / Micros.Centavo, grupos.Select(g => Micros.De(g.Base)).ToList(), grupos.Select(g => g.Tasa).ToList());
+        var conImpuesto = grupos.Where(g => g.TipoFactor == "Tasa").ToList();
+        var montos = Repartir(Micros.De(v.Impuestos) / Micros.Centavo, conImpuesto.Select(g => Micros.De(g.Importe)).ToList(), conImpuesto.Select(g => g.Tasa).ToList());
+        var traslados = new List<TrasladoDeConcepto>();
+        var k = 0;
+        for (var n = 0; n < grupos.Count; n++)
+        {
+            var g = grupos[n];
+            if (g.TipoFactor == "Tasa")
+            {
+                traslados.Add(new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, g.Tasa / 100m, bases[n] / 100m, montos[k++] / 100m));
+            }
+            else
+            {
+                traslados.Add(new TrasladoDeConcepto(g.Impuesto, g.TipoFactor, null, bases[n] / 100m, null));
+            }
+        }
+
+        return new ConceptoFiscal(
+            ValoresDeLaGlobal.ClaveProdServ, v.Folio, 1m, ValoresDeLaGlobal.ClaveUnidad, null, ValoresDeLaGlobal.Descripcion, v.Subtotal, v.Subtotal, null,
+            traslados.Count > 0 ? "02" : "01", traslados);
+    }
+
+    /// <summary>Reparte <paramref name="centavos"/> entre los grupos por el mayor residuo de sus sumas en millonésimas; en empate, la tasa menor primero.</summary>
+    internal static List<long> Repartir(long centavos, IReadOnlyList<long> micros, IReadOnlyList<decimal> tasas)
+    {
+        var partes = micros.Select(m => Micros.Piso(m, Micros.Centavo)).ToList();
+        var resto = centavos - partes.Sum();
+        if (partes.Count == 0)
+        {
+            return partes;
+        }
+
+        var orden = Enumerable.Range(0, partes.Count)
+            .OrderByDescending(i => Micros.Mod(micros[i], Micros.Centavo)).ThenBy(i => tasas[i]).ToList();
+        if (resto < 0)
+        {
+            orden.Reverse();
+        }
+
+        var paso = resto > 0 ? 1 : -1;
+        for (var n = 0; n < Math.Abs(resto); n++)
+        {
+            partes[orden[n % orden.Count]] += paso;
+        }
+
+        return partes;
+    }
+}
