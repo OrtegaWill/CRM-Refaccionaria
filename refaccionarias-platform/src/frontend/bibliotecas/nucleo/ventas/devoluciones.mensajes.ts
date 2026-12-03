@@ -12,7 +12,7 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
   'ven.cancelacion.reembolso_distinto':
     'Lo que se devuelve no coincide con lo que se pagó en caja por la venta. Se vuelve a calcular.',
   'ven.documento.cancelacion_bloqueada':
-    'Otra área impide cancelar esta venta por ahora (por ejemplo, ya está facturada).',
+    'Otra área impide cancelar esta venta por ahora (por ejemplo, ya tiene un documento fiscal).',
   'ven.documento.cancelado': 'La venta ya está cancelada.',
   'ven.operacion.requiere_caja':
     'Hay dinero que devolver en caja: la operación se hace con el reembolso.',
@@ -23,7 +23,8 @@ export const MENSAJES_DEVOLUCION: Readonly<Record<string, string>> = {
     'Para dejar saldo a favor hace falta un cliente identificado, no el público en general.',
   'ven.devolucion.reembolso_distinto':
     'Lo reembolsado no es lo que el servidor calculó. Se vuelve a calcular; revisa y repite.',
-  'ven.saldo_favor.modulo_no_disponible': 'El saldo a favor no está disponible: solo hay reembolso.',
+  'ven.saldo_favor.modulo_no_disponible':
+    'El saldo a favor no está disponible: solo hay reembolso.',
   'ven.saldo_favor.insuficiente': 'El cliente no tiene tanto saldo a favor.',
   'ven.saldo_favor.cliente_no_identificado':
     'El saldo a favor es de un cliente identificado, no del público en general.',

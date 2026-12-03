@@ -12,7 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
-import { esIgual, esMayor, esMenor, formatearCantidad, leerDecimal, restar } from '@nucleo/comun/decimal';
+import { esIgual, esMayor, formatearCantidad, leerDecimal, restar } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
@@ -85,8 +85,7 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
     @if (resultado(); as r) {
       <div class="cuadro" data-devuelta>
         <ui-aviso tono="correcto" titulo="Devolución registrada">
-          Folio <code>{{ r.folio }}</code
-          >: {{ importe(r.importeDevolucion) }}.
+          Folio <code>{{ r.folio }}</code>: {{ importe(r.importeDevolucion) }}.
           @if (r.reembolso !== undefined && mayorQueCero(r.reembolso)) {
             <span data-reembolsado>Se reembolsó {{ importe(r.reembolso) }} en caja.</span>
           }
@@ -121,21 +120,30 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         />
         @for (r of op.recuperadas(); track r.operacionId) {
           <ui-aviso tono="informacion" data-recuperada>
-            {{ r.existe === 'si' ? 'Una devolución anterior sí quedó registrada: no se devolvió dinero otra vez.'
-              : r.existe === 'no' ? 'Una devolución anterior no llegó a registrarse; puedes capturarla de nuevo.'
-              : 'No se pudo comprobar una devolución anterior. Vuelve a intentarlo antes de capturar otra.' }}
+            {{
+              r.existe === 'si'
+                ? 'Una devolución anterior sí quedó registrada: no se devolvió dinero otra vez.'
+                : r.existe === 'no'
+                  ? 'Una devolución anterior no llegó a registrarse; puedes capturarla de nuevo.'
+                  : 'No se pudo comprobar una devolución anterior. Vuelve a intentarlo antes de capturar otra.'
+            }}
           </ui-aviso>
         }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
         }
         @if (topes().length > 0) {
-          <ui-aviso tono="advertencia" titulo="Otra caja ya devolvió parte de esta venta" data-topes>
+          <ui-aviso
+            tono="advertencia"
+            titulo="Otra caja ya devolvió parte de esta venta"
+            data-topes
+          >
             <ul class="lista-aviso">
               @for (t of topes(); track t.lineaId) {
                 <li>
                   {{ nombre(t.lineaId) }}: vendida {{ cant(t.vendida) }}, ya devuelta
-                  {{ cant(t.devuelta) }}, solo {{ esIgual0(t.devolvible) ? 'no queda nada' : 'queda ' + cant(t.devolvible) }}.
+                  {{ cant(t.devuelta) }}, solo
+                  {{ esIgual0(t.devolvible) ? 'no queda nada' : 'queda ' + cant(t.devolvible) }}.
                   @if (!esIgual0(t.devolvible)) {
                     <button
                       uiBoton
@@ -188,7 +196,13 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                     (input)="poner(l.id, $any($event.target).value)"
                   />
                   @if (erroresDeCantidad()[l.id]; as e) {
-                    <span class="error-campo" role="alert" [id]="'err-' + l.id" data-error-cantidad>{{ e }}</span>
+                    <span
+                      class="error-campo"
+                      role="alert"
+                      [id]="'err-' + l.id"
+                      data-error-cantidad
+                      >{{ e }}</span
+                    >
                   }
                 </td>
                 <td>
@@ -222,7 +236,8 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         @if (vigente(); as c) {
           <section class="cuadro" aria-label="Lo que calculó el servidor" data-calculo>
             <p class="total-destacado">
-              Se devuelve <strong data-importe-devolucion>{{ importe(c.importeDevolucion) }}</strong>
+              Se devuelve
+              <strong data-importe-devolucion>{{ importe(c.importeDevolucion) }}</strong>
             </p>
             <dl class="resumen" data-desglose>
               @if (mayorQueCero(c.desglose.absorbidoPorSaldoPendiente)) {
@@ -234,7 +249,11 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 <dd>{{ importe(c.desglose.absorbidoPorCredito) }}</dd>
               }
               @if (mayorQueCero(c.desglose.aPagosDeCaja)) {
-                <dt>{{ resolucion() === 'reembolso' ? 'Se devuelve en caja' : 'Pasa a saldo a favor' }}</dt>
+                <dt>
+                  {{
+                    resolucion() === 'reembolso' ? 'Se devuelve en caja' : 'Pasa a saldo a favor'
+                  }}
+                </dt>
                 <dd data-a-caja>{{ importe(c.desglose.aPagosDeCaja) }}</dd>
               }
               @if (mayorQueCero(c.desglose.aSaldoFavorAplicado)) {
@@ -252,7 +271,11 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
               <ui-aviso tono="informacion" data-advertencia>{{ m.mensaje }}</ui-aviso>
             }
             @if (c.requiereAutorizacion.length > 0) {
-              <ui-aviso tono="informacion" titulo="Antes de registrar se pedirá" data-autorizaciones>
+              <ui-aviso
+                tono="informacion"
+                titulo="Antes de registrar se pedirá"
+                data-autorizaciones
+              >
                 <ul class="lista-aviso">
                   @for (a of c.requiereAutorizacion; track a.accion) {
                     <li>{{ textoDeAutorizacion(a) }}</li>
@@ -265,10 +288,14 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
             <h4>Reembolso en caja</h4>
-            <p class="texto">El dinero se devuelve en la misma forma de pago con la que se cobró.</p>
+            <p class="texto">
+              El dinero se devuelve en la misma forma de pago con la que se cobró.
+            </p>
             @for (r of p.renglones; track r.pagoId) {
               <div class="renglon-reembolso" data-renglon-reembolso>
-                <span>{{ r.descripcion }}: <strong>{{ importe(r.importe) }}</strong></span>
+                <span
+                  >{{ r.descripcion }}: <strong>{{ importe(r.importe) }}</strong></span
+                >
                 @if (pideReferencia(r)) {
                   <ui-campo
                     [etiqueta]="'Referencia del reembolso con ' + r.descripcion"
@@ -296,7 +323,11 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           [deshabilitado]="bloqueado()"
           [(valor)]="motivoId"
         />
-        <ui-campo etiqueta="Observaciones (opcional)" [(valor)]="observaciones" [deshabilitado]="bloqueado()" />
+        <ui-campo
+          etiqueta="Observaciones (opcional)"
+          [(valor)]="observaciones"
+          [deshabilitado]="bloqueado()"
+        />
         <div class="acciones">
           <button
             uiBoton
@@ -499,7 +530,7 @@ export class DevolucionPanel implements OnInit {
 
   protected ponerDestino(lineaId: string, v: DestinoDeDevolucion | null): void {
     this.destinos.update((m) => ({ ...m, [lineaId]: v }));
-    this.erroresDeDestino.update(({ [lineaId]: _, ...resto }) => resto);
+    this.erroresDeDestino.update((m) => quitar(m, lineaId));
   }
 
   protected opcionesDeDestino(lineaId: string): readonly OpcionSelector<DestinoDeDevolucion>[] {
@@ -521,13 +552,15 @@ export class DevolucionPanel implements OnInit {
   }
 
   protected pideReferencia(r: RenglonDeReembolso): boolean {
-    return this.formas().find((f) => f.id === r.formaPagoId || f.clave === r.formaPagoId)
-      ?.requiereReferencia === true;
+    return (
+      this.formas().find((f) => f.id === r.formaPagoId || f.clave === r.formaPagoId)
+        ?.requiereReferencia === true
+    );
   }
 
   protected ponerReferencia(pagoId: string, v: string): void {
     this.referencias.update((m) => ({ ...m, [pagoId]: v }));
-    this.erroresDeReferencia.update(({ [pagoId]: _, ...resto }) => resto);
+    this.erroresDeReferencia.update((m) => quitar(m, pagoId));
   }
 
   // ---- cálculo del servidor ----
@@ -614,7 +647,8 @@ export class DevolucionPanel implements OnInit {
     const motivoId = this.motivoId();
     this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
     const sinDestino: Record<string, string> = {};
-    for (const l of c.lineas) if (!this.destinos()[l.lineaId]) sinDestino[l.lineaId] = 'Elige el destino de la pieza.';
+    for (const l of c.lineas)
+      if (!this.destinos()[l.lineaId]) sinDestino[l.lineaId] = 'Elige el destino de la pieza.';
     this.erroresDeDestino.set(sinDestino);
     if (!motivoId || Object.keys(sinDestino).length > 0) return;
 
@@ -678,7 +712,9 @@ export class DevolucionPanel implements OnInit {
       resolucion: this.resolucion(),
       ...base,
     };
-    await this.alResolver(await this.op.enviar(datos, (k) => this.api.registrarDevolucion(cuerpo, k)));
+    await this.alResolver(
+      await this.op.enviar(datos, (k) => this.api.registrarDevolucion(cuerpo, k)),
+    );
   }
 
   private fijarId(compensaAPagoId: string): string {
@@ -720,7 +756,9 @@ export class DevolucionPanel implements OnInit {
     const r = e.resultado;
     if (r.ok) {
       const v = r.valor;
-      this.resultado.set('resultado' in v ? (v as ReembolsoRegistrado).resultado as DevolucionRegistrada : v);
+      this.resultado.set(
+        'resultado' in v ? ((v as ReembolsoRegistrado).resultado as DevolucionRegistrada) : v,
+      );
       this.nuevaOperacion();
       return;
     }
@@ -746,3 +784,8 @@ const MENSAJES_LOCALES: Readonly<Record<string, string>> = {
   'pos.turno.de_dia_anterior':
     'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo antes de devolver dinero.',
 };
+
+/** Lo mismo sin esa clave. */
+function quitar<T>(m: Record<string, T>, clave: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(m).filter(([k]) => k !== clave));
+}

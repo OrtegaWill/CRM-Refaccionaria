@@ -10,8 +10,7 @@ export const MENSAJES_COTIZACION: Readonly<Record<string, string>> = {
     'La cotización ya no está abierta (se convirtió, venció o se perdió). Se recargó.',
   'ven.cotizacion.con_conversiones':
     'La cotización ya tiene ventas: no se puede corregir. Duplícala como nueva.',
-  'ven.cotizacion.vencida':
-    'La cotización venció. Duplícala como nueva con los precios de hoy.',
+  'ven.cotizacion.vencida': 'La cotización venció. Duplícala como nueva con los precios de hoy.',
   'ven.cotizacion.linea_no_existe': 'Una de las líneas no es de esta cotización.',
   'ven.cotizacion.cantidad_excede':
     'La cantidad a convertir es mayor que lo que queda pendiente en la cotización.',

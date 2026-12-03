@@ -42,7 +42,10 @@ export const esYaRegistrada = (codigo: string | undefined): boolean =>
  * respuesta posiblemente perdida (IT-038, criterio 2; L29). Todo el comportamiento (envío congelado, diario, pestañas) es el
  * de `OperacionConDiario`; aquí solo se conecta con el diario de compras.
  */
-export class OperacionDeCompras<R extends ResultadoEnviable> extends OperacionConDiario<DatosDeOperacion, R> {
+export class OperacionDeCompras<R extends ResultadoEnviable> extends OperacionConDiario<
+  DatosDeOperacion,
+  R
+> {
   constructor(
     usuarioId: () => string | null,
     /** Pregunta al servidor si la operación quedó registrada: 200 sí, 404 no. */

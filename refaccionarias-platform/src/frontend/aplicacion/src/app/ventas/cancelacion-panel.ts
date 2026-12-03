@@ -56,8 +56,7 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
     @if (resultado(); as r) {
       <div class="cuadro" data-cancelada>
         <ui-aviso tono="correcto" titulo="Venta cancelada">
-          Folio <code>{{ r.folio }}</code
-          >: {{ importe(r.importeCancelado) }}.
+          Folio <code>{{ r.folio }}</code>: {{ importe(r.importeCancelado) }}.
           @if (r.reembolsado !== undefined && mayorQueCero(r.reembolsado)) {
             <span data-reembolsado>Se reembolsó {{ importe(r.reembolsado) }} en caja.</span>
           }
@@ -86,24 +85,31 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         />
         @for (r of op.recuperadas(); track r.operacionId) {
           <ui-aviso tono="informacion" data-recuperada>
-            {{ r.existe === 'si' ? 'Una cancelación anterior sí quedó registrada: no se devolvió dinero otra vez.'
-              : r.existe === 'no' ? 'Una cancelación anterior no llegó a registrarse; puedes capturarla de nuevo.'
-              : 'No se pudo comprobar una cancelación anterior. Vuelve a intentarlo antes de capturar otra.' }}
+            {{
+              r.existe === 'si'
+                ? 'Una cancelación anterior sí quedó registrada: no se devolvió dinero otra vez.'
+                : r.existe === 'no'
+                  ? 'Una cancelación anterior no llegó a registrarse; puedes capturarla de nuevo.'
+                  : 'No se pudo comprobar una cancelación anterior. Vuelve a intentarlo antes de capturar otra.'
+            }}
           </ui-aviso>
         }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
         }
         <p class="texto">
-          Se cancela toda la venta <code>{{ doc().folio }}</code> por {{ importe(doc().total) }}. Las piezas
-          regresan al inventario y el dinero cobrado se devuelve en la misma forma de pago.
+          Se cancela toda la venta <code>{{ doc().folio }}</code> por {{ importe(doc().total) }}.
+          Las piezas regresan al inventario y el dinero cobrado se devuelve en la misma forma de
+          pago.
         </p>
         @if (plan(); as p) {
           <section class="cuadro" aria-label="Reembolso en caja" data-reembolso>
             <h4>Reembolso en caja</h4>
             @for (r of p; track r.pagoId) {
               <div class="renglon-reembolso" data-renglon-reembolso>
-                <span>{{ r.descripcion }}: <strong>{{ importe(r.importe) }}</strong></span>
+                <span
+                  >{{ r.descripcion }}: <strong>{{ importe(r.importe) }}</strong></span
+                >
                 @if (pideReferencia(r)) {
                   <ui-campo
                     [etiqueta]="'Referencia del reembolso con ' + r.descripcion"
@@ -125,7 +131,11 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
           [deshabilitado]="bloqueado()"
           [(valor)]="motivoId"
         />
-        <ui-campo etiqueta="Observaciones (opcional)" [(valor)]="observaciones" [deshabilitado]="bloqueado()" />
+        <ui-campo
+          etiqueta="Observaciones (opcional)"
+          [(valor)]="observaciones"
+          [deshabilitado]="bloqueado()"
+        />
         <div class="acciones">
           <button
             uiBoton
@@ -197,7 +207,9 @@ export class CancelacionPanel implements OnInit {
     const p = this.pagos();
     if (p === null) return null;
     const r = reembolsarTodo(p, () => '').renglones;
-    return r.length === 0 ? null : r.map((x) => ({ ...x, pagoId: this.idDePago(x.compensaAPagoId) }));
+    return r.length === 0
+      ? null
+      : r.map((x) => ({ ...x, pagoId: this.idDePago(x.compensaAPagoId) }));
   });
   protected readonly puedeCancelar = computed(
     () => !this.bloqueado() && this.pagos() !== null && !this.motivos.sinMotivos(),
@@ -242,13 +254,15 @@ export class CancelacionPanel implements OnInit {
   }
 
   protected pideReferencia(r: RenglonDeReembolso): boolean {
-    return this.formas().find((f) => f.id === r.formaPagoId || f.clave === r.formaPagoId)
-      ?.requiereReferencia === true;
+    return (
+      this.formas().find((f) => f.id === r.formaPagoId || f.clave === r.formaPagoId)
+        ?.requiereReferencia === true
+    );
   }
 
   protected ponerReferencia(pagoId: string, v: string): void {
     this.referencias.update((m) => ({ ...m, [pagoId]: v }));
-    this.erroresDeReferencia.update(({ [pagoId]: _, ...resto }) => resto);
+    this.erroresDeReferencia.update((m) => quitar(m, pagoId));
   }
 
   protected async cancelar(): Promise<void> {
@@ -258,12 +272,21 @@ export class CancelacionPanel implements OnInit {
     this.errorMotivo.set(motivoId ? null : 'Elige el motivo.');
     if (!motivoId) return;
     const observaciones = this.observaciones().trim();
-    const base = { motivoId, ...(observaciones ? { observaciones } : {}), version: this.doc().version };
+    const base = {
+      motivoId,
+      ...(observaciones ? { observaciones } : {}),
+      version: this.doc().version,
+    };
     const renglones = this.plan();
 
     if (renglones !== null) {
       if (this.turno && !this.turno.abierto) {
-        this.error.set(this.local('BR-POS-001', 'No tienes un turno abierto. Ábrelo en Caja para devolver dinero.'));
+        this.error.set(
+          this.local(
+            'BR-POS-001',
+            'No tienes un turno abierto. Ábrelo en Caja para devolver dinero.',
+          ),
+        );
         return;
       }
       if (this.turno?.deDiaAnterior) {
@@ -331,7 +354,9 @@ export class CancelacionPanel implements OnInit {
     const r = e.resultado;
     if (r.ok) {
       const v = r.valor;
-      this.resultado.set('resultado' in v ? ((v as ReembolsoRegistrado).resultado as VentaCancelada) : v);
+      this.resultado.set(
+        'resultado' in v ? ((v as ReembolsoRegistrado).resultado as VentaCancelada) : v,
+      );
       this.cancelacionId = uuidV7();
       this.idsDePago.clear();
       return;
@@ -351,4 +376,9 @@ export class CancelacionPanel implements OnInit {
     }
     this.error.set(r.error);
   }
+}
+
+/** Lo mismo sin esa clave. */
+function quitar<T>(m: Record<string, T>, clave: string): Record<string, T> {
+  return Object.fromEntries(Object.entries(m).filter(([k]) => k !== clave));
 }

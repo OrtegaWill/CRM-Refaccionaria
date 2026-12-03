@@ -67,7 +67,9 @@ export class DevolucionesServicio {
     return this.llamar(this.http.get<ElementoDeDevolucion>(`${this.ven}/devoluciones/${seg(id)}`));
   }
 
-  listarDevoluciones(c: ConsultaDeDevoluciones): Promise<ResultadoApi<Pagina<ElementoDeDevolucion>>> {
+  listarDevoluciones(
+    c: ConsultaDeDevoluciones,
+  ): Promise<ResultadoApi<Pagina<ElementoDeDevolucion>>> {
     const params = parametros(c, {
       documentoId: c.documentoId,
       folio: c.folio,
@@ -99,7 +101,9 @@ export class DevolucionesServicio {
   pagosReembolsables(documentoId: string): Promise<ResultadoApi<PagosReembolsables>> {
     return this.llamar(
       this.http.get<PagosReembolsables>(`${this.pos}/reembolsos/pagos-reembolsables`, {
-        params: new HttpParams().set('documentoTipo', 'ven.documento').set('documentoId', documentoId),
+        params: new HttpParams()
+          .set('documentoTipo', 'ven.documento')
+          .set('documentoId', documentoId),
       }),
     );
   }

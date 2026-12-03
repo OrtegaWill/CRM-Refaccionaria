@@ -66,7 +66,11 @@ const DOC = {
 const TURNO = { abierto: true, deDiaAnterior: false };
 
 /** Una pestaña de prueba: su dueño, cuándo está lista y qué dueños siguen vivos. */
-const pestanaDe = (dueno: string, lista: Promise<void> = Promise.resolve(), vivos?: Set<string>): Pestana => ({
+const pestanaDe = (
+  dueno: string,
+  lista: Promise<void> = Promise.resolve(),
+  vivos?: Set<string>,
+): Pestana => ({
   dueno: () => dueno,
   lista,
   vivaDe: async (d) => (vivos ? vivos.has(d) : null),
@@ -104,7 +108,9 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     ctl.expectOne((r) => r.url === MOTIVOS_URL).flush(pagina(motivos));
     await asentar(f);
     ctl.expectOne((r) => r.url === PAGOS).flush({ pagos, turnoActual: TURNO });
-    ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([{ id: 'f-1', clave: 'EFE', requiereReferencia: false }]));
+    ctl
+      .expectOne((r) => r.url === FORMAS_URL)
+      .flush(pagina([{ id: 'f-1', clave: 'EFE', requiereReferencia: false }]));
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
     const c = f.componentInstance as unknown as { motivoId: { set(v: string): void } };
@@ -123,9 +129,20 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     const q = m.ctl.expectOne(CANCELAR);
     const cuerpo = q.request.body as { cancelacionId: string };
     expect(esUuidV7(cuerpo.cancelacionId)).toBe(true);
-    expect(q.request.body).toEqual({ cancelacionId: cuerpo.cancelacionId, motivoId: 'mo-1', version: 3 });
+    expect(q.request.body).toEqual({
+      cancelacionId: cuerpo.cancelacionId,
+      motivoId: 'mo-1',
+      version: 3,
+    });
     expect(q.request.headers.get('Idempotency-Key')).toBeTruthy();
-    q.flush({ cancelacionId: cuerpo.cancelacionId, documentoId: 'doc-1', folio: 'A-000123', estado: 'cancelado', importeCancelado: 306.24, version: 4 });
+    q.flush({
+      cancelacionId: cuerpo.cancelacionId,
+      documentoId: 'doc-1',
+      folio: 'A-000123',
+      estado: 'cancelado',
+      importeCancelado: 306.24,
+      version: 4,
+    });
     await asentar(m.f);
     expect(m.el.querySelector('[data-cancelada]')).not.toBeNull();
     expect(localStorage.getItem(DIARIO)).toBeNull();
@@ -149,7 +166,14 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
       documentoId: 'doc-1',
       motivoId: 'mo-1',
       version: 3,
-      reembolsos: [{ pagoId: b.reembolsos[0].pagoId, compensaAPagoId: 'pg-1', formaPagoId: 'f-1', importe: 206.24 }],
+      reembolsos: [
+        {
+          pagoId: b.reembolsos[0].pagoId,
+          compensaAPagoId: 'pg-1',
+          formaPagoId: 'f-1',
+          importe: 206.24,
+        },
+      ],
     });
     m.ctl.expectNone(CANCELAR);
   });
@@ -166,7 +190,16 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     // El diario guarda solo identificadores.
     const guardado = JSON.parse(localStorage.getItem(DIARIO) ?? '[]') as Record<string, unknown>[];
     expect(Object.keys(guardado[0]).sort()).toEqual(
-      ['clave', 'documentoId', 'dueno', 'latido', 'operacionId', 'pagoIds', 'tipo', 'usuarioId'].sort(),
+      [
+        'clave',
+        'documentoId',
+        'dueno',
+        'latido',
+        'operacionId',
+        'pagoIds',
+        'tipo',
+        'usuarioId',
+      ].sort(),
     );
     expect(guardado[0]['pagoIds']).toEqual([cuerpo.reembolsos[0].pagoId]);
     expect(localStorage.getItem(DIARIO)).not.toMatch(/206|importe|Efectivo/);
@@ -183,7 +216,24 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
       expect(q.request.body).toEqual(cuerpo);
       expect(q.request.headers.get('Idempotency-Key')).toBe(clave);
       if (i === 0) q.error(new ProgressEvent('error'));
-      else q.flush({ tipo: 'cancelacion', operacionId: cuerpo.operacionId, documentoId: 'doc-1', folio: 'A-000123', importeAReembolsar: 206.24, reembolsos: [], resultado: { cancelacionId: cuerpo.operacionId, documentoId: 'doc-1', folio: 'A-000123', estado: 'cancelado', importeCancelado: 306.24, reembolsado: 206.24, version: 4 } });
+      else
+        q.flush({
+          tipo: 'cancelacion',
+          operacionId: cuerpo.operacionId,
+          documentoId: 'doc-1',
+          folio: 'A-000123',
+          importeAReembolsar: 206.24,
+          reembolsos: [],
+          resultado: {
+            cancelacionId: cuerpo.operacionId,
+            documentoId: 'doc-1',
+            folio: 'A-000123',
+            estado: 'cancelado',
+            importeCancelado: 306.24,
+            reembolsado: 206.24,
+            version: 4,
+          },
+        });
       await asentar(m.f);
     }
     expect(m.el.querySelector('[data-cancelada]')?.textContent).toContain('$206.24');
@@ -195,7 +245,9 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     let recargo = 0;
     m.f.componentInstance.recargar.subscribe(() => recargo++);
     await m.cancelar();
-    m.ctl.expectOne(REEMBOLSOS).flush({ codigo: 'pos.pago.ya_registrado' }, { status: 409, statusText: 'x' });
+    m.ctl
+      .expectOne(REEMBOLSOS)
+      .flush({ codigo: 'pos.pago.ya_registrado' }, { status: 409, statusText: 'x' });
     await asentar(m.f);
     expect(recargo).toBe(1);
     expect(m.el.querySelector('[data-error]')).toBeNull();
@@ -211,14 +263,18 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
     await asentar(m.f);
     boton(m.el, 'Consultar si ya se registró')?.click();
     await asentar(m.f);
-    m.ctl.expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`).flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    m.ctl
+      .expectOne(`${POS}/pagos/${reembolsos[0].pagoId}`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await asentar(m.f);
     expect(m.el.querySelector('[data-no-registrada]')).not.toBeNull();
     boton(m.el, 'Repetirla')?.click();
     await asentar(m.f);
     const q2 = m.ctl.expectOne(REEMBOLSOS);
     expect(q2.request.body).toEqual(q1.request.body);
-    expect(q2.request.headers.get('Idempotency-Key')).toBe(q1.request.headers.get('Idempotency-Key'));
+    expect(q2.request.headers.get('Idempotency-Key')).toBe(
+      q1.request.headers.get('Idempotency-Key'),
+    );
     q2.error(new ProgressEvent('error'));
     await asentar(m.f);
     boton(m.el, 'Consultar si ya se registró')?.click();
@@ -258,7 +314,9 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
       m.ctl.expectOne(`${POS}/pagos/pg-perdido`).flush({}, { status: 500, statusText: 'x' });
       await asentar(m.f);
       expect(localStorage.getItem(DIARIO)).toContain('can-perdida');
-      expect(m.el.querySelector('[data-recuperada]')?.textContent).toContain('No se pudo comprobar');
+      expect(m.el.querySelector('[data-recuperada]')?.textContent).toContain(
+        'No se pudo comprobar',
+      );
     });
 
     it('criterio 2: lo que otra pestaña viva tiene en curso no se consulta ni se borra; avisa y bloquea', async () => {
@@ -268,7 +326,9 @@ describe('Cancelar una venta y devolver con reembolso (IT-042; SPEC-VEN-003, SPE
         m.ctl.expectNone(`${POS}/pagos/pg-perdido`);
         expect(localStorage.getItem(DIARIO)).toContain('can-perdida');
         expect(m.el.querySelector('[data-otra-pestana]')).not.toBeNull();
-        expect((m.el.querySelector('[data-cancelar-venta]') as HTMLButtonElement).disabled).toBe(true);
+        expect((m.el.querySelector('[data-cancelar-venta]') as HTMLButtonElement).disabled).toBe(
+          true,
+        );
       } finally {
         usarPestana(anterior);
       }
@@ -331,9 +391,28 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     diasTranscurridos: 1,
     plazoDias: 14,
     fueraDePlazo: false,
-    lineas: [{ lineaId: 'l-1', vendida: 3, devueltaAntes: 2, devolvible: 1, cantidad: 1, importe: 117.5, base: 101.29, impuestos: [], destino: 'vendible' }],
+    lineas: [
+      {
+        lineaId: 'l-1',
+        vendida: 3,
+        devueltaAntes: 2,
+        devolvible: 1,
+        cantidad: 1,
+        importe: 117.5,
+        base: 101.29,
+        impuestos: [],
+        destino: 'vendible',
+      },
+    ],
     importeDevolucion: 117.5,
-    desglose: { absorbidoPorSaldoPendiente: 0, absorbidoPorCredito: 0, aResolver: 117.5, aPagosDeCaja: 117.5, aSaldoFavorAplicado: 0, aAnticipos: 0 },
+    desglose: {
+      absorbidoPorSaldoPendiente: 0,
+      absorbidoPorCredito: 0,
+      aResolver: 117.5,
+      aPagosDeCaja: 117.5,
+      aSaldoFavorAplicado: 0,
+      aAnticipos: 0,
+    },
     requiereAutorizacion: [],
     version: 3,
   };
@@ -344,7 +423,9 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     const f = TestBed.createComponent(DevolucionPanel);
     f.componentRef.setInput('doc', DOC);
     f.detectChanges();
-    ctl.expectOne((r) => r.url === MOTIVOS_URL).flush(pagina([{ ...MOTIVO, tipo: 'devolucionVenta' }]));
+    ctl
+      .expectOne((r) => r.url === MOTIVOS_URL)
+      .flush(pagina([{ ...MOTIVO, tipo: 'devolucionVenta' }]));
     await asentar(f);
     const el = f.nativeElement as HTMLElement;
     const c = f.componentInstance as unknown as {
@@ -369,7 +450,9 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     q.flush(CALCULO);
     await asentar(m.f);
     expect(m.el.querySelector('[data-importe-devolucion]')?.textContent).toContain('$117.50');
-    m.ctl.expectOne((r) => r.url === PAGOS).flush({ pagos: [{ ...EFECTIVO, reembolsable: 306.24 }], turnoActual: TURNO });
+    m.ctl
+      .expectOne((r) => r.url === PAGOS)
+      .flush({ pagos: [{ ...EFECTIVO, reembolsable: 306.24 }], turnoActual: TURNO });
     m.ctl.expectOne((r) => r.url === FORMAS_URL).flush(pagina([{ id: 'f-1', clave: 'EFE' }]));
     await asentar(m.f);
     // El reembolso es lo que dijo el servidor, no cantidad por precio.
@@ -386,7 +469,14 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
       motivoId: 'mo-1',
       version: 3,
       lineas: [{ lineaId: 'l-1', cantidad: 1, destino: 'vendible' }],
-      reembolsos: [{ pagoId: b.reembolsos[0].pagoId, compensaAPagoId: 'pg-1', formaPagoId: 'f-1', importe: 117.5 }],
+      reembolsos: [
+        {
+          pagoId: b.reembolsos[0].pagoId,
+          compensaAPagoId: 'pg-1',
+          formaPagoId: 'f-1',
+          importe: 117.5,
+        },
+      ],
     });
   });
 
@@ -409,12 +499,13 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
     escribir(m.el.querySelector('[data-devolver]'), '1');
     await asentar(m.f);
     await esperarMs(300);
-    m.ctl
-      .expectOne(CALCULAR)
-      .flush(
-        { codigo: 'BR-VEN-013', lineas: [{ lineaId: 'l-1', vendida: 3, devuelta: 3, devolvible: 0 }] },
-        { status: 422, statusText: 'x' },
-      );
+    m.ctl.expectOne(CALCULAR).flush(
+      {
+        codigo: 'BR-VEN-013',
+        lineas: [{ lineaId: 'l-1', vendida: 3, devuelta: 3, devolvible: 0 }],
+      },
+      { status: 422, statusText: 'x' },
+    );
     await asentar(m.f);
     expect(m.el.querySelector('[data-topes]')?.textContent).toContain('no queda nada');
     expect(recargo).toBe(1);
@@ -436,14 +527,23 @@ describe('Devolver con reembolso (IT-042, criterios 1, 3 y 4; SPEC-VEN-003 §5.1
 
 describe('Reparto del reembolso (IT-042, criterio 4)', () => {
   const pago = (pagoId: string, reembolsable: number) => ({
-    pagoId, formaPagoId: 'f', descripcion: pagoId, importe: reembolsable, cambio: 0, reembolsado: 0, reembolsable,
+    pagoId,
+    formaPagoId: 'f',
+    descripcion: pagoId,
+    importe: reembolsable,
+    cambio: 0,
+    reembolsado: 0,
+    reembolsable,
   });
   let n = 0;
   const id = () => `id-${++n}`;
 
   it('reparte en el orden de cobro y hasta lo reembolsable de cada pago', () => {
     const p = repartirReembolso([pago('a', 100), pago('b', 50.1)], 120.2, id);
-    expect(p.renglones.map((r) => [r.compensaAPagoId, r.importe])).toEqual([['a', 100], ['b', 20.2]]);
+    expect(p.renglones.map((r) => [r.compensaAPagoId, r.importe])).toEqual([
+      ['a', 100],
+      ['b', 20.2],
+    ]);
     expect(p.faltante).toBe(0);
   });
 
@@ -480,9 +580,13 @@ describe('Acciones del detalle de un documento (IT-042)', () => {
     await conSesion(ctl, permisos(...p));
     const f = TestBed.createComponent(Documentos);
     f.detectChanges();
-    ctl.expectOne(`${VEN}/documentos?pagina=1&tamano=50`).flush(
-      pagina([{ ...DOC, saldoPorPagar: 0, aCredito: false, creadoEn: '2026-12-02T09:30:00-06:00' }]),
-    );
+    ctl
+      .expectOne(`${VEN}/documentos?pagina=1&tamano=50`)
+      .flush(
+        pagina([
+          { ...DOC, saldoPorPagar: 0, aCredito: false, creadoEn: '2026-12-02T09:30:00-06:00' },
+        ]),
+      );
     await asentar(f);
     boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
     await asentar(f);

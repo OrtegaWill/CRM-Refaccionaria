@@ -67,7 +67,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     return this.fase() !== 'libre';
   }
 
-  async enviar(datos: D, llamada: (clave: string) => Promise<R>): Promise<EnvioResuelto<D, R> | null> {
+  async enviar(
+    datos: D,
+    llamada: (clave: string) => Promise<R>,
+  ): Promise<EnvioResuelto<D, R> | null> {
     if (this.ocupada) return null;
     // Se ocupa de inmediato: un segundo clic mientras se espera la identidad de la pestaña no manda otra cosa.
     this.fase.set('enviando');
@@ -225,7 +228,10 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
 
   private iniciarLatido(id: string): void {
     this.detenerLatido();
-    this.latido = setInterval(() => this.diario.renovarLatido(id), this.diario.intervaloDelLatidoMs);
+    this.latido = setInterval(
+      () => this.diario.renovarLatido(id),
+      this.diario.intervaloDelLatidoMs,
+    );
   }
 
   private detenerLatido(): void {

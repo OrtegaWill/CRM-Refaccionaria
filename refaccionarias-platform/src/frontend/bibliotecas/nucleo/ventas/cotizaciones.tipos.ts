@@ -2,10 +2,17 @@
  * Contrato de cotizaciones tal como lo fija SPEC-VEN-002 §5.1 (IT-042; DEC-133, DEC-139). Los enumerados viajan en
  * camelCase; los importes llevan dos decimales y los precios unitarios y cantidades, cuatro. La pantalla **no decide
  * dinero**: lo que muestra y lo que manda como `totalEsperado` es lo que calculó el servidor. Ninguna respuesta trae costo ni
- * margen. Nada de esto es del giro (regla dura 2): el vehículo viaja como `unidadId`.
+ * margen. Nada de esto es del giro (regla dura 2): la unidad del cliente viaja como `unidadId`.
  */
 
-import type { AdvertenciaDeLinea, CalculoDePrecios, DescuentoElegido, ImpuestoDeLinea, PersonaDeDocumento, UnidadDeLinea } from './ventas.tipos';
+import type {
+  AdvertenciaDeLinea,
+  CalculoDePrecios,
+  DescuentoElegido,
+  ImpuestoDeLinea,
+  PersonaDeDocumento,
+  UnidadDeLinea,
+} from './ventas.tipos';
 
 export type EstadoDeCotizacion = 'abierta' | 'convertida' | 'vencida' | 'perdida';
 

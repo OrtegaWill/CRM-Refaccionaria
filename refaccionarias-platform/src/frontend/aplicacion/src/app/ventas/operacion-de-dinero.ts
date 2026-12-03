@@ -111,7 +111,9 @@ export class MotivosDeVenta {
   );
 
   constructor(
-    private readonly leerMotivos: (tipo: string) => Promise<ResultadoApi<readonly MotivoDeVentas[]>>,
+    private readonly leerMotivos: (
+      tipo: string,
+    ) => Promise<ResultadoApi<readonly MotivoDeVentas[]>>,
     private readonly tipo: string,
   ) {
     void this.leer();

@@ -97,7 +97,13 @@ describe('CotizacionesServicio: contrato de SPEC-VEN-002 §5.1 (IT-042)', () => 
       datos: [
         { id: 'm-1', clave: 'A', descripcion: 'Uno', tipo: 'perdidaCotizacion', activo: true },
         { id: 'm-2', clave: 'B', descripcion: 'Otro tipo', tipo: 'otro', activo: true },
-        { id: 'm-3', clave: 'C', descripcion: 'Inactivo', tipo: 'perdidaCotizacion', activo: false },
+        {
+          id: 'm-3',
+          clave: 'C',
+          descripcion: 'Inactivo',
+          tipo: 'perdidaCotizacion',
+          activo: false,
+        },
       ],
       pagina: 1,
       tamano: 200,
@@ -172,7 +178,13 @@ describe('DevolucionesServicio: contrato de SPEC-VEN-003 §5.1 y SPEC-POS-001 §
       version: 3,
       reembolsos: [
         { pagoId: 'p-9', compensaAPagoId: 'p-1', formaPagoId: 'EFE', importe: 50 },
-        { pagoId: 'p-10', compensaAPagoId: 'p-2', formaPagoId: 'TAR', importe: 30, referencia: 'R-1' },
+        {
+          pagoId: 'p-10',
+          compensaAPagoId: 'p-2',
+          formaPagoId: 'TAR',
+          importe: 30,
+          referencia: 'R-1',
+        },
       ],
     };
     void api.reembolsar(cuerpo, K);
