@@ -38,6 +38,11 @@ public static class ErroresCompras
     public const string CodigoRecepcionYaRegistrada = "com.recepcion.ya_registrada";
     public const string CodigoAlmacenNoDefinido = "com.almacen.no_definido";
     public const string CodigoAlmacenNoValido = "com.almacen.no_valido";
+    public const string CodigoTopeDeDevolucion = "BR-COM-003";
+    public const string CodigoDevolucionYaRegistrada = "com.devolucion.ya_registrada";
+    public const string CodigoDevolucionSinLineas = "com.devolucion.sin_lineas";
+    public const string CodigoDevolucionRecepcionNoValida = "com.devolucion.recepcion_no_valida";
+    public const string CodigoRecepcionNoCorregible = "com.recepcion.no_corregible";
 
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) => new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-COM-001 §7).", detalle);
 
@@ -91,5 +96,39 @@ public static class ErroresCompras
 
     public static ErrorRegla RecepcionSinLineas() => new(CodigoRecepcionSinLineas, "La recepción necesita al menos una línea.");
 
+    public static ErrorRegla AlmacenNoValido(string campo, string mensaje) => new(CodigoAlmacenNoValido, "El almacén no existe o no es de esta sucursal.", [new DetalleError(campo, mensaje)]);
+
     public static ErrorRegla AlmacenNoDefinido(string mensaje) => new(CodigoAlmacenNoDefinido, mensaje);
+
+    public static ErrorRegla DevolucionYaRegistrada(Guid id) =>
+        new(CodigoDevolucionYaRegistrada, "Ya hay una devolución con ese identificador y contenido distinto.") { Datos = new Dictionary<string, object?> { ["id"] = id } };
+
+    public static ErrorRegla DevolucionSinLineas() => new(CodigoDevolucionSinLineas, "La devolución necesita al menos una línea.");
+
+    public static ErrorRegla DevolucionRecepcionNoValida() =>
+        new(CodigoDevolucionRecepcionNoValida, "Una recepción correctiva no se devuelve: se devuelve la recepción original.");
+
+    public static ErrorRegla RecepcionNoCorregible() => new(CodigoRecepcionNoCorregible, "Una recepción correctiva no se corrige: se corrige la recepción original.");
+
+    /// <summary>BR-COM-003: lo que se devuelve o se corrige no pasa de lo recibido menos lo ya corregido y devuelto. Los datos por línea van al nivel del error.</summary>
+    public static ErrorRegla TopeDeDevolucion(IReadOnlyList<(Guid RecepcionLineaId, decimal Recibida, decimal Devuelta, decimal Devolvible)> lineas) =>
+        new(CodigoTopeDeDevolucion, "No se puede devolver ni corregir más de lo recibido menos lo ya corregido y devuelto (BR-COM-003).")
+        {
+            Datos = new Dictionary<string, object?>
+            {
+                ["lineas"] = lineas.Select(l => new { recepcionLineaId = l.RecepcionLineaId, recibida = l.Recibida, devuelta = l.Devuelta, devolvible = l.Devolvible }).ToList(),
+            },
+        };
+
+    public static ErrorRegla SinExistenciaParaDevolver(decimal disponible, Guid? recepcionLineaId) =>
+        new(DevolucionSinExistencia, "No hay existencia en el almacén para esta devolución.")
+        {
+            Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
+        };
+
+    public static ErrorRegla SinExistenciaParaCorregir(decimal disponible, Guid? recepcionLineaId) =>
+        new(RecepcionCorreccionSinExistencia, "Parte de lo recibido ya salió: la corrección dejaría la existencia debajo de cero.")
+        {
+            Datos = new Dictionary<string, object?> { ["disponible"] = disponible, ["recepcionLineaId"] = recepcionLineaId },
+        };
 }

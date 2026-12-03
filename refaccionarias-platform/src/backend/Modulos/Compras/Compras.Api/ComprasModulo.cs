@@ -24,12 +24,16 @@ public sealed class ComprasModulo : IModulo
         // INV es obligatorio para productos, pero un módulo deshabilitado para la empresa responde com.inventarios.modulo_no_disponible y no un 500.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
         servicios.AgregarIntegracionOpcional<IExistencias>("inv");
+        servicios.AgregarIntegracionOpcional<IAlmacenes>("inv");
 
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<FoliosDeCompras>();
         servicios.AddScoped<AdministrarProductosProveedor>();
         servicios.AddScoped<AdministrarCompras>();
         servicios.AddScoped<RecibirCompras>();
+        servicios.AddScoped<CorregirRecepciones>();
+        servicios.AddScoped<DevolverAProveedores>();
+        servicios.AddScoped<ConsultarCostosHistorial>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

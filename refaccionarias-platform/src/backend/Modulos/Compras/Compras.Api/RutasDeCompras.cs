@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Routing;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
@@ -41,6 +42,14 @@ internal static class RutasDeCompras
         grupo.MapGet("/compras/{id:guid}/recepciones", ListarRecepcionesAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar);
         grupo.MapGet("/recepciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, RecibirCompras caso, CancellationToken ct) =>
             Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.RecepcionRegistrar);
+        grupo.MapPost("/recepciones/{id:guid}/corregir", CorregirAsync).ConPermiso(PermisosDeCompras.RecepcionRegistrar).Idempotente().WithMetadata(limiteDeLineas);
+
+        grupo.MapPost("/devoluciones", DevolverAsync).ConPermiso(PermisosDeCompras.DevolucionRegistrar).Idempotente().WithMetadata(limiteDeLineas);
+        grupo.MapGet("/devoluciones", ListarDevolucionesAsync).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
+        grupo.MapGet("/devoluciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct) =>
+            Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
+
+        grupo.MapGet("/costos-historial", ListarCostosAsync).ConPermiso(PermisosDeCatalogo.CostoConsultar);
     }
 
     /// <summary>Como <see cref="RespuestasApi.ErrorDeRegla"/>, más el 409 de un identificador ya registrado.</summary>
@@ -131,4 +140,42 @@ internal static class RutasDeCompras
 
     private static async Task<IResult> ListarRecepcionesAsync(Guid id, HttpContext http, IContextoOperacion c, RecibirCompras caso, CancellationToken ct) =>
         !RespuestasApi.TryLeerPagina(http, out var pagina) ? RespuestasApi.PeticionMalFormada(http) : Respuesta(http, await caso.ListarDeCompraAsync(c.SesionRequerida, id, pagina, ct));
+
+    private static async Task<IResult> CorregirAsync(Guid id, HttpContext http, IContextoOperacion c, CorregirRecepciones caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<PeticionDeCorreccion>(http, ct);
+        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : Creado(http, await caso.CorregirAsync(c.SesionRequerida, id, peticion, ct), r => $"/api/v1/com/recepciones/{r.Id}");
+    }
+
+    // ---- devoluciones ----
+
+    private static async Task<IResult> DevolverAsync(HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct)
+    {
+        var peticion = await RespuestasApi.LeerAsync<PeticionDeDevolucion>(http, ct);
+        return peticion is null ? RespuestasApi.PeticionMalFormada(http) : Creado(http, await caso.DevolverAsync(c.SesionRequerida, peticion, ct), d => $"/api/v1/com/devoluciones/{d.Id}");
+    }
+
+    private static async Task<IResult> ListarDevolucionesAsync(HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "proveedorId", out var proveedor) || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde)
+            || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeDevoluciones(proveedor, desde, hasta), pagina, ct));
+    }
+
+    // ---- historial de costo ----
+
+    private static async Task<IResult> ListarCostosAsync(HttpContext http, IContextoOperacion c, ConsultarCostosHistorial caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "proveedorId", out var proveedor) || !ParametrosDeConsulta.TryGuid(http, "conceptoId", out var concepto)
+            || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde) || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeCostos(proveedor, concepto, desde, hasta), pagina, ct));
+    }
 }

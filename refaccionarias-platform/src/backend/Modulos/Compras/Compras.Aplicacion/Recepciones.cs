@@ -21,6 +21,7 @@ public sealed record ReferenciaDeDocumento(Guid Id, string Folio);
 public sealed record LineaDeRecepcionDto(
     Guid RecepcionLineaId, Guid CompraLineaId, Guid ConceptoId, string Codigo, string Nombre, decimal CantidadRecibida, decimal CantidadDanada, decimal RecibidaAcumulada, decimal Pendiente, decimal Exceso,
     Guid? MovimientoId, Guid? MovimientoDanadosId,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] Guid? RecepcionLineaOrigenId,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CostoPromedioResultante,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] decimal? CostoUnitario);
 
@@ -37,7 +38,7 @@ public sealed record RecepcionDto(
 /// </summary>
 public sealed class RecibirCompras(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IUsuarios usuarios, IPermisos permisos, IParametros parametros, IAutorizaciones autorizaciones, FoliosDeCompras folios,
-    IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IExistencias> existencias, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
+    IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IExistencias> existencias, IIntegracionOpcional<IAlmacenes> almacenesDeInv, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj)
 {
     private sealed record Existente(Guid Id, Guid CompraId, string Huella);
 
@@ -54,7 +55,8 @@ public sealed class RecibirCompras(
     {
         var inv = await movimientos.ObtenerAsync(ct);
         var inventario = await existencias.ObtenerAsync(ct);
-        if (inv is null || inventario is null)
+        var almacenesInv = await almacenesDeInv.ObtenerAsync(ct);
+        if (inv is null || inventario is null || almacenesInv is null)
         {
             return Resultado.Fallo<RecepcionDto>(ErroresCompras.InventariosNoDisponible());
         }
@@ -127,10 +129,11 @@ public sealed class RecibirCompras(
             return Resultado.Fallo<RecepcionDto>(ErroresCompras.LineaAjena("lineas"));
         }
 
-        var almacenId = datos.AlmacenId ?? compra.AlmacenId;
+        // Destino de lo vendible: el de la recepción, el de la compra y, si nadie lo indica, el único almacén vendible de la sucursal.
+        var almacenId = datos.AlmacenId ?? compra.AlmacenId ?? await almacenesInv.UnicoVendibleAsync(ct);
         if (almacenId is null)
         {
-            return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoDefinido("La recepción no indica el almacén y la compra tampoco."));
+            return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoDefinido("La recepción no indica el almacén, la compra tampoco y no hay un solo almacén vendible."));
         }
 
         var danados = await parametros.ObtenerAsync(ParametrosDeCompras.DanadosDestino, ct);
@@ -152,13 +155,19 @@ public sealed class RecibirCompras(
             destinoDeDanados[l.RecepcionLineaId] = d;
         }
 
-        // Los almacenes deben ser de la sucursal: INV lo responde como inexistente; aquí es 422 de la referencia.
-        foreach (var (almacen, concepto) in new[] { (almacenId.Value, lineas[0].DeCompra.ConceptoId) }.Concat(lineas.Where(l => destinoDeDanados.ContainsKey(l.RecepcionLineaId)).Select(l => (destinoDeDanados[l.RecepcionLineaId], l.DeCompra.ConceptoId))).Distinct())
+        // Los almacenes deben ser de la sucursal y estar activos; el de lo dañado, además, no vendible (com.danados_destino = noVendible).
+        var almacenDeDestino = await almacenesInv.ObtenerAsync(almacenId.Value, ct);
+        if (almacenDeDestino is not { Activo: true })
         {
-            var presente = await inventario.ConsultarAsync(concepto, almacen, ct);
-            if (!presente.EsCorrecto)
+            return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoValido("almacenId", "No es un almacén activo de esta sucursal."));
+        }
+
+        foreach (var d in destinoDeDanados.Values.Distinct())
+        {
+            var almacenDeDanados = await almacenesInv.ObtenerAsync(d, ct);
+            if (almacenDeDanados is not { Activo: true, Vendible: false })
             {
-                return Resultado.Fallo<RecepcionDto>(new ErrorRegla(ErroresCompras.CodigoAlmacenNoValido, "El almacén no existe o no es de esta sucursal.", [new DetalleError("almacenId", "No es un almacén de esta sucursal.")]));
+                return Resultado.Fallo<RecepcionDto>(ErroresCompras.AlmacenNoValido("almacenDanadosId", "Lo dañado va a un almacén activo de esta sucursal que no sea vendible."));
             }
         }
 
@@ -332,6 +341,10 @@ public sealed class RecibirCompras(
         return await ObtenerPorIdAsync(sesion, recepcionId, ct);
     }
 
+    /// <summary>Lo recibido en buen estado por línea de la compra, con las correcciones restadas. Con la compra bloqueada por quien llama.</summary>
+    internal async Task<Dictionary<Guid, decimal>> AcumuladasDeCompraAsync(SesionActual sesion, Guid compraId, CancellationToken ct) =>
+        await AcumuladasAsync(sesion, [.. (await ConsultasDeCompra.LineasAsync(sql, sesion, compraId, ct)).Select(l => l.Id)], ct);
+
     /// <summary>Lo recibido en buen estado por línea de compra, sumando recepciones y correcciones (estas guardan la diferencia en negativo).</summary>
     private async Task<Dictionary<Guid, decimal>> AcumuladasAsync(SesionActual sesion, IReadOnlyList<Guid> lineaIds, CancellationToken ct)
     {
@@ -348,15 +361,15 @@ public sealed class RecibirCompras(
 
     // ---- lecturas ----
 
-    private sealed record FilaDeRecepcion(Guid Id, string Folio, Guid CompraId, string CompraFolio, string EstadoCompra, string Tipo, Guid AlmacenId, string? Observaciones, Guid CreadoPor, DateTimeOffset CreadoEn);
+    private sealed record FilaDeRecepcion(Guid Id, string Folio, Guid CompraId, string CompraFolio, string EstadoCompra, string Tipo, Guid AlmacenId, string? Observaciones, Guid CreadoPor, DateTimeOffset CreadoEn, int VersionDeCompra);
 
-    private sealed record FilaDeLinea(Guid Id, Guid RecepcionId, Guid CompraLineaId, Guid ConceptoId, decimal CantidadCompra, decimal Recibida, decimal Danada, decimal Costo, Guid? Movimiento, Guid? MovimientoDanados, decimal Exceso, decimal Acumulada, decimal? Promedio);
+    private sealed record FilaDeLinea(Guid Id, Guid RecepcionId, Guid CompraLineaId, Guid ConceptoId, decimal CantidadCompra, decimal Recibida, decimal Danada, decimal Costo, Guid? Movimiento, Guid? MovimientoDanados, decimal Exceso, decimal Acumulada, decimal? Promedio, Guid? Origen);
 
     private const string SeleccionDeRecepcion =
-        "SELECT r.id, r.folio, r.compra_id, c.folio, c.estado, r.tipo, r.almacen_id, r.observaciones, r.creado_por, r.creado_en FROM com_recepcion r JOIN com_compra c ON c.id = r.compra_id AND c.empresa_id = r.empresa_id AND c.sucursal_id = r.sucursal_id ";
+        "SELECT r.id, r.folio, r.compra_id, c.folio, c.estado, r.tipo, r.almacen_id, r.observaciones, r.creado_por, r.creado_en, c.version FROM com_recepcion r JOIN com_compra c ON c.id = r.compra_id AND c.empresa_id = r.empresa_id AND c.sucursal_id = r.sucursal_id ";
 
     private static FilaDeRecepcion MapaDeRecepcion(DbDataReader l) =>
-        new(l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetGuid(6), Lectura.TextoONulo(l, 7), l.GetGuid(8), ComandosSql.Fecha(l, 9));
+        new(l.GetGuid(0), l.GetString(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetGuid(6), Lectura.TextoONulo(l, 7), l.GetGuid(8), ComandosSql.Fecha(l, 9), l.GetInt32(10));
 
     private async Task<IReadOnlyList<RecepcionDto>> ComoDtosAsync(SesionActual sesion, IReadOnlyList<FilaDeRecepcion> filas, bool detalle, CancellationToken ct)
     {
@@ -367,10 +380,10 @@ public sealed class RecibirCompras(
 
         var ids = filas.Select(f => f.Id).ToList();
         var lineas = await sql.ListarAsync(
-            "SELECT rl.id, rl.recepcion_id, rl.compra_linea_id, cl.concepto_id, cl.cantidad, rl.cantidad_recibida, rl.cantidad_danada, rl.costo_unitario, rl.movimiento_id, rl.movimiento_danados_id, rl.exceso, rl.acumulada_resultante, rl.costo_promedio_resultante "
+            "SELECT rl.id, rl.recepcion_id, rl.compra_linea_id, cl.concepto_id, cl.cantidad, rl.cantidad_recibida, rl.cantidad_danada, rl.costo_unitario, rl.movimiento_id, rl.movimiento_danados_id, rl.exceso, rl.acumulada_resultante, rl.costo_promedio_resultante, rl.recepcion_linea_origen_id "
             + "FROM com_recepcion_linea rl JOIN com_compra_linea cl ON cl.id = rl.compra_linea_id AND cl.empresa_id = rl.empresa_id AND cl.sucursal_id = rl.sucursal_id "
             + "WHERE rl.empresa_id = @e AND rl.sucursal_id = @s AND rl.recepcion_id IN (" + Utiles.Parametros("@r", ids.Count) + ") ORDER BY rl.creado_en, rl.id",
-            l => new FilaDeLinea(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), l.GetDecimal(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), Lectura.GuidONulo(l, 8), Lectura.GuidONulo(l, 9), l.GetDecimal(10), l.GetDecimal(11), Lectura.DecimalONulo(l, 12)),
+            l => new FilaDeLinea(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetGuid(3), l.GetDecimal(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(7), Lectura.GuidONulo(l, 8), Lectura.GuidONulo(l, 9), l.GetDecimal(10), l.GetDecimal(11), Lectura.DecimalONulo(l, 12), Lectura.GuidONulo(l, 13)),
             ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((id, i) => ("@r" + i, (object?)id))]);
         var nombres = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, [.. lineas.Select(l => l.ConceptoId).Distinct()], ct);
         var personas = await usuarios.ObtenerAsync(filas.Select(f => f.CreadoPor).Distinct(), ct);
@@ -400,9 +413,9 @@ public sealed class RecibirCompras(
                 f.Id, f.Folio, f.CompraId, f.CompraFolio, f.EstadoCompra, f.Tipo, f.AlmacenId, f.Observaciones,
                 [.. lineas.Where(l => l.RecepcionId == f.Id && nombres.ContainsKey(l.ConceptoId)).Select(l => new LineaDeRecepcionDto(
                     l.Id, l.CompraLineaId, l.ConceptoId, nombres[l.ConceptoId].Codigo, nombres[l.ConceptoId].Nombre, l.Recibida, l.Danada, l.Acumulada, ReglasDeCompra.Pendiente(l.CantidadCompra, l.Acumulada), l.Exceso,
-                    l.Movimiento, l.MovimientoDanados, verCosto ? l.Promedio : null, verCosto ? l.Costo : null))],
+                    l.Movimiento, l.MovimientoDanados, l.Origen, verCosto ? l.Promedio : null, verCosto ? l.Costo : null))],
                 detalle ? correcciones.GetValueOrDefault(f.Id) ?? [] : null, detalle ? devoluciones.GetValueOrDefault(f.Id) ?? [] : null,
-                Utiles.Persona(personas, f.CreadoPor), f.CreadoEn, 1)),
+                Utiles.Persona(personas, f.CreadoPor), f.CreadoEn, f.VersionDeCompra)),
         ];
     }
 
@@ -471,9 +484,9 @@ internal static class DetallesDeExcedente
     private const int Pares = 12;
 
     public static async Task<IReadOnlyList<DetalleDeAutorizacion>> ArmarAsync(
-        IConceptos conceptos, Guid empresaId, string folioDeCompra, IEnumerable<(Guid ConceptoId, decimal Exceso)> lineas, CancellationToken ct)
+        IConceptos conceptos, Guid empresaId, string folioDeCompra, IEnumerable<(Guid ConceptoId, decimal Exceso)> lineas, CancellationToken ct, string signo = "+", string etiquetaDeDocumento = "Compra")
     {
-        var resultado = new List<DetalleDeAutorizacion> { new("Compra", folioDeCompra) };
+        var resultado = new List<DetalleDeAutorizacion> { new(etiquetaDeDocumento, folioDeCompra) };
         var agrupadas = lineas.GroupBy(l => l.ConceptoId).Select(g => (ConceptoId: g.Key, Exceso: g.Sum(x => x.Exceso))).OrderByDescending(x => x.Exceso).ThenBy(x => x.ConceptoId).ToList();
         var nombres = await conceptos.ObtenerVariosAsync(empresaId, [.. agrupadas.Select(x => x.ConceptoId)], ct);
         var legibles = agrupadas.Where(x => nombres.ContainsKey(x.ConceptoId)).ToList();
@@ -482,7 +495,7 @@ internal static class DetallesDeExcedente
         foreach (var (conceptoId, exceso) in legibles.Take(caben))
         {
             var c = nombres[conceptoId];
-            resultado.Add(new DetalleDeAutorizacion($"{c.Codigo} · {c.Nombre}", "+" + Utiles.Texto(exceso)));
+            resultado.Add(new DetalleDeAutorizacion($"{c.Codigo} · {c.Nombre}", signo + Utiles.Texto(exceso)));
         }
 
         if (legibles.Count > caben)

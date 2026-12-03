@@ -85,6 +85,9 @@ public static class OrigenesDeCompras
     public const string LineaDeRecepcion = "com.recepcion_linea";
     public const string LineaDeRecepcionDanada = "com.recepcion_linea_danada";
     public const string Correccion = "com.recepcion_correccion";
+
+    /// <summary>La compensación de lo dañado que se había entrado a un almacén no vendible: otro <c>origen.tipo</c> para no chocar con la de lo vendible (BR-INV-009).</summary>
+    public const string CorreccionDanada = "com.recepcion_correccion_danada";
     public const string LineaDeDevolucion = "com.devolucion_linea";
 }
 
@@ -93,4 +96,7 @@ public static class TiposDeMovimientoCompra
 {
     public const string EntradaCompra = "entrada_compra";
     public const string SalidaDevolucionProveedor = "salida_devolucion_proveedor";
+
+    /// <summary>Tipo de la salida con que se compensa una entrada mal capturada (INV pone el costo promedio vigente; DEC-122 punto 5).</summary>
+    public const string SalidaCorreccion = "salida_ajuste";
 }
