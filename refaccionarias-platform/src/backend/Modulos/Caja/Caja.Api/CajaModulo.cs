@@ -27,6 +27,7 @@ public sealed class CajaModulo : IModulo
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");
 
+        servicios.AddHostedService<VerificacionDeArranqueDeCaja>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<IConsultasCaja, ConsultasCajaParaReportes>();
         servicios.AddScoped<AccesoATurnos>();

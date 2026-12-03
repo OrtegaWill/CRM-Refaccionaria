@@ -4,6 +4,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Terceros.Contratos;
@@ -37,6 +38,7 @@ public sealed class VentasModulo : IModulo
 
         // Venta de mostrador (SPEC-VEN-001, IT-040). Los contratos en proceso que usa POS: cálculo, confirmación, pagos aplicados y consulta.
         servicios.AddScoped<IConsultasVentas, ConsultasVentasParaReportes>();
+        servicios.AddScoped<IOperacionFechadaDeLaEmpresa, OperacionFechadaDeVentas>();
         servicios.AddScoped<RegistroDeVentas>();
         servicios.AddScoped<CalcularPrecios>();
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());

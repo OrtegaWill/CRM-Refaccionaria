@@ -21,6 +21,7 @@ public static class ErroresCaja
 
     public const string CodigoCajaClaveRepetida = "pos.caja.clave_repetida";
     public const string CodigoCajaDispositivoYaAsignado = "pos.caja.dispositivo_ya_asignado";
+    public const string CodigoCajaDispositivoInvalido = "pos.caja.dispositivo_invalido";
     public const string CodigoCajaConTurnoAbierto = "pos.caja.con_turno_abierto";
     public const string CodigoCajaInactiva = "pos.caja.inactiva";
     public const string CodigoCajaNoCorrespondeALaTerminal = "pos.caja.no_corresponde_a_la_terminal";
@@ -68,6 +69,10 @@ public static class ErroresCaja
     public static ErrorRegla CajaClaveRepetida() => new(CodigoCajaClaveRepetida, "Ya hay una caja con esa clave en la sucursal.");
 
     public static ErrorRegla CajaDispositivoYaAsignado() => new(CodigoCajaDispositivoYaAsignado, "Esa PC ya está asignada a otra caja.");
+
+    /// <summary>Un solo mensaje para PC inexistente, revocada, de otra sucursal o de otra empresa: no revela que exista en otra parte (SPEC-POS-001 T8).</summary>
+    public static ErrorRegla CajaDispositivoInvalido() =>
+        new(CodigoCajaDispositivoInvalido, "La PC no es válida para esta sucursal.", [new DetalleError("dispositivoId", "Debe ser una PC activa de la sucursal.")]);
 
     public static ErrorRegla CajaConTurnoAbierto() => new(CodigoCajaConTurnoAbierto, "La caja tiene un turno abierto: no se puede desactivar ni cambiar su PC.");
 

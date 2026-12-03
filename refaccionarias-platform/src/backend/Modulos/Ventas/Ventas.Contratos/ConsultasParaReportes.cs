@@ -87,4 +87,14 @@ public interface IConsultasVentas
 
     Task<FilasDeReporte<FilaDeMasVendido, TotalesDeMasVendidos>> MasVendidosAsync(
         AlcanceDeReporte alcance, PeriodoDeReporte periodo, FiltroDeMasVendidos filtro, PaginaDeReporte pagina, CancellationToken cancelacion);
+
+    Task<FilasDeReporte<FilaDeMargenes, TotalesDeMargenes>> MargenesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, FiltroDeMargenes filtro, PaginaDeReporte pagina, CancellationToken cancelacion);
+
+    Task<FilasDeReporte<FilaDeBajoMargen, TotalesDeBajoMargen>> BajoMargenAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, FiltroDeBajoMargen filtro, PaginaDeReporte pagina, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Quién o qué aparece en <paramref name="reporte"/> en el periodo, para el <paramref name="filtro"/> (<c>vendedorId</c>, <c>autorizadorId</c>, <c>marca</c> o <c>categoria</c>), con el alcance dado.
+    /// Con alcance propio, solo lo de esa persona. <paramref name="busqueda"/> solo se aplica a marca y categoría; REP busca por nombre en las personas.
+    /// </summary>
+    Task<IReadOnlyList<OpcionDeVentas>> OpcionesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string reporte, string filtro, string? busqueda, CancellationToken cancelacion);
 }

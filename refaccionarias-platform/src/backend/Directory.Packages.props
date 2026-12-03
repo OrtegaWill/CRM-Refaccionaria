@@ -15,6 +15,8 @@
     <PackageVersion Include="TimeZoneConverter" Version="6.1.0" />
     <!-- PDF en el servidor (DEC-154, IT-047): PDFsharp y MigraDoc 6, MIT, sin componentes del sistema; la tipografía va incluida (Liberation Sans, OFL 1.1). -->
     <PackageVersion Include="PDFsharp-MigraDoc" Version="6.2.4" />
+    <!-- Hoja de cálculo en el servidor (SPEC-REP-001 §6.1 punto 4, IT-056 parte 4): Open XML SDK de Microsoft, MIT, escritor en flujo, sin componentes del sistema. -->
+    <PackageVersion Include="DocumentFormat.OpenXml" Version="3.3.0" />
     <!-- Dependencia transitiva de PDFsharp con avisos de seguridad en 8.0.1: se fija la versión corregida (MIT). -->
     <PackageVersion Include="System.Security.Cryptography.Pkcs" Version="10.0.15" />
     <!-- Pruebas (D5) -->

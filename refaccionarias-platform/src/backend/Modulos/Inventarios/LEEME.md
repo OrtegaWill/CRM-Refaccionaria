@@ -29,3 +29,6 @@ Ofrece `IMovimientosPorDocumento` (entradas, salidas, reservas, compensaciones),
 
 ## Índices para reportes (IT-056 parte 2)
 `inv/0003` (rotación: última salida) e `inv/0004` (`ix_inv_movimiento_entrada`: última entrada por producto y almacén, un salto por par). Costo medido de `inv/0004` al registrar movimientos: unos 11 % más por lote de 20,000 sobre 300,000 filas (480 ms contra 527 ms). `IConsultasInventario` (reportes) devuelve todas las filas del filtro; lo cruza y pagina REP.
+
+## Valuación en hora local (IT-059)
+`GET /inv/valuacion?fecha=AAAA-MM-DD` corta el día con la zona de la empresa de la sucursal (`IPeriodosDeReporte`, el mismo corte que el reporte de existencias) y rechaza una fecha futura según el día local (`IZonaDeLaSucursal`). Un instante con hora se respeta tal cual. Prueba: `ValuacionEnHoraLocalPruebas` (23:30 local cuenta ese día y coincide con `rep/existencias`).

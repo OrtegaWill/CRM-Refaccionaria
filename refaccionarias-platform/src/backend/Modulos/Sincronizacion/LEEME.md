@@ -25,3 +25,6 @@ Existencias y costo (INV), crédito, folio y, por último, el contador de la ban
 - Las pruebas de bloqueos usan `SET SESSION innodb_lock_wait_timeout`, nunca `SET GLOBAL` (MySQL compartido), y la secuencia/`MAX` se prueba purgando la más alta.
 - `Pruebas/Integracion/Sincronizacion/ModuloDeMostradorDePrueba.cs` es un módulo solo de pruebas que imita a VEN; sus datos son ficticios.
 - Los cuerpos de INV y TER se completaron sin subir la versión del evento (aún no hay sucursal en producción); después de la primera instalación real, todo cambio sube de versión.
+
+## Puerto de PC para otros módulos (IT-059, DEC-164)
+`ConsultaDeDispositivos` también implementa `IDispositivoDeLaSucursal` (CORE): verdadero solo si la PC existe, está activa y es de la empresa y la sucursal pedidas. Lo usa POS al asignar PC a una caja.
