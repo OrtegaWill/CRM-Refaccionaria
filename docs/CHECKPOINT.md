@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-062 corregida (`178b3b11`, con DEC-173):** espera CI y revisión ciclo 2 (Opus). Pendiente de Ortega: dos rodeos de DEC-173 (cambiar el tipo; crear, reactivar o convertir a efectivo una clave menor). Documentar después en `Modulos/Core/LEEME.md` y `Modulos/Caja/LEEME.md`. IT-057 (`733c5b71`): revisada; va después de IT-062.
+
 **Ortega aprobó (DEC-172 y DEC-173):** excepción de reserva de IT-062 (se integra primero; IT-057 une `main` y repite recorridos) y no desactivar efectivo con turnos abiertos, en IT-062, en construcción.
 
 **Avance 13:50:** IT-062 (PR 68): revisión ciclo 1 rechazada (parámetros `ven.almacen_no_vendible` y `com.almacen_danados` sin selector); en corrección. Esperan a Ortega: excepción de reserva (IT-062 cambió tres archivos de `herramientas/recorrido` de IT-057) y la regla de no desactivar efectivo con turnos abiertos. IT-057 (PR 61, `3f916204`): recorridos y `verificar` en verde; en revisión corta y CI. IT-060 (PR 69, `54f7452b`) e IT-061 (PR 66): revisión ciclo 2 aprobada; PR 69 en CI. IT-064 (PR 67): falla `AC_IT018_2` en sincronización; se corrige al ver el resultado del PR 69; la herramienta de catálogos espera a Ortega.
