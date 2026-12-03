@@ -44,11 +44,12 @@ public sealed class AdministrarMovimientos(
         return d;
     }
 
-    public Task<Resultado<MovimientoDto>> RegistrarAsync(SesionActual sesion, Guid turnoId, PeticionDeMovimiento datos, CancellationToken cancelacion)
+    public async Task<Resultado<MovimientoDto>> RegistrarAsync(SesionActual sesion, Guid turnoId, PeticionDeMovimiento datos, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(datos);
-        return operacion.EjecutarAsync(
+        var rechazado = false;
+        var resultado = await operacion.EjecutarAsync(
             async ct =>
             {
                 var errores = new List<DetalleError>();
@@ -91,6 +92,7 @@ public sealed class AdministrarMovimientos(
 
                 if (tipo != "entrada" && importe > await acceso.EfectivoAsync(sesion, turno, ct))
                 {
+                    rechazado = true;
                     return Resultado.Fallo<MovimientoDto>(ErroresCaja.MovimientoExcedeEfectivo());
                 }
 
@@ -120,6 +122,31 @@ public sealed class AdministrarMovimientos(
                 return Resultado.Correcto(Dto(creado, await usuarios.ObtenerAsync([sesion.UsuarioId], ct), await DescripcionesAsync(sesion.EmpresaId, [motivoId], ct)));
             },
             cancelacion);
+
+        // Un retiro rechazado por exceder el efectivo queda en bitácora, en su propia transacción (la anterior se revirtió): repetirlo permite adivinar cuánto hay (DEC-153).
+        // Lleva lo que se pidió, nunca el efectivo que había.
+        if (rechazado)
+        {
+            _ = await operacion.EjecutarAsync(
+                async ct =>
+                {
+                    await registro.BitacoraAsync(
+                        "pos_movimiento_caja", datos.MovimientoId ?? Guid.Empty, "rechazar", null,
+                        new Dictionary<string, object?>
+                        {
+                            ["turnoId"] = turnoId,
+                            ["tipo"] = datos.Tipo,
+                            ["importe"] = datos.Importe,
+                            ["motivoId"] = datos.MotivoId,
+                            ["observaciones"] = datos.Observaciones,
+                            ["causa"] = ErroresCaja.CodigoMovimientoExcedeEfectivo,
+                        }, ct);
+                    return Resultado.Correcto();
+                },
+                cancelacion);
+        }
+
+        return resultado;
     }
 
     private static ErrorRegla Repetido(Fila f, IReadOnlyDictionary<Guid, UsuarioResumen> personas) =>

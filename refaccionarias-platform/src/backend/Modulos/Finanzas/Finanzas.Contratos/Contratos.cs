@@ -131,9 +131,10 @@ public sealed record AplicacionDeAbono(Guid DocumentoPorCobrarId, string Folio, 
 /// <summary>Saldo a favor que generó el excedente de un abono.</summary>
 public sealed record SaldoFavorGenerado(Guid Id, decimal Importe);
 
-/// <summary>Resultado de un abono. <see cref="Cambio"/> es lo devuelto en efectivo cuando el excedente se pidió como cambio.</summary>
+/// <summary>Resultado de un abono. <see cref="TerceroNombre"/> es el nombre del cliente al abonar, para el comprobante (POS no depende de TER). <see cref="Cambio"/> es lo devuelto en efectivo cuando el excedente se pidió como cambio.</summary>
 public sealed record AbonoRegistrado(
-    Guid Id, string Folio, Guid TerceroId, decimal Importe, IReadOnlyList<AplicacionDeAbono> Aplicaciones, SaldoFavorGenerado? SaldoFavor, decimal Cambio, decimal SaldoRestanteDelCliente);
+    Guid Id, string Folio, Guid TerceroId, decimal Importe, IReadOnlyList<AplicacionDeAbono> Aplicaciones, SaldoFavorGenerado? SaldoFavor, decimal Cambio, decimal SaldoRestanteDelCliente,
+    string TerceroNombre);
 
 /// <summary>Un documento por cobrar que volvió a tener saldo al revertir un abono.</summary>
 public sealed record DocumentoReabierto(Guid DocumentoPorCobrarId, decimal Saldo);

@@ -144,8 +144,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         var pide = await e.CorteAsync(m.Cajero, turno, 1, 100.01m);
         Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
         Assert.Equal("pos.corte.autorizar_diferencia", pide.Propiedad("accion"));
-        Assert.Equal(0.01m, pide.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
-        Assert.Equal(0m, pide.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
+        Assert.Equal(0.01m, await ValorPedidoAsync(m, pide));
         Assert.Equal("abierto", (await e.ObtenerAsync("/api/v1/pos/turnos/actual", m.Cajero)).Propiedad("estado"));
         Assert.Equal(0, await e.ContarAsync("pos_corte", "tipo = 'corte'"));
 
@@ -180,8 +179,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         // efectivo −10 (fuera) compensado por tarjeta +10 (fuera): pide la suma de los valores absolutos, 20, con la tolerancia como límite.
         var fuera = await e.CorteAsync(m.Otro, turno2, 1, 90m, 60m);
         Assert.Equal(HttpStatusCode.PreconditionRequired, fuera.Estado);
-        Assert.Equal(20m, fuera.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
-        Assert.Equal(5m, fuera.Cuerpo.GetProperty("limiteUsuario").GetDecimal());
+        Assert.Equal(20m, await ValorPedidoAsync(m, fuera));
     }
 
     [Fact(Timeout = 300_000)]
@@ -334,6 +332,10 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         Assert.Equal(0, await e.ContarAsync("pos_venta_espera"));
     }
 
+    /// <summary>El importe que pide un 428 del corte, que solo lee quien autoriza (DEC-153): el cajero recibe el 428 sin él.</summary>
+    private static async Task<decimal> ValorPedidoAsync(Marco m, RespuestaHttp solicitud) =>
+        (await m.E.ObtenerAsync($"/api/v1/core/autorizaciones/{solicitud.Propiedad("solicitudId")}", m.Supervisor)).Cuerpo.GetProperty("valorSolicitado").GetDecimal();
+
     private static async Task AprobarAsync(Marco m, RespuestaHttp solicitud) =>
         Assert.Equal(HttpStatusCode.OK, (await m.E.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud.Propiedad("solicitudId")}/aprobar", m.Supervisor, new { motivo = "Se recontó el cajón" })).Estado);
 
@@ -349,7 +351,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         // Un faltante de 20 autorizado no sirve para un sobrante de 20.
         var faltante = await e.CorteAsync(m.Cajero, turno, 1, 80m);
         Assert.Equal(HttpStatusCode.PreconditionRequired, faltante.Estado);
-        Assert.Equal(20m, faltante.Cuerpo.GetProperty("valorSolicitado").GetDecimal());
+        Assert.Equal(20m, await ValorPedidoAsync(m, faltante));
         await AprobarAsync(m, faltante);
         var solicitud = Guid.Parse(faltante.Propiedad("solicitudId")!);
         Assert.Equal("core.autorizacion.no_valida", (await e.CorteAsync(m.Cajero, turno, 1, 120m, autorizacion: solicitud)).Codigo);

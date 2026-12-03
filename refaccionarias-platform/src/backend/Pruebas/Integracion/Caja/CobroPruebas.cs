@@ -387,7 +387,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         var inexistente = Guid.NewGuid().ToString();
         Assert.Equal(HttpStatusCode.NotFound, (await m.CobrarAsync(m.Otro, inexistente, [MarcoDeCobro.Pago("efectivo", 1m)])).Estado);
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{inexistente}", m.Cajero)).Estado);
-        Assert.Equal("pos.cobro.documento_tipo_no_valido", (await e.PublicarAsync("/api/v1/pos/cobros", m.Otro, new { documentoTipo = "fin.abono", documentoId = documento, pagos = new[] { MarcoDeCobro.Pago("efectivo", 1m) } })).Codigo);
+        Assert.Equal("pos.cobro.documento_tipo_no_valido", (await e.PublicarAsync("/api/v1/pos/cobros", m.Otro, new { documentoTipo = "xx.otro", documentoId = documento, pagos = new[] { MarcoDeCobro.Pago("efectivo", 1m) } })).Codigo);
 
         // Dos empresas: documentos de otra sucursal y de otra empresa, y un turno y un pago de la otra empresa, no existen para esta sesión y no se cobran.
         var propios = await e.ContarAsync("pos_pago");
