@@ -80,7 +80,7 @@ pierde el control de la construcción.
      - la CI la vigila un solo comando en segundo plano que termina solo; al agente le llega la causa de la falla, no el enlace;
      - una corrección después de revisión va a un agente nuevo, salvo que el autor tenga menos de 150,000 tokens;
      - si un agente terminado sigue despertando, detenlo;
-     - sesión nueva en cada ola, con el checkpoint al día; y al cerrar la ola, mide el gasto por rol.
+     - sesión nueva en cada ola, con el checkpoint al día; y al cerrar la ola, analiza el desempeño (DEC-152): corre `docs/herramientas/medir-agentes.py`, compara con la línea base de `docs/lecciones.md` y, **solo si los datos lo piden,** propone ajustes a Ortega con su texto de aceptación. No apliques ninguno sin su aprobación, ni por vencimiento de los 20 minutos.
    - **Windows en la CI (DEC-109):** los pull requests van en borrador mientras se trabaja, y Windows no corre. Antes de fusionar, márcalo listo con `gh pr ready`, espera a que Windows y Ubuntu estén en verde y entonces fusiona.
    - **Mejora continua (DEC-108):**
      - anota cada lección en `docs/lecciones.md`;
