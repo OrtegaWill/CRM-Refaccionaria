@@ -85,6 +85,41 @@ public sealed class CuentasDeBaseDeDatosPruebas(MySqlDesechable mysql) : PruebaD
         Assert.NotEqual(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, "INSERT INTO core_bitacora (id) VALUES (NULL)"));
     }
 
+    [Fact]
+    public async Task AC_IT055_1_a_nivel_de_base_solo_se_concede_LOCK_TABLES_y_con_el_SELECT_FOR_UPDATE_sigue_negado_el_UPDATE()
+    {
+        var (admin, cuentas) = await BaseMigradaAsync();
+        var baseDatos = new MySqlConnectionStringBuilder(admin).Database;
+        await using var conexion = new MySqlConnection(new MySqlConnectionStringBuilder(cuentas.Operar) { Pooling = false }.ConnectionString);
+        await conexion.OpenAsync();
+        var aNivelDeBase = new List<string>();
+        await using (var lista = new MySqlCommand("SHOW GRANTS FOR CURRENT_USER()", conexion))
+        await using (var lector = await lista.ExecuteReaderAsync())
+        {
+            while (await lector.ReadAsync())
+            {
+                var linea = lector.GetString(0);
+                if (linea.Contains($"`{baseDatos}`.*", StringComparison.Ordinal))
+                {
+                    aNivelDeBase.Add(linea[..linea.IndexOf(" ON ", StringComparison.Ordinal)]);
+                }
+            }
+        }
+
+        Assert.Equal(["GRANT LOCK TABLES"], aNivelDeBase);
+        foreach (var sql in new[]
+                 {
+                     "UPDATE inv_movimiento SET id = id WHERE 1 = 0", "DELETE FROM inv_movimiento WHERE 1 = 0",
+                     "UPDATE com_recepcion SET id = id WHERE 1 = 0", "DELETE FROM com_recepcion WHERE 1 = 0",
+                     "UPDATE core_bitacora SET id = id WHERE 1 = 0", "DELETE FROM core_bitacora WHERE 1 = 0",
+                 })
+        {
+            Assert.Equal(MySqlErrorCode.TableAccessDenied, await CodigoAsync(cuentas.Operar, sql));
+        }
+
+        Assert.Null(await CodigoAsync(cuentas.Operar, "SELECT id FROM com_recepcion WHERE 1 = 0 FOR UPDATE"));
+    }
+
     [Theory]
     [InlineData("CREATE TABLE tabla_ajena (id INT)")]
     [InlineData("ALTER TABLE core_usuario ADD COLUMN ajena INT")]

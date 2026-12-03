@@ -9,7 +9,7 @@ public sealed record ResumenDeConcesion(int Concedidos, int Quitados, int Tablas
 
 /// <summary>
 /// Concede a la cuenta de operar sus privilegios tabla por tabla, a partir de las declaraciones de los módulos (IT-055, modelo-fisico.md §6).
-/// MySQL no deja quitar un privilegio de tabla concedido a nivel de base, por eso nunca se concede a nivel de base. Es repetible y converge:
+/// MySQL no deja quitar un privilegio de tabla concedido a nivel de base, por eso a nivel de base solo se concede LOCK TABLES (para SELECT ... FOR UPDATE, sin UPDATE). Es repetible y converge:
 /// primero concede lo que falta, después quita lo que sobra (incluido cualquier privilegio a nivel de base de una instalación con una sola
 /// cuenta). Nunca quita antes de conceder, y si la migración que la precede falla no se llama: la cuenta conserva lo que ya tenía.
 /// Se ejecuta con la cuenta de migrar, que lleva <c>GRANT OPTION</c> sobre su base.
@@ -113,14 +113,22 @@ public static partial class ConcesionDePrivilegios
 
         await Ejecutar(migrar, string.Join(';', retiros), cancelacion);
 
+        // A nivel de base solo se concede LOCK TABLES: InnoDB lo acepta como alternativa a UPDATE o DELETE para SELECT ... FOR UPDATE, y no permite modificar datos.
         // Una instalación de una sola cuenta le dio todo a nivel de base: se quita al final, cuando ya tiene sus privilegios por tabla.
-        var nivelBase = await Leer(
-            operar, "SELECT COUNT(*) FROM information_schema.schema_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema = @b",
-            cancelacion, ("@u", usuario), ("@h", anfitrion), ("@b", baseDatos));
-        if (nivelBase.Count > 0 && int.Parse(nivelBase[0][0], CultureInfo.InvariantCulture) > 0)
+        var nivelBase = (await Leer(
+            operar, "SELECT privilege_type FROM information_schema.schema_privileges WHERE grantee = CONCAT('''', REPLACE(@u, '''', ''''''), '''@''', REPLACE(@h, '''', ''''''), '''') AND table_schema = @b",
+            cancelacion, ("@u", usuario), ("@h", anfitrion), ("@b", baseDatos))).Select(f => f[0]).ToList();
+        var otros = nivelBase.Count(p => !string.Equals(p, "LOCK TABLES", StringComparison.OrdinalIgnoreCase));
+        if (otros > 0)
         {
             await Ejecutar(migrar, $"REVOKE ALL PRIVILEGES ON `{baseDatos}`.* FROM {cuenta}", cancelacion);
-            quitados += int.Parse(nivelBase[0][0], CultureInfo.InvariantCulture);
+            quitados += otros;
+        }
+
+        if (otros > 0 || nivelBase.Count == 0)
+        {
+            await Ejecutar(migrar, $"GRANT LOCK TABLES ON `{baseDatos}`.* TO {cuenta}", cancelacion);
+            concedidos++;
         }
 
         var sinDeclarar = existentes.Count(t => !deseados.ContainsKey(t));
