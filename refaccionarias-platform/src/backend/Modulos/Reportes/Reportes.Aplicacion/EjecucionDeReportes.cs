@@ -1,9 +1,9 @@
+using System.Globalization;
 using Microsoft.Extensions.Configuration;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Reportes.Dominio;
-using System.Globalization;
 
 namespace Plataforma.Reportes.Aplicacion;
 

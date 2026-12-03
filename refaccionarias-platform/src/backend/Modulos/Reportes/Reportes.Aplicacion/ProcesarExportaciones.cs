@@ -28,7 +28,7 @@ public sealed class ProcesarExportaciones(
     /// <summary>Toma y procesa la más antigua. Devuelve falso si no había ninguna que tomar.</summary>
     public async Task<bool> ProcesarSiguienteAsync(CancellationToken cancelacion)
     {
-        var candidata = await repositorio.SiguienteAsync(reloj.Ahora - TiempoDeReclamo, cancelacion);
+        var candidata = await repositorio.SiguientePendienteAsync(reloj.Ahora - TiempoDeReclamo, cancelacion);
         if (candidata is null)
         {
             return false;

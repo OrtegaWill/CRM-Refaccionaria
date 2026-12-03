@@ -21,6 +21,16 @@ namespace Plataforma.Pruebas.Integracion.Reportes;
 /// </summary>
 public sealed class VolumenDeExportacionPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeExportacion(mysql, "3600")
 {
+    /// <summary>Una prueba que pasa no muestra su salida: lo medido también va a <c>PLATAFORMA_VOLUMEN_REP_SALIDA</c>, si se fija.</summary>
+    private void Medida(string linea)
+    {
+        salida.WriteLine(linea);
+        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_REP_SALIDA") is { Length: > 0 } ruta)
+        {
+            File.AppendAllText(ruta, linea + "\n");
+        }
+    }
+
     private const int Filas = 200_000;
 
     [Fact(Timeout = 3_000_000)]
@@ -92,7 +102,7 @@ public sealed class VolumenDeExportacionPruebas(MySqlDesechable mysql, ITestOutp
         using var zip = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
         using var hoja = new StreamReader(zip.GetEntry("xl/worksheets/sheet1.xml")!.Open(), Encoding.UTF8);
         var filasEnLaHoja = CuantasFilas(await hoja.ReadToEndAsync());
-        salida.WriteLine(
+        Medida(
             $"Hoja de {Filas} filas ({bytes.Length / 1_048_576.0:0.0} MB): generación {generacion.TotalSeconds:0.0} s; filas en la hoja {filasEnLaHoja}; memoria administrada +{(picoAdministrado - base0) / 1_048_576} MB; "
             + $"conjunto de trabajo del proceso +{(picoDeTrabajo - trabajoBase) / 1_048_576} MB");
         Assert.True(filasEnLaHoja >= Filas + 8, $"La hoja trae {filasEnLaHoja} filas.");   // las filas del reporte, más el encabezado, la fila en blanco y las columnas
@@ -117,7 +127,7 @@ public sealed class VolumenDeExportacionPruebas(MySqlDesechable mysql, ITestOutp
         Assert.True(await e.EnOperacionAsync(s => s.GetRequiredService<ProcesarExportaciones>().ProcesarSiguienteAsync(CancellationToken.None)));
         await fin.CancelAsync();
         await venta;
-        salida.WriteLine($"Ventas simultáneas con la segunda hoja: {ventas.Count}; máxima {ventas.Max():0} ms, promedio {ventas.Average():0} ms");
+        Medida($"Ventas simultáneas con la segunda hoja: {ventas.Count}; máxima {ventas.Max():0} ms, promedio {ventas.Average():0} ms");
         Assert.NotEmpty(ventas);
         Assert.True(ventas.Max() < 5_000, $"Una venta simultánea tardó {ventas.Max():0} ms.");
 
@@ -129,7 +139,7 @@ public sealed class VolumenDeExportacionPruebas(MySqlDesechable mysql, ITestOutp
             var reloj = Stopwatch.StartNew();
             var corte = await e.ObtenerAsync(consulta, gerente);
             reloj.Stop();
-            salida.WriteLine($"Tope con alcance=empresa ({(consulta.Contains("formato", StringComparison.Ordinal) ? "archivo" : "pantalla")}): {reloj.Elapsed.TotalSeconds:0.00} s; memoria administrada +{(GC.GetTotalMemory(false) - antes) / 1_048_576} MB; {corte.Estado} {corte.Codigo}");
+            Medida($"Tope con alcance=empresa ({(consulta.Contains("formato", StringComparison.Ordinal) ? "archivo" : "pantalla")}): {reloj.Elapsed.TotalSeconds:0.00} s; memoria administrada +{(GC.GetTotalMemory(false) - antes) / 1_048_576} MB; {corte.Estado} {corte.Codigo}");
             Assert.Equal(HttpStatusCode.UnprocessableEntity, corte.Estado);
             Assert.Equal("rep.alcance.demasiadas_filas", corte.Codigo);
             Assert.True(reloj.Elapsed < TimeSpan.FromSeconds(30), $"El tope tardó {reloj.Elapsed.TotalSeconds:0.0} s en cortar.");

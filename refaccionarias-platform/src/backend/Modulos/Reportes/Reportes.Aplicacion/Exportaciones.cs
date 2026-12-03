@@ -48,7 +48,7 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
         sql.ContarAsync("SELECT COUNT(*) FROM rep_exportacion WHERE empresa_id = @e AND solicito_id = @u AND estado IN ('pendiente', 'procesando')", cancelacion, ("@e", empresaId), ("@u", solicitanteId));
 
     /// <summary>La más antigua que alguien puede tomar: pendiente, o «procesando» desde antes de <paramref name="limite"/> (el proceso que la llevaba se detuvo).</summary>
-    public Task<Exportacion?> SiguienteAsync(DateTimeOffset limite, CancellationToken cancelacion) =>
+    public Task<Exportacion?> SiguientePendienteAsync(DateTimeOffset limite, CancellationToken cancelacion) =>
         sql.PrimeroAsync(
             $"SELECT {Columnas} FROM rep_exportacion WHERE estado = 'pendiente' OR (estado = 'procesando' AND iniciado_en < @l) ORDER BY solicitado_en, id LIMIT 1", Leer, cancelacion, ("@l", limite));
 
