@@ -232,7 +232,7 @@ public sealed class BusquedaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion
         var sinCriterio = await e.ObtenerAsync("/api/v1/aut/busqueda", s.Admin);
         var vacia = await e.ObtenerAsync("/api/v1/aut/busqueda?q=ZZZ9999", s.Admin);
         var prefijo = await e.ObtenerAsync("/api/v1/aut/busqueda?q=PRB40", s.Admin);
-        var ampliaCorta = await e.ObtenerAsync("/api/v1/aut/busqueda?q=PRB&amplia=true", s.Admin);
+        var ampliaCorta = await e.ObtenerAsync("/api/v1/aut/busqueda?q=400&amplia=true", s.Admin);
         var amplia = await e.ObtenerAsync("/api/v1/aut/busqueda?q=PRB400&amplia=true", s.Admin);
         var sinPermiso = await e.ObtenerAsync("/api/v1/aut/busqueda?q=PRB4000X", await e.AdminAutAsync("sin", "aut.catalogo.importar"));
 

@@ -120,8 +120,8 @@ public sealed class VolumenDeBusquedaPruebas(MySqlDesechable mysql, ITestOutputH
         await Medir("Búsqueda por número de parte (con 10 referencias)", i => $"/api/v1/aut/busqueda?q=VOL-{20000 + i * 97:000000}", 11);
         await Medir("Búsqueda por número alterno", i => $"/api/v1/aut/busqueda?q=ALT-{20000 + i * 97:000000}-2", 1);
         await Medir("Búsqueda por número dentro de un vehículo", i => $"/api/v1/aut/busqueda?q=VOL{20000 + i * 97:000000}&configuracionId={cfg}", 11);
-        await Medir("Partes por vehículo (200 aplicaciones)", _ => $"/api/v1/aut/configuraciones/{cfg}/partes", 100);
-        await Medir("Búsqueda por vehículo", _ => $"/api/v1/aut/busqueda?configuracionId={cfg}", 100);
+        await Medir("Partes por vehículo (200 aplicaciones)", _ => $"/api/v1/aut/configuraciones/{cfg}/partes", 50);
+        await Medir("Búsqueda por vehículo", _ => $"/api/v1/aut/busqueda?configuracionId={cfg}", 50);
         await Medir("Búsqueda por texto (de CAT)", i => $"/api/v1/aut/busqueda?q=Producto%20de%20volumen%20{30000 + i}", 1);
         await Medir("Ficha con 20 aplicaciones y 10 referencias", _ => $"/api/v1/aut/partes/{concepto}/ficha", 20);
 
