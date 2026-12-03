@@ -1,0 +1,42 @@
+# Hojas oficiales del SAT usadas por las pruebas (IT-063, T10)
+
+Descargados el 2026-12-03, una sola vez y sin cambios, de `http://www.sat.gob.mx/` en la misma ruta que aquí (carpeta `sitio_internet/cfd/…`). Son `cadenaoriginal_4_0.xslt` y las hojas de complementos que incluye. Los esquemas `.xsd` son recursos de producción: `Modulos/Fiscal/Fiscal.Dominio/Sat` (con su propio `ORIGEN.md`). Nunca se descargan al ejecutar: la prueba resuelve toda dirección `http://www.sat.gob.mx/` contra esta carpeta y falla si falta una. Contenido público del SAT, sin datos personales.
+
+Huellas SHA-256 (ruta relativa a esta carpeta):
+
+```
+1f7e9c9c04b2239cdf0928e6471d4f48165535c4d4d3ea445ec310b65cdf6c2c  ./sitio_internet/cfd/2/cadenaoriginal_2_0/utilerias.xslt
+b0559b380e73b850ca8a3da53b077a6051a09d87068d8d98e82dfd4acfba7565  ./sitio_internet/cfd/4/cadenaoriginal_4_0/cadenaoriginal_4_0.xslt
+b197afab9535802b04d5e614a2320c10b8b67180e97f120b51d7bb60e61e028d  ./sitio_internet/cfd/aerolineas/aerolineas.xslt
+0823ab4e0ad86ffc6b674680981f4471a60c8ab72431b8dedacd08b1e61ba8e8  ./sitio_internet/cfd/arteantiguedades/obrasarteantiguedades.xslt
+0f8fa95e65eaf1fbfaba34ee7c0b78396dd04c920b1b54facddd178fad55add5  ./sitio_internet/cfd/CartaPorte/CartaPorte20.xslt
+3da384b7797ab037c0fc37d79716e0f4eb7704c6a585353aa2d73c6f76892e35  ./sitio_internet/cfd/CartaPorte/CartaPorte30.xslt
+6ef3db6a004a7b27014bf8f03b9762f337479f0694525b193eaa9e3ff058fa0f  ./sitio_internet/cfd/CartaPorte/CartaPorte31.xslt
+e4b09099c1453b47bb286a69b05e60d5a5bccaaac466a4a2aebf788601f69349  ./sitio_internet/cfd/certificadodestruccion/certificadodedestruccion.xslt
+6f47783bfeafa3920cbb452a3adee0239efd2250c13b9d91d242930416d1dee2  ./sitio_internet/cfd/cfdiregistrofiscal/cfdiregistrofiscal.xslt
+c96afd3f14e8c1802a653ffe71d7147f2f74eb4f5daf9e0b21afca0b2c80c7f7  ./sitio_internet/cfd/ComercioExterior11/ComercioExterior11.xslt
+b7540d6878c8d1e14b3d7f8a8bf3889dc03b0dfb6dfbfc6d6b30e27a094b8446  ./sitio_internet/cfd/ComercioExterior20/ComercioExterior20.xslt
+f43a77f25aba6ea7ce48769a5c700d2edce78e75914fbe866eafdb816ac2a9c1  ./sitio_internet/cfd/consumodecombustibles/consumodeCombustibles11.xslt
+e09906ef78afc077aa3318ca87bf2469e8570f97299d2f0237a2bc81da1e5e12  ./sitio_internet/cfd/detallista/detallista.xslt
+64e24ea80b61f6a48ab242875e66877a49449286140187a668aa88241464640e  ./sitio_internet/cfd/divisas/divisas.xslt
+608a65b07c5841857562026c244c81f9cf3ddd32ff1d28bebab347bb4230fee3  ./sitio_internet/cfd/donat/donat11.xslt
+ad76f5a5c726df61fe82c1db5e3a189b1026fa0cd87518ea225498e24f4014fb  ./sitio_internet/cfd/EstadoDeCuentaCombustible/ecc12.xslt
+dc295079d9884a2afec09d63819eb874b4bede35ca8d4fe713625d0973e78a6b  ./sitio_internet/cfd/GastosHidrocarburos10/GastosHidrocarburos10.xslt
+b212b9df8119de4278a24d5258b27ac295746b7476cc6aef969a3ad1d6c55a4b  ./sitio_internet/cfd/HidrocarburosPetro/hidrocarburospetroliferos.xslt
+ef5e7e6cc0666cfc67d0c41ad865c2a044947289013ca2add0f89dea7fde667f  ./sitio_internet/cfd/iedu/iedu.xslt
+f99e91c983b7a43b72dc41129afca7342a30e6e45de71b34f7d4e5b6154439d4  ./sitio_internet/cfd/implocal/implocal.xslt
+4098bf77bfee89e870604b7bc96ba4bdb19df78341f5e0cbffdd094eb916bcad  ./sitio_internet/cfd/ine/ine11.xslt
+8dc9fb24cb47162da3d6fb831a1aa57a12571986eb123adfad2471370d56c10f  ./sitio_internet/cfd/IngresosHidrocarburos10/IngresosHidrocarburos.xslt
+1588e059a3fdfc29bcca4de27f99dcf52abbaa7d815f428f2353a3105f52328c  ./sitio_internet/cfd/leyendasFiscales/leyendasFisc.xslt
+4130bdb7f62d0987caa5af754ca0704c9e2693e3b454adfff02ba6146d673a08  ./sitio_internet/cfd/nomina/nomina12.xslt
+7d2609b4b2977ace634d022e83f49bb20534bf137d7bdba014a40ee4b85e1d21  ./sitio_internet/cfd/notariospublicos/notariospublicos.xslt
+685854e25f091ebcb95a4865a7df80630949b2f400e47676ff8dfa2f3019a404  ./sitio_internet/cfd/pagoenespecie/pagoenespecie.xslt
+9277a0a5049fbd56e3123e6489ffb16f6ccfbca30943aa7dbd0f969f3b70bd0f  ./sitio_internet/cfd/Pagos/Pagos20.xslt
+5f18f835cf6007e92b156ad4cc65ab9167becdcfb1742f6cd655fd2f173e8b1b  ./sitio_internet/cfd/pfic/pfic.xslt
+1cda351ecbe8c4ddb4c6bb6508e7ea9c36b11627317870f04939765274979aba  ./sitio_internet/cfd/renovacionysustitucionvehiculos/renovacionysustitucionvehiculos.xslt
+692f0470dd0fd57e4c6ea87012296b78d67c31b00c3120eaba446d29219b29e4  ./sitio_internet/cfd/servicioparcialconstruccion/servicioparcialconstruccion.xslt
+5a65dd5bd8d340fdc547b92ff2797199a97674bf2c78feacb69186c91338a68b  ./sitio_internet/cfd/TuristaPasajeroExtranjero/TuristaPasajeroExtranjero.xslt
+dff69b6c188c1332b6908936767050121571952a09b99f881c39e41773392b92  ./sitio_internet/cfd/valesdedespensa/valesdedespensa.xslt
+683b2a66cfd07d67f3c19c48499692e648079d663475f2f04f14d37131a29235  ./sitio_internet/cfd/vehiculousado/vehiculousado.xslt
+77a103915ea66d6ade5a23e5db7e3c66467abf744acef5f9ac8cafdc16362c7d  ./sitio_internet/cfd/ventavehiculos/ventavehiculos11.xslt
+```
