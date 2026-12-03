@@ -31,7 +31,6 @@ const MODELO = (() => {
   };
 })();
 
-
 /** El turno de otra persona (cajero2, caja C2, fondo de 200.00) que el supervisor cortará por pantalla. */
 export async function preparar(c, s) {
   const t2 = (await c.iniciarSesion(s.cajero2.acceso, s.cajero2.contrasena)).token;
@@ -175,5 +174,4 @@ export async function comprobar({ c, s, v }) {
     saldos.cuerpo?.datos?.[0]?.existencia,
     M.existencia / 1,
   );
-
 }

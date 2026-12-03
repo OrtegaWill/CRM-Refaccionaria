@@ -15,24 +15,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
 import { ClienteApi } from './cliente-api.mjs';
-import {
-  NOMBRE,
-  apagar,
-  estadoNuevo,
-  levantar,
-  nuevoTokenDeTerminal,
-} from './entorno-real.mjs';
+import { NOMBRE, apagar, estadoNuevo, levantar, nuevoTokenDeTerminal } from './entorno-real.mjs';
 import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
-
 
 const TODOS = ['venta', 'compras', 'cotizaciones'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const conRodeos = !args.includes('--sin-rodeos');
 const opcionesConValor = ['--capturas', '--reusar-web'];
-const pedidos = args.filter((a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]));
+const pedidos = args.filter(
+  (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
+);
 const desconocidos = pedidos.filter((n) => !TODOS.includes(n));
 if (desconocidos.length) {
   console.error('Recorrido desconocido:', desconocidos.join(', '), '| los hay:', TODOS.join(', '));
@@ -144,7 +139,13 @@ async function main() {
       const extra = (await modulo.preparar(c, s, { conRodeos })) ?? {};
       writeFileSync(
         join(pw, 'siembra.json'),
-        JSON.stringify({ api: estado.api, recorrido: nombre, cajero: s.cajero, supervisor: s.supervisor, ...extra }),
+        JSON.stringify({
+          api: estado.api,
+          recorrido: nombre,
+          cajero: s.cajero,
+          supervisor: s.supervisor,
+          ...extra,
+        }),
       );
       let falloDelNavegador = null;
       try {
@@ -160,7 +161,11 @@ async function main() {
       }
       const v = JSON.parse(readFileSync(rutaResultado, 'utf8'));
       if (falloDelNavegador)
-        comprueba(`${nombre}: el guion del navegador llegó al final`, false, falloDelNavegador.message);
+        comprueba(
+          `${nombre}: el guion del navegador llegó al final`,
+          false,
+          falloDelNavegador.message,
+        );
       tiempos[nombre] = v.tiempos;
       await modulo.comprobar({ c, s, v, extra, estado });
     }

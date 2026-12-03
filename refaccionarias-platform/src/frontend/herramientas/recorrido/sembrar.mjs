@@ -37,7 +37,7 @@ export const DATOS = {
   diasPlazo: 30,
 };
 
-async function usuarioConRol(c, admin, empresaId, acceso, nombre, permisos) {
+export async function usuarioConRol(c, admin, empresaId, acceso, nombre, permisos) {
   const alta = await c.exigir([201], 'POST', '/core/usuarios', {
     token: admin,
     cuerpo: { nombreAcceso: acceso, nombre },
