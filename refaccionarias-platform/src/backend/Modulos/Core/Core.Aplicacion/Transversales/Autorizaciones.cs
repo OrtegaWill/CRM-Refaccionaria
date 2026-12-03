@@ -400,8 +400,12 @@ public sealed class ResolverAutorizacion(
     IRepositorioSucursales sucursales,
     IRepositorioSesiones sesiones,
     IPermisosDeAdministracion administracion,
-    IOptions<OpcionesDeSesion> opciones)
+    IOptions<OpcionesDeSesion> opciones,
+    IEventos eventos)
 {
+    /// <summary>Tipo del evento que deja una autorización aprobada o rechazada (SPEC-SYN-002 §13.3; DEC-139).</summary>
+    public const string EventoResuelta = "core.autorizacion.resuelta";
+
     public Task<Resultado<ResultadoDeResolucion>> EjecutarAsync(Guid id, bool aprobar, CuerpoDeResolucion cuerpo, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(cuerpo);
@@ -500,8 +504,33 @@ public sealed class ResolverAutorizacion(
             autorizadorId, null, id, ct);
 
         var resuelta = await sql.ListarAsync(FilasDeAutorizacion.Seleccion + "WHERE a.id = @id", FilasDeAutorizacion.Mapa, ct, ("@id", id), ("@ahora", ahora));
+        await eventos.PublicarAsync(
+            new EventoNuevo(sesion.EmpresaId, sesion.SucursalId, EventoResuelta, 1, System.Text.Json.JsonSerializer.Serialize(CuerpoDelEvento(resuelta[0]), OpcionesDelEvento), ahora), ct);
         return Resultado.Correcto(ResultadoDeResolucion.Resuelta(resuelta[0]));
     }
+
+    private static readonly System.Text.Json.JsonSerializerOptions OpcionesDelEvento = new(System.Text.Json.JsonSerializerDefaults.Web);
+
+    /// <summary>
+    /// El evento lleva lo que el reporte de excepciones necesita: quién pidió, quién resolvió, qué, y cuánto. Nunca lleva credenciales ni contraseñas. Una solicitud reservada
+    /// (DEC-153) viaja sin valor, unidad, motivo, descripción, detalles ni documento: son la huella de la diferencia y quien cortó la caja no debe poder deducirla de un
+    /// evento que pueda leer. Lo que sí dice, lo ve ya por su propia respuesta.
+    /// </summary>
+    internal static object CuerpoDelEvento(AutorizacionDto a) =>
+        a.Reservada
+            ? (object)new
+            {
+                autorizacionId = a.Id, accion = a.Accion, documentoTipo = a.DocumentoTipo, estado = a.Estado, solicitanteId = a.Solicitante.Id, autorizadorId = a.Autorizador?.Id,
+                solicitadaEn = a.SolicitadaEn, resueltaEn = a.ResueltaEn, autoautorizada = a.Autoautorizada, reservada = true,
+            }
+            : CuerpoCompleto(a);
+
+    private static object CuerpoCompleto(AutorizacionDto a) => new
+    {
+        autorizacionId = a.Id, accion = a.Accion, documentoTipo = a.DocumentoTipo, documentoId = a.DocumentoId, estado = a.Estado, valorSolicitado = a.ValorSolicitado, unidad = a.Unidad,
+        motivo = a.Motivo, descripcion = a.Descripcion, detalles = a.Detalles, solicitanteId = a.Solicitante.Id, autorizadorId = a.Autorizador?.Id, solicitadaEn = a.SolicitadaEn,
+        resueltaEn = a.ResueltaEn, autoautorizada = a.Autoautorizada, reservada = false,
+    };
 
     /// <summary>
     /// Verifica a otra persona en la misma terminal como el inicio de sesión: busca la cuenta de la organización, gasta siempre una derivación
