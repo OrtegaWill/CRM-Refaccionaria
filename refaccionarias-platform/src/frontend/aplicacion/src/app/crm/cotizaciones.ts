@@ -13,6 +13,7 @@ import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   CrmServicio,
+  type VencimientoDeTarea,
   type ErrorDeApi,
   type FilaDeSeguimiento,
   type FuenteDeSeguimiento,
@@ -131,7 +132,7 @@ export const TAMANO_DE_COTIZACIONES = 50;
         @if (f.tareaAbierta; as t) {
           {{ t.asunto }} · {{ fechaCorta(t.fechaCompromiso) }}
           @if (t.vencimiento; as v) {
-            <ui-insignia [tono]="situacion[v].tono" [texto]="situacion[v].texto" />
+            <ui-insignia [tono]="situacionDe(v).tono" [texto]="situacionDe(v).texto" />
           }
         } @else {
           Ninguna
@@ -177,7 +178,7 @@ export class Cotizaciones {
 
   protected readonly tamano = TAMANO_DE_COTIZACIONES;
   protected readonly tipos = ETIQUETA_TIPO;
-  protected readonly situacion = SITUACION;
+  protected readonly situacionDe = (v: VencimientoDeTarea) => SITUACION[v];
   protected readonly fechaCorta = fechaCorta;
   protected readonly mostrarFecha = mostrarFecha;
 

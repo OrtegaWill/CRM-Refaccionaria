@@ -13,6 +13,7 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import {
   CrmServicio,
+  type VencimientoDeTarea,
   PendientesCrmServicio,
   type ErrorDeApi,
   type Persona,
@@ -122,7 +123,7 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
       }
       <ng-template #celdaSituacion let-t>
         @if (t.vencimiento; as v) {
-          <ui-insignia [tono]="situacion[v].tono" [texto]="situacion[v].texto" />
+          <ui-insignia [tono]="situacionDe(v).tono" [texto]="situacionDe(v).texto" />
         } @else {
           <ui-insignia tono="neutra" texto="Cerrada" />
         }
@@ -142,7 +143,7 @@ export class Tareas {
     (inject(ActivatedRoute).snapshot.data as { alcance?: string }).alcance === 'equipo';
 
   protected readonly tamano = TAMANO_DE_TAREAS;
-  protected readonly situacion = SITUACION;
+  protected readonly situacionDe = (v: VencimientoDeTarea) => SITUACION[v];
   protected readonly sinPermiso = computed(
     () =>
       this.sesion.permisosListos() &&
