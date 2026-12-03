@@ -59,6 +59,20 @@ export interface Banderas {
    * pantalla pendiente y nada cambia. El 428 de las excepciones también necesita `core002`.
    */
   readonly venPos: boolean;
+  /**
+   * La interfaz de SPEC-COM-001 (IT-038): compras, recepción completa o en partes con lector, dañados, recibir de más con
+   * autorización, corregir hacia menos, cerrar, cancelar, devolver a proveedor e historial de costos. Apagada hasta que el
+   * servidor de compras esté integrado: con ella apagada, `/compras` sigue siendo la pantalla pendiente y nada cambia. El 428
+   * de recibir de más y de corregir también necesita `core002`.
+   */
+  readonly com: boolean;
+  /**
+   * La interfaz de SPEC-FIN-001 (IT-038): línea de crédito, documentos por cobrar, abonos (el cobro entra por caja), reversa
+   * de un abono, saldos a favor y estado de cuenta. Apagada hasta que el servidor de crédito esté integrado: con ella apagada,
+   * `/credito` sigue siendo la pantalla pendiente y nada cambia. Los abonos también necesitan `venPos`; el 428 de la reversa,
+   * `core002`.
+   */
+  readonly fin: boolean;
 }
 
 export interface Entorno {

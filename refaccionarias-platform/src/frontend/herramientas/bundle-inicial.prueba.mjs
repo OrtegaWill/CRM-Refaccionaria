@@ -28,6 +28,11 @@ const ARRANQUE = [
   // IT-033: las rutas y los permisos de VEN y POS van en el paquete inicial; las pantallas se cargan al entrar.
   'aplicacion/src/app/ventas/rutas.ts',
   'aplicacion/src/app/ventas/permisos.ts',
+  // IT-038: las rutas y los permisos de COM y FIN van en el paquete inicial; las pantallas se cargan al entrar.
+  'aplicacion/src/app/compras/rutas.ts',
+  'aplicacion/src/app/compras/permisos.ts',
+  'aplicacion/src/app/credito/rutas.ts',
+  'aplicacion/src/app/credito/permisos.ts',
   'aplicacion/src/app/terceros/secciones-de-unidad.ts',
   'aplicacion/src/app/inicio-sesion/inicio-sesion.ts',
   'aplicacion/src/app/activar-pc/activar-pc.ts',
@@ -52,6 +57,8 @@ const DIFERIDO = [
   /^aplicacion\/src\/app\/inventarios\/(?!rutas\.ts$|permisos\.ts$)/,
   /^aplicacion\/src\/app\/automotriz\/(?!rutas\.ts$|permisos\.ts$|seccion-de-unidad\.ts$)/,
   /^aplicacion\/src\/app\/ventas\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/compras\/(?!rutas\.ts$|permisos\.ts$)/,
+  /^aplicacion\/src\/app\/credito\/(?!rutas\.ts$|permisos\.ts$)/,
 ];
 const importaDe = (texto, origen) =>
   new RegExp(`from\\s+['"]${origen.replace('/', '\\/')}['"]`).test(texto);

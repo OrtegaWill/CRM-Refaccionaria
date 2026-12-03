@@ -97,6 +97,7 @@ Columnas: AE administrador de empresa, GS gerente, SU supervisor, VE vendedor, C
 | `ven.descuento.autorizar` | A | A | L | | | | | | | | | |
 | `ven.precio.modificar` | | L | L | | | | | | | | | |
 | `ven.precio.autorizar` | A | A | L | | | | | | | | | |
+| `ven.margen.autorizar` (vender bajo el margen mínimo, sin límite; DEC-148) | A | A | | | | | | | | | | |
 | `ven.venta.cancelar` (solicitar) | | S | S | S | S | | | | | | | |
 | `ven.cancelacion.autorizar` | A | A | A | | | | | | | | | |
 | `ven.devolucion.registrar` | | S | S | | S | | | | | | | |
