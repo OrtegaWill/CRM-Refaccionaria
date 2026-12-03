@@ -43,7 +43,7 @@ public sealed class ModulosDeNegocioPruebas
     {
         var ordenado = ValidadorModulos.Validar(ModulosDeSucursal.DelProducto.Select(m => m.Declaracion));
 
-        Assert.Equal(10, ordenado.Count);
+        Assert.Equal(11, ordenado.Count);
     }
 
     [Theory]

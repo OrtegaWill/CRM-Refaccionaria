@@ -17,13 +17,11 @@ public sealed class ImportacionYListasPruebas(MySqlDesechable mysql) : PruebaDeI
 
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, Ajustes);
 
-    private static async Task<RespuestaHttp> Importar(EscenarioDeSesion e, string token, byte[] bytes, string nombre, bool simular, string? huella = null)
+    private static async Task<RespuestaHttp> Importar(EscenarioDeSesion e, string token, byte[] bytes, string nombre, bool simular, string? huella = null, string? clave = null, string? separador = null)
     {
-        using var contenido = new MultipartFormDataContent
-        {
-            { new ByteArrayContent(bytes), "archivo", nombre },
-            { new StringContent(simular ? "true" : "false"), "simular" },
-        };
+        using var contenido = separador is null ? new MultipartFormDataContent() : new MultipartFormDataContent(separador);
+        contenido.Add(new ByteArrayContent(bytes), "archivo", nombre);
+        contenido.Add(new StringContent(simular ? "true" : "false"), "simular");
         if (huella is not null)
         {
             contenido.Add(new StringContent(huella), "huella");
@@ -31,10 +29,39 @@ public sealed class ImportacionYListasPruebas(MySqlDesechable mysql) : PruebaDeI
 
         using var peticion = new HttpRequestMessage(HttpMethod.Post, "/api/v1/cat/importaciones") { Content = contenido };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
+        if (clave is not null)
+        {
+            peticion.Headers.Add("Idempotency-Key", clave);
+        }
+
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
         var respuesta = await e.Cliente.SendAsync(peticion);
         var texto = await respuesta.Content.ReadAsStringAsync();
         return new RespuestaHttp(respuesta.StatusCode, texto, texto.Length > 0 ? System.Text.Json.JsonElement.Parse(texto) : null, respuesta);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task BR_CORE_IDEMPOTENCIA_el_reintento_de_la_importacion_con_otro_separador_devuelve_lo_guardado_y_un_cuerpo_distinto_da_422()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        _ = await e.UnidadAsync(admin, "PZA");
+        var bytes = Encoding.UTF8.GetBytes("codigo,nombre,tipo,unidad\nMP-1,Pieza de prueba,producto,PZA\n");
+        var primera = await Importar(e, admin, bytes, "a.csv", simular: true, clave: "clave-imp-1", separador: "separador-uno-A1");
+        Assert.Equal(HttpStatusCode.Created, primera.Estado);
+        var antes = await e.ContarAsync("core_idempotencia");
+
+        var reintento = await Importar(e, admin, bytes, "a.csv", simular: true, clave: "clave-imp-1", separador: "otro-separador-B22");
+        Assert.Equal(HttpStatusCode.Created, reintento.Estado);
+        Assert.Equal(primera.Texto, reintento.Texto);
+        Assert.Equal("true", reintento.Original.Headers.GetValues("Idempotency-Replayed").Single());
+        Assert.Equal(antes, await e.ContarAsync("core_idempotencia"));
+
+        var otroByte = (byte[])bytes.Clone();
+        otroByte[^5] ^= 0x01;
+        Assert.Equal("core.idempotencia.cuerpo_distinto", (await Importar(e, admin, otroByte, "a.csv", simular: true, clave: "clave-imp-1", separador: "tercero-C")).Codigo);
+        Assert.Equal("core.idempotencia.cuerpo_distinto", (await Importar(e, admin, bytes, "a.csv", simular: false, clave: "clave-imp-1", separador: "tercero-C")).Codigo);
+        Assert.Equal("core.idempotencia.cuerpo_distinto", (await Importar(e, admin, bytes, "otro.csv", simular: true, clave: "clave-imp-1", separador: "tercero-C")).Codigo);
     }
 
     [Fact(Timeout = 120_000)]

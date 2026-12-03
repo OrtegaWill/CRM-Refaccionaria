@@ -36,7 +36,6 @@ export async function entrar(b, nombre, usuario) {
       m.type() === 'error' &&
       !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
       !provocado &&
-      !(observado.hallazgoCuerpoDistinto && /\b422 \(Unprocessable/.test(m.text())) &&
       !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
     )
       observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
@@ -69,6 +68,23 @@ export async function sinDesbordeHorizontal(p, donde) {
     ventana: document.documentElement.clientWidth,
   }));
   if (r.ancho > r.ventana) observado.desbordes.push({ donde, ...r });
+  // IT-054: un panel o diálogo tampoco se desplaza de lado (el contenido quedaría pegado al borde, como en el panel de devolución).
+  const lateral = await p.evaluate(() =>
+    [...document.querySelectorAll('[role=dialog], [role=dialog] *')]
+      .filter((e) => {
+        const o = getComputedStyle(e).overflowX;
+        return (
+          (o === 'auto' || o === 'scroll') &&
+          (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
+        );
+      })
+      .map(
+        (e) =>
+          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`,
+      ),
+  );
+  if (lateral.length)
+    observado.desbordes.push({ donde: `${donde}: desplazamiento lateral en un panel`, lateral });
   await sinBotonesTapados(p, donde);
 }
 

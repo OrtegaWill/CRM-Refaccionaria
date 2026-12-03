@@ -33,6 +33,7 @@ public sealed class VentasModulo : IModulo
         servicios.AgregarIntegracionOpcional<ISaldosFavor>("fin");
 
         // Venta de mostrador (SPEC-VEN-001, IT-040). Los contratos en proceso que usa POS: cálculo, confirmación, pagos aplicados y consulta.
+        servicios.AddScoped<IConsultasVentas, ConsultasVentasParaReportes>();
         servicios.AddScoped<RegistroDeVentas>();
         servicios.AddScoped<CalcularPrecios>();
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());

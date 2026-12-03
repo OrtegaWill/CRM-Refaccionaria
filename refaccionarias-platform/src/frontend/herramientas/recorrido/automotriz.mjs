@@ -108,11 +108,11 @@ export async function comprobar({ c, s, v, extra }) {
     Boolean(D.claveDelCorte) && D.claveDelCorte === D.claveDelReintento,
     `corte=${D.claveDelCorte} reintento=${D.claveDelReintento}`,
   );
-  // HALLAZGO DEL SERVIDOR (no se oculta): el filtro de idempotencia resume el cuerpo multiparte crudo, con su límite aleatorio.
-  if (D.cargasDetalle?.some((x) => x.estado === 422))
-    console.log(
-      'HALLAZGO servidor: el reintento con la misma clave y el mismo archivo respondió 422 core.idempotencia.cuerpo_distinto (IdempotenciaMiddleware.cs: resumen del cuerpo crudo con boundary distinto), no el resultado guardado.',
-    );
+  comprueba(
+    'El reintento con la misma clave y el mismo archivo recibió el resultado guardado (ningún 422 de idempotencia)',
+    !(D.cargasDetalle ?? []).some((x) => x.estado === 422),
+    (D.solicitudes ?? []).join(' > '),
+  );
   igual('Errores por fila que la API guardó', detalle1.errores.length, 2);
   const filasPantalla = (D.conErrores?.filas ?? []).join(' | ');
   comprueba(

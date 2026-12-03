@@ -27,6 +27,9 @@
     <ProjectReference Include="../../Modulos/Compras/Compras.Contratos/Plataforma.Compras.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Compras/Compras.Dominio/Plataforma.Compras.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Compras/Compras.Aplicacion/Plataforma.Compras.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Reportes/Reportes.Dominio/Plataforma.Reportes.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Reportes/Reportes.Aplicacion/Plataforma.Reportes.Aplicacion.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Compartido/Plataforma.Compartido.csproj" />

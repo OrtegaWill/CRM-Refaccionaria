@@ -132,7 +132,14 @@ async function main() {
     for (const nombre of RECORRER) {
       const modulo = await import(`./${nombre}.mjs`);
       console.log(`\n=== Recorrido: ${nombre} ===`);
-      const extra = (await modulo.preparar(c, s, { carpetaNavegador: pw })) ?? {};
+      // Un paso fallido no tumba el orquestador: se anota como falla y se sigue con el recorrido siguiente.
+      let extra;
+      try {
+        extra = (await modulo.preparar(c, s, { carpetaNavegador: pw })) ?? {};
+      } catch (e) {
+        comprueba(`${nombre}: la preparación llegó al final`, false, String(e?.message ?? e));
+        continue;
+      }
       writeFileSync(
         join(pw, 'siembra.json'),
         JSON.stringify({
@@ -163,7 +170,15 @@ async function main() {
           falloDelNavegador.message,
         );
       tiempos[nombre] = v.tiempos;
-      await modulo.comprobar({ c, s, v, extra, estado });
+      try {
+        await modulo.comprobar({ c, s, v, extra, estado });
+      } catch (e) {
+        comprueba(
+          `${nombre}: las comprobaciones llegaron al final`,
+          false,
+          String(e?.message ?? e),
+        );
+      }
     }
     fallos += resumen(tiempos, CAPTURAS);
     if (fallos > 0) process.exitCode = 1;

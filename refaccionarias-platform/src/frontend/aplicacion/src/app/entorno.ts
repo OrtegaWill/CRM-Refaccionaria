@@ -20,13 +20,13 @@ export const entorno: Entorno = {
     terCat: true,
     // Encendida: el servidor de INV-001 e INV-002 (IT-031) ya está integrado.
     inv: true,
-    // Apagada hasta que el servidor de AUT-001 esté integrado (IT-032).
-    aut: false,
+    // Encendida: catálogo automotriz, integrado y recorrido (IT-032, IT-054).
+    aut: true,
     // Encendida: ventas y caja, integradas y recorridas (IT-033, IT-052).
     venPos: true,
-    // Cotizaciones encendida (IT-052); cancelación, devolución y saldo a favor siguen apagadas (IT-049).
+    // Encendidas: cotizaciones (IT-052); cancelación, devolución y saldo a favor (IT-049, IT-054).
     cotizaciones: true,
-    devoluciones: false,
+    devoluciones: true,
     // Compras y crédito encendidas: integrados y recorridos (IT-038, IT-052).
     com: true,
     fin: true,

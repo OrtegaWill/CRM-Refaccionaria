@@ -3,6 +3,7 @@ using MigraDoc.DocumentObjectModel;
 using MigraDoc.DocumentObjectModel.Tables;
 using MigraDoc.Rendering;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Pdf;
 using Plataforma.Core.Contratos;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Dominio;

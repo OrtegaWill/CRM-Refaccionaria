@@ -12,10 +12,10 @@ using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Transversales;
 
-/// <summary>Un módulo de prueba con el código de un módulo real del producto (<c>rep</c>), para probar que el canal niega sus rutas cuando se deshabilita.</summary>
-internal sealed class ModuloRepDePrueba : IModulo
+/// <summary>Un módulo de prueba con el código de un módulo real del producto (<c>crm</c>, que aún no se construye), para probar que el canal niega sus rutas cuando se deshabilita.</summary>
+internal sealed class ModuloCrmDePrueba : IModulo
 {
-    public ModuloDeclaracion Declaracion { get; } = new("rep", ["core"], []);
+    public ModuloDeclaracion Declaracion { get; } = new("crm", ["ter"], []);
 
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
@@ -32,8 +32,8 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
 {
     private async Task<(EscenarioDeSesion Escenario, string Token, ProcesosAbiertosDePrueba Procesos)> EscenarioAsync()
     {
-        var procesos = new ProcesosAbiertosDePrueba("rep");
-        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, null, [new ModuloTransversalesPrueba(), new ModuloRepDePrueba()], s => s.AddSingleton<IProcesosAbiertos>(procesos));
+        var procesos = new ProcesosAbiertosDePrueba("crm");
+        var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, null, [new ModuloTransversalesPrueba(), new ModuloCrmDePrueba()], s => s.AddSingleton<IProcesosAbiertos>(procesos));
         var (_, _, token) = await e.AdminCore002Async();
         return (e, token, procesos);
     }
@@ -108,18 +108,18 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     {
         var (e, token, procesos) = await EscenarioAsync();
         using var _e = e;
-        procesos.Descripciones.Add("Hay un reporte programado sin terminar");
+        procesos.Descripciones.Add("Hay un seguimiento programado sin terminar");
 
-        var abiertos = await Cambiar(e, token, "rep", habilitar: false);
+        var abiertos = await Cambiar(e, token, "crm", habilitar: false);
 
         Assert.Equal(HttpStatusCode.UnprocessableEntity, abiertos.Estado);
         Assert.Equal("core.modulo.procesos_abiertos", abiertos.Codigo);
         var detalle = abiertos.Cuerpo.GetProperty("detalle")[0];
-        Assert.Equal("rep", detalle.GetProperty("campo").GetString());
-        Assert.Equal("Hay un reporte programado sin terminar", detalle.GetProperty("mensaje").GetString());
+        Assert.Equal("crm", detalle.GetProperty("campo").GetString());
+        Assert.Equal("Hay un seguimiento programado sin terminar", detalle.GetProperty("mensaje").GetString());
 
         procesos.Descripciones.Clear();
-        Assert.Equal(HttpStatusCode.OK, (await Cambiar(e, token, "rep", habilitar: false)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await Cambiar(e, token, "crm", habilitar: false)).Estado);
     }
 
     [Fact(Timeout = 120_000)]
@@ -127,18 +127,18 @@ public sealed class ModulosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(
     {
         var (e, token, _) = await EscenarioAsync();
         using var _e = e;
-        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/rep/ping", token)).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/crm/ping", token)).Estado);
 
-        _ = await Cambiar(e, token, "rep", habilitar: false);
+        _ = await Cambiar(e, token, "crm", habilitar: false);
 
-        var negada = await e.ObtenerAsync("/api/v1/rep/ping", token);
+        var negada = await e.ObtenerAsync("/api/v1/crm/ping", token);
         Assert.Equal(HttpStatusCode.Forbidden, negada.Estado);
         Assert.Equal("core.modulo.deshabilitado", negada.Codigo);
         // Los demás módulos y la administración de módulos siguen: CORE no se apaga.
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/core/modulos", token)).Estado);
-        Assert.Equal(1, await e.ContarAsync("core_modulo_habilitado", "modulo = 'rep' AND habilitado = 0"));
+        Assert.Equal(1, await e.ContarAsync("core_modulo_habilitado", "modulo = 'crm' AND habilitado = 0"));
 
-        _ = await Cambiar(e, token, "rep", habilitar: true);
-        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/rep/ping", token)).Estado);
+        _ = await Cambiar(e, token, "crm", habilitar: true);
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync("/api/v1/crm/ping", token)).Estado);
     }
 }

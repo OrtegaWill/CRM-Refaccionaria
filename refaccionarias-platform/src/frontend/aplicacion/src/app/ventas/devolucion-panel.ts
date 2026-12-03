@@ -166,15 +166,14 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             </ul>
           </ui-aviso>
         }
-        <table class="tabla-simple" aria-label="Líneas de la venta" data-lineas>
+        <table class="tabla-simple tabla-devolucion" aria-label="Líneas de la venta" data-lineas>
           <thead>
             <tr>
-              <th scope="col">Producto</th>
+              <th scope="col">Producto y destino de la pieza</th>
               <th scope="col" class="cifra">Vendida</th>
               <th scope="col" class="cifra">Ya devuelta</th>
               <th scope="col" class="cifra">Queda</th>
               <th scope="col" class="cifra">Devolver</th>
-              <th scope="col">Destino de la pieza</th>
               <th scope="col" class="cifra">Se devuelve</th>
             </tr>
           </thead>
@@ -183,6 +182,15 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
               <tr data-linea [attr.data-linea-id]="l.id">
                 <td>
                   <code>{{ l.codigo }}</code> {{ l.descripcion }}
+                  <ui-selector
+                    [etiqueta]="'Destino de ' + l.descripcion"
+                    marcador="Elige el destino"
+                    [opciones]="opcionesDeDestino(l.id)"
+                    [valor]="destinos()[l.id] ?? null"
+                    [deshabilitado]="bloqueado()"
+                    [error]="erroresDeDestino()[l.id] ?? null"
+                    (valorChange)="ponerDestino(l.id, $event)"
+                  />
                 </td>
                 <td class="cifra">{{ cant(l.cantidad) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDevuelta ?? 0) }}</td>
@@ -209,17 +217,6 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                       >{{ e }}</span
                     >
                   }
-                </td>
-                <td>
-                  <ui-selector
-                    [etiqueta]="'Destino de ' + l.descripcion"
-                    marcador="Elige el destino"
-                    [opciones]="opcionesDeDestino(l.id)"
-                    [valor]="destinos()[l.id] ?? null"
-                    [deshabilitado]="bloqueado()"
-                    [error]="erroresDeDestino()[l.id] ?? null"
-                    (valorChange)="ponerDestino(l.id, $event)"
-                  />
                 </td>
                 <td class="cifra" data-importe-linea>{{ importeDeLinea(l.id) }}</td>
               </tr>

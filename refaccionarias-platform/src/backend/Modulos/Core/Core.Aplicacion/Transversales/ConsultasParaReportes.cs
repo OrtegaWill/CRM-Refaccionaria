@@ -1,0 +1,31 @@
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Core.Dominio;
+
+namespace Plataforma.Core.Aplicacion.Transversales;
+
+/// <summary>Implementa <see cref="IPeriodosDeReporte"/> con la zona de la empresa de la sucursal; una zona desconocida cuenta como UTC.</summary>
+public sealed class PeriodosDeReporte(ComandosSql sql) : IPeriodosDeReporte
+{
+    public async Task<PeriodoDeReporte> ResolverAsync(Guid empresaId, Guid sucursalId, DateOnly desde, DateOnly hasta, CancellationToken cancelacion)
+    {
+        var zonas = await sql.ListarAsync(
+            "SELECT e.zona_horaria FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.id = @s AND s.empresa_id = @e",
+            l => l.GetString(0), cancelacion, ("@s", sucursalId), ("@e", empresaId));
+        var zona = zonas.SingleOrDefault() ?? "UTC";
+        return new PeriodoDeReporte(desde, hasta, zona, [.. CalendarioDeReportes.Dias(desde, hasta, zona).Select(d => new DiaDelPeriodo(d.Fecha, d.Inicio, d.Fin))]);
+    }
+}
+
+/// <summary>Implementa <see cref="IAlcanceDeConsulta"/> evaluando las asignaciones del usuario contra cada sucursal activa de la empresa.</summary>
+public sealed class AlcanceDeConsulta(ComandosSql sql, IRepositorioAsignaciones asignaciones, IPermisosDeAdministracion administracion) : IAlcanceDeConsulta
+{
+    public async Task<IReadOnlyList<Guid>> SucursalesConPermisoAsync(Guid usuarioId, Guid empresaId, string permiso, CancellationToken cancelacion)
+    {
+        var sucursales = await sql.ListarAsync(
+            "SELECT s.id, e.organizacion_id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.empresa_id = @e AND s.estado <> 'baja' ORDER BY s.id",
+            l => (Id: l.GetGuid(0), Organizacion: l.GetGuid(1)), cancelacion, ("@e", empresaId));
+        var evaluables = await asignaciones.EvaluablesDelUsuarioAsync(usuarioId, cancelacion);
+        return [.. sucursales.Where(s => EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(s.Id, empresaId, s.Organizacion), evaluables, administracion.ExigeAlcanceDeEmpresa).Tiene(permiso)).Select(s => s.Id)];
+    }
+}
