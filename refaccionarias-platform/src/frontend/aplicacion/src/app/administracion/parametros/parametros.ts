@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   TemplateRef,
   computed,
   effect,
@@ -11,28 +12,33 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
-import { SesionServicio, tienePermiso } from '@nucleo';
+import { AtajosServicio, SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorUi } from '@nucleo/administracion';
 import { ControlServicio, Parametro } from '@nucleo/control';
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
-import { ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
-import { ETIQUETA_NIVEL, textoDeValor } from '../compartido/etiquetas';
+import { Busqueda, ColumnaTabla, OpcionSelector, Selector, Tabla } from '@ui/pesados';
+import { ETIQUETA_NIVEL, simplificarTexto, textoDeValor } from '../compartido/etiquetas';
 import { PERMISO_PARAMETROS } from '../compartido/permisos';
 import { PiePaginacion } from '../compartido/pie-paginacion';
 import { ReferenciasServicio, TEXTO_DE_REFERENCIA } from '../compartido/referencias.servicio';
 import { ParametroEdicion } from './parametro-edicion';
 
 export const TAMANO_DE_PAGINA = 50;
+/** El máximo que admite el servidor (catalogo-api §1): para buscar hay que leer la lista completa. */
+const TAMANO_AL_BUSCAR = 200;
 const TODOS = '';
 
 /**
  * Parámetros (IT-020, alcance 5; SPEC-CORE-002 §5.1): la lista por módulo con el valor efectivo y su
  * nivel, y la edición por nivel en un panel. Los módulos para filtrar son los que trae la lista (el
  * contrato no tiene una consulta de módulos).
+ *
+ * Buscador por nombre o código (IT-076): la ruta no filtra por texto, así que al empezar a buscar se
+ * leen todas las páginas del módulo elegido y se filtra aquí; al borrar vuelve la lista paginada.
  */
 @Component({
   selector: 'app-parametros',
-  imports: [Aviso, Boton, EstadoVacio, PiePaginacion, Selector, Tabla],
+  imports: [Aviso, Boton, Busqueda, EstadoVacio, PiePaginacion, Selector, Tabla],
   template: `
     <section class="pagina" aria-labelledby="titulo-parametros">
       <header class="encabezado">
@@ -45,6 +51,16 @@ const TODOS = '';
         </ui-estado-vacio>
       } @else {
         <div class="herramientas">
+          <ui-busqueda
+            etiqueta="Buscar por nombre o código"
+            marcador="Buscar por nombre o código"
+            atajo="Alt+B"
+            [retardo]="0"
+            [valor]="texto()"
+            (valorChange)="buscar($event)"
+            (accion)="abrirUnico($event)"
+            (keydown.escape)="buscar('')"
+          />
           <ui-selector
             etiqueta="Módulo"
             [opciones]="opcionesModulo()"
@@ -64,25 +80,33 @@ const TODOS = '';
           <ui-tabla
             etiqueta="Parámetros"
             [columnas]="columnas()"
-            [filas]="datos()"
+            [filas]="visibles()"
             [claveFila]="claveFila"
             [cargando]="cargando()"
-            tituloVacio="No hay parámetros en este módulo"
-            descripcionVacio="Elige otro módulo."
-            varianteVacio="sin-datos"
-            accionVacio="Ver todos los módulos"
-            (accionVacioElegida)="cambiarModulo('')"
+            [tituloVacio]="
+              buscando() ? 'Ningún parámetro coincide' : 'No hay parámetros en este módulo'
+            "
+            [descripcionVacio]="
+              buscando() ? 'Prueba con otro nombre o código.' : 'Elige otro módulo.'
+            "
+            [varianteVacio]="buscando() ? 'sin-resultados' : 'sin-datos'"
+            [accionVacio]="buscando() ? 'Borrar búsqueda' : 'Ver todos los módulos'"
+            (accionVacioElegida)="buscando() ? buscar('') : cambiarModulo('')"
             (activar)="abrir($event)"
           />
         </div>
-        <app-pie-paginacion
-          [pagina]="pagina()"
-          [total]="total()"
-          [tamano]="tamano"
-          [cargando]="cargando()"
-          elementos="parámetros"
-          (ir)="irA($event)"
-        />
+        @if (buscando()) {
+          <p role="status" data-coincidencias>{{ resumen() }}</p>
+        } @else {
+          <app-pie-paginacion
+            [pagina]="pagina()"
+            [total]="total()"
+            [tamano]="tamano"
+            [cargando]="cargando()"
+            elementos="parámetros"
+            (ir)="irA($event)"
+          />
+        }
       }
       <ng-template #celdaEditar let-p>
         <button
@@ -123,6 +147,19 @@ export class Parametros {
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
   protected readonly modulo = signal<string>(TODOS);
+  protected readonly texto = signal('');
+  protected readonly buscando = computed(() => this.texto().trim() !== '');
+  protected readonly visibles = computed(() => {
+    const q = simplificarTexto(this.texto().trim());
+    if (!q) return this.datos();
+    return this.datos().filter((p) => simplificarTexto(`${p.codigo} ${p.descripcion}`).includes(q));
+  });
+  protected readonly resumen = computed(() => {
+    if (this.cargando()) return 'Buscando…';
+    const n = this.visibles().length;
+    return n === 1 ? '1 parámetro coincide' : `${n} parámetros coinciden`;
+  });
+  private readonly busqueda = viewChild(Busqueda);
   /** Módulos vistos en las listas cargadas: el contrato no trae una consulta de módulos. */
   private readonly modulos = signal<readonly string[]>([]);
 
@@ -153,6 +190,13 @@ export class Parametros {
   private consulta = 0;
 
   constructor() {
+    const quitarAtajo = inject(AtajosServicio).registrar({
+      tecla: 'Alt+B',
+      alcance: 'pantalla',
+      descripcion: 'Buscar parámetro',
+      accion: () => this.busqueda()?.enfocar(),
+    });
+    inject(DestroyRef).onDestroy(quitarAtajo);
     effect(() => {
       if (this.puedeVer()) untracked(() => void this.cargar());
     });
@@ -160,25 +204,50 @@ export class Parametros {
 
   protected async cargar(): Promise<void> {
     const mia = ++this.consulta;
+    const completa = this.buscando();
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.listarParametros({
-      pagina: this.pagina(),
-      tamano: TAMANO_DE_PAGINA,
-      modulo: this.modulo() || undefined,
-    });
-    if (mia !== this.consulta) return;
-    this.cargando.set(false);
-    if (r.ok) {
-      this.datos.set(r.valor.datos);
-      this.total.set(r.valor.total);
-      const vistos = new Set([...this.modulos(), ...r.valor.datos.map((p) => p.modulo)]);
-      this.modulos.set([...vistos].sort());
-      void this.cargarNombres(r.valor.datos);
-    } else {
-      this.datos.set([]);
-      this.error.set(r.error);
+    const leidos: Parametro[] = [];
+    let pagina = completa ? 1 : this.pagina();
+    for (;;) {
+      const r = await this.api.listarParametros({
+        pagina,
+        tamano: completa ? TAMANO_AL_BUSCAR : TAMANO_DE_PAGINA,
+        modulo: this.modulo() || undefined,
+      });
+      if (mia !== this.consulta) return;
+      if (!r.ok) {
+        this.cargando.set(false);
+        this.datos.set([]);
+        this.error.set(r.error);
+        return;
+      }
+      leidos.push(...r.valor.datos);
+      if (!completa) this.total.set(r.valor.total);
+      if (!completa || r.valor.datos.length === 0 || leidos.length >= r.valor.total) break;
+      pagina++;
     }
+    this.cargando.set(false);
+    this.datos.set(leidos);
+    const vistos = new Set([...this.modulos(), ...leidos.map((p) => p.modulo)]);
+    this.modulos.set([...vistos].sort());
+    void this.cargarNombres(leidos);
+  }
+
+  /** Solo al empezar o al terminar de buscar se vuelve a leer: entre una tecla y otra se filtra lo leído. */
+  protected buscar(texto: string): void {
+    const antes = this.buscando();
+    this.texto.set(texto);
+    if (antes === this.buscando()) return;
+    this.datos.set([]);
+    void this.cargar();
+  }
+
+  /** Enter en el buscador abre la coincidencia cuando es una sola y la lista ya está completa. */
+  protected abrirUnico(texto: string): void {
+    this.buscar(texto);
+    const [unico, ...mas] = this.visibles();
+    if (this.buscando() && !this.cargando() && unico && mas.length === 0) void this.abrir(unico);
   }
 
   private textoDelValor(p: Parametro): string {
