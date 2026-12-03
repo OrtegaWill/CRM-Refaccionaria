@@ -62,16 +62,52 @@ public sealed partial class IdempotenciaMiddleware(RequestDelegate siguiente)
             return;
         }
 
-        peticion.EnableBuffering();
-        using var memoria = new MemoryStream();
-        await peticion.Body.CopyToAsync(memoria, contexto.RequestAborted);
-        if (memoria.Length > LimiteDeCuerpo)
+        // El cuerpo se queda en memoria, con tope. No se usa EnableBuffering: pasa a un archivo temporal lo que excede 30 KB, y ahí quedaría en claro todo lo que la petición
+        // traiga (la contraseña de la llave del sello llega en un multipart junto a los archivos; SPEC-FIS-001 §6.1 punto 14).
+        using var memoria = await LeerEnMemoriaAsync(peticion.Body, contexto.RequestAborted);
+        if (memoria is null)
         {
             contexto.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             return;
         }
 
-        peticion.Body.Position = 0;
+        var cuerpoOriginal = peticion.Body;
+        peticion.Body = memoria;
+        try
+        {
+            await ResolverAsync(contexto, operacion, sql, sesion, reloj, identificadores, clave, memoria);
+        }
+        finally
+        {
+            peticion.Body = cuerpoOriginal;
+        }
+    }
+
+    /// <returns>El cuerpo completo, listo para leerse desde el principio, o nulo si pasa del tope (se deja de leer en cuanto se sabe).</returns>
+    private static async Task<MemoryStream?> LeerEnMemoriaAsync(Stream cuerpo, CancellationToken cancelacion)
+    {
+        var memoria = new MemoryStream();
+        var bloque = new byte[16 * 1024];
+        int leidos;
+        while ((leidos = await cuerpo.ReadAsync(bloque, cancelacion)) > 0)
+        {
+            if (memoria.Length + leidos > LimiteDeCuerpo)
+            {
+                await memoria.DisposeAsync();
+                return null;
+            }
+
+            memoria.Write(bloque, 0, leidos);
+        }
+
+        memoria.Position = 0;
+        return memoria;
+    }
+
+    private async Task ResolverAsync(
+        HttpContext contexto, IConexionOperacion operacion, ComandosSql sql, SesionActual sesion, IReloj reloj, IGeneradorIdentificador identificadores, string clave, MemoryStream memoria)
+    {
+        var peticion = contexto.Request;
         var resumen = Resumir(peticion.QueryString.Value, peticion.ContentType, memoria);
         var ruta = (peticion.Method + " " + peticion.Path.Value);
         ruta = ruta.Length > 255 ? ruta[..255] : ruta;
