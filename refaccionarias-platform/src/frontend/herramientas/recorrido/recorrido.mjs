@@ -1,10 +1,19 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] | tienda (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
+//
+// Para iterar sobre un guion sin pagar cada vez MySQL, servidor, siembra y compilación (IT-057): con `--reusar-web <carpeta>` y
+//   --mantener          deja MySQL y el servidor vivos al terminar y guarda lo sembrado en `<carpeta>/entorno.json`
+//   --reusar-entorno    usa ese MySQL y ese servidor y salta la siembra y la preparación (`<carpeta>/entorno.json`)
+//   --recompilar-web    vuelve a compilar la aplicación en `<carpeta>` (el servidor sirve lo nuevo sin reiniciarse)
+//   --fases 2,6,9       solo esas fases del guion de reportes (la lista de reportes se carga siempre)
+//   --reportes a,b      en la fase 1, solo esos reportes
+//   --apagar            apaga lo que `--mantener` dejó vivo y sale
+// Con `--mantener` hay que definir RECORRIDO_NOMBRE (nombre del contenedor) y RECORRIDO_CLAVE_ROOT. El orquestador nunca detiene lo que no levantó.
+//
 //   Vueltas baratas del recorrido «tienda» (IT-062): `--entorno <carpeta>` deja encendido el entorno (MySQL, servidor y aplicación) y lo
 //   reutiliza en la siguiente corrida; `--fases B,C` corre solo esas fases del guion (las anteriores ya quedaron hechas en ese entorno);
 //   `--apagar` lo apaga al terminar. Sin `--entorno` todo nace y muere en la corrida, como siempre.
-//
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] | tienda (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -33,10 +42,18 @@ import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
 
-const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus'];
+const TODOS = [
+  'venta',
+  'compras',
+  'cotizaciones',
+  'automotriz',
+  'devoluciones',
+  'menus',
+  'reportes',
+];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const opcionesConValor = ['--capturas', '--reusar-web', '--entorno', '--fases'];
+const opcionesConValor = ['--capturas', '--reusar-web', '--entorno', '--fases', '--reportes'];
 const pedidos = args.filter(
   (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
 );
@@ -63,9 +80,28 @@ const RECORRER = pedidos.includes(SOLO)
     : TODOS;
 const CAPTURAS = opcion('--capturas') ?? join(tmpdir(), 'recorrido-capturas');
 const REUSAR = opcion('--reusar-web');
+const MANTENER = args.includes('--mantener');
+const REUSAR_ENTORNO = args.includes('--reusar-entorno');
+const RECOMPILAR = args.includes('--recompilar-web');
 const ENTORNO = opcion('--entorno');
 const FASES = opcion('--fases');
+const SOLO_REPORTES = opcion('--reportes');
 const APAGAR = args.includes('--apagar');
+const ENTORNO_JSON = REUSAR ? join(REUSAR, 'entorno.json') : null;
+if ((MANTENER || REUSAR_ENTORNO || (APAGAR && !ENTORNO)) && !REUSAR) {
+  console.error('--mantener, --reusar-entorno y --apagar piden --reusar-web <carpeta>.');
+  process.exit(2);
+}
+if (ENTORNO && (MANTENER || REUSAR_ENTORNO)) {
+  console.error('--entorno no se combina con --mantener ni con --reusar-entorno.');
+  process.exit(2);
+}
+if (APAGAR && !ENTORNO) {
+  if (existsSync(ENTORNO_JSON)) apagar(JSON.parse(readFileSync(ENTORNO_JSON, 'utf8')).estado);
+  else spawnSync('docker', ['rm', '-f', '-v', NOMBRE]);
+  rmSync(ENTORNO_JSON, { force: true });
+  process.exit(0);
+}
 const BACKEND = rutaDe('../../../backend', import.meta.url);
 const GUION = rutaDe('navegador', import.meta.url);
 const IMAGEN = 'mcr.microsoft.com/playwright:v1.56.0-noble';
@@ -92,7 +128,7 @@ function compilarServidorSiHaceFalta() {
     throw new Error('No compiló el servidor:\n' + (r.stdout + r.stderr).slice(-2000));
 }
 
-function correrNavegador({ carpetaPw, capturas }) {
+function correrNavegador({ carpetaPw, capturas, minutos = 8 }) {
   return new Promise((resolver, rechazar) => {
     const sh =
       'cd /pw && npm init -y >/dev/null 2>&1 && npm i --no-audit --no-fund --silent playwright-core@1.56.0 >/dev/null 2>&1 && node guion.mjs';
@@ -120,8 +156,8 @@ function correrNavegador({ carpetaPw, capturas }) {
     );
     const limite = setTimeout(() => {
       spawnSync('docker', ['rm', '-f', NOMBRE_PW]);
-      rechazar(new Error('El navegador pasó de 8 minutos: se abortó.'));
-    }, 8 * 60_000);
+      rechazar(new Error(`El navegador pasó de ${minutos} minutos: se abortó.`));
+    }, minutos * 60_000);
     h.on('exit', (codigo) => {
       clearTimeout(limite);
       codigo === 0
@@ -135,50 +171,68 @@ async function main() {
   let estado = ENTORNO ? await adoptarEntorno(ENTORNO) : null;
   const adoptado = estado !== null;
   if (!estado) {
-    estado = estadoNuevo();
+    estado = estadoNuevo(MANTENER || REUSAR_ENTORNO ? join(REUSAR, 'estado') : undefined);
     if (ENTORNO) {
       rmSync(estado.carpeta, { recursive: true, force: true });
       mkdirSync(ENTORNO, { recursive: true });
       estado.carpeta = ENTORNO;
     }
   }
+  let entorno = null;
+  let bien = false;
   try {
-    let tokenTerminal;
+    let s;
+    const preparados = {};
     if (!adoptado) {
       compilarServidorSiHaceFalta();
       // La aplicación: copia compilada con las banderas encendidas (o una ya compilada, para depurar el guion).
-      let web;
-      if (REUSAR && existsSync(join(REUSAR, 'dist/aplicacion/browser'))) {
+      let web, tokenTerminal;
+      if (REUSAR && !RECOMPILAR && existsSync(join(REUSAR, 'dist/aplicacion/browser'))) {
         web = join(REUSAR, 'dist/aplicacion/browser');
         tokenTerminal = readFileSync(join(REUSAR, 'token-terminal.txt'), 'utf8').trim();
       } else {
-        tokenTerminal = nuevoTokenDeTerminal();
+        tokenTerminal =
+          REUSAR_ENTORNO && existsSync(join(REUSAR, 'token-terminal.txt'))
+            ? readFileSync(join(REUSAR, 'token-terminal.txt'), 'utf8').trim()
+            : nuevoTokenDeTerminal();
         const destino = REUSAR ?? join(estado.carpeta, 'web');
         console.log('Compilando la aplicación (copia con banderas encendidas)…');
         web = prepararWeb({ destino, tokenTerminal });
         if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
       }
-      console.log('Levantando MySQL y el servidor…');
-      await levantar({
-        web,
-        tokenTerminal,
-        estado,
-        dosCuentas: RECORRER[0] === SOLO,
-        persistente: Boolean(ENTORNO),
-      });
-      if (ENTORNO) guardarEntorno(estado, web);
+      if (REUSAR_ENTORNO) {
+        entorno = JSON.parse(readFileSync(ENTORNO_JSON, 'utf8'));
+        Object.assign(estado, entorno.estado);
+        s = entorno.s;
+        Object.assign(preparados, entorno.preparados);
+        console.log('Reutilizando MySQL y el servidor de la corrida anterior:', estado.api);
+      } else {
+        console.log('Levantando MySQL y el servidor…');
+        await levantar({ web, tokenTerminal, estado, persistente: MANTENER || Boolean(ENTORNO) });
+        if (ENTORNO) guardarEntorno(estado, web);
+      }
     } else console.log('Reutilizando el entorno de', ENTORNO);
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
-    if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
-    const s =
-      RECORRER[0] === SOLO
-        ? {}
-        : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
+    if (!s) {
+      if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
+      s =
+        RECORRER[0] === SOLO
+          ? {}
+          : await sembrar(c, { contrasenaTemporal: estado.contrasenaTemporal });
+    }
+    const guardar = () => {
+      if (MANTENER) {
+        const { servidor, ...e } = estado;
+        writeFileSync(ENTORNO_JSON, JSON.stringify({ estado: e, s, preparados }), { mode: 0o600 });
+      }
+    };
+    guardar();
 
     // Lo que necesita el navegador: sin imprimir contraseñas.
     const pw = join(estado.carpeta, 'pw');
     mkdirSync(pw, { recursive: true });
     mkdirSync(CAPTURAS, { recursive: true });
+    rmSync(join(pw, 'descargas'), { recursive: true, force: true });
     cpSync(GUION, pw, { recursive: true });
     const tiempos = {};
     let fallos = 0;
@@ -188,7 +242,12 @@ async function main() {
       // Un paso fallido no tumba el orquestador: se anota como falla y se sigue con el recorrido siguiente.
       let extra;
       try {
-        extra = (await modulo.preparar(c, s, { carpetaNavegador: pw, estado })) ?? {};
+        if (REUSAR_ENTORNO && preparados[nombre]) extra = preparados[nombre];
+        else {
+          extra = (await modulo.preparar(c, s, { carpetaNavegador: pw, estado })) ?? {};
+          preparados[nombre] = extra;
+          guardar();
+        }
       } catch (e) {
         comprueba(`${nombre}: la preparación llegó al final`, false, String(e?.message ?? e));
         continue;
@@ -199,6 +258,7 @@ async function main() {
           api: estado.api,
           recorrido: nombre,
           fases: FASES ? FASES.split(',') : null,
+          soloReportes: SOLO_REPORTES,
           cajero: s.cajero,
           supervisor: s.supervisor,
           ...extra,
@@ -207,7 +267,11 @@ async function main() {
       rmSync(join(pw, `resultado-${nombre}.json`), { force: true });
       let falloDelNavegador = null;
       try {
-        await correrNavegador({ carpetaPw: pw, capturas: CAPTURAS });
+        await correrNavegador({
+          carpetaPw: pw,
+          capturas: CAPTURAS,
+          minutos: nombre === 'reportes' ? 25 : 8,
+        });
       } catch (e) {
         falloDelNavegador = e;
       }
@@ -237,13 +301,17 @@ async function main() {
     }
     fallos += resumen(tiempos, CAPTURAS);
     if (fallos > 0) process.exitCode = 1;
+    bien = true;
   } finally {
     spawnSync('docker', ['rm', '-f', NOMBRE_PW]);
-    if (!ENTORNO) apagar(estado);
-    else if (APAGAR) {
-      adoptado ? apagarAdoptado(estado) : apagar(estado);
-      rmSync(ENTORNO, { recursive: true, force: true });
-    } else console.log('Entorno encendido en', ENTORNO, '(--apagar para quitarlo)');
+    if (ENTORNO) {
+      if (APAGAR) {
+        adoptado ? apagarAdoptado(estado) : apagar(estado);
+        rmSync(ENTORNO, { recursive: true, force: true });
+      } else console.log('Entorno encendido en', ENTORNO, '(--apagar para quitarlo)');
+    } else if (REUSAR_ENTORNO || (MANTENER && bien))
+      console.log('MySQL y servidor se dejan vivos; apagar con --apagar.');
+    else apagar(estado);
   }
 }
 

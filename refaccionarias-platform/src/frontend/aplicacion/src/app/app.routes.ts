@@ -12,9 +12,12 @@ import { guardiaDeCondicion, guardiaDePermiso, guardiaDeSeccion } from './guardi
 import { rutasMuestra } from './muestra.rutas';
 import { rutasInv } from './inventarios/rutas';
 import { rutasCom } from './compras/rutas';
+import { rutasReportes } from './reportes/rutas';
 import { rutasFin } from './credito/rutas';
 import { rutasVenPos } from './ventas/rutas';
 import { rutasTerCat } from './ter-cat/rutas';
+import { rutasCrm } from './crm/rutas';
+import { rutaInicioCrm } from './inicio/rutas';
 
 const SECCION_ADMINISTRACION = DATOS_SECCIONES.find(
   (s) => s.id === 'administracion',
@@ -27,6 +30,8 @@ const aAdministracion = (router: Router) => router.parseUrl('/administracion');
  * entrega de cada módulo (POS queda fuera de IT-012). Administración es real desde IT-016.
  */
 export const routes: Routes = [
+  // IT-061: con la bandera `crm`, el inicio lleva «Mis pendientes»; apagada, no coincide y sigue la pantalla pendiente.
+  rutaInicioCrm,
   {
     path: '',
     pathMatch: 'full',
@@ -125,15 +130,21 @@ export const routes: Routes = [
   ...rutasVenPos,
   // IT-038: detrás de las banderas `com` y `fin` (apagadas: no coinciden y `/compras` y `/credito` siguen pendientes).
   ...rutasCom,
+  // IT-057: detrás de la bandera `rep` (apagada: sin ruta, sin menú y sin peticiones a `/rep`).
+  ...rutasReportes,
   ...rutasFin,
-  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion').map((s) => ({
-    path: s.ruta.slice(1),
-    title: s.titulo,
-    loadComponent: () =>
-      import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
-    data: { titulo: s.titulo },
-    // Cada sección nueva se cierra con los permisos de su módulo (IT-017).
-    canActivate: [guardiaDeSeccion(s)],
-  })),
+  // IT-061: detrás de la bandera `crm` (apagada: no coincide y no hay menú ni ruta de seguimiento).
+  ...rutasCrm,
+  ...DATOS_SECCIONES.filter((s) => s.id !== 'administracion' && s.id !== 'seguimiento').map(
+    (s) => ({
+      path: s.ruta.slice(1),
+      title: s.titulo,
+      loadComponent: () =>
+        import('./pantalla-pendiente/pantalla-pendiente').then((m) => m.PantallaPendiente),
+      data: { titulo: s.titulo },
+      // Cada sección nueva se cierra con los permisos de su módulo (IT-017).
+      canActivate: [guardiaDeSeccion(s)],
+    }),
+  ),
   ...rutasMuestra,
 ];

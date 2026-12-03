@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | TAL (usa VEN por contrato) |
 | Entrega | E2 |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TAL-003, SPEC-VEN-001, SPEC-VEN-003 (anticipos y documentos de otro origen), SPEC-POS-001 |
 | Decisiones | DEC-050, DEC-051 |
 
@@ -452,7 +452,7 @@ Cada una está desarrollada, con recomendación y consecuencias, en las dudas N 
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
 
 ## 14. Recorridos de ejemplo
 

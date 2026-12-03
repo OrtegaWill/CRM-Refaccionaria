@@ -1,0 +1,18 @@
+/** Textos de los errores de CRM por código (SPEC-CRM-001 §6.1, punto 5, tabla de errores). */
+export const MENSAJES_CRM: Readonly<Record<string, string>> = {
+  'crm.tarea.transicion_invalida': 'La tarea ya está cerrada.',
+  'crm.tarea.fecha_pasada': 'La fecha de compromiso no puede ser anterior a hoy.',
+  'crm.tarea.responsable_no_valido':
+    'Esa persona no puede atender la tarea: está inactiva, no tiene permiso en esta sucursal o ya es la responsable.',
+  'crm.tarea.resultado_requerido': 'Escriba el resultado para cerrar la tarea.',
+  'crm.tercero.no_valido': 'El cliente no existe o no es de esta empresa.',
+  'crm.tercero.publico_general':
+    'No se da seguimiento al público en general: elija un cliente concreto.',
+  'crm.contacto.no_valido': 'El contacto no existe, está inactivo o es de otro cliente.',
+  'crm.relacionado.no_valido': 'El documento relacionado no es válido.',
+  'core.datos_invalidos': 'Revise los datos: alguno no es válido.',
+};
+
+/** 403 con CRM deshabilitado: lo capturado se puede copiar (punto 10, «Módulo deshabilitado»). */
+export const CODIGO_CRM_DESHABILITADO = 'core.modulo.deshabilitado';
+export const MENSAJE_CRM_DESHABILITADO = 'El seguimiento no está habilitado.';
