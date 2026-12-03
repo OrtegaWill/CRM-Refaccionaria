@@ -1,0 +1,203 @@
+import type { DefinicionDeReporte, RespuestaDeReporte } from '@nucleo/reportes';
+
+/** Datos de prueba de REP (IT-057). Todos inventados: ninguna cifra ni persona es del negocio. */
+export const REP = '/api/v1/rep';
+
+const FILTRO_PERIODO = [
+  { clave: 'desde', titulo: 'Desde', tipo: 'fecha', obligatorio: true },
+  { clave: 'hasta', titulo: 'Hasta', tipo: 'fecha', obligatorio: true },
+];
+
+export const DEF_VENTAS: DefinicionDeReporte = {
+  reporte: 'ventas',
+  titulo: 'Ventas por periodo',
+  grupo: 'Ventas',
+  tiempo: 'periodo',
+  filtros: [
+    ...FILTRO_PERIODO,
+    {
+      clave: 'agrupar',
+      titulo: 'Agrupar por',
+      tipo: 'lista',
+      obligatorio: false,
+      opciones: ['dia', 'vendedor'],
+    },
+    { clave: 'vendedorId', titulo: 'Vendedor', tipo: 'id', obligatorio: false, conOpciones: true },
+    { clave: 'marca', titulo: 'Marca', tipo: 'texto', obligatorio: false },
+  ],
+  agrupaciones: ['dia', 'vendedor'],
+  totales: [{ clave: 'ticketsAbiertos', titulo: 'Tickets sin cerrar', tipo: 'entero' }],
+  formatos: ['xlsx', 'pdf'],
+  admiteEmpresa: false,
+};
+
+export const DEF_MARGENES: DefinicionDeReporte = {
+  reporte: 'margenes',
+  titulo: 'Márgenes',
+  grupo: 'Márgenes',
+  tiempo: 'periodo',
+  filtros: FILTRO_PERIODO,
+  agrupaciones: null,
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+
+export const DEF_EXISTENCIAS: DefinicionDeReporte = {
+  reporte: 'existencias',
+  titulo: 'Existencias y valuación',
+  grupo: 'Inventario',
+  tiempo: 'momento',
+  filtros: [
+    { clave: 'incluirCero', titulo: 'Incluir saldos en cero', tipo: 'logico', obligatorio: false },
+  ],
+  agrupaciones: null,
+  formatos: ['xlsx', 'pdf'],
+  admiteEmpresa: false,
+};
+
+/** Las filas suman 300.30 y el servidor manda 300.33 con un ajuste de 0.03: lo que se ve es lo del servidor. */
+export const VENTAS_POR_DIA: RespuestaDeReporte = {
+  reporte: 'ventas',
+  periodo: { desde: '2026-12-01', hasta: '2026-12-07', zona: 'America/Mexico_City' },
+  alcance: 'sucursal',
+  generadoEn: '2026-12-03T10:00:00-06:00',
+  moneda: 'MXN',
+  agrupar: 'dia',
+  columnas: [
+    { clave: 'dia', titulo: 'Día', tipo: 'fecha' },
+    { clave: 'documentos', titulo: 'Documentos', tipo: 'entero' },
+    { clave: 'ventaNeta', titulo: 'Venta neta', tipo: 'importe' },
+  ],
+  datos: [
+    { dia: '2026-12-01', documentos: 2, ventaNeta: 100.1 },
+    { dia: '2026-12-02', documentos: 3, ventaNeta: 200.2 },
+  ],
+  totales: { documentos: 5, ventaNeta: 300.33, redondeo: 0.03 },
+  avisos: [],
+  pagina: 1,
+  tamano: 50,
+  total: 2,
+};
+
+/** Un servidor que se equivoca y manda costo y margen: la pantalla no debe mostrarlos sin permiso. */
+export const MARGENES: RespuestaDeReporte = {
+  reporte: 'margenes',
+  periodo: { desde: '2026-12-01', hasta: '2026-12-07', zona: 'America/Mexico_City' },
+  alcance: 'sucursal',
+  generadoEn: '2026-12-03T10:00:00-06:00',
+  moneda: 'MXN',
+  columnas: [
+    { clave: 'producto', titulo: 'Producto', tipo: 'texto' },
+    { clave: 'ventaSinImpuesto', titulo: 'Venta sin impuesto', tipo: 'importe' },
+    { clave: 'costo', titulo: 'Costo', tipo: 'importe' },
+    { clave: 'margen', titulo: 'Margen', tipo: 'importe' },
+    { clave: 'margenPorcentaje', titulo: 'Margen %', tipo: 'porcentaje' },
+  ],
+  datos: [
+    {
+      producto: 'Producto de prueba',
+      ventaSinImpuesto: 500,
+      costo: 321.12,
+      margen: 178.88,
+      margenPorcentaje: 35.78,
+    },
+  ],
+  totales: { ventaSinImpuesto: 500, costo: 321.12, margen: 178.88 },
+  avisos: [],
+  pagina: 1,
+  tamano: 50,
+  total: 1,
+};
+
+export const HOY_DE_LA_SUCURSAL = '2026-12-03';
+export const LISTA = (...d: DefinicionDeReporte[]) => ({ datos: d, hoy: HOY_DE_LA_SUCURSAL });
+
+const P = [
+  {
+    clave: 'desde',
+    titulo: 'Desde',
+    tipo: 'fecha',
+    obligatorio: true,
+    opciones: null,
+    conOpciones: false,
+  },
+  {
+    clave: 'hasta',
+    titulo: 'Hasta',
+    tipo: 'fecha',
+    obligatorio: true,
+    opciones: null,
+    conOpciones: false,
+  },
+];
+const F = (
+  clave: string,
+  titulo: string,
+  tipo: string,
+  conOpciones: boolean,
+  opciones: string[] | null = null,
+) => ({
+  clave,
+  titulo,
+  tipo,
+  obligatorio: false,
+  opciones,
+  conOpciones,
+});
+const base = {
+  grupo: 'Márgenes',
+  tiempo: 'periodo',
+  agrupaciones: [],
+  totales: [],
+  formatos: ['xlsx'],
+  admiteEmpresa: false,
+};
+
+/** Forma real de `GET /rep` (ConsultarReportes.cs) para márgenes, bajo margen y excepciones; solo cambian los datos. */
+export const REP_REAL = {
+  datos: [
+    {
+      ...base,
+      reporte: 'margenes',
+      titulo: 'Márgenes',
+      agrupaciones: ['producto', 'marca', 'categoria'],
+      filtros: [
+        ...P,
+        F('agrupar', 'Agrupar por', 'lista', false, ['producto', 'marca', 'categoria']),
+        F('vendedorId', 'Vendedor', 'id', true),
+        F('marca', 'Marca', 'texto', true),
+        F('categoria', 'Categoría', 'texto', true),
+      ],
+    },
+    {
+      ...base,
+      reporte: 'ventas-bajo-margen',
+      titulo: 'Ventas bajo margen',
+      filtros: [
+        ...P,
+        F('vendedorId', 'Vendedor', 'id', true),
+        F('autorizadorId', 'Autorizador', 'id', true),
+      ],
+    },
+    {
+      ...base,
+      reporte: 'excepciones',
+      titulo: 'Excepciones y autorizaciones',
+      grupo: 'Control',
+      filtros: [
+        ...P,
+        F('accion', 'Acción', 'texto', true),
+        F('estado', 'Estado', 'lista', false, [
+          'pendiente',
+          'aprobada',
+          'rechazada',
+          'vencida',
+          'usada',
+        ]),
+        F('solicitanteId', 'Solicitante', 'id', true),
+        F('autorizadorId', 'Autorizador', 'id', true),
+        F('soloAutoautorizadas', 'Solo autoautorizadas', 'logico', false),
+      ],
+    },
+  ],
+};

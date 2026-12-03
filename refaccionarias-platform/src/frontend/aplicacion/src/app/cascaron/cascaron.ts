@@ -31,6 +31,7 @@ import {
   seccionVisible,
 } from '@nucleo';
 import { CentralServicio } from '@nucleo/dispositivo';
+import { PendientesCrmServicio } from '@nucleo/crm';
 import {
   Aviso,
   Boton,
@@ -49,7 +50,8 @@ import { PaletaServicio } from '../paleta/paleta.servicio';
 import { TerminalNoAutorizada } from '../terminal-no-autorizada/terminal-no-autorizada';
 import { IndicadorRespaldo } from './indicador-respaldo';
 import { SECCIONES } from './menu';
-import { moduloDeSeccion, prefijosDe } from './secciones';
+import { puedeLeerCrm } from '../crm/permisos';
+import { moduloDeSeccion, prefijosDe, seccionHabilitada } from './secciones';
 
 interface PresentacionConexion {
   readonly tono: TonoInsignia;
@@ -145,6 +147,7 @@ export class Cascaron {
   protected readonly secciones = computed(() =>
     SECCIONES.filter(
       (s) =>
+        seccionHabilitada(s, this.entorno) &&
         seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno)) &&
         moduloAdmitido(this.sesion.modulosDeLaPc(), moduloDeSeccion(s)),
     ),
@@ -160,8 +163,36 @@ export class Cascaron {
   protected readonly sinSeccionesPorLaPc = computed(
     () =>
       this.sinSecciones() &&
-      SECCIONES.some((s) => seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno))),
+      SECCIONES.some(
+        (s) =>
+          seccionHabilitada(s, this.entorno) &&
+          seccionVisible(this.sesion.permisos(), prefijosDe(s, this.entorno)),
+      ),
   );
+  private readonly pendientesCrm = inject(PendientesCrmServicio);
+  /**
+   * IT-061: el sondeo de pendientes de CRM corre solo con la bandera, la sesión activa, el permiso y el módulo admitido en
+   * esta PC. La clave incluye al usuario: al cambiar de usuario se detiene y vuelve a empezar.
+   */
+  private readonly claveDePendientes = computed(() =>
+    this.entorno.banderas?.crm === true &&
+    this.sesion.estado() === 'activa' &&
+    this.sesion.permisosListos() &&
+    puedeLeerCrm(this.sesion.permisos()) &&
+    moduloAdmitido(this.sesion.modulosDeLaPc(), 'crm')
+      ? (this.sesion.usuario() ?? '')
+      : null,
+  );
+  /** «3 pendientes» junto a «Seguimiento»; en cero no aparece (IT-061, punto 10). */
+  protected pendientesDe(id: string): number {
+    return id === 'seguimiento' && this.claveDePendientes() !== null
+      ? this.pendientesCrm.contador()
+      : 0;
+  }
+  protected nombreDe(id: string, titulo: string): string {
+    const n = this.pendientesDe(id);
+    return n > 0 ? `${titulo}, ${n === 1 ? '1 pendiente' : `${n} pendientes`}` : titulo;
+  }
   /** Bandera de la interfaz de SPEC-CORE-002 (IT-020): apagada, la barra superior no cambia. */
   protected readonly core002 = this.entorno.banderas?.core002 === true;
   protected readonly iconoBloqueo = LucideLock;
@@ -258,6 +289,13 @@ export class Cascaron {
       });
       destino.onDestroy(() => this.central.olvidar());
     }
+
+    // IT-061: sin bandera, sin permiso, con el módulo deshabilitado o sin sesión, no hay peticiones a `/crm`.
+    effect((alLimpiar) => {
+      if (this.claveDePendientes() === null) return;
+      this.pendientesCrm.iniciar();
+      alLimpiar(() => this.pendientesCrm.detener());
+    });
 
     // Con la pantalla cubierta no corre ningún atajo, y nada de lo que hay abajo (paneles y
     // diálogos incluidos) recibe foco ni lector de pantalla.
