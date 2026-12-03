@@ -147,9 +147,20 @@ public sealed class AplicarSaldoFavor(
                 actor, EventosDeVentas.DocumentoPagado,
                 new
                 {
-                    documentoId = documento.Id, folio = documento.Folio, clienteId = documento.ClienteId, total = documento.Total, cubiertoConCredito = documento.ImporteACredito > 0, estado = documento.Estado, causa,
-                    importeACredito = documento.ImporteACredito, importePagado = documento.Pagado, importeAnticipos = documento.Anticipos, importeSaldoFavor = saldoFavor, importeDevuelto = documento.Devuelto,
-                    saldoPorPagar = saldo, version,
+                    documentoId = documento.Id,
+                    folio = documento.Folio,
+                    clienteId = documento.ClienteId,
+                    total = documento.Total,
+                    cubiertoConCredito = documento.ImporteACredito > 0,
+                    estado = documento.Estado,
+                    causa,
+                    importeACredito = documento.ImporteACredito,
+                    importePagado = documento.Pagado,
+                    importeAnticipos = documento.Anticipos,
+                    importeSaldoFavor = saldoFavor,
+                    importeDevuelto = documento.Devuelto,
+                    saldoPorPagar = saldo,
+                    version,
                 },
                 cancelacion);
         }
@@ -159,8 +170,17 @@ public sealed class AplicarSaldoFavor(
                 actor, EventosDeVentas.DocumentoSaldoActualizado,
                 new
                 {
-                    documentoId = documento.Id, folio = documento.Folio, estado = documento.Estado, causa, importeACredito = documento.ImporteACredito, importePagado = documento.Pagado,
-                    importeAnticipos = documento.Anticipos, importeSaldoFavor = saldoFavor, importeDevuelto = documento.Devuelto, saldoPorPagar = saldo, version,
+                    documentoId = documento.Id,
+                    folio = documento.Folio,
+                    estado = documento.Estado,
+                    causa,
+                    importeACredito = documento.ImporteACredito,
+                    importePagado = documento.Pagado,
+                    importeAnticipos = documento.Anticipos,
+                    importeSaldoFavor = saldoFavor,
+                    importeDevuelto = documento.Devuelto,
+                    saldoPorPagar = saldo,
+                    version,
                 },
                 cancelacion);
         }
