@@ -164,6 +164,19 @@ describe('Notificación breve (IT-010, criterios 3 y 6; diseno-interfaz.md §4 y
     );
   });
 
+  it('IT-057: el aviso va arriba, en la barra superior, y no sobre el pie de la pantalla; fuera de él los clics pasan', () => {
+    const { f, servicio } = montar();
+    servicio.mostrar('Cliente guardado');
+    f.detectChanges();
+    const css = textoDeEstilos();
+    const host =
+      /\[_nghost[^{]*\{([^}]*z-index:\s*var\(--z-notificacion\)[^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(host).toMatch(/top:\s*var\(--space-1\)/);
+    expect(host).not.toMatch(/bottom\s*:|right\s*:/);
+    expect(host).toMatch(/pointer-events:\s*none/);
+    expect(css).toMatch(/\.nota[^{]*\{[^}]*pointer-events:\s*auto/);
+  });
+
   describe('SC-007: pausa con el cursor o el foco (IT-012, criterio 8)', () => {
     const nota = (el: HTMLElement) => el.querySelector('.nota') as HTMLElement;
 

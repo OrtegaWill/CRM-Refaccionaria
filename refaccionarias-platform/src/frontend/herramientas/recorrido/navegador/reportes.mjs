@@ -269,16 +269,22 @@ async function conCausa(p, quien, def, nota, que, e, desde) {
 }
 
 /**
- * Cierra las notificaciones en cola, como lo haría quien quiere usar lo que tapan (abajo a la derecha, sobre la paginación).
- * Cada una dura 3 s y se pausa con el cursor encima (SC-007): tras varias exportaciones seguidas la cola dura más que la espera.
+ * Una notificación a la vista no puede quedar sobre la paginación ni sobre otro botón del área de trabajo o del pie (IT-057):
+ * va completa dentro de la barra superior y no toca ninguno de sus controles. Devuelve `null` si no hay aviso a la vista.
  */
-async function sinAvisos(p) {
-  const cerrar = p.locator('ui-notificaciones button[aria-label="Cerrar notificación"]');
-  for (let i = 0; i < 20 && (await cerrar.count()) > 0; i++)
-    await cerrar
-      .first()
-      .click({ timeout: 1000 })
-      .catch(() => {});
+async function avisoSinTapar(p) {
+  return p.evaluate(() => {
+    const nota = document.querySelector('ui-notificaciones .nota');
+    if (!nota) return null;
+    const n = nota.getBoundingClientRect();
+    const toca = (r) =>
+      r.width > 0 && r.left < n.right && r.right > n.left && r.top < n.bottom && r.bottom > n.top;
+    const barra = document.querySelector('.barra-superior').getBoundingClientRect();
+    const tapados = [...document.querySelectorAll('button, a, input, select')]
+      .filter((x) => !nota.contains(x) && toca(x.getBoundingClientRect()))
+      .map((x) => x.textContent.trim() || x.getAttribute('aria-label') || x.tagName);
+    return { dentro: n.bottom <= barra.bottom, tapados };
+  });
 }
 
 /** Hace `accion`, espera la consulta que provoca y la deja anotada junto con lo que la pantalla escribió. */
@@ -289,7 +295,11 @@ async function consultar(
   accion,
   { nota = '', conCosto = true, opcional = false } = {},
 ) {
-  await sinAvisos(p);
+  const aviso = await avisoSinTapar(p);
+  if (aviso && (!aviso.dentro || aviso.tapados.length))
+    D.estados['un aviso no tapa botones'] = { ok: false, detalle: JSON.stringify(aviso) };
+  else if (aviso)
+    D.estados['un aviso no tapa botones'] ??= { ok: true, detalle: JSON.stringify(aviso) };
   const espera = p.waitForResponse(esConsulta(def.reporte), {
     timeout: opcional ? 4000 : ESPERA_MS,
   });
