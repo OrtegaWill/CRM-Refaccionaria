@@ -37,6 +37,13 @@ function Variante([string]$Origen, [string]$Version, [string]$Salida, [hashtable
 Variante $V1 "$ver1-b" (Join-Path $T 'v2') @{ '9001_prueba_instalador.sql' = 'CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;' }
 Variante (Join-Path $T 'v2') "$ver1-c" (Join-Path $T 'v3') @{ '9002_prueba_antes_de_fallar.sql' = 'CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9003_prueba_falla.sql' = 'ESTO NO ES SQL;' }
 
+# v4: la migración es buena (migrar termina y limita la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
+# v5: una actualización correcta desde v2.
+Variante (Join-Path $T 'v2') "$ver1-d" (Join-Path $T 'v4') @{ '9004_prueba_migra_bien.sql' = 'CREATE TABLE core_prueba_migra (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+Get-ChildItem (Join-Path $T 'v4\wwwroot') -Recurse -Filter '*.html' | ForEach-Object { [IO.File]::WriteAllText($_.FullName, 'sin web') }
+[IO.File]::WriteAllText((Join-Path $T 'v4\HUELLA'), (Huella-Carpeta (Join-Path $T 'v4')) + "`n")
+Variante (Join-Path $T 'v2') "$ver1-e" (Join-Path $T 'v5') @{ '9005_prueba_buena.sql' = 'CREATE TABLE core_prueba_buena (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+
 $args1 = @{
     SucursalNombre = 'Sucursal de prueba'; SucursalCodigo = 'S1'; Direccion = 'localhost'; Puerto = $Puerto; Carpeta = $Carpeta; NombreServicio = $Servicio
     BaseDatos = $base; Organizacion = 'Organizacion de prueba'; RazonSocial = 'Empresa de prueba SA'; IdentificadorFiscal = 'XAXX010101000'; Moneda = 'MXN'; AdminNombreAcceso = 'admin'; AdminNombre = 'Administrador de prueba'
@@ -51,11 +58,27 @@ function Instalar([string]$Dir, [hashtable]$Extra = @{}) {
 }
 function Consulta([string]$Sql) {
     $cnf = Join-Path $T 'q.cnf'
-    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_mig`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-migracion.clave.dpapi'))`n")
     $f = Join-Path $T 'q.sql'; [IO.File]::WriteAllText($f, $Sql, (New-Object Text.UTF8Encoding($false)))
     $r = Invoke-Nativo (Join-Path $Carpeta 'mysql\bin\mysql.exe') @("--defaults-extra-file=$cnf", '-N', $base, '-e', ('source ' + $f.Replace('\', '/')))
     if ($r.Codigo -ne 0) { throw "consulta falló: $($r.Salida)" }
     return $r.Salida
+}
+# Corre una sentencia con la cuenta de operar (la del servicio) y devuelve código y salida, sin lanzar excepción: sirve para comprobar lo que debe negarse.
+function ConsultaApp([string]$Sql) {
+    $cnf = Join-Path $T 'qa.cnf'
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    $f = Join-Path $T 'qa.sql'; [IO.File]::WriteAllText($f, $Sql, (New-Object Text.UTF8Encoding($false)))
+    return (Invoke-Nativo (Join-Path $Carpeta 'mysql\bin\mysql.exe') @("--defaults-extra-file=$cnf", '-N', $base, '-e', ('source ' + $f.Replace('\', '/'))))
+}
+# Privilegios limitados de la cuenta de operar: lectura permitida; escribir en bitácora, editar movimientos y crear tablas, negados; a nivel de base solo LOCK TABLES.
+function Verificar-Limitada([string]$Cuando) {
+    Afirmar ((ConsultaApp 'SELECT COUNT(*) FROM core_bitacora').Codigo -eq 0) "${Cuando}: la cuenta de operar lee la bitácora"
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -ne 0) "${Cuando}: DELETE en la bitácora negado"
+    Afirmar ((ConsultaApp 'UPDATE inv_movimiento SET id = id WHERE 1 = 0').Codigo -ne 0) "${Cuando}: UPDATE en movimientos negado"
+    Afirmar ((ConsultaApp 'CREATE TABLE tabla_ajena (id INT)').Codigo -ne 0) "${Cuando}: CREATE TABLE negado"
+    $g = (ConsultaApp 'SHOW GRANTS').Salida -split "`r?`n" | Where-Object { $_ -match ('ON `' + $base + '`\.\*') -and $_ -notmatch '^GRANT LOCK TABLES ON' }
+    Afirmar (-not $g) "${Cuando}: sin privilegios a nivel de base salvo LOCK TABLES"
 }
 function Salud { try { return ((Obtener-Https 'localhost' $Puerto '/api/v1/core/salud' $ca) -match '"estado":"ok"') } catch { return $false } }
 function Instantanea {
@@ -109,13 +132,26 @@ try {
     $tipos = [IO.Compression.ZipFile]::OpenRead((Resolve-Path $Paquete).Path).Entries.FullName | Where-Object { $_ -match '\.(pfx|key|pem|env)$|appsettings\.' }
     Afirmar (-not $tipos) 'el paquete no lleva archivos de secretos'
     $clave = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')
+    $claveMig = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-migracion.clave.dpapi')
     $enPaquete = Get-ChildItem $V1 -Recurse -File | Where-Object { $_.Length -lt 5MB } | Select-String -SimpleMatch -Pattern $clave -List -ErrorAction SilentlyContinue
     Afirmar (-not $enPaquete) 'la contraseña de MySQL no aparece en el paquete'
-    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $codigo, $temporal -List -ErrorAction SilentlyContinue
+    $entornoDelServicio = (Get-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Services\$Servicio" -Name Environment).Environment -join "`n"
+    Afirmar (-not $entornoDelServicio.Contains($claveMig)) 'el servicio no lleva la contraseña de migrar (IT-055): solo la cargan migrar y primera-configuracion'
+    $reg = Get-ChildItem (Join-Path $Carpeta 'registro') -Recurse -File | Select-String -SimpleMatch -Pattern $clave, $claveMig, $codigo, $temporal -List -ErrorAction SilentlyContinue
     Afirmar (-not $reg) 'ni la contraseña de MySQL ni el código de activación quedaron en el registro'
     $acl = (Get-Acl (Join-Path $Carpeta 'secretos')).Access | ForEach-Object { $_.IdentityReference.Value }
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
     Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
+
+    Write-Host '== Dos cuentas de base de datos (IT-055)'
+    Verificar-Limitada 'tras instalar'
+    # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla.
+    $cuentaApp = (ConsultaApp 'SELECT CURRENT_USER()').Salida.Trim()
+    $cuentaSql = $cuentaApp -replace '^(.*)@(.*)$', "'`$1'@'`$2'"
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
+    Afirmar ($m.Codigo -eq 0) 'migrar convierte una cuenta con todo a nivel de base'
+    Verificar-Limitada 'tras convertir desde una sola cuenta'
 
     Write-Host '== Reinstalación idempotente (AC1)'
     $antes = Instantanea
@@ -146,6 +182,34 @@ try {
     Afirmar ((Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_prueba_antes'") -eq '0') 'la base no conserva lo que la migración fallida alcanzó a hacer'
     Afirmar ((Consulta 'SELECT id FROM core_prueba_instalador') -eq '7') 'la base restaurada conserva los datos'
     Afirmar (Salud) 'AC5: tras restaurar el servicio responde con la versión anterior'
+    Verificar-Limitada 'tras restaurar con dos cuentas'
+
+    Write-Host '== Restauración desde una instalación de una sola cuenta (IT-055)'
+    # Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado.
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    Move-Item (Join-Path $Carpeta 'secretos\migrar.env') (Join-Path $T 'migrar.env.guardado') -Force
+    $fallo = $false; try { Instalar (Join-Path $T 'v3') } catch { $fallo = $true; Write-Host "$_" }
+    Afirmar $fallo 'desde una sola cuenta, la actualización con migración rota termina con error'
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'desde una sola cuenta, la versión volvió a la anterior'
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -eq 0) 'desde una sola cuenta, la restauración devolvió los privilegios de esa versión'
+    $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { $volvio = Salud; if (-not $volvio) { Start-Sleep -Seconds 1 } }
+    Afirmar $volvio 'desde una sola cuenta, el servicio responde tras restaurar'
+    $marca = Join-Path $Carpeta 'secretos\una-cuenta'
+    Afirmar (Test-Path -LiteralPath $marca) 'tras la primera actualización fallida desde una sola cuenta quedó la marca una-cuenta'
+    # Segunda actualización rota seguida: migrar SÍ termina y limita la cuenta; la verificación falla. Ya existe migrar.env, pero la versión restaurada es de una sola cuenta.
+    $fallo = $false; try { Instalar (Join-Path $T 'v4') } catch { $fallo = $true; Write-Host "$_" }
+    Afirmar $fallo 'la actualización con aplicación web rota termina con error'
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la segunda actualización rota volvió a la versión anterior'
+    Afirmar ((Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_prueba_migra'") -eq '0') 'la base no conserva la migración de la actualización restaurada'
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -eq 0) 'tras la segunda actualización rota la versión de una sola cuenta puede escribir'
+    $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { $volvio = Salud; if (-not $volvio) { Start-Sleep -Seconds 1 } }
+    Afirmar $volvio 'tras la segunda actualización rota el servicio responde'
+    Afirmar (Test-Path -LiteralPath $marca) 'la marca una-cuenta sobrevivió a la segunda actualización rota'
+    # Una actualización correcta deja la cuenta limitada y sin marca.
+    Instalar (Join-Path $T 'v5')
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
+    Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
+    Verificar-Limitada 'tras la actualización correcta'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null

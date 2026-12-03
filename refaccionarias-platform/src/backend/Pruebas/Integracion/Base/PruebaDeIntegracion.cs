@@ -7,9 +7,18 @@ namespace Plataforma.Pruebas.Integracion.Base;
 /// el anfitrión de sucursal en memoria conectado a ellas.
 /// </summary>
 [Collection(ColeccionMySql.Nombre)]
-public abstract class PruebaDeIntegracion(MySqlDesechable mysql)
+public abstract class PruebaDeIntegracion(MySqlDesechable mysql) : IAsyncDisposable
 {
+    private readonly int _marca = mysql.Marca;
+
     protected MySqlDesechable MySql { get; } = mysql;
+
+    /// <summary>Al terminar cada prueba borra sus bases y sus dos cuentas (DEC-162); un fallo al borrar no tapa el de la prueba.</summary>
+    public virtual async ValueTask DisposeAsync()
+    {
+        await MySql.BorrarDesdeAsync(_marca);
+        GC.SuppressFinalize(this);
+    }
 
     /// <summary>Carpeta <c>database/migrations</c> real del producto: los guiones que se instalan, no los de prueba.</summary>
     protected static string RutaDeMigracionesDelProducto { get; } =

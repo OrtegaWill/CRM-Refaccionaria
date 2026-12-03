@@ -133,7 +133,8 @@ public sealed class EjecutorMigraciones(string cadenaConexion, string raizMigrac
         {
             return await LeerAplicadasAsync(conexion, modulo, cancelacion);
         }
-        catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.NoSuchTable)
+        // Con la cuenta de operar (IT-055), una tabla de control que no existe se ve como «negada» (MySQL no revela la existencia de lo que no se puede leer), y las que existen siempre se le conceden.
+        catch (MySqlException ex) when (ex.ErrorCode is MySqlErrorCode.NoSuchTable or MySqlErrorCode.TableAccessDenied)
         {
             return [];
         }
