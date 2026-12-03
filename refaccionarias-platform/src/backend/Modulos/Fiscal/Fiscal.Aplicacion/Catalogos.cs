@@ -136,21 +136,35 @@ public sealed record ResultadoDeCarga(Guid VersionId, string Estado, int Filas, 
 /// <summary>
 /// Carga de los catálogos del SAT (SPEC-FIS-001 §6.1 punto 15). El ZIP lo produce la herramienta de conversión fuera del servidor: <c>manifiesto.json</c> con
 /// <c>archivoOriginal</c>, <c>sha256</c> del original, <c>publicadoEn</c> (AAAA-MM-DD) y, por catálogo, <c>catalogo</c>, <c>archivo</c>, <c>filas</c> y <c>sha256</c> del CSV; y un CSV UTF-8 por
-/// catálogo con encabezado <c>clave,descripcion,vigente_desde,vigente_hasta</c> y, después, las columnas de atributos (van a <c>atributos</c>). Crea una versión <c>cargando</c>, inserta por lotes,
-/// compara filas y SHA-256 y, en una sola transacción, la vuelve <c>vigente</c> y la anterior <c>reemplazada</c>. Repetir el mismo archivo no hace nada; un fallo deja la anterior vigente.
+/// catálogo con encabezado <c>clave,descripcion,vigente_desde,vigente_hasta</c> y, después, las columnas de atributos (van a <c>atributos</c>). Una versión se identifica por la huella del
+/// original, la fecha de publicación y cada CSV: un ZIP corregido del mismo original es otra versión. Todo ocurre en una sola transacción (versión <c>cargando</c>, filas por lotes, cuenta, y
+/// paso a <c>vigente</c> con la anterior <c>reemplazada</c>): un fallo o un corte no deja ninguna fila, y la anterior sigue vigente. Repetir el archivo vigente no hace nada; cargar el de
+/// una versión reemplazada la reactiva, salvo en la carga automática del arranque. La cuenta de operar solo inserta valores, nunca los cambia ni los borra.
 /// </summary>
 public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores)
 {
     private const int TamanoDeLote = 500;
 
-    private sealed record CatalogoLeido(string Nombre, IReadOnlyList<FilaDeCatalogo> Filas);
+    private sealed record CatalogoLeido(string Nombre, byte[] Sha256, IReadOnlyList<FilaDeCatalogo> Filas);
 
     private sealed record FilaDeCatalogo(string Clave, string Descripcion, DateOnly? Desde, DateOnly? Hasta, string? Atributos);
 
-    private sealed record ArchivoLeido(string Original, byte[] Sha256, DateOnly PublicadoEn, IReadOnlyList<CatalogoLeido> Catalogos);
+    private sealed record ArchivoLeido(string Original, byte[] Huella, DateOnly PublicadoEn, IReadOnlyList<CatalogoLeido> Catalogos);
 
-    /// <summary>Carga el ZIP. <c>alTerminarLote</c> es el gancho de las pruebas de interrupción: se llama tras confirmar cada lote con su número.</summary>
-    public async Task<Resultado<ResultadoDeCarga>> CargarAsync(Stream zip, Action<int>? alTerminarLote, CancellationToken cancelacion)
+    private sealed record VersionExistente(Guid Id, string Estado, int Filas);
+
+    /// <summary>
+    /// Carga el ZIP que alguien pidió cargar (comando del servidor, instalador): si es el de una versión reemplazada, la vuelve vigente. <c>alTerminarLote</c> es el gancho de las pruebas de
+    /// interrupción: se llama tras insertar cada lote, todavía sin confirmar, con su número.
+    /// </summary>
+    public Task<Resultado<ResultadoDeCarga>> CargarAsync(Stream zip, Action<int>? alTerminarLote, CancellationToken cancelacion) =>
+        CargarAsync(zip, reactivar: true, alTerminarLote, cancelacion);
+
+    /// <summary>La carga automática del arranque: agrega una versión que no esté, pero no deshace un cambio posterior reactivando una reemplazada.</summary>
+    public Task<Resultado<ResultadoDeCarga>> CargarSinReactivarAsync(Stream zip, CancellationToken cancelacion) =>
+        CargarAsync(zip, reactivar: false, null, cancelacion);
+
+    private async Task<Resultado<ResultadoDeCarga>> CargarAsync(Stream zip, bool reactivar, Action<int>? alTerminarLote, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(zip);
         var leido = Leer(zip);
@@ -162,47 +176,31 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
         var archivo = leido.Valor;
         var total = archivo.Catalogos.Sum(c => c.Filas.Count);
         var existente = Utiles.Primero(await sql.ListarAsync(
-            "SELECT id, estado, filas FROM fis_catalogo_version WHERE sha256 = @h", l => (Id: l.GetGuid(0), Estado: l.GetString(1), Filas: l.GetInt32(2)).ToTuple(), cancelacion, ("@h", archivo.Sha256)));
-        if (existente is { Item2: "vigente" or "reemplazada" })
+            "SELECT id, estado, filas FROM fis_catalogo_version WHERE sha256 = @h", l => new VersionExistente(l.GetGuid(0), l.GetString(1), l.GetInt32(2)), cancelacion, ("@h", archivo.Huella)));
+        if (existente is { Estado: "vigente" } || (!reactivar && existente is { Estado: "reemplazada" }))
         {
-            return Resultado.Correcto(new ResultadoDeCarga(existente.Item1, existente.Item2, existente.Item3, SinCambios: true));
+            return Resultado.Correcto(new ResultadoDeCarga(existente.Id, existente.Estado, existente.Filas, SinCambios: true));
         }
 
-        var versionId = existente?.Item1 ?? identificadores.Nuevo();
+        var versionId = existente?.Id ?? identificadores.Nuevo();
         var ahora = Utiles.Truncar(reloj.Ahora);
         try
         {
             _ = await operacion.EjecutarAsync(
                 async ct =>
                 {
-                    _ = existente is null
-                        ? await sql.EjecutarAsync(
-                            "INSERT INTO fis_catalogo_version (id, nombre_archivo, sha256, publicado_en, estado, filas, creado_en, version) VALUES (@id, @n, @h, @p, 'cargando', 0, @ahora, 1)",
-                            ct, ("@id", versionId), ("@n", archivo.Original), ("@h", archivo.Sha256), ("@p", Utiles.Dia(archivo.PublicadoEn)), ("@ahora", ahora))
-                        : await sql.EjecutarAsync("UPDATE fis_catalogo_version SET estado = 'cargando', actualizado_en = @ahora WHERE id = @id", ct, ("@id", versionId), ("@ahora", ahora));
-                    return Resultado.Correcto();
-                },
-                cancelacion);
+                    // Una reemplazada ya tiene sus filas completas: solo se cuentan y se activa.
+                    if (existente is not { Estado: "reemplazada" })
+                    {
+                        await InsertarAsync(versionId, existente is null, archivo, ahora, alTerminarLote, ct);
+                    }
 
-            var numeroDeLote = 0;
-            foreach (var catalogo in archivo.Catalogos)
-            {
-                foreach (var lote in catalogo.Filas.Chunk(TamanoDeLote))
-                {
-                    await InsertarLoteAsync(versionId, catalogo.Nombre, lote, ahora, cancelacion);
-                    alTerminarLote?.Invoke(++numeroDeLote);
-                }
-            }
+                    var conteo = await new ConsultaDeCatalogos(sql).ConteoAsync(versionId, ct);
+                    foreach (var catalogo in archivo.Catalogos.Where(c => conteo.GetValueOrDefault(c.Nombre) != c.Filas.Count))
+                    {
+                        throw new InvalidOperationException($"El catálogo {catalogo.Nombre} quedó con {conteo.GetValueOrDefault(catalogo.Nombre)} filas de {catalogo.Filas.Count}.");
+                    }
 
-            var conteo = await new ConsultaDeCatalogos(sql).ConteoAsync(versionId, cancelacion);
-            foreach (var catalogo in archivo.Catalogos.Where(c => conteo.GetValueOrDefault(c.Nombre) != c.Filas.Count))
-            {
-                throw new InvalidOperationException($"El catálogo {catalogo.Nombre} quedó con {conteo.GetValueOrDefault(catalogo.Nombre)} filas de {catalogo.Filas.Count}.");
-            }
-
-            _ = await operacion.EjecutarAsync(
-                async ct =>
-                {
                     _ = await sql.EjecutarAsync("UPDATE fis_catalogo_version SET estado = 'reemplazada', actualizado_en = @ahora WHERE estado = 'vigente' AND id <> @id", ct, ("@id", versionId), ("@ahora", ahora));
                     _ = await sql.EjecutarAsync(
                         "UPDATE fis_catalogo_version SET estado = 'vigente', filas = @f, cargado_en = @ahora, actualizado_en = @ahora WHERE id = @id", ct, ("@id", versionId), ("@f", total), ("@ahora", ahora));
@@ -211,20 +209,49 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
                 cancelacion);
             return Resultado.Correcto(new ResultadoDeCarga(versionId, "vigente", total, SinCambios: false));
         }
-#pragma warning disable CA1031 // Cualquier fallo deja la versión anterior vigente y esta como fallida; se reintenta con el mismo archivo.
+#pragma warning disable CA1031 // Cualquier fallo se revierte completo y deja la versión anterior vigente; se reintenta con el mismo archivo.
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
-            _ = await operacion.EjecutarAsync(
-                async ct =>
-                {
-                    _ = await sql.EjecutarAsync("UPDATE fis_catalogo_version SET estado = 'fallida', actualizado_en = @ahora WHERE id = @id AND estado = 'cargando'", ct, ("@id", versionId), ("@ahora", ahora));
-                    return Resultado.Correcto();
-                },
-                CancellationToken.None);
+            if (existente is null)
+            {
+                await AnotarFallidaAsync(versionId, archivo, ahora);
+            }
+
             return Resultado.Fallo<ResultadoDeCarga>(ErroresFiscales.CatalogoArchivoNoValido("la carga no terminó; la versión anterior sigue vigente"));
         }
 #pragma warning restore CA1031
     }
+
+    private async Task InsertarAsync(Guid versionId, bool esNueva, ArchivoLeido archivo, DateTimeOffset ahora, Action<int>? alTerminarLote, CancellationToken cancelacion)
+    {
+        _ = esNueva
+            ? await InsertarVersionAsync("INSERT", versionId, "cargando", archivo, ahora, cancelacion)
+            : await sql.EjecutarAsync("UPDATE fis_catalogo_version SET estado = 'cargando', actualizado_en = @ahora WHERE id = @id", cancelacion, ("@id", versionId), ("@ahora", ahora));
+        var numeroDeLote = 0;
+        foreach (var catalogo in archivo.Catalogos)
+        {
+            foreach (var lote in catalogo.Filas.Chunk(TamanoDeLote))
+            {
+                await InsertarLoteAsync(versionId, catalogo.Nombre, lote, ahora, cancelacion);
+                alTerminarLote?.Invoke(++numeroDeLote);
+            }
+        }
+    }
+
+    private Task<int> InsertarVersionAsync(string verbo, Guid versionId, string estado, ArchivoLeido archivo, DateTimeOffset ahora, CancellationToken cancelacion) =>
+        sql.EjecutarAsync(
+            verbo + " INTO fis_catalogo_version (id, nombre_archivo, sha256, publicado_en, estado, filas, creado_en, version) VALUES (@id, @n, @h, @p, @e, 0, @ahora, 1)",
+            cancelacion, ("@id", versionId), ("@n", archivo.Original), ("@h", archivo.Huella), ("@p", Utiles.Dia(archivo.PublicadoEn)), ("@e", estado), ("@ahora", ahora));
+
+    /// <summary>Deja constancia, sin ninguna fila, de que el archivo no entró. <c>IGNORE</c>: si otra carga del mismo archivo ya anotó su versión, vale la suya.</summary>
+    private async Task AnotarFallidaAsync(Guid versionId, ArchivoLeido archivo, DateTimeOffset ahora) =>
+        _ = await operacion.EjecutarAsync(
+            async ct =>
+            {
+                _ = await InsertarVersionAsync("INSERT IGNORE", versionId, "fallida", archivo, ahora, ct);
+                return Resultado.Correcto();
+            },
+            CancellationToken.None);
 
     private async Task InsertarLoteAsync(Guid versionId, string catalogo, FilaDeCatalogo[] lote, DateTimeOffset ahora, CancellationToken cancelacion)
     {
@@ -239,16 +266,22 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
                 ("@vd" + s, lote[i].Desde is { } d ? Utiles.Dia(d) : null), ("@vh" + s, lote[i].Hasta is { } h ? Utiles.Dia(h) : null), ("@a" + s, lote[i].Atributos)]);
         }
 
-        // INSERT IGNORE: un reintento del mismo archivo salta lo ya insertado (la clave única es versión, catálogo y clave); esta cuenta no actualiza valores.
-        _ = await operacion.EjecutarAsync(
-            async ct =>
-            {
-                _ = await sql.EjecutarAsync(
-                    "INSERT IGNORE INTO fis_catalogo_valor (id, version_id, catalogo, clave, descripcion, vigente_desde, vigente_hasta, atributos, creado_en) VALUES " + string.Join(", ", valores),
-                    ct, [.. parametros]);
-                return Resultado.Correcto();
-            },
-            cancelacion);
+        _ = await sql.EjecutarAsync(
+            "INSERT INTO fis_catalogo_valor (id, version_id, catalogo, clave, descripcion, vigente_desde, vigente_hasta, atributos, creado_en) VALUES " + string.Join(", ", valores),
+            cancelacion, [.. parametros]);
+    }
+
+    /// <summary>La huella de la versión: el original, la fecha de publicación y, en orden de nombre, cada catálogo con la de su CSV (calculada sobre sus bytes, no copiada del manifiesto).</summary>
+    private static byte[] Huella(byte[] original, DateOnly publicadoEn, IReadOnlyList<CatalogoLeido> catalogos)
+    {
+        var texto = new StringBuilder();
+        _ = texto.Append(Convert.ToHexString(original)).Append('\n').Append(publicadoEn.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture)).Append('\n');
+        foreach (var catalogo in catalogos.OrderBy(c => c.Nombre, StringComparer.Ordinal))
+        {
+            _ = texto.Append(catalogo.Nombre).Append(' ').Append(Convert.ToHexString(catalogo.Sha256)).Append('\n');
+        }
+
+        return SHA256.HashData(Encoding.UTF8.GetBytes(texto.ToString()));
     }
 
     private static Resultado<ArchivoLeido> Leer(Stream flujo)
@@ -293,7 +326,8 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
                     origen.CopyTo(memoria);
                 }
 
-                if (!string.Equals(Utiles.CadenaDeHex(SHA256.HashData(memoria.ToArray())), elemento.GetProperty("sha256").GetString(), StringComparison.OrdinalIgnoreCase))
+                var huellaDelCsv = SHA256.HashData(memoria.ToArray());
+                if (!string.Equals(Utiles.CadenaDeHex(huellaDelCsv), elemento.GetProperty("sha256").GetString(), StringComparison.OrdinalIgnoreCase))
                 {
                     return Malo($"el SHA-256 de {nombre} no coincide");
                 }
@@ -304,11 +338,11 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
                     return Malo($"las filas de {nombre} no coinciden con el manifiesto");
                 }
 
-                catalogos.Add(new CatalogoLeido(nombre, filas));
+                catalogos.Add(new CatalogoLeido(nombre, huellaDelCsv, filas));
             }
 
             var faltan = CatalogosDelSat.Todos.Where(c => catalogos.All(l => l.Nombre != c)).ToList();
-            return faltan.Count > 0 ? Malo("faltan catálogos: " + string.Join(", ", faltan)) : Resultado.Correcto(new ArchivoLeido(original, Convert.FromHexString(sha), publicado, catalogos));
+            return faltan.Count > 0 ? Malo("faltan catálogos: " + string.Join(", ", faltan)) : Resultado.Correcto(new ArchivoLeido(original, Huella(Convert.FromHexString(sha), publicado, catalogos), publicado, catalogos));
         }
         catch (Exception ex) when (ex is InvalidDataException or JsonException or KeyNotFoundException or FormatException or InvalidOperationException)
         {
