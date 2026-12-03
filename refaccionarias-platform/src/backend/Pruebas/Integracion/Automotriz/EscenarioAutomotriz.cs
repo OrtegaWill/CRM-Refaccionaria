@@ -12,10 +12,12 @@ internal static class EscenarioAutomotriz
 {
     public const string Revisar = "aut.compatibilidad.revisar";
 
+    public const string Importar = "aut.catalogo.importar";
+
     /// <summary>Permiso con que se leen la navegación y los tipos de parte (SPEC-AUT-001 §5.1: el de CAT).</summary>
     public const string ConsultarNavegacion = "cat.producto.consultar";
 
-    public static readonly string[] Todos = [.. new[] { Revisar, ConsultarNavegacion }.Concat(EscenarioCatalogo.TodosLosPermisos).Concat(EscenarioTerceros.Todos).Distinct()];
+    public static readonly string[] Todos = [.. new[] { Revisar, Importar, ConsultarNavegacion }.Concat(EscenarioCatalogo.TodosLosPermisos).Concat(EscenarioTerceros.Todos).Distinct()];
 
     public static async Task<string> AdminAutAsync(this EscenarioDeSesion e, string nombre = "admin", params string[] permisos)
     {

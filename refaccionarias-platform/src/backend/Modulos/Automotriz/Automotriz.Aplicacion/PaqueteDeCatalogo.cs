@@ -120,6 +120,8 @@ public static class LectorDePaquete
                 {
                     return Resultado.Fallo<IReadOnlyList<SeccionDePaquete>>(error!.Contains("celda", StringComparison.Ordinal)
                         ? ErroresAutomotriz.ArchivoDemasiadoGrande($"{seccion}: {error}")
+                        : error.Contains("filas", StringComparison.Ordinal)
+                            ? ErroresAutomotriz.ArchivoDemasiadoGrande($"hasta {limites.Filas} filas se cargan de inmediato; más filas requieren la carga en segundo plano, que aún no está disponible")
                         : ErroresAutomotriz.ArchivoNoValido($"{seccion}: {error}"));
                 }
 
