@@ -86,28 +86,30 @@ Pulse **Crear almacén**. **Debe ver** el almacén en la lista, estado activo.
 - `Tarjeta (valor de prueba)` (pide el folio de aprobación de la terminal)
 - `Transferencia (valor de prueba)`
 
-Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Desde ahí también se puede **Nuevo elemento**, pero la pantalla solo pide clave y descripción (no el tipo ni si pide referencia); por eso conviene quedarse con las tres de prueba.
+Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Ahí mismo, con **Nuevo elemento**, se crean otras: se elige el **Tipo de forma de pago** (efectivo, electrónico u otro) y se marca si **pide el folio de aprobación de la terminal**. Una forma que ya se usó conserva sus restricciones.
 
 ### 2.4 Cajas, motivos y parámetros
 
+Antes de empezar, **Administración** avisa arriba qué falta para vender (almacén, lista de precios, formas de pago, caja), con un enlace a cada cosa. Cuando el aviso desaparece, se puede vender.
+
 **Cajas.** **Caja → Cajas → Nueva caja.** Clave `C1`, Nombre `Caja uno`; deje vacío «PC asignada». **Guardar**.
 
-**Motivos.** **Administración → Catálogos →** catálogo **Motivos →** **Nuevo elemento.** El campo **Tipo** es texto libre y **debe escribirse exactamente** como sigue, sin acentos y con la mayúscula en medio:
+**Motivos.** **Administración → Catálogos →** catálogo **Motivos →** **Nuevo elemento.** El **Tipo de motivo** se elige de una lista con nombres:
 
-| Clave | Descripción | Tipo |
+| Clave | Descripción | Tipo de motivo |
 |---|---|---|
-| `CAN` | `Error de captura` | `cancelacionVenta` |
-| `DEV` | `Pieza no necesaria` | `devolucionVenta` |
+| `CAN` | `Error de captura` | Cancelación de venta |
+| `DEV` | `Pieza no necesaria` | Devolución de venta |
 
-**Parámetros.** **Administración → Parámetros.** Abra el parámetro, escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
+**Parámetros.** **Administración → Parámetros.** Abra el parámetro, elija o escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
 
 | Parámetro | Valor | Nivel |
 |---|---|---|
 | `ven.cotizacion_vigencia_dias` | `15` | empresa |
-| `ven.almacen_venta` | el código del almacén `PRINCIPAL` | sucursal |
-| `ven.lista_precio_por_omision` | el código de la `Lista de mostrador` (se crea en 2.5) | empresa |
+| `ven.almacen_venta` | elija `Almacén principal (PRINCIPAL)` de la lista | sucursal |
+| `ven.lista_precio_por_omision` | elija `Lista de mostrador (MOSTRADOR)` de la lista (se crea en 2.5) | empresa |
 
-> **Atención: estos dos últimos parámetros hoy no se pueden llenar solo con las pantallas.** Piden el *identificador* (un código largo con guiones, como `0f8e…`) del almacén y de la lista, y ninguna pantalla lo muestra. Sin ellos **no se puede vender** (verá «No hay almacén de venta configurado para esta sucursal. Avisa al administrador.»). Pida a la persona técnica que lo consulte en la base de datos (tablas `inv_almacen` y `cat_lista_precio`, columna `id`, con `BIN_TO_UUID`) y lo escriba aquí. Está anotado como problema de uso en el reporte de esta guía.
+Los dos últimos se eligen **por nombre**: la pantalla nunca pide un identificador. Si la lista está vacía, dice qué crear y dónde. Ahora no hace falta ayuda técnica.
 
 ### 2.5 Productos y precios
 
@@ -135,7 +137,7 @@ Todo en **Catálogo**. Orden:
 
    **Guardar precio**. **Debe ver** «Precio guardado: …».
 
-Ahora sí vuelva a 2.4 y llene los dos parámetros que faltaban.
+Ahora sí vuelva a 2.4 y elija los dos parámetros que faltaban (almacén y lista).
 
 ### 2.6 Clientes y proveedor
 
