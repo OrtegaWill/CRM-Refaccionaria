@@ -285,7 +285,7 @@ export class Conceptos {
     );
     return [
       { clave: 'codigo', encabezado: 'Código', tipo: 'codigo', peso: 2 },
-      { clave: 'nombre', encabezado: 'Nombre', peso: 4 },
+      { clave: 'nombre', encabezado: 'Nombre', peso: 3 },
       { clave: 'tipo', encabezado: 'Tipo', valor: (c) => ETIQUETA_TIPO[c.tipo] },
       ...(hayCosto
         ? [
@@ -304,7 +304,7 @@ export class Conceptos {
         valor: (c) => (c.coincidencia ? (COINCIDENCIA[c.coincidencia] ?? c.coincidencia) : ''),
       },
       { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
-      { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+      { clave: 'acciones', encabezado: 'Acciones', peso: 9, plantilla: this.celdaAcciones() },
     ];
   });
   protected readonly claveFila = (c: Concepto) => c.id;

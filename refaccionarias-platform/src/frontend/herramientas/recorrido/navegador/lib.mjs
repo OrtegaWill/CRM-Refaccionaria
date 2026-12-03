@@ -86,6 +86,7 @@ export async function sinBotonesTapados(p, donde) {
       if (r.width < 2 || r.height < 2 || e.visibility === 'hidden' || e.display === 'none')
         continue;
       if (b.closest('[aria-hidden=true], [inert]')) continue;
+      if (b.closest('details:not([open])')) continue; // plegado: no se ve
       const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
       if (r.right > ancho + 1 || r.left < -1) {
         salida.push({
