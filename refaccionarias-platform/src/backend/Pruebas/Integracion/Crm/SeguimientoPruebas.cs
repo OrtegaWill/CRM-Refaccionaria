@@ -171,6 +171,7 @@ public sealed class SeguimientoPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysq
         Assert.Equal($"{folio} quedó convertida.", await e.ConsultarEscalarAsync<string>("SELECT resultado FROM crm_tarea WHERE estado = 'cerrada'"));
         Assert.Equal(1, await e.ContarAsync("crm_tarea", "estado = 'abierta' AND origen = 'automatica'"));
         Assert.Equal(1, await e.EventosAsync("crm.tarea.cerrada"));
+        Assert.Equal(1, await e.ContarAsync("core_bitacora", "entidad = 'crm_tarea' AND accion = 'cierre'"));
         await e.FijarCotizacionAsync(lejana, 20);
         await CorrerAsync(e);
         Assert.Equal(2, await TareasAutomaticasAsync(e));

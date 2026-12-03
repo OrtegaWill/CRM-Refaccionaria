@@ -46,7 +46,9 @@ public sealed class RevisarTareasDeCrm(
                 }
 
                 var hoy = await zona.FechaLocalDeSucursalAsync(s.EmpresaId, s.Id, reloj.Ahora, cancelacion);
-                avisadas += await AvisarVencidasAsync(s.EmpresaId, s.Id, hoy, cancelacion);
+                var (avisos, fallosAlAvisar) = await AvisarVencidasAsync(s.EmpresaId, s.Id, hoy, cancelacion);
+                avisadas += avisos;
+                fallos += fallosAlAvisar;
                 var (nuevas, sin, fallosDeFuente) = await CrearAutomaticasAsync(s.EmpresaId, s.Id, hoy, cancelacion);
                 creadas += nuevas;
                 sinResponsable += sin;
@@ -63,12 +65,13 @@ public sealed class RevisarTareasDeCrm(
 #pragma warning restore CA1031
         }
 
-        return $"{avisadas} tareas vencidas avisadas, {creadas} automáticas creadas ({sinResponsable} sin quien las atienda) y {cerradas} cerradas en {revisadas} sucursales" + (fallos > 0 ? $"; {fallos} sucursales con fallo" : string.Empty);
+        return $"{avisadas} tareas vencidas avisadas, {creadas} automáticas creadas ({sinResponsable} sin quien las atienda) y {cerradas} cerradas en {revisadas} sucursales" + (fallos > 0 ? $"; {fallos} con fallo" : string.Empty);
     }
 
-    private async Task<int> AvisarVencidasAsync(Guid empresaId, Guid sucursalId, DateOnly hoy, CancellationToken cancelacion)
+    private async Task<(int Avisadas, int Fallos)> AvisarVencidasAsync(Guid empresaId, Guid sucursalId, DateOnly hoy, CancellationToken cancelacion)
     {
         var total = 0;
+        var fallos = 0;
         var omitidas = new HashSet<Guid>();
         while (true)
         {
@@ -78,7 +81,12 @@ public sealed class RevisarTareasDeCrm(
                     + "AND (vencida_avisada_para IS NULL OR vencida_avisada_para <> fecha_compromiso) ORDER BY fecha_compromiso, id LIMIT " + (Lote + omitidas.Count),
                     l => l.GetGuid(0), ct, ("@e", empresaId), ("@s", sucursalId), ("@hoy", Utiles.Dia(hoy)))),
                 cancelacion)).Valor.Where(id => !omitidas.Contains(id)).Take(Lote).ToList();
-            var progreso = false;
+            if (lote.Count == 0)
+            {
+                return (total, fallos);
+            }
+
+            // Cada vuelta avisa u omite todo su lote: un lote entero con fallo no tapa a las tareas siguientes.
             foreach (var id in lote)
             {
 #pragma warning disable CA1031 // Un fallo de una tarea no detiene a las demás: se omite en esta vuelta.
@@ -88,19 +96,18 @@ public sealed class RevisarTareasDeCrm(
                     if (r.Valor)
                     {
                         total++;
-                        progreso = true;
+                    }
+                    else
+                    {
+                        _ = omitidas.Add(id);
                     }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     _ = omitidas.Add(id);
+                    fallos++;
                 }
 #pragma warning restore CA1031
-            }
-
-            if (!progreso)
-            {
-                return total;
             }
         }
     }
@@ -323,7 +330,7 @@ public sealed class RevisarTareasDeCrm(
         var cerrada = Utiles.Primero(await sql.ListarAsync(
             $"SELECT {Utiles.ColumnasDeTarea} FROM crm_tarea WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", Utiles.LeerTarea, cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId)))!;
         await EscritorDeBitacora.EscribirAsync(
-            operacion, "crm_tarea", id, "cerrar", EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "abierta", ["version"] = fila.Version }),
+            operacion, "crm_tarea", id, "cierre", EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "abierta", ["version"] = fila.Version }),
             EscritorDeBitacora.Serializar(new Dictionary<string, object?> { ["estado"] = "cerrada", ["version"] = cerrada.Version }), null, null, null, cancelacion, empresaId, sucursalId, ahora);
         _ = await eventos.PublicarAsync(
             new EventoNuevo(empresaId, sucursalId, EventosDeCrm.TareaCerrada, RegistroDeCrm.VersionDeEvento, RegistroDeCrm.Cuerpo(cerrada, fila.Version), reloj.Ahora), cancelacion);

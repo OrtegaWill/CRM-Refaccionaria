@@ -308,6 +308,54 @@ public sealed class TareasPruebas(MySqlDesechable mysql) : PruebaDeCrm(mysql)
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task P6_BR_CORE_001_una_interaccion_de_otra_empresa_no_se_abre_ni_sale_en_la_ficha_ni_en_la_lista()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.VendedorAsync("ana");
+        var cliente = await e.NuevoTerceroAsync(ana, "Cliente Compartido Ficticio");
+        _ = await e.PublicarAsync("/api/v1/crm/interacciones", ana.Token, new { terceroId = cliente, tipo = "nota", resumen = "Nota propia" });
+        var ajena = Guid.CreateVersion7();
+        // Andamiaje: copia de la propia, con otra empresa (las llaves foraneas se apagan solo para sembrarla).
+        await e.EjecutarAsync(
+            "SET FOREIGN_KEY_CHECKS = 0; INSERT INTO crm_interaccion (id, empresa_id, sucursal_id, tercero_id, tipo, momento, resumen, creado_en, creado_por) "
+            + $"SELECT UUID_TO_BIN('{ajena}'), UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), sucursal_id, tercero_id, tipo, momento, 'Nota de otra empresa', creado_en, creado_por FROM crm_interaccion; SET FOREIGN_KEY_CHECKS = 1");
+        Assert.Equal(2, await e.ContarAsync("crm_interaccion"));
+
+        var abrir = await e.ObtenerAsync($"/api/v1/crm/interacciones/{ajena}", ana.Token);
+        var lista = await e.ObtenerAsync($"/api/v1/crm/interacciones?terceroId={cliente}", ana.Token);
+        var ficha = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial", ana.Token);
+
+        Assert.Equal(HttpStatusCode.NotFound, abrir.Estado);
+        Assert.Equal(1, lista.Cuerpo.GetProperty("total").GetInt32());
+        Assert.DoesNotContain("Nota de otra empresa", lista.Texto, StringComparison.Ordinal);
+        Assert.Contains("Nota propia", ficha.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("Nota de otra empresa", ficha.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task P7_una_tarea_que_falla_al_avisar_se_cuenta_y_no_tapa_ni_a_su_lote_ni_a_las_siguientes()
+    {
+        using var e = await EscenarioAsync();
+        var ana = await e.VendedorAsync("ana");
+        var cliente = await e.NuevoTerceroAsync(ana, "Cliente con Atrasos");
+        var buena = await e.TareaOkAsync(ana, cliente, "Buena");
+        // Un lote completo (200) que falla, mas antiguo que la tarea buena.
+        await e.EjecutarAsync(
+            "INSERT INTO crm_tarea (id, empresa_id, sucursal_id, tercero_id, asunto, responsable_id, fecha_compromiso, creado_en, creado_por) "
+            + "WITH RECURSIVE n (i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM n WHERE i < 200) "
+            + $"SELECT UUID_TO_BIN(UUID()), empresa_id, sucursal_id, tercero_id, 'FALLA', responsable_id, '{e.Dia(-5)}', creado_en, creado_por FROM crm_tarea CROSS JOIN n");
+        await e.EjecutarAsync("CREATE TRIGGER crm_falla_de_prueba BEFORE UPDATE ON crm_tarea FOR EACH ROW IF OLD.asunto = 'FALLA' THEN SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'falla de prueba'; END IF");
+        e.Reloj.Avanzar(TimeSpan.FromDays(1));
+
+        var detalle = await e.EnOperacionAsync(s => s.GetRequiredService<RevisarTareasDeCrm>().EjecutarAsync(CancellationToken.None));
+
+        Assert.StartsWith("1 tareas vencidas avisadas", detalle, StringComparison.Ordinal);
+        Assert.EndsWith("; 200 con fallo", detalle, StringComparison.Ordinal);
+        Assert.Equal(1, await e.ContarAsync("crm_tarea", $"id = UUID_TO_BIN('{buena}') AND vencida_avisada_para IS NOT NULL"));
+        Assert.Equal(1, await e.EventosAsync("crm.tarea.vencida"));
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task P15_NFR_PRO_01_los_textos_de_resumen_asunto_y_resultado_no_van_a_la_bitacora_ni_al_registro_tecnico()
     {
         using var e = await EscenarioAsync();
