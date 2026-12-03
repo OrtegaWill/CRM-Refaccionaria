@@ -108,3 +108,6 @@ Al cerrar la ola se compara también la calidad: ciclos por iteración y fallas 
 **L52. Lista del coordinador antes de lanzar y antes de esperar (2026-12-03).** Ortega señaló más fallas del coordinador. Antes de lanzar: encargo que quepa en 150,000 tokens (partirlo), reserva comparada contra las ramas abiertas, prohibición de borrar ramas (L51) y pruebas largas en GitHub (DEC-162). Antes de quedarse esperando: revisar la cola y la carga (DEC-171). Antes de proponer una regla: cotejarla con las vigentes. Los comandos de espera se prueban con la versión de `gh` instalada.
 
 **L53. Los LEEME del módulo van en la reserva desde la ficha (2026-12-03).** IT-067 falló la revisión solo por dos LEEME no reservados.
+
+**L54. «Corrida filtrada» no autoriza correr con el servidor saturado (2026-12-03).** Un programador corrió integración con carga de 10 a 15; el guion `antes-de-lanzar.sh` se consulta también antes de probar.
+Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no solo antes de la primera.
