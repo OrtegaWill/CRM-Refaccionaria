@@ -9,4 +9,5 @@ public sealed record CuentasDeFinanzas() : CuentasDelModulo(
     Permisos: 4,
     Migraciones: [
         "0001_credito_documentos_abonos_saldos_favor:8dabaca04709",
+        "0002_candado_de_cliente:69f268c01a64",
     ]);

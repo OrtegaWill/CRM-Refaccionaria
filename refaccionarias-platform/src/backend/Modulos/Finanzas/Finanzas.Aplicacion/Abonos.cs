@@ -94,7 +94,7 @@ public sealed class Abonos(
         }
 
         // Todo lo que decide se lee con la línea del cliente y los documentos ya bloqueados: una venta o un abono simultáneos esperan su turno.
-        _ = await libro.BloquearClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
         var previo = await LeerAsync(actor.EmpresaId, comando.AbonoId, cancelacion);
         if (previo is not null)
         {
@@ -106,7 +106,7 @@ public sealed class Abonos(
         IReadOnlyList<DocumentoFila> tomados;
         if (explicito)
         {
-            tomados = await libro.BloquearDocumentosAsync(actor.EmpresaId, [.. comando.Aplicaciones!.Select(a => a.DocumentoPorCobrarId)], cancelacion);
+            tomados = await libro.BloquearDocumentosAsync(cliente, [.. comando.Aplicaciones!.Select(a => a.DocumentoPorCobrarId)], cancelacion);
             var porId = tomados.ToDictionary(d => d.Id);
             foreach (var pedida in comando.Aplicaciones!)
             {
@@ -130,7 +130,7 @@ public sealed class Abonos(
         }
         else
         {
-            abiertos = await libro.BloquearAbiertosAsync(actor.EmpresaId, comando.TerceroId, cancelacion);
+            abiertos = await libro.BloquearAbiertosAsync(cliente, cancelacion);
             tomados = abiertos;
             partes = ReglasDeFinanzas.RepartirPorAntiguedad(abiertos.Select(d => new DocumentoAbierto(d.Id, d.Saldo)), comando.ImporteAbonado);
         }
@@ -177,7 +177,7 @@ public sealed class Abonos(
         Guid? favorId = null;
         if (aFavor > 0m)
         {
-            var favor = await SaldosFavorInternos.RegistrarAsync(sql, registro, identificadores, reloj, actor, comando.TerceroId, new OrigenDeOperacion(OrigenDeAbono, abonoId), aFavor, null, cancelacion);
+            var favor = await SaldosFavorInternos.RegistrarAsync(sql, registro, identificadores, reloj, actor, cliente, new OrigenDeOperacion(OrigenDeAbono, abonoId), aFavor, null, cancelacion);
             if (!favor.EsCorrecto)
             {
                 return Resultado.Fallo<AbonoRegistrado>(favor.Error!);
@@ -291,7 +291,7 @@ public sealed class Abonos(
             return Resultado.Fallo<AbonoRevertido>(ErroresFinanzas.DatoInvalido("motivoId", "El motivo no existe o no está activo."));
         }
 
-        _ = await libro.BloquearClienteAsync(actor.EmpresaId, visto.TerceroId, cancelacion);
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, visto.TerceroId, cancelacion);
         var abono = await sql.PrimeroAsync(SeleccionDeAbono + " AND id = @id FOR UPDATE", MapaDeAbono, cancelacion, ("@e", actor.EmpresaId), ("@id", abonoId)) ?? visto;
         var filas = await sql.ListarAsync(
             LibroDeCobranza.SeleccionDeAplicacion + " AND origen_tipo = @ot AND origen_id = @oi ORDER BY creado_en, id", LibroDeCobranza.MapaDeAplicacion, cancelacion,
@@ -305,7 +305,7 @@ public sealed class Abonos(
 
             var reabiertos = filas.Where(f => f.Tipo == "reversa").Select(f => f.DocumentoCobrarId).Distinct().ToList();
             var saldos = new List<DocumentoReabierto>();
-            foreach (var d in await libro.BloquearDocumentosAsync(actor.EmpresaId, reabiertos, cancelacion))
+            foreach (var d in await libro.BloquearDocumentosAsync(cliente, reabiertos, cancelacion))
             {
                 saldos.Add(new DocumentoReabierto(d.Id, d.Saldo));
             }
@@ -319,7 +319,7 @@ public sealed class Abonos(
         }
 
         var originales = filas.Where(f => f.Tipo == "abono").ToList();
-        var documentosTomados = await libro.BloquearDocumentosAsync(actor.EmpresaId, [.. originales.Select(f => f.DocumentoCobrarId)], cancelacion);
+        var documentosTomados = await libro.BloquearDocumentosAsync(cliente, [.. originales.Select(f => f.DocumentoCobrarId)], cancelacion);
         var porDocumento = documentosTomados.ToDictionary(d => d.Id);
 
         // Qué aplicaciones siguen vigentes y cuáles ya se movieron a saldo a favor porque se canceló la venta.
@@ -352,7 +352,7 @@ public sealed class Abonos(
                     [("@e", actor.EmpresaId), .. llaves.Select((d, i) => ($"@o{i}", (object?)d))]));
         }
 
-        var bloqueados = await SaldosFavorInternos.BloquearAsync(sql, actor.EmpresaId, idsDeFavor, cancelacion);
+        var bloqueados = await SaldosFavorInternos.BloquearAsync(sql, cliente, idsDeFavor, cancelacion);
         var favoresDeCancelacion = new Dictionary<Guid, SaldoFavorFila>();
         foreach (var grupo in porCancelacion)
         {

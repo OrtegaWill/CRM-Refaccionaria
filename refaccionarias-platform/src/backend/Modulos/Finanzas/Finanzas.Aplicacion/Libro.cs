@@ -9,6 +9,9 @@ namespace Plataforma.Finanzas.Aplicacion;
 /// <summary>Una línea de crédito tal como está en la base.</summary>
 public sealed record LineaFila(Guid Id, Guid TerceroId, decimal Limite, int DiasPlazo, string Estado, int Version, DateTimeOffset CreadoEn, DateTimeOffset? ActualizadoEn);
 
+/// <summary>El cliente ya bloqueado: prueba de que se tomó su candado (<c>fin_cliente_candado</c>) y su línea, si la tiene, leída con el candado puesto. Los bloqueos de documentos y saldos lo exigen.</summary>
+public sealed record ClienteBloqueado(Guid EmpresaId, Guid TerceroId, LineaFila? Linea);
+
 /// <summary>Un documento por cobrar tal como está en la base.</summary>
 public sealed record DocumentoFila(
     Guid Id, Guid SucursalId, Guid TerceroId, Guid DocumentoVentaId, string? FolioSerie, long? FolioNumero, DateOnly FechaDocumento, decimal Importe, decimal Saldo, DateOnly Vence, string Estado, int Version, string? FolioGuardado)
@@ -27,7 +30,7 @@ public sealed record SaldoPorCobrar(Guid DocumentoPorCobrarId, decimal Saldo, st
 
 /// <summary>
 /// El libro de documentos por cobrar: bloqueos por identificador y el único camino que mueve un saldo (BR-FIN-004). El orden de los bloqueos es siempre el mismo:
-/// línea de crédito del cliente, documentos por cobrar y saldos a favor. Cada lectura que decide algo se hace con la fila ya bloqueada; la base corre en lectura
+/// candado del cliente, su línea de crédito, documentos por cobrar y saldos a favor. Cada lectura que decide algo se hace con la fila ya bloqueada; la base corre en lectura
 /// confirmada, así que lo leído después de bloquear es lo último confirmado.
 /// </summary>
 public sealed class LibroDeCobranza(ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores)
@@ -50,41 +53,35 @@ public sealed class LibroDeCobranza(ComandosSql sql, IReloj reloj, IGeneradorIde
     public static AplicacionFila MapaDeAplicacion(DbDataReader l) =>
         new(l.GetGuid(0), l.GetGuid(1), l.GetString(2), l.GetGuid(3), l.GetString(4), l.GetDecimal(5), Lectura.GuidONulo(l, 6), ComandosSql.Fecha(l, 7));
 
-    /// <summary>Bloquea la fila de la línea del cliente (<c>FOR UPDATE</c>): por ahí pasan las ventas a crédito y toda reducción de saldo del cliente (SPEC-FIN-001 §5.1).</summary>
-    public Task<LineaFila?> BloquearLineaAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
-        sql.PrimeroAsync(SeleccionDeLinea + " AND tercero_id = @t FOR UPDATE", MapaDeLinea, cancelacion, ("@e", empresaId), ("@t", terceroId));
-
     /// <summary>
-    /// El primer bloqueo de toda operación que toca saldos de un cliente: su línea de crédito; si no tiene, su fila de <c>fin_cliente_candado</c>, que existe siempre
-    /// (se crea o se toma con un solo <c>INSERT … ON DUPLICATE KEY UPDATE</c> sobre la llave primaria: quien llega segundo espera al primero, sin carrera ni interbloqueo). Después van los documentos por
-    /// identificador y los saldos a favor por identificador (SPEC-FIN-001 §5.1).
+    /// El primer bloqueo de toda operación que cambia o decide sobre el dinero de un cliente, sin excepción y sin ramas: su fila de <c>fin_cliente_candado</c>, que existe siempre
+    /// (se crea o se toma con un solo <c>INSERT … ON DUPLICATE KEY UPDATE</c> sobre la llave primaria: quien llega segundo espera al primero, sin carrera ni interbloqueo).
+    /// Con el candado ya tomado se lee y bloquea la línea. Devuelve el contexto del cliente: sin él no se puede bloquear ni leer para escribir línea, documentos ni saldos
+    /// (SPEC-FIN-001 §5.1). Orden: candado, línea, documentos por identificador, saldos por identificador.
     /// </summary>
-    public async Task<LineaFila?> BloquearClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion)
+    public async Task<ClienteBloqueado> BloquearClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion)
     {
-        var linea = await BloquearLineaAsync(empresaId, terceroId, cancelacion);
-        if (linea is not null)
-        {
-            return linea;
-        }
-
         // Un solo enunciado que crea la fila o, si ya existe, la toma con candado exclusivo (el INSERT IGNORE toma uno compartido y varios a la vez se interbloquean al subirlo).
         _ = await sql.EjecutarAsync(
             "INSERT INTO fin_cliente_candado (empresa_id, tercero_id, creado_en) VALUES (@e, @t, @ahora) ON DUPLICATE KEY UPDATE creado_en = creado_en", cancelacion,
             ("@e", empresaId), ("@t", terceroId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
-        return null;
+        var linea = await sql.PrimeroAsync(SeleccionDeLinea + " AND tercero_id = @t FOR UPDATE", MapaDeLinea, cancelacion, ("@e", empresaId), ("@t", terceroId));
+        return new ClienteBloqueado(empresaId, terceroId, linea);
     }
 
     public Task<LineaFila?> LeerLineaAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
         sql.PrimeroAsync(SeleccionDeLinea + " AND tercero_id = @t", MapaDeLinea, cancelacion, ("@e", empresaId), ("@t", terceroId));
 
     /// <summary>Bloquea los documentos por identificador, en orden de identificador.</summary>
-    public async Task<IReadOnlyList<DocumentoFila>> BloquearDocumentosAsync(Guid empresaId, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion)
+    public async Task<IReadOnlyList<DocumentoFila>> BloquearDocumentosAsync(ClienteBloqueado cliente, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(cliente);
         if (ids.Count == 0)
         {
             return [];
         }
 
+        var empresaId = cliente.EmpresaId;
         var ordenados = ids.Distinct().OrderBy(i => i, Comparer<Guid>.Create(Utiles.Comparar)).ToList();
         return await sql.ListarAsync(
             SeleccionDeDocumento + " AND id IN (" + Utiles.Lista("@d", ordenados.Count) + ") ORDER BY id FOR UPDATE", MapaDeDocumento, cancelacion,
@@ -95,16 +92,19 @@ public sealed class LibroDeCobranza(ComandosSql sql, IReloj reloj, IGeneradorIde
     /// Bloquea todos los documentos abiertos del cliente: se leen los identificadores, se bloquean por identificador en una sola lectura y se devuelven de la más antigua a la
     /// más reciente por vencimiento, fecha del documento e identificador. Lo leído ya bloqueado es lo que decide.
     /// </summary>
-    public async Task<IReadOnlyList<DocumentoFila>> BloquearAbiertosAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion)
+    public async Task<IReadOnlyList<DocumentoFila>> BloquearAbiertosAsync(ClienteBloqueado cliente, CancellationToken cancelacion)
     {
+        ArgumentNullException.ThrowIfNull(cliente);
+        var empresaId = cliente.EmpresaId;
+        var terceroId = cliente.TerceroId;
         var ids = await sql.ListarAsync(
             "SELECT id FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t AND saldo > 0 AND estado = 'abierto'", l => l.GetGuid(0), cancelacion, ("@e", empresaId), ("@t", terceroId));
-        var bloqueados = await BloquearDocumentosAsync(empresaId, ids, cancelacion);
+        var bloqueados = await BloquearDocumentosAsync(cliente, ids, cancelacion);
         return [.. bloqueados.Where(d => d.TerceroId == terceroId && d.Saldo > 0m && d.Estado == "abierto").OrderBy(d => d.Vence).ThenBy(d => d.FechaDocumento).ThenBy(d => d.Id, Comparer<Guid>.Create(Utiles.Comparar))];
     }
 
-    public Task<DocumentoFila?> BloquearPorVentaAsync(Guid empresaId, Guid documentoVentaId, CancellationToken cancelacion) =>
-        sql.PrimeroAsync(SeleccionDeDocumento + " AND documento_venta_id = @v FOR UPDATE", MapaDeDocumento, cancelacion, ("@e", empresaId), ("@v", documentoVentaId));
+    public Task<DocumentoFila?> BloquearPorVentaAsync(ClienteBloqueado cliente, Guid documentoVentaId, CancellationToken cancelacion) =>
+        sql.PrimeroAsync(SeleccionDeDocumento + " AND documento_venta_id = @v FOR UPDATE", MapaDeDocumento, cancelacion, ("@e", cliente.EmpresaId), ("@v", documentoVentaId));
 
     public Task<DocumentoFila?> LeerPorVentaAsync(Guid empresaId, Guid documentoVentaId, CancellationToken cancelacion) =>
         sql.PrimeroAsync(SeleccionDeDocumento + " AND documento_venta_id = @v", MapaDeDocumento, cancelacion, ("@e", empresaId), ("@v", documentoVentaId));

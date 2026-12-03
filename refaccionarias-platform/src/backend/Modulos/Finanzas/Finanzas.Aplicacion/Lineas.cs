@@ -82,7 +82,7 @@ public sealed class AdministrarLineasDeCredito(
 
                 var nuevoLimite = datos.Limite!.Value;
                 var nuevoPlazo = (int)datos.DiasPlazo!.Value;
-                var actual = await libro.BloquearLineaAsync(actor.EmpresaId, terceroId, ct);
+                var actual = (await libro.BloquearClienteAsync(actor.EmpresaId, terceroId, ct)).Linea;
                 var estado = datos.Estado ?? actual?.Estado ?? "activa";
                 if (estado == "cancelada" && actual?.Estado != "cancelada" && motivo is null)
                 {

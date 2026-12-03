@@ -16,7 +16,7 @@ public sealed record ResultadoDeVerificacionDeCobranza(Guid Id, Guid EmpresaId, 
 /// Tareas programadas de FIN (SPEC-FIN-001 §5.1, «Eventos publicados»): la verificación diaria de saldos y el aviso <c>fin.credito.bloqueado</c> por vencido. Corren sin sesión, por
 /// empresa. La verificación detecta y reporta en <c>fin_verificacion</c>; nunca corrige un saldo ni toca el libro (BR-FIN-004).
 /// </summary>
-public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores, IParametros parametros, RegistroDeCambios registro)
+public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores, IParametros parametros, RegistroDeCambios registro, LibroDeCobranza libro)
 {
     public const string TareaDeVerificacion = "fin.saldos.verificar";
 
@@ -82,15 +82,16 @@ public sealed class TareasDeFinanzas(IConexionOperacion operacion, ComandosSql s
             var avisado = await operacion.EjecutarAsync(
                 async ct =>
                 {
-                    // La línea se bloquea primero, como en toda operación del cliente: nadie más mueve sus saldos mientras se decide el aviso.
-                    var lineas = await sql.ListarAsync(
-                        "SELECT limite, bloqueo_vencido FROM fin_linea_credito WHERE empresa_id = @e AND tercero_id = @t FOR UPDATE", l => (Limite: l.GetDecimal(0), Marca: l.GetBoolean(1)), ct, ("@e", empresa), ("@t", tercero));
-                    if (lineas.Count == 0)
+                    // El candado del cliente se toma primero, como en toda operación suya: nadie más mueve su dinero mientras se decide el aviso.
+                    var cliente = await libro.BloquearClienteAsync(empresa, tercero, ct);
+                    if (cliente.Linea is null)
                     {
                         return Resultado.Correcto(false);
                     }
 
-                    var linea = lineas[0];
+                    var marcas = await sql.ListarAsync(
+                        "SELECT limite, bloqueo_vencido FROM fin_linea_credito WHERE empresa_id = @e AND tercero_id = @t", l => (Limite: l.GetDecimal(0), Marca: l.GetBoolean(1)), ct, ("@e", empresa), ("@t", tercero));
+                    var linea = marcas[0];
 
                     var abiertos = await sql.ListarAsync(
                         "SELECT sucursal_id, vence, saldo FROM fin_documento_cobrar WHERE empresa_id = @e AND tercero_id = @t AND saldo > 0 ORDER BY vence, id",

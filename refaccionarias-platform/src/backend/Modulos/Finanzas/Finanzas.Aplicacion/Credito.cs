@@ -98,8 +98,9 @@ public sealed class Credito(
             return Resultado.Fallo<DocumentoPorCobrarCreado>(ErroresFinanzas.ClienteDeCreditoNoValido());
         }
 
-        // El bloqueo de la línea es lo primero: todo lo que sigue se lee y se escribe con las ventas y las reducciones de este cliente en fila.
-        var linea = await libro.BloquearLineaAsync(actor.EmpresaId, terceroId, cancelacion);
+        // El candado del cliente es lo primero: todo lo que sigue se lee y se escribe con las ventas, las líneas y las reducciones de este cliente en fila.
+        var bloqueado = await libro.BloquearClienteAsync(actor.EmpresaId, terceroId, cancelacion);
+        var linea = bloqueado.Linea;
         var existente = await libro.LeerPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion);
         if (existente is not null)
         {
@@ -108,7 +109,7 @@ public sealed class Credito(
                 return Resultado.Fallo<DocumentoPorCobrarCreado>(ErroresFinanzas.DocumentoYaRegistrado(existente.Id));
             }
 
-            var l = linea ?? await libro.LeerLineaAsync(actor.EmpresaId, terceroId, cancelacion);
+            var l = linea;
             var s = await libro.SaldoDelClienteAsync(actor.EmpresaId, terceroId, cancelacion);
             return Resultado.Correcto(new DocumentoPorCobrarCreado(existente.Id, existente.Vence, existente.Saldo, ReglasDeFinanzas.Disponible(l?.Limite ?? 0m, s)));
         }
@@ -193,7 +194,8 @@ public sealed class Credito(
             return;
         }
 
-        var documento = await libro.BloquearPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion) ?? previo;
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        var documento = await libro.BloquearPorVentaAsync(cliente, documentoVentaId, cancelacion) ?? previo;
         if (documento.FolioSerie is not null)
         {
             return;
@@ -254,8 +256,8 @@ public sealed class Credito(
             return Resultado.Fallo<SaldoReducido>(ErroresFinanzas.DocumentoPorCobrarNoExiste());
         }
 
-        _ = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
-        var documento = await libro.BloquearPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion) ?? previo;
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        var documento = await libro.BloquearPorVentaAsync(cliente, documentoVentaId, cancelacion) ?? previo;
         var yaAplicado = await sql.EscalarAsync(
             "SELECT COALESCE(SUM(importe), 0) FROM fin_abono_aplicacion WHERE empresa_id = @e AND documento_cobrar_id = @d AND origen_tipo = @ot AND origen_id = @oi AND tipo = 'devolucion'",
             cancelacion, ("@e", actor.EmpresaId), ("@d", documento.Id), ("@ot", origen!.Tipo), ("@oi", origen.Id));
@@ -292,8 +294,8 @@ public sealed class Credito(
             return Resultado.Fallo<DocumentoPorCobrarCancelado>(ErroresFinanzas.DocumentoPorCobrarNoExiste());
         }
 
-        _ = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
-        var documento = await libro.BloquearPorVentaAsync(actor.EmpresaId, documentoVentaId, cancelacion) ?? previo;
+        var cliente = await libro.BloquearClienteAsync(actor.EmpresaId, previo.TerceroId, cancelacion);
+        var documento = await libro.BloquearPorVentaAsync(cliente, documentoVentaId, cancelacion) ?? previo;
         var filas = await libro.AplicacionesDeAsync(actor.EmpresaId, documento.Id, cancelacion);
         if (documento.Estado == "cancelado")
         {
@@ -335,7 +337,7 @@ public sealed class Credito(
 
         if (aFavor > 0m)
         {
-            var favor = await RegistrarSaldoDeCancelacionAsync(actor, documento, aFavor, cancelacion);
+            var favor = await RegistrarSaldoDeCancelacionAsync(actor, cliente, documento, aFavor, cancelacion);
             if (!favor.EsCorrecto)
             {
                 return Resultado.Fallo<DocumentoPorCobrarCancelado>(favor.Error!);
@@ -350,8 +352,8 @@ public sealed class Credito(
         return Resultado.Correcto(new DocumentoPorCobrarCancelado(saldoAntes, aFavor));
     }
 
-    private async Task<Resultado<SaldoFavorRegistrado>> RegistrarSaldoDeCancelacionAsync(Actor actor, DocumentoFila documento, decimal importe, CancellationToken cancelacion) =>
-        await SaldosFavorInternos.RegistrarAsync(sql, registro, identificadores, reloj, actor, documento.TerceroId, new OrigenDeOperacion("fin.documento_cobrar", documento.Id), importe, null, cancelacion);
+    private async Task<Resultado<SaldoFavorRegistrado>> RegistrarSaldoDeCancelacionAsync(Actor actor, ClienteBloqueado cliente, DocumentoFila documento, decimal importe, CancellationToken cancelacion) =>
+        await SaldosFavorInternos.RegistrarAsync(sql, registro, identificadores, reloj, actor, cliente, new OrigenDeOperacion("fin.documento_cobrar", documento.Id), importe, null, cancelacion);
 
     private void ExigirTransaccion()
     {
