@@ -19,6 +19,7 @@ public sealed record CuentasDeCore() : CuentasDelModulo(
         "0009_serie_folios_emitidos:b01293737c63",
         "0010_forma_pago_tipo_y_referencia:182a2f6f1b7f",
         "0011_autorizacion_reservada:441be0ea7892",
+        "0012_serie_ven_venta:50bf2d46a5fe",
     ],
     EscriturasSinIdempotencia:
     [

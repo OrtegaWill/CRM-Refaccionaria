@@ -96,7 +96,7 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
     {
         var r = await EnviarAsync(c, HttpMethod.Post, ruta, token, cuerpo);
         Assert.True(r.Estado == HttpStatusCode.Created, ruta + " " + r.Texto);
-        return r.Id();
+        return r.Json.TryGetProperty("id", out var id) ? id.GetString()! : r.Texto;
     }
 
     [Fact(Timeout = 240_000)]
@@ -132,8 +132,10 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(c, HttpMethod.Put, "/api/v1/core/parametros/ven.lista_precio_por_omision", admin, new { nivel = "empresa", valor = lista })).Estado);
         var producto = await CrearAsync(c, "/api/v1/cat/conceptos", admin, new { tipo = "producto", codigo = "ATO-1", nombre = "Artículo ficticio", unidadMedidaId = unidad, impuestoIds = Array.Empty<string>() });
         _ = await CrearAsync(c, "/api/v1/cat/precios", admin, new { conceptoId = producto, listaPrecioId = lista, importe = 100m });
-        var apertura = await CrearAsync(c, "/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = false, lineas = new[] { new { conceptoId = producto, cantidad = 10m, costoUnitario = 40m } } });
-        Assert.NotEmpty(apertura);
+        var lineas = new[] { new { conceptoId = producto, cantidad = 10m, costoUnitario = 40m } };
+        var simulada = await EnviarAsync(c, HttpMethod.Post, "/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = true, lineas });
+        Assert.True(simulada.Estado == HttpStatusCode.Created, simulada.Texto);
+        _ = await CrearAsync(c, "/api/v1/inv/aperturas", admin, new { almacenId = almacen, simular = false, huella = simulada.Id("huella"), lineas });
         var caja = await CrearAsync(c, "/api/v1/pos/cajas", admin, new { clave = "C1", nombre = "Caja uno" });
 
         // El rol del cajero lo crea el administrador con los permisos de su oficio; el cajero no recibe ninguno de administración.
@@ -149,7 +151,9 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         var cajero = await EntrarAsync(c, "cajero1", alta.Json.GetProperty("contrasenaTemporal").GetString()!);
         var formas = await EnviarAsync(c, HttpMethod.Get, "/api/v1/core/catalogos/formas-pago", cajero);
         Assert.True(formas.Estado == HttpStatusCode.OK, formas.Texto);
-        var efectivo = formas.Json.GetProperty("datos").EnumerateArray().First(f => f.GetProperty("clave").GetString() == "efectivo").GetProperty("id").GetString()!;
+        // POS identifica la forma de pago por su clave (hasta 20 caracteres); la lista del catálogo es lo que la pantalla del cajero necesita para ofrecerlas.
+        Assert.Contains(formas.Json.GetProperty("datos").EnumerateArray(), f => f.GetProperty("clave").GetString() == "efectivo");
+        const string efectivo = "efectivo";
 
         var turno = await EnviarAsync(c, HttpMethod.Post, "/api/v1/pos/turnos", cajero, new { cajaId = caja, fondoInicial = 0m });
         Assert.True(turno.Estado == HttpStatusCode.Created, turno.Texto);

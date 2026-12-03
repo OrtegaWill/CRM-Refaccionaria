@@ -36,7 +36,7 @@ public sealed class FolioDeVentaYCatalogosPruebas(MySqlDesechable mysql) : Prueb
     public async Task AC_IT051_3_con_sesion_y_sin_permiso_se_leen_los_catalogos_de_la_empresa_sin_sesion_401_y_crear_o_editar_403()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        _ = await e.CrearUsuarioAsync("sinpermisos");
+        _ = await e.CrearUsuarioConRolAsync("sinpermisos", []);
         var token = await e.TokenDeAsync("sinpermisos");
 
         foreach (var catalogo in new[] { "monedas", "formas-pago", "motivos", "divisiones-territoriales" })
