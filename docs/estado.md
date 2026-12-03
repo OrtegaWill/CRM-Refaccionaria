@@ -18,7 +18,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-076 Parámetros con buscador | programador-2 | `iter/IT-076-parametros-buscador` | `/root/wt/IT-076` | `app/administracion/parametros` | 2026-12-03 |
-| IT-077 Guiones de control | programador-1 (Haiku) | `iter/IT-077-guiones-control` | `/root/wt/IT-077` | `docs/herramientas/antes-de-*.sh` | 2026-12-03 |
 | IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas` | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | `iter/IT-075-fis-pendientes` | `/root/wt/IT-075` | `catalogos-sat`, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, `Anfitrion.Sucursal/Idempotencia`, `modelo-logico.md` | 2026-12-03 |
 | IT-078 CRM encendido y recorrido | programador-2 | `iter/IT-078-crm-encender` | `/root/wt/IT-078` | `entorno*.ts`, `herramientas/recorrido`, `herramientas/navegador` | 2026-12-03 |
@@ -68,6 +67,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 | IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 | IT-057 Pantallas de reportes | programador | Integrada (pull request 61); `rep` encendida | 2026-12-03 |
+| IT-077 Guiones de control | programador-1 | Integrada (pull request 78) | 2026-12-03 |
 | IT-061 Pantallas de CRM | programador | Integrada (pull request 66); `crm` se enciende en IT-078 | 2026-12-03 |
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | Integrada (pull request 69, `be7b10ad`), tras 2 ciclos de revisión | 2026-12-03 |
 
