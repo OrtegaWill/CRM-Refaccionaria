@@ -5,6 +5,17 @@ description: Comandos exactos y trampas conocidas para compilar, probar y leer l
 
 # Pruebas e integración continua
 
+
+## Comandos para probar (DEC-162)
+
+| Cuándo | Comando, desde tu worktree |
+|---|---|
+| Lo que estás tocando | `docs/herramientas/probar.sh '<filtro>'`: toma turno solo, usa el MySQL compartido y devuelve el resumen y las fallas |
+| Corridas largas, una carpeta completa o la regresión | `docs/herramientas/probar-en-github.sh '<filtro 1>' '<filtro 2>' …`: cada filtro en su máquina de GitHub, sin cargar el servidor. Todo debe estar subido |
+
+- Si tarda más de 2 minutos, lánzalo con `run_in_background` y sigue con otra cosa: te avisan al terminar. **No preguntes en bucle:** cada consulta gasta tokens.
+- Un tiempo agotado no es una falla ni una mutación muerta.
+
 ## Servidor (.NET 10)
 
 Desde la raíz del worktree. El `dotnet` del sistema es la versión 8: usa siempre el de `/opt/dotnet`.
@@ -87,7 +98,7 @@ gh api repos/OrtegaWill/CRM-Refaccionaria/actions/jobs/<job>/logs | grep -E "\[F
 
 - **Una sola espera de CI en segundo plano por pull request** (L11).
 - **Marca listo antes de subir el último commit,** o Windows se omite (L14). Lo hace el coordinador.
-- **La integración corre en cinco grupos** (`core`, `plataforma`, `ventas y caja`, `inventario y compras`, `modulos`). Un módulo nuevo entra solo en `modulos` (L41).
+- **La integración corre en diez grupos** (lista en `.github/workflows/backend.yml`). Un módulo nuevo entra solo en `modulos` (L41).
 - **La CI detecta CA2026 y tu compilación local no:** usa `JsonElement.Parse(x)`, nunca `JsonDocument.Parse(x).RootElement` (L43).
 - **Pruebas de «no se filtra el importe»:** importe con decimales distintivos (2417.63), nunca un entero corto, que puede salir dentro de un identificador (L42).
 - **Una mutación que no compila corre el binario anterior** y parece que sobrevivió: comprueba que el build terminó bien.
