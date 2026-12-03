@@ -1,3 +1,4 @@
+using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -16,6 +17,9 @@ public sealed class InventariosModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddScoped<IReferenciaDeParametro, ReferenciaDeAlmacen>();
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeInventarios>();
         servicios.AddScoped<IConsultasInventario, ConsultasInventarioParaReportes>();
         servicios.AddScoped<RegistroDeCambios>();
         servicios.AddScoped<LibroDeMovimientos>();

@@ -1,3 +1,4 @@
+using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,8 @@ public sealed class ComprasModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCompras>();
 
         // INV es obligatorio para productos, pero un módulo deshabilitado para la empresa responde com.inventarios.modulo_no_disponible y no un 500.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");

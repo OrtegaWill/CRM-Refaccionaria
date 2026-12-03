@@ -1,3 +1,4 @@
+using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,6 +24,8 @@ public sealed class VentasModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeVentas>();
 
         // Integraciones opcionales (arquitectura-modular §4): INV y FIN pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeVentas.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");

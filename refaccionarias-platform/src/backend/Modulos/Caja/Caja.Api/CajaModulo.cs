@@ -1,3 +1,4 @@
+using Plataforma.Core.Contratos;
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,6 +21,8 @@ public sealed class CajaModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCaja>();
 
         // Integración opcional (arquitectura-modular §4): FIN puede faltar o estar deshabilitado; ver IntegracionesOpcionalesDeCaja.
         servicios.AgregarIntegracionOpcional<IAbonos>("fin");

@@ -6,7 +6,7 @@ public sealed record OpcionDeReferencia(Guid Id, string Nombre);
 /// <summary>
 /// El módulo dueño de un registro al que apunta un parámetro (IT-062). La definición del parámetro lleva solo una clave opaca
 /// (<c>inv.almacen</c>, <c>cat.lista_precio</c>); CORE la guarda y la devuelve sin interpretarla y pregunta al módulo que declara esa clave si el
-/// registro existe. Un módulo implementa esta interfaz en su proyecto Api; CORE la descubre entre los módulos habilitados.
+/// registro existe. Un módulo implementa esta interfaz en su proyecto Api; el módulo la registra en su RegistrarServicios.
 /// </summary>
 public interface IReferenciaDeParametro
 {
