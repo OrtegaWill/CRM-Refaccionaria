@@ -219,6 +219,7 @@ public sealed class AdministrarTraspasos(
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, "solicitar", null,
                     new Dictionary<string, object?> { ["folio"] = folio.Valor.Texto, ["origen"] = datos.AlmacenOrigenId, ["destino"] = datos.AlmacenDestinoId, ["lineas"] = lineas.Count }, ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.TraspasoSolicitado, await FotoDeDocumento.TraspasoAsync(sql, Actor.De(sesion), id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
@@ -277,6 +278,7 @@ public sealed class AdministrarTraspasos(
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, autorizar ? "autorizar" : "rechazar", new Dictionary<string, object?> { ["estado"] = "solicitado" },
                     new Dictionary<string, object?> { ["estado"] = autorizar ? "autorizado" : "rechazado", ["motivo"] = motivo }, ct);
+                await registro.EventoAsync(actor, autorizar ? EventosDeInventarios.TraspasoAutorizado : EventosDeInventarios.TraspasoRechazado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
@@ -389,7 +391,7 @@ public sealed class AdministrarTraspasos(
                 await unidad.GuardarAsync(ct);
                 _ = await CambiarAsync(actor, id, "estado = 'enviado', enviado_por = @u, enviado_en = @ahora", ct);
                 await registro.BitacoraAsync("inv_traspaso", id, "enviar", new Dictionary<string, object?> { ["estado"] = "autorizado" }, new Dictionary<string, object?> { ["estado"] = "enviado", ["lineas"] = enviadas.Count }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoEnviado, new { traspasoId = id, folio = t.Folio, almacenOrigenId = t.Origen, almacenDestinoId = t.Destino }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoEnviado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
@@ -522,7 +524,7 @@ public sealed class AdministrarTraspasos(
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, "recibir", new Dictionary<string, object?> { ["estado"] = t.Estado },
                     new Dictionary<string, object?> { ["estado"] = estado, ["recibido"] = recepcion.Sum(r => r.Buena), ["danado"] = recepcion.Sum(r => r.Danada) }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoRecibido, new { traspasoId = id, folio = t.Folio, almacenDestinoId = t.Destino, estado = Nombres.Camel(estado) }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoRecibido, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);
@@ -622,7 +624,7 @@ public sealed class AdministrarTraspasos(
                 await registro.BitacoraAsync(
                     "inv_traspaso", id, "cerrar", new Dictionary<string, object?> { ["estado"] = t.Estado },
                     new Dictionary<string, object?> { ["estado"] = "cerrado", ["ajusteId"] = ajusteId, ["motivo"] = motivo }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoCerrado, new { traspasoId = id, folio = t.Folio, ajusteId }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.TraspasoCerrado, await FotoDeDocumento.TraspasoAsync(sql, actor, id, ct), ct);
                 return await ObtenerInternoAsync(sesion, id, ct);
             },
             cancelacion);

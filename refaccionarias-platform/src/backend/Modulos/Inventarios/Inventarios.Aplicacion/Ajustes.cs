@@ -236,6 +236,7 @@ public sealed class AdministrarAjustes(
                 await registro.BitacoraAsync(
                     "inv_ajuste", id, "solicitar", null,
                     new Dictionary<string, object?> { ["folio"] = folio.Valor.Texto, ["clase"] = clase, ["almacenId"] = datos.AlmacenId, ["motivoId"] = motivoId, ["lineas"] = lineas.Count }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.AjusteSolicitado, await FotoDeDocumento.AjusteAsync(sql, actor, id, ct), ct);
                 return await Obtener(sesion, id, ct);
             },
             cancelacion);
@@ -378,7 +379,7 @@ public sealed class AdministrarAjustes(
                 await registro.BitacoraAsync(
                     "inv_ajuste", id, "autorizar", new Dictionary<string, object?> { ["estado"] = "solicitado" },
                     new Dictionary<string, object?> { ["estado"] = "autorizado", ["folio"] = ajuste.Folio, ["cantidad"] = total, ["motivo"] = motivo, ["autoautorizada"] = autoautorizada }, ct, autorizacionId);
-                await registro.EventoAsync(actor, EventosDeInventarios.AjusteAutorizado, new { ajusteId = id, folio = ajuste.Folio, almacenId = ajuste.AlmacenId, clase = ajuste.Clase, traspasoId = ajuste.TraspasoId }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.AjusteAutorizado, await FotoDeDocumento.AjusteAsync(sql, actor, id, ct), ct);
                 return await Obtener(sesion, id, ct);
             },
             cancelacion);
@@ -424,6 +425,7 @@ public sealed class AdministrarAjustes(
                     "UPDATE inv_ajuste SET estado = 'rechazado', autorizado_por = @u, autorizado_en = @ahora, resolucion_motivo = @mot, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
                     ct, Utiles.Origen(Actor.De(sesion), reloj.Ahora).Con(("@mot", motivo), ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
                 await registro.BitacoraAsync("inv_ajuste", id, "rechazar", new Dictionary<string, object?> { ["estado"] = "solicitado" }, new Dictionary<string, object?> { ["estado"] = "rechazado", ["motivo"] = motivo }, ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.AjusteRechazado, await FotoDeDocumento.AjusteAsync(sql, Actor.De(sesion), id, ct), ct);
                 return await Obtener(sesion, id, ct);
             },
             cancelacion);

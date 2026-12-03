@@ -21,6 +21,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
 | IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
 | IT-053 Roles de origen (encadenada sobre IT-051) | programador-1 | `iter/IT-053-roles-de-origen` | `/root/wt/IT-053` | Siembra de roles en CORE, `migrations/core/0012` y la lista de roles en los `Declaracion*.cs` | 2026-12-03 |
+| IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
 | IT-036, segunda parte: eventos completos (encadenada sobre IT-051) | programador-1 | `iter/IT-036b-eventos` | `/root/wt/IT-036b` | Aplicación de `Modulos/Inventarios`, `Modulos/Terceros`, `Modulos/Sincronizacion` y el evento de autorización de CORE, con las excepciones de su ficha | 2026-12-03 |
 
 ## Iteraciones cerradas
