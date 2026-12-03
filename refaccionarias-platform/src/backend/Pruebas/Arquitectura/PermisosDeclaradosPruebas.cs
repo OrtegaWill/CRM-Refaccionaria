@@ -70,6 +70,62 @@ public sealed class PermisosDeclaradosPruebas
         Assert.False(resultado.Cumple);
     }
 
+    private static ModuloDeRuta ModuloConDependencias(string codigo, string[] dependencias, string[] declarados, string? permisoDeLaRuta)
+    {
+        return new ModuloDeRuta(
+            new ModuloDeclaracion(codigo, dependencias, [.. declarados.Select(d => new PermisoDeclarado(d, "Permiso de prueba"))]),
+            grupo =>
+            {
+                var ruta = grupo.MapGet("/cosa", () => "ok");
+                if (permisoDeLaRuta is null)
+                {
+                    ruta.SinSesion();
+                }
+                else
+                {
+                    ruta.ConPermiso(permisoDeLaRuta);
+                }
+            });
+    }
+
+    [Fact]
+    public void DEC_155_un_permiso_de_una_dependencia_obligatoria_directa_cumple()
+    {
+        var baseDeDatos = ModuloConDependencias("base", [], ["base.cosa.leer"], null);
+        var hijo = ModuloConDependencias("hijo", ["base"], [], "base.cosa.leer");
+
+        Assert.True(ReglasArquitectura.PermisosDeRutasDeclarados([baseDeDatos, hijo]).Cumple);
+    }
+
+    [Fact]
+    public void DEC_155_un_permiso_de_un_modulo_que_no_es_dependencia_no_cumple()
+    {
+        var ajeno = ModuloConDependencias("ajeno", [], ["ajeno.cosa.leer"], null);
+        var hijo = ModuloConDependencias("hijo", ["base"], [], "ajeno.cosa.leer");
+
+        Assert.False(ReglasArquitectura.PermisosDeRutasDeclarados([ajeno, hijo]).Cumple);
+    }
+
+    [Fact]
+    public void DEC_155_un_permiso_que_la_dependencia_no_declara_no_cumple()
+    {
+        var baseDeDatos = ModuloConDependencias("base", [], ["base.cosa.leer"], null);
+        var hijo = ModuloConDependencias("hijo", ["base"], [], "base.cosa.borrar");
+
+        Assert.False(ReglasArquitectura.PermisosDeRutasDeclarados([baseDeDatos, hijo]).Cumple);
+    }
+
+    [Fact]
+    public void DEC_155_la_funcion_unica_solo_acepta_propios_y_de_dependencias_cargadas()
+    {
+        var baseDeDatos = new ModuloDeclaracion("base", [], [new PermisoDeclarado("base.cosa.leer", "x")]);
+        var hijo = new ModuloDeclaracion("hijo", ["base"], [new PermisoDeclarado("hijo.cosa.leer", "x")]);
+
+        Assert.True(PermisosUsables.PuedeUsar(hijo, "hijo.cosa.leer", [hijo]));
+        Assert.True(PermisosUsables.PuedeUsar(hijo, "base.cosa.leer", [baseDeDatos, hijo]));
+        Assert.False(PermisosUsables.PuedeUsar(hijo, "base.cosa.leer", [hijo]));
+    }
+
     [Fact]
     public void AC_IT018_8_un_permiso_declarado_y_usado_cumple_y_una_ruta_sin_sesion_tambien()
     {
