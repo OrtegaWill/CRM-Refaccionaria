@@ -150,7 +150,7 @@ if [ "$MODO" = actualizar ]; then
   if [ ! -f "$CARPETA/secretos/migrar.env" ]; then
     [ -d "$CARPETA/secretos" ] && { : > "$UNA_CUENTA_MARCA"; chmod 600 "$UNA_CUENTA_MARCA"; sync "$UNA_CUENTA_MARCA" 2> /dev/null || true; }
     ERA_UNA_CUENTA=1
-  elif false; then ERA_UNA_CUENTA=1; fi
+  elif [ -e "$UNA_CUENTA_MARCA" ]; then ERA_UNA_CUENTA=1; fi
 fi
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
