@@ -11,7 +11,8 @@ namespace Plataforma.Fiscal.Api;
 /// La cola de timbrado en segundo plano (SPEC-FIS-001 §6.1 punto 8), con el patrón de <c>ProcesadorDeImportaciones</c>: cada 5 segundos atiende las entradas listas, una por alcance, hasta que no
 /// queda nada o una pide detenerse. <c>Plataforma:Fiscal:TareasProgramadas = false</c> lo apaga. Sin base configurada no hace nada (L21).
 /// </summary>
-internal sealed partial class ProcesadorDeLaColaFiscal(IServiceScopeFactory alcances, IConfiguration configuracion, ILogger<ProcesadorDeLaColaFiscal> registro) : BackgroundService
+internal sealed partial class ProcesadorDeLaColaFiscal(
+    IServiceScopeFactory alcances, IConfiguration configuracion, ArranqueDeLaCola arranque, ILogger<ProcesadorDeLaColaFiscal> registro) : BackgroundService
 {
     public const string ClaveEncendido = "Plataforma:Fiscal:TareasProgramadas";
 
@@ -22,6 +23,8 @@ internal sealed partial class ProcesadorDeLaColaFiscal(IServiceScopeFactory alca
             return;
         }
 
+        // El arranque queda fijado al construir este servicio: lo pendiente de antes se busca por referencia antes de enviarse (punto 8).
+        LogArranque(registro, arranque.Instante);
         try
         {
             using var temporizador = new PeriodicTimer(TimeSpan.FromSeconds(Math.Max(configuracion.GetValue("Plataforma:Fiscal:SegundosEntreVueltas", 5), 1)));
@@ -55,6 +58,9 @@ internal sealed partial class ProcesadorDeLaColaFiscal(IServiceScopeFactory alca
             // El servidor se detiene.
         }
     }
+
+    [LoggerMessage(Level = LogLevel.Information, Message = "La cola fiscal arrancó en {Instante}; lo pendiente de antes se busca por referencia antes de enviarse.")]
+    private static partial void LogArranque(ILogger registro, DateTimeOffset instante);
 
     [LoggerMessage(Level = LogLevel.Warning, Message = "La cola fiscal falló en una vuelta.")]
     private static partial void LogVueltaFallida(ILogger registro, Exception ex);

@@ -527,7 +527,8 @@ public sealed class SolicitarComprobante(
             : null;
     }
 
-    private static ResultadoDeSellado Sellar(Dominio.Armado.Comprobante comprobante, byte[] certificadoDer, byte[] llavePkcs8)
+    /// <summary>Sella con el certificado y la llave activos; también lo usa la cola al volver a armar. Borra la llave al terminar.</summary>
+    internal static ResultadoDeSellado Sellar(Dominio.Armado.Comprobante comprobante, byte[] certificadoDer, byte[] llavePkcs8)
     {
         try
         {
