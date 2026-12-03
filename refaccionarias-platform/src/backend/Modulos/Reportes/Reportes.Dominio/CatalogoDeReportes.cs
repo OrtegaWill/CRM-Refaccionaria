@@ -35,13 +35,14 @@ public static class ReportesDeVentasDefinidos
             ["marca"] = DeVentas(new("marca", "Marca", "texto")),
             ["categoria"] = DeVentas(new("categoria", "Categoría", "texto")),
         },
-        "-ventaNeta", new Dictionary<string, string> { ["dia"] = "dia" });
+        "-ventaNeta", new Dictionary<string, string> { ["dia"] = "dia" },
+        [new("redondeo", "Ajuste por redondeo", "importe")]);
 
     public static DefinicionDeReporte Descuentos { get; } = new(
         "descuentos", "Descuentos", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
         [.. FiltrosPeriodo, new("vendedorId", "Vendedor", "id")], [], string.Empty,
         Unica([new("tipo", "Tipo de descuento", "texto"), new("lineas", "Líneas", "entero"), new("otorgado", "Otorgado", "importe"), new("cancelado", "Cancelado", "importe"), new("neto", "Neto", "importe")]),
-        "-neto");
+        "-neto", TotalesPropios: [new("redondeo", "Ajuste por redondeo", "importe")]);
 
     public static DefinicionDeReporte DescuentosAutorizados { get; } = new(
         "descuentos-autorizados", "Descuentos y precios autorizados", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
@@ -53,7 +54,7 @@ public static class ReportesDeVentasDefinidos
             new("precioAplicado", "Precio aplicado", "costo"), new("descuentoPorcentaje", "Descuento %", "porcentaje"), new("descuentoMonto", "Descuento", "importe"),
             new("autorizador", "Autorizador", "persona"), new("heredada", "Heredada", "logico"), new("cancelada", "Cancelada después", "logico"),
         ]),
-        "-fecha");
+        "-fecha", TotalesPropios: [new("lineas", "Líneas", "entero")]);
 
     public static DefinicionDeReporte Devoluciones { get; } = new(
         "devoluciones", "Devoluciones y cancelaciones", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
@@ -64,7 +65,7 @@ public static class ReportesDeVentasDefinidos
             new("cliente", "Cliente", "texto"), new("vendedor", "Vendedor", "persona"), new("importe", "Importe", "importe"), new("reembolsado", "Reembolsado", "importe"), new("aSaldoFavor", "A saldo a favor", "importe"),
             new("sinDinero", "Sin dinero", "importe"), new("motivo", "Motivo", "texto"), new("autorizador", "Autorizador", "persona"), new("autorizadorPlazo", "Autorizador del plazo", "persona"), new("registro", "Registro", "fechaHora"),
         ]),
-        "-fecha");
+        "-fecha", TotalesPropios: [new("cancelaciones", "Cancelaciones", "entero"), new("importeCancelaciones", "Importe de cancelaciones", "importe"), new("devoluciones", "Devoluciones", "entero"), new("importeDevoluciones", "Importe de devoluciones", "importe")]);
 
     public static DefinicionDeReporte MasVendidos { get; } = new(
         "mas-vendidos", "Más vendidos", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,

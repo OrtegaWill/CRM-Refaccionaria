@@ -21,6 +21,7 @@ internal static class RutasDeReportes
         grupo.MapGet(string.Empty, async (HttpContext http, IContextoOperacion c, ConsultarReportes caso, CancellationToken ct) =>
             Responder(http, await caso.ListarAsync(c.SesionRequerida, ct))).ConSesion();
         grupo.MapGet("/{reporte}", ConsultarAsync).ConSesion();
+        grupo.MapGet("/{reporte}/opciones/{filtro}", OpcionesAsync).ConSesion();
     }
 
     private static async Task<IResult> ConsultarAsync(string reporte, HttpContext http, IContextoOperacion c, ConsultarReportes caso, CancellationToken ct)
@@ -30,6 +31,19 @@ internal static class RutasDeReportes
         try
         {
             return Responder(http, await caso.ConsultarAsync(c.SesionRequerida, reporte, parametros, ct));
+        }
+        catch (PeticionDeReporteMalFormadaException)
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+    }
+
+    private static async Task<IResult> OpcionesAsync(string reporte, string filtro, HttpContext http, IContextoOperacion c, ConsultarOpcionesDeReporte caso, CancellationToken ct)
+    {
+        var parametros = http.Request.Query.Where(q => q.Key is not ("empresaId" or "sucursalId")).ToDictionary(q => q.Key, q => q.Value.ToString(), StringComparer.Ordinal);
+        try
+        {
+            return Responder(http, await caso.ConsultarAsync(c.SesionRequerida, reporte, filtro, parametros, ct));
         }
         catch (PeticionDeReporteMalFormadaException)
         {

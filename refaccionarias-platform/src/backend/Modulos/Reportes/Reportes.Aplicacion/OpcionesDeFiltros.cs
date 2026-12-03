@@ -1,0 +1,219 @@
+using System.Globalization;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Contratos;
+using Plataforma.Reportes.Contratos;
+using Plataforma.Reportes.Dominio;
+using Plataforma.Ventas.Contratos;
+
+namespace Plataforma.Reportes.Aplicacion;
+
+/// <summary>Una opción de un filtro: lo que la pantalla muestra (<see cref="Nombre"/>) y lo que manda de vuelta (<see cref="Id"/>). Nunca se pide escribir un identificador.</summary>
+public sealed record OpcionDeFiltro(string Id, string Nombre);
+
+/// <summary>Lo que una fuente necesita para buscar opciones: el reporte, el alcance (con el usuario propio si lo hay), el periodo (nulo en los reportes «al momento») y la búsqueda.</summary>
+public sealed record ContextoDeOpciones(DefinicionDeReporte Definicion, SesionActual Sesion, AlcanceDeReporte Alcance, PeriodoDeReporte? Periodo, string Filtro, string? Busqueda);
+
+/// <summary>
+/// De dónde salen las opciones de un filtro (SPEC-REP-001 §6.1, precisiones al construir). Cada módulo con filtros de este tipo (ventas, caja, inventario…) agrega una fuente; REP busca la primera que
+/// atienda ese reporte y ese filtro. La fuente devuelve todo lo que aparece en el periodo dentro del alcance; REP busca por nombre, ordena y pagina.
+/// </summary>
+public interface IFuenteDeOpciones
+{
+    bool Atiende(DefinicionDeReporte definicion, string filtro);
+
+    Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion);
+}
+
+/// <summary>Opciones de los reportes de VEN: vendedor, autorizador, marca y categoría.</summary>
+public sealed class OpcionesDeVentas(IConsultasVentas ventas, IUsuarios usuarios) : IFuenteDeOpciones
+{
+    private static readonly string[] Filtros = ["vendedorId", "autorizadorId", "marca", "categoria"];
+
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "ven" && Filtros.Contains(filtro);
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var esTexto = contexto.Filtro is "marca" or "categoria";
+        var r = await ventas.OpcionesAsync(contexto.Alcance, contexto.Periodo!, contexto.Definicion.Clave, contexto.Filtro, esTexto ? contexto.Busqueda : null, cancelacion);
+        if (esTexto)
+        {
+            return [.. r.Where(o => o.Texto is not null).Select(o => new OpcionDeFiltro(o.Texto!, o.Texto!))];
+        }
+
+        return await OpcionesDePersonas.NombrarAsync(usuarios, r.Where(o => o.Id is not null).Select(o => o.Id!.Value), contexto, cancelacion);
+    }
+}
+
+/// <summary>Opciones de <c>excepciones</c>: solicitante, autorizador y acción.</summary>
+public sealed class OpcionesDeExcepciones(IConsultasAutorizaciones autorizaciones, IUsuarios usuarios) : IFuenteDeOpciones
+{
+    private static readonly string[] Filtros = ["solicitanteId", "autorizadorId", "accion"];
+
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "core" && Filtros.Contains(filtro);
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var r = await autorizaciones.OpcionesAsync(contexto.Alcance, contexto.Periodo!, contexto.Filtro, cancelacion);
+        if (contexto.Filtro == "accion")
+        {
+            return [.. r.Where(o => o.Texto is not null).Select(o => new OpcionDeFiltro(o.Texto!, o.Texto!))];
+        }
+
+        return await OpcionesDePersonas.NombrarAsync(usuarios, r.Where(o => o.Id is not null).Select(o => o.Id!.Value), contexto, cancelacion);
+    }
+}
+
+/// <summary>Resolución común de personas: con alcance propio, solo la de la sesión; el nombre sale de <see cref="IUsuarios"/> (un identificador sin usuario no aparece).</summary>
+public static class OpcionesDePersonas
+{
+    public static async Task<IReadOnlyList<OpcionDeFiltro>> NombrarAsync(IUsuarios usuarios, IEnumerable<Guid> ids, ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(usuarios);
+        ArgumentNullException.ThrowIfNull(contexto);
+        var lista = ids.Distinct().ToList();
+        if (contexto.Alcance.SoloUsuarioId is { } solo)
+        {
+            lista = [.. lista.Where(i => i == solo)];
+        }
+
+        var nombres = await usuarios.ObtenerAsync(lista, cancelacion);
+        return [.. lista.Where(nombres.ContainsKey).Select(i => new OpcionDeFiltro(i.ToString(), nombres[i].Nombre))];
+    }
+}
+
+/// <summary>
+/// <c>GET /rep/{reporte}/opciones/{filtro}?desde&amp;hasta&amp;q&amp;pagina&amp;tamano</c>: con el permiso, el módulo y el alcance del reporte, quién o qué aparece en el periodo. Con alcance propio, solo la persona
+/// de la sesión. Solo lectura, en la misma vista consistente que un reporte.
+/// </summary>
+public sealed class ConsultarOpcionesDeReporte(
+    IEnumerable<IEjecutorDeReporte> ejecutores,
+    IEnumerable<IFuenteDeOpciones> fuentes,
+    IPermisos permisos,
+    IModulosHabilitados modulos,
+    IParametros parametros,
+    IPeriodosDeReporte periodos,
+    IAlcanceDeConsulta alcances,
+    ComandosSql sql)
+{
+    private static readonly TimeSpan Limite = TimeSpan.FromSeconds(30);
+
+    public async Task<Resultado<object>> ConsultarAsync(SesionActual sesion, string clave, string filtro, IReadOnlyDictionary<string, string> p, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        ArgumentNullException.ThrowIfNull(p);
+        var d = ejecutores.FirstOrDefault(e => e.Definicion.Clave == clave)?.Definicion;
+        if (d is null)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.NoExiste());
+        }
+
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var general = concedidos.Tiene(d.PermisoGeneral);
+        if (!general && !(d.PermisoPropio is not null && concedidos.Tiene(d.PermisoPropio)))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.PermisoDenegado());
+        }
+
+        if (!await modulos.EstaHabilitadoAsync(d.Modulo, sesion, cancelacion))
+        {
+            return Resultado.Fallo<object>(ErroresReportes.ModuloDeshabilitado());
+        }
+
+        var fuente = d.Filtros.Any(f => f.Clave == filtro) ? fuentes.FirstOrDefault(f => f.Atiende(d, filtro)) : null;
+        if (fuente is null)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.NoExiste());
+        }
+
+        var pagina = Entero(p, "pagina", 1);
+        var tamano = Entero(p, "tamano", ReglasDeReporte.TamanoPorOmision);
+        if (pagina < 1 || tamano < 1)
+        {
+            throw new PeticionDeReporteMalFormadaException();
+        }
+
+        tamano = Math.Min(tamano, ReglasDeReporte.TamanoMaximo);
+        Guid? solo = general ? null : sesion.UsuarioId;
+        IReadOnlyList<Guid> sucursales = [sesion.SucursalId];
+        if (p.TryGetValue("alcance", out var alc) && alc == "empresa")
+        {
+            sucursales = await alcances.SucursalesConPermisoAsync(sesion.UsuarioId, sesion.EmpresaId, general ? d.PermisoGeneral : d.PermisoPropio!, cancelacion);
+            if (sucursales.Count == 0 || !general)
+            {
+                return Resultado.Fallo<object>(ErroresReportes.AlcanceNoPermitido());
+            }
+        }
+
+        PeriodoDeReporte? periodo = null;
+        if (d.Tiempo == TiempoDeReporte.Periodo)
+        {
+            var maximo = await EnteroDeParametroAsync(ParametrosDeReportes.PeriodoMaximoDias, 93, cancelacion);
+            var maximoExportacion = await EnteroDeParametroAsync(ParametrosDeReportes.PeriodoMaximoExportacionDias, 1100, cancelacion);
+            var fechas = ReglasDeReporte.ValidarPeriodo(Fecha(p, "desde"), Fecha(p, "hasta"), maximo, maximoExportacion);
+            if (!fechas.EsCorrecto)
+            {
+                return Resultado.Fallo<object>(fechas.Error!);
+            }
+
+            periodo = await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, fechas.Valor.Desde, fechas.Valor.Hasta, cancelacion);
+        }
+
+        // Las opciones nunca llevan costo: se piden siempre con ConCosto en falso.
+        var contexto = new ContextoDeOpciones(d, sesion, new AlcanceDeReporte(sesion.EmpresaId, sucursales, solo, false), periodo, filtro, p.TryGetValue("q", out var q) && !string.IsNullOrWhiteSpace(q) ? q.Trim() : null);
+        using var limite = CancellationTokenSource.CreateLinkedTokenSource(cancelacion);
+        limite.CancelAfter(Limite);
+        IReadOnlyList<OpcionDeFiltro> todas;
+        try
+        {
+            await sql.EjecutarAsync("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ", limite.Token);
+            await sql.EjecutarAsync("START TRANSACTION READ ONLY", limite.Token);
+            try
+            {
+                todas = await fuente.BuscarAsync(contexto, limite.Token);
+            }
+            finally
+            {
+                await sql.EjecutarAsync("COMMIT", CancellationToken.None);
+            }
+        }
+        catch (OperationCanceledException) when (!cancelacion.IsCancellationRequested)
+        {
+            return Resultado.Fallo<object>(ErroresReportes.ConsultaDemasiadoAmplia());
+        }
+
+        var filtradas = contexto.Busqueda is null ? todas : [.. todas.Where(o => o.Nombre.Contains(contexto.Busqueda, StringComparison.CurrentCultureIgnoreCase))];
+        var ordenadas = filtradas.OrderBy(o => o.Nombre, StringComparer.CurrentCultureIgnoreCase).ThenBy(o => o.Id, StringComparer.Ordinal).ToList();
+        return Resultado.Correcto<object>(new
+        {
+            datos = ordenadas.Skip((pagina - 1) * tamano).Take(tamano).Select(o => new { id = o.Id, nombre = o.Nombre }),
+            pagina,
+            tamano,
+            total = ordenadas.Count,
+        });
+    }
+
+    private async Task<int> EnteroDeParametroAsync(string codigo, int omision, CancellationToken cancelacion)
+    {
+        var r = await parametros.ObtenerAsync(codigo, cancelacion);
+        return r.EsCorrecto ? r.Valor.Entero : omision;
+    }
+
+    private static int Entero(IReadOnlyDictionary<string, string> p, string clave, int omision) =>
+        p.TryGetValue(clave, out var v) && v.Length > 0 ? (int.TryParse(v, NumberStyles.None, CultureInfo.InvariantCulture, out var n) ? n : throw new PeticionDeReporteMalFormadaException()) : omision;
+
+    private static DateOnly? Fecha(IReadOnlyDictionary<string, string> p, string clave) =>
+        p.TryGetValue(clave, out var v) && v.Length > 0
+            ? (DateOnly.TryParseExact(v, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var f) ? f : throw new PeticionDeReporteMalFormadaException())
+            : null;
+}

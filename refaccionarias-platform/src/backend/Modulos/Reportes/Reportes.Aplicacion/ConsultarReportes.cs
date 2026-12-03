@@ -22,6 +22,7 @@ public sealed class PeticionDeReporteMalFormadaException : Exception
 /// </summary>
 public sealed class ConsultarReportes(
     IEnumerable<IEjecutorDeReporte> ejecutores,
+    IEnumerable<IFuenteDeOpciones> fuentes,
     IPermisos permisos,
     IModulosHabilitados modulos,
     IParametros parametros,
@@ -32,6 +33,7 @@ public sealed class ConsultarReportes(
     ComandosSql sql,
     IReloj reloj)
 {
+    private const string CostoConsultar = "cat.costo.consultar";
     private static readonly string[] Formatos = ["json"];
     private static readonly TimeSpan LimiteEnLinea = TimeSpan.FromSeconds(30);
 
@@ -53,8 +55,9 @@ public sealed class ConsultarReportes(
                 titulo = d.Titulo,
                 grupo = d.Grupo,
                 tiempo = d.Tiempo == TiempoDeReporte.Periodo ? "periodo" : "momento",
-                filtros = d.Filtros.Select(f => new { clave = f.Clave, titulo = f.Titulo, tipo = f.Tipo, obligatorio = f.Obligatorio, opciones = f.Opciones }),
+                filtros = d.Filtros.Select(f => new { clave = f.Clave, titulo = f.Titulo, tipo = f.Tipo, obligatorio = f.Obligatorio, opciones = f.Opciones, conOpciones = fuentes.Any(x => x.Atiende(d, f.Clave)) }),
                 agrupaciones = d.Agrupaciones.Count == 0 ? null : d.Agrupaciones,
+                totales = d.Totales.Where(t => !t.EsCosto || concedidos.Tiene(CostoConsultar)).Select(t => new { clave = t.Clave, titulo = t.Titulo, tipo = t.Tipo }),
                 formatos = Formatos,
                 admiteEmpresa = DefinicionDeReporte.AdmiteEmpresa && concedidos.Tiene(d.PermisoGeneral),
             });
@@ -114,8 +117,8 @@ public sealed class ConsultarReportes(
             return Resultado.Fallo<object>(ErroresReportes.DatosInvalidos("agrupar", "La agrupación no existe en este reporte."));
         }
 
-        var columnas = d.ColumnasDe(agrupar).Where(c => !c.EsCosto || concedidos.Tiene("cat.costo.consultar")).ToList();
-        var ordenables = columnas.Where(c => c.Tipo != "persona" && c.Clave != "caja").Select(c => c.Clave).ToList();
+        var columnas = d.ColumnasDe(agrupar).Where(c => !c.EsCosto || concedidos.Tiene(CostoConsultar)).ToList();
+        var ordenables = columnas.Where(c => c.Tipo != "persona" && c.Clave != "caja" && !c.SinOrden).Select(c => c.Clave).ToList();
         var orden = ReglasDeReporte.ValidarOrden(parametrosDePeticion.GetValueOrDefault("orden"), d.OrdenDe(agrupar), ordenables);
         if (!orden.EsCorrecto)
         {
@@ -145,7 +148,7 @@ public sealed class ConsultarReportes(
             periodo = await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, fechas.Valor.Desde, fechas.Valor.Hasta, cancelacion);
         }
 
-        var conCosto = concedidos.Tiene("cat.costo.consultar");
+        var conCosto = concedidos.Tiene(CostoConsultar);
         var alcance = new AlcanceDeReporte(sesion.EmpresaId, sucursales, soloUsuario, conCosto);
         var paginaPedida = new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave);
         var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, paginaPedida);
@@ -168,7 +171,7 @@ public sealed class ConsultarReportes(
             return Resultado.Fallo<object>(ejecucion.Error!);
         }
 
-        var r = ejecucion.Valor;
+        var r = conCosto ? ejecucion.Valor : SinCosto(d, ejecucion.Valor);
         return Resultado.Correcto<object>(new Dictionary<string, object?>
         {
             ["reporte"] = d.Clave,
@@ -231,6 +234,27 @@ public sealed class ConsultarReportes(
 
         var pagina = datos.Skip(contexto.Pagina.Saltar).Take(contexto.Pagina.Tomar).ToList();
         return Resultado.Correcto(new ResultadoDeEjecucion([new ColumnaDeReporte("sucursal", "Sucursal", "texto"), .. columnas], pagina, totales, datos.Count, avisos));
+    }
+
+    /// <summary>
+    /// Sin <c>cat.costo.consultar</c> el costo no viaja en ninguna parte: ni columnas, ni filas, ni totales, ni avisos (§6.1 punto 3). El módulo dueño ya recibió <c>ConCosto: false</c> y no lo lee; aquí se
+    /// quita lo que aun así llegara, por si un reporte nuevo lo olvida.
+    /// </summary>
+    private static ResultadoDeEjecucion SinCosto(DefinicionDeReporte d, ResultadoDeEjecucion r)
+    {
+        var claves = d.ClavesDeCosto;
+        if (claves.Count == 0)
+        {
+            return r;
+        }
+
+        return r with
+        {
+            Columnas = [.. r.Columnas.Where(c => !c.EsCosto && !claves.Contains(c.Clave))],
+            Datos = [.. r.Datos.Select(f => (IReadOnlyDictionary<string, object?>)f.Where(x => !claves.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value))],
+            Totales = r.Totales.Where(x => !claves.Contains(x.Key)).ToDictionary(x => x.Key, x => x.Value),
+            Avisos = [.. r.Avisos.Where(a => !a.Codigo.Contains("costo", StringComparison.OrdinalIgnoreCase))],
+        };
     }
 
     private static object? SumarTotal(object? x, object? y) =>
