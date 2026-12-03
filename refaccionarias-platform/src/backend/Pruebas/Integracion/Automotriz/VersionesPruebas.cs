@@ -50,9 +50,11 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
             Csv("aplicaciones.csv", Cabecera + aplicaciones),
             Csv("referenciasCruzadas.csv", "numeroOrigen,numeroDestino,tipo,fuente,nota\n" + referencias)]);
 
-    private static async Task<RespuestaHttp> CargarAsync(EscenarioDeSesion e, string token, int numero, byte[] zip, string? clave = null)
+    private static async Task<RespuestaHttp> CargarAsync(EscenarioDeSesion e, string token, int numero, byte[] zip, string? clave = null, string? separador = null, string nombreDeArchivo = "paquete-de-prueba.zip")
     {
-        using var contenido = new MultipartFormDataContent { { new ByteArrayContent(zip), "archivo", "paquete-de-prueba.zip" }, { new StringContent(numero.ToString(System.Globalization.CultureInfo.InvariantCulture)), "numero" } };
+        using var contenido = separador is null ? new MultipartFormDataContent() : new MultipartFormDataContent(separador);
+        contenido.Add(new ByteArrayContent(zip), "archivo", nombreDeArchivo);
+        contenido.Add(new StringContent(numero.ToString(System.Globalization.CultureInfo.InvariantCulture)), "numero");
         using var peticion = new HttpRequestMessage(HttpMethod.Post, Ruta) { Content = contenido };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
         peticion.Headers.Add("Idempotency-Key", clave ?? Guid.NewGuid().ToString("N"));
@@ -120,6 +122,30 @@ public sealed class VersionesPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(1, await e.ContarAsync("aut_aplicacion", "revisada = 0 AND nota = 'Nota cambiada de prueba' AND revisada_por IS NULL"));
         Assert.Equal(0, await e.ContarAsync("aut_aplicacion", "revisada = 1"));
         Assert.Equal(3, await e.ContarAsync("aut_version_catalogo", "estado IN ('activa', 'reemplazada')"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_IDEMPOTENCIA_el_reintento_de_la_carga_con_otro_separador_devuelve_lo_guardado_y_un_cuerpo_distinto_da_422()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.AdminAutAsync();
+        var paquete = Paquete(Fila("PRB-0001"));
+        var primera = await CargarAsync(e, admin, 1, paquete, "clave-mp-1", "separador-uno-A1");
+        primera.Es(HttpStatusCode.Created);
+
+        // Mismo archivo y campos, otro separador (y de otra longitud): la respuesta guardada, un solo efecto.
+        var reintento = await CargarAsync(e, admin, 1, paquete, "clave-mp-1", "otro-separador-B22");
+        reintento.Es(HttpStatusCode.Created);
+        Assert.Equal(primera.Texto, reintento.Texto);
+        Assert.Equal("true", reintento.Original.Headers.GetValues("Idempotency-Replayed").Single());
+        Assert.Equal(1, await e.ContarAsync("aut_version_catalogo"));
+
+        var otroByte = (byte[])paquete.Clone();
+        otroByte[^30] ^= 0x01;
+        (await CargarAsync(e, admin, 1, otroByte, "clave-mp-1", "tercer-separador-C")).Es(HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto");
+        (await CargarAsync(e, admin, 2, paquete, "clave-mp-1", "tercer-separador-C")).Es(HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto");
+        (await CargarAsync(e, admin, 1, paquete, "clave-mp-1", "tercer-separador-C", "otro-nombre.zip")).Es(HttpStatusCode.UnprocessableEntity, "core.idempotencia.cuerpo_distinto");
+        Assert.Equal(1, await e.ContarAsync("aut_version_catalogo"));
     }
 
     [Fact(Timeout = 240_000)]
