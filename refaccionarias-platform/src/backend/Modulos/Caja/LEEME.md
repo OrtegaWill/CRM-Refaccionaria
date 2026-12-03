@@ -65,3 +65,4 @@ Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por lla
 - Solo se valida la PC que cambia: una caja cuya PC se dio de baja se edita sin tocar `dispositivoId` (o mandando la misma) y se puede liberar con `null`.
 - `VerificacionDeArranqueDeCaja` hace fallar el arranque si SYN no registró el puerto: nunca se acepta cualquier PC.
 - Pruebas: `EscenarioCaja.PcAsync(estado, empresa, sucursal)` siembra una PC real de SYN; no se usan identificadores inventados.
+- Una PC puede revocarse justo después de asignarla: la caja queda como la que ya tenía una PC dada de baja (se puede editar sin tocar `dispositivoId` o liberar con `null`); no hay bloqueo cruzado con SYN.

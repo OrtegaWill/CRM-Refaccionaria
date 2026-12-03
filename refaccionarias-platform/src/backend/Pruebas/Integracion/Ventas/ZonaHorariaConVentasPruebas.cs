@@ -116,6 +116,72 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         await transaccion.RollbackAsync();
     }
 
+    /// <summary>Deja una venta sin confirmar sobre la empresa de la sesión (sin ventas confirmadas) y devuelve la transacción abierta.</summary>
+    private static async Task<(MySqlConnection Conexion, MySqlTransaction Transaccion)> VentaSinConfirmarAsync(EscenarioDeSesion e, Tienda t, string codigo)
+    {
+        _ = await VenderUnaAsync(e, t, codigo);
+        var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using (var molde = new MySqlCommand("CREATE TEMPORARY TABLE tmp_doc AS SELECT * FROM ven_documento LIMIT 1", conexion))
+        {
+            _ = await molde.ExecuteNonQueryAsync();
+        }
+
+        await e.EjecutarAsync($"SET FOREIGN_KEY_CHECKS = 0; DELETE FROM ven_documento WHERE empresa_id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')");
+        var transaccion = await conexion.BeginTransactionAsync(System.Data.IsolationLevel.ReadCommitted);
+        foreach (var sql in new[]
+        {
+            "UPDATE tmp_doc SET id = UUID_TO_BIN(UUID()), folio = 'AJ-2', folio_numero = 2",
+            "INSERT INTO ven_documento SELECT * FROM tmp_doc",
+        })
+        {
+            await using var comando = new MySqlCommand(sql, conexion, transaccion);
+            _ = await comando.ExecuteNonQueryAsync();
+        }
+
+        return (conexion, transaccion);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT059_3_EditarEmpresa_toma_el_bloqueo_y_espera_a_la_venta_sin_confirmar_que_luego_se_confirma()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var (conexion, transaccion) = await VentaSinConfirmarAsync(e, t, "ZH-4");
+        await using var _c = conexion;
+        await using var _t = transaccion;
+
+        var cambio = e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Mexico_City"));
+        var termino = await Task.WhenAny(cambio, Task.Delay(2500));
+        Assert.False(ReferenceEquals(termino, cambio), "El cambio de zona no esperó a la venta sin confirmar: no tomó el bloqueo de la empresa.");
+        Assert.Equal("UTC", await ZonaAsync(e));
+
+        await transaccion.CommitAsync();
+        var r = await cambio;
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, r.Estado);
+        Assert.Equal("core.empresa.zona_con_operacion", r.Codigo);
+        Assert.Equal("UTC", await ZonaAsync(e));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT059_3_EditarEmpresa_espera_a_la_venta_sin_confirmar_y_si_se_revierte_el_cambio_se_acepta()
+    {
+        using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var t = await e.TiendaAsync();
+        var (conexion, transaccion) = await VentaSinConfirmarAsync(e, t, "ZH-5");
+        await using var _c = conexion;
+        await using var _t = transaccion;
+
+        var cambio = e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Mexico_City"));
+        var termino = await Task.WhenAny(cambio, Task.Delay(2500));
+        Assert.False(ReferenceEquals(termino, cambio), "El cambio de zona no esperó a la venta sin confirmar: no tomó el bloqueo de la empresa.");
+
+        await transaccion.RollbackAsync();
+        var r = await cambio;
+        Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+        Assert.Equal("America/Mexico_City", await ZonaAsync(e));
+    }
+
     [Fact(Timeout = 300_000)]
     public async Task AC_IT059_3_una_venta_simultanea_al_cambio_de_zona_termina_sin_bloqueo_mutuo_y_sin_zona_cambiada_bajo_una_venta_anterior()
     {
