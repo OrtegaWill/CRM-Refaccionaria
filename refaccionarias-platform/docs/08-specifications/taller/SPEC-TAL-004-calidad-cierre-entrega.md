@@ -160,12 +160,12 @@ Convenciones y columnas comunes de SPEC-TAL-003 §6.1, punto 3. Llaves foráneas
 
 | `condicion` | Falla si |
 |---|---|
-| `lineas-sin-resolver` | Una línea está `propuesta` o `autorizada`: todas deben estar `realizada`, `rechazada` o `cancelada` |
+| `lineas-sin-resolver` | Una línea está `propuesta` o `autorizada`: todas deben estar `realizada`, `rechazada` o `cancelada`. Excepción: el cargo por diagnóstico de una orden `rechazada` está `autorizada` (SPEC-TAL-002) y el cierre lo pasa a `realizada` |
 | `actividades-abiertas` | Una actividad está `pendiente`, `en_curso` o `pausada` |
 | `reservas-vivas` | INV tiene una reserva `activa` de la orden. El cierre **no** la libera: se ajusta la línea (SPEC-TAL-003) |
 | `calidad-sin-aprobar` | La última ronda no es `pasa`. No se exige en una orden `rechazada` |
 | `complementario-pendiente` | `complementario_pendiente = 1` |
-| `consumo-sin-clasificar` | Una línea de refacción **rechazada o con piezas que no se cobrarán** no suma `consumida`. En la consulta se supone que todo lo consumido se cobra |
+| `consumo-sin-clasificar` | Una línea que no entra al documento tiene consumo sin clasificar. MC §C lo impide; se revisa igual. Lo demás cuadra solo: la consulta supone que todo lo consumido se cobra, y el cierre cobra lo consumido menos lo que se clasifique |
 | `concepto-no-vendible` | VEN rechazaría una línea (`ven.concepto.inactivo`) o al cliente (`ven.cliente.no_valido`, `ven.cliente.bloqueado`; N9) |
 
 La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fallan, **todas juntas**, con la misma forma (AC-TAL-11).
@@ -175,11 +175,11 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 - **Responde 200** `{ cierreId, estado: "listaEntrega", documento: { id, folio, total, saldoPorPagar } | null, anticiposAplicados, version }`.
 - **Qué entra al documento:** una línea por cada línea de la orden con cantidad a cobrar mayor que cero. `rechazada` y `cancelada` no entran. Un precio autorizado de cero sí entra, con importe cero.
 - **Pasos, en una sola transacción:**
-  1. Bloquea la orden; si ya existe `cierreId`, o si la orden está `lista_entrega` con documento vigente, **responde 200 con el cierre que existe** (AC-TAL-12) sin comparar versión ni cuerpo: no hay segundo documento que evitar, ya está.
+  1. Bloquea la orden; si ya existe `cierreId`, o si la orden está `lista_entrega` o `entregada` con su cierre vigente, **responde 200 con el cierre que existe** (AC-TAL-12) sin comparar versión ni cuerpo: no hay segundo documento que evitar, ya está.
   2. Verifica las condiciones y que cada `noCobrada` esté entre cero y lo consumido.
   3. Con algo no cobrado, `IAutorizaciones.ExigirAsync`: acción `tal.consumo_no_cobrado.autorizar` (permiso nuevo, T5), documento `tal.orden` y `ordenId`, valor la suma de `precio × cantidad` de lo no cobrado, unidad `Importe`, `limiteUsuario` 0, motivo requerido y detalles folio, pieza, cantidad y clasificación. Un solo 428 por cierre. Las tres clasificaciones lo piden (N4).
   4. `IAnticipos.ConsultarAsync(clienteId, OrigenDeDocumento("tal.orden", ordenId))`: los aplica del más antiguo al más reciente hasta cubrir el total. Lo que sobra queda como saldo del anticipo y se devuelve por caja (SPEC-VEN-003); TAL lo avisa en la respuesta.
-  5. `IDocumentosPorOrigen.CrearAsync` con `Clase: Principal`, el precio firme autorizado de cada línea (MC §F), `SurtidaPorOrigen: true` en las refacciones, `OrigenLineaId` la línea de la orden, el costo (T2), `TotalEsperado` y `ClaveIdempotencia: "tal.orden:{ordenId}:principal:{numero}"`. `DocumentoId` y `LineaId` los genera el servidor.
+  5. `IDocumentosPorOrigen.CrearAsync` con `Clase: Principal`, la `CopiaFirme` de cada línea (SPEC-TAL-002 §6.1, punto 3 y T4: de `tal_presupuesto_linea` y sus impuestos o, en una sustituta, de la propia línea y `tal_sustitucion_impuesto`), `SurtidaPorOrigen: true` en las refacciones, `OrigenLineaId` la línea de la orden, el costo (T2), `TotalEsperado` y `ClaveIdempotencia: "tal.orden:{ordenId}:principal:{numero}"`. `DocumentoId` y `LineaId` los genera el servidor.
   6. Inserta `tal_cierre`, `tal_cierre_linea` y `tal_consumo_no_cobrado`; escribe `cantidad_cobrada`, `documento_venta_id`, folio, `terminada_en` y `lista_entrega_en`; hace las dos transiciones; bitácora y `tal.orden.terminada`.
 - **Sin nada que cobrar** (rechazo sin cargo, todo cancelado o todo clasificado): se salta 4 y 5, el cierre queda con documento nulo y la orden pasa a `lista_entrega`. Con un anticipo con saldo, el cierre procede y la respuesta avisa que hay que devolverlo.
 - **No existe «documento a medias».** Si VEN falla, nada cambia: la orden sigue en `en_control_calidad` y se vuelve a intentar. Sustituye a RE1 de UC-TAL-09, que la dejaba en Terminada.
@@ -236,7 +236,7 @@ La respuesta de error del cierre es 422 `BR-TAL-011` con `detalle` de las que fa
 
 | Módulo | Ya existe | Nuevo o cambio, del módulo dueño |
 |---|---|---|
-| VEN | `IDocumentosPorOrigen` e `IAnticipos` (declarados), `IRestriccionesDeDocumento`, `IConsultaDeDocumentos.ObtenerAsync` | Implementar los dos primeros, con `ven_anticipo` y `ven_anticipo_aplicacion` (SPEC-VEN-003 §5.1); **T1**, **T2** y **T4**; cálculo del documento por cantidades consumidas (`ICalculoPorOrigen`, MC §F), para el total de las condiciones de cierre |
+| VEN | `IDocumentosPorOrigen` e `IAnticipos` (declarados), `IRestriccionesDeDocumento`, `IConsultaDeDocumentos.ObtenerAsync` | Implementar los dos primeros, con `ven_anticipo` y `ven_anticipo_aplicacion` (SPEC-VEN-003 §5.1); **T1**, **T2** y **T4**; `ICalculoPorOrigen` en su forma firme (002-1), con las cantidades a cobrar, para el total de las condiciones de cierre |
 | POS | Cobro de `ven.documento` | Recibir y devolver `ven.anticipo` (SPEC-VEN-003 §5.1) |
 | INV | `CompensarAsync` (punto 9) | Reservas de un documento en una consulta (SPEC-TAL-003, T2) |
 | TER, CORE | — | `RegistrarLecturaAsync`, `IArchivosVinculados` (MC §F) |
@@ -282,7 +282,7 @@ Detrás de la bandera `taller`, con los estados comunes de SPEC-TAL-003 §6.1, p
 | 2 | Registrar vehículo | Propietario vigente | 5 / 0 | 0 | 0 | 0 |
 | 3 | Cita y recepción | Cita cumplida al abrir | 5 / 0 | 0 | 0 | 0 |
 | 4 | Generar la orden | Un folio; `recibida` | 5 / 0 | 0 | 0 | 0 |
-| 5 | Diagnóstico | `en_diagnostico`; hallazgos | 5 / 0 | 0 | 0 | 0 |
+| 5 | Asignar el diagnóstico y registrar hallazgos | `en_diagnostico` | 5 / 0 | 0 | 0 | 0 |
 | 6 | Presupuesto 1 × S, 2 × R | `presupuestada`; total igual al de una venta con los mismos precios | 5 / 0 | 0 | 0 | 0 |
 | 7 | Autorizar por teléfono | `autorizada`; evidencia | 5 / **2** | 0 | 0 | 0 |
 | 8 | Asignar mecánico y bahía | Responsable único | 5 / 2 | 0 | 0 | 0 |
@@ -321,7 +321,7 @@ Al final: saldo de R igual a la suma de sus movimientos; costo de R en la línea
 | # | Contenido | Módulo | Clase | Necesita |
 |---|---|---|---|---|
 | C1 | `IAnticipos` con sus tablas, rutas de VEN y recepción y devolución en POS | VEN, POS | Compleja (dinero) | Nada de TAL: puede ir antes |
-| C2 | `IDocumentosPorOrigen`, T1, T2 y T4, con `ICalculoPorOrigen` si no lo hizo SPEC-TAL-002 | VEN | Compleja (dinero) | C1 |
+| C2 | `IDocumentosPorOrigen` con la copia firme, T1, T2 y T4 | VEN | Compleja (dinero) | C1 y 002-1 |
 | C3 | Control de calidad y regreso a trabajo | TAL | Compleja | R5 de SPEC-TAL-003 |
 | C4 | Condiciones, cierre, clasificación, cierre de nuevo, complementario y restricción de cancelación | TAL | Compleja (dinero e inventario) | C2, C3, R3 |
 | C5 | Crédito, entrega, garantías, comprobante y reingreso | TAL | Compleja (dinero e inventario) | C4 |
@@ -344,7 +344,7 @@ Al final: saldo de R igual a la suma de sus movimientos; costo de R en la línea
 
 **Técnicas:**
 - **T1. VEN no tiene la llave única que dice `modelo-fisico.md` §4.** `ven/0001` solo creó el índice `ix_ven_documento_origen`. **Recomendación:** columna generada `origen_vigente`, con valor solo si `origen_tipo` no es nulo ni `ven_cotizacion` y `estado = 'confirmado'`, y `uq (empresa_id, sucursal_id, origen_tipo, origen_vigente, clase)`. Debe excluir los cancelados para poder cerrar de nuevo.
-- **T2. `LineaPorOrigen` no lleva costo:** la línea nacería con `costo_unitario` nulo y el reporte de márgenes dejaría fuera las refacciones del taller. **Recomendación:** agregar `decimal? CostoUnitario`, solo con `SurtidaPorOrigen`. TAL manda el promedio ponderado de las entregas netas de la línea. Se suma a la copia firme que ya pide MC §F.
+- **T2. `LineaPorOrigen` no lleva costo:** la línea nacería con `costo_unitario` nulo y el reporte de márgenes dejaría fuera las refacciones del taller. **Recomendación:** agregar `decimal? CostoUnitario`, solo con `SurtidaPorOrigen`. TAL manda el promedio ponderado de las entregas netas de la línea. Se suma a la `CopiaFirme` de SPEC-TAL-002 T4; las dos se agregan antes de implementar el contrato.
 - **T3. Un solo documento complementario por orden,** por la misma llave. **Recomendación:** aceptarlo en E2; lo que aparezca después es otra orden o una venta de mostrador.
 - **T4. Contrato nuevo de VEN, `ISaldoDeDocumentos`:** `BloquearAsync(documentoId)` → `{ estado, total, aCredito, saldoPorPagar, version }`, con `FOR UPDATE`; `ConsultarVariosAsync(documentoIds)`, sin bloqueo, para el tablero; y `PasarSaldoACreditoAsync(documentoId, autorizacionCreditoId?)`, que bloquea el documento, llama a `ICredito.ValidarYCrearDocumentoAsync` por el saldo y a `FijarFolioAsync`, deja `a_credito = 1`, `importe_a_credito` y saldo cero, y publica `ven.documento.pagado`. Hoy el crédito solo se decide al confirmar (`ConfirmarVentaComando.ACredito`) y `CrearDocumentoPorOrigenComando` no lo lleva. **Recomendación:** esto y no un campo más al crear, porque al cerrar todavía no se sabe cómo pagará el cliente.
 - **T5.** Agregar `tal.consumo_no_cobrado.autorizar` a `permisos.md`. No sirve `tal.entrega.sin_pago.autorizar`: son decisiones distintas.
@@ -453,6 +453,8 @@ Los permisos de la sección 5.1. La autorización de entrega con saldo y la clas
 Orden de implementación: 1) control de calidad; 2) condiciones de cierre; 3) contrato con VEN (requiere SPEC-VEN-003); 4) cierre con documento; 5) evento de pago; 6) entrega; 7) garantías; 8) complementario y casos de corrección; 9) prueba de extremo a extremo.
 
 ## 12. Preguntas abiertas
+
+Cada una está desarrollada, con recomendación y consecuencias, en las dudas N de §6.1; las de esta lista se conservan como origen.
 
 1. ¿Quién revisa antes de entregar? (pregunta 10 al negocio).
 2. Garantías por defecto en mano de obra y refacciones (pregunta 7).

@@ -76,11 +76,11 @@ Precisa el alcance de §2 con los contratos que ya existen en `src/backend/Modul
 
 #### 1. Reglas comunes
 - **Cuatro hechos distintos:** autorizar reserva (SPEC-TAL-002), entregar al técnico saca, devolver compensa y cobrar no mueve nada. Ninguna otra operación de TAL llama a INV para mover existencia.
-- **Cantidades de una línea de refacción.** Todas a cuatro decimales, en la unidad del concepto:
+- **Cantidades de una línea de refacción `autorizada`.** Todas a cuatro decimales, en la unidad del concepto:
   - `entregadoBruto` = Σ entregas; `devuelto` = Σ devoluciones; `consumida` = `entregadoBruto − devuelto` (es `tal_orden_linea.cantidad_consumida`).
   - `noRequerida`: lo autorizado que ya no hace falta (`tal_linea_surtido.cantidad_no_requerida`).
   - **`pendiente` = `autorizada − consumida − noRequerida`**, siempre mayor o igual que cero. Es lo que falta por entregar.
-  - `reservada`: lo pendiente de la reserva en INV; nunca se copia en TAL. **`faltante` = `pendiente − reservada`**. Es el «faltante por surtir» de MC §B, restando además lo no requerido: sin esa resta, devolver un sobrante pondría la orden en espera (T11).
+  - `reservada`: lo pendiente de la reserva en INV; nunca se copia en TAL. **`faltante` = `pendiente − reservada`**. En JSON se llama `porSurtir`, como en `LineaOrden` (SPEC-TAL-002). Es el «faltante por surtir» de MC §B, restando además lo no requerido: sin esa resta, devolver un sobrante pondría la orden en espera (T11).
   - **`objetivoDeReserva` = `entregadoBruto + pendiente`.** Es el total que se pasa a `IReservas.ReservarAsync`, porque INV cuenta lo consumido en bruto y no resta las devoluciones.
 - **Origen en INV** (constantes `OrigenesDeTaller`, en `Taller.Contratos`): la reserva es `OrigenDocumento("tal.orden_linea", ordenId, ordenLineaId)`; el movimiento de salida o de entrada, `OrigenDocumento("tal.entrega_refaccion", ordenId, entregaId)`. Por eso dos entregas parciales no chocan con la llave única del libro (BR-INV-009). Los tipos de movimiento son `salida_consumo_orden` y `entrada_devolucion_taller`, que INV ya acepta.
 - **Identificadores de la terminal** (UUID versión 7): `entregaId`, `devolucionId`, `actividadId`, `asignacionId`, `sustitucionId` y `lineaNuevaId`. Son la llave primaria: un reintento con otra clave de idempotencia no repite el efecto y responde 409 `…ya_registrada` con el registro guardado.
@@ -110,7 +110,7 @@ Los números son las filas de MC §B. Las ejecuta siempre `Orden.CambiarEstado`.
 |---|---|
 | Asignar | Los abiertos hasta `en_control_calidad`, incluido |
 | Solicitar, entregar, sustituir, ajustar lo requerido, completar reservas, cancelar una línea | `autorizada`, `en_proceso`, `en_espera_refaccion` |
-| Devolver | Los tres anteriores y `en_control_calidad`. Después del cierre, solo con SPEC-TAL-004 §6.1, punto 9 |
+| Devolver | Los tres anteriores y, solo con `reponer: false`, `en_control_calidad` (la línea sigue `realizada` aunque su consumo quede en cero, y entonces no se cobra). Después del cierre, solo con SPEC-TAL-004 §6.1, punto 9 |
 | Iniciar, pausar, terminar o cancelar una actividad | Los tres anteriores; en `en_diagnostico`, solo las de clase `diagnostico` |
 
 #### 3. Tablas
@@ -121,13 +121,15 @@ Todas InnoDB, `utf8mb4`, con `id BINARY(16)` como llave primaria, `empresa_id`, 
 | `tal_tecnico` (modificable) | `usuario_id BINARY(16) NOT NULL`; `especialidades VARCHAR(300) NULL`; `activo TINYINT(1) NOT NULL DEFAULT 1` | `uq (sucursal_id, usuario_id)` | Leer, Insertar, Actualizar |
 | `tal_bahia` (modificable) | `codigo VARCHAR(50) NOT NULL`; `nombre VARCHAR(200) NOT NULL`; `tipos_unidad JSON NULL` (arreglo de identificadores; nulo: admite todos); `activa TINYINT(1) NOT NULL DEFAULT 1` | `uq (sucursal_id, codigo)` | Leer, Insertar, Actualizar |
 | `tal_asignacion` (modificable) | `orden_id`; `actividad_id NULL`; `papel VARCHAR(20)` (`diagnostico`, `responsable`, `apoyo`); `tecnico_id`; `bahia_id NULL`; `desde DATETIME(3)`; `hasta DATETIME(3) NULL`; `motivo_cambio VARCHAR(300) NULL`; `vigente_clave BINARY(16)` generada: `orden_id` si `hasta IS NULL` y el papel no es `apoyo`, si no nulo | `uq (vigente_clave, papel)`: un responsable y un diagnóstico vigentes por orden; `ix (tecnico_id, hasta)`, `ix (bahia_id, hasta)`, `ix (orden_id)`; `ck` `hasta IS NULL OR hasta >= desde`; llaves foráneas a orden, técnico, bahía y actividad | Leer, Insertar, Actualizar (solo `hasta` y `motivo_cambio`) |
-| `tal_linea_surtido` (modificable; una por línea de refacción autorizada; `id` = `orden_linea_id`) | `orden_id`; `concepto_id`; `almacen_id NULL`; `cantidad_no_requerida DECIMAL(14,4) NOT NULL DEFAULT 0`; `no_requerida_motivo VARCHAR(300) NULL`; `solicitada_en DATETIME(3) NULL`; `solicitada_por NULL`; `solicitud_nota VARCHAR(300) NULL`; `autorizada_en DATETIME(3) NOT NULL` (ordena quién recibe primero lo que llega) | llave foránea `id` → `tal_orden_linea`; `ix (sucursal_id, autorizada_en)`, `ix (orden_id)`; `ck cantidad_no_requerida >= 0` | Leer, Insertar, Actualizar |
+| `tal_linea_surtido` (modificable; `id` = `orden_linea_id`) | `orden_id`; `cantidad_no_requerida DECIMAL(14,4) NOT NULL DEFAULT 0`; `no_requerida_motivo VARCHAR(300) NULL`; `solicitada_en DATETIME(3) NULL`; `solicitada_por NULL`; `solicitud_nota VARCHAR(300) NULL` | llave foránea `id` → `tal_orden_linea`; `ix (orden_id)`; `ck cantidad_no_requerida >= 0` | Leer, Insertar, Actualizar |
+| `tal_sustitucion` (solo inserción) | `orden_id`; `linea_original_id`; `linea_nueva_id`; `cantidad DECIMAL(14,4)`; `motivo VARCHAR(300)`; `hereda TINYINT(1)`; `precios_con_impuesto TINYINT(1)` | `uq (linea_nueva_id)`; `ix (linea_original_id)`; `ck cantidad > 0` | Leer, Insertar |
+| `tal_sustitucion_impuesto` (solo inserción) | `sustitucion_id`; `clave`, `nombre`, `tasa`, `monto`, como `ven_documento_linea_impuesto` | `uq (sustitucion_id, clave)`. Es la copia firme de una línea que nunca estuvo en una versión enviada | Leer, Insertar |
 | `tal_entrega_refaccion` (solo inserción) | `orden_id`; `orden_linea_id`; `sentido VARCHAR(20)` (`entrega`, `devolucion`); `cantidad DECIMAL(14,4)`; `almacen_id NULL` (a dónde fue o de dónde salió); `tecnico_id`; `almacenista_id` (usuario); `movimiento_id NULL` (nulo solo sin INV); `costo_unitario DECIMAL(14,4) NULL` (copia de `ResultadoMovimiento.CostoUnitario`); `entrega_original_id NULL`; `motivo VARCHAR(20) NULL` (`sobrante`, `equivocada`, `danada`, `no_corresponde`); `condicion VARCHAR(20) NULL` (`vendible`, `no_vendible`); `reponer TINYINT(1) NOT NULL DEFAULT 0`; `nota VARCHAR(300) NULL` | `uq (movimiento_id)`; `ix (orden_linea_id, creado_en)`, `ix (entrega_original_id)`, `ix (orden_id)`; `ck cantidad > 0`; `ck` una devolución lleva original, motivo y condición, y una entrega ninguno de los tres | Leer, Insertar |
 | `tal_actividad` (modificable) | `orden_id`; `orden_linea_id NULL`; `control_calidad_id NULL` (retrabajo que la creó); `clase VARCHAR(20)` (`diagnostico`, `trabajo`, `retrabajo`, `incidencia`; sustituye a `es_incidencia`); `descripcion VARCHAR(300)`; `tecnico_id`; `estado VARCHAR(20)` (`pendiente`, `en_curso`, `pausada`, `terminada`, `cancelada`); `tiempo_estimado_min INT NULL`; `inicio DATETIME(3) NULL`; `fin DATETIME(3) NULL`; `minutos_reales INT NOT NULL DEFAULT 0`; `observaciones TEXT NULL`; `archivos JSON NULL` (identificadores de archivos de la orden); `motivo_cancelacion VARCHAR(300) NULL`; `en_curso_tecnico BINARY(16)` generada: `tecnico_id` si `estado = 'en_curso'`, si no nulo | `uq (en_curso_tecnico)`: un técnico tiene una sola actividad corriendo (N5); `ix (orden_id, estado)`, `ix (tecnico_id, estado)`, `ix (orden_linea_id)`; `ck minutos_reales >= 0` | Leer, Insertar, Actualizar |
 | `tal_actividad_tramo` (modificable) | `actividad_id`; `tecnico_id`; `inicio DATETIME(3)`; `fin DATETIME(3) NULL`; `motivo_pausa VARCHAR(300) NULL`; `corregido_motivo VARCHAR(300) NULL`; `abierto_clave BINARY(16)` generada: `actividad_id` si `fin IS NULL` | `uq (abierto_clave)`: un solo tramo abierto por actividad; `ix (actividad_id, inicio)`, `ix (tecnico_id, inicio)`; `ck fin IS NULL OR fin >= inicio` | Leer, Insertar, Actualizar |
 
 - Los privilegios se declaran en `TablasDeTaller.Declaracion` (`Taller.Contratos`), una sola lista para todo TAL que abre la primera iteración de SPEC-TAL-001. Una tabla sin declarar hace fallar la prueba de arquitectura (IT-055).
-- `tal_linea_surtido` la inserta «registrar autorización» (SPEC-TAL-002) para cada refacción que autoriza, en su transacción, por medio de `SurtidoDeLinea.Abrir`.
+- `tal_linea_surtido` nace con la primera operación de aquí que la necesita; sin fila, lo no requerido es cero. Si una autorización se corrige (SPEC-TAL-002), la misma transacción pone `cantidad_no_requerida` en cero.
 - `tal_orden_linea.cantidad_consumida` y los pasos de `autorizada` a `realizada` o `cancelada` (MC §C) los escriben las operaciones de aquí. El `UPDATE` de la cantidad lleva en su condición `cantidad_consumida + @q <= cantidad_autorizada`: si no toca la fila, es `BR-TAL-008`, aunque falle la validación previa.
 - La migración no siembra técnicos, bahías, almacén ni tiempos.
 
@@ -148,12 +150,12 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 - Cuerpo `{ lineas: [lineaId], nota? }`; sin `lineas`, todas las que tienen `pendiente > 0`. Marca `solicitada_en`, `solicitada_por` y la nota; repetirla conserva la primera hora. No mueve ni reserva nada, y **no es obligatoria** para entregar. Responde 200 con las líneas. Errores: 422 `BR-TAL-003` (línea no autorizada), 422 `tal.refaccion.nada_pendiente`. Acción `surtido_solicitado`.
 
 **Pendientes de surtir** — `GET /surtido-pendiente?q&ordenId&solicitadas&almacenId&pagina&tamano` (`tal.refaccion.entregar`)
-- Una fila por línea con `pendiente > 0` de órdenes en los tres estados de entrega: `{ ordenId, folio, estadoOrden, unidad, tecnicoResponsable, lineaId, conceptoId, codigo, descripcion, unidadMedida, almacenId, autorizada, consumida, noRequerida, pendiente, reservada, faltante, disponible, solicitadaEn, solicitadaPor, nota }`. Primero lo solicitado, por hora de solicitud; luego lo demás, por `autorizada_en`. `q` busca por folio, código o descripción.
+- Una fila por línea con `pendiente > 0` de órdenes en los tres estados de entrega: `{ ordenId, folio, estadoOrden, unidad, tecnicoResponsable, lineaId, conceptoId, codigo, descripcion, unidadMedida, almacenId, autorizada, consumida, noRequerida, pendiente, reservada, porSurtir, disponible, solicitadaEn, solicitadaPor, nota }`. Primero lo solicitado, por hora de solicitud; luego lo demás, por la fecha de su autorización (`tal_autorizacion.autorizada_en` de la vigente de su `presupuesto_id`; una línea sustituta usa la de la original). `q` busca por folio, código o descripción.
 - Las reservas de la página se piden en una sola llamada (T2) y el disponible con `IExistencias.ConsultarVariosAsync`.
 
 **Entregar al técnico** — `POST /ordenes/{id}/lineas/{lineaId}/entregas` (`tal.refaccion.entregar`); `GET` la misma ruta lista entregas y devoluciones (`tal.orden.consultar`)
 - Cuerpo `{ entregaId, cantidad, tecnicoId, almacenId?, nota? }`. `almacenId` es opcional y solo confirma: si no es el de la línea, 422 `tal.refaccion.almacen_distinto` (INV no admite mover una reserva de almacén con el mismo origen; T6). `tecnicoId` debe tener asignación vigente en la orden.
-- Responde 201 `{ entregaId, movimientoId, autorizada, consumida, pendiente, reservada, faltante }` y `Location`.
+- Responde 201 `{ entregaId, movimientoId, autorizada, consumida, pendiente, reservada, porSurtir }` y `Location`.
 - Errores: 422 `BR-TAL-003` (la línea no es de refacción o no está `autorizada`), 422 `BR-TAL-008` con `pendiente` al nivel del error, 422 `BR-INV-006` con `disponible`, 422 `tal.tecnico.no_asignado`, 422 `tal.refaccion.almacen_distinto`, 409 `tal.entrega_refaccion.ya_registrada`, 428 `inv.negativo.autorizar` (punto 7). Acción `refaccion_entregada`; bitácora general: sí.
 
 **Devolver** — `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` (`tal.refaccion.devolver`; quién, N4)
@@ -165,15 +167,15 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 - Cuerpo `{ cantidadNoRequerida, motivo, version }`. El valor es **absoluto**, entre 0 y `autorizada − consumida`. Subirlo libera la reserva sobrante; bajarlo vuelve a reservar. Con todo no requerido y nada consumido, la línea pasa a `cancelada` con ese motivo. Responde 200 con las cantidades. Error: 422 `tal.refaccion.no_requerida_excede`. Acción `requerido_ajustado`.
 
 **Sustituir** — `POST /ordenes/{id}/lineas/{lineaId}/sustituir` (`tal.presupuesto.elaborar`)
-- Cuerpo `{ sustitucionId, lineaNuevaId, conceptoId, cantidad, motivo, version }`, con `cantidad ≤ pendiente` de la original. Punto 6. Responde 201 `{ lineaOriginal, lineaNueva, heredaAutorizacion, reservada, faltante }`. Errores: 422 `tal.sustitucion.mismo_concepto`, 422 `BR-CAT-005`, 422 `tal.sustitucion.excede_pendiente`, 422 `ven.precio.sin_precio`. Acción `linea_sustituida`; bitácora general: sí.
+- Cuerpo `{ sustitucionId, lineaNuevaId, conceptoId, cantidad, motivo, version }`, con `cantidad ≤ pendiente` de la original. Punto 6. Responde 201 `{ lineaOriginal, lineaNueva, heredaAutorizacion, reservada, porSurtir }`. Errores: 422 `tal.sustitucion.mismo_concepto`, 422 `BR-CAT-005`, 422 `tal.sustitucion.excede_pendiente`, 422 `ven.precio.sin_precio`. Acción `linea_sustituida`; bitácora general: sí.
 
-**Completar reservas** — `POST /ordenes/{id}/completar-reservas` (`tal.refaccion.solicitar`), sin cuerpo: intenta reservar cada `faltante`, sin esperar a la tarea. 200 `{ lineas: [{ lineaId, reservada, faltante }], estadoOrden, version }`.
+**Completar reservas** — `POST /ordenes/{id}/completar-reservas` (`tal.refaccion.solicitar`), sin cuerpo: intenta reservar cada `faltante`, sin esperar a la tarea. 200 `{ lineas: [{ lineaId, reservada, porSurtir }], estadoOrden, version }`.
 
 **Actividades** (`tal.actividad.registrar`; crear trabajo y retrabajo, además, con `tal.asignacion.administrar`)
 - `GET /ordenes/{id}/actividades` (`tal.orden.consultar`) y `GET /mis-actividades?estado&pagina&tamano`, que es la pantalla de inicio del mecánico: las suyas sin terminar, con folio, unidad, trabajo, fecha prometida, estado, minutos y refacciones pendientes de esa orden. Sin precios ni datos del cliente salvo el nombre.
 - Objeto: `{ id, ordenId, lineaId, clase, descripcion, tecnico: { id, nombre }, estado, tiempoEstimadoMin, inicio, fin, minutosReales, tramoAbiertoDesde, observaciones, tramos: [{ id, inicio, fin, motivoPausa, corregido }], version }`. Con un tramo abierto, la pantalla suma el tiempo a partir de `tramoAbiertoDesde` y de la hora del servidor, nunca de la del aparato.
 - `POST /ordenes/{id}/actividades` `{ actividadId, clase, lineaId?, descripcion, tecnicoId, tiempoEstimadoMin? }` (201). Al autorizar, SPEC-TAL-002 no crea actividades: las crea el jefe al asignar; la pantalla propone una por línea de mano de obra, con su técnico y su tiempo estimado. Error: 422 `BR-TAL-003` si la línea no está autorizada.
-- `POST …/{actId}/iniciar` (también reanuda), `/pausar` `{ motivo }`, `/terminar` `{ observaciones?, archivoIds?, lineaRealizada }`, `/cancelar` `{ motivo }`. Todas responden 200 con la actividad y `estadoOrden`. Errores: 409 `tal.actividad.transicion_invalida`; 409 `tal.tecnico.con_actividad_en_curso` con `{ actividadId, folio, descripcion }` al nivel del error, para que la pantalla ofrezca «Pausar esa y comenzar esta» (dos llamadas).
+- `POST …/{actId}/iniciar` (también reanuda), `/pausar` `{ motivo }`, `/terminar` `{ observaciones?, archivoIds?, lineaRealizada }`, `/cancelar` `{ motivo }`. Todas responden 200 con la actividad y `estadoOrden`. Iniciar un `trabajo` o `retrabajo` exige responsable vigente con bahía, en cualquier estado (422 `tal.asignacion.requerida`). Errores: 409 `tal.actividad.transicion_invalida`; 409 `tal.tecnico.con_actividad_en_curso` con `{ actividadId, folio, descripcion }` al nivel del error, para que la pantalla ofrezca «Pausar esa y comenzar esta» (dos llamadas).
 - `POST …/{actId}/tramos/{tramoId}/corregir` `{ inicio, fin, motivo, version }` (`tal.asignacion.administrar`): solo para un tramo cerrado u olvidado abierto; sin traslape con otro tramo del mismo técnico (422 `tal.actividad.tramo_traslapado`) ni en el futuro. Bitácora general: sí, con los valores anteriores.
 - `POST /ordenes/{id}/incidencias` `{ actividadId, descripcion, archivoIds? }`: una actividad `incidencia`, ya terminada y con cero minutos. No cuenta para las condiciones de cierre. Enciende el aviso de la orden en el tablero. Un trabajo adicional no es una incidencia: es un hallazgo (SPEC-TAL-002).
 
@@ -202,8 +204,8 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 | Caso | Qué pasa |
 |---|---|
 | Surtido parcial: autorizadas 4, hay 3 | Se reservan 3, `faltante` 1. Se pueden entregar 3 en una o varias entregas. Al llegar la cuarta se reserva sobre la **misma** reserva, que INV ya había pasado a `consumida`: necesita T1 |
-| Pieza sin existencia | La línea queda con `faltante` y la orden, en espera; se trabaja en lo demás. TAL no compra: en E2 el comprador ve el faltante en `GET /surtido-pendiente` y compra como siempre |
-| Llega la pieza | La tarea `tal.completar_reservas` corre cada 60 segundos (`Plataforma:Taller:SegundosEntreReservas`; `Plataforma:Taller:TareasProgramadas = false` la apaga). Recorre los faltantes por `autorizada_en` y luego por identificador (N7), una orden por transacción, y reserva lo que haya. Sin faltantes, la orden en espera vuelve a `en_proceso` y el tablero lo avisa. Queda registrada en `core_tarea_ejecucion`. Hasta un minuto el mostrador puede vender la pieza: se acepta y se vuelve a intentar |
+| Pieza sin existencia | La línea queda con `faltante` y la orden, en espera; se trabaja en lo demás. TAL no compra: el almacén ve el faltante en «Pendientes de surtir» y pide la compra como siempre; la compra dirigida es V1 |
+| Llega la pieza | La tarea `tal.completar_reservas` corre cada 60 segundos (`Plataforma:Taller:SegundosEntreReservas`; `Plataforma:Taller:TareasProgramadas = false` la apaga). Recorre los faltantes por fecha de autorización y luego por identificador (N7), una orden por transacción, y reserva lo que haya. Sin faltantes, la orden en espera vuelve a `en_proceso` y el tablero lo avisa. Queda registrada en `core_tarea_ejecucion`. Hasta un minuto el mostrador puede vender la pieza: se acepta y se vuelve a intentar |
 | Pieza distinta de la presupuestada | Nunca se entrega otro concepto sobre una línea. Se sustituye (abajo) y se entrega la línea nueva |
 | Sobrante | Devolución `vendible` con `reponer: false`. Baja lo consumido y por tanto lo que se cobrará |
 | Pieza equivocada o defectuosa de origen | Devolución con `reponer: true`; `vendible` si es la equivocada, `no_vendible` si viene mal. La reclamación al proveedor es de COM |
@@ -215,9 +217,9 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 | Existencia física menor que lo reservado | Punto 7 |
 
 **Sustitución.** Con la orden bloqueada:
-1. Calcula el precio del concepto nuevo para el cliente con el mismo contrato que el presupuesto (`ICalculoPorOrigen`, MC §F).
-2. **Hereda la autorización** si el nuevo es equivalente registrado del original (T3) y su precio unitario aplicado es menor o igual (N6): la línea nueva nace `autorizada`, con `presupuestada = autorizada = cantidad`, el precio nuevo, el `presupuesto_id` de la original, `presupuesto_linea_id` nulo y `sustituye_a_id` (columna de MC §D). Su precio firme es el de la propia línea. La cadena hasta la autorización del cliente se sigue por `sustituye_a_id`; las copias del presupuesto enviado y de la autorización no se tocan.
-3. Si no, la línea nueva nace `propuesta` con `sustituye_a_id` en un complementario en borrador de SPEC-TAL-002; si ya hay una versión abierta, 409 `tal.presupuesto.ya_abierto` (MC §D admite una). La original no cambia hasta que el cliente autorice; entonces «registrar autorización» llama a `Sustitucion.Aplicar`, que hace el paso 4.
+1. Calcula el precio del concepto nuevo para el cliente con `ICalculoPorOrigen`, en la forma «de lista» (SPEC-TAL-002 §6.1, punto 3). Si VEN pide una autorización de margen o descuento, no hereda.
+2. **Hereda la autorización** si el nuevo es equivalente registrado del original (T3) y su precio unitario aplicado es menor o igual (N6): la línea nueva nace `autorizada`, con `presupuestada = autorizada = cantidad`, el precio nuevo, el `presupuesto_id` de la original, `presupuesto_linea_id` nulo y `sustituye_a_id` (columna de MC §D). Su precio firme es el de la propia línea y sus impuestos, los de `tal_sustitucion_impuesto`. La cadena hasta la autorización del cliente se sigue por `sustituye_a_id`; las copias del presupuesto enviado y de la autorización no se tocan.
+3. Si no, la línea nueva nace `propuesta` con `sustituye_a_id` en un complementario en borrador de SPEC-TAL-002; si ya hay un borrador, 409 `tal.presupuesto.borrador_abierto`. La original no cambia hasta que el cliente autorice; entonces «registrar autorización» llama a `Sustitucion.Aplicar`, que hace el paso 4 en su transacción (T12).
 4. Cuando hereda: suma `cantidad` a `noRequerida` de la original, con motivo «sustituida», y libera o baja su reserva; si no queda nada pendiente ni consumido, pasa a `cancelada`; si se había consumido una parte, conserva esa parte y se cobra. Luego reserva la línea nueva. Las dos llamadas a INV van por orden de `conceptoId`.
 
 **Bajar una reserva:** con `pendiente` en cero se llama a `LiberarReservaAsync("tal.orden_linea", ordenId, lineaId, motivo)`; con `pendiente` mayor, a `ReservarAsync` con el objetivo menor.
@@ -266,7 +268,7 @@ Los cambios de estado sin evento propio en `catalogo-api.md` §7 (`en_diagnostic
 | CORE | `IUsuarios`, `IParametros`, `IBitacora`, `IEventos`, `ITareasProgramadas`, `IEntidadConArchivos` | — |
 | SYN | Módulos por tipo de PC | **T8** |
 
-- **Parámetro:** `tal.almacen_surtido` (texto, sucursal, vacío por omisión). Al autorizar, el almacén de la línea es el parámetro o, vacío, `ven.almacen_venta`, o el único vendible (`IAlmacenes.UnicoVendibleAsync`); sin ninguno, 422 `tal.almacen.no_definido`. Debe ser de tipo vendible: INV rechaza reservar y consumir de uno que no lo es (`inv.almacen.no_vendible`). Cambiarlo no toca líneas ya autorizadas.
+- **Almacén:** el de la línea (`tal_orden_linea.almacen_id`), que SPEC-TAL-002 fija con `tal.almacen_surtido`. Debe ser vendible: INV rechaza reservar y consumir de uno que no lo es (`inv.almacen.no_vendible`).
 - **Permisos:** los de §5.1, declarados en `PermisosDeTaller`, con los roles de origen de `permisos.md` §3.4 (los roles de taller llegan con E2, DEC-159). Las fotografías del trabajo y de las incidencias son de la entidad `tal_orden_proceso` (SPEC-TAL-001 §6.1, punto 6), con `entidadId` la orden: carga con `tal.actividad.registrar`, lectura con `tal.orden.consultar`. Un `archivoId` que no sea de esta orden es 422 `tal.archivo.no_valido` (`IArchivosVinculados`).
 - **`acciones` que agrega a `OrdenDetalle`:** `asignar`, `solicitarSurtido`, `entregarRefaccion`, `devolverRefaccion`, `ajustarRequerido`, `sustituir`, `completarReservas`, `registrarActividad`, `cancelarLinea`, `terminarTrabajo`. La pestaña «Trabajo» de la ficha es de esta especificación.
 
@@ -306,17 +308,17 @@ Integración contra la base real; además de §10:
 | # | Contenido | Módulo | Clase | Necesita |
 |---|---|---|---|---|
 | R1 | T1, T2 y T5 en INV; T3 en CAT | INV, CAT | Compleja | Nada de TAL: puede ir antes |
-| R2 | Técnicos, bahías, asignaciones y sus permisos; T8 | TAL, SYN | Compleja | TAL-1 de SPEC-TAL-001 |
-| R3 | Surtido en el servidor: `tal_linea_surtido`, solicitud, entrega, devolución, ajustar, implementación nula | TAL | Compleja | R1, R2 y la autorización de SPEC-TAL-002 |
-| R4 | Sustitución, espera y tarea de reservas | TAL | Compleja | R3 |
+| R2 | Técnicos, bahías, asignaciones y sus permisos; T8 | TAL, SYN | Compleja | TAL-1 de SPEC-TAL-001. Va antes de 002-2, que usa técnicos y asignaciones |
+| R3 | Surtido en el servidor: `tal_linea_surtido`, solicitud, entrega, devolución, ajustar, implementación nula | TAL | Compleja | R1, R2 y 002-4 |
+| R4 | Sustitución y tarea de reservas; T12 | TAL | Compleja | R3 y 002-5 |
 | R5 | Actividades, tramos, incidencias, terminar el trabajo | TAL | Compleja | R2; puede ir en paralelo con R3 solo si la reserva de archivos lo permite |
 | R6 | Pantallas: surtido, devolución y refacciones de la orden | Interfaz | Compleja | Este contrato; en paralelo con R3 |
 | R7 | Pantallas: mis trabajos, asignación y catálogos | Interfaz | Compleja | En paralelo con R5 |
 
 #### 14. Dudas
 **De negocio. Solo las puede contestar el cliente:**
-- **N1. ¿El taller surte del almacén de mostrador o de uno propio?** (a) Del de mostrador (**recomendada**): una sola existencia y no se traspasa; una pieza de taller compite con una venta hasta que se reserva. (b) Propio: hay que traspasar antes de surtir, la pieza que esté en el mostrador no cuenta para la orden, y como INV exige que sea vendible, el mostrador también la ve como disponible. Es un parámetro: cambiar después no obliga a programar.
-- **N2. Piezas que trae el cliente e insumos generales** (grasa, estopa). Pieza del cliente: (a) se anota como línea sin inventario ni cobro (**recomendada**, sin garantía de la pieza); (b) no se aceptan. Insumos: (a) no se cargan a la orden y salen por un ajuste de inventario (**recomendada**: sin captura por orden, pero el costo no entra a la orden); (b) una línea de concepto «insumos» con el precio que diga el negocio; (c) cada insumo como refacción: exacto y lento. Hasta que se conteste, nada de esto se construye.
+- **N1. ¿El taller surte del almacén de mostrador o de uno propio?** Es la N8 de SPEC-TAL-002; **recomendación:** el de mostrador. Se agrega una consecuencia: INV solo reserva en almacenes vendibles, así que lo que haya en uno propio también lo verá el mostrador como disponible en la sucursal. Es un parámetro: cambiarlo no obliga a programar.
+- **N2. Piezas que trae el cliente e insumos generales.** Es la N9 de SPEC-TAL-002; **recomendación:** no construirlo en la primera parte de E2. Consecuencia aquí: esas piezas no se entregan, no se devuelven y no salen del inventario por la orden; los insumos que sí son del almacén salen por un ajuste autorizado y su costo no entra a la orden.
 - **N3. ¿Se entrega alguna pieza antes de que el cliente autorice?** **Recomendación:** no (BR-TAL-003 está confirmada). Aceptarlo obligaría a decidir quién paga si el cliente rechaza.
 - **N5. ¿Un mecánico puede tener dos trabajos corriendo a la vez?** (a) No (**recomendada**): los tiempos sirven para comparar, pero debe pausar uno. (b) Sí: más cómodo, y los minutos se cuentan dobles.
 - **N7. Si llega una pieza y la esperan dos órdenes, ¿a cuál le toca?** (a) A la que se autorizó primero (**recomendada**). (b) A la de fecha prometida más próxima: salva entregas y puede dejar atrás a un cliente indefinidamente. (c) Lo decide una persona: no se reserva sola.
@@ -338,6 +340,7 @@ Integración contra la base real; además de §10:
 - **T9. Mecánico en teléfono:** la excepción a `diseno-interfaz.md` §3.4 es la T5 de SPEC-TAL-001; aquí se necesita para «Mis trabajos».
 - **T10.** `modelo-fisico.md` §4, el diccionario §17 (`movimiento_id` obligatorio) y `catalogo-tablas.md` deben ponerse al día: `movimiento_id` es nulo sin INV y hay dos tablas nuevas, `tal_linea_surtido` y `tal_actividad_tramo`. También `catalogo-api.md` §6, donde la entrega lleva `almacenId` como obligatorio y la clave del encabezado como origen.
 - **T11. Faltante con piezas no requeridas.** MC §B calcula el faltante sin `cantidad_no_requerida`. Autorizadas 2, entregadas 2 y devuelta 1 que sobró daría faltante 1 y la orden caería en espera en el paso 10 de PI-TAL-01. **Recomendación:** que MC §B use la fórmula del punto 1.
+- **T12. Dos llamadas que SPEC-TAL-002 debe hacer** al registrar o corregir una autorización: `Sustitucion.Aplicar` si la línea autorizada tiene `sustituye_a_id`, y poner en cero lo no requerido al corregir. **Recomendación:** las agrega la iteración R4, dueña de ese archivo mientras dure, para que 002-4 no dependa de algo que aún no existe.
 
 ### 6.2 Entrega al técnico
 
@@ -428,6 +431,8 @@ Modifica: `Inventarios.Contratos` (operaciones por documento, si SPEC-INV-001 no
 Orden de implementación: 1) catálogos de técnico y bahía; 2) asignación; 3) contrato con INV e implementación nula; 4) entrega; 5) devolución; 6) espera y reanudación; 7) sustitución; 8) actividades; 9) interfaz; 10) pruebas de concurrencia.
 
 ## 12. Preguntas abiertas
+
+Cada una está desarrollada, con recomendación y consecuencias, en las dudas N de §6.1; las de esta lista se conservan como origen.
 
 1. ¿El taller surte del almacén de venta o de uno propio? (Parámetro previsto; pregunta 3 al negocio.)
 2. ¿Se permite entregar antes de la autorización en algún caso? La especificación lo impide.
