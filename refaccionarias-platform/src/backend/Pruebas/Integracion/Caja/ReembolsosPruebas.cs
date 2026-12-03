@@ -274,6 +274,34 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task AC_VEN003_lo_ya_reembolsado_de_un_pago_se_descuenta_de_su_tope_en_la_devolucion_siguiente()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var e = w.M.E;
+        var (doc, venta) = await VenderAsync(w, 2m, MarcoDeCobro.Pago("efectivo", 50.25m), MarcoDeCobro.Pago("tarjeta", 149.75m, "APR-9"));
+        var pEf = PagoDe(venta, "efectivo");
+        var pTar = PagoDe(venta, "tarjeta");
+        var version = venta.Cuerpo.GetProperty("version").GetInt32();
+
+        // Primera devolución: una de las dos piezas (100), con 50.25 de efectivo y 49.75 de tarjeta.
+        var op1 = EscenarioVentas.NuevoId();
+        var a1 = await AutorizarAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 50.25m, pEf), R("tarjeta", 49.75m, pTar, "R-9")], op1));
+        var primera = await PostAsync(w, Devolucion(w, doc, version, 1m, [R("efectivo", 50.25m, pEf), R("tarjeta", 49.75m, pTar, "R-9")], op1, [a1]));
+        Assert.True(primera.Estado == HttpStatusCode.Created, primera.Texto);
+
+        // Segunda: el efectivo del pago ya se devolvió por completo; pedir 50.25 otra vez excede lo reembolsable (0) de ese pago.
+        var op2 = EscenarioVentas.NuevoId();
+        var v2 = await e.ConsultarEscalarAsync<int>($"SELECT version FROM ven_documento WHERE id = UUID_TO_BIN('{doc}')");
+        var a2 = await AutorizarAsync(w, Devolucion(w, doc, v2, 1m, [R("efectivo", 50.25m, pEf), R("tarjeta", 49.75m, pTar, "R-9")], op2));
+        var segunda = await PostAsync(w, Devolucion(w, doc, v2, 1m, [R("efectivo", 50.25m, pEf), R("tarjeta", 49.75m, pTar, "R-9")], op2, [a2]));
+        Assert.Equal((HttpStatusCode.UnprocessableEntity, "pos.reembolso.excede_pagado"), (segunda.Estado, segunda.Codigo));
+        Assert.Equal(0m, segunda.Cuerpo.GetProperty("reembolsable").GetDecimal());
+        Assert.Equal(2, await NegativosAsync(w));
+        Assert.Equal(1, await e.ContarAsync("ven_devolucion"));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task AC_VEN003_una_venta_con_cambio_se_reembolsa_lo_que_quedo_en_caja_y_no_lo_entregado()
     {
         var w = await PrepararAsync();
