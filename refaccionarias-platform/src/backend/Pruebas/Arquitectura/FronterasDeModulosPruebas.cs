@@ -17,6 +17,7 @@ public sealed class FronterasDeModulosPruebas : IDisposable
         new("cat/0001_conceptos_clasificaciones_precios.sql", "cat_lista_precio -> core_moneda", "Módulo ya integrado: llave a la moneda de CORE (catálogo de CORE, dependencia obligatoria) que modelo-logico.md §8 no lista; pendiente de que el coordinador la agregue a §8 (aviso)."),
         new("ter/0001_terceros_contactos_unidades.sql", "ter_condicion_proveedor -> core_moneda", "Módulo ya integrado: llave a la moneda de CORE que modelo-logico.md §8 no lista; pendiente de §8 (aviso)."),
         new("inv/0002_conteos_ajustes_traspasos.sql", "inv_ajuste -> core_motivo", "Módulo ya integrado: llave al catálogo de motivos de CORE que modelo-logico.md §8 no lista; pendiente de §8 (aviso)."),
+        new("fis/0001_configuracion_fiscal.sql", "fis_receptor -> ter_tercero", "SPEC-FIS-001 §6.1 punto 5 pide la llave a ter_tercero (FIS alcanza a TER por VEN); modelo-logico.md §8 no la lista todavía; pendiente de §8 (aviso, IT-064)."),
     ];
 
     private static readonly ExcepcionDeFrontera[] ExcepcionesDeSql =

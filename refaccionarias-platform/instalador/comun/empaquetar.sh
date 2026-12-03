@@ -2,12 +2,13 @@
 # Arma el paquete de una versión (SPEC-INS-001 §2): el servidor publicado de forma autocontenida, la aplicación web compilada,
 # los guiones de migración y los guiones de instalación. No lleva secretos: ni contraseñas, ni certificados, ni llaves.
 #
-# Uso: empaquetar.sh --rid linux-x64|win-x64 --version <versión> --salida <carpeta> [--web <carpeta ya compilada>] [--fuente <refaccionarias-platform>]
+# Uso: empaquetar.sh --rid linux-x64|win-x64 --version <versión> --salida <carpeta> [--web <carpeta ya compilada>] [--fuente <refaccionarias-platform>] [--catalogos <zip>]
+# --catalogos: el ZIP de los catálogos del SAT que produce herramientas-ci/catalogos-sat (SPEC-FIS-001 §6.1 punto 15); toda versión que se entrega lo lleva.
 # Sale: <salida>/plataforma-<versión>-<rid>.tar.gz (Linux) o .zip (Windows), con su suma SHA-256 al lado.
 # Requiere el SDK de .NET (global.json), Node (.nvmrc, solo si no se da --web), tar y zip.
 set -euo pipefail
 
-rid=""; version=""; salida=""; web=""; fuente=""
+rid=""; version=""; salida=""; web=""; fuente=""; catalogos=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --rid) rid="$2"; shift 2;;
@@ -15,12 +16,14 @@ while [ $# -gt 0 ]; do
     --salida) salida="$2"; shift 2;;
     --web) web="$2"; shift 2;;
     --fuente) fuente="$2"; shift 2;;
+    --catalogos) catalogos="$2"; shift 2;;
     *) echo "Opción desconocida: $1" >&2; exit 2;;
   esac
 done
 case "$rid" in linux-x64|win-x64) ;; *) echo "--rid debe ser linux-x64 o win-x64" >&2; exit 2;; esac
 [[ "$version" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]*$ ]] || { echo "--version no es válida (letras, números, . _ + -)" >&2; exit 2; }
 [ -n "$salida" ] || { echo "Falta --salida" >&2; exit 2; }
+[ -z "$catalogos" ] || [ -f "$catalogos" ] || { echo "No existe el ZIP de catálogos: $catalogos" >&2; exit 2; }
 
 aqui="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 instalador="$(dirname "$aqui")"
@@ -50,6 +53,14 @@ cp -a "$web" "$raiz/wwwroot"
 
 echo "== Migraciones"
 cp -a "$fuente/database/migrations" "$raiz/migraciones"
+
+if [ -n "$catalogos" ]; then
+  echo "== Catálogos del SAT"
+  mkdir -p "$raiz/catalogos"
+  cp "$catalogos" "$raiz/catalogos/catalogos-sat.zip"
+else
+  echo "AVISO: sin --catalogos el paquete no lleva los catálogos del SAT; no sirve para entregar una versión." >&2
+fi
 
 echo "== Guiones"
 echo "$version" > "$raiz/VERSION"
