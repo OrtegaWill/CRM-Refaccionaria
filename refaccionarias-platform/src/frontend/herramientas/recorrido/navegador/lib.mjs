@@ -11,6 +11,7 @@ export const observado = {
   consola: [],
   http5xx: [],
   desbordes: [],
+  tapados: [],
   respuestas404: [],
   datos: {},
   tiempos: [],
@@ -67,6 +68,38 @@ export async function sinDesbordeHorizontal(p, donde) {
     ventana: document.documentElement.clientWidth,
   }));
   if (r.ancho > r.ventana) observado.desbordes.push({ donde, ...r });
+  await sinBotonesTapados(p, donde);
+}
+
+/**
+ * IT-054: ningún botón visible queda fuera de la ventana por los lados ni tapado por otro elemento (una columna de acciones
+ * cortada deja el botón a la vista pero imposible de pulsar). Los que están fuera por abajo o por arriba se desplazan: no cuentan.
+ */
+export async function sinBotonesTapados(p, donde) {
+  const malos = await p.evaluate(() => {
+    const ancho = document.documentElement.clientWidth;
+    const alto = document.documentElement.clientHeight;
+    const salida = [];
+    for (const b of document.querySelectorAll('button, a[href], [role=button]')) {
+      const r = b.getBoundingClientRect();
+      const e = getComputedStyle(b);
+      if (r.width < 2 || r.height < 2 || e.visibility === 'hidden' || e.display === 'none') continue;
+      if (b.closest('[aria-hidden=true], [inert]')) continue;
+      const nombre = (b.getAttribute('aria-label') || b.textContent || '').trim().slice(0, 40);
+      if (r.right > ancho + 1 || r.left < -1) {
+        salida.push({ nombre, motivo: 'fuera por el lado', izq: Math.round(r.left), der: Math.round(r.right) });
+        continue;
+      }
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      if (cy < 0 || cy > alto) continue;
+      const arriba = document.elementFromPoint(cx, cy);
+      if (arriba && arriba !== b && !b.contains(arriba) && !arriba.contains(b))
+        salida.push({ nombre, motivo: 'tapado o cortado', por: arriba.tagName.toLowerCase() + '.' + String(arriba.className).slice(0, 30) });
+    }
+    return salida;
+  });
+  for (const m of malos) observado.tapados.push({ donde, ...m });
 }
 
 /** Captura en tema claro y en oscuro (la clase del elemento raíz, igual que el selector de tema) y revisa el desborde. */
