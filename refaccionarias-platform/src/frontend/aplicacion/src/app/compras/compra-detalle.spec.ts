@@ -1,6 +1,8 @@
 import { TestBed } from '@angular/core/testing';
 import { CapturaServicio, SesionServicio } from '@nucleo';
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
+import { crearPestana } from '@nucleo/comun/pestana';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   API,
@@ -61,6 +63,57 @@ async function iniciarRecepcion(m: Awaited<ReturnType<typeof montar>>, compra: o
   (panel().querySelector('[data-recibir]') as HTMLButtonElement).click();
   await m.esperar();
 }
+
+/** Una pestaña con su memoria de sesión y, si se pide, Web Locks de mentira: `vivos` son los dueños con candado sostenido. */
+function pestanaDePrueba(idHeredado: string, vivos: Set<string> | null, retener = false) {
+  const pendientes: (() => void)[] = [];
+  let liberada = !retener;
+  const sesion = new Map<string, string>([['pestana.id', idHeredado]]);
+  const candados = vivos && {
+    request: (nombre: string, _o: unknown, cuando: (c: unknown) => unknown) => {
+      const responder = () => {
+        if (vivos.has(nombre)) cuando(null);
+        else {
+          vivos.add(nombre);
+          cuando({});
+        }
+      };
+      // Con `retener`, el navegador tarda en decir si el dueño heredado está vivo: es el instante de la pestaña duplicada.
+      if (liberada) responder();
+      else pendientes.push(responder);
+      return Promise.resolve();
+    },
+    query: () => Promise.resolve({ held: [...vivos].map((name) => ({ name })) }),
+  };
+  const p = crearPestana({
+    sesion: {
+      getItem: (k) => sesion.get(k) ?? null,
+      setItem: (k, v) => void sesion.set(k, v),
+      removeItem: (k) => void sesion.delete(k),
+    },
+    compartido: null,
+    candados: candados as never,
+    ahora: () => Date.now(),
+    nuevoId: () => `id-nuevo-${sesion.size}-${Math.random().toString(36).slice(2)}`,
+    alDescargar: () => undefined,
+    intervaloMs: 3_600_000,
+  });
+  return Object.assign(p, {
+    soltar: () => {
+      liberada = true;
+      pendientes.splice(0).forEach((f) => f());
+    },
+  });
+}
+const entradaDeDiario = (dueno: string, operacionId: string) => ({
+  usuarioId: 'ana',
+  tipo: 'recepcion',
+  clave: 'k',
+  operacionId,
+  compraId: 'cp-1',
+  dueno,
+  latido: Date.now(),
+});
 
 const entradas = () => panel().querySelectorAll('[data-recibida-linea]');
 const danadas = () => panel().querySelectorAll('[data-danada-linea]');
@@ -374,7 +427,7 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
           operacionId: 'rc-perdida',
           compraId: 'cp-1',
           dueno: 'otra-pestana-muerta',
-          latido: Date.now() - 120_000,
+          latido: Date.now() - 200_000,
         },
       ]),
     );
@@ -412,6 +465,126 @@ describe('Compras: seguimiento y recepción (IT-038; SPEC-COM-001 §5.1, BR-COM-
     await abrirDetalle(m);
     m.ctl.expectNone(`${COM}/recepciones/rc-en-curso`);
     expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-en-curso');
+    // Y la pantalla avisa y no deja capturar otra recepción de esta compra mientras tanto.
+    expect(panel().querySelector('[data-otra-pestana]')?.textContent).toContain(
+      'Otra pestaña tiene una recepción en curso',
+    );
+    expect(
+      (panel().querySelector('[data-recibir]') as HTMLButtonElement | null)?.disabled ?? true,
+    ).toBe(true);
+  });
+
+  it('criterio 2: una consulta «desconocida» tras recargar NO resuelve la entrada del diario; sigue sin resolver', async () => {
+    localStorage.setItem(
+      'com.diario-de-operaciones',
+      JSON.stringify([
+        {
+          usuarioId: 'ana',
+          tipo: 'recepcion',
+          clave: 'clave-de-antes',
+          operacionId: 'rc-dudosa',
+          compraId: 'cp-1',
+          dueno: 'otra-pestana-muerta',
+          latido: Date.now() - 200_000,
+        },
+      ]),
+    );
+    const m = await montar();
+    boton(m.el, 'Ver compra CP-0001')?.click();
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/recepciones/rc-dudosa`).flush({}, { status: 500, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
+    m.ctl.expectOne(RECEPCIONES).flush(pagina([RECEPCION], 200));
+    await m.esperar();
+    expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('No se pudo saber');
+    expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-dudosa');
+  });
+
+  it('criterio 2: una pestaña DUPLICADA no toma la recepción viva de la original: no la consulta ni la borra, y avisa', async () => {
+    const duplicada = pestanaDePrueba(
+      'dueno-original',
+      new Set(['pos-pestana-dueno-original']),
+      true,
+    );
+    const anterior = usarPestana(duplicada);
+    try {
+      localStorage.setItem(
+        'com.diario-de-operaciones',
+        JSON.stringify([entradaDeDiario('dueno-original', 'rc-viva')]),
+      );
+      const m = await montar();
+      boton(m.el, 'Ver compra CP-0001')?.click();
+      await m.esperar();
+      // Todavía no se sabe si el dueño heredado es de otra pestaña viva: no se toca el diario ni se consulta nada.
+      m.ctl.expectNone(`${COM}/recepciones/rc-viva`);
+      duplicada.soltar();
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/compras/cp-1`).flush(COMPRA);
+      m.ctl.expectOne(RECEPCIONES).flush(pagina([], 200));
+      await m.esperar();
+      m.ctl.expectNone(`${COM}/recepciones/rc-viva`);
+      expect(localStorage.getItem('com.diario-de-operaciones')).toContain('rc-viva');
+      expect(panel().querySelector('[data-otra-pestana]')).not.toBeNull();
+    } finally {
+      usarPestana(anterior);
+    }
+  });
+
+  it('criterio 2: al recargar la misma pestaña conserva su dueño: su recepción por confirmar se recupera, no dice «otra pestaña»', async () => {
+    const anterior = usarPestana(pestanaDePrueba('mi-pestana', null));
+    try {
+      localStorage.setItem(
+        'com.diario-de-operaciones',
+        JSON.stringify([entradaDeDiario('mi-pestana', 'rc-propia')]),
+      );
+      const m = await montar();
+      boton(m.el, 'Ver compra CP-0001')?.click();
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/recepciones/rc-propia`).flush(RECEPCION);
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
+      m.ctl.expectOne(RECEPCIONES).flush(pagina([RECEPCION], 200));
+      await m.esperar();
+      expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('sí quedó');
+      expect(panel().querySelector('[data-otra-pestana]')).toBeNull();
+      expect(localStorage.getItem('com.diario-de-operaciones')).toBeNull();
+    } finally {
+      usarPestana(anterior);
+    }
+  });
+
+  it('criterio 2: «Comprobar de nuevo» con Web Locks: si la otra pestaña se cerró, se recupera al instante, sin esperar el latido', async () => {
+    const vivos = new Set(['pos-pestana-dueno-ajeno']);
+    const anterior = usarPestana(pestanaDePrueba('mia', vivos));
+    try {
+      localStorage.setItem(
+        'com.diario-de-operaciones',
+        JSON.stringify([entradaDeDiario('dueno-ajeno', 'rc-ajena')]),
+      );
+      const m = await montar();
+      await abrirDetalle(m);
+      m.ctl.expectNone(`${COM}/recepciones/rc-ajena`);
+      // Mientras la otra pestaña vive, comprobar no cambia nada.
+      boton(panel(), 'Comprobar de nuevo')?.click();
+      await m.esperar();
+      m.ctl.expectNone(`${COM}/recepciones/rc-ajena`);
+      expect(panel().querySelector('[data-otra-pestana]')).not.toBeNull();
+      // Se cierra la otra pestaña: su candado se suelta.
+      vivos.delete('pos-pestana-dueno-ajeno');
+      boton(panel(), 'Comprobar de nuevo')?.click();
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/recepciones/rc-ajena`).flush(RECEPCION);
+      await m.esperar();
+      m.ctl.expectOne(`${COM}/compras/cp-1`).flush(PARCIAL);
+      m.ctl.expectOne(RECEPCIONES).flush(pagina([RECEPCION], 200));
+      await m.esperar();
+      expect(panel().querySelector('[data-otra-pestana]')).toBeNull();
+      expect(panel().querySelector('[data-recuperada]')?.textContent).toContain('sí quedó');
+      expect(localStorage.getItem('com.diario-de-operaciones')).toBeNull();
+    } finally {
+      usarPestana(anterior);
+    }
   });
 
   it('L29 lector: respuestas diferidas y fuera de orden, cada código suma lo suyo y no se descarta ninguno', async () => {

@@ -84,6 +84,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IBitacora, ServicioDeBitacora>();
         servicios.AddScoped<IUsuarios, ConsultaDeUsuarios>();
         servicios.AddScoped<IConfiguracionDeEmpresa, ConsultaDeConfiguracionDeEmpresa>();
+        servicios.AddScoped<IMotivos, ConsultaDeMotivos>();
         servicios.AddScoped<IConsultaDeHistorial, ConsultaDeHistorial>();
         servicios.AddScoped<ConsultarBitacora>();
         servicios.AddScoped<IFolios, ServicioDeFolios>();
@@ -92,6 +93,7 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<IParametros>(proveedor => proveedor.GetRequiredService<ServicioDeParametros>());
         servicios.AddScoped<AdministrarCatalogos>();
         servicios.AddScoped<IAutorizaciones, ServicioDeAutorizaciones>();
+        servicios.AddScoped<IZonaDeLaSucursal, ZonaDeLaSucursal>();
         servicios.AddScoped<ConsultarAutorizaciones>();
         servicios.AddScoped<ResolverAutorizacion>();
         servicios.AddScoped<AdministrarModulos>();

@@ -36,6 +36,9 @@ public sealed class ConsultaDeConfiguracionDeEmpresa(ComandosSql sql) : IConfigu
 {
     public async Task<bool?> PreciosConImpuestoAsync(Guid empresaId, CancellationToken cancelacion) =>
         await sql.ListarAsync("SELECT precios_con_impuesto FROM core_empresa WHERE id = @e", l => l.GetBoolean(0), cancelacion, ("@e", empresaId)) is [var valor] ? valor : null;
+
+    public async Task<string?> MonedaAsync(Guid empresaId, CancellationToken cancelacion) =>
+        await sql.ListarAsync("SELECT moneda FROM core_empresa WHERE id = @e", l => l.GetString(0), cancelacion, ("@e", empresaId)) is [var valor] ? valor : null;
 }
 
 /// <summary>Implementa <see cref="IConsultaDeHistorial"/>: lee <c>core_bitacora</c> de una entidad, de la empresa que se pide.</summary>
@@ -65,4 +68,16 @@ public sealed class ConsultaDeHistorial(ComandosSql sql) : IConsultaDeHistorial
             [.. parametros, ("@tomar", tomar), ("@saltar", saltar)]);
         return (filas, total);
     }
+}
+
+/// <summary>Implementa <see cref="IMotivos"/> sobre <c>core_motivo</c>.</summary>
+public sealed class ConsultaDeMotivos(ComandosSql sql) : IMotivos
+{
+    public async Task<bool> ExisteActivoAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_motivo WHERE id = @m AND activo = 1 AND (empresa_id IS NULL OR empresa_id = @e)", cancelacion, ("@m", motivoId), ("@e", empresaId)) > 0;
+
+    public async Task<string?> DescripcionAsync(Guid empresaId, Guid motivoId, CancellationToken cancelacion) =>
+        (await sql.ListarAsync(
+            "SELECT descripcion FROM core_motivo WHERE id = @m AND (empresa_id IS NULL OR empresa_id = @e)", l => l.GetString(0), cancelacion, ("@m", motivoId), ("@e", empresaId))).SingleOrDefault();
 }

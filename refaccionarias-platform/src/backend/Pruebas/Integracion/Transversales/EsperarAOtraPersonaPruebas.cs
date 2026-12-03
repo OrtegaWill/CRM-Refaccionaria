@@ -25,7 +25,7 @@ public sealed class EsperarAOtraPersonaPruebas(MySqlDesechable mysql) : PruebaDe
         e.EnviarAsync(HttpMethod.Post, "/api/v1/pruebat/descuento", token, new { documentoId = documento, valor, autorizacionId = autorizacion, unidad }, EscenarioDeSesion.LaDeDesarrollo, []);
 
     private static Task<RespuestaHttp> Resolver(EscenarioDeSesion e, string token, string solicitud, string accion) =>
-        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, null);
+        e.PublicarAsync($"/api/v1/core/autorizaciones/{solicitud}/{accion}", token, new { motivo = "prueba" });
 
     [Fact(Timeout = 120_000)]
     public async Task AC_IT028_1_repetir_sin_autorizacion_id_con_la_aprobada_termina_y_repetir_otra_vez_pide_una_nueva()

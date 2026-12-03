@@ -49,6 +49,7 @@ internal sealed class ModuloTransversalesPrueba : IModulo
             async (PeticionDeDescuento peticion, IConexionOperacion operacion, IAutorizaciones autorizaciones, CancellationToken ct) =>
             {
                 Guid? autorizacionUsada = null;
+                ResolucionDeAutorizacion? resolucion = null;
                 var resultado = await operacion.EjecutarAsync(
                     async c =>
                     {
@@ -62,15 +63,28 @@ internal sealed class ModuloTransversalesPrueba : IModulo
                             }
 
                             autorizacionUsada = r.Valor;
+                            // IT-034: quién la resolvió se lee dentro de la misma transacción en que se consumió.
+                            resolucion = await autorizaciones.ResolucionAsync(r.Valor, c);
                         }
 
                         return Resultado.Correcto();
                     },
                     ct);
                 return resultado.EsCorrecto
-                    ? Results.Json(new { aplicado = true, autorizacionId = autorizacionUsada })
+                    ? Results.Json(new { aplicado = true, autorizacionId = autorizacionUsada, resolucion })
                     : Results.Json(new { codigo = resultado.Error!.Codigo }, statusCode: StatusCodes.Status422UnprocessableEntity);
             }).ConPermiso(Aplicar).Idempotente();
+
+        grupo.MapGet(
+            "/resolucion/{id:guid}",
+            async (Guid id, IAutorizaciones autorizaciones, CancellationToken ct) => Results.Json(new { resolucion = await autorizaciones.ResolucionAsync(id, ct) }))
+            .ConPermiso(Aplicar);
+
+        grupo.MapGet(
+            "/fecha-local",
+            async (DateTimeOffset instante, IZonaDeLaSucursal zona, CancellationToken ct) =>
+                Results.Json(new { zona = await zona.ZonaHorariaAsync(ct), fecha = (await zona.FechaLocalAsync(instante, ct)).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) }))
+            .ConPermiso(Aplicar);
 
         grupo.MapPost(
             "/documento",
@@ -124,13 +138,23 @@ internal sealed class ProcesosAbiertosDePrueba(string modulo) : IProcesosAbierto
 /// <summary>Escenario de SPEC-CORE-002: el de sesión con el módulo de prueba, un reloj que se mueve y ayudas para armar usuarios con permisos y límites.</summary>
 internal static class EscenarioTransversal
 {
+    /// <summary>Todo permiso que los módulos registrados del producto entregan al rol semilla de administrador (por nombre, literal propio).</summary>
+    public static IReadOnlyList<string> PermisosDeLaSemilla { get; } =
+    [
+        .. Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.DelProducto
+            .SelectMany(m => m.Declaracion.Permisos)
+            .Where(p => p.RolesDeOrigen.Contains("Administrador de empresa"))
+            .Select(p => p.Codigo)
+            .Distinct(),
+    ];
+
     public static readonly string[] PermisosDeCore002 =
     [
         PermisosDeCore.BitacoraConsultar, PermisosDeCore.ParametroEditar, PermisosDeCore.FolioAdministrar, PermisosDeCore.ModuloHabilitar, PermisosDeCore.RespaldoConsultar,
 
-        // Desde IT-023 el rol semilla también trae los permisos de TER y CAT: quien lo copia o lo asigna los necesita (control de escalada, DEC-091).
-        .. Plataforma.Terceros.Contratos.DeclaracionTerceros.Declaracion.Permisos.Select(p => p.Codigo),
-        .. Plataforma.Catalogo.Contratos.DeclaracionCatalogo.Declaracion.Permisos.Select(p => p.Codigo),
+        // Desde IT-023 el rol semilla trae también los permisos de los demás módulos registrados: quien lo copia o lo asigna los necesita
+        // (control de escalada, DEC-091). Salen de las declaraciones de los módulos del producto, no de una lista a mano.
+        .. PermisosDeLaSemilla.Where(p => !p.StartsWith("core.", StringComparison.Ordinal) && !p.StartsWith("syn.", StringComparison.Ordinal)),
     ];
 
     public static Task<EscenarioDeSesion> CrearAsync(

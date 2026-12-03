@@ -1,0 +1,25 @@
+using Plataforma.Pruebas.Arquitectura.Reglas;
+
+namespace Plataforma.Pruebas.Arquitectura.Cuentas;
+
+/// <summary>Cuentas de Sincronizacion (syn): lo que declara el módulo para las pruebas que cuentan (IT-037). Rutas de dispositivos y activación de SYN: ninguna crea un documento de negocio.</summary>
+public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
+    "syn",
+    Rutas: 10,
+    Permisos: 1,
+    Migraciones: [
+        "0001_dispositivos_activacion_y_desafios:d0b1a5ce9e60",
+        "0002_bandeja_de_salida:0798ee4651a5",
+        "0003_nombre_de_pc_unico_entre_no_revocadas:567782b74060",
+        "0004_operacion_de_cada_evento:d1b0abc7602f",
+    ],
+    EscriturasSinIdempotencia:
+    [
+        "POST /api/v1/syn/dispositivos",
+        "POST /api/v1/syn/dispositivos/{id:guid}/codigo",
+        "POST /api/v1/syn/dispositivos/{id:guid}/suspender",
+        "POST /api/v1/syn/dispositivos/{id:guid}/reactivar",
+        "POST /api/v1/syn/dispositivos/{id:guid}/revocar",
+        "POST /api/v1/syn/activacion",
+        "POST /api/v1/syn/desafios",
+    ]);

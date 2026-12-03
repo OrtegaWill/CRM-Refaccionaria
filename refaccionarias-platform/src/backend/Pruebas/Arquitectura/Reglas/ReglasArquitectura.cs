@@ -198,11 +198,6 @@ public static partial class ReglasArquitectura
         {
             var prefijo = $"/api/v1/{modulo.Declaracion.Codigo}/";
             var delModulo = rutas.Where(r => r.RoutePattern.RawText?.StartsWith(prefijo, StringComparison.Ordinal) == true).ToList();
-            if (delModulo.Count == 0)
-            {
-                violaciones.Add($"El módulo '{modulo.Declaracion.Codigo}' no mapeó ninguna ruta: la regla no vigilaría nada.");
-            }
-
             foreach (var ruta in delModulo)
             {
                 var patron = ruta.RoutePattern.RawText;
@@ -216,6 +211,12 @@ public static partial class ReglasArquitectura
                     violaciones.Add($"La ruta {patron} usa el permiso '{permiso}', que el módulo '{modulo.Declaracion.Codigo}' no declara.");
                 }
             }
+        }
+
+        // Un módulo recién registrado puede no tener rutas todavía (IT-037); la regla solo sería vacía si ninguno las tuviera.
+        if (rutas.Count == 0)
+        {
+            violaciones.Add("Ningún módulo mapeó ninguna ruta: la regla no vigilaría nada.");
         }
 
         return new ResultadoRegla("(e) todo permiso usado en una ruta está declarado por su módulo", violaciones);

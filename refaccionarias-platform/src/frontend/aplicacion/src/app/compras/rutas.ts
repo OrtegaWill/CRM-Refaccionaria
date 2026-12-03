@@ -37,13 +37,6 @@ const PANTALLAS_COM: readonly Pantalla[] = [
   },
 ];
 
-const SUBSECCIONES_COM: readonly DatosDeSubseccion[] = PANTALLAS_COM.map((p) => ({
-  ruta: p.ruta,
-  titulo: p.titulo,
-  permiso: p.permiso,
-  condicion: p.condicion,
-}));
-
 const SUBSECCIONES: readonly DatosDeSubseccion[] = PANTALLAS_COM.map((p) => ({
   ruta: p.ruta,
   titulo: p.titulo,

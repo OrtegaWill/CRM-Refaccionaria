@@ -493,9 +493,11 @@ public sealed class CanalDePeticionesPruebas(MySqlDesechable mysql) : PruebaDeIn
 
         var rutas = RutasDeLaApi(e);
 
-        // 37 de CORE (IT-015 agregó verificar la contraseña y restablecerla), 4 del módulo de prueba y 10 de SYN (IT-018). Agregar una ruta obliga a
-        // actualizar esta cuenta: es una decisión, no un descuido.
-        Assert.Equal(145, rutas.Count); // 51 de IT-011/IT-018, 20 de SPEC-CORE-002 (IT-021), 73 de TER y CAT (IT-023) y la plantilla de importación (IT-028)
+        // Cuántas rutas tiene cada módulo ya no es un total global: cada módulo lo declara en Pruebas/Arquitectura/Cuentas (IT-037). Aquí solo se exige que toda ruta
+        // sea de un módulo cargado y que todas pasen por el canal.
+        var codigos = Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.Todos.Select(m => m.Declaracion.Codigo).Append("prueba").ToList();
+        Assert.NotEmpty(rutas);
+        Assert.All(rutas, r => Assert.Contains(codigos, c => r.Patron.StartsWith($"/api/v1/{c}/", StringComparison.Ordinal)));
         var sinSesion = rutas.Where(r => r.Acceso.SinSesion).Select(r => r.ToString()).Where(r => !r.Contains("/api/v1/prueba/", StringComparison.Ordinal)).Order(StringComparer.Ordinal);
         // Las tres de CORE y, desde IT-018, la activación y el desafío de SYN: la PC todavía no tiene sesión (SPEC-SYN-001 §9).
         Assert.Equal(["GET /api/v1/core/salud", "POST /api/v1/core/sesiones", "POST /api/v1/core/sesiones/renovar", "POST /api/v1/syn/activacion", "POST /api/v1/syn/desafios"], sinSesion);

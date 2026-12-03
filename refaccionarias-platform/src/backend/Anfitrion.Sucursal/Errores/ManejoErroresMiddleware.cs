@@ -61,6 +61,8 @@ public sealed class ManejoErroresMiddleware(RequestDelegate siguiente, ILogger<M
                     valorSolicitado = s.ValorSolicitado,
                     unidad = s.Unidad.ToString().ToLowerInvariant(),
                     limiteUsuario = s.LimiteUsuario,
+                    descripcion = s.Descripcion,
+                    detalles = s.Detalles.Select(d => new { etiqueta = d.Etiqueta, valor = d.Valor }),
                 },
                 OpcionesJson);
         }

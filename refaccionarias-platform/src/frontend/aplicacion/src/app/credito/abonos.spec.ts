@@ -15,6 +15,7 @@ import {
 import { MOTIVO_A, PRESENTADOR_REAL, elegirOpcion, solicitud428 } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
+import { ImpresionServicio } from '../ventas/impresion';
 import { Abonos } from './abonos';
 import { ABONO, CLIENTE, DOC_1, DOC_2, FIN } from './datos-de-prueba';
 
@@ -325,6 +326,51 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
     m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`)).flush(ABONO);
     await m.esperar();
     expect(panel().querySelector('[data-abono-registrado]')).not.toBeNull();
+  });
+
+  it('DEC-145: el comprobante del abono sale de GET /pos/comprobantes/{abonoId}; la reimpresión va como copia y un fallo se dice', async () => {
+    const m = await montar();
+    await abrirAbono(m);
+    escribir(campoPorEtiqueta(panel(), 'Importe del abono'), '600');
+    await cobrar(m);
+    m.ctl
+      .expectOne(`${POS}/cobros`)
+      .flush({ codigo: 'fin.abono.ya_registrado' }, { status: 409, statusText: 'x' });
+    await m.esperar();
+    m.ctl.expectOne((r) => r.url.startsWith(`${FIN}/abonos/`)).flush(ABONO);
+    await m.esperar();
+    const impresion = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(true);
+    (panel().querySelector('[data-imprimir-abono]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/${ABONO.id}`);
+    expect(q.request.params.get('copia')).toBe('false');
+    expect(q.request.params.get('formato')).toBe('80');
+    q.flush({
+      esCopia: false,
+      documento: {
+        folio: 'AB-DEL-SERVIDOR',
+        creadoEn: '2026-12-02T10:15:00-06:00',
+        cliente: { nombre: 'Cliente de prueba' },
+        moneda: 'MXN',
+        preciosConImpuesto: false,
+        lineas: [],
+        subtotal: 600,
+        impuestos: 0,
+        total: 600,
+      },
+      pagos: [],
+      saldoPorPagar: 0,
+    });
+    await m.esperar();
+    expect(impresion.mock.calls[0][0]).toContain('AB-DEL-SERVIDOR');
+    // Segunda impresión: es copia y, si el servidor falla, se dice.
+    (panel().querySelector('[data-imprimir-abono]') as HTMLButtonElement).click();
+    await m.esperar();
+    const q2 = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/${ABONO.id}`);
+    expect(q2.request.params.get('copia')).toBe('true');
+    q2.flush({}, { status: 500, statusText: 'x' });
+    await m.esperar();
+    expect(panel().querySelector('[data-error-comprobante]')).not.toBeNull();
   });
 
   it('sin turno abierto el servidor lo dice en el cobro; nada queda registrado', async () => {

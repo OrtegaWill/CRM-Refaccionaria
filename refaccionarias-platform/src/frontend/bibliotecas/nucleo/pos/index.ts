@@ -27,5 +27,5 @@ export {
 export type { EntradaDeDiario } from './diario-de-cobro';
 export type * from './pos.tipos';
 export type { ErrorDeApi, ResultadoApi } from '../comun/llamar-api';
-export { crearPestana } from './pestana';
-export type { AlmacenLike, CandadosLike, DependenciasDePestana, Pestana } from './pestana';
+export { crearPestana } from '../comun/pestana';
+export type { AlmacenLike, CandadosLike, DependenciasDePestana, Pestana } from '../comun/pestana';

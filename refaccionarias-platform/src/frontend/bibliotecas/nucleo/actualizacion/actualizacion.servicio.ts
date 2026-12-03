@@ -36,19 +36,41 @@ export const RECARGAR_PAGINA = new InjectionToken<() => void>('RECARGAR_PAGINA',
 @Injectable({ providedIn: 'root' })
 export class ActualizacionServicio {
   private readonly recargarPagina = inject(RECARGAR_PAGINA);
+  private readonly router = inject(Router);
+  private readonly ventana = inject(DOCUMENT).defaultView;
   private readonly _hayVersionNueva = signal(false);
   readonly hayVersionNueva = this._hayVersionNueva.asReadonly();
+  private readonly _sinConexion = signal(false);
+  /** Un fragmento no cargó porque no hay red: no es una versión nueva; se reintenta al volver la conexión. */
+  readonly sinConexion = this._sinConexion.asReadonly();
+  private direccionPendiente: string | null = null;
 
   constructor() {
     // Una pantalla que no abre por un fragmento perdido llega aquí como error de navegación.
-    inject(Router).events.subscribe((e) => {
-      if (e instanceof NavigationError) this.detectar(e.error);
+    this.router.events.subscribe((e) => {
+      if (!(e instanceof NavigationError) || !esFalloDeFragmento(e.error)) return;
+      if (this.sinRed()) {
+        this.direccionPendiente = e.url;
+        this._sinConexion.set(true);
+      } else this.detectar(e.error);
     });
+    this.ventana?.addEventListener('online', () => {
+      const url = this.direccionPendiente;
+      this.direccionPendiente = null;
+      this._sinConexion.set(false);
+      if (url) void this.router.navigateByUrl(url).catch(() => false);
+    });
+  }
+
+  private sinRed(): boolean {
+    return this.ventana?.navigator.onLine === false;
   }
 
   /** Anota que hay versión nueva si el error es de un fragmento perdido. Devuelve si lo era. */
   detectar(error: unknown): boolean {
     if (!esFalloDeFragmento(error)) return false;
+    // Sin red, el fragmento no llegó por la red, no porque se publicara una versión nueva.
+    if (this.sinRed()) return true;
     this._hayVersionNueva.set(true);
     return true;
   }

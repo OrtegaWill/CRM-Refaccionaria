@@ -416,7 +416,7 @@ export class CompraDetalle {
   protected readonly compra = signal<Compra | null>(null);
   protected readonly recepciones = signal<readonly Recepcion[]>([]);
   protected readonly errorRecepciones = signal<ErrorDeApi | null>(null);
-  protected readonly recuperadas = signal<readonly OperacionRecuperada[]>([]);
+  protected readonly recuperadas = this.op.recuperadas;
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorModo = signal<string | null>(null);
   protected readonly ocupado = signal(false);
@@ -473,7 +473,7 @@ export class CompraDetalle {
 
   /** Hay una recepción a medias (algo escrito, algo leído o un envío por confirmar). */
   private readonly hayCaptura = () =>
-    this.op.fase() !== 'libre' ||
+    (this.op.fase() !== 'libre' && this.op.fase() !== 'otra-pestana') ||
     this.congelado.porConfirmar() ||
     this.cola.ocupada() ||
     (this.modo() !== 'ver' &&
@@ -501,7 +501,7 @@ export class CompraDetalle {
 
   private async iniciar(): Promise<void> {
     // Lo que se envió antes de recargar se consulta por su identificador antes de dejar capturar nada.
-    this.recuperadas.set(await this.op.recuperar(this.datos.id));
+    await this.op.recuperar(this.datos.id);
     if (this.recuperadas().some((r) => r.existe === 'si')) this.huboCambio.set(true);
     await this.cargar();
   }
@@ -641,7 +641,13 @@ export class CompraDetalle {
   }
 
   protected async consultarRecepcion(): Promise<void> {
-    if ((await this.op.consultar()) === 'si') {
+    const resultado = await this.op.consultar();
+    // «Comprobar de nuevo» pudo recuperar lo que dejó una pestaña ya cerrada.
+    if (this.recuperadas().some((r) => r.existe === 'si')) {
+      this.huboCambio.set(true);
+      await this.cargar();
+    }
+    if (resultado === 'si') {
       this.recibida.set({});
       this.danada.set({});
       this.terminarRecepcion('Recepción registrada');

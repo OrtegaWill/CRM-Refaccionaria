@@ -130,14 +130,87 @@ public sealed class ComandosDelServidorPruebas(MySqlDesechable mysql) : PruebaDe
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task SPEC_SYN_001_7_un_nombre_repetido_en_la_sucursal_se_rechaza()
+    public async Task SPEC_SYN_001_7_un_nombre_repetido_de_otro_tipo_se_rechaza()
     {
         using var e = await EscenarioAsync();
         await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
 
+        var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "almacen", "--sucursal", "S1", "--confirmar");
+
+        Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
+        Assert.Equal(1, await e.ContarAsync("syn_codigo_activacion"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_repetir_el_nombre_de_una_PC_pendiente_emite_un_codigo_nuevo_e_invalida_el_anterior()
+    {
+        using var e = await EscenarioAsync();
+        var primero = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+        var segundo = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        Assert.Equal(0, segundo.Salida);
+        var viejo = CodigoDe(primero.Texto);
+        var nuevo = CodigoDe(segundo.Texto);
+        Assert.NotNull(viejo);
+        Assert.NotNull(nuevo);
+        Assert.NotEqual(viejo, nuevo);
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
+        var id = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM syn_dispositivo");
+        e.Reloj.Ahora = DateTimeOffset.UtcNow;
+        using var pc = new PcDePrueba(Guid.Parse(id), EscenarioSincronizacion.NuevaClave());
+
+        var conElViejo = await e.ActivarAsync(viejo, pc);
+        var conElNuevo = await e.ActivarAsync(nuevo, pc);
+
+        Assert.NotEqual(HttpStatusCode.Created, conElViejo.Estado);
+        Assert.True(conElNuevo.Estado == HttpStatusCode.Created, conElNuevo.Texto);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_el_mismo_nombre_en_otra_sucursal_es_otra_PC_y_no_invalida_el_codigo_de_la_primera()
+    {
+        using var e = await EscenarioAsync();
+        var enS1 = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        var enS2 = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S2");
+
+        Assert.Equal(0, enS2.Salida);
+        Assert.Equal(2, await e.ContarAsync("syn_dispositivo", "nombre = 'Caja 1'"));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo", $"nombre = 'Caja 1' AND sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')"));
+        Assert.NotEqual(CodigoDe(enS1.Texto), CodigoDe(enS2.Texto));
+        // El código de la primera sigue vivo: la segunda no lo invalidó.
+        var idS1 = await e.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM syn_dispositivo WHERE sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')");
+        e.Reloj.Ahora = DateTimeOffset.UtcNow;
+        using var pc = new PcDePrueba(Guid.Parse(idS1), EscenarioSincronizacion.NuevaClave());
+        var activada = await e.ActivarAsync(CodigoDe(enS1.Texto), pc);
+        Assert.True(activada.Estado == HttpStatusCode.Created, activada.Texto);
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_repetir_el_nombre_con_el_tipo_en_otra_escritura_emite_un_codigo_nuevo_y_no_otra_PC()
+    {
+        using var e = await EscenarioAsync();
+        _ = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1");
+
+        var otra = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", " CAJA ", "--sucursal", "S1");
+
+        Assert.Equal(0, otra.Salida);
+        Assert.NotNull(CodigoDe(otra.Texto));
+        Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task AC_IT034_3_con_el_nombre_de_una_PC_activa_se_niega_y_dice_que_hacer()
+    {
+        using var e = await EscenarioAsync();
+        using var existente = await e.NuevaPcActivaAsync(await e.AdministradorAsync(), "Caja 1");
+
         var r = await CorrerAsync(e.Cadena, "codigo-primera-pc", "--nombre", "Caja 1", "--tipo", "caja", "--sucursal", "S1", "--confirmar");
 
         Assert.Equal(ComandosDelServidor.Rechazado, r.Salida);
+        Assert.Contains("revóquela", r.Errores, StringComparison.Ordinal);
+        Assert.Null(CodigoDe(r.Texto));
         Assert.Equal(1, await e.ContarAsync("syn_dispositivo"));
     }
 

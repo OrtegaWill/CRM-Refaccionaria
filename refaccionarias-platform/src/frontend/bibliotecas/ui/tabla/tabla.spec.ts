@@ -199,9 +199,12 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       const columnas = plantilla.split('minmax(').slice(1);
       expect(columnas).toHaveLength(4);
       expect(columnas[0]).not.toContain('ch');
-      expect(columnas[1]).toContain('16ch');
-      expect(columnas[2]).toContain('15ch');
-      expect(columnas[2]).toContain('2fr');
+      expect(columnas[1].trim()).toBe(
+        'max(calc(var(--space-12) * 2), calc(16ch + var(--space-6) + 2px)), 1fr)',
+      );
+      expect(columnas[2].trim()).toBe(
+        'max(calc(var(--space-12) * 2), calc(15ch + var(--space-6) + 2px)), 2fr)',
+      );
       expect(columnas[3]).not.toContain('ch');
     });
 
