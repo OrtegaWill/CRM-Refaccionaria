@@ -36,6 +36,11 @@ public interface ITerceros
 
     /// <summary>Las condiciones de cliente; nulo si el tercero no existe, no es cliente o no tiene condiciones guardadas.</summary>
     Task<CondicionesDeCliente?> CondicionesDeClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Los nombres de varios terceros en un lote (SPEC-REP-001 §2.5). Solo trae los de la empresa: un identificador inexistente o de otra empresa no aparece en el resultado; los repetidos cuentan una vez.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, string>> NombresAsync(Guid empresaId, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion);
 }
 
 /// <summary>Una unidad tal como la ven TAL y AUT (que le agrega los datos del vehículo con la misma llave, DEC-054).</summary>

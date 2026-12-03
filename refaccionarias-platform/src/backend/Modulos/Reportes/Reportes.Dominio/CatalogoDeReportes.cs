@@ -13,7 +13,7 @@ public static class ReportesDeVentasDefinidos
     private static readonly ColumnaDeReporte Impuestos = new("impuestos", "Impuestos", "importe");
     private static readonly ColumnaDeReporte VentaNetaSinImpuesto = new("ventaNetaSinImpuesto", "Venta neta sin impuesto", "importe");
 
-    public static readonly IReadOnlyList<string> AgrupacionesDeVentas = ["dia", "vendedor", "producto", "marca", "categoria"];
+    public static readonly IReadOnlyList<string> AgrupacionesDeVentas = ["dia", "vendedor", "producto", "marca", "categoria", "caja", "formaPago"];
 
     private static readonly IReadOnlyList<FiltroDeReporte> FiltrosPeriodo =
     [
@@ -25,7 +25,7 @@ public static class ReportesDeVentasDefinidos
 
     public static DefinicionDeReporte Ventas { get; } = new(
         "ventas", "Ventas por periodo", "Ventas", "ven", TiempoDeReporte.Periodo, PermisosDeReportes.VentasConsultar, PermisosDeReportes.VentasConsultarPropias,
-        [.. FiltrosPeriodo, new("agrupar", "Agrupar por", "lista", Opciones: AgrupacionesDeVentas), new("vendedorId", "Vendedor", "id"), new("clienteId", "Cliente", "id"), new("conceptoId", "Producto", "id"), new("marca", "Marca", "texto"), new("categoria", "Categoría", "texto")],
+        [.. FiltrosPeriodo, new("agrupar", "Agrupar por", "lista", Opciones: AgrupacionesDeVentas), new("vendedorId", "Vendedor", "id"), new("cajaId", "Caja", "id"), new("clienteId", "Cliente", "id"), new("conceptoId", "Producto", "id"), new("marca", "Marca", "texto"), new("categoria", "Categoría", "texto")],
         AgrupacionesDeVentas, "dia",
         new Dictionary<string, IReadOnlyList<ColumnaDeReporte>>
         {
@@ -34,8 +34,10 @@ public static class ReportesDeVentasDefinidos
             ["producto"] = DeVentas(new("producto", "Producto", "texto")),
             ["marca"] = DeVentas(new("marca", "Marca", "texto")),
             ["categoria"] = DeVentas(new("categoria", "Categoría", "texto")),
+            ["caja"] = DeVentas(new("caja", "Caja", "texto")),
+            ["formaPago"] = [new("formaPago", "Forma de pago", "texto"), new("cobradoNeto", "Cobrado neto", "importe")],
         },
-        "-ventaNeta", new Dictionary<string, string> { ["dia"] = "dia" },
+        "-ventaNeta", new Dictionary<string, string> { ["dia"] = "dia", ["formaPago"] = "-cobradoNeto" },
         [.. TotalDeReporte.Sumas("documentos", "ventaBruta", "cancelado", "devuelto", "ventaNeta", "impuestos", "ventaNetaSinImpuesto"), TotalDeReporte.Suma("redondeo", "Ajuste por redondeo", "importe")]);
 
     public static DefinicionDeReporte Descuentos { get; } = new(
