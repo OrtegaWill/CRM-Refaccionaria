@@ -86,7 +86,7 @@ Pulse **Crear almacén**. **Debe ver** el almacén en la lista, estado activo.
 - `Tarjeta (valor de prueba)` (pide el folio de aprobación de la terminal)
 - `Transferencia (valor de prueba)`
 
-Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Ahí mismo, con **Nuevo elemento**, se crean otras: se elige el **Tipo de forma de pago** (efectivo, electrónico u otro) y se marca si **pide el folio de aprobación de la terminal**. Una forma que ya se usó conserva sus restricciones.
+Para verlas: **Administración → Catálogos**, catálogo **Formas de pago**. Ahí mismo, con **Nuevo elemento**, se crean otras: se elige el **Tipo de forma de pago** (efectivo, electrónico u otro) y se marca si **pide el folio de aprobación de la terminal**. Una forma que ya se usó conserva sus restricciones. **No cree una segunda forma de tipo efectivo:** el fondo de caja se espera en una sola (la primera por clave) y el corte no cuadraría como en esta guía.
 
 ### 2.4 Cajas, motivos y parámetros
 
@@ -94,14 +94,14 @@ Antes de empezar, **Administración** avisa arriba qué falta para vender (almac
 
 **Cajas.** **Caja → Cajas → Nueva caja.** Clave `C1`, Nombre `Caja uno`; deje vacío «PC asignada». **Guardar**.
 
-**Motivos.** **Administración → Catálogos →** catálogo **Motivos →** **Nuevo elemento.** El **Tipo de motivo** se elige de una lista con nombres:
+**Motivos.** **Administración → Catálogos →** catálogo **Motivos →** **Nuevo elemento.** El **Tipo de motivo** se elige de una lista con nombres (ojo: «Devolución de venta» y «Devolución a proveedor» son distintos):
 
 | Clave | Descripción | Tipo de motivo |
 |---|---|---|
 | `CAN` | `Error de captura` | Cancelación de venta |
 | `DEV` | `Pieza no necesaria` | Devolución de venta |
 
-**Parámetros.** **Administración → Parámetros.** Abra el parámetro, elija o escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
+**Parámetros.** **Administración → Parámetros.** La lista es larga: en **Módulo** elija **VEN** y quedan solo los de ventas. Abra el parámetro, elija o escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
 
 | Parámetro | Valor | Nivel |
 |---|---|---|
@@ -169,6 +169,8 @@ Deje vacíos teléfono e identificador fiscal. **Crear tercero**.
    **Archivo → Guardar como**, nombre `apertura.csv`, tipo «Todos los archivos», codificación **UTF-8**. (Si prefiere, la pantalla tiene el botón **Descargar plantilla**; el contenido debe quedar igual.)
 2. En la pantalla: **Almacén de la existencia inicial** `Almacén principal`; elija el archivo; pulse **Simular**. Debe decir «2 filas, 2 correctas, 0 con error».
 3. Pulse **Aplicar**. **Debe ver** «Existencia inicial aplicada».
+
+Si un aviso emergente de la esquina inferior derecha tapa **Simular** o **Aplicar**, ciérrelo con su **×**.
 
 `FIL-001` queda **sin existencia a propósito**: sirve para probar que no se vende lo que no hay.
 
