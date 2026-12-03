@@ -280,8 +280,20 @@ public sealed class AdministrarCompras(
     private static object CuerpoDeEvento(CompraFila f, string estado, int version, IReadOnlyList<LineaValida> lineas, string folioSerie, long folioNumero) =>
         new
         {
-            compraId = f.Id, folio = f.Folio, folioSerie, folioNumero, proveedorId = f.ProveedorId, documentoProveedor = f.DocumentoProveedor, fechaDocumento = f.FechaDocumento?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
-            almacenId = f.AlmacenId, estado, importeTotal = f.ImporteTotal, moneda = f.Moneda, observaciones = f.Observaciones, version, creadoEn = f.CreadoEn,
+            compraId = f.Id,
+            folio = f.Folio,
+            folioSerie,
+            folioNumero,
+            proveedorId = f.ProveedorId,
+            documentoProveedor = f.DocumentoProveedor,
+            fechaDocumento = f.FechaDocumento?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture),
+            almacenId = f.AlmacenId,
+            estado,
+            importeTotal = f.ImporteTotal,
+            moneda = f.Moneda,
+            observaciones = f.Observaciones,
+            version,
+            creadoEn = f.CreadoEn,
             lineas = lineas.Select(l => new { lineaId = l.Id, conceptoId = l.ConceptoId, cantidad = l.Cantidad, costoUnitario = l.Costo, importe = ReglasDeCompra.ImporteDeLinea(l.Cantidad, l.Costo), productoProveedorId = l.ProductoProveedorId }),
         };
 

@@ -42,7 +42,13 @@ internal sealed class MarcoDeCompras
         var proveedor = await e.TerceroOkAsync(admin, "Proveedor Ficticio Uno", "ABC010101XX1", ["proveedor"]);
         return new MarcoDeCompras
         {
-            E = e, Admin = admin, Almacenista = await e.TokenDeAsync("almacenista"), Autoriza = await e.TokenDeAsync("autoriza"), Proveedor = proveedor, Almacen = almacen, Producto = producto,
+            E = e,
+            Admin = admin,
+            Almacenista = await e.TokenDeAsync("almacenista"),
+            Autoriza = await e.TokenDeAsync("autoriza"),
+            Proveedor = proveedor,
+            Almacen = almacen,
+            Producto = producto,
         };
     }
 

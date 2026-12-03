@@ -285,8 +285,14 @@ public sealed class RecibirCompras(
             "com_recepcion", recepcionId, "registrar", null,
             new Dictionary<string, object?>
             {
-                ["folio"] = folio.Valor.Texto, ["compraId"] = compra.Id, ["almacenId"] = almacenId, ["lineas"] = lineas.Count, ["piezasRecibidas"] = lineas.Sum(l => l.Recibida), ["piezasDanadas"] = lineas.Sum(l => l.Danada),
-                ["excesoAutorizado"] = excedidas.Sum(c => c.Exceso), ["estadoCompra"] = estado,
+                ["folio"] = folio.Valor.Texto,
+                ["compraId"] = compra.Id,
+                ["almacenId"] = almacenId,
+                ["lineas"] = lineas.Count,
+                ["piezasRecibidas"] = lineas.Sum(l => l.Recibida),
+                ["piezasDanadas"] = lineas.Sum(l => l.Danada),
+                ["excesoAutorizado"] = excedidas.Sum(c => c.Exceso),
+                ["estadoCompra"] = estado,
             },
             ct, autorizacionId);
         await registro.BitacoraAsync("com_compra", compra.Id, "recibir", new Dictionary<string, object?> { ["estado"] = compra.Estado }, new Dictionary<string, object?> { ["estado"] = estado, ["recepcion"] = folio.Valor.Texto }, ct);
@@ -294,13 +300,30 @@ public sealed class RecibirCompras(
             actor, EventosDeCompras.RecepcionRegistrada,
             new
             {
-                recepcionId, folio = folio.Valor.Texto, folioSerie = folio.Valor.Prefijo, folioNumero = folio.Valor.Numero, tipo = "recepcion", compraId = compra.Id, proveedorId = compra.ProveedorId,
-                documentoProveedor = compra.DocumentoProveedor, almacenId, observaciones, importeRecibido = lineas.Sum(l => ReglasDeCompra.ImporteDeLinea(l.Recibida, l.DeCompra.Costo)), creadoEn = ahora,
+                recepcionId,
+                folio = folio.Valor.Texto,
+                folioSerie = folio.Valor.Prefijo,
+                folioNumero = folio.Valor.Numero,
+                tipo = "recepcion",
+                compraId = compra.Id,
+                proveedorId = compra.ProveedorId,
+                documentoProveedor = compra.DocumentoProveedor,
+                almacenId,
+                observaciones,
+                importeRecibido = lineas.Sum(l => ReglasDeCompra.ImporteDeLinea(l.Recibida, l.DeCompra.Costo)),
+                creadoEn = ahora,
                 lineas = calculo.Select(c => new
                 {
-                    recepcionLineaId = c.Linea.RecepcionLineaId, compraLineaId = c.Linea.CompraLineaId, conceptoId = c.Linea.DeCompra.ConceptoId, cantidadRecibida = c.Linea.Recibida, cantidadDanada = c.Linea.Danada,
-                    costoUnitario = c.Linea.DeCompra.Costo, movimientoId = movimientosPorLinea.TryGetValue((c.Linea.RecepcionLineaId, false), out var m1) ? m1 : (Guid?)null,
-                    movimientoDanadosId = movimientosPorLinea.TryGetValue((c.Linea.RecepcionLineaId, true), out var m2) ? m2 : (Guid?)null, exceso = c.Exceso, autorizacionId = c.Excedida ? autorizacionId : null,
+                    recepcionLineaId = c.Linea.RecepcionLineaId,
+                    compraLineaId = c.Linea.CompraLineaId,
+                    conceptoId = c.Linea.DeCompra.ConceptoId,
+                    cantidadRecibida = c.Linea.Recibida,
+                    cantidadDanada = c.Linea.Danada,
+                    costoUnitario = c.Linea.DeCompra.Costo,
+                    movimientoId = movimientosPorLinea.TryGetValue((c.Linea.RecepcionLineaId, false), out var m1) ? m1 : (Guid?)null,
+                    movimientoDanadosId = movimientosPorLinea.TryGetValue((c.Linea.RecepcionLineaId, true), out var m2) ? m2 : (Guid?)null,
+                    exceso = c.Exceso,
+                    autorizacionId = c.Excedida ? autorizacionId : null,
                     costoHistorialId = historial.TryGetValue(c.Linea.RecepcionLineaId, out var h) ? h : (Guid?)null,
                 }),
                 compra = new { estado, version = versionDeCompra },
