@@ -388,7 +388,7 @@ Sin adaptador real en producción el servidor **sí arranca** y todo lo demás f
 | `ObjetoImp`, impuestos | Línea con impuestos: cada uno por `fis_impuesto` según clave y tasa. Sin impuestos: `objeto_impuesto` del concepto o su categoría; si no está definido, `BR-FIS-005` [CONT] |
 | Forma y método de pago | Punto 11 |
 
-Los textos se limpian según el esquema (espacios y caracteres no admitidos) y **un valor que excede el máximo es un error, no un recorte silencioso**. Solo entran claves vigentes en la fecha del comprobante.
+Los textos se limpian según el esquema (espacios y caracteres no admitidos) y **un valor que excede el máximo es un error, no un recorte silencioso**. Se quitan «|», los controles y todo lo que XML 1.0 no admite, y se juntan los espacios, en **todo** texto libre (nombres, serie, folio, descripción, identificación y unidad); si queda vacío o excede el máximo, `fis.texto.no_valido`. Las claves y los códigos no se corrigen: si la limpieza los cambiaría, es el mismo error (en la global, la venta se excluye con su motivo). Solo entran claves vigentes en la fecha del comprobante.
 
 **Documento con devoluciones antes de facturarse (F6):** se factura completo y se emite un egreso por cada devolución ya registrada, igual que si hubiera ocurrido después. Si está devuelto por completo, `fis.documento.devuelto_por_completo`.
 
@@ -489,6 +489,8 @@ Antes: `987.46 − 26.00 + 37.44 + 51.89 = 1050.79`; `e = −0.01`. Los impuesto
 - `truncar((base − 10^−db/2) × tasa) ≤ impuesto ≤ redondearArriba((base + 10^−db/2 − 10^−12) × tasa)`.
 - `0 ≤ descuento ≤ importe`, con no más decimales que el importe; valor unitario y base de un traslado mayores que cero; `base = importe − descuento` (regla nuestra, más estricta que el estándar); `descuento` total no mayor que el subtotal; totales iguales a los redondeos de arriba y `total = V`; y el XML contra el esquema.
 
+El esquema se comprueba con los `.xsd` oficiales incrustados en el ensamblado, sin red y con el conjunto compilado una sola vez; antes de sellar se valida el XML con los datos del certificado y, si no cumple, no se firma ni se entrega (`fis.xml.no_cumple_esquema`). Los armadores comprueban textos y cuentas; el esquema lo comprueban el sellador y el validador completo (simulador).
+
 **Línea con importe cero** (descuento de 100 %, o cantidad y precio tan pequeños que la base queda en cero): el estándar exige base mayor que cero en el traslado. Hasta que el contador diga cómo se presenta, `fis.documento.linea_en_cero` (F19).
 
 **Egreso por devolución:** un concepto por línea devuelta, sin descuento, armado **desde su importe a centavos** (`ven_devolucion_linea.importe`) y no desde la base y los impuestos a centavos que guarda VEN:
@@ -499,7 +501,11 @@ Antes: `987.46 − 26.00 + 37.44 + 51.89 = 1050.79`; `e = −0.01`. Los impuesto
 
 *Por qué no los centavos de VEN:* la última devolución de una línea toma el resto exacto, y la última del documento, además, el centavo del total (DEC-132, punto 2; DEC-142). Ese resto cae en el impuesto y lo saca de sus límites. Ejemplo: 10 piezas de 1.03 con 16 % incluido, devueltas de una en una. Las nueve primeras son 0.89 + 0.14; la décima queda en 0.87 + 0.16, y el máximo para una base de 0.87 es 0.14. Con la regla nueva las diez son `0.887931 + 0.142069`, es decir, 0.89 + 0.14 = 1.03. En 731,160 devoluciones simuladas sobre 210,000 ventas, el 11 % se habría rechazado con los centavos de VEN (9 % con ventas normales de mostrador); con esta regla pasaron todas las que VEN admite guardar.
 
-**Global:** un concepto por venta, **con los importes a centavos del documento y escritos con dos decimales**: base total = `Subtotal`, impuestos = `Impuestos`. Si hay varias tasas, los centavos de la base y los del impuesto se reparten entre ellas por el mayor residuo de sus sumas a seis decimales, y en empate, la tasa menor primero. Así `Σ conceptos = Σ totales de las ventas` sin ajustar nada. En 180,000 ventas simuladas con un impuesto por línea, todas quedaron dentro de los límites salvo 36 de unos centavos, en las que el total o la base de alguna tasa queda en 0.00: esas se listan como excluidas con su motivo, igual que cualquiera que no pase el validador. Con seis decimales, el 97 % de las que llevan 16 % u 8 % se habría rechazado.
+**Global:** un concepto por venta, **con los importes a centavos del documento y escritos con dos decimales**: base total = `Subtotal`, impuestos = `Impuestos`. Si hay varias tasas, los centavos de la base y los del impuesto se reparten entre ellas por el mayor residuo de sus sumas a seis decimales, y en empate, la tasa menor primero. Así `Σ conceptos = Σ totales de las ventas` sin ajustar nada. En 180,000 ventas simuladas con un impuesto por línea, todas quedaron dentro de los límites salvo 36 de unos centavos, en las que el total o la base de alguna tasa queda en 0.00: esas se listan como excluidas con su motivo, igual que cualquiera que no pase el validador. Con seis decimales, el 97 % de las que llevan 16 % u 8 % se habría rechazado. Una venta sin impuestos toma `ObjetoImp` de sus datos, como en el punto 9; si no está definido, se excluye con `BR-FIS-005` [CONT].
+
+*Técnica, a qué suman las bases de cada impuesto:* si la suma a seis decimales de las bases de un impuesto, llevada a centavos, queda a un centavo o menos del `Subtotal` del documento, se entiende que ese impuesto cubre toda la venta y sus bases suman el `Subtotal`; si no, suman lo suyo (un IEPS sobre parte de la venta). Razón: el `Subtotal` de VEN no se obtiene redondeando esa suma y puede diferir en un centavo, y el concepto debe cuadrar con el documento. Si un impuesto sobre una parte deja fuera un centavo o menos, la venta puede no pasar el validador y entonces se excluye con su motivo.
+
+*Para el contador [CONT]:* los centavos de `Impuestos` se reparten entre todos los traslados con tasa a la vez, sean IVA o IEPS. En un empate de residuos entre los dos, el centavo va al de la tasa menor (por ejemplo, a un IEPS de 8 % antes que a un IVA de 16 %). Falta que confirme que así debe declararse.
 
 #### 11. Contado, crédito y forma de pago
 

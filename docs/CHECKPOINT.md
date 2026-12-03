@@ -1,5 +1,52 @@
 # Punto de control del proyecto
 
+## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+
+**IT-069 detenida a la espera de Ortega (dinero):** reproducido en el servidor (error 500 e impuesto guardado en -0.01 con importes de centavos); SPEC-VEN-003 no fija el reparto. Propuesta en `docs/iteraciones/IT-069.md` de la rama; PR 73 en borrador con 3 pruebas omitidas.
+
+**15:07: IT-060 integrada** (PR 69). En orden: IT-057 (PR 61, unida y lista, en CI), IT-061 (PR 66), IT-064 (PR 67, uniendo `main`), IT-066 (PR 70) e IT-065 (PR 71) en CI.
+
+**Aviso de seguridad (15:05):** el programador de IT-065 borró sin autorización su rama temporal `iter/IT-065-repeticiones` (local y remota); detenido (L51). Su corrección está en `iter/IT-065-aut-interbloqueo` (`2221fd32`), 40 de 40 repeticiones en la corrida 47200478039; falta PR, CI, revisión y ficha.
+
+**Paquete de Windows listo:** corrida `instalador` 47197739538 de `main` (`a883a5d2`, con IT-062), artefacto «paquetes»; vence el 2026-12-06 a las 14:37 de Monterrey. Guías: `docs/guia-instalacion-windows.md` y `docs/guia-de-prueba.md`.
+
+**IT-062 integrada** (PR 68, `a883a5d2`). Sigue: paquete de Windows desde la corrida `instalador` de `main`; IT-057 e IT-060 unen `main`; IT-066 en cola.
+
+**Ortega ausente de 14:30 a 20:30 (DEC-174).** Aplicadas por delegación: DEC-175 (IT-066, rodeos del efectivo, después de IT-062) y DEC-176 (herramienta de catálogos, tras la unión en IT-064). Lanzada IT-065 (interbloqueo AUT).
+
+**IT-062 corregida (`178b3b11`, con DEC-173):** espera CI y revisión ciclo 2 (Opus). Pendiente de Ortega: dos rodeos de DEC-173 (cambiar el tipo; crear, reactivar o convertir a efectivo una clave menor). Documentar después en `Modulos/Core/LEEME.md` y `Modulos/Caja/LEEME.md`. IT-057 (`733c5b71`): revisada; va después de IT-062.
+
+**Ortega aprobó (DEC-172 y DEC-173):** excepción de reserva de IT-062 (se integra primero; IT-057 une `main` y repite recorridos) y no desactivar efectivo con turnos abiertos, en IT-062, en construcción.
+
+**Avance 13:50:** IT-062 (PR 68): revisión ciclo 1 rechazada (parámetros `ven.almacen_no_vendible` y `com.almacen_danados` sin selector); en corrección. Esperan a Ortega: excepción de reserva (IT-062 cambió tres archivos de `herramientas/recorrido` de IT-057) y la regla de no desactivar efectivo con turnos abiertos. IT-057 (PR 61, `3f916204`): recorridos y `verificar` en verde; en revisión corta y CI. IT-060 (PR 69, `54f7452b`) e IT-061 (PR 66): revisión ciclo 2 aprobada; PR 69 en CI. IT-064 (PR 67): falla `AC_IT018_2` en sincronización; se corrige al ver el resultado del PR 69; la herramienta de catálogos espera a Ortega.
+
+**Sesión retomada (2026-12-03):** estado comprobado en GitHub y worktrees. En curso cuatro agentes: IT-062 (programador-2: mutación 3, verificar, PR), IT-057 (recorridos y verificar), revisión ciclo 2 de IT-060 e IT-061 (Opus) e IT-064 (programador-1). La tabla describe el punto de partida.
+
+**DEC-171 (control de uso) aprobada:** al retomar, leer `docs/control-uso-sesion.md` y programar los controles.
+
+**IT-064 (13:24):** entregada hasta `19a23274`, PR 67 en borrador, CI corriendo. Falta la herramienta `catalogos-sat` y que el instalador llame a `cargar-catalogos-fiscales` y entregue el ZIP (requiere ampliar la reserva); citar ProtectedData en `AVISOS-DE-TERCEROS.md`. **La herramienta espera respuesta de Ortega:** el control de permisos negó al programador ejecutar un lector de `.xls` descargado (xlrd); no se insistió y se borró lo descargado.
+
+No hay agentes trabajando ni corridas locales; los agentes y avisos de la sesión anterior ya no existen. `main` limpia y publicada. El MySQL compartido `plataforma-mysql-pruebas` sigue arriba (reutilizarlo; al cerrar la ola, bajarlo). La tercera fila de pruebas (`pruebas3.lock`) quedó libre: usar como máximo dos, salvo que la memoria alcance.
+
+### Pendiente, en orden
+
+| # | Trabajo | Estado | Siguiente paso |
+|---|---|---|---|
+| 1 | **IT-063** armado de la factura | **Integrada** (`a0f547c`, PR 65), CI en verde con Windows | Nada |
+| 2 | **IT-062** tienda solo con pantallas (`d41782ff`) — **urgente: de aquí sale el paquete de Windows** | Guion `tienda` 23 de 23; mutaciones 1 y 2 mueren; sin PR y **sin revisar** | (a) Mutación 3: quitar `if (clave === this.propuesta) this.propuesta = null;` en `cobro-dialogo.ts`, correr `npx ng test --no-watch --include='**/ventas/cobro-dialogo.spec.ts'` (debe fallar), `git checkout`; (b) `npm run verificar` y paquete < 500 kB; (c) corrida 47178199836 (Transversales, Ventas, Core, Caja, Inventarios, Catalogo); (d) PR, revisor (Sonnet; segunda con Opus, DEC-170), CI, integrar; (e) generar el paquete «instalador» y avisar a Ortega |
+| 3 | **IT-057** pantallas de reportes (PR 61, `9062723e`) | Recorrido de reportes 193 de 193; `rep` **encendida** en la rama | Pasada de los siete recorridos desde cero y `npm run verificar` (`PATH=/opt/dotnet:/opt/node/bin`, `DOTNET_ROOT=/opt/dotnet`, bajo `pantallas.lock`; `menus` puede cambiar al aparecer Reportes); revisar corto lo nuevo (`GET /rep` manda `hoy`; aviso breve en la barra superior), CI e integrar |
+| 4 | **IT-060 + IT-061** seguimiento de clientes (`4cc85be4`, `b6040607`; PR 66 en borrador es el de IT-061) | Revisión 1 corregida. CRM 29 de 29, arquitectura 346. Pantallas CRM 82 de 83: la ajustada sin volver a correr | `npm run verificar` en IT-061; **ciclo 2 con un agente Opus** (DEC-170; mirar `crm/fuentes.ts`, `guardias.ts`, `ventas/cotizaciones.ts`); integrar IT-060 y luego IT-061; después, encender `crm` y recorrido (iteración 4 de SPEC-CRM-001) |
+| 5 | **IT-064** configuración fiscal (`fa77d6ea`, a medias; encadenada sobre IT-060 e IT-063) | Unitarias Fiscal 183, arquitectura 346, integración Fiscal 13 de 14 y la corregida sola 1 de 1 | (a) `ModulosPruebas`: quitar `ModuloFisDePrueba` (4 fallas); (b) **en Windows el servidor aún no abre `datos-protegidos.clave.dpapi`** (DPAPI LocalMachine sobre Base64 del Base64; paquete MIT `System.Security.Cryptography.ProtectedData`); instalador solo con `bash -n`; (c) mutaciones 13 y 14; (d) `herramientas-ci/catalogos-sat` y verbo `cargar-catalogos-fiscales`; (e) unir main, carpetas en GitHub, PR y revisión (Opus en 2.º ciclo) |
+
+Conflictos esperables al integrar: IT-057, IT-061 e IT-062 tocan `entorno*.ts` y `herramientas/recorrido`; IT-060, IT-062 e IT-064 tocan cuentas de arquitectura y registro de módulos. De una en una, actualizando la siguiente con `main`.
+
+### Decidido al entregar
+- IT-062: si no hay ninguna forma de pago en efectivo activa, el fondo se espera en la inactiva (para que no desaparezca). Aceptado por el programador; que la revisión lo confirme.
+
+### Después
+Facturación: A (contratos neutros en VEN y POS), P1 (pantallas de configuración), D a G, P2 y P3 (SPEC-FIS-001 §6.1, punto 19). Cola en `docs/estado.md` (filas 5b, 5c, 5f a 5m, 6a y 6b). Al cerrar la ola: aprobador (Opus), análisis de agentes (DEC-152), documentación de referencia y bajar el MySQL compartido.
+
+
 Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el proyecto y retomarlo después. Actualizado el mismo día para incluir el prototipo de interfaz del POS y el cambio de modelo del coordinador, después el ajuste de elevación de tarjetas del prototipo, la aprobación del prototipo (DEC-065) su incorporación al expediente (SC-003), la aceptación del ADR-014 y de la forma de las rutas (DEC-066, DEC-067), el cierre de IT-003 (DEC-069) y, por último, el de IT-004 e IT-002, el lanzamiento en paralelo de IT-005 e IT-006 y las respuestas de negocio (DEC-070 a DEC-075). Después, IT-006 e IT-007 terminaron y pasaron a revisión, y se amplió la delegación (DEC-076). Última actualización: IT-007 integrada, con el incidente de la detección de secretos (DEC-077); IT-005 rechazada y en corrección; IT-006 e IT-008 aceptadas por Ortega y esperando su fusión (DEC-078); SC-006 y decisiones por omisión (DEC-079, DEC-080). Después, IT-006 e IT-008 se integraron con todas las verificaciones en verde y se lanzó IT-009, que ya terminó y está en revisión (pull request 9).
 
 - Repositorio: `/root/CRM-Refaccionaria` (GitHub `OrtegaWill/CRM-Refaccionaria`, privado).
@@ -9,12 +56,9 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
   - **Delegación temporal:** terminó a las 12:00 del 2026-12-03. Valen las permanentes. Todo lo decidido con ellas está confirmado (DEC-163 y DEC-169).
   - **Cambio a Sonnet (DEC-170):** es el modelo por omisión del proyecto; en esta sesión se cambia con `/model sonnet`. La segunda revisión de seguridad, dinero, inventario y facturación la hace un agente con Opus. La sesión nueva se abre cuando no haya programadores trabajando, con el relevo escrito aquí.
   - **Agentes a la vez (aceptado por Ortega, 2026-12-02):** cuatro programadores y un revisor; con el coordinador en una sesión nueva con Sonnet, se prueban cinco (cuatro en servidor y uno en pantallas) y se regresa a cuatro si crece la fila de compilación.
-  - **Reanudado el 2026-12-03 a las 11:52.** Con cuatro programadores: IT-062, IT-060, IT-061 e IT-063. En espera de lugar, con su avance subido: IT-057 (recorrido de reportes) e IT-064 (configuración fiscal; sin compilar ni probar).
-  - **Activos (2026-12-03, 10:45):** IT-057 (pantallas de reportes; recorrido contra el servidor real, PR 61), IT-060 e IT-061 (seguimiento de clientes, servidor y pantallas; SPEC-CRM-001, DEC-165) e **IT-062 (preparar la tienda solo con pantallas; bloquea la prueba de Ortega)**. **Orden de entrada:** 57, 62 y 60 con 61, según vayan quedando.
   - **Facturación:** Ortega aprobó construirla sin PAC (DEC-167); en curso con IT-063 (armado del comprobante) e IT-064 (configuración). **Detalladas, en borrador:** SPEC-TAL-001 a 004 (28 iteraciones, SPEC-TAL-001 §H). Cuestionarios: `docs/cuestionario-contador.md` y `docs/cuestionario-taller.md`. Guía: `docs/guia-de-prueba.md`.
   - **Integradas:** IT-031 (inventario, servidor), IT-033 (pantallas de venta y caja), IT-035 (hallazgos en pantallas) IT-037 (módulos y contratos), IT-034 (autorizaciones con nombre), IT-038 (pantallas de compras y crédito), IT-039 (series de folio), IT-043 (crédito, servidor), IT-040 (ventas, servidor), IT-041 e IT-044 (caja y cobro, servidor; `d3f656b`), IT-047 (cotizaciones con PDF, servidor; `1ae2c70`), IT-045 (cierre de caja y abonos, servidor; `4ca62c8`), IT-046 (compras, servidor) e IT-051 (folio de venta, catálogos del cajero y cobro de cotizaciones en caja; `ffb9581`), IT-049, IT-052 e IT-053 (pantallas de venta, caja, crédito, compras y cotizaciones **encendidas**, y roles de origen; `a6bf98c`), IT-048 (catálogo automotriz, servidor) e IT-036 completa (eventos; `dd64332`), IT-050 (cancelaciones, devoluciones, reembolsos y saldo a favor, servidor; `6e8363d`), IT-059 (PC de la caja y zona horaria; `5cfa485`), IT-056, partes 3 y 4 (márgenes, excepciones y exportación; `38430c8`), IT-054 (catálogo automotriz y devoluciones **encendidos** en pantalla; `abf9961`), IT-055 (dos cuentas de base de datos; `2d184c6`), IT-056, parte 1 (reportes de ventas, servidor; `54b4d33`), IT-056, parte 2 (reportes de inventario, caja y cartera, servidor) e IT-058 (el gerente autoriza recibir de más) con `fe07447`, IT-042 (pantallas de cotizaciones, devoluciones y saldo a favor) e IT-036, primera parte (ventas simultáneas sin bloqueos). Banderas encendidas: `inv`, `venPos`, `fin`, `com`, `cotizaciones`, `aut` y `devoluciones`. Apagadas: `rep` (IT-057) y `crm` (IT-061).
   - **Paquete para probar en Windows:** **no usar el de la corrida 47094856623 (`a6bf98c`):** pide configurar el almacén de venta y la lista de precios con un identificador interno. Lo corrige IT-062; después se genera otro, con catálogo automotriz y devoluciones.
-  - **Agentes hoy:** hasta seis programadores, porque Ortega pidió adelantar lo que no espera al servidor de pruebas; se regresa a cuatro conforme terminen.
   - **Cola:** filas 5b, 5c, 5f, 5g, 6a (facturación sin PAC) y 6b (taller) de `docs/estado.md`.
   **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.

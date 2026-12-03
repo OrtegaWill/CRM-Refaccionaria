@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Crm.Aplicacion</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../../Terceros/Terceros.Contratos/Plataforma.Terceros.Contratos.csproj" />
+    <ProjectReference Include="../Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
+    <ProjectReference Include="../Crm.Dominio/Plataforma.Crm.Dominio.csproj" />
+  </ItemGroup>
+</Project>

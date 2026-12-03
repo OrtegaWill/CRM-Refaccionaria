@@ -11,6 +11,7 @@
     <PackageReference Include="TimeZoneConverter" />
     <ProjectReference Include="../../Modulos/Catalogo/Catalogo.Dominio/Plataforma.Catalogo.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Terceros/Terceros.Dominio/Plataforma.Terceros.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Fiscal/Fiscal.Dominio/Plataforma.Fiscal.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Inventarios/Inventarios.Dominio/Plataforma.Inventarios.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Contratos/Plataforma.Automotriz.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Automotriz/Automotriz.Dominio/Plataforma.Automotriz.Dominio.csproj" />
@@ -30,6 +31,12 @@
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Dominio/Plataforma.Reportes.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Aplicacion/Plataforma.Reportes.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Dominio/Plataforma.Crm.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Aplicacion/Plataforma.Crm.Aplicacion.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="Fiscal/Sat/**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Compartido/Plataforma.Compartido.csproj" />

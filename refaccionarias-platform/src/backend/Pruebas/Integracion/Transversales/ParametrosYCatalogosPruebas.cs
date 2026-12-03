@@ -133,20 +133,20 @@ public sealed class ParametrosYCatalogosPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal(3, (await e.ObtenerAsync("/api/v1/core/catalogos/formas-pago", token)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync("/api/v1/core/catalogos/inventados", token)).Estado);
 
-        var alta = await e.PublicarAsync("/api/v1/core/catalogos/motivos", token, new { clave = "DEV", descripcion = "Devolución", tipo = "cancelacion" });
+        var alta = await e.PublicarAsync("/api/v1/core/catalogos/motivos", token, new { clave = "DEV", descripcion = "Devolución", tipo = "cancelacionVenta" });
         Assert.Equal(HttpStatusCode.Created, alta.Estado);
-        Assert.Equal("cancelacion", alta.Propiedad("tipo"));
+        Assert.Equal("cancelacionVenta", alta.Propiedad("tipo"));
         var id = alta.Propiedad("id")!;
         var sinTipo = await e.PublicarAsync("/api/v1/core/catalogos/motivos", token, new { clave = "X", descripcion = "Sin tipo" });
         Assert.Equal("core.datos_invalidos", sinTipo.Codigo);
 
-        var edita = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Devolución de mercancía", tipo = "cancelacion", activo = true, version = 1 });
+        var edita = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Devolución de mercancía", tipo = "cancelacionVenta", activo = true, version = 1 });
         Assert.Equal(HttpStatusCode.OK, edita.Estado);
         Assert.Equal(2, edita.Cuerpo.GetProperty("version").GetInt32());
-        var vieja = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Otra", tipo = "cancelacion", activo = true, version = 1 });
+        var vieja = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Otra", tipo = "cancelacionVenta", activo = true, version = 1 });
         Assert.Equal((HttpStatusCode.Conflict, "core.version_obsoleta"), (vieja.Estado, vieja.Codigo));
 
-        var apaga = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Devolución de mercancía", tipo = "cancelacion", activo = false, version = 2 });
+        var apaga = await e.ReemplazarAsync($"/api/v1/core/catalogos/motivos/{id}", token, new { clave = "DEV", descripcion = "Devolución de mercancía", tipo = "cancelacionVenta", activo = false, version = 2 });
         Assert.False(apaga.Cuerpo.GetProperty("activo").GetBoolean());
         Assert.Equal(1, await e.ContarAsync("core_motivo"));
         Assert.Equal(0, (await e.ObtenerAsync("/api/v1/core/catalogos/motivos?activo=true", token)).Cuerpo.GetProperty("total").GetInt32());

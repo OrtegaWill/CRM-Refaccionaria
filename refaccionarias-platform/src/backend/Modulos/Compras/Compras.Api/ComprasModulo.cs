@@ -4,6 +4,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Compras.Aplicacion;
 using Plataforma.Compras.Contratos;
+using Plataforma.Core.Contratos;
 using Plataforma.Inventarios.Contratos;
 
 namespace Plataforma.Compras.Api;
@@ -20,6 +21,8 @@ public sealed class ComprasModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCompras>();
 
         // INV es obligatorio para productos, pero un módulo deshabilitado para la empresa responde com.inventarios.modulo_no_disponible y no un 500.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");

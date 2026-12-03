@@ -1,0 +1,65 @@
+# Control de uso de sesión (DEC-171)
+
+Regla permanente, vigente desde el ciclo que inicia el 2026-12-03 a las
+4:50 p.m. La aplica el coordinador sin que se le pida. Hora local de
+Monterrey.
+
+## Controles
+
+1. En cada ventana de 5 horas: al restablecer (unos 5 minutos después),
+   a las 2 h 30 y a las 3 h 45.
+2. La lectura es `claude -p "/usage"`. La hora de restablecimiento es la
+   que reporta ese comando; solo si falla se calcula como el último
+   restablecimiento + 5 horas.
+3. Al iniciar o retomar una sesión se lee el uso y se programan los
+   controles (viven solo en la sesión abierta).
+4. Cada control se anota en la bitácora de abajo. La bitácora se publica
+   junto con el checkpoint, sin commits propios (DEC-110).
+
+## Meta semanal
+
+Cerrar la semana entre 95 % y 98 % de uso. Cuota por ventana:
+(96 − % semanal usado) ÷ ventanas de 5 horas que faltan. Por debajo del
+ritmo se lanza trabajo listo; por encima, se cierra lo abierto.
+
+## Decisión en cada control
+
+| Libre en la ventana | Acción |
+|---|---|
+| Más de 30 % | Se puede lanzar, si el servidor tiene margen. En el control de las 3 h 45, solo encargos que quepan en 45 minutos |
+| De 10 % a 30 % | Se cierra lo abierto |
+| Menos de 10 % | Solo relevo |
+
+**Agentes a la vez** (precisa DEC-146): cuatro de base, contando
+revisores; cinco si el servidor tiene margen y no crece la fila de
+compilación. **Servidor saturado:** carga de 1 minuto mayor que 8, menos
+de 2 GB de memoria disponible o las dos filas de pruebas con espera.
+
+## Cola
+
+1. Ruta crítica.
+2. Revisiones e integraciones pendientes.
+3. Iteraciones con especificación aprobada y plan.
+4. Fichas de la siguiente ola y preparación de aceptación (es también el
+   trabajo cuando el servidor está saturado y queda cuota).
+
+Sin relleno. Si nada de la cola está listo, se espera y se anota.
+
+## Lo que no cambia
+
+Exclusividad de archivos, revisión acotada y por paquete (DEC-105,
+DEC-107), modelos (DEC-150, DEC-170), ahorro de tokens (DEC-151),
+pruebas en GitHub (DEC-103, DEC-162) y análisis al cerrar ola con
+aprobación de Ortega (DEC-152). La meta nunca rebasa estas reglas.
+
+## Informe semanal
+
+Los viernes, antes del restablecimiento semanal: **máximo 5 líneas** con
+cuota usada, iteraciones integradas, ciclos repetidos y qué se ajusta.
+Usa `docs/herramientas/medir-agentes.py`.
+
+## Bitácora
+
+| Fecha | Restablecimiento de la ventana | Hora de control | Sesión usada / libre | Semana usada / libre | Servidor (carga, GB libres) | Decisión | Avance sin servidor |
+|---|---|---|---|---|---|---|---|
+| 2026-12-03 | 4:49 p.m. (próximo) | 1:27 p.m. (previo al primer ciclo) | 24 % / 76 % | 63 % / 37 % | 7.0; 2 GB | Referencia; sin lanzamientos por este control | — |

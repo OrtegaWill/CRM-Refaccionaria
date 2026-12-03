@@ -15,8 +15,8 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 public sealed class ModulosDeLaPcPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Theory(Timeout = 180_000)]
-    [InlineData("caja", new[] { "aut", "cat", "fin", "pos", "rep", "ter", "ven" })]
-    [InlineData("mostrador", new[] { "aut", "cat", "inv", "rep", "ter", "ven" })]
+    [InlineData("caja", new[] { "aut", "cat", "crm", "fin", "pos", "rep", "ter", "ven" })]
+    [InlineData("mostrador", new[] { "aut", "cat", "crm", "inv", "rep", "ter", "ven" })]
     [InlineData("almacen", new[] { "aut", "cat", "com", "inv", "ter" })]
     [InlineData("administracion", new[] { "*" })]
     [InlineData("taller", new[] { "tal" })]

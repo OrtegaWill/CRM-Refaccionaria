@@ -11,10 +11,11 @@ export const MENSAJES_VEN: Readonly<Record<string, string>> = {
   'ven.cliente.bloqueado': 'El cliente está bloqueado para ventas.',
   'ven.concepto.no_valido': 'Uno de los productos no es válido.',
   'ven.concepto.inactivo': 'Uno de los productos está inactivo y no se puede vender.',
-  'ven.precio.sin_precio': 'Un producto no tiene precio vigente. Avisa al administrador.',
+  'ven.precio.sin_precio':
+    'Un producto no tiene precio vigente, o falta elegir la lista de precios. Pide a quien administra que lo revise en Catálogo, Precios, o en Administración, Parámetros.',
   'ven.documento.sin_lineas': 'Agrega al menos un producto.',
   'ven.almacen.no_definido':
-    'No hay almacén de venta configurado para esta sucursal. Avisa al administrador.',
+    'Falta elegir el almacén del que sale la venta. Pide a quien administra que lo elija en Administración, Parámetros.',
   'ven.documento.pagos_distintos_del_total': 'Lo pagado no cubre el total de la venta.',
   'ven.documento.cambio_mayor_al_efectivo':
     'El cambio no puede ser mayor que el efectivo recibido. Un pago que no es efectivo no puede pasar de lo que falta.',

@@ -36,6 +36,12 @@ internal static class RutasTransversales
         // Parámetros y catálogos.
         grupo.MapGet("/parametros", ListarParametrosAsync).ConPermiso(PermisosDeCore.ParametroEditar);
         grupo.MapPut("/parametros/{codigo}", EditarParametroAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
+        grupo.MapGet("/parametros/{codigo}/opciones", async (string codigo, HttpContext http, ServicioDeParametros caso, CancellationToken ct) =>
+        {
+            var opciones = await caso.OpcionesDeReferenciaAsync(codigo, http.Request.Query["nivel"].ToString(), ct);
+            return opciones.EsCorrecto ? RutasComunes.Json(new { datos = opciones.Valor }) : RutasComunes.ErrorDeRegla(http, opciones.Error!);
+        }).ConPermiso(PermisosDeCore.ParametroEditar);
+        grupo.MapGet("/tipos-de-motivo", (AdministrarCatalogos caso) => RutasComunes.Json(new { datos = caso.TiposDeMotivo() })).ConSesion();
         grupo.MapGet("/catalogos/{nombre}", ListarCatalogoAsync).ConSesion();
         grupo.MapPost("/catalogos/{nombre}", CrearEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);
         grupo.MapPut("/catalogos/{nombre}/{id:guid}", EditarEnCatalogoAsync).ConPermiso(PermisosDeCore.ParametroEditar).Idempotente().WithMetadata(limite);

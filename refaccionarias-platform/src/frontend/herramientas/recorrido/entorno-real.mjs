@@ -10,7 +10,15 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
 import { createServer } from 'node:net';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import {
+  closeSync,
+  existsSync,
+  mkdtempSync,
+  openSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
@@ -18,7 +26,8 @@ import { rutaDe } from '../rutas.mjs';
 const RAIZ = rutaDe('../../../backend', import.meta.url);
 export const NOMBRE = `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
-const CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
+let CLAVE_ROOT = 'recorrido-' + randomBytes(9).toString('hex');
+let nombreActivo = NOMBRE;
 export const nuevoTokenDeTerminal = () => 'terminal-recorrido-' + randomBytes(16).toString('hex');
 
 const esperar = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -45,10 +54,57 @@ export const estadoNuevo = () => ({
   carpeta: mkdtempSync(join(tmpdir(), 'recorrido-')),
 });
 
+/** Guarda lo necesario para volver a conectarse a un entorno que se dejó encendido (`--entorno`). Solo datos inventados de un contenedor desechable. */
+export function guardarEntorno(estado, web) {
+  writeFileSync(
+    join(estado.carpeta, 'entorno.json'),
+    JSON.stringify({
+      nombre: nombreActivo,
+      claveRoot: CLAVE_ROOT,
+      api: estado.api,
+      tokenTerminal: estado.tokenTerminal,
+      sucursalId: estado.sucursalId,
+      contrasenaTemporal: estado.contrasenaTemporal,
+      servidorPid: estado.servidor?.pid ?? estado.servidorPid,
+      web,
+    }),
+  );
+}
+
+/** Reconecta con un entorno dejado encendido: devuelve su estado o `null` si ya no responde. */
+export async function adoptarEntorno(carpeta) {
+  const ruta = join(carpeta, 'entorno.json');
+  if (!existsSync(ruta)) return null;
+  const e = JSON.parse(readFileSync(ruta, 'utf8'));
+  try {
+    const s = await fetch(`${e.api}/core/salud`);
+    if (!s.ok) return null;
+  } catch {
+    return null;
+  }
+  nombreActivo = e.nombre;
+  CLAVE_ROOT = e.claveRoot;
+  return { ...e, carpeta, servidor: null, servidorPid: e.servidorPid };
+}
+
+/** Apaga un entorno dejado encendido: el servidor por su identificador exacto y el contenedor por su nombre. */
+export function apagarAdoptado(e) {
+  if (e?.servidorPid) {
+    try {
+      process.kill(e.servidorPid, 'SIGTERM');
+    } catch {
+      /* ya no estaba */
+    }
+  }
+  docker('rm', '-f', '-v', nombreActivo);
+}
+
 export async function levantar({
   web,
   tokenTerminal = nuevoTokenDeTerminal(),
   estado = estadoNuevo(),
+  dosCuentas = false,
+  persistente = false,
 } = {}) {
   const puertoMysql = await puertoLibre();
   const puertoApi = await puertoLibre();
@@ -69,10 +125,38 @@ export async function levantar({
   );
   if (r.status !== 0) throw new Error('No se pudo levantar MySQL: ' + r.stderr);
   for (let i = 0; i < 90; i++) {
-    const s = docker('exec', NOMBRE, 'mysqladmin', '-uroot', `-p${CLAVE_ROOT}`, 'ping', '--silent');
+    const s = docker(
+      'exec',
+      nombreActivo,
+      'mysqladmin',
+      '-uroot',
+      `-p${CLAVE_ROOT}`,
+      'ping',
+      '--silent',
+    );
     if (s.status === 0 && i > 3) break;
     await esperar(2000);
     if (i === 89) throw new Error('MySQL no respondió a tiempo');
+  }
+  // Como una instalación de verdad (IT-055): una cuenta para operar (la del servicio) y otra dueña de la estructura (solo `primera-configuracion`).
+  const cuentas = dosCuentas
+    ? {
+        operar: ['operar_rec', 'o' + randomBytes(9).toString('hex')],
+        migrar: ['migrar_rec', 'm' + randomBytes(9).toString('hex')],
+      }
+    : null;
+  if (cuentas) {
+    const g = docker(
+      'exec',
+      NOMBRE,
+      'mysql',
+      '-uroot',
+      `-p${CLAVE_ROOT}`,
+      '-e',
+      `CREATE USER '${cuentas.operar[0]}'@'%' IDENTIFIED BY '${cuentas.operar[1]}'; CREATE USER '${cuentas.migrar[0]}'@'%' IDENTIFIED BY '${cuentas.migrar[1]}'; GRANT ALL PRIVILEGES ON recorrido.* TO '${cuentas.migrar[0]}'@'%' WITH GRANT OPTION`,
+    );
+    if (g.status !== 0)
+      throw new Error('No se crearon las cuentas: ' + g.stderr.replaceAll(CLAVE_ROOT, '***'));
   }
   const dll = join(
     RAIZ,
@@ -83,11 +167,19 @@ export async function levantar({
     ...process.env,
     ASPNETCORE_ENVIRONMENT: 'Development',
     ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi}`,
-    Plataforma__BaseDatos__CadenaConexion: `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=root;Password=${CLAVE_ROOT}`,
+    Plataforma__BaseDatos__CadenaConexion: cuentas
+      ? `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${cuentas.operar[0]};Password=${cuentas.operar[1]}`
+      : `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=root;Password=${CLAVE_ROOT}`,
     Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
   };
-  const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env, encoding: 'utf8' });
+  const envMigrar = cuentas
+    ? {
+        ...env,
+        Plataforma__BaseDatos__CadenaConexionMigrar: `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=${cuentas.migrar[0]};Password=${cuentas.migrar[1]}`,
+      }
+    : env;
+  const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env: envMigrar, encoding: 'utf8' });
   const c = dotnet(
     'primera-configuracion',
     '--organizacion',
@@ -129,7 +221,18 @@ export async function levantar({
   env.Plataforma__Dispositivo__Desarrollo__DispositivoId = '00000000-0000-7000-8000-0000000000d1';
   estado.sucursalId = sucursalId;
   estado.contrasenaTemporal = /Contraseña temporal:\s*(\S+)/.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
-  estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
+  // Con dos cuentas el servicio no migra (lo hizo `primera-configuracion`), igual que en la instalación.
+  if (cuentas) env.Plataforma__Migraciones__EjecutarAlArrancar = 'false';
+  if (persistente) {
+    const registro = openSync(join(estado.carpeta, 'servidor.log'), 'a');
+    estado.servidor = spawn('dotnet', [dll], {
+      env,
+      stdio: ['ignore', registro, registro],
+      detached: true,
+    });
+    estado.servidor.unref();
+    closeSync(registro);
+  } else estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
   estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
   estado.tokenTerminal = tokenTerminal;
   for (let i = 0; i < 60; i++) {
@@ -148,7 +251,7 @@ export async function levantar({
 export function sql(consulta) {
   const r = docker(
     'exec',
-    NOMBRE,
+    nombreActivo,
     'mysql',
     '-uroot',
     `-p${CLAVE_ROOT}`,
@@ -169,7 +272,7 @@ export function sql(consulta) {
 /** Apaga lo que levantó este proceso y nada más. */
 export function apagar(estado) {
   estado?.servidor?.kill('SIGTERM');
-  docker('rm', '-f', '-v', NOMBRE);
+  docker('rm', '-f', '-v', nombreActivo);
   if (estado?.carpeta) rmSync(estado.carpeta, { recursive: true, force: true });
 }
 
