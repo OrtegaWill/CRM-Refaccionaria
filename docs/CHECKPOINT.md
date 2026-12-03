@@ -12,7 +12,7 @@ Guardado el 2026-11-30 por el coordinador, a petición de Ortega, para pausar el
   - **Integradas:** IT-031 (inventario, servidor), IT-033 (pantallas de venta y caja), IT-035 (hallazgos en pantallas) IT-037 (módulos y contratos), IT-034 (autorizaciones con nombre), IT-038 (pantallas de compras y crédito), IT-039 (series de folio), IT-043 (crédito, servidor), IT-040 (ventas, servidor), IT-041 e IT-044 (caja y cobro, servidor; `d3f656b`), IT-047 (cotizaciones con PDF, servidor; `1ae2c70`), IT-045 (cierre de caja y abonos, servidor; `4ca62c8`), IT-046 (compras, servidor) e IT-051 (folio de venta, catálogos del cajero y cobro de cotizaciones en caja; `ffb9581`), IT-042 (pantallas de cotizaciones, devoluciones y saldo a favor) e IT-036, primera parte (ventas simultáneas sin bloqueos). La bandera `inv` ya está encendida; `aut`, ventas y caja, apagadas.
   - **Orden de integración:** conforme se aprueben 45, 46, 47 y 48, de una en una.
   - **Retomada:** IT-036, segunda parte (eventos de INV, TER y CORE), en `/root/wt/IT-036b`. El trabajo viejo sigue en `/root/wt/IT-036`.
-  - **Cola:** VEN-003 en el servidor, REP-001 y CRM-001 (por aprobar).
+  - **Cola:** REP-001 (aprobada por delegación, DEC-160; se escribe su contrato detallado) y CRM-001 (por aprobar).
   **Pausa levantada (DEC-098):** aprobador según el riesgo, fusión al aprobar con las verificaciones en verde, aceptación de Ortega por tanda y respuesta en 20 minutos.
 - `EXP/` es `refaccionarias-platform/docs/`.
 
@@ -273,7 +273,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (159 decisiones, DEC-001 a DEC-159).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (160 decisiones, DEC-001 a DEC-160).
 
 ### CONFIRMADO o APROBADO
 
