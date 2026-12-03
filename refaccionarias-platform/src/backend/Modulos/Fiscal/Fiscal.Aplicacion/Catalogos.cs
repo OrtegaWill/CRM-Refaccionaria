@@ -139,7 +139,7 @@ public sealed record ResultadoDeCarga(Guid VersionId, string Estado, int Filas, 
 /// catálogo con encabezado <c>clave,descripcion,vigente_desde,vigente_hasta</c> y, después, las columnas de atributos (van a <c>atributos</c>). Una versión se identifica por la huella del
 /// original, la fecha de publicación y cada CSV: un ZIP corregido del mismo original es otra versión. Todo ocurre en una sola transacción (versión <c>cargando</c>, filas por lotes, cuenta, y
 /// paso a <c>vigente</c> con la anterior <c>reemplazada</c>): un fallo o un corte no deja ninguna fila, y la anterior sigue vigente. Repetir el archivo vigente no hace nada; cargar el de
-/// una versión reemplazada la reactiva, salvo en la carga automática del arranque. La cuenta de operar solo inserta valores, nunca los cambia ni los borra.
+/// una versión reemplazada la reactiva solo si se pide: sin pedirlo tampoco entra una publicación anterior a la vigente. La cuenta de operar solo inserta valores, nunca los cambia ni los borra.
 /// </summary>
 public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSql sql, IReloj reloj, IGeneradorIdentificador identificadores)
 {
@@ -154,13 +154,16 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
     private sealed record VersionExistente(Guid Id, string Estado, int Filas);
 
     /// <summary>
-    /// Carga el ZIP que alguien pidió cargar (comando del servidor, instalador): si es el de una versión reemplazada, la vuelve vigente. <c>alTerminarLote</c> es el gancho de las pruebas de
+    /// Carga el ZIP pidiendo volver a él (comando con <c>--reactivar</c>): queda vigente aunque sea el de una versión reemplazada o una publicación anterior. <c>alTerminarLote</c> es el gancho de las pruebas de
     /// interrupción: se llama tras insertar cada lote, todavía sin confirmar, con su número.
     /// </summary>
     public Task<Resultado<ResultadoDeCarga>> CargarAsync(Stream zip, Action<int>? alTerminarLote, CancellationToken cancelacion) =>
         CargarAsync(zip, reactivar: true, alTerminarLote, cancelacion);
 
-    /// <summary>La carga automática del arranque: agrega una versión que no esté, pero no deshace un cambio posterior reactivando una reemplazada.</summary>
+    /// <summary>
+    /// La carga que no pide volver atrás (arranque, instalador y comando sin <c>--reactivar</c>): agrega una versión que no esté, pero no reactiva una reemplazada ni reemplaza la vigente por
+    /// una publicación anterior. Si la omite, devuelve <c>SinCambios</c> con un estado distinto de <c>vigente</c>.
+    /// </summary>
     public Task<Resultado<ResultadoDeCarga>> CargarSinReactivarAsync(Stream zip, CancellationToken cancelacion) =>
         CargarAsync(zip, reactivar: false, null, cancelacion);
 
@@ -180,6 +183,11 @@ public sealed class CargadorDeCatalogos(IConexionOperacion operacion, ComandosSq
         if (existente is { Estado: "vigente" } || (!reactivar && existente is { Estado: "reemplazada" }))
         {
             return Resultado.Correcto(new ResultadoDeCarga(existente.Id, existente.Estado, existente.Filas, SinCambios: true));
+        }
+
+        if (!reactivar && await new ConsultaDeCatalogos(sql).VigenteAsync(cancelacion) is { } actual && archivo.PublicadoEn < actual.PublicadoEn)
+        {
+            return Resultado.Correcto(new ResultadoDeCarga(actual.Id, "anterior", actual.Filas, SinCambios: true));
         }
 
         var versionId = existente?.Id ?? identificadores.Nuevo();

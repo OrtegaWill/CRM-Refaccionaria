@@ -10,8 +10,8 @@ namespace Plataforma.Fiscal.Api;
 /// Carga los catálogos del SAT al arrancar si <c>Plataforma:Fiscal:CatalogosZip</c> apunta a un ZIP (SPEC-FIS-001 §6.1 punto 15). El instalador no define esa clave: al instalar y al actualizar corre
 /// <c>cargar-catalogos-fiscales</c> con el ZIP que viaja con la versión; esta carga es para quien entregue el ZIP por configuración. Repetir el mismo archivo no hace nada; un fallo se registra y deja la versión anterior vigente. Sin la clave de configuración no hace nada ni ruido.
 /// <para>
-/// Nunca reactiva una versión reemplazada: si alguien cargó después otro ZIP con el comando, un reinicio no lo deshace con el archivo configurado. Volver a una versión anterior es un acto
-/// expreso (<c>cargar-catalogos-fiscales</c>, que el instalador corre al instalar y al actualizar).
+/// Nunca reactiva una versión reemplazada ni reemplaza la vigente por una publicación anterior: si alguien cargó después otro ZIP, ni un reinicio ni el instalador lo deshacen. Volver a una
+/// versión anterior es un acto expreso (<c>cargar-catalogos-fiscales &lt;zip&gt; --reactivar</c>).
 /// </para>
 /// </summary>
 internal sealed partial class CargaDeCatalogosAlArrancar(IServiceScopeFactory alcances, IConfiguration configuracion, ILogger<CargaDeCatalogosAlArrancar> registro) : BackgroundService

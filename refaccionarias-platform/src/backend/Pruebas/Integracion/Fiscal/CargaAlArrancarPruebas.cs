@@ -1,8 +1,10 @@
 using System.IO.Compression;
 using System.Text;
 using System.Text.Json.Nodes;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
@@ -56,6 +58,74 @@ public sealed class CargaAlArrancarPruebas(MySqlDesechable mysql) : PruebaDeInte
         {
             Directory.Delete(carpeta, recursive: true);
         }
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_FIS_78_el_comando_sin_reactivar_no_vuelve_atras_y_con_reactivar_si()
+    {
+        using var f = await EscenarioFiscal.CrearAsync(MySql, RutaDeMigracionesDelProducto, conCatalogos: false);
+        var carpeta = Directory.CreateTempSubdirectory("fis-reactivar").FullName;
+        try
+        {
+            async Task<string> ArchivoAsync(string nombre, byte[] zip)
+            {
+                var ruta = Path.Combine(carpeta, nombre + ".zip");
+                await File.WriteAllBytesAsync(ruta, zip);
+                return ruta;
+            }
+
+            Task<string> VigenteAsync() => f.E.ConsultarEscalarAsync<string>("SELECT DATE_FORMAT(publicado_en, '%Y-%m-%d') FROM fis_catalogo_version WHERE estado = 'vigente'");
+
+            var delPaquete = await ArchivoAsync("paquete", Zip("original-del-paquete"));
+            var aMano = await ArchivoAsync("a-mano", ConFecha(Zip("original-nuevo"), "2026-11-27"));
+            var nuncaCargado = await ArchivoAsync("atrasado", ConFecha(Zip("original-atrasado"), "2026-11-01"));
+            Assert.Equal(0, (await ComandoAsync(f, delPaquete)).Codigo);
+            Assert.Equal(0, (await ComandoAsync(f, aMano)).Codigo);
+            Assert.Equal("2026-11-27", await VigenteAsync());
+
+            // Reinstalar o actualizar: ni la reemplazada ni una publicación anterior que nunca se cargó.
+            foreach (var ruta in new[] { delPaquete, nuncaCargado })
+            {
+                var sinPedirlo = await ComandoAsync(f, ruta);
+                Assert.True(sinPedirlo.Codigo == 0 && sinPedirlo.Texto.Contains("No se cambió nada; para volver a ellos agregue --reactivar", StringComparison.Ordinal), sinPedirlo.Texto);
+                Assert.Equal("2026-11-27", await VigenteAsync());
+            }
+
+            Assert.Equal(2, await f.E.ContarAsync("fis_catalogo_version"));
+            var otroArgumento = await ComandoAsync(f, delPaquete, "--forzar");
+            Assert.True(otroArgumento.Codigo == 2 && otroArgumento.Texto.Contains("Uso: cargar-catalogos-fiscales <zip> [--reactivar]", StringComparison.Ordinal), otroArgumento.Texto);
+
+            var reactivada = await ComandoAsync(f, delPaquete, "--reactivar");
+            Assert.True(reactivada.Codigo == 0 && reactivada.Texto.Contains("Catálogos cargados", StringComparison.Ordinal), reactivada.Texto);
+            Assert.Equal("2026-11-20", await VigenteAsync());
+            Assert.Equal(0, (await ComandoAsync(f, nuncaCargado, "--reactivar")).Codigo);
+            Assert.Equal("2026-11-01", await VigenteAsync());
+
+            // Una publicación posterior entra sin pedir nada.
+            var posterior = await ComandoAsync(f, await ArchivoAsync("posterior", ConFecha(Zip("original-posterior"), "2026-11-30")));
+            Assert.True(posterior.Codigo == 0 && posterior.Texto.Contains("Catálogos cargados", StringComparison.Ordinal), posterior.Texto);
+            Assert.Equal("2026-11-30", await VigenteAsync());
+        }
+        finally
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+    }
+
+    private static async Task<(int Codigo, string Texto)> ComandoAsync(EscenarioFiscal f, params string[] resto)
+    {
+        var texto = new StringWriter();
+        var codigo = await ComandosDelServidor.EjecutarAsync(["cargar-catalogos-fiscales", .. resto], texto, texto, c =>
+        {
+            c.Environment.EnvironmentName = "Production";
+            _ = c.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Plataforma:BaseDatos:CadenaConexion"] = f.E.Cadena,
+                ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+                ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+            });
+        });
+        return (codigo, texto.ToString());
     }
 
     private static byte[] ConFecha(byte[] zip, string publicadoEn)
