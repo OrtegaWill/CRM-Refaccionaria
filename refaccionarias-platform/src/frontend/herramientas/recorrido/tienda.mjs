@@ -13,7 +13,11 @@ const n = (q) => Number(sql(q)[0]?.[0]);
 
 export async function comprobar({ v }) {
   const D = v.datos;
-  igual('Documentos de venta (efectivo, tarjeta y la cancelada)', n('SELECT COUNT(*) FROM ven_documento'), 3);
+  igual(
+    'Documentos de venta (efectivo, tarjeta y la cancelada)',
+    n('SELECT COUNT(*) FROM ven_documento'),
+    3,
+  );
   // Efectivo de la venta 1, efectivo y terminal de la venta mixta, el reembolso de la devolución, y el cobro y el
   // reembolso de la venta cancelada (los reembolsos, en negativo).
   igual('Pagos registrados', n('SELECT COUNT(*) FROM pos_pago'), 6);
