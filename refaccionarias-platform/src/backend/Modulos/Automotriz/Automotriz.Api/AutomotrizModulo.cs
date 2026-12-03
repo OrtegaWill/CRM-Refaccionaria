@@ -3,6 +3,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Automotriz.Aplicacion;
 using Plataforma.Automotriz.Contratos;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Inventarios.Contratos;
 
@@ -33,6 +34,18 @@ public sealed class AutomotrizModulo : IModulo
         servicios.AddScoped<AdministrarVehiculoDeUnidad>();
         servicios.AddSingleton(configuracion.GetSection("Automotriz:Paquete").Get<LimitesDePaquete>() ?? new LimitesDePaquete());
         servicios.AddScoped<AdministrarVersiones>();
+        servicios.AddScoped<ConsultaDeNumeros>();
+        servicios.AddScoped<IExistenciaDeSucursal, ExistenciaDeSucursal>();
+        servicios.AddScoped<BuscarPartes>();
+        servicios.AddScoped<ConsultarFicha>();
+
+        // Las cuatro fuentes que AUT aporta a la búsqueda general de CAT; CAT no conoce a AUT (SPEC-AUT-001 §5.1, «IFuenteBusqueda»).
+        foreach (var fuente in new[] { FuenteDeBusquedaDeAutomotriz.NumeroAlterno, FuenteDeBusquedaDeAutomotriz.ParteReferencia, FuenteDeBusquedaDeAutomotriz.ReferenciaCruzada, FuenteDeBusquedaDeAutomotriz.Sinonimo })
+        {
+            servicios.AddScoped<IFuenteBusqueda>(p => new FuenteDeBusquedaDeAutomotriz(
+                fuente, p.GetRequiredService<ConsultaDeNumeros>(), p.GetRequiredService<ConsultarVehiculos>(), p.GetRequiredService<Plataforma.Core.Contratos.IModulosHabilitados>(),
+                p.GetRequiredService<Plataforma.Core.Contratos.IContextoOperacion>()));
+        }
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -43,5 +56,6 @@ public sealed class AutomotrizModulo : IModulo
         RutasDeReferenciasYVinculos.Mapear(grupo);
         RutasDeVehiculoDeUnidad.Mapear(grupo);
         RutasDeVersiones.Mapear(grupo);
+        RutasDeBusqueda.Mapear(grupo);
     }
 }
