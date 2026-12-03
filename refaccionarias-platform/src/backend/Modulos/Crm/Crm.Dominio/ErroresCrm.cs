@@ -1,0 +1,51 @@
+using Plataforma.Compartido;
+
+namespace Plataforma.Crm.Dominio;
+
+/// <summary>Errores de regla de CRM. El código es estable y trazable al contrato (SPEC-CRM-001 §6.1 punto 5); el mensaje nombra la regla.</summary>
+public static class ErroresCrm
+{
+    public const string CodigoDatosInvalidos = "core.datos_invalidos";
+    public const string CodigoNoExiste = "core.no_existe";
+    public const string CodigoVersionObsoleta = "core.version_obsoleta";
+    public const string CodigoPermisoDenegado = "core.permiso.denegado";
+
+    public const string CodigoTransicionInvalida = "crm.tarea.transicion_invalida";
+    public const string CodigoFechaPasada = "crm.tarea.fecha_pasada";
+    public const string CodigoResponsableNoValido = "crm.tarea.responsable_no_valido";
+    public const string CodigoResultadoRequerido = "crm.tarea.resultado_requerido";
+    public const string CodigoTerceroNoValido = "crm.tercero.no_valido";
+    public const string CodigoTerceroPublicoGeneral = "crm.tercero.publico_general";
+    public const string CodigoContactoNoValido = "crm.contacto.no_valido";
+    public const string CodigoRelacionadoNoValido = "crm.relacionado.no_valido";
+
+    public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
+        new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-CRM-001 §6.1 punto 5).", detalle);
+
+    public static ErrorRegla DatoInvalido(string campo, string mensaje) => DatosInvalidos([new DetalleError(campo, mensaje)]);
+
+    public static ErrorRegla NoExiste(string entidad) => new(CodigoNoExiste, $"{entidad}: no existe, o no es visible para usted (BR-CORE-001).");
+
+    public static ErrorRegla VersionObsoleta() =>
+        new(CodigoVersionObsoleta, "Tarea: otro cambio se guardó antes; vuelva a leerla y repita la acción (modelo-fisico §7).");
+
+    public static ErrorRegla PermisoDenegado() => new(CodigoPermisoDenegado, "No tiene permiso para esta operación en esta sucursal (SPEC-CRM-001 §6.1 punto 6).");
+
+    public static ErrorRegla TransicionInvalida() => new(CodigoTransicionInvalida, "La tarea ya está cerrada y no admite más cambios (SPEC-CRM-001 §6.1 punto 3).");
+
+    public static ErrorRegla FechaPasada() => new(CodigoFechaPasada, "La fecha compromiso no puede ser anterior a hoy (BR-CRM-002).");
+
+    public static ErrorRegla ResponsableNoValido() =>
+        new(CodigoResponsableNoValido, "El responsable debe ser un usuario activo con permiso de seguimiento en la sucursal y distinto del actual (BR-CRM-002).");
+
+    public static ErrorRegla ResultadoRequerido() => new(CodigoResultadoRequerido, "Para cerrar una tarea se necesita el resultado (SPEC-CRM-001 §7).");
+
+    public static ErrorRegla TerceroNoValido() => new(CodigoTerceroNoValido, "El tercero no existe o no es de la empresa (BR-CORE-001).");
+
+    public static ErrorRegla TerceroPublicoGeneral() => new(CodigoTerceroPublicoGeneral, "Al público en general no se le da seguimiento: no hay a quién (SPEC-CRM-001 §6.1 punto 5).");
+
+    public static ErrorRegla ContactoNoValido() => new(CodigoContactoNoValido, "El contacto no existe, está inactivo o no es de ese tercero.");
+
+    /// <summary>No dice cuál de las tres condiciones falló: quien pregunta no necesita saberlo (BR-CRM-004).</summary>
+    public static ErrorRegla RelacionadoNoValido() => new(CodigoRelacionadoNoValido, "El documento relacionado no es válido para este tercero y este usuario (BR-CRM-004).");
+}
