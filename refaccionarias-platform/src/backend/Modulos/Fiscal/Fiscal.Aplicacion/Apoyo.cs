@@ -31,6 +31,9 @@ internal static class Utiles
 
     public static DateTimeOffset? FechaONula(DbDataReader l, int i) => ComandosSql.FechaONula(l, i);
 
+    /// <summary>Una columna binaria como bytes. La conexión entrega toda <c>BINARY(16)</c> como identificador (<c>GuidFormat=Binary16</c>), y la etiqueta del cifrado mide 16: se devuelven sus bytes tal cual.</summary>
+    public static byte[] Bytes(DbDataReader l, int i) => l.GetValue(i) is Guid g ? g.ToByteArray(bigEndian: true) : (byte[])l.GetValue(i);
+
     public static string CadenaDeHex(byte[] bytes) => Convert.ToHexString(bytes).ToLowerInvariant();
 }
 

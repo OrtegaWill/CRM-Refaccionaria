@@ -290,7 +290,7 @@ public sealed class AdministrarCertificados(
     {
         var fila = Utiles.Primero(await sql.ListarAsync(
             "SELECT numero, llave_cifrada, nonce, etiqueta, version_llave, vigente_hasta FROM fis_certificado WHERE empresa_id = @e AND estado = 'activo'",
-            l => (Numero: l.GetString(0), Secreto: new SecretoCifrado((byte[])l.GetValue(1), (byte[])l.GetValue(2), (byte[])l.GetValue(3), l.GetInt32(4)), Hasta: Utiles.Fecha(l, 5)).ToTuple(), cancelacion, ("@e", empresaId)));
+            l => (Numero: l.GetString(0), Secreto: new SecretoCifrado(Utiles.Bytes(l, 1), Utiles.Bytes(l, 2), Utiles.Bytes(l, 3), l.GetInt32(4)), Hasta: Utiles.Fecha(l, 5)).ToTuple(), cancelacion, ("@e", empresaId)));
         if (fila is null || fila.Item3 < reloj.Ahora)
         {
             return Resultado.Fallo<byte[]>(ErroresFiscales.CertificadoNoDisponible());
@@ -365,7 +365,7 @@ public sealed class AdministrarCredenciales(IConexionOperacion operacion, Comand
     {
         var fila = Utiles.Primero(await sql.ListarAsync(
             "SELECT contenido_cifrado, nonce, etiqueta, version_llave FROM fis_credencial WHERE empresa_id = @e AND proveedor = @p AND ambiente = @a",
-            l => new SecretoCifrado((byte[])l.GetValue(0), (byte[])l.GetValue(1), (byte[])l.GetValue(2), l.GetInt32(3)), cancelacion, ("@e", empresaId), ("@p", proveedor), ("@a", ambiente)));
+            l => new SecretoCifrado(Utiles.Bytes(l, 0), Utiles.Bytes(l, 1), Utiles.Bytes(l, 2), l.GetInt32(3)), cancelacion, ("@e", empresaId), ("@p", proveedor), ("@a", ambiente)));
         return fila is null ? null : protector.Descifrar(fila, empresaId, Identificador(proveedor, ambiente), TiposDeSecreto.CredencialDeProveedor);
     }
 
