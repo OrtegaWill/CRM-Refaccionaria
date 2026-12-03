@@ -139,7 +139,7 @@ public static class ConversorDeCatalogos
         renglon++;
         var mapa = new Columnas(hoja, encabezado, segundo);
         var inicio = mapa.Fecha("inicio");
-        var fin = mapa.FechaONada("fin");
+        var fin = mapa.Fecha("fin");
         var descripcion = nombre switch
         {
             "c_TipoFactor" or CodigoPostal or TasaOCuota => -1,
@@ -244,12 +244,14 @@ public static class ConversorDeCatalogos
             return indice >= 0 ? indice : throw new CatalogoNoConvertibleException($"la hoja {hoja} no tiene la columna «{titulo}»");
         }
 
-        /// <summary>La columna de inicio o fin de vigencia: el SAT la escribe de varias formas (<c>Fecha inicio de vigencia</c>, <c>Fecha de fin de vigencia</c>, <c>FechaFinVigencia</c>).</summary>
-        public int FechaONada(string cual) =>
-            Array.FindIndex(_primero, t => t == $"fecha{cual}vigencia" || t == $"fecha{cual}devigencia" || t == $"fechade{cual}devigencia");
-
+        /// <summary>
+        /// La columna de inicio o fin de vigencia: el SAT la escribe de varias formas (<c>Fecha inicio de vigencia</c>, <c>Fecha de fin de vigencia</c>, <c>FechaFinVigencia</c>). Las 17
+        /// hojas que se usan traen las dos: sin la de fin, una clave vencida pasaría por vigente, así que la conversión se detiene.
+        /// </summary>
         public int Fecha(string cual) =>
-            FechaONada(cual) is var indice and >= 0 ? indice : throw new CatalogoNoConvertibleException($"la hoja {hoja} no tiene la fecha de {cual} de vigencia");
+            Array.FindIndex(_primero, t => t == $"fecha{cual}vigencia" || t == $"fecha{cual}devigencia" || t == $"fechade{cual}devigencia") is var indice and >= 0
+                ? indice
+                : throw new CatalogoNoConvertibleException($"la hoja {hoja} no tiene la fecha de {cual} de vigencia");
     }
 
     private static Celda[] Celdas(IExcelDataReader lector)
