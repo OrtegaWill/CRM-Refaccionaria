@@ -531,4 +531,22 @@ public sealed class ConceptosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         var porLista = await e.ObtenerAsync($"/api/v1/cat/precios?listaPrecioId={lista}&tamano=200", admin);
         Assert.Equal(Total, porLista.Cuerpo.GetProperty("total").GetInt32());
     }
+
+    [Fact(Timeout = 120_000)]
+    public async Task SPEC_COM_001_ObtenerVarios_trae_clave_y_nombre_de_la_unidad_en_la_misma_consulta()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.UsuarioAsync("admin");
+        var unidad = await e.UnidadAsync(admin, "ZX9");
+        var uno = await e.ConceptoOkAsync(admin, unidad, "U-1");
+        var dos = await e.ConceptoOkAsync(admin, unidad, "U-2");
+        await using var alcance = e.Servicios.CreateAsyncScope();
+
+        var r = await alcance.ServiceProvider.GetRequiredService<IConceptos>().ObtenerVariosAsync(EscenarioDeSesion.EmpresaId, [Guid.Parse(uno), Guid.Parse(dos)], default);
+
+        Assert.Equal(2, r.Count);
+        Assert.All(r.Values, c => Assert.Equal("ZX9", c.UnidadClave));
+        Assert.All(r.Values, c => Assert.Equal("Pieza ZX9", c.UnidadNombre));
+        Assert.Equal("ZX9", (await alcance.ServiceProvider.GetRequiredService<IConceptos>().ObtenerAsync(EscenarioDeSesion.EmpresaId, Guid.Parse(uno), default))!.UnidadClave);
+    }
 }

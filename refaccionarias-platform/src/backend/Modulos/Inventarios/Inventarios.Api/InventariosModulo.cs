@@ -37,6 +37,7 @@ public sealed class InventariosModulo : IModulo
         servicios.AddScoped<IReservas>(p => p.GetRequiredService<Reservas>());
         servicios.AddScoped<IMovimientosPorDocumento, MovimientosPorDocumento>();
         servicios.AddScoped<IExistencias, ConsultaDeExistencias>();
+        servicios.AddScoped<IAlmacenes, ContratoDeAlmacenes>();
         servicios.AddScoped<IOperacionesDeConcepto, OperacionesDeInventarios>();
     }
 
