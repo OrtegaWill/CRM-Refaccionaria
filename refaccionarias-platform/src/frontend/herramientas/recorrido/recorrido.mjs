@@ -1,5 +1,9 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
+//   Vueltas baratas del recorrido «tienda» (IT-062): `--entorno <carpeta>` deja encendido el entorno (MySQL, servidor y aplicación) y lo
+//   reutiliza en la siguiente corrida; `--fases B,C` corre solo esas fases del guion (las anteriores ya quedaron hechas en ese entorno);
+//   `--apagar` lo apaga al terminar. Sin `--entorno` todo nace y muere en la corrida, como siempre.
+//
 //   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] | tienda (sola) [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
@@ -15,7 +19,16 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
 import { ClienteApi } from './cliente-api.mjs';
-import { NOMBRE, apagar, estadoNuevo, levantar, nuevoTokenDeTerminal } from './entorno-real.mjs';
+import {
+  NOMBRE,
+  adoptarEntorno,
+  apagar,
+  apagarAdoptado,
+  estadoNuevo,
+  guardarEntorno,
+  levantar,
+  nuevoTokenDeTerminal,
+} from './entorno-real.mjs';
 import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
@@ -23,7 +36,7 @@ import { sembrar } from './sembrar.mjs';
 const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
-const opcionesConValor = ['--capturas', '--reusar-web'];
+const opcionesConValor = ['--capturas', '--reusar-web', '--entorno', '--fases'];
 const pedidos = args.filter(
   (a, i) => !a.startsWith('--') && !opcionesConValor.includes(args[i - 1]),
 );
@@ -50,6 +63,9 @@ const RECORRER = pedidos.includes(SOLO)
     : TODOS;
 const CAPTURAS = opcion('--capturas') ?? join(tmpdir(), 'recorrido-capturas');
 const REUSAR = opcion('--reusar-web');
+const ENTORNO = opcion('--entorno');
+const FASES = opcion('--fases');
+const APAGAR = args.includes('--apagar');
 const BACKEND = rutaDe('../../../backend', import.meta.url);
 const GUION = rutaDe('navegador', import.meta.url);
 const IMAGEN = 'mcr.microsoft.com/playwright:v1.56.0-noble';
@@ -116,23 +132,42 @@ function correrNavegador({ carpetaPw, capturas }) {
 }
 
 async function main() {
-  const estado = estadoNuevo();
-  try {
-    compilarServidorSiHaceFalta();
-    // La aplicación: copia compilada con las banderas encendidas (o una ya compilada, para depurar el guion).
-    let web, tokenTerminal;
-    if (REUSAR && existsSync(join(REUSAR, 'dist/aplicacion/browser'))) {
-      web = join(REUSAR, 'dist/aplicacion/browser');
-      tokenTerminal = readFileSync(join(REUSAR, 'token-terminal.txt'), 'utf8').trim();
-    } else {
-      tokenTerminal = nuevoTokenDeTerminal();
-      const destino = REUSAR ?? join(estado.carpeta, 'web');
-      console.log('Compilando la aplicación (copia con banderas encendidas)…');
-      web = prepararWeb({ destino, tokenTerminal });
-      if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
+  let estado = ENTORNO ? await adoptarEntorno(ENTORNO) : null;
+  const adoptado = estado !== null;
+  if (!estado) {
+    estado = estadoNuevo();
+    if (ENTORNO) {
+      rmSync(estado.carpeta, { recursive: true, force: true });
+      mkdirSync(ENTORNO, { recursive: true });
+      estado.carpeta = ENTORNO;
     }
-    console.log('Levantando MySQL y el servidor…');
-    await levantar({ web, tokenTerminal, estado });
+  }
+  try {
+    let tokenTerminal;
+    if (!adoptado) {
+      compilarServidorSiHaceFalta();
+      // La aplicación: copia compilada con las banderas encendidas (o una ya compilada, para depurar el guion).
+      let web;
+      if (REUSAR && existsSync(join(REUSAR, 'dist/aplicacion/browser'))) {
+        web = join(REUSAR, 'dist/aplicacion/browser');
+        tokenTerminal = readFileSync(join(REUSAR, 'token-terminal.txt'), 'utf8').trim();
+      } else {
+        tokenTerminal = nuevoTokenDeTerminal();
+        const destino = REUSAR ?? join(estado.carpeta, 'web');
+        console.log('Compilando la aplicación (copia con banderas encendidas)…');
+        web = prepararWeb({ destino, tokenTerminal });
+        if (REUSAR) writeFileSync(join(REUSAR, 'token-terminal.txt'), tokenTerminal);
+      }
+      console.log('Levantando MySQL y el servidor…');
+      await levantar({
+        web,
+        tokenTerminal,
+        estado,
+        dosCuentas: RECORRER[0] === SOLO,
+        persistente: Boolean(ENTORNO),
+      });
+      if (ENTORNO) guardarEntorno(estado, web);
+    } else console.log('Reutilizando el entorno de', ENTORNO);
     const c = new ClienteApi(estado.api, estado.tokenTerminal);
     if (RECORRER[0] !== SOLO) console.log('Sembrando datos inventados');
     const s =
@@ -163,11 +198,13 @@ async function main() {
         JSON.stringify({
           api: estado.api,
           recorrido: nombre,
+          fases: FASES ? FASES.split(',') : null,
           cajero: s.cajero,
           supervisor: s.supervisor,
           ...extra,
         }),
       );
+      rmSync(join(pw, `resultado-${nombre}.json`), { force: true });
       let falloDelNavegador = null;
       try {
         await correrNavegador({ carpetaPw: pw, capturas: CAPTURAS });
@@ -202,7 +239,11 @@ async function main() {
     if (fallos > 0) process.exitCode = 1;
   } finally {
     spawnSync('docker', ['rm', '-f', NOMBRE_PW]);
-    apagar(estado);
+    if (!ENTORNO) apagar(estado);
+    else if (APAGAR) {
+      adoptado ? apagarAdoptado(estado) : apagar(estado);
+      rmSync(ENTORNO, { recursive: true, force: true });
+    } else console.log('Entorno encendido en', ENTORNO, '(--apagar para quitarlo)');
   }
 }
 

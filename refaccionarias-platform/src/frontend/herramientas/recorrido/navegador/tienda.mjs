@@ -1,6 +1,20 @@
 // Guion «tienda» (IT-062). Corre DENTRO del contenedor de Playwright: ver `guion.mjs`. Parte de una instalación vacía con solo el primer
 // administrador y hace TODO con la pantalla: ninguna llamada directa a la API para configurar. Nunca `page.goto` después de entrar.
-import { autorizarAqui, base, entrar, foto, irA, limpio, observado, paso, texto } from './lib.mjs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+  autorizarAqui,
+  base,
+  entrar,
+  foto,
+  irA,
+  limpio,
+  observado,
+  paso,
+  registrar,
+  texto,
+} from './lib.mjs';
+
+const ESPERA = 8000; // ninguna espera pasa de 8 s: si algo no aparece, falla con su captura y su causa
 
 /** Elige una opción de un selector del Design System por el nombre de su etiqueta (nunca por identificador). */
 const elegir = async (p, etiqueta, opcion) => {
@@ -29,6 +43,8 @@ async function primerAcceso(navegador, nombre, acceso, temporal) {
     locale: 'es-MX',
   });
   const p = await ctx.newPage();
+  p.setDefaultTimeout(ESPERA);
+  registrar(nombre, p);
   p.on('console', (m) => {
     if (
       m.type() === 'error' &&
@@ -112,12 +128,45 @@ async function parametro(a, codigo, nivel, opcion) {
 }
 
 export async function recorrer({ navegador, siembra: s }) {
-  const R = (observado.datos = { identificadoresVisibles: 0 });
-  const admin = await primerAcceso(navegador, 'admin', s.admin.acceso, s.admin.contrasenaTemporal);
-  const a = admin.p;
+  // El estado de las personas y lo observado se guarda entre corridas: `--fases` repite solo algunas sobre el mismo entorno.
+  const ARCHIVO = '/pw/estado-tienda.json';
+  const guardado = existsSync(ARCHIVO)
+    ? JSON.parse(readFileSync(ARCHIVO, 'utf8'))
+    : { personas: {}, datos: {} };
+  const R = (observado.datos = { identificadoresVisibles: 0, ...guardado.datos });
+  const guardar = () =>
+    writeFileSync(ARCHIVO, JSON.stringify({ personas: guardado.personas, datos: R }));
+  guardado.personas.admin ??= {
+    acceso: s.admin.acceso,
+    temporal: s.admin.contrasenaTemporal,
+  };
+  const abiertas = {};
+  /** La sesión de una persona: el primer acceso (cambia la temporal) o, si ya lo hizo, entrar con su contraseña. */
+  const sesion = async (nombre) => {
+    if (abiertas[nombre]) return abiertas[nombre];
+    const g = guardado.personas[nombre];
+    let r;
+    if (g.contrasena) {
+      const x = await entrar(navegador, nombre, g);
+      x.p.setDefaultTimeout(ESPERA);
+      r = { p: x.p, acceso: g.acceso, contrasena: g.contrasena };
+    } else {
+      r = await primerAcceso(navegador, nombre, g.acceso, g.temporal);
+      guardado.personas[nombre] = { acceso: g.acceso, contrasena: r.contrasena };
+      guardar();
+    }
+    return (abiertas[nombre] = r);
+  };
+  const fase = async (letra, nombre, f) => {
+    if (s.fases && !s.fases.includes(letra)) return;
+    await paso(`${letra}. ${nombre}`, f);
+    guardar();
+  };
   const HEX = /\b[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\b/i;
+  const admin = () => sesion('admin').then((x) => x.p);
 
-  await paso('A. El administrador ve qué falta para vender', async () => {
+  await fase('A', 'El administrador ve qué falta para vender', async () => {
+    const a = await admin();
     await irA(a, 'Administración');
     await a.locator('[data-falta-para-vender]').waitFor();
     R.avisoInicial = true;
@@ -125,8 +174,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'A1-falta-para-vender');
   });
 
-  const personas = {};
-  await paso('B. Cajero y gerente: copia del rol de origen y usuario, por pantalla', async () => {
+  await fase('B', 'Cajero y gerente: copia del rol de origen y usuario, por pantalla', async () => {
+    const a = await admin();
     const tc = await crearPersona(a, {
       rol: 'Cajero',
       copia: 'Cajero de prueba',
@@ -139,12 +188,13 @@ export async function recorrer({ navegador, siembra: s }) {
       nombre: 'Gerente de Prueba',
       acceso: 'gerente1',
     });
-    personas.cajero = ['cajero1', tc];
-    personas.gerente = ['gerente1', tg];
+    guardado.personas.cajero = { acceso: 'cajero1', temporal: tc };
+    guardado.personas.gerente = { acceso: 'gerente1', temporal: tg };
     await foto(a, 'B1-usuarios');
   });
 
-  await paso('C. Almacén, unidad, impuesto y lista de precios', async () => {
+  await fase('C', 'Almacén, unidad, impuesto y lista de precios', async () => {
+    const a = await admin();
     await irA(a, 'Existencias', 'Almacenes');
     await boton(a, /Nuevo almacén/)
       .first()
@@ -185,7 +235,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'C1-lista');
   });
 
-  await paso('D. Productos y precios', async () => {
+  await fase('D', 'Productos y precios', async () => {
+    const a = await admin();
     const productos = [
       ['BAL-001', 'Balata delantera de prueba', '40.00', '116.00'],
       ['BAL-EQ1', 'Balata equivalente de prueba', '30.00', '98.00'],
@@ -226,7 +277,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'D1-precios');
   });
 
-  await paso('E. Formas de pago, motivos y caja', async () => {
+  await fase('E', 'Formas de pago, motivos y caja', async () => {
+    const a = await admin();
     await elementoDeCatalogo(a, 'Formas de pago', {
       clave: 'contado',
       descripcion: 'Efectivo de mostrador',
@@ -259,7 +311,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await a.getByText('Caja uno').first().waitFor();
   });
 
-  await paso('F. Parámetros por nombre: almacén y lista de venta', async () => {
+  await fase('F', 'Parámetros por nombre: almacén y lista de venta', async () => {
+    const a = await admin();
     await parametro(a, 'ven.almacen_venta', 'sucursal', /Almacén principal/);
     await parametro(a, 'ven.lista_precio_por_omision', 'empresa', /Lista de mostrador/);
     const cuerpo = await texto(a, 6000);
@@ -271,7 +324,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await foto(a, 'F2-nada-falta');
   });
 
-  await paso('G. Existencias por archivo', async () => {
+  await fase('G', 'Existencias por archivo', async () => {
+    const a = await admin();
     await irA(a, 'Existencias', 'Existencia inicial');
     await elegir(a, 'Almacén de la existencia inicial', /Almacén principal/);
     await a.locator('[data-archivo]').setInputFiles({
@@ -290,12 +344,8 @@ export async function recorrer({ navegador, siembra: s }) {
       .waitFor();
   });
 
-  const c = await primerAcceso(navegador, 'cajero', ...personas.cajero);
-  const g = await primerAcceso(navegador, 'gerente', ...personas.gerente);
-  const p = c.p;
-  const supervisor = { acceso: g.acceso, contrasena: g.contrasena };
-
-  await paso('H. El cajero abre su turno', async () => {
+  await fase('H', 'El cajero abre su turno', async () => {
+    const p = (await sesion('cajero')).p;
     await irA(p, 'Caja', 'Mi turno');
     await p.getByText('Abrir turno').first().waitFor();
     await p.locator('ui-selector button, ui-selector [role=combobox]').first().click();
@@ -305,7 +355,7 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-turno-abierto]').waitFor();
   });
 
-  const vender = async (piezas) => {
+  const vender = async (p, piezas) => {
     await irA(p, 'Venta');
     await p.getByRole('heading', { name: 'Venta de mostrador' }).waitFor();
     await p.keyboard.press('F2');
@@ -325,8 +375,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('.cobro').waitFor();
   };
 
-  await paso('I. Venta en efectivo: 2 piezas, paga 300.00', async () => {
-    await vender(2);
+  await fase('I', 'Venta en efectivo: 2 piezas, paga 300.00', async () => {
+    const p = (await sesion('cajero')).p;
+    await vender(p, 2);
     await p.locator('[data-forma="contado"] input').fill('300');
     await p.locator('[data-cambio]').waitFor();
     R.cambio = limpio(await p.locator('[data-cambio]').innerText());
@@ -336,8 +387,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('.cobro [data-nueva-venta]').click();
   });
 
-  await paso('J. Venta con tarjeta: el efectivo ya capturado no se borra', async () => {
-    await vender(1);
+  await fase('J', 'Venta con tarjeta: el efectivo ya capturado no se borra', async () => {
+    const p = (await sesion('cajero')).p;
+    await vender(p, 1);
     await p.locator('[data-forma="contado"] input').fill('16');
     await p.locator('[data-forma="terminal"] input').first().fill('100');
     await p
@@ -352,7 +404,9 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('.cobro [data-nueva-venta]').click();
   });
 
-  await paso('K. Devolución de una pieza, con el motivo creado en pantalla', async () => {
+  await fase('K', 'Devolución de una pieza, con el motivo creado en pantalla', async () => {
+    const p = (await sesion('cajero')).p;
+    const supervisor = await sesion('gerente'); // su primer acceso, por pantalla, antes de autorizar
     await irA(p, 'Ventas', 'Documentos');
     const ver = p.getByRole('button', { name: /^Ver documento/ });
     await ver.last().waitFor();
@@ -375,7 +429,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-listo]').click();
   });
 
-  await paso('L. Corte del turno', async () => {
+  await fase('L', 'Corte del turno', async () => {
+    const p = (await sesion('cajero')).p;
     await irA(p, 'Caja', 'Mi turno');
     await p.locator('[data-turno-abierto]').waitFor();
     await p.locator('[data-corte]').click();
@@ -393,7 +448,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-cerrar-corte]').click();
   });
 
-  await paso('M. Existencia final en pantalla', async () => {
+  await fase('M', 'Existencia final en pantalla', async () => {
+    const a = await admin();
     await irA(a, 'Existencias', 'Existencias');
     await a.waitForTimeout(1500);
     const t = limpio(await texto(a, 4000));
