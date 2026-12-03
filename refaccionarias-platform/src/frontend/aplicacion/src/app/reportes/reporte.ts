@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import {
   ATAJOS,
@@ -89,7 +89,6 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
     EstadoVacio,
     Esqueleto,
     PiePaginacion,
-    RouterLink,
     Selector,
     SelectorDeFiltro,
     TablaReporte,
@@ -99,7 +98,9 @@ const etiquetaDe = (v: string) => ETIQUETAS[v] ?? legible(v);
       <header class="encabezado">
         <h2 id="titulo-reporte">{{ definicion()?.titulo ?? 'Reporte' }}</h2>
         <span class="acciones">
-          <a uiBoton routerLink="/reportes" variante="fantasma" data-todos>Todos los reportes</a>
+          <button uiBoton type="button" variante="fantasma" data-todos (click)="irALista()">
+            Todos los reportes
+          </button>
           @if (definicion()) {
             <span class="exportar" role="group" aria-label="Exportar">
               @for (f of formatos(); track f.valor) {
