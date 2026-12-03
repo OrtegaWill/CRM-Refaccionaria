@@ -1,4 +1,6 @@
 using System.Net;
+using Microsoft.Extensions.Configuration;
+using Plataforma.Anfitrion.Sucursal.Comandos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
@@ -14,6 +16,54 @@ public sealed class CatalogosPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
     private Task<EscenarioFiscal> EscenarioAsync(bool conCatalogos = true) => EscenarioFiscal.CrearAsync(MySql, RutaDeMigracionesDelProducto, conCatalogos: conCatalogos);
 
     private static Task<string> VigenteAsync(EscenarioFiscal f) => f.E.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM fis_catalogo_version WHERE estado = 'vigente'");
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_FIS_78_el_comando_cargar_catalogos_fiscales_carga_repite_sin_cambios_y_un_archivo_danado_no_cambia_la_vigente()
+    {
+        using var f = await EscenarioAsync(conCatalogos: false);
+        var carpeta = Directory.CreateTempSubdirectory("fis-comando").FullName;
+        try
+        {
+            var bueno = Path.Combine(carpeta, "bueno.zip");
+            await File.WriteAllBytesAsync(bueno, Zip("original-del-comando"));
+            var danado = Path.Combine(carpeta, "danado.zip");
+            await File.WriteAllBytesAsync(danado, Zip("original-danado-del-comando", dañarSha: true));
+
+            var primera = await ComandoAsync(f, "cargar-catalogos-fiscales", bueno);
+            var vigente = await VigenteAsync(f);
+            var repetida = await ComandoAsync(f, "cargar-catalogos-fiscales", bueno);
+            var mala = await ComandoAsync(f, "cargar-catalogos-fiscales", danado);
+            var sinArchivo = await ComandoAsync(f, "cargar-catalogos-fiscales", Path.Combine(carpeta, "no-existe.zip"));
+            var sinRuta = await ComandoAsync(f, "cargar-catalogos-fiscales");
+
+            Assert.True(primera.Codigo == 0 && primera.Texto.Contains("Catálogos cargados", StringComparison.Ordinal), primera.Texto);
+            Assert.True(repetida.Codigo == 0 && repetida.Texto.Contains("ya estaban", StringComparison.Ordinal), repetida.Texto);
+            Assert.True(mala.Codigo == 1 && mala.Texto.Contains("fis.catalogo.archivo_no_valido", StringComparison.Ordinal), mala.Texto);
+            Assert.Equal(1, sinArchivo.Codigo);
+            Assert.True(sinRuta.Codigo == 2 && sinRuta.Texto.Contains("Uso: cargar-catalogos-fiscales <zip>", StringComparison.Ordinal), sinRuta.Texto);
+            Assert.Equal(vigente, await VigenteAsync(f));
+        }
+        finally
+        {
+            Directory.Delete(carpeta, recursive: true);
+        }
+    }
+
+    private static async Task<(int Codigo, string Texto)> ComandoAsync(EscenarioFiscal f, params string[] args)
+    {
+        var texto = new StringWriter();
+        var codigo = await ComandosDelServidor.EjecutarAsync(args, texto, texto, c =>
+        {
+            c.Environment.EnvironmentName = "Production";
+            _ = c.Configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["Plataforma:BaseDatos:CadenaConexion"] = f.E.Cadena,
+                ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+                ["Plataforma:Migraciones:EjecutarAlArrancar"] = "false",
+            });
+        });
+        return (codigo, texto.ToString());
+    }
 
     [Fact(Timeout = 180_000)]
     public async Task CP_FIS_78_sin_catalogos_la_configuracion_dice_que_falta()
