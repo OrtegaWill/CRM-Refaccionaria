@@ -22,6 +22,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
 | IT-051 Folio de venta y catálogos del cajero (encadenada sobre IT-045) | programador-1 | `iter/IT-051-folio-y-catalogos` | `/root/wt/IT-051` | `SeriesDeFolio.cs` y `RutasTransversales.cs` de CORE, `migrations/core/0012` y sus pruebas | 2026-12-03 |
 | IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
+| IT-053 Roles de origen (encadenada sobre IT-051) | programador-1 | `iter/IT-053-roles-de-origen` | `/root/wt/IT-053` | Siembra de roles en CORE, `migrations/core/0012` y la lista de roles en los `Declaracion*.cs` | 2026-12-03 |
 
 ## Iteraciones cerradas
 
@@ -75,7 +76,6 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
 | 4z | **Encender ventas, caja y crédito en pantalla:** banderas `venPos` y `fin`; bloquear una operación nueva mientras haya una «desconocida» al recargar (compras, cancelar y devolver); pantalla del corte por el supervisor; prueba de punta a punta contra el servidor real | Aprobadas | — | IT-040, IT-043, IT-044 e IT-045 |
-| 5a | **Roles de origen:** que una instalación nueva traiga los roles de `permisos.md` (cajero, supervisor y los demás), editables por el administrador. Hoy solo trae «Administrador de empresa» y hay que crear los demás a mano | `permisos.md` y SPEC-CORE-001 | — | IT-051 |
 | 5b | **Reglas de normalización por paquete** (`reglasNormalizacion`): definir qué pasa con los números ya guardados y con las partes que queden iguales | SPEC-AUT-001, falta precisión | — | IT-048 |
 | 4w | **PC de la caja validada contra SYN** (T8 de SPEC-POS-001): falta el contrato en SYN | SPEC-POS-001, aprobada | — | IT-036 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
