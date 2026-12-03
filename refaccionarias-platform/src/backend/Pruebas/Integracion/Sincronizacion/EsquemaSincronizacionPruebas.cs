@@ -191,7 +191,10 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
     public async Task CP_IT036_2_syn_0004_agrega_operacion_id_obligatorio_y_cada_evento_anterior_queda_como_su_propia_operacion()
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
-        _ = await new EjecutorMigraciones(cadena, RutaHastaSyn0003(), new RelojSistema()).EjecutarAsync(Modulos);
+        var carpeta = RutaHastaSyn0003();
+        try
+        {
+        _ = await new EjecutorMigraciones(cadena, carpeta, new RelojSistema()).EjecutarAsync(Modulos);
         await SembrarCoreAsync(cadena);
         const string Evento = "INSERT INTO syn_bandeja_salida (id, empresa_id, sucursal_id, secuencia, tipo, version_tipo, cuerpo, ocurrio_en) VALUES ";
         await EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000e0001'), {Empresa}, {Sucursal}, 1, 'prueba.evento.viejo', 1, '{{}}', UTC_TIMESTAMP(3)), "
@@ -207,5 +210,11 @@ public sealed class EsquemaSincronizacionPruebas(MySqlDesechable mysql) : Prueba
         var sinOperacion = await Assert.ThrowsAsync<MySqlException>(() =>
             EjecutarAsync(cadena, Evento + $"(UUID_TO_BIN(UUID()), {Empresa}, {Sucursal}, 3, 'prueba.evento.nuevo', 1, '{{}}', UTC_TIMESTAMP(3))"));
         Assert.Equal(MySqlErrorCode.NoDefaultForField, sinOperacion.ErrorCode);
+        }
+        finally
+        {
+            // La copia de las migraciones es temporal: no se deja en el disco de quien corre la prueba.
+            Directory.Delete(carpeta, true);
+        }
     }
 }

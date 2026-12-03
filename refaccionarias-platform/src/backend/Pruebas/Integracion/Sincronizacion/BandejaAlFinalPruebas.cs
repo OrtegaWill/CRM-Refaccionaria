@@ -252,12 +252,9 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         ModuloDeMostradorDePrueba.Intentos.Clear();
         using var reintentos = new CuentaDeReintentos();
 
-        // Esperas de un segundo (las conexiones nuevas heredan el valor global). Otra conexión retiene la segunda pieza: el primer intento ya consumió la
+        // La operación pide una espera de un segundo solo en su conexión. Otra conexión retiene la segunda pieza: el primer intento ya consumió la
         // autorización, dejó bitácora, sacó la primera pieza y acumuló eventos cuando la base lo revierte por la espera agotada (1205).
-        await e.EjecutarAsync("SET GLOBAL innodb_lock_wait_timeout = 1");
-        MySqlConnection.ClearAllPools();
         RespuestaHttp terminada;
-        try
         {
             var retenida = await RetenerAsync(e, productos[1]);
             try
@@ -276,11 +273,6 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
             {
                 await retenida.DisposeAsync();
             }
-        }
-        finally
-        {
-            await e.EjecutarAsync("SET GLOBAL innodb_lock_wait_timeout = 50");
-            MySqlConnection.ClearAllPools();
         }
 
         // Se repitió una vez, entera, y terminó bien.
@@ -437,20 +429,22 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         var admin = await e.AdminAsync();
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 4 }, "purga-1")).Estado);
 
-        // 1: enviado y viejo. 2: pendiente y muy viejo. 3: enviado y reciente. 4: pendiente y reciente.
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY, ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 1");
+        // 1: enviado hace mucho. 2: pendiente y muy viejo. 3: ocurrió hace mucho pero se envió hoy (los días cuentan desde el envío). 4: la secuencia más alta, enviada hace mucho.
+        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 1");
         await e.EjecutarAsync("UPDATE syn_bandeja_salida SET ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 400 DAY WHERE secuencia = 2");
-        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) WHERE secuencia = 3");
+        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3), ocurrio_en = UTC_TIMESTAMP(3) - INTERVAL 200 DAY WHERE secuencia = 3");
+        await e.EjecutarAsync("UPDATE syn_bandeja_salida SET estado = 'enviado', enviado_en = UTC_TIMESTAMP(3) - INTERVAL 100 DAY WHERE secuencia = 4");
         e.Reloj.Ahora = DateTimeOffset.UtcNow;
 
         var borrados = await e.EnOperacionAsync(s => s.GetRequiredService<PurgarBandejaDeSalida>().EjecutarAsync(CancellationToken.None));
 
-        Assert.Equal(1, borrados);
-        Assert.Equal([2L, 3L, 4L], (await FilasAsync(e, "SELECT secuencia FROM syn_bandeja_salida ORDER BY secuencia")).Select(f => Convert.ToInt64(f[0], System.Globalization.CultureInfo.InvariantCulture)));
+        Assert.Equal(2, borrados);
+        Assert.Equal([2L, 3L], (await FilasAsync(e, "SELECT secuencia FROM syn_bandeja_salida ORDER BY secuencia")).Select(f => Convert.ToInt64(f[0], System.Globalization.CultureInfo.InvariantCulture)));
 
-        // La secuencia no se reinicia.
+        // La secuencia no se reinicia ni se calcula con lo que queda: tras purgar la más alta, la siguiente es la 5 y no la 4.
         Assert.Equal(HttpStatusCode.Created, (await VentaAsync(e, admin, "/api/v1/pruebab/muchos-eventos", new { cuantos = 1 }, "purga-2")).Estado);
         Assert.Equal(5, await e.ConsultarEscalarAsync<long>("SELECT MAX(secuencia) FROM syn_bandeja_salida"));
+        Assert.Equal(1, await e.ContarAsync("syn_bandeja_salida", "secuencia = 5"));
     }
 
     /// <summary>
@@ -511,5 +505,53 @@ public sealed class BandejaAlFinalPruebas(MySqlDesechable mysql) : PruebaDeInteg
         lineas.Add(FormattableString.Invariant(
             $"doce cajas a la vez, 300 ventas: {total.Elapsed.TotalMilliseconds:F0} ms; terminadas {respuestas.Count(r => r.Estado == HttpStatusCode.Created)}; rechazadas {respuestas.Count(r => r.Estado != HttpStatusCode.Created)}"));
         await File.WriteAllLinesAsync(archivo, lineas);
+    }
+
+    [Fact(Timeout = 180_000)]
+    public async Task CP_IT036_5_resolver_una_autorizacion_publica_core_autorizacion_resuelta_y_una_reservada_no_revela_el_valor_ni_el_documento()
+    {
+        const string Ruta = "/api/v1/pruebab/operacion-completa";
+        using var e = await EscenarioAsync();
+        var (admin, almacen, productos) = await MostradorAsync(e, 2);
+        var (_, supervisor) = await e.UsuarioConLimitesAsync("supervisor", (ModuloDeMostradorDePrueba.Autorizar, 50m));
+
+        async Task<(Guid Documento, string Solicitud)> PedirAsync(bool reservada)
+        {
+            var documento = Guid.NewGuid();
+            var pide = await VentaAsync(e, admin, Ruta, new { documentoId = documento, primerConceptoId = productos[0], segundoConceptoId = productos[1], almacenId = almacen, autorizacionId = (string?)null, reservada }, "pide-" + documento);
+            Assert.Equal(HttpStatusCode.PreconditionRequired, pide.Estado);
+            return (documento, pide.Propiedad("solicitudId")!);
+        }
+
+        var (docAprobado, aprobada) = await PedirAsync(false);
+        var (_, rechazada) = await PedirAsync(false);
+        var (docReservado, reservada) = await PedirAsync(true);
+        Assert.Equal(0, await e.ContarAsync("syn_bandeja_salida", "tipo = 'core.autorizacion.resuelta'"));
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{aprobada}/aprobar", supervisor, new { motivo = "Visto bueno" })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{rechazada}/rechazar", supervisor, new { motivo = "No procede" })).Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{reservada}/aprobar", supervisor, new { motivo = "Visto bueno" })).Estado);
+
+        var cuerpos = (await FilasAsync(e, "SELECT CAST(cuerpo AS CHAR) FROM syn_bandeja_salida WHERE tipo = 'core.autorizacion.resuelta' ORDER BY secuencia")).Select(f => System.Text.Json.JsonDocument.Parse((string)f[0]).RootElement).ToList();
+        Assert.Equal(3, cuerpos.Count);
+        string Texto(System.Text.Json.JsonElement c, string p) => c.GetProperty(p).ToString();
+
+        // Aprobada: quién pidió, quién resolvió, qué, cuánto y sobre qué documento.
+        Assert.Equal($"{aprobada}|{ModuloDeMostradorDePrueba.Autorizar}|aprobada|10|{docAprobado}|False", $"{Texto(cuerpos[0], "autorizacionId")}|{Texto(cuerpos[0], "accion")}|{Texto(cuerpos[0], "estado")}|{Texto(cuerpos[0], "valorSolicitado")}|{Texto(cuerpos[0], "documentoId")}|{Texto(cuerpos[0], "reservada")}");
+        Assert.Equal(System.Text.Json.JsonValueKind.String, cuerpos[0].GetProperty("autorizadorId").ValueKind);
+        Assert.NotEqual(Texto(cuerpos[0], "solicitanteId"), Texto(cuerpos[0], "autorizadorId"));
+        Assert.Equal("rechazada", Texto(cuerpos[1], "estado"));
+
+        // Reservada (DEC-153): ni valor, ni unidad, ni descripción, ni detalles, ni documento; sí quién y cuándo.
+        var oculta = cuerpos[2];
+        Assert.Equal($"{reservada}|aprobada|True", $"{Texto(oculta, "autorizacionId")}|{Texto(oculta, "estado")}|{Texto(oculta, "reservada")}");
+        foreach (var campo in new[] { "valorSolicitado", "unidad", "motivo", "descripcion", "detalles", "documentoId" })
+        {
+            Assert.False(oculta.TryGetProperty(campo, out _), campo);
+        }
+
+        Assert.DoesNotContain(docReservado.ToString(), oculta.GetRawText(), StringComparison.OrdinalIgnoreCase);
+
+        // Ningún evento lleva credenciales.
+        Assert.All(cuerpos, c => Assert.DoesNotMatch("(?i)contrasena|password|secreto", c.GetRawText()));
     }
 }

@@ -12,7 +12,7 @@ public sealed class OpcionesDeBandeja
 {
     public const string Seccion = "Plataforma:Sincronizacion";
 
-    /// <summary>Días que se conserva un evento ya enviado antes de purgarse. Lo no enviado no se purga nunca (DEC-139).</summary>
+    /// <summary>Días que se conserva un evento ya enviado, contados desde que se envió, antes de purgarse. Lo no enviado no se purga nunca (DEC-139).</summary>
     public int DiasDeConservacion { get; set; } = 90;
 
     /// <summary>Horas entre una purga y la siguiente.</summary>
@@ -166,7 +166,7 @@ public sealed partial class BandejaDeSalida(IConexionOperacion operacion, Comand
 }
 
 /// <summary>
-/// Purga de la bandeja de salida: borra solo los eventos ya enviados al central y con más días que los de conservación (DEC-139, que sustituye a DEC-096;
+/// Purga de la bandeja de salida: borra solo los eventos ya enviados al central y con más días desde su envío que los de conservación (DEC-139, que sustituye a DEC-096;
 /// SPEC-SYN-002 §13.1, punto 2). Lo no enviado no se borra nunca, tenga la edad que tenga: sin central, la bandeja no se purga. No toca el contador: la
 /// secuencia no se reinicia.
 /// </summary>
@@ -181,7 +181,7 @@ public sealed class PurgarBandejaDeSalida(IConexionOperacion operacion, Comandos
         while (true)
         {
             var borrados = (await operacion.EjecutarAsync(
-                async ct => Resultado.Correcto(await sql.EjecutarAsync("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND ocurrio_en < @corte LIMIT " + Lote, ct, ("@corte", corte))),
+                async ct => Resultado.Correcto(await sql.EjecutarAsync("DELETE FROM syn_bandeja_salida WHERE estado = 'enviado' AND enviado_en < @corte LIMIT " + Lote, ct, ("@corte", corte))),
                 cancelacion)).Valor;
             total += borrados;
             if (borrados < Lote)
