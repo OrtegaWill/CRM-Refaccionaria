@@ -30,7 +30,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-067 Facturación: contratos neutros (iteración A) | programador-2 | `iter/IT-067-fis-contratos` | `/root/wt/IT-067` | Lo que dice su ficha, más los LEEME de Ventas y Caja | 2026-12-03 |
 | IT-066 Efectivo vigente con turnos abiertos | programador-1 | `iter/IT-066-efectivo-vigente` | `/root/wt/IT-066` | Lo que dice su ficha | 2026-12-03 |
 | IT-065 Interbloqueo en la carga automotriz | programador-1 | `iter/IT-065-aut-interbloqueo` | `/root/wt/IT-065` | `Modulos/Automotriz` y sus pruebas de integración | 2026-12-03 |
-| IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
 
 ## Iteraciones cerradas
 
@@ -69,6 +68,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 | IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 | IT-057 Pantallas de reportes | programador | Integrada (pull request 61); `rep` encendida | 2026-12-03 |
+| IT-064 Facturación: configuración en el servidor | programador-1 | Integrada (pull request 67) | 2026-12-03 |
 | IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | Integrada (pull request 74) | 2026-12-03 |
 | IT-076 Parámetros con buscador | programador-2 | Integrada (pull request 77) | 2026-12-03 |
 | IT-077 Guiones de control | programador-1 | Integrada (pull request 78) | 2026-12-03 |
