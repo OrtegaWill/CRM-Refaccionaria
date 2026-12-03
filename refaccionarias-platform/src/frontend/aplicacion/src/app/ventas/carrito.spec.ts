@@ -68,6 +68,26 @@ describe('Ticket de venta (IT-033; SPEC-VEN-001 §6.1)', () => {
     expect(p?.aCredito).toBe(false);
   });
 
+  it('BR-TER-005 y BR-FIN-002: con crédito marcado y sin cliente, la petición no pide crédito (nunca va aCredito: true)', async () => {
+    const { ctl, c } = nuevo();
+    c.agregar(A, 3);
+    ctl
+      .expectOne(`${VEN}/precios/calcular`)
+      .flush(calculoDePrueba([{ lineaId: c.lineas()[0].lineaId, conceptoId: 'c-1', cantidad: 3 }]));
+    await tick();
+    c.aCredito.set(true); // el crédito quedó marcado y no hay cliente (público en general)
+    expect(c.cliente()).toBeNull();
+    const p = c.peticionDeVenta();
+    expect(p?.totalEsperado).toBe(348);
+    expect(p?.aCredito).toBe(false);
+    expect(p).not.toHaveProperty('clienteId');
+    c.fijarCliente({ id: 'cli-1', nombre: 'Cliente de prueba' });
+    responderCalculos(ctl);
+    await tick();
+    c.aCredito.set(true);
+    expect(c.peticionDeVenta()?.aCredito).toBe(true); // con cliente sí
+  });
+
   it('cambiar el ticket invalida el total: no se puede cobrar con un cálculo viejo', async () => {
     const { ctl, c } = nuevo();
     c.agregar(A);
