@@ -151,7 +151,9 @@ public sealed class AdministrarReposicion(
                 }
 
                 var actor = Actor.De(sesion);
-                var origen = Utiles.Origen(actor, reloj.Ahora);
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                var origen = Utiles.Origen(actor, ahora);
+                var filaId = actual?.Id ?? identificadores.Nuevo();
                 int version;
                 if (actual is null)
                 {
@@ -159,7 +161,7 @@ public sealed class AdministrarReposicion(
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO inv_producto_almacen (id, empresa_id, sucursal_id, concepto_id, almacen_id, minimo, maximo, punto_reorden, ubicacion_id, " + Utiles.ColumnasDeCreacion + ") "
                         + "VALUES (@id, @e, @s, @c, @a, @mi, @ma, @pr, @ub, " + Utiles.ValoresDeCreacion + ")",
-                        ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", concepto), ("@a", almacen), ("@mi", nuevoMinimo), ("@ma", nuevoMaximo), ("@pr", nuevoReorden), ("@ub", nuevaUbicacion)));
+                        ct, origen.Con(("@id", filaId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@c", concepto), ("@a", almacen), ("@mi", nuevoMinimo), ("@ma", nuevoMaximo), ("@pr", nuevoReorden), ("@ub", nuevaUbicacion)));
                 }
                 else
                 {
@@ -173,6 +175,24 @@ public sealed class AdministrarReposicion(
                     "inv_producto_almacen", actual?.Id ?? concepto, "fijar_umbrales",
                     actual is null ? null : new Dictionary<string, object?> { ["minimo"] = actual.Minimo, ["maximo"] = actual.Maximo, ["puntoReorden"] = actual.PuntoReorden, ["ubicacionId"] = actual.UbicacionId },
                     new Dictionary<string, object?> { ["conceptoId"] = concepto, ["almacenId"] = almacen, ["minimo"] = nuevoMinimo, ["maximo"] = nuevoMaximo, ["puntoReorden"] = nuevoReorden, ["ubicacionId"] = nuevaUbicacion }, ct);
+
+                // El mismo evento en el alta y en cada cambio, con el registro completo y su versión (SPEC-INV-001 §5; catalogo-api §7).
+                await registro.EventoAsync(
+                    actor, EventosDeInventarios.ProductoAlmacenActualizado,
+                    new
+                    {
+                        productoAlmacenId = filaId,
+                        conceptoId = concepto,
+                        almacenId = almacen,
+                        minimo = Utiles.Cuatro(nuevoMinimo),
+                        maximo = Utiles.Cuatro(nuevoMaximo),
+                        puntoReorden = Utiles.Cuatro(nuevoReorden),
+                        ubicacionId = nuevaUbicacion,
+                        version,
+                        creadoEn = actual is null ? ahora : (DateTimeOffset?)null,
+                        actualizadoEn = actual is null ? (DateTimeOffset?)null : ahora,
+                    },
+                    ct);
                 return Resultado.Correcto(new ProductoAlmacenDto(concepto, almacen, nuevoMinimo, nuevoMaximo, nuevoReorden, nuevaUbicacion, version, resumen.Codigo, resumen.Nombre));
             },
             cancelacion);

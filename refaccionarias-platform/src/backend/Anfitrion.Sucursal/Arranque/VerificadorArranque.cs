@@ -94,7 +94,7 @@ public sealed class VerificadorArranque(IEnumerable<IModulo> modulos, FuenteDeRu
             return;
         }
 
-        if (metadato.Acceso.Permiso is { } permiso && !modulo.Declaracion.DeclaraPermiso(permiso))
+        if (metadato.Acceso.Permiso is { } permiso && !PermisosUsables.PuedeUsar(modulo.Declaracion, permiso, modulos.Select(m => m.Declaracion)))
         {
             problemas.Add($"La ruta {patron} usa el permiso '{permiso}', que el módulo '{codigo}' no declara.");
         }

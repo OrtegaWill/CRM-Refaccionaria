@@ -36,6 +36,8 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped<CobrarDocumentos>();
         servicios.AddScoped<AbonosCobrados>();
         servicios.AddScoped<CobrarAbonos>();
+        servicios.AddScoped<Reembolsar>();
+        servicios.AddScoped<ConsultarPagosReembolsables>();
         servicios.AddScoped<ConsultarComprobantes>();
     }
 
@@ -46,5 +48,6 @@ public sealed class CajaModulo : IModulo
         RutasDeTurnos.Mapear(grupo);
         RutasDeVentasEnEspera.Mapear(grupo);
         RutasDeCobros.Mapear(grupo);
+        RutasDeReembolsos.Mapear(grupo);
     }
 }

@@ -126,7 +126,7 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 ## 6. Auditoría en la base
 
 - Columnas de origen y cambio en cada tabla (`modelo-logico.md` §1).
-- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida` (salvo el cambio de estado de envío, que se hace con una cuenta de la tarea de sincronización).
+- `core_bitacora` de solo inserción: la cuenta de base de datos de la aplicación no tiene permiso de actualizar ni borrar en ella, ni en `inv_movimiento`, `tal_orden_evento`, `fis_bitacora` y `syn_bandeja_salida`. De esta última, la aplicación sí puede borrar lo ya enviado, porque la purga corre con ella (DEC-139), y no puede actualizarla; el cambio de estado de envío llegará con la sincronización (V1). La estructura la cambia otra cuenta, la de migrar, y los privilegios de operar se conceden tabla por tabla (IT-055).
 - No se usan disparadores para la bitácora: el registro lo hace la aplicación en la misma transacción, donde conoce al usuario y a la terminal.
 
 ## 7. Concurrencia

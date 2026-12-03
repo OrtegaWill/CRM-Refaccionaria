@@ -206,7 +206,7 @@ public static partial class ReglasArquitectura
                 {
                     violaciones.Add($"La ruta {patron} del módulo '{modulo.Declaracion.Codigo}' no declara su acceso.");
                 }
-                else if (acceso.Permiso is { } permiso && !modulo.Declaracion.DeclaraPermiso(permiso))
+                else if (acceso.Permiso is { } permiso && !Plataforma.Compartido.Modulos.PermisosUsables.PuedeUsar(modulo.Declaracion, permiso, lista.Select(m => m.Declaracion)))
                 {
                     violaciones.Add($"La ruta {patron} usa el permiso '{permiso}', que el módulo '{modulo.Declaracion.Codigo}' no declara.");
                 }

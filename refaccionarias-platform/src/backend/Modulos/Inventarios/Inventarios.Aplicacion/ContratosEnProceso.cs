@@ -175,7 +175,8 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
 
         var unidad = libro.Nueva(actor);
         var destino = almacenDestinoId ?? original.AlmacenId;
-        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, original.AlmacenId), (original.ConceptoId, destino)], true, cancelacion);
+        // Hacia otro almacén solo se bloquea (y exige activo) el destino: el original puede haberse desactivado. Sin destino, todo igual.
+        var bloqueo = await unidad.BloquearAsync([(original.ConceptoId, destino)], true, cancelacion);
         if (!bloqueo.EsCorrecto)
         {
             return Resultado.Fallo<ResultadoMovimiento>(bloqueo.Error!);
@@ -301,5 +302,30 @@ public sealed class ConsultaDeExistencias(IContextoOperacion contexto, ComandosS
             return new ExistenciaConsultada(id, almacenId, f.Existencia, f.Reservado, Saldos.Disponible(f.Existencia, f.Reservado), f.EnTransito, costo);
         }).ToList();
         return Resultado.Correcto<IReadOnlyList<ExistenciaConsultada>>(resultado);
+    }
+
+    public async Task<IReadOnlyDictionary<Guid, decimal>> DisponibleVendibleAsync(IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(conceptoIds);
+        var sesion = contexto.SesionRequerida;
+        var ids = conceptoIds.Distinct().ToList();
+        var resultado = ids.ToDictionary(id => id, _ => 0m);
+        if (ids.Count == 0)
+        {
+            return resultado;
+        }
+
+        var filas = await sql.ListarAsync(
+            "SELECT s.concepto_id, SUM(s.existencia - s.reservado) FROM inv_saldo s "
+            + "JOIN inv_almacen a ON a.id = s.almacen_id AND a.empresa_id = s.empresa_id AND a.sucursal_id = s.sucursal_id AND a.tipo = 'vendible' AND a.activo = 1 "
+            + "WHERE s.empresa_id = @e AND s.sucursal_id = @s AND s.concepto_id IN (" + string.Join(", ", ids.Select((_, i) => $"@c{i}")) + ") GROUP BY s.concepto_id",
+            l => (Id: l.GetGuid(0), Disponible: l.GetDecimal(1)),
+            cancelacion, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((c, i) => ($"@c{i}", (object?)c))]);
+        foreach (var (id, disponible) in filas)
+        {
+            resultado[id] = disponible;
+        }
+
+        return resultado;
     }
 }

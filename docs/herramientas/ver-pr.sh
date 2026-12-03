@@ -21,5 +21,6 @@ for p in "$@"; do
   done
   corridas=$(awk '{print $2}' <<<"$runs" | sort -u | tr '\n' ' ')
   if [ -n "$runs" ] && [ -z "$malos" ] && [ "$E" = clean ] && [ "$D" = false ] && [ "$B" = main ]; then s=LISTO; else s=NO; fi
+  [ "$E" != dirty ] || s="CONFLICTO con main (no corre ninguna prueba hasta resolverlo)"
   echo "$s PR $p ${H:0:7} estado=$E borrador=$D base=$B corridas: $corridas pendientes o rojas: ${malos:-ninguna} archivos de código de main que faltan: $falta"
 done

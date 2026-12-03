@@ -117,4 +117,24 @@ public static class ErroresCaja
         {
             Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId, ["folio"] = folio },
         };
+
+    public const string CodigoReembolsoExcedePagado = "pos.reembolso.excede_pagado";
+    public const string CodigoReembolsoFormaNoPermitida = "pos.reembolso.forma_no_permitida";
+    public const string CodigoReembolsoExcedeEfectivo = "pos.reembolso.excede_efectivo";
+    public const string CodigoReembolsoOrdenNoValido = "pos.reembolso.orden_no_valido";
+
+    /// <summary>Nunca más de lo pagado: el pago original no tiene tanto por devolver (<c>importe - cambio - lo ya reembolsado</c>).</summary>
+    public static ErrorRegla ReembolsoExcedePagado(Guid pagoId, decimal reembolsable) =>
+        new(CodigoReembolsoExcedePagado, "El reembolso es mayor que lo que queda por devolver de ese pago.") { Datos = new Dictionary<string, object?> { ["pagoId"] = pagoId, ["reembolsable"] = reembolsable } };
+
+    /// <summary>Un reembolso devuelve en la misma forma en que se pagó (SPEC-VEN-003, duda N5).</summary>
+    public static ErrorRegla ReembolsoFormaNoPermitida(int renglon) =>
+        new(CodigoReembolsoFormaNoPermitida, "El reembolso debe hacerse en la misma forma de pago del pago que devuelve.", [new DetalleError($"reembolsos[{renglon}].formaPagoId", "Debe ser la forma del pago original.")]);
+
+    /// <summary>Sin el monto: el efectivo esperado de un turno abierto no se revela (corte a ciegas, FR-POS-007).</summary>
+    public static ErrorRegla ReembolsoExcedeEfectivo() => new(CodigoReembolsoExcedeEfectivo, "El reembolso en efectivo es mayor que el efectivo disponible en la caja: registre una entrada de caja y reintente.");
+
+    /// <summary>Se devuelve en el orden en que se cobró, cada pago hasta lo que pagó (SPEC-VEN-003, duda N6).</summary>
+    public static ErrorRegla ReembolsoOrdenNoValido(IReadOnlyList<object> esperado) =>
+        new(CodigoReembolsoOrdenNoValido, "Los reembolsos deben seguir el orden en que se cobró, cada pago hasta lo que pagó.") { Datos = new Dictionary<string, object?> { ["esperado"] = esperado } };
 }

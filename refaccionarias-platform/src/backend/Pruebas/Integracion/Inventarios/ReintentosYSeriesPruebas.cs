@@ -14,6 +14,32 @@ public sealed class ReintentosYSeriesPruebas(MySqlDesechable mysql) : PruebaDeIn
 {
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
 
+    private Task<EscenarioDeSesion> EscenarioConEsperaCortaAsync() =>
+        EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes, servicios: EsperaDeUnSegundoPorConexion);
+
+    /// <summary>
+    /// La espera por un bloqueo, de un segundo y solo en las conexiones de la operación (SET SESSION al abrirlas): no se toca nada global del MySQL compartido.
+    /// </summary>
+    private static void EsperaDeUnSegundoPorConexion(IServiceCollection servicios)
+    {
+        var original = servicios.Last(d => d.ServiceType == typeof(Plataforma.Compartido.Datos.IConexionOperacion));
+        _ = servicios.Remove(original);
+        servicios.AddScoped<Plataforma.Compartido.Datos.IConexionOperacion>(proveedor =>
+        {
+            var operacion = (Plataforma.Compartido.Datos.IConexionOperacion)original.ImplementationFactory!(proveedor);
+            operacion.Conexion.StateChange += (remitente, cambio) =>
+            {
+                if (cambio.CurrentState == System.Data.ConnectionState.Open)
+                {
+                    using var comando = ((System.Data.Common.DbConnection)remitente!).CreateCommand();
+                    comando.CommandText = "SET SESSION innodb_lock_wait_timeout = 1";
+                    _ = comando.ExecuteNonQuery();
+                }
+            };
+            return operacion;
+        });
+    }
+
     // ---- series ----
 
     [Fact(Timeout = 180_000)]
@@ -93,7 +119,7 @@ public sealed class ReintentosYSeriesPruebas(MySqlDesechable mysql) : PruebaDeIn
     [Fact(Timeout = 300_000)]
     public async Task BR_INV_002_una_espera_agotada_se_reintenta_la_operacion_completa_y_al_agotarse_responde_409_reintentable_nunca_500()
     {
-        using var e = await EscenarioAsync();
+        using var e = await EscenarioConEsperaCortaAsync();
         var admin = await e.AdminAsync();
         var almacen = await e.AlmacenAsync(admin);
         var producto = await e.ProductoAsync(admin, await e.UnidadAsync(admin), "REI-1");
@@ -101,10 +127,6 @@ public sealed class ReintentosYSeriesPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.True((await e.EntradaAsync(admin, producto, almacen, 10m, 3m)).EsCorrecto);
         var cuerpo = new { tipo = "salida_merma", conceptoId = producto, almacenId = almacen, cantidad = 1, motivoId = motivo };
 
-        // Esperas de un segundo: las conexiones nuevas heredan el valor global.
-        await e.EjecutarAsync("SET GLOBAL innodb_lock_wait_timeout = 1");
-        MySqlConnection.ClearAllPools();
-        try
         {
             // El bloqueo se suelta a mitad de los intentos: la operación termina bien y una sola vez.
             var retenida = await RetenerAsync(e, producto);
@@ -134,11 +156,6 @@ public sealed class ReintentosYSeriesPruebas(MySqlDesechable mysql) : PruebaDeIn
             Assert.Equal(HttpStatusCode.Created, (await e.ConClaveAsync(HttpMethod.Post, "/api/v1/inv/movimientos", admin, cuerpo, "clave-bloqueo-1")).Estado);
             Assert.Equal(2, await e.ContarAsync("inv_movimiento", "tipo = 'salida_merma'"));
             await e.AssertSaldosIgualesALosMovimientosAsync();
-        }
-        finally
-        {
-            await e.EjecutarAsync("SET GLOBAL innodb_lock_wait_timeout = 50");
-            MySqlConnection.ClearAllPools();
         }
     }
 }
