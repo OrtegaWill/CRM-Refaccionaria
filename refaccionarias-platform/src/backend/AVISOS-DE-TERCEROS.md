@@ -68,3 +68,10 @@ Los PDF (cotizaciones de ventas y reportes) incrustan la familia **Liberation Sa
 salga igual en Windows y en Linux sin pedirle fuentes al sistema. Copyright (c) 2010 Google Corporation con los nombres reservados Arimo, Tinos y Cousine; copyright (c) 2012 Red Hat, Inc. con el nombre
 reservado Liberation. Se publica bajo la licencia **SIL Open Font License 1.1** (OFL), cuyo texto completo está en `Compartido/Pdf/Fuentes/OFL-LiberationSans.txt` y viaja junto a las fuentes. Las fuentes
 no se modifican ni se venden por separado.
+
+## Esquemas y hojas de transformación del SAT (IT-063)
+
+Archivos públicos del Servicio de Administración Tributaria, copiados sin cambios de `http://www.sat.gob.mx/sitio_internet/cfd/…` el 2026-12-03, con sus huellas SHA-256 en el `ORIGEN.md` de cada carpeta. No se atribuye aquí ninguna licencia: no se leyó una en la descarga.
+
+- `Modulos/Fiscal/Fiscal.Dominio/Sat`: `cfdv40.xsd`, `tdCFDI.xsd`, `catCFDI.xsd` (unos 6 MB) y `TimbreFiscalDigitalv11.xsd`, incrustados en el ensamblado de producción para validar el XML sin red.
+- `Pruebas/Unitarias/Fiscal/Sat`: `cadenaoriginal_4_0.xslt` y las hojas que incluye, solo para pruebas; no se distribuyen con el producto.
