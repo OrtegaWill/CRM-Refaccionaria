@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**16:37:** IT-075 revisada, pasa. **IT-088 prioritaria:** importaciones mayores de 1 MB con clave de idempotencia responden 413 (por lectura; falta reproducir). En curso: IT-072, IT-078, IT-082, IT-083.
+
 **16:33: DEC-182:** taller aprobado (SPEC-TAL-001 a 004), solo contratos: IT-082 (INV) e IT-083 (CAT y TER) entran con capacidad; IT-087 (CORE) después; IT-084 a IT-086 (anticipos y VEN) esperan integraciones. Ojo: los anticipos **no** están construidos.
 
 **16:22:** IT-077 integrada (guiones `docs/herramientas/antes-de-*.sh`, en uso). En verde en Ubuntu: IT-064, 065, 070, 071 y 067; esperan unir `main` y Windows, por turno. Orden: IT-064, IT-065, IT-067, IT-066, IT-070, IT-069, IT-071. IT-072 en su segundo encargo; IT-075 e IT-078 en curso.
