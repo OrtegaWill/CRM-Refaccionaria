@@ -94,6 +94,13 @@ public sealed class AbonoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(1, comprobante.Cuerpo.GetProperty("abono").GetProperty("aplicaciones").GetArrayLength());
         Assert.Equal(200m, comprobante.Cuerpo.GetProperty("pagos")[0].GetProperty("importe").GetDecimal());
         Assert.False(comprobante.Cuerpo.TryGetProperty("documento", out _));
+
+        // La moneda sale de la misma fuente que la de un documento de venta y se copia al abonar, en el cobro y en el comprobante.
+        var monedaDeLaVenta = await e.ConsultarEscalarAsync<string>("SELECT moneda FROM ven_documento LIMIT 1");
+        Assert.False(string.IsNullOrEmpty(monedaDeLaVenta));
+        Assert.Equal(monedaDeLaVenta, abono.Cuerpo.GetProperty("abono").GetProperty("moneda").GetString());
+        Assert.Equal(monedaDeLaVenta, comprobante.Cuerpo.GetProperty("abono").GetProperty("moneda").GetString());
+        Assert.Equal(monedaDeLaVenta, await e.ConsultarEscalarAsync<string>("SELECT moneda FROM pos_abono_cobrado"));
         Assert.DoesNotContain("costo", comprobante.Texto, StringComparison.OrdinalIgnoreCase);
     }
 
@@ -208,8 +215,8 @@ public sealed class AbonoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         {
             var ajenoId = Guid.CreateVersion7();
             await e.EjecutarAsync(
-                "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, importe, cambio, saldo_restante, aplicaciones, creado_en) "
-                + $"SELECT UUID_TO_BIN('{ajenoId}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), turno_id, 'XX-1', tercero_id, 'Ajeno', 10, 0, 0, '[]', UTC_TIMESTAMP(3) FROM pos_abono_cobrado WHERE id = UUID_TO_BIN('{abonoId}')");
+                "INSERT INTO pos_abono_cobrado (id, empresa_id, sucursal_id, turno_id, folio, tercero_id, tercero_nombre, moneda, importe, cambio, saldo_restante, aplicaciones, creado_en) "
+                + $"SELECT UUID_TO_BIN('{ajenoId}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), turno_id, 'XX-1', tercero_id, 'Ajeno', 'MXN', 10, 0, 0, '[]', UTC_TIMESTAMP(3) FROM pos_abono_cobrado WHERE id = UUID_TO_BIN('{abonoId}')");
             Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{ajenoId}", c.Abonador)).Estado);
         }
     }

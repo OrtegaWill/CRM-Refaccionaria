@@ -9,6 +9,7 @@ CREATE TABLE pos_abono_cobrado (
   folio VARCHAR(50) NOT NULL,
   tercero_id BINARY(16) NOT NULL,
   tercero_nombre VARCHAR(200) NOT NULL,
+  moneda VARCHAR(10) NOT NULL,
   importe DECIMAL(14,2) NOT NULL,
   cambio DECIMAL(14,2) NOT NULL DEFAULT 0,
   saldo_restante DECIMAL(14,2) NOT NULL,
