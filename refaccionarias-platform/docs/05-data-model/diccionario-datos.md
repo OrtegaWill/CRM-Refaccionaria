@@ -191,7 +191,7 @@ Los impuestos y las autorizaciones de una línea son varios; ya no viven en la l
 
 **`ven_documento_linea_impuesto`**: `linea_id`; `clave` (Texto 20) y `nombre` (Texto 200) del impuesto, copia; `tasa` (Porcentaje) y `monto` (Importe), copia. Llave única `linea_id, clave`. El centavo sobrante del redondeo va en el primer impuesto.
 
-**`ven_documento_linea_autorizacion`**: `linea_id`; `accion` (Texto 80; `ven.descuento.autorizar`, `ven.precio.autorizar`, `inv.negativo.autorizar`); `autorizacion_id` y `autorizador_id` (Identificador); `heredada` (Lógico; verdadero si la venta recibió la referencia de la autorización de su cotización sin consumir otra, DEC-131 punto 7). Hasta tres por línea (descuento, precio y margen) y el precio y el margen comparten la acción: la llave única es `linea_id, autorizacion_id`. La autorización de crédito va en el documento, no en la línea; su rastro es la bitácora.
+**`ven_documento_linea_autorizacion`**: `linea_id`; `accion` (Texto 80; `ven.descuento.autorizar`, `ven.precio.autorizar`, `ven.margen.autorizar`, `inv.negativo.autorizar`); `autorizacion_id` y `autorizador_id` (Identificador); `heredada` (Lógico; verdadero si la venta recibió la referencia de la autorización de su cotización sin consumir otra, DEC-131 punto 7). Hasta tres por línea (descuento, precio y margen) y el precio y el margen comparten la acción: la llave única es `linea_id, autorizacion_id`. La autorización de crédito va en el documento, no en la línea; su rastro es la bitácora.
 
 ## 10. `pos_pago`
 
