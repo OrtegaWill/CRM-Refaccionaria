@@ -15,8 +15,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
-| IT-056, parte 3: opciones de filtros, márgenes y excepciones | programador-5 | `iter/IT-056c-margenes` | `/root/wt/IT-056c` | Archivos nuevos de `Reportes`, Ventas y CORE, y la definición común de los reportes | 2026-12-03 |
 | IT-057 Pantallas de reportes y su recorrido (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes`, `nucleo/reportes`, `entorno*.ts`, `herramientas/` (salvo el guion nuevo de IT-062) y los LEEME | 2026-12-03 |
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
