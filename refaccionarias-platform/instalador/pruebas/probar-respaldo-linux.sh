@@ -33,7 +33,7 @@ mysql_cnf() {  # archivo usuario clave
 borrar_mysql_existente() {
   [ "$MODO" = existente ] || return 0
   local c; c="$(mktemp)"; mysql_cnf "$c" "$PRUEBA_MYSQL_ADMIN_USUARIO" "$PLATAFORMA_MYSQL_ADMIN_CONTRASENA"
-  mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_app'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_app'@'%';" 2> /dev/null || true
+  mysql --defaults-extra-file="$c" -e "DROP DATABASE IF EXISTS $BASE; DROP USER IF EXISTS 'plataforma_app'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'localhost'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%'; DROP USER IF EXISTS 'plataforma_mig'@'127.0.0.1'; DROP USER IF EXISTS 'plataforma_mig'@'%';" 2> /dev/null || true
   rm -f "$c"
 }
 limpiar() {
@@ -71,11 +71,11 @@ fi
 instalar() { local d="$1"; shift; ( cd "$d" && ./instalar.sh "${ARGS[@]}" "$@" ); }
 
 consulta() {
-  local c; c="$(mktemp)"; mysql_cnf "$c" plataforma_app "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")"
+  local c; c="$(mktemp)"; mysql_cnf "$c" plataforma_mig "$(cat "$CARPETA/secretos/mysql-migracion.clave")"
   mysql --defaults-extra-file="$c" -N "$BASE" -e "$1"; local r=$?; rm -f "$c"; return $r
 }
 volcado_tablas() {  # tablas... -> suma de verificación del contenido
-  local c; c="$(mktemp)"; mysql_cnf "$c" plataforma_app "$(cat "$CARPETA/secretos/mysql-aplicacion.clave")"
+  local c; c="$(mktemp)"; mysql_cnf "$c" plataforma_mig "$(cat "$CARPETA/secretos/mysql-migracion.clave")"
   mysqldump --defaults-extra-file="$c" --skip-comments --skip-extended-insert --no-tablespaces --set-gtid-purged=OFF "$BASE" "$@" | sha256sum | cut -d' ' -f1; rm -f "$c"
 }
 ultimo_respaldo() { ls -1 "$1"/plataforma-"$SERVICIO"-*.respaldo 2> /dev/null | LC_ALL=C sort | tail -1; }
@@ -145,7 +145,7 @@ echo "== Cifrado y clave (criterio 2)"
 ( umask 077; printf '%s\n' "$CLAVE_MOSTRADA" > "$T/patron-clave.txt" )
 ! grep -rqiF -f "$T/patron-clave.txt" "$D1" "$CARPETA/registro" || falla "la clave de recuperación aparece en el destino o en los registros"
 journalctl --no-pager 2> /dev/null | grep -qiF -f "$T/patron-clave.txt" && falla "la clave de recuperación aparece en el registro del sistema"
-! grep -aqE 'CREATE TABLE|plataforma_app|BEGIN (RSA |)PRIVATE|core_sucursal' "$PRIMER_RESPALDO" || falla "el respaldo contiene texto legible"
+! grep -aqE 'CREATE TABLE|plataforma_mig|BEGIN (RSA |)PRIVATE|core_sucursal' "$PRIMER_RESPALDO" || falla "el respaldo contiene texto legible"
 pasa "la clave no queda en el destino ni en los registros y el respaldo no es legible"
 CLAVE_OTRA="$(openssl rand -hex 32)"
 PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_OTRA" "$CARPETA/respaldo.sh" --verificar "$PRIMER_RESPALDO" > /dev/null 2>&1 && falla "se abrió un respaldo con otra clave"

@@ -1,0 +1,12 @@
+# Arranque del anfitrión: dos cuentas de base de datos (IT-055)
+
+Resumen de una página (modelo-fisico.md §6, SPEC-INS-001).
+
+- **Cadenas:** `Plataforma:BaseDatos:CadenaConexion` es siempre la cuenta de **operar** (el servicio). `Plataforma:BaseDatos:CadenaConexionMigrar` es opcional y solo la ponen los comandos `migrar` y `primera-configuracion` (el instalador, por `comando.sh`/`comando.ps1`); el servicio no la lleva. Sin ella todo funciona como antes con una sola cadena (desarrollo y pruebas).
+- **Comandos:** con la cadena de migrar presente, `migrar` y `primera-configuracion` pasan a la cuenta de migrar (`ComandosDelServidor`) y guardan la de operar en `Plataforma:BaseDatos:CadenaConexionOperar` solo para saber a quién conceder.
+- **Concesión:** `MigracionesAlArrancar` llama a `ConcesionDePrivilegios` (`Compartido/Datos`) al terminar de migrar. Lee los privilegios actuales con la propia cuenta de operar (la de migrar no ve los de otra), concede lo que falta con `GRANT … ON base.tabla`, quita lo que sobra (incluido cualquier privilegio a nivel de base) y es repetible. Si la migración falla no se llama y no se quita nada. Una tabla sin declarar queda sin privilegios.
+- **Declaraciones:** cada módulo tiene `TablasDe<Módulo>.cs` en su proyecto `Contratos` (tablas y operaciones; `NoContrastable` para tablas del ORM o SQL armado). `CuentasDeBaseDeDatos.Declaraciones` las reúne. La prueba `DeclaracionDeTablasPruebas` las compara con `database/migrations` (falta o sobra) y con el SQL del código.
+- **Nueva tabla:** declararla en el `TablasDe<Módulo>.cs` de su módulo; si no, la prueba de arquitectura falla. Una tabla de solo inserción (`inv_movimiento`, `core_bitacora`, y las que traiga TAL y FIS) no declara `Actualizar` ni `Borrar`.
+- **Pruebas de integración:** `MySqlDesechable` crea dos cuentas por base (al azar, se borran con la base) y `FabricaAnfitrion` conecta el servidor con la de operar. `PLATAFORMA_PRUEBAS_UNA_CUENTA=1` vuelve a una sola cuenta.
+- **Trampas:** MySQL no quita un privilegio de tabla concedido a nivel de base (por eso nunca se concede a ese nivel); los privilegios de base de una conexión del grupo no se refrescan hasta el siguiente `USE` (reiniciar el servicio tras `migrar`, como hace el instalador); `INSERT … ON DUPLICATE KEY UPDATE` exige `UPDATE`; `SELECT … FOR UPDATE` exige `UPDATE` o `DELETE`.
+- **Pendiente de decisión:** `syn_bandeja_salida` (§6 pide no dar `DELETE`, pero la purga de eventos enviados lo usa hoy).

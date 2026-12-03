@@ -86,7 +86,7 @@ registrar "Respaldo: inicio (base $BASE en ${MYSQL_ANF:-?}:${MYSQL_PUERTO:-?}, d
 
 # ---------------------------------------------------------------- contenido
 CNF="$TMP/aplicacion.cnf"
-( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_app\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$SEC/mysql-aplicacion.clave")" > "$CNF" )
+( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=plataforma_mig\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$(cat "$SEC/mysql-migracion.clave")" > "$CNF" )
 chmod 600 "$CNF"   # MySQL ignora un archivo de credenciales que otros puedan escribir
 DUMP="$CARPETA/mysql/bin/mysqldump"; [ -x "$DUMP" ] || DUMP="$(command -v mysqldump || true)"
 [ -n "$DUMP" ] || fallar "Falta mysqldump."
