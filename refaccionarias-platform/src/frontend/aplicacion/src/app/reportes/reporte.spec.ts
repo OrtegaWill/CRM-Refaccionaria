@@ -295,6 +295,22 @@ describe('Pantalla común de reportes (IT-057, SPEC-REP-001 §6.1)', () => {
     expect(unaConsulta(ctl).request.params.get('pagina')).toBe('2');
   });
 
+  it('ir de un reporte a otro reinicia la pantalla y pide el nuevo', async () => {
+    const { ctl, el, f, h } = await montar(
+      `/reportes/ventas?${PERIODO}`,
+      PIDE.concat('rep.inventario.consultar'),
+    );
+    unaConsulta(ctl).flush(VENTAS_POR_DIA);
+    await asentar(f);
+    await h.navigateByUrl('/reportes/existencias');
+    await asentar(f);
+    ctl.match((r) => r.url === REP).forEach((q) => q.flush(LISTA(DEF_VENTAS, DEF_EXISTENCIAS)));
+    await asentar(f);
+    expect(el.querySelector('#titulo-reporte')!.textContent).toContain('Existencias y valuación');
+    expect(unaConsulta(ctl, 'existencias').request.params.has('desde')).toBe(false);
+    expect(el.textContent).not.toContain('300.33');
+  });
+
   it('criterio 5: accesible (axe), con resultados', async () => {
     const { ctl, el, f } = await montar(`/reportes/ventas?${PERIODO}`, PIDE);
     unaConsulta(ctl).flush(VENTAS_POR_DIA);

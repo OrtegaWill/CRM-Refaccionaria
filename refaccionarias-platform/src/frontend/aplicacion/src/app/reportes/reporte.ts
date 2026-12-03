@@ -1,4 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import {
@@ -298,7 +299,7 @@ export class Reporte {
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
 
-  private readonly clave = this.ruta.snapshot.paramMap.get('reporte') ?? '';
+  private clave = '';
   protected readonly atajos = ATAJOS;
   protected readonly opcionesLogicas: OpcionSelector[] = [
     { valor: '', etiqueta: 'Todos' },
@@ -384,6 +385,24 @@ export class Reporte {
   });
 
   constructor() {
+    // Ir de un reporte a otro reutiliza esta pantalla: el cambio de `:reporte` la reinicia por completo.
+    this.ruta.paramMap.pipe(takeUntilDestroyed()).subscribe((m) => {
+      this.clave = m.get('reporte') ?? '';
+      this.reiniciar();
+    });
+  }
+
+  private reiniciar(): void {
+    this.numero++;
+    this.definicion.set(null);
+    this.respuesta.set(null);
+    this.error.set(null);
+    this.errorDeFiltros.set(null);
+    this.desactualizado.set(false);
+    this.cargando.set(false);
+    this.orden.set(null);
+    this.borrador.set({});
+    this.aplicado = {};
     void this.cargarDefinicion();
   }
 
