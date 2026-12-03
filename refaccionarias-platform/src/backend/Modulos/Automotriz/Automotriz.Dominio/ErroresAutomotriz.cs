@@ -34,6 +34,24 @@ public static class ErroresAutomotriz
     public const string UnidadEnBaja = "aut.unidad.unidad_en_baja";
     public const string UnidadSerieNoEstandar = "aut.unidad.serie_no_estandar";
 
+    public const string VersionArchivoNoValido = "aut.version.archivo_no_valido";
+    public const string VersionArchivoDemasiadoGrande = "aut.version.archivo_demasiado_grande";
+    public const string VersionNumeroNoValido = "aut.version.numero_no_valido";
+    public const string VersionNumeroConOtroContenido = "aut.version.numero_con_otro_contenido";
+    public const string VersionPendiente = "aut.version.pendiente";
+    public const string VersionConErrores = "aut.version.con_errores";
+    public const string VersionIncompleta = "aut.version.incompleta";
+    public const string VersionEnProceso = "aut.version.en_proceso";
+    public const string VersionTransicionInvalida = "aut.version.transicion_invalida";
+    public const string VersionMotivoRequerido = "aut.version.motivo_requerido";
+
+    public const string PaqueteFilaRepetida = "aut.paquete.fila_repetida";
+    public const string PaqueteReferenciaNoValida = "aut.paquete.referencia_no_valida";
+    public const string PaqueteValorNoValido = "aut.paquete.valor_no_valido";
+    public const string PaqueteColumnaFaltante = "aut.paquete.columna_faltante";
+    public const string PaqueteMotorRequerido = "aut.configuracion.motor_requerido";
+    public const string PaqueteCicloDeSustitucion = "aut.referencia.ciclo_de_sustitucion";
+
     public static ErrorRegla DatosInvalidos(IReadOnlyList<DetalleError> detalle) =>
         new(CodigoDatosInvalidos, "Hay datos que no cumplen las validaciones (SPEC-AUT-001 §7).", detalle);
 
@@ -47,6 +65,36 @@ public static class ErroresAutomotriz
 
     public static ErrorRegla DeLaPlataforma(string entidad) =>
         new(CatalogoDePlataforma, $"{entidad}: es del catálogo de la plataforma y no se edita desde una empresa (SPEC-AUT-001 §9).");
+
+    public static ErrorRegla ArchivoNoValido(string causa) =>
+        new(VersionArchivoNoValido, $"El archivo no es un paquete válido: {causa} (SPEC-AUT-001 §5.1; DEC-156).");
+
+    public static ErrorRegla ArchivoDemasiadoGrande(string causa) =>
+        new(VersionArchivoDemasiadoGrande, $"El archivo es demasiado grande: {causa} (SPEC-AUT-001 §5.1).");
+
+    public static ErrorRegla NumeroDeVersionNoValido(int mayor) =>
+        new(VersionNumeroNoValido, $"El número debe ser mayor que {mayor}, la mayor versión ya activada o reemplazada (BR-AUT-005).", [new DetalleError("numero", $"Debe ser mayor que {mayor}.")]);
+
+    public static ErrorRegla NumeroDeVersionConOtroContenido(int numero) =>
+        new(VersionNumeroConOtroContenido, $"La versión {numero} ya existe con otro contenido; descártela o use un número mayor (BR-AUT-005).", [new DetalleError("numero", "Ya existe con otro contenido.")]);
+
+    public static ErrorRegla VersionPendienteError(int numero) =>
+        new(VersionPendiente, $"Ya hay una versión pendiente ({numero}) en este alcance: actívela o descártela antes de cargar otra (DEC-156).");
+
+    public static ErrorRegla VersionConErroresError() =>
+        new(VersionConErrores, "La versión tiene errores por fila y no puede activarse (SPEC-AUT-001 §7).");
+
+    public static ErrorRegla VersionIncompletaError() =>
+        new(VersionIncompleta, "La versión está incompleta: reenvíe el archivo o descártela (SPEC-AUT-001 §5.1).");
+
+    public static ErrorRegla VersionEnProcesoError() =>
+        new(VersionEnProceso, "La versión se está cargando (SPEC-AUT-001 §5.1).");
+
+    public static ErrorRegla VersionTransicion(string estado, string accion) =>
+        new(VersionTransicionInvalida, $"La versión está {estado}: no se puede {accion} (SPEC-AUT-001 §5.1).");
+
+    public static ErrorRegla MotivoDeDescarteRequerido() =>
+        new(VersionMotivoRequerido, "El motivo es obligatorio para descartar una versión (SPEC-AUT-001 §5.1).", [new DetalleError("motivo", "Es obligatorio.")]);
 
     public static ErrorRegla AplicacionYaExiste(Guid existenteId) =>
         new(AplicacionRepetida, "Ya existe una aplicación de esa parte a esa configuración, con la misma posición y lado (BR-AUT-001; SPEC-AUT-001 §7).", [new DetalleError("parteReferenciaId", "Ya existe.")])

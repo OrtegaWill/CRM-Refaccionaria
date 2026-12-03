@@ -70,6 +70,9 @@ internal static class Utiles
 
     public static (string, object?)[] Con(this (string, object?)[] origen, params (string, object?)[] mas) => [.. origen, .. mas];
 
+    /// <summary>El primer elemento o el valor por omisión, sin recorrer una lista que ya se indexa.</summary>
+    public static T? Primero<T>(this IReadOnlyList<T> lista) => lista.Count > 0 ? lista[0] : default;
+
     public static string OrigenDe(Guid? empresaId) => empresaId is null ? "plataforma" : "empresa";
 }
 

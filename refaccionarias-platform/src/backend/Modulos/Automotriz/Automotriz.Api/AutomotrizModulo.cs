@@ -31,6 +31,8 @@ public sealed class AutomotrizModulo : IModulo
         servicios.AddScoped<AdministrarVinculos>();
         servicios.AddScoped<AdministrarNumerosAlternos>();
         servicios.AddScoped<AdministrarVehiculoDeUnidad>();
+        servicios.AddSingleton(configuracion.GetSection("Automotriz:Paquete").Get<LimitesDePaquete>() ?? new LimitesDePaquete());
+        servicios.AddScoped<AdministrarVersiones>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
@@ -40,5 +42,6 @@ public sealed class AutomotrizModulo : IModulo
         RutasDeAplicaciones.Mapear(grupo);
         RutasDeReferenciasYVinculos.Mapear(grupo);
         RutasDeVehiculoDeUnidad.Mapear(grupo);
+        RutasDeVersiones.Mapear(grupo);
     }
 }

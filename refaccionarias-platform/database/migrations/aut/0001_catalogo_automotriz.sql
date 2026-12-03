@@ -67,6 +67,32 @@ CREATE TABLE aut_version_error (
   CONSTRAINT ck_aut_version_error_fila CHECK (fila >= 0)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
+-- Marcas de una carga (SPEC-AUT-001 §5.1, DEC-123): lo que una version hizo a cada aplicacion o referencia cruzada, con el valor anterior, para descartarla sin
+-- borrado fisico y para aplicar al activar los cambios de contenido (nota, fuente) que no deben verse antes. accion: creada | cerrada | reabierta | actualizada | sinCambio (fila presente en el paquete sin cambio; solo evita cerrarla).
+CREATE TABLE aut_version_marca (
+  id BINARY(16) NOT NULL,
+  version_catalogo_id BINARY(16) NOT NULL,
+  tabla VARCHAR(20) NOT NULL,
+  fila_id BINARY(16) NOT NULL,
+  accion VARCHAR(20) NOT NULL,
+  prev_estado VARCHAR(20) NULL,
+  prev_version_catalogo_id BINARY(16) NULL,
+  prev_desde INT NULL,
+  prev_hasta INT NULL,
+  prev_nota VARCHAR(500) NULL,
+  prev_fuente VARCHAR(200) NULL,
+  prev_revisada TINYINT(1) NULL,
+  prev_revisada_por BINARY(16) NULL,
+  prev_revisada_en DATETIME(3) NULL,
+  nueva_nota VARCHAR(500) NULL,
+  nueva_fuente VARCHAR(200) NULL,
+  PRIMARY KEY (id),
+  CONSTRAINT uq_aut_version_marca_version_catalogo_id_tabla_fila_id UNIQUE (version_catalogo_id, tabla, fila_id),
+  CONSTRAINT fk_aut_version_marca_version_catalogo_id FOREIGN KEY (version_catalogo_id) REFERENCES aut_version_catalogo (id),
+  CONSTRAINT ck_aut_version_marca_tabla CHECK (tabla IN ('aplicacion', 'referencia')),
+  CONSTRAINT ck_aut_version_marca_accion CHECK (accion IN ('creada', 'cerrada', 'reabierta', 'actualizada', 'sinCambio'))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
+
 -- Taxonomia de vehiculos (FR-AUT-001, FR-AUT-009). Acumulativa: no se versiona porque la referencian vinculos, aplicaciones y unidades.
 CREATE TABLE aut_marca_vehiculo (
   id BINARY(16) NOT NULL,
