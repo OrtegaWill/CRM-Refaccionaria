@@ -57,6 +57,22 @@ function Consulta([string]$Sql) {
     if ($r.Codigo -ne 0) { throw "consulta falló: $($r.Salida)" }
     return $r.Salida
 }
+# Corre una sentencia con la cuenta de operar (la del servicio) y devuelve código y salida, sin lanzar excepción: sirve para comprobar lo que debe negarse.
+function ConsultaApp([string]$Sql) {
+    $cnf = Join-Path $T 'qa.cnf'
+    [IO.File]::WriteAllText($cnf, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=plataforma_app`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi'))`n")
+    $f = Join-Path $T 'qa.sql'; [IO.File]::WriteAllText($f, $Sql, (New-Object Text.UTF8Encoding($false)))
+    return (Invoke-Nativo (Join-Path $Carpeta 'mysql\bin\mysql.exe') @("--defaults-extra-file=$cnf", '-N', $base, '-e', ('source ' + $f.Replace('\', '/'))))
+}
+# Privilegios limitados de la cuenta de operar: lectura permitida; escribir en bitácora, editar movimientos y crear tablas, negados; a nivel de base solo LOCK TABLES.
+function Verificar-Limitada([string]$Cuando) {
+    Afirmar ((ConsultaApp 'SELECT COUNT(*) FROM core_bitacora').Codigo -eq 0) "$Cuando: la cuenta de operar lee la bitácora"
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -ne 0) "$Cuando: DELETE en la bitácora negado"
+    Afirmar ((ConsultaApp 'UPDATE inv_movimiento SET id = id WHERE 1 = 0').Codigo -ne 0) "$Cuando: UPDATE en movimientos negado"
+    Afirmar ((ConsultaApp 'CREATE TABLE tabla_ajena (id INT)').Codigo -ne 0) "$Cuando: CREATE TABLE negado"
+    $g = (ConsultaApp 'SHOW GRANTS').Salida -split "`r?`n" | Where-Object { $_ -match ('ON `' + $base + '`\.\*') -and $_ -notmatch '^GRANT LOCK TABLES ON' }
+    Afirmar (-not $g) "$Cuando: sin privilegios a nivel de base salvo LOCK TABLES"
+}
 function Salud { try { return ((Obtener-Https 'localhost' $Puerto '/api/v1/core/salud' $ca) -match '"estado":"ok"') } catch { return $false } }
 function Instantanea {
     $arch = Get-ChildItem $Carpeta -Recurse -File | Where-Object { $_.FullName -notmatch '\\(registro|datos|respaldos|mysql|descargas)\\' }
@@ -120,6 +136,16 @@ try {
     Afirmar (-not ($acl | Where-Object { $_ -match 'Users|Everyone|Authenticated' })) 'la carpeta de secretos solo la abren SYSTEM y Administradores'
     Afirmar ((Get-ChildItem (Join-Path $Carpeta 'secretos') -Filter '*.dpapi').Count -ge 3) 'las contraseñas generadas están protegidas con DPAPI'
 
+    Write-Host '== Dos cuentas de base de datos (IT-055)'
+    Verificar-Limitada 'tras instalar'
+    # Una instalación de una sola cuenta le dio todo a nivel de base: migrar la deja tabla por tabla.
+    $cuentaApp = (ConsultaApp 'SELECT CURRENT_USER()').Salida.Trim()
+    $cuentaSql = $cuentaApp -replace '^(.*)@(.*)$', "'`$1'@'`$2'"
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
+    Afirmar ($m.Codigo -eq 0) 'migrar convierte una cuenta con todo a nivel de base'
+    Verificar-Limitada 'tras convertir desde una sola cuenta'
+
     Write-Host '== Reinstalación idempotente (AC1)'
     $antes = Instantanea
     Instalar $V1
@@ -149,6 +175,21 @@ try {
     Afirmar ((Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='core_prueba_antes'") -eq '0') 'la base no conserva lo que la migración fallida alcanzó a hacer'
     Afirmar ((Consulta 'SELECT id FROM core_prueba_instalador') -eq '7') 'la base restaurada conserva los datos'
     Afirmar (Salud) 'AC5: tras restaurar el servicio responde con la versión anterior'
+    Verificar-Limitada 'tras restaurar con dos cuentas'
+
+    Write-Host '== Restauración desde una instalación de una sola cuenta (IT-055)'
+    # Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado.
+    [void](Consulta ('GRANT ALL PRIVILEGES ON `' + $base + '`.* TO ' + $cuentaSql))
+    Move-Item (Join-Path $Carpeta 'secretos\migrar.env') (Join-Path $T 'migrar.env.guardado') -Force
+    $fallo = $false; try { Instalar (Join-Path $T 'v3') } catch { $fallo = $true; Write-Host "$_" }
+    Afirmar $fallo 'desde una sola cuenta, la actualización con migración rota termina con error'
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'desde una sola cuenta, la versión volvió a la anterior'
+    Afirmar ((ConsultaApp 'DELETE FROM core_bitacora WHERE 1 = 0').Codigo -eq 0) 'desde una sola cuenta, la restauración devolvió los privilegios de esa versión'
+    $volvio = $false; for ($i = 0; $i -lt 60 -and -not $volvio; $i++) { $volvio = Salud; if (-not $volvio) { Start-Sleep -Seconds 1 } }
+    Afirmar $volvio 'desde una sola cuenta, el servicio responde tras restaurar'
+    $m = Invoke-Nativo (Join-Path $Carpeta 'comando.ps1') @('migrar')
+    Afirmar ($m.Codigo -eq 0) 'migrar tras la restauración'
+    Verificar-Limitada 'tras volver a converger'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null

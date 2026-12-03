@@ -148,6 +148,15 @@ consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $(sed "s/^\(.*\)@\(.*\)\$/'\1'@
 consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "tras migrar la cuenta de operar sigue pudiendo borrar de la bitácora"
 consulta_app "SELECT COUNT(*) FROM core_usuario" > /dev/null || falla "tras migrar la cuenta de operar perdió la lectura"
 pasa "AC5 (IT-055): una cuenta con todo a nivel de base queda tabla por tabla tras migrar"
+# Privilegios limitados de la cuenta de operar: a nivel de base solo LOCK TABLES, sin escribir en la bitácora ni en movimientos.
+verificar_limitada() {  # mensaje
+  local g; g="$(consulta_app "SHOW GRANTS")" || falla "$1: la cuenta de operar no pudo leer sus privilegios"
+  if grep -E "ON \`$BASE\`\.\*" <<< "$g" | grep -qv "^GRANT LOCK TABLES ON"; then falla "$1: la cuenta de operar tiene privilegios a nivel de base: $(grep -E "ON \`$BASE\`\.\*" <<< "$g" | head -3)"; fi
+  consulta_app "SELECT COUNT(*) FROM core_bitacora" > /dev/null || falla "$1: la cuenta de operar perdió la lectura"
+  consulta_app "UPDATE inv_movimiento SET id = id WHERE 1 = 0" 2> /dev/null && falla "$1: la cuenta de operar pudo editar movimientos"
+  consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null && falla "$1: la cuenta de operar pudo borrar de la bitácora"
+  return 0
+}
 
 echo "== Reinstalación idempotente (AC1)"
 instantanea > "$T/antes.txt"
@@ -184,6 +193,25 @@ grep -q "restaur" "$T/salida4.txt" || falla "no dijo que restauró"
 for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "tras restaurar el servicio no responde"
 pasa "AC5: la migración falló, se restauró el respaldo y el servicio sigue con la versión anterior"
+verificar_limitada "tras restaurar con dos cuentas"
+pasa "AC5 (IT-055): tras la restauración la cuenta de operar sigue limitada (SHOW GRANTS sin escritura a nivel de base; UPDATE en movimientos y DELETE en bitácora negados) y el servicio está arriba"
+
+echo "== Restauración desde una instalación de una sola cuenta (IT-055)"
+# Se simula una versión de una sola cuenta: sin migrar.env y con todo a nivel de base. La restauración debe devolverle ese estado, porque esa versión lo espera.
+cuenta_sql="$(sed "s/^\(.*\)@\(.*\)\$/'\1'@'\2'/" <<< "$cuenta_app")"
+consulta "GRANT ALL PRIVILEGES ON \`$BASE\`.* TO $cuenta_sql"
+mv "$CARPETA/secretos/migrar.env" "$T/migrar.env.guardado"
+if instalar "$T/v3/p" > "$T/salida4.txt" 2>&1; then falla "la actualización con migración rota (desde una sola cuenta) terminó bien"; fi
+grep -q "restaur" "$T/salida4.txt" || falla "desde una sola cuenta no dijo que restauró"
+[ "$(cat "$CARPETA/VERSION")" = "$VER1-b" ] || falla "desde una sola cuenta la versión no volvió a la anterior"
+consulta_app "DELETE FROM core_bitacora WHERE 1 = 0" 2> /dev/null || falla "desde una sola cuenta la restauración no devolvió los privilegios de esa versión"
+for i in $(seq 1 30); do curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" 2> /dev/null | grep -q '"estado":"ok"' && break; sleep 1; done
+curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "desde una sola cuenta el servicio no responde"
+pasa "IT-055: desde una sola cuenta, la restauración la devuelve a una sola cuenta y el servicio sigue arriba"
+# La siguiente actualización correcta vuelve a converger a dos cuentas.
+"$CARPETA/comando.sh" migrar > "$T/migrar-final.txt" 2>&1 || falla "migrar tras restaurar: $(tail -3 "$T/migrar-final.txt")"
+verificar_limitada "tras volver a converger"
+pasa "IT-055: migrar tras la restauración vuelve a dejar la cuenta de operar limitada"
 
 echo "== Desinstalación conserva los datos"
 "$V1/desinstalar.sh" --carpeta "$CARPETA" --nombre-servicio "$SERVICIO" > /dev/null
