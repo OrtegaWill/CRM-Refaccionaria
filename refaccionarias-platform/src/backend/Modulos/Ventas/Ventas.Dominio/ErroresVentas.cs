@@ -118,4 +118,52 @@ public static class ErroresVentas
 
     /// <summary>La reversa de un pago es de cancelaciones y devoluciones (SPEC-VEN-003), que no entran en IT-040.</summary>
     public static ErrorRegla ReversaPendiente() => new(ReversaNoDisponible, "La reversa de un pago llega con las cancelaciones y devoluciones (SPEC-VEN-003).");
+
+    // ---------- IT-047: cotizaciones (SPEC-VEN-002 §5.1) ----------
+
+    public const string CotizacionYaCreada = "ven.cotizacion.ya_creada";
+    public const string CotizacionTransicionInvalida = "ven.cotizacion.transicion_invalida";
+    public const string CotizacionConConversiones = "ven.cotizacion.con_conversiones";
+    public const string CotizacionEstaVencida = "ven.cotizacion.vencida";
+    public const string CotizacionLineaNoExiste = "ven.cotizacion.linea_no_existe";
+    public const string CotizacionCantidadExcede = "ven.cotizacion.cantidad_excede";
+    public const string CotizacionClienteDistinto = "ven.cotizacion.cliente_distinto";
+    public const string CotizacionLineaConPrecioPropio = "ven.cotizacion.linea_con_precio_propio";
+    public const string CotizacionPublicoGeneralNoPermitido = "ven.cotizacion.publico_general_no_permitido";
+    public const string CotizacionUnidadNoValida = "ven.cotizacion.unidad_no_valida";
+    public const string CotizacionVigenciaNoConfigurada = "ven.cotizacion.vigencia_no_configurada";
+    public const string CotizacionMotivoRequerido = "ven.cotizacion.motivo_requerido";
+
+    public static ErrorRegla CotizacionRepetida(Guid cotizacionId, string? folio) =>
+        new(CotizacionYaCreada, "Esa cotización ya existe con otro contenido.") { Datos = new Dictionary<string, object?> { ["cotizacionId"] = cotizacionId, ["folio"] = folio } };
+
+    public static ErrorRegla SinTransicion(string estado) =>
+        new(CotizacionTransicionInvalida, $"La cotización está {estado}: no admite esa operación.");
+
+    public static ErrorRegla ConConversiones() => new(CotizacionConConversiones, "La cotización ya tiene ventas: no se puede corregir.");
+
+    public static ErrorRegla CotizacionVencida() => new(CotizacionEstaVencida, "La cotización está vencida: haga una nueva con los precios actuales.");
+
+    public static ErrorRegla LineaDeCotizacionNoExiste(string campo) =>
+        new(CotizacionLineaNoExiste, "Una línea no pertenece a la cotización.", [new DetalleError(campo, "No existe en la cotización.")]);
+
+    public static ErrorRegla CantidadExcede(IReadOnlyList<object> lineas) =>
+        new(CotizacionCantidadExcede, "La cantidad pedida es mayor que lo pendiente de la cotización.") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };
+
+    public static ErrorRegla ClienteDeOtraCotizacion() => new(CotizacionClienteDistinto, "La venta es de otro cliente que el de la cotización.", [new DetalleError("clienteId", "Debe ser el de la cotización.")]);
+
+    public static ErrorRegla LineaConPrecioPropio(string campo) =>
+        new(CotizacionLineaConPrecioPropio, "Una línea que viene de la cotización conserva su precio y su descuento: no admite precio ni descuento a mano.", [new DetalleError(campo, "Viene de la cotización.")]);
+
+    public static ErrorRegla PublicoGeneralNoPermitido() =>
+        new(CotizacionPublicoGeneralNoPermitido, "No se cotiza al público en general: capture al cliente o a un prospecto.", [new DetalleError("clienteId", "Es el público en general.")]);
+
+    public static ErrorRegla UnidadNoValida() =>
+        new(CotizacionUnidadNoValida, "La unidad no existe, está inactiva o no es del cliente.", [new DetalleError("unidadId", "No es válida para el cliente.")]);
+
+    public static ErrorRegla VigenciaNoConfigurada() =>
+        new(CotizacionVigenciaNoConfigurada, "No está configurada la vigencia de las cotizaciones (parámetro ven.cotizacion_vigencia_dias).");
+
+    public static ErrorRegla MotivoRequerido() =>
+        new(CotizacionMotivoRequerido, "Indique el motivo de la pérdida: debe ser uno del catálogo.", [new DetalleError("motivoId", "Es obligatorio y del catálogo.")]);
 }

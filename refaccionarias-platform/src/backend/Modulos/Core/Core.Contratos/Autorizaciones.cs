@@ -28,6 +28,10 @@ public enum UnidadDeValor
 /// Lo necesario para decidir sin abrir otra pantalla, en pares etiqueta y valor (artículo, lista, importe pedido…). Los ve quien pueda resolver la
 /// autorización, que no necesariamente puede ver costos: nunca llevan costo ni margen. Hasta 12 pares.
 /// </param>
+/// <param name="ReservadoParaQuienAutoriza">
+/// El valor, el límite, la descripción y los detalles son solo de quien autoriza (DEC-153, corte a ciegas): se guardan completos, pero el 428, la repetición de la
+/// misma solicitud y cualquier consulta de quien la pidió sin el permiso de autorizar los omiten, y la bitácora de la solicitud no lleva el valor. Nula en las demás solicitudes.
+/// </param>
 public sealed record PeticionDeAutorizacion(
     string Accion,
     string DocumentoTipo,
@@ -39,7 +43,8 @@ public sealed record PeticionDeAutorizacion(
     Guid? AutorizacionId = null,
     string? Motivo = null,
     string? Descripcion = null,
-    IReadOnlyList<DetalleDeAutorizacion>? Detalles = null);
+    IReadOnlyList<DetalleDeAutorizacion>? Detalles = null,
+    bool ReservadoParaQuienAutoriza = false);
 
 /// <summary>Un par etiqueta y valor que acompaña a la solicitud (DEC-137). Texto para una persona, nunca identificadores, costo ni margen.</summary>
 public sealed record DetalleDeAutorizacion(string Etiqueta, string Valor);
@@ -56,7 +61,8 @@ public sealed record SolicitudDeAutorizacion(
     UnidadDeValor Unidad,
     decimal LimiteUsuario,
     string Descripcion,
-    IReadOnlyList<DetalleDeAutorizacion> Detalles);
+    IReadOnlyList<DetalleDeAutorizacion> Detalles,
+    bool Reservada = false);
 
 /// <summary>
 /// La operación se sale de la política y necesita una autorización. El anfitrión la responde como 428 con el cuerpo de la solicitud. La

@@ -83,6 +83,8 @@ public static class ErroresCaja
 
     public static ErrorRegla TurnoTransicionInvalida(string estado) => new(CodigoTurnoTransicionInvalida, $"La operación no corresponde a un turno {estado}.");
 
+    public static ErrorRegla CorteAjenoMotivoRequerido() => new(CodigoTurnoMotivoRequerido, "El motivo es obligatorio para cortar el turno de otra persona.");
+
     public static ErrorRegla TurnoMotivoRequerido() => new(CodigoTurnoMotivoRequerido, "El motivo de la reapertura es obligatorio.");
 
     public static ErrorRegla TurnoNoEsElUltimo() => new(CodigoTurnoNoEsElUltimo, "Solo se reabre el último turno de la caja.");

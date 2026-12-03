@@ -12,4 +12,8 @@
     <ProjectReference Include="../../Inventarios/Inventarios.Contratos/Plataforma.Inventarios.Contratos.csproj" />
     <ProjectReference Include="../../Finanzas/Finanzas.Contratos/Plataforma.Finanzas.Contratos.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="PDFsharp-MigraDoc" />
+    <EmbeddedResource Include="Fuentes/*.ttf" />
+  </ItemGroup>
 </Project>
