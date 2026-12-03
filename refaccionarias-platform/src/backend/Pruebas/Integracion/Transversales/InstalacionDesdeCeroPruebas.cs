@@ -23,7 +23,7 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
 
     private sealed record Respuesta(HttpStatusCode Estado, string Texto)
     {
-        public JsonElement Json => JsonDocument.Parse(Texto).RootElement;
+        public JsonElement Json => JsonElement.Parse(Texto);
 
         public string Id(string propiedad = "id") => Json.GetProperty(propiedad).GetString()!;
     }
