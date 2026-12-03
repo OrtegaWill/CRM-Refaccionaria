@@ -16,11 +16,14 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
-| IT-055 Dos cuentas de base de datos (encadenada sobre IT-052) | programador-1 | `iter/IT-055-privilegios-bd` | `/root/wt/IT-055` | `instalador/`, `Anfitrion.Sucursal/Arranque`, comandos del servidor y `Compartido/Datos` | 2026-12-03 |
 | IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
 | IT-056, parte 3: opciones de filtros, márgenes y excepciones | programador-5 | `iter/IT-056c-margenes` | `/root/wt/IT-056c` | Archivos nuevos de `Reportes`, Ventas y CORE, y la definición común de los reportes | 2026-12-03 |
-| IT-057 Pantallas de reportes (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes` y `nucleo/reportes` | 2026-12-03 |
+| IT-057 Pantallas de reportes y su recorrido (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes`, `nucleo/reportes`, `entorno*.ts`, `herramientas/` (salvo el guion nuevo de IT-062) y los LEEME | 2026-12-03 |
 | IT-059 PC de la caja y zona horaria | programador-1 | `iter/IT-059-pc-y-zona` | `/root/wt/IT-059` | Según su ficha: puntos concretos de SYN, POS, INV, CORE y VEN | 2026-12-03 |
+| IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
+| IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
+| IT-062 Preparar la tienda solo con pantallas (**bloquea la prueba de Ortega**) | programador-2 | `iter/IT-062-preparar-tienda` | `/root/wt/IT-062` | Parámetros y catálogos de CORE, `app/administracion` y cobro, según su ficha | 2026-12-03 |
+| Documentos: SPEC-FIS-001, SPEC-CRM-001, SPEC-TAL-001 a 004, referencia técnica y guía de prueba | seis redactores | `doc/fis`, `doc/crm`, `doc/tal-a`, `doc/tal-b`, `doc/referencia`, `doc/guia` | `/root/wt/DOC-*` | Cada uno, solo sus documentos | 2026-12-03 |
 
 ## Iteraciones cerradas
 
@@ -75,6 +78,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 5b | **Reglas de normalización por paquete** (`reglasNormalizacion`): definir qué pasa con los números ya guardados y con las partes que queden iguales | SPEC-AUT-001, falta precisión | — | IT-048 |
 | 5c | **Precisiones de eventos** antes de la sincronización: las cuatro diferencias de la ficha IT-036 (orden de `convertida`, saldo de `fin.credito.bloqueado`, campos de `ven.documento.confirmado` y `excedenteTipo`) | SPEC-SYN-002 §13 | — | IT-036 e IT-050 |
 | 5f | **Exportaciones grandes más rápidas:** una hoja de 200,000 filas tarda 149 s en segundo plano porque cada parte salta filas y recalcula los totales; recorrer por llave y calcular los totales una vez | SPEC-REP-001 | — | IT-056 |
+| 5g | **Existencia inicial capturada en pantalla** para pocos productos (hoy solo por archivo) y **plantilla descargable del paquete automotriz** (hoy se arma a mano) | SPEC-INV-001 y SPEC-AUT-001 | — | IT-062 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
 | 4m | **Tercer programador,** recomendado a Ortega el 2026-12-01: reservas por módulo en el backend, ajuste de `CLAUDE.md` y decisión registrada. Si en la primera ola agota el límite de uso sin ganar velocidad, se regresa a dos | IT-031 integrada | — | Aceptado (DEC-128); falta ajustar `CLAUDE.md` y las reservas por módulo |
