@@ -56,7 +56,11 @@ public sealed class EsquemaCorePruebas(MySqlDesechable mysql) : PruebaDeIntegrac
         Assert.Equal(
             TodasLasTablas,
             await Leer(cadena, "SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE 'core\\_%' AND table_name <> 'core_migracion' ORDER BY table_name"));
-        Assert.Equal(["1|organizacion_empresa_sucursal", "2|usuario_sesion_rol_asignacion", "3|permisos_y_roles_semilla", "4|politica_de_acceso", "5|autorizaciones_bitacora_configuracion", "6|modulo_ter_requiere_cat", "7|autorizacion_pendiente_unica", "8|autorizacion_descripcion_y_detalles", "9|serie_folios_emitidos", "10|forma_pago_tipo_y_referencia", "11|autorizacion_reservada"], await Leer(cadena, "SELECT orden, nombre FROM core_migracion ORDER BY orden"));
+        // La lista sale de la carpeta: una migración nueva no obliga a editar esta prueba. Que nadie cambie una integrada lo vigilan las huellas de CuentasDeCore.
+        var enDisco = Directory.GetFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Select(Path.GetFileNameWithoutExtension).Order(StringComparer.Ordinal)
+            .Select(n => $"{int.Parse(n![..4], System.Globalization.CultureInfo.InvariantCulture)}|{n[5..]}").ToList();
+        Assert.True(enDisco.Count >= 12, "No se leyeron las migraciones de CORE.");
+        Assert.Equal(enDisco, await Leer(cadena, "SELECT orden, nombre FROM core_migracion ORDER BY orden"));
         Assert.Empty(await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]));
     }
 

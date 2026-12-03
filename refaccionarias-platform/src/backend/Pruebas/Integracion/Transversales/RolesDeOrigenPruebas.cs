@@ -1,0 +1,152 @@
+using System.Net;
+using Plataforma.Caja.Contratos;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Caja;
+using Plataforma.Pruebas.Integracion.Core;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Transversales;
+
+/// <summary>
+/// Roles semilla de origen (IT-053; permisos.md §2 y §3; DEC-053, DEC-099, DEC-148, DEC-149, DEC-153): una instalación nueva trae a los ocho roles de la
+/// primera entrega con lo que la matriz les da; el original no se edita; arrancar de nuevo no toca un rol que el administrador creó con el mismo nombre.
+/// Datos ficticios; los literales son propios (L4).
+/// </summary>
+public sealed class RolesDeOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private static readonly string[] Roles =
+        ["Administrativo", "Administrador de empresa", "Almacenista", "Cajero", "Comprador", "Dirección (consulta)", "Gerente de sucursal", "Supervisor", "Vendedor"];
+
+    private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
+
+    /// <summary>Crea un usuario y le asigna un rol semilla por su nombre, con alcance de la sucursal (como lo hace el administrador).</summary>
+    private static async Task<string> ConRolDeOrigenAsync(EscenarioDeSesion e, string usuario, string rol)
+    {
+        // Un rol de origen no se asigna: se copia a la empresa (DEC-080; la copia por la API la prueba InstalacionDesdeCero) y se asigna la copia, con alcance de la sucursal.
+        var copia = Guid.CreateVersion7();
+        await e.EjecutarAsync(
+            $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) SELECT UUID_TO_BIN('{copia}'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), '{rol} de {usuario}', 0, UTC_TIMESTAMP(3) FROM core_rol WHERE es_semilla = 1 AND nombre = '{rol}'");
+        await e.EjecutarAsync(
+            $"INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) SELECT UUID_TO_BIN(UUID()), UUID_TO_BIN('{copia}'), rp.permiso_id, rp.limite, UTC_TIMESTAMP(3) FROM core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id WHERE r.es_semilla = 1 AND r.nombre = '{rol}'");
+        var alta = await e.CrearUsuarioAsync(usuario);
+        await e.EjecutarAsync(
+            "INSERT INTO core_asignacion_rol (id, usuario_id, rol_id, tipo_alcance, alcance_id, creado_en) VALUES "
+            + $"(UUID_TO_BIN(UUID()), UUID_TO_BIN('{alta.Id}'), UUID_TO_BIN('{copia}'), 'sucursal', UUID_TO_BIN('{EscenarioDeSesion.SucursalId}'), UTC_TIMESTAMP(3))");
+        await e.LiberarDelCambioDeContrasenaAsync(alta.Id);
+        return await e.TokenDeAsync(usuario);
+    }
+
+    private static async Task<string> LimiteAsync(EscenarioDeSesion e, string rol, string permiso) =>
+        await e.ConsultarEscalarAsync<string>(
+            "SELECT COALESCE(CAST(rp.limite AS CHAR), 'sin-limite') FROM core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id "
+            + $"WHERE r.es_semilla = 1 AND r.nombre = '{rol}' AND p.codigo = '{permiso}'");
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_1_una_instalacion_nueva_trae_los_roles_de_origen_sin_empresa_y_uno_solo_de_cada_uno()
+    {
+        using var e = await EscenarioAsync();
+
+        Assert.Equal(Roles.Length, await e.ContarAsync("core_rol", "es_semilla = 1 AND empresa_id IS NULL"));
+        foreach (var rol in Roles)
+        {
+            Assert.Equal(1, await e.ContarAsync("core_rol", $"es_semilla = 1 AND nombre = '{rol}'"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_2_el_supervisor_de_origen_corta_el_turno_de_otro_y_ve_lo_que_autoriza_el_cajero_de_origen_no()
+    {
+        using var e = await EscenarioAsync();
+        var admin = await e.ConPermisosAsync("admin", EscenarioCaja.PermisosDeAdministrador);
+        await e.FormasAsync(admin);
+        var caja = await e.CajaAsync(admin);
+        var cajero = await ConRolDeOrigenAsync(e, "cajero-a", "Cajero");
+        var otro = await ConRolDeOrigenAsync(e, "cajero-b", "Cajero");
+        var supervisor = await ConRolDeOrigenAsync(e, "supervisor-a", "Supervisor");
+
+        var turno = await e.TurnoAsync(cajero, caja, 100m);
+        var corte = (object)new { corteId = Guid.CreateVersion7(), declarado = new[] { new { formaPagoId = "efectivo", importe = 100m } }, version = 1, motivo = "Se fue sin cortar" };
+
+        // El cajero de origen no ve ni corta el turno de otro; no ve lo esperado; no tiene el permiso de autorizar la diferencia.
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", otro)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/corte", otro, corte)).Estado);
+        var permisosDelCajero = (await e.ObtenerAsync("/api/v1/core/sesiones/permisos", otro)).Texto;
+        Assert.DoesNotContain(PermisosDeCaja.CorteAutorizarDiferencia, permisosDelCajero, StringComparison.Ordinal);
+
+        // El supervisor de origen ve el turno ajeno, tiene el permiso de autorizar y corta el turno de otro con motivo.
+        Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", supervisor)).Estado);
+        Assert.Contains(PermisosDeCaja.CorteAutorizarDiferencia, (await e.ObtenerAsync("/api/v1/core/sesiones/permisos", supervisor)).Texto, StringComparison.Ordinal);
+        Assert.Equal(HttpStatusCode.Created, (await e.PublicarAsync($"/api/v1/pos/turnos/{turno}/corte", supervisor, corte)).Estado);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_3_los_limites_de_origen_son_cero_donde_la_matriz_da_L_y_sin_tope_donde_da_A_y_nadie_de_mostrador_trae_costos()
+    {
+        using var e = await EscenarioAsync();
+
+        Assert.Equal("0.0000", await LimiteAsync(e, "Cajero", "ven.descuento.manual"));
+        Assert.Equal("0.0000", await LimiteAsync(e, "Supervisor", "ven.descuento.autorizar"));
+        Assert.Equal("0.0000", await LimiteAsync(e, "Supervisor", "inv.ajuste.autorizar"));
+        Assert.Equal("sin-limite", await LimiteAsync(e, "Gerente de sucursal", "ven.descuento.autorizar"));
+        Assert.Equal("sin-limite", await LimiteAsync(e, "Gerente de sucursal", "ven.margen.autorizar"));
+        foreach (var rol in new[] { "Vendedor", "Cajero", "Almacenista" })
+        {
+            Assert.Equal(0, await e.ContarAsync(
+                "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
+                $"r.es_semilla = 1 AND r.nombre = '{rol}' AND p.codigo = 'cat.costo.consultar'"));
+        }
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_4_los_permisos_de_administracion_los_trae_solo_el_administrador()
+    {
+        using var e = await EscenarioAsync();
+
+        Assert.Equal(0, await e.ContarAsync(
+            "core_rol_permiso rp JOIN core_rol r ON r.id = rp.rol_id JOIN core_permiso p ON p.id = rp.permiso_id",
+            "r.es_semilla = 1 AND r.nombre <> 'Administrador de empresa' AND (p.codigo LIKE 'core.%' OR p.codigo LIKE 'syn.%')"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_6_arrancar_de_nuevo_no_duplica_ni_toca_un_rol_de_la_empresa_que_se_llama_igual_ni_devuelve_lo_quitado()
+    {
+        using var e = await EscenarioAsync();
+        // Un rol de la empresa llamado «Cajero» que el administrador dejó con un solo permiso.
+        await e.EjecutarAsync(
+            "INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES "
+            + $"(UUID_TO_BIN('00000000-0000-7000-8000-0000000a0001'), UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}'), 'Cajero', 0, UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES "
+            + "(UUID_TO_BIN('00000000-0000-7000-8000-0000000a0002'), UUID_TO_BIN('00000000-0000-7000-8000-0000000a0001'), (SELECT id FROM core_permiso WHERE codigo = 'pos.turno.abrir'), NULL, UTC_TIMESTAMP(3))");
+        var antes = await e.VolcarAsync("core_rol") + await e.VolcarAsync("core_rol_permiso");
+
+        for (var i = 0; i < 2; i++)
+        {
+            using var fabrica = new FabricaAnfitrion().ConConfiguracion(new Dictionary<string, string?>
+            {
+                ["Plataforma:BaseDatos:CadenaConexion"] = e.Cadena,
+                ["Plataforma:Migraciones:Ruta"] = RutaDeMigracionesDelProducto,
+                ["Plataforma:Migraciones:EjecutarAlArrancar"] = "true",
+            });
+            using var cliente = fabrica.CreateClient();
+            _ = await cliente.GetAsync("/api/v1/core/salud");
+        }
+
+        Assert.Equal(antes, await e.VolcarAsync("core_rol") + await e.VolcarAsync("core_rol_permiso"));
+        Assert.Equal(1, await e.ContarAsync("core_rol_permiso", "rol_id = UUID_TO_BIN('00000000-0000-7000-8000-0000000a0001')"));
+        Assert.Equal(Roles.Length + 1, await e.ContarAsync("core_rol"));
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task AC_IT053_7_un_rol_de_origen_no_se_edita_se_copia()
+    {
+        using var e = await EscenarioAsync();
+        var (_, _, token) = await e.AdministradorConSesionAsync();
+        var cajero = await e.ConsultarEscalarAsync<string>("SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'");
+
+        var editar = await e.ReemplazarAsync($"/api/v1/core/roles/{cajero}", token, new { version = 1, nombre = "Cajero", permisos = Array.Empty<object>() });
+
+        Assert.Equal(HttpStatusCode.Conflict, editar.Estado);
+        Assert.Equal("core.rol.semilla_no_editable", editar.Codigo);
+    }
+}

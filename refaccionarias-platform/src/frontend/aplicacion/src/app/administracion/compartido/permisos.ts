@@ -12,5 +12,8 @@ export const PERMISO_RESPALDO = 'core.respaldo.consultar';
 
 /** Los permisos para autorizar los declara cada módulo junto con su acción (`ven.descuento.autorizar`). */
 export const SUFIJO_DE_AUTORIZAR = '.autorizar';
+/** `x.y.autorizar` y también `x.y.autorizar_<algo>` (`pos.corte.autorizar_diferencia`): todas llevan a la bandeja. */
+export const esPermisoDeAutorizar = (permiso: string): boolean =>
+  permiso.endsWith(SUFIJO_DE_AUTORIZAR) || permiso.includes(SUFIJO_DE_AUTORIZAR + '_');
 export const puedeAutorizar = (permisos: readonly { readonly permiso: string }[]): boolean =>
-  permisos.some((p) => p.permiso.endsWith(SUFIJO_DE_AUTORIZAR));
+  permisos.some((p) => esPermisoDeAutorizar(p.permiso));

@@ -1,4 +1,11 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  signal,
+} from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { esMayor, sumar } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -14,7 +21,7 @@ import type {
   ErrorDeApi,
   Excedente,
 } from '@nucleo/finanzas';
-import { PosServicio } from '@nucleo/pos';
+import { PosServicio, cobrosSinResolver, pestanaLista } from '@nucleo/pos';
 import type { PagoPeticion } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
 import {
@@ -30,9 +37,10 @@ import { SelectorTercero } from '../compras/selector-tercero';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
 import { ControladorDeCobro } from '../ventas/cobro';
 import { CobroDialogo, DatosDelDialogoDeCobro } from '../ventas/cobro-dialogo';
+import { EnvioSinRespuesta } from '../ventas/envio-sin-respuesta';
 import { htmlDeImpresion, ImpresionServicio, textoDeComprobante } from '../ventas/impresion';
 import { adaptadorDePos } from './adaptador-de-pos';
-import { diasVencidos, importeFin } from './comun-fin';
+import { MONEDA_DE_LA_EMPRESA, diasVencidos, importeFin } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
 type Modo = 'antiguedad' | 'elegir';
@@ -56,7 +64,7 @@ const SOBRANTES = [
  */
 @Component({
   selector: 'app-abono-formulario',
-  imports: [Aviso, Boton, Campo, Segmentado, SelectorTercero],
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, Segmentado, SelectorTercero],
   template: `
     @if (registrado(); as a) {
       <div class="formulario" data-abono-registrado>
@@ -113,6 +121,10 @@ const SOBRANTES = [
         @if (aviso(); as t) {
           <ui-aviso tono="advertencia" data-aviso>{{ t }}</ui-aviso>
         }
+        <app-envio-sin-respuesta
+          [controlador]="controlador"
+          (resuelta)="alResolverAnterior($event)"
+        />
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
         }
@@ -206,7 +218,13 @@ const SOBRANTES = [
           >
             Cancelar
           </button>
-          <button uiBoton type="submit" variante="primario" data-cobrar [disabled]="!puedeCobrar()">
+          <button
+            uiBoton
+            type="submit"
+            variante="primario"
+            data-cobrar
+            [disabled]="!puedeCobrar() || bloqueado()"
+          >
             Cobrar abono
           </button>
         </div>
@@ -230,7 +248,7 @@ export class AbonoFormulario {
   protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
 
   /** El cobro de un abono es un cobro de caja: envío congelado, diario y consulta de «¿ya se registró el dinero?». */
-  private readonly controlador = new ControladorDeCobro(
+  protected readonly controlador = new ControladorDeCobro(
     adaptadorDePos(this.pos, (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k)),
     inject(VentasServicio),
     () => this.sesion.usuario(),
@@ -261,7 +279,12 @@ export class AbonoFormulario {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly registrado = signal<Abono | null>(null);
-  protected importe = importeFin;
+  /** Un abono anterior sin confirmar bloquea «Cobrar abono» hasta saber si quedó registrado (sin cobrar dos veces). */
+  protected readonly bloqueado = computed(() =>
+    this.controlador.sinConfirmar().some((x) => x.abono),
+  );
+  protected readonly importe = (n: number | null | undefined) =>
+    importeFin(n, this.registrado()?.moneda ?? MONEDA_DE_LA_EMPRESA);
   protected dias = diasVencidos;
   private numero = 0;
 
@@ -279,6 +302,51 @@ export class AbonoFormulario {
       this.controlador.descartar();
     });
     guardarCierreDelPanel(this.ref, this.hayCaptura);
+    inject(DestroyRef).onDestroy(() => this.controlador.descartar());
+    void this.recuperar();
+  }
+
+  /**
+   * Después de recargar con un abono en duda: se adopta su mismo `abonoId` (y su pago y su clave, que están en el diario) y se
+   * consulta; nunca se captura otro con identificadores nuevos mientras no se sepa.
+   */
+  private async recuperar(): Promise<void> {
+    await pestanaLista();
+    const usuario = this.sesion.usuario();
+    const e = usuario ? cobrosSinResolver(usuario).find((x) => x.tipo === 'abono') : undefined;
+    if (!e) return;
+    this.abonoId = e.documentoId;
+    this.aviso.set('Había un abono sin confirmar. Consultando si quedó registrado…');
+    await this.controlador.recuperar(e);
+    const f = this.controlador.fase();
+    if (f === 'registrado') {
+      this.aviso.set(null);
+      this.controlador.cancelarEnvio();
+      await this.terminar();
+    } else if (f === 'no-registrado') {
+      this.controlador.cancelarEnvio();
+      this.abonoId = uuidV7();
+      this.aviso.set('El abono anterior no quedó registrado. Captúralo de nuevo.');
+    } else if (this.controlador.sinConfirmar().some((x) => x.documentoId === e.documentoId)) {
+      this.aviso.set(null);
+    } else {
+      // Otra pestaña lo tiene en curso: aquí no se toca.
+      this.abonoId = uuidV7();
+      this.aviso.set(null);
+    }
+  }
+
+  protected async alResolverAnterior(x: {
+    documentoId: string;
+    existe: 'si' | 'no';
+  }): Promise<void> {
+    if (x.existe === 'si') {
+      this.abonoId = x.documentoId;
+      await this.terminar();
+    } else {
+      this.abonoId = uuidV7();
+      this.aviso.set('El abono anterior no quedó registrado. Captúralo de nuevo.');
+    }
   }
 
   protected poner(id: string, v: string): void {
@@ -359,7 +427,7 @@ export class AbonoFormulario {
 
   protected cobrar(evento: Event): void {
     evento.preventDefault();
-    if (!this.puedeCobrar() || this.controlador.sinRespuesta) return;
+    if (!this.puedeCobrar() || this.controlador.sinRespuesta || this.bloqueado()) return;
     this.error.set(null);
     this.aviso.set(null);
     this.errorCliente.set(this.clienteId() ? null : 'Elige al cliente.');
@@ -380,7 +448,7 @@ export class AbonoFormulario {
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: p.importe,
-      moneda: 'MXN',
+      moneda: MONEDA_DE_LA_EMPRESA,
       etiquetaTotal: 'Abono',
       parcial: true,
       enviar: async (pagos: readonly PagoPeticion[]) => {
@@ -390,7 +458,7 @@ export class AbonoFormulario {
           pagos,
           abono,
         };
-        await this.controlador.cobrarDocumento(cuerpo as never);
+        await this.controlador.cobrarDocumento(cuerpo as never, true);
         await this.alResponder();
         if (cerrarDialogo) ref.cerrar();
       },

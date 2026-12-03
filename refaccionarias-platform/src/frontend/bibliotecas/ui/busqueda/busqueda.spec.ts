@@ -186,7 +186,8 @@ describe('Busqueda (IT-006 T3, criterio 6; diseno-interfaz.md §4 y §5)', () =>
     const css = textoDeEstilos();
     expect(css).toMatch(/:focus-within\s*\{[^}]*var\(--primary\)/);
     expect(css).toMatch(/:focus-within\s*\{[^}]*var\(--focus-soft\)/);
-    expect(css).toMatch(/input[^{]*:focus-visible\s*\{[^}]*var\(--focus\)/);
+    // Un solo anillo: el del contenedor. Un segundo contorno en el campo se veía doble (IT-049, recorrido).
+    expect(css).not.toMatch(/input[^{]*:focus-visible/);
     expect(await violacionesAxe(f.nativeElement)).toEqual([]);
   });
 

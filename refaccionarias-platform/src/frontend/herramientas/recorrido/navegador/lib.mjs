@@ -1,0 +1,171 @@
+// Utilidades del guion del navegador (corre DENTRO del contenedor de Playwright; ver recorrido.mjs). Sin dependencias del proyecto.
+import { chromium } from 'playwright-core';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+
+export const siembra = JSON.parse(readFileSync('/pw/siembra.json', 'utf8'));
+export const base = siembra.api.replace('/api/v1', '');
+
+/** Lo observado mientras se recorre: errores de consola, 5xx, desbordes y todo lo que el orquestador comprobará después. */
+const paginas = [];
+export const observado = {
+  consola: [],
+  http5xx: [],
+  desbordes: [],
+  respuestas404: [],
+  datos: {},
+  tiempos: [],
+};
+
+/** El 404 de `GET /pos/turnos/actual` («sin turno abierto») es esperado: no es un error (SPEC-POS-001 §5.1). */
+const esperado404 = (url) => /\/pos\/turnos\/actual$/.test(url);
+
+export async function lanzar() {
+  return chromium.launch({ args: ['--no-sandbox'] });
+}
+
+/** Una sesión de navegador de una persona: contexto propio (su almacenamiento) y una página, a 1280×720. */
+export async function entrar(b, nombre, usuario) {
+  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, locale: 'es-MX' });
+  const p = await ctx.newPage();
+  p.on('console', (m) => {
+    // El navegador registra como error de consola toda respuesta 4xx de red: se descuenta la esperada.
+    // Se descuentan el 404 esperado (sin turno), el 428 de la autorización (parte del flujo) y la caída de red que el propio guion provoca en el paso C.
+    const provocado = observado.redCortadaAposta && /ERR_CONNECTION_RESET/.test(m.text());
+    if (
+      m.type() === 'error' &&
+      !/\b404 \(Not Found\)|\b428 \(Precondition Required\)/.test(m.text()) &&
+      !provocado &&
+      !(observado.conflictoAposta && /\b409 \(Conflict\)/.test(m.text()))
+    )
+      observado.consola.push({ quien: nombre, texto: m.text().slice(0, 300) });
+  });
+  p.on('pageerror', (e) =>
+    observado.consola.push({ quien: nombre, texto: 'pageerror: ' + String(e).slice(0, 300) }),
+  );
+  p.on('response', (r) => {
+    const u = r.url().replace(base, '');
+    if (r.status() >= 500) observado.http5xx.push({ quien: nombre, estado: r.status(), url: u });
+    if (r.status() === 404 && !esperado404(u))
+      observado.respuestas404.push({ quien: nombre, url: u });
+  });
+  paginas.push({ nombre, p });
+  await p.goto(base + '/');
+  await p.getByLabel('Usuario').fill(usuario.acceso);
+  await p.getByLabel('Contraseña').fill(usuario.contrasena);
+  await p.getByRole('button', { name: 'Entrar' }).click();
+  await p.getByText('Elige una sección del menú').waitFor();
+  return { ctx, p, nombre };
+}
+
+export const texto = async (p, n = 1500) => (await p.locator('body').innerText()).slice(0, n);
+export const limpio = (t) => t.replace(/\s+/g, ' ').trim();
+
+/** Hay desplazamiento horizontal si el documento es más ancho que la ventana. */
+export async function sinDesbordeHorizontal(p, donde) {
+  const r = await p.evaluate(() => ({
+    ancho: document.documentElement.scrollWidth,
+    ventana: document.documentElement.clientWidth,
+  }));
+  if (r.ancho > r.ventana) observado.desbordes.push({ donde, ...r });
+}
+
+/** Captura en tema claro y en oscuro (la clase del elemento raíz, igual que el selector de tema) y revisa el desborde. */
+export async function foto(p, nombre, dir = '/fotos') {
+  await sinDesbordeHorizontal(p, nombre);
+  for (const [carpeta, clase] of [
+    ['claro', 'theme-light'],
+    ['oscuro', 'theme-dark'],
+  ]) {
+    await p.evaluate((c) => {
+      const l = document.documentElement.classList;
+      l.remove('theme-light', 'theme-dark');
+      l.add(c);
+    }, clase);
+    await p.waitForTimeout(700); // las transiciones de color terminan: sin esto la captura sale a medio cambiar
+    mkdirSync(`${dir}/${carpeta}`, { recursive: true });
+    await p.screenshot({ path: `${dir}/${carpeta}/${nombre}.png` });
+  }
+  await p.evaluate(() => {
+    const l = document.documentElement.classList;
+    l.remove('theme-dark');
+    l.add('theme-light');
+  });
+}
+
+export async function paso(nombre, f) {
+  const t0 = Date.now();
+  console.log('>>', nombre);
+  try {
+    await f();
+  } catch (e) {
+    // Al fallar, deja lo que cada persona tenía en pantalla (captura y HTML) para entender por qué.
+    for (const { nombre: quien, p } of paginas) {
+      await p.screenshot({ path: `/fotos/fallo-${quien}.png` }).catch(() => {});
+      const html = await p.content().catch(() => '');
+      writeFileSync(`/fotos/fallo-${quien}.html`, html);
+      const sonda = await p
+        .evaluate(() => {
+          const f = document.querySelector('[role=row].fila:not(.encabezado)');
+          const v = document.querySelector('cdk-virtual-scroll-viewport');
+          const r = (e) => (e ? JSON.stringify(e.getBoundingClientRect()) : null);
+          const c = (e) =>
+            e
+              ? (({ opacity, visibility, display, color, overflow }) => ({
+                  opacity,
+                  visibility,
+                  display,
+                  color,
+                  overflow,
+                }))(getComputedStyle(e))
+              : null;
+          const cadena = [];
+          for (let e = v; e && e !== document.body; e = e.parentElement) {
+            const s = getComputedStyle(e);
+            cadena.push(
+              `${e.tagName.toLowerCase()}.${e.className} display=${s.display} h=${s.height} minH=${s.minHeight} flex=${s.flex}`,
+            );
+          }
+          return {
+            cadena,
+            fila: r(f),
+            filaEstilo: c(f),
+            viewport: r(v),
+            viewportEstilo: c(v),
+            scrollTop: v?.scrollTop,
+          };
+        })
+        .catch(() => null);
+      writeFileSync(`/fotos/fallo-${quien}-sonda.json`, JSON.stringify(sonda, null, 1));
+    }
+    throw e;
+  }
+  observado.tiempos.push({ nombre, ms: Date.now() - t0 });
+}
+
+/** Navega con clics (nunca `page.goto`, que perdería la sesión): sección del menú y, si se pide, su subsección. */
+export async function irA(p, seccion, subseccion) {
+  await p.getByRole('link', { name: seccion, exact: true }).first().click();
+  if (!subseccion) return;
+  // Con el mismo nombre en el riel y en las pestañas (Compras > Compras), se espera a que existan las pestañas: si no, el clic cae en el riel.
+  const enlaces = p.getByRole('link', { name: subseccion, exact: true });
+  const esperados = seccion === subseccion ? 2 : 1;
+  await p.waitForFunction(
+    ([n, q]) =>
+      [...document.querySelectorAll('a')].filter((a) => a.textContent.trim() === n).length >= q,
+    [subseccion, esperados],
+  );
+  await enlaces.last().click();
+}
+
+/** El autorizador escribe su acceso, su contraseña y el motivo en la terminal de quien pide (diálogo del 428 de CORE). */
+export async function autorizarAqui(p, autorizador, motivo) {
+  await p.getByLabel('Acceso del autorizador').waitFor();
+  await p.getByLabel('Acceso del autorizador').fill(autorizador.acceso);
+  await p.getByLabel('Contraseña del autorizador').fill(autorizador.contrasena);
+  await p.getByLabel('Motivo (obligatorio)').fill(motivo);
+  // IT-052: con el diálogo lleno el botón de autorizar sigue a la vista (720 px) sin desplazar la página.
+  const caja = await p.locator('[data-autorizar]').boundingBox();
+  const alto = p.viewportSize()?.height ?? 720;
+  if (!caja || caja.y < 0 || caja.y + caja.height > alto)
+    observado.desbordes.push({ donde: 'botón de autorizar fuera de la ventana', caja, alto });
+}

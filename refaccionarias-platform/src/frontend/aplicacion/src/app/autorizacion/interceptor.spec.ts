@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import {
   DecisionDeAutorizacion,
@@ -9,6 +10,11 @@ import {
   PresentadorDeAutorizacion,
   SolicitudDeAutorizacion,
 } from '@nucleo';
+import {
+  AutorizacionesRecordadas,
+  MAXIMO_DE_RECORDADAS,
+} from '@nucleo/autorizacion/autorizaciones-recordadas';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
 import { IntentoLogico } from '@nucleo/idempotencia/idempotencia';
 import { NotificacionServicio } from '@ui';
 import { API, configurar, limpiar } from '../../pruebas/aplicacion';
@@ -281,5 +287,148 @@ describe('Interceptor del 428 (IT-020, criterio 2; SPEC-CORE-002 §5.1, §6.1)',
     ctl.expectOne('https://otro.example/api').flush(SOLICITUD, R428);
     expect((await b).status).toBe(428);
     expect(abiertas).toHaveLength(0);
+  });
+});
+
+describe('Autorización recordada por clave de idempotencia (IT-052; SPEC-CORE-002 §6.1, BR-CORE-004)', () => {
+  afterEach(limpiar);
+  const NO_VALIDA = { tipo: 'regla-negocio', codigo: 'core.autorizacion.no_valida' };
+  const R422 = { status: 422, statusText: 'x' };
+  const CORTE = { status: 0, statusText: 'Unknown Error' };
+
+  function montarConSesion(decisiones: DecisionDeAutorizacion[], volver = true) {
+    const usuario = signal<string | null>('ana');
+    const pr = presentador(decisiones, volver);
+    const { ctl, http } = montar(true, pr.p);
+    Object.defineProperty(TestBed.inject(SesionServicio), 'usuario', { value: usuario });
+    return { ctl, http, usuario, ...pr, memoria: TestBed.inject(AutorizacionesRecordadas) };
+  }
+
+  /** Autoriza una operación cuyo reenvío se pierde por un corte de red: queda recordada bajo `clave`. */
+  async function conRespuestaPerdida(
+    h: ReturnType<typeof montarConSesion>,
+    clave: string,
+    cuerpo: object = { lineaId: 'l1' },
+  ) {
+    const r = firstValueFrom(
+      h.http.post(RUTA, cuerpo, { headers: { 'Idempotency-Key': clave } }),
+    ).catch((e) => e);
+    (await siguiente(h.ctl)).flush(SOLICITUD, R428);
+    (await siguiente(h.ctl)).error(new ProgressEvent('error'), CORTE);
+    expect((await r).status).toBe(0);
+  }
+
+  it('BR-CORE-004: el reintento con la misma clave lleva la misma autorización y no abre otro diálogo', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    await conRespuestaPerdida(h, 'K-1');
+    const reintento = firstValueFrom(
+      h.http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-1' } }),
+    );
+    const q = await siguiente(h.ctl);
+    expect(q.request.body).toEqual({ lineaId: 'l1', autorizacionId: 'aut-9' });
+    expect(q.request.headers.get('Idempotency-Key')).toBe('K-1');
+    q.flush({ ok: true });
+    expect(await reintento).toEqual({ ok: true });
+    expect(h.abiertas).toHaveLength(1);
+    // Terminada la operación, la clave ya no necesita su autorización.
+    expect(h.memoria.cantidad).toBe(0);
+  });
+
+  it('otra clave no hereda la autorización', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    await conRespuestaPerdida(h, 'K-1');
+    const otra = firstValueFrom(
+      h.http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-2' } }),
+    ).catch((e) => e);
+    const q = await siguiente(h.ctl);
+    expect(q.request.body).toEqual({ lineaId: 'l1' });
+    q.flush({ ok: true });
+    await otra;
+  });
+
+  it('la misma clave en otra operación (otra ruta) no hereda la autorización', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+    await conRespuestaPerdida(h, 'K-1');
+    const otra = firstValueFrom(
+      h.http.post(
+        `${API}/ventas/precios`,
+        { lineaId: 'l1' },
+        { headers: { 'Idempotency-Key': 'K-1' } },
+      ),
+    );
+    const q = h.ctl.expectOne(`${API}/ventas/precios`);
+    expect(q.request.body).toEqual({ lineaId: 'l1' });
+    q.flush({ ok: true });
+    await otra;
+  });
+
+  for (const [titulo, despues] of [
+    ['entra otra persona', 'luis'],
+    ['se cierra la sesión', null],
+  ] as const)
+    it(`${titulo}: la autorización recordada se olvida`, async () => {
+      const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }]);
+      await conRespuestaPerdida(h, 'K-1');
+      expect(h.memoria.cantidad).toBe(1);
+      h.usuario.set(despues);
+      const reintento = firstValueFrom(
+        h.http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-1' } }),
+      ).catch((e) => e);
+      const q = await siguiente(h.ctl);
+      expect(q.request.body).toEqual({ lineaId: 'l1' });
+      expect(h.memoria.cantidad).toBe(0);
+      q.flush({ ok: true });
+      await reintento;
+    });
+
+  it('la memoria está acotada: la más vieja sale primero', () => {
+    const h = montarConSesion([]);
+    for (let i = 0; i < MAXIMO_DE_RECORDADAS + 5; i++)
+      h.memoria.recordar(`K-${i}`, 'POST', RUTA, `aut-${i}`);
+    expect(h.memoria.cantidad).toBe(MAXIMO_DE_RECORDADAS);
+    expect(h.memoria.de('K-0', 'POST', RUTA)).toBeUndefined();
+    expect(h.memoria.de(`K-${MAXIMO_DE_RECORDADAS + 4}`, 'POST', RUTA)).toBe(
+      `aut-${MAXIMO_DE_RECORDADAS + 4}`,
+    );
+  });
+
+  it('BR-CORE-004: la recordada ya no vale (422): se puede volver a pedir, con clave nueva y sin atorarse', async () => {
+    const h = montarConSesion([
+      { decision: 'autorizada', autorizacionId: 'aut-9' },
+      { decision: 'autorizada', autorizacionId: 'aut-10' },
+    ]);
+    await conRespuestaPerdida(h, 'K-1');
+    const reintento = firstValueFrom(
+      h.http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-1' } }),
+    );
+    const viejo = await siguiente(h.ctl);
+    expect(viejo.request.body).toEqual({ lineaId: 'l1', autorizacionId: 'aut-9' });
+    viejo.flush(NO_VALIDA, R422);
+    const otra = await siguiente(h.ctl);
+    expect(h.ofrecido()).toBe(1);
+    const nueva = otra.request.headers.get('Idempotency-Key');
+    expect(nueva).toBeTruthy();
+    expect(nueva).not.toBe('K-1');
+    // Sin la autorización vieja: la operación original, pidiendo de nuevo.
+    expect(otra.request.body).toEqual({ lineaId: 'l1' });
+    otra.flush(SOLICITUD, R428);
+    const ultima = await siguiente(h.ctl);
+    expect(ultima.request.body).toEqual({ lineaId: 'l1', autorizacionId: 'aut-10' });
+    expect(ultima.request.headers.get('Idempotency-Key')).toBe(nueva);
+    ultima.flush({ listo: true });
+    expect(await reintento).toEqual({ listo: true });
+    expect(h.memoria.cantidad).toBe(0);
+  });
+
+  it('la recordada ya no vale y la persona no quiere volver a pedir: el 422 llega y la autorización se olvida', async () => {
+    const h = montarConSesion([{ decision: 'autorizada', autorizacionId: 'aut-9' }], false);
+    await conRespuestaPerdida(h, 'K-1');
+    const reintento = firstValueFrom(
+      h.http.post(RUTA, { lineaId: 'l1' }, { headers: { 'Idempotency-Key': 'K-1' } }),
+    ).catch((e) => e);
+    (await siguiente(h.ctl)).flush(NO_VALIDA, R422);
+    expect((await reintento).status).toBe(422);
+    expect(h.memoria.cantidad).toBe(0);
+    h.ctl.expectNone(RUTA);
   });
 });

@@ -23,10 +23,13 @@ export const entorno: Entorno = {
     inv: true,
     // Apagada hasta que el servidor de AUT-001 esté integrado (IT-032).
     aut: false,
-    // Apagada hasta que el servidor de ventas y caja esté integrado (IT-033).
-    venPos: false,
-    // Apagadas hasta que el servidor de compras y el de crédito estén integrados (IT-038).
-    com: false,
-    fin: false,
+    // Encendida: ventas y caja, integradas y recorridas (IT-033, IT-052).
+    venPos: true,
+    // Cotizaciones encendida (IT-052); cancelación, devolución y saldo a favor siguen apagadas (IT-049).
+    cotizaciones: true,
+    devoluciones: false,
+    // Compras y crédito encendidas: integrados y recorridos (IT-038, IT-052).
+    com: true,
+    fin: true,
   },
 };

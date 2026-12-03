@@ -1171,3 +1171,12 @@ describe('Indicador de respaldo en la barra superior (IT-020, alcance 9; criteri
     expect(el.querySelector('header [data-respaldo]')?.textContent).toContain('Respaldo al día');
   });
 });
+
+describe('Rótulos del riel (IT-052, menús por rol)', () => {
+  it('IT-052: «Existencias» en negrita se parte con guion blando y el enlace conserva su nombre', () => {
+    const s = SECCIONES.find((x) => x.id === 'existencias');
+    expect(s?.rotulo).toContain('\u00AD');
+    expect(s?.rotulo.replace(/\u00AD/g, '')).toBe('Existencias');
+    expect(s?.titulo).toBe('Existencias');
+  });
+});

@@ -25,92 +25,144 @@ import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui'
   selector: 'app-dialogo-autorizacion',
   imports: [Aviso, Boton, Campo],
   template: `
-    <form class="formulario" novalidate autocomplete="off" (submit)="autorizar($event)">
-      <p class="texto" data-resumen>
-        Esta acción sale de tu política y necesita la autorización de una persona con permiso y con
-        un límite suficiente.
-      </p>
-      <dl class="datos" data-solicitud>
-        <div>
-          <dt>Acción</dt>
-          <dd data-accion>{{ texto(solicitud) }}</dd>
-        </div>
-        @for (d of solicitud.detalles ?? []; track $index) {
-          <div data-detalles>
-            <dt>{{ d.etiqueta }}</dt>
-            <dd>{{ d.valor }}</dd>
-          </div>
-        }
-        <div>
-          <dt>Valor solicitado</dt>
-          <dd data-valor>{{ valor(solicitud.valorSolicitado) }}</dd>
-        </div>
-        <div>
-          <dt>Tu límite</dt>
-          <dd data-limite>{{ valor(solicitud.limiteUsuario) }}</dd>
-        </div>
-      </dl>
-
-      @if (error(); as e) {
-        <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
-      }
-
-      @if (!terminada()) {
-        <fieldset class="autorizador">
-          <legend>Autorizar aquí</legend>
-          <p class="texto">
-            El autorizador escribe su acceso y su contraseña en esta terminal. Tu sesión no se
-            cierra.
-          </p>
-          <ui-campo etiqueta="Acceso del autorizador" [(valor)]="acceso" [error]="errorAcceso()" />
-          <ui-campo
-            etiqueta="Contraseña del autorizador"
-            tipo="password"
-            [(valor)]="contrasena"
-            [error]="errorContrasena()"
-          />
-          @if (solicitud.motivoRequerido) {
-            <ui-campo etiqueta="Motivo (obligatorio)" [(valor)]="motivo" [error]="errorMotivo()" />
-          }
-        </fieldset>
-      }
-
-      @if (!terminada()) {
-        <p class="texto" data-ayuda-espera>
-          Si eliges «Esperar a otra persona», la solicitud queda en su bandeja. Cuando la autorice,
-          vuelve a guardar con los mismos datos y la operación termina.
+    @if (solicitud.reservada) {
+      <div class="formulario" data-reservada>
+        <p class="texto" data-resumen>
+          Otra persona debe autorizar esta operación. La solicitud queda en su bandeja; cuando la
+          autorice, vuelve a guardar con los mismos datos y la operación termina.
         </p>
-      }
-
-      <div class="acciones">
-        <button
-          uiBoton
-          type="button"
-          variante="fantasma"
-          data-cancelar
-          [disabled]="ocupado()"
-          (click)="cerrar({ decision: 'cancelada' })"
-        >
-          Cancelar
-        </button>
-        @if (!terminada()) {
+        <div class="acciones">
           <button
             uiBoton
             type="button"
+            variante="fantasma"
+            data-cancelar
+            (click)="cerrar({ decision: 'cancelada' })"
+          >
+            Cancelar
+          </button>
+          <button
+            uiBoton
+            type="button"
+            variante="primario"
             data-pendiente
-            [disabled]="ocupado()"
             (click)="cerrar({ decision: 'pendiente' })"
           >
             Esperar a otra persona
           </button>
-          <button uiBoton type="submit" variante="primario" data-autorizar [disabled]="ocupado()">
-            Autorizar
-          </button>
-        }
+        </div>
       </div>
-    </form>
+    } @else {
+      <form class="formulario" novalidate autocomplete="off" (submit)="autorizar($event)">
+        <p class="texto" data-resumen>
+          Esta acción sale de tu política y necesita la autorización de una persona con permiso y
+          con un límite suficiente.
+        </p>
+        <dl class="datos" data-solicitud>
+          <div>
+            <dt>Acción</dt>
+            <dd data-accion>{{ texto(solicitud) }}</dd>
+          </div>
+          @for (d of solicitud.detalles ?? []; track $index) {
+            <div data-detalles>
+              <dt>{{ d.etiqueta }}</dt>
+              <dd>{{ d.valor }}</dd>
+            </div>
+          }
+          <div>
+            <dt>Valor solicitado</dt>
+            <dd data-valor>{{ valor(solicitud.valorSolicitado ?? 0) }}</dd>
+          </div>
+          <div>
+            <dt>Tu límite</dt>
+            <dd data-limite>{{ valor(solicitud.limiteUsuario ?? 0) }}</dd>
+          </div>
+        </dl>
+
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        }
+
+        @if (!terminada()) {
+          <fieldset class="autorizador">
+            <legend>Autorizar aquí</legend>
+            <p class="texto">
+              El autorizador escribe su acceso y su contraseña en esta terminal. Tu sesión no se
+              cierra.
+            </p>
+            <ui-campo
+              etiqueta="Acceso del autorizador"
+              [(valor)]="acceso"
+              [error]="errorAcceso()"
+            />
+            <ui-campo
+              etiqueta="Contraseña del autorizador"
+              tipo="password"
+              [(valor)]="contrasena"
+              [error]="errorContrasena()"
+            />
+            @if (solicitud.motivoRequerido) {
+              <ui-campo
+                etiqueta="Motivo (obligatorio)"
+                [(valor)]="motivo"
+                [error]="errorMotivo()"
+              />
+            }
+          </fieldset>
+        }
+
+        @if (!terminada()) {
+          <p class="texto" data-ayuda-espera>
+            Si eliges «Esperar a otra persona», la solicitud queda en su bandeja. Cuando la
+            autorice, vuelve a guardar con los mismos datos y la operación termina.
+          </p>
+        }
+
+        <div class="acciones">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-cancelar
+            [disabled]="ocupado()"
+            (click)="cerrar({ decision: 'cancelada' })"
+          >
+            Cancelar
+          </button>
+          @if (!terminada()) {
+            <button
+              uiBoton
+              type="button"
+              data-pendiente
+              [disabled]="ocupado()"
+              (click)="cerrar({ decision: 'pendiente' })"
+            >
+              Esperar a otra persona
+            </button>
+            <button uiBoton type="submit" variante="primario" data-autorizar [disabled]="ocupado()">
+              Autorizar
+            </button>
+          }
+        </div>
+      </form>
+    }
   `,
   host: { '(keydown.escape)': 'bloquearEscMientrasOcupa($event)' },
+  // Con 1280x720 el diálogo mide más que la ventana: el cuerpo se desplaza y los botones quedan pegados al borde de abajo.
+  styles: `
+    :host {
+      scroll-padding-bottom: calc(var(--space-12, 4rem) + var(--space-4));
+    }
+    .acciones {
+      position: sticky;
+      bottom: calc(-1 * var(--space-4));
+      z-index: 1;
+      margin-top: var(--space-3);
+      padding-top: var(--space-3);
+      border-top: 1px solid var(--border);
+      background: var(--surface);
+    }
+  `,
   styleUrls: [
     '../administracion/compartido/estilos.css',
     '../administracion/compartido/estilos-control.css',

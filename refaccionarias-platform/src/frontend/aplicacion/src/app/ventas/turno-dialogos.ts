@@ -215,7 +215,12 @@ export class ArqueoDialogo {
 
 export interface DatosDeCorteDialogo {
   readonly turno: Turno;
+  /** El corte lo hace un supervisor sobre el turno de otra persona: el motivo es obligatorio (DEC-149). */
+  readonly ajeno?: boolean;
 }
+
+const CODIGO_MOTIVO_REQUERIDO = 'pos.turno.motivo_requerido';
+const MAXIMO_DEL_MOTIVO = 300;
 
 const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
 
@@ -257,6 +262,14 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
             }
           </tbody>
         </table>
+        @if (r.corte.realizadoPor.id !== r.turno.cajero.id) {
+          <p class="texto" data-corte-ajeno>
+            Turno de {{ r.turno.cajero.nombre }}. Lo cerró {{ r.corte.realizadoPor.nombre }}.
+            @if (r.corte.motivo) {
+              Motivo: {{ r.corte.motivo }}
+            }
+          </p>
+        }
         @for (a of r.advertencias ?? []; track a.codigo) {
           <ui-aviso tono="advertencia" data-advertencia-corte>
             @if (a.codigo === 'pos.corte.pendientes_de_cobro') {
@@ -285,10 +298,21 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
           Al cerrar el turno ya no podrás cobrar con él. Cuenta lo que hay por forma de pago y
           escríbelo: no verás cuánto debería haber hasta que cierres.
         </ui-aviso>
+        @if (datos.ajeno) {
+          <ui-aviso tono="informacion" data-corte-de-otro>
+            Vas a cerrar el turno de {{ datos.turno.cajero.nombre }}. Queda registrado que lo
+            cerraste tú y el motivo que escribas.
+          </ui-aviso>
+          <ui-campo
+            etiqueta="Motivo del corte (obligatorio)"
+            [(valor)]="motivo"
+            [error]="errorMotivo()"
+          />
+        }
         @if (pendienteDeAutorizar()) {
           <ui-aviso tono="advertencia" data-corte-pendiente>
-            La diferencia necesita la autorización de un supervisor. Cuando la autorice, vuelve a
-            cerrar con los mismos datos.
+            Otra persona debe autorizar este corte. Cuando lo autorice, vuelve a cerrar con los
+            mismos datos.
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -323,12 +347,14 @@ const CODIGO_CORTE_REGISTRADO = 'pos.corte.ya_registrado';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class CorteDialogo {
-  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeCorteDialogo;
+  protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeCorteDialogo;
   protected readonly ref = inject<RefSuperposicion<RespuestaDeCorte>>(RefSuperposicion);
   private readonly api = inject(PosServicio);
   protected readonly formas = inject(FormasDePago);
   protected readonly textos = signal<Readonly<Record<string, string>>>({});
   protected readonly observaciones = signal('');
+  protected readonly motivo = signal('');
+  protected readonly errorMotivo = signal<string | null>(null);
   protected readonly intentado = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly guardando = signal(false);
@@ -363,7 +389,15 @@ export class CorteDialogo {
     if (this.guardando()) return;
     this.intentado.set(true);
     const declarado = declaradoDe(this.formas.lista(), this.textos());
-    if (!declarado) return;
+    const motivo = this.motivo().trim();
+    this.errorMotivo.set(
+      this.datos.ajeno && !motivo
+        ? 'Escribe el motivo del corte.'
+        : motivo.length > MAXIMO_DEL_MOTIVO
+          ? `El motivo admite hasta ${MAXIMO_DEL_MOTIVO} caracteres.`
+          : null,
+    );
+    if (!declarado || this.errorMotivo()) return;
     this.guardando.set(true);
     this.error.set(null);
     this.pendienteDeAutorizar.set(false);
@@ -371,6 +405,7 @@ export class CorteDialogo {
       corteId: this.corteId,
       declarado,
       ...(this.observaciones().trim() ? { observaciones: this.observaciones().trim() } : {}),
+      ...(this.datos.ajeno ? { motivo } : {}),
       version: this.datos.turno.version,
     };
     const r = await this.intento.ejecutar(cuerpo, (k) =>
@@ -382,6 +417,14 @@ export class CorteDialogo {
       return;
     }
     if (r.error.clase === 'autorizacion') this.pendienteDeAutorizar.set(true);
+    else if (r.error.codigo === CODIGO_MOTIVO_REQUERIDO)
+      this.error.set({ ...r.error, mensaje: 'Escribe el motivo del corte.' });
+    else if (r.error.clase === 'no-existe' && this.datos.ajeno)
+      this.error.set({
+        ...r.error,
+        mensaje:
+          'No puedes cerrar ese turno: ya no existe o no está a tu alcance. Actualiza la lista.',
+      });
     else if (r.error.codigo === CODIGO_CORTE_REGISTRADO)
       this.error.set({
         ...r.error,
