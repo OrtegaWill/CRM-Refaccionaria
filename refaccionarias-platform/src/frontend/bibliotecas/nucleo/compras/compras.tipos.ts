@@ -17,7 +17,7 @@ export interface LineaDeCompra {
   readonly conceptoId: string;
   readonly codigo: string;
   readonly nombre: string;
-  readonly unidad: { readonly clave: string; readonly nombre: string };
+  readonly unidad: { readonly id?: string; readonly clave: string; readonly nombre: string };
   readonly cantidad: number;
   readonly recibida: number;
   readonly danada: number;
@@ -130,6 +130,7 @@ export interface Recepcion {
   readonly estadoCompra: EstadoDeCompra;
   readonly tipo?: 'recepcion' | 'correccion';
   readonly almacenId: string;
+  readonly observaciones?: string | null;
   readonly lineas: readonly LineaDeRecepcion[];
   /** Correcciones y devoluciones que la afectan, solo en el detalle. */
   readonly correcciones?: readonly { readonly id: string; readonly folio?: string }[];
