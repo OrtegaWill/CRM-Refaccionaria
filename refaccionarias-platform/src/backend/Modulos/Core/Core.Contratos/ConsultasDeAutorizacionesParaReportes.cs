@@ -1,6 +1,6 @@
 namespace Plataforma.Core.Contratos;
 
-// Contrato de lectura de CORE para el reporte de excepciones (SPEC-REP-001 §2.5 y §5, IT-056 parte 3).
+// Contrato de lectura de CORE para el reporte de excepciones (SPEC-REP-001 §2.5 y §5, IT-056, margenes y excepciones).
 
 /// <summary>
 /// Filtros de <c>excepciones</c>. <see cref="Ahora"/> decide cuáles pendientes están vencidas. <see cref="AccionesVisibles"/> son los permisos del lector: una solicitud reservada (DEC-153) solo muestra
