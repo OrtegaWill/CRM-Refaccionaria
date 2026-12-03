@@ -124,11 +124,11 @@ Cinco agentes (ver `.claude/agents/` y `docs/estrategia-agentes.md`):
 
 | Agente | Modelo | Hace | No hace |
 |---|---|---|---|
-| coordinador | Opus 5.5 (`claude-opus-5-5`), siempre | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
-| programador-1 | Sonnet | Implementa su iteración en su rama y worktree | Decidir negocio o arquitectura |
-| programador-2 | Sonnet | Lo mismo, en otra iteración, otra rama y otro worktree | Lo mismo |
-| revisor | Sonnet | Verifica contra la especificación y la Definition of Done | Corregir código |
-| aprobador | Opus | Verifica trazabilidad y aceptación de negocio | Aceptar por el cliente |
+| coordinador | Sonnet a diario; Opus o Fable para planear una ola o una decisión difícil (DEC-150) | Sesión principal. Planea la iteración, reparte y reserva, cierra | Escribir código |
+| programador-1 | Sonnet; Haiku en lo simple | Implementa su iteración en su rama y worktree | Decidir negocio o arquitectura |
+| programador-2 | Sonnet; Haiku en lo simple | Lo mismo, en otra iteración, otra rama y otro worktree | Lo mismo |
+| revisor | Haiku en lo simple, Sonnet en lo complejo, Fable solo en dinero y una vez por módulo (DEC-150) | Verifica contra la especificación y la Definition of Done | Corregir código |
+| aprobador | Opus, por ola o demo | Verifica trazabilidad y aceptación de negocio | Aceptar por el cliente |
 
 ### Regla de exclusividad (obligatoria)
 **Dos programadores nunca trabajan en lo mismo ni en los mismos

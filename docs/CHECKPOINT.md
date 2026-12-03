@@ -119,7 +119,7 @@ NO VERIFICADO: la batería de pruebas no se volvió a ejecutar en local sobre `m
 | GitHub CLI (`gh`) | 2.4.0 | Sesión iniciada como OrtegaWill. Versión antigua: no tiene `gh pr checks --watch` ni `gh run list --branch`; usar `gh run watch <id>` |
 | Node | **26.13.1 LTS** en `/opt/node`, con enlaces en `/usr/local/bin`; npm 11.20.0 | Instalado el 2026-11-30 con autorización de Ortega y suma de comprobación verificada. El Node 12 de `/usr/bin` queda sin uso |
 
-Modelo del coordinador: fijado en Claude Opus 5.5 (`claude-opus-5-5`) en `.claude/agents/coordinador.md` y como modelo por omisión del repositorio en `.claude/settings.json` (commit `b7114a7`). Ortega también lo eligió con `/model` como su modelo por omisión.
+Modelos por rol: DEC-150. El coordinador pasa a Sonnet al integrar ventas, caja y crédito, en una sesión nueva; lo cambia Ortega con `/model`. Falta cambiar el modelo por omisión en `.claude/settings.json`, que tiene un cambio suyo sin decidir.
 
 ### B.5 Prototipo de interfaz del POS y Design System
 
@@ -271,7 +271,7 @@ Cabos sueltos al guardar:
 
 ## E. Decisiones y acuerdos
 
-Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (149 decisiones, DEC-001 a DEC-149).
+Registro completo y vigente: `EXP/00-governance/registro-decisiones.md` (150 decisiones, DEC-001 a DEC-150).
 
 ### CONFIRMADO o APROBADO
 
