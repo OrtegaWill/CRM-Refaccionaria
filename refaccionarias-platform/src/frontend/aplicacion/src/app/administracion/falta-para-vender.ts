@@ -1,5 +1,15 @@
-import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  Injectable,
+  effect,
+  inject,
+  signal,
+  untracked,
+} from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterLink } from '@angular/router';
+import { filter } from 'rxjs';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { ControlServicio } from '@nucleo/control';
 import { PosServicio } from '@nucleo/pos';
@@ -11,6 +21,17 @@ interface Faltante {
   readonly texto: string;
   readonly enlace: string;
   readonly destino: string;
+}
+
+/** Quien guarda algo de lo que se necesita para vender lo dice aquí y el aviso vuelve a revisar. */
+@Injectable({ providedIn: 'root' })
+export class CambiosDeConfiguracion {
+  private readonly cuenta = signal(0);
+  readonly version = this.cuenta.asReadonly();
+
+  avisar(): void {
+    this.cuenta.update((n) => n + 1);
+  }
 }
 
 /**
@@ -48,17 +69,32 @@ export class FaltaParaVender {
   private readonly sesion = inject(SesionServicio);
   protected readonly faltantes = signal<readonly Faltante[]>([]);
 
+  private vuelta = 0;
+
   constructor() {
-    void this.revisar();
+    // La ficha de Administración no se vuelve a crear al cambiar de pestaña: se revisa al navegar y al guardar un cambio.
+    const cambios = inject(CambiosDeConfiguracion);
+    effect(() => {
+      cambios.version();
+      untracked(() => void this.revisar());
+    });
+    inject(Router)
+      .events.pipe(
+        filter((e) => e instanceof NavigationEnd),
+        takeUntilDestroyed(),
+      )
+      .subscribe(() => void this.revisar());
   }
 
   private async revisar(): Promise<void> {
     if (!tienePermiso(this.sesion.permisos(), PERMISO_PARAMETROS)) return;
+    const vuelta = ++this.vuelta;
     const [parametros, formas, cajas] = await Promise.all([
       this.control.listarParametros({ pagina: 1, tamano: 200, modulo: 'ven' }),
       this.control.listarCatalogo('formas-pago', { pagina: 1, tamano: 1, activo: true }),
       this.pos.listarCajas({ pagina: 1, tamano: 1, activa: true }),
     ]);
+    if (vuelta !== this.vuelta) return; // llegó tarde: hay una revisión más nueva
     const falta: Faltante[] = [];
     if (parametros.ok) {
       const vacio = (codigo: string) =>

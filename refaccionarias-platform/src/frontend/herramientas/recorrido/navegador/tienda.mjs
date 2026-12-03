@@ -463,6 +463,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-devuelta]').waitFor();
     await foto(p, 'K2-devuelta');
     await p.locator('[data-listo]').click();
+    await p.keyboard.press('Escape'); // la ficha del documento sigue abierta debajo
+    await p.getByRole('dialog').waitFor({ state: 'hidden' });
   });
 
   await fase('L', 'Corte del turno', async () => {
@@ -472,10 +474,8 @@ export async function recorrer({ navegador, siembra: s }) {
     await p.locator('[data-corte]').click();
     await p.locator('app-corte-dialogo').waitFor();
     // 500.00 de fondo + 232.00 (300.00 menos 68.00 de cambio) + 16.00 de la venta mixta - 116.00 devueltos en efectivo
-    await p
-      .getByLabel(/^Contado en/)
-      .first()
-      .fill('632');
+    await p.getByLabel('Contado en Efectivo de mostrador').fill('632');
+    await p.getByLabel('Contado en Tarjeta de terminal').fill('100');
     await foto(p, 'L1-corte');
     await p.locator('[data-cerrar-turno]').click();
     await p.locator('[data-corte-cerrado]').waitFor();

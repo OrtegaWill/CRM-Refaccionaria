@@ -18,6 +18,7 @@ import {
   ReferenciasServicio,
 } from '../compartido/referencias.servicio';
 import { validarValorDeParametro, valorComoTexto } from './validacion';
+import { CambiosDeConfiguracion } from '../falta-para-vender';
 
 /**
  * Edición de un parámetro por nivel (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54): muestra el
@@ -171,6 +172,7 @@ export class ParametroEdicion {
   private readonly api = inject(ControlServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
+  private readonly cambios = inject(CambiosDeConfiguracion);
   private readonly referencias = inject(ReferenciasServicio);
   private readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
   protected readonly p = signal<Parametro>(inject(DATOS_SUPERPOSICION) as Parametro);
@@ -317,6 +319,7 @@ export class ParametroEdicion {
     this.p.set(r.valor);
     this.escritos.update((e) => ({ ...e, [n]: undefined }));
     this.notificaciones.mostrar(valor === null ? 'Excepción quitada' : 'Parámetro guardado');
+    this.cambios.avisar();
   }
 
   /** Tras un 409 de versión: vuelve a leer el parámetro, descarta lo escrito y toma la versión vigente. */

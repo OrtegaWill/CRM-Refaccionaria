@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { API, asentar, conSesion, configurar, limpiar } from '../../pruebas/aplicacion';
-import { FaltaParaVender } from './falta-para-vender';
+import { CambiosDeConfiguracion, FaltaParaVender } from './falta-para-vender';
 
 const pag = (datos: object[], total = datos.length) => ({ datos, pagina: 1, tamano: 1, total });
 const parametro = (codigo: string, valorEfectivo: string) => ({
@@ -67,6 +67,18 @@ describe('Aviso «Falta para poder vender» (IT-062, punto 5; SPEC-CORE-002)', (
       1,
     );
     expect((f.nativeElement as HTMLElement).querySelector('[data-falta-para-vender]')).toBeNull();
+  });
+
+  it('tras guardar un cambio vuelve a revisar y el aviso desaparece', async () => {
+    const { f, ctl } = await montar([{ permiso: 'core.parametro.editar', limite: null }]);
+    await responder(f, ctl, [parametro('ven.almacen_venta', '')], 1, 1);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-falta="almacen"]')).not.toBeNull();
+    TestBed.inject(CambiosDeConfiguracion).avisar();
+    f.detectChanges();
+    await asentar(f);
+    await responder(f, ctl, [parametro('ven.almacen_venta', 'a-1')], 1, 1);
+    expect(el.querySelector('[data-falta-para-vender]')).toBeNull();
   });
 
   it('sin permiso de parámetros no pregunta ni avisa', async () => {

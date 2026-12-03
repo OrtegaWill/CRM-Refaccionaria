@@ -14,7 +14,8 @@ const n = (q) => Number(sql(q)[0]?.[0]);
 export async function comprobar({ v }) {
   const D = v.datos;
   igual('Documentos de venta (efectivo y tarjeta)', n('SELECT COUNT(*) FROM ven_documento'), 2);
-  igual('Pagos registrados', n('SELECT COUNT(*) FROM pos_pago'), 2);
+  // Efectivo de la venta 1, efectivo y terminal de la venta mixta, y el reembolso de la devolución (en negativo).
+  igual('Pagos registrados', n('SELECT COUNT(*) FROM pos_pago'), 4);
   igual('Devoluciones registradas', n('SELECT COUNT(*) FROM ven_devolucion'), 1);
   comprueba(
     'Los motivos creados en pantalla sirvieron para devolver',
