@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**DEC-179 (reparto del centavo) aprobada** y escrita en las especificaciones y el cuestionario. IT-069 continúa cuando IT-070 entregue `ven/0007`; con Opus. IT-074 va después de IT-069.
+
 **15:45:** IT-064 revisada, PASA (`0b05d36f`); se marca lista cuando haya turno de CI (DEC-178: dos corridas de servidor). Pendientes en IT-075 e IT-073. IT-061 unida sobre IT-057 (`6782da51`). En curso: IT-070, IT-071 y revisión por lectura de IT-065, 066 y 067. Fichas listas: IT-072 a IT-075. Servidor saturado (carga 12 a 15).
 
 **IT-069 detenida a la espera de Ortega (dinero):** reproducido en el servidor (error 500 e impuesto guardado en -0.01 con importes de centavos); SPEC-VEN-003 no fija el reparto. Propuesta en `docs/iteraciones/IT-069.md` de la rama; PR 73 en borrador con 3 pruebas omitidas.
