@@ -36,8 +36,14 @@ public sealed record TotalesDeCobros(long Operaciones, decimal Cobrado, decimal 
 
 public sealed record TurnoParaReporte(Guid TurnoId, Guid CajaId, string CajaNombre, Guid CajeroId, bool Abierto);
 
+/// <summary>Una opción de filtro de POS: el identificador de la caja o de la persona que abrió turno y, si es caja, su nombre.</summary>
+public sealed record OpcionDeCaja(Guid Id, string? Texto);
+
 public interface IConsultasCaja
 {
+    /// <summary>Cajas (<c>cajaId</c>) o cajeros (<c>cajeroId</c>) con turno abierto en el periodo, dentro del alcance; con alcance propio, solo los turnos de esa persona.</summary>
+    Task<IReadOnlyList<OpcionDeCaja>> OpcionesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, string filtro, CancellationToken cancelacion);
+
     Task<FilasDeReporte<FilaDeCorte, TotalesDeCortes>> CortesAsync(AlcanceDeReporte alcance, PeriodoDeReporte periodo, FiltroDeCortes filtro, PaginaDeReporte pagina, CancellationToken cancelacion);
 
     /// <summary>Todas las filas del filtro y sus totales; REP las ordena y pagina (el grupo se completa con nombres de otros módulos).</summary>

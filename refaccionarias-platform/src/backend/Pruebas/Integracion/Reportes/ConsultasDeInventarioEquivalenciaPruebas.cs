@@ -120,10 +120,14 @@ public sealed class ConsultasDeInventarioEquivalenciaPruebas(MySqlDesechable mys
         var corte = new DateTimeOffset(horas[5], TimeSpan.Zero); // una marca que sí tiene movimientos: la comparación es estricta
         var fin = new DateTimeOffset(horas[8], TimeSpan.Zero);
         var periodo = new PeriodoDeReporte(DateOnly.FromDateTime(inicio.UtcDateTime), DateOnly.FromDateTime(fin.UtcDateTime), "UTC", [new DiaDelPeriodo(DateOnly.FromDateTime(inicio.UtcDateTime), inicio, fin)]);
+        // Filtros combinados: un producto que sí se movió en ese almacén, y uno que sí se movió en algún almacén de ese tipo (si no hubiera ninguno, la comparación no probaría nada).
+        var enElAlmacen = pares.First(p => p.Key.Almacen == almacenes[1]).Key.Concepto;
+        var enUnVendible = pares.First(p => tipos[p.Key.Almacen] == "vendible").Key.Concepto;
         var filtros = new[]
         {
             new FiltroDeInventarioParaReporte(), new FiltroDeInventarioParaReporte(IncluirCero: true), new FiltroDeInventarioParaReporte(AlmacenId: almacenes[1]),
             new FiltroDeInventarioParaReporte(TipoAlmacen: "no_vendible", IncluirCero: true), new FiltroDeInventarioParaReporte(ConceptoId: conceptos[3], IncluirCero: true),
+            new FiltroDeInventarioParaReporte(AlmacenId: almacenes[1], ConceptoId: enElAlmacen, IncluirCero: true), new FiltroDeInventarioParaReporte(TipoAlmacen: "vendible", ConceptoId: enUnVendible, IncluirCero: true),
         };
         var cortes = new[] { corte, new DateTimeOffset(horas[0], TimeSpan.Zero), new DateTimeOffset(horas[8].AddDays(1), TimeSpan.Zero) };
         var consultas = new EnAlcance(e);
