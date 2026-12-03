@@ -14,8 +14,8 @@ public static class TablasDeAutomotriz
         new("aut_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("aut_configuracion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
-        new("aut_marca_vehiculo", OperacionesDeTabla.Leer),
-        new("aut_modelo_vehiculo", OperacionesDeTabla.Leer),
+        new("aut_marca_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true), // la carga de paquete las escribe con un SQL armado con el nombre de la tabla
+        new("aut_modelo_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true), // la carga de paquete las escribe con un SQL armado con el nombre de la tabla
         new("aut_numero_alterno", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_parte_referencia", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("aut_referencia_cruzada", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
