@@ -3,6 +3,7 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Inventarios.Dominio;
 
 namespace Plataforma.Inventarios.Aplicacion;
@@ -30,6 +31,13 @@ public sealed record PeticionDeUbicacion(Guid? AlmacenId, Guid? PadreId, string?
 public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosSql sql, RegistroDeCambios registro, IReloj reloj, IGeneradorIdentificador identificadores, IPermisos permisos)
 {
     private static readonly string[] Niveles = ["zona", "pasillo", "anaquel", "nivel", "posicion"];
+
+    /// <summary>El registro completo del almacén, con su versión (catalogo-api §7): quien lo recibe no consulta nada más.</summary>
+    private static object EventoDeAlmacen(AlmacenDto a, DateTimeOffset? creadoEn, DateTimeOffset? actualizadoEn) =>
+        new { almacenId = a.Id, clave = a.Clave, nombre = a.Nombre, tipo = a.Tipo, activo = a.Activo, version = a.Version, creadoEn, actualizadoEn };
+
+    private static object EventoDeUbicacion(UbicacionDto u, DateTimeOffset? creadoEn, DateTimeOffset? actualizadoEn) =>
+        new { ubicacionId = u.Id, almacenId = u.AlmacenId, padreId = u.PadreId, nivel = u.Nivel, clave = u.Clave, nombre = u.Nombre, activo = u.Activo, version = u.Version, creadoEn, actualizadoEn };
 
     private const string SeleccionDeAlmacen = "SELECT id, clave, nombre, tipo, activo, version FROM inv_almacen WHERE empresa_id = @e AND sucursal_id = @s";
 
@@ -95,11 +103,12 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                 }
 
                 var id = identificadores.Nuevo();
+                var ahora = Utiles.Truncar(reloj.Ahora);
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO inv_almacen (id, empresa_id, sucursal_id, clave, nombre, tipo, activo, " + Utiles.ColumnasDeCreacion + ") VALUES (@id, @e, @s, @cl, @nom, @tipo, 1, " + Utiles.ValoresDeCreacion + ")",
-                        ct, Utiles.Origen(Actor.De(sesion), reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@cl", clave), ("@nom", nombre), ("@tipo", Nombres.Serpiente(tipo))));
+                        ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@cl", clave), ("@nom", nombre), ("@tipo", Nombres.Serpiente(tipo))));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -108,6 +117,7 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
 
                 var creado = new AlmacenDto(id, clave, nombre, tipo, true, 1);
                 await registro.BitacoraAsync("inv_almacen", id, "crear", null, Foto(creado), ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.AlmacenRegistrado, EventoDeAlmacen(creado, ahora, null), ct);
                 return Resultado.Correcto(creado);
             },
             cancelacion);
@@ -174,10 +184,12 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                 }
 
                 var nuevo = actual with { Nombre = nombre ?? actual.Nombre, Tipo = tipo ?? actual.Tipo, Activo = activo, Version = actual.Version + 1 };
+                var ahora = Utiles.Truncar(reloj.Ahora);
                 _ = await sql.EjecutarAsync(
                     "UPDATE inv_almacen SET nombre = @nom, tipo = @tipo, activo = @act, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                    ct, Utiles.Origen(Actor.De(sesion), reloj.Ahora).Con(("@nom", nuevo.Nombre), ("@tipo", Nombres.Serpiente(nuevo.Tipo)), ("@act", nuevo.Activo), ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
+                    ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@nom", nuevo.Nombre), ("@tipo", Nombres.Serpiente(nuevo.Tipo)), ("@act", nuevo.Activo), ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
                 await registro.BitacoraAsync("inv_almacen", id, "editar", Foto(actual), Foto(nuevo), ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.AlmacenActualizado, EventoDeAlmacen(nuevo, null, ahora), ct);
                 return Resultado.Correcto(nuevo);
             },
             cancelacion);
@@ -261,12 +273,13 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                 }
 
                 var id = identificadores.Nuevo();
+                var ahora = Utiles.Truncar(reloj.Ahora);
                 try
                 {
                     _ = await sql.EjecutarAsync(
                         "INSERT INTO inv_ubicacion (id, empresa_id, sucursal_id, almacen_id, padre_id, nivel, clave, nombre, activo, " + Utiles.ColumnasDeCreacion + ") "
                         + "VALUES (@id, @e, @s, @a, @p, @niv, @cl, @nom, 1, " + Utiles.ValoresDeCreacion + ")",
-                        ct, Utiles.Origen(Actor.De(sesion), reloj.Ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", datos.AlmacenId), ("@p", datos.PadreId), ("@niv", nivel), ("@cl", clave), ("@nom", nombre)));
+                        ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", datos.AlmacenId), ("@p", datos.PadreId), ("@niv", nivel), ("@cl", clave), ("@nom", nombre)));
                 }
                 catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
                 {
@@ -275,6 +288,7 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
 
                 var creada = new UbicacionDto(id, datos.AlmacenId!.Value, datos.PadreId, nivel, clave, nombre, true, 1);
                 await registro.BitacoraAsync("inv_ubicacion", id, "crear", null, new Dictionary<string, object?> { ["almacenId"] = creada.AlmacenId, ["padreId"] = creada.PadreId, ["nivel"] = nivel, ["clave"] = clave, ["nombre"] = nombre }, ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.UbicacionRegistrada, EventoDeUbicacion(creada, ahora, null), ct);
                 return Resultado.Correcto(creada);
             },
             cancelacion);
@@ -322,12 +336,14 @@ public sealed class AdministrarAlmacenes(IConexionOperacion operacion, ComandosS
                 }
 
                 var nueva = actual with { Nombre = nombre ?? actual.Nombre, Activo = Utiles.Presente(datos.Presentes, "activo") ? datos.Activo!.Value : actual.Activo, Version = actual.Version + 1 };
+                var ahora = Utiles.Truncar(reloj.Ahora);
                 _ = await sql.EjecutarAsync(
                     "UPDATE inv_ubicacion SET nombre = @nom, activo = @act, " + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-                    ct, Utiles.Origen(Actor.De(sesion), reloj.Ahora).Con(("@nom", nueva.Nombre), ("@act", nueva.Activo), ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
+                    ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@nom", nueva.Nombre), ("@act", nueva.Activo), ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
                 await registro.BitacoraAsync(
                     "inv_ubicacion", id, "editar",
                     new Dictionary<string, object?> { ["nombre"] = actual.Nombre, ["activo"] = actual.Activo }, new Dictionary<string, object?> { ["nombre"] = nueva.Nombre, ["activo"] = nueva.Activo }, ct);
+                await registro.EventoAsync(Actor.De(sesion), EventosDeInventarios.UbicacionActualizada, EventoDeUbicacion(nueva, null, ahora), ct);
                 return Resultado.Correcto(nueva);
             },
             cancelacion);

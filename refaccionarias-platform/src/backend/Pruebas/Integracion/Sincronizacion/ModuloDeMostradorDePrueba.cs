@@ -14,7 +14,7 @@ namespace Plataforma.Pruebas.Integracion.Sincronizacion;
 
 internal sealed record PeticionDeVentaDePrueba(Guid? ConceptoId, Guid? AlmacenId, bool Falla = false);
 
-internal sealed record PeticionDeOperacionCompleta(Guid DocumentoId, Guid PrimerConceptoId, Guid SegundoConceptoId, Guid AlmacenId, Guid? AutorizacionId);
+internal sealed record PeticionDeOperacionCompleta(Guid DocumentoId, Guid PrimerConceptoId, Guid SegundoConceptoId, Guid AlmacenId, Guid? AutorizacionId, bool Reservada = false);
 
 internal sealed record PeticionDeConflicto(Guid DocumentoId, bool Reintentable);
 
@@ -74,7 +74,7 @@ internal sealed class ModuloDeMostradorDePrueba : IModulo
     /// </summary>
     private static async Task<IResult> OperacionCompletaAsync(
         PeticionDeOperacionCompleta peticion, IContextoOperacion contexto, IConexionOperacion operacion, IAutorizaciones autorizaciones, IBitacora bitacora,
-        IMovimientosPorDocumento inventario, IFolios folios, IEventos eventos, CancellationToken cancelacion)
+        IMovimientosPorDocumento inventario, IFolios folios, IEventos eventos, ComandosSql sql, CancellationToken cancelacion)
     {
         var sesion = contexto.SesionRequerida;
         string? texto = null;
@@ -82,8 +82,11 @@ internal sealed class ModuloDeMostradorDePrueba : IModulo
             async ct =>
             {
                 _ = Intentos.AddOrUpdate(peticion.DocumentoId, 1, (_, n) => n + 1);
+
+                // La espera por un bloqueo, de un segundo y solo en la conexión de esta operación (no se toca nada global del MySQL compartido).
+                _ = await sql.EjecutarAsync("SET SESSION innodb_lock_wait_timeout = 1", ct);
                 var autorizada = await autorizaciones.ExigirAsync(
-                    new PeticionDeAutorizacion(Autorizar, "pruebab-documento", peticion.DocumentoId, 10m, UnidadDeValor.Porcentaje, 5m, false, peticion.AutorizacionId), ct);
+                    new PeticionDeAutorizacion(Autorizar, "pruebab-documento", peticion.DocumentoId, 10m, UnidadDeValor.Porcentaje, 5m, false, peticion.AutorizacionId, ReservadoParaQuienAutoriza: peticion.Reservada), ct);
                 if (!autorizada.EsCorrecto)
                 {
                     return Resultado.Fallo(autorizada.Error!);

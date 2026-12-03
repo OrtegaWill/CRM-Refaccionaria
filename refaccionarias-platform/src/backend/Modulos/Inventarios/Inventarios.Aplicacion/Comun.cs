@@ -22,7 +22,8 @@ public sealed record Actor(Guid EmpresaId, Guid SucursalId, Guid? UsuarioId, Gui
 
 /// <summary>
 /// Escribe lo que toda operación de INV deja: la bitácora con el valor anterior y el nuevo (BR-CORE-003) y el evento en la bandeja de salida, ambos
-/// dentro de la transacción de la operación (regla dura 11). Ningún valor que se anota lleva costos ni secretos.
+/// dentro de la transacción de la operación (regla dura 11). La bitácora no lleva costos ni secretos. El evento sí lleva el costo y el registro completo
+/// (catalogo-api §7, DEC-139): ningún evento se expone por HTTP y el central lo necesita para valuar el inventario.
 /// </summary>
 public sealed class RegistroDeCambios(IBitacora bitacora, IEventos eventos, IReloj reloj)
 {
@@ -72,6 +73,11 @@ internal static class Utiles
     public static int Comparar(Guid a, Guid b) => a.ToByteArray(bigEndian: true).AsSpan().SequenceCompareTo(b.ToByteArray(bigEndian: true));
 
     public static string Estado(bool activo) => activo ? "activo" : "inactivo";
+
+    /// <summary>Cantidades, costos y precios de un evento: siempre con cuatro decimales (catalogo-api §7).</summary>
+    public static decimal Cuatro(decimal valor) => Math.Round(valor, 4, MidpointRounding.AwayFromZero) + 0.0000m;
+
+    public static decimal? Cuatro(decimal? valor) => valor is { } v ? Cuatro(v) : null;
 }
 
 internal static class Lectura
