@@ -431,5 +431,11 @@ export async function comprobar({ c, s, v, extra }) {
   const verVersiones = await c.llamar('GET', '/aut/versiones?pagina=1&tamano=20', { token: tc });
   igual('Sin aut.catalogo.importar las versiones responden 403', verVersiones.estado, 403);
 
+  // El 422 del hallazgo (arriba) es el único error de consola que se descuenta, uno por cada 422 de ese código.
+  const rechazos = (D.cargasDetalle ?? []).filter(
+    (x) => x.estado === 422 && /core\.idempotencia\.cuerpo_distinto/.test(x.cuerpo),
+  ).length;
+  let porDescontar = rechazos;
+  v.consola = v.consola.filter((m) => !(porDescontar > 0 && /\b422 \(Unprocessable/.test(m.texto) && porDescontar--));
   limpieza(v, 'Automotriz');
 }

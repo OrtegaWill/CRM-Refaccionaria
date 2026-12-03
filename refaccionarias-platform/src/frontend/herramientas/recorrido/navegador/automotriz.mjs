@@ -59,8 +59,6 @@ export async function recorrer({ navegador, siembra: s }) {
         const q = r.request();
         r.text()
           .then((t) => {
-            if (r.status() === 422 && /core\.idempotencia\.cuerpo_distinto/.test(t))
-              observado.hallazgoCuerpoDistinto = true;
             (R.cargasDetalle ??= []).push({
               estado: r.status(),
               clave: q.headers()['idempotency-key'],
