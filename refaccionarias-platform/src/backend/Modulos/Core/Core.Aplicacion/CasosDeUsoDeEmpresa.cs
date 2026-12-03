@@ -105,7 +105,7 @@ public sealed class EditarEmpresa(
                     {
                         if (await modulo.TieneOperacionFechadaAsync(empresaId, ct))
                         {
-                            return Resultado.Fallo<EmpresaDto>(ErroresCore.ZonaConVentas());
+                            return Resultado.Fallo<EmpresaDto>(ErroresCore.ZonaConOperacion());
                         }
                     }
                 }

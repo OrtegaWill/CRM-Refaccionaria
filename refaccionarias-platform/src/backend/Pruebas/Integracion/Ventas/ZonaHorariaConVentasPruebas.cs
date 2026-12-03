@@ -42,7 +42,7 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
 
         var con = await e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Bogota", version: 2));
         Assert.Equal(HttpStatusCode.UnprocessableEntity, con.Estado);
-        Assert.Equal("core.empresa.zona_con_ventas", con.Codigo);
+        Assert.Equal("core.empresa.zona_con_operacion", con.Codigo);
         Assert.Equal("America/Mexico_City", await ZonaAsync(e));
         Assert.Equal(2, await e.ConsultarEscalarAsync<int>($"SELECT version FROM core_empresa WHERE id = UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')"));
 
@@ -136,7 +136,7 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
             if (cambioR.Estado == HttpStatusCode.UnprocessableEntity)
             {
                 // La venta ganó: la zona quedó como estaba.
-                Assert.Equal("core.empresa.zona_con_ventas", cambioR.Codigo);
+                Assert.Equal("core.empresa.zona_con_operacion", cambioR.Codigo);
                 Assert.Equal("UTC", await ZonaAsync(e));
             }
             else
@@ -144,7 +144,7 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
                 // El cambio ganó: la venta esperó a que terminara, así que no hubo venta bajo la zona anterior. Una segunda zona ya no cambia.
                 Assert.Equal("America/Mexico_City", await ZonaAsync(e));
                 var otra = await e.ReemplazarAsync(Ruta, t.Admin, Cuerpo("America/Bogota", version: 2));
-                Assert.Equal("core.empresa.zona_con_ventas", otra.Codigo);
+                Assert.Equal("core.empresa.zona_con_operacion", otra.Codigo);
             }
         }
     }
