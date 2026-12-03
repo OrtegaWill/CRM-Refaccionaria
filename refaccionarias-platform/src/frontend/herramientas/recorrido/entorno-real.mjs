@@ -14,7 +14,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { rutaDe } from '../rutas.mjs';
 
-const RAIZ = rutaDe(import.meta.url, '../../../backend');
+const RAIZ = rutaDe('../../../backend', import.meta.url);
 const NOMBRE = `recorrido-it049-${process.pid}`;
 // Contraseñas del contenedor desechable: ficticias, nacen y mueren con él.
 const CLAVE_ROOT = 'recorrido-' + Math.random().toString(36).slice(2, 12);
@@ -79,7 +79,6 @@ export async function levantar({ web } = {}) {
     ASPNETCORE_URLS: `http://127.0.0.1:${puertoApi}`,
     Plataforma__BaseDatos__CadenaConexion: `Server=127.0.0.1;Port=${puertoMysql};Database=recorrido;User ID=root;Password=${CLAVE_ROOT}`,
     Plataforma__Migraciones__Ruta: join(RAIZ, '../../database/migrations'),
-    Plataforma__Dispositivo__Desarrollo__Token: TOKEN_TERMINAL,
     ...(web ? { Plataforma__Web__Ruta: web } : {}),
   };
   const dotnet = (...a) => spawnSync('dotnet', [dll, ...a], { env, encoding: 'utf8' });
@@ -103,6 +102,26 @@ export async function levantar({ web } = {}) {
     'Administrador de prueba',
   );
   if (c.status !== 0) throw new Error('primera-configuracion falló: ' + c.stdout + c.stderr);
+  // La terminal de desarrollo necesita la sucursal, que `primera-configuracion` acaba de crear: se lee y se agrega.
+  const q = docker(
+    'exec',
+    NOMBRE,
+    'mysql',
+    '-uroot',
+    `-p${CLAVE_ROOT}`,
+    '-N',
+    '-B',
+    'recorrido',
+    '-e',
+    'SELECT LOWER(BIN_TO_UUID(id)) FROM core_sucursal LIMIT 1',
+  );
+  const sucursalId = q.stdout.trim().split('\n').pop();
+  if (!/^[0-9a-f-]{36}$/.test(sucursalId))
+    throw new Error('No se encontró la sucursal: ' + q.stdout + q.stderr);
+  env.Plataforma__Dispositivo__Desarrollo__Token = TOKEN_TERMINAL;
+  env.Plataforma__Dispositivo__Desarrollo__SucursalId = sucursalId;
+  env.Plataforma__Dispositivo__Desarrollo__DispositivoId = '00000000-0000-7000-8000-0000000000d1';
+  estado.sucursalId = sucursalId;
   estado.contrasenaTemporal = /:\s*(\S+)\s*$/m.exec(c.stdout)?.[1] ?? null; // se muestra una sola vez: solo en memoria
   estado.servidor = spawn('dotnet', [dll], { env, stdio: 'ignore' });
   estado.api = `http://127.0.0.1:${puertoApi}/api/v1`;
