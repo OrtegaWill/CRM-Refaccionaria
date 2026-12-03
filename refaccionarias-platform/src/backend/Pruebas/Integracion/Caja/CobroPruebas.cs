@@ -198,10 +198,9 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.True(conCambio.Estado == HttpStatusCode.Created, conCambio.Texto);
         Assert.Equal((150m, 50m, 50m), (conCambio.Cuerpo.GetProperty("pagos")[0].GetProperty("importe").GetDecimal(), conCambio.Cuerpo.GetProperty("pagos")[0].GetProperty("cambio").GetDecimal(), conCambio.Cuerpo.GetProperty("cambio").GetDecimal()));
         Assert.Equal(1, await e.ContarAsync("pos_pago", "forma_pago_id = 'efectivo' AND importe = 150.00 AND cambio = 50.00"));
-        var mixto = await Intento(MarcoDeCobro.Pago("efectivo", 30m), MarcoDeCobro.Pago("tarjeta", 80m, "APR-3"));
+        var mixto = await Intento(MarcoDeCobro.Pago("tarjeta", 80m, "APR-3"), MarcoDeCobro.Pago("efectivo", 30m));
         Assert.True(mixto.Estado == HttpStatusCode.Created, mixto.Texto);
-        Assert.Equal((30m, 10m), (mixto.Cuerpo.GetProperty("pagos")[0].GetProperty("importe").GetDecimal(), mixto.Cuerpo.GetProperty("pagos")[0].GetProperty("cambio").GetDecimal()));
-        Assert.Equal(0m, mixto.Cuerpo.GetProperty("pagos")[1].GetProperty("cambio").GetDecimal());
+        Assert.Equal((0m, 30m, 10m), (mixto.Cuerpo.GetProperty("pagos")[0].GetProperty("cambio").GetDecimal(), mixto.Cuerpo.GetProperty("pagos")[1].GetProperty("importe").GetDecimal(), mixto.Cuerpo.GetProperty("pagos")[1].GetProperty("cambio").GetDecimal()));
 
         // Lo electrónico o «otro» nunca genera cambio.
         Assert.Equal("ven.documento.cambio_mayor_al_efectivo", (await Intento(MarcoDeCobro.Pago("tarjeta", 120m, "APR-4"))).Codigo);
@@ -384,9 +383,47 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
 
         // Un documento que no existe para esta sucursal responde 404 en cobro y comprobante.
         await m.TurnoAbiertoAsync(m.Otro, m.Caja2);
-        var ajeno = Guid.NewGuid().ToString();
-        Assert.Equal(HttpStatusCode.NotFound, (await m.CobrarAsync(m.Otro, ajeno, [MarcoDeCobro.Pago("efectivo", 1m)])).Estado);
-        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{ajeno}", m.Cajero)).Estado);
+        var inexistente = Guid.NewGuid().ToString();
+        Assert.Equal(HttpStatusCode.NotFound, (await m.CobrarAsync(m.Otro, inexistente, [MarcoDeCobro.Pago("efectivo", 1m)])).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{inexistente}", m.Cajero)).Estado);
         Assert.Equal("pos.cobro.documento_tipo_no_valido", (await e.PublicarAsync("/api/v1/pos/cobros", m.Otro, new { documentoTipo = "fin.abono", documentoId = documento, pagos = new[] { MarcoDeCobro.Pago("efectivo", 1m) } })).Codigo);
+
+        // Dos empresas: documentos de otra sucursal y de otra empresa, y un turno y un pago de la otra empresa, no existen para esta sesión y no se cobran.
+        var propios = await e.ContarAsync("pos_pago");
+        var cajeroId = (await e.ObtenerAsync("/api/v1/pos/turnos/actual", m.Cajero)).Cuerpo.GetProperty("cajero").GetProperty("id").GetString();
+        var ajenos = new List<string>();
+        foreach (var (empresa, sucursal) in new[] { (EscenarioDeSesion.EmpresaId, EscenarioDeSesion.OtraSucursalId), (EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId) })
+        {
+            var id = EscenarioVentas.NuevoId();
+            ajenos.Add(id);
+            await e.EjecutarAsync(
+                "INSERT INTO ven_documento (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, cliente_id, cliente_nombre, vendedor_id, moneda, precios_con_impuesto, subtotal, descuento_total, impuestos, total, "
+                + "saldo_por_pagar, fecha_local, huella, creado_en) "
+                + $"SELECT UUID_TO_BIN('{id}'), UUID_TO_BIN('{empresa}'), UUID_TO_BIN('{sucursal}'), 'XXV-', 1, 'XXV-000001', UUID_TO_BIN(UUID()), 'Cliente ajeno', id, 'USD', 1, 100, 0, 0, 100, 100, '2026-11-30', REPEAT('a', 64), UTC_TIMESTAMP(3) "
+                + "FROM core_usuario LIMIT 1");
+        }
+
+        var cajaAjena = Guid.NewGuid();
+        var turnoAjeno = Guid.NewGuid();
+        var pagoAjeno = Guid.NewGuid();
+        var otraEmpresa = $"UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}'), UUID_TO_BIN('{EscenarioDeSesion.SucursalDeOtraEmpresaId}')";
+        await e.EjecutarAsync($"INSERT INTO pos_caja (id, empresa_id, sucursal_id, clave, nombre, creado_en) VALUES (UUID_TO_BIN('{cajaAjena}'), {otraEmpresa}, 'AJ', 'Ajena', UTC_TIMESTAMP(3))");
+        await e.EjecutarAsync(
+            "INSERT INTO pos_turno (id, empresa_id, sucursal_id, caja_id, usuario_id, estado, abierto_en, fondo_inicial, creado_en) "
+            + $"SELECT UUID_TO_BIN('{turnoAjeno}'), {otraEmpresa}, UUID_TO_BIN('{cajaAjena}'), UUID_TO_BIN('{cajeroId}'), 'cerrado', UTC_TIMESTAMP(3), 0, UTC_TIMESTAMP(3)");
+        await e.EjecutarAsync(
+            "INSERT INTO pos_pago (id, empresa_id, sucursal_id, turno_id, forma_pago_id, importe, cambio, estado, pagado_tipo, pagado_id, creado_en, creado_por) "
+            + $"VALUES (UUID_TO_BIN('{pagoAjeno}'), {otraEmpresa}, UUID_TO_BIN('{turnoAjeno}'), 'efectivo', 100, 0, 'confirmado', 'ven.documento', UUID_TO_BIN('{ajenos[1]}'), UTC_TIMESTAMP(3), UUID_TO_BIN('{cajeroId}'))");
+        foreach (var ajeno in ajenos)
+        {
+            Assert.Equal(HttpStatusCode.NotFound, (await m.CobrarAsync(m.Cajero, ajeno, [MarcoDeCobro.Pago("efectivo", 100m)])).Estado);
+            Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{ajeno}", m.Cajero)).Estado);
+            var venta = await m.VenderAsync(m.Cajero, ajeno, 100m, [MarcoDeCobro.Pago("efectivo", 100m)]);
+            Assert.NotEqual(HttpStatusCode.Created, venta.Estado);
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/pagos/{pagoAjeno}", m.Cajero)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await e.ObtenerAsync($"/api/v1/pos/turnos/{turnoAjeno}", m.Supervisor)).Estado);
+        Assert.Equal(propios + 1, await e.ContarAsync("pos_pago")); // solo el pago ajeno sembrado a mano: nada se cobró
     }
 }
