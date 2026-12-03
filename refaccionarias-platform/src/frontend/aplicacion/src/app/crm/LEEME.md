@@ -1,6 +1,6 @@
 # CRM en pantalla (IT-061, parte 1; SPEC-CRM-001 §6.1)
 
-Código: `aplicacion/src/app/crm/` y `bibliotecas/nucleo/crm/` (`@nucleo/crm`). Conectado (parte 2) detrás de la bandera `crm`, **apagada** en los dos entornos.
+Código: `aplicacion/src/app/crm/` y `bibliotecas/nucleo/crm/` (`@nucleo/crm`). Conectado (parte 2) detrás de la bandera `crm`, **encendida** en los dos entornos desde IT-078. Recorrido contra el servidor real: `node herramientas/recorrido/recorrido.mjs crm` (va al final de la lista: su cotización contaría en las de los demás).
 
 - **Servicio** `CrmServicio`: las 13 rutas de `/api/v1/crm`; escrituras con `Idempotency-Key`. `PendientesCrmServicio`: número del menú (`contador`), `hayFuentes`, `refrescar()`, `iniciar()` (cada 5 min con la ventana visible) y `detener()`.
 - **Pantallas** (`rutas.ts`: `HIJAS_CRM`, `SUBSECCIONES_CRM`): `Tareas` (data `alcance: 'mias'|'equipo'`), `Cotizaciones`, `Indicadores`.
@@ -12,3 +12,4 @@ Código: `aplicacion/src/app/crm/` y `bibliotecas/nucleo/crm/` (`@nucleo/crm`). 
 - **Nueva tarea** (`panel-nueva-tarea.ts`) y **responsables** (`selector-responsable.ts`, busca con `q`). «Indicadores» abre en el mes de `Pendientes.fecha` (sucursal); si no llega, en el de la PC.
 - **Paquete inicial**: solo `crm/rutas.ts`, `crm/permisos.ts` e `inicio/rutas.ts` (listas de `herramientas/bundle-inicial.prueba.mjs`). La PWA no tiene trabajador de servicio; `banderas.prueba.mjs` vigila que, si llega, no cubra `/crm`.
 - **Trampas de prueba**: `configurar()` pone `provideRouter` al final (un `ActivatedRoute` propio no gana: navega con `?id=`); «Registrar seguimiento» carga el panel con `import()` (espera antes de buscarlo).
+- **Pendientes del recorrido (IT-078)**: a 1280×720 «Abrir cotización» queda cortado y no se pulsa con el ratón; quien solo tiene `consultar_todas` recibe 403 en «Equipo» por el selector de responsables; el rótulo «Seguimiento» del riel se parte.
