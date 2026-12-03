@@ -16,6 +16,7 @@ import {
   etiquetaDeValor,
   importe,
   precioVisible,
+  razonDeBusqueda,
   presentarCompatibilidad,
   textoDeExistencia,
 } from './comun-aut';
@@ -71,6 +72,8 @@ import {
           <span class="ayuda" data-via
             >Por el número {{ v.numero }} ({{ etiquetaVia(v.relacion) }})</span
           >
+        } @else if (razon(r); as z) {
+          <span class="ayuda" data-coincidencia>{{ z }}</span>
         }
       </span>
     </ng-template>
@@ -132,6 +135,7 @@ export class ResultadosDePartes {
   protected readonly existencia = (r: Resultado) => textoDeExistencia(r.existencia);
   protected readonly precio = precioVisible;
   protected readonly accion = accionDeResultado;
+  protected readonly razon = razonDeBusqueda;
   protected readonly dinero = (n: number | null) => (n === null ? '' : importe(n));
 
   protected etiquetaVia(relacion: string): string {

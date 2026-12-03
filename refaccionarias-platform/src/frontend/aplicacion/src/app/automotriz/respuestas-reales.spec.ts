@@ -1,8 +1,9 @@
-import type { Ficha, RespuestaDeBusqueda, VersionDeCatalogo } from '@nucleo/automotriz';
+import type { Ficha, Resultado, RespuestaDeBusqueda, VersionDeCatalogo } from '@nucleo/automotriz';
 import {
   accionDeResultado,
   precioDeFicha,
   precioVisible,
+  razonDeBusqueda,
   presentarCompatibilidad,
   textoDeExistencia,
 } from './comun-aut';
@@ -77,9 +78,34 @@ const VIA_DE_SUSTITUCION = {
   via: { numero: 'BAL-100-A', relacion: 'sustituyeA' },
 } as const;
 
+// GET /aut/busqueda?q=BAL050: el número de una pieza que CAT marcó como «sustituido» por otra (`sustituto` solo en los directos).
+const PIEZA_SUSTITUIDA: Resultado = {
+  conceptoId: 'c-old',
+  codigo: 'BAL-OLD',
+  nombre: 'Balata anterior de prueba',
+  estado: 'sustituido',
+  tipoOpcion: 'original',
+  coincidencia: 'parteReferencia',
+  compatibilidad: 'sinVehiculo',
+  sustituto: {
+    conceptoId: 'c-001',
+    codigo: 'BAL-001',
+    nombre: 'Balata delantera de prueba',
+    relacion: 'sustituidoPor',
+  },
+  existencia: 5,
+  precio: 90,
+  disponibilidad: { estado: 'disponible', existencia: 5 },
+};
+
 // GET /aut/partes/{id}/ficha sin permisos de precio ni existencia
 const FICHA_SIN_PERMISOS: Ficha = {
-  concepto: { id: 'c-001', codigo: 'BAL-001', nombre: 'Balata delantera de prueba', estado: 'activo' },
+  concepto: {
+    id: 'c-001',
+    codigo: 'BAL-001',
+    nombre: 'Balata delantera de prueba',
+    estado: 'activo',
+  },
   partes: [
     {
       parteReferenciaId: 'p-1',
@@ -186,5 +212,17 @@ describe('AUT: lo que el servidor real manda (IT-054, contraste de tipos)', () =
     expect(VERSION_202.estado).toBe('cargando');
     expect(VERSION_202.avance).toBe(0);
     expect(VERSION_202.filasProcesadas).toBeLessThan(VERSION_202.totalFilas);
+  });
+
+  it('el mostrador dice por qué salió cada renglón: alterno, parte, cruce y texto', () => {
+    const [eq, original] = BUSQUEDA_POR_EQUIVALENTE.datos;
+    expect(razonDeBusqueda(BUSQUEDA_SIN_PERMISOS.datos[0])).toBe('Por su número alterno');
+    expect(razonDeBusqueda(eq)).toBe('Por el número de parte (equivalente)');
+    expect(razonDeBusqueda(original)).toBe('Equivale al número buscado (su número: BAL-100-A)');
+    expect(razonDeBusqueda({ ...original, via: VIA_DE_SUSTITUCION.via })).toBe(
+      'Reemplaza al número buscado (su número: BAL-100-A)',
+    );
+    expect(razonDeBusqueda({ ...eq, coincidencia: 'texto' })).toBeUndefined();
+    expect(razonDeBusqueda(PIEZA_SUSTITUIDA)).toBe('Reemplazada por BAL-001');
   });
 });

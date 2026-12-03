@@ -22,6 +22,8 @@ export function prepararWeb({ destino, tokenTerminal }) {
   const cambios = [
     [/tokenTerminal: null/, `tokenTerminal: '${tokenTerminal}'`],
     [/pcConParDeClaves: true/, 'pcConParDeClaves: false'],
+    // IT-054: AUT se enciende SOLO en la copia del recorrido; el entorno del repositorio no se toca hasta que el coordinador decida.
+    [/\baut:\s*(false|true)\b/, 'aut: true'],
   ];
   for (const [de, a] of cambios) {
     if (!de.test(t)) throw new Error('El entorno cambió y el recorrido no encuentra: ' + de);

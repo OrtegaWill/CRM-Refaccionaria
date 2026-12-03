@@ -37,7 +37,10 @@ export class ClienteApi {
 
   /** Sube un archivo en multiparte (campos `archivo` y los de `campos`). Devuelve { estado, cuerpo, texto } como `llamar`. */
   async subir(ruta, { token, archivo, nombre, campos = {}, clave } = {}) {
-    const cabeceras = { 'X-Dispositivo': this.tokenTerminal, 'Idempotency-Key': clave ?? randomUUID() };
+    const cabeceras = {
+      'X-Dispositivo': this.tokenTerminal,
+      'Idempotency-Key': clave ?? randomUUID(),
+    };
     if (token) cabeceras.Authorization = `Bearer ${token}`;
     const f = new FormData();
     f.append('archivo', new Blob([archivo]), nombre);

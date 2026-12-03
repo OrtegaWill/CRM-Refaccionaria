@@ -11,9 +11,35 @@ export const MOTOR2 = 'Motor 3.0 ficticio';
 
 /** Productos de CAT (código, nombre, precio con IVA, existencia): el de la siembra común (BAL-001) más tres. */
 export const PRODUCTOS = [
-  { codigo: 'BAL-EQ1', nombre: 'Balata equivalente de prueba', precio: 98.0, existencia: 20, costo: 30 },
-  { codigo: 'FIL-001', nombre: 'Filtro de aceite de prueba', precio: 58.0, existencia: 0, costo: 20 },
-  { codigo: 'BAL-GEN', nombre: 'Balata genérica de prueba', precio: 64.0, existencia: 12, costo: 22 },
+  {
+    codigo: 'BAL-EQ1',
+    nombre: 'Balata equivalente de prueba',
+    precio: 98.0,
+    existencia: 20,
+    costo: 30,
+  },
+  {
+    codigo: 'FIL-001',
+    nombre: 'Filtro de aceite de prueba',
+    precio: 58.0,
+    existencia: 0,
+    costo: 20,
+  },
+  {
+    codigo: 'BAL-OLD',
+    nombre: 'Balata anterior de prueba',
+    precio: 90.0,
+    existencia: 5,
+    costo: 25,
+    sustituidoPor: 'BAL-001',
+  },
+  {
+    codigo: 'BAL-GEN',
+    nombre: 'Balata genérica de prueba',
+    precio: 64.0,
+    existencia: 12,
+    costo: 22,
+  },
 ];
 
 const CSV = (filas) => filas.map((f) => f.join(',')).join('\n') + '\n';
@@ -21,8 +47,15 @@ const CSV = (filas) => filas.map((f) => f.join(',')).join('\n') + '\n';
 /** Secciones del paquete sano. `BAL-001` es el producto de la siembra común; los demás, de `PRODUCTOS`. */
 export function seccionesSanas() {
   return {
-    marcas: CSV([['clave', 'nombre'], ['MF', MARCA]]),
-    modelos: CSV([['marca', 'clave', 'nombre'], ['MF', 'M1', MODELO1], ['MF', 'M2', MODELO2]]),
+    marcas: CSV([
+      ['clave', 'nombre'],
+      ['MF', MARCA],
+    ]),
+    modelos: CSV([
+      ['marca', 'clave', 'nombre'],
+      ['MF', 'M1', MODELO1],
+      ['MF', 'M2', MODELO2],
+    ]),
     configuraciones: CSV([
       ['marca', 'modelo', 'anio', 'motor', 'region'],
       ['MF', 'M1', '2020', MOTOR1, 'MX'],
@@ -43,10 +76,58 @@ export function seccionesSanas() {
       ['FIL-300', 'FILTRO', 'Marca Parte Ficticia', 'Filtro de aceite ficticio'],
     ]),
     aplicaciones: CSV([
-      ['numeroParte', 'marcaParte', 'marca', 'modelo', 'anio', 'motor', 'region', 'posicion', 'lado', 'fuente', 'nota'],
-      ['BAL-100-A', 'Marca Parte Ficticia', 'MF', 'M1', '2020', MOTOR1, 'MX', 'delantera', 'ambos', 'Catálogo ficticio', ''],
-      ['BAL 200 B', 'Otra Marca Ficticia', 'MF', 'M1', '2020', MOTOR1, 'MX', 'delantera', 'ambos', 'Catálogo ficticio', ''],
-      ['FIL-300', 'Marca Parte Ficticia', 'MF', 'M1', '2020', MOTOR1, 'MX', 'noAplica', 'noAplica', 'Catálogo ficticio', ''],
+      [
+        'numeroParte',
+        'marcaParte',
+        'marca',
+        'modelo',
+        'anio',
+        'motor',
+        'region',
+        'posicion',
+        'lado',
+        'fuente',
+        'nota',
+      ],
+      [
+        'BAL-100-A',
+        'Marca Parte Ficticia',
+        'MF',
+        'M1',
+        '2020',
+        MOTOR1,
+        'MX',
+        'delantera',
+        'ambos',
+        'Catálogo ficticio',
+        '',
+      ],
+      [
+        'BAL 200 B',
+        'Otra Marca Ficticia',
+        'MF',
+        'M1',
+        '2020',
+        MOTOR1,
+        'MX',
+        'delantera',
+        'ambos',
+        'Catálogo ficticio',
+        '',
+      ],
+      [
+        'FIL-300',
+        'Marca Parte Ficticia',
+        'MF',
+        'M1',
+        '2020',
+        MOTOR1,
+        'MX',
+        'noAplica',
+        'noAplica',
+        'Catálogo ficticio',
+        '',
+      ],
     ]),
     referenciasCruzadas: CSV([
       ['numeroOrigen', 'numeroDestino', 'tipo', 'fuente', 'nota'],
@@ -59,8 +140,12 @@ export function seccionesSanas() {
       ['BAL-EQ1', 'BAL 200 B', 'equivalente', 'Otra Marca Ficticia'],
       ['BAL-GEN', 'BAL 200 B', 'generica', 'Otra Marca Ficticia'],
       ['FIL-001', 'FIL-300', 'original', 'Marca Parte Ficticia'],
+      ['BAL-OLD', 'BAL-050', 'original', 'Marca Parte Ficticia'],
     ]),
-    numerosAlternos: CSV([['codigoConcepto', 'numero'], ['BAL-001', 'ALT-9981-X']]),
+    numerosAlternos: CSV([
+      ['codigoConcepto', 'numero'],
+      ['BAL-001', 'ALT-9981-X'],
+    ]),
   };
 }
 
@@ -68,7 +153,10 @@ export function seccionesSanas() {
 export function seccionesConErrores() {
   const s = seccionesSanas();
   s.aplicaciones = s.aplicaciones
-    .replace('delantera,ambos,Catálogo ficticio,\nBAL 200', 'arriba,ambos,Catálogo ficticio,\nBAL 200')
+    .replace(
+      'delantera,ambos,Catálogo ficticio,\nBAL 200',
+      'arriba,ambos,Catálogo ficticio,\nBAL 200',
+    )
     .replace('FIL-300,Marca Parte Ficticia,MF,M1', 'FIL-300,Marca Parte Ficticia,MF,M9');
   return s;
 }
@@ -119,7 +207,13 @@ export async function crearProductos(c, s, motivoInvId, unidadId, ivaId) {
   for (const p of PRODUCTOS) {
     const r = await c.exigir([201], 'POST', '/cat/conceptos', {
       token: s.admin,
-      cuerpo: { tipo: 'producto', codigo: p.codigo, nombre: p.nombre, unidadMedidaId: unidadId, impuestoIds: [ivaId] },
+      cuerpo: {
+        tipo: 'producto',
+        codigo: p.codigo,
+        nombre: p.nombre,
+        unidadMedidaId: unidadId,
+        impuestoIds: [ivaId],
+      },
     });
     await c.exigir([201], 'POST', '/cat/precios', {
       token: s.admin,
@@ -129,11 +223,17 @@ export async function crearProductos(c, s, motivoInvId, unidadId, ivaId) {
       await c.exigir([201], 'POST', '/inv/movimientos', {
         token: s.admin,
         cuerpo: {
-          tipo: 'entrada_ajuste', conceptoId: r.id, almacenId: s.almacenId,
-          cantidad: p.existencia, costoUnitario: p.costo, motivoId: motivoInvId, observaciones: 'Existencia inicial',
+          tipo: 'entrada_ajuste',
+          conceptoId: r.id,
+          almacenId: s.almacenId,
+          cantidad: p.existencia,
+          costoUnitario: p.costo,
+          motivoId: motivoInvId,
+          observaciones: 'Existencia inicial',
         },
       });
     p.id = r.id;
+    p.version = r.version;
   }
 }
 
@@ -145,7 +245,12 @@ export async function crearUnidad(c, s, identificador = 'UNIDAD-FIC-01') {
   });
   return c.exigir([201], 'POST', '/ter/unidades', {
     token: s.admin,
-    cuerpo: { tipoUnidadId: tipo.id, identificador, descripcion: 'Camión ficticio', propietarioId: s.cliente.id },
+    cuerpo: {
+      tipoUnidadId: tipo.id,
+      identificador,
+      descripcion: 'Camión ficticio',
+      propietarioId: s.cliente.id,
+    },
   });
 }
 
@@ -154,4 +259,15 @@ export function seccionesGrandes(filas = 5100) {
   const partes = [['numero', 'tipoParte']];
   for (let i = 1; i <= filas; i++) partes.push([`GRD-${String(i).padStart(5, '0')}`, 'BALATA']);
   return { ...seccionesSanas(), partes: CSV(partes) };
+}
+
+/** La pieza anterior queda «sustituida» por el producto de la siembra común (CAT lo sabe; AUT solo lo lee). Va DESPUÉS de activar el paquete: un producto sustituido ya no admite vínculos nuevos. */
+export async function marcarSustituidos(c, s, conceptoBase) {
+  for (const p of PRODUCTOS.filter((x) => x.sustituidoPor)) {
+    const actual = await c.exigir([200], 'GET', `/cat/conceptos/${p.id}`, { token: s.admin });
+    await c.exigir([200], 'PUT', `/cat/conceptos/${p.id}`, {
+      token: s.admin,
+      cuerpo: { estado: 'sustituido', sustitutoId: conceptoBase.id, version: actual.version },
+    });
+  }
 }
