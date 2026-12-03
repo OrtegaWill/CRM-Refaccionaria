@@ -134,7 +134,12 @@ public sealed class AdministrarMovimientos(
                         "pos_movimiento_caja", datos.MovimientoId ?? Guid.Empty, "rechazar", null,
                         new Dictionary<string, object?>
                         {
-                            ["turnoId"] = turnoId, ["tipo"] = datos.Tipo, ["importe"] = datos.Importe, ["motivoId"] = datos.MotivoId, ["observaciones"] = datos.Observaciones, ["causa"] = ErroresCaja.CodigoMovimientoExcedeEfectivo,
+                            ["turnoId"] = turnoId,
+                            ["tipo"] = datos.Tipo,
+                            ["importe"] = datos.Importe,
+                            ["motivoId"] = datos.MotivoId,
+                            ["observaciones"] = datos.Observaciones,
+                            ["causa"] = ErroresCaja.CodigoMovimientoExcedeEfectivo,
                         }, ct);
                     return Resultado.Correcto();
                 },

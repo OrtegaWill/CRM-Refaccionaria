@@ -353,7 +353,12 @@ public sealed class AdministrarCortes(
         var cortadoPorNombre = nombres.GetValueOrDefault(sesion.UsuarioId)?.Nombre;
         var bitacora = new Dictionary<string, object?>
         {
-            ["estado"] = "cerrado", ["corteId"] = corteId, ["diferenciaTotal"] = diferenciaTotal, ["tolerancia"] = tolerancia ?? 0m, ["declaraciones"] = declaraciones, ["formas"] = formas,
+            ["estado"] = "cerrado",
+            ["corteId"] = corteId,
+            ["diferenciaTotal"] = diferenciaTotal,
+            ["tolerancia"] = tolerancia ?? 0m,
+            ["declaraciones"] = declaraciones,
+            ["formas"] = formas,
         };
         if (ajeno)
         {
