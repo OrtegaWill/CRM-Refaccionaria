@@ -60,6 +60,7 @@ export class OperacionDeCompras<R extends ResultadoEnviable> extends OperacionCo
       consulta: (d) => consultaDeRegistro(d.tipo, d.operacionId, d.compraId),
       idDe: (d) => d.operacionId,
       grupoDe: (d) => d.compraId,
+      claseDe: (d) => d.tipo,
       anotar: (usuario, d, clave) =>
         void anotarOperacion({
           usuarioId: usuario,

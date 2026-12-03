@@ -125,8 +125,13 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 ? 'Una devolución anterior sí quedó registrada: no se devolvió dinero otra vez.'
                 : r.existe === 'no'
                   ? 'Una devolución anterior no llegó a registrarse; puedes capturarla de nuevo.'
-                  : 'No se pudo comprobar una devolución anterior. Vuelve a intentarlo antes de capturar otra.'
+                  : 'No se pudo comprobar una devolución anterior: solo se puede consultar, no repetir. No se captura otra devolución hasta saberlo; sin red puedes seguir con otra operación.'
             }}
+            @if (r.existe === 'desconocido') {
+              <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
+                Consultar si ya se registró
+              </button>
+            }
           </ui-aviso>
         }
         @if (error(); as e) {
@@ -729,6 +734,11 @@ export class DevolucionPanel implements OnInit {
 
   protected async reintentar(): Promise<void> {
     await this.alResolver(await this.op.reintentar());
+  }
+
+  /** Vuelve a preguntar por lo que quedó sin saberse al recargar. */
+  protected async consultarAnteriores(): Promise<void> {
+    await this.op.consultarRecuperadas();
   }
 
   /** `si`: el servidor sí lo registró; se muestra el registro y **no se devuelve de nuevo**. */

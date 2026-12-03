@@ -35,6 +35,11 @@ export interface AdaptadorDeDiario<D> {
   readonly tomar: (id: string, ahora?: number, abandonada?: boolean) => boolean;
   readonly resolver: (id: string) => void;
   readonly intervaloDelLatidoMs: number;
+  /**
+   * La clase de operación dentro de su grupo (recepción, devolución…). Con una recuperada «desconocido» de la misma clase y
+   * el mismo grupo no sale otra igual hasta saber qué pasó con la primera; las de otra clase no se bloquean.
+   */
+  readonly claseDe?: (d: D) => string;
 }
 
 /**
@@ -67,11 +72,48 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     return this.fase() !== 'libre';
   }
 
+  /** ¿Una recuperada sin resolver de la misma clase y grupo impide enviar esto? Solo con `claseDe`. */
+  bloqueaA(datos: D): boolean {
+    const clase = this.diario.claseDe;
+    if (!clase) return false;
+    return this.recuperadas().some(
+      (r) =>
+        r.existe === 'desconocido' &&
+        this.diario.grupoDe(r) === this.diario.grupoDe(datos) &&
+        clase(r) === clase(datos),
+    );
+  }
+
+  /** Hay recuperadas de las que el servidor no pudo decir nada (sin red, 5xx): se pueden volver a consultar. */
+  get hayDesconocidas(): boolean {
+    return this.recuperadas().some((r) => r.existe === 'desconocido');
+  }
+
+  /**
+   * Vuelve a preguntar por las recuperadas «desconocido». Las que ya se saben salen de ese estado (`si` o `no`, y su entrada
+   * del diario se resuelve: quedan libres). Devuelve cuántas siguen sin saberse.
+   */
+  async consultarRecuperadas(): Promise<number> {
+    const nuevas: OperacionRecuperada<D>[] = [];
+    for (const r of this.recuperadas()) {
+      if (r.existe !== 'desconocido') {
+        nuevas.push(r);
+        continue;
+      }
+      const { existe: _, ...datos } = r;
+      const d = datos as unknown as D;
+      const x = await this.consultarEntrada({ id: this.diario.idDe(d), dueno: '', datos: d });
+      nuevas.push(x);
+    }
+    this.recuperadas.set(nuevas);
+    return nuevas.filter((r) => r.existe === 'desconocido').length;
+  }
+
   async enviar(
     datos: D,
     llamada: (clave: string) => Promise<R>,
   ): Promise<EnvioResuelto<D, R> | null> {
-    if (this.ocupada) return null;
+    if (this.ocupada || this.bloqueaA(datos)) return null;
     // Se ocupa de inmediato: un segundo clic mientras se espera la identidad de la pestaña no manda otra cosa.
     this.fase.set('enviando');
     // Hasta saber cuál es el dueño de esta pestaña (si era un duplicado) no se toca el diario.

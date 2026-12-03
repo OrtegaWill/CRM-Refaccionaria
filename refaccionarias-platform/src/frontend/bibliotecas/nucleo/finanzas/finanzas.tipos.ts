@@ -150,6 +150,8 @@ export interface Abono {
   readonly terceroId: string;
   readonly tercero?: Persona;
   readonly importe: number;
+  /** La moneda la manda el servidor (IT-045); si no viene, la de la empresa. */
+  readonly moneda?: string;
   readonly aplicaciones: readonly AplicacionDeAbono[];
   readonly saldoFavor?: { readonly id: string; readonly importe: number } | null;
   readonly estado: 'vigente' | 'revertido';

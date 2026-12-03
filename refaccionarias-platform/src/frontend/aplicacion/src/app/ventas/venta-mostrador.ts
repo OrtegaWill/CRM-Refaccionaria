@@ -157,7 +157,10 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             Otra pestaña tiene un cobro en curso. Termínalo allá antes de cobrar aquí.
           </ui-aviso>
         }
-        <app-envio-sin-respuesta [controlador]="controlador" />
+        <app-envio-sin-respuesta
+          [controlador]="controlador"
+          (resuelta)="alResolverAnterior($event)"
+        />
         @if (diferenciaDeTotal(); as d) {
           <ui-aviso tono="advertencia" titulo="El total cambió" data-diferencia>
             El total era {{ importe(d.antes) }} y ahora es {{ importe(d.despues) }}. Revisa el
@@ -653,6 +656,8 @@ export class VentaMostrador {
     let otraViva = usuario !== null && cobrosDeOtraPestana(usuario).length > 0;
     let pendiente: EntradaDeDiario | undefined;
     for (const e of usuario ? cobrosSinResolver(usuario) : []) {
+      // El abono lo recupera su propia pantalla (Crédito): aquí no se toca.
+      if (e.tipo === 'abono') continue;
       // Con Web Locks, la vida la dice el candado: una pestaña en segundo plano con el reloj limitado no está muerta.
       if (e.dueno !== duenoDeEstaPestana() && (await pestanaViva(e.dueno)) === true)
         otraViva = true;
@@ -701,6 +706,15 @@ export class VentaMostrador {
       else if (convertir) await this.convertirCotizacion(convertir);
       else if (corregir) await this.corregirCotizacion(corregir);
     }
+  }
+
+  /** Una operación anterior que había quedado sin confirmar ya se supo: si quedó hecha, su folio queda a la vista. */
+  protected alResolverAnterior(x: { documentoId: string; existe: 'si' | 'no' }): void {
+    this.avisoDeRecuperacion.set(
+      x.existe === 'si'
+        ? 'El cobro anterior sí quedó registrado. No se cobró de nuevo.'
+        : 'El cobro anterior no quedó registrado. Captura la venta de nuevo.',
+    );
   }
 
   protected async revisarTurno(): Promise<void> {

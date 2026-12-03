@@ -105,7 +105,11 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
             }
             @default {
               No se pudo saber si lo que enviaste antes ({{ nombreDe(r.tipo) }}) quedó registrado.
-              Vuelve a abrir la compra para consultarlo.
+              Solo se puede consultar, no repetir: no se captura otro igual hasta saberlo. Sin red
+              puedes seguir con otra operación.
+              <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
+                Consultar si ya se registró
+              </button>
             }
           }
         </ui-aviso>
@@ -638,6 +642,15 @@ export class CompraDetalle {
   protected async reintentarRecepcion(): Promise<void> {
     this.ocupado.set(true);
     await this.alResolverRecepcion(await this.op.reintentar());
+  }
+
+  /** Vuelve a preguntar por lo que quedó sin saberse al recargar; si sí quedó, la compra se lee de nuevo. */
+  protected async consultarAnteriores(): Promise<void> {
+    await this.op.consultarRecuperadas();
+    if (this.recuperadas().some((r) => r.existe === 'si')) {
+      this.huboCambio.set(true);
+      await this.cargar();
+    }
   }
 
   protected async consultarRecepcion(): Promise<void> {
