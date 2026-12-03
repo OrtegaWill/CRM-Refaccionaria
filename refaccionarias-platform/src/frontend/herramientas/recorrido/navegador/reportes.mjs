@@ -1097,7 +1097,7 @@ export async function recorrer({ navegador, siembra: s }) {
         s,
         s.adminDeApi,
         'GET',
-        `/core/bitacora?desde=${sumaDias(hoyIso(), -1)}&hasta=${sumaDias(hoyIso(), 1)}&pagina=1&tamano=50`,
+        `/core/bitacora?desde=${sumaDias(hoyIso(), -1)}T00:00:00Z&hasta=${sumaDias(hoyIso(), 1)}T23:59:59Z&pagina=1&tamano=50`,
       );
       D.estados['la bitácora conoce las exportaciones'] = {
         ok: bit.estado === 200 && /rep\.exportacion|rep\.reporte|exportaci/i.test(bit.texto),
