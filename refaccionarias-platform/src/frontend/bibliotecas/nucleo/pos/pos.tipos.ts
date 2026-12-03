@@ -147,6 +147,8 @@ export interface DatosDeCorte {
   readonly declarado: readonly ImporteDeForma[];
   readonly observaciones?: string;
   readonly autorizacionId?: string;
+  /** Obligatorio al cortar el turno de otra persona (DEC-149; 422 `pos.turno.motivo_requerido`), hasta 300 caracteres. */
+  readonly motivo?: string;
   readonly version: number;
 }
 
@@ -165,9 +167,12 @@ export interface Corte {
   readonly diferenciaTotal: number;
   readonly tolerancia: number;
   readonly autorizacionId?: string | null;
+  /** Quien hizo el corte: puede ser distinta de `turno.cajero` si lo cortó un supervisor (DEC-149). */
   readonly realizadoPor: PersonaRef;
   readonly realizadoEn: string;
   readonly declaraciones: number;
+  /** Solo en el corte de un turno ajeno. */
+  readonly motivo?: string | null;
 }
 
 export interface AdvertenciaDeCorte {
