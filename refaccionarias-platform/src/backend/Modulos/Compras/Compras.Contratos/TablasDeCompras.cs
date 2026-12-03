@@ -9,15 +9,16 @@ namespace Plataforma.Compras.Contratos;
 /// </summary>
 public static class TablasDeCompras
 {
+    // com_recepcion y com_devolucion llevan Actualizar solo porque MySQL exige UPDATE o DELETE para SELECT ... FOR UPDATE (el bloqueo que usa la idempotencia); ningun codigo las actualiza.
     public static DeclaracionDeTablas Declaracion { get; } = new("com",
     [
         new("com_compra", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("com_compra_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Borrar),
         new("com_costo_historial", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("com_devolucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("com_devolucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("com_devolucion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("com_producto_proveedor", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("com_recepcion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("com_recepcion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("com_recepcion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
     ]);
 }
