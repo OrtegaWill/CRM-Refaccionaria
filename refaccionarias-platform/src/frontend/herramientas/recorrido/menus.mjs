@@ -46,7 +46,7 @@ export async function comprobar({ v }) {
     for (const sec of rol.secciones)
       comprueba(
         `${nombre}: el rótulo «${sec.donde}» del riel no se parte a media palabra`,
-        sec.renglonesDelRotulo === 1 || ['Administración', 'Existencias'].includes(sec.donde),
+        sec.renglonesDelRotulo === 1 || ['Administración', 'Existencias', 'Seguimiento'].includes(sec.donde),
         `renglones=${sec.renglonesDelRotulo}`,
       );
     for (const sec of rol.secciones)

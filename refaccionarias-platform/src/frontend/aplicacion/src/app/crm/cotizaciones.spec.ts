@@ -158,6 +158,26 @@ describe('Cotizaciones de seguimiento (IT-061; SPEC-CRM-001 §6.1, ruta 12; P20)
     expect(busquedas.at(-1)?.request.params.get('q')).toBe('Zoe');
   });
 
+  it('solo con consultar_todas (sin registrar) no hay selector de vendedor ni se piden responsables (IT-078; BR-CORE-003)', async () => {
+    const m = await montar(permisosCrm(TODAS));
+    m.ctl.expectOne(URL1).flush(respuesta([FILA]));
+    await asentar(m.f);
+    expect(m.el.querySelector('app-selector-responsable')).toBeNull();
+    m.ctl.expectNone((r) => r.url === `${CRM}/responsables`);
+  });
+
+  it('la columna de acciones es la más ancha: caben «Registrar seguimiento» y «Abrir cotización» (IT-078)', async () => {
+    const m = await montar();
+    m.ctl.expectOne(URL1).flush(respuesta([FILA]));
+    await asentar(m.f);
+    const plantilla = m.el.querySelector<HTMLElement>('[role="grid"]')?.style.getPropertyValue(
+      '--plantilla',
+    );
+    const pesos = [...(plantilla ?? '').matchAll(/ (\d+)fr\)/g)].map((x) => Number(x[1]));
+    // Folio, cliente, importe, vigencia, último seguimiento, tarea y acciones. A 1280 px, 5 de 14 dan unos 330 px.
+    expect(pesos).toEqual([3, 2, 1, 1, 2, 2, 5]);
+  });
+
   it('«Registrar seguimiento» abre el panel con el cliente y el folio puestos; con solo consulta no hay botón', async () => {
     const m = await montar();
     m.ctl.expectOne(URL1).flush(respuesta([FILA]));

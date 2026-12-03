@@ -74,6 +74,16 @@ describe('«Seguimiento» en el menú (IT-061; SPEC-CRM-001 §6.1, punto 10)', (
     expect(a.getAttribute('href')).toBe('/seguimiento');
   });
 
+  it('el rótulo «Seguimiento» se parte con guion blando y el nombre accesible queda limpio (IT-078)', async () => {
+    const m = await montar({ crm: true });
+    m.ctl.expectOne(PEND).flush(PENDIENTES(0, 0));
+    await asentar(m.f);
+    const a = m.el.querySelector('nav a[href="/seguimiento"]') as HTMLElement;
+    const rotulo = a.querySelector('.rotulo')?.textContent?.trim() ?? '';
+    expect(rotulo).toBe('Segui\u00ADmien\u00ADto');
+    expect(a.getAttribute('aria-label')).toBe('Seguimiento');
+  });
+
   it('con uno es «1 pendiente» y en cero no aparece el número', async () => {
     const m = await montar({ crm: true });
     m.ctl.expectOne(PEND).flush(PENDIENTES(1, 0));

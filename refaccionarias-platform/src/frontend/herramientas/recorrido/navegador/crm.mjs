@@ -91,8 +91,7 @@ export async function recorrer({ navegador, siembra: s }) {
   );
 
   await paso('C. «Abrir cotización» lleva a su detalle', async () => {
-    // Por teclado: a 1280×720 el botón queda cortado por la tabla (lo marca la comprobación de botones tapados).
-    await p.getByRole('button', { name: `Abrir cotización ${s.cotizacion.folio}` }).press('Enter');
+    await p.getByRole('button', { name: `Abrir cotización ${s.cotizacion.folio}` }).click();
     const d = p.locator('app-cotizacion-detalle');
     await d.locator('[data-folio]').waitFor();
     await d.locator('[data-seguimiento]').waitFor();
