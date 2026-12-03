@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, conSesion, limpiar } from '../../pruebas/aplicacion';
-import { CONFIG_A, CONFIG_SIN_MOTOR, configurarAut, peticion } from '../../pruebas/aut';
+import { CONFIG_A, CONFIG_B, CONFIG_SIN_MOTOR, configurarAut, peticion } from '../../pruebas/aut';
 import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { PasosDeVehiculo, VehiculoElegido } from './pasos-de-vehiculo';
@@ -63,6 +63,29 @@ describe('Pasos del vehículo (IT-032; SPEC-AUT-001 §5.1, BR-AUT-002)', () => {
         motor: 'Motor de prueba 1.0',
       },
     ]);
+  });
+
+  it('BR-AUT-002: con modelo y año elegidos y varios motores, pide el motor y no emite vehículo', async () => {
+    const m = await montar();
+    await elegirOpcion(() => asentar(m.f), m.el, 'Marca', 'Marca uno');
+    peticion(m.ctl, 'vehiculos/modelos', { marcaId: 'm-1' }).flush(
+      pagina([{ id: 'mo-1', marcaId: 'm-1', nombre: 'Modelo uno', origen: 'empresa' }], 200),
+    );
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Modelo', 'Modelo uno');
+    peticion(m.ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1' }).flush(
+      pagina([CONFIG_A, CONFIG_B], 200),
+    );
+    await asentar(m.f);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Año', '2020');
+    peticion(m.ctl, 'vehiculos/configuraciones', { modeloId: 'mo-1', anio: '2020' }).flush(
+      pagina([CONFIG_A, CONFIG_B], 200),
+    );
+    await asentar(m.f);
+    expect(m.elegidas).toEqual([]);
+    await elegirOpcion(() => asentar(m.f), m.el, 'Motor', 'Motor de prueba 2.0');
+    expect(m.elegidas).toHaveLength(1);
+    expect(m.elegidas[0]).toMatchObject({ configuracionId: 'cf-2', motor: 'Motor de prueba 2.0' });
   });
 
   it('una configuración sin motor se dice «sin motor registrado» y no se rellena con otro', async () => {

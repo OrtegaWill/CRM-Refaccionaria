@@ -208,7 +208,7 @@ export class Unidades {
   protected readonly columnas = computed<ColumnaTabla<Unidad>[]>(() => [
     { clave: 'identificador', encabezado: 'Identificador', tipo: 'codigo', peso: 2 },
     { clave: 'tipo', encabezado: 'Tipo', valor: (u) => u.tipoUnidad.nombre },
-    { clave: 'descripcion', encabezado: 'Descripción', peso: 3, valor: (u) => u.descripcion ?? '' },
+    { clave: 'descripcion', encabezado: 'Descripción', peso: 2, valor: (u) => u.descripcion ?? '' },
     {
       clave: 'propietario',
       encabezado: 'Propietario',
@@ -222,7 +222,7 @@ export class Unidades {
       valor: (u) =>
         u.lecturaUso === null ? '' : `${u.lecturaUso} ${u.medidaUso === 'horas' ? 'h' : 'km'}`,
     },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+    { clave: 'acciones', encabezado: 'Acciones', peso: 5, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (u: Unidad) => u.id;
   private consulta = 0;

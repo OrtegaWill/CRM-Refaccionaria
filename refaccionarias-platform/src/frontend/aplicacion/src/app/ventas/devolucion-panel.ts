@@ -166,15 +166,14 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             </ul>
           </ui-aviso>
         }
-        <table class="tabla-simple" aria-label="Líneas de la venta" data-lineas>
+        <table class="tabla-simple tabla-devolucion" aria-label="Líneas de la venta" data-lineas>
           <thead>
             <tr>
-              <th scope="col">Producto</th>
+              <th scope="col">Producto y destino de la pieza</th>
               <th scope="col" class="cifra">Vendida</th>
               <th scope="col" class="cifra">Ya devuelta</th>
               <th scope="col" class="cifra">Queda</th>
               <th scope="col" class="cifra">Devolver</th>
-              <th scope="col">Destino de la pieza</th>
               <th scope="col" class="cifra">Se devuelve</th>
             </tr>
           </thead>
@@ -183,6 +182,15 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
               <tr data-linea [attr.data-linea-id]="l.id">
                 <td>
                   <code>{{ l.codigo }}</code> {{ l.descripcion }}
+                  <ui-selector
+                    [etiqueta]="'Destino de ' + l.descripcion"
+                    marcador="Elige el destino"
+                    [opciones]="opcionesDeDestino(l.id)"
+                    [valor]="destinos()[l.id] ?? null"
+                    [deshabilitado]="bloqueado()"
+                    [error]="erroresDeDestino()[l.id] ?? null"
+                    (valorChange)="ponerDestino(l.id, $event)"
+                  />
                 </td>
                 <td class="cifra">{{ cant(l.cantidad) }}</td>
                 <td class="cifra">{{ cant(l.cantidadDevuelta ?? 0) }}</td>
@@ -209,17 +217,6 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                       >{{ e }}</span
                     >
                   }
-                </td>
-                <td>
-                  <ui-selector
-                    [etiqueta]="'Destino de ' + l.descripcion"
-                    marcador="Elige el destino"
-                    [opciones]="opcionesDeDestino(l.id)"
-                    [valor]="destinos()[l.id] ?? null"
-                    [deshabilitado]="bloqueado()"
-                    [error]="erroresDeDestino()[l.id] ?? null"
-                    (valorChange)="ponerDestino(l.id, $event)"
-                  />
                 </td>
                 <td class="cifra" data-importe-linea>{{ importeDeLinea(l.id) }}</td>
               </tr>
@@ -315,7 +312,8 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             @if (esMayor0(p.faltante)) {
               <ui-aviso tono="peligro" data-no-alcanza>
                 Lo reembolsable de los pagos no alcanza para {{ importe(p.faltante) }} de lo que hay
-                que devolver. No se puede registrar así; avisa a un supervisor.
+                que devolver. No se puede registrar así: elige «Saldo a favor» o avisa a un
+                supervisor.
               </ui-aviso>
             }
           </section>
@@ -483,7 +481,15 @@ export class DevolucionPanel implements OnInit {
     const p = this.pagos();
     if (!c || p === null || this.resolucion() !== 'reembolso' || !esMayor(c.desglose.aResolver, 0))
       return null;
-    return repartirReembolso(p, c.desglose.aResolver, (/* un id por pago */) => '');
+    const r = repartirReembolso(p, c.desglose.aResolver, () => '');
+    // Un id estable por pago: la referencia que se escribe se guarda con él y es la misma que viaja al registrar (IT-054).
+    return {
+      ...r,
+      renglones: r.renglones.map((x) => ({
+        ...x,
+        pagoId: this.idsDePago.get(x.compensaAPagoId) ?? this.fijarId(x.compensaAPagoId),
+      })),
+    };
   });
 
   protected readonly opcionesDeMotivo = computed(() =>

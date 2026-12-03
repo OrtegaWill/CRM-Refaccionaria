@@ -67,3 +67,14 @@
   font: var(--text-title);
   font-variant-numeric: tabular-nums;
 }
+
+/* La tabla de líneas de la devolución cabe en el panel (sin desplazamiento lateral): el destino va bajo el producto. */
+.tabla-devolucion th,
+.tabla-devolucion td {
+  padding: var(--space-2) var(--space-1);
+  vertical-align: top;
+}
+
+.tabla-devolucion .entrada-cantidad {
+  width: calc(var(--space-12) * 1.5);
+}

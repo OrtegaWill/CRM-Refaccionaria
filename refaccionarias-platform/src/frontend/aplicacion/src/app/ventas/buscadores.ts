@@ -3,6 +3,7 @@ import { ENTORNO } from '@nucleo';
 import { AutomotrizServicio } from '@nucleo/automotriz';
 import { CatalogoServicio } from '@nucleo/catalogo';
 import type { BuscadorDeMostrador } from '@nucleo/ventas';
+import { razonDeBusqueda } from '../automotriz/comun-aut';
 
 /** Cuántos resultados se muestran bajo la búsqueda: el mostrador actúa sobre el primero. */
 export const TAMANO_DE_RESULTADOS = 8;
@@ -53,6 +54,7 @@ export function buscadorDeExtension(api: AutomotrizServicio): BuscadorDeMostrado
                 nombre: x.nombre,
                 ...(x.existencia !== undefined ? { existencia: x.existencia } : {}),
                 ...(x.precio !== undefined ? { precio: x.precio } : {}),
+                ...(razonDeBusqueda(x) ? { nota: razonDeBusqueda(x) } : {}),
               })),
             },
           }

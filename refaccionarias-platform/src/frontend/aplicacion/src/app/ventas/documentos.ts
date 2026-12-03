@@ -186,7 +186,7 @@ export class DocumentoDetalle {
   protected puedeCancelar(d: Detalle): boolean {
     return (
       d.estado === 'confirmado' &&
-      !d.devuelto &&
+      (d.devuelto?.importe ?? 0) === 0 &&
       this.devolucionesEncendidas &&
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cancelar)
     );

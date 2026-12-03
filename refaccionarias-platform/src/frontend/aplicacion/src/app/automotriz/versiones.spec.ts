@@ -261,6 +261,31 @@ describe('Versiones del catálogo (IT-032; SPEC-AUT-001 §5.1 y §6.4, BR-AUT-00
     expect(boton(m.el, 'Activar la versión 3')).toBeNull();
   });
 
+  it('cargar conserva su intento: tras un corte, el reintento usa la misma clave y el mismo cuerpo (IT-054)', async () => {
+    const m = await montar([]);
+    const archivo = ARCHIVO();
+    elegirArchivo(m.el, archivo);
+    await asentar(m.f);
+    escribir(campoPorEtiqueta(m.el, 'Número de versión'), '4');
+    (m.el.querySelector('[data-cargar]') as HTMLElement).click();
+    await asentar(m.f);
+    const primera = m.ctl.expectOne(`${AUT}/versiones`);
+    const clave = primera.request.headers.get('Idempotency-Key');
+    expect(clave).toBeTruthy();
+    primera.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    (m.el.querySelector('[data-cargar]') as HTMLElement).click();
+    await asentar(m.f);
+    const segunda = m.ctl.expectOne(`${AUT}/versiones`);
+    expect(segunda.request.headers.get('Idempotency-Key')).toBe(clave);
+    const f = segunda.request.body as FormData;
+    expect(f.get('numero')).toBe('4');
+    expect((f.get('archivo') as File).name).toBe('paquete-prueba.csv');
+    segunda.flush({ ...VERSION_A, numero: 4, estado: 'validada' });
+    await asentar(m.f);
+    peticion(m.ctl, 'versiones').flush(pagina([]));
+  });
+
   it('activar conserva su intento: tras un corte, el reintento usa la misma clave y el mismo cuerpo', async () => {
     const m = await montar();
     await confirmarActivar(m);
