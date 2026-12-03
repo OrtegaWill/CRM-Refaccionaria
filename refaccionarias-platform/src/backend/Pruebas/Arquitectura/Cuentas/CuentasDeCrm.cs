@@ -11,5 +11,5 @@ public sealed record CuentasDeCrm() : CuentasDelModulo(
     Rutas: 11,
     Permisos: 2,
     Migraciones: [
-        "0001_interacciones_y_tareas:000000000000",
+        "0001_interacciones_y_tareas:596c53950793",
     ]);
