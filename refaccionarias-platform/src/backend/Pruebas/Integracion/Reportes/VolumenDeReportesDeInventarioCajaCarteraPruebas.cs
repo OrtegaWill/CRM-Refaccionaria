@@ -124,6 +124,13 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
             }
         }
 
+        var planCartera = await e.ConsultarEscalarAsync<string>("EXPLAIN FORMAT=JSON " + IndicesDeReportesPruebas.ConsultaDeCartera);
+        salida.WriteLine($"EXPLAIN cartera: key={Regex.Match(planCartera, "\"key\": \"([^\"]*)\"").Groups[1].Value}");
+        if (!IndicesDeReportesPruebas.UsaUnIndice(planCartera))
+        {
+            sinUsar.Add("cartera (recorre la tabla completa)");
+        }
+
         Assert.Empty(fallas);
         Assert.Empty(lentas);
         Assert.Empty(sinUsar);
