@@ -30,6 +30,9 @@
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Dominio/Plataforma.Reportes.Dominio.csproj" />
     <ProjectReference Include="../../Modulos/Reportes/Reportes.Aplicacion/Plataforma.Reportes.Aplicacion.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Dominio/Plataforma.Crm.Dominio.csproj" />
+    <ProjectReference Include="../../Modulos/Crm/Crm.Aplicacion/Plataforma.Crm.Aplicacion.csproj" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../Compartido/Plataforma.Compartido.csproj" />

@@ -1,0 +1,109 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Routing;
+using Plataforma.Compartido.Modulos;
+using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
+using Plataforma.Crm.Aplicacion;
+using Plataforma.Crm.Contratos;
+
+namespace Plataforma.Crm.Api;
+
+/// <summary>
+/// Rutas de CRM (SPEC-CRM-001 §6.1 punto 5). Escribir exige <c>crm.actividad.registrar</c>; leer, uno de los dos permisos (el caso de uso lo comprueba). Toda escritura es idempotente, ninguna
+/// ruta acepta empresa ni sucursal, no existe <c>DELETE</c> y todas responden <c>Cache-Control: no-store</c> (los textos son datos personales).
+/// </summary>
+internal static class RutasDeCrm
+{
+    public static void Mapear(IEndpointRouteBuilder raiz)
+    {
+        var limite = new RequestSizeLimitAttribute(RespuestasApi.LimiteDeCuerpo);
+        var grupo = raiz.MapGroup(string.Empty).AddEndpointFilter(async (contexto, siguiente) =>
+        {
+            contexto.HttpContext.Response.Headers.CacheControl = "no-store";
+            return await siguiente(contexto);
+        });
+        const string Registrar = PermisosDeCrm.ActividadRegistrar;
+
+        grupo.MapPost("/interacciones", async (HttpContext http, IContextoOperacion c, AdministrarInteracciones caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeInteraccion>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.RegistrarAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/interacciones/{r.Valor.Interaccion.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Registrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/interacciones", async (HttpContext http, IContextoOperacion c, AdministrarInteracciones caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero) || tercero is null
+                || !ParametrosDeConsulta.TryGuid(http, "relacionadoId", out var relacionado) || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde)
+                || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeInteracciones(tercero.Value, ParametrosDeConsulta.Texto(http, "tipo"), relacionado, desde, hasta), pagina, ct));
+        }).ConSesion();
+
+        grupo.MapGet("/interacciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarInteracciones caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+
+        grupo.MapPost("/tareas", async (HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeTarea>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.CrearAsync(c.SesionRequerida, p, ct);
+            return r.EsCorrecto ? RespuestasApi.Creado($"/api/v1/crm/tareas/{r.Valor.Id}", r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Registrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/tareas", async (HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "responsableId", out var responsable)
+                || !ParametrosDeConsulta.TryBooleano(http, "sinResponsable", out var sin) || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var filtro = new FiltroDeTareas(ParametrosDeConsulta.Texto(http, "alcance"), responsable, sin, ParametrosDeConsulta.Texto(http, "estado"), ParametrosDeConsulta.Texto(http, "vencimiento"), tercero);
+            return RespuestasApi.Respuesta(http, await caso.ListarAsync(c.SesionRequerida, filtro, pagina, ct));
+        }).ConSesion();
+
+        grupo.MapGet("/tareas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConSesion();
+
+        grupo.MapPut("/tareas/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+        {
+            var (p, campos) = await RespuestasApi.LeerConCamposAsync<PeticionDeCorreccion>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CorregirAsync(c.SesionRequerida, id, p with { Presentes = campos }, ct));
+        }).ConPermiso(Registrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/tareas/{id:guid}/reasignar", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeReasignacion>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ReasignarAsync(c.SesionRequerida, id, p, ct));
+        }).ConPermiso(Registrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapPost("/tareas/{id:guid}/cerrar", async (Guid id, HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeCierre>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.CerrarAsync(c.SesionRequerida, id, p, ct));
+        }).ConPermiso(Registrar).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/responsables", async (HttpContext http, IContextoOperacion c, AdministrarTareas caso, CancellationToken ct) =>
+            !RespuestasApi.TryLeerPagina(http, out var pagina)
+                ? RespuestasApi.PeticionMalFormada(http)
+                : RespuestasApi.Respuesta(http, await caso.ListarResponsablesAsync(c.SesionRequerida, ParametrosDeConsulta.Texto(http, "q"), pagina, ct))).ConPermiso(Registrar);
+
+        grupo.MapGet("/pendientes", async (HttpContext http, IContextoOperacion c, ConsultarPendientes caso, CancellationToken ct) =>
+            RespuestasApi.Respuesta(http, await caso.EjecutarAsync(c.SesionRequerida, ct))).ConSesion();
+    }
+}

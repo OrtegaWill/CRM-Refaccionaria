@@ -27,5 +27,7 @@
     <ProjectReference Include="../Modulos/Compras/Compras.Api/Plataforma.Compras.Api.csproj" />
     <ProjectReference Include="../Modulos/Reportes/Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
     <ProjectReference Include="../Modulos/Reportes/Reportes.Api/Plataforma.Reportes.Api.csproj" />
+    <ProjectReference Include="../Modulos/Crm/Crm.Contratos/Plataforma.Crm.Contratos.csproj" />
+    <ProjectReference Include="../Modulos/Crm/Crm.Api/Plataforma.Crm.Api.csproj" />
   </ItemGroup>
 </Project>

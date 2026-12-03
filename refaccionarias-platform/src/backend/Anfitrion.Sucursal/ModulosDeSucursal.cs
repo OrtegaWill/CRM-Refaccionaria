@@ -9,6 +9,8 @@ using Plataforma.Compras.Api;
 using Plataforma.Compras.Contratos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Contratos;
+using Plataforma.Crm.Api;
+using Plataforma.Crm.Contratos;
 using Plataforma.Finanzas.Api;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Api;
@@ -37,8 +39,8 @@ public sealed record ModuloDelProducto(ModuloDeclaracion Declaracion);
 public static class ModulosDeSucursal
 {
     /// <summary>Módulos cargados: los que registran servicios y rutas.</summary>
-    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo(), new InventariosModulo(), new AutomotrizModulo(), new VentasModulo(), new CajaModulo(), new FinanzasModulo(), new ComprasModulo(), new ReportesModulo()];
+    public static IReadOnlyList<IModulo> Todos { get; } = [new CoreModulo(), new SincronizacionModulo(), new CatalogoModulo(), new TercerosModulo(), new InventariosModulo(), new AutomotrizModulo(), new VentasModulo(), new CajaModulo(), new FinanzasModulo(), new ComprasModulo(), new ReportesModulo(), new CrmModulo()];
 
     /// <summary>Módulos del producto: los que se migran siempre. Incluye al menos todo lo cargado.</summary>
-    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion), new(DeclaracionInventarios.Declaracion), new(DeclaracionAutomotriz.Declaracion), new(DeclaracionVentas.Declaracion), new(DeclaracionCaja.Declaracion), new(DeclaracionFinanzas.Declaracion), new(DeclaracionCompras.Declaracion), new(DeclaracionReportes.Declaracion)];
+    public static IReadOnlyList<ModuloDelProducto> DelProducto { get; } = [new(DeclaracionCore.Declaracion), new(DeclaracionSincronizacion.Declaracion), new(DeclaracionCatalogo.Declaracion), new(DeclaracionTerceros.Declaracion), new(DeclaracionInventarios.Declaracion), new(DeclaracionAutomotriz.Declaracion), new(DeclaracionVentas.Declaracion), new(DeclaracionCaja.Declaracion), new(DeclaracionFinanzas.Declaracion), new(DeclaracionCompras.Declaracion), new(DeclaracionReportes.Declaracion), new(DeclaracionCrm.Declaracion)];
 }
