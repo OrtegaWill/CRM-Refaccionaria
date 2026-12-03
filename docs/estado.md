@@ -22,6 +22,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-049 Encender ventas, caja y crédito en pantalla (encadenada sobre IT-045) | programador-2 | `iter/IT-049-encender-pantallas` | `/root/wt/IT-049` | `src/frontend` completo | 2026-12-03 |
 | IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
 | IT-051 Folio de venta y catálogos del cajero (encadenada sobre IT-045) | programador-1 | `iter/IT-051-folio-y-catalogos` | `/root/wt/IT-051` | `SeriesDeFolio.cs` y `RutasTransversales.cs` de CORE, `migrations/core/0012` y sus pruebas | 2026-12-03 |
+| IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
 
 ## Iteraciones cerradas
 
