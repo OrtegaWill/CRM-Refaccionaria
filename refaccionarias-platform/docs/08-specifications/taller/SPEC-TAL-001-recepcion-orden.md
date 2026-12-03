@@ -242,6 +242,205 @@ Respuesta del tablero: una lista por estado abierto; cada tarjeta con `ordenId`,
 - Máquina de estados: `procesos-taller.md` §2. Se implementa en un solo lugar del dominio (`Orden.CambiarEstado`), que valida la transición y su condición, y escribe el evento de la orden. Ningún otro código asigna el estado.
 - Cancelación: UC-TAL-12. Llama a "liberar reservas" de INV; exige que el consumo neto de cada línea sea cero o esté clasificado (SPEC-TAL-004 §4).
 
+### 6.1 Contrato detallado para construir
+
+Lo fija el contrato antes de programar (L5), para que interfaz y servidor se construyan en paralelo. Usa el «Modelo común de la orden» sin repetirlo. **Donde difiera de §4, §5, §7, §8 o §11, prevalece esta sección.** Mientras una duda siga abierta, rige su recomendación, salvo donde diga «no se construye». Lo que el servidor descubra que no cuadra se reporta y no se inventa. Dudas al final (N = de negocio, T = técnica).
+
+#### 1. Reglas comunes
+- **Módulo.** `Modulos/Taller/Taller.{Contratos,Dominio,Aplicacion,Api}`, código `tal`, dependencias obligatorias `core`, `ter`, `cat`, `ven` (las de `core_modulo.requiere`, ya sembradas). INV y AUT son opcionales: se piden con el mismo patrón `IIntegracionOpcional<T>` de VEN; VEN la tiene en su capa de aplicación, así que TAL lleva su propia copia (T1).
+- **Ningún módulo del núcleo conoce al taller.** TAL implementa los puertos que ya existen: `IEntidadConArchivos`, `ISeccionHistorialTercero`, `IProcesosAbiertos` e `IImpedimentoSuspension` (los dos últimos responden «Hay N órdenes de servicio abiertas»).
+- **Estilo:** `catalogo-api.md` §1. Campos en `camelCase`; los valores de enumerado viajan en `camelCase` (`enDiagnostico`, `manoObra`) y se guardan como dice el modelo común (`en_diagnostico`). Fechas del servidor. Toda escritura, con `Idempotency-Key`. `DELETE` solo donde se dice; en lo demás, 405.
+- **Errores comunes:** 400 `core.peticion_mal_formada`; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe` (inexistente, de otra sucursal o no visible para el mecánico); 409 `core.version_obsoleta` y `tal.orden.transicion_invalida`; 422 `core.datos_invalidos` con `detalle` por campo, todos juntos.
+
+#### 2. Permisos, roles y equipos
+
+Los declara `DeclaracionTaller` (`PermisoDeclarado` con `RolesSemilla`). Roles nuevos de origen: **Asesor de servicio**, **Jefe de taller** y **Mecánico** (migración de CORE con el patrón de `core/0012`; DEC-159). Los demás módulos agregan esos nombres a sus permisos según `permisos.md` §3.
+
+| Permiso | Roles de origen | Qué permite aquí |
+|---|---|---|
+| `tal.cita.administrar` | Gerente, Asesor, Jefe | Citas |
+| `tal.orden.abrir` | Gerente, Asesor, Jefe | Abrir, editar la recepción, aceptar, subir fotografías de ingreso |
+| `tal.orden.consultar` | Todos los de la matriz, con Mecánico | Leer órdenes; sin el siguiente, solo las asignadas |
+| `tal.orden.consultar_todas` **(nuevo)** | Los mismos, sin Mecánico | Leer todas las de la sucursal, tablero y expediente |
+| `tal.importe.consultar` **(nuevo)** | Los mismos, sin Mecánico ni Almacenista | Ver precios y totales |
+| `tal.orden.cancelar` (admite límite) | Jefe sin límite; Asesor con límite 0 | Cancelar; con límite 0 pide autorización |
+| `tal.orden.cancelacion.autorizar` **(nuevo)** | Administrador, Gerente, Jefe | Autorizar la cancelación que pidió otro |
+| `tal.asignacion.administrar` | Gerente, Jefe | Listas de verificación y campos obligatorios |
+
+Los permisos de CORE no conocen «solo lo propio» (la **P** de la matriz); se resuelve como en cotizaciones: permiso base más `consultar_todas` (T2). **Tipo de PC Taller:** ya admite `tal`; se agregan `ter` y `cat` (DEC-128, punto 3) y, si está habilitado, `aut` (T3). Una tableta o un teléfono se registra como equipo de tipo Taller y se activa igual que una PC (ADR-016).
+
+#### 3. Tablas propias (además del modelo común)
+
+Migración `tal/0001`, con `TablasDeTaller` declarando los privilegios de la última columna. Todas llevan `empresa_id`; las marcadas S, también `sucursal_id`.
+
+| Tabla | Columnas | Llaves, índices y restricciones | Operar |
+|---|---|---|---|
+| `tal_recepcion` (S) | `orden_id`, `lectura_uso DECIMAL(14,4)` nula, `medida_uso VARCHAR(20)`, `lectura_anterior` nula, `lectura_menor_nota VARCHAR(300)` nula, `nivel_combustible VARCHAR(10)` nulo, `condiciones TEXT`, `observaciones TEXT`, `recibio_id`, `recibida_en`, `lista_id` nula, `aceptacion_archivo_id`, `aceptacion_nombre VARCHAR(200)`, `aceptacion_momento`, `aceptacion_huella CHAR(64)`, `sin_aceptacion_motivo VARCHAR(300)` (los cinco, nulos) | Única `(orden_id)`. `nivel_combustible` en `vacio`, `1/4`, `1/2`, `3/4`, `lleno`. Archivo, nombre, momento y huella van los cuatro o ninguno; no conviven con el motivo | L I A |
+| `tal_verificacion_respuesta` (S) | `orden_id`, `momento` (`ingreso`, `calidad`), `punto_id`, `numero`, `punto_texto VARCHAR(300)`, `tipo_respuesta`, `obligatorio` (copias), `respuesta VARCHAR(500)`, `nota VARCHAR(500)`, `ronda INT` (1 en ingreso; 004 la usa en calidad) | Única `(orden_id, momento, ronda, punto_id)` | L I A |
+| `tal_pertenencia` (S) | `orden_id`, `numero`, `clase` (`pertenencia`, `dano`), `descripcion VARCHAR(300)`, `retirada TINYINT(1)` | Única `(orden_id, numero)` | L I A |
+| `tal_recepcion_borrador` (S) | `usuario_id`, `titulo VARCHAR(200)`, `contenido JSON` (hasta 64 KB), `actualizado_en` | `(sucursal_id, usuario_id, actualizado_en)` | L I A **B** |
+| `tal_cita` (S) | `cliente_id`, `cliente_nombre`, `unidad_id` nula, `unidad_descripcion` nula, `motivo VARCHAR(500)`, `momento`, `duracion_min INT`, `estado` (`agendada`, `cumplida`, `cancelada`, `no_asistio`), `motivo_cancelacion VARCHAR(300)`, `orden_id` nula | Única `(orden_id)`; `(empresa_id, sucursal_id, momento)`. `cancelada` exige motivo; `cumplida` exige orden | L I A |
+| `tal_lista_verificacion` | `nombre VARCHAR(200)`, `momento` (`ingreso`, `calidad`), `tipo_unidad_id` nulo (todas), `activa`, `vigente_clave` generada | Única `(empresa_id, momento, vigente_clave)`: una activa por tipo; `vigente_clave` es el tipo, o ceros si es para todas, y nula si está inactiva | L I A |
+| `tal_lista_verificacion_punto` | `lista_id`, `numero`, `texto VARCHAR(300)`, `tipo_respuesta` (`si_no`, `bien_regular_mal`, `texto`), `obligatorio`, `activo` | `(lista_id, numero)` | L I A |
+| `tal_recepcion_campo` **(nueva)** | `tipo_unidad_id`, `campo` (`lectura_uso`, `nivel_combustible`, `condiciones`, `sintomas`, `fecha_prometida`, `pertenencias`), `obligatorio` | Única `(empresa_id, tipo_unidad_id, campo)` | L I A |
+
+Las fotografías no se exigen para abrir, porque se suben después de que la orden existe (punto 6). No se siembra ninguna lista ni campo obligatorio: los da el negocio (N1, N2).
+
+**Serie de folios:** tipo `tal.orden`, letra `S` (libre en `SeriesDeFolio.Catalogo`), y se crea sola si falta, como las de INV (T4).
+
+#### 4. Rutas y cuerpos
+
+| Operación | Ruta | Permiso |
+|---|---|---|
+| Borradores propios | `GET /tal/recepciones-borrador`; `PUT` y `DELETE /tal/recepciones-borrador/{id}` | `tal.orden.abrir` |
+| Abrir | `POST /tal/ordenes` | `tal.orden.abrir` |
+| Listar, detalle, bitácora | `GET /tal/ordenes`, `/{id}`, `/{id}/bitacora` | `tal.orden.consultar` |
+| Editar encabezado | `PUT /tal/ordenes/{id}` | `tal.orden.abrir` |
+| Recepción | `GET` (consultar) y `PUT` (abrir) `/tal/ordenes/{id}/recepcion` | |
+| Aceptación | `POST /tal/ordenes/{id}/recepcion/aceptacion` | `tal.orden.abrir` |
+| Comprobante | `GET /tal/ordenes/{id}/recepcion/pdf` | `tal.orden.consultar` |
+| Cancelar | `POST /tal/ordenes/{id}/cancelar` | `tal.orden.cancelar` |
+| Tablero y expediente | `GET /tal/tablero`; `GET /tal/unidades/{unidadId}/expediente` | `tal.orden.consultar_todas` |
+| Citas | `GET ?desde&hasta`, `POST`, `PUT /{id}`; `POST /{id}/cancelar`, `/{id}/no-asistio`, `/{id}/recibir` en `/tal/citas` | `tal.cita.administrar` |
+| Listas de verificación | `GET` (consultar), `POST`, `PUT /{id}` en `/tal/listas-verificacion` | `tal.asignacion.administrar` |
+| Campos obligatorios | `GET` (consultar) y `PUT /tal/campos-recepcion/{tipoUnidadId}` | `tal.asignacion.administrar` |
+
+**Abrir** responde 201 con `Location` y el objeto orden.
+- **Cuerpo:** `{ ordenId, clienteId, unidadId, citaId?, borradorId?, motivoIngreso, sintomas?, fechaPrometida?, recepcion: { lecturaUso?, lecturaMenorNota?, nivelCombustible?, condiciones?, observaciones?, listaId?, respuestas: [ { puntoId, respuesta, nota? } ], pertenencias: [ { clase, descripcion } ] }, confirmarOrdenAbierta? }`. `ordenId` lo genera la terminal; si ya existe, 409 `tal.orden.ya_abierta` con `ordenId` y `folio`, o la misma respuesta si la clave y el cuerpo son iguales.
+- **Validaciones, en este orden:**
+  1. Cliente por `ITerceros.ObtenerAsync`: 422 `tal.cliente.no_valido` (inexistente, inactivo, sin rol `cliente` o «público en general»: BR-TAL-001); 422 `tal.cliente.bloqueado` si `BloqueadoVentas`.
+  2. Unidad por `IUnidades.ObtenerAsync`: 422 `tal.unidad.no_valida` (inexistente o de baja). Si `PropietarioActualId` no es el cliente, 422 `BR-TER-004` con `propietarioActual: { id, nombre }`; la pantalla ofrece el cambio de propietario por la ruta que ya existe en TER, y TAL no lo hace por su cuenta.
+  3. Datos mínimos y campos obligatorios del tipo de unidad, y puntos obligatorios de la lista: 422 `BR-TAL-020` con un renglón de `detalle` por faltante (`recepcion.lecturaUso`, `recepcion.respuestas[puntoId]`). `listaId` debe ser la lista vigente del tipo, o la general si el tipo no tiene propia: 422 `tal.lista.no_vigente`.
+  4. Lectura menor que `UnidadResumen.LecturaUso` sin `lecturaMenorNota`: 422 `tal.recepcion.lectura_menor` con `ultimaLectura`. Con nota, procede y queda en la bitácora.
+  5. Otra orden abierta de la unidad sin `confirmarOrdenAbierta: true`: 409 `tal.unidad.con_orden_abierta` con `ordenes: [ { id, folio, estado } ]`. Se lee con `FOR UPDATE` sobre el índice `(empresa_id, unidad_id, creado_en)`: de dos aperturas a la vez, una ve a la otra.
+  6. Cita `agendada`, de la sucursal y del mismo cliente: 422 `tal.cita.no_valida`.
+- **Efecto, una sola transacción:** copia de cliente, unidad y vehículo (`ConfiguracionDeUnidadAsync`, solo con AUT); orden `recibida` con `sin_aceptacion = 1`; recepción, respuestas y pertenencias; cita `cumplida`; borrador borrado; lectura a la unidad (`RegistrarLecturaAsync`, punto 7); **folio al final**; renglón `abrir`, bitácora y evento. Un fallo no deja orden ni consume folio.
+
+**Objeto orden** (`OrdenDetalle`): `{ id, folio, tipo, estado, estadoDesde, cliente: { id, nombre }, unidad: { id, tipoUnidadId, identificador, descripcion, vehiculo, placa, numeroSerie }, citaId, motivoIngreso, sintomas, asesor: { id, nombre }, fechaPrometida, complementarioPendiente, sinAceptacion, recepcion: RecepcionDatos, lineas, presupuestos, autorizaciones (002), asignaciones, actividades (003), documento, entrega (004), cancelacion, alertas: [ … ], acciones: [ … ], version, creadoEn }`. `acciones` son los códigos de lo que **esta persona puede hacer ahora** (`editarRecepcion`, `aceptar`, `cancelar`, `crearPresupuesto`…), calculados con la tabla de transiciones y los permisos: la pantalla no repite la máquina de estados. Cada especificación agrega los suyos.
+
+**Listar:** `?q&estado&abiertas&clienteId&unidadId&tecnicoId&desde&hasta&pagina&tamano&orden`; por omisión, `-creadoEn`. `q` busca en folio, cliente, identificador, placa y número de serie copiados. **Bitácora:** `?pagina&tamano`, por `numero` ascendente: `{ numero, momento, accion, estadoAnterior, estadoNuevo, usuario, nota, detalle }`.
+
+**Editar encabezado:** `{ motivoIngreso?, sintomas?, fechaPrometida?, version }`, en cualquier estado abierto. El cambio de fecha prometida deja el valor anterior en la bitácora.
+
+**Editar recepción:** el mismo objeto `recepcion` de «Abrir» más `version`; `respuestas` y `pertenencias` reemplazan el conjunto (lo que falta se marca, no se borra). Solo en `recibida` o `enDiagnostico` y **sin aceptación**: después, 409 `tal.recepcion.ya_aceptada`. Lo que aparezca más tarde se anota como hallazgo o fotografía, no se cambia lo firmado.
+
+**Aceptación:** `{ nombre, archivoId, huella, version }` o `{ sinAceptacionMotivo, version }`; las dos o ninguna, 422 `core.datos_invalidos`. `huella` es la que devolvió `GET …/recepcion` (SHA-256 del contenido en forma canónica): si la recepción cambió mientras el cliente firmaba, 409 `tal.recepcion.cambio`. El archivo debe ser imagen o PDF subido a la firma de ingreso de **esta** orden: 422 `tal.archivo.no_valido`. Con firma, `sinAceptacion` pasa a falso y la recepción queda congelada. Con motivo, la orden sigue marcada; puede firmarse después. Sin firma ni motivo la orden no pasa a diagnóstico ni a presupuesto: 422 `tal.recepcion.sin_aceptacion` (N7). Solo mientras la orden esté abierta.
+
+**Cancelar:** `{ motivo, autorizacionId?, version }`, `motivo` de 5 a 300 caracteres. Responde 200 con la orden.
+1. Bloquea la orden y valida la transición (filas 19 y 20).
+2. Consumo neto cero, o clasificado por SPEC-TAL-004; si no, 422 `BR-TAL-017` con `lineas: [ { lineaId, codigo, consumida, sinClasificar } ]`.
+3. Anticipos con saldo (`IAnticipos.ConsultarAsync(clienteId, origen)`): 422 `tal.orden.anticipo_pendiente` con sus folios. Primero se devuelven en caja (UC-TAL-12; N9). Mientras VEN no implemente `IAnticipos`, no hay anticipos y el paso se omite.
+4. Quien tiene límite 0 en `tal.orden.cancelar`: `IAutorizaciones.ExigirAsync` con acción `tal.orden.cancelacion.autorizar`, documento `tal.orden` e `ordenId`, valor 1 en `Cantidad`, motivo obligatorio y detalles folio, cliente, unidad y estado. Es un 428 la primera vez.
+5. `IReservas.LiberarReservaAsync("tal.orden_linea", ordenId, null, motivo)`, si INV está habilitado.
+6. Líneas `propuesta` y `autorizada` a `cancelada`; versión abierta a `descartado`; `complementarioPendiente` a falso; orden `cancelada`; evento. El folio se conserva.
+
+**Tablero:** `?tecnicoId&bahiaId&soloRetrasadas`. `{ generadoEn, truncado, columnas: [ { estado, total, tarjetas: [ { ordenId, folio, unidad, vehiculo, cliente, tecnico, bahia, fechaPrometida, diasEnEstado, alertas } ] } ] }`. Una columna por estado abierto, en el orden de `procesos-taller.md` §4; `rechazada` y `terminada` solo si tienen órdenes. Dentro, por fecha prometida (sin fecha, al final) y luego `estadoDesde`. Máximo 300 tarjetas. Alertas: `retraso`, `complementarioPendiente`, `sinAceptacion`, `presupuestoVencido`, `refaccionFaltante`. No hay umbrales inventados: «lleva N días» se muestra, no se juzga. Se resuelve en dos consultas, sin una por tarjeta.
+
+**Expediente:** `{ unidad, propietarioActual, ordenes: { total, datos: [ { id, folio, fecha, estado, cliente, motivoIngreso, lecturaUso, trabajos: [ … ], refacciones: [ { codigo, descripcion, cantidad } ], totalAutorizado? } ] }, recomendaciones: [ { hallazgoId, ordenId, folio, descripcion, gravedad, fecha } ], garantias: [ … ] (004) }`. Por empresa y no por sucursal: incluye las órdenes de otros propietarios (BR-TER-004) y, cuando haya sincronización, las de otras sucursales; abrir el detalle de una de otra sucursal es 404. `refacciones` usa lo consumido, no lo presupuestado. Las mismas órdenes alimentan la vista única del cliente (`ISeccionHistorialTercero`, título «Órdenes de servicio», permiso `tal.orden.consultar_todas`).
+
+**Citas.** `{ citaId, clienteId, unidadId?, motivo, momento, duracionMin }`, `duracionMin` de 5 a 1440. Editar y cancelar (`{ motivo, version }`) solo `agendada`: 409 `tal.cita.transicion_invalida`. `no-asistio` solo después de su hora. `recibir` es una **preparación sin efecto**, como convertir una cotización: devuelve el cuerpo de «Abrir» con los datos de la cita; la cita cambia cuando la orden se abre. Dos citas a la misma hora no se impiden (la capacidad es V1). El calendario se pide por fechas locales de la sucursal.
+
+**Listas y campos.** `{ nombre, momento, tipoUnidadId?, activa, puntos: [ { id?, texto, tipoRespuesta, obligatorio } ], version }`; un punto que ya no viene queda inactivo. Las respuestas guardan copia del texto: cambiar la lista no altera lo firmado. Otra activa para el mismo tipo y momento: 422 `tal.lista.repetida`. Una lista `calidad` la usa SPEC-TAL-004.
+
+#### 5. Eventos publicados
+
+Reglas de `catalogo-api.md` §7. Todos en la transacción de la operación.
+
+| Evento | Cuándo | Cuerpo |
+|---|---|---|
+| `tal.orden.abierta` | Abrir | `{ ordenId, folio, folioSerie, folioNumero, tipo, estado, clienteId, clienteNombre, unidad: { … }, citaId, motivoIngreso, sintomas, asesorId, fechaPrometida, recepcion: { … }, version, creadoEn }` |
+| `tal.orden.actualizada` **(nuevo)** | Editar encabezado o recepción, y aceptación | El mismo cuerpo, completo |
+| `tal.orden.cancelada` | Cancelar | `{ ordenId, folio, clienteId, unidadId, estadoAnterior, motivo, autorizacionId, lineasCanceladas: [ id ], version, canceladaEn }` |
+| `tal.cita.guardada` **(nuevo)** | Crear, editar, cancelar, no asistió, cumplida | La cita completa |
+
+Los borradores de recepción no publican. Las listas y los campos se distribuyen con la configuración de empresa (V1).
+
+#### 6. Archivos, fotografías y firma
+- El servicio es el de CORE (`POST /core/archivos`, multiparte `archivo`, `entidad`, `entidadId`): JPEG, PNG o PDF; tamaño por `core.archivo.tamano_maximo_mb`; un archivo no se edita ni se borra. **CORE exige que la entidad ya exista,** así que la orden se abre primero y las fotografías y la firma se suben después. Lo que no se subió se reintenta; la orden ya es válida.
+- Cada momento es una entidad declarada por TAL, porque CORE admite un solo permiso de carga y otro de lectura por entidad. `entidadId` es siempre la orden:
+
+| Entidad | Carga | Lectura |
+|---|---|---|
+| `tal_orden_ingreso` (fotografías de recepción) | `tal.orden.abrir` | `tal.orden.consultar` |
+| `tal_orden_firma_ingreso` | `tal.orden.abrir` | `tal.orden.consultar_todas` |
+| `tal_orden_hallazgo` (002) | `tal.diagnostico.registrar` | `tal.orden.consultar` |
+| `tal_orden_autorizacion` (002: firma o captura del mensaje) | `tal.presupuesto.registrar_autorizacion` | `tal.orden.consultar_todas` |
+| `tal_orden_proceso` (003), `tal_orden_terminado`, `tal_orden_firma_entrega` (004) | Las de su especificación | |
+
+- `ExisteAsync` recibe solo la empresa: la implementación de TAL agrega la sucursal y la visibilidad del mecánico con `IContextoOperacion` e `IPermisos`. Así, una fotografía de una orden ajena responde 404 aunque se conozca su identificador (NFR-PRO-04).
+- La pantalla reduce la imagen a 1600 píxeles por lado en JPEG antes de subirla y quita la ubicación. La firma es un PNG del trazo; en papel, la fotografía o el PDF de la hoja firmada sirve igual (N3).
+
+#### 7. Contratos nuevos que pide a otros módulos
+- **TER, `IUnidades.RegistrarLecturaAsync(empresaId, unidadId, lectura, permitirMenor, cancelacion)`** → `Resultado<decimal>` con la lectura guardada. Dentro de la transacción de quien llama; una menor sin permiso devuelve la actual y no cambia nada.
+- **CORE, `IArchivosVinculados.ObtenerAsync(entidad, entidadId, archivoIds, cancelacion)`** → los archivos que existen y están vinculados a esa entidad: `{ id, nombre, tipo, tamano, resumen, creadoEn }`. Solo lectura, de la empresa y sucursal de la sesión.
+
+#### 8. Pantallas
+
+Distribución TAL de `diseno-interfaz.md` §6. Todas con cargando, vacío, error con reintento y sin permiso; teclado completo; `violacionesAxe` sin hallazgos. Bandera `taller`, apagada.
+
+| Pantalla | Contenido y estados |
+|---|---|
+| Tablero | Columnas con desplazamiento horizontal; en menos de 1024 px, una columna a la vez con selector y contador. Se actualiza cada 30 segundos mientras está visible y al volver a ella. La alerta lleva texto, no solo color |
+| Recepción (asistente) | 1) cliente y unidad, con expediente a un toque y alta de ambos sin salir; 2) motivo y síntomas; 3) ficha; 4) lista de verificación; 5) pertenencias y daños; **6) revisar y abrir: aquí nace el folio**; 7) fotografías; 8) firma o motivo, y comprobante. El borrador se guarda al cambiar de paso y cada 20 segundos si hubo cambios |
+| Ficha de la orden | Encabezado con estado y `acciones`; pestañas Recepción, Diagnóstico, Presupuesto, Trabajo, Entrega y Bitácora; cada especificación llena las suyas |
+| Expediente | Línea de tiempo, recomendaciones pendientes y garantías |
+| Citas | Día y semana; en teléfono, lista del día |
+| Configuración del taller | Listas de verificación y campos obligatorios |
+
+**Tableta y teléfono en el patio (FR-TAL-048).** Recepción, hallazgos y actividades funcionan a 768 px y a 390 px de ancho, con controles de 44 px o más, cámara trasera por el selector de archivos del navegador y firma con el dedo en pantalla completa. `diseno-interfaz.md` §3.4 reserva hoy el teléfono para consulta: se agrega esta excepción (T5). Sin red con el servidor, lo capturado se conserva en la pantalla con el aviso «Sin conexión con el servidor», las fotografías pendientes muestran su estado y se reintentan; nada se guarda como dato del negocio en el equipo (§8 de ese documento). Cerrar con algo pendiente pide confirmación.
+
+#### 9. Pruebas de aceptación y mutaciones
+
+Integración por HTTP con un `EscenarioTaller` ficticio, además de §10:
+1. Abrir con mínimos: folio, `recibida`, quien recibe y fecha (AC-TAL-01). Falta un campo configurado: 422 con ese campo y **el folio siguiente no se salta** (AC-TAL-02).
+2. La tabla B completa: cada par de estados, los 20 permitidos y todos los demás, contra literales propios (AC-TAL-03).
+3. Cincuenta aperturas a la vez: folios consecutivos sin huecos. Dos a la vez de la misma unidad: una sola pasa sin confirmación.
+4. Misma clave: una orden. Otra clave con el mismo `ordenId`: 409.
+5. Unidad de otro propietario, de baja o de otra empresa; cliente bloqueado; «público en general».
+6. Firma: con huella vieja, 409; con un archivo de otra orden, 422; después de firmar, editar la recepción, 409. Sin firma y con motivo: marca «sin aceptación» (CP-TAL-51).
+7. Cancelar con reserva: el disponible vuelve a su valor (AC-TAL-19). Con piezas sin devolver, 422 (CP-TAL-71). El asesor recibe 428 y quien pidió no se autoriza a sí mismo.
+8. Mecánico no asignado: 404 en orden, bitácora, recepción y fotografía; asignado: sin importes. Tablero y expediente: 403.
+9. Cita a recepción y cancelada sin motivo (CP-TAL-52). Expediente tras cambio de propietario y con recomendación pendiente (AC-TAL-22).
+10. Tablero con 100 órdenes abiertas sobre 20,000 históricas en 2 segundos o menos.
+11. Cuenta de operar: `UPDATE` y `DELETE` en `tal_orden_evento` fallan por privilegio.
+
+**Deben morir:** quitar `sucursal_id` de una consulta; permitir una transición fuera de la tabla; asignar el folio antes de validar; no comparar la huella al firmar; no liberar reservas al cancelar; cancelar con consumo sin clasificar; saltar la autorización con límite 0; no filtrar por asignación; aceptar un archivo de otra orden.
+
+#### 10. Iteraciones, en orden
+
+| # | Contenido | Clase | Depende de |
+|---|---|---|---|
+| TAL-1 | Módulo `tal`, migración `tal/0001`, máquina de estados con su prueba de tabla, permisos, tres roles, tipo de PC, serie de folios; contratos nuevos de TER y CORE | Compleja | — |
+| TAL-2 | Abrir, recepción, borradores, listas y campos, aceptación, archivos, detalle, lista, bitácora y comprobante | Compleja | TAL-1 |
+| TAL-3 | Pantallas: recepción, ficha y configuración, en escritorio, tableta y teléfono | Compleja | Contrato de TAL-2 |
+| TAL-4 | Tablero, expediente, vista única del cliente y citas, con sus pantallas | Compleja | TAL-2 |
+| TAL-5 | Cancelar, con reservas, consumo y anticipos | Compleja (inventario) | TAL-2; SPEC-TAL-002 autorización y SPEC-TAL-003 entrega para cubrir los casos 7 |
+
+#### 11. Dudas
+
+**Solo las puede contestar el cliente**
+- **N1.** Campos obligatorios al recibir, por tipo de unidad. Recomendación: empezar solo con los mínimos y exigir lectura de uso. Más campos: mejor respaldo ante un reclamo, recepción más lenta. Menos: lo contrario. Se cambia en pantalla, no detiene la construcción.
+- **N2.** Puntos de la lista de verificación de ingreso. Recomendación: que entregue la hoja que usa hoy. Sin ella, el paso no aparece en la recepción; el sistema no la inventa.
+- **N3.** ¿Firma en pantalla, en papel digitalizado o ambas? Recomendación: **ambas**; el servidor las trata igual. Solo pantalla: exige tableta en recepción. Solo papel: hay que fotografiar cada hoja.
+- **N4.** Texto que el cliente acepta al firmar (responsabilidad por pertenencias, plazo para recoger, uso de sus datos). Recomendación: que lo dé el negocio con su asesor legal. Mientras tanto el comprobante lleva solo los datos capturados, sin condiciones, y protege menos.
+- **N5.** ¿Trabaja con citas o por orden de llegada? Recomendación: construir citas al final (TAL-4). Si no las usa, basta no dar el permiso.
+- **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, hay que agregar «quién paga» a la orden antes de TAL-1, porque cambia el documento comercial.
+
+**Las decide Ortega**
+- **N7.** ¿Se puede empezar sin firma? Recomendación: sí, **con motivo registrado**; sin firma ni motivo no se avanza. Exigir firma siempre: detiene las unidades que deja un chofer. No exigir nada: se pierde la constancia.
+- **N8.** ¿Quién cancela una orden? Recomendación: el jefe de taller directo; el asesor, con autorización del gerente o del jefe. Que cancele cualquiera: más rápido y sin control.
+- **N9.** Orden con anticipo que se cancela. Recomendación: **primero se devuelve el anticipo en caja** y luego se cancela. Si se permite antes, queda dinero del cliente ligado a una orden cerrada y alguien debe acordarse.
+- **N10.** ¿Cuánto tiempo se conservan fotografías y firmas? Recomendación: no borrar nada en E2 y revisar el plazo con asesoría legal (NFR-PRO-01). Consecuencia: el disco y el respaldo crecen; CORE avisa al 85 %.
+
+**Técnicas (decide el coordinador)**
+- **T1.** `IIntegracionOpcional` está en `Ventas.Aplicacion`. Recomendación: moverla a `Core.Contratos` cuando la use el tercer módulo; aquí, copia propia.
+- **T2.** Permisos nuevos `tal.orden.consultar_todas`, `tal.importe.consultar` y `tal.orden.cancelacion.autorizar`: agregarlos a `permisos.md`. Recomendación: sí.
+- **T3.** `aut` en el tipo de PC Taller no está decidido (DEC-128 nombra clientes y catálogo). Recomendación: sí, para buscar refacciones por vehículo.
+- **T4.** La letra de la serie vive en `Core.Dominio`. Es un rótulo de tipo de documento, como los de VEN o COM, no lógica de taller. Recomendación: agregar el renglón y crearla sola.
+- **T5.** Excepción de teléfono en `diseno-interfaz.md` §3.4 para TAL. Recomendación: sí, por FR-TAL-048; es cambio visible y lo aprueba Ortega con la especificación.
+- **T6.** Retención de borradores de recepción: llevan datos personales. Recomendación: borrar los que no se tocan en 30 días al guardar cualquier otro.
+- **T7.** Las tres tablas o columnas que no estaban en el catálogo (`tal_recepcion_campo`, `tal_recepcion_borrador`, copias de vehículo) y los cambios de `permisos.md`, `catalogo-api.md`, `modelo-fisico.md` y el diccionario se registran como solicitud de cambio al aprobar.
+
 ## 7. Validaciones
 
 | Validación | Regla | Respuesta |
@@ -297,9 +496,11 @@ Orden de implementación: 1) entidad `Orden` con máquina de estados y sus prueb
 
 ## 12. Preguntas abiertas
 
-1. Campos obligatorios por tipo de unidad del cliente de validación.
-2. ¿Firma en pantalla, en papel digitalizado, o ambas?
-3. ¿Citas o atención por orden de llegada? (pregunta 9 al negocio).
+1. Campos obligatorios por tipo de unidad del cliente de validación (N1 de §6.1).
+2. ¿Firma en pantalla, en papel digitalizado, o ambas? (N3 de §6.1).
+3. ¿Citas o atención por orden de llegada? (pregunta 9 al negocio; N5 de §6.1).
+
+El resto, con recomendación y consecuencia: C1 a C3 del modelo común y N1 a N10 y T1 a T7 de §6.1.
 
 ## 13. Aprobación
 
