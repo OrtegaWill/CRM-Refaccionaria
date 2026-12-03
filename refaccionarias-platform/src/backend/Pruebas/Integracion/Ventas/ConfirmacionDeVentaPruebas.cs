@@ -354,10 +354,11 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(1, await e.ContarAsync("ven_documento", "importe_pagado = 300 AND saldo_por_pagar = 0 AND version = 4"));
         Assert.Equal(0, (await e.ObtenerAsync("/api/v1/ven/documentos?pendienteDeCobro=true", t.Admin)).Cuerpo.GetProperty("total").GetInt32());
 
-        // Un cobro no mueve inventario (regla dura 10) y la reversa llega con SPEC-VEN-003.
+        // Un cobro no mueve inventario (regla dura 10) y el identificador de un pago no sirve para anotar un reembolso (SPEC-VEN-003): el documento no cambia.
         Assert.Equal(1, await e.ContarAsync("inv_movimiento", "tipo = 'salida_venta'"));
         var reversa = await e.EnProcesoAsync(t.Admin, s => s.GetRequiredService<IPagosDeDocumento>().RevertirAsync(documento, pagoUno, 1m, CancellationToken.None));
-        Assert.Equal("ven.pago.reversa_no_disponible", reversa.Error!.Codigo);
+        Assert.Equal("core.datos_invalidos", reversa.Error!.Codigo);
+        Assert.Equal(1, await e.ContarAsync("ven_documento", "importe_pagado = 300 AND saldo_por_pagar = 0 AND version = 4"));
     }
 
     [Fact(Timeout = 180_000)]
