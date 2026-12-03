@@ -173,7 +173,11 @@ async function main() {
       try {
         await modulo.comprobar({ c, s, v, extra, estado });
       } catch (e) {
-        comprueba(`${nombre}: las comprobaciones llegaron al final`, false, String(e?.message ?? e));
+        comprueba(
+          `${nombre}: las comprobaciones llegaron al final`,
+          false,
+          String(e?.message ?? e),
+        );
       }
     }
     fallos += resumen(tiempos, CAPTURAS);

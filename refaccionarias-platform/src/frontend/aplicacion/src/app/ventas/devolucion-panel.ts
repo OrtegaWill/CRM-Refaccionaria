@@ -312,7 +312,8 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
             @if (esMayor0(p.faltante)) {
               <ui-aviso tono="peligro" data-no-alcanza>
                 Lo reembolsable de los pagos no alcanza para {{ importe(p.faltante) }} de lo que hay
-                que devolver. No se puede registrar así: elige «Saldo a favor» o avisa a un supervisor.
+                que devolver. No se puede registrar así: elige «Saldo a favor» o avisa a un
+                supervisor.
               </ui-aviso>
             }
           </section>

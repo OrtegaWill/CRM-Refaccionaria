@@ -74,12 +74,17 @@ export async function sinDesbordeHorizontal(p, donde) {
       .filter((e) => {
         const o = getComputedStyle(e).overflowX;
         return (
-          (o === 'auto' || o === 'scroll') && (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
+          (o === 'auto' || o === 'scroll') &&
+          (e.scrollWidth > e.clientWidth + 1 || e.scrollLeft > 0)
         );
       })
-      .map((e) => `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`),
+      .map(
+        (e) =>
+          `${e.tagName.toLowerCase()}.${String(e.className).slice(0, 40)} ${e.scrollWidth}>${e.clientWidth}`,
+      ),
   );
-  if (lateral.length) observado.desbordes.push({ donde: `${donde}: desplazamiento lateral en un panel`, lateral });
+  if (lateral.length)
+    observado.desbordes.push({ donde: `${donde}: desplazamiento lateral en un panel`, lateral });
   await sinBotonesTapados(p, donde);
 }
 
