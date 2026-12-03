@@ -58,7 +58,7 @@ sudo ./instalar.sh --sucursal-nombre "Matriz" --sucursal-codigo S1 --direccion "
   -PreciosConImpuesto si -AdminNombreAcceso admin -AdminNombre "…" -PrimeraPcNombre "Caja 1" -PrimeraPcTipo caja
 ```
 
-Con un MySQL que ya existe: `--mysql existente --mysql-anfitrion HOST --mysql-puerto 3306 --mysql-admin-usuario root` y la contraseña en la variable de entorno `PLATAFORMA_MYSQL_ADMIN_CONTRASENA` (nunca como argumento). Solo se usa para crear la base y el usuario `plataforma_app`; no se guarda. Las reinstalaciones ya no la piden.
+Con un MySQL que ya existe: `--mysql existente --mysql-anfitrion HOST --mysql-puerto 3306 --mysql-admin-usuario root` y la contraseña en la variable de entorno `PLATAFORMA_MYSQL_ADMIN_CONTRASENA` (nunca como argumento). Solo se usa para crear la base y las dos cuentas (`plataforma_app` y `plataforma_mig`, ver «Dos cuentas de base de datos»); no se guarda. Las reinstalaciones ya no la piden.
 
 **Qué hace, en orden:** valida (administrador, sistema soportado, puerto libre) → genera las contraseñas → instala o prepara MySQL (base y usuario propios) → crea la autoridad local y el certificado → abre en el cortafuegos **solo el puerto elegido** (no lo desactiva) → instala el servicio, que **siempre** corre en «solo verificar» (ADR-014 D5: en operación normal el servidor no migra; si falta una migración, no arranca) → con el servicio detenido, aplica las migraciones con el comando **`migrar`** → crea la configuración inicial con **`primera-configuracion`** → arranca el servicio → comprueba que `GET /api/v1/core/salud` responde `ok` por HTTPS, por cada nombre y cada IP dados, que la aplicación web responde (también en rutas internas, con respaldo a `index.html`) y que el servicio queda configurado para arrancar con el sistema → muestra la **contraseña temporal del administrador** y **llama a `codigo-primera-pc`**, que entrega el código de activación (8 dígitos, un solo uso, 15 minutos). Ni la contraseña ni el código se escriben en el registro. Si el primer arranque falla, el instalador se detiene con el motivo; corregida la causa se vuelve a correr (es repetible).
 
@@ -72,6 +72,19 @@ Una PC solo abre la aplicación sin advertencias, y solo puede activarse con su 
 - **Linux:** `sudo ./confiar-pc.sh autoridad-local.crt --huella AA:BB:…` (usa `update-ca-certificates` o `update-ca-trust`; agrega también la base de navegadores del usuario si existe `certutil`).
 
 Los guiones se niegan si el archivo no es una autoridad, si trae una llave privada o si la huella no coincide. Los nombres e IP de `--direccion` deben ser con los que se abre la aplicación; si cambia la dirección, reinstale con la nueva y se emite otro certificado (la autoridad no cambia, las PCs no repiten nada). **Firefox** usa su propio almacén: en `about:config` ponga `security.enterprise_roots.enabled` en `true`, o importe la autoridad en Ajustes → Certificados. Las tabletas y teléfonos no se cubren aquí.
+
+## Dos cuentas de base de datos (IT-055)
+
+El instalador crea **dos cuentas** en MySQL para la base de la sucursal (modelo-fisico.md §6, BR-INV-001, BR-CORE-003):
+
+| Cuenta | Para qué | Privilegios |
+|---|---|---|
+| `plataforma_app` (operar) | La usa **el servicio** | Solo datos, **tabla por tabla**: `SELECT`, y `INSERT`, `UPDATE` o `DELETE` donde el módulo los declara. Nunca estructura, ni permisos, ni otra base. En `core_bitacora` e `inv_movimiento` solo `SELECT` e `INSERT`: MySQL niega editarlas o borrarlas |
+| `plataforma_mig` (migrar) | Los comandos `migrar` y `primera-configuracion`, y el respaldo y la restauración | Todo sobre la base de la sucursal, con `GRANT OPTION` |
+
+Las contraseñas son al azar y se guardan con la misma protección de siempre (`secretos/mysql-aplicacion.clave` y `secretos/mysql-migracion.clave`; DPAPI en Windows). El **servicio no lleva la contraseña de migrar**: la cadena de migrar vive en `secretos/migrar.env` (solo `root` o Administradores) y `comando.sh` / `comando.ps1` la cargan únicamente para `migrar` y `primera-configuracion`. Los privilegios de `plataforma_app` los concede el comando `migrar` **al terminar de migrar**, a partir de la declaración de tablas de cada módulo; repetirlo no cambia nada, y si una migración falla no se quita nada a la versión anterior. Nunca se concede a nivel de base.
+
+**Actualizar una instalación de una sola cuenta:** el instalador crea `plataforma_mig` y `migrar` le quita a `plataforma_app` su privilegio a nivel de base y le deja los de tabla. Con **MySQL existente** esta vez hace falta el administrador (`--mysql-admin-usuario` y `PLATAFORMA_MYSQL_ADMIN_CONTRASENA`), una sola vez. Si la actualización falla y se restaura la versión anterior, `plataforma_app` recupera sus privilegios a nivel de base para que esa versión funcione; la siguiente actualización vuelve a dejarlos por tabla. Repetir la actualización no cambia nada.
 
 ## Reinstalar y actualizar
 
@@ -153,7 +166,7 @@ En Windows el servicio recibe su configuración del registro, en una clave que n
 - **El servidor no arranca tras reiniciar el equipo:** revise que MySQL esté en marcha (`systemctl status plataforma-sucursal-mysql` · servicio `…-mysql`), el registro del servicio y que el certificado no haya vencido (el instalador lo renueva solo al reinstalar cuando faltan menos de 30 días; vigencia de 2 años).
 - **Se perdió la autoridad local (`secretos/`):** las PCs dejan de confiar. Hay que reinstalar con carpeta nueva o borrar `pki/` y `secretos/autoridad-local.*`, reinstalar y volver a correr `confiar-pc` en cada PC.
 - **Se perdió la PC de mostrador o todas:** `comando.sh codigo-primera-pc --confirmar` y activar de nuevo (ver arriba).
-- **MySQL existente sin acceso de administrador:** pida a quien lo administra que cree la base y el usuario `plataforma_app` con todos los privilegios sobre ella, y cuya contraseña quedará en `secretos/mysql-aplicacion.clave` (Linux) antes de correr el instalador.
+- **MySQL existente sin acceso de administrador:** pida a quien lo administra que cree la base y dos usuarios: `plataforma_mig` con todos los privilegios sobre ella y `WITH GRANT OPTION`, y `plataforma_app` sin ningún privilegio (la plataforma se los concede tabla por tabla). Sus contraseñas deben quedar en `secretos/mysql-migracion.clave` y `secretos/mysql-aplicacion.clave` (Linux) antes de correr el instalador.
 
 ## Pruebas
 
