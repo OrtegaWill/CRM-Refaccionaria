@@ -1,0 +1,85 @@
+/* Estilos comunes de CRM (IT-061); solo tokens. */
+:host {
+  display: block;
+}
+
+.linea {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.linea li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  color: var(--text-2);
+  font: var(--text-small);
+}
+
+.texto-libre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-12) * 5), 1fr));
+  gap: var(--space-3);
+}
+
+.tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.tarjeta h3 {
+  margin: 0;
+  font: var(--text-title);
+}
+
+.cifra-grande {
+  font: var(--text-heading);
+}
+
+.resumen-lista {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+
+.resumen-lista div {
+  display: flex;
+  flex-direction: column;
+}
+
+.resumen-lista dt {
+  color: var(--text-2);
+  font: var(--text-small);
+}
+
+.resumen-lista dd {
+  margin: 0;
+  font: var(--text-title);
+}

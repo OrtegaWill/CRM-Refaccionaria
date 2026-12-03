@@ -18,10 +18,10 @@ export interface DatosRelacionado {
   readonly id: string;
 }
 
-export type TipoDeInteraccion = string;
+export type TipoDeInteraccion = 'nota' | 'llamada' | 'visita' | 'mensaje' | 'queja';
 export type EstadoDeTarea = 'abierta' | 'cerrada';
 export type VencimientoDeTarea = 'vencida' | 'hoy' | 'porVencer' | 'aTiempo';
-export type OrigenDeTarea = string;
+export type OrigenDeTarea = 'manual' | 'automatica';
 
 export interface Interaccion {
   readonly id: string;
