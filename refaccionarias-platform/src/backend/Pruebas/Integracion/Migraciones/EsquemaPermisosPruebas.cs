@@ -178,4 +178,35 @@ public sealed class EsquemaPermisosPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal(["9|Vendedor"], await Leer(cadena, "SELECT COUNT(*), MAX(nombre) FROM core_rol WHERE es_semilla = 1")); // el administrador y los ocho de core/0012
         Assert.Equal(["8"], await Leer(cadena, "SELECT COUNT(*) FROM core_permiso")); // los tres de core/0003 y los cinco de core/0005
     }
+
+    [Fact]
+    public async Task AC_IT053_6_una_base_en_core_0011_con_roles_del_administrador_llega_a_core_0012_sin_cambiarlos_y_con_los_de_origen()
+    {
+        var cadena = await MySql.CrearBaseVaciaAsync();
+        var hastaLaOnce = Directory.CreateTempSubdirectory("plataforma-core-0011-").FullName;
+        Directory.CreateDirectory(Path.Combine(hastaLaOnce, "core"));
+        foreach (var guion in Directory.EnumerateFiles(Path.Combine(RutaDeMigracionesDelProducto, "core"), "*.sql").Where(g => MigracionesDelProducto.Numero(g) <= 11))
+        {
+            File.Copy(guion, Path.Combine(hastaLaOnce, "core", Path.GetFileName(guion)));
+        }
+
+        _ = await new EjecutorMigraciones(cadena, hastaLaOnce, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+        await EjecutarAsync(cadena, $"INSERT INTO core_organizacion (id, nombre, creado_en) VALUES ({Org}, 'Org', UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES ({Empresa}, {Org}, 'Emp', 'E1', 'USD', 'UTC', 1, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, $"INSERT INTO core_rol (id, empresa_id, nombre, es_semilla, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0001'), {Empresa}, 'Cajero', 0, UTC_TIMESTAMP(3)), (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'), {Empresa}, 'Supervisor editado', 0, UTC_TIMESTAMP(3))");
+        await EjecutarAsync(cadena, "INSERT INTO core_rol_permiso (id, rol_id, permiso_id, limite, creado_en) VALUES (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0003'), UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'), (SELECT id FROM core_permiso WHERE codigo = 'core.rol.administrar'), 5, UTC_TIMESTAMP(3))");
+        const string suyos = "SELECT BIN_TO_UUID(id), nombre, es_semilla + 0, version FROM core_rol WHERE empresa_id IS NOT NULL ORDER BY nombre";
+        const string suyosConcesiones = "SELECT BIN_TO_UUID(id), BIN_TO_UUID(rol_id), limite, version FROM core_rol_permiso WHERE rol_id IN (UUID_TO_BIN('00000000-0000-7000-8000-0000000b0001'), UUID_TO_BIN('00000000-0000-7000-8000-0000000b0002'))";
+        var antes = await Leer(cadena, suyos);
+        var concesionesAntes = await Leer(cadena, suyosConcesiones);
+
+        var aplicadas = await new EjecutorMigraciones(cadena, RutaDeMigracionesDelProducto, new RelojSistema()).EjecutarAsync([DeclaracionCore.Declaracion]);
+
+        Assert.Contains("core:0012", aplicadas);
+        Assert.Equal(antes, await Leer(cadena, suyos));
+        Assert.Equal(concesionesAntes, await Leer(cadena, suyosConcesiones));
+        Assert.Equal(["9"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND empresa_id IS NULL"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'"));
+        Assert.Equal(["1"], await Leer(cadena, "SELECT COUNT(*) FROM core_rol WHERE es_semilla = 0 AND nombre = 'Cajero'"));
+    }
 }

@@ -39,6 +39,8 @@ public static class DeclaracionTerceros
 
     // Roles semilla de origen (permisos.md §3). «=0»: el rol lo trae con límite 0 (la matriz da «L» sin cifra; lo que exceda pide autorización).
     private const string Gerente = "Gerente de sucursal";
+    private const string Direccion = "Dirección (consulta)";
+    private const string Cajero = "Cajero";
     private const string Supervisor = "Supervisor";
     private const string Vendedor = "Vendedor";
     private const string Comprador = "Comprador";
@@ -49,7 +51,7 @@ public static class DeclaracionTerceros
         Dependencias: ["core", "cat"],
         Permisos:
         [
-            new(PermisosDeTerceros.TerceroConsultar, "Consultar terceros, contactos, direcciones y unidades", RolesSemilla: [RolAdministradorDeEmpresa]),
+            new(PermisosDeTerceros.TerceroConsultar, "Consultar terceros, contactos, direcciones y unidades", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Cajero, Comprador, Administrativo, Direccion]),
             new(PermisosDeTerceros.TerceroCrear, "Dar de alta terceros y buscar duplicados", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Vendedor, Comprador, Administrativo]),
             new(PermisosDeTerceros.TerceroEditar, "Editar terceros, roles, contactos y direcciones", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Supervisor, Administrativo]),
             new(PermisosDeTerceros.TerceroCondiciones, "Ver y editar las condiciones comerciales de un tercero", RolesSemilla: [RolAdministradorDeEmpresa, Gerente, Administrativo]),

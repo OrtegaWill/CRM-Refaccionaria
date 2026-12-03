@@ -79,6 +79,19 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         return new Respuesta(r.StatusCode, await r.Content.ReadAsStringAsync());
     }
 
+    /// <summary>Un rol de origen no se asigna: se copia a la empresa (DEC-080) y se asigna la copia (IT-053). Devuelve el alta del usuario.</summary>
+    private static async Task<Respuesta> UsuarioConRolDeOrigenAsync(HttpClient c, string cadena, string admin, string sucursal, string rol, string acceso)
+    {
+        var semilla = await EscalarAsync(cadena, $"SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1 AND nombre = '{rol}'");
+        var copia = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/roles/{semilla}/copiar", admin, new { nombre = rol });
+        Assert.True(copia.Estado == HttpStatusCode.Created, copia.Texto);
+        var alta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/usuarios", admin, new { nombreAcceso = acceso, nombre = acceso + " ficticio" });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+        var asignacion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/usuarios/{alta.Id()}/asignaciones", admin, new { rolId = copia.Id(), tipoAlcance = "sucursal", alcanceId = sucursal });
+        Assert.True(asignacion.Estado == HttpStatusCode.Created, asignacion.Texto);
+        return alta;
+    }
+
     /// <summary>Entra con la contraseña temporal, la cambia como lo exige el producto y vuelve a entrar.</summary>
     private static async Task<string> EntrarAsync(HttpClient c, string usuario, string temporal)
     {
@@ -140,14 +153,8 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
 
         // El cajero trae su rol de origen (IT-053): el administrador solo crea el usuario y le asigna «Cajero»; nada más que configurar.
         // Un rol de origen no se asigna: se copia a la empresa (DEC-080) y la copia se asigna.
-        var semilla = await EscalarAsync(cadena, "SELECT BIN_TO_UUID(id) FROM core_rol WHERE es_semilla = 1 AND nombre = 'Cajero'");
-        var copia = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/roles/{semilla}/copiar", admin, new { nombre = "Cajero" });
-        Assert.True(copia.Estado == HttpStatusCode.Created, copia.Texto);
-        var rol = copia.Id();
-        var alta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/usuarios", admin, new { nombreAcceso = "cajero1", nombre = "Cajero Ficticio" });
-        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
-        var asignacion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/usuarios/{alta.Id()}/asignaciones", admin, new { rolId = rol, tipoAlcance = "sucursal", alcanceId = sucursal });
-        Assert.True(asignacion.Estado == HttpStatusCode.Created, asignacion.Texto);
+        var alta = await UsuarioConRolDeOrigenAsync(c, cadena, admin, sucursal, "Cajero", "cajero1");
+        var vendedorAlta = await UsuarioConRolDeOrigenAsync(c, cadena, admin, sucursal, "Vendedor", "vendedor1");
         _ = empresa;
 
         // Lo que el administrador deja listo para los demás documentos: cliente con línea de crédito, proveedor y motivo de inventario (todo por la API).
@@ -159,6 +166,10 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
 
         // El cajero.
         var cajero = await EntrarAsync(c, "cajero1", alta.Json.GetProperty("contrasenaTemporal").GetString()!);
+        // DEC-159: el cajero elige al cliente.
+        var clientes = await EnviarAsync(c, HttpMethod.Get, "/api/v1/ter/terceros", cajero);
+        Assert.True(clientes.Estado == HttpStatusCode.OK, clientes.Texto);
+        Assert.Contains(clientes.Json.GetProperty("datos").EnumerateArray(), x => x.GetProperty("id").GetString() == cliente);
         var formas = await EnviarAsync(c, HttpMethod.Get, "/api/v1/core/catalogos/formas-pago", cajero);
         Assert.True(formas.Estado == HttpStatusCode.OK, formas.Texto);
         // POS identifica la forma de pago por su clave (hasta 20 caracteres); la lista del catálogo es lo que la pantalla del cajero necesita para ofrecerlas.
@@ -208,7 +219,8 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
 
         // Los demás documentos que piden folio, por la API y sin preparar series: la instalación ya las dejó creadas.
         Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(c, HttpMethod.Put, "/api/v1/core/parametros/ven.cotizacion_vigencia_dias", admin, new { nivel = "sucursal", valor = "30" })).Estado);
-        var cotizacion = await EnviarAsync(c, HttpMethod.Post, "/api/v1/ven/cotizaciones", admin, new
+        var vendedor = await EntrarAsync(c, "vendedor1", vendedorAlta.Json.GetProperty("contrasenaTemporal").GetString()!);
+        var cotizacion = await EnviarAsync(c, HttpMethod.Post, "/api/v1/ven/cotizaciones", vendedor, new
         {
             cotizacionId = Guid.CreateVersion7().ToString(),
             clienteId = cliente,
