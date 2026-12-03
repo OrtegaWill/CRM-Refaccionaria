@@ -36,6 +36,10 @@ public sealed record TotalDeReporte(string Clave, NaturalezaDeTotal Naturaleza, 
         ["reservas"] = ("Reservas", "entero"),
         ["vencidas"] = ("Reservas vencidas", "entero"),
         ["clientes"] = ("Clientes", "entero"),
+        ["turnos"] = ("Turnos", "entero"),
+        ["turnosAbiertos"] = ("Turnos abiertos", "entero"),
+        ["faltantes"] = ("Faltantes", "importe"),
+        ["sobrantes"] = ("Sobrantes", "importe"),
     };
 
     private static (string? Titulo, string? Tipo) ConDefecto(string clave, string? titulo, string? tipo) =>

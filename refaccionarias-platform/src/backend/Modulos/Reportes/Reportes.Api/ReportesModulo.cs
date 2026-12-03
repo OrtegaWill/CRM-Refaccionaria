@@ -34,6 +34,8 @@ public sealed class ReportesModulo : IModulo
         servicios.AddHostedService<ProcesadorDeExportaciones>();
         servicios.AddScoped<ConsultarOpcionesDeReporte>();
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeCaja(p.GetRequiredService<Plataforma.Caja.Contratos.IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeAlmacen(p.GetRequiredService<Plataforma.Inventarios.Contratos.IConsultasInventario>()));
         servicios.AddScoped<IFuenteDeOpciones>(p => new OpcionesDeExcepciones(p.GetRequiredService<Plataforma.Core.Contratos.IConsultasAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeMargenes(p.GetRequiredService<IConsultasVentas>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentasBajoMargen(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));

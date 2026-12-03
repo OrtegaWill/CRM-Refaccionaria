@@ -10,7 +10,7 @@ namespace Plataforma.Reportes.Aplicacion;
 /// <summary>Una fila de <c>rep_exportacion</c> (SPEC-REP-001 §6.1 punto 4).</summary>
 public sealed record Exportacion(
     Guid Id, Guid EmpresaId, Guid SucursalId, string Reporte, string Filtros, string Formato, string Alcance, string Estado, Guid? ArchivoId, Guid SolicitoId, DateTimeOffset SolicitadoEn,
-    DateTimeOffset? IniciadoEn, DateTimeOffset? TerminadoEn, DateTimeOffset? VenceEn, bool ConCosto, Guid? SoloUsuarioId, string Permisos, int HorasDeVida, int Intentos, int? Filas, string? Nombre, string? ErrorCodigo, int Version)
+    DateTimeOffset? IniciadoEn, DateTimeOffset? TerminadoEn, DateTimeOffset? VenceEn, bool ConCosto, Guid? SoloUsuarioId, string Permisos, int HorasDeVida, int Intentos, int? Filas, string? Nombre, string? ErrorCodigo, int Version, string? Sucursales = null)
 {
     public const string Pendiente = "pendiente";
     public const string Procesando = "procesando";
@@ -19,6 +19,7 @@ public sealed record Exportacion(
     public const string Caducada = "caducada";
     public const int EnCursoMaximas = 3;
     public const int IntentosMaximos = 3;
+    public const int ListasMaximas = 20;
 
     public Dictionary<string, string> Parametros => JsonSerializer.Deserialize<Dictionary<string, string>>(Filtros) ?? [];
 }
@@ -27,7 +28,7 @@ public sealed record Exportacion(
 public sealed class RepositorioDeExportaciones(ComandosSql sql)
 {
     private const string Columnas =
-        "id, empresa_id, sucursal_id, reporte, CAST(filtros AS CHAR), formato, alcance, estado, archivo_id, solicito_id, solicitado_en, iniciado_en, terminado_en, vence_en, con_costo, solo_usuario_id, CAST(permisos AS CHAR), horas_de_vida, intentos, filas, nombre_archivo, error_codigo, version";
+        "id, empresa_id, sucursal_id, reporte, CAST(filtros AS CHAR), formato, alcance, estado, archivo_id, solicito_id, solicitado_en, iniciado_en, terminado_en, vence_en, con_costo, solo_usuario_id, CAST(permisos AS CHAR), horas_de_vida, intentos, filas, nombre_archivo, error_codigo, version, CAST(sucursales_generadas AS CHAR)";
 
     public Task<Exportacion?> PorIdAsync(Guid empresaId, Guid id, bool paraActualizar, CancellationToken cancelacion) =>
         sql.PrimeroAsync($"SELECT {Columnas} FROM rep_exportacion WHERE id = @i AND empresa_id = @e{(paraActualizar ? " FOR UPDATE" : string.Empty)}", Leer, cancelacion, ("@i", id), ("@e", empresaId));
@@ -55,6 +56,20 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
     public Task<IReadOnlyList<Exportacion>> VencidasAsync(DateTimeOffset ahora, CancellationToken cancelacion) =>
         sql.ListarAsync($"SELECT {Columnas} FROM rep_exportacion WHERE estado = 'lista' AND vence_en <= @a ORDER BY vence_en, id LIMIT 100", Leer, cancelacion, ("@a", ahora));
 
+    /// <summary>Las listas de la persona más allá de las <paramref name="conservar"/> más recientes: sobran y se caducan.</summary>
+    public Task<IReadOnlyList<Exportacion>> ListasExcedentesAsync(Guid empresaId, Guid solicitanteId, int conservar, CancellationToken cancelacion) =>
+        sql.ListarAsync(
+            $"SELECT {Columnas} FROM rep_exportacion WHERE empresa_id = @e AND solicito_id = @u AND estado = 'lista' ORDER BY terminado_en DESC, id DESC LIMIT 1000 OFFSET @c", Leer, cancelacion,
+            ("@e", empresaId), ("@u", solicitanteId), ("@c", conservar));
+
+    /// <summary>Crea la fila de cupo de la persona si falta. Va en su propia transacción corta (no toma el bloqueo del alta), para que dos primeras peticiones no se crucen.</summary>
+    public Task<int> CrearCupoAsync(Guid empresaId, Guid solicitanteId, DateTimeOffset ahora, CancellationToken cancelacion) =>
+        sql.EjecutarAsync("INSERT IGNORE INTO rep_exportacion_cupo (solicito_id, empresa_id, creado_en) VALUES (@u, @e, @a)", cancelacion, ("@u", solicitanteId), ("@e", empresaId), ("@a", ahora));
+
+    /// <summary>Serializa las altas de una misma persona: una actualización sin cambio de valor toma el bloqueo de su fila de cupo hasta que termine la transacción.</summary>
+    public async Task BloquearCupoAsync(Guid solicitanteId, CancellationToken cancelacion) =>
+        _ = await sql.EjecutarAsync("UPDATE rep_exportacion_cupo SET creado_en = creado_en WHERE solicito_id = @u", cancelacion, ("@u", solicitanteId));
+
     public static string Json(IReadOnlyDictionary<string, string> d) => JsonSerializer.Serialize(d);
 
     private static Exportacion Leer(DbDataReader l)
@@ -64,7 +79,7 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
         return new Exportacion(
             l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetString(4), l.GetString(5), l.GetString(6), l.GetString(7), G(l, 8), l.GetGuid(9), F(l, 10)!.Value,
             F(l, 11), F(l, 12), F(l, 13), l.GetBoolean(14), G(l, 15), l.GetString(16), l.GetInt32(17), l.GetInt32(18), l.IsDBNull(19) ? null : l.GetInt32(19), l.IsDBNull(20) ? null : l.GetString(20),
-            l.IsDBNull(21) ? null : l.GetString(21), l.GetInt32(22));
+            l.IsDBNull(21) ? null : l.GetString(21), l.GetInt32(22), l.IsDBNull(23) ? null : l.GetString(23));
     }
 }
 
