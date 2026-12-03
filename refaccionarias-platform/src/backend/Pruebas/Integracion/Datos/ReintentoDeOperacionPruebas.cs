@@ -263,6 +263,32 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 120_000)]
+    public async Task CP_IT040_1_otra_peticion_gano_se_repite_con_el_mismo_tope_y_cualquier_otro_error_no_se_repite()
+    {
+        var (servicios, _) = await PrepararAsync();
+        await using (servicios)
+        {
+            await using var alcance = servicios.CreateAsyncScope();
+            var operacion = alcance.ServiceProvider.GetRequiredService<IConexionOperacion>();
+
+            var vueltas = 0;
+            var valor = await ReintentoDeOperacion.EjecutarAsync(
+                operacion, "prueba", (numero, _) => ++vueltas == 1 ? throw new OperacionGanadaPorOtraException() : Task.FromResult(numero), null, CancellationToken.None);
+            Assert.Equal((2, 2), (vueltas, valor));
+
+            var siempre = 0;
+            _ = await Assert.ThrowsAsync<OperacionGanadaPorOtraException>(() => ReintentoDeOperacion.EjecutarAsync<int>(
+                operacion, "prueba", (_, _) => throw new OperacionGanadaPorOtraException("de nuevo" + (siempre++).ToString(System.Globalization.CultureInfo.InvariantCulture)), null, CancellationToken.None));
+            Assert.Equal(ReintentoDeOperacion.Intentos, siempre);
+
+            var otros = 0;
+            _ = await Assert.ThrowsAsync<InvalidOperationException>(() => ReintentoDeOperacion.EjecutarAsync<int>(
+                operacion, "prueba", (_, _) => { otros++; throw new InvalidOperationException("llave repetida cualquiera"); }, null, CancellationToken.None));
+            Assert.Equal(1, otros);
+        }
+    }
+
+    [Fact(Timeout = 120_000)]
     public async Task CP_IT036_4_la_operacion_llama_a_sus_participantes_justo_antes_de_confirmar_y_no_admite_ninguno_fuera_de_ella_ni_cuando_ya_confirma()
     {
         var (servicios, cadena) = await PrepararAsync();
