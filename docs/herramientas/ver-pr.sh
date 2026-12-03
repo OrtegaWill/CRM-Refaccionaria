@@ -4,7 +4,10 @@ R=repos/OrtegaWill/CRM-Refaccionaria; git fetch -q origin
 for p in "$@"; do
   read -r H E D B < <(gh api "$R/pulls/$p" --jq '"\(.head.sha) \(.mergeable_state) \(.draft) \(.base.ref)"')
   runs=$(gh api "$R/actions/runs?head_sha=$H" --jq '.workflow_runs[]|select(.conclusion!="cancelled")|"\(.id) \(.name) \(.status) \(.conclusion)"')
+  # Una corrida cancelada se ignora solo si hay otra del mismo flujo; si era la única (por ejemplo, por pasar de su tope), cuenta como pendiente.
+  solas=$(gh api "$R/actions/runs?head_sha=$H" --jq '[.workflow_runs[]|{n:.name,c:.conclusion}]|group_by(.n)[]|select(all(.c=="cancelled"))|.[0].n' | tr '\n' ' ')
   malos=$(awk '$3!="completed"||$4!="success"{print $2"="$3"/"$4}' <<<"$runs" | tr '\n' ' ')
+  [ -z "$solas" ] || malos="$malos cancelada: $solas"
   # Windows se omite en borrador (DEC-109) y la corrida sale en verde: exige que sus trabajos hayan corrido y pasado en backend, instalador y frontend.
   for r in $(awk '$2=="backend"||$2=="instalador"||$2=="frontend"{print $1":"$2}' <<<"$runs" | sort -t: -k2,2 -k1,1nr | awk -F: '!v[$2]++'); do
     w=$(gh api "$R/actions/runs/${r%%:*}/jobs?per_page=100" --jq '[.jobs[]|select(.name|test("windows";"i"))|.conclusion]|if length==0 then "no-corrió" elif all(.=="success") then "ok" else "sin-pasar" end')
