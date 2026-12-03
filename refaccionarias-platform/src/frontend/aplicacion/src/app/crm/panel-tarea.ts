@@ -52,7 +52,7 @@ export function cambiosDeTarea(antes: Tarea, ahora: Tarea): string[] {
   if (antes.fechaCompromiso !== ahora.fechaCompromiso)
     c.push(`La fecha ahora es ${fechaCorta(ahora.fechaCompromiso)}.`);
   if (antes.responsable.id !== ahora.responsable.id)
-    c.push(`La responsable o el responsable ahora es ${ahora.responsable.nombre}.`);
+    c.push(`El responsable ahora es ${ahora.responsable.nombre}.`);
   if (antes.estado !== ahora.estado && ahora.estado === 'cerrada') c.push('La tarea ya está cerrada.');
   return c;
 }

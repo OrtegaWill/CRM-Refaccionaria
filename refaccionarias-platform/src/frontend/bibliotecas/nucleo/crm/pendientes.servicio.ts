@@ -1,4 +1,5 @@
 import { DestroyRef, Injectable, computed, inject, signal } from '@angular/core';
+import type { ErrorDeApi } from '../comun/llamar-api';
 import { CrmServicio } from './crm.servicio';
 import type { Pendientes } from './crm.tipos';
 
@@ -19,6 +20,8 @@ export class PendientesCrmServicio {
   private consulta = 0;
 
   readonly datos = this._datos.asReadonly();
+  /** Hay al menos una fuente de seguimiento (cotizaciones): sirve para mostrar u ocultar «Cotizaciones» en el menú. */
+  readonly hayFuentes = computed(() => (this._datos()?.documentos.length ?? 0) > 0);
   /** Vencidas y para hoy; 0 si aún no se sabe. */
   readonly contador = computed(() => {
     const d = this._datos();
@@ -29,11 +32,17 @@ export class PendientesCrmServicio {
     inject(DestroyRef).onDestroy(() => this.detener());
   }
 
-  async refrescar(): Promise<void> {
+  /** Devuelve el error si la consulta falló (se conserva el último dato); `null` si salió bien o quedó superada. */
+  async refrescar(): Promise<ErrorDeApi | null> {
     const mia = ++this.consulta;
     const r = await this.api.obtenerPendientes();
     // Una respuesta que llega después de otra más nueva no la pisa; un error conserva lo último.
-    if (mia === this.consulta && r.ok) this._datos.set(r.valor);
+    if (mia !== this.consulta) return null;
+    if (r.ok) {
+      this._datos.set(r.valor);
+      return null;
+    }
+    return r.error;
   }
 
   iniciar(): void {

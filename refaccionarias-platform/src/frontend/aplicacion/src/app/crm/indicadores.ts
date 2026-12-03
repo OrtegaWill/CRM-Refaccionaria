@@ -1,0 +1,180 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  effect,
+  inject,
+  signal,
+  untracked,
+  viewChild,
+} from '@angular/core';
+import { Router } from '@angular/router';
+import { CrmServicio, type ErrorDeApi, type Indicadores as DatosDeIndicadores } from '@nucleo/crm';
+import { SesionServicio } from '@nucleo/sesion/sesion.servicio';
+import { tienePermiso } from '@nucleo/sesion/permisos';
+import { Aviso, Boton, Campo, EstadoVacio } from '@ui';
+import { ColumnaTabla, Tabla } from '@ui/pesados';
+import { fechaCorta } from './etiquetas';
+import { diasEntre, esFechaReal, mesEnCurso } from './fechas';
+import { PERMISOS_CRM } from './permisos';
+
+/** Máximo del periodo (punto 5, ruta 13): más de eso el servidor responde 422; aquí se avisa antes. */
+const DIAS_MAXIMOS = 366;
+type Responsable = DatosDeIndicadores['tareas']['porResponsable'][number];
+
+/**
+ * Indicadores (SPEC-CRM-001 §6.1, puntos 5 y 10): dos tarjetas (tareas vencidas y conversión de cotizaciones) y la
+ * tabla por responsable. Abre en el mes en curso. Las cifras y la conversión vienen ya calculadas y redondeadas por
+ * el servidor; `conversion: null` es «sin cierres», nunca un cero. Sin gráficas. Exige `crm.actividad.consultar_todas`.
+ */
+@Component({
+  selector: 'app-crm-indicadores',
+  imports: [Aviso, Boton, Campo, EstadoVacio, Tabla],
+  template: `
+    <section class="pagina" aria-labelledby="titulo-indicadores">
+      <header class="encabezado">
+        <h2 id="titulo-indicadores">Indicadores</h2>
+      </header>
+
+      @if (sinPermiso()) {
+        <ui-estado-vacio variante="error" titulo="No tienes permiso para ver los indicadores">
+          <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
+        </ui-estado-vacio>
+      } @else {
+        <form class="herramientas" novalidate (submit)="aplicar($event)">
+          <ui-campo etiqueta="Desde (AAAA-MM-DD)" [(valor)]="desde" [error]="errorDesde()" />
+          <ui-campo etiqueta="Hasta (AAAA-MM-DD)" [(valor)]="hasta" [error]="errorHasta()" />
+          <button uiBoton type="submit" [disabled]="cargando()">Consultar</button>
+        </form>
+
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>
+            {{ e.mensaje }}
+            <button uiBoton type="button" data-reintentar (click)="cargar()">Reintentar</button>
+          </ui-aviso>
+        } @else if (cargando() && !datos()) {
+          <p class="texto" role="status" data-cargando>Cargando indicadores…</p>
+        } @else if (datos(); as d) {
+          <div class="tarjetas">
+            <article class="tarjeta" aria-labelledby="tarjeta-vencidas" data-tarjeta-vencidas>
+              <h3 id="tarjeta-vencidas">Tareas vencidas</h3>
+              <span class="cifra-grande">{{ d.tareas.vencidas }}</span>
+              <span class="texto">De {{ d.tareas.abiertas }} abiertas, al momento.</span>
+            </article>
+            <article class="tarjeta" aria-labelledby="tarjeta-conversion" data-tarjeta-conversion>
+              <h3 id="tarjeta-conversion">Conversión de cotizaciones</h3>
+              @for (doc of d.documentos; track doc.tipo) {
+                <div data-documento>
+                  <strong>{{ doc.titulo }}</strong>
+                  <span class="cifra-grande">
+                    {{ doc.conversion === null ? 'Sin cierres' : doc.conversion + ' %' }}
+                  </span>
+                  <span class="texto">
+                    {{ doc.convertidas }} convertidas, {{ doc.vencidas }} vencidas,
+                    {{ doc.perdidas }} perdidas.
+                  </span>
+                </div>
+              } @empty {
+                <span class="texto" data-sin-documentos>No hay cotizaciones que medir.</span>
+              }
+              <span class="texto"
+                >Del {{ fechaCorta(d.periodo.desde) }} al {{ fechaCorta(d.periodo.hasta) }}.</span
+              >
+            </article>
+          </div>
+          <div class="contenedor-tabla">
+            <ui-tabla
+              etiqueta="Tareas por responsable"
+              [columnas]="columnas"
+              [filas]="d.tareas.porResponsable"
+              [claveFila]="claveFila"
+              [cargando]="cargando()"
+              tituloVacio="No hay tareas abiertas."
+              accionVacio=""
+            />
+          </div>
+        }
+      }
+    </section>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', './estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Indicadores {
+  private readonly api = inject(CrmServicio);
+  private readonly router = inject(Router);
+  private readonly sesion = inject(SesionServicio);
+
+  protected readonly fechaCorta = fechaCorta;
+  protected readonly sinPermiso = computed(
+    () =>
+      this.sesion.permisosListos() &&
+      !tienePermiso(this.sesion.permisos(), PERMISOS_CRM.consultarTodas),
+  );
+  private readonly puedeVer = computed(
+    () =>
+      this.sesion.permisosListos() &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_CRM.consultarTodas),
+  );
+
+  private readonly mes = mesEnCurso(new Date());
+  protected readonly desde = signal(this.mes.desde);
+  protected readonly hasta = signal(this.mes.hasta);
+  protected readonly errorDesde = signal<string | null>(null);
+  protected readonly errorHasta = signal<string | null>(null);
+  protected readonly datos = signal<DatosDeIndicadores | null>(null);
+  protected readonly cargando = signal(false);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  private consulta = 0;
+
+  protected readonly columnas: ColumnaTabla<Responsable>[] = [
+    { clave: 'responsable', encabezado: 'Responsable', peso: 3, valor: (r) => r.responsable.nombre },
+    { clave: 'abiertas', encabezado: 'Abiertas', tipo: 'cifra' },
+    { clave: 'vencidas', encabezado: 'Vencidas', tipo: 'cifra' },
+  ];
+  protected readonly claveFila = (r: Responsable) => r.responsable.id;
+
+  constructor() {
+    effect(() => {
+      if (this.puedeVer()) untracked(() => void this.cargar());
+    });
+  }
+
+  protected aplicar(evento: Event): void {
+    evento.preventDefault();
+    void this.cargar();
+  }
+
+  private validar(): boolean {
+    const d = this.desde().trim();
+    const h = this.hasta().trim();
+    this.errorDesde.set(esFechaReal(d) ? null : 'Escriba una fecha válida: AAAA-MM-DD.');
+    this.errorHasta.set(esFechaReal(h) ? null : 'Escriba una fecha válida: AAAA-MM-DD.');
+    if (this.errorDesde() || this.errorHasta()) return false;
+    const dias = diasEntre(d, h);
+    if (dias < 0) this.errorHasta.set('La fecha final no puede ser anterior a la inicial.');
+    else if (dias + 1 > DIAS_MAXIMOS) this.errorHasta.set('El periodo no puede pasar de 366 días.');
+    return this.errorHasta() === null;
+  }
+
+  protected async cargar(): Promise<void> {
+    if (!this.validar()) return;
+    const mia = ++this.consulta;
+    this.cargando.set(true);
+    this.error.set(null);
+    const r = await this.api.obtenerIndicadores(this.desde().trim(), this.hasta().trim());
+    if (mia !== this.consulta) return;
+    this.cargando.set(false);
+    if (r.ok) this.datos.set(r.valor);
+    else {
+      // Un error nunca se pinta como ceros: se retiran las cifras viejas.
+      this.datos.set(null);
+      this.error.set(r.error);
+    }
+  }
+
+  protected irAlInicio(): void {
+    void this.router.navigateByUrl('/');
+  }
+}
