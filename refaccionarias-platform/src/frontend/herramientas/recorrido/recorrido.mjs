@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [reportes] [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -20,7 +20,7 @@ import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
 
-const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus'];
+const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus', 'reportes'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const opcionesConValor = ['--capturas', '--reusar-web'];
@@ -61,7 +61,7 @@ function compilarServidorSiHaceFalta() {
     throw new Error('No compiló el servidor:\n' + (r.stdout + r.stderr).slice(-2000));
 }
 
-function correrNavegador({ carpetaPw, capturas }) {
+function correrNavegador({ carpetaPw, capturas, minutos = 8 }) {
   return new Promise((resolver, rechazar) => {
     const sh =
       'cd /pw && npm init -y >/dev/null 2>&1 && npm i --no-audit --no-fund --silent playwright-core@1.56.0 >/dev/null 2>&1 && node guion.mjs';
@@ -89,8 +89,8 @@ function correrNavegador({ carpetaPw, capturas }) {
     );
     const limite = setTimeout(() => {
       spawnSync('docker', ['rm', '-f', NOMBRE_PW]);
-      rechazar(new Error('El navegador pasó de 8 minutos: se abortó.'));
-    }, 8 * 60_000);
+      rechazar(new Error(`El navegador pasó de ${minutos} minutos: se abortó.`));
+    }, minutos * 60_000);
     h.on('exit', (codigo) => {
       clearTimeout(limite);
       codigo === 0
@@ -152,7 +152,7 @@ async function main() {
       );
       let falloDelNavegador = null;
       try {
-        await correrNavegador({ carpetaPw: pw, capturas: CAPTURAS });
+        await correrNavegador({ carpetaPw: pw, capturas: CAPTURAS, minutos: nombre === 'reportes' ? 25 : 8 });
       } catch (e) {
         falloDelNavegador = e;
       }
