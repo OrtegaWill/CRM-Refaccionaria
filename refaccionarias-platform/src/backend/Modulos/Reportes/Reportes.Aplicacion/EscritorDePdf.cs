@@ -62,7 +62,9 @@ public sealed class EscritorDePdf : IEscritorDeArchivo
         Linea($"Filtros: {(encabezado.Filtros.Count == 0 ? "ninguno" : string.Join("; ", encabezado.Filtros.Select(f => $"{Texto(f.Nombre)}: {Texto(f.Valor)}")))}", 9, false);
         Linea($"Generado por {Texto(encabezado.GeneradoPor)} el {ValoresDeArchivo.Fecha(encabezado.GeneradoEn, encabezado.Zona, true)?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)} ({encabezado.Zona})", 8, false);
 
-        var ancho = seccion.PageSetup.PageWidth.Centimeter - 3.0;
+        // PageWidth solo vale si se fijó a mano: con el formato carta se pide el tamaño de la hoja y se gira si es horizontal.
+        PageSetup.GetPageSize(PageFormat.Letter, out var anchoDeHoja, out var altoDeHoja);
+        var ancho = (columnas.Count > 6 ? altoDeHoja : anchoDeHoja).Centimeter - 3.0;
         var pesos = columnas.Select(c => c.Tipo is "texto" or "persona" ? 2.2 : c.Tipo == "fechaHora" ? 1.6 : 1.0).ToArray();
         anchos = [.. pesos.Select(p => Unit.FromCentimeter(ancho * p / pesos.Sum()))];
         tabla = seccion.AddTable();
