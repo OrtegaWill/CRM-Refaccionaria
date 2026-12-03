@@ -30,10 +30,13 @@ async function saldo(c, token, s, conceptoId) {
 export async function preparar(c, s, { carpetaNavegador }) {
   // Los recorridos comparten la base: «cotizaciones» deja la lista de BAL-001 en 130.00. Este guion cuenta con la de la
   // siembra (116.00), así que la repone; solo afecta ventas nuevas (BR-CAT-002).
-  await c.exigir([201], 'POST', '/cat/precios', {
+  // Solo, el recorrido ya encuentra 116.00: el servidor lo dice con `cat.precio.sin_cambio` y no hay nada que reponer.
+  const repone = await c.llamar('POST', '/cat/precios', {
     token: s.admin,
     cuerpo: { conceptoId: s.producto.id, listaPrecioId: s.listaId, importe: DATOS.precioConIva },
   });
+  if (repone.estado !== 201 && repone.cuerpo?.codigo !== 'cat.precio.sin_cambio')
+    throw new Error(`POST /cat/precios -> ${repone.estado}: ${repone.texto.slice(0, 400)}`);
   await crearProductos(c, s, s.motivoInvId, s.unidadId, s.ivaId);
   const unidad = await crearUnidad(c, s);
   const catalogador = await usuarioConOrigen(
