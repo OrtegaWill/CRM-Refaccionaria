@@ -19,6 +19,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
 | IT-055 Dos cuentas de base de datos (encadenada sobre IT-052) | programador-1 | `iter/IT-055-privilegios-bd` | `/root/wt/IT-055` | `instalador/`, `Anfitrion.Sucursal/Arranque`, comandos del servidor y `Compartido/Datos` | 2026-12-03 |
 | IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
+| IT-056, parte 2: reportes de inventario, caja y cartera | programador-3 | `iter/IT-056b-inventario-caja` | `/root/wt/IT-056b` | Archivos nuevos de `Reportes`, Inventarios, Caja y Finanzas, según su ficha | 2026-12-03 |
+| IT-057 Pantallas de reportes (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes` y `nucleo/reportes` | 2026-12-03 |
 
 ## Iteraciones cerradas
 
