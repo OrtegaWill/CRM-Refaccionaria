@@ -2,7 +2,7 @@
 
 Fase 3 — 2026-11-29 — Estado: PROPUESTO
 
-Detalla las columnas de las tablas que sostienen las reglas críticas de E1 y E2. Las tablas restantes de `catalogo-tablas.md` se detallan en la especificación de su funcionalidad (`08-specifications`), con este mismo formato. Las columnas comunes (`id`, aislamiento, origen, cambio) están en `modelo-logico.md` §1 y no se repiten.
+Detalla las columnas de las tablas que sostienen las reglas críticas de E1 y E2. Puesto al día contra las migraciones el 2026-12-03 (`main` en `2d184c6`): las tablas construidas sin detalle propio están en §19, generadas de las migraciones, y las que ninguna migración crea todavía (TAL, anticipos y lo demás de `catalogo-tablas.md`) se marcan «planeado» y se detallan en la especificación de su funcionalidad (`08-specifications`). Las columnas comunes (`id`, aislamiento, origen, cambio) están en `modelo-logico.md` §1 y no se repiten.
 
 Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 
@@ -23,7 +23,7 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `ven_regla_descuento.tipo` | `producto`, `categoria`, `volumen`, `promocion` |
 | `ven_devolucion.resolucion` | `reembolso`, `saldoFavor` |
 | `ven_devolucion_linea.destino` | `vendible`, `noVendible`, `noReingresa` |
-| `ven_anticipo_aplicacion.tipo` | `aplicacion`, `devolucion` (una reversa es otra fila con `compensa_a_id`) |
+| `ven_anticipo_aplicacion.tipo` | `aplicacion`, `devolucion` (una reversa es otra fila con `compensa_a_id`) (planeado: la tabla no existe en el código) |
 | `pos_turno.estado` | `abierto`, `cerrado` |
 | `pos_movimiento_caja.tipo` | `entrada`, `salida`, `retiro` |
 | `pos_corte.tipo` | `arqueo`, `corte` |
@@ -39,15 +39,59 @@ Columnas: **Ob.** = obligatoria. **DP** = dato personal (NFR-PRO-01).
 | `com_recepcion.tipo` | `recepcion`, `correccion` |
 | `com_devolucion_linea.origen` | `vendible`, `danada` |
 | `core_autorizacion.estado` | `pendiente`, `aprobada`, `rechazada`, `vencida`, `usada` |
-| `syn_dispositivo.estado` | `pendiente`, `activo`, `bloqueado` |
-| `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` |
-| `tal_orden.tipo` | `cliente`, `garantia`, `interna` |
-| `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `servicio_tercero`, `concepto` |
-| `tal_orden_linea.estado` | `propuesta`, `autorizada`, `rechazada`, `realizada`, `cancelada` |
-| `tal_autorizacion.resultado` | `total`, `parcial`, `rechazo` |
-| `tal_autorizacion.medio` | `presencial`, `telefono`, `mensaje`, `liga` (catálogo ampliable) |
-| `tal_entrega_refaccion.sentido` | `entrega`, `devolucion` |
-| `tal_consumo_no_cobrado.clasificacion` | `garantia`, `cortesia`, `cargo_interno` |
+| `syn_dispositivo.estado` | `pendiente`, `activa`, `suspendida`, `revocada` (el código; la propuesta decía `activo` y `bloqueado`) |
+| `tal_orden.estado` | `recibida`, `en_diagnostico`, `presupuestada`, `autorizada`, `rechazada`, `en_proceso`, `en_espera_refaccion`, `en_control_calidad`, `terminada`, `lista_entrega`, `entregada`, `cancelada` (planeado: la tabla no existe en el código) |
+| `tal_orden.tipo` | `cliente`, `garantia`, `interna` (planeado: la tabla no existe en el código) |
+| `tal_orden_linea.tipo` | `mano_obra`, `refaccion`, `servicio_tercero`, `concepto` (planeado: la tabla no existe en el código) |
+| `tal_orden_linea.estado` | `propuesta`, `autorizada`, `rechazada`, `realizada`, `cancelada` (planeado: la tabla no existe en el código) |
+| `tal_autorizacion.resultado` | `total`, `parcial`, `rechazo` (planeado: la tabla no existe en el código) |
+| `tal_autorizacion.medio` | `presencial`, `telefono`, `mensaje`, `liga` (catálogo ampliable) (planeado: la tabla no existe en el código) |
+| `tal_entrega_refaccion.sentido` | `entrega`, `devolucion` (planeado: la tabla no existe en el código) |
+| `tal_consumo_no_cobrado.clasificacion` | `garantia`, `cortesia`, `cargo_interno` (planeado: la tabla no existe en el código) |
+| `aut_aplicacion.estado` | `vigente`, `retirada` |
+| `aut_referencia_cruzada.direccion` | `bidireccional`, `origenADestino` |
+| `aut_referencia_cruzada.estado` | `vigente`, `retirada` |
+| `aut_referencia_cruzada.tipo` | `equivalente`, `sustitucion` |
+| `aut_regla_normalizacion.tipo_regla` | `quitarCerosIzquierda` |
+| `aut_tipo_parte.nivel` | `categoria`, `grupo`, `tipo` |
+| `aut_version_catalogo.estado` | `cargando`, `incompleta`, `conErrores`, `validada`, `activa`, `reemplazada`, `descartada` |
+| `aut_version_marca.accion` | `creada`, `cerrada`, `reabierta`, `actualizada`, `sinCambio` |
+| `aut_version_marca.tabla` | `aplicacion`, `referencia` |
+| `aut_vinculo_concepto.tipo_opcion` | `original`, `equivalente`, `generica` |
+| `cat_codigo.tipo` | `barras`, `secundario` |
+| `cat_equivalencia.direccion` | `bidireccional`, `direccional` |
+| `cat_importacion.estado` | `simulada`, `aplicada`, `procesando`, `fallida` |
+| `cat_precio.estado` | `activo`, `cancelado` |
+| `core_asignacion_rol.tipo_alcance` | `organizacion`, `empresa`, `sucursal` |
+| `core_autorizacion.unidad` | `porcentaje`, `importe`, `cantidad` |
+| `core_parametro_definicion.tipo` | `entero`, `decimal`, `logico`, `texto`, `lista` |
+| `core_parametro_valor.nivel` | `organizacion`, `empresa`, `sucursal` |
+| `core_sesion.estado` | `activa`, `cerrada`, `rechazada` |
+| `core_sucursal.estado` | `activa`, `suspendida`, `baja` |
+| `core_tarea_ejecucion.resultado` | `correcto`, `fallido` |
+| `core_usuario.estado` | `activo`, `bloqueado`, `desactivado` |
+| `inv_ajuste.clase` | `ajuste`, `merma` |
+| `inv_ajuste.estado` | `solicitado`, `autorizado`, `rechazado` |
+| `inv_almacen.tipo` | `vendible`, `no_vendible` |
+| `inv_conteo.estado` | `abierto`, `cerrado`, `autorizado`, `cancelado` |
+| `inv_conteo.tipo` | `completo`, `ciclico` |
+| `inv_conteo_linea.resolucion` | `autorizada`, `descartada` |
+| `inv_negativo_pendiente.estado` | `pendiente`, `regularizado` |
+| `inv_ubicacion.nivel` | `zona`, `pasillo`, `anaquel`, `nivel`, `posicion` |
+| `syn_bandeja_salida.estado` | `pendiente`, `enviado` |
+| `ter_direccion.tipo` | `fiscal`, `entrega`, `cobranza` |
+| `ter_tercero.estado` | `activo`, `inactivo` |
+| `ter_tercero.tipo_persona` | `fisica`, `moral` |
+| `ter_tercero_rol.rol` | `cliente`, `proveedor`, `prospecto` |
+| `ter_tipo_unidad.medida_uso` | `kilometros`, `horas` |
+| `ter_unidad.estado` | `activa`, `baja` |
+| `ter_unidad.medida_uso` | `kilometros`, `horas` |
+| `ven_cotizacion_linea.descuento_tipo` | `ninguno`, `cliente`, `producto`, `categoria`, `volumen`, `promocion`, `manual` |
+| `ven_cotizacion_linea.tipo_concepto` | `producto`, `servicio`, `concepto` |
+| `ven_cotizacion_linea_autorizacion.excepcion` | `descuento`, `precio`, `margen` |
+| `ven_documento.clase` | `principal`, `complementario` |
+| `ven_documento_linea_autorizacion.excepcion` | `descuento`, `precio`, `margen`, `negativo` |
+| `ven_documento_pago_aplicado.tipo` | `pago`, `reembolso`, `saldoFavor` |
 
 ## 2. `ter_tercero`
 
@@ -275,7 +319,7 @@ Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la coti
 
 **`ven_devolucion_linea`**: `devolucion_id`; `linea_id` (la del documento); `cantidad` (Cantidad); `importe` y `base` (Importe); `destino` (Clave); `almacen_id` (nulo si `noReingresa`); `costo_unitario` (Costo; el costo original de la salida); `movimiento_id` (Identificador del movimiento de INV; nulo si `noReingresa`). Llave única `devolucion_id, linea_id`. **`ven_devolucion_linea_impuesto`**: `devolucion_linea_id`, `clave`, `nombre`, `tasa`, `monto` (el reparto de lo devuelto; `base + Σ monto = importe`).
 
-**`ven_anticipo`** (sucursal)
+**`ven_anticipo`** (sucursal) — planeado, E2: ninguna migración la crea todavía
 
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
@@ -288,7 +332,7 @@ Las conversiones no tienen tabla: son los `ven_documento` cuyo origen es la coti
 
 El saldo y el estado (`vigente`, `aplicado`, `devuelto`) no se guardan: `saldo = importe − aplicado − devuelto`, derivado de `ven_anticipo_aplicacion`.
 
-**`ven_anticipo_aplicacion`**: `anticipo_id`; `tipo` (Clave); `documento_id` (nulo en una devolución); `importe` (Importe); `compensa_a_id` (Identificador; la fila que revierte, por ejemplo al cancelar el documento). Solo se inserta. El `id` es el `aplicacionId` o el `devolucionId` de la terminal.
+**`ven_anticipo_aplicacion`** (planeado, E2: sin migración): `anticipo_id`; `tipo` (Clave); `documento_id` (nulo en una devolución); `importe` (Importe); `compensa_a_id` (Identificador; la fila que revierte, por ejemplo al cancelar el documento). Solo se inserta. El `id` es el `aplicacionId` o el `devolucionId` de la terminal.
 
 ## 10c. POS: cajas, turnos, movimientos, cortes y ventas en espera (SC-015)
 
@@ -435,7 +479,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 | `estado` | Clave | Sí | Pendiente o enviado |
 | `enviado_en`, `intentos` | | No | |
 
-## 14. `tal_orden`
+## 14. `tal_orden` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
@@ -456,7 +500,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 | `terminada_en`, `entregada_en`, `cancelada_en` | Fecha y hora | No | | |
 | `motivo_cancelacion` | Texto 300 | No | | |
 
-## 15. `tal_orden_linea`
+## 15. `tal_orden_linea` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
@@ -478,7 +522,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 | `aporta_cliente` | Lógico | Sí | Pieza del cliente: sin inventario ni cobro (FR-TAL-036, pendiente) |
 | `almacen_id` | Identificador | No | Almacén del que se surte |
 
-## 16. `tal_autorizacion`
+## 16. `tal_autorizacion` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción | DP |
 |---|---|---|---|---|
@@ -493,7 +537,7 @@ Columnas comunes en `modelo-logico.md` §1. Cantidades y costos a cuatro decimal
 
 Solo inserción. Una corrección es una autorización nueva.
 
-## 17. `tal_entrega_refaccion`
+## 17. `tal_entrega_refaccion` (planeado: sin migración)
 
 | Columna | Tipo | Ob. | Descripción |
 |---|---|---|---|
@@ -593,6 +637,969 @@ Una restricción `CHECK` exige que una sesión activa tenga tokens, usuario y su
 
 No se guardan datos de tarjetas: solo la referencia de aprobación de la terminal bancaria.
 
+## 19. Tablas sin detalle propio (tomadas de las migraciones)
+
+Las tablas de esta sección existen en `database/migrations/` y no tenían detalle arriba. Se generaron de los `CREATE TABLE` y los `ALTER TABLE` de las migraciones del 2026-12-03 (`main` en `2d184c6`); el tipo es el de MySQL. No se repiten las columnas comunes (`id`, `empresa_id`, `sucursal_id`, `creado_en`, `creado_por`, `dispositivo_id`, `actualizado_en`, `actualizado_por`, `version`), salvo cuando la tabla las usa de otro modo. **Ob.** = `NOT NULL` sin valor por omisión. Una migración que agrega la columna se indica en la nota. La descripción de cada tabla está en `catalogo-tablas.md`.
+
+### CORE
+
+**`core_permiso`** (`core/0003`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `codigo` | varchar(100) | Sí | comparación binaria |
+| `modulo` | varchar(10) | Sí |  |
+| `descripcion` | varchar(200) | Sí |  |
+| `admite_limite` | lógico | No | por omisión 0 |
+
+Restricciones: única (codigo); valores: `admite_limite IN (0, 1)`.
+
+**`core_rol_permiso`** (`core/0003`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `rol_id` | id | Sí |  |
+| `permiso_id` | id | Sí |  |
+| `limite` | decimal(14,4) | No |  |
+
+Restricciones: única (rol_id, permiso_id).
+
+**`core_idempotencia`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `usuario_id` | id | Sí |  |
+| `ruta` | varchar(255) | Sí | comparación binaria |
+| `clave` | varchar(64) | Sí | comparación binaria |
+| `resumen_cuerpo` | binary(32) | Sí |  |
+| `estado_http` | int | No |  |
+| `tipo_contenido` | varchar(100) | No |  |
+| `respuesta` | mediumblob | No |  |
+| `vence_en` | datetime(3) | Sí |  |
+
+Restricciones: única (usuario_id, ruta, clave).
+
+**`core_parametro_definicion`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `codigo` | varchar(100) | Sí | comparación binaria |
+| `modulo` | varchar(10) | Sí | comparación binaria |
+| `descripcion` | varchar(300) | Sí |  |
+| `tipo` | varchar(10) | Sí |  |
+| `opciones` | json | No |  |
+| `minimo` | decimal(18,4) | No |  |
+| `maximo` | decimal(18,4) | No |  |
+| `niveles_permitidos` | varchar(40) | Sí |  |
+| `valor_por_omision` | varchar(400) | Sí |  |
+
+Restricciones: única (codigo); valores: `tipo IN ('entero', 'decimal', 'logico', 'texto', 'lista')`.
+
+**`core_parametro_valor`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `parametro_id` | id | Sí |  |
+| `nivel` | varchar(12) | Sí |  |
+| `nivel_id` | id | Sí |  |
+| `valor` | varchar(400) | Sí |  |
+
+Restricciones: única (parametro_id, nivel, nivel_id); valores: `nivel IN ('organizacion', 'empresa', 'sucursal')`.
+
+**`core_division_territorial`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(20) | Sí | comparación binaria |
+| `descripcion` | varchar(200) | Sí |  |
+| `nivel` | varchar(40) | Sí |  |
+| `padre_id` | id | No |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activo IN (0, 1)`.
+
+**`core_serie_folio`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tipo_documento` | varchar(60) | Sí | comparación binaria |
+| `prefijo` | varchar(10) | No | por omisión ``; comparación binaria |
+| `siguiente` | bigint | Sí |  |
+| `longitud` | int | Sí |  |
+| `activa` | lógico | No | por omisión 1 |
+| `folios_emitidos` | bigint | No | por omisión 0; agregada en `core/0009` |
+
+Restricciones: única (sucursal_id, tipo_documento); valores: `activa IN (0, 1)`.
+
+**`core_modulo`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `codigo` | varchar(10) | Sí | comparación binaria |
+| `nombre` | varchar(100) | Sí |  |
+| `requiere` | varchar(100) | No | por omisión ``; comparación binaria |
+| `obligatorio` | lógico | No | por omisión 0 |
+
+Restricciones: única (codigo); valores: `obligatorio IN (0, 1)`.
+
+**`core_modulo_habilitado`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `modulo` | varchar(10) | Sí | comparación binaria |
+| `habilitado` | lógico | Sí |  |
+
+Restricciones: única (empresa_id, modulo); valores: `habilitado IN (0, 1)`.
+
+**`core_archivo`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `nombre` | varchar(255) | Sí |  |
+| `tipo` | varchar(100) | Sí | comparación binaria |
+| `tamano` | bigint | Sí |  |
+| `resumen` | binary(32) | Sí |  |
+
+**`core_archivo_vinculo`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `archivo_id` | id | Sí |  |
+| `entidad` | varchar(60) | Sí | comparación binaria |
+| `entidad_id` | id | Sí |  |
+
+**`core_tarea_ejecucion`** (`core/0005`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tarea` | varchar(80) | Sí | comparación binaria |
+| `inicio_en` | datetime(3) | Sí |  |
+| `fin_en` | datetime(3) | Sí |  |
+| `resultado` | varchar(10) | Sí |  |
+| `detalle` | varchar(500) | No |  |
+
+Restricciones: valores: `resultado IN ('correcto', 'fallido')`.
+
+### SYN
+
+**`syn_tipo_dispositivo`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `codigo` | varchar(20) | Sí | comparación binaria |
+| `nombre` | varchar(100) | Sí |  |
+
+Restricciones: única (codigo).
+
+**`syn_tipo_dispositivo_modulo`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tipo_id` | id | Sí |  |
+| `modulo` | varchar(10) | Sí | comparación binaria |
+
+Restricciones: única (tipo_id, modulo).
+
+**`syn_dispositivo`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `nombre` | varchar(100) | Sí |  |
+| `tipo` | varchar(20) | Sí | comparación binaria |
+| `estado` | varchar(20) | No | por omisión `pendiente` |
+| `clave_publica` | varchar(400) | No | comparación binaria |
+| `nombre_declarado` | varchar(100) | No |  |
+| `navegador` | varchar(100) | No |  |
+| `sistema` | varchar(100) | No |  |
+| `activada_en` | datetime(3) | No |  |
+| `ultima_actividad_en` | datetime(3) | No |  |
+| `nombre_vigente` | varchar(100) | No | columna generada; agregada en `syn/0003` |
+
+Restricciones: única (sucursal_id, nombre); valores: `estado IN ('pendiente', 'activa', 'suspendida', 'revocada')`; valores: ` (estado IN ('activa', 'suspendida') AND clave_publica IS NOT NULL AND activada_en IS NOT NULL) OR (estado = 'pendiente' AND clave_publica I`.
+
+**`syn_codigo_activacion`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `pc_id` | id | Sí |  |
+| `resumen` | binary(32) | Sí |  |
+| `vence_en` | datetime(3) | Sí |  |
+| `usado_en` | datetime(3) | No |  |
+
+Restricciones: única (resumen).
+
+**`syn_intento_activacion`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `origen` | varchar(64) | Sí | comparación binaria |
+| `ocurrido_en` | datetime(3) | Sí |  |
+
+**`syn_desafio`** (`syn/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `pc_id` | id | Sí |  |
+| `resumen` | binary(32) | Sí |  |
+| `vence_en` | datetime(3) | Sí |  |
+| `consumido_en` | datetime(3) | No |  |
+
+Restricciones: única (resumen).
+
+**`syn_bandeja_contador`** (`syn/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `ultima_secuencia` | bigint | No | por omisión 0 |
+
+Restricciones: llave primaria sucursal_id.
+
+### TER
+
+**`ter_clasificacion`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `activa` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activa IN (0, 1)`.
+
+**`ter_tercero_rol`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+| `rol` | varchar(20) | Sí |  |
+| `desde` | datetime(3) | Sí |  |
+
+Restricciones: única (tercero_id, rol); valores: `rol IN ('cliente', 'proveedor', 'prospecto')`.
+
+**`ter_contacto`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+| `nombre` | varchar(200) | Sí |  |
+| `puesto` | varchar(100) | No |  |
+| `telefono` | varchar(30) | No |  |
+| `telefono_alterno` | varchar(30) | No |  |
+| `correo` | varchar(200) | No |  |
+| `preferencia_contacto` | varchar(100) | No |  |
+| `es_principal` | lógico | No | por omisión 0 |
+| `consentimiento_comunicaciones` | lógico | No | por omisión 0 |
+| `consentimiento_en` | datetime(3) | No |  |
+| `activo` | lógico | No | por omisión 1 |
+| `principal_clave` | tinyint | No | columna generada |
+
+Restricciones: única (tercero_id, principal_clave); valores: `es_principal IN (0, 1) AND consentimiento_comunicaciones IN (0, 1) AND activo IN (0, 1)`.
+
+**`ter_direccion`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+| `tipo` | varchar(20) | Sí |  |
+| `calle` | varchar(200) | No |  |
+| `numero_exterior` | varchar(30) | No |  |
+| `numero_interior` | varchar(30) | No |  |
+| `colonia` | varchar(100) | No |  |
+| `municipio` | varchar(100) | No |  |
+| `estado` | varchar(100) | No |  |
+| `codigo_postal` | varchar(10) | No |  |
+| `pais` | varchar(100) | No |  |
+| `referencias` | varchar(500) | No |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: valores: `tipo IN ('fiscal', 'entrega', 'cobranza')`; valores: `activo IN (0, 1)`.
+
+**`ter_condicion_cliente`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+| `lista_precio_id` | id | No |  |
+| `descuento_porcentaje` | decimal(7,4) | No |  |
+| `descuento_desde` | datetime(3) | No |  |
+| `descuento_hasta` | datetime(3) | No |  |
+| `descuento_tope` | decimal(7,4) | No |  |
+| `vendedor_id` | id | No |  |
+
+Restricciones: única (tercero_id).
+
+**`ter_condicion_proveedor`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+| `condiciones_pago` | varchar(500) | No |  |
+| `plazo_entrega_dias` | int | No |  |
+| `moneda_id` | id | No |  |
+
+Restricciones: única (tercero_id).
+
+**`ter_tipo_unidad`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `medida_uso` | varchar(20) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `medida_uso IN ('kilometros', 'horas')`; valores: `activo IN (0, 1)`.
+
+**`ter_unidad_propietario`** (`ter/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `unidad_id` | id | Sí |  |
+| `tercero_id` | id | Sí |  |
+| `desde` | datetime(3) | Sí |  |
+| `hasta` | datetime(3) | No |  |
+| `motivo` | varchar(500) | No |  |
+| `vigente_clave` | tinyint | No | columna generada |
+
+Restricciones: única (unidad_id, vigente_clave).
+
+### CAT
+
+**`cat_categoria`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `padre_id` | id | No |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activo IN (0, 1)`.
+
+**`cat_marca`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activo IN (0, 1)`.
+
+**`cat_unidad_medida`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(20) | Sí | comparación binaria |
+| `nombre` | varchar(100) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activo IN (0, 1)`.
+
+**`cat_conversion_unidad`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `desde_unidad_id` | id | Sí |  |
+| `hacia_unidad_id` | id | Sí |  |
+| `factor` | decimal(18,6) | Sí |  |
+
+Restricciones: única (desde_unidad_id, hacia_unidad_id).
+
+**`cat_impuesto`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(20) | Sí | comparación binaria |
+| `nombre` | varchar(100) | Sí |  |
+| `tasa` | decimal(7,4) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `activo IN (0, 1)`.
+
+**`cat_producto_detalle`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+
+Restricciones: única (concepto_id).
+
+**`cat_servicio_detalle`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `precio_minimo` | decimal(14,2) | No |  |
+| `duracion_estimada_minutos` | int | No |  |
+
+Restricciones: única (concepto_id).
+
+**`cat_codigo`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `valor` | varchar(50) | Sí |  |
+| `tipo` | varchar(20) | Sí |  |
+
+Restricciones: única (empresa_id, valor); valores: `tipo IN ('barras', 'secundario')`.
+
+**`cat_concepto_impuesto`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `impuesto_id` | id | Sí |  |
+
+Restricciones: única (concepto_id, impuesto_id).
+
+**`cat_lista_precio`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `descripcion` | varchar(500) | No |  |
+| `moneda_id` | id | Sí |  |
+| `incluye_impuesto` | lógico | No | por omisión 1 |
+| `activa` | lógico | No | por omisión 1 |
+
+Restricciones: única (empresa_id, clave); valores: `incluye_impuesto IN (0, 1)`; valores: `activa IN (0, 1)`.
+
+**`cat_precio`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `lista_precio_id` | id | Sí |  |
+| `importe` | decimal(14,2) | Sí |  |
+| `vigente_desde` | datetime(3) | Sí |  |
+| `vigente_hasta` | datetime(3) | No |  |
+| `estado` | varchar(20) | No | por omisión `activo` |
+| `motivo` | varchar(500) | No |  |
+| `cancelado_en` | datetime(3) | No |  |
+| `cancelado_por` | id | No |  |
+| `motivo_cancelacion` | varchar(500) | No |  |
+| `abierto` | tinyint | No | columna generada |
+| `inicio_activo` | datetime(3) | No | columna generada |
+
+Restricciones: única (concepto_id, lista_precio_id, abierto); única (concepto_id, lista_precio_id, inicio_activo); valores: `estado IN ('activo', 'cancelado')`.
+
+**`cat_margen_minimo`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | No |  |
+| `categoria_id` | id | No |  |
+| `porcentaje` | decimal(7,4) | Sí |  |
+| `alcance` | varchar(40) | Sí | columna generada |
+
+Restricciones: única (empresa_id, alcance).
+
+**`cat_equivalencia`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `equivalente_id` | id | Sí |  |
+| `direccion` | varchar(20) | Sí |  |
+| `nota` | varchar(500) | No |  |
+| `activa` | lógico | No | por omisión 1 |
+
+Restricciones: única (concepto_id, equivalente_id); valores: `direccion IN ('bidireccional', 'direccional')`; valores: `activa IN (0, 1)`.
+
+**`cat_importacion`** (`cat/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `nombre_archivo` | varchar(255) | Sí |  |
+| `estado` | varchar(20) | Sí |  |
+| `simular` | lógico | Sí |  |
+| `total_filas` | int | Sí |  |
+| `filas_correctas` | int | Sí |  |
+| `filas_con_error` | int | Sí |  |
+| `conceptos_creados` | int | No | por omisión 0 |
+| `conceptos_actualizados` | int | No | por omisión 0 |
+| `precios_creados` | int | No | por omisión 0 |
+| `errores` | json | Sí |  |
+| `aplicada_en` | datetime(3) | No |  |
+| `contenido` | longblob | No | agregada en `cat/0002` |
+| `huella` | char(64) | No | agregada en `cat/0002` |
+| `intentos` | int | No | por omisión 0; agregada en `cat/0002` |
+| `detalle` | varchar(500) | No | agregada en `cat/0002` |
+| `avance` | int | No | por omisión 0; agregada en `cat/0002` |
+
+Restricciones: valores: `estado IN ('simulada', 'aplicada', 'con_errores')`; valores: `simular IN (0, 1)`.
+
+### AUT
+
+**`aut_version_catalogo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `numero` | int | Sí |  |
+| `estado` | varchar(20) | No | por omisión `cargando` |
+| `nombre_archivo` | varchar(255) | Sí |  |
+| `hash` | char(64) | Sí | comparación binaria |
+| `total_filas` | int | No | por omisión 0 |
+| `filas_procesadas` | int | No | por omisión 0 |
+| `filas_con_error` | int | No | por omisión 0 |
+| `resumen` | json | No |  |
+| `validada_en` | datetime(3) | No |  |
+| `activada_en` | datetime(3) | No |  |
+| `descartada_en` | datetime(3) | No |  |
+| `motivo_descarte` | varchar(500) | No |  |
+| `activa_clave` | tinyint | No | columna generada |
+| `numero_vigente_clave` | int | No | columna generada |
+| `contenido` | longblob | No | agregada en `aut/0002` |
+| `intentos` | int | No | por omisión 0; agregada en `aut/0002` |
+| `detalle` | varchar(500) | No | agregada en `aut/0002` |
+| `avance` | int | No | por omisión 0; agregada en `aut/0002` |
+
+Restricciones: única (alcance_clave, activa_clave); única (alcance_clave, numero_vigente_clave); valores: `estado IN ('cargando', 'incompleta', 'conErrores', 'validada', 'activa', 'reemplazada', 'descartada')`.
+
+**`aut_version_error`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `version_catalogo_id` | id | Sí |  |
+| `seccion` | varchar(40) | Sí |  |
+| `fila` | int | Sí |  |
+| `columna` | varchar(80) | No |  |
+| `codigo` | varchar(80) | Sí |  |
+| `mensaje` | varchar(500) | Sí |  |
+
+**`aut_version_marca`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `version_catalogo_id` | id | Sí |  |
+| `tabla` | varchar(20) | Sí |  |
+| `fila_id` | id | Sí |  |
+| `accion` | varchar(20) | Sí |  |
+| `prev_estado` | varchar(20) | No |  |
+| `prev_version_catalogo_id` | id | No |  |
+| `prev_desde` | int | No |  |
+| `prev_hasta` | int | No |  |
+| `prev_nota` | varchar(500) | No |  |
+| `prev_fuente` | varchar(200) | No |  |
+| `prev_revisada` | lógico | No |  |
+| `prev_revisada_por` | id | No |  |
+| `prev_revisada_en` | datetime(3) | No |  |
+| `nueva_nota` | varchar(500) | No |  |
+| `nueva_fuente` | varchar(200) | No |  |
+
+Restricciones: única (version_catalogo_id, tabla, fila_id); valores: `tabla IN ('aplicacion', 'referencia')`; valores: `accion IN ('creada', 'cerrada', 'reabierta', 'actualizada', 'sinCambio')`.
+
+**`aut_marca_vehiculo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `clave` | varchar(100) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+
+Restricciones: única (alcance_clave, clave).
+
+**`aut_modelo_vehiculo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `marca_id` | id | Sí |  |
+| `clave` | varchar(100) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+
+Restricciones: única (alcance_clave, marca_id, clave).
+
+**`aut_configuracion`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `modelo_id` | id | Sí |  |
+| `anio` | smallint | Sí |  |
+| `motor` | varchar(100) | No |  |
+| `motor_clave` | varchar(100) | No | columna generada; comparación binaria |
+| `region` | varchar(10) | No | por omisión `MX`; comparación binaria |
+
+Restricciones: única (alcance_clave, modelo_id, anio, motor_clave, region).
+
+**`aut_tipo_parte`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `clave` | varchar(100) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `nivel` | varchar(20) | Sí |  |
+| `padre_id` | id | No |  |
+| `depende_de_motor` | lógico | No | por omisión 1 |
+
+Restricciones: única (alcance_clave, clave); valores: `nivel IN ('categoria', 'grupo', 'tipo')`; valores: `depende_de_motor IN (0, 1)`.
+
+**`aut_parte_referencia`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `numero` | varchar(100) | Sí |  |
+| `numero_normalizado` | varchar(100) | Sí | comparación binaria |
+| `marca_parte` | varchar(100) | No |  |
+| `marca_parte_clave` | varchar(100) | No | columna generada; comparación binaria |
+| `descripcion` | varchar(500) | No |  |
+| `tipo_parte_id` | id | Sí |  |
+
+Restricciones: única (alcance_clave, numero_normalizado, marca_parte_clave).
+
+**`aut_aplicacion`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `parte_referencia_id` | id | Sí |  |
+| `configuracion_id` | id | Sí |  |
+| `tipo_parte_id` | id | Sí |  |
+| `posicion` | varchar(30) | Sí | comparación binaria |
+| `lado` | varchar(30) | Sí | comparación binaria |
+| `nota` | varchar(500) | No |  |
+| `fuente` | varchar(200) | Sí |  |
+| `estado` | varchar(20) | No | por omisión `vigente` |
+| `revisada` | lógico | No | por omisión 0 |
+| `revisada_por` | id | No |  |
+| `revisada_en` | datetime(3) | No |  |
+| `version_catalogo_id` | id | No |  |
+| `version_desde` | int | No |  |
+| `version_hasta` | int | No |  |
+
+Restricciones: única (alcance_clave, parte_referencia_id, configuracion_id, posicion, lado); valores: `estado IN ('vigente', 'retirada')`; valores: `revisada IN (0, 1) AND (revisada = 0 OR (revisada_por IS NOT NULL AND revisada_en IS NOT NULL))`.
+
+**`aut_vinculo_concepto`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `parte_referencia_id` | id | Sí |  |
+| `tipo_opcion` | varchar(20) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (concepto_id, parte_referencia_id); valores: `tipo_opcion IN ('original', 'equivalente', 'generica')`; valores: `activo IN (0, 1)`.
+
+**`aut_numero_alterno`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `numero` | varchar(100) | Sí |  |
+| `numero_normalizado` | varchar(100) | Sí | comparación binaria |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (concepto_id, numero_normalizado); valores: `activo IN (0, 1)`.
+
+**`aut_referencia_cruzada`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `numero_origen` | varchar(100) | Sí |  |
+| `numero_origen_normalizado` | varchar(100) | Sí | comparación binaria |
+| `numero_destino` | varchar(100) | Sí |  |
+| `numero_destino_normalizado` | varchar(100) | Sí | comparación binaria |
+| `tipo` | varchar(20) | Sí |  |
+| `direccion` | varchar(20) | Sí |  |
+| `extremo_a` | varchar(100) | No | columna generada; comparación binaria |
+| `extremo_b` | varchar(100) | No | columna generada; comparación binaria |
+| `nota` | varchar(500) | No |  |
+| `fuente` | varchar(200) | Sí |  |
+| `estado` | varchar(20) | No | por omisión `vigente` |
+| `version_catalogo_id` | id | No |  |
+| `version_desde` | int | No |  |
+| `version_hasta` | int | No |  |
+
+Restricciones: única (alcance_clave, tipo, extremo_a, extremo_b); valores: `tipo IN ('equivalente', 'sustitucion')`; valores: `(tipo = 'equivalente' AND direccion = 'bidireccional') OR (tipo = 'sustitucion' AND direccion IN ('bidireccional', 'origenADestino'))`; valores: `estado IN ('vigente', 'retirada')`.
+
+**`aut_regla_normalizacion`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `marca_parte` | varchar(100) | Sí | comparación binaria |
+| `tipo_regla` | varchar(40) | Sí |  |
+| `activa` | lógico | No | por omisión 1 |
+
+Restricciones: única (alcance_clave, marca_parte, tipo_regla); valores: `tipo_regla IN ('quitarCerosIzquierda')`; valores: `activa IN (0, 1)`.
+
+**`aut_sinonimo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `alcance_clave` | id | No | columna generada |
+| `termino` | varchar(100) | Sí |  |
+| `termino_normalizado` | varchar(100) | Sí | comparación binaria |
+| `tipo_parte_id` | id | No |  |
+| `parte_referencia_id` | id | No |  |
+| `destino_clave` | id | No | columna generada |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (alcance_clave, termino_normalizado, destino_clave); valores: `activo IN (0, 1)`.
+
+**`aut_unidad_vehiculo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `configuracion_id` | id | No |  |
+| `numero_serie` | varchar(50) | No | comparación binaria |
+| `placa` | varchar(20) | No | comparación binaria |
+
+Restricciones: única (empresa_id, numero_serie).
+
+**`aut_cerrojo`** (`aut/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `nombre` | varchar(40) | Sí | comparación binaria |
+
+Restricciones: llave primaria empresa_id, nombre.
+
+### INV
+
+**`inv_almacen`** (`inv/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `tipo` | varchar(20) | No | por omisión `vendible` |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (sucursal_id, clave); valores: `tipo IN ('vendible', 'no_vendible')`; valores: `activo IN (0, 1)`.
+
+**`inv_ubicacion`** (`inv/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `almacen_id` | id | Sí |  |
+| `padre_id` | id | No |  |
+| `padre_llave` | id | Sí | columna generada |
+| `nivel` | varchar(10) | Sí |  |
+| `clave` | varchar(50) | Sí | comparación binaria |
+| `nombre` | varchar(200) | Sí |  |
+| `activo` | lógico | No | por omisión 1 |
+
+Restricciones: única (almacen_id, padre_llave, clave); valores: `nivel IN ('zona', 'pasillo', 'anaquel', 'nivel', 'posicion')`; valores: `activo IN (0, 1)`.
+
+**`inv_producto_almacen`** (`inv/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `almacen_id` | id | Sí |  |
+| `minimo` | decimal(14,4) | No |  |
+| `maximo` | decimal(14,4) | No |  |
+| `punto_reorden` | decimal(14,4) | No |  |
+| `ubicacion_id` | id | No |  |
+
+Restricciones: única (almacen_id, concepto_id).
+
+**`inv_negativo_pendiente`** (`inv/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `concepto_id` | id | Sí |  |
+| `almacen_id` | id | Sí |  |
+| `cantidad` | decimal(14,4) | Sí |  |
+| `cantidad_regularizada` | decimal(14,4) | No | por omisión 0 |
+| `movimiento_id` | id | Sí |  |
+| `autorizacion_id` | id | No |  |
+| `estado` | varchar(12) | No | por omisión `pendiente` |
+| `regularizado_en` | datetime(3) | No |  |
+
+Restricciones: única (movimiento_id); valores: `estado IN ('pendiente', 'regularizado')`.
+
+**`inv_verificacion`** (`inv/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `iniciada_en` | datetime(3) | Sí |  |
+| `terminada_en` | datetime(3) | Sí |  |
+| `saldos_revisados` | int | Sí |  |
+| `diferencias` | int | Sí |  |
+| `detalle` | json | No |  |
+
+**`inv_conteo`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `folio` | varchar(40) | Sí | comparación binaria |
+| `almacen_id` | id | Sí |  |
+| `tipo` | varchar(10) | Sí |  |
+| `ubicacion_id` | id | No |  |
+| `concepto_ids` | json | No |  |
+| `estado` | varchar(12) | No | por omisión `abierto` |
+| `abierto_por` | id | Sí |  |
+| `abierto_en` | datetime(3) | Sí |  |
+| `cerrado_por` | id | No |  |
+| `cerrado_en` | datetime(3) | No |  |
+| `autorizado_por` | id | No |  |
+| `autorizado_en` | datetime(3) | No |  |
+| `cancelado_por` | id | No |  |
+| `cancelado_en` | datetime(3) | No |  |
+| `cancelacion_motivo` | varchar(200) | No |  |
+| `ajuste_id` | id | No |  |
+
+Restricciones: única (sucursal_id, folio); valores: `tipo IN ('completo', 'ciclico')`; valores: `estado IN ('abierto', 'cerrado', 'autorizado', 'cancelado')`.
+
+**`inv_conteo_linea`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `conteo_id` | id | Sí |  |
+| `concepto_id` | id | Sí |  |
+| `ubicacion_id` | id | No |  |
+| `cantidad_contada` | decimal(14,4) | No |  |
+| `no_contado` | lógico | No | por omisión 0 |
+| `existencia_foto` | decimal(14,4) | Sí |  |
+| `movimientos_durante` | decimal(14,4) | No |  |
+| `diferencia` | decimal(14,4) | No |  |
+| `contado_por` | json | No |  |
+| `resolucion` | varchar(12) | No |  |
+
+Restricciones: única (conteo_id, concepto_id); valores: `no_contado IN (0, 1)`; valores: `resolucion IS NULL OR resolucion IN ('autorizada', 'descartada')`.
+
+**`inv_ajuste`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `folio` | varchar(40) | Sí | comparación binaria |
+| `clase` | varchar(10) | Sí |  |
+| `almacen_id` | id | Sí |  |
+| `motivo_id` | id | No |  |
+| `observaciones` | varchar(500) | No |  |
+| `estado` | varchar(12) | No | por omisión `solicitado` |
+| `conteo_id` | id | No |  |
+| `traspaso_id` | id | No |  |
+| `solicitado_por` | id | Sí |  |
+| `solicitado_en` | datetime(3) | Sí |  |
+| `autorizado_por` | id | No |  |
+| `autorizado_en` | datetime(3) | No |  |
+| `autoautorizada` | lógico | No | por omisión 0 |
+| `resolucion_motivo` | varchar(200) | No |  |
+| `autorizacion_id` | id | No |  |
+
+Restricciones: única (sucursal_id, folio); valores: `clase IN ('ajuste', 'merma')`; valores: `estado IN ('solicitado', 'autorizado', 'rechazado')`; valores: `autoautorizada IN (0, 1)`.
+
+**`inv_ajuste_linea`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `ajuste_id` | id | Sí |  |
+| `concepto_id` | id | Sí |  |
+| `sentido` | tinyint | Sí |  |
+| `cantidad` | decimal(14,4) | Sí |  |
+| `costo_unitario` | decimal(14,4) | No |  |
+| `movimiento_id` | id | No |  |
+
+Restricciones: valores: `sentido IN (1, -1)`.
+
+**`inv_traspaso`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `folio` | varchar(40) | Sí | comparación binaria |
+| `almacen_origen_id` | id | Sí |  |
+| `almacen_destino_id` | id | Sí |  |
+| `estado` | varchar(20) | No | por omisión `solicitado` |
+| `motivo` | varchar(500) | No |  |
+| `solicitado_por` | id | Sí |  |
+| `solicitado_en` | datetime(3) | Sí |  |
+| `autorizado_por` | id | No |  |
+| `autorizado_en` | datetime(3) | No |  |
+| `rechazado_por` | id | No |  |
+| `rechazado_en` | datetime(3) | No |  |
+| `rechazo_motivo` | varchar(200) | No |  |
+| `enviado_por` | id | No |  |
+| `enviado_en` | datetime(3) | No |  |
+| `cerrado_por` | id | No |  |
+| `cerrado_en` | datetime(3) | No |  |
+| `ajuste_id` | id | No |  |
+
+Restricciones: única (sucursal_id, folio); valores: `estado IN ('solicitado', 'autorizado', 'rechazado', 'enviado', 'recibido_parcial', 'recibido', 'cerrado')`.
+
+**`inv_traspaso_linea`** (`inv/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `traspaso_id` | id | Sí |  |
+| `concepto_id` | id | Sí |  |
+| `cantidad_solicitada` | decimal(14,4) | Sí |  |
+| `cantidad_enviada` | decimal(14,4) | No | por omisión 0 |
+| `cantidad_recibida` | decimal(14,4) | No | por omisión 0 |
+| `cantidad_danada` | decimal(14,4) | No | por omisión 0 |
+| `cantidad_liberada` | decimal(14,4) | No | por omisión 0 |
+| `costo_envio` | decimal(14,4) | No |  |
+
+Restricciones: única (traspaso_id, concepto_id).
+
+### VEN
+
+**`ven_documento_pago_aplicado`** (`ven/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `documento_id` | id | Sí |  |
+| `tipo` | varchar(20) | Sí |  |
+| `importe` | decimal(14,2) | Sí |  |
+| `saldo_resultante` | decimal(14,2) | Sí |  |
+| `pagado_resultante` | decimal(14,2) | Sí |  |
+
+Restricciones: valores: `tipo IN ('pago', 'reembolso')`.
+
+### POS
+
+**`pos_corte_intento`** (`pos/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `turno_id` | id | Sí |  |
+| `valor_solicitado` | decimal(14,2) | Sí |  |
+| `huella_declaracion` | id | No | agregada en `pos/0004` |
+
+**`pos_abono_cobrado`** (`pos/0003`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `turno_id` | id | Sí |  |
+| `folio` | varchar(50) | Sí |  |
+| `tercero_id` | id | Sí |  |
+| `tercero_nombre` | varchar(200) | Sí |  |
+| `moneda` | varchar(10) | Sí |  |
+| `importe` | decimal(14,2) | Sí |  |
+| `cambio` | decimal(14,2) | No | por omisión 0 |
+| `saldo_restante` | decimal(14,2) | Sí |  |
+| `aplicaciones` | json | Sí |  |
+
+### FIN
+
+**`fin_verificacion`** (`fin/0001`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `iniciada_en` | datetime(3) | Sí |  |
+| `terminada_en` | datetime(3) | Sí |  |
+| `saldos_revisados` | int | Sí |  |
+| `diferencias` | int | Sí |  |
+| `detalle` | json | No |  |
+
+**`fin_cliente_candado`** (`fin/0002`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `tercero_id` | id | Sí |  |
+
+Restricciones: llave primaria empresa_id, tercero_id.
+
 ## Precisiones de ventas, caja, crédito y compras (DEC-135)
 
 1. `pos_venta_espera.contenido`: JSON con las líneas del carrito. Al recuperarla, el servidor recalcula precios y existencias; no es una copia de lo vendido.
@@ -600,7 +1607,7 @@ No se guardan datos de tarjetas: solo la referencia de aprobación de la termina
 3. `ven_devolucion` guarda su desglose en importes propios: `importe_pendiente`, `importe_credito`, `importe_caja`, `importe_saldo_favor` e `importe_anticipos`. Su suma es el total devuelto. No tiene estado: nace aplicada y no se edita.
 4. Una reversa es una fila nueva con `tipo` = `reversa` y `revierte_a_id` único. La original no se modifica.
 5. `com_recepcion` correctiva: `corrige_a_id`, `motivo_id` y `autorizacion_id`. Sus líneas guardan la **diferencia** en negativo, nunca el valor corregido.
-6. `ven_aplicacion_saldo_favor`: `id` (el `aplicacionId` de la terminal), `documento_id`, `importe` y `revierte_a_id`.
+6. `ven_aplicacion_saldo_favor`: nombre de la propuesta; **no existe en el código**. Aplicar saldo a favor deja una fila de tipo `saldoFavor` en `ven_documento_pago_aplicado` (migración `ven/0004`) y su movimiento en `fin_saldo_favor_aplicacion`.
 7. Se confirman `ven_cotizacion_linea_impuesto`, `ven_cotizacion_linea_autorizacion` y `ven_devolucion_linea_impuesto`.
 
 ## Precisiones de cálculo, folios y reversas (DEC-142 y DEC-143)
