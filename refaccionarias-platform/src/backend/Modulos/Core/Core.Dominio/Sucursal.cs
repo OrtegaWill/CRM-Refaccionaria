@@ -9,6 +9,9 @@ public sealed class Sucursal : EntidadDeCore
     public const int LongitudCodigo = 50;
     public const int LongitudNombre = 200;
 
+    /// <summary>Un código de sucursal NUEVO mide esto como máximo (DEC-143): el prefijo de los folios lo lleva. Los anteriores, hasta <see cref="LongitudCodigo"/>, se respetan.</summary>
+    public const int LongitudCodigoNuevo = SeriesDeFolio.LongitudMaximaDelCodigoDeSucursal;
+
     private Sucursal()
     {
     }
@@ -29,7 +32,7 @@ public sealed class Sucursal : EntidadDeCore
         var sucursal = new Sucursal
         {
             EmpresaId = empresaId,
-            Codigo = Validaciones.Texto("codigo", codigo, LongitudCodigo, errores),
+            Codigo = Validaciones.Texto("codigo", codigo, LongitudCodigoNuevo, errores),
             Nombre = Validaciones.Texto("nombre", nombre, LongitudNombre, errores),
         };
         if (errores.Count > 0)
