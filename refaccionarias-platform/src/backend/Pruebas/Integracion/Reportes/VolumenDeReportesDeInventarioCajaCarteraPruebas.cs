@@ -57,8 +57,13 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas
             e, "inv_movimiento", $"concepto_id = UUID_TO_BIN('{w.Producto}') AND tipo = 'salida_venta'", movimientos,
             new Dictionary<string, string>
             {
-                ["id"] = Id("m", "n.i"), ["concepto_id"] = Id("p", $"(1 + n.i MOD {productos})"), ["origen_id"] = movimientoId, ["origen_linea_id"] = movimientoId, ["compensa_a_id"] = "NULL",
-                ["creado_en"] = $"DATE_ADD('2024-01-01', INTERVAL n.i * {63_000_000 / movimientos} SECOND)", ["existencia_resultante"] = "(n.i MOD 37) + 1",
+                ["id"] = Id("m", "n.i"),
+                ["concepto_id"] = Id("p", $"(1 + n.i MOD {productos})"),
+                ["origen_id"] = movimientoId,
+                ["origen_linea_id"] = movimientoId,
+                ["compensa_a_id"] = "NULL",
+                ["creado_en"] = $"DATE_ADD('2024-01-01', INTERVAL n.i * {63_000_000 / movimientos} SECOND)",
+                ["existencia_resultante"] = "(n.i MOD 37) + 1",
             },
             "secuencia");
 

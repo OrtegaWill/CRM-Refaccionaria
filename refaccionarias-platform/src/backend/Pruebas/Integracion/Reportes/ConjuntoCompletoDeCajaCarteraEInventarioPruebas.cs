@@ -107,9 +107,15 @@ public sealed partial class ConjuntoCompletoDeCajaCarteraEInventarioPruebas(MySq
         var operacion = Guid.CreateVersion7().ToString();
         object Cuerpo(string[]? aut) => new
         {
-            tipo = "devolucion", operacionId = operacion, documentoId = s1, motivoId = motivoDevolucion, observaciones = "Prueba", version,
+            tipo = "devolucion",
+            operacionId = operacion,
+            documentoId = s1,
+            motivoId = motivoDevolucion,
+            observaciones = "Prueba",
+            version,
             lineas = new[] { new { lineaId = s1, cantidad = 1m, destino = "vendible" } },
-            reembolsos = new[] { new { pagoId = Guid.Parse(operacion), compensaAPagoId = PagoDe(v1, "efectivo"), formaPagoId = "efectivo", importe = 127.60m } }, autorizacionIds = aut,
+            reembolsos = new[] { new { pagoId = Guid.Parse(operacion), compensaAPagoId = PagoDe(v1, "efectivo"), formaPagoId = "efectivo", importe = 127.60m } },
+            autorizacionIds = aut,
         };
         var pedida = await e.ConClaveAsync(HttpMethod.Post, "/api/v1/pos/reembolsos", atiende, Cuerpo(null), "r-" + operacion);
         Assert.True(pedida.Estado == HttpStatusCode.PreconditionRequired, pedida.Texto);

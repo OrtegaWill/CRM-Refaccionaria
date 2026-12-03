@@ -35,8 +35,14 @@ internal static class ComposicionDeReportes
 
     public static Dictionary<string, object?> Base(ClasificacionDeConcepto c, string almacen, Guid almacenId) => new()
     {
-        ["almacen"] = almacen, ["codigo"] = c.Codigo, ["nombre"] = c.Nombre, ["categoria"] = c.Categoria ?? "Sin categoría", ["marca"] = c.Marca ?? "Sin marca", ["unidad"] = c.UnidadClave,
-        ["conceptoId"] = c.ConceptoId, ["almacenId"] = almacenId,
+        ["almacen"] = almacen,
+        ["codigo"] = c.Codigo,
+        ["nombre"] = c.Nombre,
+        ["categoria"] = c.Categoria ?? "Sin categoría",
+        ["marca"] = c.Marca ?? "Sin marca",
+        ["unidad"] = c.UnidadClave,
+        ["conceptoId"] = c.ConceptoId,
+        ["almacenId"] = almacenId,
     };
 
     /// <summary>Ordena por la clave pedida (con <c>-</c> descendente), desempata por código y almacén, y devuelve la página.</summary>

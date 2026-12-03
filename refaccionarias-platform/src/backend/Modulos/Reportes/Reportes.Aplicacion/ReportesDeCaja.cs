@@ -42,12 +42,24 @@ public sealed class ReporteDeCortes(IConsultasCaja caja, IUsuarios usuarios, IAu
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.SelectMany(f => new Guid?[] { f.CajeroId, f.CortadoPorId }).Concat(resoluciones.Values.Select(x => (Guid?)x.AutorizadorId)), cancelacion);
         var datos = r.Filas.Select(f => (IReadOnlyDictionary<string, object?>)new Dictionary<string, object?>
         {
-            ["caja"] = f.Caja, ["cajero"] = ArmadoDeFilas.Persona(personas, f.CajeroId), ["estado"] = f.Estado, ["abiertoEn"] = f.AbiertoEn, ["cerradoEn"] = f.CerradoEn, ["fondoInicial"] = f.FondoInicial,
-            ["esperado"] = f.Esperado, ["declarado"] = f.Declarado, ["diferencia"] = f.Diferencia, ["tolerancia"] = f.Tolerancia,
+            ["caja"] = f.Caja,
+            ["cajero"] = ArmadoDeFilas.Persona(personas, f.CajeroId),
+            ["estado"] = f.Estado,
+            ["abiertoEn"] = f.AbiertoEn,
+            ["cerradoEn"] = f.CerradoEn,
+            ["fondoInicial"] = f.FondoInicial,
+            ["esperado"] = f.Esperado,
+            ["declarado"] = f.Declarado,
+            ["diferencia"] = f.Diferencia,
+            ["tolerancia"] = f.Tolerancia,
             ["autorizador"] = f.AutorizacionId is { } a && resoluciones.TryGetValue(a, out var x) ? ArmadoDeFilas.Persona(personas, x.AutorizadorId) : null,
-            ["cortadoPor"] = ArmadoDeFilas.Persona(personas, f.CortadoPorId), ["motivo"] = f.Motivo, ["declaraciones"] = f.Declaraciones, ["reaperturas"] = f.Reaperturas,
+            ["cortadoPor"] = ArmadoDeFilas.Persona(personas, f.CortadoPorId),
+            ["motivo"] = f.Motivo,
+            ["declaraciones"] = f.Declaraciones,
+            ["reaperturas"] = f.Reaperturas,
             ["formas"] = f.Formas.Select(x => new { forma = x.Forma, declarado = x.Declarado, esperado = x.Esperado, diferencia = x.Diferencia }).ToList(),
-            ["turnoId"] = f.TurnoId, ["cajaId"] = f.CajaId,
+            ["turnoId"] = f.TurnoId,
+            ["cajaId"] = f.CajaId,
         }).ToList();
         var t = r.Totales;
         return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, null, datos, new() { ["turnos"] = t.Turnos, ["turnosAbiertos"] = t.TurnosAbiertos, ["esperado"] = t.Esperado, ["declarado"] = t.Declarado, ["diferencia"] = t.Diferencia, ["faltantes"] = t.Faltantes, ["sobrantes"] = t.Sobrantes }, r.Total));
@@ -79,7 +91,13 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
         {
             var fila = new Dictionary<string, object?>
             {
-                ["operaciones"] = f.Operaciones, ["cobrado"] = f.Cobrado, ["devuelto"] = f.Devuelto, ["neto"] = f.Neto, ["deVentas"] = f.DeVentas, ["deAbonos"] = f.DeAbonos, ["cambioEntregado"] = f.CambioEntregado,
+                ["operaciones"] = f.Operaciones,
+                ["cobrado"] = f.Cobrado,
+                ["devuelto"] = f.Devuelto,
+                ["neto"] = f.Neto,
+                ["deVentas"] = f.DeVentas,
+                ["deAbonos"] = f.DeAbonos,
+                ["cambioEntregado"] = f.CambioEntregado,
             };
             switch (agrupacion)
             {
@@ -112,7 +130,13 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
             : [];
         var totales = new Dictionary<string, object?>
         {
-            ["operaciones"] = t.Operaciones, ["cobrado"] = t.Cobrado, ["devuelto"] = t.Devuelto, ["neto"] = t.Neto, ["deVentas"] = t.DeVentas, ["deAbonos"] = t.DeAbonos, ["cambioEntregado"] = t.CambioEntregado,
+            ["operaciones"] = t.Operaciones,
+            ["cobrado"] = t.Cobrado,
+            ["devuelto"] = t.Devuelto,
+            ["neto"] = t.Neto,
+            ["deVentas"] = t.DeVentas,
+            ["deAbonos"] = t.DeAbonos,
+            ["cambioEntregado"] = t.CambioEntregado,
         };
         var pagina = ComposicionDeReportes.Pagina(datos, contexto.Pagina);
         return Resultado.Correcto(new ResultadoDeEjecucion(Definicion.ColumnasDe(agrupar), pagina, totales, datos.Count, avisos));
@@ -131,12 +155,24 @@ public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursa
         var filas = await cartera.CarteraAsync(contexto.Alcance, hoy, new FiltroDeCartera(contexto.Identificador("clienteId"), contexto.Texto("soloVencidos") is "true" or "True" or "1"), cancelacion);
         var datos = filas.Select(f => new Dictionary<string, object?>
         {
-            ["cliente"] = f.Cliente, ["documentos"] = f.Documentos, ["saldo"] = f.Saldo, ["porVencer"] = f.PorVencer, ["vencido"] = f.Vencido, ["diasMaximo"] = f.DiasMaximo, ["limite"] = f.Limite, ["saldoAFavor"] = f.SaldoAFavor,
+            ["cliente"] = f.Cliente,
+            ["documentos"] = f.Documentos,
+            ["saldo"] = f.Saldo,
+            ["porVencer"] = f.PorVencer,
+            ["vencido"] = f.Vencido,
+            ["diasMaximo"] = f.DiasMaximo,
+            ["limite"] = f.Limite,
+            ["saldoAFavor"] = f.SaldoAFavor,
             ["clienteId"] = f.ClienteId,
         }).ToList();
         var totales = new Dictionary<string, object?>
         {
-            ["clientes"] = filas.Count, ["documentos"] = filas.Sum(f => f.Documentos), ["saldo"] = filas.Sum(f => f.Saldo), ["porVencer"] = filas.Sum(f => f.PorVencer), ["vencido"] = filas.Sum(f => f.Vencido), ["saldoAFavor"] = filas.Sum(f => f.SaldoAFavor),
+            ["clientes"] = filas.Count,
+            ["documentos"] = filas.Sum(f => f.Documentos),
+            ["saldo"] = filas.Sum(f => f.Saldo),
+            ["porVencer"] = filas.Sum(f => f.PorVencer),
+            ["vencido"] = filas.Sum(f => f.Vencido),
+            ["saldoAFavor"] = filas.Sum(f => f.SaldoAFavor),
         };
         return Resultado.Correcto(new ResultadoDeEjecucion(Definicion.ColumnasDe(null), ComposicionDeReportes.Pagina(datos, contexto.Pagina, "saldo", "cliente"), totales, datos.Count, []));
     }
@@ -176,13 +212,27 @@ internal static class VentasConCaja
         var grupos = r.Filas.GroupBy(f => f.GrupoId is { } g && porTurno.TryGetValue(g, out var t) ? (Id: (Guid?)t.CajaId, Nombre: t.CajaNombre) : (Id: null, Nombre: "Sin caja"));
         var datos = grupos.Select(g => new Dictionary<string, object?>
         {
-            ["caja"] = g.Key.Nombre, ["cajaId"] = g.Key.Id, ["documentos"] = g.Sum(f => f.Documentos), ["ventaBruta"] = g.Sum(f => f.VentaBruta), ["cancelado"] = g.Sum(f => f.Cancelado), ["devuelto"] = g.Sum(f => f.Devuelto),
-            ["ventaNeta"] = g.Sum(f => f.VentaNeta), ["impuestos"] = g.Sum(f => f.Impuestos), ["ventaNetaSinImpuesto"] = g.Sum(f => f.VentaNetaSinImpuesto),
+            ["caja"] = g.Key.Nombre,
+            ["cajaId"] = g.Key.Id,
+            ["documentos"] = g.Sum(f => f.Documentos),
+            ["ventaBruta"] = g.Sum(f => f.VentaBruta),
+            ["cancelado"] = g.Sum(f => f.Cancelado),
+            ["devuelto"] = g.Sum(f => f.Devuelto),
+            ["ventaNeta"] = g.Sum(f => f.VentaNeta),
+            ["impuestos"] = g.Sum(f => f.Impuestos),
+            ["ventaNetaSinImpuesto"] = g.Sum(f => f.VentaNetaSinImpuesto),
         }).ToList();
         var t = r.Totales;
         var totales = new Dictionary<string, object?>
         {
-            ["documentos"] = t.Documentos, ["ventaBruta"] = t.VentaBruta, ["cancelado"] = t.Cancelado, ["devuelto"] = t.Devuelto, ["ventaNeta"] = t.VentaNeta, ["impuestos"] = t.Impuestos, ["ventaNetaSinImpuesto"] = t.VentaNetaSinImpuesto, ["redondeo"] = t.Redondeo,
+            ["documentos"] = t.Documentos,
+            ["ventaBruta"] = t.VentaBruta,
+            ["cancelado"] = t.Cancelado,
+            ["devuelto"] = t.Devuelto,
+            ["ventaNeta"] = t.VentaNeta,
+            ["impuestos"] = t.Impuestos,
+            ["ventaNetaSinImpuesto"] = t.VentaNetaSinImpuesto,
+            ["redondeo"] = t.Redondeo,
         };
         return Resultado.Correcto(ArmadoDeFilas.Armar(definicion, agrupar, [.. ComposicionDeReportes.Pagina(datos, contexto.Pagina, "caja")], totales, datos.Count));
     }

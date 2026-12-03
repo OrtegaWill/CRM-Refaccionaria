@@ -1,13 +1,13 @@
 using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Plataforma.Compartido.Modulos;
-using Plataforma.Reportes.Aplicacion;
-using Plataforma.Reportes.Contratos;
 using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Compartido.Modulos;
 using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
+using Plataforma.Reportes.Aplicacion;
+using Plataforma.Reportes.Contratos;
 using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Reportes.Api;
