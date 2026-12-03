@@ -16,9 +16,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
-| IT-044 Cobro en el servidor (encadenada sobre IT-041) | programador-1 | `iter/IT-044-pos-cobro` | `/root/wt/IT-044` | `Modulos/Caja`, sus pruebas, `migrations/pos`, `migrations/core/0010` y los archivos de CORE de su ficha | 2026-12-02 |
-| IT-040 Venta de mostrador en el servidor (encadenada sobre IT-037) | programador-3 | `iter/IT-040-ven-servidor` | `/root/wt/IT-040` | `src/backend/Modulos/Ventas`, contratos de `Modulos/Catalogo`, sus pruebas y `database/migrations/ven` | 2026-12-02 |
-| IT-041 Caja en el servidor, primera parte (encadenada sobre IT-037) | programador-6 | `iter/IT-041-pos-servidor` | `/root/wt/IT-041` | `src/backend/Modulos/Caja`, sus pruebas y `database/migrations/pos` | 2026-12-02 |
 | IT-045 Cierre de caja en el servidor (encadenada sobre IT-044) | programador-1 | `iter/IT-045-caja-cierre` | `/root/wt/IT-045` | `Modulos/Caja`, `migrations/pos` y la solicitud de autorización de CORE, según su ficha | 2026-12-02 |
 | IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 | IT-047 Cotizaciones en el servidor (encadenada sobre IT-040) | programador-5 | `iter/IT-047-cotizaciones` | `/root/wt/IT-047` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` | 2026-12-02 |

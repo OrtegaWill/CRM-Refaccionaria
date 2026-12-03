@@ -408,12 +408,12 @@ public sealed class ConfirmacionDeVentaPruebas(MySqlDesechable mysql) : PruebaDe
 
         var falta = await Confirmar(Guid.CreateVersion7(), 99.99m, 99.99m);
         var cambioSinEfectivo = await Confirmar(Guid.CreateVersion7(), 150m, 20m);
-        var sinFinanzas = await Confirmar(Guid.CreateVersion7(), 0m, 0m, aCredito: true);
+        var creditoAlPublico = await Confirmar(Guid.CreateVersion7(), 0m, 0m, aCredito: true);
         var conCambio = await Confirmar(Guid.CreateVersion7(), 500m, 500m, cantidad: 3.5m, total: 350m);
 
         Assert.Equal("ven.documento.pagos_distintos_del_total", falta.Error!.Codigo);
         Assert.Equal("ven.documento.cambio_mayor_al_efectivo", cambioSinEfectivo.Error!.Codigo);
-        Assert.Equal("ven.credito.modulo_no_disponible", sinFinanzas.Error!.Codigo); // FIN no está cargado: solo ventas de contado
+        Assert.Equal("ven.credito.cliente_no_identificado", creditoAlPublico.Error!.Codigo); // con FIN cargado, el público en general no compra a crédito (SPEC-VEN-001 §5.1)
         Assert.True(conCambio.EsCorrecto, conCambio.Error?.Mensaje);
         Assert.Equal((350m, 350m, 150m, 350m, "S1V-000001"), (conCambio.Valor.Total, conCambio.Valor.ImportePagado, conCambio.Valor.Cambio, conCambio.Valor.SaldoPorPagar, conCambio.Valor.Folio));
         Assert.Equal(1, await e.ContarAsync("ven_documento", $"turno_id = UUID_TO_BIN('{turno}') AND importe_pagado = 0 AND saldo_por_pagar = 350"));
