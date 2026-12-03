@@ -95,7 +95,9 @@ describe('Enlace al documento de origen (IT-057)', () => {
       ['rep.ventas.consultar'],
       LISTA(DEF_VENTAS),
     );
-    ctl.match((r) => r.url === `${REP}/ventas`).forEach((q) => q.flush(CON_FOLIO));
+    const q = ctl.match((r) => r.url === `${REP}/ventas`);
+    expect(q.length).toBe(1);
+    q[0].flush(CON_FOLIO);
     await asentar(f);
     const enlace = el.querySelector('.enlace') as HTMLButtonElement;
     expect(enlace.getAttribute('aria-label')).toBe('Abrir el documento V-0001');
@@ -116,7 +118,9 @@ describe('Enlace al documento de origen (IT-057)', () => {
       ['rep.ventas.consultar_propias'],
       LISTA(DEF_VENTAS),
     );
-    ctl.match((r) => r.url === `${REP}/ventas`).forEach((q) => q.flush(CON_FOLIO));
+    const q = ctl.match((r) => r.url === `${REP}/ventas`);
+    expect(q.length).toBe(1);
+    q[0].flush(CON_FOLIO);
     await asentar(f);
     expect(el.querySelector('.enlace')).toBeNull();
     expect(el.textContent).toContain('V-0001');
