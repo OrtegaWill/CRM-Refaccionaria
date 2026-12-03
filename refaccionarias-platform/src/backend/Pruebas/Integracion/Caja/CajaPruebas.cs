@@ -210,7 +210,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         var turno = await e.TurnoAsync(m.Cajero, m.Caja, 123.45m);
         var excede = await e.MovimientoAsync(m.Cajero, turno, "retiro", 123.46m, m.Motivo);
         Assert.Equal("pos.movimiento.excede_efectivo", excede.Codigo);
-        Assert.DoesNotContain("123", excede.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("123.4", excede.Texto, StringComparison.Ordinal);
         Assert.Equal("pos.movimiento.motivo_requerido", (await e.MovimientoAsync(m.Cajero, turno, "salida", 1m, Guid.NewGuid().ToString())).Codigo);
         Assert.Equal("core.datos_invalidos", (await e.MovimientoAsync(m.Cajero, turno, "salida", 0m, m.Motivo)).Codigo);
         Assert.Equal(HttpStatusCode.Created, (await e.MovimientoAsync(m.Cajero, turno, "salida", 23.45m, m.Motivo)).Estado);

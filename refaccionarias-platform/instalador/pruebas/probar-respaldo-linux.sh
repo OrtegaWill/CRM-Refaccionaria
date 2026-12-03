@@ -218,8 +218,14 @@ echo "== Respaldo alterado o truncado (criterio 3)"
 tam="$(stat -c %s "$RESPALDO_RESTAURAR")"
 head -c $((tam / 2)) "$RESPALDO_RESTAURAR" > "$T/truncado.respaldo"
 head -c $((tam - 1)) "$RESPALDO_RESTAURAR" > "$T/truncado1.respaldo"
-cp "$RESPALDO_RESTAURAR" "$T/alterado.respaldo"; printf '\x5a' | dd of="$T/alterado.respaldo" bs=1 seek=$((tam / 2)) conv=notrunc 2> /dev/null
-cp "$RESPALDO_RESTAURAR" "$T/alterado-etiqueta.respaldo"; printf '\x5a' | dd of="$T/alterado-etiqueta.respaldo" bs=1 seek=$((tam - 5)) conv=notrunc 2> /dev/null
+# Cambia el byte por otro distinto (XOR 0x5a, como en Windows): escribir un valor fijo no altera nada 1 de cada 256 veces.
+alterar_byte() {
+  local valor
+  valor="$(od -An -tu1 -j "$2" -N 1 "$1" | tr -d '[:space:]')"
+  printf '%b' "\\x$(printf '%02x' $((valor ^ 0x5a)))" | dd of="$1" bs=1 seek="$2" conv=notrunc 2> /dev/null
+}
+cp "$RESPALDO_RESTAURAR" "$T/alterado.respaldo"; alterar_byte "$T/alterado.respaldo" $((tam / 2))
+cp "$RESPALDO_RESTAURAR" "$T/alterado-etiqueta.respaldo"; alterar_byte "$T/alterado-etiqueta.respaldo" $((tam - 5))
 for malo in truncado truncado1 alterado alterado-etiqueta; do
   if PLATAFORMA_CLAVE_RECUPERACION="$CLAVE_MOSTRADA" "$CARPETA/respaldo.sh" --verificar "$T/$malo.respaldo" > /dev/null 2>&1; then falla "el respaldo $malo se dio por válido"; fi
 done

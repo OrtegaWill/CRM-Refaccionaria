@@ -921,10 +921,12 @@ public sealed partial class ConsultarConceptos(
 public sealed class ConceptosEnProceso(ComandosSql sql) : IConceptos
 {
     private const string Seleccion =
-        "SELECT id, tipo, codigo, nombre, estado, maneja_existencias, unidad_medida_id, sustituto_id, costo_referencia, categoria_id, marca_id FROM cat_concepto WHERE empresa_id = @e AND ";
+        "SELECT id, tipo, codigo, nombre, estado, maneja_existencias, unidad_medida_id, sustituto_id, costo_referencia, categoria_id, marca_id, "
+        + "(SELECT u.clave FROM cat_unidad_medida u WHERE u.id = unidad_medida_id AND u.empresa_id = @e), (SELECT u.nombre FROM cat_unidad_medida u WHERE u.id = unidad_medida_id AND u.empresa_id = @e) "
+        + "FROM cat_concepto WHERE empresa_id = @e AND ";
 
     private static ConceptoResumen Mapa(DbDataReader l) => new(
-        l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetString(4), l.GetBoolean(5), l.GetGuid(6), Lectura.GuidONulo(l, 7), Lectura.DecimalONulo(l, 8), Lectura.GuidONulo(l, 9), Lectura.GuidONulo(l, 10));
+        l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetString(4), l.GetBoolean(5), l.GetGuid(6), Lectura.GuidONulo(l, 7), Lectura.DecimalONulo(l, 8), Lectura.GuidONulo(l, 9), Lectura.GuidONulo(l, 10), l.IsDBNull(11) ? null : l.GetString(11), l.IsDBNull(12) ? null : l.GetString(12));
 
     public async Task<ConceptoResumen?> ObtenerAsync(Guid empresaId, Guid conceptoId, CancellationToken cancelacion) =>
         await sql.PrimeroAsync(Seleccion + "id = @i", Mapa, cancelacion, ("@e", empresaId), ("@i", conceptoId));
