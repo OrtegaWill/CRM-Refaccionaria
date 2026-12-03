@@ -73,11 +73,6 @@ public sealed class CobrarVentas(IConexionOperacion operacion, IConfirmacionVent
                 }
 
                 var lineas = datos.Lineas ?? [];
-                if (datos.CotizacionId is not null || lineas.Any(l => l.CotizacionLineaId is not null))
-                {
-                    return Resultado.Fallo<VentaConCobroDto>(ErroresCaja.DatoInvalido("cotizacionId", "Las cotizaciones llegan con SPEC-VEN-002."));
-                }
-
                 for (var i = 0; i < lineas.Count; i++)
                 {
                     if (lineas[i].Faltante is { } f && f != DecisionAutorizarNegativo)
@@ -117,9 +112,9 @@ public sealed class CobrarVentas(IConexionOperacion operacion, IConfirmacionVent
                 }
 
                 var comando = new ConfirmarVentaComando(
-                    documentoId, datos.ClienteId, null,
+                    documentoId, datos.ClienteId, datos.CotizacionId,
                     [.. lineas.Select(l => new LineaDeVenta(
-                        l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, null))],
+                        l.LineaId, l.ConceptoId, l.Cantidad, l.AlmacenId, l.PrecioManual, l.DescuentoManual, l.Faltante is null ? null : DecisionDeFaltante.AutorizarNegativo, l.CotizacionLineaId))],
                     totalEsperado, aCredito, datos.AutorizacionId, datos.AutorizacionCreditoId, datos.Observaciones, entregado, enEfectivo, turno.Valor.Id);
                 var confirmada = await confirmacion.ConfirmarAsync(comando, ct);
                 if (!confirmada.EsCorrecto)

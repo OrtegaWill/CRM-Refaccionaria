@@ -22,6 +22,9 @@ public sealed class CorregirRecepciones(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, IPermisos permisos, IAutorizaciones autorizaciones, IMotivos motivos, FoliosDeCompras folios,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, RegistroDeCambios registro, IGeneradorIdentificador identificadores, IReloj reloj, RecibirCompras recepciones)
 {
+    /// <summary>Tipo del catálogo de motivos que vale para corregir una recepción (SPEC-COM-001).</summary>
+    public const string TipoDeMotivo = "correccionRecepcion";
+
     private sealed record Existente(Guid Id, Guid? CorrigeA, string Huella);
 
     private sealed record Diferencia(LineaOriginal Linea, decimal DiferenciaRecibida, decimal DiferenciaDanada, decimal Acumulada);
@@ -92,9 +95,9 @@ public sealed class CorregirRecepciones(
         }
 
         var motivoId = Validacion.Identificador("motivoId", datos.MotivoId, errores);
-        if (motivoId != Guid.Empty && !await motivos.ExisteActivoAsync(sesion.EmpresaId, motivoId, ct))
+        if (motivoId != Guid.Empty && !await motivos.ExisteActivoDeTipoAsync(sesion.EmpresaId, motivoId, TipoDeMotivo, ct))
         {
-            errores.Add(new DetalleError("motivoId", "No es un motivo activo del catálogo."));
+            errores.Add(new DetalleError("motivoId", "No es un motivo activo del tipo correccionRecepcion del catálogo."));
         }
 
         if (datos.Lineas is not { Count: > 0 })

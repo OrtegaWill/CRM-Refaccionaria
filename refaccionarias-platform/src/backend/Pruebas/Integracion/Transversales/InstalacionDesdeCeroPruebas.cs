@@ -139,13 +139,20 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         var caja = await CrearAsync(c, "/api/v1/pos/cajas", admin, new { clave = "C1", nombre = "Caja uno" });
 
         // El rol del cajero lo crea el administrador con los permisos de su oficio; el cajero no recibe ninguno de administración.
-        string[] permisos = ["pos.turno.abrir", "pos.cobro.registrar", "pos.corte.realizar", "ven.venta.crear"];
+        string[] permisos = ["pos.turno.abrir", "pos.cobro.registrar", "pos.corte.realizar", "ven.venta.crear", "fin.abono.registrar"];
         var rol = await CrearAsync(c, "/api/v1/core/roles", admin, new { nombre = "Cajero ficticio", permisos = permisos.Select(p => new { permiso = p }).ToArray() });
         var alta = await EnviarAsync(c, HttpMethod.Post, "/api/v1/core/usuarios", admin, new { nombreAcceso = "cajero1", nombre = "Cajero Ficticio" });
         Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
         var asignacion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/core/usuarios/{alta.Id()}/asignaciones", admin, new { rolId = rol, tipoAlcance = "sucursal", alcanceId = sucursal });
         Assert.True(asignacion.Estado == HttpStatusCode.Created, asignacion.Texto);
         _ = empresa;
+
+        // Lo que el administrador deja listo para los demás documentos: cliente con línea de crédito, proveedor y motivo de inventario (todo por la API).
+        var cliente = await CrearAsync(c, "/api/v1/ter/terceros", admin, new { tipoPersona = "moral", nombre = "Cliente Ficticio", identificadorFiscal = "XAX010101000", roles = new[] { "cliente" }, confirmaDistinto = true });
+        var linea = await EnviarAsync(c, HttpMethod.Put, $"/api/v1/fin/creditos/{cliente}", admin, new { limite = 1000m, diasPlazo = 30m });
+        Assert.True(linea.Estado is HttpStatusCode.Created or HttpStatusCode.OK, linea.Texto);
+        var proveedor = await CrearAsync(c, "/api/v1/ter/terceros", admin, new { tipoPersona = "moral", nombre = "Proveedor Ficticio", identificadorFiscal = "XAX010101001", roles = new[] { "proveedor" }, confirmaDistinto = true });
+        var motivo = await CrearAsync(c, "/api/v1/core/catalogos/motivos", admin, new { clave = "MOT", descripcion = "Motivo ficticio", tipo = "inventario" });
 
         // El cajero.
         var cajero = await EntrarAsync(c, "cajero1", alta.Json.GetProperty("contrasenaTemporal").GetString()!);
@@ -169,12 +176,80 @@ public sealed class InstalacionDesdeCeroPruebas(MySqlDesechable mysql) : PruebaD
         Assert.True(venta.Estado == HttpStatusCode.Created, venta.Texto);
         Assert.Matches("^S1V-000001$", await EscalarAsync(cadena, "SELECT folio FROM ven_documento"));
 
+        var aCredito = await EnviarAsync(c, HttpMethod.Post, "/api/v1/pos/ventas", cajero, new
+        {
+            documentoId = Guid.CreateVersion7().ToString(),
+            clienteId = cliente,
+            lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = producto, cantidad = 1m } },
+            totalEsperado = 100m,
+            aCredito = true,
+        });
+        Assert.True(aCredito.Estado == HttpStatusCode.Created, aCredito.Texto);
+        var abono = await EnviarAsync(c, HttpMethod.Post, "/api/v1/pos/cobros", cajero, new
+        {
+            documentoTipo = "fin.abono",
+            documentoId = Guid.CreateVersion7().ToString(),
+            pagos = new[] { new { pagoId = Guid.CreateVersion7(), formaPagoId = efectivo, importe = 50m } },
+            abono = new { terceroId = cliente },
+        });
+        Assert.True(abono.Estado is HttpStatusCode.Created or HttpStatusCode.OK, abono.Texto);
+
         var corte = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/pos/turnos/{turno.Id()}/corte", cajero, new
         {
             corteId = Guid.CreateVersion7(),
-            declarado = new[] { new { formaPagoId = efectivo, importe = 100m } },
+            declarado = new[] { new { formaPagoId = efectivo, importe = 150m } },
             version = turno.Json.GetProperty("version").GetInt32(),
         });
         Assert.True(corte.Estado == HttpStatusCode.Created || corte.Estado == HttpStatusCode.OK, corte.Texto);
+
+
+        // Los demás documentos que piden folio, por la API y sin preparar series: la instalación ya las dejó creadas.
+        Assert.Equal(HttpStatusCode.OK, (await EnviarAsync(c, HttpMethod.Put, "/api/v1/core/parametros/ven.cotizacion_vigencia_dias", admin, new { nivel = "sucursal", valor = "30" })).Estado);
+        var cotizacion = await EnviarAsync(c, HttpMethod.Post, "/api/v1/ven/cotizaciones", admin, new
+        {
+            cotizacionId = Guid.CreateVersion7().ToString(),
+            clienteId = cliente,
+            lineas = new[] { new { lineaId = Guid.CreateVersion7(), conceptoId = producto, cantidad = 1m } },
+            totalEsperado = 100m,
+        });
+        Assert.True(cotizacion.Estado == HttpStatusCode.Created, cotizacion.Texto);
+        var compraId = Guid.CreateVersion7().ToString();
+        var compraLinea = Guid.CreateVersion7().ToString();
+        var compra = await EnviarAsync(c, HttpMethod.Post, "/api/v1/com/compras", admin, new
+        {
+            compraId,
+            proveedorId = proveedor,
+            documentoProveedor = "FAC-1",
+            almacenId = almacen,
+            lineas = new[] { new { lineaId = compraLinea, conceptoId = producto, cantidad = 5m, costoUnitario = 40m } },
+        });
+        Assert.True(compra.Estado == HttpStatusCode.Created, compra.Texto);
+        var recepcion = await EnviarAsync(c, HttpMethod.Post, $"/api/v1/com/compras/{compraId}/recepciones", admin, new
+        {
+            recepcionId = Guid.CreateVersion7().ToString(),
+            lineas = new[] { new { recepcionLineaId = Guid.CreateVersion7().ToString(), compraLineaId = compraLinea, cantidadRecibida = 5m, cantidadDanada = 0m } },
+        });
+        Assert.True(recepcion.Estado == HttpStatusCode.Created, recepcion.Texto);
+        var ajuste = await EnviarAsync(c, HttpMethod.Post, "/api/v1/inv/ajustes", admin, new
+        {
+            clase = "ajuste",
+            almacenId = almacen,
+            motivoId = motivo,
+            observaciones = "Prueba",
+            lineas = new[] { new { conceptoId = producto, sentido = 1, cantidad = 1m, costoUnitario = 40m } },
+        });
+        Assert.True(ajuste.Estado == HttpStatusCode.Created, ajuste.Texto);
+
+        Assert.Matches(@"^S1C-0*1$", await EscalarAsync(cadena, "SELECT folio FROM ven_cotizacion"));
+        Assert.Matches(@"^S1A-0*1$", await EscalarAsync(cadena, "SELECT folio FROM fin_abono"));
+        Assert.Matches(@"^S1O-0*1$", await EscalarAsync(cadena, "SELECT folio FROM com_compra"));
+        Assert.Matches(@"^S1R-0*1$", await EscalarAsync(cadena, "SELECT folio FROM com_recepcion"));
+        Assert.Matches(@"^S1J-0*1$", await EscalarAsync(cadena, "SELECT folio FROM inv_ajuste"));
+
+        // Los demás tipos del catálogo de CORE: la instalación dejó creada su serie.
+        foreach (var (tipo, letra) in Plataforma.Core.Dominio.SeriesDeFolio.Catalogo)
+        {
+            Assert.Equal("1", await EscalarAsync(cadena, $"SELECT COUNT(*) FROM core_serie_folio WHERE tipo_documento = '{tipo}' AND prefijo = 'S1{letra}-'"));
+        }
     }
 }

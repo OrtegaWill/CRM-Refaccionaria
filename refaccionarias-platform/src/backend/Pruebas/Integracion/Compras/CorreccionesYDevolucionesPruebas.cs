@@ -17,6 +17,28 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
     private Task<MarcoDeCompras> MarcoAsync() => MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
 
     [Fact(Timeout = 240_000)]
+    public async Task BR_COM_motivo_de_otro_tipo_se_rechaza_en_la_correccion_y_en_la_devolucion()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        var r = await m.RecibidaAsync(10m, 100m, "FAC-M1");
+        var version = await m.VersionDeCompraAsync(r.Compra);
+
+        var correccion = await m.CorregirAsync(m.Admin, r.Recepcion, m.CuerpoDeCorreccion(Guid.CreateVersion7(), r.RecepcionLinea, 6m, 0m, version, motivo: m.MotivoDeOtroTipo));
+        Assert.Equal("core.datos_invalidos", correccion.Codigo);
+        Assert.Contains("correccionRecepcion", correccion.Texto, StringComparison.Ordinal);
+        var cruzada = await m.CorregirAsync(m.Admin, r.Recepcion, m.CuerpoDeCorreccion(Guid.CreateVersion7(), r.RecepcionLinea, 6m, 0m, version, motivo: m.Motivo));
+        Assert.Equal("core.datos_invalidos", cruzada.Codigo);
+
+        var devolucion = await m.DevolverAsync(m.Admin, MarcoDeCompras.CuerpoDeDevolucion(Guid.CreateVersion7(), r.Recepcion, r.RecepcionLinea, 1m, m.MotivoDeOtroTipo));
+        Assert.Equal("core.datos_invalidos", devolucion.Codigo);
+        Assert.Contains("devolucionProveedor", devolucion.Texto, StringComparison.Ordinal);
+        var devolucionCruzada = await m.DevolverAsync(m.Admin, MarcoDeCompras.CuerpoDeDevolucion(Guid.CreateVersion7(), r.Recepcion, r.RecepcionLinea, 1m, m.MotivoDeCorreccion));
+        Assert.Equal("core.datos_invalidos", devolucionCruzada.Codigo);
+        Assert.Equal(10m, await e.ExistenciaAsync(m.Producto, m.Almacen));
+    }
+
+    [Fact(Timeout = 240_000)]
     public async Task AC_COM_04_corregir_no_edita_la_recepcion_compensa_en_inventario_y_exige_la_autorizacion_de_la_correccion()
     {
         var m = await MarcoAsync();
