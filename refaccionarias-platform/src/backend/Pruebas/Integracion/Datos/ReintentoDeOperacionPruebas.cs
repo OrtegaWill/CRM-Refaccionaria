@@ -56,7 +56,7 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
         public void AlTerminar(bool confirmada) => Llamadas.Add("termina:" + confirmada);
     }
 
-    private async Task<(ServiceProvider Servicios, string Cadena)> PrepararAsync()
+    private async Task<(ServiceProvider Servicios, string Cadena)> PrepararAsync(Action<IServiceCollection>? ajustar = null)
     {
         var cadena = await MySql.CrearBaseVaciaAsync();
         await EjecutarAsync(cadena, "CREATE TABLE reintento_nota (id BINARY(16) NOT NULL PRIMARY KEY, texto VARCHAR(50) NOT NULL)");
@@ -65,9 +65,9 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
         var servicios = new ServiceCollection()
             .AddSingleton<IConfiguration>(configuracion)
             .AgregarConexionDeOperacion()
-            .AddDbContext<ContextoDeNotas>((p, o) => o.UsarLaOperacion(p.GetRequiredService<IConexionOperacion>()))
-            .BuildServiceProvider();
-        return (servicios, cadena);
+            .AddDbContext<ContextoDeNotas>((p, o) => o.UsarLaOperacion(p.GetRequiredService<IConexionOperacion>()));
+        ajustar?.Invoke(servicios);
+        return (servicios.BuildServiceProvider(), cadena);
     }
 
     private static async Task EjecutarAsync(string cadena, string sql)
@@ -388,5 +388,167 @@ public sealed class ReintentoDeOperacionPruebas(MySqlDesechable mysql) : PruebaD
             },
             CancellationToken.None);
         Assert.NotEqual(vista, otra);
+    }
+
+    private sealed class GeneradorFijo(params Guid[] valores) : IGeneradorIdentificador
+    {
+        private int _siguiente;
+
+        public Guid Nuevo() => valores[Math.Min(_siguiente++, valores.Length - 1)];
+    }
+
+    /// <summary>Una operación que choca por el ORM con la fila retenida: el error llega envuelto en <see cref="DbUpdateException"/>.</summary>
+    private static async Task<Resultado> TrabajoPorElOrmAsync(IServiceProvider alcance, CancellationToken cancelacion)
+    {
+        var sql = alcance.GetRequiredService<ComandosSql>();
+        var notas = alcance.GetRequiredService<ContextoDeNotas>();
+        _ = await sql.EjecutarAsync("SET SESSION innodb_lock_wait_timeout = 1", cancelacion);
+        var nota = (await notas.Notas.FindAsync([Retenida], cancelacion))!;
+        nota.Texto = "tocada";
+        _ = await notas.SaveChangesAsync(cancelacion);
+        return Resultado.Correcto();
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_IT036_3_una_espera_agotada_que_llega_envuelta_por_el_orm_tambien_se_reintenta()
+    {
+        var (servicios, cadena) = await PrepararAsync();
+        await using var _servicios = servicios;
+        await using var alcance = servicios.CreateAsyncScope();
+        var s = alcance.ServiceProvider;
+        var operacion = s.GetRequiredService<IConexionOperacion>();
+        var retenida = await RetenerAsync(cadena);
+        var intentos = 0;
+        Exception? primero = null;
+
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(
+            operacion,
+            "prueba",
+            async (numero, ct) =>
+            {
+                intentos++;
+                if (numero == 2)
+                {
+                    _ = await new MySqlCommand("ROLLBACK", retenida).ExecuteNonQueryAsync(CancellationToken.None);
+                }
+
+                try
+                {
+                    return await operacion.EjecutarAsync(c => TrabajoPorElOrmAsync(s, c), ct);
+                }
+                catch (DbUpdateException ex)
+                {
+                    primero = ex;
+                    throw;
+                }
+            },
+            null,
+            CancellationToken.None);
+        await retenida.DisposeAsync();
+
+        // El primer intento falló envuelto (el 1205 no es la excepción de arriba, sino su interna) y aun así se repitió y terminó bien.
+        Assert.IsType<DbUpdateException>(primero);
+        Assert.IsType<MySqlException>(primero.InnerException);
+        Assert.Equal(MySqlErrorCode.LockWaitTimeout, ((MySqlException)primero.InnerException).ErrorCode);
+        Assert.True(resultado.EsCorrecto);
+        Assert.Equal(2, intentos);
+        Assert.Equal(1, await ContarAsync(cadena, "texto = 'tocada'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_IT036_3_un_interbloqueo_real_1213_se_reintenta_la_operacion_completa_y_el_efecto_queda_una_sola_vez()
+    {
+        var (servicios, cadena) = await PrepararAsync();
+        await using var _servicios = servicios;
+        var otra = Guid.Parse("00000000-0000-7000-8000-0000000b0002");
+        await EjecutarAsync(cadena, $"INSERT INTO reintento_nota (id, texto) VALUES (UUID_TO_BIN('{otra}'), 'otra')");
+        await EjecutarAsync(cadena, "CREATE TABLE reintento_peso (id INT NOT NULL PRIMARY KEY, texto VARCHAR(50) NOT NULL)");
+
+        // La otra conexión es más pesada (muchas filas escritas): MySQL elige como víctima a la operación, que es la más ligera, y no a ella.
+        await using var externa = new MySqlConnection(cadena);
+        await externa.OpenAsync();
+        _ = await new MySqlCommand("START TRANSACTION", externa).ExecuteNonQueryAsync();
+        _ = await new MySqlCommand("INSERT INTO reintento_peso (id, texto) VALUES " + string.Join(",", Enumerable.Range(1, 200).Select(i => $"({i}, 'peso')")), externa).ExecuteNonQueryAsync();
+        _ = await new MySqlCommand($"SELECT id FROM reintento_nota WHERE id = UUID_TO_BIN('{otra}') FOR UPDATE", externa).ExecuteScalarAsync();
+
+        await using var alcance = servicios.CreateAsyncScope();
+        var s = alcance.ServiceProvider;
+        var operacion = s.GetRequiredService<IConexionOperacion>();
+        Task? externaEsperando = null;
+        var intentos = 0;
+        var error = new List<MySqlErrorCode>();
+
+        var resultado = await ReintentoDeOperacion.EjecutarAsync(
+            operacion,
+            "prueba",
+            async (numero, ct) =>
+            {
+                intentos++;
+                try
+                {
+                    return await operacion.EjecutarAsync(
+                        async c =>
+                        {
+                            var sql = s.GetRequiredService<ComandosSql>();
+                            if (numero == 2)
+                            {
+                                // La víctima ya se revirtió: la otra conexión consiguió lo que pedía; se confirma y suelta todo para que este intento termine.
+                                await externaEsperando!;
+                                _ = await new MySqlCommand("ROLLBACK", externa).ExecuteNonQueryAsync(CancellationToken.None);
+                            }
+
+                            _ = await sql.EjecutarAsync("INSERT INTO reintento_nota (id, texto) VALUES (@i, 'efecto')", c, ("@i", Guid.NewGuid()));
+                            _ = await sql.EjecutarAsync("UPDATE reintento_nota SET texto = 'tocada' WHERE id = @id", c, ("@id", Retenida));
+                            if (numero == 1)
+                            {
+                                // La otra conexión pide lo que esta tiene y espera; ahora esta pide lo que la otra tiene: ciclo.
+                                externaEsperando = new MySqlCommand($"UPDATE reintento_nota SET texto = 'ajena' WHERE id = UUID_TO_BIN('{Retenida}')", externa).ExecuteNonQueryAsync(CancellationToken.None);
+                                await Task.Delay(1500, c);
+                                Assert.False(externaEsperando.IsCompleted, "La otra conexión debe estar esperando.");
+                            }
+
+                            _ = await sql.EjecutarAsync("UPDATE reintento_nota SET texto = 'tocada-otra' WHERE id = @id", c, ("@id", otra));
+                            return Resultado.Correcto();
+                        },
+                        ct);
+                }
+                catch (MySqlException ex)
+                {
+                    error.Add(ex.ErrorCode);
+                    throw;
+                }
+            },
+            null,
+            CancellationToken.None);
+
+        Assert.True(resultado.EsCorrecto);
+        Assert.Equal(2, intentos);
+        Assert.Equal([MySqlErrorCode.LockDeadlock], error);
+        Assert.Equal(1, await ContarAsync(cadena, "texto = 'efecto'"));
+        Assert.Equal(1, await ContarAsync(cadena, "texto = 'tocada'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_IT036_2_el_operacion_id_sale_del_generador_de_identificadores_y_es_el_mismo_en_toda_la_transaccion()
+    {
+        var fijo = Guid.Parse("00000000-0000-7000-8000-0000000c0001");
+        var (servicios, _) = await PrepararAsync(coleccion => coleccion.AddSingleton<IGeneradorIdentificador>(new GeneradorFijo(fijo)));
+        await using var _servicios = servicios;
+        await using var alcance = servicios.CreateAsyncScope();
+        var operacion = alcance.ServiceProvider.GetRequiredService<IConexionOperacion>();
+        var participante = new Participante();
+        Guid? visto = null;
+
+        _ = await operacion.EjecutarAsync(
+            _ =>
+            {
+                visto = operacion.OperacionId;
+                operacion.Inscribir(participante);
+                return Task.FromResult(Resultado.Correcto());
+            },
+            CancellationToken.None);
+
+        Assert.Equal(fijo, visto);
+        Assert.Equal(["antes:" + fijo, "termina:True"], participante.Llamadas);
     }
 }

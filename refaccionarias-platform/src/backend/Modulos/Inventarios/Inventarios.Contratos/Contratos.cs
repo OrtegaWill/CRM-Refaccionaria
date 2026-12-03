@@ -27,6 +27,12 @@ public interface IExistencias
     Task<Resultado<ExistenciaConsultada>> ConsultarAsync(Guid conceptoId, Guid almacenId, CancellationToken cancelacion);
 
     Task<Resultado<IReadOnlyList<ExistenciaConsultada>>> ConsultarVariosAsync(Guid almacenId, IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Disponible (existencia menos reservas, BR-INV-004) de cada concepto sumado en los almacenes vendibles y activos de la sucursal de la sesión, en una sola consulta
+    /// (DEC-127, DEC-130 punto 1). Todo identificador pedido aparece en el resultado: el que no tiene saldo vale 0. Lectura sin bloqueo.
+    /// </summary>
+    Task<IReadOnlyDictionary<Guid, decimal>> DisponibleVendibleAsync(IReadOnlyCollection<Guid> conceptoIds, CancellationToken cancelacion);
 }
 
 /// <summary>Entrada a registrar. Tipos: <c>entrada_compra</c>, <c>entrada_devolucion_cliente</c>, <c>entrada_devolucion_taller</c>, <c>entrada_traspaso</c>, <c>entrada_apertura</c>.</summary>

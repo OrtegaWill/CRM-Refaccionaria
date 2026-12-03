@@ -62,3 +62,22 @@ public sealed record ModuloDeclaracion(
 {
     public bool DeclaraPermiso(string codigo) => Permisos.Any(p => p.Codigo == codigo);
 }
+
+/// <summary>
+/// DEC-155: regla única de qué permisos puede usar una ruta de un módulo. Son los que declara el propio módulo o los que declara
+/// una de sus <see cref="ModuloDeclaracion.Dependencias"/> obligatorias directas que esté cargada. Cualquier otro no se acepta.
+/// </summary>
+public static class PermisosUsables
+{
+    public static bool PuedeUsar(ModuloDeclaracion modulo, string permiso, IEnumerable<ModuloDeclaracion> cargados)
+    {
+        ArgumentNullException.ThrowIfNull(modulo);
+        ArgumentNullException.ThrowIfNull(cargados);
+        if (modulo.DeclaraPermiso(permiso))
+        {
+            return true;
+        }
+
+        return cargados.Any(c => modulo.Dependencias.Contains(c.Codigo) && c.DeclaraPermiso(permiso));
+    }
+}

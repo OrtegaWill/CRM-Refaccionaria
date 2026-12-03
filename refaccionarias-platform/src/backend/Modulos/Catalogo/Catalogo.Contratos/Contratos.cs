@@ -18,7 +18,8 @@ public sealed record ConceptoResumen(
     Guid? CategoriaId = null,
     Guid? MarcaId = null,
     string? UnidadClave = null,
-    string? UnidadNombre = null);
+    string? UnidadNombre = null,
+    string? MarcaNombre = null);
 
 /// <summary>Conceptos de la empresa. Una empresa distinta a la del concepto devuelve nulo, igual que un concepto inexistente.</summary>
 public interface IConceptos
@@ -103,7 +104,13 @@ public interface ICategorias
 public interface IListasPrecio
 {
     Task<bool> ExisteActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion);
+
+    /// <summary>La lista activa de la empresa por su identificador, o nulo si no existe, está inactiva o es de otra empresa (AUT la muestra junto a los precios).</summary>
+    Task<ListaDePrecioResumen?> ObtenerActivaAsync(Guid empresaId, Guid listaPrecioId, CancellationToken cancelacion);
 }
+
+/// <summary>Una lista de precios tal como la ven los módulos que la consultan: <see cref="Moneda"/> es la clave de la moneda (por ejemplo <c>MXN</c>).</summary>
+public sealed record ListaDePrecioResumen(Guid Id, string Nombre, string Moneda, bool ImpuestoIncluido);
 
 /// <summary>Un concepto que una fuente de búsqueda aporta, con el texto que explica por qué.</summary>
 public sealed record CoincidenciaDeFuente(Guid ConceptoId, string? Detalle);
