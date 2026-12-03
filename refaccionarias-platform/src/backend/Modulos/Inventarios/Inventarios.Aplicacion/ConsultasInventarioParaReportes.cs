@@ -57,32 +57,26 @@ public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsulta
                 cancelacion, [.. p]);
         }
 
-        // Al cierre de un día: el último movimiento de cada producto y almacén da la existencia; el último del producto en la sucursal, el costo (SC-013).
-        var (cm, pm) = Condicion(alcance, filtro, "m", false);
+        // Al cierre de un día: el último movimiento de cada producto y almacén con saldo da la existencia (se busca con el índice de kardex, un salto por par, no se ordena la tabla); el último del producto
+        // en la sucursal, entre sus almacenes, da el costo (SC-013). Con costo el filtro de almacén se aplica al final: el costo puede venir del movimiento de otro almacén.
+        var (cm, pm) = Condicion(alcance, filtro, "s", !alcance.ConCosto);
+        var (condicionFinal, parametrosFinal) = Condicion(alcance, filtro, "r", true);
+        if (alcance.ConCosto)
+        {
+            pm = parametrosFinal;
+        }
+
         pm.Add(("@corte", Truncar(corte.Value)));
-        var filtroAlmacen = string.Empty;
-        if (filtro.AlmacenId is { } alm)
-        {
-            filtroAlmacen += " AND m.almacen_id = @alm";
-            pm.Add(("@alm", alm));
-        }
-
-        if (filtro.TipoAlmacen is { } tipo)
-        {
-            filtroAlmacen += " AND m.almacen_id IN (SELECT a.id FROM inv_almacen a WHERE a.empresa_id = @e AND a.tipo = @tipoalm)";
-            pm.Add(("@tipoalm", tipo));
-        }
-
-        var costoCte = alcance.ConCosto
-            ? ", costo AS (SELECT m.sucursal_id, m.concepto_id, m.costo_promedio_resultante AS c, ROW_NUMBER() OVER (PARTITION BY m.sucursal_id, m.concepto_id ORDER BY m.creado_en DESC, m.secuencia DESC) AS n FROM inv_movimiento m WHERE " + cm + " AND m.creado_en < @corte)"
-            : string.Empty;
-        var costoSel = alcance.ConCosto ? "k.c" : "NULL";
-        var costoUnion = alcance.ConCosto ? " LEFT JOIN costo k ON k.sucursal_id = u.sucursal_id AND k.concepto_id = u.concepto_id AND k.n = 1" : string.Empty;
-        var ceroCorte = filtro.IncluirCero ? string.Empty : " AND u.ex <> 0";
+        var unionAlm = alcance.ConCosto ? string.Empty : " JOIN inv_almacen a ON a.id = s.almacen_id";
+        var final = alcance.ConCosto ? " AND " + condicionFinal : string.Empty;
+        var costoSel = alcance.ConCosto ? "FIRST_VALUE(mm.costo_promedio_resultante) OVER (PARTITION BY u.sucursal_id, u.concepto_id ORDER BY mm.creado_en DESC, mm.secuencia DESC)" : "NULL";
+        var ceroCorte = filtro.IncluirCero ? string.Empty : " AND r.ex <> 0";
         return await sql.ListarAsync(
-            "WITH ult AS (SELECT m.sucursal_id, m.concepto_id, m.almacen_id, m.existencia_resultante AS ex, ROW_NUMBER() OVER (PARTITION BY m.sucursal_id, m.concepto_id, m.almacen_id ORDER BY m.creado_en DESC, m.secuencia DESC) AS n "
-            + "FROM inv_movimiento m WHERE " + cm + filtroAlmacen + " AND m.creado_en < @corte)" + costoCte
-            + $" SELECT u.sucursal_id, u.concepto_id, u.almacen_id, a.nombre, u.ex, {costoSel} FROM ult u JOIN inv_almacen a ON a.id = u.almacen_id{costoUnion} WHERE u.n = 1{ceroCorte}",
+            "WITH ult AS (SELECT s.empresa_id, s.sucursal_id, s.concepto_id, s.almacen_id, "
+            + "(SELECT m.secuencia FROM inv_movimiento m WHERE m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id AND m.creado_en < @corte ORDER BY m.creado_en DESC, m.secuencia DESC LIMIT 1) AS sec "
+            + $"FROM inv_saldo s{unionAlm} WHERE {cm}), "
+            + $"r AS (SELECT u.empresa_id, u.sucursal_id, u.concepto_id, u.almacen_id, mm.existencia_resultante AS ex, {costoSel} AS c FROM ult u JOIN inv_movimiento mm ON mm.secuencia = u.sec) "
+            + $"SELECT r.sucursal_id, r.concepto_id, r.almacen_id, a.nombre, r.ex, r.c FROM r JOIN inv_almacen a ON a.id = r.almacen_id WHERE r.empresa_id = @e{final}{ceroCorte}",
             l => new FilaDeExistencia(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetDecimal(4), null, null, null, DecimalONulo(l, 5), l.GetDecimal(4) < 0),
             cancelacion, [.. pm]);
     }
@@ -125,11 +119,14 @@ public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsulta
         p.Add(("@desde", Truncar(desde)));
         var costo = alcance.ConCosto ? "k.costo_promedio" : "NULL";
         var union = alcance.ConCosto ? " LEFT JOIN inv_costo k ON k.sucursal_id = s.sucursal_id AND k.concepto_id = s.concepto_id" : string.Empty;
-        const string Salida = "(SELECT MAX(m.creado_en) FROM inv_movimiento m WHERE m.sucursal_id = s.sucursal_id AND m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id AND m.tipo IN ('salida_venta', 'salida_consumo_orden'))";
-        const string Entrada = "(SELECT MAX(m.creado_en) FROM inv_movimiento m WHERE m.sucursal_id = s.sucursal_id AND m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id AND m.sentido = 1)";
+        // Última salida por producto y almacén con el índice de rotación (un salto por tipo) y, solo para los que pasan el corte, la última entrada con el índice de sentido.
+        const string Cruce = "m.sucursal_id = {0}.sucursal_id AND m.concepto_id = {0}.concepto_id AND m.almacen_id = {0}.almacen_id";
+        var porTipo = (string tipo) => $"(SELECT m.creado_en FROM inv_movimiento m WHERE {string.Format(CultureInfo.InvariantCulture, Cruce, "s")} AND m.tipo = '{tipo}' ORDER BY m.creado_en DESC LIMIT 1)";
+        const string Mayor = "GREATEST(COALESCE(x.sv, x.sc), COALESCE(x.sc, x.sv))";
         return await sql.ListarAsync(
-            $"SELECT s.sucursal_id, s.concepto_id, s.almacen_id, a.nombre, s.existencia, {Salida} AS salida, {Entrada} AS entrada, {costo} FROM inv_saldo s JOIN inv_almacen a ON a.id = s.almacen_id{union} "
-            + $"WHERE {c} AND s.existencia > 0 HAVING salida IS NULL OR salida < @desde",
+            $"SELECT x.sucursal_id, x.concepto_id, x.almacen_id, x.nombre, x.existencia, {Mayor} AS salida, (SELECT m.creado_en FROM inv_movimiento m WHERE {string.Format(CultureInfo.InvariantCulture, Cruce, "x")} AND m.sentido = 1 ORDER BY m.creado_en DESC LIMIT 1) AS entrada, x.costo "
+            + $"FROM (SELECT s.sucursal_id, s.concepto_id, s.almacen_id, a.nombre, s.existencia, {porTipo("salida_venta")} AS sv, {porTipo("salida_consumo_orden")} AS sc, {costo} AS costo FROM inv_saldo s JOIN inv_almacen a ON a.id = s.almacen_id{union} "
+            + $"WHERE {c} AND s.existencia > 0) x WHERE {Mayor} IS NULL OR {Mayor} < @desde",
             l => new FilaSinMovimiento(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetDecimal(4), ComandosSql.FechaONula(l, 5), ComandosSql.FechaONula(l, 6), DecimalONulo(l, 7)),
             cancelacion, [.. p]);
     }
@@ -139,30 +136,22 @@ public sealed class ConsultasInventarioParaReportes(ComandosSql sql) : IConsulta
         ArgumentNullException.ThrowIfNull(alcance);
         ArgumentNullException.ThrowIfNull(filtro);
         ArgumentNullException.ThrowIfNull(periodo);
-        var (c, p) = Condicion(alcance, filtro, "m", false);
-        var almacen = string.Empty;
-        if (filtro.AlmacenId is { } alm)
-        {
-            almacen += " AND m.almacen_id = @alm";
-            p.Add(("@alm", alm));
-        }
-
-        if (filtro.TipoAlmacen is { } tipo)
-        {
-            almacen += " AND m.almacen_id IN (SELECT a2.id FROM inv_almacen a2 WHERE a2.empresa_id = @e AND a2.tipo = @tipoalm)";
-            p.Add(("@tipoalm", tipo));
-        }
-
+        // El inicial es el último movimiento anterior al periodo de cada par con saldo (un salto por el índice de kardex); solo el periodo se recorre y se suma.
+        var (c, p) = Condicion(alcance, filtro, "s", true);
+        var (cm, _) = Condicion(alcance, filtro, "m", false);
+        var almacen = filtro.AlmacenId is null ? string.Empty : " AND m.almacen_id = @alm";
         p.Add(("@ini", Truncar(periodo.Inicio)));
         p.Add(("@fin", Truncar(periodo.FinExcluido)));
         return await sql.ListarAsync(
             "WITH par AS (SELECT m.sucursal_id, m.concepto_id, m.almacen_id, "
-            + "SUM(CASE WHEN m.creado_en >= @ini AND m.sentido = 1 THEN m.cantidad ELSE 0 END) AS ent, SUM(CASE WHEN m.creado_en >= @ini AND m.sentido = -1 THEN m.cantidad ELSE 0 END) AS sal "
-            + $"FROM inv_movimiento m WHERE {c}{almacen} AND m.creado_en < @fin GROUP BY m.sucursal_id, m.concepto_id, m.almacen_id), "
-            + "ini AS (SELECT m.sucursal_id, m.concepto_id, m.almacen_id, m.existencia_resultante AS ex, ROW_NUMBER() OVER (PARTITION BY m.sucursal_id, m.concepto_id, m.almacen_id ORDER BY m.creado_en DESC, m.secuencia DESC) AS n "
-            + $"FROM inv_movimiento m WHERE {c}{almacen} AND m.creado_en < @ini) "
-            + "SELECT q.sucursal_id, q.concepto_id, q.almacen_id, a.nombre, COALESCE(i.ex, 0), q.ent, q.sal FROM par q JOIN inv_almacen a ON a.id = q.almacen_id "
-            + "LEFT JOIN ini i ON i.sucursal_id = q.sucursal_id AND i.concepto_id = q.concepto_id AND i.almacen_id = q.almacen_id AND i.n = 1 WHERE COALESCE(i.ex, 0) <> 0 OR q.ent <> 0 OR q.sal <> 0",
+            + "SUM(CASE WHEN m.sentido = 1 THEN m.cantidad ELSE 0 END) AS ent, SUM(CASE WHEN m.sentido = -1 THEN m.cantidad ELSE 0 END) AS sal "
+            + $"FROM inv_movimiento m WHERE {cm}{almacen} AND m.creado_en >= @ini AND m.creado_en < @fin GROUP BY m.sucursal_id, m.concepto_id, m.almacen_id), "
+            + "base AS (SELECT s.sucursal_id, s.concepto_id, s.almacen_id, a.nombre, "
+            + "(SELECT m.secuencia FROM inv_movimiento m WHERE m.concepto_id = s.concepto_id AND m.almacen_id = s.almacen_id AND m.creado_en < @ini ORDER BY m.creado_en DESC, m.secuencia DESC LIMIT 1) AS sec "
+            + $"FROM inv_saldo s JOIN inv_almacen a ON a.id = s.almacen_id WHERE {c}) "
+            + "SELECT b.sucursal_id, b.concepto_id, b.almacen_id, b.nombre, COALESCE(i.existencia_resultante, 0), COALESCE(q.ent, 0), COALESCE(q.sal, 0) FROM base b "
+            + "LEFT JOIN inv_movimiento i ON i.secuencia = b.sec LEFT JOIN par q ON q.sucursal_id = b.sucursal_id AND q.concepto_id = b.concepto_id AND q.almacen_id = b.almacen_id "
+            + "WHERE COALESCE(i.existencia_resultante, 0) <> 0 OR COALESCE(q.ent, 0) <> 0 OR COALESCE(q.sal, 0) <> 0",
             l => new FilaDeKardexResumido(l.GetGuid(0), l.GetGuid(1), l.GetGuid(2), l.GetString(3), l.GetDecimal(4), l.GetDecimal(5), l.GetDecimal(6), l.GetDecimal(4) + l.GetDecimal(5) - l.GetDecimal(6)),
             cancelacion, [.. p]);
     }

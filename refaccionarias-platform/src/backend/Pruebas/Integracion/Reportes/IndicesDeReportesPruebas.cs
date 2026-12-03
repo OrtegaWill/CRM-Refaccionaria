@@ -19,7 +19,8 @@ public sealed class IndicesDeReportesPruebas(MySqlDesechable mysql) : PruebaDeIn
     internal static (string Indice, string Tabla, string Consulta)[] Casos => new (string Indice, string Tabla, string Consulta)[]
     {
             ("ix_pos_pago_reportes", "pos_pago p", $"SELECT p.forma_pago_id, COUNT(*), SUM(p.importe), SUM(p.cambio) FROM pos_pago p {{0}} WHERE p.empresa_id = {Id} AND p.sucursal_id = {Suc} AND p.creado_en >= '2026-12-01' AND p.creado_en < '2026-12-02' GROUP BY p.forma_pago_id"),
-            ("ix_inv_movimiento_rotacion", "inv_movimiento m", $"SELECT MAX(m.creado_en) FROM inv_movimiento m {{0}} WHERE m.sucursal_id = {Suc} AND m.concepto_id = {Id} AND m.almacen_id = {Id} AND m.tipo IN ('salida_venta', 'salida_consumo_orden')"),
+            ("ix_inv_movimiento_rotacion", "inv_movimiento m", $"SELECT m.creado_en FROM inv_movimiento m {{0}} WHERE m.sucursal_id = {Suc} AND m.concepto_id = {Id} AND m.almacen_id = {Id} AND m.tipo = 'salida_venta' ORDER BY m.creado_en DESC LIMIT 1"),
+            ("ix_inv_movimiento_entrada", "inv_movimiento m", $"SELECT m.creado_en FROM inv_movimiento m {{0}} WHERE m.sucursal_id = {Suc} AND m.concepto_id = {Id} AND m.almacen_id = {Id} AND m.sentido = 1 ORDER BY m.creado_en DESC LIMIT 1"),
             ("ix_fin_documento_cobrar_cartera", "fin_documento_cobrar d", $"SELECT d.tercero_id, COUNT(*), SUM(d.saldo) FROM fin_documento_cobrar d {{0}} WHERE d.empresa_id = {Id} AND d.sucursal_id = {Suc} AND d.saldo > 0 GROUP BY d.tercero_id"),
             };
 
