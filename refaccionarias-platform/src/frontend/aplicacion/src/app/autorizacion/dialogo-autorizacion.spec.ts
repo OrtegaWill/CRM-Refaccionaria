@@ -73,9 +73,7 @@ describe('Diálogo de autorización (IT-020, alcance 1; SPEC-CORE-002 §6.1)', (
 
   it('muestra la acción, el valor solicitado y el límite del usuario; axe sin violaciones', async () => {
     const { d, ctl } = await montar();
-    expect(d.querySelector('[data-accion]')?.textContent).toContain(
-      'Descuento mayor al permitido',
-    );
+    expect(d.querySelector('[data-accion]')?.textContent).toContain('Descuento mayor al permitido');
     expect(d.querySelector('[data-accion]')?.textContent).not.toContain('autorizar');
     expect(d.querySelector('[data-valor]')?.textContent).toContain('10');
     expect(d.querySelector('[data-limite]')?.textContent).toContain('5');
