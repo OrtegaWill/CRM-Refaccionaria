@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <AssemblyName>Plataforma.Reportes.Aplicacion</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
+    <ProjectReference Include="../../Core/Core.Contratos/Plataforma.Core.Contratos.csproj" />
+    <ProjectReference Include="../Reportes.Contratos/Plataforma.Reportes.Contratos.csproj" />
+    <ProjectReference Include="../Reportes.Dominio/Plataforma.Reportes.Dominio.csproj" />
+    <ProjectReference Include="../../Ventas/Ventas.Contratos/Plataforma.Ventas.Contratos.csproj" />
+  </ItemGroup>
+</Project>

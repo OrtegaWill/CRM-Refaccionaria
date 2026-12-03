@@ -97,6 +97,8 @@ public sealed class CoreModulo : IModulo
         servicios.AddScoped<AdministrarCatalogos>();
         servicios.AddScoped<IAutorizaciones, ServicioDeAutorizaciones>();
         servicios.AddScoped<IZonaDeLaSucursal, ZonaDeLaSucursal>();
+        servicios.AddScoped<IPeriodosDeReporte, PeriodosDeReporte>();
+        servicios.AddScoped<IAlcanceDeConsulta, AlcanceDeConsulta>();
         servicios.AddScoped<ConsultarAutorizaciones>();
         servicios.AddScoped<ResolverAutorizacion>();
         servicios.AddScoped<AdministrarModulos>();
