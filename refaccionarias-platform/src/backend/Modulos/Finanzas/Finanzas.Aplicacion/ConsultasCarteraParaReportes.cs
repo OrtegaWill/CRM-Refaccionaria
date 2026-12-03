@@ -35,10 +35,11 @@ public sealed class ConsultasCarteraParaReportes(ComandosSql sql, ITerceros terc
             l => (Cliente: l.GetGuid(0), Documentos: l.GetInt64(1), Saldo: l.GetDecimal(2), PorVencer: l.GetDecimal(3), Vencido: l.GetDecimal(4), Dias: Convert.ToInt32(l.GetValue(5), CultureInfo.InvariantCulture),
                 Limite: l.IsDBNull(6) ? (decimal?)null : l.GetDecimal(6), Favor: l.GetDecimal(7)),
             cancelacion, [.. parametros]);
+        var nombres = await terceros.NombresAsync(alcance.EmpresaId, [.. filas.Select(f => f.Cliente)], cancelacion);
         var resultado = new List<FilaDeCartera>(filas.Count);
         foreach (var f in filas)
         {
-            var nombre = (await terceros.ObtenerAsync(alcance.EmpresaId, f.Cliente, cancelacion))?.Nombre ?? string.Empty;
+            var nombre = nombres.TryGetValue(f.Cliente, out var n) ? n : string.Empty;
             resultado.Add(new FilaDeCartera(f.Cliente, nombre, f.Documentos, f.Saldo, f.PorVencer, f.Vencido, f.Dias, f.Limite, f.Favor));
         }
 

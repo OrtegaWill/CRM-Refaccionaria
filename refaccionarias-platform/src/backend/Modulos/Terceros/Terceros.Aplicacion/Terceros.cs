@@ -756,6 +756,24 @@ public sealed class TercerosEnProceso(ComandosSql sql, PublicoEnGeneral publico)
     public async Task<TerceroResumen> PublicoEnGeneralAsync(Guid empresaId, CancellationToken cancelacion) =>
         Resumen((await _lector.UnoAsync(empresaId, await publico.AsegurarAsync(empresaId, cancelacion), cancelacion))!);
 
+    public async Task<IReadOnlyDictionary<Guid, string>> NombresAsync(Guid empresaId, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(ids);
+        var nombres = new Dictionary<Guid, string>();
+        foreach (var lote in ids.Distinct().Chunk(500))
+        {
+            var marcas = string.Join(", ", lote.Select((_, i) => "@i" + i.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+            var parametros = new List<(string, object?)> { ("@e", empresaId) };
+            parametros.AddRange(lote.Select((id, i) => ("@i" + i.ToString(System.Globalization.CultureInfo.InvariantCulture), (object?)id)));
+            foreach (var (id, nombre) in await sql.ListarAsync($"SELECT id, nombre FROM ter_tercero WHERE empresa_id = @e AND id IN ({marcas})", l => (l.GetGuid(0), l.GetString(1)), cancelacion, [.. parametros]))
+            {
+                nombres[id] = nombre;
+            }
+        }
+
+        return nombres;
+    }
+
     public async Task<CondicionesDeCliente?> CondicionesDeClienteAsync(Guid empresaId, Guid terceroId, CancellationToken cancelacion) =>
         await sql.PrimeroAsync(
             "SELECT c.tercero_id, c.lista_precio_id, c.descuento_porcentaje, c.descuento_desde, c.descuento_hasta, c.descuento_tope, c.vendedor_id FROM ter_condicion_cliente c "
