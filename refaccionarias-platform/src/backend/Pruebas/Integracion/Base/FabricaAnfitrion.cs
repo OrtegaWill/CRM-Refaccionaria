@@ -41,6 +41,33 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
         return this;
     }
 
+    /// <summary>
+    /// Clases de prueba que de verdad necesitan la cuenta de administrador en su anfitrión, cada una con su motivo (IT-055). Lista cerrada: toda otra prueba corre con la cuenta
+    /// de operar, y si necesita más privilegios falla a la vista en lugar de volver a administrador sin avisar.
+    /// </summary>
+    private static readonly IReadOnlyDictionary<string, string> ConAdministrador = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    private static string? ClaseConAdministrador()
+    {
+        if (ConAdministrador.Count == 0)
+        {
+            return null;
+        }
+
+        foreach (var marco in new System.Diagnostics.StackTrace().GetFrames())
+        {
+            for (var tipo = marco.GetMethod()?.DeclaringType; tipo is not null; tipo = tipo.DeclaringType)
+            {
+                if (ConAdministrador.ContainsKey(tipo.Name))
+                {
+                    return tipo.Name;
+                }
+            }
+        }
+
+        return null;
+    }
+
     private static IReadOnlyDictionary<string, string?> ConCuentas(IReadOnlyDictionary<string, string?> configuracion)
     {
         const string clave = "Plataforma:BaseDatos:CadenaConexion";
@@ -61,10 +88,14 @@ public sealed class FabricaAnfitrion : WebApplicationFactory<Program>
         {
             nueva["Plataforma:BaseDatos:CadenaConexionMigrar"] = Con(cuentas.Migrar);
         }
-        else if (!MySqlDesechable.TieneTodasLasMigraciones(cuentas) || MySqlDesechable.ConcederAhora(cadena, cuentas) == 0)
+        else if (ClaseConAdministrador() is not null)
         {
-            // La base no tiene tablas que conceder, o la prueba la dejó a medias a propósito (faltan tablas de control de módulos, que una cuenta sin privilegios no distingue de una negada): se queda con la cuenta de administrador, como antes.
+            // Lista cerrada (ver ConAdministrador): la única vía a la cuenta de administrador. «Nada que conceder» o «base a medias» no lo son: esas pruebas corren limitadas.
             return configuracion;
+        }
+        else
+        {
+            _ = MySqlDesechable.ConcederAhora(cadena, cuentas);
         }
 
         return nueva;

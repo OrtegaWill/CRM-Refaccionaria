@@ -63,22 +63,6 @@ public sealed class MySqlDesechable : IAsyncLifetime
     /// <summary>Verdadero si las pruebas usan el MySQL compartido en lugar de un contenedor propio (DEC-105).</summary>
     public bool UsaServidorCompartido => _cadenaCompartida is not null;
 
-    /// <summary>Verdadero si la base ya trae la tabla de control de cada módulo del producto: una base migrada por completo.</summary>
-    public static bool TieneTodasLasMigraciones(CuentasDeBase cuentas)
-    {
-        var modulos = Plataforma.Anfitrion.Sucursal.ModulosDeSucursal.DelProducto.Select(m => m.Declaracion.Codigo + "_migracion").ToHashSet(StringComparer.Ordinal);
-        using var conexion = new MySqlConnection(cuentas.Migrar); // la de migrar conecta directo al servidor aunque la prueba apunte la cadena a un proxy
-        conexion.Open();
-        using var comando = new MySqlCommand("SELECT table_name FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name LIKE '%\\_migracion'", conexion);
-        using var lector = comando.ExecuteReader();
-        while (lector.Read())
-        {
-            _ = modulos.Remove(lector.GetString(0));
-        }
-
-        return modulos.Count == 0;
-    }
-
     /// <summary>Concede ya, con la cuenta de migrar, los privilegios de la cuenta de operar sobre una base que la prueba migró por su cuenta. Devuelve cuántos concedió.</summary>
     public static int ConcederAhora(string cadenaDeAdministrador, CuentasDeBase cuentas)
     {
