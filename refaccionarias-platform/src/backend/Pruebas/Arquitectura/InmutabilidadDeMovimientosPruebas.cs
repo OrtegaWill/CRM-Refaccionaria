@@ -30,6 +30,16 @@ public sealed class InmutabilidadDeMovimientosPruebas
         ("Modulos/Inventarios/Inventarios.Aplicacion/MovimientoManual.cs", "inv_movimiento", "Nombre de entidad que se pasa a la bitácora, no una sentencia."),
     ];
 
+    /// <summary>
+    /// IT-055, decisión 2: las declaraciones de privilegios nombran las dos tablas para protegerlas. Se admiten por ruta exacta y a cambio
+    /// la prueba «la declaración de privilegios deja la tabla de solo inserción y sin sentencias» comprueba su contenido.
+    /// </summary>
+    private static readonly (string Archivo, string Tabla)[] Declaraciones =
+    [
+        ("Modulos/Core/Core.Contratos/TablasDeCore.cs", "core_bitacora"),
+        ("Modulos/Inventarios/Inventarios.Contratos/TablasDeInventarios.cs", "inv_movimiento"),
+    ];
+
     private static IReadOnlyList<string> Codigo(string tabla)
     {
         var raiz = Path.Combine(Raiz, "src", "backend");
@@ -38,7 +48,8 @@ public sealed class InmutabilidadDeMovimientosPruebas
             .ToList();
         Assert.True(fuentes.Count > 100, "La regla debe recorrer el código de todos los módulos.");
         return [.. fuentes.SelectMany(f => ReglasArquitectura.SentenciasNoAdmitidasEnCodigo(tabla, File.ReadAllText(f)).Select(v => $"{Path.GetRelativePath(raiz, f).Replace('\\', '/')}: {v}"))
-            .Where(v => !Excepciones.Any(e => e.Tabla == tabla && v.StartsWith(e.Archivo + ":", StringComparison.Ordinal)))];
+            .Where(v => !Excepciones.Any(e => e.Tabla == tabla && v.StartsWith(e.Archivo + ":", StringComparison.Ordinal)))
+            .Where(v => !Declaraciones.Any(d => d.Tabla == tabla && v.StartsWith(d.Archivo + ":", StringComparison.Ordinal)))];
     }
 
     private static IReadOnlyList<string> Guiones(string tabla)
@@ -56,6 +67,27 @@ public sealed class InmutabilidadDeMovimientosPruebas
     {
         var violaciones = Codigo(tabla);
         Assert.True(violaciones.Count == 0, string.Join("\n", violaciones));
+    }
+
+    [Theory]
+    [InlineData("inv_movimiento")]
+    [InlineData("core_bitacora")]
+    public void BR_INV_001_la_declaracion_de_privilegios_deja_la_tabla_de_solo_insercion_y_sin_sentencias(string tabla)
+    {
+        var (archivo, _) = Declaraciones.Single(d => d.Tabla == tabla);
+        var texto = File.ReadAllText(Path.Combine(Raiz, "src", "backend", archivo));
+        var sinComentarios = System.Text.RegularExpressions.Regex.Replace(texto, @"//[^\n]*|/\*.*?\*/", string.Empty, System.Text.RegularExpressions.RegexOptions.Singleline);
+
+        var declaracion = System.Text.RegularExpressions.Regex.Matches(sinComentarios, "new\\(\"" + tabla + "\"\\s*,([^)]*)\\)");
+        Assert.True(declaracion.Count == 1, $"{archivo}: '{tabla}' debe figurar en una sola declaración.");
+        var operaciones = declaracion[0].Groups[1].Value;
+        Assert.True(!operaciones.Contains("Actualizar", StringComparison.Ordinal) && !operaciones.Contains("Borrar", StringComparison.Ordinal),
+            $"{archivo}: '{tabla}' es de solo inserción (BR-INV-001): no puede declararse con Actualizar ni Borrar.");
+        Assert.Contains("Insertar", operaciones, StringComparison.Ordinal);
+        Assert.Equal(1, System.Text.RegularExpressions.Regex.Count(sinComentarios, tabla));
+
+        var sentencia = System.Text.RegularExpressions.Regex.Match(sinComentarios, @"\b(SELECT|UPDATE|DELETE|INSERT|TRUNCATE|REPLACE|ALTER|DROP)\b", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
+        Assert.False(sentencia.Success, $"{archivo}: no lleva sentencias SQL, solo la declaración ('{sentencia.Value}').");
     }
 
     [Theory]

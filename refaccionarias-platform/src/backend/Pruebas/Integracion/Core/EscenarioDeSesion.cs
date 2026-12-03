@@ -329,6 +329,11 @@ public sealed class EscenarioDeSesion : IDisposable
         await using var conexion = new MySqlConnection(Cadena);
         await conexion.OpenAsync();
         await new MySqlCommand(sql, conexion).ExecuteNonQueryAsync();
+        if (sql.Contains("CREATE TABLE", StringComparison.OrdinalIgnoreCase) && sql.Contains("prueba_", StringComparison.OrdinalIgnoreCase))
+        {
+            // Andamiaje de la prueba (IT-055): la cuenta de operar necesita las tablas prueba_* que la prueba acaba de crear.
+            FabricaAnfitrion.Servidor?.ConcederTablasDePrueba(Cadena);
+        }
     }
 
     public async Task<T> ConsultarEscalarAsync<T>(string sql)

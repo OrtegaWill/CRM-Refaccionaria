@@ -98,7 +98,8 @@ if ((Huella-Carpeta $Paquete) -ne $huella) { Fallar 'El paquete está alterado o
 $sec = Join-Path $Carpeta 'secretos'; $pki = Join-Path $Carpeta 'pki'; $resp = Join-Path $Carpeta 'respaldos'
 $servidorExe = Join-Path $Carpeta 'servidor\Plataforma.Anfitrion.Sucursal.exe'
 $caCrt = Join-Path $pki 'autoridad-local.crt'; $servicioMysql = "$NombreServicio-mysql"
-$appUsuario = 'plataforma_app'
+$appUsuario = 'plataforma_app'   # cuenta de OPERAR: solo datos, tabla por tabla (IT-055); la concede el comando 'migrar'
+$migUsuario = 'plataforma_mig'   # cuenta de MIGRAR: dueña de la estructura; solo 'migrar', 'primera-configuracion' y el respaldo
 $SID_LOCALSERVICE = 'S-1-5-19'
 
 $versionInstalada = ''; $huellaInstalada = ''
@@ -109,6 +110,17 @@ elseif ($versionInstalada -eq $version) {
     if ($huellaInstalada -ne $huella) { Fallar "La versión $version ya está instalada pero con otro contenido. Cambie el número de versión del paquete." }
     $modo = 'igual'
 } else { $modo = 'actualizar' }
+# ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
+# archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
+# actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
+$unaCuentaMarca = Join-Path $Carpeta 'secretos\una-cuenta'
+$eraUnaCuenta = $false
+if ($modo -eq 'actualizar') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos\migrar.env'))) {
+        if (Test-Path -LiteralPath (Join-Path $Carpeta 'secretos') -PathType Container) { [IO.File]::WriteAllText($unaCuentaMarca, '1') }
+        $eraUnaCuenta = $true
+    } elseif (Test-Path -LiteralPath $unaCuentaMarca) { $eraUnaCuenta = $true }
+}
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
@@ -140,18 +152,20 @@ $r = Invoke-Nativo 'icacls.exe' @((Join-Path $Carpeta 'archivos'), '/grant', "*$
 
 # ---------------------------------------------------------------- secretos (DPAPI de la máquina; nunca en el paquete)
 $appClave = Obtener-Secreto $sec 'mysql-aplicacion.clave' 32
+$migClave = Obtener-Secreto $sec 'mysql-migracion.clave' 32
 $pfxClave = Obtener-Secreto $sec 'certificado.clave' 32
 
 # ---------------------------------------------------------------- MySQL
 $tmpMysql = Join-Path ([IO.Path]::GetTempPath()) ("plataforma-" + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $tmpMysql | Out-Null
 Proteger-Ruta $tmpMysql @() 'F'
-$cnfApp = Join-Path $tmpMysql 'aplicacion.cnf'; $cnfAdmin = Join-Path $tmpMysql 'admin.cnf'
+$cnfApp = Join-Path $tmpMysql 'aplicacion.cnf'; $cnfMig = Join-Path $tmpMysql 'migracion.cnf'; $cnfAdmin = Join-Path $tmpMysql 'admin.cnf'
 $clienteMysql = $null; $dumpMysql = $null
 function Escribir-Cnf([string]$Ruta, [string]$Anfitrion, [int]$PuertoMysql, [string]$Usuario, [string]$Clave) {
     [IO.File]::WriteAllText($Ruta, "[client]`nhost=$Anfitrion`nport=$PuertoMysql`nuser=$Usuario`npassword=$Clave`n")
 }
 Escribir-Cnf $cnfApp $MysqlAnfitrion $MysqlPuerto $appUsuario $appClave
+Escribir-Cnf $cnfMig $MysqlAnfitrion $MysqlPuerto $migUsuario $migClave
 
 function Buscar-Mysql([string]$Programa) {
     if ($MysqlBin) { $r = Join-Path $MysqlBin $Programa; if (Test-Path $r) { return $r } }
@@ -242,28 +256,30 @@ function Instalar-MysqlLocal {
 }
 
 function Preparar-Base {
-    $r = Invoke-Sql $cnfApp 'SELECT 1' $BaseDatos
-    if ($r.Codigo -eq 0) { Info "La base '$BaseDatos' y su usuario ya existen."; return }
+    $r = Invoke-Sql $cnfMig 'SELECT 1' $BaseDatos
+    if ($r.Codigo -eq 0) { Info "La base '$BaseDatos' y sus dos cuentas ya existen."; return }
     if ($Mysql -eq 'existente') {
         if (-not $MysqlAdminUsuario -or -not $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA) {
-            Fallar 'Para preparar la base en un MySQL existente use -MysqlAdminUsuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA.'
+            Fallar 'Para preparar la base y sus dos cuentas (operar y migrar) en un MySQL existente, o para pasar una instalación de una sola cuenta a dos, use -MysqlAdminUsuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA (solo esta vez; no se guarda).'
         }
         Escribir-Cnf $cnfAdmin $MysqlAnfitrion $MysqlPuerto $MysqlAdminUsuario $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA
     }
     $v = Invoke-Sql $cnfAdmin 'SELECT VERSION()' ''
     if ($v.Codigo -ne 0) { Fallar "No se pudo conectar a MySQL como administrador: $($v.Salida)" }
     if ($v.Salida -notmatch '^8\.4\.') { Fallar "Se necesita MySQL 8.4; el servidor responde $($v.Salida)." }
-    Info "Creando la base '$BaseDatos' y el usuario '$appUsuario'"
+    Info "Creando la base '$BaseDatos' y las cuentas '$appUsuario' (operar) y '$migUsuario' (migrar)"
     $sql = "CREATE DATABASE IF NOT EXISTS ``$BaseDatos`` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;`n"
     $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
     foreach ($h in $origenes) {
         $sql += "CREATE USER IF NOT EXISTS '$appUsuario'@'$h' IDENTIFIED BY '$appClave'; ALTER USER '$appUsuario'@'$h' IDENTIFIED BY '$appClave';`n"
-        $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n"
+        $sql += "CREATE USER IF NOT EXISTS '$migUsuario'@'$h' IDENTIFIED BY '$migClave'; ALTER USER '$migUsuario'@'$h' IDENTIFIED BY '$migClave';`n"
+        $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$migUsuario'@'$h' WITH GRANT OPTION;`n"
     }
     $r = Invoke-Sql $cnfAdmin $sql ''
-    if ($r.Codigo -ne 0) { Fallar "No se pudo crear la base ni el usuario de la aplicación: $($r.Salida)" }
-    $r = Invoke-Sql $cnfApp 'SELECT 1' $BaseDatos
-    if ($r.Codigo -ne 0) { Fallar "El usuario de la aplicación no puede conectarse a '$BaseDatos': $($r.Salida)" }
+    if ($r.Codigo -ne 0) { Fallar "No se pudo crear la base ni las cuentas de la aplicación: $($r.Salida)" }
+    $r = Invoke-Sql $cnfMig 'SELECT 1' $BaseDatos
+    if ($r.Codigo -ne 0) { Fallar "La cuenta de migrar no puede conectarse a '$BaseDatos': $($r.Salida)" }
+    # La cuenta de operar no recibe nada aquí: el comando 'migrar' le concede sus privilegios tabla por tabla al terminar de migrar (IT-055).
 }
 
 try {
@@ -454,13 +470,32 @@ function Anotar-Version {
 }
 function Respaldar-Base {
     $destino = Join-Path $resp ("{0}-v{1}.sql.gz" -f [DateTime]::UtcNow.ToString('yyyyMMdd-HHmmss'), $versionInstalada)
-    if (Volcar-Base $cnfApp $dumpMysql $BaseDatos $destino) { return $destino }
+    if (Volcar-Base $cnfMig $dumpMysql $BaseDatos $destino) { return $destino }
     return $null
 }
-function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfApp $clienteMysql $BaseDatos $Gz $tmpMysql) }
+function Restaurar-Base([string]$Gz) { return (Cargar-Base $cnfMig $clienteMysql $BaseDatos $Gz $tmpMysql) }
+# Tras restaurar la versión anterior, la cuenta de operar queda como esa versión la espera (IT-055):
+#  - si era de una sola cuenta, recupera todo a nivel de base (la próxima actualización vuelve a converger);
+#  - si ya era de dos, no se le da más: se converge con la versión restaurada (su comando "migrar" concede y quita según sus propias declaraciones).
+# Un paso que falla es un error claro: nunca se sigue en silencio con privilegios que no son los de esa versión.
+function Devolver-CuentaUnica {
+    $origenes = @('localhost', '127.0.0.1'); if ($MysqlHostUsuario) { $origenes = @($MysqlHostUsuario -split '\s+') }
+    $sql = ''; foreach ($h in $origenes) { $sql += "GRANT ALL PRIVILEGES ON ``$BaseDatos``.* TO '$appUsuario'@'$h';`n" }
+    $r = Invoke-Sql $cnfMig $sql $BaseDatos
+    if ($r.Codigo -ne 0) { Fallar "Se restauró la versión $versionInstalada pero no se pudo devolver a la cuenta de operar los privilegios de una sola cuenta; el servicio no se reinició. Ver LEEME, sección Recuperación." }
+}
+function Converger-CuentasRestauradas {
+    if (-not (Migrar-Base)) { Fallar "Se restauró la versión $versionInstalada pero no se pudieron reajustar los privilegios de la cuenta de operar; el servicio no se reinició. Ver LEEME, sección Recuperación." }
+    Escribir-Registro 'privilegios reajustados con la versión restaurada'
+}
+function Restaurar-Privilegios { if ($eraUnaCuenta) { Devolver-CuentaUnica } else { Converger-CuentasRestauradas } }
 
 # Comando del servidor (migrar, primera-configuracion, codigo-primera-pc, desbloquear-usuario) con la configuración del servicio.
 function Escribir-Comando {
+    # La cadena de migrar NO va en el entorno del servicio: solo la cargan 'migrar' y 'primera-configuracion', desde un archivo que solo leen los administradores.
+    $archivoMigrar = Join-Path $sec 'migrar.env'
+    [void](Escribir-SiCambia $archivoMigrar "Server=$MysqlAnfitrion;Port=$MysqlPuerto;Database=$BaseDatos;User ID=$migUsuario;Password=$migClave;")
+    Proteger-Ruta $archivoMigrar @() 'F'
     $c = @"
 # Corre un comando del servidor con la configuración del servicio. Uso (como administrador):
 #   $Carpeta\comando.ps1 codigo-primera-pc --nombre "Caja 2" --tipo caja --sucursal $SucursalCodigo
@@ -468,6 +503,7 @@ function Escribir-Comando {
 `$ErrorActionPreference = 'Stop'
 `$p = Get-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Services\$NombreServicio' -Name Environment
 foreach (`$linea in `$p.Environment) { `$i = `$linea.IndexOf('='); [Environment]::SetEnvironmentVariable(`$linea.Substring(0, `$i), `$linea.Substring(`$i + 1), 'Process') }
+if (@('migrar', 'primera-configuracion') -contains `$args[0]) { [Environment]::SetEnvironmentVariable('Plataforma__BaseDatos__CadenaConexionMigrar', ([IO.File]::ReadAllText('$sec\migrar.env')).Trim(), 'Process') }
 Push-Location '$Carpeta\servidor'
 `$ErrorActionPreference = 'Continue'
 try { & '$servidorExe' @args; `$codigo = `$LASTEXITCODE } finally { Pop-Location }
@@ -564,12 +600,13 @@ function Arrancar-Y-Verificar { Iniciar-Servicio; return (Verificar-Instalacion)
 
 switch ($modo) {
     'nueva' {
+        Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
         Detener-Servicio
         Copiar-Version
         if ($RestaurarBase) {
             # Equipo nuevo desde un respaldo (restaurar.ps1): la base debe estar vacía; el volcado ya trae la configuración inicial.
             Info 'Cargando la base de datos del respaldo'
-            $rcCarga = Cargar-EnBaseVacia $cnfApp $clienteMysql $BaseDatos $RestaurarBase $tmpMysql
+            $rcCarga = Cargar-EnBaseVacia $cnfMig $clienteMysql $BaseDatos $RestaurarBase $tmpMysql
             if ($rcCarga -eq 1) { Fallar "La base '$BaseDatos' no está vacía (tiene tablas, vistas, rutinas, eventos o disparadores): no se restaura encima de datos existentes y no se tocó. Use una base vacía o elija otra con -BaseDatos." }
             if ($rcCarga -eq 2) { Fallar "No se pudo comprobar si la base '$BaseDatos' está vacía; no se tocó." }
             if ($rcCarga -ne 0) { Fallar 'No se pudo cargar la base de datos del respaldo.' }
@@ -585,6 +622,7 @@ switch ($modo) {
         $cambios = ([bool]$certCambio) -or $cfgCambio
         if (-not (Servicio-Ejecutando)) { Iniciar-Servicio } elseif ($cambios) { Reiniciar-Servicio }
         if (-not (Verificar-Instalacion)) { Fallar 'La verificación falló.' }
+        Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue
     }
     'actualizar' {
         Info "Actualizando de $versionInstalada a $version"
@@ -595,13 +633,14 @@ switch ($modo) {
         Copiar-Version
         $bien = (Migrar-Base)
         if ($bien) { $bien = (Arrancar-Y-Verificar) }
-        if ($bien) { Anotar-Version; Info "Actualización a $version terminada." }
+        if ($bien) { Anotar-Version; Remove-Item -LiteralPath $unaCuentaMarca -Force -ErrorAction SilentlyContinue; Info "Actualización a $version terminada." }
         else {
             Mostrar-RegistroDelServicio
             Info "La actualización falló: se restaura el respaldo previo y la versión $versionInstalada."
             Detener-Servicio
             Restaurar-Archivos
             if (-not (Restaurar-Base $respaldo)) { Fallar "No se pudo restaurar la base. El respaldo está en $respaldo; ver LEEME, sección Recuperación." }
+            Restaurar-Privilegios
             Iniciar-Servicio
             if (-not (Verificar-Instalacion)) { Fallar 'Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación.' }
             Fallar "La actualización a $version falló y se restauró la versión $versionInstalada con su base."
@@ -648,7 +687,7 @@ $script:instalacionTerminada = $true
     # Si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se vacía para que la
     # restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
     if ($script:baseCargada -and -not $script:instalacionTerminada -and (Test-Path $cnfApp)) {
-        try { [void](Vaciar-Base $cnfApp $clienteMysql $BaseDatos) } catch { }
+        try { [void](Vaciar-Base $cnfMig $clienteMysql $BaseDatos) } catch { }
     }
     if (Test-Path $tmpMysql) { Remove-Item -Recurse -Force $tmpMysql -ErrorAction SilentlyContinue }
 }
