@@ -104,6 +104,13 @@ internal static class EscenarioCorrecciones
         return await m.DevolverAsync(documento, v, lineas, resolucion, id, [await m.AprobarSolicitudAsync(pedida)]);
     }
 
+    /// <summary>Identificador del documento por cobrar de FIN que nació de la venta (no es el de la venta).</summary>
+    public static async Task<Guid> PorCobrarAsync(this MundoDeCorrecciones m, string documento) =>
+        Guid.Parse(await m.E.ConsultarEscalarAsync<string>($"SELECT BIN_TO_UUID(id) FROM fin_documento_cobrar WHERE documento_venta_id = UUID_TO_BIN('{documento}')"));
+
+    public static async Task<decimal> SaldoFinAsync(this MundoDeCorrecciones m, string documento) =>
+        await m.E.ConsultarEscalarAsync<decimal>($"SELECT saldo FROM fin_documento_cobrar WHERE documento_venta_id = UUID_TO_BIN('{documento}')");
+
     public static async Task<decimal> SaldoFavorAsync(this MundoDeCorrecciones m, string cliente) =>
         (await m.E.EnProcesoAsync(m.Cajero, async s => Resultado.Correcto(await s.GetRequiredService<ISaldosFavor>().ConsultarAsync(Guid.Parse(cliente), CancellationToken.None)))).Valor.SaldoTotal;
 

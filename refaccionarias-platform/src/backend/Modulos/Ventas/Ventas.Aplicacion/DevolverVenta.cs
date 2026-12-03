@@ -150,7 +150,7 @@ public sealed class DevolverVenta(
                 autorizaciones,
                 new PeticionDeAutorizacion(
                     Correcciones.AccionFueraDePlazo, ConfirmarVenta.DocumentoDeAutorizacion, huella, retraso, UnidadDeValor.Cantidad, 0m, MotivoRequerido: true,
-                    Descripcion: "Devolución fuera del plazo", Detalles: [new DetalleDeAutorizacion("Venta", documento.Folio), new DetalleDeAutorizacion("Días de retraso", retraso.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
+                    Descripcion: $"Devolución fuera del plazo: han pasado {p.Dias} días desde la venta y se permiten {p.Plazo.Value}", Detalles: [new DetalleDeAutorizacion("Venta", documento.Folio), new DetalleDeAutorizacion("Días de retraso", retraso.ToString(System.Globalization.CultureInfo.InvariantCulture))]),
                 ofrecidas, consumidas, esElPrimero: false, cancelacion);
             if (!plazo.EsCorrecto)
             {
@@ -501,6 +501,13 @@ public sealed class DevolverVenta(
             ("@d", documento.Id), ("@e", contexto.SesionRequerida.EmpresaId), ("@s", contexto.SesionRequerida.SucursalId));
         var reparto = CalculoDeDevolucion.Repartir(
             importe, documento.Saldo, saldoACredito, documento.Pagado - previas[0].Caja, documento.SaldoFavor - previas[0].SaldoFavor, documento.Anticipos - previas[0].Anticipos);
+        if (documento.ACredito && finanzas is not null && reparto.Total < importe)
+        {
+            // Venta a crédito (decisión 1 de IT-050): lo que excede el adeudo es dinero que el cliente sí pagó (con abonos de FIN, aunque importe_pagado sea 0),
+            // porque lo devuelto nunca supera el total menos lo ya devuelto. Se resuelve como saldo a favor o reembolso, no como error.
+            reparto = reparto with { Caja = reparto.Caja + (importe - reparto.Total) };
+        }
+
         if (reparto.Total < importe)
         {
             return Resultado.Fallo<Preparada>(ErroresVentas.DevolucionMayorQueLoPagado(importe - reparto.Total));

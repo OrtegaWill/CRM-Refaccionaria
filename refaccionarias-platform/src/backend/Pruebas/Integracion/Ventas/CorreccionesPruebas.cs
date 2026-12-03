@@ -1,4 +1,5 @@
 using System.Net;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
@@ -45,6 +46,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         Assert.Equal(1, await m.E.ContarAsync("syn_bandeja_salida", "tipo = 'ven.documento.cancelado'"));
 
         var detalle = await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero);
+        Assert.True(detalle.Cuerpo.TryGetProperty("cancelacion", out _), detalle.Texto);
         Assert.Equal(("cancelado", cancelacionId, "Motivo CANCEL"), (detalle.Propiedad("estado"), detalle.Cuerpo.GetProperty("cancelacion").GetProperty("id").GetString(), detalle.Cuerpo.GetProperty("cancelacion").GetProperty("motivo").GetString()));
         Assert.Equal((0m, false), (detalle.Cuerpo.GetProperty("devuelto").GetProperty("importe").GetDecimal(), detalle.Cuerpo.GetProperty("devuelto").GetProperty("total").GetBoolean()));
 
@@ -82,7 +84,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
         Assert.Equal(HttpStatusCode.OK, (await m.CancelarAsync(doc, 1, autorizacion: autorizacion)).Estado);
         Assert.Equal(0, await m.E.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{autorizacion}') AND estado = 'aprobada'")); // se consumió: solo una vez
-        Assert.Equal(1, await m.E.ContarAsync("core_bitacora", $"autorizacion_id = UUID_TO_BIN('{autorizacion}')"));
+        Assert.Equal(1, await m.E.ContarAsync("core_bitacora", $"entidad = 'ven_documento' AND accion = 'cancelar' AND autorizacion_id = UUID_TO_BIN('{autorizacion}')"));
 
         // Fuera de plazo (sin parámetro, solo el mismo día) y con un parámetro que lo amplía.
         await m.E.EjecutarAsync($"UPDATE ven_documento SET fecha_local = DATE_SUB(fecha_local, INTERVAL 3 DAY) WHERE id = UUID_TO_BIN('{otro}')");
@@ -108,28 +110,35 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
     {
         using var m0 = Mundo(await MundoAsync());
         var m = m0.M;
-        var p = await m.E.ProductoAsync(m.T, "PAR-1", 3.3333m, existencia: 10m, costo: 47.31m);
+        var p = await m.E.ProductoAsync(m.T, "PAR-1", 3.33m, existencia: 10m, costo: 47.31m);
         var cliente = await m.E.ClienteAsync(m.T, "Cliente de devoluciones");
         var doc = await m.VenderAsync([new(p, 3m)], cliente);
-        await m.CobrarAsync(doc, 10.00m);
+        var total = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("total").GetDecimal();
+        await m.CobrarAsync(doc, total);
         var linea = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
 
-        decimal[] esperados = [3.33m, 3.33m, 3.34m];
+        // Las tres partes suman el total al centavo (el cierre de base e impuestos de lo no divisible lo cubre CalculoDeDevolucionPruebas).
+        var devueltos = new List<decimal>();
         for (var i = 0; i < 3; i++)
         {
             var calculo = await m.CalcularDevolucionAsync(doc, [EscenarioCorrecciones.Linea(linea, 1m)], "saldoFavor");
             Assert.True(calculo.Estado == HttpStatusCode.OK, calculo.Texto);
-            Assert.Equal((esperados[i], 3m - i), (Dec(calculo, "importeDevolucion"), calculo.Cuerpo.GetProperty("lineas")[0].GetProperty("devolvible").GetDecimal()));
+            Assert.Equal(3m - i, calculo.Cuerpo.GetProperty("lineas")[0].GetProperty("devolvible").GetDecimal());
             var r = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(linea, 1m)]);
             Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
-            Assert.Equal((esperados[i], "registrada", i == 2), (Dec(r, "importeDevolucion"), r.Propiedad("estado"), r.Cuerpo.GetProperty("devueltoTotal").GetBoolean()));
-            Assert.Equal(esperados[i], Dec(r, "saldoFavor") == 0 ? 0m : r.Cuerpo.GetProperty("saldoFavor").GetProperty("importe").GetDecimal());
+            Assert.Equal((Dec(calculo, "importeDevolucion"), "registrada", i == 2), (Dec(r, "importeDevolucion"), r.Propiedad("estado"), r.Cuerpo.GetProperty("devueltoTotal").GetBoolean()));
+            Assert.Equal(Dec(r, "importeDevolucion"), r.Cuerpo.GetProperty("saldoFavor").GetProperty("importe").GetDecimal());
+            devueltos.Add(Dec(r, "importeDevolucion"));
             EscenarioCorrecciones.AssertSinCosto(r, CostoDeLaSalida);
         }
 
+        Assert.Equal(total, devueltos.Sum());
+        Assert.Equal(devueltos[0], devueltos[1]);
+        Assert.True(Math.Abs(devueltos[2] - devueltos[1]) <= 0.02m);
+
         // El total devuelto es el total de la venta, al centavo; el saldo a favor, lo pagado.
-        Assert.Equal(1, await m.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{doc}') AND importe_devuelto = 10.00 AND total = 10.00 AND estado = 'confirmado' AND version = 4"));
-        Assert.Equal(10.00m, await m.SaldoFavorAsync(cliente));
+        Assert.Equal(1, await m.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{doc}') AND importe_devuelto = total AND estado = 'confirmado'"));
+        Assert.Equal(total, await m.SaldoFavorAsync(cliente));
         Assert.Equal(0L, await m.E.ConsultarEscalarAsync<long>($"SELECT COUNT(*) FROM ven_devolucion_linea WHERE documento_id = UUID_TO_BIN('{doc}') AND base + (SELECT COALESCE(SUM(monto), 0) FROM ven_devolucion_linea_impuesto i WHERE i.devolucion_linea_id = ven_devolucion_linea.id) <> importe"));
         Assert.Equal(3, await m.E.ContarAsync("syn_bandeja_salida", "tipo = 'ven.devolucion.registrada'"));
 
@@ -139,7 +148,7 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var detalle = exceso.Cuerpo.GetProperty("lineas")[0];
         Assert.Equal((linea, 3m, 3m, 0m), (detalle.GetProperty("lineaId").GetString(), detalle.GetProperty("vendida").GetDecimal(), detalle.GetProperty("devuelta").GetDecimal(), detalle.GetProperty("devolvible").GetDecimal()));
         var detalleDoc = await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero);
-        Assert.Equal((10.00m, true), (detalleDoc.Cuerpo.GetProperty("devuelto").GetProperty("importe").GetDecimal(), detalleDoc.Cuerpo.GetProperty("devuelto").GetProperty("total").GetBoolean()));
+        Assert.Equal((total, true), (detalleDoc.Cuerpo.GetProperty("devuelto").GetProperty("importe").GetDecimal(), detalleDoc.Cuerpo.GetProperty("devuelto").GetProperty("total").GetBoolean()));
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
     }
 
@@ -195,12 +204,12 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         _ = await m.E.LineaOkAsync(m.AdminFin, cliente, 5000m, 30);
         var doc = await m.VenderAsync([new(p, 10m)], cliente, aCredito: true);
         var l = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
-        Assert.Equal(100m, await m.E.SaldoAsync(Guid.Parse(doc)));
+        Assert.Equal(100m, await m.SaldoFinAsync(doc));
 
         var r = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 3m)], "saldoFavor");
         Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
         Assert.Equal((30m, 30m, 0m), (Dec(r, "importeDevolucion"), r.Cuerpo.GetProperty("desglose").GetProperty("absorbidoPorCredito").GetDecimal(), r.Cuerpo.GetProperty("desglose").GetProperty("aPagosDeCaja").GetDecimal()));
-        Assert.Equal(70m, await m.E.SaldoAsync(Guid.Parse(doc)));
+        Assert.Equal(70m, await m.SaldoFinAsync(doc));
         Assert.Equal(0m, await m.SaldoFavorAsync(cliente));
 
         // Cancelar una venta a crédito sin devoluciones cancela su documento por cobrar y regresa todo el inventario.
@@ -209,7 +218,37 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var cancelada = await m.CancelarAutorizadaAsync(otra);
         Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
         Assert.Equal(antes + 4m, await m.E.ExistenciaAsync(p, m.T.Almacen));
-        Assert.Equal(0m, await m.E.SaldoAsync(Guid.Parse(otra)));
+        Assert.Equal(0m, await m.SaldoFinAsync(otra));
+        await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task Criterio_4_venta_a_credito_con_abono_de_FIN_la_devolucion_baja_el_adeudo_y_el_resto_es_saldo_a_favor()
+    {
+        using var m0 = Mundo(await MundoAsync());
+        var m = m0.M;
+        var p = await m.E.ProductoAsync(m.T, "CRE-2", 100m, existencia: 50m);
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente con abonos");
+        _ = await m.E.LineaOkAsync(m.AdminFin, cliente, 5000m, 30);
+        await m.E.SerieDeAbonosAsync(m.T.Admin);
+        var doc = await m.VenderAsync([new(p, 10m)], cliente, aCredito: true);
+        var l = (await m.E.ObtenerAsync($"/api/v1/ven/documentos/{doc}", m.Cajero)).Cuerpo.GetProperty("lineas")[0].GetProperty("id").GetString()!;
+        var abono = await m.E.AbonarAsync(m.AdminFin, cliente, 600m, aplicaciones: [new AplicacionDeAbonoSolicitada(await m.PorCobrarAsync(doc), 600m)]);
+        Assert.True(abono.EsCorrecto, abono.Error?.Codigo);
+        Assert.Equal(400m, await m.SaldoFinAsync(doc));
+
+        // 700 devueltos: 400 bajan el adeudo y los 300 que el cliente sí pagó pasan a saldo a favor, aunque importe_pagado sea 0 (decisión 1).
+        var uno = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 7m)], "saldoFavor");
+        Assert.True(uno.Estado == HttpStatusCode.Created, uno.Texto);
+        Assert.Equal((700m, 400m, 300m), (Dec(uno, "importeDevolucion"), uno.Cuerpo.GetProperty("desglose").GetProperty("absorbidoPorCredito").GetDecimal(), uno.Cuerpo.GetProperty("saldoFavor").GetProperty("importe").GetDecimal()));
+        Assert.Equal(0m, await m.SaldoFinAsync(doc));
+        Assert.Equal(300m, await m.SaldoFavorAsync(cliente));
+
+        // Los 300 restantes ya no deben nada: van completos a saldo a favor.
+        var dos = await m.DevolverAutorizadaAsync(doc, [EscenarioCorrecciones.Linea(l, 3m)], "saldoFavor");
+        Assert.True(dos.Estado == HttpStatusCode.Created, dos.Texto);
+        Assert.Equal((300m, 0m, 300m), (Dec(dos, "importeDevolucion"), dos.Cuerpo.GetProperty("desglose").GetProperty("absorbidoPorCredito").GetDecimal(), dos.Cuerpo.GetProperty("saldoFavor").GetProperty("importe").GetDecimal()));
+        Assert.Equal(600m, await m.SaldoFavorAsync(cliente));
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(m.E);
     }
 
@@ -274,18 +313,19 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
         var tarde = await m.CalcularDevolucionAsync(doc, una, "reembolso");
         Assert.Equal((true, 14, 2), (tarde.Cuerpo.GetProperty("fueraDePlazo").GetBoolean(), tarde.Cuerpo.GetProperty("plazoDias").GetInt32(), tarde.Cuerpo.GetProperty("requiereAutorizacion").GetArrayLength()));
         var id = EscenarioVentas.NuevoId();
-        var primera = await m.DevolverAsync(doc, 3, una, "reembolso", id);
+        var v3 = await m.VersionAsync(doc);
+        var primera = await m.DevolverAsync(doc, v3, una, "reembolso", id);
         var porImporte = await m.AprobarSolicitudAsync(primera);
-        var plazo = await m.DevolverAsync(doc, 3, una, "reembolso", id, [porImporte]);
+        var plazo = await m.DevolverAsync(doc, v3, una, "reembolso", id, [porImporte]);
         Assert.Equal((HttpStatusCode.PreconditionRequired, "ven.devolucion.autorizar_fuera_de_plazo"), (plazo.Estado, plazo.Propiedad("accion")));
         Assert.Equal(1, await m.E.ContarAsync("core_autorizacion", $"id = UUID_TO_BIN('{porImporte}') AND estado = 'aprobada'")); // el 428 no gastó la primera
         var porPlazo = await m.AprobarSolicitudAsync(plazo);
-        var hecha = await m.DevolverAsync(doc, 3, una, "reembolso", id, [porImporte, porPlazo]);
+        var hecha = await m.DevolverAsync(doc, v3, una, "reembolso", id, [porImporte, porPlazo]);
         Assert.True(hecha.Estado == HttpStatusCode.Created, hecha.Texto);
         Assert.Equal(1, await m.E.ContarAsync("ven_devolucion", $"id = UUID_TO_BIN('{id}') AND autorizacion_id = UUID_TO_BIN('{porImporte}') AND autorizacion_plazo_id = UUID_TO_BIN('{porPlazo}')"));
 
         // Repetir el identificador responde 409 con el registro; con la misma clave de idempotencia, la misma respuesta.
-        var repetida = await m.DevolverAsync(doc, 4, una, "reembolso", id);
+        var repetida = await m.DevolverAsync(doc, await m.VersionAsync(doc), una, "reembolso", id);
         Assert.Equal((HttpStatusCode.Conflict, "ven.devolucion.ya_registrada"), (repetida.Estado, repetida.Codigo));
         Assert.Equal(id, repetida.Cuerpo.GetProperty("devolucion").GetProperty("id").GetString());
         Assert.Equal(id, (await m.E.ObtenerAsync($"/api/v1/ven/devoluciones/{id}", m.Cajero)).Propiedad("id"));
