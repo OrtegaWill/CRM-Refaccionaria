@@ -19,6 +19,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-057 Pantallas de reportes y su recorrido (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes`, `nucleo/reportes`, `entorno*.ts`, `herramientas/` (salvo el guion nuevo de IT-062) y los LEEME | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
+| IT-067 Facturación: contratos neutros (iteración A) | programador-2 | `iter/IT-067-fis-contratos` | `/root/wt/IT-067` | Lo que dice su ficha | 2026-12-03 |
 | IT-066 Efectivo vigente con turnos abiertos | programador-1 | `iter/IT-066-efectivo-vigente` | `/root/wt/IT-066` | Lo que dice su ficha | 2026-12-03 |
 | IT-065 Interbloqueo en la carga automotriz | programador-1 | `iter/IT-065-aut-interbloqueo` | `/root/wt/IT-065` | `Modulos/Automotriz` y sus pruebas de integración | 2026-12-03 |
 | IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
