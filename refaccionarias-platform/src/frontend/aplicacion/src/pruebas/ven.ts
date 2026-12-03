@@ -167,7 +167,11 @@ export const TURNO_ABIERTO = {
   version: 2,
 };
 
-export const CON_VEN_POS = { banderas: { venPos: true, core002: true } };
+export const CON_VEN_POS = {
+  banderas: { venPos: true, core002: true, cotizaciones: true, devoluciones: true },
+};
+/** VEN y POS encendidas, con cotizaciones y devoluciones apagadas (IT-049). */
+export const CON_VEN_POS_SOLO = { banderas: { venPos: true, core002: true } };
 
 export const configurarVen = (proveedores: Provider[] = [], banderas = CON_VEN_POS) =>
   configurar([], banderas, [conBuscador(), ...proveedores]);

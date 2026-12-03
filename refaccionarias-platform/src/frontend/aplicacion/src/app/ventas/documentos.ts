@@ -1,3 +1,4 @@
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -148,6 +149,9 @@ const ESTADOS: readonly { valor: FiltroDeEstado; etiqueta: string }[] = [
 })
 export class DocumentoDetalle {
   private readonly datos = inject(DATOS_SUPERPOSICION) as { id: string };
+  /** Sin la bandera `devoluciones` no hay botón de devolver ni de cancelar (IT-049). */
+  private readonly devolucionesEncendidas =
+    inject(ENTORNO).banderas?.devoluciones === true;
   private readonly api = inject(VentasServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
@@ -174,6 +178,7 @@ export class DocumentoDetalle {
     return (
       d.estado === 'confirmado' &&
       d.devuelto?.total !== true &&
+      this.devolucionesEncendidas &&
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.devolver)
     );
   }
@@ -183,6 +188,7 @@ export class DocumentoDetalle {
     return (
       d.estado === 'confirmado' &&
       !d.devuelto &&
+      this.devolucionesEncendidas &&
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cancelar)
     );
   }

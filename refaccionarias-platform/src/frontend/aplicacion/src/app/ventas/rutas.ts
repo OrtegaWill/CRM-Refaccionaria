@@ -1,5 +1,6 @@
 import { Injector, inject } from '@angular/core';
 import { Route, Router, Routes } from '@angular/router';
+import type { Banderas } from '@nucleo/configuracion/entorno';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
 import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
@@ -15,6 +16,8 @@ interface Pantalla {
   readonly permiso: string;
   readonly condicion: (permisos: readonly PermisoConcedido[]) => boolean;
   readonly cargar: () => Promise<unknown>;
+  /** Si viene, la pantalla solo existe con esa bandera encendida además de `venPos` (IT-049). */
+  readonly bandera?: keyof Banderas;
 }
 
 const PANTALLAS_VENTAS: readonly Pantalla[] = [
@@ -30,6 +33,7 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     titulo: 'Cotizaciones',
     permiso: P.cotizar,
     condicion: cualquiera(P.cotizar, P.cotizacionesTodas),
+    bandera: 'cotizaciones',
     cargar: () => import('./cotizaciones').then((m) => m.Cotizaciones),
   },
   {
@@ -80,14 +84,25 @@ const PANTALLAS_CAJA: readonly Pantalla[] = [
 ];
 
 const subsecciones = (ps: readonly Pantalla[]): readonly DatosDeSubseccion[] =>
-  ps.map((p) => ({ ruta: p.ruta, titulo: p.titulo, permiso: p.permiso, condicion: p.condicion }));
+  ps.map((p) => ({
+    ruta: p.ruta,
+    titulo: p.titulo,
+    permiso: p.permiso,
+    condicion: p.condicion,
+    bandera: p.bandera,
+  }));
 
 const hija =
   (raiz: string) =>
   (p: Pantalla): Route => ({
     path: p.ruta,
     title: p.titulo,
-    canActivate: [guardiaDeCondicion(p.condicion, 'venPos', (r: Router) => r.parseUrl(raiz))],
+    canActivate: [
+      guardiaDeCondicion(p.condicion, 'venPos', (r: Router) => r.parseUrl(raiz)),
+      ...(p.bandera
+        ? [guardiaDeCondicion(() => true, p.bandera, (r: Router) => r.parseUrl(raiz))]
+        : []),
+    ],
     loadComponent: p.cargar as Route['loadComponent'],
   });
 

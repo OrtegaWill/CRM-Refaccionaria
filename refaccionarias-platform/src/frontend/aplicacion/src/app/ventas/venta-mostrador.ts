@@ -1,3 +1,4 @@
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { DOCUMENT } from '@angular/common';
 import {
   ChangeDetectionStrategy,
@@ -504,8 +505,11 @@ export class VentaMostrador {
   protected readonly puedeCobrar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cobrar),
   );
-  protected readonly puedeCotizar = computed(() =>
-    tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
+  /** Sin la bandera `cotizaciones` no hay botón, ni conversión, ni corrección de cotizaciones (IT-049). */
+  private readonly cotizacionesEncendidas = inject(ENTORNO).banderas?.cotizaciones === true;
+  protected readonly puedeCotizar = computed(
+    () =>
+      this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
   protected readonly puedeAjustar = computed(
     () =>
@@ -682,7 +686,7 @@ export class VentaMostrador {
     if (recuperar) await this.recuperarDeEspera(recuperar);
     const convertir = this.ruta.snapshot.queryParamMap.get('cotizacion');
     const corregir = this.ruta.snapshot.queryParamMap.get('editarCotizacion');
-    if (convertir || corregir) {
+    if ((convertir || corregir) && this.cotizacionesEncendidas) {
       // Se quita de la dirección: recargar no debe convertir otra vez.
       void this.router.navigate([], {
         queryParams: { cotizacion: null, editarCotizacion: null },
