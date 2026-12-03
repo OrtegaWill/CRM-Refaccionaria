@@ -31,5 +31,7 @@ export const entorno: Entorno = {
     // Compras y crédito encendidas: integrados y recorridos (IT-038, IT-052).
     com: true,
     fin: true,
+    // Apagada hasta que el servidor de CRM esté integrado (IT-061).
+    crm: false,
   },
 };
