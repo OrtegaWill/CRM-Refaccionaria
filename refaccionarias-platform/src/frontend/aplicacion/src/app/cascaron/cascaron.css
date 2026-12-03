@@ -76,11 +76,11 @@
 
 .pendientes {
   position: absolute;
-  top: 2px;
-  right: 6px;
+  top: 0;
+  right: var(--space-1);
   min-width: 1.4em;
-  padding: 0 4px;
-  border-radius: 999px;
+  padding: 0 var(--space-1);
+  border-radius: var(--radius-xl);
   background: var(--primary);
   color: var(--on-primary);
   font: var(--text-small);
