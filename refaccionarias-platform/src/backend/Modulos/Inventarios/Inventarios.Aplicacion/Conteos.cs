@@ -499,7 +499,7 @@ public sealed class AdministrarConteos(
 
                 await SubirVersionAsync(actor, id, "estado = 'cerrado', cerrado_por = @u, cerrado_en = @ahora", ct);
                 await registro.BitacoraAsync("inv_conteo", id, "cerrar", new Dictionary<string, object?> { ["estado"] = "abierto" }, new Dictionary<string, object?> { ["estado"] = "cerrado", ["lineas"] = lineas.Count }, ct);
-                await registro.EventoAsync(actor, EventosDeInventarios.ConteoCerrado, new { conteoId = id, folio = conteo.Folio, almacenId = conteo.AlmacenId }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.ConteoCerrado, await FotoDeDocumento.ConteoAsync(sql, actor, id, ct), ct);
                 return await DespuesDeCambiarAsync(sesion, id, ct);
             },
             cancelacion);
@@ -546,6 +546,7 @@ public sealed class AdministrarConteos(
 
                 await SubirVersionAsync(actor, id, "estado = 'cancelado', cancelado_por = @u, cancelado_en = @ahora, cancelacion_motivo = @m", ct, ("@m", motivo));
                 await registro.BitacoraAsync("inv_conteo", id, "cancelar", new Dictionary<string, object?> { ["estado"] = conteo.Estado }, new Dictionary<string, object?> { ["estado"] = "cancelado", ["motivo"] = motivo }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.ConteoCancelado, await FotoDeDocumento.ConteoAsync(sql, actor, id, ct), ct);
                 return await DespuesDeCambiarAsync(sesion, id, ct);
             },
             cancelacion);
@@ -694,7 +695,7 @@ public sealed class AdministrarConteos(
 
                     await unidad.GuardarAsync(ct);
                     generado = new AjusteGeneradoDto(ajusteId.Value, folio.Valor.Texto);
-                    await registro.EventoAsync(actor, EventosDeInventarios.AjusteAutorizado, new { ajusteId, folio = folio.Valor.Texto, conteoId = id, almacenId = conteo.AlmacenId }, ct);
+                    await registro.EventoAsync(actor, EventosDeInventarios.AjusteAutorizado, await FotoDeDocumento.AjusteAsync(sql, actor, ajusteId.Value, ct), ct);
                 }
 
                 foreach (var l in lineas)
@@ -708,7 +709,7 @@ public sealed class AdministrarConteos(
                 await registro.BitacoraAsync(
                     "inv_conteo", id, "autorizar", new Dictionary<string, object?> { ["estado"] = "cerrado" },
                     new Dictionary<string, object?> { ["estado"] = "autorizado", ["lineasAutorizadas"] = elegidas.Count, ["ajusteId"] = ajusteId, ["motivo"] = motivo }, ct, autorizacionId);
-                await registro.EventoAsync(actor, EventosDeInventarios.ConteoAutorizado, new { conteoId = id, folio = conteo.Folio, ajusteId, almacenId = conteo.AlmacenId }, ct);
+                await registro.EventoAsync(actor, EventosDeInventarios.ConteoAutorizado, await FotoDeDocumento.ConteoAsync(sql, actor, id, ct), ct);
                 return await DespuesDeCambiarAsync(sesion, id, ct, generado);
             },
             cancelacion);

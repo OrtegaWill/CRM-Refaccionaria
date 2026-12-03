@@ -387,6 +387,7 @@ public sealed class AdministrarUnidades(
                 await AbrirVigenciaAsync(sesion, id, datos.PropietarioId.Value, null, origen, ct);
                 var creada = (await UnoAsync(sesion.EmpresaId, id, false, ct))!;
                 await registro.BitacoraAsync("ter_unidad", id, "alta", null, Foto(creada), ct);
+                await registro.EventoAsync(sesion, EventosDeUnidades.Creada, await FotoDeRegistro.UnidadAsync(sql, sesion.EmpresaId, id, ct), ct);
                 await registro.EventoAsync(
                     sesion, EventosDeTerceros.UnidadPropietarioCambiado,
                     new { unidadId = id, propietarioAnteriorId = (Guid?)null, propietarioNuevoId = datos.PropietarioId, desde = creada.PropietarioActual.Desde }, ct);
@@ -471,6 +472,7 @@ public sealed class AdministrarUnidades(
                 var (antes, despues) = RegistroDeCambios.Diferencia(Foto(actual), Foto(cambiada));
                 var accion = actual.Estado != cambiada.Estado ? (cambiada.Estado == "baja" ? "baja" : "reactivar") : "cambio";
                 await registro.BitacoraAsync("ter_unidad", id, accion, antes, despues, ct);
+                await registro.EventoAsync(sesion, EventosDeUnidades.Actualizada, await FotoDeRegistro.UnidadAsync(sql, sesion.EmpresaId, id, ct), ct);
                 return Resultado.Correcto(cambiada);
             },
             cancelacion);
@@ -533,6 +535,7 @@ public sealed class AdministrarUnidades(
                     "ter_unidad", id, "cambiar_propietario",
                     new Dictionary<string, object?> { ["propietarioId"] = actual.PropietarioActual.TerceroId },
                     new Dictionary<string, object?> { ["propietarioId"] = datos.NuevoPropietarioId, ["motivo"] = motivo }, ct);
+                await registro.EventoAsync(sesion, EventosDeUnidades.Actualizada, await FotoDeRegistro.UnidadAsync(sql, sesion.EmpresaId, id, ct), ct);
                 await registro.EventoAsync(
                     sesion, EventosDeTerceros.UnidadPropietarioCambiado,
                     new { unidadId = id, propietarioAnteriorId = actual.PropietarioActual.TerceroId, propietarioNuevoId = datos.NuevoPropietarioId, desde = cierre }, ct);

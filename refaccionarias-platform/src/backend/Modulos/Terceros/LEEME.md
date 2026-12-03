@@ -1,0 +1,28 @@
+# TER (terceros) — resumen
+
+SPEC-TER-001. Servidor: `Terceros.Api`, `Terceros.Aplicacion` (SQL directo), `Terceros.Dominio`, `Terceros.Contratos`.
+
+## Rutas (`/api/v1/ter`)
+- Terceros: `GET|POST /terceros`, `GET|PUT /terceros/{id}`, `POST /terceros/{id}/roles` y `DELETE /terceros/{id}/roles/{rol}`, `POST /terceros/{id}/inactivar|reactivar|bloquear`, `POST /terceros/buscar-duplicados`, `GET /terceros/{id}/duplicados|historial`, `GET|PUT /terceros/{id}/condiciones`.
+- Contactos y direcciones: `GET|POST /terceros/{id}/contactos|direcciones`, `PUT|DELETE` por subrecurso.
+- `GET|POST|PUT /clasificaciones`; unidades: `GET|POST|PUT /unidades`, `GET /unidades/{id}/propietarios`, `POST /unidades/{id}/cambiar-propietario`; `GET|POST|PUT /tipos-unidad`.
+
+## Contratos
+Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS. No usa a otro módulo de negocio (CRM solo depende de TER).
+
+## Tablas (`database/migrations/ter/0001`)
+`ter_tercero`, `ter_tercero_rol`, `ter_contacto`, `ter_direccion`, `ter_condicion_cliente`, `ter_condicion_proveedor`, `ter_clasificacion`, `ter_tipo_unidad`, `ter_unidad`, `ter_unidad_propietario` (vigencias). Las columnas de búsqueda son generadas: no se escriben.
+
+## Orden de bloqueos
+El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin otro módulo en medio; el contador de la bandeja de salida va al final de la operación.
+
+## Eventos (SPEC-SYN-002 §13.3; foto completa, versión 1; `FotoDeRegistro.cs`)
+- `ter.tercero.creado` y `.actualizado`: el registro completo con roles, contactos, direcciones, condiciones y `versionAnterior`. Cada cambio de un hijo (contacto, dirección, condiciones) publica `.actualizado` del tercero.
+- `ter.unidad.creada`, `.actualizada` y `ter.unidad.propietario_cambiado`: la unidad con sus vigencias de propietario.
+- Es el único maestro que viaja en ambos sentidos. Ninguna de estas tablas guarda secretos.
+
+## Trampas
+- El cuerpo se lee de las filas ya guardadas dentro de la transacción, no del DTO de entrada.
+- `DeclaracionTerceros.cs` lo reserva otra iteración.
+- Las unidades las crea el propietario; editar o dar de baja también publica (antes no).
+- Pruebas: `Pruebas/Integracion/Terceros` (`EventosDeTercerosPruebas`).

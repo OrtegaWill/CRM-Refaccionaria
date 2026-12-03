@@ -17,6 +17,7 @@ public sealed class ConexionOperacion : IConexionOperacion
     private readonly MySqlConnection _conexion;
     private readonly List<IParticipanteDeOperacion> _participantes = [];
     private readonly Action? _limpiarEstado;
+    private readonly IGeneradorIdentificador? _identificadores;
     private DbTransaction? _transaccion;
     private bool _confirmando;
     private ContextoDeAuditoria? _auditoriaAlEmpezar;
@@ -28,9 +29,11 @@ public sealed class ConexionOperacion : IConexionOperacion
     /// </summary>
     /// <param name="cadenaNormalizada">La cadena de conexión, ya normalizada.</param>
     /// <param name="limpiarEstado">Limpia lo que el alcance de la operación guarda en memoria (los contextos de datos); se usa antes de repetir una operación revertida.</param>
-    public ConexionOperacion(string cadenaNormalizada, Action? limpiarEstado = null)
+    /// <param name="identificadores">De donde sale el <see cref="OperacionId"/> de cada transacción. Sin él (pruebas que arman la conexión a mano) se usa un UUID v7 propio.</param>
+    public ConexionOperacion(string cadenaNormalizada, Action? limpiarEstado = null, IGeneradorIdentificador? identificadores = null)
     {
         _limpiarEstado = limpiarEstado;
+        _identificadores = identificadores;
         var constructor = new MySqlConnectionStringBuilder(cadenaNormalizada)
         {
             AllowUserVariables = true,
@@ -105,7 +108,7 @@ public sealed class ConexionOperacion : IConexionOperacion
 
         var transaccion = await _conexion.BeginTransactionAsync(IsolationLevel.ReadCommitted, cancelacion);
         _transaccion = transaccion;
-        OperacionId = Guid.CreateVersion7();
+        OperacionId = _identificadores?.Nuevo() ?? Guid.CreateVersion7();
         _auditoriaAlEmpezar = Auditoria.Copiar();
         var confirmada = false;
         try
