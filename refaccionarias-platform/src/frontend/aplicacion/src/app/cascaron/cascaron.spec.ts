@@ -106,6 +106,13 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
     expect(document.documentElement.lang || 'es-MX').toMatch(/^es/);
   });
 
+  it('IT-052: «Existencias» en negrita se parte con guion blando y el enlace conserva su nombre', () => {
+    const s = SECCIONES.find((x) => x.id === 'existencias');
+    expect(s?.rotulo).toContain('\u00AD');
+    expect(s?.rotulo.replace(/\u00AD/g, '')).toBe('Existencias');
+    expect(s?.titulo).toBe('Existencias');
+  });
+
   it('H7: «Administración» se parte con guion en cualquier navegador y el enlace conserva su nombre', async () => {
     const { el } = await montar();
     const enlace = Array.from(el.querySelectorAll<HTMLElement>('nav a')).find(

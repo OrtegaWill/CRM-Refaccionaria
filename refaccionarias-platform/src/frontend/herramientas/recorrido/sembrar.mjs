@@ -5,27 +5,6 @@ import { randomBytes } from 'node:crypto';
 /** Contraseña al azar de 8 caracteres (la política del servidor admite de 4 a 8). Nunca se imprime. */
 const clave = () => randomBytes(6).toString('base64url').slice(0, 8);
 
-export const PERMISOS_CAJERO = [
-  'ven.venta.crear',
-  'pos.turno.abrir',
-  'pos.movimiento.registrar',
-  'pos.corte.realizar',
-  'pos.cobro.registrar',
-  'fin.abono.registrar',
-  'cat.producto.consultar',
-  'cat.precio.consultar',
-  'inv.existencia.consultar',
-  'ter.tercero.consultar',
-];
-export const PERMISOS_SUPERVISOR = [
-  ...PERMISOS_CAJERO,
-  'pos.corte.autorizar_diferencia',
-  'pos.turno.reabrir',
-  // El supervisor ve la línea de crédito del cliente al vender y puede autorizar un excedente.
-  'fin.credito.administrar',
-  'fin.credito.autorizar_excedente',
-];
-
 // Datos de partida (inventados). Los importes del guion se calculan a partir de estos números.
 export const DATOS = {
   precioConIva: 116.0, // el precio de lista incluye 16 % de IVA
@@ -35,6 +14,46 @@ export const DATOS = {
   limiteCredito: 5000,
   diasPlazo: 30,
 };
+
+/** Copia el rol de origen a la empresa y devuelve su id (la copia es la que se asigna). */
+export async function copiaDeRol(c, s, nombreDeOrigen, nombreDeLaCopia) {
+  const lista = await c.exigir([200], 'GET', '/core/roles', { token: s.admin });
+  const filas = lista.datos ?? lista;
+  const origen = filas.find((r) => r.nombre === nombreDeOrigen && r.esSemilla !== false);
+  if (!origen)
+    throw new Error(
+      `No hay rol de origen «${nombreDeOrigen}». Hay: ` + filas.map((r) => r.nombre).join(' | '),
+    );
+  return c.exigir([201], 'POST', `/core/roles/${origen.id}/copiar`, {
+    token: s.admin,
+    cuerpo: { nombre: nombreDeLaCopia },
+  });
+}
+
+/** Una persona con la COPIA de un rol de origen del servidor (el administrador copia el rol y asigna la copia, DEC-080). */
+export async function usuarioConOrigen(c, s, nombreDeOrigen, acceso, nombre) {
+  const copia = await copiaDeRol(c, s, nombreDeOrigen, `Copia ${acceso} de ${nombreDeOrigen}`);
+  return usuarioConClave(c, s.admin, s.empresaId, acceso, nombre, copia.id);
+}
+
+/** Como `usuarioConRol`, pero asignando un rol que ya existe (por ejemplo, la copia de un rol de origen). */
+export async function usuarioConClave(c, admin, empresaId, acceso, nombre, rolId) {
+  const alta = await c.exigir([201], 'POST', '/core/usuarios', {
+    token: admin,
+    cuerpo: { nombreAcceso: acceso, nombre },
+  });
+  await c.exigir([201], 'POST', `/core/usuarios/${alta.id}/asignaciones`, {
+    token: admin,
+    cuerpo: { rolId, tipoAlcance: 'empresa', alcanceId: empresaId },
+  });
+  const nueva = clave();
+  const s = await c.iniciarSesion(acceso, alta.contrasenaTemporal);
+  await c.exigir([204], 'POST', '/core/sesiones/contrasena', {
+    token: s.token,
+    cuerpo: { contrasenaActual: alta.contrasenaTemporal, contrasenaNueva: nueva },
+  });
+  return { acceso, contrasena: nueva, id: alta.id };
+}
 
 export async function usuarioConRol(c, admin, empresaId, acceso, nombre, permisos) {
   const alta = await c.exigir([201], 'POST', '/core/usuarios', {
@@ -74,19 +93,17 @@ export async function sembrar(c, { contrasenaTemporal }) {
   const empresaId = (empresas.datos ?? empresas)[0].id;
 
   // 2. Cajero y supervisor, cada uno con su rol.
-  const cajero = await usuarioConRol(c, admin, empresaId, 'cajero1', 'Cajero de prueba', [
-    ...PERMISOS_CAJERO,
-  ]);
-  const cajero2 = await usuarioConRol(c, admin, empresaId, 'cajero2', 'Segundo cajero de prueba', [
-    ...PERMISOS_CAJERO,
-  ]);
-  const supervisor = await usuarioConRol(
+  // Con copias de los roles de origen del servidor (IT-053), no con roles armados a mano. El «supervisor» del guion ve la línea de crédito
+  // (`fin.credito.administrar`), que el rol de origen Supervisor no trae: lleva la copia del administrador. Reportado al coordinador (IT-052).
+  const base = { admin, empresaId };
+  const cajero = await usuarioConOrigen(c, base, 'Cajero', 'cajero1', 'Cajero de prueba');
+  const cajero2 = await usuarioConOrigen(c, base, 'Cajero', 'cajero2', 'Segundo cajero de prueba');
+  const supervisor = await usuarioConOrigen(
     c,
-    admin,
-    empresaId,
+    base,
+    'Administrador de empresa',
     'supervisor1',
     'Supervisor de prueba',
-    [...PERMISOS_SUPERVISOR],
   );
 
   // 3. Caja y motivos.

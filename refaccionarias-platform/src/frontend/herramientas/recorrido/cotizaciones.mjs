@@ -1,10 +1,12 @@
 // RECORRIDO DE COTIZACIONES (IT-052): lo que se comprueba del lado del servidor tras el guion del navegador
 // (`navegador/cotizaciones.mjs`). Producto BAL-001 (precio de lista 116.00 con IVA). Cálculo propio en centavos enteros.
 import { randomUUID } from 'node:crypto';
-import { DATOS, usuarioConRol } from './sembrar.mjs';
+import { DATOS, usuarioConOrigen, usuarioConRol } from './sembrar.mjs';
 import { comprueba, cts, igual, limpieza, pesos, sql, todo } from './comun.mjs';
 
-export const PERMISOS_VENDEDOR = [
+// El vendedor de origen NO abre turno ni cobra (`pos.turno.abrir` y `pos.cobro.registrar` son de cajero, supervisor y gerente): este guion
+// lo hace todo con una sola persona, así que lleva el rol armado a mano. Se reportó al coordinador (IT-052).
+const PERMISOS_VENDEDOR = [
   'ven.venta.crear',
   'ven.cotizacion.crear',
   'ven.descuento.manual',
@@ -62,10 +64,14 @@ export async function preparar(c, s) {
   const vendedor = await usuarioConRol(c, t, s.empresaId, 'vendedor1', 'Vendedor de prueba', [
     ...PERMISOS_VENDEDOR,
   ]);
-  // Quien autoriza el descuento: su límite (20 %) cubre el 10 % pedido; el del vendedor no.
-  const jefe = await usuarioConRol(c, t, s.empresaId, 'jefe1', 'Jefe de ventas de prueba', [
-    { permiso: 'ven.descuento.autorizar', limite: 20 },
-  ]);
+  // Quien autoriza el descuento: el gerente de sucursal (copia del rol de origen).
+  const jefe = await usuarioConOrigen(
+    c,
+    s,
+    'Gerente de sucursal',
+    'jefe1',
+    'Jefe de ventas de prueba',
+  );
   const sesion = (await c.iniciarSesion(vendedor.acceso, vendedor.contrasena)).token;
   await c.exigir([201], 'POST', '/pos/turnos', {
     token: sesion,

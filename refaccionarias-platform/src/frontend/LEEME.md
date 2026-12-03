@@ -119,8 +119,8 @@ repositorio. `--reusar-web <carpeta>` guarda la copia compilada para repetir el 
 
 ### Recorridos de compras y cotizaciones (IT-052)
 
-`recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [opciones]`. Sin
-nombres corre los tres, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
+`recorrido.mjs` acepta qué recorrer: `node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [menus] [opciones]`. Sin
+nombres corre los cuatro, en ese orden, sobre **un solo** servidor y una sola siembra. Cada recorrido son dos archivos con el mismo
 nombre: `navegador/<nombre>.mjs` (el guion que opera la pantalla, sin `page.goto`) y `<nombre>.mjs` (`preparar` siembra lo propio y
 `comprobar` verifica al centavo contra su cálculo, la API y la base). Las banderas `com` y `cotizaciones` se encienden solo en la
 copia de la aplicación; `entorno.ts` no se toca.
@@ -129,6 +129,12 @@ copia de la aplicación; `entorno.ts` no se toca.
 | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `compras`      | Compra, recepción parcial con dañados y corte de red al recibir, excedente que autoriza otra persona, corrección, devolución al proveedor, historial de costo y existencia. Se corre con y sin costo: un almacenista sin `cat.costo.consultar` | Sin duplicar la recepción tras el corte, costo promedio y existencia al centavo, y ningún costo en pantalla, aviso ni PDF sin el permiso                  |
 | `cotizaciones` | Cotiza con 10 % de descuento autorizado por otra persona, baja el PDF y lo convierte a imagen, convierte 1 pieza y la cobra, sube la lista a 130.00 y convierte el resto, pierde una con motivo y encuentra una vencida                        | El precio firme (104.40) con la lista en 130.00, total, base e IVA al centavo, sin ventas duplicadas, PDF con folio, cliente y total, sin costo ni margen |
+
+### Recorrido de menús por rol (IT-052)
+
+`node herramientas/recorrido/recorrido.mjs menus` (o junto con los otros). Para cada rol de origen del servidor (Cajero, Vendedor, Supervisor, Gerente de sucursal, Almacenista, Comprador, Administrativo, Dirección (consulta) y Administrador de empresa) el orquestador **copia el rol** (`POST /core/roles/{id}/copiar`), crea una persona con la copia asignada, y el navegador entra, abre cada sección del riel y cada subsección. Comprueba: el menú tiene secciones; ninguna pantalla dice «pendiente» ni queda vacía; sin 403, errores de consola ni 5xx; sin desplazamiento horizontal a 1280×720; el rótulo del riel no se parte a media palabra (solo «Administración» y «Existencias» llevan guion blando). Imprime el menú de cada rol. Capturas claras de todo y oscuras de la primera sección, en `--capturas`.
+
+Los otros recorridos usan copias de roles de origen donde alcanzan (`usuarioConOrigen` en `sembrar.mjs`): cajeros (Cajero), comprador, almacenista y administrador (Comprador, Almacenista, Administrador de empresa) y el gerente que autoriza el descuento. Donde el rol de origen no alcanza lleva su rol armado a mano o la copia del administrador, y está dicho en el código: el Vendedor no abre turno ni cobra (`pos.turno.abrir`, `pos.cobro.registrar`); el Supervisor no ve la línea de crédito ni autoriza excedentes (`fin.credito.administrar`, `fin.credito.autorizar_excedente`); `com.recepcion.autorizar` solo la trae el Administrador de empresa.
 
 La autorización del descuento se hace en el diálogo «Autorizar aquí», que a 1280×720 mide más que la ventana: su cuerpo se desplaza y
 los botones quedan pegados al borde de abajo (`dialogo-autorizacion.ts`, con su prueba).
@@ -380,6 +386,7 @@ Pantallas de SPEC-TER-001 y SPEC-CAT-001 (§5.1, con DEC-115 y DEC-116), detrás
 Las condiciones C1 a C6 del aprobador de la ola IT-023 a IT-027, en las pantallas. Mismo contrato que IT-028 (servidor); la bandera sigue siendo `terCat`.
 
 - **C1:** `terceros/clasificaciones-ter.ts`, en `/clientes/clasificaciones`: clasificaciones de clientes (`ter.tercero.editar`) y tipos de unidad (`ter.unidad.administrar`). El formulario de unidad sin tipos lleva ahí (`?vista=tipos`).
+- **Autorización recordada (IT-052):** si el reenvío autorizado pierde su respuesta (corte de red), la pantalla repite el cuerpo original con la misma `Idempotency-Key`; `AutorizacionesRecordadas` (`autorizacion/autorizaciones-recordadas.ts`) la vuelve a adjuntar para que el servidor no vea otros datos (409). Solo en memoria, por clave, método y ruta; se olvida al terminar la operación, al cerrar sesión o al entrar otra persona, y guarda 20 como máximo (la más vieja sale). Si la recordada ya no vale (422 `core.autorizacion.no_valida`: vencida o usada por otra persona) se olvida y se ofrece volver a pedir, con una clave nueva: la operación vieja nunca se aplicó, no se duplica.
 - **C2:** el mensaje del 428 y el diálogo dicen que, tras esperar a otra persona, se vuelve a guardar con los mismos datos; la repetición viaja sin `autorizacionId` y el servidor usa la autorización aprobada.
 - **C3:** la tabla de precios muestra código y nombre del producto. El precio solo trae `conceptoId`: se pide cada concepto una vez (de seis en seis). Si el servidor agrega `concepto` al precio, se usa sin pedir nada.
 - **C4:** `GET /core/sesiones/permisos` trae `modulosDeLaPc` (`SesionServicio.modulosDeLaPc`; sin el dato, todos). El menú, la paleta y `guardiaDeSeccion` lo siguen; por la dirección, `/modulo-no-admitido` dice que **esta PC** no abre el módulo. El 403 `syn.dispositivo.modulo_no_admitido` tiene su mensaje. Una lista con error ya no pinta «todavía no hay datos».

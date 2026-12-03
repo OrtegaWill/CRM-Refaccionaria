@@ -2,7 +2,7 @@
 // El producto es el de la siembra (BAL-001); el cálculo del promedio se hace aquí, en diezmilésimas enteras, partiendo de lo que
 // el servidor tiene al empezar (así vale con o sin el recorrido de venta antes).
 import { randomBytes } from 'node:crypto';
-import { DATOS, usuarioConRol } from './sembrar.mjs';
+import { DATOS, usuarioConOrigen } from './sembrar.mjs';
 import { comprueba, cts, dmil, igual, limpieza, sql, todo } from './comun.mjs';
 
 export const COSTO = 47.31; // costo de la compra, sin IVA (el valor 47.31 no se confunde con un UUID)
@@ -11,24 +11,6 @@ const R1 = { recibida: 6, danada: 1 }; // recepción parcial, con una pieza dañ
 const R2 = { recibida: 6 }; // 4 pendientes + 2 de excedente (autoriza otra persona)
 const CORREGIDA2 = 4; // la corrección baja la segunda recepción de 6 a 4
 const DEVUELTA = 2; // devolución al proveedor de la primera recepción
-
-export const PERMISOS_COMPRADOR = [
-  'com.compra.registrar',
-  'com.recepcion.registrar',
-  'com.devolucion.registrar',
-  'cat.costo.consultar',
-  'cat.producto.consultar',
-  'ter.tercero.consultar',
-  'inv.existencia.consultar',
-];
-// El almacenista recibe sin ver costos: ni `cat.costo.consultar` ni el historial.
-export const PERMISOS_ALMACENISTA = [
-  'com.recepcion.registrar',
-  'cat.producto.consultar',
-  'ter.tercero.consultar',
-  'inv.existencia.consultar',
-];
-export const PERMISOS_AUTORIZADOR = ['com.recepcion.autorizar'];
 
 /** Promedio ponderado tras una entrada, en diezmilésimas, redondeo de mitad hacia arriba. */
 export const promedioTras = (existencia, promedio, cantidad, costo) => {
@@ -78,19 +60,21 @@ export async function preparar(c, s) {
       token: t,
       cuerpo: { clave, descripcion, tipo },
     });
-  const comprador = await usuarioConRol(c, t, s.empresaId, 'comprador1', 'Comprador de prueba', [
-    ...PERMISOS_COMPRADOR,
-  ]);
-  const almacenista = await usuarioConRol(c, t, s.empresaId, 'almacen1', 'Almacenista de prueba', [
-    ...PERMISOS_ALMACENISTA,
-  ]);
-  const autorizador = await usuarioConRol(
+  // Con copias de los roles de origen del servidor (IT-053): comprador y almacenista (que no ve costos) con los suyos; autoriza el administrador (`com.recepcion.autorizar` solo la trae su rol de origen).
+  const comprador = await usuarioConOrigen(c, s, 'Comprador', 'comprador1', 'Comprador de prueba');
+  const almacenista = await usuarioConOrigen(
     c,
-    t,
-    s.empresaId,
+    s,
+    'Almacenista',
+    'almacen1',
+    'Almacenista de prueba',
+  );
+  const autorizador = await usuarioConOrigen(
+    c,
+    s,
+    'Administrador de empresa',
     'autorizador1',
     'Autorizador de prueba',
-    [...PERMISOS_AUTORIZADOR],
   );
   const antes = await saldo(c, t, s);
   return {
