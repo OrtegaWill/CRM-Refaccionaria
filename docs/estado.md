@@ -20,6 +20,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-043 Crédito y abonos en el servidor (encadenada sobre IT-037) | programador-7 | `iter/IT-043-fin-servidor` | `/root/wt/IT-043` | `src/backend/Modulos/Finanzas`, sus pruebas y `database/migrations/fin` | 2026-12-02 |
 | IT-040 Venta de mostrador en el servidor (encadenada sobre IT-037) | programador-3 | `iter/IT-040-ven-servidor` | `/root/wt/IT-040` | `src/backend/Modulos/Ventas`, contratos de `Modulos/Catalogo`, sus pruebas y `database/migrations/ven` | 2026-12-02 |
 | IT-041 Caja en el servidor, primera parte (encadenada sobre IT-037) | programador-6 | `iter/IT-041-pos-servidor` | `/root/wt/IT-041` | `src/backend/Modulos/Caja`, sus pruebas y `database/migrations/pos` | 2026-12-02 |
+| IT-046 Compras en el servidor | programador-3 | `iter/IT-046-com-servidor` | `/root/wt/IT-046` | `Modulos/Compras`, sus pruebas, sus cuentas y `migrations/com` | 2026-12-02 |
 
 ## Iteraciones cerradas
 
