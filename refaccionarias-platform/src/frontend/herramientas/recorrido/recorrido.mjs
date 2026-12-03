@@ -1,6 +1,6 @@
 // RECORRIDOS COMPLETOS CONTRA EL SERVIDOR REAL (IT-049, IT-052). Un solo comando, desde src/frontend:
 //
-//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
+//   node herramientas/recorrido/recorrido.mjs [venta] [compras] [cotizaciones] [automotriz] [devoluciones] [menus] [--capturas <carpeta>] [--reusar-web <carpeta>]
 //
 // Sin nombres recorre todos, en ese orden. Levanta desde cero MySQL (contenedor propio), el servidor ya compilado y una COPIA de la
 // aplicación con las banderas encendidas (`entorno.ts` del repositorio no se toca); siembra datos inventados una sola vez; opera
@@ -20,7 +20,7 @@ import { prepararWeb } from './preparar-web.mjs';
 import { comprueba, resumen } from './comun.mjs';
 import { sembrar } from './sembrar.mjs';
 
-const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'menus'];
+const TODOS = ['venta', 'compras', 'cotizaciones', 'automotriz', 'devoluciones', 'menus'];
 const args = process.argv.slice(2);
 const opcion = (n) => (args.includes(n) ? args[args.indexOf(n) + 1] : null);
 const opcionesConValor = ['--capturas', '--reusar-web'];
