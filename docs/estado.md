@@ -11,7 +11,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
-**2026-12-03, 12:50: sin programadores asignados** (relevo de sesión). Las reservas siguen vigentes; qué falta en cada una está en `docs/CHECKPOINT.md`, «Relevo de sesión».
+**2026-12-03, sesión retomada:** en curso IT-057, IT-062 e IT-064, y la revisión (ciclo 2) de IT-060 e IT-061. Las reservas siguen vigentes; qué falta en cada una está en `docs/CHECKPOINT.md`, «Relevo de sesión».
 
 **Pausa levantada (DEC-098).** Aceptación por tanda y aprobador según el riesgo. Un programador solo toca archivos de una reserva vigente a su nombre. **Delegación vigente (DEC-071 y DEC-076):** los planes técnicos que genera el coordinador quedan aprobados y se lanzan sin pedir aprobación; lo técnico menor lo decide el coordinador y lo informa (A); una recomendación de negocio sin respuesta en el siguiente mensaje se adopta por omisión, marcada y revisable, salvo dinero, datos reales, lo fiscal o lo que ve el cliente (B); aceptaciones y preguntas van agrupadas por tanda (D). La aceptación final de cada iteración sigue siendo de Ortega, con respuesta expresa.
 
@@ -20,7 +20,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-057 Pantallas de reportes y su recorrido (encadenada sobre IT-054) | programador-4 | `iter/IT-057-reportes-ui` | `/root/wt/IT-057` | `app/reportes`, `nucleo/reportes`, `entorno*.ts`, `herramientas/` (salvo el guion nuevo de IT-062) y los LEEME | 2026-12-03 |
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | `iter/IT-060-crm-servidor` | `/root/wt/IT-060` | `Modulos/Crm`, `migrations/crm` y lo que dice su ficha | 2026-12-03 |
 | IT-061 Seguimiento de clientes en pantalla, parte 1 | programador-2 | `iter/IT-061-crm-ui` | `/root/wt/IT-061` | `app/crm` y `nucleo/crm`, nuevos (los compartidos los tiene IT-057) | 2026-12-03 |
-| IT-062 Preparar la tienda solo con pantallas (**bloquea la prueba de Ortega**) | programador-2 | `iter/IT-062-preparar-tienda` | `/root/wt/IT-062` | Parámetros y catálogos de CORE, `app/administracion` y cobro, según su ficha | 2026-12-03 |
+| IT-065 Interbloqueo en la carga automotriz | programador-1 | `iter/IT-065-aut-interbloqueo` | `/root/wt/IT-065` | `Modulos/Automotriz` y sus pruebas de integración | 2026-12-03 |
 | IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
 
 ## Iteraciones cerradas
@@ -58,6 +58,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-029 Cierre de TER y CAT en la interfaz | programador-2 | Integrada (pull request 29), tras 2 ciclos de revisión | 2026-12-02 |
 | IT-030 Inventarios en la interfaz | programador-2 | Integrada (pull request 31); bandera `inv` apagada hasta IT-031 | 2026-12-02 |
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
+| IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 
 ## Cola
 
@@ -78,6 +79,7 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 5f | **Exportaciones grandes más rápidas:** una hoja de 200,000 filas tarda 149 s en segundo plano porque cada parte salta filas y recalcula los totales; recorrer por llave y calcular los totales una vez. Y que `IArchivosGenerados` acepte un identificador dado, para no dejar un archivo suelto si el proceso muere a media generación | SPEC-REP-001 | — | IT-056 |
 | 5g | **Existencia inicial capturada en pantalla** para pocos productos (hoy solo por archivo) y **plantilla descargable del paquete automotriz** (hoy se arma a mano) | SPEC-INV-001 y SPEC-AUT-001 | — | IT-062 |
 | 5h | **Devolución de piezas de centavos:** `DevolverVenta.cs` carga el centavo final a la última línea devuelta; si esa línea vale centavos puede quedar negativa y la base la rechaza. Visto por simulación (143 líneas en 70,000 ventas de importes mínimos, ninguna en las normales); falta reproducirlo en el servidor | SPEC-VEN-003 | — | — |
+| 5n | **Interbloqueo intermitente en la carga automotriz en segundo plano:** `BR_AUT_005_dos_procesadores_a_la_vez…` falló en la CI (PR 69, 2026-12-03) con `Deadlock found when trying to get lock`; la rama no toca AUT. Reproducir y decidir si el procesador debe reintentar | SPEC-AUT-001 | — | — |
 | 5i | **Filtros de reportes que faltan:** cliente, producto, categoría y marca de inventario, y motivo de devolución. Necesitan una búsqueda por nombre en TER, CAT y CORE | SPEC-REP-001 §6.1 | — | IT-056 |
 | 5j | **Prueba intermitente** en `ventas/cancelar-devolver.spec.ts` («respuesta perdida de un reembolso»): el texto guardado casó una vez con `/206|importe|Efectivo/`, probablemente por un identificador al azar | — | — | — |
 | 5k | **Índice para el cierre de cotizaciones convertidas** (`ven_cotizacion` por empresa, sucursal, estado y actualización): hoy 609 ms con 200,000, dentro de la meta | SPEC-CRM-001 | — | IT-060 |

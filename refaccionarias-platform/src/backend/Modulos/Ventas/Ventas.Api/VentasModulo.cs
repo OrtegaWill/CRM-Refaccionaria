@@ -25,6 +25,8 @@ public sealed class VentasModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
 
+        servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeVentas>();
+
         // Integraciones opcionales (arquitectura-modular §4): INV y FIN pueden faltar o estar deshabilitados; ver IntegracionesOpcionalesDeVentas.
         servicios.AgregarIntegracionOpcional<IMovimientosPorDocumento>("inv");
         servicios.AgregarIntegracionOpcional<IReservas>("inv");

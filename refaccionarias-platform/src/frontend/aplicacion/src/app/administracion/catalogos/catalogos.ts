@@ -17,8 +17,14 @@ import { ControlServicio, ElementoDeCatalogo, NombreDeCatalogo } from '@nucleo/c
 import { Aviso, Boton, EstadoVacio, SuperposicionServicio } from '@ui';
 import { ColumnaTabla, Segmentado, Tabla } from '@ui/pesados';
 import { PERMISO_CATALOGOS } from '../compartido/permisos';
+import { ReferenciasServicio } from '../compartido/referencias.servicio';
 import { PiePaginacion } from '../compartido/pie-paginacion';
-import { CatalogoElemento, DatosDeElemento, ETIQUETA_CATALOGO } from './catalogo-elemento';
+import {
+  CatalogoElemento,
+  DatosDeElemento,
+  ETIQUETA_CATALOGO,
+  TIPOS_DE_FORMA_DE_PAGO,
+} from './catalogo-elemento';
 
 export const TAMANO_DE_PAGINA = 50;
 type FiltroActivo = 'todos' | 'activos' | 'inactivos';
@@ -119,6 +125,9 @@ export class Catalogos {
   private readonly router = inject(Router);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly referencias = inject(ReferenciasServicio);
+  /** Nombre de cada tipo de motivo que declaran los módulos: la tabla no muestra la clave interna. */
+  private readonly nombresDeTipo = signal<ReadonlyMap<string, string>>(new Map());
 
   protected readonly tamano = TAMANO_DE_PAGINA;
   protected readonly puedeVer = computed(() =>
@@ -149,10 +158,30 @@ export class Catalogos {
   protected readonly columnas = computed<ColumnaTabla<ElementoDeCatalogo>[]>(() => {
     const propias: ColumnaTabla<ElementoDeCatalogo>[] =
       this.nombre() === 'motivos'
-        ? [{ clave: 'tipo', encabezado: 'Tipo', valor: (e) => e.tipo ?? '—' }]
-        : this.nombre() === 'divisiones-territoriales'
-          ? [{ clave: 'nivel', encabezado: 'Nivel', valor: (e) => e.nivel ?? '—' }]
-          : [];
+        ? [
+            {
+              clave: 'tipo',
+              encabezado: 'Tipo',
+              valor: (e) => (e.tipo ? (this.nombresDeTipo().get(e.tipo) ?? e.tipo) : '—'),
+            },
+          ]
+        : this.nombre() === 'formas-pago'
+          ? [
+              {
+                clave: 'tipo',
+                encabezado: 'Tipo',
+                valor: (e) =>
+                  TIPOS_DE_FORMA_DE_PAGO.find((t) => t.clave === e.tipo)?.nombre ?? e.tipo ?? '—',
+              },
+              {
+                clave: 'requiereReferencia',
+                encabezado: 'Pide folio',
+                valor: (e) => (e.requiereReferencia === true ? 'Sí' : 'No'),
+              },
+            ]
+          : this.nombre() === 'divisiones-territoriales'
+            ? [{ clave: 'nivel', encabezado: 'Nivel', valor: (e) => e.nivel ?? '—' }]
+            : [];
     return [
       { clave: 'clave', encabezado: 'Clave', tipo: 'codigo', peso: 2 },
       { clave: 'descripcion', encabezado: 'Descripción', peso: 4 },
@@ -185,6 +214,11 @@ export class Catalogos {
     if (r.ok) {
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      if (this.nombre() === 'motivos' && this.nombresDeTipo().size === 0) {
+        const tipos = await this.referencias.tiposDeMotivo();
+        if (tipos.ok)
+          this.nombresDeTipo.set(new Map(tipos.valor.datos.map((t) => [t.clave, t.nombre])));
+      }
     } else {
       this.datos.set([]);
       this.error.set(r.error);

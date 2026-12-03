@@ -62,6 +62,9 @@ export async function entrar(b, nombre, usuario) {
   return { ctx, p, nombre };
 }
 
+/** Una página abierta fuera de `entrar` (el primer acceso con contraseña temporal): también deja captura y HTML si el paso falla. */
+export const registrar = (nombre, p) => paginas.push({ nombre, p });
+
 export const texto = async (p, n = 1500) => (await p.locator('body').innerText()).slice(0, n);
 export const limpio = (t) => t.replace(/\s+/g, ' ').trim();
 
@@ -191,6 +194,16 @@ export async function paso(nombre, f) {
       await p.screenshot({ path: `/fotos/fallo-${quien}.png` }).catch(() => {});
       const html = await p.content().catch(() => '');
       writeFileSync(`/fotos/fallo-${quien}.html`, html);
+      writeFileSync(
+        `/fotos/fallo-${quien}.txt`,
+        `${nombre}\n${p.url()}\n${String(e?.message ?? e).slice(0, 1500)}\n\n` +
+          (
+            await p
+              .locator('body')
+              .innerText()
+              .catch(() => '')
+          ).slice(0, 3000),
+      );
       const sonda = await p
         .evaluate(() => {
           const f = document.querySelector('[role=row].fila:not(.encabezado)');

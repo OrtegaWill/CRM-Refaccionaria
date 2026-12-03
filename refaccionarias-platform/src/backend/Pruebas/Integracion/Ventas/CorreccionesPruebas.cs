@@ -323,7 +323,11 @@ public sealed class CorreccionesPruebas(MySqlDesechable mysql) : PruebaDeIntegra
 
         var calculo = await m.CalcularDevolucionAsync(doc, una, "reembolso");
         Assert.Equal(HttpStatusCode.OK, calculo.Estado);
-        Assert.Contains(calculo.Cuerpo.GetProperty("advertencias").EnumerateArray(), a => a.GetProperty("codigo").GetString() == "ven.devolucion.plazo_no_configurado");
+        var aviso = Assert.Single(calculo.Cuerpo.GetProperty("advertencias").EnumerateArray(), a => a.GetProperty("codigo").GetString() == "ven.devolucion.plazo_no_configurado");
+        // IT-062: el aviso se muestra a la persona tal cual; va en palabras, sin el nombre interno del parámetro.
+        Assert.Contains("días de plazo para devolver", aviso.GetProperty("mensaje").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("ven.", aviso.GetProperty("mensaje").GetString(), StringComparison.Ordinal);
+        Assert.DoesNotContain("devolucion_dias", aviso.GetProperty("mensaje").GetString(), StringComparison.Ordinal);
         Assert.Equal("ven.devolucion.motivo_requerido", (await m.DevolverAsync(doc, 1, una, "reembolso", motivo: m.MotivoCancelar)).Codigo);
 
         var pedida = await m.DevolverAsync(doc, 1, una, "reembolso");

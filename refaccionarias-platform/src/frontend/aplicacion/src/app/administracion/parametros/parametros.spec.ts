@@ -176,3 +176,141 @@ describe('Parámetros (IT-020, alcance 5; SPEC-CORE-002 §5.1, CP-CORE-54)', () 
     expect(await violacionesAxe(capa())).toEqual([]);
   });
 });
+
+describe('Parámetros que apuntan a un registro (IT-062, punto 1; SPEC-CORE-002 §5.1)', () => {
+  const A = {
+    codigo: 'ven.almacen_venta',
+    modulo: 'ven',
+    descripcion: 'Almacén del que sale la venta',
+    tipo: 'texto',
+    nivelesPermitidos: ['sucursal'],
+    referencia: 'inv.almacen',
+    valorPorOmision: '',
+    valorEfectivo: 'id-uno',
+    nivelEfectivo: 'sucursal',
+    valores: [{ nivel: 'sucursal', nivelId: 's-1', valor: 'id-uno', version: 2 }],
+  };
+  const OPCIONES = {
+    datos: [
+      { id: 'id-uno', nombre: 'Almacén principal (PRINCIPAL)' },
+      { id: 'id-dos', nombre: 'Almacén de piso (PISO)' },
+    ],
+  };
+  const URL_OPCIONES = `${LISTA}/ven.almacen_venta/opciones?nivel=sucursal`;
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function abrir(efectivo = 'id-uno') {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([{ ...A, valorEfectivo: efectivo }]));
+    await asentar(f);
+    for (const q of ctl.match(URL_OPCIONES)) q.flush(OPCIONES);
+    await asentar(f);
+    const el = f.nativeElement as HTMLElement;
+    boton(el, 'Editar ven.almacen_venta')?.click();
+    await asentar(f);
+    for (const q of ctl.match(URL_OPCIONES)) q.flush(OPCIONES);
+    await asentar(f);
+    return { f, ctl, el };
+  }
+
+  it('la tabla y el panel muestran el nombre, nunca el identificador', async () => {
+    const { el } = await abrir();
+    expect(el.textContent).toContain('Almacén principal (PRINCIPAL)');
+    expect(el.textContent).not.toContain('id-uno');
+    expect(ficha().querySelector('[data-efectivo]')?.textContent).toContain('Almacén principal');
+    const opciones = Array.from(ficha().querySelectorAll('select[data-referencia] option')).map(
+      (o) => o.textContent?.trim(),
+    );
+    expect(opciones).toEqual(['Elige…', 'Almacén principal (PRINCIPAL)', 'Almacén de piso (PISO)']);
+  });
+
+  it('al guardar manda el identificador de lo elegido con la versión de su nivel', async () => {
+    const { f, ctl } = await abrir();
+    const select = ficha().querySelector('select[data-referencia]') as HTMLSelectElement;
+    select.value = 'id-dos';
+    select.dispatchEvent(new Event('change'));
+    boton(ficha().querySelector('[data-nivel="sucursal"]') as HTMLElement, 'Guardar')?.click();
+    await asentar(f);
+    const q = ctl.expectOne(`${LISTA}/ven.almacen_venta`);
+    expect(q.request.body).toEqual({ nivel: 'sucursal', valor: 'id-dos', version: 2 });
+    q.flush({ codigo: 'x' }, { status: 422, statusText: 'x' });
+    await asentar(f);
+  });
+
+  it('un 422 de referencia inválida se explica sin nombres internos', async () => {
+    const { f, ctl } = await abrir();
+    boton(ficha().querySelector('[data-nivel="sucursal"]') as HTMLElement, 'Guardar')?.click();
+    await asentar(f);
+    ctl
+      .expectOne(`${LISTA}/ven.almacen_venta`)
+      .flush(
+        { codigo: 'core.parametro.referencia_invalida', mensaje: 'x' },
+        { status: 422, statusText: 'Unprocessable' },
+      );
+    await asentar(f);
+    expect(ficha().querySelector('[data-error]')?.textContent).toContain('ya no está disponible');
+  });
+
+  it('sin nada que elegir dice qué crear y dónde, y un valor que ya no está se explica sin mostrar el identificador', async () => {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50`)
+      .flush(pag([{ ...A, valorEfectivo: 'id-viejo', valores: [] }]));
+    await asentar(f);
+    for (const q of ctl.match(URL_OPCIONES)) q.flush({ datos: [] });
+    await asentar(f);
+    const tabla = f.nativeElement as HTMLElement;
+    expect(tabla.textContent).toContain('Ya no está disponible');
+    expect(tabla.textContent).not.toContain('id-viejo');
+    boton(f.nativeElement as HTMLElement, 'Editar ven.almacen_venta')?.click();
+    await asentar(f);
+    for (const q of ctl.match(URL_OPCIONES)) q.flush({ datos: [] });
+    await asentar(f);
+    expect(ficha().querySelector('[data-sin-opciones]')?.textContent).toContain(
+      'Existencias → Almacenes',
+    );
+    expect(ficha().querySelector('[data-efectivo]')?.textContent).toContain(
+      'Ya no está disponible',
+    );
+    expect(ficha().querySelector('[data-sin-nombre]')?.textContent).toContain(
+      'Ya no está disponible',
+    );
+    expect(ficha().textContent).not.toContain('id-viejo');
+  });
+
+  it('si no se pueden leer las opciones lo dice, sin mostrar el identificador ni darlo por perdido', async () => {
+    const ctl = configurar([], { banderas: { core002: true } });
+    await conSesion(ctl, [{ permiso: 'core.parametro.editar', limite: null }]);
+    const f = TestBed.createComponent(Parametros);
+    f.detectChanges();
+    ctl.expectOne(`${LISTA}?pagina=1&tamano=50`).flush(pag([A]));
+    await asentar(f);
+    const falla = () => {
+      for (const q of ctl.match(URL_OPCIONES)) q.flush({}, { status: 500, statusText: 'x' });
+    };
+    falla();
+    await asentar(f);
+    const tabla = f.nativeElement as HTMLElement;
+    expect(tabla.textContent).toContain('No se pudo leer el nombre');
+    boton(tabla, 'Editar ven.almacen_venta')?.click();
+    await asentar(f);
+    falla();
+    await asentar(f);
+    expect(ficha().querySelector('[data-efectivo]')?.textContent).toContain(
+      'No se pudo leer el nombre',
+    );
+    expect(ficha().textContent).not.toContain('id-uno');
+    expect(tabla.textContent).not.toContain('id-uno');
+  });
+});
