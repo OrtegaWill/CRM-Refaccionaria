@@ -212,6 +212,13 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Qué cambia:** si usted prefiere otro reparto, se cambia en un solo lugar; las pruebas verifican que la suma de conceptos sea la de los tickets.
 - **Respuesta:** ☐ De acuerdo ☐ Otro: __________
 
+**24 bis. Devolución con importe 0.00** [ENCENDIDO] · C
+- **Por qué importa:** al repartir centavos, una pieza devuelta puede quedar valiendo 0.00 aunque la pieza sí regrese.
+- **Ejemplo:** venta con piezas de 0.04 y 0.01; la última devolución puede quedar en 0.00.
+- **Preguntamos:** si se debe emitir nota de crédito por 0.00, o basta registrar la devolución sin comprobante.
+- **Qué cambia:** la emisión de notas de crédito de esos casos.
+- **Respuesta:** ☐ Con nota ☐ Sin comprobante ☐ Otro: __________
+
 ### I. Certificado de sello digital y PAC
 
 **27. Custodia y alcance del certificado de sello digital** [ENCENDIDO] · A
