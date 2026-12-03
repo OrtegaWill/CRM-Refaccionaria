@@ -23,6 +23,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-082 Taller: contratos de Inventarios | programador-1 (Opus) | `iter/IT-082-tal-contratos-inv` | `/root/wt/IT-082` | `Modulos/Inventarios`, sus pruebas y cuentas, SPEC-INV-001 §5.1 | 2026-12-03 |
 | IT-083 Taller: contratos de Catálogo y Terceros | programador-1 | `iter/IT-083-tal-contratos-cat-ter` | `/root/wt/IT-083` | `Modulos/Catalogo`, `Modulos/Terceros`, sus pruebas y cuentas | 2026-12-03 |
 | IT-088 Importaciones mayores de 1 MB | programador-1 | `iter/IT-088-idempotencia-tope` | `/root/wt/IT-088` | `Anfitrion.Sucursal/Idempotencia`, tope de las rutas de carga, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, las dos líneas de instaladores, pruebas nuevas, `Comandos/ComandosDelServidor.cs` (toma la reserva de IT-075, ya entregada) | 2026-12-03 |
+| IT-087 Taller: archivos vinculados | programador-1 | `iter/IT-087-archivos-vinculados` | `/root/wt/IT-087` | `Modulos/Core` (solo archivos, sin `SeriesDeFolio.cs`) y pruebas nuevas | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
