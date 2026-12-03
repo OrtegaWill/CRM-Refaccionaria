@@ -19,7 +19,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-076 Parámetros con buscador | programador-2 | `iter/IT-076-parametros-buscador` | `/root/wt/IT-076` | `app/administracion/parametros` | 2026-12-03 |
 | IT-077 Guiones de control | programador-1 (Haiku) | `iter/IT-077-guiones-control` | `/root/wt/IT-077` | `docs/herramientas/antes-de-*.sh` | 2026-12-03 |
-| IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas | 2026-12-03 |
+| IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas` | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | `iter/IT-075-fis-pendientes` | `/root/wt/IT-075` | `catalogos-sat`, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, `Anfitrion.Sucursal/Idempotencia`, `modelo-logico.md` | 2026-12-03 |
 | IT-078 CRM encendido y recorrido | programador-2 | `iter/IT-078-crm-encender` | `/root/wt/IT-078` | `entorno*.ts`, `herramientas/recorrido`, `herramientas/navegador` | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
