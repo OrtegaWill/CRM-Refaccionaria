@@ -79,7 +79,8 @@ async function crearPersona(a, { rol, copia, nombre, acceso }) {
   await a.getByRole('button', { name: 'Ver el rol ' + rol, exact: true }).click();
   await llenar(a, 'Nombre de la copia', copia);
   await boton(a, 'Crear copia').click();
-  await a.getByText(`«${copia}» creado`).first().waitFor();
+  // El aviso emergente se junta con el anterior si aún está a la vista («+1»): se comprueba que la copia ya está en la lista.
+  await a.getByRole('button', { name: 'Abrir el rol ' + copia, exact: true }).waitFor();
   await a.keyboard.press('Escape');
   await irA(a, 'Administración', 'Usuarios');
   await boton(a, /Nuevo usuario/)
@@ -182,14 +183,16 @@ export async function recorrer({ navegador, siembra: s }) {
       nombre: 'Cajero de Prueba',
       acceso: 'cajero1',
     });
+    guardado.personas.cajero = { acceso: 'cajero1', temporal: tc };
+    guardar();
     const tg = await crearPersona(a, {
       rol: 'Gerente de sucursal',
       copia: 'Gerente de prueba',
       nombre: 'Gerente de Prueba',
       acceso: 'gerente1',
     });
-    guardado.personas.cajero = { acceso: 'cajero1', temporal: tc };
     guardado.personas.gerente = { acceso: 'gerente1', temporal: tg };
+    guardar();
     await foto(a, 'B1-usuarios');
   });
 
