@@ -7,6 +7,16 @@ export type Origen = 'plataforma' | 'empresa';
 export type TipoOpcion = 'original' | 'equivalente' | 'generica';
 /** `verificar` es una aplicación sin revisar (BR-AUT-007); `sinAplicacion` no se presenta como compatible. */
 export type Compatibilidad = 'aplica' | 'verificar' | 'sinAplicacion' | 'sinVehiculo';
+/** Por qué salió un renglón de la búsqueda (respuesta real del servidor, IT-054); un valor nuevo se muestra sin inventarle nombre. */
+export type CoincidenciaDeBusqueda =
+  | 'codigoInterno'
+  | 'otroCodigo'
+  | 'numeroAlterno'
+  | 'parteReferencia'
+  | 'referenciaCruzada'
+  | 'sinonimo'
+  | 'texto'
+  | (string & {});
 export type RelacionDeCruce = 'equivalente' | 'sustituyeA' | 'sustituidoPor';
 
 export interface MarcaDeVehiculo {
@@ -86,13 +96,15 @@ export interface Resultado {
   readonly marca?: string | null;
   readonly estado?: string;
   readonly tipoOpcion: TipoOpcion;
-  readonly coincidencia?: string;
+  readonly coincidencia?: CoincidenciaDeBusqueda;
   readonly via?: ViaDeCruce;
   readonly compatibilidad: Compatibilidad;
   readonly aplicacion?: AplicacionDeParte;
   readonly aplicaciones?: readonly AplicacionDeParte[];
   readonly sustituto?: SustitutoDeResultado;
   readonly existencia?: number;
+  /** Solo con `inv.existencia.consultar` e INV habilitado; se omite, no va en `null`. */
+  readonly disponibilidad?: Disponibilidad;
   readonly precio?: number;
 }
 
@@ -348,6 +360,10 @@ export interface VersionDeCatalogo {
   readonly filasConError: number;
   readonly resumen: Readonly<Record<string, ResumenDeSeccion>>;
   readonly errores: readonly ErrorDeFilaDePaquete[];
+  /** Cuántos errores tuvo el paquete (la lista trae una página). */
+  readonly totalErrores?: number;
+  /** Solo en una versión descartada. */
+  readonly motivoDescarte?: string | null;
   readonly creadoPor: PersonaRef;
   readonly creadoEn: string;
   readonly validadaEn: string | null;
