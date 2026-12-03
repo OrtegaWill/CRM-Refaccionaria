@@ -458,14 +458,14 @@ public sealed class AdministrarCompras(
                     return Resultado.Fallo<CompraDto>(ErroresCompras.VersionObsoleta());
                 }
 
-                if (compra.Estado != ReglasDeCompra.Registrada)
-                {
-                    return Resultado.Fallo<CompraDto>(ErroresCompras.CompraTransicion(compra.Estado));
-                }
-
                 if (await sql.ContarAsync("SELECT COUNT(*) FROM com_recepcion WHERE compra_id = @c AND empresa_id = @e AND sucursal_id = @s", ct, ("@c", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) > 0)
                 {
                     return Resultado.Fallo<CompraDto>(ErroresCompras.CompraConRecepciones());
+                }
+
+                if (compra.Estado != ReglasDeCompra.Registrada)
+                {
+                    return Resultado.Fallo<CompraDto>(ErroresCompras.CompraTransicion(compra.Estado));
                 }
 
                 var lineasActuales = await ConsultasDeCompra.LineasAsync(sql, sesion, id, ct);
