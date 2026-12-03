@@ -228,7 +228,7 @@ public sealed class ModulosDeNegocioPruebas
         Assert.Equal(
             [
                 "aut.aplicacion.registrada", "aut.aplicacion.actualizada", "aut.aplicacion.revisada", "aut.referencia_cruzada.registrada", "aut.referencia_cruzada.actualizada",
-                "aut.vinculo.registrado", "aut.vinculo.actualizado", "aut.version.activada", "aut.unidad_vehiculo.actualizado",
+                "aut.vinculo.registrado", "aut.vinculo.actualizado", "aut.numero_alterno.registrado", "aut.numero_alterno.actualizado", "aut.version.activada", "aut.unidad_vehiculo.actualizado",
             ],
             Constantes(typeof(EventosDeAutomotriz)));
         Assert.Equal(
