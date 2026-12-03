@@ -4,9 +4,9 @@
 |---|---|
 | Módulo | FIS |
 | Entrega | E1 (factura de orden de servicio en E2) |
-| Estado | Borrador — pendiente de aprobación del dueño del producto |
+| Estado | **Aprobada para construir sin PAC** el 2026-12-03 por el dueño del producto (DEC-167): iteraciones A a G y P1 a P3 de §6.1, contra el simulador. No se enciende con un cliente hasta la iteración H, los valores del contador y la certificación |
 | Depende de | SPEC-VEN-001, SPEC-VEN-003, SPEC-TER-001, SPEC-CAT-001 |
-| Decisiones | ADR-013. **Bloqueada por DP-15: sin PAC elegido no puede aprobarse** |
+| Decisiones | ADR-013. DEC-167: la construcción ya no espera el PAC (DP-15); el encendido, sí |
 
 ## 1. Objetivo
 
@@ -770,4 +770,5 @@ Detalladas, con recomendación y responsable, en §6.1 punto 20 (F1 a F20 y T1 a
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
-| Dueño del producto | Pendiente | Pendiente |
+| Dueño del producto | 2026-12-03 | Aprobada la construcción sin PAC, A a G y P1 a P3 (DEC-167). H, I y J, pendientes |
+| Contador del cliente | Pendiente | Valores y dudas marcadas [CONT], antes de encender |
