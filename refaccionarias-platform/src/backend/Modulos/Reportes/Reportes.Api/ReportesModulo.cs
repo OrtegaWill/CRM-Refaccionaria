@@ -4,7 +4,9 @@ using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Reportes.Aplicacion;
 using Plataforma.Reportes.Contratos;
+using Plataforma.Caja.Contratos;
 using Plataforma.Catalogo.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Ventas.Contratos;
 
@@ -22,7 +24,7 @@ public sealed class ReportesModulo : IModulo
     {
         ArgumentNullException.ThrowIfNull(servicios);
         servicios.AddScoped<ConsultarReportes>();
-        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeVentas(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetService<IConsultasCaja>(), p.GetService<Plataforma.Core.Contratos.IPermisos>(), p.GetService<Plataforma.Core.Contratos.IFormasDePago>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDescuentos(p.GetRequiredService<IConsultasVentas>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDescuentosAutorizados(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeDevoluciones(p.GetRequiredService<IConsultasVentas>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
@@ -35,6 +37,10 @@ public sealed class ReportesModulo : IModulo
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeKardexResumido(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeNegativos(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.IAutorizaciones>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>()));
         servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeReservas(p.GetRequiredService<IConsultasInventario>(), p.GetRequiredService<IConsultasCatalogo>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
+        // Caja y cartera (IT-056 parte 2).
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCortes(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IAutorizaciones>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCobros(p.GetRequiredService<IConsultasCaja>(), p.GetRequiredService<Plataforma.Core.Contratos.IUsuarios>(), p.GetRequiredService<Plataforma.Core.Contratos.IFormasDePago>(), p.GetRequiredService<Plataforma.Core.Contratos.IPermisos>()));
+        servicios.AddScoped<IEjecutorDeReporte>(p => new ReporteDeCartera(p.GetRequiredService<IConsultasCartera>(), p.GetRequiredService<Plataforma.Core.Contratos.IZonaDeLaSucursal>(), p.GetRequiredService<Plataforma.Compartido.IReloj>()));
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

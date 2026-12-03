@@ -1,3 +1,4 @@
+using Plataforma.Caja.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Core.Contratos;
 using Plataforma.Reportes.Dominio;
@@ -19,7 +20,7 @@ internal static class ArmadoDeFilas
 }
 
 /// <summary>Reporte <c>ventas</c> (SPEC-REP-001 §2.2): neto = Σ documentos − Σ cancelaciones − Σ devoluciones, cada uno en su fecha. La agrupación por caja y por forma de pago llega con el contrato de caja (parte 2).</summary>
-public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios) : IEjecutorDeReporte
+public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios, IConsultasCaja? caja = null, IPermisos? permisos = null, IFormasDePago? formas = null) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeVentasDefinidos.Ventas;
 
@@ -27,6 +28,27 @@ public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios)
     {
         ArgumentNullException.ThrowIfNull(contexto);
         var agrupar = contexto.Agrupar!;
+        IReadOnlyList<Guid>? turnos = null;
+        if (agrupar is "caja" or "formaPago" || contexto.Identificador("cajaId") is not null)
+        {
+            // Caja y forma de pago dependen de POS (parte 2): con POS apagado no están disponibles.
+            if (caja is null || permisos is null || formas is null)
+            {
+                return Resultado.Fallo<ResultadoDeEjecucion>(ErroresReportes.ModuloDeshabilitado());
+            }
+
+            if (agrupar is "caja" or "formaPago")
+            {
+                return await VentasConCaja.EjecutarAsync(contexto, Definicion, ventas, caja, permisos, formas, cancelacion);
+            }
+
+            turnos = await caja.TurnosDeCajaAsync(contexto.Alcance, contexto.Identificador("cajaId")!.Value, cancelacion);
+            if (turnos.Count == 0)
+            {
+                return Resultado.Correcto(ArmadoDeFilas.Armar(Definicion, agrupar, [], VentasConCaja.Cero(), 0));
+            }
+        }
+
         var agrupacion = agrupar switch
         {
             "dia" => AgrupacionDeVentas.Dia,
@@ -35,7 +57,7 @@ public sealed class ReporteDeVentas(IConsultasVentas ventas, IUsuarios usuarios)
             "marca" => AgrupacionDeVentas.Marca,
             _ => AgrupacionDeVentas.Categoria,
         };
-        var filtro = new FiltroDeVentas(agrupacion, contexto.VendedorId, null, contexto.Identificador("clienteId"), contexto.Identificador("conceptoId"), contexto.Texto("marca"), contexto.Texto("categoria"));
+        var filtro = new FiltroDeVentas(agrupacion, contexto.VendedorId, turnos, contexto.Identificador("clienteId"), contexto.Identificador("conceptoId"), contexto.Texto("marca"), contexto.Texto("categoria"));
         var r = await ventas.VentasAsync(contexto.Alcance, contexto.Periodo!, filtro, contexto.Pagina, cancelacion);
         var personas = agrupacion == AgrupacionDeVentas.Vendedor ? await ArmadoDeFilas.PersonasAsync(usuarios, r.Filas.Select(f => f.GrupoId), cancelacion) : new Dictionary<Guid, UsuarioResumen>();
         var datos = r.Filas.Select(f =>

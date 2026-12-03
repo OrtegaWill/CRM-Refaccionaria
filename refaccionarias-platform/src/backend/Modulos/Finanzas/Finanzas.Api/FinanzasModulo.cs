@@ -36,6 +36,7 @@ public sealed class FinanzasModulo : IModulo
         servicios.AddScoped<ISaldosFavor, SaldosFavor>();
         servicios.AddScoped<Abonos>();
         servicios.AddScoped<IAbonos>(p => p.GetRequiredService<Abonos>());
+        servicios.AddScoped<IConsultasCartera, ConsultasCarteraParaReportes>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)

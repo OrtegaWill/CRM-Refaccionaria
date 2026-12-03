@@ -40,7 +40,7 @@ internal static class ComposicionDeReportes
     };
 
     /// <summary>Ordena por la clave pedida (con <c>-</c> descendente), desempata por código y almacén, y devuelve la página.</summary>
-    public static List<IReadOnlyDictionary<string, object?>> Pagina(List<Dictionary<string, object?>> filas, PaginaDeReporte pagina)
+    public static List<IReadOnlyDictionary<string, object?>> Pagina(List<Dictionary<string, object?>> filas, PaginaDeReporte pagina, params string[] desempates)
     {
         var orden = pagina.Orden ?? "codigo";
         var descendente = orden.StartsWith('-');
@@ -68,8 +68,16 @@ internal static class ComposicionDeReportes
                 return r;
             }
 
-            r = Comparar(x.GetValueOrDefault("codigo"), y.GetValueOrDefault("codigo"));
-            return r != 0 ? r : Comparar(x.GetValueOrDefault("almacen"), y.GetValueOrDefault("almacen")) is var a and not 0 ? a : Comparar((x.GetValueOrDefault("id") ?? x.GetValueOrDefault("almacenId"))?.ToString(), (y.GetValueOrDefault("id") ?? y.GetValueOrDefault("almacenId"))?.ToString());
+            foreach (var d in desempates.Length == 0 ? ["codigo", "almacen"] : desempates)
+            {
+                r = Comparar(x.GetValueOrDefault(d), y.GetValueOrDefault(d));
+                if (r != 0)
+                {
+                    return descendente ? -r : r;
+                }
+            }
+
+            return Comparar((x.GetValueOrDefault("id") ?? x.GetValueOrDefault("almacenId") ?? x.GetValueOrDefault("clienteId") ?? x.GetValueOrDefault("turnoId") ?? x.GetValueOrDefault("cajaId"))?.ToString(), (y.GetValueOrDefault("id") ?? y.GetValueOrDefault("almacenId") ?? y.GetValueOrDefault("clienteId") ?? y.GetValueOrDefault("turnoId") ?? y.GetValueOrDefault("cajaId"))?.ToString());
         }));
         return [.. ordenadas.Skip(pagina.Saltar).Take(pagina.Tomar).Select(f => (IReadOnlyDictionary<string, object?>)f)];
     }
