@@ -1,5 +1,6 @@
 using System.Globalization;
 using Plataforma.Anfitrion.Sucursal.Arranque;
+using Plataforma.Compartido.Configuracion;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Core.Aplicacion.Transversales;
 using Plataforma.Core.Contratos;
@@ -93,6 +94,17 @@ public static class ComandosDelServidor
         {
             // El comando existe para migrar: aplica lo pendiente aunque el servidor esté configurado para solo verificar (ADR-014 D5).
             constructor.Configuration["Plataforma:Migraciones:EjecutarAlArrancar"] = "true";
+        }
+
+        if (comando is Migrar or PrimeraConfiguracion)
+        {
+            // Con dos cuentas (IT-055) estos comandos trabajan con la de migrar; la de operar queda solo para saber a quién conceder.
+            var migrar = constructor.Configuration[CuentasDeBaseDeDatos.CadenaMigrar];
+            if (!string.IsNullOrWhiteSpace(migrar))
+            {
+                constructor.Configuration[CuentasDeBaseDeDatos.CadenaOperar] = constructor.Configuration[ClavesConfiguracion.CadenaConexion];
+                constructor.Configuration[ClavesConfiguracion.CadenaConexion] = migrar;
+            }
         }
 
         await using var anfitrion = AnfitrionSucursal.Construir(constructor, ModulosDeSucursal.Todos);
