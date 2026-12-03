@@ -1,4 +1,4 @@
-import { uuidV7 } from '../comun/identificadores';
+import { uuidV7 } from './identificadores';
 
 /**
  * Identidad de esta pestaña del navegador (IT-033, revisión ciclo 2): quién es «el dueño» de un cobro en curso.

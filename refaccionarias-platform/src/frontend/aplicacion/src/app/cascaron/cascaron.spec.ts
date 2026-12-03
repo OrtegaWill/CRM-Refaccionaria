@@ -156,7 +156,7 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       );
     const vacio = (el: HTMLElement) => el.querySelector('nav [data-sin-secciones]');
 
-    it('con un permiso de cada módulo, las ocho secciones, como enlaces a sus rutas', async () => {
+    it('con un permiso de cada módulo, todas las secciones, como enlaces a sus rutas', async () => {
       const { el } = await montar();
       expect(enlaces(el)).toEqual(SECCIONES.map((s) => s.titulo));
       expect(Array.from(el.querySelectorAll('nav a')).map((a) => a.getAttribute('href'))).toEqual(
@@ -170,6 +170,8 @@ describe('Cascaron (IT-002, T4, criterio 9; IT-012)', () => {
       ['ven.venta.crear', ['Venta', 'Ventas']],
       ['pos.caja.abrir', ['Caja']],
       ['inv.existencia.consultar', ['Existencias']],
+      ['com.compra.registrar', ['Compras']],
+      ['fin.abono.registrar', ['Crédito']],
       ['tal.orden.crear', ['Taller']],
       ['cat.parte.consultar', ['Catálogo']],
       ['ter.cliente.consultar', ['Clientes']],
