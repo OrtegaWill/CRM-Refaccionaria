@@ -8,5 +8,5 @@ public sealed record CuentasDeCompras() : CuentasDelModulo(
     Rutas: 18,
     Permisos: 4,
     Migraciones: [
-        "0001_productos_compras_recepciones_devoluciones:32430a665f04",
+        "0001_productos_compras_recepciones_devoluciones:755739ee1a37",
     ]);

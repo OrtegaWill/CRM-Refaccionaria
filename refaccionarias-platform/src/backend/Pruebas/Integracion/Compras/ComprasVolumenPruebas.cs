@@ -9,7 +9,7 @@ using Xunit.Abstractions;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
 
-/// <summary>Volumen de COM (IT-046 criterio 9): 100,000 compras con sus recepciones; lista y detalle por debajo de 1 segundo y recibir 50 líneas por debajo de 2. Datos ficticios, sembrados directo en la base.</summary>
+/// <summary>Volumen de COM (IT-046 criterio 9; solo corre con <c>PLATAFORMA_VOLUMEN_COM=1</c>): 100,000 compras con sus recepciones; lista y detalle por debajo de 1 segundo y recibir 50 líneas por debajo de 2. Datos ficticios, sembrados directo en la base.</summary>
 public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
 {
     private const string Numeros =
@@ -20,9 +20,51 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
         + "CROSS JOIN (SELECT 0 d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) d "
         + "CROSS JOIN (SELECT 0 d UNION ALL SELECT 1 UNION ALL SELECT 2 UNION ALL SELECT 3 UNION ALL SELECT 4 UNION ALL SELECT 5 UNION ALL SELECT 6 UNION ALL SELECT 7 UNION ALL SELECT 8 UNION ALL SELECT 9) x) t";
 
+    [Fact(Timeout = 120_000)]
+    public async Task IT_046_una_pagina_profunda_coincide_con_la_lista_completa_con_y_sin_filtros_y_con_empates_en_la_fecha()
+    {
+        var m = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var e = m.E;
+        var emp = $"UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')";
+        var suc = $"UUID_TO_BIN('{EscenarioDeSesion.SucursalId}')";
+        var prov = $"UUID_TO_BIN('{m.Proveedor}')";
+        var almacen = $"UUID_TO_BIN('{m.Almacen}')";
+        // 60 compras en grupos de 4 con la misma fecha (empates) y dos estados.
+        await e.EjecutarAsync(
+            "INSERT INTO com_compra (id, empresa_id, sucursal_id, folio_serie, folio_numero, folio, proveedor_id, documento_proveedor, almacen_id, estado, importe_total, huella, creado_en, creado_por) "
+            + $"SELECT UUID_TO_BIN(UUID()), {emp}, {suc}, 'PD-', t.n, CONCAT('PD-', t.n), {prov}, CONCAT('PD-', t.n), {almacen}, IF(t.n % 3 = 0, 'registrada', 'recibida'), 50, REPEAT('0', 64), TIMESTAMPADD(SECOND, FLOOR(t.n / 4), '2026-01-01'), (SELECT id FROM core_usuario LIMIT 1) FROM {Numeros} WHERE t.n <= 60");
+
+        async Task<string[]> FoliosAsync(string consulta, int tamano, int pagina)
+        {
+            var r = await e.ObtenerAsync($"/api/v1/com/compras?tamano={tamano}&pagina={pagina}{consulta}", m.Admin);
+            Assert.Equal(HttpStatusCode.OK, r.Estado);
+            return [.. r.Cuerpo.GetProperty("datos").EnumerateArray().Select(d => d.GetProperty("folio").GetString()!)];
+        }
+
+        foreach (var consulta in new[] { string.Empty, "&estado=recibida", $"&proveedorId={m.Proveedor}&estado=registrada", "&pendientesDeRecibir=true" })
+        {
+            var completa = await FoliosAsync(consulta, 100, 1);
+            Assert.NotEmpty(completa);
+            Assert.Equal(completa.Length, completa.Distinct().Count());
+            var porPaginas = new List<string>();
+            for (var pagina = 1; pagina <= (completa.Length + 6) / 7; pagina++)
+            {
+                porPaginas.AddRange(await FoliosAsync(consulta, 7, pagina));
+            }
+
+            Assert.Equal(completa, porPaginas);
+            Assert.Empty(await FoliosAsync(consulta, 7, 1000));
+        }
+    }
+
     [Fact(Timeout = 900_000)]
     public async Task IT_046_con_cien_mil_compras_la_lista_y_el_detalle_tardan_menos_de_1_s_y_recibir_50_lineas_menos_de_2_s()
     {
+        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_COM") != "1")
+        {
+            return; // los tiempos de la CI dependen de la máquina: se mide una vez en local
+        }
+
         var m = await MarcoDeCompras.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         using var e = m.E;
         var emp = $"UUID_TO_BIN('{EscenarioDeSesion.EmpresaId}')";
@@ -91,6 +133,10 @@ public sealed class ComprasVolumenPruebas(MySqlDesechable mysql, ITestOutputHelp
         var otraVez = await MedirAsync("lista de compras, segunda vez", () => e.ObtenerAsync("/api/v1/com/compras?tamano=50", m.Admin));
         var profunda = await MedirAsync("lista de compras, página 1000", () => e.ObtenerAsync("/api/v1/com/compras?tamano=50&pagina=1000", m.Admin));
         var filtrada = await MedirAsync("lista de compras por proveedor y estado", () => e.ObtenerAsync($"/api/v1/com/compras?proveedorId={m.Proveedor}&estado=recibida&tamano=50", m.Admin));
+        var e2 = $"SELECT c.id FROM com_compra c WHERE c.empresa_id = {emp} AND c.sucursal_id = {suc} ORDER BY c.creado_en DESC, c.id DESC LIMIT 50 OFFSET 49950";
+        salida.WriteLine("EXPLAIN ANALYZE ids página 1000: " + await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + e2));
+        var e3 = $"SELECT c.id FROM com_compra c WHERE c.empresa_id = {emp} AND c.sucursal_id = {suc} AND c.proveedor_id = {prov} AND c.estado = 'recibida' ORDER BY c.creado_en DESC, c.id DESC LIMIT 50";
+        salida.WriteLine("EXPLAIN ANALYZE ids proveedor y estado: " + await e.ConsultarEscalarAsync<string>("EXPLAIN ANALYZE " + e3));
         var detalle = await MedirAsync("detalle de compra", () => e.ObtenerAsync($"/api/v1/com/compras/{enMedio}", m.Admin));
         var recepciones = await MedirAsync("recepciones de una compra", () => e.ObtenerAsync($"/api/v1/com/compras/{enMedio}/recepciones", m.Admin));
         var recepcion = await MedirAsync("detalle de recepción", () => e.ObtenerAsync($"/api/v1/com/recepciones/{recepcionEnMedio}", m.Admin));

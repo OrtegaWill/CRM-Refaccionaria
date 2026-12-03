@@ -211,7 +211,18 @@ public sealed class AdministrarCompras(
         var p = parametros.ToArray();
         var total = (int)await sql.ContarAsync("SELECT COUNT(*) FROM com_compra c" + where, ct, p);
         var orden = filtro.PendientesDeRecibir ? "c.creado_en ASC, c.id ASC" : "c.creado_en DESC, c.id DESC";
-        var filas = await sql.ListarAsync(ConsultasDeCompra.Seleccion + where + " ORDER BY " + orden + " LIMIT @n OFFSET @o", ConsultasDeCompra.Mapa, ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
+        // Unión diferida: primero solo los identificadores de la página, recorriendo el índice que cubre el filtro y el orden; después las filas completas de esos pocos.
+        var ids = await sql.ListarAsync("SELECT c.id FROM com_compra c" + where + " ORDER BY " + orden + " LIMIT @n OFFSET @o", l => l.GetGuid(0), ct, [.. p, ("@n", pagina.Tamano), ("@o", pagina.Saltar)]);
+        IReadOnlyList<CompraFila> filas = [];
+        if (ids.Count > 0)
+        {
+            var delaPagina = await sql.ListarAsync(
+                ConsultasDeCompra.Seleccion + "WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.id IN (" + Utiles.Parametros("@i", ids.Count) + ")", ConsultasDeCompra.Mapa, ct,
+                [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), .. ids.Select((id, i) => ("@i" + i, (object?)id))]);
+            var porId = delaPagina.ToDictionary(f => f.Id);
+            filas = [.. ids.Where(porId.ContainsKey).Select(id => porId[id])];
+        }
+
         return Resultado.Correcto(new PaginaDeDatos<CompraDto>(await ComoDtosAsync(sesion, filas, ct), pagina.Pagina, pagina.Tamano, total));
     }
 
