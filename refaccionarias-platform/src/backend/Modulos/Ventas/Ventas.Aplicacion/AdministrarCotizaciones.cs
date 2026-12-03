@@ -320,7 +320,7 @@ public sealed class AdministrarCotizaciones(
 
         // Sin vigencia configurada no se cotiza: nada se inventa (duda N1).
         var dias = await parametros.ObtenerAsync(ParametroDeVigencia, cancelacion);
-        if (!dias.EsCorrecto || !int.TryParse(dias.Valor.Valor, NumberStyles.None, CultureInfo.InvariantCulture, out var vigencia) || vigencia <= 0)
+        if (!dias.EsCorrecto || !int.TryParse(dias.Valor.Valor, NumberStyles.None, CultureInfo.InvariantCulture, out var vigencia) || vigencia is <= 0 or > 3650)
         {
             return Resultado.Fallo<Cotizada>(ErroresVentas.VigenciaNoConfigurada());
         }

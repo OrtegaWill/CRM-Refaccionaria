@@ -137,10 +137,10 @@ CREATE TABLE ven_cotizacion_linea_autorizacion (
   CONSTRAINT ck_ven_cotizacion_linea_autorizacion_excepcion CHECK (excepcion IN ('descuento', 'precio', 'margen'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_0900_ai_ci;
 
--- Parametros (SPEC-VEN-002 §5.1, duda T5). Sin valor sembrado la vigencia: es un dato del negocio (duda N1); sin ella, cotizar responde
+-- Parametros (SPEC-VEN-002 §5.1, duda T5). La vigencia es texto porque un entero no admite el vacio por omision de CORE; se lee como entero positivo. Sin valor sembrado la vigencia: es un dato del negocio (duda N1); sin ella, cotizar responde
 -- ven.cotizacion.vigencia_no_configurada y nada se inventa. Cotizar al publico en general queda apagado (duda N2).
 INSERT INTO core_parametro_definicion (id, codigo, modulo, descripcion, tipo, opciones, minimo, maximo, niveles_permitidos, valor_por_omision, creado_en) VALUES
   (UUID_TO_BIN('00000000-0000-7000-8000-000000c10203'), 'ven.cotizacion_vigencia_dias', 'ven',
-   'Dias que vale una cotizacion, contando el dia en que se hace como primero. Vacio por omision: sin el, no se cotiza.', 'entero', NULL, 1, 3650, 'empresa,sucursal', '', UTC_TIMESTAMP(3)),
+   'Dias que vale una cotizacion (entero de 1 a 3650), contando el dia en que se hace como primero. Vacio por omision: sin el, no se cotiza.', 'texto', NULL, NULL, NULL, 'empresa,sucursal', '', UTC_TIMESTAMP(3)),
   (UUID_TO_BIN('00000000-0000-7000-8000-000000c10204'), 'ven.cotizacion_publico_general', 'ven',
    'Permite cotizar al publico en general (sin nombre). Apagado por omision.', 'logico', NULL, NULL, NULL, 'empresa', 'false', UTC_TIMESTAMP(3));

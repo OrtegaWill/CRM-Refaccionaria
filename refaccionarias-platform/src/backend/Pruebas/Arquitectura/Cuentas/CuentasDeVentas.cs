@@ -5,9 +5,9 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Ventas (ven): lo que declara el módulo para las pruebas que cuentan (IT-037).</summary>
 public sealed record CuentasDeVentas() : CuentasDelModulo(
     "ven",
-    Rutas: 8,
+    Rutas: 14,
     Permisos: 15,
-    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907"],
+    Migraciones: ["0001_documentos_lineas_y_reglas_de_descuento:825acc4a4907", "0002_cotizaciones:1cecc8f68212"],
 
-    // Calcular es de solo lectura: no escribe nada y por contrato no pide idempotencia (SPEC-VEN-001 §6.1).
-    EscriturasSinIdempotencia: ["POST /api/v1/ven/precios/calcular"]);
+    // Calcular y convertir son de solo lectura: no escriben nada y por contrato no piden idempotencia (SPEC-VEN-001 §6.1; SPEC-VEN-002 §5.1, convertir es una preparación sin efecto).
+    EscriturasSinIdempotencia: ["POST /api/v1/ven/precios/calcular", "POST /api/v1/ven/cotizaciones/{id}/convertir"]);
