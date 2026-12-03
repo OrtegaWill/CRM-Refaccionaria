@@ -1,0 +1,477 @@
+import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { esMayor, sumar } from '@nucleo/comun/decimal';
+import { uuidV7 } from '@nucleo/comun/identificadores';
+import { MENSAJE_COMA, leerImporte } from '@nucleo/comun/importe';
+import { FinanzasServicio } from '@nucleo/finanzas';
+import type {
+  Abono,
+  AplicacionSolicitada,
+  CobroDeAbonoPeticion,
+  DatosDeExcedeAdeudo,
+  DatosDeExcedeSaldo,
+  DocumentoPorCobrar,
+  ErrorDeApi,
+  Excedente,
+} from '@nucleo/finanzas';
+import { PosServicio } from '@nucleo/pos';
+import type { PagoPeticion } from '@nucleo/pos';
+import { VentasServicio } from '@nucleo/ventas';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  NotificacionServicio,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
+import { Segmentado } from '@ui/pesados';
+import { SelectorTercero } from '../compras/selector-tercero';
+import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { ControladorDeCobro } from '../ventas/cobro';
+import { CobroDialogo, DatosDelDialogoDeCobro } from '../ventas/cobro-dialogo';
+import { htmlDeImpresion, ImpresionServicio, textoDeComprobante } from '../ventas/impresion';
+import { adaptadorDePos } from './adaptador-de-pos';
+import { diasVencidos, importeFin } from './comun-fin';
+import { PERMISOS_FIN } from './permisos';
+
+type Modo = 'antiguedad' | 'elegir';
+type Sobrante = 'ninguno' | Excedente;
+const MODOS = [
+  { valor: 'antiguedad' as Modo, etiqueta: 'Del más antiguo al más reciente' },
+  { valor: 'elegir' as Modo, etiqueta: 'Elegir documentos' },
+];
+const SOBRANTES = [
+  { valor: 'ninguno' as Sobrante, etiqueta: 'Sin sobrante' },
+  { valor: 'saldoFavor' as Sobrante, etiqueta: 'Saldo a favor' },
+  { valor: 'cambio' as Sobrante, etiqueta: 'Cambio' },
+];
+
+/**
+ * Abono de un cliente (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03; DEC-132, punto 1). Aquí **se prepara**: el cliente, el
+ * importe, a qué documentos se aplica y qué hacer con un sobrante. **El dinero entra por caja** (`POST /pos/cobros` con
+ * `fin.abono`, en el turno de quien atiende): el cobro es el diálogo de cobro del mostrador, con su diario y su envío congelado.
+ * Por antigüedad es lo normal; «Elegir documentos» aplica exactamente lo indicado. La pantalla no decide saldos: el servidor
+ * aplica sobre los saldos ya bloqueados y dice cómo quedó. Un cliente con crédito cancelado sí puede abonar.
+ */
+@Component({
+  selector: 'app-abono-formulario',
+  imports: [Aviso, Boton, Campo, Segmentado, SelectorTercero],
+  template: `
+    @if (registrado(); as a) {
+      <div class="formulario" data-abono-registrado>
+        <ui-aviso tono="correcto" titulo="Abono registrado">
+          Folio <code>{{ a.folio }}</code>. Importe {{ importe(a.importe) }}.
+        </ui-aviso>
+        <table class="tabla-simple" aria-label="Aplicación del abono" data-aplicaciones>
+          <thead>
+            <tr>
+              <th scope="col">Documento</th>
+              <th scope="col" class="cifra">Aplicado</th>
+              <th scope="col" class="cifra">Saldo después</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (x of a.aplicaciones; track x.documentoPorCobrarId) {
+              <tr data-aplicacion>
+                <td>{{ x.folio ?? x.documentoPorCobrarId }}</td>
+                <td class="cifra">{{ importe(x.importe) }}</td>
+                <td class="cifra">
+                  {{ x.saldoDespues === undefined ? '' : importe(x.saldoDespues) }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (a.saldoFavor) {
+          <p class="texto" data-saldo-favor>
+            El sobrante quedó como saldo a favor: {{ importe(a.saldoFavor.importe) }}.
+          </p>
+        }
+        <div class="acciones">
+          <button uiBoton type="button" data-imprimir-abono (click)="imprimirComprobante(a.id)">
+            Imprimir
+          </button>
+          @if (errorComprobante()) {
+            <span class="texto" role="alert" data-error-comprobante>
+              No se pudo imprimir el comprobante. El abono ya está registrado: reintenta.
+            </span>
+          }
+          <button uiBoton type="button" variante="primario" data-listo (click)="ref.cerrar(true)">
+            Listo
+          </button>
+        </div>
+      </div>
+    } @else {
+      <form class="formulario" novalidate (submit)="cobrar($event)">
+        @if (!puedeCobrar()) {
+          <ui-aviso tono="advertencia" data-sin-permiso-cobro>
+            Para registrar un abono necesitas el permiso de cobrar en caja: el dinero entra a tu
+            turno.
+          </ui-aviso>
+        }
+        @if (aviso(); as t) {
+          <ui-aviso tono="advertencia" data-aviso>{{ t }}</ui-aviso>
+        }
+        @if (error(); as e) {
+          <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
+        }
+        <app-selector-tercero
+          etiqueta="Cliente"
+          rol="cliente"
+          [error]="errorCliente()"
+          [(valor)]="clienteId"
+          (elegido)="alElegirCliente()"
+        />
+        @if (errorDocumentos(); as e) {
+          <ui-aviso tono="peligro" data-error-documentos>
+            {{ e.mensaje }}
+            <button uiBoton type="button" (click)="cargarDocumentos()">Reintentar</button>
+          </ui-aviso>
+        } @else if (clienteId() && documentosCargados()) {
+          @if (documentos().length === 0) {
+            <ui-aviso tono="informacion" data-sin-adeudo>
+              El cliente no tiene documentos abiertos. Un abono solo puede quedar como saldo a
+              favor.
+            </ui-aviso>
+          } @else {
+            <table
+              class="tabla-simple"
+              aria-label="Documentos abiertos del cliente"
+              data-documentos
+            >
+              <thead>
+                <tr>
+                  <th scope="col">Folio</th>
+                  <th scope="col">Vence</th>
+                  <th scope="col" class="cifra">Saldo</th>
+                  <th scope="col" class="cifra">Vencido hace</th>
+                  @if (modo() === 'elegir') {
+                    <th scope="col" class="cifra">Aplicar</th>
+                  }
+                </tr>
+              </thead>
+              <tbody>
+                @for (d of documentos(); track d.id) {
+                  <tr data-documento>
+                    <td>{{ d.folio }}</td>
+                    <td>{{ d.vence.slice(0, 10) }}</td>
+                    <td class="cifra">{{ importe(d.saldo) }}</td>
+                    <td class="cifra">{{ dias(d.diasVencido) }}</td>
+                    @if (modo() === 'elegir') {
+                      <td class="cifra">
+                        <input
+                          class="entrada-cantidad"
+                          type="text"
+                          inputmode="decimal"
+                          data-aplicar
+                          [attr.aria-label]="'Importe a aplicar al documento ' + d.folio"
+                          [value]="aplicar()[d.id] ?? ''"
+                          (input)="poner(d.id, $any($event.target).value)"
+                        />
+                      </td>
+                    }
+                  </tr>
+                }
+              </tbody>
+            </table>
+          }
+        }
+        <ui-campo
+          etiqueta="Importe del abono (pesos, con punto decimal)"
+          [(valor)]="importeTexto"
+          [error]="errorImporte()"
+        />
+        <ui-segmentado
+          etiqueta="A qué documentos se aplica"
+          [opciones]="modos"
+          [(valor)]="modoElegido"
+        />
+        @if (errorAplicar()) {
+          <p class="ayuda" role="alert" data-error-aplicar>{{ errorAplicar() }}</p>
+        }
+        <ui-segmentado
+          etiqueta="Si sobra sobre lo que debe, lo decide quien cobra con el cliente"
+          [opciones]="sobrantes"
+          [(valor)]="sobranteElegido"
+        />
+        <ui-campo etiqueta="Observaciones (opcional)" [(valor)]="observaciones" />
+        <div class="acciones">
+          <button
+            uiBoton
+            type="button"
+            variante="fantasma"
+            data-cancelar
+            (click)="ref.intentarCerrar(false)"
+          >
+            Cancelar
+          </button>
+          <button uiBoton type="submit" variante="primario" data-cobrar [disabled]="!puedeCobrar()">
+            Cobrar abono
+          </button>
+        </div>
+      </form>
+    }
+  `,
+  styleUrls: [
+    '../administracion/compartido/estilos.css',
+    '../ter-cat/estilos.css',
+    '../compras/estilos.css',
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class AbonoFormulario {
+  private readonly api = inject(FinanzasServicio);
+  private readonly pos = inject(PosServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly notificaciones = inject(NotificacionServicio);
+  private readonly impresion = inject(ImpresionServicio);
+  protected readonly ref = inject<RefSuperposicion<boolean>>(RefSuperposicion);
+
+  /** El cobro de un abono es un cobro de caja: envío congelado, diario y consulta de «¿ya se registró el dinero?». */
+  private readonly controlador = new ControladorDeCobro(
+    adaptadorDePos(this.pos, (c, k) => this.api.cobrarAbono(c as CobroDeAbonoPeticion, k)),
+    inject(VentasServicio),
+    () => this.sesion.usuario(),
+  );
+  /** El identificador del abono y los de sus pagos los pone la terminal, una vez por captura. */
+  private abonoId = uuidV7();
+
+  protected readonly modos = MODOS;
+  protected readonly sobrantes = SOBRANTES;
+  protected readonly puedeCobrar = computed(
+    () =>
+      tienePermiso(this.sesion.permisos(), PERMISOS_FIN.cobrar) &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_FIN.abono),
+  );
+  protected readonly clienteId = signal<string | null>(null);
+  protected readonly documentos = signal<readonly DocumentoPorCobrar[]>([]);
+  protected readonly documentosCargados = signal(false);
+  protected readonly errorDocumentos = signal<ErrorDeApi | null>(null);
+  protected readonly importeTexto = signal('');
+  protected readonly modoElegido = signal<Modo | null>('antiguedad');
+  protected readonly modo = computed<Modo>(() => this.modoElegido() ?? 'antiguedad');
+  protected readonly sobranteElegido = signal<Sobrante | null>('ninguno');
+  protected readonly aplicar = signal<Record<string, string>>({});
+  protected readonly observaciones = signal('');
+  protected readonly errorCliente = signal<string | null>(null);
+  protected readonly errorImporte = signal<string | null>(null);
+  protected readonly errorAplicar = signal<string | null>(null);
+  protected readonly error = signal<ErrorDeApi | null>(null);
+  protected readonly aviso = signal<string | null>(null);
+  protected readonly registrado = signal<Abono | null>(null);
+  protected importe = importeFin;
+  protected dias = diasVencidos;
+  private numero = 0;
+
+  private readonly hayCaptura = () =>
+    this.controlador.sinRespuesta ||
+    (this.registrado() === null &&
+      (this.importeTexto().trim() !== '' || this.clienteId() !== null));
+
+  constructor() {
+    capturaDeLaSesion(this.hayCaptura, () => {
+      this.importeTexto.set('');
+      this.aplicar.set({});
+      this.clienteId.set(null);
+      this.documentos.set([]);
+      this.controlador.descartar();
+    });
+    guardarCierreDelPanel(this.ref, this.hayCaptura);
+  }
+
+  protected poner(id: string, v: string): void {
+    this.aplicar.update((m) => ({ ...m, [id]: v }));
+  }
+
+  protected alElegirCliente(): void {
+    void this.cargarDocumentos();
+  }
+
+  protected async cargarDocumentos(): Promise<void> {
+    const id = this.clienteId();
+    const mia = ++this.numero;
+    this.documentos.set([]);
+    this.documentosCargados.set(false);
+    this.errorDocumentos.set(null);
+    this.aplicar.set({});
+    if (!id) return;
+    const r = await this.api.listarPorCobrar({
+      pagina: 1,
+      tamano: 200,
+      terceroId: id,
+      estado: 'abierto',
+    });
+    if (mia !== this.numero) return;
+    if (r.ok) {
+      this.documentos.set(r.valor.datos);
+      this.documentosCargados.set(true);
+    } else this.errorDocumentos.set(r.error);
+  }
+
+  /** Arma lo que se pide al servidor. Devuelve el texto del problema si algo no cuadra: no se envía incompleto. */
+  private preparar():
+    | { importe: number; aplicaciones?: AplicacionSolicitada[]; excedente?: Excedente }
+    | { campo: 'importe' | 'aplicar'; texto: string } {
+    const falla = (campo: 'importe' | 'aplicar', texto: string) => ({ campo, texto });
+    const importe = leerImporte(this.importeTexto());
+    if (importe === null || !esMayor(importe, 0))
+      return falla(
+        'importe',
+        this.importeTexto().includes(',')
+          ? MENSAJE_COMA
+          : 'Escribe el importe del abono, mayor que cero y con punto decimal.',
+      );
+    let aplicaciones: AplicacionSolicitada[] | undefined;
+    if (this.modo() === 'elegir') {
+      aplicaciones = [];
+      let total = 0;
+      for (const d of this.documentos()) {
+        const t = (this.aplicar()[d.id] ?? '').trim();
+        if (t === '') continue;
+        const n = leerImporte(t);
+        if (n === null || !esMayor(n, 0))
+          return falla(
+            'aplicar',
+            t.includes(',') ? MENSAJE_COMA : `Revisa el importe que aplicas a ${d.folio}.`,
+          );
+        if (esMayor(n, d.saldo))
+          return falla(
+            'aplicar',
+            `Lo que aplicas a ${d.folio} no puede ser mayor que su saldo (${importeFin(d.saldo)}).`,
+          );
+        total = sumar(total, n);
+        aplicaciones.push({ documentoPorCobrarId: d.id, importe: n });
+      }
+      if (aplicaciones.length === 0)
+        return falla('aplicar', 'Escribe cuánto aplicas a al menos un documento.');
+      if (esMayor(total, importe))
+        return falla('aplicar', 'Lo que aplicas a los documentos no puede ser mayor que el abono.');
+    }
+    const s = this.sobranteElegido() ?? 'ninguno';
+    return {
+      importe,
+      ...(aplicaciones ? { aplicaciones } : {}),
+      ...(s !== 'ninguno' ? { excedente: s } : {}),
+    };
+  }
+
+  protected cobrar(evento: Event): void {
+    evento.preventDefault();
+    if (!this.puedeCobrar() || this.controlador.sinRespuesta) return;
+    this.error.set(null);
+    this.aviso.set(null);
+    this.errorCliente.set(this.clienteId() ? null : 'Elige al cliente.');
+    const p = this.preparar();
+    const falla = 'campo' in p ? p : null;
+    this.errorImporte.set(falla?.campo === 'importe' ? falla.texto : null);
+    this.errorAplicar.set(falla?.campo === 'aplicar' ? falla.texto : null);
+    const cliente = this.clienteId();
+    if ('campo' in p || !cliente) return;
+    const observaciones = this.observaciones().trim();
+    const abono = {
+      terceroId: cliente,
+      ...(p.aplicaciones ? { aplicaciones: p.aplicaciones } : {}),
+      ...(p.excedente ? { excedente: p.excedente } : {}),
+      ...(observaciones ? { observaciones } : {}),
+    };
+    this.controlador.nuevaVenta();
+    const datos: DatosDelDialogoDeCobro = {
+      controlador: this.controlador,
+      total: p.importe,
+      moneda: 'MXN',
+      etiquetaTotal: 'Abono',
+      parcial: true,
+      enviar: async (pagos: readonly PagoPeticion[]) => {
+        const cuerpo: CobroDeAbonoPeticion = {
+          documentoTipo: 'fin.abono',
+          documentoId: this.abonoId,
+          pagos,
+          abono,
+        };
+        await this.controlador.cobrarDocumento(cuerpo as never);
+        await this.alResponder();
+        if (cerrarDialogo) ref.cerrar();
+      },
+      imprimir: () => {
+        void this.imprimirComprobante(this.abonoId);
+      },
+    };
+    let cerrarDialogo = false;
+    const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
+      titulo: 'Cobrar abono',
+      datos,
+      ancho: 'amplio',
+    });
+    this.alResponder = async () => {
+      const e = this.controlador.error();
+      const c = (e?.cuerpo ?? {}) as DatosDeExcedeAdeudo & DatosDeExcedeSaldo;
+      switch (e?.codigo) {
+        case 'fin.abono.excede_saldo':
+          // Otra caja abonó a ese documento: se vuelve a leer y se dice cuánto debe ahora. No se guardó nada.
+          this.controlador.cancelarEnvio();
+          this.aviso.set(
+            `Otra caja abonó a ese documento y su saldo bajó${typeof c.saldo === 'number' ? ` a ${importeFin(c.saldo)}` : ''}. Revisa los saldos y vuelve a capturar el abono.`,
+          );
+          await this.cargarDocumentos();
+          cerrarDialogo = true;
+          break;
+        case 'fin.abono.excede_adeudo':
+          this.controlador.cancelarEnvio();
+          this.errorAplicar.set(
+            `El abono es mayor que lo que debe el cliente${typeof c.adeudo === 'number' ? ` (${importeFin(c.adeudo)})` : ''}${typeof c.sobrante === 'number' ? ` y sobran ${importeFin(c.sobrante)}` : ''}. Elige con él si el sobrante queda como saldo a favor o se le da como cambio.`,
+          );
+          cerrarDialogo = true;
+          break;
+        case 'fin.abono.ya_registrado':
+          // Un envío anterior sí llegó: es un éxito, nunca un segundo cobro.
+          this.controlador.cancelarEnvio();
+          cerrarDialogo = true;
+          await this.terminar();
+          break;
+      }
+    };
+    ref.cerrado.subscribe(() => {
+      if (this.controlador.fase() === 'registrado') void this.terminar();
+    });
+  }
+
+  /** Se reasigna en cada cobro: mira el error del cobro recién enviado. */
+  private alResponder: () => Promise<void> = async () => undefined;
+
+  private async cargarRegistrado(): Promise<Abono | null> {
+    const r = await this.api.obtenerAbono(this.abonoId);
+    return r.ok ? r.valor : null;
+  }
+
+  /** El dinero ya está registrado: se lee el abono para mostrar cómo se aplicó, con lo que dice el servidor. */
+  private async terminar(): Promise<void> {
+    if (this.registrado()) return;
+    const a = await this.cargarRegistrado();
+    this.controlador.nuevaVenta();
+    if (a) {
+      this.registrado.set(a);
+      this.notificaciones.mostrar(`Abono ${a.folio} registrado`);
+    } else {
+      this.notificaciones.mostrar('El abono quedó registrado');
+      this.ref.cerrar(true);
+    }
+  }
+
+  /** El comprobante sale del servidor (`GET /pos/comprobantes/{abonoId}`, DEC-145): nunca se arma con datos locales. */
+  protected readonly errorComprobante = signal(false);
+  private yaSeImprimio = false;
+
+  protected async imprimirComprobante(abonoId: string): Promise<void> {
+    // La primera impresión no es copia; toda reimpresión sí y queda en bitácora (`pos.comprobante.reimpreso`).
+    const r = await this.pos.comprobante(abonoId, this.yaSeImprimio, '80');
+    if (!r.ok) {
+      this.errorComprobante.set(true);
+      return;
+    }
+    const salio = this.impresion.imprimir(htmlDeImpresion(textoDeComprobante(r.valor, '80'), '80'));
+    this.errorComprobante.set(!salio);
+    if (salio) this.yaSeImprimio = true;
+  }
+}

@@ -1,0 +1,158 @@
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { TestBed } from '@angular/core/testing';
+import { ENTORNO } from '../configuracion/entorno';
+import { FinanzasServicio } from './finanzas.servicio';
+
+const BASE = '/api/v1/fin';
+const POS = '/api/v1/pos';
+const K = 'clave-1';
+
+/** El contrato exacto de SPEC-FIN-001 §5.1 (literales propios), con el servidor simulado. */
+describe('FinanzasServicio: rutas y cuerpos de SPEC-FIN-001 §5.1 (IT-038)', () => {
+  let api: FinanzasServicio;
+  let ctl: HttpTestingController;
+  beforeEach(() => {
+    TestBed.configureTestingModule({
+      providers: [
+        { provide: ENTORNO, useValue: { urlApi: '/api/v1', tokenTerminal: null } },
+        provideHttpClient(),
+        provideHttpClientTesting(),
+      ],
+    });
+    api = TestBed.inject(FinanzasServicio);
+    ctl = TestBed.inject(HttpTestingController);
+  });
+  afterEach(() => ctl.verify());
+
+  it('crédito: GET por tercero; sin línea (404 fin.credito.sin_linea) es «sin crédito», no un error', async () => {
+    const p = api.obtenerCredito('t-1');
+    ctl
+      .expectOne(`${BASE}/creditos/t-1`)
+      .flush(
+        { codigo: 'fin.credito.sin_linea', mensaje: 'x' },
+        { status: 404, statusText: 'Not Found' },
+      );
+    const r = await p;
+    expect(r.ok && r.valor).toBe(null);
+  });
+
+  it('crédito: otro 404 sí es un error', async () => {
+    const p = api.obtenerCredito('t-1');
+    ctl
+      .expectOne(`${BASE}/creditos/t-1`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'Not Found' });
+    expect((await p).ok).toBe(false);
+  });
+
+  it('crédito: PUT con limite, diasPlazo, estado, motivo y version; con Idempotency-Key', () => {
+    void api.guardarCredito(
+      't-1',
+      { limite: 1000, diasPlazo: 15, estado: 'cancelada', motivo: 'm', version: 2 },
+      K,
+    );
+    const q = ctl.expectOne(`${BASE}/creditos/t-1`);
+    expect(q.request.method).toBe('PUT');
+    expect(q.request.body).toEqual({
+      limite: 1000,
+      diasPlazo: 15,
+      estado: 'cancelada',
+      motivo: 'm',
+      version: 2,
+    });
+    expect(q.request.headers.get('Idempotency-Key')).toBe(K);
+    q.flush({});
+  });
+
+  it('por cobrar y estado de cuenta: filtros y rutas', () => {
+    void api.listarPorCobrar({
+      pagina: 1,
+      tamano: 50,
+      terceroId: 't-1',
+      estado: 'abierto',
+      vencidos: true,
+    });
+    const l = ctl.expectOne((r) => r.url === `${BASE}/por-cobrar`);
+    expect(l.request.params.get('terceroId')).toBe('t-1');
+    expect(l.request.params.get('estado')).toBe('abierto');
+    expect(l.request.params.get('vencidos')).toBe('true');
+    l.flush({});
+    void api.obtenerDocumentoPorCobrar('d-1');
+    ctl.expectOne(`${BASE}/por-cobrar/d-1`).flush({});
+    void api.estadoDeCuenta('t-1', { desde: '2026-11-01', hasta: '2026-12-01' });
+    const e = ctl.expectOne((r) => r.url === `${BASE}/por-cobrar/estado-cuenta/t-1`);
+    expect(e.request.params.get('desde')).toBe('2026-11-01');
+    expect(e.request.params.get('hasta')).toBe('2026-12-01');
+    e.flush({});
+    void api.estadoDeCuenta('t-1');
+    const sin = ctl.expectOne((r) => r.url === `${BASE}/por-cobrar/estado-cuenta/t-1`);
+    expect(sin.request.params.keys()).toEqual([]);
+    sin.flush({});
+  });
+
+  it('el abono NO va a /fin/abonos: se cobra por POST /pos/cobros con documentoTipo fin.abono', () => {
+    const cuerpo = {
+      documentoTipo: 'fin.abono' as const,
+      documentoId: 'ab-uuid',
+      pagos: [{ pagoId: 'pg-uuid', formaPagoId: 'efectivo', importe: 600 }],
+      abono: {
+        terceroId: 't-1',
+        aplicaciones: [{ documentoPorCobrarId: 'd-2', importe: 300 }],
+        excedente: 'saldoFavor' as const,
+      },
+    };
+    void api.cobrarAbono(cuerpo, K);
+    const q = ctl.expectOne(`${POS}/cobros`);
+    expect(q.request.method).toBe('POST');
+    expect(q.request.body).toEqual(cuerpo);
+    expect(q.request.headers.get('Idempotency-Key')).toBe(K);
+    q.flush({});
+    ctl.expectNone(`${BASE}/abonos`);
+  });
+
+  it('consulta de un abono y lista de abonos', () => {
+    void api.obtenerAbono('ab-1');
+    ctl.expectOne(`${BASE}/abonos/ab-1`).flush({});
+    void api.listarAbonos({ pagina: 1, tamano: 50, terceroId: 't-1', folio: 'AB-1' });
+    const q = ctl.expectOne((r) => r.url === `${BASE}/abonos`);
+    expect(q.request.params.get('terceroId')).toBe('t-1');
+    expect(q.request.params.get('folio')).toBe('AB-1');
+    q.flush({});
+  });
+
+  it('reversa de un abono: pagos reembolsables y POST /pos/reembolsos con tipo abono', () => {
+    void api.pagosReembolsablesDeAbono('ab-1');
+    const g = ctl.expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`);
+    expect(g.request.params.get('documentoTipo')).toBe('fin.abono');
+    expect(g.request.params.get('documentoId')).toBe('ab-1');
+    g.flush({});
+    const cuerpo = {
+      tipo: 'abono' as const,
+      abonoId: 'ab-1',
+      operacionId: 'rv-uuid',
+      motivoId: 'mo-1',
+      reembolsos: [
+        { pagoId: 'nuevo', compensaAPagoId: 'pg-1', formaPagoId: 'efectivo', importe: 600 },
+      ],
+      version: 4,
+    };
+    void api.revertirAbono(cuerpo, K);
+    const q = ctl.expectOne(`${POS}/reembolsos`);
+    expect(q.request.body).toEqual(cuerpo);
+    expect(q.request.headers.get('Idempotency-Key')).toBe(K);
+    q.flush({});
+  });
+
+  it('saldos a favor: terceroId y conSaldo', () => {
+    void api.listarSaldosFavor({ pagina: 1, tamano: 50, terceroId: 't-1', conSaldo: true });
+    const q = ctl.expectOne((r) => r.url === `${BASE}/saldos-favor`);
+    expect(q.request.params.get('terceroId')).toBe('t-1');
+    expect(q.request.params.get('conSaldo')).toBe('true');
+    q.flush({});
+  });
+
+  it('no hay ninguna ruta de edición ni de borrado de abonos, documentos ni saldos', () => {
+    const metodos = Object.getOwnPropertyNames(FinanzasServicio.prototype);
+    expect(metodos.some((m) => /editar|borrar|eliminar|ajustarSaldo/i.test(m))).toBe(false);
+  });
+});

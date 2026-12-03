@@ -97,7 +97,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
   - **Cliente:** el descuento del cliente es candidato solo si `fechaOperacion` está en `[DescuentoDesde, DescuentoHasta]` y su porcentaje no supera `DescuentoTope`; sobre el tope **no se aplica** (BR-VEN-005; no se recorta al tope, duda N14).
   - **Precio manual:** `precioManual` sustituye al precio de lista de esa línea (tipo de precio `manual`) y **excluye todo descuento** en ella, automático o manual (duda N6). Trae el precio unitario con el impuesto en la misma forma que la lista.
   - **Descuento manual:** porcentaje mayor que 0 y hasta 100. Si resulta el elegido y supera el límite del usuario en `ven.descuento.manual` (`PermisoConcedido.Limite`), la línea necesita `ven.descuento.autorizar`. Un permiso sin límite es sin tope: la semilla de roles lleva límite 0 hasta que el negocio dé los valores (duda N1).
-  - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.precio.autorizar`.
+  - **Margen:** se evalúa solo en productos con costo promedio mayor que cero y con margen mínimo definido para el concepto o su categoría; margen = (precio unitario sin impuesto − costo promedio) ÷ precio unitario sin impuesto, con el precio ya descontado. Menor que el mínimo exige `ven.margen.autorizar` (DEC-148).
   - **Faltante:** con INV habilitado y `manejaExistencias`, `faltante.cantidad = cantidad − disponible` si es positivo. Servicios y conceptos no manejan existencias (BR-CAT-005): nunca hay faltante ni movimiento.
 
 **Impuestos y redondeo** (BR-CAT-006, BR-CAT-007). Redondeo siempre a la mitad hacia arriba, lejos del cero (`AwayFromZero`); la validación del contador de FIS sobre el método queda como duda T3.
@@ -138,7 +138,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 |---|---|---|---|---|
 | Descuento manual sobre el límite del rol | `ven.descuento.autorizar` | `ven.documento_linea` / `lineaId` | el porcentaje manual, `porcentaje` | el límite del usuario en `ven.descuento.manual` |
 | Precio manual distinto de la lista | `ven.precio.autorizar` | `ven.documento_linea` / `lineaId` | la diferencia contra la lista en valor absoluto, `porcentaje` | el límite del usuario en `ven.precio.modificar` |
-| Precio bajo el margen mínimo | `ven.precio.autorizar` | `ven.documento_linea` / `lineaId` | el precio unitario sin impuesto, `importe` | 0 (no se da el mínimo: revelaría el costo, duda T9) |
+| Precio bajo el margen mínimo | `ven.margen.autorizar` (DEC-148) | `ven.documento_linea` / `lineaId` | el precio unitario sin impuesto, `importe` | 0 (no se da el mínimo: revelaría el costo, duda T9) |
 | Crédito: sin disponible o con saldo vencido | `fin.credito.autorizar_excedente` | `ven.documento` / `documentoId` | el importe a crédito, `importe` | el crédito disponible (0 si hay vencido) |
 | Salida sin existencia | `inv.negativo.autorizar` | `ven.documento_linea` / `lineaId` | la cantidad faltante, `cantidad` | 0 |
 

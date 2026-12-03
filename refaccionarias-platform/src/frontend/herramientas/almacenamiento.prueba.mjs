@@ -73,11 +73,17 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     });
   });
 
-  describe('localStorage, la excepción del diario de cobros (IT-033; SPEC-POS-001 §5.1)', () => {
-    const RUTA = 'bibliotecas/nucleo/pos/diario-de-cobro.ts';
+  describe('localStorage, la excepción del diario común de envíos (IT-033, IT-038; SPEC-POS-001 §5.1)', () => {
+    const RUTA = 'bibliotecas/nucleo/comun/diario-de-envios.ts';
     const diario = archivos.find((a) => a.ruta === RUTA);
+    const entradas = (ruta, nombre) => {
+      const texto = archivos.find((a) => a.ruta === ruta)?.texto ?? '';
+      const interfaz =
+        new RegExp(`export interface ${nombre}[^{]*\\{([\\s\\S]*?)\\n\\}`).exec(texto)?.[1] ?? '';
+      return [...interfaz.matchAll(/readonly (\w+):/g)].map((m) => m[1]);
+    };
 
-    it('solo un archivo tiene la excepción de localStorage, y solo para localStorage y la memoria de sesión de la pestaña', () => {
+    it('solo un archivo tiene la excepción de localStorage y sessionStorage: el diario común (cobros y compras no tocan el navegador)', () => {
       // Aparte del arranque de las pruebas (que solo vacía el almacenamiento y no entra en la compilación).
       const arranque = 'aplicacion/src/pruebas/arranque.ts';
       const deDiario = EXCEPCIONES_POR_API.filter(
@@ -88,6 +94,12 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
       expect(deDiario[0].ruta.test(RUTA)).toBe(true);
       expect(EXCEPCIONES_POR_API.filter((e) => e.ruta.test(arranque))).toHaveLength(1);
       expect(EXCEPCIONES_POR_API).toHaveLength(3);
+      for (const otro of [
+        'bibliotecas/nucleo/pos/diario-de-cobro.ts',
+        'bibliotecas/nucleo/compras/diario-de-compras.ts',
+      ]) {
+        expect(buscarAlmacenamiento('localStorage.setItem("x", "y")', otro)).toHaveLength(1);
+      }
     });
 
     it('el diario existe, usa localStorage y la herramienta lo permite', () => {
@@ -103,35 +115,34 @@ describe('Los tokens nunca van al almacenamiento del navegador (IT-012, criterio
     });
 
     it('localStorage y sessionStorage siguen prohibidos en cualquier otro archivo (también en la identidad de la pestaña)', () => {
-      expect(
-        buscarAlmacenamiento(
-          'sessionStorage.setItem("x", "y")',
-          'bibliotecas/nucleo/pos/pestana.ts',
-        ),
-      ).toHaveLength(1);
       for (const ruta of [
-        'bibliotecas/nucleo/pos/pestana.ts',
+        'bibliotecas/nucleo/comun/pestana.ts',
         'bibliotecas/nucleo/pos/pos.servicio.ts',
         'bibliotecas/nucleo/sesion/sesion.servicio.ts',
         'aplicacion/src/app/ventas/venta-mostrador.ts',
       ]) {
         expect(buscarAlmacenamiento('localStorage.setItem("x", "y")', ruta)).toHaveLength(1);
+        expect(buscarAlmacenamiento('sessionStorage.setItem("x", "y")', ruta)).toHaveLength(1);
       }
     });
 
     it('lo que se guarda son solo identificadores: sin tokens, importes, productos ni datos de tarjeta', () => {
-      const interfaz =
-        /export interface EntradaDeDiario \{([\s\S]*?)\n\}/.exec(diario.texto)?.[1] ?? '';
-      const campos = [...interfaz.matchAll(/readonly (\w+):/g)].map((m) => m[1]);
-      expect(campos.sort()).toEqual([
-        'clave',
-        'documentoId',
-        'dueno',
-        'latido',
-        'pagoIds',
-        'tipo',
-        'usuarioId',
-      ]);
+      const base = entradas(RUTA, 'EntradaBase');
+      expect(
+        [
+          ...base,
+          ...entradas('bibliotecas/nucleo/pos/diario-de-cobro.ts', 'EntradaDeDiario'),
+        ].sort(),
+      ).toEqual(['clave', 'documentoId', 'dueno', 'latido', 'pagoIds', 'tipo', 'usuarioId']);
+      expect(
+        [
+          ...base,
+          ...entradas(
+            'bibliotecas/nucleo/compras/diario-de-compras.ts',
+            'EntradaDeDiarioDeCompras',
+          ),
+        ].sort(),
+      ).toEqual(['clave', 'compraId', 'dueno', 'latido', 'operacionId', 'tipo', 'usuarioId']);
     });
   });
 

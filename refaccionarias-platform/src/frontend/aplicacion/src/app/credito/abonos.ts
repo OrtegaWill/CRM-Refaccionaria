@@ -1,0 +1,129 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { FinanzasServicio } from '@nucleo/finanzas';
+import type { Abono } from '@nucleo/finanzas';
+import { Boton, Insignia, SuperposicionServicio } from '@ui';
+import { ColumnaTabla } from '@ui/pesados';
+import { SelectorTercero } from '../compras/selector-tercero';
+import { ListaInv } from '../inventarios/lista-inv';
+import { mostrarFecha } from '../ter-cat/comun';
+import { AbonoFormulario } from './abono-formulario';
+import { importeFin } from './comun-fin';
+import { PERMISOS_FIN } from './permisos';
+import { ReversaAbono } from './reversa-abono';
+
+/**
+ * Abonos (IT-038; SPEC-FIN-001 §5.1, FR-FIN-004, BR-FIN-003). Se registra un abono (el dinero entra por caja) y se revierte
+ * uno registrado por error, con autorización. Un abono no se edita ni se borra: se revierte completo y se vuelve a capturar.
+ * Registrar y revertir mueven dinero de caja, así que piden también `pos.cobro.registrar`.
+ */
+@Component({
+  selector: 'app-abonos',
+  imports: [Boton, Insignia, ListaInv, SelectorTercero],
+  template: `
+    <app-lista-inv
+      titulo="Abonos"
+      etiquetaTabla="Abonos"
+      [columnas]="columnas()"
+      [claveFila]="claveFila"
+      [consulta]="consulta"
+      [puedeVer]="puedeVer()"
+      [sinPermiso]="sinPermiso()"
+      tituloSinPermiso="No tienes permiso para ver abonos"
+      [revision]="clienteId() ?? ''"
+      tituloVacio="No hay abonos con ese filtro"
+      descripcionVacio="Un abono entra por caja, en tu turno, y se aplica a lo que el cliente debe."
+      elementos="abonos"
+    >
+      @if (puedeCobrar()) {
+        <button encabezado uiBoton type="button" variante="primario" data-nuevo (click)="nuevo()">
+          Registrar abono
+        </button>
+      }
+      <div filtros class="herramientas">
+        <app-selector-tercero etiqueta="Cliente" rol="cliente" [(valor)]="clienteId" />
+      </div>
+    </app-lista-inv>
+    <ng-template #celdaEstado let-a>
+      <ui-insignia
+        [tono]="a.estado === 'vigente' ? 'correcto' : 'neutra'"
+        [texto]="a.estado === 'vigente' ? 'Vigente' : 'Revertido'"
+      />
+    </ng-template>
+    <ng-template #celdaAcciones let-a>
+      @if (a.estado === 'vigente' && puedeCobrar()) {
+        <button
+          uiBoton
+          type="button"
+          variante="fantasma"
+          data-revertir
+          [attr.aria-label]="'Revertir el abono ' + a.folio"
+          (click)="revertir(a)"
+        >
+          Revertir
+        </button>
+      }
+    </ng-template>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Abonos {
+  private readonly api = inject(FinanzasServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly lista = viewChild(ListaInv);
+
+  protected readonly puedeVer = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_FIN.abono),
+  );
+  protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
+  /** Registrar y revertir mueven dinero de caja. */
+  protected readonly puedeCobrar = computed(
+    () => this.puedeVer() && tienePermiso(this.sesion.permisos(), PERMISOS_FIN.cobrar),
+  );
+  protected readonly clienteId = signal<string | null>(null);
+
+  private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Abono }>>('celdaEstado');
+  private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Abono }>>('celdaAcciones');
+  protected readonly columnas = computed<ColumnaTabla<Abono>[]>(() => [
+    { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', valor: (a) => a.folio },
+    { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (a) => a.tercero?.nombre ?? '' },
+    { clave: 'fecha', encabezado: 'Fecha', valor: (a) => mostrarFecha(a.creadoEn) },
+    { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (a) => importeFin(a.importe) },
+    { clave: 'registro', encabezado: 'Registró', valor: (a) => a.registradoPor?.nombre ?? '' },
+    { clave: 'estado', encabezado: 'Estado', plantilla: this.celdaEstado() },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+  ]);
+  protected readonly claveFila = (a: Abono) => a.id;
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listarAbonos({ ...p, terceroId: this.clienteId() || null });
+
+  protected async nuevo(): Promise<void> {
+    if (!this.puedeCobrar()) return;
+    const ref = this.superposicion.abrirPanel<boolean>(AbonoFormulario, {
+      titulo: 'Registrar abono',
+      ancho: 'amplio',
+    });
+    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+  }
+
+  protected async revertir(a: Abono): Promise<void> {
+    if (!this.puedeCobrar()) return;
+    const ref = this.superposicion.abrirPanel<boolean, { abono: Abono }>(ReversaAbono, {
+      titulo: `Revertir el abono ${a.folio}`,
+      datos: { abono: a },
+      ancho: 'amplio',
+    });
+    if (await firstValueFrom(ref.cerrado)) this.lista()?.recargar();
+  }
+}
