@@ -21,6 +21,8 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
   { id: 'venta', titulo: 'Venta', ruta: '/venta', prefijo: 'ven.' },
   { id: 'ventas', titulo: 'Ventas', ruta: '/ventas', prefijo: 'ven.' },
   { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.' },
+  { id: 'compras', titulo: 'Compras', ruta: '/compras', prefijo: 'com.' },
+  { id: 'credito', titulo: 'Crédito', ruta: '/credito', prefijo: 'fin.' },
   { id: 'taller', titulo: 'Taller', ruta: '/taller', prefijo: 'tal.' },
   { id: 'caja', titulo: 'Caja', ruta: '/caja', prefijo: 'pos.' },
   { id: 'catalogo', titulo: 'Catálogo', ruta: '/catalogo', prefijo: 'cat.' },

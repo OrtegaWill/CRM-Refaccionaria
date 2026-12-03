@@ -1,0 +1,37 @@
+import { MENSAJES_POS } from '../pos/pos.mensajes';
+
+/** Textos de los errores de FIN por código (SPEC-FIN-001 §5.1) y de los reembolsos de POS que usa la reversa de un abono. */
+export const MENSAJES_FIN: Readonly<Record<string, string>> = {
+  ...MENSAJES_POS,
+  'fin.credito.sin_linea': 'Este cliente no tiene crédito asignado.',
+  'fin.credito.cancelada':
+    'El crédito de este cliente está cancelado. Puede abonar, pero no comprar a crédito.',
+  'fin.credito.cliente_no_valido':
+    'Solo un cliente activo puede tener crédito, y no el público en general.',
+  'fin.credito.motivo_requerido': 'Para cancelar el crédito escribe el motivo.',
+  'fin.abono.ya_registrado': 'Ese abono ya estaba registrado.',
+  'fin.abono.cliente_no_valido': 'El cliente no existe o no es cliente de esta empresa.',
+  'fin.abono.sin_adeudo':
+    'El cliente no tiene documentos abiertos. Para abonar elige que lo que sobre quede como saldo a favor.',
+  'fin.abono.excede_adeudo':
+    'El abono es mayor que lo que debe el cliente. Elige con él si el sobrante se le da como cambio o queda como saldo a favor.',
+  'fin.abono.excede_saldo':
+    'Otra caja abonó a ese documento y su saldo bajó. Revisa el saldo actual y vuelve a capturar el abono.',
+  'fin.abono.documento_no_es_del_cliente': 'Uno de los documentos no es de este cliente.',
+  'fin.abono.ya_revertido': 'Ese abono ya estaba revertido.',
+  'fin.abono.saldo_favor_usado':
+    'El saldo a favor que generó este abono ya se usó. Deshaz primero esa aplicación y vuelve a intentar.',
+  'fin.saldo_favor.insuficiente': 'El saldo a favor no alcanza.',
+  'pos.reembolso.excede_pagado': 'Se intenta devolver más de lo que se pagó en ese pago.',
+  'pos.reembolso.forma_no_permitida':
+    'El dinero se devuelve en la misma forma de pago en que se recibió.',
+  'pos.reembolso.excede_efectivo':
+    'No hay efectivo suficiente en tu caja para devolverlo. Pide al supervisor que registre una entrada de caja y vuelve a intentar.',
+  'core.autorizacion.no_valida':
+    'La autorización ya no sirve: venció, ya se usó o es de otro valor. Vuelve a pedirla.',
+  'core.datos_invalidos': 'Revisa los datos: alguno no es válido.',
+  'core.version_obsoleta':
+    'Otra persona cambió este registro mientras trabajabas. Se volvió a leer; revisa y confirma de nuevo.',
+  'core.ruta.metodo_no_permitido':
+    'Un documento por cobrar, un abono o un saldo no se edita ni se borra.',
+};

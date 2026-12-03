@@ -99,6 +99,13 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Advertencia (no bloquea):** `pos.corte.pendientes_de_cobro` con `cantidad` de documentos pendientes de cobro que capturó el mismo cajero (§7).
 - **Errores:** 409 `pos.turno.transicion_invalida` (ya cerrado; un `corteId` repetido devuelve el corte existente con 409 `pos.corte.ya_registrado`); 422 `core.autorizacion.no_valida` (autorización vencida, usada o de otro valor); 403 `core.permiso.denegado`; 409 `core.version_obsoleta`.
 
+**Corte del turno de otro cajero** (DEC-149)
+- **Quién:** quien tiene `pos.corte.realizar` con alcance de sucursal. Con alcance propio, un turno ajeno sigue respondiendo 404 `core.no_existe`.
+- **Cuerpo:** el mismo del corte, más `motivo`, obligatorio si el turno es de otra persona (422 `pos.turno.motivo_requerido`).
+- **Reglas:** son las del corte propio. También es a ciegas para quien corta, salvo que tenga `pos.corte.autorizar_diferencia`, y la diferencia fuera de tolerancia exige la misma autorización.
+- **Registro:** el turno conserva a su cajero; el corte guarda `realizadoPor` y `motivo`; la bitácora y el evento llevan a los dos. El cajero ve el resultado al volver.
+- **Desde qué PC:** cualquiera de la sucursal con caja habilitada, porque la del cajero puede estar apagada.
+
 **Reapertura** (`POST /pos/turnos/{id}/reabrir`; `pos.turno.reabrir`; BR-POS-004)
 - **Cuerpo:** `{ motivo, version }`. Responde 200 con el turno en `abierto` y `reaperturas` aumentado en uno. El corte vigente pasa a `anulado` (no se borra; guarda quién, cuándo y por qué); al terminar se hace un corte nuevo.
 - **Quién autoriza:** `pos.turno.reabrir` es un permiso de autorizador (administrador y gerente); quien lo tiene reabre directamente con motivo obligatorio y queda en bitácora. No hay 428 porque nadie sin ese permiso puede llamar la ruta (duda T3).
