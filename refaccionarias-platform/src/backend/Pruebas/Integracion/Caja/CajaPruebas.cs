@@ -286,7 +286,7 @@ public sealed class CajaPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mys
         using var e = m.E;
         Assert.Equal(HttpStatusCode.Forbidden, (await e.PublicarAsync("/api/v1/pos/cajas", m.Cajero, new { clave = "X", nombre = "X" })).Estado);
         Assert.Equal("pos.caja.clave_repetida", (await e.PublicarAsync("/api/v1/pos/cajas", m.Admin, new { clave = "C1", nombre = "Otra" })).Codigo);
-        var pc = Guid.NewGuid();
+        var pc = await e.PcAsync();
         var c2 = await e.CajaAsync(m.Admin, "C2", pc);
         Assert.Equal("pos.caja.dispositivo_ya_asignado", (await e.PublicarAsync("/api/v1/pos/cajas", m.Admin, new { clave = "C3", nombre = "Tres", dispositivoId = pc })).Codigo);
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/pos/cajas/{c2}", m.Cajero)).Estado);
