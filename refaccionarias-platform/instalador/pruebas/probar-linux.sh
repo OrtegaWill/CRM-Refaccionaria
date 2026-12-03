@@ -60,6 +60,22 @@ variante() {  # carpeta-origen versión salida [archivo=contenido...]
   "$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$salida" --escribir > /dev/null
 }
 variante "$V1" "$VER1-b" "$T/v2/p" "9001_prueba_instalador.sql=CREATE TABLE core_prueba_instalador (id INT PRIMARY KEY) ENGINE=InnoDB;"
+
+# Desde v2 el paquete lleva catálogos del SAT: aquí, un ZIP inventado con los 17 y un renglón cada uno (SPEC-FIS-001 §6.1 punto 15). El real lo produce herramientas-ci/catalogos-sat.
+mkdir -p "$T/v2/p/catalogos"
+python3 -I - "$T/v2/p/catalogos/catalogos-sat.zip" <<'PY'
+import hashlib, json, sys, zipfile
+nombres = "FormaPago MetodoPago TipoDeComprobante Exportacion RegimenFiscal UsoCFDI ClaveProdServ ClaveUnidad ObjetoImp Impuesto TipoFactor TasaOCuota TipoRelacion Periodicidad Meses Moneda CodigoPostal".split()
+csv = b"clave,descripcion,vigente_desde,vigente_hasta\nX-1,Valor inventado,,\n"
+with zipfile.ZipFile(sys.argv[1], "w") as z:
+    catalogos = []
+    for n in nombres:
+        z.writestr("c_" + n + ".csv", csv)
+        catalogos.append({"catalogo": "c_" + n, "archivo": "c_" + n + ".csv", "filas": 1, "sha256": hashlib.sha256(csv).hexdigest()})
+    z.writestr("manifiesto.json", json.dumps({"archivoOriginal": "inventado.xls", "sha256": hashlib.sha256(b"inventado").hexdigest(), "publicadoEn": "2026-11-20", "catalogos": catalogos}))
+PY
+"$(dirname "${BASH_SOURCE[0]}")/../comun/huella.sh" "$T/v2/p" --escribir > /dev/null
+
 variante "$T/v2/p" "$VER1-c" "$T/v3/p" "9002_prueba_antes_de_fallar.sql=CREATE TABLE core_prueba_antes (id INT PRIMARY KEY) ENGINE=InnoDB;" "9003_prueba_falla.sql=ESTO NO ES SQL;"
 
 # v4: la migración es buena (migrar termina y deja limitada la cuenta de operar) pero la aplicación web no responde, así que la verificación falla y se restaura.
@@ -198,6 +214,7 @@ instalar "$T/v2/p" 2>&1 | tee "$T/salida3.txt"
 ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz > /dev/null 2>&1 || falla "no hay respaldo previo"
 [ -s "$(ls "$CARPETA"/respaldos/*-v"$VER1".sql.gz | head -1)" ] || falla "el respaldo está vacío"
 [ "$(consulta "SELECT COUNT(*) FROM core_prueba_instalador")" = 0 ] || falla "la migración nueva no se aplicó"
+[ "$(consulta "SELECT filas FROM fis_catalogo_version WHERE estado = 'vigente'")" = 17 ] || falla "la actualización no cargó los catálogos del SAT del paquete"; pasa "la actualización carga los catálogos del SAT que viajan con la versión"
 [ "$(consulta "SELECT COUNT(*) FROM core_sucursal")" = 1 ] || falla "se perdieron datos"
 grep -q "EjecutarAlArrancar=false" "$CARPETA/configuracion/servidor.env" || falla "tras migrar no volvió a solo verificar"
 curl -fsS --cacert "$CA" "https://localhost:$PUERTO/api/v1/core/salud" | grep -q '"estado":"ok"' || falla "salud tras actualizar"

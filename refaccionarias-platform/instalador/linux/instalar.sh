@@ -517,6 +517,22 @@ migrar_base() {  # comando "migrar" del servidor: aplica las migraciones pendien
   "$CARPETA/comando.sh" migrar > "$TMP_MYSQL/migrar.txt" 2>&1 || { tail -15 "$TMP_MYSQL/migrar.txt" >&2; registrar "migrar falló"; return 1; }
   registrar "migrar: $(tail -1 "$TMP_MYSQL/migrar.txt")"
 }
+# Catálogos del SAT que viajan con la versión (SPEC-FIS-001 §6.1 punto 15): se cargan al instalar y al actualizar, con la cuenta de operar. Repetir el
+# mismo archivo no cambia nada. Un fallo no deshace la instalación: el servidor deja vigente la versión anterior y facturación dice qué falta.
+cargar_catalogos() {
+  local origen="$PAQUETE/catalogos/catalogos-sat.zip" destino="$CARPETA/catalogos/catalogos-sat.zip"
+  [ -f "$origen" ] || { info "Este paquete no trae catálogos del SAT: no se cargan."; return 0; }
+  install -d -m 755 -o root -g root "$CARPETA/catalogos"
+  install -m 644 -o root -g root "$origen" "$destino"
+  if "$CARPETA/comando.sh" cargar-catalogos-fiscales "$destino" > "$TMP_MYSQL/catalogos.txt" 2>&1; then
+    registrar "catálogos del SAT: al día"
+    info "Catálogos del SAT al día."
+  else
+    tail -5 "$TMP_MYSQL/catalogos.txt" >&2
+    registrar "catálogos del SAT: no se cargaron"
+    echo "AVISO: no se cargaron los catálogos del SAT; sigue la versión anterior. Repita con: sudo $CARPETA/comando.sh cargar-catalogos-fiscales $destino" >&2
+  fi
+}
 configurar_primera_vez() {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
   local args=(primera-configuracion --organizacion "$ORG" --empresa "$RAZON" --rfc "$FISCAL" --sucursal-codigo "$SUC_CODIGO" --sucursal-nombre "$SUC_NOMBRE"
               --zona "$ZONA" --admin-nombre-acceso "$ADMIN_USU" --admin-nombre "$ADMIN_NOM" --precios-con-impuesto "$PRECIOS_TXT")
@@ -663,6 +679,9 @@ case "$MODO" in
     fi
     ;;
 esac
+
+# ---------------------------------------------------------------- catálogos del SAT: con el servicio ya sano, y antes del primer respaldo
+cargar_catalogos
 
 # ---------------------------------------------------------------- respaldo programado: con el servicio ya sano (el primer respaldo informa a su base)
 guardar_parametros
