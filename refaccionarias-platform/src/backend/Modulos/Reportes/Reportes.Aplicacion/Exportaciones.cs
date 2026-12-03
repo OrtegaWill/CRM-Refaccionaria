@@ -66,9 +66,9 @@ public sealed class RepositorioDeExportaciones(ComandosSql sql)
     public Task<int> CrearCupoAsync(Guid empresaId, Guid solicitanteId, DateTimeOffset ahora, CancellationToken cancelacion) =>
         sql.EjecutarAsync("INSERT IGNORE INTO rep_exportacion_cupo (solicito_id, empresa_id, creado_en) VALUES (@u, @e, @a)", cancelacion, ("@u", solicitanteId), ("@e", empresaId), ("@a", ahora));
 
-    /// <summary>Serializa las altas de una misma persona: bloquea su fila de cupo hasta que termine la transacción.</summary>
+    /// <summary>Serializa las altas de una misma persona: una actualización sin cambio de valor toma el bloqueo de su fila de cupo hasta que termine la transacción.</summary>
     public async Task BloquearCupoAsync(Guid solicitanteId, CancellationToken cancelacion) =>
-        _ = await sql.ContarAsync("SELECT COUNT(*) FROM rep_exportacion_cupo WHERE solicito_id = @u FOR UPDATE", cancelacion, ("@u", solicitanteId));
+        _ = await sql.EjecutarAsync("UPDATE rep_exportacion_cupo SET creado_en = creado_en WHERE solicito_id = @u", cancelacion, ("@u", solicitanteId));
 
     public static string Json(IReadOnlyDictionary<string, string> d) => JsonSerializer.Serialize(d);
 

@@ -1,11 +1,11 @@
 using System.Net;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Reportes.Aplicacion;
-using Plataforma.Compartido;
-using Plataforma.Compartido.Datos;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Reportes;
