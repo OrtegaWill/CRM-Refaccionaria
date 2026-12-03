@@ -1,10 +1,10 @@
 using PdfSharp.Fonts;
 
-namespace Plataforma.Ventas.Aplicacion;
+namespace Plataforma.Compartido.Pdf;
 
 /// <summary>
 /// La tipografía del PDF (DEC-154): Liberation Sans (OFL 1.1) incluida como recurso del ensamblado, para que el documento salga igual en Windows y en Linux sin pedirle fuentes al
-/// sistema. El texto de las cotizaciones usa solo esta familia, regular y negrita.
+/// sistema. Es única por proceso (PDFsharp solo admite un resolvedor global): la usan las cotizaciones de VEN y los reportes de REP. Usan solo esta familia, regular y negrita.
 /// </summary>
 public sealed class TipografiaDelPdf : IFontResolver
 {
