@@ -17,12 +17,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 |---|---|---|---|---|---|
 | IT-036 Bandeja al final de la operación (encadenada sobre IT-031) | programador-4 | `iter/IT-036-bandeja` | `/root/wt/IT-036` | `src/backend/Compartido/Datos`, `Modulos/Sincronizacion`, sus pruebas y `database/migrations/syn/` | 2026-12-02 |
 | IT-048 Catálogo automotriz en el servidor | programador-6 | `iter/IT-048-aut-servidor` | `/root/wt/IT-048` | `Modulos/Automotriz`, sus pruebas, sus cuentas y `migrations/aut` | 2026-12-02 |
-| IT-049 Encender ventas, caja y crédito en pantalla (encadenada sobre IT-045) | programador-2 | `iter/IT-049-encender-pantallas` | `/root/wt/IT-049` | `src/frontend` completo | 2026-12-03 |
 | IT-050 Cancelaciones y devoluciones en el servidor (encadenada sobre IT-047) | programador-1 | `iter/IT-050-ven-correcciones` | `/root/wt/IT-050` | `Modulos/Ventas`, sus pruebas, sus cuentas y `migrations/ven` (IT-047 ya solo recibe correcciones de su revisión) | 2026-12-03 |
-| IT-052 Encender compras y cotizaciones en pantalla (encadenada sobre IT-049) | programador-2 | `iter/IT-052-encender-compras` | `/root/wt/IT-052` | `src/frontend` completo (IT-049, aprobada, ya solo espera integrarse) | 2026-12-03 |
-| IT-053 Roles de origen (encadenada sobre IT-051) | programador-1 | `iter/IT-053-roles-de-origen` | `/root/wt/IT-053` | Siembra de roles en CORE, `migrations/core/0012` y la lista de roles en los `Declaracion*.cs` | 2026-12-03 |
 | IT-054 Encender catálogo automotriz y devoluciones en pantalla (encadenada sobre IT-052) | programador-2 | `iter/IT-054-encender-aut` | `/root/wt/IT-054` | `src/frontend` completo | 2026-12-03 |
 | IT-055 Dos cuentas de base de datos (encadenada sobre IT-052) | programador-1 | `iter/IT-055-privilegios-bd` | `/root/wt/IT-055` | `instalador/`, `Anfitrion.Sucursal/Arranque`, comandos del servidor y `Compartido/Datos` | 2026-12-03 |
+| IT-056 Reportes operativos en el servidor (encadenada sobre IT-050) | programador-1 | `iter/IT-056-reportes` | `/root/wt/IT-056` | `Modulos/Reportes` (nuevo), `migrations/rep`, un archivo de consultas nuevo por módulo y sus pruebas | 2026-12-03 |
 | IT-036, segunda parte: eventos completos (encadenada sobre IT-051) | programador-1 | `iter/IT-036b-eventos` | `/root/wt/IT-036b` | Aplicación de `Modulos/Inventarios`, `Modulos/Terceros`, `Modulos/Sincronizacion` y el evento de autorización de CORE, con las excepciones de su ficha | 2026-12-03 |
 
 ## Iteraciones cerradas
@@ -75,9 +73,10 @@ Orden según SPEC-CORE-001 §11 y las dependencias entre especificaciones. Ningu
 | 4g | **Al integrar IT-015:** encender `contrasenaInicialGeneradaPorServidor` y `verificarParaDesbloquear`, y repetir la demo (condición del aprobador de IT-016); pedir `q` en `GET /core/usuarios` para la búsqueda. **Guía del largo de contraseña en el cliente** (C2 del aprobador de IT-014): al integrarse IT-015, decidir si la interfaz vuelve a validar de 4 a 8 o deja solo el mensaje del servidor | IT-015 | — | Menos de 1 hora; puede ir en IT-016 si IT-015 llega antes |
 | 4h | **Al integrar IT-018** (condiciones del aprobador de IT-017): C1, demo de punta a punta con la bandera encendida; C2, dudas de §5 resueltas en el servidor; C3, encender `pcConParDeClaves` en producción, con dueño y fecha, antes de cualquier despliegue | IT-018 | — | — |
 | 4i | **Instalador de sucursal con HTTPS local** (ADR-016 §10; C4): servidor, base, aplicación y certificado local de confianza en cada PC, para Windows y Linux. **Bloquea la demo con el cliente y E1** | ADR-016; NFR-COM-02 | — | Por planear |
-| 4z | **Encender ventas, caja y crédito en pantalla:** banderas `venPos` y `fin`; bloquear una operación nueva mientras haya una «desconocida» al recargar (compras, cancelar y devolver); pantalla del corte por el supervisor; prueba de punta a punta contra el servidor real | Aprobadas | — | IT-040, IT-043, IT-044 e IT-045 |
 | 5b | **Reglas de normalización por paquete** (`reglasNormalizacion`): definir qué pasa con los números ya guardados y con las partes que queden iguales | SPEC-AUT-001, falta precisión | — | IT-048 |
 | 5c | **Precisiones de eventos** antes de la sincronización: las cuatro diferencias de la ficha IT-036 (orden de `convertida`, saldo de `fin.credito.bloqueado`, campos de `ven.documento.confirmado` y `excedenteTipo`) | SPEC-SYN-002 §13 | — | IT-036 e IT-050 |
+| 5d | **Valuación de inventario en la zona de la sucursal:** `GET /inv/valuacion` corta el día en UTC y el reporte lo corta en hora local (T5 de SPEC-REP-001) | SPEC-INV-001 | — | IT-036 |
+| 5e | **No permitir cambiar la zona horaria de una empresa con ventas registradas** (T9 de SPEC-REP-001) | SPEC-CORE-001 | — | — |
 | 4w | **PC de la caja validada contra SYN** (T8 de SPEC-POS-001): falta el contrato en SYN | SPEC-POS-001, aprobada | — | IT-036 |
 | 4s | **Servidor de VEN-001 y POS-001,** con programador-1 al terminar IT-031. En paralelo, con el tercer programador: AUT-001, FIN-001 y COM-001 | Aprobadas (DEC-133) | — | IT-033 |
 | 4q | **Archivos de la empresa visibles en todas sus sucursales** (imágenes y documentos) | IT-028 | — | Antes de la segunda sucursal (V1) |
