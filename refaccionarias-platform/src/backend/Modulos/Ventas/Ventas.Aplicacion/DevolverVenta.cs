@@ -19,7 +19,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed class DevolverVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, LectorDeDocumento lector, ConsultarDevoluciones consulta, IAutorizaciones autorizaciones, IParametros parametros,
     IMotivos motivos, ITerceros terceros, IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<IAlmacenes> almacenes, IIntegracionOpcional<ICredito> credito, IIntegracionOpcional<ISaldosFavor> saldosFavor,
-    IFolios folios, IZonaDeLaSucursal zona, IReloj reloj, RegistroDeVentas registro, IGeneradorIdentificador identificadores) : IDevolucionDeVentas
+    IFolios folios, IZonaDeLaSucursal zona, IReloj reloj, RegistroDeVentas registro, IGeneradorIdentificador identificadores, RegresoDeAnticipos anticipos) : IDevolucionDeVentas
 {
     public const string TipoDeFolio = "ven.devolucion";
 
@@ -166,6 +166,9 @@ public sealed class DevolverVenta(
 
             porPlazo = plazo.Valor;
         }
+
+        // Anticipos aplicados (nivel 3, antes de INV): la parte aAnticipos vuelve al saldo de sus anticipos, nunca a dinero.
+        _ = await anticipos.RegresarAsync(documento.Id, reparto.Anticipos, Correcciones.OrigenDeDevolucion, comando.DevolucionId, cancelacion);
 
         // 3) INV: cada línea que reingresa regresa al costo con que salió, por compensación de su salida.
         var movimientosDeLinea = new Dictionary<Guid, (Guid? MovimientoId, decimal? Costo)>();

@@ -252,4 +252,26 @@ public static class ErroresVentas
 
     public static ErrorRegla SaldoFavorSinCliente() =>
         new(SaldoFavorClienteNoIdentificado, "El saldo a favor necesita un cliente identificado: no se aplica al público en general.");
+
+    // ---------- IT-084: anticipos (SPEC-VEN-003 §5.1, «Anticipos»; BR-VEN-012) ----------
+
+    public const string AnticipoClienteNoIdentificado = "ven.anticipo.cliente_no_identificado";
+    public const string AnticipoOrigenDistinto = "ven.anticipo.origen_distinto";
+    public const string AnticipoSaldoInsuficiente = "ven.anticipo.saldo_insuficiente";
+    public const string AnticipoYaRegistrado = "ven.anticipo.ya_registrado";
+
+    public static ErrorRegla AnticipoSinCliente() =>
+        new(AnticipoClienteNoIdentificado, "Un anticipo necesita un cliente identificado: no se recibe del público en general (BR-VEN-012).");
+
+    public static ErrorRegla AnticipoDeOtroOrigen() =>
+        new(AnticipoOrigenDistinto, "El anticipo está ligado a otro origen: solo se aplica a documentos de ese origen.");
+
+    public static ErrorRegla AnticipoSinSaldo(decimal saldo) =>
+        new(AnticipoSaldoInsuficiente, "El anticipo no tiene saldo suficiente.") { Datos = new Dictionary<string, object?> { ["saldo"] = saldo } };
+
+    public static ErrorRegla AnticipoRepetido(Guid anticipoId, object? registro) =>
+        new(AnticipoYaRegistrado, "Ese anticipo ya se registró.") { Datos = new Dictionary<string, object?> { ["anticipoId"] = anticipoId, ["anticipo"] = registro } };
+
+    public static ErrorRegla AplicacionDeAnticipoRepetida(Guid aplicacionId, object? registro) =>
+        new(AplicacionYaRegistrada, "Esa aplicación de anticipo ya se registró.") { Datos = new Dictionary<string, object?> { ["aplicacionId"] = aplicacionId, ["aplicacion"] = registro } };
 }
