@@ -155,6 +155,16 @@ if [ -f "$MARCA_ACTUALIZACION" ]; then
     MODO=recuperar
   fi
 fi
+# IT-155 (A6): al reinstalar, actualizar o recuperar, la base y su MySQL deben ser los guardados por la instalación. Una opción omitida toma su
+# valor de omisión y, si no es el guardado, se prepararía otra base (vacía) con la misma carpeta. Se niega antes de cambiar nada.
+PARAMETROS_GUARDADOS="$CARPETA/configuracion/parametros-instalacion.env"
+if [ "$MODO" != nueva ] && [ -f "$PARAMETROS_GUARDADOS" ]; then
+  for par in BASE:--base-datos MYSQL_MODO:--mysql MYSQL_ANF:--mysql-anfitrion MYSQL_PUERTO:--mysql-puerto SERVICIO:--nombre-servicio; do
+    clave="${par%%:*}"; guardado="$(sed -n "s/^$clave=//p" "$PARAMETROS_GUARDADOS" | head -1)"
+    [ -z "$guardado" ] || [ "$guardado" = "${!clave}" ] \
+      || die "${par#*:} vale '${!clave}' (dado u omitido) pero esta instalación usa '$guardado' ($PARAMETROS_GUARDADOS). Repita con ${par#*:} $guardado; no se cambió nada."
+  done
+fi
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos/una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -172,7 +182,8 @@ fi
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
-if [ "$MODO" = nueva ]; then
+# IT-155 (A4): restaurar (--restaurar-base) reinstala una sucursal que ya existía con el código de su respaldo, aunque sea más largo.
+if [ "$MODO" = nueva ] && [ -z "$RESTAURAR_BASE" ]; then
   [[ "$SUC_CODIGO" =~ ^[A-Za-z0-9]{1,7}$ ]] || die "--sucursal-codigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva)."
 fi
 

@@ -126,6 +126,18 @@ if (Test-Path -LiteralPath $marcaActualizacion) {
         $modo = 'recuperar'
     }
 }
+# IT-155 (A6): al reinstalar, actualizar o recuperar, la base y su MySQL deben ser los guardados por la instalación. Un parámetro omitido toma su
+# valor de omisión y, si no es el guardado, se prepararía otra base (vacía) con la misma carpeta. Se niega antes de cambiar nada.
+$parametrosGuardados = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+if ($modo -ne 'nueva' -and (Test-Path -LiteralPath $parametrosGuardados)) {
+    $guardados = @{}
+    foreach ($l in [IO.File]::ReadAllLines($parametrosGuardados)) { $i = $l.IndexOf('='); if ($i -gt 0) { $guardados[$l.Substring(0, $i)] = $l.Substring($i + 1) } }
+    foreach ($c in @(@('BASE', '-BaseDatos', $BaseDatos), @('MYSQL_MODO', '-Mysql', $Mysql), @('MYSQL_ANF', '-MysqlAnfitrion', $MysqlAnfitrion),
+                     @('MYSQL_PUERTO', '-MysqlPuerto', "$MysqlPuerto"), @('SERVICIO', '-NombreServicio', $NombreServicio))) {
+        $g = $guardados[$c[0]]
+        if ($g -and $g -ne $c[2]) { Fallar "$($c[1]) vale '$($c[2])' (dado u omitido) pero esta instalación usa '$g' ($parametrosGuardados). Repita con $($c[1]) $g; no se cambió nada." }
+    }
+}
 # ¿La versión instalada era de una sola cuenta? Sin migrar.env lo era; pero esta ejecución crea migrar.env, y si la actualización falla y se restaura, el
 # archivo se queda. Por eso, antes de crearlo se deja la marca secretos\una-cuenta, que se conserva al restaurar y se borra solo cuando una
 # actualización (o la misma versión) termina bien. Era de una sola cuenta si no hay migrar.env o si existe la marca. Una instalación nueva nunca la deja.
@@ -143,7 +155,8 @@ if ($modo -eq 'actualizar') {
 
 # DEC-143: el prefijo de los folios lleva el código de la sucursal (S1V-000001), así que un código NUEVO mide 7 letras o números como máximo.
 # Una instalación anterior conserva el suyo aunque sea más largo: el servidor le crea las series que falten sin renumerar nada.
-if ($modo -eq 'nueva' -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
+# IT-155 (A4): restaurar (-RestaurarBase) reinstala una sucursal que ya existía con el código de su respaldo, aunque sea más largo.
+if ($modo -eq 'nueva' -and -not $RestaurarBase -and $SucursalCodigo -cnotmatch '^[A-Za-z0-9]{1,7}$') { Fallar '-SucursalCodigo: de 1 a 7 letras o números, sin espacios ni signos (el prefijo de los folios lo lleva).' }
 
 # Destino del respaldo (SPEC-INS-001 §2.1): debe existir, admitir escritura y estar en OTRO volumen que los datos.
 if ($RespaldoDestino) {
