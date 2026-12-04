@@ -15,6 +15,7 @@ import { CODIGO_EN_PROCESO, claveNueva } from '../idempotencia/idempotencia';
  * Mientras hay uno por confirmar, lo único que sale es ESE MISMO envío con la MISMA clave; nada lo recalcula ni lo edita.
  * El servidor responde con lo guardado a la misma clave y el mismo cuerpo aunque la versión del documento ya haya
  * cambiado (`IdempotenciaMiddleware` busca la clave antes de ejecutar nada), y una respuesta 5xx revierte la operación.
+ * La respuesta que llega después de `descartar()` no se interpreta (IT-182): `enviar` y `reintentar` devuelven `null`.
  */
 
 export interface ResultadoEnviable {
@@ -48,6 +49,8 @@ export class EnvioCongelado<D, R extends ResultadoEnviable> {
   private llamada: ((clave: string) => Promise<R>) | null = null;
   private clave: string | null = null;
   private congelados: D | null = null;
+  /** Cambia al descartar: lo que responda de un envío de antes ya no es de nadie. */
+  private vuelta = 0;
   private readonly _porConfirmar = signal(false);
   /** Hay un envío del que no se sabe si se aplicó. */
   readonly porConfirmar = this._porConfirmar.asReadonly();
@@ -64,21 +67,32 @@ export class EnvioCongelado<D, R extends ResultadoEnviable> {
     this.llamada = llamada;
     this.clave = claveNueva();
     this.congelados = datos;
-    return this.resolver(await llamada(this.clave), false);
+    return this.responder(llamada(this.clave), false);
   }
 
   /** Repite el envío congelado: la misma llamada, el mismo cuerpo y la misma clave. */
   async reintentar(): Promise<EnvioResuelto<D, R> | null> {
     if (!this.llamada || this.clave === null) return null;
-    return this.resolver(await this.llamada(this.clave), true);
+    return this.responder(this.llamada(this.clave), true);
   }
 
   /** La sesión terminó o la pantalla se limpió: el envío no pasa a la siguiente persona. */
   descartar(): void {
+    this.vuelta++;
     this.llamada = null;
     this.clave = null;
     this.congelados = null;
     this._porConfirmar.set(false);
+  }
+
+  private async responder(
+    respuesta: Promise<R>,
+    reintento: boolean,
+  ): Promise<EnvioResuelto<D, R> | null> {
+    const vuelta = this.vuelta;
+    const r = await respuesta;
+    // Se descartó con el envío en el aire: ni vuelve a quedar por confirmar ni hay datos que entregar.
+    return vuelta === this.vuelta ? this.resolver(r, reintento) : null;
   }
 
   private resolver(r: R, reintento: boolean): EnvioResuelto<D, R> {

@@ -1,11 +1,12 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { VIGENCIA_DEL_LATIDO_MS } from '@nucleo/comun/diario-de-envios';
 import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
-import { PosServicio } from '@nucleo/pos';
-import { VentasServicio } from '@nucleo/ventas';
+import { PosServicio, anotarCobro, cobrosPendientesDe, type EntradaDeDiario } from '@nucleo/pos';
+import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
 import { permisos } from '../../pruebas/ter-cat';
-import { configurarVen } from '../../pruebas/ven';
+import { POS, VEN, configurarVen } from '../../pruebas/ven';
 import { ControladorDeCobro } from './cobro';
 
 const CUERPO = {
@@ -79,4 +80,213 @@ describe('Cobro sin espacio (SPEC-POS-001, DEC-195 y DEC-196)', () => {
     ctl.expectOne(() => true).error(new ProgressEvent('error'), { status: 0 });
     c.descartar();
   });
+});
+
+const PAGO = `${POS}/pagos/pg-1`;
+type Peticion = ReturnType<ReturnType<typeof configurarVen>['expectOne']>;
+const cortar = (p: Peticion) => p.error(new ProgressEvent('error'), { status: 0 });
+const responder = {
+  'sí (200)': (p: Peticion) => p.flush({ folio: 'AB-000001', total: 100 }),
+  'no (404)': (p: Peticion) =>
+    p.flush({ codigo: 'x.no_existe' }, { status: 404, statusText: 'Not Found' }),
+  'sin red': cortar,
+};
+const RESPUESTAS = ['sí (200)', 'no (404)', 'sin red'] as const;
+
+describe('Cobro: lo que responde tarde (IT-184; SPEC-POS-001 §5.1, L27)', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  async function montar() {
+    const ctl = configurarVen([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('pos.cobro.registrar', 'ven.anticipo.recibir'));
+    const nuevo = () =>
+      new ControladorDeCobro(
+        TestBed.inject(PosServicio),
+        TestBed.inject(VentasServicio),
+        () => 'ana',
+        TestBed.inject(AnticiposServicio),
+      );
+    return { ctl, c: nuevo(), nuevo };
+  }
+
+  const enDiario = () => cobrosPendientesDe('ana');
+  const documentos = () => enDiario().map((e) => e.documentoId);
+
+  /** Lo que dejó en el diario una carga anterior de esta pestaña. */
+  function anotada(usuarioId = 'ana'): EntradaDeDiario {
+    anotarCobro({
+      usuarioId,
+      tipo: 'documento',
+      clave: 'k-1',
+      documentoId: 'doc-1',
+      pagoIds: ['pg-1'],
+    });
+    return cobrosPendientesDe(usuarioId)[0] as EntradaDeDiario;
+  }
+
+  function sinRastro(c: ControladorDeCobro): void {
+    expect(c.fase()).toBe('captura');
+    expect(c.resuelto()).toBeNull();
+    expect(c.error()).toBeNull();
+    expect(c.sinConfirmar()).toEqual([]);
+    expect(documentos()).toEqual(['doc-1']);
+  }
+
+  for (const caso of RESPUESTAS) {
+    it(`CP-POS-56: consultar descartado y respondido «${caso}» no revive la fase ni toca el diario`, async () => {
+      const { ctl, c } = await montar();
+      void c.cobrarDocumento(CUERPO);
+      await esperar();
+      cortar(ctl.expectOne(`${POS}/cobros`));
+      await esperar();
+      const consulta = c.consultar();
+      await esperar();
+      const p = ctl.expectOne(PAGO);
+      c.descartar();
+      responder[caso](p);
+      await consulta;
+      sinRastro(c);
+    });
+
+    it(`CP-POS-56: recuperar descartado y respondido «${caso}» no aparta ni deja latidos`, async () => {
+      const { ctl, c } = await montar();
+      const e = anotada();
+      vi.useFakeTimers();
+      const recuperando = c.recuperar(e);
+      await vi.advanceTimersByTimeAsync(0);
+      const p = ctl.expectOne(PAGO);
+      c.descartar();
+      const antes = vi.getTimerCount();
+      responder[caso](p);
+      await recuperando;
+      sinRastro(c);
+      expect(vi.getTimerCount()).toBeLessThanOrEqual(antes);
+      const latido = enDiario()[0]?.latido;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(enDiario()[0]?.latido).toBe(latido);
+    });
+
+    it(`CP-POS-56: consultar un apartado, descartado y respondido «${caso}», no resuelve su entrada`, async () => {
+      const { ctl, c } = await montar();
+      const recuperando = c.recuperar(anotada());
+      await esperar();
+      cortar(ctl.expectOne(PAGO));
+      await recuperando;
+      expect(c.sinConfirmar().map((x) => x.documentoId)).toEqual(['doc-1']);
+      const consulta = c.consultarSinConfirmar('doc-1');
+      await esperar();
+      const p = ctl.expectOne(PAGO);
+      c.descartar();
+      responder[caso](p);
+      expect(await consulta).toBe('desconocido');
+      sinRastro(c);
+    });
+  }
+
+  it('CP-POS-56: la entrada de otra persona no se recupera (la lista se leyó antes de cambiar la sesión)', async () => {
+    const { ctl, c } = await montar();
+    await c.recuperar(anotada('beto'));
+    ctl.expectNone(() => true);
+    expect(c.sinConfirmar()).toEqual([]);
+    expect(c.fase()).toBe('captura');
+  });
+
+  const ANTICIPO = (id: string) => ({
+    documentoTipo: 'ven.anticipo' as const,
+    documentoId: id,
+    pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', importe: 100 }],
+    anticipo: { importe: 100, clienteId: 'cl-1' },
+  });
+  it('BR-VEN-012: descartada a media consulta de un anticipo, ya no se pregunta por su pago', async () => {
+    const { ctl, c } = await montar();
+    const envio = c.recibirAnticipo(ANTICIPO('an-1'));
+    await esperar();
+    cortar(ctl.expectOne(`${POS}/cobros`));
+    await envio;
+    const consulta = c.consultar();
+    await esperar();
+    const p = ctl.expectOne(`${VEN}/anticipos/an-1`);
+    c.descartar();
+    p.flush({ folio: 'AN-000001' });
+    await esperar();
+    ctl.expectNone(() => true);
+    await consulta;
+    expect(c.fase()).toBe('captura');
+    expect(c.resuelto()).toBeNull();
+  });
+
+  it('CP-POS-56: con el envío en el aire, un 404 no resuelve su entrada; cuando ya respondió, sí', async () => {
+    const { ctl, c, nuevo } = await montar();
+    const envio = c.cobrarDocumento(CUERPO);
+    await esperar();
+    const enVuelo = ctl.expectOne(`${POS}/cobros`);
+    c.descartar();
+    // La pantalla se abre otra vez antes de que llegue la respuesta.
+    const otra = nuevo();
+    const recuperando = otra.recuperar(enDiario()[0] as EntradaDeDiario);
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await recuperando;
+    expect(documentos()).toEqual(['doc-1']);
+    expect(otra.sinConfirmar().map((x) => x.documentoId)).toEqual(['doc-1']);
+    const primera = otra.consultarSinConfirmar('doc-1');
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    expect(await primera).toBe('desconocido');
+    expect(documentos()).toEqual(['doc-1']);
+
+    cortar(enVuelo);
+    await envio;
+    const segunda = otra.consultarSinConfirmar('doc-1');
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    expect(await segunda).toBe('no');
+    expect(documentos()).toEqual([]);
+    otra.descartar();
+  });
+
+  it('CP-POS-56: consultar mientras el envío sigue sin responder no lo da por no registrado', async () => {
+    const { ctl, c } = await montar();
+    const envio = c.cobrarDocumento(CUERPO);
+    await esperar();
+    const enVuelo = ctl.expectOne(`${POS}/cobros`);
+    const consulta = c.consultar();
+    await esperar();
+    responder['no (404)'](ctl.expectOne(PAGO));
+    await consulta;
+    expect(c.fase()).toBe('por-confirmar');
+    expect(documentos()).toEqual(['doc-1']);
+    cortar(enVuelo);
+    await envio;
+    c.descartar();
+  });
+
+  for (const caso of ['envío', 'reintento'] as const) {
+    it(`CP-POS-56: ${caso} descartado sigue latiendo pasada la vigencia y para cuando responde`, async () => {
+      const { ctl, c } = await montar();
+      vi.useFakeTimers();
+      let envio = c.cobrarDocumento(CUERPO);
+      await vi.advanceTimersByTimeAsync(0);
+      if (caso === 'reintento') {
+        cortar(ctl.expectOne(`${POS}/cobros`));
+        await envio;
+        envio = c.reintentar();
+        await vi.advanceTimersByTimeAsync(0);
+      }
+      const enVuelo = ctl.expectOne(`${POS}/cobros`);
+      c.descartar();
+      await vi.advanceTimersByTimeAsync(VIGENCIA_DEL_LATIDO_MS + 20_000);
+      expect(Date.now() - (enDiario()[0]?.latido ?? 0)).toBeLessThanOrEqual(5_000);
+      cortar(enVuelo);
+      await envio;
+      const alResponder = enDiario()[0]?.latido;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(enDiario()[0]?.latido).toBe(alResponder);
+    });
+  }
 });
