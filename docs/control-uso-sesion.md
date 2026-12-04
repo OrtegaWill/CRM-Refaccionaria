@@ -110,3 +110,4 @@ Usa `docs/herramientas/medir-agentes.py`.
 | 2026-12-03 | 4:49 p.m. (próximo) | 1:27 p.m. (previo al primer ciclo) | 24 % / 76 % | 63 % / 37 % | 7.0; 2 GB | Referencia; sin lanzamientos por este control | — |
 | 2026-12-03 | 9:49 p.m. | 4:51 p.m. (primer control del ciclo) | 0 % / 100 % | 68 % / 32 %; cuota ≈ 5 % de la semana por ventana | 10.4; filas ocupadas | Saturado: no se lanza lo que compila; integraciones y lectura | Seguimiento de la CI |
 | 2026-12-03 | 9:50 p.m. | 4:55 p.m. (control programado de inicio) | 2 % / 98 % | 68 % / 32 % | 4.5 (5 min 7.3); 1.9 GB | No pasa por memoria: no se lanza; 4 agentes en curso | Fichas listas: IT-079, 080, 081, 087 |
+| 2026-12-03 | 9:50 p.m. | 7:23 p.m. (2 h 30) | 56 % / 44 % | 76 % / 24 %; esta ventana lleva 8 puntos, por encima de la cuota (DEC-185) | 4.3 (5 min 6.4); 2.8 GB | Margen: siguen 3 programadores y 1 revisor; no se añade otro que compile; carril E: guía de prueba | Guía de prueba al día |
