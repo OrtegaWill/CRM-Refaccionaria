@@ -37,3 +37,4 @@ Nada se compiló ni ejecutó.
 17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar.
 18. Ficha del cliente con un módulo deshabilitado: CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 (líneas 111 y 162) dice que «no aporta sección», y así está programado. ¿Cuál vale? (Recomendación: la lectura histórica permanece, como en la arquitectura modular.)
 19. Facturación: `verificar` exige la versión del comprobante (la especificación no la pide). Aprobado por delegación; confirmar.
+20. Parámetros: un administrador con alcance de empresa puede cambiar valores a nivel organización, que afectan a otras empresas sin valor propio. SPEC-CORE-002 admite el nivel. ¿Debe exigirse alcance de organización? (Recomendación: sí.)

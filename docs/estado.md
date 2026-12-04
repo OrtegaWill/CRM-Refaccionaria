@@ -24,6 +24,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-125 Pruebas 403 | programador-1 | `iter/IT-125-pruebas-de-permiso-403` | `/root/wt/IT-125` | archivos nuevos en `Pruebas/Integracion/Caja`, `Inventarios`, `Ventas` | 2026-12-04 |
 | IT-127 Verificación tras migrar | programador-1 | `iter/IT-127-verificacion-tras-migrar` | `/root/wt/IT-127` | `Anfitrion.Sucursal/Comandos`, verificación en `Inventarios`, `Finanzas`, `Core`, `instalador/pruebas` | 2026-12-04 |
 | IT-128 Pruebas de plataforma | programador-2 | `iter/IT-128-pruebas-de-plataforma` | `/root/wt/IT-128` | archivos nuevos en `Pruebas/Integracion/Transversales` | 2026-12-04 |
+| IT-129 INV: autorización ligada al motivo | programador-1 | `iter/IT-129-inv-autorizacion-con-motivo` | `/root/wt/IT-129` | `MovimientoManual.cs`, prueba nueva | 2026-12-04 |
 
 ## Iteraciones cerradas
 
