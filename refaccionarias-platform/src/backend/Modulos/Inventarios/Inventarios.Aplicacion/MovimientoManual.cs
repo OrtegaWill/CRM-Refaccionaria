@@ -14,7 +14,8 @@ public sealed record PeticionDeMovimiento(
 /// <summary>
 /// Movimiento manual: <c>entrada_ajuste</c>, <c>salida_ajuste</c> o <c>salida_merma</c> (DEC-129 punto 9). <b>No es un atajo del ajuste:</b> quien no tiene
 /// <c>inv.ajuste.autorizar</c> con límite suficiente recibe 428 con esa acción; la autorización se liga a tipo, producto, almacén, cantidad, motivo y, en entradas, al costo
-/// (BR-CORE-004, BR-INV-005), y se usa una sola vez. Además, una salida sin disponible pide la excepción de existencia negativa (BR-INV-006).
+/// (BR-CORE-004, BR-INV-005), y se usa una sola vez. Además, una salida sin disponible pide la excepción de existencia
+/// negativa (BR-INV-006), ligada a tipo, producto, almacén, cantidad y motivo.
 /// </summary>
 public sealed class RegistrarMovimientoManual(
     IConexionOperacion operacion, ComandosSql sql, IConceptos conceptos, LibroDeMovimientos libro, IPermisos permisos, IAutorizaciones autorizaciones, IMotivos motivos, RegistroDeCambios registro,
@@ -28,6 +29,11 @@ public sealed class RegistrarMovimientoManual(
     /// el autorizador aprueba (BR-CORE-004). Una autorización dada con la fórmula anterior, sin motivo, ya no coincide: se rechaza y hay que pedirla de nuevo.</summary>
     internal static Guid DocumentoDe(string tipo, Guid conceptoId, Guid almacenId, Guid motivoId, decimal? costo) =>
         Utiles.IdentificadorDe($"{DocumentoTipo}|{tipo}|{conceptoId}|{almacenId}|{motivoId}|{(costo is { } c ? Utiles.Texto(c) : "-")}");
+
+    /// <summary>Lo que respalda la excepción de existencia negativa (BR-INV-006): el origen de un movimiento manual es nuevo en cada intento, así que se liga a lo que no
+    /// cambia al reenviar: tipo, producto, almacén, cantidad y motivo.</summary>
+    private static Guid DocumentoDeNegativo(string tipo, Guid conceptoId, Guid almacenId, decimal cantidad, Guid motivoId) =>
+        Utiles.IdentificadorDe($"{DocumentoTipo}|negativo|{tipo}|{conceptoId}|{almacenId}|{Utiles.Texto(cantidad)}|{motivoId}");
 
     public Task<Resultado<MovimientoDto>> EjecutarAsync(SesionActual sesion, PeticionDeMovimiento datos, CancellationToken cancelacion)
     {
@@ -143,6 +149,7 @@ public sealed class RegistrarMovimientoManual(
                         Cantidad = cantidad,
                         CostoUnitario = entrada ? costo : null,
                         AutorizacionId = negativoPedido,
+                        DocumentoDeNegativo = DocumentoDeNegativo(tipo, conceptoId, almacenId, cantidad, motivoId),
                         AutorizacionConsumidaId = autorizacionDelAjuste,
                         MotivoId = motivoId,
                         Observaciones = observaciones,

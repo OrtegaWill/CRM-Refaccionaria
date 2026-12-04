@@ -23,6 +23,7 @@ Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1
 `inv.movimiento.registrado` (con `costoUnitario`, `costoPromedioResultante`, `autorizacionId`, `motivoId`, `observaciones`, `creadoEn`); reservas (`creada`, `consumida`, `liberada`); `inv.saldo.bajo_minimo`; traspaso (`solicitado`, `autorizado`, `rechazado`, `enviado`, `recibido`, `cerrado`), ajuste (`solicitado`, `autorizado`, `rechazado`) y conteo (`cerrado`, `autorizado`, `cancelado`) con foto del documento y de TODAS sus líneas (`FotoDeDocumento.cs`); `inv.almacen.*`, `inv.ubicacion.*` y `inv.producto_almacen.actualizado`. Los eventos llevan costos: ninguno se expone por HTTP. Con solo los eventos se reconstruyen existencias y costo promedio (`EventosCompletosPruebas`).
 
 ## Trampas
+- Existencia negativa (BR-INV-006): la autorización se liga al origen del documento. Un movimiento manual tiene origen nuevo en cada intento y manda `DocumentoDeNegativo` (tipo, producto, almacén, cantidad, motivo; IT-131).
 - El costo del movimiento sale en el evento, pero nunca en la bitácora ni en la respuesta de quien no tiene `cat.costo.consultar`.
 - El evento se acumula al publicar y se escribe antes de confirmar: ningún módulo lee la secuencia.
 - `ContratoDeAlmacenes.cs` y `ConsultaDeExistencias` los modifican otras iteraciones; avisar antes de tocarlos.

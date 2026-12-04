@@ -33,6 +33,12 @@ public sealed class SolicitudDeMovimiento
     /// <summary>Autorización de existencia negativa con que se reenvía la operación.</summary>
     public Guid? AutorizacionId { get; init; }
 
+    /// <summary>
+    /// Lo que respalda la autorización de existencia negativa cuando el origen no se repite entre reenvíos (movimiento manual). Nulo, se arma con el origen, el tipo,
+    /// el producto y el almacén.
+    /// </summary>
+    public Guid? DocumentoDeNegativo { get; init; }
+
     /// <summary>Autorización ya consumida por quien llama (por ejemplo la del ajuste); se guarda en el movimiento.</summary>
     public Guid? AutorizacionConsumidaId { get; init; }
 
@@ -412,7 +418,7 @@ public sealed class UnidadDeLibro(
             return (Sin(), null);
         }
 
-        var documento = Utiles.IdentificadorDe($"{s.Origen.Tipo}|{s.Origen.DocumentoId}|{s.Origen.LineaId}|{s.Tipo}|{s.ConceptoId}|{s.AlmacenId}");
+        var documento = s.DocumentoDeNegativo ?? Utiles.IdentificadorDe($"{s.Origen.Tipo}|{s.Origen.DocumentoId}|{s.Origen.LineaId}|{s.Tipo}|{s.ConceptoId}|{s.AlmacenId}");
         var detalles = await DetallesDeAutorizacion.ArmarAsync(
             conceptos, actor.EmpresaId,
             [
