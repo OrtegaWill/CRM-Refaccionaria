@@ -4,7 +4,7 @@
 |---|---|
 | **Aprobación DEC-207 (2026-12-04)** | **Aprobada** la enmienda de D-20 (opción 1) y de D-12. Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | CORE |
-| Entrega | E1 (avisos en E2) |
+| Entrega | E1 (avisos en V1) |
 | Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
 | Depende de | SPEC-CORE-001 |
 | Decisiones | ADR-005, ADR-011 |
@@ -142,7 +142,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`GET /core/archivos/{id}`** devuelve el contenido con su `Content-Type`. `GET /core/archivos?entidad&entidadId` lista los metadatos.
 - **Permiso:** el de la entidad vinculada. No hay sobrescritura (CP-CORE-55).
 
-**Avisos (E2)**
+**Avisos (V1; DEC-209, D17)**
 - **`GET /core/avisos?leido&pagina&tamano`;** cada elemento lleva `{ id, tipo, titulo, mensaje, creadoEn, leido }`.
 - **`POST /core/avisos/{id}/leer`:** responde 204.
 
@@ -212,7 +212,7 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 ## 8. Excepciones y recuperación
 
 - Autorización vencida: la operación original vuelve a pedirla.
-- Tarea programada fallida: registro, reintento según su política y aviso al administrador. En E1 (IT-147, CP-CORE-56) el aviso se ve junto al indicador del respaldo, con el permiso `core.respaldo.consultar`: nombre, fecha y tipo de error de la última falla de cada tarea cuya ejecución más reciente falló; una ejecución correcta posterior lo quita y el registro se conserva. Sin reintentos nuevos (el siguiente turno de la tarea) ni bandeja de avisos (E2).
+- Tarea programada fallida: registro, reintento según su política y aviso al administrador. En E1 (IT-147, CP-CORE-56) el aviso se ve junto al indicador del respaldo, con el permiso `core.respaldo.consultar`: nombre, fecha y tipo de error de la última falla de cada tarea cuya ejecución más reciente falló; una ejecución correcta posterior lo quita y el registro se conserva. Sin reintentos nuevos (el siguiente turno de la tarea) ni bandeja de avisos (V1).
 - Respaldo fallido o con más de 26 horas: aviso y estado en rojo (SC-012: las 2 horas de margen evitan una alerta falsa cuando el respaldo diario tarda más que el anterior).
 - Disco sobre 85 %: aviso; al 95 % se rechaza la carga de archivos nuevos, no la operación.
 
@@ -239,7 +239,7 @@ Integración: autorización por tercero, rechazo, autoautorización impedida, l�
 | Rutas (DEC-067) | grupo `Autorizaciones`, grupo `Bitacora`, grupo `Parametros`, grupo `Catalogos`, grupo `Series`, grupo `Modulos`, grupo `Archivos`, grupo `Avisos`, grupo `Salud` |
 | Migraciones | Las tablas listadas; catálogos generales iniciales |
 | Interfaz | Diálogo de autorización reutilizable por todos los módulos; consulta de bitácora; pantallas de parámetros, series y módulos; bandeja de avisos; indicador de respaldo |
-| Orden | 1) idempotencia y eventos; 2) folios; 3) bitácora; 4) parámetros y catálogos; 5) autorizaciones; 6) módulos; 7) archivos; 8) tareas y respaldo; 9) avisos (E2) |
+| Orden | 1) idempotencia y eventos; 2) folios; 3) bitácora; 4) parámetros y catálogos; 5) autorizaciones; 6) módulos; 7) archivos; 8) tareas y respaldo; 9) avisos (V1) |
 
 ## 12. Preguntas abiertas
 

@@ -78,7 +78,7 @@ Dependencias externas: PAC (por elegir), contador del cliente, datos del cliente
 | FR-POS-012 | Si vendedor y cajero son personas distintas en el cliente | DP-08 |
 | FR-AUT-012 | Taxonomía y datos para vehículo pesado y maquinaria | DP-08 |
 | FR-TAL-023 | Si se cobra el diagnóstico cuando el cliente rechaza | `analisis-taller.md` §9, pregunta 4 |
-| FR-TAL-036 | Tratamiento de refacciones del cliente e insumos generales | `analisis-taller.md` §4 |
+| FR-TAL-036 | Si el cliente pide control de las refacciones que aporta y de los insumos generales. En E2 está resuelto: sin control; la pieza se anota en la mano de obra y los insumos van como concepto con precio (DEC-209, D21) | `docs/cuestionario-taller.md`, pregunta 16 |
 | FR-TAL-046 | Reglas de comisión | DP-29 |
 | FR-VEN-010, BR-VEN-010 | Política fina de devoluciones | DP-20 |
 | FR-FIS-003 | PAC | DP-15 |
