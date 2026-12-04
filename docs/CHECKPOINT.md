@@ -136,6 +136,18 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:19 a.m.:** destrabada la cola de compilación (nodo MSBuild huérfano con el candado, L61). En todo encargo nuevo: `flock -o` y `MSBUILDDISABLENODEREUSE=1`.
 
+**4 dic, 9:42 a.m.:** cuarta tanda en `/root/wt/TANDA-E1D` (IT-146 a 149; revisadas). En curso: IT-144, 150, 151, 152, 153. PR 105 en CI.
+
+**4 dic, 9:43 a.m.:** IT-144, 147 e IT-149 entregadas; IT-144 en revisión. En curso: IT-150, 151, 152, 153. Semana 93 %. PR 105: falta «modulos».
+
+**4 dic, 9:46 a.m.:** a pedido de Ortega, 6 agentes más sin compilar (hoja de decisiones, guías, borradores de enmiendas, plan del taller sin programar, auditoría del instalador, especificaciones contra decisiones) y auditorías de núcleo y de pantallas. Compilando: IT-150 a 154. Sus documentos quedan sin commit hasta que entreguen.
+
+**4 dic, 9:51 a.m.:** semana 95 %; no se lanza nada más. En curso: IT-151 a 157 y borradores de enmiendas; se pidió commit temprano. IT-150 entregada. PR 105 en CI de Windows. Pendiente: revisar 151–157, tanda4 (146–149) y tanda5. Si el límite corta a un agente, retomar desde su worktree después de las 8 p.m.
+
+**4 dic, 9:56 a.m.:** DEC-194 (aceptación en bloque de la hoja; SC-017 y 018; por programar en la fila; pendientes de anotar catalogo-api, SPEC-COM-001 y CORE-002 tras la tanda4). PR 105 en CI de Windows; PR 106 (IT-155) en CI. IT-153 en verificación del coordinador; IT-152, 154, 156, 157 en curso. Semana 95 %: nada nuevo.
+
+**4 dic, 10:05 a.m.:** PR 105 (IT-142, 143, 145) integrado. DEC-195 registrándose; sus fichas se lanzan tras las 8 p.m. (cron 8:07). Tanda4 en verificación para subir; PR 106 (IT-155) a Windows. En curso: IT-153 (arreglo), IT-154, IT-156 (ciclo 2), IT-157. Pendiente de revisión: IT-151, 152 (Opus), 153, 155, 157.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

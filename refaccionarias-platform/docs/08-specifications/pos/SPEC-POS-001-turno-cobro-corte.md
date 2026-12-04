@@ -246,7 +246,7 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 | Elemento | Detalle |
 |---|---|
 | Entidades | `Caja`, `Turno`, `Pago`, `MovimientoCaja`, `Corte` |
-| Contratos | Ofrece `Pos.Contratos.ITurnos` (consulta). Usa `Ventas.Contratos.IConfirmacionVentas`, `IPagosDeDocumento`; `Finanzas.Contratos` para abonos (opcional) |
+| Contratos | Ofrece `Pos.Contratos.ITurnos` (consulta), que se construye cuando tenga consumidor (DEC-194, SC-018). Usa `Ventas.Contratos.IConfirmacionVentas`, `IPagosDeDocumento`; `Finanzas.Contratos` para abonos (opcional) |
 | Casos de uso | `AbrirTurno`, `ConfirmarVentaConCobro`, `RegistrarCobro`, `RegistrarMovimientoCaja`, `HacerArqueo`, `CerrarTurno`, `ReabrirTurno`, `ConsultarPendientesDeCobro`, `GenerarComprobante` |
 | Rutas (DEC-067) | grupo `Cajas`, grupo `Turnos`, grupo `Cobros`, grupo `Comprobantes` |
 | Eventos | `pos.caja.registrada`, `.actualizada`; `pos.turno.abierto`, `.cerrado`, `.reabierto`; `pos.movimiento.registrado`; `pos.arqueo.registrado`; `pos.pago.registrado`, `.devuelto` |

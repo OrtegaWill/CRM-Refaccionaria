@@ -12,7 +12,7 @@ Objetivo: convertir documentos de venta en comprobantes fiscales válidos (CFDI 
 |---|---|---|---|---|---|---|---|---|---|
 | FR-FIS-001 | Datos fiscales del receptor | Capturar y validar RFC, nombre o razón social, régimen, código postal y uso del comprobante; apoyarse en la constancia de situación fiscal | ACT-09, ACT-06 | BR-FIS-001 | E1 | FR-TER-005 | CAP-110 | CONFIRMADO | UC-FIS-01 |
 | FR-FIS-002 | Claves fiscales | Asignar clave de producto o servicio y clave de unidad por concepto o por categoría | ACT-02, ACT-14 | BR-FIS-005 | E1 | FR-CAT-001 | CAP-112 | CONFIRMADO; valores a validar por el contador | UC-FIS-01 |
-| FR-FIS-003 | Factura individual | Emitir el comprobante de una venta a través del PAC; generar PDF y XML; imprimir y enviar por correo | ACT-06, ACT-09 | BR-FIS-002 | E1 | 001, 002, 013 | CAP-111 | CONFIRMADO; PAC PENDIENTE (DP-15) | UC-FIS-01 |
+| FR-FIS-003 | Factura individual | Emitir el comprobante de una venta a través del PAC; generar PDF y XML; imprimir y enviar por correo. En E1 se descarga e imprime; el correo queda para después (DEC-194, SC-017) | ACT-06, ACT-09 | BR-FIS-002 | E1 | 001, 002, 013 | CAP-111 | CONFIRMADO; PAC PENDIENTE (DP-15) | UC-FIS-01 |
 | FR-FIS-004 | Una venta, una factura | Impedir facturar dos veces el mismo documento, incluso ante reintentos | ACT-16 | BR-FIS-002 | E1 | 003 | CAP-113 | CONFIRMADO | UC-FIS-01 |
 | FR-FIS-005 | Factura global | Emitir por periodo la factura de las ventas no facturadas individualmente | ACT-09 | BR-FIS-001 | E1 | 003 | CAP-113 | CONFIRMADO | UC-FIS-02 |
 | FR-FIS-006 | Nota de crédito | Emitir el comprobante de egreso relacionado cuando se devuelve una venta facturada | ACT-09, ACT-16 | BR-FIS-003 | E1 | 003, FR-VEN-010 | CAP-114 | CONFIRMADO | UC-FIS-03 |

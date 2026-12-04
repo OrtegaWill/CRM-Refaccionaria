@@ -232,6 +232,7 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 - **Por qué importa:** el proveedor aún no está elegido; el sistema no inventa ni recomienda ninguno. Contrata el negocio. Ver los criterios en la sección 5.
 - **Ejemplo:** el negocio ya emite facturas con un proveedor; ¿conviene continuar con él o cambiar?
 - **Proponemos:** que usted indique si el negocio ya tiene un proveedor, si desea continuar con él y si confirma que el proveedor elegido está autorizado y vigente.
+- **Actualización (4 de diciembre):** el proveedor ya se eligió (DEC-189, CFDI Express); falta su opinión y la pregunta 35.
 - **Qué cambia:** el proveedor define el adaptador de timbrado; el resto del sistema no cambia.
 - **Respuesta:** Proveedor actual: __________ · ☐ Continuar ☐ Cambiar · Preferencia: __________
 
@@ -244,6 +245,52 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 
 ---
 
+### J. Preguntas añadidas el 4 de diciembre de 2026
+
+**30. Forma de pago de la global con empate o sin pagos** [CONSTRUCCIÓN] · C
+- **Por qué importa:** la forma de la global es la de la venta de mayor importe (pregunta 16). Si dos empatan o no se conocen los pagos, hoy ese periodo no se puede emitir.
+- **Ejemplo:** las dos ventas mayores del mes son de 580.00, una en efectivo y otra por transferencia.
+- **Proponemos:** que la persona que emite capture la forma entre las empatadas.
+- **Qué cambia:** si usted fija una regla (por ejemplo, la venta más antigua), se programa esa en lugar de la captura.
+- **Respuesta:** ☐ Captura entre las empatadas ☐ Regla: __________ · Sin pagos conocidos: __________
+
+**31. Ventas sin impuestos en la global** [ENCENDIDO] · C
+- **Por qué importa:** cada venta es un concepto de la global y lleva un solo objeto de impuesto. Hoy, una venta sin impuestos queda fuera si a alguna línea le falta ese dato o si sus líneas tienen objetos distintos.
+- **Ejemplo:** una venta de 150.00 sin impuestos: una línea «no objeto» y otra «sí objeto sin desglose».
+- **Proponemos:** dejarla fuera y listarla hasta que usted indique cómo presentarla.
+- **Qué cambia:** si debe entrar, hay que definir qué objeto lleva el concepto o si la venta se parte.
+- **Respuesta:** ☐ Fuera y listada ☐ Entra así: __________
+
+**32. Representación impresa solo con claves** [ENCENDIDO] · C
+- **Por qué importa:** el PDF muestra las claves del SAT (régimen, uso, forma, unidad) sin su descripción.
+- **Ejemplo:** aparece «601» sin el nombre del régimen.
+- **Proponemos:** confirmar si las claves bastan.
+- **Qué cambia:** si no bastan, se agregan las descripciones del catálogo vigente del comprobante.
+- **Respuesta:** ☐ Bastan las claves ☐ Agregar descripciones
+
+**33. Ventas hechas a mano mientras el servidor está caído** [ENCENDIDO] · A
+- **Por qué importa:** el sistema no admite fecha anterior: la venta capturada al volver queda con la fecha y hora de la captura, y la factura se arma desde ella.
+- **Ejemplo:** venta anotada en papel el 31 de marzo a las 18:00 y capturada el 1 de abril: entra al periodo de abril, y el plazo de la factura se cuenta desde la captura.
+- **Proponemos:** facturar solo después de capturar y conservar la nota; usted indica qué decir al cliente y si ese desfase es admisible, en especial al cambiar de mes.
+- **Qué cambia:** si no es admisible, hace falta un modo de captura de contingencia, que hoy no existe.
+- **Respuesta:** ☐ De acuerdo ☐ No admisible: __________
+
+**34. Identificadores fiscales genéricos** [ENCENDIDO] · C
+- **Por qué importa:** el sistema permite que varias fichas de cliente compartan un RFC genérico; cualquier otro repetido se trata como duplicado.
+- **Ejemplo:** dos clientes capturados con `XAXX010101000` conviven; dos con el mismo RFC inventado no.
+- **Proponemos:** reconocer como genéricos solo `XAXX010101000` (nacional) y `XEXX010101000` (extranjeros).
+- **Qué cambia:** si hay otro, se agrega a la lista.
+- **Respuesta:** ☐ Confirmo esos dos ☐ Otros: __________
+
+**35. Certificado en poder del proveedor de timbrado** [ENCENDIDO] · A
+- **Por qué importa:** el proveedor elegido (CFDI Express), según su documentación pública, no es PAC: recibe los datos, **sella él con el certificado de sello digital del emisor que se le carga** y timbra con un PAC autorizado. Esto cambia lo descrito en la pregunta 27 sobre dónde vive la llave.
+- **Ejemplo:** el dueño del negocio tendría que cargar `.cer`, `.key` y contraseña en el servicio del proveedor.
+- **Proponemos:** que usted y el negocio confirmen si lo aceptan, con qué condiciones y quién lo carga, antes de entregar ningún certificado.
+- **Qué cambia:** si no se acepta, hay que elegir otra modalidad u otro proveedor.
+- **Respuesta:** ☐ Aceptable ☐ Aceptable con: __________ ☐ No
+
+---
+
 ## 3. Qué bloquea qué
 
 **Bloquean la construcción** (conviene la respuesta antes de programar lo que cambian):
@@ -253,8 +300,9 @@ El sistema que se construye emite facturas CFDI 4.0 desde el mostrador: una fact
 | 8 | Piezas importadas por el negocio | El inventario guardaría número y fecha del documento aduanero por lote |
 | 9 | Formas de pago y tarjeta débito/crédito | Cambio en la caja |
 | 18 | Complemento de pago | Lectura de abonos desde Finanzas y una iteración nueva de complementos |
+| 30 | Forma de pago de la global con empate | Captura o regla al emitir la global |
 
-**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17 y 19 a 29. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
+**Solo bloquean el encendido** (la facturación no se activa en el negocio sin ellas): 1 a 7, 10 a 17, 19 a 29 y 31 a 35. Entre ellas, sin las 4 (datos del receptor), 6, 7 y 9 (tablas) no se puede facturar nada, y sin la 24 (validación del redondeo) no se factura nada. La 24 y la 25 conviene contestarlas pronto: la construcción avanza con lo propuesto y, si no se acepta, hay que rehacer el cálculo.
 
 La construcción avanza contra un proveedor simulado y no necesita elegir PAC ni contar con las respuestas de encendido.
 
@@ -331,9 +379,15 @@ Marque con una cruz o escriba la respuesta. Los espacios de detalle están en ca
 | 27 | Certificado | Uno por empresa o por sucursal; quién lo carga | E | A | Uno por empresa | |
 | 28 | PAC | Proveedor actual y preferencia | E | A | Elegir con la sección 5 | |
 | 29 | PAC | Casos de certificación | E | C | Usted los define | |
+| 30 | Global | Forma de pago con empate o sin pagos | K | C | Capturarla entre las empatadas | |
+| 31 | Global | Venta sin impuestos con objeto faltante o distinto | E | C | Fuera y listada | |
+| 32 | Impresión | Claves sin descripciones | E | C | Confirmar si bastan | |
+| 33 | Contingencia | Ventas a mano capturadas después | E | A | Facturar tras capturar | |
+| 34 | Receptor | Identificadores genéricos | E | C | Nacional y extranjeros | |
+| 35 | Certificado | El proveedor sella con el certificado del emisor | E | A | Confirmar antes de entregarlo | |
 
 ---
 
 ## Hoja interna del equipo (retirar antes de enviar)
 
-Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-142 (sustituye a DEC-131, punto 5, y a la espera de DEC-136); 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.
+Equivalencias con la especificación de facturación (§6.1, punto 20), para dar seguimiento: 1 y 2 (alcance de E1, punto 1 y §7); 3 (S3 pregunta 17); 4 (§6, receptores y §7); 5 F15; 6 F12; 7 F11; 8 F20; 9 F10; 10 F4; 11 F18; 12 F19; 13 (reglas 1 a 3 del punto 2 y T10); 14 F17 y C4; 15 F5; 16 T8 y punto 12; 17 F7; 18 F3 y C5; 19 F9; 20 F13; 21 F6; 22 punto 13 y §12 punto 2; 23 F14; 24 DEC-142 (sustituye a DEC-131, punto 5, y a la espera de DEC-136); 25 F8; 26 puntos 10 y 12 de la especificación; 27 F16; 28 F2 y DP-15; 29 §6.1 punto 18 y checklist de liberación. 30 a 32, precisiones C1 a C3 de `docs/precisiones-pendientes-2026-12-03.md`; 33, P-9 de `docs/procedimiento-caida-del-servidor.md`; 34, DEC-115 punto 8; 35, DEC-189. F1 (construir antes de elegir PAC) y los límites de importe de F14 las decide el dueño del producto, no el contador.

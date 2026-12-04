@@ -84,7 +84,7 @@ Objetivo: una sola ficha por persona o empresa con la que se tiene relación, us
 | FR-TER-009 | Vista única del tercero | Consultar en una pantalla sus operaciones de todos los módulos activos: cotizaciones, ventas, devoluciones, facturas, saldo, órdenes de servicio, actividades | ACT-05, ACT-09, ACT-10 | BR-CRM-004 | E1; crece con cada módulo | 001 | CAP-081 | CONFIRMADO | UC-TER-04 |
 | FR-TER-010 | Documentos del tercero | Adjuntar documentos (constancia fiscal, contrato, identificación) | ACT-09 | — | E1 | FR-CORE-016 | D-15 §3.2 C | PROPUESTO | — |
 | FR-TER-011 | Inactivar y bloquear | Inactivar un tercero o bloquearlo para ventas o para compras, con motivo | ACT-09 | BR-TER-002 | E1 | 001 | D-01 §7.7 | CONFIRMADO | UC-TER-02 |
-| FR-TER-012 | Unidades del cliente | Registrar los bienes del cliente que la empresa atiende (vehículo, maquinaria, equipo): identificador, tipo, descripción, propietario actual; cambio de propietario con historial | ACT-05, ACT-10 | BR-TER-004 | E1 básico; E2 completo | 001 | CAP-082, DEC-054 | CONFIRMADO | UC-TER-05 |
+| FR-TER-012 | Unidades del cliente | Registrar los bienes del cliente que la empresa atiende (vehículo, maquinaria, equipo): identificador, tipo, descripción, propietario actual; cambio de propietario con historial | ACT-05, ACT-10 | BR-TER-004 | E1 básico y cambio de propietario (adelantado, DEC-194, SC-017); E2 completo | 001 | CAP-082, DEC-054 | CONFIRMADO | UC-TER-05 |
 | FR-TER-013 | Público en general | Disponer de un cliente genérico por empresa para ventas sin identificar | ACT-16 | BR-TER-005 | E1 | 001 | D-07 | CONFIRMADO | — |
 
 ## 4. CAT — Catálogo comercial
@@ -153,7 +153,7 @@ Objetivo: abastecer a tiempo, al mejor costo conocido, con entradas de inventari
 | FR-COM-007 | Cotizaciones de proveedor | Registrar cotizaciones de varios proveedores y compararlas por costo y plazo | ACT-08 | — | V1 | 006 | CAP-073 | CONFIRMADO | UC-COM-03 |
 | FR-COM-008 | Orden de compra | Orden con autorización según monto y rol; envío al proveedor; seguimiento de pendientes | ACT-08, ACT-03 | BR-COM-004 | V1 | 007 | CAP-074 | CONFIRMADO | UC-COM-03 |
 | FR-COM-009 | Sugerencia de resurtido | Proponer cantidades a comprar o traspasar según mínimos, máximos, rotación y plazo de entrega | ACT-08 | — | E1 por mínimos y máximos; V1 completa | FR-INV-008 | CAP-076 | CONFIRMADO | — |
-| FR-COM-010 | Historial de costos y listas | Historial de precio de compra por proveedor, margen sugerido e importación de listas de proveedor | ACT-08 | — | E1 historial; V1 importación | 001 | CAP-047 | CONFIRMADO | — |
+| FR-COM-010 | Historial de costos y listas | Historial de precio de compra por proveedor, margen sugerido e importación de listas de proveedor | ACT-08 | — | E1 historial; V1 margen sugerido e importación de listas (DEC-194, SC-017) | 001 | CAP-047 | CONFIRMADO | — |
 | FR-COM-011 | Compra centralizada | Comprar para la bodega central y distribuir por traspaso | ACT-08 | BR-COM-001 | V1 | 008, FR-INV-013 | CAP-077 | CONFIRMADO | — |
 | FR-COM-012 | Evaluación de proveedores | Medir cumplimiento y tiempos de entrega | ACT-08 | — | V2 | 003 | CAP-078 | CONFIRMADO | — |
 | FR-COM-013 | Compra dirigida | Comprar un producto para un pedido o una orden de servicio concretos y reservarlo al recibirlo | ACT-08 | BR-INV-004 | V1 | 002, FR-INV-006 | G-TAL-05, análisis | PROPUESTO | — |
@@ -199,7 +199,7 @@ Objetivo: cobrar rápido y cuadrar el dinero de cada turno.
 | FR-POS-006 | Movimientos de caja | Registrar entradas, salidas y retiros de efectivo con motivo | ACT-06, ACT-04 | — | E1 | 001 | CAP-100 | CONFIRMADO | UC-POS-03 |
 | FR-POS-007 | Arqueo y corte | Arqueo en cualquier momento; corte de turno con conteo declarado, comparación y registro de diferencias | ACT-06, ACT-04 | BR-POS-003 | E1 | 006 | CAP-100 | CONFIRMADO | UC-POS-03 |
 | FR-POS-008 | Reapertura | Reabrir un turno cerrado con autorización y auditoría | ACT-03 | BR-POS-004 | E1 | 007 | CAP-100 | CONFIRMADO | UC-POS-03 |
-| FR-POS-009 | Atajos de teclado | Atajos para buscar, cotizar, cobrar y facturar | ACT-05, ACT-06 | — | E1 | 002 | CAP-102 | CONFIRMADO | — |
+| FR-POS-009 | Atajos de teclado | Atajos para buscar, cotizar, cobrar y facturar. `F4` consulta precio; cotizar y facturar, fuera de las teclas reservadas (DEC-194, SC-018) | ACT-05, ACT-06 | — | E1 | 002 | CAP-102 | CONFIRMADO | — |
 | FR-POS-010 | Periféricos | Impresora de comprobantes, lector de códigos y cajón; terminal bancaria sin integración (se captura la referencia) | ACT-06 | — | E1 | 004 | CAP-106, DEC-053 | CONFIRMADO | — |
 | FR-POS-011 | Cobro de documentos de otros orígenes | Cobrar en caja un documento generado por una orden de servicio, un abono a cuenta o un anticipo, sin recapturar | ACT-06 | BR-TAL-010 | E1 abonos; E2 órdenes y anticipos | 004, FR-VEN-014 | CAP-105 | CONFIRMADO | UC-POS-02 |
 | FR-POS-012 | Vendedor y cajero separados | Permitir que un vendedor deje el documento listo y un cajero lo cobre desde una lista de pendientes | ACT-05, ACT-06 | — | E1 | 002 | D-01 §8.3 | PENDIENTE (DP-08): depende de cómo opera el cliente | UC-POS-02 |
@@ -215,7 +215,7 @@ Objetivo: controlar lo que se debe cobrar, lo que se debe pagar y el dinero, sin
 | FR-FIN-002 | Bloqueo de crédito | Impedir ventas a crédito por límite excedido o saldo vencido; permitir excepción autorizada | ACT-16, ACT-03 | BR-FIN-002 | E1 | 001 | CAP-084 | CONFIRMADO | UC-FIN-01 |
 | FR-FIN-003 | Documentos por cobrar | Generar un documento por cobrar por cada venta a crédito, con vencimiento y saldo | ACT-16 | BR-FIN-004 | E1 | 001, FR-VEN-016 | CAP-085 | CONFIRMADO | UC-FIN-02 |
 | FR-FIN-004 | Abonos | Registrar abonos en caja o en administración y aplicarlos a documentos | ACT-06, ACT-09 | BR-FIN-003 | E1 | 003 | CAP-085 | CONFIRMADO | UC-FIN-02 |
-| FR-FIN-005 | Estado de cuenta y antigüedad | Estado de cuenta por cliente y antigüedad de saldos por rangos | ACT-09 | BR-FIN-004 | E1 estado de cuenta; V1 antigüedad | 003 | CAP-085 | CONFIRMADO | — |
+| FR-FIN-005 | Estado de cuenta y antigüedad | Estado de cuenta por cliente y antigüedad de saldos por rangos | ACT-09 | BR-FIN-004 | E1 estado de cuenta; V1 antigüedad (DEC-194, SC-017) | 003 | CAP-085 | CONFIRMADO | — |
 | FR-FIN-006 | Cobranza | Registrar gestiones de cobranza y compromisos de pago | ACT-09 | BR-CRM-002 | V1 | 005 | CAP-085 | CONFIRMADO | — |
 | FR-FIN-007 | Documentos por pagar | Generar documentos por pagar desde las compras, con vencimiento | ACT-09 | BR-FIN-004 | V1 | FR-COM-002 | D-01 §7.9, G-ERP-03 | CONFIRMADO | UC-FIN-03 |
 | FR-FIN-008 | Pagos a proveedores | Programar y registrar pagos y aplicarlos a documentos; aplicar saldos a favor por devoluciones | ACT-09 | BR-FIN-003 | V1 | 007 | D-01 §7.9 | CONFIRMADO | UC-FIN-03 |

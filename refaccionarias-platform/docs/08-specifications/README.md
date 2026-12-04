@@ -11,7 +11,7 @@ Carpetas: se conserva la estructura pedida y se agrega `catalogos` (catálogo co
 | [SPEC-CORE-001](core/SPEC-CORE-001-organizacion-acceso.md) | Organización, usuarios, acceso y permisos | CORE | E1 | 4 | 21 | — |
 | [SPEC-CORE-002](core/SPEC-CORE-002-autorizaciones-bitacora-configuracion.md) | Autorizaciones, bitácora, parámetros, folios, módulos y servicios transversales | CORE | E1 (avisos en E2) | 9 | 42 | SPEC-CORE-001 |
 | [SPEC-SYN-001](administracion/SPEC-SYN-001-dispositivos.md) | Terminales autorizadas y bandeja de salida | SYN | E1 | 4 | 15 | SPEC-CORE-001 |
-| [SPEC-TER-001](clientes/SPEC-TER-001-terceros-unidades.md) **(Aprobada, DEC-111)** | Terceros y unidades del cliente | TER | E1 (cambio de propietario en E2) | 6 | 20 | SPEC-CORE-001, SPEC-CORE-002 |
+| [SPEC-TER-001](clientes/SPEC-TER-001-terceros-unidades.md) **(Aprobada, DEC-111)** | Terceros y unidades del cliente | TER | E1 (con el cambio de propietario, DEC-194) | 6 | 20 | SPEC-CORE-001, SPEC-CORE-002 |
 | [SPEC-CAT-001](catalogos/SPEC-CAT-001-conceptos-precios.md) **(Aprobada, DEC-111)** | Conceptos, clasificaciones y precios | CAT | E1 | 6 | 28 | SPEC-CORE-001, SPEC-CORE-002 |
 | [SPEC-AUT-001](catalogos/SPEC-AUT-001-compatibilidad-busqueda.md) | Catálogo automotriz, compatibilidad y búsqueda | AUT | E1 (unidades pesadas en E2) | 6 | 36 | SPEC-CAT-001, SPEC-TER-001 |
 | [SPEC-INV-001](inventarios/SPEC-INV-001-movimientos-saldos-reservas.md) | Almacenes, movimientos, saldos, reservas y costo | INV | E1 | 7 | 32 | SPEC-CAT-001, SPEC-CORE-001, SPEC-CORE-002 |
