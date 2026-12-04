@@ -1,0 +1,152 @@
+using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Compartido;
+using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Ventas.Contratos;
+using Xunit;
+
+namespace Plataforma.Pruebas.Integracion.Ventas;
+
+/// <summary>
+/// IT-086 (SPEC-TAL-004 T1, T2 y T4; SPEC-VEN-003 §5.1; BR-VEN-011, BR-TAL-012): <see cref="IDocumentosPorOrigen"/> e <see cref="ISaldoDeDocumentos"/>, llamados en proceso como lo hará
+/// el módulo de origen. El origen es opaco («otro.modulo»): nada de taller. Códigos y literales propios (L4). Datos ficticios.
+/// </summary>
+public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+{
+    private const string Tipo = "otro.modulo";
+    private static readonly ImpuestoFirme[] Iva = [new("IVA16", "IVA 16 %", 16m)];
+
+    private sealed record Mundo(MundoDeCorrecciones M, string Refaccion, string Servicio, string Cliente, CopiaFirme Firme);
+
+    private static async Task<Mundo> CrearAsync(MySqlDesechable mysql, string migraciones)
+    {
+        var m = await EscenarioCorrecciones.CrearAsync(mysql, migraciones);
+        await m.E.SerieAsync(m.T.Admin, "ven.anticipo");
+        var refaccion = await m.E.ProductoAsync(m.T, "POR-R", 116m, existencia: 5m, costo: 47.31m);
+        var servicio = await m.E.ProductoAsync(m.T, "POR-S", 80m, tipo: "servicio");
+        var cliente = await m.E.ClienteAsync(m.T, "Cliente Ficticio por Origen");
+        return new Mundo(m, refaccion, servicio, cliente, new CopiaFirme(Guid.Parse(m.T.Lista), 116m, null, "ninguno", 0m, true, Iva));
+    }
+
+    private static CrearDocumentoPorOrigenComando Comando(
+        Mundo w, Guid origen, decimal total, decimal cantidadRefaccion = 1m, ClaseDeDocumento clase = ClaseDeDocumento.Principal, IReadOnlyList<AnticipoAAplicar>? anticipos = null) =>
+        new(Guid.CreateVersion7(), Guid.Parse(w.Cliente), new OrigenDeDocumento(Tipo, origen), clase,
+            [
+                new LineaPorOrigen(Guid.CreateVersion7(), Guid.Parse(w.Refaccion), null, cantidadRefaccion, 116m, null, true, OrigenLinea(origen, 1), w.Firme, 73.17m),
+                new LineaPorOrigen(Guid.CreateVersion7(), Guid.Parse(w.Servicio), "Mano de obra ficticia", 1m, 500m, null, false, OrigenLinea(origen, 2)),
+            ],
+            anticipos, total, $"{Tipo}:{origen}:{clase}");
+
+    // La línea de origen es estable por origen: repetir la creación manda las mismas.
+    private static Guid OrigenLinea(Guid origen, int n) => new(origen.ToByteArray()[..12].Concat(BitConverter.GetBytes(n)).ToArray());
+
+    private static Task<Resultado<DocumentoPorOrigenCreado>> CrearDocumentoAsync(Mundo w, CrearDocumentoPorOrigenComando c) =>
+        w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<IDocumentosPorOrigen>().CrearAsync(c, CancellationToken.None));
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_TAL_012_T1_T2_crea_sin_salida_por_lo_surtido_con_su_costo_y_repetir_responde_el_mismo()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var origen = Guid.CreateVersion7();
+
+        // El total se recalcula y se compara: nunca se ajusta solo.
+        var desactualizado = await CrearDocumentoAsync(w, Comando(w, origen, 615.99m));
+        Assert.Equal("ven.calculo.desactualizado", desactualizado.Error?.Codigo);
+
+        var r = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m));
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        Assert.False(r.Valor.YaExistia);
+        Assert.Equal(616.00m, r.Valor.Total);
+        Assert.Equal(616.00m, r.Valor.SaldoPorPagar);
+        Assert.Empty(r.Valor.AnticiposAplicados);
+        var doc = r.Valor.DocumentoId;
+
+        // BR-VEN-011: la refacción surtida por origen no tiene almacén ni salida, y guarda el costo que mandó el origen (T2). La descripción del origen sustituye al catálogo.
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento_linea", $"documento_id = UUID_TO_BIN('{doc}') AND surtida_por_origen = 1 AND almacen_id IS NULL AND costo_unitario = 73.17"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento_linea", $"documento_id = UUID_TO_BIN('{doc}') AND descripcion = 'Mano de obra ficticia' AND origen_linea_id = UUID_TO_BIN('{OrigenLinea(origen, 2)}')"));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{doc}') AND clase = 'principal' AND origen_tipo = '{Tipo}' AND estado = 'confirmado'"));
+
+        // Repetir con otros identificadores y el mismo contenido: el mismo documento, sin otro folio (BR-TAL-012).
+        var repetido = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m));
+        Assert.True(repetido.EsCorrecto, repetido.Error?.Mensaje);
+        Assert.True(repetido.Valor.YaExistia);
+        Assert.Equal(doc, repetido.Valor.DocumentoId);
+        Assert.Equal(r.Valor.Folio, repetido.Valor.Folio);
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}')"));
+
+        // Con otro contenido: 422 propio, sin segundo documento.
+        var distinto = await CrearDocumentoAsync(w, Comando(w, origen, 732.00m, cantidadRefaccion: 2m));
+        Assert.Equal("ven.documento_por_origen.con_datos_distintos", distinto.Error?.Codigo);
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}')"));
+
+        // Un complementario es otro documento del mismo origen.
+        var complementario = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m, clase: ClaseDeDocumento.Complementario));
+        Assert.True(complementario.EsCorrecto, complementario.Error?.Mensaje);
+        Assert.NotEqual(doc, complementario.Valor.DocumentoId);
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}') AND clase = 'complementario'"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_anticipos_a_aplicar_en_la_creacion_y_solo_del_mismo_origen()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var origen = Guid.CreateVersion7();
+        var anticipo = Guid.CreateVersion7();
+        var ajeno = Guid.CreateVersion7();
+        foreach (var (id, o) in new[] { (anticipo, origen), (ajeno, Guid.CreateVersion7()) })
+        {
+            var recibido = await w.M.E.EnProcesoAsync(
+                w.M.Cajero, s => s.GetRequiredService<IAnticipos>().RecibirAsync(new RecibirAnticipoComando(id, Guid.Parse(w.Cliente), new OrigenDeDocumento(Tipo, o), null, "Prueba", 147.31m, null), CancellationToken.None));
+            Assert.True(recibido.EsCorrecto, recibido.Error?.Mensaje);
+        }
+
+        var deOtroOrigen = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m, anticipos: [new AnticipoAAplicar(ajeno, 147.31m)]));
+        Assert.Equal("ven.anticipo.origen_distinto", deOtroOrigen.Error?.Codigo);
+
+        var r = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m, anticipos: [new AnticipoAAplicar(anticipo, 147.31m)]));
+        Assert.True(r.EsCorrecto, r.Error?.Mensaje);
+        Assert.Equal(468.69m, r.Valor.SaldoPorPagar);
+        var aplicado = Assert.Single(r.Valor.AnticiposAplicados);
+        Assert.Equal(anticipo, aplicado.AnticipoId);
+        Assert.Equal(147.31m, aplicado.Importe);
+
+        // Repetir no aplica dos veces.
+        var repetido = await CrearDocumentoAsync(w, Comando(w, origen, 616.00m, anticipos: [new AnticipoAAplicar(anticipo, 147.31m)]));
+        Assert.True(repetido.Valor.YaExistia);
+        Assert.Equal(468.69m, repetido.Valor.SaldoPorPagar);
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{anticipo}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task SPEC_TAL_004_T4_bloquear_consultar_y_pasar_todo_el_saldo_a_credito_una_vez()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        _ = await w.M.E.LineaOkAsync(w.M.AdminFin, w.Cliente, 5000m, 30);
+        var creado = await CrearDocumentoAsync(w, Comando(w, Guid.CreateVersion7(), 616.00m));
+        Assert.True(creado.EsCorrecto, creado.Error?.Mensaje);
+        var doc = creado.Valor.DocumentoId;
+
+        var bloqueado = await w.M.E.EnProcesoAsync(w.M.Cajero, async s => Resultado.Correcto((await s.GetRequiredService<ISaldoDeDocumentos>().BloquearAsync(doc, CancellationToken.None))!));
+        Assert.Equal(616.00m, bloqueado.Valor.SaldoPorPagar);
+        Assert.False(bloqueado.Valor.ACredito);
+
+        var pasado = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
+        Assert.True(pasado.EsCorrecto, pasado.Error?.Mensaje);
+        Assert.Equal(616.00m, pasado.Valor.ImporteACredito);
+        Assert.Equal(0m, pasado.Valor.SaldoPorPagar);
+        Assert.Equal(616.00m, await w.M.SaldoFinAsync(doc.ToString()));
+
+        var varios = await w.M.E.EnProcesoAsync(w.M.Cajero, async s => Resultado.Correcto(await s.GetRequiredService<ISaldoDeDocumentos>().ConsultarVariosAsync([doc, doc, Guid.CreateVersion7()], CancellationToken.None)));
+        var uno = Assert.Single(varios.Valor);
+        Assert.True(uno.ACredito);
+        Assert.Equal(0m, uno.SaldoPorPagar);
+        Assert.Equal(pasado.Valor.Version, uno.Version);
+
+        var otraVez = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
+        Assert.Equal("ven.documento.sin_saldo", otraVez.Error?.Codigo);
+        Assert.Equal(1, await w.M.E.ContarAsync("fin_documento_cobrar", $"documento_venta_id = UUID_TO_BIN('{doc}')"));
+    }
+}
