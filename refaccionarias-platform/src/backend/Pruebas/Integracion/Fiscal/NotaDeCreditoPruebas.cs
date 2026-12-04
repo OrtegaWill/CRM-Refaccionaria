@@ -259,6 +259,32 @@ public sealed class NotaDeCreditoPruebas(MySqlDesechable mysql) : PruebaDeIntegr
     }
 
     [Fact(Timeout = 300_000)]
+    public async Task BR_FIS_003_la_devolucion_que_excede_el_total_amparado_no_crea_egreso_y_la_revision_diaria_la_deja_como_diferencia()
+    {
+        using var w = await MundoAsync();
+        var documento = await VentaDeTresAsync(w);
+        _ = await FacturarYTimbrarAsync(w, documento);
+        _ = await DevolverUnaAsync(w, documento);
+        Assert.Equal(1, (await EmitirAsync(w)).Emitidas);
+
+        // Datos preparados: el total amparado queda un centavo debajo de dos piezas (VEN no deja devolver más de lo vendido).
+        await w.E.EjecutarAsync($"UPDATE fis_comprobante_documento SET total = 231.99 WHERE ampara_activo = UUID_TO_BIN('{documento}')");
+        _ = await DevolverUnaAsync(w, documento);
+
+        var vuelta = await EmitirAsync(w);
+
+        Assert.Equal(0, vuelta.Emitidas);
+        Assert.Equal(1, vuelta.EnEspera);
+        Assert.Equal(1, await EgresosAsync(w));
+        Assert.Equal(116.00m, await w.E.ConsultarEscalarAsync<decimal>("SELECT SUM(total) FROM fis_comprobante WHERE tipo = 'egreso'"));
+        Assert.Equal(1, await w.E.ConsultarEscalarAsync<long>("SELECT siguiente - 1 FROM core_serie_folio WHERE tipo_documento = 'fis.egreso'"));
+        var folio = await w.E.ConsultarEscalarAsync<string>($"SELECT folio FROM ven_documento WHERE id = UUID_TO_BIN('{documento}')");
+        Assert.Equal(
+            folio + " devuelto 232.00 egresos 116.00",
+            await w.E.EnOperacionAsync(s => s.GetRequiredService<EmisionDeNotasDeCredito>().RevisarDiferenciasAsync(CancellationToken.None)));
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_FIS_003_la_devolucion_de_una_venta_en_la_global_da_un_egreso_al_publico_en_general_relacionado_con_la_global()
     {
         using var w = await MundoAsync(mas: s => s.AddSingleton<Plataforma.Ventas.Contratos.IPagosRecibidosDeDocumento, PagosEnEfectivo>());
