@@ -94,6 +94,7 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
                     AlmacenId = s.AlmacenId,
                     Cantidad = cantidad,
                     AutorizacionId = s.AutorizacionId,
+                    PermiteNegativo = s.PermiteNegativo,
                 });
             }
         }
