@@ -390,6 +390,9 @@ public sealed class AdministrarConteos(
                         return Resultado.Fallo<ConteoDto>(ErroresInventarios.SinExistencias());
                     }
 
+                    // Como al abrir, el almacén se bloquea antes de mirar los otros conteos: dos capturas a la vez no pueden meter el mismo producto en dos (§7).
+                    _ = await sql.ContarAsync("SELECT COUNT(*) FROM inv_almacen WHERE id = @a AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@a", conteo.AlmacenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+
                     var enOtro = await sql.ListarAsync(
                         "SELECT DISTINCT c.id FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado = 'abierto' AND c.id <> @self AND l.concepto_id IN ("
                         + string.Join(", ", nuevos.Select((_, i) => "@c" + i)) + ") LIMIT 1",
