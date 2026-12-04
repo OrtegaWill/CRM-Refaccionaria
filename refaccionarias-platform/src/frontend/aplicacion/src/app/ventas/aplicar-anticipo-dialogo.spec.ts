@@ -126,4 +126,26 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     expect(el.querySelector('[data-cobrar-resto]')).toBeNull();
     expect(el.querySelector('[data-aplicar]')).toBeNull();
   });
+
+  it('IT-110: sin marca de pestaña, «Consultar» una aplicación anterior explica que falta espacio', async () => {
+    const lista = Promise.reject(new Error('QuotaExceededError'));
+    lista.catch(() => undefined);
+    usarPestana({ ...MIA, lista });
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } }, [
+      {
+        provide: DATOS_SUPERPOSICION,
+        useValue: { documentoId: 'doc-1', folio: 'VM-000001', clienteId: 'cl-1' },
+      },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(AplicarAnticipoDialogo);
+    f.detectChanges();
+    await leer(ctl, f);
+    const el = f.nativeElement as HTMLElement;
+    expect(el.querySelector('[data-sin-pestana]')).toBeNull();
+    await (f.componentInstance as unknown as { consultar(): Promise<void> }).consultar();
+    await asentar(f);
+    expect(el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+  });
 });

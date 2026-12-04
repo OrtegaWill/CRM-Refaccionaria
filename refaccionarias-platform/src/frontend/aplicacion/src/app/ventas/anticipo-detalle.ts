@@ -12,6 +12,7 @@ import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import { MONEDA } from '@nucleo/formato/formato';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { AnticiposServicio, DevolucionesServicio, MENSAJES_ANTICIPO } from '@nucleo/ventas';
@@ -80,6 +81,9 @@ const SE_RELEE = new Set([
             </button>
           }
         </ui-aviso>
+      }
+      @if (op.sinPestana()) {
+        <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
       }
       @for (r of op.recuperadas(); track r.operacionId) {
         <ui-aviso tono="advertencia" data-recuperada>
@@ -251,6 +255,7 @@ export class AnticipoDetalle {
     () => this.sesion.usuario(),
     (d) => this.consultaDeRegistro(d),
   );
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly motivos = new MotivosDeVenta((t) => this.dev.listarMotivos(t), TIPO_DE_MOTIVO);
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly esMayor = esMayor;

@@ -53,6 +53,9 @@ export interface AdaptadorDeDiario<D> {
 /** Lo que se dice cuando `pestanaLista()` se rechaza (IT-109): sin la marca de la pestaña no hay exclusión entre pestañas. */
 export const AVISO_SIN_PESTANA =
   'No se envió nada: no hay espacio en este navegador para asegurar que otra pestaña no haga la misma operación. Libera espacio de almacenamiento y recarga la página.';
+/** Lo que se dice cuando, por lo mismo, no se puede comprobar nada (IT-110). */
+export const AVISO_SIN_PESTANA_AL_COMPROBAR =
+  'No se pudo comprobar: no hay espacio en este navegador para asegurar que otra pestaña no esté con la misma operación. Libera espacio de almacenamiento y recarga la página.';
 /** Como `pestanaLista()`, sin rechazarse: `false` es que no se puede enviar. */
 export const pestanaDisponible = (): Promise<boolean> =>
   pestanaLista().then(
@@ -64,6 +67,9 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   readonly fase = signal<FaseDeOperacion>('libre');
   /** Lo que el diario recuperó (al abrir la pantalla o al comprobar de nuevo): la pantalla lo muestra. */
   readonly recuperadas = signal<readonly OperacionRecuperada<D>[]>([]);
+
+  /** No se pudo consultar por falta de la marca de la pestaña: la pantalla muestra `AVISO_SIN_PESTANA_AL_COMPROBAR`. */
+  readonly sinPestana = signal(false);
 
   private readonly envio = new EnvioCongelado<D, R>();
   private ultimo: D | null = null;
@@ -106,7 +112,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
   async consultarRecuperadas(): Promise<number> {
     // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve: la entrada puede ser de otra pestaña viva que aún
     // envía, y un 404 la borraría. Todo sigue «desconocido».
-    if (!(await pestanaDisponible()))
+    if (!(await this.puedeComprobar()))
       return this.recuperadas().filter((r) => r.existe === 'desconocido').length;
     const nuevas: OperacionRecuperada<D>[] = [];
     for (const r of this.recuperadas()) {
@@ -161,7 +167,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
    */
   async consultar(): Promise<'si' | 'no' | 'desconocido'> {
     // Sin la marca de la pestaña (IT-109) no se consulta ni se resuelve nada.
-    if (!(await pestanaDisponible())) return 'desconocido';
+    if (!(await this.puedeComprobar())) return 'desconocido';
     if (this.fase() === 'otra-pestana') {
       // «Comprobar de nuevo»: si la otra pestaña ya terminó o murió, esta vuelve a quedar libre. Con Web Locks, una pestaña
       // cerrada se sabe al instante (no hay que esperar a que venza su latido) y se recupera lo que dejó.
@@ -209,6 +215,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
         ...this.diario.deOtraPestana(usuario, grupo),
       ].map((e): OperacionRecuperada<D> => ({ ...e.datos, existe: 'desconocido' }));
       this.recuperadas.set(pendientes);
+      this.sinPestana.set(pendientes.length > 0);
       return pendientes;
     }
     this.otraPestanaTieneAlgo(grupo);
@@ -227,6 +234,12 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     this.envio.descartar();
     this.ultimo = null;
     this.fase.set('libre');
+  }
+
+  private async puedeComprobar(): Promise<boolean> {
+    const si = await pestanaDisponible();
+    this.sinPestana.set(!si);
+    return si;
   }
 
   private async consultarEntrada(e: EntradaConDatos<D>): Promise<OperacionRecuperada<D>> {

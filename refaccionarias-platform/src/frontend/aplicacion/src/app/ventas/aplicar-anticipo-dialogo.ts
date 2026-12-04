@@ -11,7 +11,10 @@ import { esMayor } from '@nucleo/comun/decimal';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
-import { OperacionConDiario } from '@nucleo/comun/operacion-con-diario';
+import {
+  AVISO_SIN_PESTANA_AL_COMPROBAR,
+  OperacionConDiario,
+} from '@nucleo/comun/operacion-con-diario';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import type { Anticipo, AnticipoAplicado, DocumentoDetalle, ErrorDeApi } from '@nucleo/ventas';
 import { INTERVALO_DEL_LATIDO_MS, diarioDeAplicaciones } from '@nucleo/ventas/diario-de-dinero';
@@ -109,6 +112,9 @@ export async function abrirAplicarAnticipo(
       }
       @if (aviso(); as a) {
         <ui-aviso tono="correcto" data-aplicado>{{ a }}</ui-aviso>
+      }
+      @if (op.sinPestana()) {
+        <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
       }
       @switch (op.fase()) {
         @case ('por-confirmar') {
@@ -254,6 +260,7 @@ export class AplicarAnticipoDialogo {
     intervaloDelLatidoMs: INTERVALO_DEL_LATIDO_MS,
   });
 
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly dudosa = computed(() =>
     this.op.recuperadas().some((r) => r.existe === 'desconocido'),
   );

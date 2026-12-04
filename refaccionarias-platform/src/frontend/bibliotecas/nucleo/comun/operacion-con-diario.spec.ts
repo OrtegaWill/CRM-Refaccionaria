@@ -114,6 +114,8 @@ describe('OperacionConDiario sin marca de pestaña (IT-109)', () => {
     const anterior = pestanaRota();
     try {
       expect(await op.consultar()).toBe('desconocido');
+      // IT-110: la pantalla sabe que debe explicar la falta de espacio.
+      expect(op.sinPestana()).toBe(true);
       expect(op.fase()).toBe('por-confirmar');
       expect(resueltas).toEqual([]);
     } finally {

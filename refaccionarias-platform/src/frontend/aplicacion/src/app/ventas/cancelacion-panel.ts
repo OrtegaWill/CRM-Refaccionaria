@@ -14,6 +14,7 @@ import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { DevolucionesServicio, VentasServicio } from '@nucleo/ventas';
@@ -105,6 +106,9 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
           <ui-aviso tono="peligro" data-error-motivos>{{ e.mensaje }}</ui-aviso>
         } @else if (motivos.sinMotivos()) {
           <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
+        }
+        @if (op.sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
         }
         <app-aviso-operacion
           que="cancelación"
@@ -221,6 +225,7 @@ export class CancelacionPanel implements OnInit {
     TIPO_DE_MOTIVO_CANCELACION,
   );
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
