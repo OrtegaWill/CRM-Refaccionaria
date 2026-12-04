@@ -306,7 +306,7 @@ public sealed class AdministrarAjustes(
                 var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeInventarios.AjusteAutorizar);
                 if (concedido?.Limite is { } limite && limite < total)
                 {
-                    var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))));
+                    var documento = Utiles.IdentificadorDe("inv.ajuste|" + id + "|" + string.Join(';', lineas.Select(l => l.Id + ":" + l.Sentido + ":" + Utiles.Texto(l.Cantidad) + ":" + (l.Costo is { } c ? Utiles.Texto(c) : "-"))) + "|" + (motivo ?? "-"));
                     var detalles = await DetallesDeAutorizacion.ArmarAsync(
                         conceptos, sesion.EmpresaId,
                         [

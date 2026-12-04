@@ -612,7 +612,7 @@ public sealed class AdministrarConteos(
                     var concedido = (await permisos.DeLaSesionAsync(ct)).De(PermisosDeInventarios.AjusteAutorizar);
                     if (concedido is null || (concedido.Limite is { } limite && limite < total))
                     {
-                        var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))));
+                        var documento = Utiles.IdentificadorDe("inv.conteo|" + id + "|" + string.Join(';', elegidas.Select(l => l.Id + ":" + Utiles.Texto(l.Diferencia!.Value))) + "|" + (motivo ?? "-"));
                         var detalles = await DetallesDeAutorizacion.ArmarAsync(
                             conceptos, sesion.EmpresaId,
                             [
