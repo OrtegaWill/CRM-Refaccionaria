@@ -17,16 +17,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-144 Pruebas de reglas | programador-2 | `iter/IT-144-pruebas-reglas` | `/root/wt/IT-144` | pruebas nuevas en `Finanzas`, `Terceros`, `Sincronizacion`, `Caja` | 2026-12-04 |
-| IT-150 Pantallas sin spec | programador-2 | `iter/IT-150-pantallas-sin-spec` | `/root/wt/IT-150` | specs nuevos en `app/cambio-contrasena`, `confirmar-cierre`, `inicio` | 2026-12-04 |
-| IT-151 Casos parciales | programador-1 | `iter/IT-151-casos-parciales` | `/root/wt/IT-151` | pruebas nuevas en `Ventas`, `Terceros`, `Catalogo` | 2026-12-04 |
-| IT-152 FIS: orden de bloqueos del sustituto | programador-2 | `iter/IT-152-fis-orden-sustituto` | `/root/wt/IT-152` | `Modulos/Fiscal` (cola), pruebas nuevas (encadenada sobre IT-149) | 2026-12-04 |
-| IT-153 Menores de compras y respaldo | programador-1 | `iter/IT-153-menores-compras-y-respaldo` | `/root/wt/IT-153` | pruebas de sugerencia, `app/compras/sugerencia*`, `app/cascaron/indicador-respaldo*`, catálogo de API | 2026-12-04 |
-| IT-154 verificar-datos con volumen | programador-2 | `iter/IT-154-verificar-datos-con-volumen` | `/root/wt/IT-154` | prueba de volumen; verificación de `Ventas`, `Compras`, `Inventarios` | 2026-12-04 |
-| IT-156 Pantallas: hallazgos | programador-2 | `iter/IT-156-pantallas-hallazgos` | `/root/wt/IT-156` | `app/ventas/turno*`, `app/inventarios`, `app/credito/saldos-favor*`, `nucleo` (envíos) | 2026-12-04 |
-| IT-157 Activación y público en general | programador-1 | `iter/IT-157-activacion-y-publico-general` | `/root/wt/IT-157` | `Sincronizacion` (activación), `Terceros.Aplicacion/Terceros.cs`, pruebas nuevas | 2026-12-04 |
-| IT-158 Bitácora sin costos | programador-1 | `iter/IT-158-bitacora-sin-costos` | `/root/wt/IT-158` | `Bitacora.cs`, `Core.Contratos`, declaración en `Catalogo`, `app/administracion/bitacora`, SPEC-CORE-002 | 2026-12-04 |
-| IT-159 Cobro sin espacio | programador-2 | `iter/IT-159-cobro-sin-espacio` | `/root/wt/IT-159` | `app/ventas` (cobro, mostrador, operación, turno), `app/compras/operacion*`, `nucleo` | 2026-12-04 |
 | IT-160 Reservas y conteos | programador-1 | `iter/IT-160-reservas-y-conteos` | `/root/wt/IT-160` | archivos de INV-RC-1 y 2 de la fila | 2026-12-04 |
 | IT-161 Reintento de nota de crédito | programador-2 | `iter/IT-161-fis-reintento-nota` | `/root/wt/IT-161` | archivos de FIS-NC-1 de la fila, `migrations/fis` | 2026-12-04 |
 | IT-162 Pantallas H2 a H5 | programador-2 | `iter/IT-162-pantallas-inventario` | `/root/wt/IT-162` | `app/inventarios` (ajuste, traspaso, valuación, reservas, ubicaciones, lista), `credito/saldos-favor`, `nucleo/inventarios` | 2026-12-04 |

@@ -172,6 +172,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 11:52 a.m.:** todo revisado. PR 108 (tanda5) en CI de Windows. Tanda6 (`/root/wt/TANDA-E1F`: IT-160 a 164) en verificación para subir tras la 108. Sin agentes programando. Pendientes: documentos `catalogo-api`, `catalogo-tablas`, SPEC-COM-001, LEEME del instalador y guía de prueba; deudas anotadas en la fila.
 
+**4 dic, 11:55 a.m.:** PR 108 (IT-144, 150 a 154 y 156 a 159) integrado, verde en Linux y Windows. Falta la tanda6 (IT-160 a 164).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
