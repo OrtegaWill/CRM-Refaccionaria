@@ -7,6 +7,7 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
+using Plataforma.Fiscal.Aplicacion.Impresion;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Api;
@@ -111,6 +112,22 @@ internal static class RutasDeFiscal
 
             http.Response.Headers.XContentTypeOptions = "nosniff";
             return Results.File(r.Valor.Contenido, "application/xml", $"{r.Valor.Uuid}.xml");
+        }).ConPermiso(Consultar);
+
+        // Representación impresa (punto 16): del XML timbrado, al pedirla; en línea para imprimir o descargar en la PC.
+        grupo.MapGet("/comprobantes/{id:guid}/pdf", async (Guid id, HttpContext http, IContextoOperacion c, ImprimirComprobante caso, CancellationToken ct) =>
+        {
+            var r = await caso.GenerarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, id, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo == ErroresFiscales.CodigoSinTimbrar
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            http.Response.Headers.ContentDisposition = $"inline; filename=\"{r.Valor.Uuid}.pdf\"";
+            return Results.Bytes(r.Valor.Contenido, "application/pdf");
         }).ConPermiso(Consultar);
 
         grupo.MapGet("/documentos/{documentoId:guid}", async (Guid documentoId, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>

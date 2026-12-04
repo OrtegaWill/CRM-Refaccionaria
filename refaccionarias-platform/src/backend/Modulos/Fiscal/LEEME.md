@@ -36,7 +36,14 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - `GET /documentos/{documentoId}` (`fis.comprobante.consultar`; punto 7, «Ofrece»): `{ documentoId, amparado, comprobanteId, tipo, estado, uuid }` por la fila `ampara_activo` de la sucursal. Sin fila viva, `amparado: false` (FIS no lee Ventas para saber si existe).
 - `POST /cola/reanudar` (`fis.emisor.administrar`, idempotente, `{ version }` del emisor) → `AdministrarEmisor.ReanudarColaAsync`: bloquea `fis_emisor`, compara versión, quita `cola_detenida` y `cola_motivo`, bitácora `reanudarCola` y responde el emisor. Si no estaba detenida, no escribe. Sin evento (el punto 7 no lo define).
 - Rechazo por fecha (punto 8): se vuelve a fechar una vez; el segundo es rechazo definitivo (`rechazado`, libera el documento, evento `rechazado`).
-- Pendiente (otras iteraciones): `/pdf`, `/acuse`.
+- Pendiente (otras iteraciones): `/acuse`.
+
+## Representación impresa (IT-090, iteración E)
+- `GET /comprobantes/{id}/pdf` (`fis.comprobante.consultar`; sin escritura) → `Impresion/ImprimirComprobante`: solo en `timbrado`, `cancelacionEnProceso` o `cancelado` (si no, 409 `fis.comprobante.sin_timbrar`); toma el XML por `LecturaDeComprobantes.XmlAsync` (SHA-256), lo lee con `CfdiImpreso.Leer` (sin DTD) y arma el PDF con `GeneradorDePdfDeComprobante` (MigraDoc, DEC-154, tipografía de `Compartido/Pdf`). No se guarda. Respuesta en línea, `<folio fiscal>.pdf`, `nosniff`, `no-store`.
+- Contenido: emisor, receptor, conceptos, folio fiscal, certificados del emisor y del SAT, fechas de emisión y certificación, cadena original del timbre (`TimbreImpreso.CadenaOriginal`, con `normalize-space`), sellos, forma, método, uso, relacionados, folios de venta (`fis_comprobante_documento.documento_folio`) y la leyenda. Importes como texto del XML: no se recalcula nada.
+- «CANCELADO» (estado `cancelado`) y «SIN VALIDEZ FISCAL» (ambiente distinto de `produccion`) en el encabezado de la sección, que se repite en cada página.
+- Pendiente: código QR (T3, sin biblioteca aprobada; el folio fiscal impreso cumple 2.7.1.7). Descripciones de catálogo junto a las claves, si se piden.
+- Trampa: los sellos no traen espacios y MigraDoc no parte palabras; se cortan en renglones de 120 caracteres con saltos de línea.
 
 ## Solicitud y cola (IT-072, iteración D): primera parte, puerto y simulador
 - `Fiscal.Aplicacion/Proveedores/PuertoDelProveedor.cs`: `IProveedorTimbrado` (punto 8) y sus resultados como registros cerrados (`ResultadoDeTimbrado.Timbrado`, `YaTimbrado`, `Rechazado`, `NoEnviado`, `NoDisponible`, `NoSeSabe`, `CuentaDetenida`; búsqueda, cancelación, estado, descarga y prueba). `ReferenciaDeEnvio` = id en 32 hexadecimales en minúsculas. `SolicitudDeTimbrado.Crear` calcula el SHA-256. `AmbientesFiscales.EsElegible`: `PUT /emisor` solo acepta `pruebas` y `produccion` (candado 4).

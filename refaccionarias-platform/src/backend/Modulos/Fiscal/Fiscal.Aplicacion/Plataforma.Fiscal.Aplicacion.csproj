@@ -4,6 +4,8 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" />
+    <!-- Representación impresa (SPEC-FIS-001 §6.1 punto 16; DEC-154): la misma biblioteca de PDF que VEN y REP, ya en Directory.Packages.props. -->
+    <PackageReference Include="PDFsharp-MigraDoc" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="../../../Compartido/Plataforma.Compartido.csproj" />
