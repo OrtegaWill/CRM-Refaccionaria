@@ -347,3 +347,113 @@ function Cargar-EnBaseVacia([string]$Cnf, [string]$Mysql, [string]$Base, [string
     if (-not (Cargar-Base $Cnf $Mysql $Base $Gz $Temporal)) { return 3 }
     return 0
 }
+
+# ---- Base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23). Nada de esto cambia la base ni las cuentas.
+# SQL desde un archivo UTF-8 sin BOM (los valores pueden llevar acentos o comillas); Temporal es una carpeta protegida.
+function Consultar-Sql([string]$Cnf, [string]$Mysql, [string]$Sql, [string]$Temporal) {
+    $archivo = Join-Path $Temporal ('c' + [Guid]::NewGuid().ToString('N') + '.sql')
+    [IO.File]::WriteAllText($archivo, $Sql, (New-Object System.Text.UTF8Encoding($false)))
+    try { return (Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-N', '-B', '-e', ('source ' + $archivo.Replace('\', '/')))) }
+    finally { Remove-Item -LiteralPath $archivo -Force -ErrorAction SilentlyContinue }
+}
+# La condición SQL de «la misma sucursal» (D-P4): mismo código Y mismo identificador fiscal, sin distinguir mayúsculas.
+function Condicion-MismaSucursal([string]$Codigo, [string]$Fiscal) {
+    return "s.codigo COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Codigo) AND e.identificador_fiscal COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Fiscal)"
+}
+# Devuelve vacia (o no existe), ajena (datos de otra aplicación), sin_sucursal (estructura de la plataforma sin ninguna sucursal), otra_sucursal,
+# misma_sucursal o indeterminada (error, o una cuenta que no alcanza a ver todo lo que la base puede tener).
+function Clasificar-Base([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    try {
+        # Sin estos privilegios information_schema calla objetos y una base con datos parecería vacía.
+        $yo = "CONCAT('''', REPLACE(CURRENT_USER(), '@', '''@'''), '''')"
+        $r = Consultar-Sql $Cnf $Mysql "SELECT COUNT(DISTINCT p.t) FROM (SELECT PRIVILEGE_TYPE t FROM information_schema.user_privileges WHERE GRANTEE = $yo UNION ALL SELECT PRIVILEGE_TYPE FROM information_schema.schema_privileges WHERE GRANTEE = $yo AND '$Base' LIKE TABLE_SCHEMA) p WHERE p.t IN ('SELECT','EXECUTE','EVENT','TRIGGER');" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -ne '4') { return 'indeterminada' }
+        $vacia = Base-Vacia $Cnf $Mysql $Base
+        if ($vacia -eq 0) { return 'vacia' }
+        if ($vacia -ne 1) { return 'indeterminada' }
+        $r = Consultar-Sql $Cnf $Mysql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$Base' AND table_type = 'BASE TABLE' AND table_name IN ('core_migracion','core_empresa','core_sucursal');" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -notmatch '^\d+$') { return 'indeterminada' }
+        if ([int]$r.Salida.Trim() -ne 3) { return 'ajena' }
+        $condicion = Condicion-MismaSucursal $Codigo $Fiscal
+        $r = Consultar-Sql $Cnf $Mysql "SELECT CONCAT(COUNT(*), ' ', COALESCE(SUM($condicion), 0)) FROM ``$Base``.core_sucursal s LEFT JOIN ``$Base``.core_empresa e ON e.id = s.empresa_id;" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -notmatch '^(\d+) (\d+)$') { return 'indeterminada' }
+        $total = [int]$Matches[1]; $propias = [int]$Matches[2]
+        if ($total -eq 0) { return 'sin_sucursal' }
+        if ($propias -gt 0) { return 'misma_sucursal' }
+        return 'otra_sucursal'
+    } catch { return 'indeterminada' }
+}
+# Nombre de la organización de esa sucursal en la base ('' si no está); $null si no se pudo leer. Viaja en hexadecimal para no perder acentos.
+function Organizacion-DeLaSucursal([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    $condicion = Condicion-MismaSucursal $Codigo $Fiscal
+    $r = Consultar-Sql $Cnf $Mysql "SELECT HEX(o.nombre) FROM ``$Base``.core_sucursal s JOIN ``$Base``.core_empresa e ON e.id = s.empresa_id JOIN ``$Base``.core_organizacion o ON o.id = e.organizacion_id WHERE $condicion ORDER BY s.creado_en LIMIT 1;" $Temporal
+    if ($r.Codigo -ne 0) { return $null }
+    $hex = $r.Salida.Trim()
+    if (-not $hex) { return '' }
+    if ($hex -notmatch '^([0-9A-Fa-f]{2})+$') { return $null }
+    $bytes = New-Object byte[] ($hex.Length / 2)
+    for ($i = 0; $i -lt $bytes.Length; $i++) { $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16) }
+    return [Text.Encoding]::UTF8.GetString($bytes)
+}
+# D-P5: «instalación nueva» es la que no tiene en esta carpeta la configuración guardada de esa misma base.
+function Leer-Guardados([string]$Archivo) {
+    $g = @{}
+    if (Test-Path -LiteralPath $Archivo) { foreach ($l in [IO.File]::ReadAllLines($Archivo)) { $i = $l.IndexOf('='); if ($i -gt 0) { $g[$l.Substring(0, $i)] = $l.Substring($i + 1) } } }
+    return $g
+}
+function Destino-Guardado($Guardados, [string]$Base, [string]$Modo, [string]$Anfitrion, [int]$PuertoMysql) {
+    return ($Guardados['BASE'] -eq $Base -and $Guardados['MYSQL_MODO'] -eq $Modo -and $Guardados['MYSQL_ANF'] -eq $Anfitrion -and $Guardados['MYSQL_PUERTO'] -eq "$PuertoMysql")
+}
+function Sucursal-Guardada($Guardados, [string]$Codigo, [string]$Fiscal) {
+    return ($Guardados['SUC_CODIGO'] -eq $Codigo -and $Guardados['FISCAL'] -ceq $Fiscal)
+}
+
+# ---- DEC-209, R5: al actualizar (o reinstalar sobre una instalación) el puerto y las opciones de respaldo omitidos son los instalados, nunca los de omisión.
+# Devuelve el valor guardado, o $null si no se puede leer (sin la clave o con un valor no válido).
+function Leer-Opcion($Guardados, [string]$Clave, [string]$Patron) {
+    if (-not $Guardados.ContainsKey($Clave)) { return $null }
+    $v = [string]$Guardados[$Clave]
+    if ($v -cnotmatch $Patron -or $v.Contains('..')) { return $null }
+    return $v
+}
+# $Dados: los parámetros que sí se dieron ($PSBoundParameters). $Omision: los valores que el guion trae para lo demás. Devuelve Puerto, Destino, Hora y
+# Dias a usar: lo dado manda; lo omitido sale de $Archivo. Lo omitido que no se pueda leer queda en Faltan. La hora y los días solo hacen falta si hay
+# (o puede haber) destino.
+function Conservar-Opciones([string]$Archivo, $Dados, $Omision) {
+    $g = @{}
+    try { $g = Leer-Guardados $Archivo } catch { $g = @{} }
+    $r = @{ Puerto = $Omision.Puerto; Destino = $Omision.Destino; Hora = $Omision.Hora; Dias = $Omision.Dias }
+    $faltan = New-Object System.Collections.Generic.List[string]; $destinoIlegible = $false
+    if (-not $Dados.ContainsKey('Puerto')) {
+        $v = Leer-Opcion $g 'PUERTO' '^[1-9][0-9]{0,4}$'
+        if ($null -ne $v -and [int]$v -le 65535) { $r.Puerto = [int]$v } else { $faltan.Add('-Puerto') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoDestino')) {
+        $v = Leer-Opcion $g 'RESP_DESTINO' '^(([A-Za-z]:\\|\\\\[^\\]+\\[^\\]+)[^''"`$;&|<>]*)?$'
+        if ($null -ne $v) { $r.Destino = $v } else { $destinoIlegible = $true; $faltan.Add('-RespaldoDestino') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoHora')) {
+        $v = Leer-Opcion $g 'RESP_HORA' '^([01][0-9]|2[0-3]):[0-5][0-9]$'
+        if ($null -ne $v) { $r.Hora = $v } elseif ($destinoIlegible -or $r.Destino) { $faltan.Add('-RespaldoHora') }
+    }
+    if (-not $Dados.ContainsKey('RespaldoDias')) {
+        $v = Leer-Opcion $g 'RESP_DIAS' '^[1-9][0-9]{0,3}$'
+        if ($null -ne $v -and [int]$v -le 3650) { $r.Dias = [int]$v } elseif ($destinoIlegible -or $r.Destino) { $faltan.Add('-RespaldoDias') }
+    }
+    $r.Faltan = ($faltan -join ' ')
+    $r.Nota = ''; if ($destinoIlegible) { $r.Nota = " (-RespaldoDestino '' si esta instalación no tiene respaldo programado)" }
+    return $r
+}
+
+# ---- DEC-209, R6: respaldos previos a una actualización (AAAAMMDD-HHMMSS-v<versión>.sql.gz). Los «antes-de-recuperar» y lo demás no se tocan.
+$script:RespaldosPrevios = 3
+# Deja el recién hecho (nunca se borra, diga lo que diga el reloj) y los más recientes por su nombre, hasta $script:RespaldosPrevios en total;
+# devuelve cuántos borró. Si el recién hecho no está, no borra nada y falla.
+function Conservar-Previos([string]$Directorio, [string]$Recien) {
+    if (-not (Test-Path -LiteralPath $Recien -PathType Leaf)) { throw "No está el respaldo previo recién hecho: $Recien" }
+    $nombre = Split-Path -Leaf $Recien
+    $otros = @(Get-ChildItem -LiteralPath $Directorio -File | Where-Object { $_.Name -match '^\d{8}-\d{6}-v.+\.sql\.gz$' -and $_.Name -ne $nombre } | Sort-Object { $_.Name })
+    $borrados = 0
+    for ($i = 0; $i -lt $otros.Count - ($script:RespaldosPrevios - 1); $i++) { Remove-Item -LiteralPath $otros[$i].FullName -Force; $borrados++ }
+    return $borrados
+}

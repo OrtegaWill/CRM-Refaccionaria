@@ -158,6 +158,9 @@ try {
     Write-Host '== Reinstalar no repite la clave ni el respaldo'
     Instalar @{ RespaldoDestino = $D1; RespaldoHora = '03:15'; RespaldoDias = 14 }
     Afirmar ($script:UltimaSalida -notmatch 'RECUPERACI.N DE LOS RESPALDOS' -and (Respaldos $D1).Count -eq 1) 'una reinstalación idéntica no vuelve a mostrar la clave ni respalda otra vez'
+    Instalar
+    $parametros = [IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\parametros-instalacion.env'))
+    Afirmar (($parametros -ccontains "RESP_DESTINO=$D1") -and ($parametros -ccontains 'RESP_HORA=03:15') -and ($parametros -ccontains 'RESP_DIAS=14') -and $script:UltimaSalida -notmatch 'Sin -RespaldoDestino|RECUPERACI.N DE LOS RESPALDOS') 'R5 (DEC-209): al omitir las opciones de respaldo se conservan las instaladas'
 
     Write-Host '== Cifrado y clave (criterio 2)'
     $primero = (Respaldos $D1)[0].FullName
