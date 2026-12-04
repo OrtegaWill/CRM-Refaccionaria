@@ -1,8 +1,10 @@
 using System.Globalization;
 using Plataforma.Caja.Contratos;
+using Plataforma.Catalogo.Contratos;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Finanzas.Contratos;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Reportes.Contratos;
 using Plataforma.Reportes.Dominio;
@@ -110,6 +112,110 @@ public sealed class OpcionesDeAlmacen(IConsultasInventario inventario) : IFuente
         var r = await inventario.OpcionesDeAlmacenAsync(contexto.Alcance, contexto.Periodo, cancelacion);
         return [.. r.Select(o => new OpcionDeFiltro(o.Id.ToString(), o.Nombre))];
     }
+}
+
+/// <summary>
+/// Producto en los reportes de VEN: los vendidos (o corregidos) en el periodo según las ventas por producto, con el alcance del reporte; el código y el nombre son los actuales de CAT, y la búsqueda
+/// encuentra por cualquiera de los dos.
+/// </summary>
+public sealed class OpcionesDeProductoVendido(IConsultasVentas ventas, IConsultasCatalogo catalogo) : IFuenteDeOpciones
+{
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "ven" && filtro == "conceptoId";
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var r = await ventas.VentasAsync(contexto.Alcance, contexto.Periodo!, new FiltroDeVentas(AgrupacionDeVentas.Producto), new PaginaDeReporte(0, int.MaxValue, null), cancelacion);
+        var clasificaciones = await OpcionesDeCatalogo.ClasificarAsync(catalogo, contexto.Alcance.EmpresaId, r.Filas.Where(f => f.GrupoId is not null).Select(f => f.GrupoId!.Value), cancelacion);
+        return OpcionesDeCatalogo.Productos(clasificaciones);
+    }
+}
+
+/// <summary>
+/// Producto, categoría y marca de los reportes de inventario: los de los productos que aparecen en el reporte (al momento o en el periodo), con la clasificación actual de CAT. En <c>existencias</c>
+/// entran también los saldos en cero (la consulta puede pedirlos o ir a una fecha pasada). INV no lee costos: las opciones se piden sin costo.
+/// </summary>
+public sealed class OpcionesDeProductoEnInventario(IConsultasInventario inventario, IConsultasCatalogo catalogo, IReloj reloj) : IFuenteDeOpciones
+{
+    private static readonly string[] Filtros = ["conceptoId", "categoriaId", "marcaId"];
+
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "inv" && Filtros.Contains(filtro);
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var clasificaciones = await OpcionesDeCatalogo.ClasificarAsync(catalogo, contexto.Alcance.EmpresaId, await ConceptosAsync(contexto, cancelacion), cancelacion);
+        return contexto.Filtro switch
+        {
+            "categoriaId" => OpcionesDeCatalogo.Distintas(clasificaciones.Select(c => (c.CategoriaId, c.Categoria))),
+            "marcaId" => OpcionesDeCatalogo.Distintas(clasificaciones.Select(c => (c.MarcaId, c.Marca))),
+            _ => OpcionesDeCatalogo.Productos(clasificaciones),
+        };
+    }
+
+    private async Task<IEnumerable<Guid>> ConceptosAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        var alcance = contexto.Alcance;
+        var filtro = new FiltroDeInventarioParaReporte();
+        return contexto.Definicion.Clave switch
+        {
+            "por-agotarse" => (await inventario.PorAgotarseAsync(alcance, filtro, cancelacion)).Filas.Select(f => f.ConceptoId),
+            "kardex-resumido" => (await inventario.KardexResumidoAsync(alcance, filtro, contexto.Periodo!, cancelacion)).Select(f => f.ConceptoId),
+            "negativos" => (await inventario.NegativosAsync(alcance, filtro, cancelacion)).Select(f => f.ConceptoId),
+            "reservas" => (await inventario.ReservasAsync(alcance, filtro, reloj.Ahora, cancelacion)).Select(f => f.ConceptoId),
+            _ => (await inventario.ExistenciasAsync(alcance, filtro with { IncluirCero = contexto.Definicion.Clave == "existencias" }, null, cancelacion)).Select(f => f.ConceptoId),
+        };
+    }
+}
+
+/// <summary>Cliente de <c>cartera</c>: quien tiene adeudo hoy en el alcance; FIN ya trae el nombre que le pide a TER.</summary>
+public sealed class OpcionesDeClienteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursal zona, IReloj reloj) : IFuenteDeOpciones
+{
+    public bool Atiende(DefinicionDeReporte definicion, string filtro)
+    {
+        ArgumentNullException.ThrowIfNull(definicion);
+        return definicion.Modulo == "fin" && filtro == "clienteId";
+    }
+
+    public async Task<IReadOnlyList<OpcionDeFiltro>> BuscarAsync(ContextoDeOpciones contexto, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(contexto);
+        var sucursal = contexto.Alcance.SucursalIds.Contains(contexto.Sesion.SucursalId) ? contexto.Sesion.SucursalId : contexto.Alcance.SucursalIds[0];
+        var hoy = await zona.FechaLocalDeSucursalAsync(contexto.Alcance.EmpresaId, sucursal, reloj.Ahora, cancelacion);
+        var filas = await cartera.CarteraAsync(contexto.Alcance, hoy, new FiltroDeCartera(null, false), cancelacion);
+        return [.. filas.DistinctBy(f => f.ClienteId).Select(f => new OpcionDeFiltro(f.ClienteId.ToString(), f.Cliente))];
+    }
+}
+
+/// <summary>Cruce común de identificadores de producto con la clasificación de CAT, en lotes de 1,000.</summary>
+internal static class OpcionesDeCatalogo
+{
+    private const int Lote = 1_000;
+
+    public static async Task<List<ClasificacionDeConcepto>> ClasificarAsync(IConsultasCatalogo catalogo, Guid empresaId, IEnumerable<Guid> conceptoIds, CancellationToken cancelacion)
+    {
+        var resultado = new List<ClasificacionDeConcepto>();
+        foreach (var lote in conceptoIds.Distinct().Chunk(Lote))
+        {
+            resultado.AddRange(await catalogo.ClasificacionAsync(empresaId, lote, cancelacion));
+        }
+
+        return resultado;
+    }
+
+    public static IReadOnlyList<OpcionDeFiltro> Productos(IEnumerable<ClasificacionDeConcepto> clasificaciones) =>
+        [.. clasificaciones.Select(c => new OpcionDeFiltro(c.ConceptoId.ToString(), $"{c.Codigo} · {c.Nombre}"))];
+
+    public static IReadOnlyList<OpcionDeFiltro> Distintas(IEnumerable<(Guid? Id, string? Nombre)> valores) =>
+        [.. valores.Where(v => v.Id is not null && v.Nombre is not null).DistinctBy(v => v.Id).Select(v => new OpcionDeFiltro(v.Id!.Value.ToString(), v.Nombre!))];
 }
 
 /// <summary>Resolución común de personas: con alcance propio, solo la de la sesión; el nombre sale de <see cref="IUsuarios"/> (un identificador sin usuario no aparece).</summary>
