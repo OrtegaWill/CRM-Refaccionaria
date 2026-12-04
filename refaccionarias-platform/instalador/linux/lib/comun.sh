@@ -132,6 +132,51 @@ vaciar_si_cargada() {
   if [ "$4" -ne 0 ] && [ "${BASE_CARGADA:-0}" = 1 ]; then vaciar_base "$1" "$2" "$3" || true; fi
 }
 
+# ---- Base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23). Nada de esto cambia la base ni las cuentas.
+# La condición SQL de «la misma sucursal» (D-P4): mismo código Y mismo identificador fiscal, sin distinguir mayúsculas.
+sql_misma_sucursal() {  # CODIGO FISCAL
+  local c f
+  c="$(sql_cadena "$1")" || return 1
+  f="$(sql_cadena "$2")" || return 1
+  printf 's.codigo COLLATE utf8mb4_0900_as_ci = %s AND e.identificador_fiscal COLLATE utf8mb4_0900_as_ci = %s' "$c" "$f"
+}
+# clasificar_base CNF MYSQL BASE CODIGO FISCAL: imprime vacia (o no existe), ajena (datos de otra aplicación), sin_sucursal (estructura de la plataforma
+# sin ninguna sucursal), otra_sucursal, misma_sucursal o indeterminada (error, o una cuenta que no alcanza a ver todo lo que la base puede tener).
+clasificar_base() {
+  local -a q=("$2" "--defaults-extra-file=$1" --default-character-set=utf8mb4 -N -B -e)
+  local yo n rc=0 condicion total propias
+  # Sin estos privilegios information_schema calla objetos y una base con datos parecería vacía.
+  yo="CONCAT('''', REPLACE(CURRENT_USER(), '@', '''@'''), '''')"
+  n="$("${q[@]}" "SELECT COUNT(DISTINCT p.t) FROM (SELECT PRIVILEGE_TYPE t FROM information_schema.user_privileges WHERE GRANTEE = $yo UNION ALL SELECT PRIVILEGE_TYPE FROM information_schema.schema_privileges WHERE GRANTEE = $yo AND '$3' LIKE TABLE_SCHEMA) p WHERE p.t IN ('SELECT','EXECUTE','EVENT','TRIGGER')" 2> /dev/null)" || { echo indeterminada; return 0; }
+  [ "$n" = 4 ] || { echo indeterminada; return 0; }
+  base_vacia "$1" "$2" "$3" || rc=$?
+  case "$rc" in 0) echo vacia; return 0;; 1) ;; *) echo indeterminada; return 0;; esac
+  n="$("${q[@]}" "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$3' AND table_type = 'BASE TABLE' AND table_name IN ('core_migracion','core_empresa','core_sucursal')" 2> /dev/null)" || { echo indeterminada; return 0; }
+  [[ "$n" =~ ^[0-9]+$ ]] || { echo indeterminada; return 0; }
+  [ "$n" -eq 3 ] || { echo ajena; return 0; }
+  condicion="$(sql_misma_sucursal "$4" "$5")" || { echo indeterminada; return 0; }
+  n="$("${q[@]}" "SELECT CONCAT(COUNT(*), ' ', COALESCE(SUM($condicion), 0)) FROM \`$3\`.core_sucursal s LEFT JOIN \`$3\`.core_empresa e ON e.id = s.empresa_id" 2> /dev/null)" || { echo indeterminada; return 0; }
+  [[ "$n" =~ ^[0-9]+\ [0-9]+$ ]] || { echo indeterminada; return 0; }
+  total="${n% *}"; propias="${n#* }"
+  if [ "$total" -eq 0 ]; then echo sin_sucursal; elif [ "$propias" -gt 0 ]; then echo misma_sucursal; else echo otra_sucursal; fi
+}
+# organizacion_de_la_sucursal CNF MYSQL BASE CODIGO FISCAL: nombre de la organización de esa sucursal en la base (nada si no está); falla si no se puede leer.
+organizacion_de_la_sucursal() {
+  local condicion
+  condicion="$(sql_misma_sucursal "$4" "$5")" || return 1
+  "$2" --defaults-extra-file="$1" --default-character-set=utf8mb4 -N -B -r -e "SELECT o.nombre FROM \`$3\`.core_sucursal s JOIN \`$3\`.core_empresa e ON e.id = s.empresa_id JOIN \`$3\`.core_organizacion o ON o.id = e.organizacion_id WHERE $condicion ORDER BY s.creado_en LIMIT 1" 2> /dev/null
+}
+# D-P5: «instalación nueva» es la que no tiene en esta carpeta la configuración guardada de esa misma base.
+guardado() { sed -n "s/^$2=//p" "$1" 2> /dev/null | head -1; }
+destino_guardado() {  # ARCHIVO BASE MODO ANFITRION PUERTO: 0 si la configuración guardada es de esa misma base
+  [ -f "$1" ] && [ "$(guardado "$1" BASE)" = "$2" ] && [ "$(guardado "$1" MYSQL_MODO)" = "$3" ] \
+    && [ "$(guardado "$1" MYSQL_ANF)" = "$4" ] && [ "$(guardado "$1" MYSQL_PUERTO)" = "$5" ]
+}
+sucursal_guardada() {  # ARCHIVO CODIGO FISCAL
+  local c f; c="$(guardado "$1" SUC_CODIGO)"; f="$(guardado "$1" FISCAL)"
+  [ "${c^^}" = "${2^^}" ] && [ "$f" = "$3" ]
+}
+
 # ---- Cuentas de un MySQL que ya existe y señales del sistema (IT-093).
 # cuenta_utilizable CNF_ADMIN MYSQL CUENTA CNF_CUENTA "H1 H2": 0 si la cuenta no existe en esos orígenes, o si existe y acepta la contraseña de esta
 # instalación (CNF_CUENTA); 1 si existe con otra contraseña (es de otro: no se toca); 2 si no se pudo comprobar. No cambia nada.

@@ -28,6 +28,9 @@ primera-configuracion del servidor):
   --moneda ISO           opcional: sin ella rige la del servidor
 Primera PC (el instalador la registra y muestra su código de activación):
   --primera-pc-nombre N --primera-pc-tipo T     --emitir-codigo   (también en una reinstalación o actualización)
+Base elegida en una instalación nueva (SPEC-INS-001 §5.1): vacía, sigue; con datos de otra aplicación o de otra sucursal, se niega sin cambiar nada;
+con datos de esta misma sucursal (mismo código e identificador fiscal), avisa y solo sigue con:
+  --confirmo-base-con-datos     (no salta las negativas)
 Otras opciones:
   --nombre-servicio S    nombre del servicio de systemd (plataforma-sucursal)
   --base-datos B         nombre de la base (plataforma)
@@ -49,11 +52,12 @@ AYUDA
 CARPETA=/opt/plataforma; PUERTO=443; MYSQL_MODO=instalar; SERVICIO=plataforma-sucursal; BASE=plataforma
 DIRECCION=""; SUC_NOMBRE=""; SUC_CODIGO=""; ORG=""; RAZON=""; FISCAL=""; MONEDA=""; ZONA=""; PRECIOS=""
 PC_NOMBRE=""; PC_TIPO=""; ADMIN_USU=""; ADMIN_NOM=""; EMITIR=0; MYSQL_ANF=""; MYSQL_PUERTO=""; MYSQL_ADMIN_USU=""; PAQUETE_MYSQL=""; MYSQL_HOST_USU=""
-RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""
+RESP_DESTINO=""; RESP_HORA="02:00"; RESP_DIAS=14; RESTAURAR_BASE=""; CONFIRMO_BASE=0
 while [ $# -gt 0 ]; do
   case "$1" in
     --ayuda|-h|--help) ayuda; exit 0;;
     --emitir-codigo) EMITIR=1; shift; continue;;
+    --confirmo-base-con-datos) CONFIRMO_BASE=1; shift; continue;;
   esac
   [ $# -ge 2 ] || { echo "Falta el valor de $1" >&2; exit 2; }
   case "$1" in
@@ -200,6 +204,43 @@ fi
 # Puerto: debe estar libre, salvo que ya lo use este mismo servicio.
 if puerto_ocupado "$PUERTO" && ! { systemctl is-active --quiet "$UNIDAD" 2>/dev/null && grep -qs "ASPNETCORE_URLS=.*:$PUERTO\$" "$ARCHIVO_ENTORNO" 2>/dev/null; }; then
   die "El puerto $PUERTO está ocupado por otro programa. Elija otro con --puerto."
+fi
+
+# ---------------------------------------------------------------- base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23)
+# Restaurar ya exige base vacía; actualizar y reinstalar (con la configuración guardada de esta carpeta para esa base y sucursal) no cambian.
+COMPROBAR_BASE=0; DESTINO_CONOCIDO=0
+if [ "$MODO" = nueva ] && [ -z "$RESTAURAR_BASE" ]; then
+  COMPROBAR_BASE=1
+  if destino_guardado "$PARAMETROS_GUARDADOS" "$BASE" "$MYSQL_MODO" "$MYSQL_ANF" "$MYSQL_PUERTO"; then
+    DESTINO_CONOCIDO=1
+    ! sucursal_guardada "$PARAMETROS_GUARDADOS" "$SUC_CODIGO" "$FISCAL" || COMPROBAR_BASE=0
+  fi
+fi
+comprobar_base_elegida() {  # CNF CLIENTE: sigue o termina con la negativa; no cambia nada
+  local estado sin_cambios="No se cambió nada en la base ni en sus cuentas."
+  estado="$(clasificar_base "$1" "$2" "$BASE" "$SUC_CODIGO" "$FISCAL")"
+  # Estructura sin sucursales: solo es propia si es el resto de una instalación de esta carpeta sobre esta base que falló a medias.
+  if [ "$estado" = sin_sucursal ]; then if [ "$DESTINO_CONOCIDO" = 1 ]; then estado=vacia; else estado=otra_sucursal; fi; fi
+  case "$estado" in
+    vacia) ;;
+    ajena) die "SPEC-INS-001 §5.1: la base '$BASE' tiene datos de otra aplicación; no se instala sobre ella. $sin_cambios Elija una base vacía con --base-datos." ;;
+    otra_sucursal) die "SPEC-INS-001 §5.1: la base '$BASE' tiene datos de otra sucursal (no coinciden el código '$SUC_CODIGO' y el identificador fiscal); no se instala sobre ella. $sin_cambios Elija una base vacía con --base-datos." ;;
+    misma_sucursal)
+      [ "$CONFIRMO_BASE" = 1 ] || die "SPEC-INS-001 §5.1: la base '$BASE' ya tiene datos de esta sucursal (código '$SUC_CODIGO' y mismo identificador fiscal). $sin_cambios Si es la base correcta, repita con --confirmo-base-con-datos."
+      info "AVISO: la base '$BASE' ya tiene datos de esta sucursal; se instala sobre ellos porque se dio --confirmo-base-con-datos." ;;
+    *) die "SPEC-INS-001 §5.1: no se pudo comprobar qué tiene la base '$BASE' (error de conexión o una cuenta sin permiso para ver todo su contenido). $sin_cambios Use una cuenta administradora: --mysql-admin-usuario y PLATAFORMA_MYSQL_ADMIN_CONTRASENA." ;;
+  esac
+}
+# En un MySQL existente se comprueba aquí, antes de crear nada. El que instala este guion se comprueba al arrancarlo, antes de preparar la base.
+if [ "$COMPROBAR_BASE" = 1 ] && [ "$MYSQL_MODO" = existente ]; then
+  TMP_CLASE="$(mktemp -d)"; chmod 700 "$TMP_CLASE"; atrapar_senales; trap 'rm -rf "$TMP_CLASE"' EXIT
+  if [ -n "$MYSQL_ADMIN_USU" ] && [ -n "${PLATAFORMA_MYSQL_ADMIN_CONTRASENA:-}" ]; then
+    usuario_clase="$MYSQL_ADMIN_USU"; clave_clase="$PLATAFORMA_MYSQL_ADMIN_CONTRASENA"
+  elif [ -s "$SEC/mysql-migracion.clave" ]; then usuario_clase="$MIG_USUARIO"; clave_clase="$(cat "$SEC/mysql-migracion.clave")"
+  else die "SPEC-INS-001 §5.1: para comprobar qué tiene la base '$BASE' antes de instalar use --mysql-admin-usuario y la variable PLATAFORMA_MYSQL_ADMIN_CONTRASENA (no se guarda). No se cambió nada."; fi
+  ( umask 077; printf '[client]\nhost=%s\nport=%s\nuser=%s\npassword=%s\n' "$MYSQL_ANF" "$MYSQL_PUERTO" "$usuario_clase" "$clave_clase" > "$TMP_CLASE/clase.cnf" )
+  comprobar_base_elegida "$TMP_CLASE/clase.cnf" "$(command -v mysql)"
+  rm -rf "$TMP_CLASE"; trap - EXIT; unset clave_clase
 fi
 
 mkdir -p "$CARPETA"; chmod 755 "$CARPETA"
@@ -358,6 +399,7 @@ preparar_base() {
 if [ "$MYSQL_MODO" = instalar ]; then
   puerto_ocupado "$MYSQL_PUERTO" && ! systemctl is-active --quiet "$UNIDAD_MYSQL" 2>/dev/null && die "El puerto $MYSQL_PUERTO (MySQL) está ocupado. Use --mysql-puerto."
   instalar_mysql_local
+  [ "$COMPROBAR_BASE" = 0 ] || comprobar_base_elegida "$MY_ADMIN" "$CLIENTE_MYSQL"
 else
   [ -n "$CLIENTE_MYSQL" ] || die "Falta el cliente mysql."
 fi
@@ -605,7 +647,11 @@ cargar_catalogos() {
   fi
 }
 configurar_primera_vez() {  # comando "primera-configuracion": organización, empresa, sucursal y primer administrador (BR-CORE-001)
-  local args=(primera-configuracion --organizacion "$ORG" --empresa "$RAZON" --rfc "$FISCAL" --sucursal-codigo "$SUC_CODIGO" --sucursal-nombre "$SUC_NOMBRE"
+  # §5.1: si la sucursal ya está en la base, se conserva su organización; con otro nombre el comando crearía una segunda organización y sucursal.
+  local organizacion
+  organizacion="$(organizacion_de_la_sucursal "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$SUC_CODIGO" "$FISCAL")" || die "No se pudo comprobar si la sucursal ya está en la base; no se creó la configuración inicial."
+  if [ -n "$organizacion" ] && [ "$organizacion" != "$ORG" ]; then info "La sucursal ya está en la base: se conserva su organización registrada."; else organizacion="$ORG"; fi
+  local args=(primera-configuracion --organizacion "$organizacion" --empresa "$RAZON" --rfc "$FISCAL" --sucursal-codigo "$SUC_CODIGO" --sucursal-nombre "$SUC_NOMBRE"
               --zona "$ZONA" --admin-nombre-acceso "$ADMIN_USU" --admin-nombre "$ADMIN_NOM" --precios-con-impuesto "$PRECIOS_TXT")
   [ -z "$MONEDA" ] || args+=(--moneda "$MONEDA")
   local rc=0
@@ -712,6 +758,8 @@ case "$MODO" in
         *) die "No se pudo cargar la base de datos del respaldo." ;;
       esac
     fi
+    # D-P5: desde aquí la base tiene datos de esta instalación; con la configuración guardada, repetirla tras una falla no pide confirmación.
+    [ -n "$RESTAURAR_BASE" ] || guardar_parametros
     migrar_base || die "Las migraciones fallaron. Corrija la causa y vuelva a correr el instalador (es repetible)."
     [ -n "$RESTAURAR_BASE" ] || configurar_primera_vez
     arrancar_y_verificar || { journalctl -u "$UNIDAD" -n 40 --no-pager >&2 || true; die "El servidor no arrancó sano o la verificación falló. Corrija la causa y vuelva a correr el instalador (es repetible)."; }

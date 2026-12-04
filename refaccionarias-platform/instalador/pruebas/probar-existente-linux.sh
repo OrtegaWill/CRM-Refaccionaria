@@ -112,3 +112,90 @@ for g in instalar restaurar respaldo; do
   grep -q '^atrapar_senales' "$INSTALADOR/linux/$g.sh" || falla "IT-093: $g.sh no atrapa las señales"
 done
 pasa "IT-093: instalar, restaurar y respaldo atrapan las señales"
+
+# ---- SPEC-INS-001 §5.1 (D-23): qué tiene la base elegida en una instalación nueva. Con la estructura real de organización, empresa y sucursal.
+MIGRACION="$INSTALADOR/../database/migrations/core/0001_organizacion_empresa_sucursal.sql"
+[ -f "$MIGRACION" ] || falla "§5.1: no está $MIGRACION"
+BD="d23_$SUF"; US="d23s_$SUF"
+for h in $HOSTS; do admin -e "CREATE USER '$US'@'$h' IDENTIFIED BY '$CLAVE_OTRA'"; done
+cnf "$T/limitada.cnf" "$US" "$CLAVE_OTRA"
+limpiar_d23() { local h; admin -e "DROP DATABASE IF EXISTS \`$BD\`" > /dev/null 2>&1; for h in $HOSTS; do admin -e "DROP USER IF EXISTS '$US'@'$h'" > /dev/null 2>&1; done; limpiar; }
+trap limpiar_d23 EXIT
+clase() { clasificar_base "${3:-$T/admin.cnf}" "$MY" "$BD" "${1:-S1}" "${2:-XAXX010101000}"; }
+espera() { local real; real="$(clase "${@:3}")"; [ "$real" = "$1" ] || falla "SPEC-INS-001 §5.1, $2: se esperaba '$1' y salió '$real'"; }
+nueva_base() { admin -e "DROP DATABASE IF EXISTS \`$BD\`; CREATE DATABASE \`$BD\`"; }
+plataforma() { nueva_base; "$MY" --defaults-extra-file="$T/admin.cnf" "$BD" < "$MIGRACION"; admin "$BD" -e "CREATE TABLE core_migracion (orden INT PRIMARY KEY)"; }
+sucursal() {  # organización código fiscal
+  admin "$BD" -e "SET @o=UNHEX(REPLACE(UUID(),'-','')), @e=UNHEX(REPLACE(UUID(),'-','')), @s=UNHEX(REPLACE(UUID(),'-',''));
+    INSERT INTO core_organizacion (id, nombre, creado_en) VALUES (@o, '$1', NOW(3));
+    INSERT INTO core_empresa (id, organizacion_id, razon_social, identificador_fiscal, moneda, zona_horaria, precios_con_impuesto, creado_en) VALUES (@e, @o, 'Empresa de prueba', '$3', 'MXN', 'America/Mexico_City', 1, NOW(3));
+    INSERT INTO core_sucursal (id, empresa_id, codigo, nombre, creado_en) VALUES (@s, @e, '$2', 'Sucursal de prueba', NOW(3));"
+}
+admin -e "DROP DATABASE IF EXISTS \`$BD\`"; espera vacia "base que no existe"
+nueva_base; espera vacia "base vacía"
+admin "$BD" -e "CREATE TABLE ajena (id INT)"; espera ajena "base con una tabla de otra aplicación"
+nueva_base; admin "$BD" -e "CREATE VIEW solo_vista AS SELECT 1 AS uno"; espera ajena "base con solo una vista"
+nueva_base; admin "$BD" -e "CREATE PROCEDURE solo_rutina() SELECT 1"; espera ajena "base con solo una rutina"
+nueva_base; admin "$BD" -e "CREATE TABLE core_sucursal (id INT)"; espera ajena "base con una tabla core_sucursal pero sin historial de migraciones"
+plataforma; espera sin_sucursal "estructura de la plataforma sin sucursales"
+sucursal "Organizacion original" S1 XAXX010101000
+espera misma_sucursal "mismo código e identificador fiscal"
+espera misma_sucursal "mismo código en minúsculas" s1 xaxx010101000
+espera otra_sucursal "otro código" S2
+espera otra_sucursal "mismo código con otro identificador fiscal (D-P4)" S1 XEXX010101000
+espera otra_sucursal "código con comillas" "S1' OR '1'='1"
+[ "$(organizacion_de_la_sucursal "$T/admin.cnf" "$MY" "$BD" S1 XAXX010101000)" = "Organizacion original" ] || falla "§5.1: no se leyó la organización de la sucursal"
+[ -z "$(organizacion_de_la_sucursal "$T/admin.cnf" "$MY" "$BD" S2 XAXX010101000)" ] || falla "§5.1: una sucursal ausente no tiene organización"
+cnf "$T/mala.cnf" "$US" "$(aleatorio 24)"; espera indeterminada "contraseña equivocada (D-P3)" S1 XAXX010101000 "$T/mala.cnf"
+espera indeterminada "cuenta sin privilegios (D-P3)" S1 XAXX010101000 "$T/limitada.cnf"
+for h in $HOSTS; do admin -e "GRANT SELECT ON \`$BD\`.core_migracion TO '$US'@'$h'"; done
+espera indeterminada "cuenta que solo ve una tabla (D-P3)" S1 XAXX010101000 "$T/limitada.cnf"
+for h in $HOSTS; do admin -e "GRANT ALL PRIVILEGES ON \`$BD\`.* TO '$US'@'$h'"; done
+espera misma_sucursal "cuenta con todo sobre la base (la de migrar)" S1 XAXX010101000 "$T/limitada.cnf"
+pasa "SPEC-INS-001 §5.1: se distingue la base vacía, la de otra aplicación, la de otra sucursal, la de la misma y la que no se pudo comprobar"
+
+# La decisión de instalar.sh: su función comprobar_base_elegida, tomada tal cual del guion.
+DECIDE="$(sed -n '/^comprobar_base_elegida() {/,/^}$/p' "$INSTALADOR/linux/instalar.sh")"
+[ -n "$DECIDE" ] || falla "§5.1: no se encontró comprobar_base_elegida en instalar.sh"
+decide() {  # confirmo destino-conocido [código] [cnf]: deja la salida en $T/decide.txt y devuelve el código
+  LIB="$LIB" DECIDE="$DECIDE" BASE="$BD" SUC_CODIGO="${3:-S1}" FISCAL=XAXX010101000 CONFIRMO_BASE="$1" DESTINO_CONOCIDO="$2" CNF="${4:-$T/admin.cnf}" MY="$MY" \
+    bash -c 'set -euo pipefail; . "$LIB"; eval "$DECIDE"; comprobar_base_elegida "$CNF" "$MY"' > "$T/decide.txt" 2>&1
+}
+foto() { mysqldump --defaults-extra-file="$T/admin.cnf" --skip-dump-date --routines --triggers --events --no-tablespaces --set-gtid-purged=OFF "$BD"; admin -e "SELECT User, Host, authentication_string FROM mysql.user ORDER BY 1,2; SELECT * FROM mysql.db ORDER BY Db, User, Host"; }
+niega() {  # texto argumentos-de-decide...
+  foto > "$T/foto-antes.txt"
+  ! decide "${@:2}" || falla "§5.1: debía negarse ($1)"
+  grep -qF -- "$1" "$T/decide.txt" || { cat "$T/decide.txt" >&2; falla "§5.1: la negativa no dice «$1»"; }
+  foto > "$T/foto-despues.txt"; cmp -s "$T/foto-antes.txt" "$T/foto-despues.txt" || falla "§5.1: la negativa cambió la base o las cuentas ($1)"
+}
+decide 0 0 S1 && falla "§5.1: la misma sucursal siguió sin confirmación"
+niega "--confirmo-base-con-datos" 0 0
+decide 1 0 || { cat "$T/decide.txt" >&2; falla "§5.1: la misma sucursal con confirmación debía seguir"; }
+grep -q AVISO "$T/decide.txt" || falla "§5.1: con confirmación debía avisar"
+niega "otra sucursal" 1 0 S2
+niega "otra sucursal" 1 1 S2
+niega "no se pudo comprobar" 1 0 S1 "$T/mala.cnf"
+niega "no se pudo comprobar" 1 1 S1 "$T/mala.cnf"
+plataforma; niega "otra sucursal" 1 0
+decide 0 1 || falla "§5.1 (D-P5): el resto de una instalación de esta carpeta que falló a medias debía poder repetirse"
+nueva_base; admin "$BD" -e "CREATE TABLE ajena (id INT)"; niega "otra aplicación" 1 0; niega "otra aplicación" 1 1
+nueva_base; decide 0 0 || { cat "$T/decide.txt" >&2; falla "§5.1: una base vacía debía seguir"; }
+pasa "SPEC-INS-001 §5.1: solo la base vacía sigue; la misma sucursal exige confirmación, que no salta las negativas; las negativas no cambian nada"
+
+# D-P5: la configuración guardada de la carpeta solo vale para la misma base y la misma sucursal.
+printf '%s\n' SUC_CODIGO=S1 FISCAL=XAXX010101000 MYSQL_MODO=existente MYSQL_ANF=127.0.0.1 MYSQL_PUERTO=3306 BASE=plataforma > "$T/parametros.env"
+destino_guardado "$T/parametros.env" plataforma existente 127.0.0.1 3306 || falla "D-P5: no reconoció la misma base"
+! destino_guardado "$T/parametros.env" otra existente 127.0.0.1 3306 || falla "D-P5: otra base pasó por la guardada"
+! destino_guardado "$T/parametros.env" plataforma existente otro-anfitrion 3306 || falla "D-P5: otro anfitrión pasó por el guardado"
+! destino_guardado "$T/no-existe.env" plataforma existente 127.0.0.1 3306 || falla "D-P5: sin configuración guardada es instalación nueva"
+sucursal_guardada "$T/parametros.env" s1 XAXX010101000 || falla "D-P5: no reconoció la misma sucursal"
+! sucursal_guardada "$T/parametros.env" S2 XAXX010101000 || falla "D-P5: otro código pasó por el guardado"
+! sucursal_guardada "$T/parametros.env" S1 XEXX010101000 || falla "D-P5: otro identificador fiscal pasó por el guardado"
+pasa "D-P5: la configuración guardada solo cuenta para la misma base y sucursal"
+
+# D-P1: la comprobación va antes de crear nada: en un MySQL existente antes de crear la carpeta; en el propio, antes de preparar la base y sus cuentas.
+linea() { grep -n -- "$1" "$INSTALADOR/linux/instalar.sh" | head -1 | cut -d: -f1; }
+antes() { local a b; a="$(linea "$1")"; b="$(linea "$2")"; [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] || falla "D-P1: en instalar.sh «$1» debe ir antes de «$2»"; }
+antes 'comprobar_base_elegida "$TMP_CLASE/clase.cnf"' '^mkdir -p "$CARPETA"; chmod 755'
+antes 'comprobar_base_elegida "$MY_ADMIN"' '^preparar_base$'
+pasa "D-P1: instalar.sh comprueba la base antes de crear la carpeta, la base o las cuentas"
