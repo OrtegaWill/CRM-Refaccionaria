@@ -403,18 +403,18 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 
 ## Verificación de POS, anticipos y abonos (2026-12-04)
 
-Puesta al día parcial contra `main` (`165b7b04`), solo para estas filas (condición C1 del acta `docs/aceptacion/OLA-POS-2026-12-04.md`). Revisado leyendo código y pruebas; no se volvió a correr ninguna. Ninguna prueba de código lleva el identificador `CP-POS-50` a `55`, `CP-VEN-53` ni `AC-POS-03`: la correspondencia de abajo es por contenido. IT-111 e IT-112 no se cuentan. Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación.
+Puesta al día parcial contra `main` (`165b7b04`), solo para estas filas (condición C1 del acta `docs/aceptacion/OLA-POS-2026-12-04.md`). Revisado leyendo código y pruebas, sin correrlas, salvo lo de IT-113. IT-113 puso el identificador en el nombre de las pruebas de `CP-POS-50` a `55`, `CP-VEN-53` y `AC-POS-03`, y añadió las de los ejemplos literales (filtradas del servidor y el spec de interfaz, en verde el 2026-12-04). Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación.
 
 | Caso o criterio | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
-| CP-POS-50 | `Caja/CajaPruebas.cs`: `BR_POS_005_un_turno_por_caja_y_por_cajero_tambien_con_aperturas_a_la_vez` | Cubierto | Etiqueta con el identificador |
-| CP-POS-51 | `Caja/CobroPruebas.cs` (`AC_POS_cobro_…`, cambio solo de efectivo) | Parcial | No se encontró prueba de servidor con 1,814.24, 2,000.00 y 185.76 |
-| CP-POS-52 | `Caja/CobroPruebas.cs`: `AC_POS_comprobante_sale_de_las_copias_de_la_venta_y_los_pagos_y_la_reimpresion_queda_en_bitacora`; `aplicacion/src/app/ventas/comprobante.spec.ts` («una reimpresión lleva la marca de copia…») | Cubierto | Etiqueta; papel sin probar |
-| CP-POS-53 | `Caja/CajaPruebas.cs`: `AC_POS_02_el_esperado_cuadra_con_el_calculo_independiente_y_el_cierre_lo_muestra_al_cajero` (incluye un retiro de 150.00) | Parcial | El ejemplo del retiro de 1,000.00 y la comprobación aislada de la baja |
-| CP-POS-54 | `Caja/CajaPruebas.cs`: `BR_POS_004_reabrir_solo_el_ultimo_turno_de_la_caja_con_permiso_y_motivo_sin_borrar_el_corte_anterior` (permiso, motivo y bitácora) | Cubierto en permiso y bitácora | Etiqueta |
-| CP-POS-55 | `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («criterio 1: una venta de 5 productos en efectivo, con lector y teclado, sin ratón») | Parcial: prueba de interfaz con servidor simulado | No se encontró recorrido en navegador sin ratón identificado como tal; atajos de cotizar, facturar y consultar precio sin iteración (C6, FR-POS-009) |
-| AC-POS-03 (US-POS-002 lo usa para el cambio; en `criterios-aceptacion.md` es el pago sin referencia, CP-POS-03) | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` (422 `BR-POS-002`) | Cubierto para el pago sin referencia | Para el ejemplo del cambio, ver CP-POS-51. La numeración distinta entre historias y criterios queda para el coordinador |
-| CP-VEN-53 | `Ventas/AnticiposPruebas.cs`: `BR_VEN_012_anticipo_se_aplica_en_parte_y_se_devuelve_a_saldo_a_favor_sin_pasar_de_su_saldo`; recorrido `src/frontend/herramientas/recorrido/anticipos.mjs` | Parcial | No se encontró el ejemplo 500.00 sobre 1,200.00 (quedan 700.00 y saldo 0.00). Los rechazos hallados son: aplicar más que el saldo del documento y devolver más que el saldo del anticipo; no se encontró aserción literal de aplicar más que el saldo del anticipo |
+| CP-POS-50 | `Caja/CajaPruebas.cs`: `CP_POS_50_BR_POS_005_un_turno_por_caja_y_por_cajero_tambien_con_aperturas_a_la_vez` | Cubierto | — |
+| CP-POS-51 | `Caja/CobroPruebas.cs`: `CP_POS_51_AC_POS_03_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio` | Cubierto | — |
+| CP-POS-52 | `Caja/CobroPruebas.cs`: `CP_POS_52_AC_POS_comprobante_sale_de_las_copias_de_la_venta_y_los_pagos_y_la_reimpresion_queda_en_bitacora`; `aplicacion/src/app/ventas/comprobante.spec.ts` («una reimpresión lleva la marca de copia…») | Cubierto | Papel sin probar |
+| CP-POS-53 | `Caja/CajaPruebas.cs`: `CP_POS_53_un_retiro_de_1000_baja_1000_el_efectivo_esperado_del_turno` | Cubierto | — |
+| CP-POS-54 | `Caja/CajaPruebas.cs`: `CP_POS_54_BR_POS_004_reabrir_solo_el_ultimo_turno_de_la_caja_con_permiso_y_motivo_sin_borrar_el_corte_anterior` (permiso, motivo y bitácora) | Cubierto en permiso y bitácora | — |
+| CP-POS-55 | `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («CP_POS_55: una venta de contado de tres líneas se completa sin ratón») | Cubierto en interfaz con servidor simulado | Sin recorrido en navegador; atajos de cotizar, facturar y consultar precio sin iteración (C6, FR-POS-009) |
+| AC-POS-03 (US-POS-002 lo usa para el cambio; en `criterios-aceptacion.md` es el pago sin referencia, CP-POS-03) | `Caja/CobroPruebas.cs`: `AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` (422 `BR-POS-002`) y la prueba `CP_POS_51_AC_POS_03_…` | Cubierto en sus dos sentidos | La numeración distinta entre historias (cambio) y criterios (pago sin referencia) queda para el coordinador |
+| CP-VEN-53 | `Ventas/AnticiposPruebas.cs`: `CP_VEN_53_un_anticipo_de_500_sobre_un_documento_de_1200_deja_700_por_cobrar_y_saldo_cero_y_aplicar_mas_se_rechaza`; recorrido `src/frontend/herramientas/recorrido/anticipos.mjs` | Cubierto | — |
 
 | Requisito | Pruebas halladas | Sin prueba |
 |---|---|---|
