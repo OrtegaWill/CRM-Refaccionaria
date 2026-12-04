@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Aprobación DEC-207 (2026-12-04)** | **Aprobada** la enmienda de D-20 (opción 1) y de D-12. Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | CORE |
 | Entrega | E1 (avisos en E2) |
 | Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |

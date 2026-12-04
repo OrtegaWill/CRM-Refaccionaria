@@ -306,77 +306,100 @@ CRM: rutas construidas (§10), contrato en SPEC-CRM-001 §6.1 punto 5. TAL: plan
 | `/crm/pendientes` | `GET` («Mis pendientes») | `crm.actividad.registrar` o `crm.actividad.consultar_todas` |
 | `/crm/seguimiento` | `GET ?tipo&vista&responsableId&terceroId` | `crm.actividad.registrar` o `crm.actividad.consultar_todas`; cada fuente exige además su permiso |
 | `/crm/indicadores` | `GET ?desde&hasta` | `crm.actividad.consultar_todas` |
-| `/tal/citas` | `POST`, `GET ?fecha=`, `PUT`; `POST /{id}/cancelar`, `/recibir` | `tal.cita.administrar` |
-| `/tal/ordenes` | `POST` (recepción), `GET`, `GET /{id}` | `tal.orden.abrir`, `tal.orden.consultar` |
-| `/tal/ordenes/{id}/recepcion` | `GET`, `PUT` (ficha, lista de verificación, pertenencias); `POST /aceptacion` | `tal.orden.abrir` |
-| `/tal/ordenes/{id}/hallazgos` | `POST`, `GET`, `PUT` | `tal.diagnostico.registrar` |
-| `/tal/ordenes/{id}/presupuestos` | `POST` (nueva versión), `GET`; `POST /{version}/enviar` | `tal.presupuesto.elaborar` |
-| `/tal/ordenes/{id}/autorizaciones` | `POST`, `GET` | `tal.presupuesto.registrar_autorizacion` |
-| `/tal/ordenes/{id}/asignaciones` | `POST`, `GET`, `PUT` | `tal.asignacion.administrar` |
-| `/tal/ordenes/{id}/solicitudes-surtido` | `POST` | `tal.refaccion.solicitar` |
-| `/tal/surtido-pendiente` | `GET` (vista del almacén) | `tal.refaccion.entregar` |
-| `/tal/ordenes/{id}/lineas/{lineaId}/entregas` | `POST`, `GET` | `tal.refaccion.entregar` |
-| `/tal/ordenes/{id}/lineas/{lineaId}/devoluciones` | `POST` | `tal.refaccion.devolver` |
-| `/tal/ordenes/{id}/actividades` | `POST`, `GET`; `POST /{actId}/iniciar`, `/pausar`, `/terminar` | `tal.actividad.registrar` |
-| `/tal/ordenes/{id}/calidad` | `POST` (resultado) | `tal.calidad.liberar` |
-| `/tal/ordenes/{id}/condiciones-cierre` | `GET` | `tal.orden.consultar` |
-| `/tal/ordenes/{id}/cerrar` | `POST` → cierre técnico y documento comercial | `tal.orden.cerrar` |
-| `/tal/ordenes/{id}/entregar` | `POST` | `tal.orden.entregar` |
-| `/tal/ordenes/{id}/cancelar` | `POST` | `tal.orden.cancelar` |
-| `/tal/ordenes/{id}/bitacora` | `GET` | `tal.orden.consultar` |
-| `/tal/tablero` | `GET ?tecnicoId=&bahiaId=` | `tal.orden.consultar` |
-| `/tal/unidades/{unidadId}/expediente` | `GET` | `tal.orden.consultar` |
-| `/tal/tecnicos`, `/bahias`, `/listas-verificacion` | `GET`, `POST`, `PUT` | `tal.asignacion.administrar` |
-| `/tal/garantias` | `GET ?unidadId=&activas=` | `tal.orden.consultar` |
 
-### Contrato: registrar la autorización — `POST /api/v1/tal/ordenes/{id}/autorizaciones`
+### Taller (planeado)
+
+SC-024. Ninguna ruta de esta sección existe: no hay módulo `tal` y no se programa (DEC-182). Resume el §6.1 de SPEC-TAL-001 a 004, que tiene cuerpos, validaciones y errores y manda sobre esta tabla. Base `/api/v1/tal`. Toda escritura es idempotente, salvo `calcular`, que no tiene efecto. Sin `tal.importe.consultar` no viaja ningún importe. Sin `tal.orden.consultar_todas`, solo existen las órdenes con asignación vigente.
+
+| Recurso (bajo `/tal`) | Operaciones | Permiso |
+|---|---|---|
+| `/citas` | `GET ?desde&hasta`, `POST`, `PUT /{id}`; `POST /{id}/cancelar`, `/no-asistio`, `/recibir` (OC-21) | `tal.cita.administrar` |
+| `/recepciones-borrador` | `GET`; `PUT`, `DELETE /{id}` | `tal.orden.abrir` |
+| `/ordenes` | `POST` (abrir) | `tal.orden.abrir` |
+| `/ordenes` | `GET`, `GET /{id}`, `/{id}/bitacora` | `tal.orden.consultar` |
+| `/ordenes/{id}` | `PUT` (encabezado) | `tal.orden.abrir` |
+| `/ordenes/{id}/recepcion` | `GET`, `GET /pdf` | `tal.orden.consultar` |
+| `/ordenes/{id}/recepcion` | `PUT`; `POST /aceptacion` | `tal.orden.abrir` |
+| `/ordenes/{id}/cancelar` | `POST` | `tal.orden.cancelar` |
+| `/tablero`, `/unidades/{unidadId}/expediente` | `GET` | `tal.orden.consultar_todas` |
+| `/listas-verificacion`, `/campos-recepcion/{tipoUnidadId}` | `GET` | `tal.orden.consultar` |
+| `/listas-verificacion`, `/campos-recepcion/{tipoUnidadId}` | `POST`, `PUT /{id}` en listas; `PUT` en campos | `tal.asignacion.administrar` |
+| `/ordenes/{id}/hallazgos` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/hallazgos` | `POST`, `PUT /{hallazgoId}`, `POST /{hallazgoId}/descartar` | `tal.diagnostico.registrar` |
+| `/hallazgos/{hallazgoId}/atender` | `POST` | `tal.presupuesto.elaborar` |
+| `/ordenes/{id}/presupuestos` | `POST` (nueva versión); `POST /{version}/enviar`, `/descartar` | `tal.presupuesto.elaborar` |
+| `/ordenes/{id}/presupuestos` | `GET`, `GET /{version}`, `/{version}/pdf`; `POST /{version}/calcular` | `tal.importe.consultar` |
+| `/ordenes/{id}/lineas` | `POST`; `PUT`, `DELETE /{lineaId}` (solo borrador); `POST /{lineaId}/cancelar`, `/ajustar-requerido`, `/sustituir` | `tal.presupuesto.elaborar` |
+| `/ordenes/{id}/autorizaciones` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/autorizaciones` | `POST` (registrar y corregir) | `tal.presupuesto.registrar_autorizacion` |
+| `/tecnicos`, `/bahias` | `GET`, `POST`, `PUT /{id}` | `tal.asignacion.administrar` |
+| `/ordenes/{id}/asignaciones` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/asignaciones` | `POST`; `POST /{asignacionId}/retirar` | `tal.asignacion.administrar` |
+| `/ordenes/{id}/solicitudes-surtido`, `/ordenes/{id}/completar-reservas` | `POST` | `tal.refaccion.solicitar` |
+| `/surtido-pendiente` | `GET` (vista del almacén) | `tal.refaccion.entregar` |
+| `/ordenes/{id}/lineas/{lineaId}/entregas` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/lineas/{lineaId}/entregas` | `POST` | `tal.refaccion.entregar` |
+| `/ordenes/{id}/lineas/{lineaId}/devoluciones`, `/ordenes/{id}/reingresos` | `POST` | `tal.refaccion.devolver` |
+| `/ordenes/{id}/actividades`, `/mis-actividades` | `GET` | `tal.orden.consultar` en la orden; `tal.actividad.registrar` en las propias |
+| `/ordenes/{id}/actividades` | `POST`; `POST /{actId}/iniciar`, `/pausar`, `/terminar`, `/cancelar` | `tal.actividad.registrar`; crear trabajo y retrabajo, además `tal.asignacion.administrar` |
+| `/ordenes/{id}/actividades/{actId}/tramos/{tramoId}/corregir` | `POST` | `tal.asignacion.administrar` |
+| `/ordenes/{id}/incidencias`, `/ordenes/{id}/terminar-trabajo` | `POST` | `tal.actividad.registrar` |
+| `/ordenes/{id}/calidad` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/calidad` | `POST` (resultado) | `tal.calidad.liberar` |
+| `/ordenes/{id}/condiciones-cierre` | `GET` | `tal.orden.consultar` |
+| `/ordenes/{id}/cerrar`, `/cobro-complementario` | `POST` | `tal.orden.cerrar` |
+| `/ordenes/{id}/clasificar-consumo` | `POST` | `tal.orden.cancelar` |
+| `/ordenes/{id}/pasar-a-credito`, `/entregar` | `POST` | `tal.orden.entregar` |
+| `/ordenes/{id}/entrega/pdf` | `GET` | `tal.orden.consultar` |
+| `/garantias` | `GET ?unidadId&clienteId&activas` | `tal.orden.consultar_todas` |
+
+### Contrato (planeado): registrar la autorización — `POST /api/v1/tal/ordenes/{id}/autorizaciones`
 
 ```json
 {
+  "autorizacionId": "r1…",
   "presupuestoVersion": 2,
+  "presupuestoHuella": "…",
   "resultado": "parcial",
   "lineasAutorizadas": ["l1…", "l2…"],
   "lineasRechazadas": ["l3…"],
   "autorizo": "Nombre de quien autoriza",
   "medio": "telefono",
   "evidenciaArchivoId": null,
-  "observaciones": "Autoriza por llamada; pide revisar la línea 3 en la próxima visita."
+  "observaciones": "Autoriza por llamada; pide revisar la línea 3 en la próxima visita.",
+  "corrigeId": null,
+  "motivoCorreccion": null,
+  "version": 7
 }
 ```
 
-Validaciones: la orden está Presupuestada o En proceso con complementario pendiente; la versión es la vigente y no está vencida; toda línea de la versión aparece en una de las dos listas; `medio` pertenece al catálogo; si el medio es presencial se exige `evidenciaArchivoId` (firma), salvo parámetro.
+Validaciones: la versión está enviada, es la vigente, coincide la huella y no está vencida (la corrección no exige vigencia); toda línea de la versión aparece en una sola de las dos listas; `medio` está en el parámetro; evidencia según el medio (SPEC-TAL-002 §6.1, punto 4).
 
-Efectos en la misma transacción: se guarda la autorización (BR-TAL-004); las líneas pasan a autorizadas o rechazadas; se reservan las refacciones autorizadas (BR-TAL-006); la orden cambia de estado; se publica el evento.
+Efectos en la misma transacción: se guarda la autorización (BR-TAL-004); las líneas pasan a autorizadas o rechazadas; se aplica la sustitución; se reservan las refacciones autorizadas (BR-TAL-006), sin salida; cada rechazo deja su recomendación; la orden cambia de estado; se publican los eventos.
 
-Respuesta 201: la autorización, el nuevo estado de la orden y, por línea, la cantidad reservada y la pendiente de surtir.
+Respuesta 201: `{ autorizacion, ordenEstado, totalAutorizado?, lineas: [ { lineaId, estado, autorizada, noRequerida, reservada, porSurtir } ], version }`.
 
-### Contrato: entregar una refacción al técnico — `POST /api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas`
-
-```json
-{ "cantidad": 2, "almacenId": "a1…", "tecnicoId": "t9…" }
-```
-
-Validaciones: línea autorizada (BR-TAL-003); entregado − devuelto + cantidad ≤ autorizado (BR-TAL-008); existencia suficiente.
-
-Efectos: salida por consumo en inventario referida a la línea, con la clave de idempotencia de la petición; reserva consumida; cantidad consumida de la línea actualizada.
-
-Respuesta 201:
+### Contrato (planeado): entregar una refacción al técnico — `POST /api/v1/tal/ordenes/{id}/lineas/{lineaId}/entregas`
 
 ```json
-{ "entregaId": "e3…", "movimientoId": "m7…", "consumidoLinea": 2, "reservadoLinea": 0 }
+{ "entregaId": "e3…", "cantidad": 2, "tecnicoId": "t9…", "almacenId": null, "nota": null }
 ```
 
-Errores: 422 `BR-TAL-003`, 422 `BR-TAL-008`, 422 `BR-INV-006` (sin existencia).
+`almacenId` es opcional y solo confirma el de la línea. Validaciones: línea de refacción autorizada (BR-TAL-003); no pasa de lo pendiente (BR-TAL-008); técnico con asignación vigente; existencia suficiente.
 
-### Contrato: cierre técnico — `POST /api/v1/tal/ordenes/{id}/cerrar`
+Efectos: salida por consumo referida a `("tal.entrega_refaccion", ordenId, entregaId)`; reserva consumida; cantidad consumida de la línea actualizada.
 
-Sin cuerpo, o con la clasificación de consumos no cobrados:
+Respuesta 201: `{ entregaId, movimientoId, autorizada, consumida, pendiente, reservada, porSurtir }`.
+
+Errores: 422 `BR-TAL-003`, `BR-TAL-008`, `BR-INV-006`, `tal.tecnico.no_asignado`, `tal.refaccion.almacen_distinto`; 409 `tal.entrega_refaccion.ya_registrada`; 428 `inv.negativo.autorizar`.
+
+### Contrato (planeado): cierre técnico — `POST /api/v1/tal/ordenes/{id}/cerrar`
 
 ```json
-{ "consumosNoCobrados": [{ "lineaId": "l5…", "clasificacion": "cortesia", "motivo": "Atención al cliente" }] }
+{ "cierreId": "c1…", "consumosNoCobrados": [{ "lineaId": "l5…", "cantidad": 1, "clasificacion": "cortesia", "motivo": "Atención al cliente" }], "totalEsperado": 0, "autorizacionId": null, "version": 14 }
 ```
 
-Respuesta 200 si cierra: estado `ListaParaEntrega` y `documentoVentaId`. Respuesta 422 `BR-TAL-011` si no:
+Respuesta 200: `{ cierreId, estado: "listaEntrega", documento: { id, folio, total, saldoPorPagar } | null, anticiposAplicados, version }`. Repetir sobre una orden ya cerrada devuelve el cierre existente. Errores: 422 `BR-TAL-011`, `BR-TAL-021`, `ven.calculo.desactualizado`; 428 `tal.consumo_no_cobrado.autorizar`. Si no cumple:
 
 ```json
 {
@@ -384,8 +407,8 @@ Respuesta 200 si cierra: estado `ListaParaEntrega` y `documentoVentaId`. Respues
   "codigo": "BR-TAL-011",
   "mensaje": "La orden no cumple las condiciones de cierre.",
   "detalle": [
-    { "condicion": "reservas-vivas", "lineas": ["l2…"] },
-    { "condicion": "actividades-abiertas", "actividades": ["a4…"] }
+    { "condicion": "reservas-vivas", "cumple": false },
+    { "condicion": "actividades-abiertas", "cumple": false, "actividades": ["a4…"] }
   ]
 }
 ```
@@ -420,6 +443,8 @@ Los eventos tienen el mismo sobre y un cuerpo por tipo.
 ```
 
 Tipos de E1 y E2: `ter.tercero.creado|actualizado`, `ter.unidad.propietario_cambiado`, `cat.concepto.creado|actualizado`, `cat.precio.cambiado`, `inv.movimiento.registrado`, `inv.reserva.creada|consumida|liberada`, `inv.saldo.bajo_minimo`, `inv.conteo.cerrado|autorizado`, `inv.ajuste.autorizado`, `inv.traspaso.enviado|recibido|cerrado`, `inv.almacen.registrado|actualizado`, `inv.ubicacion.registrada|actualizada`, `inv.producto_almacen.actualizado`, `com.compra.registrada|actualizada|cancelada|cerrada`, `com.recepcion.registrada|corregida`, `com.devolucion.registrada`, `ven.cotizacion.creada|actualizada|convertida|vencida|perdida`, `ven.documento.confirmado|saldo_actualizado|pagado|cancelado`, `ven.devolucion.registrada`, `ven.anticipo.recibido|aplicado|regresado|devuelto`, `pos.caja.registrada|actualizada`, `pos.turno.abierto|cerrado|reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado|devuelto`, `fin.linea_credito.actualizada`, `fin.documento_cobrar.registrado`, `fin.aplicacion.registrada`, `fin.saldo_favor.movido`, `fin.abono.registrado|revertido`, `fin.credito.bloqueado`, `core.autorizacion.resuelta`, `fis.comprobante.timbrado|cancelado`, `tal.orden.abierta|presupuestada|autorizada|rechazada|terminada|entregada|cancelada`, `tal.recomendacion.registrada`.
+
+**Taller (planeado, SC-024).** Además de los `tal.*` de la lista anterior, SPEC-TAL-001 a 004 definen: `tal.orden.actualizada`, `tal.cita.guardada`, `tal.hallazgo.guardado`, `tal.presupuesto.descartado`, `tal.tecnico.registrado|actualizado`, `tal.bahia.registrada|actualizada`, `tal.asignacion.registrada|cerrada`, `tal.refaccion.entregada|devuelta`, `tal.surtido.actualizado`, `tal.linea.sustituida`, `tal.actividad.registrada|actualizada`, `tal.calidad.registrada`, `tal.cobro_complementario.generado`, `tal.consumo.clasificado` y `tal.garantia.otorgada`. **No viajan:** los borradores de recepción (`tal_recepcion_borrador`) ni los borradores de presupuesto, cuyas líneas viajan completas al enviar; es excepción a «cada versión viaja». Las listas de verificación y los campos obligatorios se distribuyen con la configuración de empresa (V1). Cuerpos: §6.1 de cada especificación.
 
 Cuerpos de los eventos de dinero y de documentos: en `§5.1` de SPEC-VEN-001 a 003, SPEC-POS-001, SPEC-FIN-001 y SPEC-COM-001. No tienen evento la venta en espera, las reglas de descuento ni los productos por proveedor: los dos últimos son datos de la empresa, que con el central viajan como versión (SPEC-SYN-002 §5).
 
