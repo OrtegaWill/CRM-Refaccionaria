@@ -10,6 +10,12 @@ public enum UnidadDeValor
     Cantidad,
 }
 
+/// <summary>
+/// Persona que el módulo excluye de aprobar una solicitud (BR-CORE-011). Con <paramref name="SalvoAutoautorizacion"/> la admite el parámetro
+/// <c>core.autorizacion.autoautorizacion_permitida</c> y queda marcada; sin él, no la aprueba nunca.
+/// </summary>
+public sealed record ExclusionDeAutorizador(Guid UsuarioId, bool SalvoAutoautorizacion);
+
 /// <summary>Lo que un módulo pide cuando una operación se sale de su política (SPEC-CORE-002 §6.1, BR-CORE-004).</summary>
 /// <param name="Accion">Código del permiso de autorizar de la acción, por ejemplo <c>ven.descuento.autorizar</c>.</param>
 /// <param name="DocumentoTipo">Tipo del documento sobre el que se pide.</param>
@@ -32,6 +38,10 @@ public enum UnidadDeValor
 /// El valor, el límite, la descripción y los detalles son solo de quien autoriza (DEC-153, corte a ciegas): se guardan completos, pero el 428, la repetición de la
 /// misma solicitud y cualquier consulta de quien la pidió sin el permiso de autorizar los omiten, y la bitácora de la solicitud no lleva el valor. Nula en las demás solicitudes.
 /// </param>
+/// <param name="Excluidos">
+/// Quiénes, además de quien pide, no pueden aprobar la solicitud según el módulo. Se guardan al pedir y CORE los hace cumplir al resolver; no viajan en el 428, en la
+/// consulta ni en el evento. Hasta 100 personas distintas; una persona repetida queda con la exclusión más estricta.
+/// </param>
 public sealed record PeticionDeAutorizacion(
     string Accion,
     string DocumentoTipo,
@@ -44,7 +54,8 @@ public sealed record PeticionDeAutorizacion(
     string? Motivo = null,
     string? Descripcion = null,
     IReadOnlyList<DetalleDeAutorizacion>? Detalles = null,
-    bool ReservadoParaQuienAutoriza = false);
+    bool ReservadoParaQuienAutoriza = false,
+    IReadOnlyList<ExclusionDeAutorizador>? Excluidos = null);
 
 /// <summary>Un par etiqueta y valor que acompaña a la solicitud (DEC-137). Texto para una persona, nunca identificadores, costo ni margen.</summary>
 public sealed record DetalleDeAutorizacion(string Etiqueta, string Valor);
