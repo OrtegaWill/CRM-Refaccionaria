@@ -1,0 +1,28 @@
+# CAT (catálogo comercial) — resumen
+
+SPEC-CAT-001. Servidor: `Catalogo.Api`, `Catalogo.Aplicacion` (SQL directo), `Catalogo.Dominio`, `Catalogo.Contratos`. Sin nada de giro (regla 2).
+
+## Rutas (`/api/v1/cat`)
+- Conceptos: `GET|POST /conceptos`, `GET|PUT /conceptos/{id}`, `POST /conceptos/{id}/desactivar|reactivar`, `GET /conceptos/{id}/historial`, `GET|POST /conceptos/{id}/equivalencias`, `PUT …/equivalencias/{equivalenciaId}`.
+- Clasificaciones: `GET|POST /categorias|marcas|unidades|impuestos`, `GET|PUT …/{id}`.
+- Precios: `GET|POST /listas-precio`, `GET|PUT /listas-precio/{id}`, `GET|POST /precios`, `POST /precios/cambio-masivo`, `POST /precios/{id}/cancelar`, `GET|PUT /margenes-minimos`.
+- Importaciones: `GET|POST /importaciones`, `GET /importaciones/{id}|plantilla` (en segundo plano).
+
+## Contratos que ofrece (en proceso; la empresa la pasa quien llama; lo ajeno no aparece)
+- `IConceptos`: por id, código, lote y búsqueda de ids; `ImpuestosAsync` (impuestos activos por concepto, con o sin precio; sin impuestos, lista vacía).
+- `IServicios.ObtenerVariosAsync`: precio mínimo y duración; solo conceptos de tipo servicio.
+- `IEquivalencias.SonEquivalentesAsync`: sustituir `conceptoId` por `equivalenteId`; la declarada por el primero, o una bidireccional al revés. Solo activas, sin transitividad.
+- `IPrecios` (vigente y copia de lo vendido), `IListasPrecio`, `IMargenesMinimos`, `ICategorias`, `IConsultasCatalogo` (REP).
+- Puntos de extensión que otros implementan: `IFuenteBusqueda`, `IOperacionesDeConcepto`.
+No usa a otro módulo de negocio.
+
+## Tablas (`database/migrations/cat`)
+`cat_concepto`, `cat_codigo`, `cat_producto_detalle`, `cat_servicio_detalle`, `cat_categoria`, `cat_marca`, `cat_unidad_medida`, `cat_conversion_unidad`, `cat_impuesto`, `cat_concepto_impuesto`, `cat_lista_precio`, `cat_precio`, `cat_margen_minimo`, `cat_equivalencia`, `cat_importacion`.
+
+## Orden de bloqueos
+La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final.
+
+## Trampas
+- El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
+- El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
+- Pruebas: `Pruebas/Integracion/Catalogo`.
