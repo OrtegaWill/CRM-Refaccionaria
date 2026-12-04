@@ -184,6 +184,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 ## Sesión nueva en marcha (2026-12-04, 1:15 p.m.)
 
+**1:35 p.m.:** documentos del POS en `main` (`bb3dda2e`); IT-169 terminada; IT-166 terminada (`97c8e734`) y en revisión (Haiku). A pedido de Ortega: 10 procesos MSBuild ociosos detenidos y 152 árboles integrados quitados (DEC-202; disco de 112 a 57 GB); quedan 8 árboles y `IT-031-pendiente.patch`. Pendiente anotado en IT-166: `descartar()` de `envio-congelado.ts` con un envío en vuelo al terminar la sesión.
+
 Sesión tmux `coordinador2`. Estado comprobado: PR 105 a 109 integrados, sin PR abiertos. Uso: ventana 1 %, semana 98 %. En marcha: IT-166 (Sonnet), IT-169 (Haiku) y documentos del POS (Haiku, `/root/wt/DOC-pos-cierre`). DEC-201: `Alt+G` cotizar, `Alt+U` facturar. Controles programados: capacidad (13, 33, 53), 3:19, 4:34, 5:56, informe 6:47 y aviso 8:07 p.m. IT-167a e IT-168 esperan la confirmación del restablecimiento. Siguiente: revisión (Haiku), tanda IT-166 + IT-169, recorridos del POS si hay fila. Siguiente número: IT-170.
 
 ## Relevo a sesión nueva del coordinador (2026-12-04, 1:00 p.m.)
