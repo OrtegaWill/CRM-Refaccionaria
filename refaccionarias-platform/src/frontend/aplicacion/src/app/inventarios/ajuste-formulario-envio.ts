@@ -14,7 +14,14 @@ import {
   AVISO_SIN_PESTANA_AL_COMPROBAR,
   OperacionConDiario,
 } from '@nucleo/comun/operacion-con-diario';
-import { INTERVALO_DEL_LATIDO_MS, MENSAJES_INV, diarioDeSolicitudes } from '@nucleo/inventarios';
+import {
+  INTERVALO_DEL_LATIDO_MS,
+  MENSAJES_INV,
+  diarioDeSolicitudes,
+  guardarPorReutilizar,
+  porReutilizar,
+  soltarPorReutilizar,
+} from '@nucleo/inventarios';
 import type { ErrorDeApi, ResultadoApi, TipoDeSolicitud } from '@nucleo/inventarios';
 import { Aviso, Boton, NotificacionServicio, RefSuperposicion, SuperposicionServicio } from '@ui';
 import { confirmar } from '../administracion/compartido/confirmacion';
@@ -46,7 +53,7 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
   private readonly sesion = inject(SesionServicio);
   private readonly notificaciones = inject(NotificacionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
-  private identificador = uuidV7();
+  private identificador: string;
   /** Cambia al limpiar o destruir: lo que responda después ya no se aplica a la pantalla. */
   private vuelta = 0;
   private ultimaConsulta: ResultadoApi<T> | null = null;
@@ -73,9 +80,19 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
     obtener: (id: string) => Promise<ResultadoApi<T>>,
     private readonly ref: RefSuperposicion<T | false>,
   ) {
+    this.identificador = this.siguienteIdentificador();
     this.op = new OperacionConDiario<DatosDelEnvio, ResultadoApi<T>>({
       usuarioId: () => this.sesion.usuario(),
-      consulta: async (d) => (this.ultimaConsulta = await obtener(d.solicitudId)),
+      consulta: async (d) => {
+        const usuario = this.sesion.usuario();
+        const r = await obtener(d.solicitudId);
+        // Aquí, antes de que el diario resuelva la entrada y aunque el panel ya se haya cerrado: el 404 guarda el
+        // identificador para reutilizarlo; si quedó registrado, se suelta.
+        if (usuario !== null && r.ok) soltarPorReutilizar(usuario, tipo, d.solicitudId);
+        else if (usuario !== null && !r.ok && r.error.clase === 'no-existe')
+          guardarPorReutilizar(usuario, tipo, d.solicitudId);
+        return (this.ultimaConsulta = r);
+      },
       // Al descartar con el envío en el aire no quedan datos: la entrada del diario se conserva y se consulta después.
       idDe: (d) => d?.solicitudId ?? '',
       grupoDe: (d) => d.tipo,
@@ -92,9 +109,11 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
     void this.iniciar();
   }
 
-  /** El `ajusteId` o `traspasoId` con el que sale la solicitud. */
+  /** El `ajusteId` o `traspasoId` con el que sale la solicitud: si hay uno por reutilizar (de otra pestaña), ese. */
   get id(): string {
-    return this.identificador;
+    const usuario = this.sesion.usuario();
+    if (usuario === null) return this.identificador;
+    return porReutilizar(usuario, this.tipo, this.identificador) ?? this.identificador;
   }
 
   /** Se está enviando o consultando: el panel no se cierra. */
@@ -114,6 +133,7 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
       return;
     }
     const vuelta = this.vuelta;
+    this.identificador = this.id;
     const datos = { tipo: this.tipo, solicitudId: this.identificador };
     this.resolver(vuelta, await this.op.enviar(datos, llamada));
   }
@@ -160,7 +180,7 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
     this.vuelta++;
     this.op.descartar();
     this.op.recuperadas.set([]);
-    this.identificador = uuidV7();
+    this.identificador = this.siguienteIdentificador();
     this.error.set(null);
     this.aviso.set(null);
     this.anteriorNoRegistrado.set(false);
@@ -194,6 +214,8 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
       this.identificador = no.solicitudId;
       this.anteriorNoRegistrado.set(true);
     }
+    if (recuperadas.some((r) => r.existe === 'si' && r.solicitudId === this.identificador))
+      this.identificador = this.siguienteIdentificador();
     if (recuperadas.some((r) => r.existe === 'si'))
       this.aviso.set(
         'Una solicitud anterior sin respuesta sí quedó registrada: revisa la lista antes de capturar otra.',
@@ -209,6 +231,7 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
     if (!e || e.destino === 'por-confirmar') return;
     const r = e.resultado;
     if (r.ok) {
+      this.soltar();
       const nombre = this.tipo === 'ajuste' ? 'Ajuste' : 'Traspaso';
       this.notificaciones.mostrar(`${nombre} ${r.valor.folio} solicitado`);
       this.ref.cerrar(r.valor);
@@ -216,13 +239,28 @@ export class SolicitudSinRespuesta<T extends { readonly folio: string }> {
     }
     const yaRegistrado = `inv.${this.tipo}.ya_registrado`;
     if (r.error.codigo === yaRegistrado) {
+      this.soltar();
       this.notificaciones.mostrar(MENSAJES_INV[yaRegistrado]);
       this.ref.cerrar(false);
       return;
     }
     // El identificador no sirve (tomado en otra empresa o sucursal): el siguiente envío lleva otro.
-    if (rechazaElCampo(r.error, `${this.tipo}Id`)) this.identificador = uuidV7();
+    if (rechazaElCampo(r.error, `${this.tipo}Id`)) {
+      this.soltar();
+      this.identificador = this.siguienteIdentificador();
+    }
     this.error.set(r.error);
+  }
+
+  /** El que esta persona tenga por reutilizar para este tipo o, si no hay, uno nuevo. */
+  private siguienteIdentificador(): string {
+    const usuario = this.sesion.usuario();
+    return (usuario === null ? null : porReutilizar(usuario, this.tipo)) ?? uuidV7();
+  }
+
+  private soltar(): void {
+    const usuario = this.sesion.usuario();
+    if (usuario !== null) soltarPorReutilizar(usuario, this.tipo, this.identificador);
   }
 
   private pendientes(usuario: string) {

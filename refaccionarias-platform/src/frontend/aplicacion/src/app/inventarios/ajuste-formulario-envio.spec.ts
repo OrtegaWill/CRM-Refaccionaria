@@ -1,5 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
+import { guardarPorReutilizar, soltarPorReutilizar } from '@nucleo/inventarios';
 import { NotificacionServicio } from '@ui';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
@@ -311,6 +312,89 @@ for (const c of CASOS) {
       expect(enviar().disabled).toBe(true);
       m.ctl.expectNone(`${URL}/${ANTERIOR}`);
       expect(diario()).toHaveLength(1);
+    });
+
+    async function cerrarDescartando(m: Montado) {
+      boton(panel() as HTMLElement, 'Cancelar')?.click();
+      await m.esperar();
+      const d = document.querySelector('[role="alertdialog"]') as HTMLElement | null;
+      if (d) boton(d, 'Salir y descartar')?.click();
+      await m.esperar();
+      expect(panel()).toBeNull();
+      m.ctl.expectOne(LISTA).flush(pagina([]));
+    }
+
+    async function abrirYMandar(m: Montado) {
+      await abrir(m);
+      await llenar(m);
+      const q = await mandar(m);
+      return { q, id: (q.request.body as Record<string, string>)[c.campo] };
+    }
+
+    for (const [como, cuerpo, status] of [
+      ['201', { id: 'x', folio: c.folio }, 201],
+      ['409 ya_registrado', { codigo: `inv.${c.tipo}.ya_registrado` }, 409],
+    ] as const) {
+      it(`H2-2: tras recargar, 404 y cerrar sin enviar, el siguiente panel reutiliza el identificador; tras ${como}, otro`, async () => {
+        const m = await montar((u) => anotada(c.tipo, Date.now() - 600_000, u));
+        await abrir(m);
+        consulta(m, ANTERIOR).flush({}, noExiste);
+        await m.esperar();
+        await cerrarDescartando(m);
+        const uno = await abrirYMandar(m);
+        expect(uno.id).toBe(ANTERIOR);
+        uno.q.flush(cuerpo, { status, statusText: 'x' });
+        await m.esperar();
+        m.ctl.expectOne(LISTA).flush(pagina([]));
+        expect((await abrirYMandar(m)).id).not.toBe(ANTERIOR);
+      });
+    }
+
+    it('H2-2: 404 en el panel, corregir y cerrar: el siguiente panel lleva el mismo identificador', async () => {
+      const { m, id } = await perdida();
+      await pulsar(m, '[data-consultar]');
+      consulta(m, id).flush({}, noExiste);
+      await m.esperar();
+      await pulsar(m, '[data-corregir]');
+      await cerrarDescartando(m);
+      expect((await abrirYMandar(m)).id).toBe(id);
+    });
+
+    it('H2-2: cerrar mientras se consulta lo anotado no pierde el identificador del 404', async () => {
+      const m = await montar((u) => anotada(c.tipo, Date.now() - 600_000, u));
+      await abrir(m);
+      const q = consulta(m, ANTERIOR);
+      await cerrarDescartando(m);
+      q.flush({}, noExiste);
+      await m.esperar();
+      expect((await abrirYMandar(m)).id).toBe(ANTERIOR);
+    });
+
+    it('H2-2: el que otra pestaña dejó por reutilizar con el panel ya abierto es el que sale', async () => {
+      const m = await montar();
+      await abrir(m);
+      await llenar(m);
+      guardarPorReutilizar(TestBed.inject(SesionServicio).usuario() as string, c.tipo, ANTERIOR);
+      const q = await mandar(m);
+      expect((q.request.body as Record<string, string>)[c.campo]).toBe(ANTERIOR);
+    });
+
+    it('H2-2: el panel abierto con un identificador por reutilizar lo conserva aunque otra pestaña ya lo haya usado', async () => {
+      const m = await montar((u) => guardarPorReutilizar(u, c.tipo, ANTERIOR));
+      await abrir(m);
+      await llenar(m);
+      soltarPorReutilizar(TestBed.inject(SesionServicio).usuario() as string, c.tipo, ANTERIOR);
+      const q = await mandar(m);
+      expect((q.request.body as Record<string, string>)[c.campo]).toBe(ANTERIOR);
+    });
+
+    it('el identificador por reutilizar de otra persona o de otro tipo no se usa', async () => {
+      const otro = c.tipo === 'ajuste' ? 'traspaso' : 'ajuste';
+      const m = await montar((u) => {
+        guardarPorReutilizar('otra-persona', c.tipo, ANTERIOR);
+        guardarPorReutilizar(u, otro, ANTERIOR);
+      });
+      expect((await abrirYMandar(m)).id).not.toBe(ANTERIOR);
     });
 
     it('sin diario no se envía', async () => {
