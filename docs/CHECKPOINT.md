@@ -128,6 +128,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:00 a.m.:** IT-142 en revisión (Opus). MySQL compartido: se reinició solo una vez, con 997 bases `pl_*` huérfanas; da «Command Timeout» con dos corridas. No se borró nada; al no haber pruebas en curso, usar Testcontainers o reiniciarlo (L58) y decidir la limpieza de bases.
 
+**4 dic, 9:07 a.m.:** IT-142 e IT-145 revisadas; tercera tanda en `/root/wt/TANDA-E1C` (verificándose), se sube tras integrar el PR 104. En curso: IT-143. Sigue: IT-146 (FR-COM-009, ficha A de `docs/borradores/fila-2026-12-04.md`), encadenada sobre la tercera tanda.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
