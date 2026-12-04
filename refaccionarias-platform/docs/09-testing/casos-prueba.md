@@ -191,8 +191,8 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-TAL-63 | Dada una solicitud, entonces el almacenista la ve con las cantidades reservadas por línea | US-TAL-012 | FR-TAL-030 | Integración |
 | CP-TAL-64 | Dada la misma entrega enviada dos veces, entonces existe una sola salida | US-TAL-013 | FR-TAL-032, FR-INV-019 | Integración |
 | CP-TAL-65 | Dada una devolución mayor a lo entregado, entonces se rechaza | US-TAL-015 | FR-TAL-033 | Integración |
-| CP-TAL-66 | Dada una actividad iniciada a las 10:00 y terminada a las 11:30, entonces su tiempo real es 90 minutos y se compara con el estimado. Dada una incidencia, entonces se avisa al jefe de taller | US-TAL-016 | FR-TAL-037, FR-TAL-038 | Integración |
-| CP-TAL-67 | Dada una sustitución por un equivalente registrado y del mismo precio, entonces no requiere nueva autorización del cliente; con otro precio, sí | US-TAL-028 | FR-TAL-034 | Integración |
+| CP-TAL-66 | Dada una actividad iniciada a las 10:00 y terminada a las 11:30, entonces su tiempo real es 90 minutos y se compara con el estimado. Dada una incidencia, entonces aparece en las alertas del tablero | US-TAL-016 | FR-TAL-037, FR-TAL-038 | Integración |
+| CP-TAL-67 | Dada una sustitución por un equivalente registrado que cuesta igual o menos, entonces no requiere nueva autorización del cliente; con precio mayor, sí | US-TAL-028 | FR-TAL-034 | Integración |
 | CP-TAL-68 | Dada una línea autorizada sin existencia, entonces la orden está En espera de refacción; cuando se registra la entrada, entonces la pieza queda reservada y la orden vuelve a En proceso | US-TAL-029 | FR-TAL-035 | Integración |
 | CP-TAL-69 | Dada una orden en control de calidad, cuando registro una prueba con resultado, entonces queda en la revisión con quién la hizo y cuándo | US-TAL-018 | FR-TAL-039 | Integración |
 | CP-TAL-70 | Dado un resultado "no pasa", entonces la orden regresa a En proceso con motivo | US-TAL-019 | FR-TAL-039 | Integración |

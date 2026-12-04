@@ -1,6 +1,9 @@
+import { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
+  API,
   asentar,
   boton,
   campoPorEtiqueta,
@@ -8,11 +11,14 @@ import {
   conSesion,
   escribir,
   limpiar,
+  respuestaDeInicio,
+  responderPermisos,
   simularMedidasDeTabla,
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { POS, configurarVen, responderFormas } from '../../pruebas/ven';
+import { FORMAS_URL, FORMA_EFECTIVO, POS, configurarVen, responderFormas } from '../../pruebas/ven';
 import { mostrarFecha } from '../ter-cat/comun';
+import { ControladorDeCobro } from './cobro';
 import { Pendientes } from './pendientes';
 
 const URL = `${POS}/pendientes-cobro?pagina=1&tamano=50`;
@@ -193,3 +199,142 @@ describe('Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, criterios 3 y 4)', ()
 
 // El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
 afterEach(() => sessionStorage.clear());
+
+/** Termina la sesión de quien estaba (como lo ve la pantalla, aunque siga viva). */
+async function saleLaSesion() {
+  TestBed.inject(SesionServicio).cerrarLocal('usuario');
+  TestBed.tick();
+  await new Promise((r) => setTimeout(r));
+}
+
+async function entraBeto(ctl: HttpTestingController, p: string[]) {
+  const alta = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-123');
+  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+  await alta;
+  responderPermisos(ctl, permisos(...p));
+  await new Promise((r) => setTimeout(r));
+}
+
+describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
+  let restaurar: () => void;
+  beforeEach(() => {
+    restaurar = simularMedidasDeTabla();
+    localStorage.clear();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    limpiar();
+    restaurar();
+    localStorage.clear();
+  });
+
+  const diario = () =>
+    JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as {
+      usuarioId: string;
+      latido?: number;
+    }[];
+  const interno = (m: M) =>
+    (m.f.componentInstance as unknown as { controlador: ControladorDeCobro }).controlador;
+
+  async function cobroSinRespuesta(m: M) {
+    await abrirCobro(m);
+    await enviar(m);
+    m.ctl.expectOne(`${POS}/cobros`).error(new ProgressEvent('error'));
+    await asentar(m.f);
+  }
+
+  it('SPEC-POS-001, IT-185: la persona siguiente no ve ni reintenta el cobro sin respuesta', async () => {
+    const m = await montar();
+    await cobroSinRespuesta(m);
+    expect(interno(m).fase()).toBe('por-confirmar');
+    await saleLaSesion();
+    await entraBeto(m.ctl, ['pos.cobro.registrar']);
+    await asentar(m.f);
+    expect(interno(m).fase()).toBe('captura');
+    void interno(m).reintentar();
+    await asentar(m.f);
+    m.ctl.expectNone(`${POS}/cobros`);
+    expect(diario().map((e) => e.usuarioId)).toEqual(['ana']);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-185: al destruirse la pantalla no queda latido', async () => {
+    const m = await montar();
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    await cobroSinRespuesta(m);
+    m.f.destroy();
+    const latido = diario()[0]?.latido;
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(diario()[0]?.latido).toBe(latido);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-185: un diálogo de cobro que quedó abierto no envía en la sesión siguiente', async () => {
+    const m = await montar();
+    await abrirCobro(m);
+    await saleLaSesion();
+    await entraBeto(m.ctl, ['pos.cobro.registrar']);
+    await asentar(m.f);
+    for (const q of m.ctl.match((r) => r.url === FORMAS_URL))
+      q.flush(pagina([FORMA_EFECTIVO], 200));
+    await asentar(m.f);
+    await enviar(m);
+    m.ctl.expectNone(`${POS}/cobros`);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-185: si la sesión cambia mientras se buscan anticipos, no se abre el cobro', async () => {
+    const ctl = configurarVen([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('pos.cobro.registrar', 'ven.anticipo.recibir'));
+    const f = TestBed.createComponent(Pendientes);
+    f.detectChanges();
+    ctl.expectOne(URL).flush(pagina([DOC]));
+    await asentar(f);
+    boton(f.nativeElement, 'Cobrar A-000777')?.click();
+    await asentar(f);
+    const busqueda = ctl.expectOne((r) => r.url.endsWith('/ven/anticipos'));
+    await saleLaSesion();
+    busqueda.flush(pagina([]));
+    await asentar(f);
+    expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
+    ctl.match(() => true);
+  });
+
+  const ORIGEN = { tipo: 'tal.orden', id: 'os-1' };
+  const ANTICIPO_CON_SALDO = { id: 'an-1', folio: 'AN-000001', importe: 100, saldo: 100 };
+
+  for (const caso of ['los anticipos', 'el documento'] as const) {
+    for (const motivo of ['cambia la sesión', 'se destruye la pantalla'] as const) {
+      it(`SPEC-POS-001, IT-192: si ${motivo} mientras se leen ${caso}, no se abre el diálogo de anticipos`, async () => {
+        const ctl = configurarVen([], { banderas: { venPos: true, anticipos: true } });
+        await conSesion(ctl, permisos('pos.cobro.registrar', 'ven.anticipo.recibir'));
+        const f = TestBed.createComponent(Pendientes);
+        f.detectChanges();
+        ctl.expectOne(URL).flush(pagina([DOC]));
+        await asentar(f);
+        boton(f.nativeElement, 'Cobrar A-000777')?.click();
+        await asentar(f);
+        const irse = async () => {
+          if (motivo === 'cambia la sesión') await saleLaSesion();
+          else f.destroy();
+        };
+        const busqueda = ctl.expectOne((r) => r.url.endsWith('/ven/anticipos'));
+        if (caso === 'los anticipos') {
+          await irse();
+          busqueda.flush(pagina([ANTICIPO_CON_SALDO]));
+        } else {
+          busqueda.flush(pagina([{ ...ANTICIPO_CON_SALDO, origen: ORIGEN }]));
+          await asentar(f);
+          const lectura = ctl.expectOne((r) => r.url.endsWith('/ven/documentos/doc-1'));
+          await irse();
+          lectura.flush({ ...DOC, origen: ORIGEN });
+        }
+        await new Promise((r) => setTimeout(r, 30));
+        expect(document.querySelector('app-aplicar-anticipo-dialogo')).toBeNull();
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        ctl.expectNone((r) => r.url.endsWith('/ven/documentos/doc-1'));
+        ctl.match(() => true);
+      });
+    }
+  }
+});

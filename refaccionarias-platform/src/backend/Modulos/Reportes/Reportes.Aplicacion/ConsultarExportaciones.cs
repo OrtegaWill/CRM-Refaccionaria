@@ -13,8 +13,6 @@ namespace Plataforma.Reportes.Aplicacion;
 public sealed class ConsultarExportaciones(
     IEnumerable<IEjecutorDeReporte> ejecutores, RepositorioDeExportaciones repositorio, IPermisos permisos, IAlcanceDeConsulta alcances, IModulosHabilitados modulos, IArchivosGenerados archivos, IConexionOperacion operacion, RegistroDeExportaciones registro, IReloj reloj)
 {
-    private const string CostoConsultar = "cat.costo.consultar";
-
     public async Task<Resultado<object>> ListarAsync(SesionActual sesion, int pagina, int tamano, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);
@@ -86,7 +84,7 @@ public sealed class ConsultarExportaciones(
 
     /// <summary>
     /// Un archivo general exige el permiso general vigente; uno propio, el general o el propio y que sea de la misma persona. De toda la empresa exige además el alcance de empresa vigente, y de una
-    /// sucursal, el permiso sobre esa sucursal. Si el archivo lleva costo, <c>cat.costo.consultar</c>.
+    /// sucursal, el permiso sobre esa sucursal. Si el archivo lleva costo, <c>cat.costo.consultar</c> en todas las sucursales que contiene.
     /// </summary>
     private async Task<ErrorRegla?> AutorizarAsync(SesionActual sesion, Exportacion e, CancellationToken cancelacion)
     {
@@ -100,7 +98,7 @@ public sealed class ConsultarExportaciones(
         var general = concedidos.Tiene(d.PermisoGeneral);
         var propio = d.PermisoPropio is not null && concedidos.Tiene(d.PermisoPropio);
         var puede = e.SoloUsuarioId is null ? general : (general || propio) && e.SoloUsuarioId == sesion.UsuarioId;
-        if (!puede || (e.ConCosto && !concedidos.Tiene(CostoConsultar)))
+        if (!puede)
         {
             return ErroresReportes.PermisoDenegado();
         }
@@ -110,11 +108,15 @@ public sealed class ConsultarExportaciones(
         {
             // Debe conservar el permiso general en todas las sucursales con las que se generó; las que tenga de más no estorban. Sin lista guardada, se niega.
             var generadas = e.Sucursales is null ? [] : JsonSerializer.Deserialize<List<Guid>>(e.Sucursales) ?? [];
-            return general && generadas.Count > 0 && generadas.All(sucursales.Contains) ? null : ErroresReportes.AlcanceNoPermitido();
+            return !general || generadas.Count == 0 || !generadas.All(sucursales.Contains) ? ErroresReportes.AlcanceNoPermitido() : await CostoAsync(sesion, e, generadas, cancelacion);
         }
 
-        return sucursales.Contains(e.SucursalId) ? null : ErroresReportes.PermisoDenegado();
+        return sucursales.Contains(e.SucursalId) ? await CostoAsync(sesion, e, [e.SucursalId], cancelacion) : ErroresReportes.PermisoDenegado();
     }
+
+    /// <summary>Un archivo con costo exige <c>cat.costo.consultar</c> hoy en las sucursales que contiene, no en la de la sesión desde la que se descarga.</summary>
+    private async Task<ErrorRegla?> CostoAsync(SesionActual sesion, Exportacion e, IReadOnlyList<Guid> contenidas, CancellationToken cancelacion) =>
+        !e.ConCosto || await CostoDeReporte.EnTodasAsync(alcances, sesion.UsuarioId, sesion.EmpresaId, contenidas, cancelacion) ? null : ErroresReportes.PermisoDenegado();
 
     private object Estado(Exportacion e)
     {

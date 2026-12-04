@@ -297,19 +297,19 @@ No se entrega al cliente. Mientras no haya respuesta rige la recomendación, sal
 | D1 | **Contestada: lo recomendado (DEC-169).** ¿Se puede presupuestar sin diagnóstico, cuando el cliente ya sabe lo que quiere? | Sí | Hay que asignar un mecánico a una revisión que no se hará | 001 C1 | OC-06 |
 | D2 | **Contestada: lo recomendado (DEC-169).** El cliente rechazó todo y cambia de opinión con la unidad todavía en el taller | Presupuesto nuevo en la misma orden | Se cierra la orden y se recibe la unidad otra vez | 001 C2 | OC-06 |
 | D3 | **Contestada: lo recomendado (DEC-169).** Cancelar una orden autorizada en la que nadie ha empezado, aunque esté en espera de una pieza o la pieza ya haya llegado | Sí, devolviendo o clasificando lo entregado | Quedan órdenes abiertas que nadie puede cerrar | 001 C3 | OC-16 |
-| D4 | ¿Se puede empezar sin la firma de ingreso? | Sí, con motivo registrado | Exigirla detiene las unidades que deja un chofer; no pedir nada quita la constancia | 001 N7 | OC-07 |
-| D5 | ¿Quién cancela una orden? | El jefe de taller; quien atiende, con autorización | Más rápido y con menos control | 001 N8 | OC-16 |
-| D6 | Orden con anticipo que se cancela | Primero se devuelve el anticipo en caja | Queda dinero del cliente ligado a una orden muerta | 001 N9 | OC-16 |
-| D7 | ¿Cuánto tiempo se guardan fotografías y firmas? | No borrar nada en E2; revisar el plazo con asesoría legal | Un plazo ahorra disco y exige una tarea de borrado | 001 N10 | Puesta en marcha |
-| D8 | Uso del taller en teléfono, como excepción al Design System (cambio visible) | Sí, solo en recepción, hallazgos, trabajos, calidad y entrega | El mecánico necesita una tableta o una PC | 001 T5 | OC-22 |
-| D9 | ¿El mecánico propone renglones del presupuesto o solo hallazgos? | Solo hallazgos | Ahorra captura, pero alguien debe revisar lo que propuso | 002 N10 | OC-09 |
-| D10 | Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar? | Sí: la marca avisa, no detiene | La falta solo se ve abriendo la orden | 002 N11 | OC-11 |
-| D11 | El cliente cambia de opinión sobre algo ya autorizado | Se permite, con motivo, si no se entregó la pieza ni se empezó | Hay que cancelar la orden completa | 002 N12 | OC-13 |
-| D12 | ¿Quién registra que una pieza volvió al almacén? | Almacenista y jefe de taller; se quita al mecánico | Puede subir existencia sin que nadie reciba la pieza | 003 N4 | OC-12 |
-| D13 | ¿Una pieza equivalente más barata necesita otra autorización del cliente? Los documentos no coinciden | No, si cuesta igual o menos | Se llama al cliente para cobrarle menos | 003 N6 | OC-14 |
-| D14 | Clasificar una pieza como garantía, ¿pide autorización igual que cortesía y cargo interno? | Sí, las tres | Queda una puerta para no cobrar | 004 N4 | OC-16 |
-| D15 | ¿Quién hace el cierre técnico? | Quien atiende, el jefe de taller y el gerente | Solo el jefe: más control, y la unidad lo espera | 004 N8 | OC-18 |
-| D16 | Cliente bloqueado para ventas con su unidad en el taller | Se desbloquea, se cierra y se vuelve a bloquear | Permitir el cobro sin desbloquear es código nuevo en ventas | 004 N9 | OC-18 |
+| D4 | **Contestada: lo recomendado (DEC-209).** ¿Se puede empezar sin la firma de ingreso? | Sí, con motivo registrado | Exigirla detiene las unidades que deja un chofer; no pedir nada quita la constancia | 001 N7 | OC-07 |
+| D5 | **Contestada: lo recomendado (DEC-209).** ¿Quién cancela una orden? | El jefe de taller; quien atiende, con autorización | Más rápido y con menos control | 001 N8 | OC-16 |
+| D6 | **Contestada: lo recomendado (DEC-209).** Orden con anticipo que se cancela | Primero se devuelve el anticipo en caja | Queda dinero del cliente ligado a una orden muerta | 001 N9 | OC-16 |
+| D7 | **Contestada: lo recomendado (DEC-209).** ¿Cuánto tiempo se guardan fotografías y firmas? | No borrar nada en E2; revisar el plazo con asesoría legal | Un plazo ahorra disco y exige una tarea de borrado | 001 N10 | Puesta en marcha |
+| D8 | **Contestada: lo recomendado (DEC-209).** Uso del taller en teléfono, como excepción al Design System (cambio visible) | Sí, solo en recepción, hallazgos, trabajos, calidad y entrega | El mecánico necesita una tableta o una PC | 001 T5 | OC-22 |
+| D9 | **Contestada: lo recomendado (DEC-209).** ¿El mecánico propone renglones del presupuesto o solo hallazgos? | Solo hallazgos | Ahorra captura, pero alguien debe revisar lo que propuso | 002 N10 | OC-09 |
+| D10 | **Contestada: lo recomendado (DEC-209).** Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar? | Sí: la marca avisa, no detiene | La falta solo se ve abriendo la orden | 002 N11 | OC-11 |
+| D11 | **Contestada: lo recomendado (DEC-209).** El cliente cambia de opinión sobre algo ya autorizado | Se permite, con motivo, si no se entregó la pieza ni se empezó | Hay que cancelar la orden completa | 002 N12 | OC-13 |
+| D12 | **Contestada: lo recomendado (DEC-209).** ¿Quién registra que una pieza volvió al almacén? | Almacenista y jefe de taller; se quita al mecánico | Puede subir existencia sin que nadie reciba la pieza | 003 N4 | OC-12 |
+| D13 | **Contestada: lo recomendado (DEC-209).** ¿Una pieza equivalente más barata necesita otra autorización del cliente? Los documentos no coinciden | No, si cuesta igual o menos | Se llama al cliente para cobrarle menos | 003 N6 | OC-14 |
+| D14 | **Contestada: lo recomendado (DEC-209).** Clasificar una pieza como garantía, ¿pide autorización igual que cortesía y cargo interno? | Sí, las tres | Queda una puerta para no cobrar | 004 N4 | OC-16 |
+| D15 | **Contestada: lo recomendado (DEC-209).** ¿Quién hace el cierre técnico? | Quien atiende, el jefe de taller y el gerente | Solo el jefe: más control, y la unidad lo espera | 004 N8 | OC-18 |
+| D16 | **Contestada: lo recomendado (DEC-209).** Cliente bloqueado para ventas con su unidad en el taller | Se desbloquea, se cierra y se vuelve a bloquear | Permitir el cobro sin desbloquear es código nuevo en ventas | 004 N9 | OC-18 |
 
 ## De dónde sale cada pregunta del cliente
 
@@ -319,7 +319,7 @@ No se entrega al cliente. Mientras no haya respuesta rige la recomendación, sal
 |---|---|---|---|---|---|
 | 1 | Análisis del taller §9, 1 | Puesta en marcha | 14 | 002 N8, 003 N1 | Puesta en marcha |
 | 2 | 001 N1 | Puesta en marcha | 15 | 003 N3 | OC-12 |
-| 3 | 001 N2 | Puesta en marcha | 16 | 002 N9, 003 N2 | Segunda parte de E2 |
+| 3 | 001 N2 | Puesta en marcha | 16 | 002 N9, 003 N2 | Decide si se escribe la historia de V1 (D21) |
 | 4 | 001 N3 | OC-22 | 17 | 002 N9, 003 N2 | Segunda parte de E2 |
 | 5 | 001 N4, 002 N6, 004 N6 | Puesta en marcha | 18 | 003 N7 | OC-14 |
 | 6 | 001 N5 | **OC-21** | 19 | 003 N5 | OC-15 |

@@ -1,5 +1,9 @@
 # Control de uso de sesión (DEC-171)
 
+> **Sin efecto en lo que toca al uso (DEC-210, 2026-12-04):** los controles, metas,
+> cortes y la bitácora de cuota ya no se aplican. Siguen valiendo la organización
+> por carriles y los límites físicos del servidor.
+
 Regla permanente, vigente desde el ciclo que inicia el 2026-12-03 a las
 4:50 p.m. La aplica el coordinador sin que se le pida. Hora local de
 Monterrey.

@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   computed,
   effect,
   inject,
@@ -180,17 +181,21 @@ export class ReversaAbono {
   protected readonly controlador = new ControladorDeCobro(
     adaptadorDePos(inject(PosServicio), async (_cuerpoDelCobro, k) => {
       // El controlador solo necesita saber el documento y los pagos para su diario; lo que viaja es la reversa congelada.
+      const vigencia = this.vigencia;
       const r = await this.api.revertirAbono(this.cuerpo as ReversaDeAbonoPeticion, k);
-      if (r.ok) this.respuesta = r.valor;
+      // Descartada mientras volaba: los documentos reabiertos no se le enseñan a quien venga después.
+      if (r.ok && vigencia === this.vigencia) this.respuesta = r.valor;
       return r;
     }),
     inject(VentasServicio),
     () => this.sesion.usuario(),
   );
-  private readonly operacionId = uuidV7();
+  private operacionId = uuidV7();
   /** El cuerpo de la reversa, fijado al primer envío: un reintento repite exactamente este. */
   private cuerpo: ReversaDeAbonoPeticion | null = null;
   private respuesta: ReversaDeAbonoRegistrada | null = null;
+  /** Cambia al salir la sesión y al destruirse (IT-185). */
+  private vigencia = 0;
   /** Un identificador por pago devuelto, generado una vez. */
   private readonly pagoIds = new Map<string, string>();
 
@@ -220,9 +225,24 @@ export class ReversaAbono {
     });
     capturaDeLaSesion(this.hayCaptura, () => {
       this.motivoId.set(null);
-      this.controlador.descartar();
+      this.observaciones.set('');
+      this.referencias.set({});
+      this.error.set(null);
+      this.reembolsable.set(null);
+      this.hecho.set(null);
+      this.cortar();
+      // Identificadores nuevos: con los de antes, la reversa de la persona siguiente reescribiría la anotación de la anterior.
+      this.operacionId = uuidV7();
+      this.pagoIds.clear();
     });
     guardarCierreDelPanel(this.ref, this.hayCaptura);
+    inject(DestroyRef).onDestroy(() => this.cortar());
+  }
+
+  private cortar(): void {
+    this.vigencia++;
+    this.respuesta = null;
+    this.controlador.descartar();
   }
 
   protected async cargarPagos(): Promise<void> {

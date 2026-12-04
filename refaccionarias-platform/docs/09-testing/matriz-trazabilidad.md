@@ -4,7 +4,7 @@ Fase 5 — 2026-11-29 — Estado: PROPUESTO. Generada a partir de los catálogos
 
 Cadena [D-15 §5.4]: **Requisito → Regla de negocio → Historia → Especificación → Tarea → Código → Prueba**.
 
-Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
+Las columnas Tarea y Código se llenan desde las fichas de iteración y las etiquetas de las pruebas. Puesto al día contra `main` (`2d184c6`, 2026-12-03): los requisitos construidos de TER, CAT, AUT, INV, COM, VEN, POS, FIN, REP y SYN-001 traen su iteración y su código; los de E2 (notificaciones y similares) dicen «planeado»; FIS, CRM y TAL estaban vacíos a esa fecha. Las filas E1 de FIS, FR-CRM-001 a 005 y 014 y FR-INV-006 se pusieron al día el 2026-12-04 (`bda0b494`; ver «Verificación de FIS, CRM y reservas»); TAL sigue vacío. Las pruebas por clase están al final. Las filas FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 se pusieron al día el 2026-12-04 (`165b7b04`; ver «Verificación de POS, anticipos y abonos»); lo demás, incluida la tabla por clase, sigue a la fecha anterior. Las filas de VEN, FIN y POS se volvieron a comprobar contra `43e71d32` (IT-220; ver «Verificación de VEN, FIN y POS, cierre de C1»). Las pruebas de cada caso de CAT, TER y VEN están en «Verificación de CAT, TER y VEN» (`5144e910`). FIN y las iteraciones integradas desde el PR 109 se revisaron el 2026-12-04 contra `f8b90896` (IT-190; ver «Verificación de VEN, FIN e iteraciones desde el PR 109»). La trazabilidad hacia atrás (fuente → capacidad → requisito) está en `02-requirements/matriz-trazabilidad.md`.
 
 Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criterio comparten número con su `AC-…`).
 
@@ -162,7 +162,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-VEN-001 | E1 | BR-VEN-001 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51, CP-VEN-54 (pendiente de construir, DEC-204) | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
+| FR-VEN-001 | E1 | BR-VEN-001 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51, CP-VEN-54 (pendiente de construir, DEC-204) | IT-047 (servidor); IT-042, IT-052 (cliente). CP-VEN-54: IT-201 e IT-208, sin integrar | `Modulos/Ventas/`; `database/migrations/ven/0002` |
 | FR-VEN-002 | E1 | BR-VEN-002 | US-VEN-008 | SPEC-VEN-002 | CP-VEN-06 | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
 | FR-VEN-003 | E1 | BR-CRM-003 | US-VEN-007 | SPEC-VEN-002 | CP-CAT-01, CP-VEN-51 | IT-047 (servidor); IT-042, IT-052 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0002` |
 | FR-VEN-004 | E1 | BR-VEN-007 | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
@@ -174,7 +174,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-VEN-010 | E1 | BR-VEN-010, BR-VEN-013 | US-VEN-010 | SPEC-VEN-003 | CP-VEN-09, CP-VEN-52 | IT-050 (servidor); IT-042, IT-054 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0003`, `ven/0004` |
 | FR-VEN-011 | V1 | BR-INV-010 | US-VEN-020 | — | — | | |
 | FR-VEN-012 | V1 | BR-INV-010, BR-INV-012 | US-VEN-021 | — | — | | |
-| FR-VEN-013 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-VEN-003 | CP-VEN-53 | IT-084, IT-100, IT-103 (servidor); IT-101, IT-102, IT-107 a IT-110 (cliente y menores); IT-104 (recorrido; revisión `IT-104-revision.md`, PASA), IT-170 (recorrido repetido), IT-171 (quién autoriza devolver) | `Modulos/Ventas/` (`Anticipos.cs`, `RutasDeAnticipos.cs`), `Modulos/Caja/` (`Anticipos.cs`); `database/migrations/ven/0009`, `pos/0006`; `aplicacion/src/app/ventas/anticipo*.ts`; bandera `anticipos` encendida en producción (D-04 y D-05, IT-171, PR 112) |
+| FR-VEN-013 | E2 | BR-VEN-012 | US-VEN-011 | SPEC-VEN-003 | CP-VEN-53 | IT-084, IT-100, IT-103 (servidor); IT-101, IT-102, IT-107 a IT-110 (cliente y menores); IT-104 (recorrido; revisión `IT-104-revision.md`, PASA), IT-170 (recorrido repetido), IT-171 (quién autoriza devolver), IT-185 e IT-192 (envíos en pantalla), IT-191 (reembolso en efectivo por rol) | `Modulos/Ventas/` (`Anticipos.cs`, `RutasDeAnticipos.cs`), `Modulos/Caja/` (`Anticipos.cs`); `database/migrations/ven/0009`, `pos/0006`; `aplicacion/src/app/ventas/anticipo*.ts`; bandera `anticipos` encendida en producción (D-04 y D-05, IT-171, PR 112) |
 | FR-VEN-014 | E1 | BR-VEN-011 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | IT-040 (modelo); IT-086 (servidor) | `database/migrations/ven/0001` (`surtida_por_origen`); `Ventas.Aplicacion/DocumentosPorOrigen.cs` (contrato en proceso; sin módulo que lo llame: TAL no tiene código) |
 | FR-VEN-015 | E1 | BR-TAL-012 | US-VEN-012 | SPEC-TAL-004, SPEC-VEN-003 | CP-VEN-10 | IT-040 (modelo); IT-086 (servidor) | `database/migrations/ven/0001` (`origen_tipo`, `origen_id`); `Ventas.Aplicacion/DocumentosPorOrigen.cs` |
 | FR-VEN-016 | E1 | BR-FIN-002 | US-VEN-006 | SPEC-VEN-001 | CP-FIN-01 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
@@ -188,7 +188,7 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-POS-001 | E1 | BR-POS-001, BR-POS-005 | US-POS-001 | SPEC-POS-001 | CP-POS-01, CP-POS-50 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-002 | E1 | — | US-VEN-002 | SPEC-VEN-001 | CP-VEN-05, CP-VEN-07 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
 | FR-POS-003 | E1 | — | US-VEN-005 | SPEC-VEN-001 | CP-VEN-50 | IT-040, IT-051 (servidor); IT-033, IT-049 (cliente) | `Modulos/Ventas/`; `database/migrations/ven/0001` |
-| FR-POS-004 | E1 | BR-POS-002 | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-004 | E1 | BR-POS-002 | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51, CP-POS-56 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente); IT-182, IT-184, IT-185, IT-192 (envíos de dinero) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-005 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-006 | E1 | — | US-POS-004 | SPEC-POS-001 | CP-POS-53 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-007 | E1 | BR-POS-003 | US-POS-005 | SPEC-POS-001 | CP-POS-02, CP-POS-54 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
@@ -196,18 +196,18 @@ Pruebas: `CP-…` son casos de `casos-prueba.md` (los que automatizan un criteri
 | FR-POS-009 | E1 | — | US-POS-006 | SPEC-POS-001 | CP-POS-55 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049, IT-164 (F4 consulta precio, cliente). IT-166 (cotizar y facturar, cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-010 | E1 | — | US-POS-003 | SPEC-POS-001 | CP-VEN-05, CP-POS-52 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-011 | E1 | BR-TAL-010 | US-POS-007, US-FIN-002 | SPEC-POS-001, SPEC-TAL-004 | CP-FIN-03, CP-TAL-10 | Abonos: IT-045 (servidor), IT-106 (reimpresión). Anticipos: IT-084, IT-100 a IT-102. Órdenes de servicio (E2): pendiente | Abonos y anticipos: `Modulos/Caja/` (`Abonos.cs`, `Anticipos.cs`); `aplicacion/src/app/credito/`, `ventas/anticipo*.ts`. Órdenes: sin módulo TAL |
-| FR-POS-012 | E1 | — | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
+| FR-POS-012 | E1 | — | US-POS-002 | SPEC-POS-001 | CP-POS-03, CP-POS-51, CP-POS-56 | IT-041, IT-044, IT-045, IT-059 (servidor); IT-033, IT-049 (cliente); IT-182, IT-184, IT-185, IT-192 (envíos de dinero) | `Modulos/Caja/`; `database/migrations/pos/0001` a `pos/0005` |
 | FR-POS-013 | FUT | — | — | — | — | | |
 
 ## FIN
 
 | Requisito | Entrega | Reglas | Historias | Especificación | Pruebas | Tarea | Código |
 |---|---|---|---|---|---|---|---|
-| FR-FIN-001 | E1 | BR-FIN-001 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
-| FR-FIN-002 | E1 | BR-FIN-002 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
-| FR-FIN-003 | E1 | BR-FIN-004 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
-| FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
-| FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-001 | E1 | BR-FIN-001 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-195 (casos CP-FIN) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-002 | E1 | BR-FIN-002 | US-FIN-001 | SPEC-FIN-001 | CP-FIN-01, CP-FIN-02 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-195 (casos CP-FIN) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-003 | E1 | BR-FIN-004 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-195 (CP-FIN-03) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-004 | E1 | BR-FIN-003 | US-FIN-002 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-185, IT-192 (abono y reversa en pantalla); IT-195 (CP-FIN-03) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
+| FR-FIN-005 | E1 | BR-FIN-004 | US-FIN-002, US-FIN-010 | SPEC-FIN-001 | CP-FIN-03 | IT-043 (servidor); IT-038, IT-049 (cliente); IT-195 (CP-FIN-03) | `Modulos/Finanzas/`; `database/migrations/fin/0001`, `fin/0002` |
 | FR-FIN-006 | V1 | BR-CRM-002 | US-FIN-010 | — | — | | |
 | FR-FIN-007 | V1 | BR-FIN-004 | US-FIN-011 | — | — | | |
 | FR-FIN-008 | V1 | BR-FIN-003 | US-FIN-011 | — | — | | |
@@ -423,10 +423,10 @@ Puesta al día parcial contra `origin/main` (`0aa9b524`, 2026-12-04), solo para 
 
 | Requisito | Pruebas halladas | Sin prueba |
 |---|---|---|
-| FR-VEN-013 | `Ventas/AnticiposPruebas.cs` (4), `Caja/AnticipoPorCajaPruebas.cs` (8); en `aplicacion/src/app/ventas/`, los `anticipo*.spec.ts` y `aplicar-anticipo*.spec.ts` | Equipo real (impresora, cajón) |
+| FR-VEN-013 | `Ventas/AnticiposPruebas.cs` (5), `Caja/AnticipoPorCajaPruebas.cs` (9), `Ventas/AutorizarDevolucionDeAnticipoPruebas.cs` (3), `Ventas/ReembolsoDeAnticipoPorRolPruebas.cs` (2, IT-191); en `aplicacion/src/app/ventas/`, los `anticipo*.spec.ts` y `aplicar-anticipo*.spec.ts` | Equipo real (impresora, cajón) |
 | FR-VEN-014, FR-VEN-015 | `Ventas/CobroDeLineaSurtidaPorOrigenPruebas.cs` (`CP_VEN_10_…`, IT-151); `Ventas/DocumentosPorOrigenPruebas.cs` (8), entre ellas `BR_TAL_012_T1_T2_crea_sin_salida_por_lo_surtido_con_su_costo_y_repetir_responde_el_mismo`; para el origen de cotización, `Caja/CobroDeCotizacionPruebas.cs` | Sin recorrido desde un módulo de origen real |
 | FR-FIN-011 | `Ventas/AnticiposPruebas.cs`: `BR_CORE_002_SPEC_VEN_003_T8_el_historial_del_cliente_trae_solo_los_anticipos_de_la_empresa_y_sucursal_y_pide_el_permiso` | Ninguna lleva el identificador del requisito |
-| FR-POS-011 | Abonos: `Caja/AbonoPorCajaPruebas.cs` (7), `Finanzas/AbonosPruebas.cs` (`AC_FIN_03_…`), `aplicacion/src/app/credito/abonos.spec.ts`, `ventas/comprobante-abono.spec.ts`. Anticipos: las de FR-VEN-013 | Cobro en caja del documento de una orden de servicio: `CP-TAL-10` y `AC-TAL-10` sin prueba (E2, sin TAL) |
+| FR-POS-011 | Abonos: `Caja/AbonoPorCajaPruebas.cs` (7), `Finanzas/AbonosPruebas.cs` (7; `CP_FIN_03_AC_FIN_03_…`), `credito/abono-formulario.spec.ts`, `aplicacion/src/app/credito/abonos.spec.ts`, `ventas/comprobante-abono.spec.ts`. Anticipos: las de FR-VEN-013 | Cobro en caja del documento de una orden de servicio: `CP-TAL-10` y `AC-TAL-10` sin prueba (E2, sin TAL) |
 
 ## Verificación de FIS, CRM y reservas (2026-12-04)
 
@@ -504,7 +504,7 @@ Contra `main` (`5144e910`, con el PR 103), por la condición C2 del acta `docs/a
 | CP-CAT-51 | `Catalogo/ConceptosPruebas.cs`: `BR_CAT_005_un_servicio_no_maneja_existencias_y_el_tipo_concepto_llega_en_E2` | Cubierto | — |
 | CP-CAT-52 | `Catalogo/ConceptosPruebas.cs`: `NFR_CAT_rendimiento_la_busqueda_con_10000_conceptos_con_precio_responde_en_menos_de_un_segundo`; `Rendimiento/VolumenDeMostradorPruebas.cs`: `NFR_REN_02_…` carga 50,000 productos y también exige que la búsqueda `GET /cat/conceptos` cumpla 1 s en el percentil 95 | Parcial en la corrida normal | La de 50,000 solo corre con `PLATAFORMA_VOLUMEN_REN=1` (condición C1 del acta) |
 | CP-CAT-53 | Ninguna | Sin prueba | E2 (FR-CAT-017) |
-| CP-VEN-01 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente 8 % y promoción 12 %: gana la promoción, sin sumarse); `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_004_un_solo_descuento_por_linea_el_mayor_y_nunca_se_suman` | Cubierto en la regla | La redacción del criterio para E1 está pendiente de decisión (D1 del acta) |
+| CP-VEN-01 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente 8 % y promoción 12 %: gana la promoción, sin sumarse); `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_004_un_solo_descuento_por_linea_el_mayor_y_nunca_se_suman` | Cubierto en la regla | AC-VEN-01 se reescribió para E1 (DEC-204, SC-021): sin prueba del ejemplo literal (cliente 8 %, manual 12 % gana el manual; manual 5 % gana el del cliente) |
 | CP-VEN-02 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…`; `Pruebas/Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | Cubierto | — |
 | CP-VEN-03 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_…` | Cubierto en la regla | Cifras distintas de las del criterio |
 | CP-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…` | Cubierto | Se prueba con una línea, no con tres |
@@ -564,6 +564,53 @@ En FIN el número `AC_FIN_nn` del nombre de una prueba no siempre es el del crit
 | IT-174 (115) | Los mismos (H2, pantalla) | `aplicacion/src/app/inventarios/ajuste-formulario-envio.spec.ts` | PASA; la segunda revisión pasó tras una corrección | Sin recorrido en navegador hallado |
 
 IT-175 a IT-181 son solo documentos. IT-172, IT-173 y IT-182 en adelante no estaban integradas en `f8b90896` y no se cuentan. La tabla «por clase» de abajo no se regeneró.
+
+## Verificación de VEN, FIN y POS, cierre de C1 (2026-12-04)
+
+Contra `main` en `43e71d32` (IT-220). Solo búsqueda y lectura de código, pruebas y fichas; no se compiló ni se corrieron pruebas. Rutas bajo `src/backend/Pruebas/` salvo indicación; las de `aplicacion/` y `bibliotecas/`, bajo `src/frontend/`.
+
+Lo que nombra la condición C1 del acta de la ola de POS está en la matriz: FR-VEN-013 a 015, FR-FIN-011 y FR-POS-011 con tarea y código; CP-POS-50 a 55, CP-VEN-53 y AC-POS-03 con una prueba que lleva su identificador (hallado en los nombres). Que esa prueba pase la dice la CI, no esta lectura.
+
+### Criterios de VEN, FIN y POS que no estaban en la tabla de criterios
+
+| Criterio | Prueba que lo ejercita | Cobertura | Lo que falta |
+|---|---|---|---|
+| AC-VEN-01 (reescrito, DEC-204) | `Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_004_en_empate_gana_el_primero_del_orden_y_el_manual_solo_gana_si_es_estrictamente_mayor`; `Integracion/Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` | Cubierto en la regla | El ejemplo literal (cliente 8 %, manual 12 % y después 5 %) por HTTP. La prueba `AC_VEN_01_…` es de otra cosa (ver tabla de identificadores) |
+| AC-VEN-06 | `Integracion/Ventas/CotizacionDeCuatroLineasPruebas.cs`: `CP_VEN_06_AC_VEN_06_…` | Cubierto | — |
+| AC-VEN-08 | `Integracion/Ventas/CorreccionesPruebas.cs`: `Criterios_1_y_5_cancelar_regresa_la_pieza_…`; `Integracion/Caja/ReembolsosPruebas.cs`: `AC_VEN003_una_cancelacion_reembolsa_cada_pago_en_su_forma_en_el_turno_de_quien_atiende_…` | Cubierto entre las dos | Ninguna lleva `AC-VEN-08` por la cancelación ni junta las 2 piezas pagadas en efectivo |
+| AC-VEN-10 | `Integracion/Ventas/CobroDeLineaSurtidaPorOrigenPruebas.cs`: `CP_VEN_10_AC_VEN_10_…` | Cubierto con origen opaco | Módulo de origen real (E2) |
+| AC-POS-02 | `Integracion/Caja/CajaPruebas.cs`: `CP_POS_02_AC_POS_02_BR_POS_003_con_5000_esperados_y_4950_declarados_…` | Cubierto | — |
+| AC-FIN-01 | `Integracion/Finanzas/CreditoExcedidoPorCajaPruebas.cs` (`CP_FIN_01_AC_FIN_01_…`, límite 10,000 y saldo 9,500) | Cubierto en el servidor | La oferta de pago de contado en pantalla |
+| AC-FIN-02 | `Integracion/Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_…` | Cubierto | — |
+| AC-FIN-03 | `Integracion/Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200` | Cubierto | — |
+
+### Iteraciones de VEN, FIN y POS integradas después de `f8b90896`
+
+| Iteración | Requisito | Prueba hallada | Revisión registrada | Lo que falta o no se comprobó |
+|---|---|---|---|---|
+| IT-172, IT-173 | FR-TER-009, CP-TER-52 (historial de ventas; D-34) | `Integracion/Ventas/HistorialDeDocumentosPruebas.cs`; `Integracion/Ventas/VolumenDeHistorialDelClientePruebas.cs` (solo con `PLATAFORMA_VOLUMEN_HISTORIAL=1`, no en la CI) | `IT-173-revision.md`: PASA las dos, con condiciones | La última versión de la corrida de volumen no pasó (falló la carga de datos; ficha IT-173) |
+| IT-182, IT-184 | FR-POS-004 (respuesta tardía de un envío) | `bibliotecas/nucleo/comun/operacion-con-diario.spec.ts`, `envio-congelado.spec.ts`; `aplicacion/src/app/ventas/cobro.spec.ts` | `IT-182-revision.md`, `-revision-2.md` (ciclo 1 NO PASA; ciclo 2 PASA, commit `7ed480ad`), `-revision-union.md`; `IT-184-revision.md` y `-revision-2.md`: PASA | Sin recorrido en navegador hallado |
+| IT-185, IT-192 | FR-POS-004, FR-POS-011, FR-FIN-004, FR-VEN-013 (envíos al cambiar la sesión) | `aplicacion/src/app/credito/abono-formulario.spec.ts`, `reversa-abono.spec.ts`, `ventas/anticipos.spec.ts`, `pendientes.spec.ts`, `cobro.spec.ts` | PASA, con segunda revisión (IT-192 con 3 observaciones) | Sin recorrido en navegador hallado |
+| IT-191 | FR-VEN-013 (D-04); CP-POS-01 a 03, CP-VEN-05 | `Integracion/Ventas/ReembolsoDeAnticipoPorRolPruebas.cs`; `Integracion/Caja/CajaPruebas.cs`, `CobroPruebas.cs` | `IT-191-revision.md`: PASA | — |
+| IT-195 | CP-FIN-01 a 03 | Ver «Casos de FIN» | `IT-195-revision.md`: PASA en lectura | — |
+
+IT-183 (FIS) e IT-204 (REP) no son de VEN, FIN ni POS y no se revisaron aquí. IT-201, IT-208, IT-209 e IT-211 no están integradas en `43e71d32` y no se cuentan.
+
+### Pruebas que no existen (no las exige el texto de C1)
+
+| Qué falta | Dónde |
+|---|---|
+| Nombre con identificador en CP-VEN-01 a 04, 07 a 09, 51 y 52 (la regla se ejercita; ver «Verificación de CAT, TER y VEN») | VEN |
+| Ejemplo literal de AC-VEN-01 (reescrito), de CP-VEN-09 (4 vendidas, 3 devueltas, devolver 2) y de CP-VEN-04 con tres líneas | VEN |
+| CP-VEN-54 (vehículo en la cotización): sin construir en `main` | VEN, AUT |
+| Prueba con identificador de FR-FIN-011 | FIN |
+| Oferta de pago de contado en pantalla al exceder el crédito (CP-FIN-01) | FIN |
+| CP-POS-55 contra servidor real en navegador; CP-POS-56 en servidor (el caso es de interfaz) | POS |
+| Marca de copia en los reembolsos anteriores (C7; IT-209 sin integrar) | POS |
+| CP-TAL-10 y AC-TAL-10 (cobro del documento de una orden de servicio) y origen real de FR-VEN-014 y 015 | E2 |
+| Impresora, lector y cajón con equipo real (C5) | POS |
+
+La tabla «por clase» de abajo no se regeneró.
 
 ## Pruebas automatizadas de lo construido (por clase)
 
