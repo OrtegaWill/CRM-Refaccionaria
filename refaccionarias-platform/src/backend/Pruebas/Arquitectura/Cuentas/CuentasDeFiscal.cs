@@ -3,14 +3,15 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
 /// <summary>
-/// Cuentas de Fiscal (fis): lo que declara el módulo para las pruebas que cuentan (IT-064, SPEC-FIS-001 §6.1). Las 21 rutas de configuración, POST /comprobantes, POST /comprobantes/{id}/resolver, POST /cola/reanudar y las consultas GET /comprobantes, /{id}, /{id}/xml, /documentos/{documentoId} y /cola (IT-072), y GET /comprobantes/{id}/pdf (IT-090) (emisor, sucursal, certificados, preparación, catálogos,
+/// Cuentas de Fiscal (fis): lo que declara el módulo para las pruebas que cuentan (IT-064, SPEC-FIS-001 §6.1). Las 21 rutas de configuración, POST /comprobantes, POST /comprobantes/{id}/resolver, POST /cola/reanudar y las consultas GET /comprobantes, /{id}, /{id}/xml, /documentos/{documentoId} y /cola (IT-072), , GET /comprobantes/{id}/pdf (IT-090) y GET /globales/propuesta, POST y GET /globales y GET /documentos-sin-comprobante (IT-092) (emisor, sucursal, certificados, preparación, catálogos,
 /// claves, unidades, impuestos, formas de pago y receptores); los seis permisos del módulo; la migración con su huella.
 /// </summary>
 public sealed record CuentasDeFiscal() : CuentasDelModulo(
     "fis",
-    Rutas: 30,
+    Rutas: 34,
     Permisos: 6,
     Migraciones: [
         "0001_configuracion_fiscal:dcf2f77cc02a",
         "0002_comprobantes_cola_bitacora:d5b65f41719e",
+        "0003_factura_global:70957bd8d442",
     ]);

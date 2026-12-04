@@ -7,6 +7,7 @@ using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
+using Plataforma.Fiscal.Aplicacion.Globales;
 using Plataforma.Fiscal.Aplicacion.Impresion;
 using Plataforma.Fiscal.Contratos;
 
@@ -132,6 +133,55 @@ internal static class RutasDeFiscal
 
         grupo.MapGet("/documentos/{documentoId:guid}", async (Guid documentoId, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
             RespuestasApi.Json(await lectura.EstadoDeDocumentoAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, documentoId, ct))).ConPermiso(Consultar);
+
+        // Factura global y ventas sin comprobante (punto 12): solo de la sucursal de la sesión.
+        const string Global = PermisosDeFiscal.GlobalEmitir;
+        grupo.MapGet("/globales/propuesta", async (HttpContext http, IContextoOperacion c, FacturaGlobal caso, CancellationToken ct) =>
+        {
+            if (!TryPeriodo(http, out var desde, out var hasta))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.PropuestaAsync(c.SesionRequerida, desde, hasta, ct);
+            return r.EsCorrecto ? RespuestasApi.Json(r.Valor) : RespuestasApi.ErrorDeRegla(http, r.Error!);
+        }).ConPermiso(Global);
+
+        grupo.MapPost("/globales", async (HttpContext http, IContextoOperacion c, FacturaGlobal caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeGlobal>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.EmitirAsync(c.SesionRequerida, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo == ErroresDeGlobal.CodigoPropuestaDesactualizada
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            var cuerpo = new { globalId = r.Valor.GlobalId, yaExistia = r.Valor.YaExistia, partes = r.Valor.Partes };
+            return r.Valor.YaExistia ? RespuestasApi.Json(cuerpo) : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.GlobalId}", cuerpo);
+        }).ConPermiso(Global).Idempotente().WithMetadata(limite);
+
+        grupo.MapGet("/globales", async (HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+        {
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var filtro = new FiltroDeComprobantes(null, FacturaGlobal.Tipo, null, null, null, null, null, null);
+            return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
+        }).ConPermiso(Global);
+
+        grupo.MapGet("/documentos-sin-comprobante", async (HttpContext http, IContextoOperacion c, FacturaGlobal caso, CancellationToken ct) =>
+            TryPeriodo(http, out var desde, out var hasta)
+                ? RespuestasApi.Json(new { datos = await caso.SinComprobanteAsync(c.SesionRequerida, desde, hasta, ct) })
+                : RespuestasApi.PeticionMalFormada(http)).ConPermiso(Global);
 
         // Cola detenida (punto 8, «Avisos»): quitar la detención después de corregir la causa.
         grupo.MapPost("/cola/reanudar", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, CancellationToken ct) =>
@@ -284,6 +334,15 @@ internal static class RutasDeFiscal
         using var memoria = new MemoryStream();
         await archivo.CopyToAsync(memoria, cancelacion);
         return memoria.ToArray();
+    }
+
+    /// <summary><c>desde</c> y <c>hasta</c> obligatorios, como días <c>AAAA-MM-DD</c> de la zona de la sucursal, y en orden.</summary>
+    private static bool TryPeriodo(HttpContext http, out DateOnly desde, out DateOnly hasta)
+    {
+        hasta = default;
+        return DateOnly.TryParseExact(ParametrosDeConsulta.Texto(http, "desde"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out desde)
+            && DateOnly.TryParseExact(ParametrosDeConsulta.Texto(http, "hasta"), "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture, System.Globalization.DateTimeStyles.None, out hasta)
+            && desde <= hasta;
     }
 }
 

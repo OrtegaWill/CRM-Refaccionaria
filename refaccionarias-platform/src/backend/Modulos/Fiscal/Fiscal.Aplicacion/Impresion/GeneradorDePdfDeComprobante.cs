@@ -275,9 +275,49 @@ public static class GeneradorDePdfDeComprobante
         return p;
     }
 
+    /// <summary>Caracteres de una palabra que caben en la columna más angosta de conceptos a 7 puntos (revisión de IT-090).</summary>
+    public const int CaracteresPorPalabraEnCelda = 10;
+
+    /// <summary>
+    /// Parte en trozos de <see cref="CaracteresPorPalabraEnCelda"/> las palabras más largas, para que una clave sin espacios (por ejemplo en <c>NoIdentificacion</c>) no se encime en la
+    /// celda vecina: MigraDoc no parte palabras. Las palabras cortas y los espacios no cambian; unidos, los trozos son el texto original.
+    /// </summary>
+    public static IReadOnlyList<string> Trozos(string texto)
+    {
+        var trozos = new List<string>();
+        var actual = new System.Text.StringBuilder();
+        var palabra = 0;
+        foreach (var ch in texto)
+        {
+            palabra = char.IsWhiteSpace(ch) ? 0 : palabra + 1;
+            if (palabra > CaracteresPorPalabraEnCelda)
+            {
+                trozos.Add(actual.ToString());
+                _ = actual.Clear();
+                palabra = 1;
+            }
+
+            _ = actual.Append(ch);
+        }
+
+        trozos.Add(actual.ToString());
+        return trozos;
+    }
+
     private static void Celda(Row fila, int indice, string texto, bool derecha, bool negrita)
     {
-        var p = fila.Cells[indice].AddParagraph(texto);
+        var p = fila.Cells[indice].AddParagraph();
+        var trozos = Trozos(texto);
+        for (var i = 0; i < trozos.Count; i++)
+        {
+            if (i > 0)
+            {
+                _ = p.AddLineBreak();
+            }
+
+            _ = p.AddText(trozos[i]);
+        }
+
         p.Format.Font.Bold = negrita;
         p.Format.Font.Size = 7;
         if (derecha)
