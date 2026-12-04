@@ -11,7 +11,7 @@ namespace Plataforma.Pruebas.Integracion.Finanzas;
 public sealed class CreditoEntreSucursalesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     [Fact(Timeout = 240_000)]
-    public async Task AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra()
+    public async Task CP_FIN_02_AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra()
     {
         using var e = await EscenarioFinanzas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
         var centro = await e.UsuarioFinAsync("centro");

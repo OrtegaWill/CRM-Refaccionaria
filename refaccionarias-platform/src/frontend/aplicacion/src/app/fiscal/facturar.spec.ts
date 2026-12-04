@@ -676,3 +676,162 @@ describe('Lista de facturas (IT-091)', () => {
     limpiar();
   });
 });
+
+describe('Facturar a quien la pide (IT-183; SPEC-FIS-001 F15, D-06)', () => {
+  afterEach(limpiar);
+
+  const CON_TERCEROS = [...TODOS, 'ter.tercero.consultar'];
+  const TERCEROS = `${API}/ter/terceros`;
+  const PUBLICO = { id: 't-1', nombre: 'Público en general', esPublicoGeneral: true };
+  const ELEGIDO = {
+    id: 't-9',
+    nombre: 'Quien la pide ficticio',
+    identificadorFiscal: 'CCC010101CCA',
+    estado: 'activo',
+    esPublicoGeneral: false,
+  };
+  const SUS_DATOS = {
+    ...RECEPTOR,
+    terceroId: 't-9',
+    rfc: 'CCC010101CCA',
+    nombre: 'QUIEN LA PIDE FICTICIO',
+    usoHabitual: 'U-9',
+    version: 3,
+  };
+
+  /** Hasta que el diálogo sabe quién es el cliente de la venta. */
+  async function abrirVenta(m: Montaje, cliente: object) {
+    estado(m);
+    await m.ver();
+    boton(m.el, 'Facturar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${TERCEROS}/t-1`).flush(cliente);
+    await m.ver();
+  }
+
+  async function buscarYElegir(m: Montaje) {
+    escribir(campoPorEtiqueta(capa(), 'Buscar a quien pide la factura'), 'ficticio');
+    await m.ver();
+    campoPorEtiqueta(capa(), 'Buscar a quien pide la factura')!.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }),
+    );
+    await m.ver();
+    const busqueda = m.ctl.expectOne((r) => r.url === TERCEROS);
+    expect(busqueda.request.params.get('q')).toBe('ficticio');
+    busqueda.flush({ datos: [PUBLICO, ELEGIDO], pagina: 1, tamano: 20, total: 2 });
+    await m.ver();
+    const ofrecidos = capa().querySelectorAll('[data-receptores] li');
+    expect(ofrecidos.length).toBe(1);
+    (
+      capa().querySelector('[aria-label="Facturar a Quien la pide ficticio"]') as HTMLElement
+    ).click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${TERCEROS}/t-1`).flush(PUBLICO);
+    await m.ver();
+  }
+
+  it('venta al público: no lee datos del público; elige a quién, revisa y factura con sus datos y su versión', async () => {
+    const m = await montar(CON_TERCEROS);
+    await abrirVenta(m, PUBLICO);
+    m.ctl.expectNone(`${F}/receptores/t-1`);
+    expect(texto('[data-publico]')).toContain('Elige a quién se factura');
+    expect(boton(capa(), 'Capturar datos fiscales')).toBeNull();
+    expect(await violacionesAxe(capa())).toEqual([]);
+
+    await buscarYElegir(m);
+    m.ctl.expectOne(`${F}/receptores/t-9`).flush(SUS_DATOS);
+    await m.ver();
+    const revision = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes/revisar` });
+    expect(revision.request.body).toEqual({
+      documentoId: 'd-1',
+      receptorTerceroId: 't-9',
+      usoCfdi: 'U-9',
+    });
+    revision.flush(REVISION);
+    await m.ver();
+    expect(texto('[data-elegido]')).toContain('Quien la pide ficticio');
+    expect(texto('[data-receptor]')).toContain('CCC010101CCA');
+    expect(document.activeElement?.hasAttribute('data-cambiar-receptor')).toBe(true);
+    expect(await violacionesAxe(capa())).toEqual([]);
+
+    const p = await enviar(m);
+    expect(p.request.body).toEqual({
+      comprobanteId: expect.any(String),
+      documentoId: 'd-1',
+      receptorTerceroId: 't-9',
+      usoCfdi: 'U-9',
+      versionDocumento: 4,
+      versionReceptor: 3,
+    });
+    p.error(new ProgressEvent('error'), { status: 0 });
+    await m.ver();
+    expect(capa().querySelector('[data-cambiar-receptor]')).toBeNull();
+    boton(capa(), 'Repetir el mismo envío')!.click();
+    await m.ver();
+    const otra = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes` });
+    expect(otra.request.body).toEqual(p.request.body);
+    expect(clave(otra)).toBe(clave(p));
+    otra.flush(COMPROBANTE, { status: 201, statusText: 'x' });
+  });
+
+  it('quien la pide sin datos fiscales: se capturan los suyos; se puede cambiar de receptor', async () => {
+    const m = await montar(CON_TERCEROS);
+    await abrirVenta(m, PUBLICO);
+    await buscarYElegir(m);
+    m.ctl
+      .expectOne(`${F}/receptores/t-9`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await m.ver();
+    expect(texto('[data-sin-datos]')).toContain('sin datos fiscales irá a la factura global');
+    expect(boton(capa(), 'Facturar')).toBeNull();
+    boton(capa(), 'Cambiar receptor')!.click();
+    await m.ver();
+    expect(capa().querySelector('[data-publico]')).not.toBeNull();
+    expect(capa().querySelector('[data-sin-datos]')).toBeNull();
+    await buscarYElegir(m);
+    m.ctl
+      .expectOne(`${F}/receptores/t-9`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await m.ver();
+    boton(capa(), 'Capturar datos fiscales')!.click();
+    await m.ver();
+    m.ctl
+      .expectOne(`${F}/receptores/t-9`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+  });
+
+  it('venta a un cliente nominal: no ofrece elegir ni manda receptorTerceroId', async () => {
+    const m = await montar(CON_TERCEROS);
+    await abrirVenta(m, { id: 't-1', nombre: 'Cliente ficticio', esPublicoGeneral: false });
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    const revision = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes/revisar` });
+    expect(revision.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-1' });
+    revision.flush(REVISION);
+    await m.ver();
+    expect(capa().querySelector('app-elegir-receptor')).toBeNull();
+    const p = await enviar(m);
+    expect('receptorTerceroId' in p.request.body).toBe(false);
+  });
+
+  it('si no se puede saber quién es el cliente, no sigue: ofrece reintentar', async () => {
+    const m = await montar(CON_TERCEROS);
+    estado(m);
+    await m.ver();
+    boton(m.el, 'Facturar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${TERCEROS}/t-1`).flush({}, { status: 500, statusText: 'x' });
+    await m.ver();
+    expect(capa().querySelector('[data-error-carga]')).not.toBeNull();
+    m.ctl.expectNone(`${F}/receptores/t-1`);
+  });
+});

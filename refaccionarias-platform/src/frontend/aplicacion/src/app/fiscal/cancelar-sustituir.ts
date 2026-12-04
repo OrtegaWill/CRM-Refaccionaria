@@ -8,6 +8,7 @@ import {
   output,
   signal,
 } from '@angular/core';
+import { SesionServicio, tienePermiso } from '@nucleo';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { EnvioCongelado, type EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { FiscalServicio, errorDeCampo } from '@nucleo/fiscal';
@@ -15,14 +16,28 @@ import type {
   Comprobante,
   ErrorDeApi,
   MotivoDeCancelacion,
+  ReceptorFiscal,
   RelacionadoVivo,
   ResultadoApi,
   ResultadoDeFacturar,
 } from '@nucleo/fiscal';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import { TercerosServicio } from '@nucleo/terceros';
+import { VentasServicio } from '@nucleo/ventas';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
 import { capturaDeLaSesion, guardarCierreDelPanel } from '../inventarios/captura-sesion';
+import { PERMISOS_TER } from '../ter-cat/permisos';
 import { CampoDeClave } from './campo-de-clave';
 import { ESTADOS_DE_COMPROBANTE } from './comprobante-comun';
+import { ElegirReceptor, ReceptorElegido, esPublicoEnGeneral } from './elegir-receptor';
+import { PERMISOS_FIS } from './permisos';
+import { DatosDeFormularioDeReceptor, FormularioDeReceptor } from './receptor-formulario';
 
 export type ModoDeCambio = 'cancelar' | 'sustituir';
 
@@ -50,7 +65,7 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
  */
 @Component({
   selector: 'app-cancelar-sustituir',
-  imports: [Aviso, Boton, Campo, CampoDeClave],
+  imports: [Aviso, Boton, Campo, CampoDeClave, ElegirReceptor],
   template: `
     <form class="formulario" novalidate (submit)="enviar($event)">
       @if (modo() === 'cancelar') {
@@ -83,6 +98,77 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
           Primero se timbra el sustituto; después se pide cancelar este comprobante con motivo 01.
           Los datos fiscales del cliente se corrigen antes de sustituir.
         </p>
+        @if (sinSaberSiEsPublico(); as e) {
+          <ui-aviso tono="advertencia" data-sin-saber-publico>
+            No se pudo saber si la venta fue a público en general: el sustituto conserva el
+            receptor.
+            {{ e }}
+            <button uiBoton type="button" (click)="detectarPublico()">Reintentar</button>
+          </ui-aviso>
+        }
+        @if (ventaAlPublico()) {
+          <p class="texto" data-receptor-del-sustituto>
+            Se factura a <strong>{{ nuevo()?.nombre ?? comprobante().receptor.nombre }}</strong>
+          </p>
+          @if (nuevo(); as n) {
+            @if (datosDelNuevo(); as d) {
+              <p class="ayuda" data-datos-del-nuevo>{{ d.rfc }} · {{ d.nombre }}</p>
+            } @else if (datosDelNuevo() === null) {
+              <ui-aviso tono="advertencia" data-nuevo-sin-datos>
+                {{ n.nombre }} no tiene datos fiscales.
+              </ui-aviso>
+            } @else if (errorDelNuevo(); as e) {
+              <ui-aviso tono="peligro" data-error-del-nuevo>
+                {{ e }}
+                <button uiBoton type="button" (click)="leerDatosDelNuevo()">Reintentar</button>
+              </ui-aviso>
+            }
+          }
+          @if (!bloqueado()) {
+            <div class="acciones">
+              @if (nuevo()) {
+                @if (puedeCapturar() && datosDelNuevo() !== undefined) {
+                  <button
+                    uiBoton
+                    type="button"
+                    variante="fantasma"
+                    data-capturar-del-nuevo
+                    (click)="capturar()"
+                  >
+                    {{ datosDelNuevo() ? 'Editar datos fiscales' : 'Capturar datos fiscales' }}
+                  </button>
+                }
+                <button
+                  uiBoton
+                  type="button"
+                  variante="fantasma"
+                  data-conservar-receptor
+                  [disabled]="ocupado()"
+                  (click)="conservarReceptor()"
+                >
+                  Conservar el receptor del original
+                </button>
+              }
+              <button
+                uiBoton
+                type="button"
+                variante="fantasma"
+                data-cambiar-receptor
+                [attr.aria-expanded]="buscando()"
+                [disabled]="ocupado()"
+                (click)="buscando.set(!buscando())"
+              >
+                Cambiar receptor
+              </button>
+            </div>
+            @if (buscando()) {
+              <app-elegir-receptor (elegido)="elegirReceptor($event)" />
+            }
+          }
+        }
+        @if (errorDeReceptor(); as e) {
+          <p class="ayuda" role="alert" data-error-receptor>{{ e }}</p>
+        }
         <app-campo-de-clave
           etiqueta="Uso del CFDI"
           catalogo="c_UsoCFDI"
@@ -176,6 +262,10 @@ const MOTIVOS: readonly { readonly clave: MotivoDeCancelacion; readonly texto: s
 })
 export class CancelarSustituir implements OnInit {
   private readonly api = inject(FiscalServicio);
+  private readonly ventas = inject(VentasServicio);
+  private readonly terceros = inject(TercerosServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
   private readonly congelado = new EnvioCongelado<ModoDeCambio, Respuesta>();
   /** Un identificador por captura: el de la cancelación o el del sustituto. */
   private readonly operacionId = uuidV7();
@@ -205,12 +295,29 @@ export class CancelarSustituir implements OnInit {
   protected readonly relacionados = signal<readonly RelacionadoVivo[]>([]);
   protected readonly ocupado = signal(false);
   protected readonly bloqueado = this.congelado.porConfirmar;
+  /** La venta fue a «público en general»: el sustituto puede ir a otro receptor (F15). */
+  protected readonly ventaAlPublico = signal(false);
+  protected readonly sinSaberSiEsPublico = signal<string | null>(null);
+  protected readonly buscando = signal(false);
+  protected readonly nuevo = signal<ReceptorElegido | null>(null);
+  /** `undefined` mientras no se sabe; `null` si no tiene datos fiscales. */
+  protected readonly datosDelNuevo = signal<ReceptorFiscal | null | undefined>(undefined);
+  protected readonly errorDelNuevo = signal<string | null>(null);
+  protected readonly errorDeReceptor = signal<string | null>(null);
+  protected readonly puedeCapturar = computed(() =>
+    tienePermiso(this.sesion.permisos(), PERMISOS_FIS.emitir),
+  );
+  private usoPropuesto = '';
+  private numeroDeReceptor = 0;
 
   constructor() {
-    const hay = () => !this.terminado && (this.bloqueado() || this.observaciones().trim() !== '');
+    const hay = () =>
+      !this.terminado &&
+      (this.bloqueado() || this.observaciones().trim() !== '' || this.nuevo() !== null);
     capturaDeLaSesion(hay, () => {
       this.congelado.descartar();
       this.observaciones.set('');
+      this.nuevo.set(null);
       this.salir();
     });
     if (inject(DATOS_SUPERPOSICION, { optional: true })) {
@@ -220,6 +327,83 @@ export class CancelarSustituir implements OnInit {
 
   ngOnInit(): void {
     this.uso.set(this.comprobante().usoCfdi);
+    this.usoPropuesto = this.comprobante().usoCfdi;
+    if (this.modo() === 'sustituir') void this.detectarPublico();
+  }
+
+  /** Solo con permiso para consultar terceros; sin él, el sustituto conserva el receptor. */
+  protected async detectarPublico(): Promise<void> {
+    this.sinSaberSiEsPublico.set(null);
+    const documentos = this.comprobante().documentos;
+    const documento = documentos.find((d) => d.activo) ?? documentos[0];
+    if (!documento || !tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar)) return;
+    const venta = await this.ventas.obtenerDocumento(documento.documentoId);
+    const cliente = venta.ok ? venta.valor.cliente.id : null;
+    const r = cliente ? await esPublicoEnGeneral(this.terceros, cliente) : null;
+    if (r?.ok) {
+      this.ventaAlPublico.set(r.valor);
+      return;
+    }
+    const error = !venta.ok ? venta.error : r && !r.ok ? r.error : null;
+    if (error && error.clase !== 'permiso' && error.clase !== 'no-existe') {
+      this.sinSaberSiEsPublico.set(error.mensaje);
+    }
+  }
+
+  protected async elegirReceptor(elegido: ReceptorElegido): Promise<void> {
+    this.buscando.set(false);
+    this.errorDeReceptor.set(null);
+    this.nuevo.set(elegido);
+    await this.leerDatosDelNuevo();
+  }
+
+  protected conservarReceptor(): void {
+    this.numeroDeReceptor++;
+    this.nuevo.set(null);
+    this.buscando.set(false);
+    this.datosDelNuevo.set(undefined);
+    this.errorDelNuevo.set(null);
+    this.errorDeReceptor.set(null);
+    this.proponerUso(this.comprobante().usoCfdi);
+  }
+
+  protected async leerDatosDelNuevo(): Promise<void> {
+    const n = this.nuevo();
+    if (!n) return;
+    const mio = ++this.numeroDeReceptor;
+    this.datosDelNuevo.set(undefined);
+    this.errorDelNuevo.set(null);
+    const r = await this.api.obtenerReceptor(n.id);
+    if (mio !== this.numeroDeReceptor) return;
+    if (r.ok) {
+      this.datosDelNuevo.set(r.valor);
+      if (r.valor.usoHabitual) this.proponerUso(r.valor.usoHabitual);
+    } else if (r.error.clase === 'no-existe') {
+      this.datosDelNuevo.set(null);
+    } else {
+      this.errorDelNuevo.set(r.error.mensaje);
+    }
+  }
+
+  protected capturar(): void {
+    const n = this.nuevo();
+    if (!n) return;
+    const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeReceptor>(
+      FormularioDeReceptor,
+      { titulo: 'Datos fiscales del receptor', datos: { terceroId: n.id, cliente: n.nombre } },
+    );
+    ref.cerrado.subscribe((guardado) => {
+      if (guardado) {
+        this.errorDeReceptor.set(null);
+        void this.leerDatosDelNuevo();
+      }
+    });
+  }
+
+  /** El uso escrito a mano se respeta; el propuesto sigue al receptor. */
+  private proponerUso(uso: string): void {
+    if (!this.uso() || this.uso() === this.usoPropuesto) this.uso.set(uso);
+    this.usoPropuesto = uso;
   }
 
   protected salir(): void {
@@ -241,7 +425,17 @@ export class CancelarSustituir implements OnInit {
     const uso = this.uso().trim();
     if (modo === 'cancelar' && !motivo) this.errorDeMotivo.set('Elige el motivo.');
     if (modo === 'sustituir' && !uso) this.errorDeUso.set('Elige el uso del CFDI.');
-    if (this.errorDeObservaciones() || this.errorDeMotivo() || this.errorDeUso()) return;
+    const nuevo = modo === 'sustituir' ? this.nuevo() : null;
+    if (nuevo && !this.datosDelNuevo()) {
+      this.errorDeReceptor.set('Faltan los datos fiscales del receptor elegido.');
+    }
+    if (
+      this.errorDeObservaciones() ||
+      this.errorDeMotivo() ||
+      this.errorDeUso() ||
+      this.errorDeReceptor()
+    )
+      return;
     let llamada: (clave: string) => Promise<Respuesta>;
     if (modo === 'cancelar') {
       const cuerpo = { cancelacionId: this.operacionId, motivo: motivo!, observaciones, version };
@@ -249,6 +443,7 @@ export class CancelarSustituir implements OnInit {
     } else {
       const cuerpo = {
         comprobanteId: this.operacionId,
+        ...(nuevo ? { receptorTerceroId: nuevo.id } : {}),
         usoCfdi: uso,
         ...(this.forma() ? { formaPago: this.forma() } : {}),
         observaciones,
@@ -316,5 +511,6 @@ export class CancelarSustituir implements OnInit {
     this.errorDeMotivo.set(null);
     this.errorDeUso.set(null);
     this.errorDeObservaciones.set(null);
+    this.errorDeReceptor.set(null);
   }
 }

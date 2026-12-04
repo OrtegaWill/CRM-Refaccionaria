@@ -10,6 +10,8 @@
 
 > **Lo que esta especificación no hace.** No describe la API de CFDI Express: rutas, nombres de campos, códigos de error, formatos, límites y precios **no se escriben aquí hasta confirmarlos** con su documentación vigente y el contrato (§12). Donde hace falta un dato del proveedor, el texto dice «según CE-n» y remite a la pregunta. No se carga ningún certificado (D-15). La bandera `fis` sigue apagada. Repositorio público: ninguna credencial, URL privada, RFC, nombre ni importe real.
 
+> **Actualización IT-207 (2026-12-04).** Se contrastó con la documentación pública (API v1.60.0, sin probar contra su ambiente de pruebas). Fuentes, citas y huecos: `docs/borradores/cfdi-express-respuestas.md`. Lo marcado «publicado» se certifica antes de darse por cierto. **Sigue en Borrador.**
+
 ## 1. Objetivo
 
 Conectar la cola de timbrado de FIS con el proveedor elegido (DEC-189) por medio de un adaptador que implemente `IProveedorTimbrado`, sin cambiar las reglas de SPEC-FIS-001: un documento se factura una sola vez (BR-FIS-002), la venta nunca espera al proveedor (BR-FIS-001, ADR-013) y la cola recupera sin duplicar (BR-FIS-004).
@@ -71,9 +73,9 @@ Capacidades del adaptador `cfdiexpress` mientras §12 no diga otra cosa:
 
 | Capacidad | Valor | Fuente |
 |---|---|---|
-| `SellaElEmisor` | `false` | DEC-189: sella el proveedor con el certificado que se le carga. Si CE-2 confirma que acepta XML ya sellado, pasa a `true` (§6.6) |
-| `ConsultaPorReferencia` | `false` | DEC-189: no documenta búsqueda por referencia propia. `BuscarAsync` responde `NoAdmitido` (CE-6) |
-| `TamanoMaximoXml` | Sin valor hasta CE-12 | Mientras, rige `fis.global_maximo_documentos` |
+| `SellaElEmisor` | `false` | Publicado (CE-2): sella el proveedor con el certificado que se le carga; su API no tiene ruta para timbrar un XML ya sellado |
+| `ConsultaPorReferencia` | `false` | Publicado: hay listado por serie, folio impreso y UUID, no por clave de idempotencia; no consta que sirva para probar un no timbrado (CE-6). `BuscarAsync` responde `NoAdmitido` |
+| `TamanoMaximoXml` | Sin valor | Publicado: cuerpo de 1 MB y 500 o 1,000 conceptos según la página (CE-12). Rige `fis.global_maximo_documentos`, sin pasar de 500 conceptos mientras no se aclare |
 | `ConsultaReceptor` | `false` | No se usa en E1 |
 | `RechazoDefinitivo` | `false` | Hasta que CE-8 lo confirme por escrito (D-07) |
 
@@ -84,7 +86,7 @@ Capacidades del adaptador `cfdiexpress` mientras §12 no diga otra cosa:
 | `PUT /emisor/proveedor` | `{ proveedor: "cfdiexpress", ambiente, credencial: { … }, version? }` | 200 `{ proveedor, ambiente, configurada: true, actualizadaEn, version }` | `fis.emisor.administrar` |
 | `POST /emisor/proveedor/probar` | `{ ambiente }` | 200 `{ resultado: "correcta" \| "cuentaDetenida" \| "noSeSabe", mensaje }` | `fis.emisor.administrar` |
 
-- La forma de `credencial` (qué campos lleva) la fija CE-3. El servidor la guarda como un bloque opaco cifrado con `AdministrarCredenciales` (ya existe); **nunca la devuelve**: `GET /emisor` solo dice `configurada` y la fecha.
+- Publicado (CE-3): `credencial` lleva una sola llave secreta de API, `{ llaveApi }`, con prefijo `sk_test_` en pruebas y `sk_live_` en producción. Un prefijo que no corresponde al ambiente se rechaza con 422 `fis.proveedor.credencial_incompleta`. Rotación y encabezado `x-account-id`: pendientes (CE-3). El servidor la guarda como un bloque opaco cifrado con `AdministrarCredenciales` (ya existe); **nunca la devuelve**: `GET /emisor` solo dice `configurada` y la fecha.
 - `ambiente` admite `pruebas` y `produccion` (`AmbientesFiscales.EsElegible`). Cada ambiente tiene su credencial.
 - `probar` llama a `ProbarAsync`, sin timbrar, y deja bitácora (`fis_bitacora`, operación `probar`, sin contenido de la credencial).
 - Errores: 422 `fis.proveedor.no_admitido` (otra clave de proveedor); 422 `fis.proveedor.credencial_incompleta` (faltan campos de CE-3); 422 `fis.certificado.no_disponible` si falta el archivo de llave maestra (C3).
@@ -100,6 +102,8 @@ Ninguna URL ni credencial va en el código (skill `cfdi-40` §10, punto 8). Las 
 | `Plataforma:Fiscal:CfdiExpress:Produccion:Url` | Dirección base de producción (CE-4) |
 
 Sin la dirección del ambiente del emisor, `GET /preparacion` trae el faltante `proveedor` y facturar responde `fis.proveedor.no_configurado`. El instalador las escribe; no entran al repositorio con valores.
+
+Publicado (CE-4): la dirección base es **la misma** en los dos ambientes y el modo lo define la llave. Por eso el adaptador verifica el prefijo de la llave y que el campo `livemode` de cada respuesta corresponda al ambiente; si no corresponde, el resultado es `noReconocido` con atención.
 
 ## 6. Flujos
 
@@ -118,11 +122,15 @@ El mapeo campo por campo se escribe cuando CE-13 esté contestada, como **tabla 
 - Se envían serie y folio internos, fecha y lugar de expedición, relaciones (`CfdiRelacionados`) e información global, tal como los armó FIS.
 - Ningún dato que el proveedor necesite se deduce dentro del adaptador: si falta, es una pregunta, no un valor por omisión (DEC-098).
 
+**Hueco confirmado (CE-13, bloquea).** Publicado: la solicitud lleva cantidades, precios y tasas; el proveedor **calcula** importes e impuestos y **no admite descuento por concepto** (solo un descuento global a prorratear; la nota de crédito ni eso). La primera condición de arriba no se cumple tal como está escrita. El adaptador mandaría siempre `pricesIncludeTax`, `lineDecimals` y `fecha` de forma explícita; antes de aprobar hay que demostrar en su ambiente de pruebas que el XML coincide con nuestro armado y decidir cómo se expresa el descuento por línea.
+
+**Fecha (CE-7, publicado).** Se envía en hora de Ciudad de México; en el XML queda en la hora local del lugar de expedición. Admite hasta 70 horas atrás y ajusta una fecha que quede a menos de 5 minutos de su momento de timbrado menos 5 minutos: el armado tiene que contemplar ese margen o la verificación de §6.4 fallará.
+
 ### 6.2 Envío y clave de idempotencia
 
-- Cada envío lleva la clave de idempotencia del proveedor (DEC-189: la tiene) con el valor `{referencia}-{armado_numero}` (referencia de 32 hexadecimales, SPEC-FIS-001 §6.1 punto 8). Si CE-5 impone otro formato, se deriva de los mismos dos datos de forma determinista y se documenta aquí.
+- Cada envío lleva el encabezado `Idempotency-Key` (publicado: obligatorio, 1 a 255 caracteres) con el valor `{referencia}-{armado_numero}` (referencia de 32 hexadecimales, SPEC-FIS-001 §6.1 punto 8).
 - Un reenvío del mismo armado manda **los mismos bytes con la misma clave**. Un armado nuevo (volver a fechar) lleva clave nueva; por eso solo se arma de nuevo cuando consta que el anterior no se timbró (SPEC-FIS-001 §6.1 punto 8, «Resolver `porConfirmar`», paso 3).
-- **Supuesto que sostiene todo el diseño (CE-5, bloquea):** repetir una clave ya timbrada devuelve el mismo resultado sin timbrar otra vez, durante al menos 80 horas (las 72 de la regla 2.7.2.9 más margen; mejor sin vencimiento). Si la vigencia es menor o el proveedor no lo garantiza, el adaptador no se enciende: un corte largo podría producir dos timbres de la misma venta.
+- **Supuesto que sostiene todo el diseño (CE-5, bloquea):** repetir una clave ya timbrada devuelve el mismo resultado sin timbrar otra vez, durante al menos 80 horas (las 72 de la regla 2.7.2.9 más margen; mejor sin vencimiento). Publicado: la repetición devuelve la respuesta original, otro cuerpo da 422 y una concurrente 409. **No se publica la vigencia.** Si es menor o el proveedor no la garantiza, el adaptador no se enciende: un corte largo podría producir dos timbres de la misma venta.
 - Llamada por `ProveedorProtegido` (30 segundos, todo lo no reconocido es `NoSeSabe`). Las credenciales se leen descifradas para cada llamada y se limpian después (T-H1).
 
 ### 6.3 Traducción de respuestas
@@ -139,7 +147,18 @@ El adaptador clasifica por **hechos verificables**, nunca por el texto del mensa
 | Respuesta completa con XML timbrado | `Timbrado(xml)` |
 | Respuesta a una clave repetida que ya se timbró | `YaTimbrado(uuid?, xml?)` |
 
-- La tabla «código del proveedor → resultado y categoría» se escribe con CE-8 contestada, como enmienda de esta sección. Mientras no exista, **todo es `NoSeSabe`** y el adaptador no pasa la certificación.
+**Respuestas publicadas (CE-8, parcial; propuesta a certificar).**
+
+| Respuesta del proveedor | Resultado propuesto |
+|---|---|
+| 400 `validation_error` | `Rechazado`; con `subcode` `fecha_out_of_range`, categoría `Fecha` |
+| 422 `sat_rejected` | `Rechazado`; categoría pendiente del código SAT |
+| 401 `unauthorized`, 403 `forbidden`, 402 `insufficient_credits` o `monthly_limit_reached` | `CuentaDetenida` |
+| 202 con `status: "stamping"` | `NoSeSabe`; se conserva el identificador del proveedor para consultarlo (T-H5) |
+| 201 con `status: "stamped"` | `Timbrado` solo después de descargar el XML (`files.xmlUrl`); mientras no esté listo, `NoSeSabe` |
+| 409 `request_in_flight`, 422 `idempotency_key_reuse`, 429, 500, 503, `needsReconciliation` | `NoSeSabe`. El 503 se documenta como reintentable con la misma clave, **no** como no procesado: no autoriza un armado nuevo. `idempotency_key_reuse` además pide atención |
+
+- La tabla anterior se confirma con lo pendiente de CE-8 y en la certificación; se fija como enmienda de esta sección. Lo que no esté en ella **es `NoSeSabe`**.
 - Cada código de rechazo lleva su texto «qué pasó» y «qué hacer» para la pantalla (SPEC-FIS-001 §6.1 punto 17); el original queda en el detalle plegado y en `fis_bitacora`.
 - El adaptador no registra cuerpos de petición ni de respuesta en el registro técnico: llevan datos fiscales de clientes. Solo código HTTP, duración y SHA-256.
 
@@ -152,6 +171,8 @@ Precisa SPEC-FIS-001 §6.1 punto 8, «Verificación de lo recibido», para `Sell
 3. `NoCertificado` es el del certificado público activo registrado en `fis_certificado`.
 4. El sello del emisor verifica con ese certificado público sobre la cadena original del XML recibido.
 
+La fecha se compara convirtiendo la enviada (Ciudad de México) a la hora del lugar de expedición (§6.1). La respuesta no trae el XML: se descarga de una liga firmada que vence en 15 minutos; si venció, se vuelve a consultar el recurso (CE-9).
+
 Si algo no coincide: se guarda como `noReconocido`, el comprobante queda `porConfirmar` con `requiereAtencion` y no se reintenta solo (como hoy). Un timbrado que no cuadra con la venta **no se acepta** aunque el SAT lo tenga: se resuelve a mano con `POST /comprobantes/{id}/resolver` y, si procede, cancelación.
 
 ### 6.5 Recuperación sin búsqueda por referencia
@@ -160,15 +181,19 @@ Con `ConsultaPorReferencia = false` rige lo ya construido (SPEC-FIS-001 §6.1 pu
 
 - `porConfirmar` → `BuscarAsync` responde `NoAdmitido` → se reenvían los mismos bytes con la misma clave al mismo proveedor (el del comprobante, nunca el configurado hoy). Si ya estaba, contesta `YaTimbrado` o el mismo `Timbrado`.
 - Volver a armar solo si todos los envíos fueron `NoEnviado` o `NoDisponible`. La prueba de «dos `NoExiste`» no existe con este proveedor.
-- Si la respuesta a la clave repetida no trae el XML, `DescargarAsync` por folio fiscal (CE-9). Si tampoco se puede, `requiereAtencion`.
+- Si la respuesta a la clave repetida no trae el XML (lo publicado es que nunca viene dentro de la respuesta), `DescargarAsync`: por folio fiscal se busca con `GET /v1/invoices?uuid=` y se lee el recurso (CE-9). Si tampoco se puede, `requiereAtencion`.
 
 ### 6.6 Si el proveedor acepta XML ya sellado
 
 Si CE-2 confirma que CFDI Express recibe el XML sellado por el emisor y lo timbra sin volver a sellar, y el negocio y el contador lo prefieren (CO-35), el adaptador declara `SellaElEmisor = true`: la solicitud es la de hoy (`sellado`), el certificado se guarda con llave cifrada en la sucursal y la verificación compara el sello. §6.1 y §6.4 dejan de aplicarse y la migración `fis/0007` no hace falta. **Recomendación:** preferir este modo si existe; la llave no sale del negocio y el XML queda fijo desde la solicitud (SPEC-FIS-001, T2).
 
+**Estado (IT-207):** su API publicada no ofrece este modo. La sección queda solo por si el proveedor responde otra cosa por escrito.
+
 ### 6.7 Cancelación, estado y descarga
 
 `CancelarAsync`, `ConsultarEstadoAsync` y `DescargarAsync` traducen igual que §6.3, con los resultados de SPEC-FIS-001 §6.1 punto 8. El orden de la sustitución (timbrar el sustituto, después cancelar con motivo 01) lo sigue poniendo FIS, no el proveedor. Qué ofrece el proveedor para cada una es CE-10; si alguna no existe, el resultado es `NoSeSabe` y el caso lo atiende una persona, nunca se da por hecho.
+
+Publicado (CE-10, parcial): cancelación con `motivo` 01 a 04 y `folioSustitucion` (con 01, la sustituta timbrada en el mismo proveedor con relación 04), con su propia clave de idempotencia; consume un timbre; responde 202 con estado `cancel_pending` o `cancelled` y liga al acuse; solo los códigos SAT 201 y 202 cuentan como cancelación. Aceptación del receptor y consulta ante el SAT: sin publicar.
 
 ### 6.8 Rechazo por fecha después de un envío incierto (D-07, DEC-204)
 
@@ -264,20 +289,20 @@ Si no se cumplen las dos: queda `porConfirmar` con `requiereAtencion` y motivo �
 
 | # | Pregunta | Bloquea | Por qué |
 |---|---|---|---|
-| CE-1 | ¿Cuál es el sitio oficial y la documentación vigente (versión de la API)? DEC-189 lo deja por confirmar | Sí | Todo lo demás se confirma contra ella |
-| CE-2 | ¿Acepta XML ya sellado por el emisor, o solo datos que sella él? | Sí | Decide el modo (§6.1 o §6.6) y dónde vive la llave |
-| CE-3 | ¿Qué forma tiene la credencial (llave de API, usuario y contraseña, token), por ambiente? ¿Cómo se rota y quién administra la cuenta? | Sí | Campos de §5.2 |
-| CE-4 | Direcciones de pruebas y producción; ¿qué RFC y certificado de prueba usa su ambiente de pruebas? | Sí | §5.3 y certificación |
-| CE-5 | Clave de idempotencia: formato y longitud; **vigencia** (¿al menos 80 horas?); ¿qué devuelve al repetirla tras timbrar (mismo resultado con XML)?; ¿rechaza la misma clave con otro cuerpo? | Sí | Sin esto no hay garantía de un solo timbre (§6.2) |
-| CE-6 | ¿Hay alguna consulta por clave de idempotencia o por serie y folio? | No | Activaría `ConsultaPorReferencia` y la prueba de «dos `NoExiste`» |
-| CE-7 | ¿La fecha del comprobante la pone el emisor en la solicitud o el proveedor al recibirla? ¿Qué hace con una solicitud de más de 72 horas? | Sí | Verificación §6.4 y nuevo armado |
-| CE-8 | Catálogo de respuestas: ¿cómo distingue «no procesada», rechazo de datos, credencial inválida, sin timbres y suspendida? ¿Documenta que un rechazo es definitivo (D-07)? | Sí | Tabla de §6.3 y `RechazoDefinitivo` |
-| CE-9 | ¿Devuelve el XML timbrado completo? ¿Permite descargar XML y acuse por folio fiscal? | Sí | Guardado y recuperación |
-| CE-10 | Cancelación: ¿motivo y folio sustituto, acuse, aceptación del receptor y consulta de estado? | Sí para F | §6.7 |
-| CE-11 | ¿Con qué PAC timbra? ¿Siempre el mismo, o puede cambiarlo sin aviso? | Sí | La regla «el mismo PAC no certifica dos veces» (SPEC-FIS-001 §6.1 punto 2, regla 3) solo protege si es el mismo |
-| CE-12 | Límites: tamaño, conceptos por comprobante (global) y peticiones por minuto | No | Partir la global (T8) |
-| CE-13 | Mapeo de cada campo; ¿respeta los importes enviados o los recalcula?; ¿admite relaciones, información global y egresos? | Sí | §6.1; cuadre BR-CAT-006 |
-| CE-14 | Contrato, costo por timbre, soporte, salida de comprobantes al cambiar de proveedor y tratamiento de datos personales | No para programar; sí para encender | Lo decide el negocio; fuera del repositorio |
+| CE-1 | **Respondida** (IT-207): sitio, documentación y OpenAPI; API v1.60.0 | No | Falta solo la política de cambios |
+| CE-2 | **Respondida** por la API publicada: sella el proveedor; no hay ruta para XML sellado | No | §6.1; la llave va al proveedor (CO-35) |
+| CE-3 | Parcial. ¿Se rota la llave sin corte? ¿Caduca o admite permisos limitados? ¿Se necesita `x-account-id`? Quién administra la cuenta | Sí | §5.2 |
+| CE-4 | Parcial: misma dirección, modo por llave. ¿Qué emisor y certificado de prueba, y cómo se provocan los errores? | Sí | Certificación |
+| CE-5 | Parcial. **Vigencia** de la clave (al menos 80 horas); respuesta al repetirla tras 202, error o falla ambigua; ¿compara el cuerpo byte a byte? | Sí | Sin esto no hay garantía de un solo timbre (§6.2) |
+| CE-6 | Parcial: listado por serie, folio y UUID. ¿Incluye pendientes y fallidos? ¿Una lista vacía prueba que no se timbró? | No | Activaría `ConsultaPorReferencia` y la prueba de «dos `NoExiste`» |
+| CE-7 | **Respondida:** la fecha la pone el emisor, hasta 70 horas atrás; fuera de rango, 400 `fecha_out_of_range` (§6.1) | No | Se comprueba en la certificación |
+| CE-8 | Parcial: códigos publicados (§6.3). ¿Cuáles garantizan «no procesada»? ¿Cuenta suspendida? ¿Un rechazo es definitivo (D-07)? ¿Cómo se resuelve `needsReconciliation`? | Sí | Tabla de §6.3 y `RechazoDefinitivo` |
+| CE-9 | **Respondida:** XML y acuse por ligas firmadas; búsqueda por folio fiscal | No | Guardado y recuperación |
+| CE-10 | Parcial (§6.7). ¿Aceptación del receptor, fin de `cancel_pending`, consulta ante el SAT, respuesta perdida? | Sí para F | §6.7 |
+| CE-11 | Parcial: publica **dos** PAC (Digital Factura y Sifei, vía SW Sapien). ¿Cómo se elige, puede un reintento ir al otro, qué impide dos folios fiscales? | Sí | La regla «el mismo PAC no certifica dos veces» (SPEC-FIS-001 §6.1 punto 2, regla 3) solo protege si es el mismo |
+| CE-12 | Parcial: 1 MB y 300 peticiones por minuto. ¿500 o 1,000 conceptos? | No | Partir la global (T8) |
+| CE-13 | Parcial: esquema publicado, **sin descuento por concepto y con importes calculados por el proveedor**. ¿Cómo se expresa el descuento por línea y cómo redondea? | Sí | §6.1; cuadre BR-CAT-006 |
+| CE-14 | Parcial: términos y aviso de privacidad públicos, sin nivel de servicio salvo acuerdo escrito. Faltan contrato, soporte y salida de comprobantes | No para programar; sí para encender | Lo decide el negocio; fuera del repositorio |
 
 **Al contador y al negocio** (ya en `docs/cuestionario-contador.md`): CO-28 (el proveedor es aceptable y está en regla), CO-35 (aceptar que el proveedor tenga el certificado y selle; quién lo carga) y CO-29 (casos de certificación). Sin CO-35 no se carga ningún certificado (D-15).
 
@@ -286,6 +311,7 @@ Si no se cumplen las dos: queda `porConfirmar` con `requiereAtencion` y motivo �
 - **T-H2.** Guardar el cuerpo de la solicitud como `tipo = 'solicitud'` (migración `fis/0007`) o regenerarlo al enviar. Recomendación: guardarlo; regenerar arriesga bytes distintos con la misma clave.
 - **T-H3.** Proyecto propio o carpeta dentro de `Fiscal.Aplicacion`. Recomendación: proyecto propio; aísla los tipos del proveedor y una prueba de arquitectura lo vigila.
 - **T-H4.** Al aprobar: agregar esta especificación al índice `08-specifications/README.md` y reflejar D-07 en SPEC-FIS-001 §6.1 punto 8 (enmienda), fuera de este archivo.
+- **T-H5.** Respuesta 202 `stamping` (publicada; puede durar horas con un certificado recién estrenado): dónde se guarda el identificador del proveedor y si `BuscarAsync` o el reenvío lo consultan. Se decide en el plan técnico, sin cambiar el puerto sin enmienda.
 
 ## 13. Aprobación
 

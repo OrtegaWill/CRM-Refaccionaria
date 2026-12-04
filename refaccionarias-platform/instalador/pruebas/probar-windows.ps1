@@ -141,7 +141,32 @@ function Cortar-Actualizacion([string]$Dir) {
         Falla 'la migración de la actualización a cortar no empezó (el instalador terminó antes o pasaron 5 minutos)'
     }
 }
-# La recuperación termina siempre con error: se guardan la salida y el mensaje.
+# Cambia el ejecutable de una variante por uno que corre los comandos (migrar) con el verdadero pero que sin argumentos, como lo arranca el
+# administrador de servicios, termina enseguida: Start-Service lanza una excepción. Se compila con el csc de .NET Framework, que trae Windows.
+function Impedir-Arranque([string]$Dir) {
+    $exe = Join-Path $Dir 'servidor\Plataforma.Anfitrion.Sucursal.exe'
+    Move-Item -LiteralPath $exe -Destination (Join-Path $Dir 'servidor\servidor-real.exe')
+    $fuente = Join-Path $T 'no-arranca.cs'
+    [IO.File]::WriteAllText($fuente, @'
+using System;
+using System.Diagnostics;
+using System.IO;
+static class Programa {
+    static int Main(string[] args) {
+        if (args.Length == 0) return 1;
+        var real = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "servidor-real.exe");
+        var inicio = new ProcessStartInfo(real, "\"" + string.Join("\" \"", args) + "\"");
+        inicio.UseShellExecute = false;
+        using (var p = Process.Start(inicio)) { p.WaitForExit(); return p.ExitCode; }
+    }
+}
+'@)
+    $csc = Join-Path $env:SystemRoot 'Microsoft.NET\Framework64\v4.0.30319\csc.exe'
+    $r = Invoke-Nativo $csc @('/nologo', '/target:exe', "/out:$exe", $fuente)
+    if ($r.Codigo -ne 0 -or -not (Test-Path -LiteralPath $exe)) { Falla "no se pudo compilar el ejecutable que no arranca: $($r.Salida)" }
+    [IO.File]::WriteAllText((Join-Path $Dir 'HUELLA'), (Huella-Carpeta $Dir) + "`n")
+}
+# Una recuperación, o una actualización que restaura, terminan con error: se guardan la salida y el mensaje.
 function Instalar-QueRecupera([string]$Dir) {
     $lineas = New-Object System.Collections.Generic.List[string]; $mensaje = ''
     try { & (Join-Path $Dir 'instalar.ps1') @args1 *>&1 | ForEach-Object { Write-Host "$_"; $lineas.Add("$_") } }
@@ -294,6 +319,21 @@ try {
     Verificar-Limitada 'tras la actualización correcta'
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
+
+    Write-Host '== Actualización cuyo servicio no arranca (IT-155, A3; IT-196)'
+    # La migración es buena y "migrar" la termina; lo que falla es Start-Service, que lanza una excepción: debe restaurarse igual.
+    Variante (Join-Path $T 'v5') "$ver1-g" (Join-Path $T 'v7') @{ '9008_prueba_no_arranca.sql' = 'CREATE TABLE core_prueba_no_arranca (id INT PRIMARY KEY) ENGINE=InnoDB;' }
+    Impedir-Arranque (Join-Path $T 'v7')
+    $r = Instalar-QueRecupera (Join-Path $T 'v7')
+    Afirmar ($r.Salida -match 'El servicio no arrancó:') 'A3: el arranque del servicio de la versión nueva lanzó una excepción'
+    Afirmar ($r.Mensaje -match 'se restauró la versión') "A3: la actualización termina con error avisando que restauró ($($r.Mensaje))"
+    Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'A3: volvió la versión anterior'
+    Afirmar (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'servidor\servidor-real.exe'))) 'A3: volvieron los archivos del servidor anterior'
+    Afirmar ((Existe-Tabla 'core_prueba_no_arranca') -eq '0') 'A3: la base no conserva la migración de la versión que no arrancó'
+    Afirmar ((Existe-Tabla 'core_prueba_buena') -eq '1') 'A3: sigue la migración de la versión anterior'
+    Afirmar (-not (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso'))) 'A3: no queda la marca de actualización en curso'
+    Afirmar (Salud) 'A3: tras restaurar el servicio responde con la versión anterior'
+    Verificar-Limitada 'tras restaurar una versión que no arranca'
 
     Write-Host '== Actualización cortada a medias (IT-155, A1; IT-168)'
     # v6 crea una tabla y se queda esperando en la migración siguiente: se mata el instalador y su "migrar" (como un apagón) a media migración.

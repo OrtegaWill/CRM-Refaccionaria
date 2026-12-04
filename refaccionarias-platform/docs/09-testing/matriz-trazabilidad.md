@@ -403,10 +403,13 @@ Se llena a mano desde las fichas de iteración, porque estos requisitos no pasan
 
 ## Verificación de POS, anticipos y abonos (2026-12-04)
 
-Puesta al día parcial contra `origin/main` (`0aa9b524`, 2026-12-04), solo para estas filas (condición C1 del acta `docs/aceptacion/OLA-POS-2026-12-04.md`). Sin prueba con ese identificador en el código (búsqueda sin resultados el 2026-12-04): `CP-POS-01`, `CP-POS-02`, `CP-POS-03` y `CP-VEN-05`, que citan las filas FR-POS-001, 004, 005, 007, 008, 010 y 012 y AC-POS-03. Quedan así hasta nombrar la prueba o retirar la cita; no se inventó ninguna. Revisado leyendo código y pruebas, sin correrlas, salvo lo de IT-113. IT-113 puso el identificador en el nombre de las pruebas de `CP-POS-50` a `55`, `CP-VEN-53` y `AC-POS-03` (el del cambio es hoy `AC-POS-04`), y añadió las de los ejemplos literales (filtradas del servidor y el spec de interfaz, en verde el 2026-12-04). Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación.
+Puesta al día parcial contra `origin/main` (`0aa9b524`, 2026-12-04), solo para estas filas (condición C1 del acta `docs/aceptacion/OLA-POS-2026-12-04.md`). `CP-POS-01`, `CP-POS-02`, `CP-POS-03` y `CP-VEN-05` tienen prueba con su identificador desde IT-191 (PR 120, CI en verde). Revisado leyendo código y pruebas, sin correrlas, salvo lo de IT-113. IT-113 puso el identificador en el nombre de las pruebas de `CP-POS-50` a `55`, `CP-VEN-53` y `AC-POS-03` (el del cambio es hoy `AC-POS-04`), y añadió las de los ejemplos literales (filtradas del servidor y el spec de interfaz, en verde el 2026-12-04). Rutas bajo `src/backend/Pruebas/Integracion/` salvo indicación.
 
 | Caso o criterio | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
+| CP-POS-01 | `Caja/CobroPruebas.cs`: `CP_POS_01_AC_POS_01_BR_POS_001_AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja` | Cubierto | — |
+| CP-POS-02 | `Caja/CajaPruebas.cs`: `CP_POS_02_AC_POS_02_BR_POS_003_con_5000_esperados_y_4950_declarados_la_diferencia_es_menos_50_y_sobre_la_tolerancia_pide_autorizacion` | Cubierto | — |
+| CP-POS-03 | `Caja/CobroPruebas.cs`: `CP_POS_03_AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` | Cubierto | — |
 | CP-POS-50 | `Caja/CajaPruebas.cs`: `CP_POS_50_BR_POS_005_un_turno_por_caja_y_por_cajero_tambien_con_aperturas_a_la_vez` | Cubierto | — |
 | CP-POS-51 | `Caja/CobroPruebas.cs`: `CP_POS_51_AC_POS_04_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio` | Cubierto | — |
 | CP-POS-52 | `Caja/CobroPruebas.cs`: `CP_POS_52_AC_POS_comprobante_sale_de_las_copias_de_la_venta_y_los_pagos_y_la_reimpresion_queda_en_bitacora`; `aplicacion/src/app/ventas/comprobante.spec.ts` («una reimpresión lleva la marca de copia…») | Cubierto | Papel sin probar |
@@ -414,8 +417,8 @@ Puesta al día parcial contra `origin/main` (`0aa9b524`, 2026-12-04), solo para 
 | CP-POS-54 | `Caja/CajaPruebas.cs`: `CP_POS_54_BR_POS_004_reabrir_solo_el_ultimo_turno_de_la_caja_con_permiso_y_motivo_sin_borrar_el_corte_anterior` (permiso, motivo y bitácora) | Cubierto en permiso y bitácora | — |
 | CP-POS-55 | `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («CP_POS_55: una venta de contado de tres líneas se completa sin ratón»); F4 consulta precio: «F4 consulta el precio que calcula el servidor sin tocar el ticket (FR-POS-009, DEC-194)», en el mismo archivo (IT-164, PR 109) | Cubierto en interfaz con servidor simulado | Sin recorrido en navegador. Cotizar (`Alt+G`) y facturar (`Alt+U`): IT-166, PR 110 (DEC-201), con pruebas en `venta-mostrador.spec.ts` y `fiscal/estado-fiscal.spec.ts` |
 | CP-POS-56 | Interfaz: `aplicacion/src/app/ventas/cobro.spec.ts`, `operacion-de-dinero.spec.ts`, `aplicar-anticipo-dialogo.spec.ts` y `aplicacion/src/app/credito/reversa-abono.spec.ts` («CP-POS-56: …», DEC-195 y DEC-196) | Cubierto en interfaz | Sin prueba de servidor con ese identificador (IT-156, IT-159 y IT-164 lo citan en sus commits) |
-| AC-POS-03 (pago electrónico sin referencia; CP-POS-03) | `Caja/CobroPruebas.cs`: `AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` (422 `BR-POS-002`) | Cubierto | — |
-| AC-POS-04 (cambio de US-POS-002; antes AC-POS-03, DEC-194) | `Caja/CobroPruebas.cs`: `CP_POS_51_AC_POS_04_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio` y `AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` | Cubierto | — |
+| AC-POS-03 (pago electrónico sin referencia; CP-POS-03) | `Caja/CobroPruebas.cs`: `CP_POS_03_AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` (422 `BR-POS-002`) | Cubierto | — |
+| AC-POS-04 (cambio de US-POS-002; antes AC-POS-03, DEC-194) | `Caja/CobroPruebas.cs`: `CP_POS_51_AC_POS_04_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio` y `CP_POS_03_AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia` | Cubierto | — |
 | CP-VEN-53 | `Ventas/AnticiposPruebas.cs`: `CP_VEN_53_un_anticipo_de_500_sobre_un_documento_de_1200_deja_700_por_cobrar_y_saldo_cero_y_aplicar_mas_se_rechaza`; recorrido `src/frontend/herramientas/recorrido/anticipos.mjs` | Cubierto | — |
 
 | Requisito | Pruebas halladas | Sin prueba |
@@ -473,13 +476,13 @@ Contra `main` (`4f3186d8`). Se abrieron las pruebas citadas, sin correrlas. Ruta
 | AC-INV-04 | `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_4_treinta_ventas_a_la_vez_por_la_ultima_pieza_pasa_una_…` | Cubierto | — |
 | AC-INV-05 | `Ventas/ConfirmacionSimultaneaDeVentaPruebas.cs`: `BR_VEN_008_diez_documentos_enviados_dos_veces_a_la_vez_…_dejan_una_salida_…`; `Inventarios/LibroDeMovimientosPruebas.cs`: `BR_INV_009_repetir_la_linea_de_origen_…` | Cubierto | — |
 | AC-INV-08 | `Inventarios/TraspasosPruebas.cs`: `BR_INV_007_el_traspaso_completo_…_con_el_transito_fuera_del_disponible_del_destino` | Cubierto | — |
-| AC-POS-01 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («sin turno abierto avisa y no deja cobrar…») | Cubierto | — |
+| AC-POS-01 | `Caja/CobroPruebas.cs`: `CP_POS_01_AC_POS_01_BR_POS_001_AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («sin turno abierto avisa y no deja cobrar…») | Cubierto | — |
 | AC-SYN-02 | `Sincronizacion/ActivacionPruebas.cs`: `AC_SYN_01_un_codigo_vencido_un_codigo_usado_y_uno_inexistente_dan_el_mismo_422`, `AC_SYN_01_un_codigo_ya_usado_no_sirve_…` | Cubierto | — |
 | AC-SYN-03 | Sin prueba | Sin prueba | Ninguna declara ni comprueba la activación sin internet |
 | AC-VEN-02 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_004_y_005_por_HTTP_…` (cliente con descuento vencido); `Unitarias/Ventas/CalculadoraDePreciosPruebas.cs`: `BR_VEN_005_un_descuento_fuera_de_vigencia_…` | Cubierto | — |
 | AC-VEN-03 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `Criterio_9_el_costo_y_el_margen_no_salen_sin_permiso_…` (428 `ven.margen.autorizar` bajo el margen y confirmación solo al autorizar) | Cubierto | — |
 | AC-VEN-04 | `Caja/CobroPruebas.cs`: `AC_POS_cobro_criterio_1_si_algo_falla_en_cualquier_paso_no_queda_documento_ni_pago_ni_salida_…`; `Ventas/ConcurrenciaYAtomicidadDeVentaPruebas.cs`: `Criterio_7_si_algo_falla_en_cualquier_paso_…` | Cubierto | Se prueba con una línea, no con tres |
-| AC-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta` | Cubierto | — |
+| AC-VEN-05 | `Ventas/ConfirmacionDeVentaPruebas.cs`: `BR_VEN_007_cambiar_despues_el_precio_el_nombre_o_el_costo_no_altera_la_venta`; `Caja/CobroPruebas.cs`: `CP_VEN_05_AC_VEN_05_BR_VEN_007_renombrar_el_producto_despues_no_cambia_el_nombre_en_la_venta_ni_en_su_reimpresion` | Cubierto | — |
 | AC-VEN-07 | `Ventas/AutorizacionesYReglasDeVentaPruebas.cs`: `BR_VEN_003_y_BR_INV_006_faltantes_sin_decidir_…`; `aplicacion/src/app/ventas/venta-mostrador.spec.ts` («faltantes (BR-VEN-003): … abre la decisión…») | Cubierto | — |
 | AC-VEN-09 | `Ventas/CorreccionesPruebas.cs` (tres devoluciones de una pieza sobre tres; la siguiente es 422 `BR-VEN-013` con vendida, devuelta y devolvible) | Cubierto | — |
 
@@ -536,9 +539,9 @@ Ninguna prueba lleva `CP-FIN` en su nombre (búsqueda sin resultados en `Pruebas
 
 | Caso | Prueba que lo ejercita | Cobertura | Lo que falta |
 |---|---|---|---|
-| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` (límite 10,000 y saldo 9,500; ventas simultáneas de 400: pasa una y las demás piden autorización); `AC_FIN_02_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso` | Cubierto en la regla, por el contrato `ICredito` | Etiqueta; no usa la venta literal de 1,000.00; la opción de pagar de contado no se comprobó |
-| CP-FIN-02 | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra` (10,000, 6,000 y disponible 4,000) | Cubierto | Etiqueta |
-| CP-FIN-03 | `Finanzas/AbonosPruebas.cs`: `AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto` (500 y 300; abono de 600 por antigüedad deja 0.00 y 200.00); `aplicacion/src/app/credito/abonos.spec.ts` (`AC-FIN-03`) | Cubierto | Etiqueta |
+| CP-FIN-01 | `Finanzas/CreditoPruebas.cs`: `CP_FIN_01_AC_FIN_01_dos_ventas_a_la_vez_sobre_el_mismo_limite_no_lo_rebasan` y `CP_FIN_01_AC_FIN_01_excederla_pide_autorizacion_ligada_al_documento_y_al_importe_de_un_solo_uso`; `Finanzas/CreditoExcedidoPorCajaPruebas.cs`: `CP_FIN_01_AC_FIN_01_BR_FIN_002_la_venta_a_credito_de_1000_se_detiene_y_se_puede_pagar_de_contado` y `..._detenida_pasa_con_autorizacion` | Cubierto en el servidor | Sin comprobar la opción de pago de contado en pantalla |
+| CP-FIN-02 | `Finanzas/CreditoEntreSucursalesPruebas.cs`: `CP_FIN_02_AC_FIN_02_BR_FIN_001_el_saldo_generado_en_una_sucursal_reduce_el_disponible_en_la_otra` (10,000, 6,000 y disponible 4,000) | Cubierto | — |
+| CP-FIN-03 | `Finanzas/AbonosPruebas.cs`: `CP_FIN_03_AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto` y `CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200`; `aplicacion/src/app/credito/abonos.spec.ts` (`AC-FIN-03`) | Cubierto | — |
 
 En FIN el número `AC_FIN_nn` del nombre de una prueba no siempre es el del criterio `AC-FIN-nn`: `AC_FIN_02_excederla_…` prueba el contenido de AC-FIN-01, y solo existen los criterios AC-FIN-01 a 03 en `criterios-aceptacion.md` aunque hay pruebas hasta `AC_FIN_08`. No se renombra ninguna.
 
