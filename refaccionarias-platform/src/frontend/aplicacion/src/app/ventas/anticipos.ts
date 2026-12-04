@@ -1,0 +1,245 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  TemplateRef,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
+import { SesionServicio, tienePermiso } from '@nucleo';
+import { uuidV7 } from '@nucleo/comun/identificadores';
+import { formatearImporte } from '@nucleo/comun/importe';
+import { PosServicio, anticiposSinResolver, cobrosPendientesDe, pestanaLista } from '@nucleo/pos';
+import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
+import type { Anticipo } from '@nucleo/ventas';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
+import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { ListaInv } from '../inventarios/lista-inv';
+import { mostrarFecha } from '../ter-cat/comun';
+import { AnticipoDetalle, DatosDelAnticipo } from './anticipo-detalle';
+import { AnticipoCapturado, AnticipoRecibir } from './anticipo-recibir';
+import { ControladorDeCobro } from './cobro';
+import { CobroDialogo, DatosDelDialogoDeCobro } from './cobro-dialogo';
+import { EnvioSinRespuesta } from './envio-sin-respuesta';
+import { PERMISOS_VEN } from './permisos';
+
+export const ESTADOS_DE_ANTICIPO = {
+  vigente: 'Vigente',
+  aplicado: 'Aplicado',
+  devuelto: 'Devuelto',
+} as const;
+
+const SIN_CONFIRMAR =
+  'Hay un anticipo sin confirmar. No recibas otro hasta saber si ese quedó registrado.';
+
+/**
+ * Anticipos (IT-101; SPEC-VEN-003 §5.1): consultar, recibir en caja y abrir uno para devolverlo. Recibir usa el mismo envío
+ * congelado y diario que un cobro: con la respuesta perdida se repite ese mismo envío o se consulta, y **no se recibe otro**
+ * mientras haya uno sin resolver.
+ */
+@Component({
+  selector: 'app-anticipos',
+  imports: [Aviso, Boton, Campo, EnvioSinRespuesta, ListaInv],
+  template: `
+    @if (aviso(); as a) {
+      <ui-aviso tono="advertencia" data-aviso-anticipo>{{ a }}</ui-aviso>
+    }
+    <app-envio-sin-respuesta [controlador]="controlador" />
+    <app-lista-inv
+      titulo="Anticipos"
+      etiquetaTabla="Anticipos"
+      [columnas]="columnas()"
+      [claveFila]="claveFila"
+      [consulta]="consulta"
+      [puedeVer]="puedeVer()"
+      [sinPermiso]="sinPermiso()"
+      tituloSinPermiso="No tienes permiso para los anticipos"
+      [revision]="revision()"
+      tituloVacio="No hay anticipos"
+      descripcionVacio="Los anticipos que se reciban en caja aparecen aquí."
+      elementos="anticipos"
+    >
+      <div filtros class="herramientas">
+        <ui-campo etiqueta="Folio" [(valor)]="folio" />
+        <label>
+          <input
+            type="checkbox"
+            data-con-saldo
+            [checked]="conSaldo()"
+            (change)="conSaldo.set(!conSaldo())"
+          />
+          Solo con saldo
+        </label>
+        @if (puedeRecibir()) {
+          <button uiBoton type="button" variante="primario" data-recibir (click)="recibir()">
+            Recibir anticipo
+          </button>
+        }
+      </div>
+    </app-lista-inv>
+    <ng-template #celdaAcciones let-a>
+      <button uiBoton type="button" [attr.aria-label]="'Ver ' + a.folio" (click)="ver(a)">
+        Ver
+      </button>
+    </ng-template>
+  `,
+  styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class Anticipos {
+  private readonly api = inject(AnticiposServicio);
+  private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  private readonly lista = viewChild(ListaInv);
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: Anticipo }>>('celdaAcciones');
+
+  protected readonly folio = signal('');
+  protected readonly conSaldo = signal(false);
+  protected readonly aviso = signal<string | null>(null);
+  protected readonly revision = computed(() => `${this.folio().trim()}|${this.conSaldo()}`);
+  protected readonly controlador = new ControladorDeCobro(
+    inject(PosServicio),
+    inject(VentasServicio),
+    () => this.sesion.usuario(),
+    this.api,
+  );
+
+  private tiene(p: string): boolean {
+    return tienePermiso(this.sesion.permisos(), p);
+  }
+  protected readonly puedeVer = computed(() => this.tiene(PERMISOS_VEN.anticipo));
+  /** Recibir cobra en caja: los dos permisos. */
+  protected readonly puedeRecibir = computed(
+    () => this.puedeVer() && this.tiene(PERMISOS_VEN.cobrar),
+  );
+  protected readonly sinPermiso = computed(
+    () => this.sesion.permisosListos() && !this.puedeVer(),
+  );
+
+  protected readonly columnas = computed(() => [
+    { clave: 'folio', encabezado: 'Folio', valor: (a: Anticipo) => a.folio },
+    { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (a: Anticipo) => a.cliente.nombre },
+    {
+      clave: 'importe',
+      encabezado: 'Importe',
+      tipo: 'cifra' as const,
+      valor: (a: Anticipo) => formatearImporte(a.importe, a.moneda),
+    },
+    {
+      clave: 'saldo',
+      encabezado: 'Saldo',
+      tipo: 'cifra' as const,
+      valor: (a: Anticipo) => formatearImporte(a.saldo, a.moneda),
+    },
+    { clave: 'estado', encabezado: 'Estado', valor: (a: Anticipo) => ESTADOS_DE_ANTICIPO[a.estado] },
+    { clave: 'fecha', encabezado: 'Recibido', valor: (a: Anticipo) => mostrarFecha(a.creadoEn) },
+    { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
+  ]);
+  protected readonly claveFila = (a: Anticipo) => a.id;
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listar({
+      ...p,
+      ...(this.folio().trim() ? { folio: this.folio().trim() } : {}),
+      ...(this.conSaldo() ? { conSaldo: true } : {}),
+    });
+
+  constructor() {
+    capturaDeLaSesion(
+      () => this.controlador.sinRespuesta,
+      () => this.controlador.descartar(),
+    );
+    inject(DestroyRef).onDestroy(() => this.controlador.descartar());
+    void this.recuperar();
+  }
+
+  /** Al abrir: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra otra vez. */
+  private async recuperar(): Promise<void> {
+    const usuario = this.sesion.usuario();
+    if (usuario === null) return;
+    await pestanaLista();
+    for (const e of anticiposSinResolver(usuario)) {
+      await this.controlador.recuperar(e);
+      if (this.controlador.fase() === 'registrado') {
+        this.aviso.set(
+          `El anticipo sin confirmar sí quedó registrado: ${this.controlador.resuelto()?.folio}.`,
+        );
+        this.controlador.nuevaVenta();
+        this.lista()?.recargar();
+      } else if (this.controlador.fase() === 'no-registrado') {
+        this.aviso.set('El anticipo sin confirmar no quedó registrado.');
+        this.controlador.cancelarEnvio();
+      }
+    }
+  }
+
+  private haySinConfirmar(): boolean {
+    const usuario = this.sesion.usuario();
+    return (
+      this.controlador.sinRespuesta ||
+      this.controlador.fase() === 'no-registrado' ||
+      (usuario !== null && cobrosPendientesDe(usuario).some((e) => e.tipo === 'anticipo'))
+    );
+  }
+
+  protected recibir(): void {
+    if (this.haySinConfirmar()) {
+      this.aviso.set(SIN_CONFIRMAR);
+      return;
+    }
+    this.aviso.set(null);
+    this.controlador.nuevaVenta();
+    const ref = this.superposicion.abrirDialogo<AnticipoCapturado>(AnticipoRecibir, {
+      titulo: 'Recibir anticipo',
+    });
+    ref.cerrado.subscribe((a) => {
+      if (a) this.cobrar(a);
+    });
+  }
+
+  private cobrar(a: AnticipoCapturado): void {
+    /** Estable mientras no se registre: reintentar tras un rechazo definitivo no estrena anticipo. */
+    const anticipoId = uuidV7();
+    const datos: DatosDelDialogoDeCobro = {
+      controlador: this.controlador,
+      total: a.importe,
+      // La moneda la fija el servidor; antes de recibir se muestra con la misma que usa el resto del cobro.
+      moneda: 'MXN',
+      etiquetaTotal: `Anticipo de ${a.cliente.nombre}`,
+      parcial: false,
+      textoDeCierre: 'Listo',
+      enviar: (pagos) =>
+        this.controlador.recibirAnticipo({
+          documentoTipo: 'ven.anticipo',
+          documentoId: anticipoId,
+          pagos,
+          anticipo: {
+            importe: a.importe,
+            clienteId: a.cliente.id,
+            ...(a.observaciones ? { observaciones: a.observaciones } : {}),
+          },
+        }),
+    };
+    const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
+      titulo: 'Cobrar el anticipo',
+      datos,
+      ancho: 'amplio',
+    });
+    ref.cerrado.subscribe(() => {
+      if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+      this.lista()?.recargar();
+    });
+  }
+
+  protected ver(a: Anticipo): void {
+    const datos: DatosDelAnticipo = { anticipoId: a.id };
+    const ref = this.superposicion.abrirDialogo<void, DatosDelAnticipo>(AnticipoDetalle, {
+      titulo: `Anticipo ${a.folio}`,
+      datos,
+      ancho: 'amplio',
+    });
+    ref.cerrado.subscribe(() => this.lista()?.recargar());
+  }
+}
