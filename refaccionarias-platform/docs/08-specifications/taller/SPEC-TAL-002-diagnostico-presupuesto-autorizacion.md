@@ -6,7 +6,9 @@
 | Entrega | E2 |
 | Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TAL-001, SPEC-VEN-001 (cálculo de precio), SPEC-INV-001 (reservas), SPEC-CAT-001 (servicios) |
-| Decisiones | DEC-050 |
+| Decisiones | DEC-050, DEC-209 |
+
+**Dependencia agregada (DEC-209, D20):** el cargo por diagnóstico y cualquier renglón de materiales usan el tipo «concepto» de CAT, que habilita OC-33 antes de OC-11.
 
 ## 1. Objetivo
 
@@ -277,12 +279,12 @@ Modelo común H: OC-04, OC-09 a OC-11, OC-13 y OC-23.
 - **N6.** Leyendas y condiciones del presupuesto impreso. Recomendación: las da el negocio con su asesor legal; sin ellas, solo datos.
 - **N7.** Precio mínimo de cada servicio, límite del jefe para autorizar por debajo y límite de descuento del asesor. Recomendación: límites en 0 (todo lo que exceda pide autorización). Sin precios mínimos, cualquier precio de mano de obra pasa sin revisión.
 - **N8.** ¿El taller surte del almacén de venta o de uno propio? Recomendación: **el de venta**. Uno propio evita que el mostrador venda lo del taller, pero obliga a traspasar.
-- **N9.** Piezas que trae el cliente e insumos generales (FR-TAL-036). Recomendación: **no se construye en la primera parte de E2**; la pieza del cliente se anota en la descripción de la mano de obra y los insumos, como un concepto con precio. Construirlo pide definir garantía y control de esas piezas.
+- **N9 (resuelta, DEC-209, D21).** Piezas que trae el cliente e insumos generales (FR-TAL-036). Recomendación: **no se construye en la primera parte de E2**; la pieza del cliente se anota en la descripción de la mano de obra y los insumos, como un concepto con precio. Construirlo pide definir garantía y control de esas piezas. **Resuelto:** las piezas del cliente y el control de insumos quedan fuera de E2: la pieza se anota en la mano de obra y los insumos van como concepto con precio. Si el cliente pide control (pregunta 16 del cuestionario), será historia de V1.
 
 **Las decide Ortega**
-- **N10.** ¿El mecánico propone líneas o solo hallazgos? Recomendación: **solo hallazgos**; el asesor arma el presupuesto. Si propone líneas, ahorra captura pero ve conceptos y cantidades que después alguien debe revisar.
-- **N11.** Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar en lo demás? CP-TAL-68 dice que sí; `procesos-taller.md` §2 dice «falta una refacción para iniciar». Recomendación: **sí**, porque la marca no detiene el trabajo. Si no: la falta solo se ve abriendo la orden.
-- **N12.** El cliente cambia de opinión sobre una línea ya autorizada. Recomendación: se permite mientras no se haya entregado la pieza ni iniciado el trabajo, con motivo. Si no se permite: hay que cancelar la orden completa.
+- **N10 (resuelta, DEC-209, D9).** ¿El mecánico propone líneas o solo hallazgos? Recomendación: **solo hallazgos**; el asesor arma el presupuesto. Si propone líneas, ahorra captura pero ve conceptos y cantidades que después alguien debe revisar. **Resuelto:** el mecánico solo registra hallazgos; no propone renglones del presupuesto.
+- **N11 (resuelta, DEC-209, D10).** Con una sola pieza faltante, ¿la orden se marca en espera aunque se pueda avanzar en lo demás? CP-TAL-68 dice que sí; `procesos-taller.md` §2 dice «falta una refacción para iniciar». Recomendación: **sí**, porque la marca no detiene el trabajo. Si no: la falta solo se ve abriendo la orden. **Resuelto:** la orden se marca en espera aunque se pueda avanzar; la marca avisa, no detiene.
+- **N12 (resuelta, DEC-209, D11).** El cliente cambia de opinión sobre una línea ya autorizada. Recomendación: se permite mientras no se haya entregado la pieza ni iniciado el trabajo, con motivo. Si no se permite: hay que cancelar la orden completa. **Resuelto:** se permite, con motivo, mientras no se haya entregado la pieza ni iniciado el trabajo.
 
 **Técnicas (decide el coordinador)**
 - **T1.** `ICalculoPorOrigen` en lugar de ampliar `ICalculoPrecios`. Recomendación: contrato aparte, para no abrir un precio sin permiso en la ruta del mostrador.
@@ -388,7 +390,7 @@ Orden de implementación: modelo común H.
 1. ¿Cómo autoriza hoy el cliente y qué se firma? (pregunta 2 al negocio).
 2. ¿Se cobra el diagnóstico rechazado? (pregunta 4).
 3. Vigencia del presupuesto.
-4. ¿El técnico puede proponer líneas o solo hallazgos?
+4. ¿El técnico puede proponer líneas o solo hallazgos? **Resuelta (DEC-209, D9): solo hallazgos.**
 
 Con recomendación y consecuencia: N1 a N12 y T1 a T6 de §6.1, y C1 a C3 del modelo común (SPEC-TAL-001). Las que contesta el cliente, sin repetir: `docs/cuestionario-taller.md`.
 
@@ -397,3 +399,4 @@ Con recomendación y consecuencia: N1 a N12 y T1 a T6 de §6.1, y C1 a C3 del mo
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
+| Dueño del producto | 2026-12-04 | Aceptadas las recomendaciones de las dudas D4 a D22 que tocan esta especificación (DEC-209; SC-025). DEC-182 sigue vigente |
