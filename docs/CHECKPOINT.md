@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**19:55: paquete PR 73 integrado** (IT-066, 069, 070, 071). Siguen dos paquetes: facturación (IT-072+090+073+091) y contratos y reportes (IT-082+083+087+079).
+
 **19:27: IT-080 integrada** (PR 80). PR 73 (paquete) actualizado con ella.
 
 **19:23:** PR 73 es ahora el paquete IT-066 + IT-069 + IT-070 + IT-071 (al integrarlo, cerrar los PR 70, 75 y 76 como incluidos, sin borrar ramas). En marcha: IT-084, IT-089, IT-091, IT-092.
