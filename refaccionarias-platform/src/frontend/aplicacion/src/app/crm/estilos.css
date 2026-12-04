@@ -53,6 +53,7 @@
   background: var(--surface);
 }
 
+.tarjeta h2,
 .tarjeta h3 {
   margin: 0;
   font: var(--text-title);

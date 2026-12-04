@@ -28,7 +28,7 @@ import { puedeLeerCrm } from './permisos';
   template: `
     @if (puedeVer()) {
       <section class="tarjeta" aria-labelledby="titulo-pendientes">
-        <h3 id="titulo-pendientes">Mis pendientes</h3>
+        <h2 id="titulo-pendientes">Mis pendientes</h2>
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>
             {{ e.mensaje }}
