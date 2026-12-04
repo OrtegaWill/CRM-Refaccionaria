@@ -132,3 +132,6 @@ Contrato (escrito antes del código). `POST /comprobantes/revisar` (`fis.factura
 - `conceptos` `{ numero, claveProdServ, noIdentificacion, cantidad, claveUnidad, unidad, descripcion, valorUnitario, importe, descuento, objetoImp, impuestos: [ { impuesto, tipoFactor, tasaOCuota, base, importe } ] }`. Si no se puede armar (sin emisor, sucursal, catálogo, receptor o claves, o no cuadra), va vacío y `subtotal`, `descuento`, `impuestos`, `total` y `ajuste` son nulos.
 - No sella: lo que solo detecta el esquema aparece al facturar.
 - La pantalla pide la vista previa al abrir el diálogo; el botón sigue activo y `POST /comprobantes` vuelve a validar todo.
+
+## Historial del cliente (IT-136)
+- `Comprobantes/HistorialDeComprobantes` implementa `Terceros.Contratos.ISeccionHistorialTercero`: sección «Facturas» (`fis.comprobante.consultar`) en `GET /ter/terceros/{id}/historial`. Comprobantes con `receptor_tercero_id` = tercero, de la empresa y sucursal de la sesión, `-creadoEn`; `tipo` `factura` (ingreso o global) o `nota_credito` (egreso). Solo lectura. Con `fis` deshabilitado TER no la pide. Prueba: `Pruebas/Integracion/Fiscal/HistorialDelClientePruebas`.

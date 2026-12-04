@@ -32,6 +32,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<AdministrarClaves>();
         servicios.AddScoped<AdministrarReceptores>();
         servicios.AddScoped<LecturaDeComprobantes>();
+        servicios.AddScoped<Plataforma.Terceros.Contratos.ISeccionHistorialTercero, HistorialDeComprobantes>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Impresion.ImprimirComprobante>();
         servicios.AddScoped<SolicitarComprobante>();
         servicios.AddScoped<ResolverComprobante>();

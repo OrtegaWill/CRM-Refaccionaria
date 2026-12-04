@@ -118,13 +118,14 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
         Assert.Equal(1, await e.ContarAsync("fis_comprobante"));
         Assert.Single(w.Espia.Enviadas);
 
-        // 8. Ficha del cliente: cotización y venta. La factura no aparece: FIS no aporta sección al historial (hueco reportado).
-        var historial = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial?modulo=ven", await e.ConPermisosAsync("jefepos", "ter.tercero.consultar", "ven.venta.crear", "ven.cotizacion.crear", "rep.ventas.consultar", "ven.cotizacion.consultar_todas"));
+        // 8. Ficha del cliente: cotización, venta y factura.
+        var historial = await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}/historial", await e.ConPermisosAsync("jefepos", "ter.tercero.consultar", "fis.comprobante.consultar", "ven.venta.crear", "ven.cotizacion.crear", "rep.ventas.consultar", "ven.cotizacion.consultar_todas"));
         Assert.True(historial.Estado == HttpStatusCode.OK, historial.Texto);
         var tipos = historial.Cuerpo.GetProperty("secciones").EnumerateArray()
             .SelectMany(s => s.GetProperty("elementos").EnumerateArray()).Select(x => x.GetProperty("tipo").GetString()).ToList();
         Assert.Contains("venta", tipos);
         Assert.Contains("cotizacion", tipos);
+        Assert.Contains("factura", tipos);
 
         // 9. Corte: fondo 500 + efectivo 200 - cambio 91.20 = 608.80; tarjeta 100.
         var actual = await e.ObtenerAsync($"/api/v1/pos/turnos/{turno}", cajero);
