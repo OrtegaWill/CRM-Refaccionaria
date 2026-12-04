@@ -7,7 +7,7 @@ import {
   signal,
   untracked,
 } from '@angular/core';
-import { Router } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import type { ErrorDeApi, Preparacion, ResumenDeCatalogos } from '@nucleo/fiscal';
 import { FiscalServicio } from '@nucleo/fiscal';
@@ -46,6 +46,7 @@ const DE_CLAVES: Pestana[] = [
     Esqueleto,
     Insignia,
     Pestanas,
+    RouterLink,
     SeccionCertificados,
     SeccionClaves,
     SeccionCorrespondencias,
@@ -63,6 +64,16 @@ const DE_CLAVES: Pestana[] = [
           />
         }
       </header>
+      @if (enlaces().global || enlaces().cola) {
+        <nav class="herramientas" aria-label="Operación fiscal">
+          @if (enlaces().global) {
+            <a routerLink="/administracion/factura-global">Factura global</a>
+          }
+          @if (enlaces().cola) {
+            <a routerLink="/administracion/cola-fiscal">Cola y pendientes</a>
+          }
+        </nav>
+      }
       @if (sinPermiso()) {
         <ui-estado-vacio variante="error" titulo="No tienes permiso para configurar la facturación">
           <button uiBoton accion type="button" (click)="irAlInicio()">Volver al inicio</button>
@@ -142,6 +153,12 @@ const DE_CLAVES: Pestana[] = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ConfiguracionFiscal {
+  protected readonly enlaces = computed(() => {
+    return {
+      global: tienePermiso(this.sesion.permisos(), PERMISOS_FIS.global),
+      cola: tienePermiso(this.sesion.permisos(), PERMISOS_FIS.consultar),
+    };
+  });
   private readonly api = inject(FiscalServicio);
   private readonly sesion = inject(SesionServicio);
   private readonly router = inject(Router);
