@@ -56,6 +56,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 3:20 a.m. aprox.: PR 94 integrado** (IT-092, factura global, con los contratos de POS y FIS en la especificación: atiende C2). Sigue IT-112. PR 97 corriendo.
 
+**4 dic, 3:31 a.m.:** abiertos PR 97 (IT-081+113; en corrección una prueba de márgenes), PR 98 (IT-116) y PR 99 (IT-115+114). IT-112 espera turno.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
