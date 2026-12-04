@@ -174,6 +174,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 11:55 a.m.:** PR 108 (IT-144, 150 a 154 y 156 a 159) integrado, verde en Linux y Windows. Falta la tanda6 (IT-160 a 164).
 
+**4 dic, 12:00 p.m.:** PR 109 (tanda6) en borrador y en CI: con Linux verde, actualizar con main, `listo-pr.sh 109`, Windows y fusionar.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
