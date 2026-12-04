@@ -39,3 +39,4 @@ Nada se compiló ni ejecutó.
 19. Facturación: `verificar` exige la versión del comprobante (la especificación no la pide). Aprobado por delegación; confirmar.
 20. Parámetros: un administrador con alcance de empresa puede cambiar valores a nivel organización, que afectan a otras empresas sin valor propio. SPEC-CORE-002 admite el nivel. ¿Debe exigirse alcance de organización? (Recomendación: sí.)
 21. `arquitectura-modular.md` §3 dice que TER depende solo de CORE; desde DEC-115 exige CAT. Además, un módulo apagado niega también las lecturas, y el mismo documento dice que la lectura histórica permanece (ver 18).
+22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.)
