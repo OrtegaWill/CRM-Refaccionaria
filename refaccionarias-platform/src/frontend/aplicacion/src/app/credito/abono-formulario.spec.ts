@@ -14,6 +14,7 @@ import {
 } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { FORMAS_URL, FORMA_EFECTIVO, POS, configurarVen } from '../../pruebas/ven';
+import { ImpresionServicio } from '../ventas/impresion';
 import { AbonoFormulario } from './abono-formulario';
 import { ABONO, FIN } from './datos-de-prueba';
 
@@ -152,6 +153,83 @@ describe('Abono al cambiar la sesión (IT-185; SPEC-FIN-001 §5.1, SPEC-POS-001)
       await enviarCobro(m);
       const b = m.ctl.expectOne(`${POS}/cobros`).request.body as Cuerpo;
       expect(b.documentoId).not.toBe('ab-duda');
+      m.ctl.match(() => true);
+    });
+  }
+
+  function anotarDos() {
+    for (const n of ['1', '2'])
+      anotarCobro({
+        usuarioId: 'ana',
+        tipo: 'abono',
+        clave: `clave-${n}`,
+        documentoId: `ab-${n}`,
+        pagoIds: [`pg-${n}`],
+      });
+  }
+  const noEsta = (q: { flush(c: object, o: { status: number; statusText: string }): void }) =>
+    q.flush({}, { status: 404, statusText: 'x' });
+  const enDiario = () => localStorage.getItem(DIARIO) ?? '';
+
+  it('SPEC-POS-001, IT-192: con dos abonos en duda se consultan los dos y no se cobra mientras falte uno', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-1`));
+    await asentar(m.f);
+    cortar(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await asentar(m.f);
+    expect(m.c.bloqueado()).toBe(true);
+    expect(m.c.aviso()).toBe('Un abono anterior no quedó registrado. Falta confirmar otro.');
+    expect(enDiario()).not.toContain('ab-1');
+    expect(enDiario()).toContain('ab-2');
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-192: si el primero quedó registrado, el segundo también se consulta', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    m.ctl.expectOne(`${POS}/pagos/pg-1`).flush({ pagoId: 'pg-1' });
+    await asentar(m.f);
+    noEsta(m.ctl.expectOne(`${POS}/pagos/pg-2`));
+    await asentar(m.f);
+    m.ctl.expectOne(`${FIN}/abonos/ab-1`).flush(ABONO);
+    await asentar(m.f);
+    expect(m.c.registrado()).not.toBeNull();
+    expect(enDiario()).not.toContain('ab-');
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-192: destruido a media consulta, el segundo abono ya no se consulta', async () => {
+    const m = await montar();
+    anotarDos();
+    await asentar(m.f);
+    const primera = m.ctl.expectOne(`${POS}/pagos/pg-1`);
+    m.f.destroy();
+    cortar(primera);
+    await new Promise((r) => setTimeout(r, 30));
+    m.ctl.expectNone(`${POS}/pagos/pg-2`);
+    m.ctl.match(() => true);
+  });
+
+  for (const motivo of ['cambia la sesión', 'se destruye el panel'] as const) {
+    it(`SPEC-POS-001, IT-192: si ${motivo} mientras se lee el comprobante, no se imprime ni se anuncia`, async () => {
+      const m = await montar();
+      await asentar(m.f);
+      const imprimir = vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir');
+      const c = m.f.componentInstance as unknown as {
+        imprimirComprobante(id: string): Promise<void>;
+        errorComprobante(): boolean;
+      };
+      const impresion = c.imprimirComprobante('ab-1');
+      const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/ab-1`);
+      if (motivo === 'cambia la sesión') await cambiarDePersona(m);
+      else m.f.destroy();
+      cortar(q);
+      await impresion;
+      expect(imprimir).not.toHaveBeenCalled();
+      expect(c.errorComprobante()).toBe(false);
       m.ctl.match(() => true);
     });
   }

@@ -8,7 +8,7 @@ import type { Pestana } from '@nucleo/comun/pestana';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { PosServicio, anotarCobro, anticiposSinResolver, cobrosSinResolver } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
-import { DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
+import { DATOS_SUPERPOSICION, RefSuperposicion, SuperposicionServicio } from '@ui';
 import {
   API,
   asentar,
@@ -23,6 +23,7 @@ import { routes } from '../app.routes';
 import { AnticipoDetalle } from './anticipo-detalle';
 import { Anticipos } from './anticipos';
 import { ControladorDeCobro } from './cobro';
+import type { DatosDelDialogoDeCobro } from './cobro-dialogo';
 
 const DIARIO = 'ven.diario-de-dinero';
 const ANTICIPO = `${VEN}/anticipos/an-1`;
@@ -583,6 +584,56 @@ describe('Anticipos: recuperar al destruirse o cambiar la sesión (IT-185; SPEC-
     await vueltas(m.f);
     expect(m.f.nativeElement.querySelector('[data-aviso-anticipo]')).toBeNull();
     await sinLatidos();
+    m.ctl.match(() => true);
+  });
+});
+
+describe('Anticipos: un diálogo que sobrevivió a su sesión no sigue (IT-192; SPEC-VEN-003 §5.1)', () => {
+  beforeEach(() => localStorage.clear());
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  const CAPTURADO = { cliente: { id: 'cl-1', nombre: 'Cliente de prueba' }, importe: 500 };
+
+  async function montar() {
+    const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+    await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+    const f = TestBed.createComponent(Anticipos);
+    f.detectChanges();
+    await asentar(f);
+    const abiertos = vi.spyOn(TestBed.inject(SuperposicionServicio), 'abrirDialogo');
+    (f.nativeElement as HTMLElement).querySelector<HTMLButtonElement>('[data-recibir]')?.click();
+    await asentar(f);
+    const recibir = abiertos.mock.results[0]?.value as RefSuperposicion<unknown>;
+    /** El diálogo «Recibir anticipo», que sigue abierto, entrega su captura. */
+    const capturar = () => recibir.cerrar(CAPTURADO);
+    return { ctl, f, abiertos, capturar };
+  }
+
+  it('SPEC-POS-001, IT-192: la captura de recibir, cerrada en otra sesión, no abre el cobro', async () => {
+    const m = await montar();
+    await saleLaSesion();
+    m.capturar();
+    await asentar(m.f);
+    expect(m.abiertos).toHaveBeenCalledTimes(1);
+    m.ctl.match(() => true);
+  });
+
+  it('SPEC-POS-001, IT-192: el diálogo de cobro del anticipo no recibe dinero en otra sesión', async () => {
+    const m = await montar();
+    m.capturar();
+    await asentar(m.f);
+    const datos = (m.abiertos.mock.calls[1]?.[1] as { datos: DatosDelDialogoDeCobro }).datos;
+    const recibir = vi.spyOn(
+      (m.f.componentInstance as unknown as { controlador: ControladorDeCobro }).controlador,
+      'recibirAnticipo',
+    );
+    await saleLaSesion();
+    await datos.enviar([{ pagoId: 'pg-1', formaPagoId: 'f-1', importe: 500 }]);
+    expect(recibir).not.toHaveBeenCalled();
+    m.ctl.expectNone(`${POS}/cobros`);
     m.ctl.match(() => true);
   });
 });

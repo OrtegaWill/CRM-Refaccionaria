@@ -299,4 +299,42 @@ describe('Pendientes al cambiar la sesión (IT-185; SPEC-POS-001)', () => {
     expect(capa()?.querySelector('app-cobro-dialogo') ?? null).toBeNull();
     ctl.match(() => true);
   });
+
+  const ORIGEN = { tipo: 'tal.orden', id: 'os-1' };
+  const ANTICIPO_CON_SALDO = { id: 'an-1', folio: 'AN-000001', importe: 100, saldo: 100 };
+
+  for (const caso of ['los anticipos', 'el documento'] as const) {
+    for (const motivo of ['cambia la sesión', 'se destruye la pantalla'] as const) {
+      it(`SPEC-POS-001, IT-192: si ${motivo} mientras se leen ${caso}, no se abre el diálogo de anticipos`, async () => {
+        const ctl = configurarVen([], { banderas: { venPos: true, anticipos: true } });
+        await conSesion(ctl, permisos('pos.cobro.registrar', 'ven.anticipo.recibir'));
+        const f = TestBed.createComponent(Pendientes);
+        f.detectChanges();
+        ctl.expectOne(URL).flush(pagina([DOC]));
+        await asentar(f);
+        boton(f.nativeElement, 'Cobrar A-000777')?.click();
+        await asentar(f);
+        const irse = async () => {
+          if (motivo === 'cambia la sesión') await saleLaSesion();
+          else f.destroy();
+        };
+        const busqueda = ctl.expectOne((r) => r.url.endsWith('/ven/anticipos'));
+        if (caso === 'los anticipos') {
+          await irse();
+          busqueda.flush(pagina([ANTICIPO_CON_SALDO]));
+        } else {
+          busqueda.flush(pagina([{ ...ANTICIPO_CON_SALDO, origen: ORIGEN }]));
+          await asentar(f);
+          const lectura = ctl.expectOne((r) => r.url.endsWith('/ven/documentos/doc-1'));
+          await irse();
+          lectura.flush({ ...DOC, origen: ORIGEN });
+        }
+        await new Promise((r) => setTimeout(r, 30));
+        expect(document.querySelector('app-aplicar-anticipo-dialogo')).toBeNull();
+        expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+        ctl.expectNone((r) => r.url.endsWith('/ven/documentos/doc-1'));
+        ctl.match(() => true);
+      });
+    }
+  }
 });

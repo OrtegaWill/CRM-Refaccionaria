@@ -339,8 +339,8 @@ export class AbonoFormulario {
   }
 
   /**
-   * Después de recargar con un abono en duda: se adopta su mismo `abonoId` (y su pago y su clave, que están en el diario) y se
-   * consulta; nunca se captura otro con identificadores nuevos mientras no se sepa.
+   * Después de recargar con abonos en duda: se consultan **todos**, uno por uno, por su identificador (y su pago y su clave,
+   * que están en el diario). Mientras alguno no se sepa, no se captura otro (`bloqueado`).
    */
   private async recuperar(): Promise<void> {
     const vigencia = this.vigencia;
@@ -352,28 +352,40 @@ export class AbonoFormulario {
     // Destruida o con otra sesión: ya no se toma nada del diario ni se arrancan latidos.
     if (!disponible || vigencia !== this.vigencia) return;
     const usuario = this.sesion.usuario();
-    const e = usuario ? cobrosSinResolver(usuario).find((x) => x.tipo === 'abono') : undefined;
-    if (!e) return;
-    this.abonoId = e.documentoId;
-    this.aviso.set('Había un abono sin confirmar. Consultando si quedó registrado…');
-    await this.controlador.recuperar(e);
-    if (vigencia !== this.vigencia) return;
-    const f = this.controlador.fase();
-    if (f === 'registrado') {
-      this.aviso.set(null);
+    const enDuda = usuario ? cobrosSinResolver(usuario).filter((x) => x.tipo === 'abono') : [];
+    if (enDuda.length === 0) return;
+    const registrados: string[] = [];
+    let noQuedaron = 0;
+    for (const e of enDuda) {
+      this.aviso.set('Había un abono sin confirmar. Consultando si quedó registrado…');
+      await this.controlador.recuperar(e);
+      // Sin este corte, las entradas siguientes se apartarían con latidos que ya nadie detiene.
+      if (vigencia !== this.vigencia) return;
+      const f = this.controlador.fase();
+      if (f !== 'registrado' && f !== 'no-registrado') continue;
+      if (f === 'registrado') registrados.push(e.documentoId);
+      else noQuedaron++;
       this.controlador.cancelarEnvio();
-      await this.terminar();
-    } else if (f === 'no-registrado') {
-      this.controlador.cancelarEnvio();
-      this.abonoId = uuidV7();
-      this.aviso.set('El abono anterior no quedó registrado. Captúralo de nuevo.');
-    } else if (this.controlador.sinConfirmar().some((x) => x.documentoId === e.documentoId)) {
-      this.aviso.set(null);
-    } else {
-      // Otra pestaña lo tiene en curso: aquí no se toca.
-      this.abonoId = uuidV7();
-      this.aviso.set(null);
     }
+    const [registrado, ...otros] = registrados;
+    if (registrado === undefined) {
+      this.aviso.set(noQuedaron > 0 ? this.avisoDeNoRegistrado() : null);
+      return;
+    }
+    this.aviso.set(null);
+    this.abonoId = registrado;
+    await this.terminar();
+    if (vigencia !== this.vigencia) return;
+    // La vista del abono registrado no enseña avisos: lo demás que se supo se notifica.
+    if (otros.length > 0)
+      this.notificaciones.mostrar('Otro abono sin confirmar también quedó registrado');
+    if (noQuedaron > 0) this.notificaciones.mostrar('Otro abono sin confirmar no quedó registrado');
+  }
+
+  private avisoDeNoRegistrado(): string {
+    return this.bloqueado()
+      ? 'Un abono anterior no quedó registrado. Falta confirmar otro.'
+      : 'El abono anterior no quedó registrado. Captúralo de nuevo.';
   }
 
   protected async alResolverAnterior(x: {
@@ -385,7 +397,7 @@ export class AbonoFormulario {
       await this.terminar();
     } else {
       this.abonoId = uuidV7();
-      this.aviso.set('El abono anterior no quedó registrado. Captúralo de nuevo.');
+      this.aviso.set(this.avisoDeNoRegistrado());
     }
   }
 
@@ -577,8 +589,11 @@ export class AbonoFormulario {
   private yaSeImprimio = false;
 
   protected async imprimirComprobante(abonoId: string): Promise<void> {
+    const vigencia = this.vigencia;
     // La primera impresión no es copia; toda reimpresión sí y queda en bitácora (`pos.comprobante.reimpreso`).
     const r = await this.pos.comprobante(abonoId, this.yaSeImprimio, '80');
+    // Destruida o con otra sesión mientras se leía: el comprobante de antes no se imprime ni se anuncia.
+    if (vigencia !== this.vigencia) return;
     if (!r.ok) {
       this.errorComprobante.set(true);
       return;

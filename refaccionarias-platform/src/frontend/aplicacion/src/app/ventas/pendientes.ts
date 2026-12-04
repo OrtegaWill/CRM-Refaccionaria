@@ -10,6 +10,7 @@ import {
   viewChild,
 } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
+import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { PosServicio } from '@nucleo/pos';
 import type { CobradoPor, ErrorDeApi, PendienteDeCobro } from '@nucleo/pos';
@@ -26,6 +27,11 @@ import { PERMISOS_VEN } from './permisos';
 import { DatosDelSaldoFavor, SaldoFavorDialogo } from './saldo-favor-dialogo';
 
 const SIN_SALDO = new Set(['ven.documento.sin_saldo', 'pos.cobro.excede_saldo']);
+/** Una lectura que llegó cuando ya no importaba: se trata como fallida. */
+const DESCARTADA = {
+  ok: false,
+  error: { clase: 'servidor', mensaje: '', recargar: false },
+} as const;
 
 /**
  * Pendientes de cobro (IT-033; SPEC-POS-001 §5.1, `POST /pos/cobros`): documentos que otra persona dejó y esta caja puede
@@ -201,10 +207,11 @@ export class Pendientes {
     if (this.ocupado()) return;
     this.ocupado.set(true);
     const vigencia = this.vigencia;
+    const lecturas = this.lecturasVigentes(vigencia);
     const r = await ofrecerAnticipos(
       this.superposicion,
-      this.anticipos,
-      this.ventas,
+      lecturas.anticipos,
+      lecturas.ventas,
       this.sesion.usuario(),
       { documentoId: d.documentoId, folio: d.folio, clienteId },
       d.saldoPorPagar,
@@ -213,6 +220,27 @@ export class Pendientes {
     this.ocupado.set(false);
     if (r) this.abrirCobro({ ...d, saldoPorPagar: r.cobrar });
     else this.lista()?.recargar();
+  }
+
+  /**
+   * Lo que `ofrecerAnticipos` lee antes de abrir su diálogo. Si la respuesta llega con otra sesión o con la pantalla
+   * destruida, se entrega como fallo: así no pide nada más ni abre el diálogo de anticipos (IT-192).
+   */
+  private lecturasVigentes(vigencia: number) {
+    const vigente = async <T>(lectura: Promise<ResultadoApi<T>>): Promise<ResultadoApi<T>> => {
+      const r = await lectura;
+      return vigencia === this.vigencia ? r : DESCARTADA;
+    };
+    const anticipos = {
+      listar: (p: Parameters<AnticiposServicio['listar']>[0]) => vigente(this.anticipos.listar(p)),
+    };
+    const ventas = {
+      obtenerDocumento: (id: string) => vigente(this.ventas.obtenerDocumento(id)),
+    };
+    return {
+      anticipos: anticipos as unknown as AnticiposServicio,
+      ventas: ventas as unknown as VentasServicio,
+    };
   }
 
   private abrirCobro(d: PendienteDeCobro): void {
