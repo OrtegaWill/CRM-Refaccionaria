@@ -22,6 +22,9 @@ Cerrar la semana entre 95 % y 98 % de uso. Cuota por ventana:
 (96 − % semanal usado) ÷ ventanas de 5 horas que faltan. Por debajo del
 ritmo se lanza trabajo listo; por encima, se cierra lo abierto.
 
+**Excepción DEC-187:** esta semana se lleva al 100 %: sin meta ni cuota
+por ventana hasta el 2026-12-04 (8 p.m.). Los cortes por ventana siguen.
+
 **Excepción DEC-185:** hasta el restablecimiento semanal del 2026-12-04
 (8 p.m.) se sigue construyendo aunque vayamos por encima del ritmo.
 

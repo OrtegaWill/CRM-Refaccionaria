@@ -2,6 +2,14 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**DEC-188** aprobada (anticipo con cambio): SPEC-VEN-003 §5.1 al día; se implementa en IT-084.
+
+**DEC-187:** esta semana (hasta el 12-04, 8 p.m.) se usa hasta el 100 %. Riesgo: al agotarse se corta todo; los agentes hacen commit tras cada paso y el checkpoint se mantiene al día.
+
+**20:05:** Ortega reclama que los agentes solo se ponen cuando él lo pide. Queda un control de capacidad cada 20 minutos (cron de sesión: reprogramarlo al retomar). Lanzadas IT-084 (tercer encargo), IT-095 a IT-098. PR 83 = IT-093. Siguiente número: IT-099.
+
+**19:56:** PR 82 = paquete de facturación (IT-072+090+073+091), en CI. Paquete de contratos y reportes (IT-082+083+087+079) unido en `/root/wt/IT-082`, espera turno. IT-093 lanzada. Siguiente número: IT-094.
+
 **19:55: paquete PR 73 integrado** (IT-066, 069, 070, 071). Siguen dos paquetes: facturación (IT-072+090+073+091) y contratos y reportes (IT-082+083+087+079).
 
 **19:27: IT-080 integrada** (PR 80). PR 73 (paquete) actualizado con ella.
