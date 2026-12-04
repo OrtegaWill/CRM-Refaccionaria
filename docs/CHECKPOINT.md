@@ -2,6 +2,24 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-067 integrada** (PR 72). La API de trabajos de GitHub daba error 502; se verificó cada comprobación del commit exacto por la API de check-runs (14 de 14 en verde, con Windows). Siguen: IT-080 (PR 80), IT-066 (PR 70, a actualizar), IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-079, IT-082, IT-083, IT-087; IT-072 en corrección.
+
+**IT-079** construida (`9a8e365d`, sin subir): la hoja de 200,000 filas baja de 134 s a 18 s; en revisión. Ficha **IT-089**: la exportación en segundo plano de cuatro reportes probablemente falla (sin reproducir). Siguiente número: IT-090.
+
+**IT-080** se reduce a la captura de existencia inicial. La plantilla del paquete automotriz no existe en el servidor ni en SPEC-AUT-001: necesita contrato aprobado antes de programarse.
+
+**IT-078 integrada** (PR 79, CRM encendido). En CI: IT-067 (PR 72) e IT-066 (PR 70), actualizadas. Siguen: IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-082, IT-083, IT-087.
+
+**IT-065 integrada** (PR 71). Se actualiza primero IT-078 (pantallas, rápida) e integrarla antes de volver a correr IT-067 e IT-066, para no repetir su CI.
+
+**18:03: DEC-186:** no se cierra la sesión hasta que Ortega lo indique; estos apuntes son solo por si se cae. En construcción: IT-072 (séptimo encargo), IT-073, IT-079. En CI con Windows: IT-065 e IT-067; IT-078 en verde, se integra después de ellas.
+
+**17:56: DEC-185** (construir por encima del ritmo, semana en curso). Lanzadas IT-072 (séptimo encargo), IT-079 e IT-073 (encadenada sobre IT-078).
+
+**17:40: IT-064 integrada** (PR 67). En CI con Windows: IT-065 (PR 71) e IT-067 (PR 72), actualizadas con `main`. Orden siguiente: IT-066, IT-075, IT-088, IT-070, IT-069, IT-071, IT-078, IT-082, IT-083. En construcción: IT-072 (quinto encargo, CP-FIS-60), IT-087, corrección de IT-078. No fusionar nada de frontend mientras corran dos de servidor, para no invalidarlas.
+
+**17:03:** integradas IT-076 (PR 77) e IT-068 (PR 74). En Windows: IT-064 (PR 67) e IT-065 (PR 71). Revisadas sin subir: IT-075, IT-082, IT-083. En curso: IT-072 (tercer encargo), IT-078, IT-088. IT-073 entra cuando IT-078 libere los archivos de arranque e IT-064 se integre.
+
 **16:37:** IT-075 revisada, pasa. **IT-088 prioritaria:** importaciones mayores de 1 MB con clave de idempotencia responden 413 (por lectura; falta reproducir). En curso: IT-072, IT-078, IT-082, IT-083.
 
 **16:33: DEC-182:** taller aprobado (SPEC-TAL-001 a 004), solo contratos: IT-082 (INV) e IT-083 (CAT y TER) entran con capacidad; IT-087 (CORE) después; IT-084 a IT-086 (anticipos y VEN) esperan integraciones. Ojo: los anticipos **no** están construidos.

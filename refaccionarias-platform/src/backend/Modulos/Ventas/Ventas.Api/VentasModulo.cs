@@ -46,6 +46,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<ConfirmarVenta>();
         servicios.AddScoped<IConfirmacionVentas>(p => p.GetRequiredService<ConfirmarVenta>());
         servicios.AddScoped<IPagosDeDocumento, PagosDeDocumento>();
+        servicios.AddScoped<IDocumentosParaIntegracion, ConsultarParaIntegracion>();
         servicios.AddScoped<AdministrarReglasDeDescuento>();
 
         // Cancelaciones y devoluciones (SPEC-VEN-003, IT-050): sin dinero de caja; POS las llamará dentro de su transacción en la parte 2.

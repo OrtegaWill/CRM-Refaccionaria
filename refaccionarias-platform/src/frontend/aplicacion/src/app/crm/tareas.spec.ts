@@ -141,6 +141,17 @@ describe('Tareas (IT-061; SPEC-CRM-001 §6.1, puntos 5 y 10; P20)', () => {
     m.ctl.expectNone(LISTA);
   });
 
+  it('«Equipo» solo con consultar_todas: lista sin selector de responsables ni petición de responsables (IT-078; BR-CORE-003)', async () => {
+    const m = await montar(permisosCrm(TODAS), { alcance: 'equipo' });
+    m.ctl
+      .expectOne(`${LISTA}?pagina=1&tamano=50&alcance=equipo&estado=abierta`)
+      .flush(pag([TAREA]));
+    await asentar(m.f);
+    expect(m.el.querySelector('app-selector-responsable')).toBeNull();
+    expect(m.el.querySelector('[data-sin-responsable]')).not.toBeNull();
+    m.ctl.expectNone((r) => r.url === `${CRM}/responsables`);
+  });
+
   it('«Equipo» sin consultar_todas no pide nada; con ella manda alcance=equipo y los filtros', async () => {
     const sin = await montar(permisosCrm(REGISTRAR), { alcance: 'equipo' });
     expect(sin.el.textContent).toContain('No tienes permiso para ver las tareas');
