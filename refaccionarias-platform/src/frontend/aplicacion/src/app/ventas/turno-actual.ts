@@ -81,8 +81,8 @@ const ETIQUETA_DE_MOVIMIENTO = { entrada: 'Entrada', salida: 'Salida', retiro: '
               "
               data-corte-bloqueado
             >
-              No se puede cerrar el turno mientras una operación de dinero no esté confirmada: podría
-              registrarse después del corte.
+              No se puede cerrar el turno mientras una operación de dinero no esté confirmada:
+              podría registrarse después del corte.
               @if (b.cobro) {
                 <span data-ir-venta>
                   Ve a «Venta», consulta si quedó registrado o repítelo, y vuelve aquí.

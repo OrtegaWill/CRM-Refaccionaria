@@ -17,7 +17,14 @@ import type { Anticipo, DocumentoDetalle, ErrorDeApi } from '@nucleo/ventas';
 import type { AnticipoAplicado } from '@nucleo/ventas/anticipos.tipos';
 import { INTERVALO_DEL_LATIDO_MS, diarioDeAplicaciones } from '@nucleo/ventas/diario-de-dinero';
 import type { EntradaDeAplicacion } from '@nucleo/ventas/diario-de-dinero';
-import { Aviso, Boton, Campo, DATOS_SUPERPOSICION, RefSuperposicion, SuperposicionServicio } from '@ui';
+import {
+  Aviso,
+  Boton,
+  Campo,
+  DATOS_SUPERPOSICION,
+  RefSuperposicion,
+  SuperposicionServicio,
+} from '@ui';
 import { Selector } from '@ui/pesados';
 import { firstValueFrom } from 'rxjs';
 
@@ -53,8 +60,11 @@ export async function ofrecerAnticipos(
 ): Promise<SeguirAlCobro | null> {
   const sinConfirmar =
     usuarioId !== null &&
-    diarioDeAplicaciones.pendientesDe(usuarioId, Date.now(), (e) => e.documentoId === datos.documentoId)
-      .length > 0;
+    diarioDeAplicaciones.pendientesDe(
+      usuarioId,
+      Date.now(),
+      (e) => e.documentoId === datos.documentoId,
+    ).length > 0;
   if (!sinConfirmar) {
     const r = await api.listar({ ...SALDOS, clienteId: datos.clienteId });
     // Sin poder consultarlos se cobra como siempre: no hay aplicación en el aire.
@@ -94,7 +104,13 @@ export async function abrirAplicarAnticipo(
         @case ('por-confirmar') {
           <ui-aviso tono="advertencia" titulo="No sabemos si se aplicó" data-por-confirmar>
             No se recibió respuesta. No lo captures de nuevo.
-            <button uiBoton type="button" variante="primario" data-reintentar (click)="reintentar()">
+            <button
+              uiBoton
+              type="button"
+              variante="primario"
+              data-reintentar
+              (click)="reintentar()"
+            >
               Reintentar con los mismos datos
             </button>
             <button uiBoton type="button" data-consultar (click)="consultar()">
@@ -103,7 +119,11 @@ export async function abrirAplicarAnticipo(
           </ui-aviso>
         }
         @case ('no-registrada') {
-          <ui-aviso tono="advertencia" titulo="La aplicación no quedó registrada" data-no-registrada>
+          <ui-aviso
+            tono="advertencia"
+            titulo="La aplicación no quedó registrada"
+            data-no-registrada
+          >
             <button uiBoton type="button" data-repetir (click)="reintentar()">Repetirla</button>
             <button uiBoton type="button" data-descartar (click)="op.cancelarEnvio()">
               Capturar de nuevo
@@ -245,7 +265,8 @@ export class AplicarAnticipoDialogo {
     if (t === '' || !a || !d) return null;
     if (t.includes(',')) return MENSAJE_COMA;
     const n = leerImporte(t);
-    if (n === null || !esMayor(n, 0)) return 'Escribe un importe mayor que cero, con punto decimal.';
+    if (n === null || !esMayor(n, 0))
+      return 'Escribe un importe mayor que cero, con punto decimal.';
     if (esMayor(n, a.saldo)) return 'El anticipo no tiene tanto saldo.';
     if (esMayor(n, d.saldoPorPagar)) return 'No puede ser mayor que lo que falta por cobrar.';
     return null;
@@ -268,7 +289,9 @@ export class AplicarAnticipoDialogo {
     const a = this.elegido();
     const d = this.doc();
     // Se propone lo más que cabe: el menor entre el saldo del anticipo y lo que falta por cobrar.
-    this.texto.set(a && d ? String(esMayor(a.saldo, d.saldoPorPagar) ? d.saldoPorPagar : a.saldo) : '');
+    this.texto.set(
+      a && d ? String(esMayor(a.saldo, d.saldoPorPagar) ? d.saldoPorPagar : a.saldo) : '',
+    );
   }
 
   protected async aplicar(): Promise<void> {

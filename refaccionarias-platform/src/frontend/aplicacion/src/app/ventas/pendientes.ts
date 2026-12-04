@@ -115,8 +115,7 @@ export class Pendientes {
   private readonly anticipos = inject(AnticiposServicio);
   private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
   private readonly puedeAnticipos = computed(
-    () =>
-      this.anticiposEncendidos && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.anticipo),
+    () => this.anticiposEncendidos && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.anticipo),
   );
   protected readonly sinPermiso = computed(
     () => this.sesion.permisosListos() && !this.puedeCobrar(),
