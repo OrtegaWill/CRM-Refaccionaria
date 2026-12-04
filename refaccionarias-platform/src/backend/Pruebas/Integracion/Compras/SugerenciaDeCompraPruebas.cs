@@ -1,5 +1,9 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection.Extensions;
+using MySqlConnector;
+using Plataforma.Compras.Contratos;
+using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
@@ -105,5 +109,73 @@ public sealed class SugerenciaDeCompraPruebas(MySqlDesechable mysql) : PruebaDeI
         await e.EjecutarAsync($"UPDATE com_compra_linea SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE compra_id = UUID_TO_BIN('{compra}')");
         await e.EjecutarAsync($"UPDATE com_compra SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}') WHERE id = UUID_TO_BIN('{compra}')");
         Assert.Equal(0m, (await UnicoAsync(m)).GetProperty("pendienteDeRecibir").GetDecimal());
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task FR_COM_009_una_recepcion_corregida_vuelve_a_dejar_pendiente_y_una_devolucion_no()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        await UmbralesAsync(m, m.Producto, 20m, 15m);
+        var r = await m.RecibidaAsync(10m, 10m, "SUG-7");
+        Cantidades(await UnicoAsync(m), 10m, 0m, 0m, 10m);
+
+        // Llegaron 6 y no 10: la corrección (en negativo) deja 4 pendientes y baja la existencia.
+        var corregida = await m.CorregirAutorizadaAsync(r.Recepcion, Guid.CreateVersion7(), r.RecepcionLinea, 6m, 0m);
+        Assert.True(corregida.Estado == HttpStatusCode.Created, corregida.Texto);
+        Cantidades(await UnicoAsync(m), 14m, 4m, 0m, 10m);
+
+        // Lo devuelto sí se recibió: sube lo sugerido (baja la existencia) pero no vuelve a quedar pendiente (BR-COM-003).
+        _ = await m.DevolverOkAsync(r.Recepcion, r.RecepcionLinea, 2m);
+        Cantidades(await UnicoAsync(m), 16m, 4m, 0m, 12m);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task FR_COM_009_recibir_de_mas_en_una_linea_no_descuenta_lo_pendiente_de_otra()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        await UmbralesAsync(m, m.Producto, 40m, 30m);
+        var compra = Guid.CreateVersion7();
+        var corta = Guid.CreateVersion7();
+        var larga = Guid.CreateVersion7();
+        var alta = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new { compraId = compra, proveedorId = m.Proveedor, documentoProveedor = "SUG-8", almacenId = m.Almacen, lineas = new[] { MarcoDeCompras.LineaDeCompra(corta, m.Producto, 5m, 10m), MarcoDeCompras.LineaDeCompra(larga, m.Producto, 10m, 10m) } });
+        Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
+
+        // De la línea de 5 llegan 8 (quien administra puede autorizarlo); la de 10 sigue completa: pendiente 10, no 7.
+        var recibe = await m.RecibirAsync(m.Admin, compra.ToString(), MarcoDeCompras.CuerpoDeRecepcion(Guid.CreateVersion7(), corta.ToString(), 8m));
+        Assert.True(recibe.Estado == HttpStatusCode.Created, recibe.Texto);
+        Cantidades(await UnicoAsync(m), 32m, 10m, 0m, 22m);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task BR_CORE_001_la_sugerencia_no_descuenta_compras_de_otra_empresa()
+    {
+        var m = await MarcoAsync();
+        using var e = m.E;
+        await UmbralesAsync(m, m.Producto, 20m, 15m);
+        var (compra, _) = await m.CompraAsync(7m, 10m, "SUG-9");
+        Cantidades(await UnicoAsync(m), 20m, 7m, 0m, 13m);
+
+        // Solo cambia la empresa; la sucursal se conserva para que el filtro de empresa sea lo único que la excluye. Las llaves foráneas se apagan en la misma sesión.
+        await using var conexion = new MySqlConnection(e.Cadena);
+        await conexion.OpenAsync();
+        await using var cmd = new MySqlCommand(
+            "SET FOREIGN_KEY_CHECKS = 0; "
+            + $"UPDATE com_compra_linea SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}') WHERE compra_id = UUID_TO_BIN('{compra}'); "
+            + $"UPDATE com_compra SET empresa_id = UUID_TO_BIN('{EscenarioDeSesion.OtraEmpresaId}') WHERE id = UUID_TO_BIN('{compra}'); "
+            + "SET FOREIGN_KEY_CHECKS = 1;", conexion);
+        Assert.Equal(2, await cmd.ExecuteNonQueryAsync());
+        Cantidades(await UnicoAsync(m), 20m, 0m, 0m, 20m);
+    }
+
+    [Fact(Timeout = 240_000)]
+    public async Task FR_COM_009_sin_el_modulo_de_inventarios_responde_modulo_no_disponible_y_no_500()
+    {
+        using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes, servicios: s => s.RemoveAll<IResurtido>());
+        _ = await e.CrearUsuarioConRolAsync("compra", [PermisosDeCompras.CompraRegistrar]);
+        var r = await e.ObtenerAsync(Ruta, await e.TokenDeAsync("compra"));
+        Assert.Equal("com.inventarios.modulo_no_disponible", r.Codigo);
+        Assert.NotEqual(HttpStatusCode.InternalServerError, r.Estado);
     }
 }

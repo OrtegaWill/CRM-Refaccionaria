@@ -23,6 +23,11 @@ interface Presentacion {
   readonly detalle: string;
 }
 
+interface PresentacionDeTareas extends Presentacion {
+  /** Una frase por tarea, para la lista que se abre. */
+  readonly renglones: readonly string[];
+}
+
 /** Cómo se ve el estado del respaldo: siempre con texto, nunca solo color (diseno-interfaz.md §8). */
 export function presentarRespaldo(e: EstadoDeRespaldo | null): Presentacion {
   if (!e)
@@ -50,21 +55,20 @@ export function presentarRespaldo(e: EstadoDeRespaldo | null): Presentacion {
 }
 
 /** Aviso de tareas programadas que siguen fallando; `null` si no hay ninguna (CP-CORE-56). */
-export function presentarTareas(e: EstadoDeRespaldo | null): Presentacion | null {
+export function presentarTareas(e: EstadoDeRespaldo | null): PresentacionDeTareas | null {
   const fallas = e?.tareasFallidas ?? [];
   if (!fallas.length) return null;
-  const lista = fallas
-    .map(
-      (f) =>
-        `${f.tarea}: falló el ${formatearFechaHora(f.falloEn)}` +
-        (f.detalle ? ` (${f.detalle})` : '') +
-        '.',
-    )
-    .join(' ');
+  const renglones = fallas.map(
+    (f) =>
+      `${f.tarea}: falló el ${formatearFechaHora(f.falloEn)}` +
+      (f.detalle ? ` (${f.detalle})` : '') +
+      '.',
+  );
   return {
     tono: 'peligro',
     texto: fallas.length === 1 ? '1 tarea con falla' : `${fallas.length} tareas con falla`,
-    detalle: `${lista} Avisa al administrador.`,
+    detalle: `${renglones.join(' ')} Avisa al administrador.`,
+    renglones,
   };
 }
 
@@ -88,8 +92,47 @@ export function presentarTareas(e: EstadoDeRespaldo | null): Presentacion | null
         [texto]="p().texto"
       />
       @if (tareas(); as t) {
-        <ui-insignia data-tareas [attr.title]="t.detalle" [tono]="t.tono" [texto]="t.texto" />
+        <details data-tareas #d (keydown.escape)="cerrar($event, d, s)">
+          <summary #s [attr.title]="t.detalle">
+            <ui-insignia [tono]="t.tono" [texto]="t.texto" />
+          </summary>
+          <div class="detalle">
+            <ul>
+              @for (r of t.renglones; track $index) {
+                <li>{{ r }}</li>
+              }
+            </ul>
+            <p>Avisa al administrador.</p>
+          </div>
+        </details>
       }
+    }
+  `,
+  styles: `
+    details {
+      display: inline-block;
+      position: relative;
+    }
+    summary {
+      cursor: pointer;
+      list-style: none;
+    }
+    .detalle {
+      position: absolute;
+      right: 0;
+      z-index: 10;
+      width: max-content;
+      max-width: min(32rem, 90vw);
+      padding: var(--space-3);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      color: var(--text);
+      font: var(--text-small);
+    }
+    ul {
+      margin: 0;
+      padding-left: var(--space-4);
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -118,6 +161,13 @@ export class IndicadorRespaldo {
       alLimpiar(() => clearInterval(reloj));
     });
     destino.onDestroy(() => this.consulta++);
+  }
+
+  protected cerrar(evento: Event, detalle: HTMLDetailsElement, resumen: HTMLElement): void {
+    if (!detalle.open) return;
+    evento.stopPropagation();
+    detalle.open = false;
+    resumen.focus();
   }
 
   private async consultar(): Promise<void> {
