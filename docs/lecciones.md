@@ -124,3 +124,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 **L61. Un nodo de MSBuild reutilizable heredó el candado de compilación (2026-12-04).** Cinco programadores esperaron unos 8 minutos con el servidor ocioso. Regla: con varios programadores, `flock -o` siempre y `-nodeReuse:false` (o `MSBUILDDISABLENODEREUSE=1`); si la carga es baja y hay cola, revisar `/proc/locks`.
 
 **L62. Un PR en verde y `LISTO` habría puesto `main` en rojo (2026-12-04).** IT-182 cambió `nucleo/comun` y su corrida no incluía IT-174, ya integrada: al unirlas fallan 5 pruebas. Regla: si `ver-pr.sh` dice que faltan archivos de código de `main` y alguno consume lo que la rama cambia, se actualiza la rama y se verifica la unión antes de fusionar.
+
+- **L63 (2026-12-04, IT-201 e IT-216):** el programador debe actualizar el `LEEME.md` del módulo (DEC-151) y la ficha no lo reservaba: costó un ciclo de revisión. Toda ficha que reserve archivos de un módulo incluye su `LEEME.md`.

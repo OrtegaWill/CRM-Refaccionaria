@@ -1,6 +1,6 @@
 # Taller (E2): huecos de especificación y preguntas
 
-**Borrador, pendiente de aprobación.** IT-206, 2026-12-04 (DEC-208). No autoriza programar: DEC-182 sigue vigente. No decide nada; lo que se acepte se registra en el registro de decisiones. Las preguntas al cliente salen de `docs/cuestionario-taller.md`; aquí no hay nombres, montos ni datos del cliente.
+**Contestada el 2026-12-04 (DEC-209):** aceptadas las recomendaciones de D4 a D22; asentadas con IT-217 (SC-025). El texto de abajo se conserva como se presentó. IT-206, 2026-12-04 (DEC-208). No autoriza programar: DEC-182 sigue vigente. No decide nada; lo que se acepte se registra en el registro de decisiones. Las preguntas al cliente salen de `docs/cuestionario-taller.md`; aquí no hay nombres, montos ni datos del cliente.
 
 Fuentes contrastadas: `07-backlog/roadmap.md` (Etapa 6), `historias-taller.md`, `historias-usuario.md` («Entrega 2»), `01-discovery/alcance.md` §4, SPEC-TAL-001 a 004, `docs/borradores/plan-taller.md` y el código de la rama principal al 2026-12-04.
 
@@ -38,25 +38,25 @@ Mientras no haya respuesta rige la recomendación (DEC-182). Marque una casilla 
 
 | # | Pregunta | Recomendación | Si se decide otra cosa | Antes de | Respuesta |
 |---|---|---|---|---|---|
-| D4 | ¿Se puede empezar sin la firma de ingreso? | Sí, con motivo registrado | Exigirla detiene las unidades que deja un chofer | OC-07 | ☐ Recomendación ☐ Otra: |
-| D5 | ¿Quién cancela una orden? | El jefe de taller; quien atiende, con autorización | Más rápido y con menos control | OC-16 | ☐ Recomendación ☐ Otra: |
-| D6 | Orden con anticipo que se cancela | Primero se devuelve el anticipo en caja | Queda dinero del cliente ligado a una orden muerta | OC-16 | ☐ Recomendación ☐ Otra: |
-| D7 | ¿Cuánto se guardan fotografías y firmas? | No borrar nada en E2; plazo con asesoría legal | Un plazo exige una tarea de borrado | Puesta en marcha | ☐ Recomendación ☐ Otra: |
-| D8 | Taller en teléfono, excepción al Design System (T5) | Sí, solo en recepción, hallazgos, trabajos, calidad y entrega | El mecánico necesita tableta o PC | OC-22 | ☐ Recomendación ☐ Otra: |
-| D9 | ¿El mecánico propone renglones del presupuesto o solo hallazgos? | Solo hallazgos | Alguien revisa lo propuesto | OC-09 | ☐ Recomendación ☐ Otra: |
-| D10 | Con una pieza faltante, ¿la orden se marca en espera aunque avance? | Sí: la marca avisa, no detiene | La falta solo se ve abriendo la orden | OC-11 | ☐ Recomendación ☐ Otra: |
-| D11 | El cliente cambia de opinión sobre algo autorizado | Se permite, con motivo, si no se entregó la pieza ni se empezó | Hay que cancelar la orden completa | OC-13 | ☐ Recomendación ☐ Otra: |
-| D12 | ¿Quién registra que una pieza volvió al almacén? | Almacenista y jefe de taller; no el mecánico | Puede subir existencia sin que nadie reciba | OC-12 | ☐ Recomendación ☐ Otra: |
-| D13 | ¿Una equivalente más barata pide otra autorización? (US-TAL-028 y SPEC-TAL-003 no coinciden) | No, si cuesta igual o menos | Se llama al cliente para cobrarle menos | OC-14 | ☐ Recomendación ☐ Otra: |
-| D14 | Clasificar una pieza como garantía, ¿pide autorización como cortesía y cargo interno? | Sí, las tres | Queda una puerta para no cobrar | OC-16 | ☐ Recomendación ☐ Otra: |
-| D15 | ¿Quién hace el cierre técnico? | Quien atiende, el jefe de taller y el gerente | Solo el jefe: más control, la unidad espera | OC-18 | ☐ Recomendación ☐ Otra: |
-| D16 | Cliente bloqueado para ventas con su unidad en el taller | Se desbloquea, se cierra y se vuelve a bloquear | Cobrar sin desbloquear es código nuevo en VEN | OC-18 | ☐ Recomendación ☐ Otra: |
-| D17 | Bandeja de avisos (H1): ¿E2 o V1? | **V1.** En E2 bastan las alertas del tablero, como dice SPEC-TAL-001 §F; una solicitud de cambio mueve US-CORE-013 y la segunda mitad de FR-CRM-003 a V1 y reescribe el criterio de US-TAL-016 («aparece en las alertas del tablero») | Hace falta especificar `core_aviso` y un contrato para publicar avisos (SPEC-CORE-002) y una iteración de CORE | Solicitud de cambio | ☐ Recomendación ☐ E2 |
-| D18 | Aprobar SPEC-TAL-005 (H3, H4) con P1 a P7 y OC-29 a OC-32 | Sí, con sus recomendaciones | US-CRM-004 y US-REP-005 no tienen quién las construya y E2 no se acepta completa | OC-29 | ☐ Recomendación ☐ Otra: |
-| D19 | Tareas automáticas de CRM por eventos del taller (H5) | No en E2: la lista de seguimiento basta y la tarea se crea a mano (CP-CRM-51) | Hay que construir la reacción a eventos dentro del servidor, que E2 excluye | OC-31 | ☐ Recomendación ☐ Otra: |
-| D20 | Habilitar el tipo «concepto» de CAT (H2) | Sí, en una iteración propia de CAT (OC-33, compleja por vender sin inventario) antes de OC-11 | Sin concepto no hay cargo por diagnóstico ni renglón de materiales | OC-11 | ☐ Recomendación ☐ Otra: |
-| D21 | Piezas del cliente e insumos (FR-TAL-036, H6) | Fuera de E2: la pieza se anota en la mano de obra y los insumos van como concepto con precio; si el cliente pide control (pregunta 16), historia de V1 | Historia y especificación nuevas dentro de E2 | Pregunta 16 del cliente | ☐ Recomendación ☐ Otra: |
-| D22 | Recordatorio de próximo servicio (H7) | V1, como las historias y SPEC-CRM-001; se corrige `alcance.md` §4 en la solicitud de cambio de D17 | Historia y especificación nuevas dentro de E2 | Solicitud de cambio | ☐ Recomendación ☐ E2 |
+| D4 | ¿Se puede empezar sin la firma de ingreso? | Sí, con motivo registrado | Exigirla detiene las unidades que deja un chofer | OC-07 | ☒ Recomendación (DEC-209) |
+| D5 | ¿Quién cancela una orden? | El jefe de taller; quien atiende, con autorización | Más rápido y con menos control | OC-16 | ☒ Recomendación (DEC-209) |
+| D6 | Orden con anticipo que se cancela | Primero se devuelve el anticipo en caja | Queda dinero del cliente ligado a una orden muerta | OC-16 | ☒ Recomendación (DEC-209) |
+| D7 | ¿Cuánto se guardan fotografías y firmas? | No borrar nada en E2; plazo con asesoría legal | Un plazo exige una tarea de borrado | Puesta en marcha | ☒ Recomendación (DEC-209) |
+| D8 | Taller en teléfono, excepción al Design System (T5) | Sí, solo en recepción, hallazgos, trabajos, calidad y entrega | El mecánico necesita tableta o PC | OC-22 | ☒ Recomendación (DEC-209) |
+| D9 | ¿El mecánico propone renglones del presupuesto o solo hallazgos? | Solo hallazgos | Alguien revisa lo propuesto | OC-09 | ☒ Recomendación (DEC-209) |
+| D10 | Con una pieza faltante, ¿la orden se marca en espera aunque avance? | Sí: la marca avisa, no detiene | La falta solo se ve abriendo la orden | OC-11 | ☒ Recomendación (DEC-209) |
+| D11 | El cliente cambia de opinión sobre algo autorizado | Se permite, con motivo, si no se entregó la pieza ni se empezó | Hay que cancelar la orden completa | OC-13 | ☒ Recomendación (DEC-209) |
+| D12 | ¿Quién registra que una pieza volvió al almacén? | Almacenista y jefe de taller; no el mecánico | Puede subir existencia sin que nadie reciba | OC-12 | ☒ Recomendación (DEC-209) |
+| D13 | ¿Una equivalente más barata pide otra autorización? (US-TAL-028 y SPEC-TAL-003 no coinciden) | No, si cuesta igual o menos | Se llama al cliente para cobrarle menos | OC-14 | ☒ Recomendación (DEC-209) |
+| D14 | Clasificar una pieza como garantía, ¿pide autorización como cortesía y cargo interno? | Sí, las tres | Queda una puerta para no cobrar | OC-16 | ☒ Recomendación (DEC-209) |
+| D15 | ¿Quién hace el cierre técnico? | Quien atiende, el jefe de taller y el gerente | Solo el jefe: más control, la unidad espera | OC-18 | ☒ Recomendación (DEC-209) |
+| D16 | Cliente bloqueado para ventas con su unidad en el taller | Se desbloquea, se cierra y se vuelve a bloquear | Cobrar sin desbloquear es código nuevo en VEN | OC-18 | ☒ Recomendación (DEC-209) |
+| D17 | Bandeja de avisos (H1): ¿E2 o V1? | **V1.** En E2 bastan las alertas del tablero, como dice SPEC-TAL-001 §F; una solicitud de cambio mueve US-CORE-013 y la segunda mitad de FR-CRM-003 a V1 y reescribe el criterio de US-TAL-016 («aparece en las alertas del tablero») | Hace falta especificar `core_aviso` y un contrato para publicar avisos (SPEC-CORE-002) y una iteración de CORE | Solicitud de cambio | ☒ Recomendación (DEC-209) |
+| D18 | Aprobar SPEC-TAL-005 (H3, H4) con P1 a P7 y OC-29 a OC-32 | Sí, con sus recomendaciones | US-CRM-004 y US-REP-005 no tienen quién las construya y E2 no se acepta completa | OC-29 | ☒ Recomendación (DEC-209) |
+| D19 | Tareas automáticas de CRM por eventos del taller (H5) | No en E2: la lista de seguimiento basta y la tarea se crea a mano (CP-CRM-51) | Hay que construir la reacción a eventos dentro del servidor, que E2 excluye | OC-31 | ☒ Recomendación (DEC-209) |
+| D20 | Habilitar el tipo «concepto» de CAT (H2) | Sí, en una iteración propia de CAT (OC-33, compleja por vender sin inventario) antes de OC-11 | Sin concepto no hay cargo por diagnóstico ni renglón de materiales | OC-11 | ☒ Recomendación (DEC-209) |
+| D21 | Piezas del cliente e insumos (FR-TAL-036, H6) | Fuera de E2: la pieza se anota en la mano de obra y los insumos van como concepto con precio; si el cliente pide control (pregunta 16), historia de V1 | Historia y especificación nuevas dentro de E2 | Pregunta 16 del cliente | ☒ Recomendación (DEC-209) |
+| D22 | Recordatorio de próximo servicio (H7) | V1, como las historias y SPEC-CRM-001; se corrige `alcance.md` §4 en la solicitud de cambio de D17 | Historia y especificación nuevas dentro de E2 | Solicitud de cambio | ☒ Recomendación (DEC-209) |
 
 D1 a D3 ya están contestadas (DEC-169).
 

@@ -20,6 +20,21 @@ public sealed record ConsultaPreparada(
     IEjecutorDeReporte Ejecutor, ContextoDeEjecucion Contexto, bool AlcanceDeEmpresa, IReadOnlyList<Guid> Sucursales, (string Clave, bool Descendente)? OrdenPedido, int DiasDelPeriodo, bool ConCosto, Guid? SoloUsuarioId);
 
 /// <summary>
+/// El costo de un reporte que cubre varias sucursales (SPEC-REP-001 §6.1 punto 3): solo se muestra si la persona tiene <c>cat.costo.consultar</c> en <b>todas</b> las cubiertas; con una sola en la que
+/// falte, el reporte completo va sin costo (restrictivo). La pantalla, la descarga y la generación en segundo plano lo preguntan aquí.
+/// </summary>
+internal static class CostoDeReporte
+{
+    public const string Permiso = "cat.costo.consultar";
+
+    public static async Task<bool> EnTodasAsync(IAlcanceDeConsulta alcances, Guid usuarioId, Guid empresaId, IReadOnlyList<Guid> sucursales, CancellationToken cancelacion)
+    {
+        var conPermiso = await alcances.SucursalesConPermisoAsync(usuarioId, empresaId, Permiso, cancelacion);
+        return sucursales.Count > 0 && sucursales.All(conPermiso.Contains);
+    }
+}
+
+/// <summary>
 /// Lista y consulta de reportes (SPEC-REP-001 §6.1). Solo lectura (BR-REP-001): la consulta corre completa en una transacción de solo lectura con vista consistente, de modo que filas y
 /// totales salen del mismo instante, y se cancela a los 30 segundos. Ninguna ruta acepta empresa ni sucursal: salen de la sesión.
 /// </summary>
@@ -36,7 +51,7 @@ public sealed class ConsultarReportes(
     IZonaDeLaSucursal zona,
     IReloj reloj)
 {
-    private const string CostoConsultar = "cat.costo.consultar";
+    private const string CostoConsultar = CostoDeReporte.Permiso;
     /// <summary>La única lista de formatos: la definición de <c>GET /rep</c>, la validación y la exportación la usan (<see cref="ExportarReportes.EsFormato"/> deja fuera «json»).</summary>
     public static readonly IReadOnlyList<string> Formatos = ["json", "xlsx", "pdf"];
     private static readonly TimeSpan LimiteEnLinea = TimeSpan.FromSeconds(30);
@@ -126,7 +141,11 @@ public sealed class ConsultarReportes(
             return Resultado.Fallo<ConsultaPreparada>(ErroresReportes.DatosInvalidos("agrupar", "La agrupación no existe en este reporte."));
         }
 
-        var columnas = d.ColumnasDe(agrupar).Where(c => !c.EsCosto || concedidos.Tiene(CostoConsultar)).ToList();
+        // De una sola sucursal, la de la sesión, valen los permisos de la sesión; de toda la empresa, el costo se evalúa en cada sucursal cubierta.
+        var conCosto = alcanceDeEmpresa
+            ? await CostoDeReporte.EnTodasAsync(alcances, sesion.UsuarioId, sesion.EmpresaId, sucursales, cancelacion)
+            : concedidos.Tiene(CostoConsultar);
+        var columnas = d.ColumnasDe(agrupar).Where(c => !c.EsCosto || conCosto).ToList();
         var ordenables = columnas.Where(c => c.Tipo != "persona" && c.Clave != "caja" && !c.SinOrden).Select(c => c.Clave).ToList();
         var orden = ReglasDeReporte.ValidarOrden(parametrosDePeticion.GetValueOrDefault("orden"), d.OrdenDe(agrupar), ordenables);
         if (!orden.EsCorrecto)
@@ -157,10 +176,15 @@ public sealed class ConsultarReportes(
             periodo = await periodos.ResolverAsync(sesion.EmpresaId, sesion.SucursalId, fechas.Valor.Desde, fechas.Valor.Hasta, cancelacion);
         }
 
-        var conCosto = concedidos.Tiene(CostoConsultar);
         var alcance = new AlcanceDeReporte(sesion.EmpresaId, sucursales, soloUsuario, conCosto);
         var paginaPedida = new PaginaDeReporte((pagina - 1) * tamano, tamano, orden.Valor.Descendente ? "-" + orden.Valor.Clave : orden.Valor.Clave);
-        var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, paginaPedida) { Permisos = concedidos.Concedidos.Select(x => x.Permiso).ToHashSet(StringComparer.Ordinal) };
+        var permisosDelContexto = concedidos.Concedidos.Select(x => x.Permiso).ToHashSet(StringComparer.Ordinal);
+        if (!conCosto)
+        {
+            _ = permisosDelContexto.Remove(CostoConsultar);
+        }
+
+        var contexto = new ContextoDeEjecucion(d, sesion, alcance, periodo, agrupar, parametrosDePeticion, paginaPedida) { Permisos = permisosDelContexto };
         var dias = periodo is null ? 0 : (int)(periodo.Hasta.DayNumber - periodo.Desde.DayNumber) + 1;
         return Resultado.Correcto(new ConsultaPreparada(ejecutor, contexto, alcanceDeEmpresa, sucursales, string.IsNullOrEmpty(parametrosDePeticion.GetValueOrDefault("orden")) ? null : orden.Valor, dias, conCosto, soloUsuario));
     }
