@@ -58,7 +58,7 @@ Juego de caracteres `utf8mb4`; comparación insensible a mayúsculas y acentos p
 | Documentos con folio | `sucursal_id, folio_serie, folio_numero` | BR-CORE-006 |
 | `core_idempotencia` | `sucursal_id, clave` | NFR-INT-02 |
 | `fis_comprobante_documento` | `documento_venta_id, tipo_comprobante` entre comprobantes vigentes | BR-FIS-002 |
-| `tal_entrega_refaccion` | `movimiento_id` | Un movimiento por entrega |
+| `tal_entrega_refaccion` (planeado) | `movimiento_id` (nulo solo sin INV) | Un movimiento por entrega. Las demás llaves de TAL, en §11 |
 | `ven_documento` | `origen_tipo, origen_id, clase` cuando el origen no es una cotización (una cotización se convierte en varios documentos) | BR-TAL-012 |
 | `ven_documento`, `ven_documento_linea` | `id`, que genera la terminal (`documentoId`, `lineaId`) | Impide el duplicado aunque cambie la clave de idempotencia (SC-015) |
 | `ven_documento_linea_impuesto` | `linea_id, clave` | Un impuesto una vez por línea |
@@ -117,8 +117,8 @@ Regla general: un índice por cada llave foránea, por cada llave única de nego
 | Recepciones de una compra | `com_recepcion (compra_id)`, `com_recepcion_linea (compra_linea_id)` |
 | Devoluciones de una recepción | `com_devolucion (recepcion_id)`, `com_devolucion_linea (recepcion_linea_id)` |
 | Historial de costo | `com_costo_historial (proveedor_id, concepto_id, creado_en)` |
-| Tablero del taller | `tal_orden (sucursal_id, estado, fecha_prometida)` |
-| Expediente de una unidad | `tal_orden (unidad_id, creado_en)` |
+| Tablero del taller (planeado) | `tal_orden (empresa_id, sucursal_id, estado, fecha_prometida, id)` |
+| Expediente de una unidad (planeado) | `tal_orden (empresa_id, unidad_id, creado_en)` |
 | Tareas de un responsable | `crm_tarea (responsable_id, estado, fecha_compromiso)` |
 | Bitácora por entidad | `core_bitacora (entidad, entidad_id, creado_en)` |
 | Eventos pendientes | `syn_bandeja_salida (estado, secuencia)` |
@@ -161,3 +161,47 @@ Una base por servidor. Aislamiento por columnas (`arquitectura-multiempresa.md`)
 2. Longitudes definitivas de los campos de texto, que dependen de los datos reales del cliente y de los catálogos fiscales.
 3. El PAC (define campos de `fis_comprobante`).
 4. La taxonomía para vehículo pesado (DP-08), que puede agregar columnas a `aut_configuracion`.
+
+## 11. Taller (TAL): planeado, sin migración
+
+SC-024. No existe `database/migrations/tal` ni código del módulo (DEC-182). Resume llaves, índices y privilegios de SPEC-TAL-001 (modelo común D y §6.1, punto 3), SPEC-TAL-002 (§6.1, punto 2), SPEC-TAL-003 y SPEC-TAL-004 (§6.1, punto 3). Las columnas y restricciones completas están allí y mandan sobre esta tabla.
+
+- `id BINARY(16)`; `empresa_id` y, en las tablas de sucursal, `sucursal_id`, con llave foránea a CORE. Lo de otro módulo (cliente, unidad, concepto, almacén, archivo, documento, movimiento, autorización) va sin llave foránea; entre tablas `tal_`, con ella y sin cascada. `usuario_id` de `tal_tecnico` sí la lleva a `core_usuario`.
+- Importes de línea `DECIMAL(18,6)`, del documento `DECIMAL(14,2)` (DEC-142); precios y cantidades `DECIMAL(14,4)`.
+- Migraciones: la orden, su bitácora y la recepción van en `tal/0001`; línea, presupuesto y autorización, después de la de técnicos. El número lo da el orden de integración. Los privilegios se declaran en `TablasDeTaller`.
+- Privilegios de operar: L leer, I insertar, A actualizar, B borrar.
+
+| Tabla | Llaves únicas e índices | Operar |
+|---|---|---|
+| `tal_orden` | única `(sucursal_id, folio_serie, folio_numero)`; `(empresa_id, sucursal_id, estado, fecha_prometida, id)`; `(empresa_id, unidad_id, creado_en)`; `(empresa_id, cliente_id, creado_en)`; `(empresa_id, sucursal_id, creado_en, id)`; `(documento_venta_id)` | L I A |
+| `tal_orden_evento` | única `(orden_id, numero)`; `(empresa_id, sucursal_id, estado_nuevo, momento)` | L I |
+| `tal_orden_linea` | única `(orden_id, numero)`; `(orden_id, estado)`; `(presupuesto_id)`; `(empresa_id, concepto_id, estado)` | L I A |
+| `tal_recepcion` | única `(orden_id)` | L I A |
+| `tal_verificacion_respuesta` | única `(orden_id, momento, ronda, punto_id)` | L I A |
+| `tal_pertenencia` | única `(orden_id, numero)` | L I A |
+| `tal_recepcion_borrador` | `(sucursal_id, usuario_id, actualizado_en)` | L I A B |
+| `tal_cita` | única `(orden_id)`; `(empresa_id, sucursal_id, momento)` | L I A |
+| `tal_lista_verificacion` | única `(empresa_id, momento, vigente_clave)`, columna generada: una activa por tipo | L I A |
+| `tal_lista_verificacion_punto` | `(lista_id, numero)` | L I A |
+| `tal_recepcion_campo` | única `(empresa_id, tipo_unidad_id, campo)` | L I A |
+| `tal_hallazgo` | única `(orden_id, numero)`; `(empresa_id, estado, clase, creado_en)` | L I A |
+| `tal_presupuesto` | únicas `(orden_id, version_numero)` y `(orden_id, abierto_clave)`, generada: una versión abierta por orden; `(empresa_id, sucursal_id, estado, vigente_hasta)` | L I A |
+| `tal_presupuesto_linea` y sus tablas `_impuesto` y `_autorizacion` | única `(presupuesto_id, orden_linea_id)` en la línea | L I |
+| `tal_autorizacion` | única `(corrige_id)`; `(orden_id, autorizada_en)`; `(presupuesto_id)` | L I |
+| `tal_autorizacion_linea` | única `(autorizacion_id, orden_linea_id)` | L I |
+| `tal_tecnico` | única `(sucursal_id, usuario_id)` | L I A |
+| `tal_bahia` | única `(sucursal_id, codigo)` | L I A |
+| `tal_asignacion` | única `(vigente_clave, papel)`, generada: un responsable y un diagnóstico vigentes; `(tecnico_id, hasta)`; `(bahia_id, hasta)`; `(orden_id)` | L I A (solo `hasta` y `motivo_cambio`) |
+| `tal_linea_surtido` | llave primaria igual a la de la línea; `(orden_id)` | L I A |
+| `tal_sustitucion` | única `(linea_nueva_id)`; `(linea_original_id)` | L I |
+| `tal_sustitucion_impuesto` | única `(sustitucion_id, clave)` | L I |
+| `tal_entrega_refaccion` | única `(movimiento_id)`; `(orden_linea_id, creado_en)`; `(entrega_original_id)`; `(orden_id)` | L I |
+| `tal_actividad` | única `(en_curso_tecnico)`, generada: una actividad en curso por técnico; `(orden_id, estado)`; `(tecnico_id, estado)`; `(orden_linea_id)` | L I A |
+| `tal_actividad_tramo` | única `(abierto_clave)`, generada: un tramo abierto por actividad; `(actividad_id, inicio)`; `(tecnico_id, inicio)` | L I A |
+| `tal_control_calidad` | única `(orden_id, ronda)` | L I |
+| `tal_control_calidad_prueba` | única `(control_id, numero)` | L I |
+| `tal_cierre` | únicas `(vigente_clave, clase)`, generada: barrera contra dos documentos (BR-TAL-012), `(orden_id, numero)` y `(documento_id)` | L I A (solo `estado`) |
+| `tal_cierre_linea` | únicas `(cierre_id, orden_linea_id)` y `(documento_linea_id)` | L I |
+| `tal_consumo_no_cobrado` | `(orden_linea_id)`; `(cierre_id)` | L I |
+| `tal_entrega` | única `(orden_id)` | L I |
+| `tal_garantia` | única `(orden_linea_id)`; `(empresa_id, unidad_id, vigente_hasta_fecha)` | L I |

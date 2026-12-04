@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §14. Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | VEN |
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |

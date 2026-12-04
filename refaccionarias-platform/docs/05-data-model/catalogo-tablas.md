@@ -1,10 +1,10 @@
 # Catálogo de tablas
 
-Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado: PROPUESTO. Es la lista de tablas con la responsabilidad que justifica cada una [D-15 §7 (9)]. No es DDL.
+Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-04 (IT-194) — Estado: PROPUESTO. Es la lista de tablas con la responsabilidad que justifica cada una [D-15 §7 (9)]. No es DDL.
 
 - **Nivel**: P = plataforma (compartido), O = organización, E = empresa, S = sucursal.
 - **Entrega**: primera entrega en que la tabla se usa. Las tablas de E1 y E2 se crean desde la primera migración de su módulo.
-- **Estado**: `construida` si una migración de `database/migrations/` crea la tabla (se indica cuál); `planeado` si todavía no existe en el código (FIS, CRM, TAL, el central y lo posterior a E1). El código manda sobre la columna Entrega.
+- **Estado**: `construida` si una migración de `database/migrations/` crea la tabla (se indica cuál); `planeado` si todavía no existe en el código (parte de CRM, TAL, el central y lo posterior a E1). El código manda sobre la columna Entrega.
 - Prefijo = módulo dueño. Ningún otro módulo escribe en ellas.
 
 ## CORE
@@ -66,7 +66,7 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado
 | `ter_tipo_unidad` | Tipos de unidad y su forma de medir el uso | E | E1 | construida (`ter/0001`) |
 | `ter_unidad` | Bien del cliente que se atiende | E | E1 | construida (`ter/0001`) |
 | `ter_unidad_propietario` | Historial de propietarios de la unidad | E | E1 | construida (`ter/0001`) |
-| `ter_fusion` | Registro de fusiones de duplicados | E | V1 | planeado |
+| `ter_fusion` | Registro de fusiones de duplicados. El evento `ter.tercero.fusionado` tampoco tiene código | E | V1 | planeado |
 
 ## CAT
 
@@ -135,8 +135,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado
 | `ven_devolucion`, `ven_devolucion_linea` | Devoluciones por folio | S | E1 | construida (`ven/0003`) |
 | `ven_devolucion_linea_impuesto` | Reparto de impuestos de lo devuelto, para la nota de crédito (SC-016) | S | E1 | construida (`ven/0003`) |
 | `ven_regla_descuento` | Descuentos por producto, categoría, volumen | E | E1 | construida (`ven/0001`) |
-| `ven_anticipo` | Dinero recibido antes de la venta | S | E2 | planeado |
-| `ven_anticipo_aplicacion` | Aplicación o devolución del anticipo | S | E2 | planeado |
+| `ven_anticipo` | Dinero recibido antes de la venta | S | E1 | construida (`ven/0009`) |
+| `ven_anticipo_aplicacion` | Aplicación o devolución del anticipo; solo inserción | S | E1 | construida (`ven/0009`) |
 | `ven_pedido`, `ven_pedido_linea` | Pedidos de cliente | S | V1 | planeado |
 | `ven_apartado`, `ven_apartado_linea` | Apartados con vigencia | S | V1 | planeado |
 | `ven_documento_pago_aplicado` | Rastro de lo que ya se aplicó o revirtió por `pagoId`; hace idempotente el cambio de saldo | S | E1 | construida (`ven/0001`) |
@@ -186,7 +186,8 @@ Fase 3 — 2026-11-29; puesto al día contra el código el 2026-12-03 — Estado
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `rep_exportacion` | Reportes pesados generados en segundo plano | S | E1 | planeado |
+| `rep_exportacion` | Reportes pesados generados en segundo plano | S | E1 | construida (`rep/0002`) |
+| `rep_exportacion_cupo` | Una fila por persona que ha pedido una exportación; se bloquea al encolar para respetar el tope en curso | E | E1 | construida (`rep/0002`) |
 
 Los reportes leen de las consultas que cada módulo publica; REP no copia datos en E1 ni E2.
 
@@ -194,14 +195,21 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
-| `fis_emisor` | Datos fiscales del emisor y referencia a sus secretos | E | E1 | planeado |
-| `fis_receptor` | Datos fiscales del tercero para CFDI | E | E1 | planeado |
-| `fis_clave_concepto` | Claves fiscales por concepto o categoría | E | E1 | planeado |
-| `fis_comprobante` | Comprobante emitido y su estado; `reintento_de_id` liga el egreso que vuelve a emitir uno fallido (`fis/0006`, DEC-195) | S | E1 | planeado |
-| `fis_comprobante_documento` | Documentos de venta que ampara un comprobante | S | E1 | planeado |
-| `fis_comprobante_relacion` | Relación entre comprobantes (sustitución, egreso) | S | E1 | planeado |
-| `fis_cola` | Solicitudes de timbrado y cancelación pendientes | S | E1 | planeado |
-| `fis_bitacora` | Cada intento ante el PAC | S | E1 | planeado |
+| `fis_emisor` | Datos fiscales del emisor | E | E1 | construida (`fis/0001`) |
+| `fis_sucursal` | Datos fiscales de cada sucursal | S | E1 | construida (`fis/0001`) |
+| `fis_certificado` | Certificado de sello digital y su llave cifrada | E | E1 | construida (`fis/0001`) |
+| `fis_credencial` | Credenciales cifradas del proveedor de timbrado | E | E1 | construida (`fis/0001`) |
+| `fis_receptor` | Datos fiscales del tercero para CFDI | E | E1 | construida (`fis/0001`) |
+| `fis_clave_concepto` | Claves fiscales por concepto o categoría | E | E1 | construida (`fis/0001`) |
+| `fis_unidad`, `fis_impuesto`, `fis_forma_pago` | Correspondencias de unidades, impuestos y formas de pago con las claves fiscales | E | E1 | construida (`fis/0001`) |
+| `fis_catalogo_version`, `fis_catalogo_valor` | Versiones cargadas de los catálogos del SAT y sus valores | P | E1 | construida (`fis/0001`) |
+| `fis_comprobante` | Comprobante emitido y su estado; `reintento_de_id` liga el egreso que vuelve a emitir uno fallido (`fis/0006`, DEC-195) | S | E1 | construida (`fis/0002`) |
+| `fis_comprobante_concepto`, `fis_comprobante_impuesto` | Conceptos del comprobante y sus impuestos | S | E1 | construida (`fis/0002`) |
+| `fis_comprobante_documento` | Documentos de venta que ampara un comprobante | S | E1 | construida (`fis/0002`) |
+| `fis_comprobante_relacion` | Relación entre comprobantes (sustitución, egreso) | S | E1 | construida (`fis/0002`) |
+| `fis_comprobante_xml` | Bytes exactos de cada XML: sellado, timbrado, acuses y lo no reconocido | S | E1 | construida (`fis/0002`) |
+| `fis_cola` | Solicitudes de timbrado y cancelación pendientes | S | E1 | construida (`fis/0002`) |
+| `fis_bitacora` | Cada intento ante el PAC; solo inserción | S | E1 | construida (`fis/0002`) |
 
 ## AUT
 
@@ -225,12 +233,16 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 ## TAL
 
+Todo el módulo está planeado: no hay migración ni código (DEC-182). Tablas puestas al día con SPEC-TAL-001 a 004 (SC-024); columnas en esas especificaciones y llaves en `modelo-fisico.md` §11.
+
 | Tabla | Responsabilidad | Nivel | Entrega | Estado |
 |---|---|---|---|---|
 | `tal_cita` | Cita agendada | S | E2 | planeado |
 | `tal_orden` | Orden de servicio y su estado | S | E2 | planeado |
 | `tal_orden_evento` | Bitácora de la orden: cada cambio de estado y acción | S | E2 | planeado |
 | `tal_recepcion` | Ficha de ingreso | S | E2 | planeado |
+| `tal_recepcion_campo` | Campos obligatorios al recibir, por tipo de unidad | E | E2 | planeado |
+| `tal_recepcion_borrador` | Captura de recepción a medias, por usuario; no consume folio ni viaja | S | E2 | planeado |
 | `tal_lista_verificacion`, `tal_lista_verificacion_punto` | Plantillas por tipo de unidad y por momento (ingreso, calidad) | E | E2 | planeado |
 | `tal_verificacion_respuesta` | Respuestas de una orden a una lista | S | E2 | planeado |
 | `tal_pertenencia` | Pertenencias y daños registrados | S | E2 | planeado |
@@ -238,13 +250,19 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 | `tal_presupuesto` | Versión del presupuesto | S | E2 | planeado |
 | `tal_orden_linea` | Concepto de la orden con sus cuatro cantidades y su estado | S | E2 | planeado |
 | `tal_presupuesto_linea` | Qué líneas y con qué valores formaban cada versión | S | E2 | planeado |
+| `tal_presupuesto_linea_impuesto`, `tal_presupuesto_linea_autorizacion` | Impuestos y autorizaciones internas de la copia enviada | S | E2 | planeado |
 | `tal_autorizacion`, `tal_autorizacion_linea` | Evidencia de lo que el cliente autorizó o rechazó | S | E2 | planeado |
 | `tal_tecnico` | Técnicos y especialidades | S | E2 | planeado |
 | `tal_bahia` | Espacios de trabajo | S | E2 | planeado |
 | `tal_asignacion` | Técnico y bahía de una orden o actividad | S | E2 | planeado |
 | `tal_actividad` | Trabajo ejecutado, con tiempos | S | E2 | planeado |
 | `tal_entrega_refaccion` | Entrega al técnico o devolución, con el movimiento generado | S | E2 | planeado |
+| `tal_linea_surtido` | Solicitud de surtido de una línea | S | E2 | planeado |
+| `tal_sustitucion`, `tal_sustitucion_impuesto` | Sustitución de una refacción y su copia firme de impuestos | S | E2 | planeado |
+| `tal_actividad_tramo` | Tramos de tiempo de una actividad | S | E2 | planeado |
 | `tal_control_calidad` | Revisión y resultado | S | E2 | planeado |
+| `tal_control_calidad_prueba` | Pruebas de cada ronda de calidad | S | E2 | planeado |
+| `tal_cierre`, `tal_cierre_linea` | Cierre técnico, su documento comercial y lo cobrado por línea | S | E2 | planeado |
 | `tal_entrega` | Entrega de la unidad | S | E2 | planeado |
 | `tal_garantia` | Garantía otorgada por línea | S | E2 | planeado |
 | `tal_consumo_no_cobrado` | Clasificación de lo consumido y no cobrado | S | E2 | planeado |
@@ -255,7 +273,7 @@ Los reportes leen de las consultas que cada módulo publica; REP no copia datos 
 
 ## Resumen
 
-Conteo hecho contra `database/migrations/**/*.sql` (2026-12-03, `main` en `2d184c6`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (FIS, CRM, TAL y el central, entre otras). Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista.
+Conteo hecho contra `database/migrations/**/*.sql` (2026-12-04, `main` en `8b1f40a3`). «Construidas» son las tablas que crea alguna migración; «planeadas» son las del catálogo que ninguna migración crea todavía (parte de CRM, TAL y el central, entre otras). No se cuentan las tablas `{modulo}_migracion` que crea el ejecutor de migraciones. Una tabla del catálogo que el código reemplazó con otro nombre (`syn_codigo_enrolamiento` → `syn_codigo_activacion`) ya no se lista.
 
 | Módulo | Tablas construidas | Tablas planeadas |
 |---|---|---|
@@ -265,12 +283,12 @@ Conteo hecho contra `database/migrations/**/*.sql` (2026-12-03, `main` en `2d184
 | CAT | 15 | 4 |
 | INV | 15 | 1 |
 | COM | 8 | 7 |
-| VEN | 14 | 6 |
+| VEN | 16 | 4 |
 | POS | 10 | 0 |
 | FIN | 8 | 6 |
 | CRM | 2 | 4 |
-| REP | 0 | 1 |
-| FIS | 0 | 8 |
+| REP | 2 | 0 |
+| FIS | 19 | 0 |
 | AUT | 16 | 0 |
-| TAL | 0 | 27 |
-| **Total** | **130** | **71** |
+| TAL | 0 | 38 |
+| **Total** | **153** | **71** |
