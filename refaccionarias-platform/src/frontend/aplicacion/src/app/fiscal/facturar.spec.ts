@@ -456,8 +456,24 @@ describe('Lista de facturas (IT-091)', () => {
       ctl.match(() => true);
       const el = h.fixture.nativeElement as HTMLElement;
       expect(el.querySelector('app-facturas') !== null).toBe(fis);
-      if (!fis) expect(TestBed.inject(Router).url).toBe('/ventas');
+      if (!fis) expect(TestBed.inject(Router).url).toBe('/ventas/documentos');
       limpiar();
     }
+  });
+
+  it('la ruta /ventas/facturas exige fis.comprobante.consultar', async () => {
+    TestBed.resetTestingModule();
+    const ctl = configurar(routes, { banderas: { venPos: true, fis: true } });
+    await conSesion(ctl, permisos('ven.venta.crear', 'fis.factura.emitir'));
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/ventas/facturas');
+    for (let i = 0; i < 4; i++) {
+      await asentar(h.fixture);
+      await esperar(0);
+    }
+    ctl.match(() => true);
+    expect((h.fixture.nativeElement as HTMLElement).querySelector('app-facturas')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/ventas/documentos');
+    limpiar();
   });
 });
