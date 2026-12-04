@@ -32,3 +32,29 @@
 Compilación, pruebas, Arquitectura, formato, las mutaciones declaradas en la ficha y la prueba de Fiscal en ajuste.
 
 Limpieza: sin procesos ni contenedores propios.
+
+# IT-200 — Revisión acotada (ciclo 2 de 2)
+
+**Veredicto: PASA.** HEAD revisado `df1a9c2c`; cambios del ciclo en `fd836960`, sin cambios posteriores en esos archivos. IT-203 no se repitió. Solo lectura: sin compilar, sin pruebas ni mutaciones; la CI queda pendiente.
+
+## Comprobado por lectura
+
+- Caso 7 (`ImportacionDeTercerosFallasPruebas.cs:36`): misma clave con igual y otro cuerpo, archivo de más de 1 MB.
+- Casos 8 con FIS y 12 (`:78`): genérico en dos filas; público en general sin cambio por nombre, genérico y clave.
+- Caso 15 (`:131`): alta sin confirmar a media aplicación, inmediata y en cola; falla completa en la fila 4.
+- Caso 17 (`:160`, `:182`): inmediata `fallida`, cola retomada, tres fallos sin nada a medias. El paro se simula por estado en la base.
+- Huella de otra empresa (`:57`): `simulacion_requerida` y nada escrito.
+- Reintento (`Importaciones.cs:192-221`): reabrir exige id, empresa, sucursal, autor, huella, carga real, `fallida` y el detalle propio del bloqueo, en un solo UPDATE; no reabre una carga ajena ni una aplicada, y de dos reenvíos solo uno la toma. No se aplica dos veces: el detalle solo se escribe cuando la excepción ya revierte la transacción principal, y `ConcluirAsync` va dentro de ella.
+- Moneda (`Condiciones.cs:135`, `MonedasPorClave.cs:9`): activa y general o de la empresa; los dos UPDATE filtran `empresa_id`; prueba en `:254`.
+- Archivos del ciclo dentro de la reserva (los dos `MonedasPorClave.cs` son los nuevos de IT-200).
+
+## No bloqueantes
+
+- `Importaciones.cs:132-137`: si al reintentar tras un bloqueo la nueva planificación trae errores, el `id` ya existe y responde «Ya se usó» en vez de los errores por fila. No aplica nada.
+- Siguen pendientes el caso 19, §14.13 y tramitar el texto del caso 15 (coordinador).
+
+## No verificado
+
+Compilación, pruebas, Arquitectura, formato y las tres mutaciones declaradas.
+
+Limpieza: sin procesos ni contenedores propios.
