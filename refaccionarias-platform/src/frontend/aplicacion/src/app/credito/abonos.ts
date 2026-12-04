@@ -137,7 +137,7 @@ export class Abonos {
   /** Toda impresión desde la lista es una reimpresión: copia, y queda en bitácora. */
   protected reimprimir(a: Abono): void {
     if (!this.puedeReimprimir()) return;
-    abrirComprobante(this.superposicion, a.id, true);
+    abrirComprobante(this.superposicion, a.id, true, 'abono');
   }
 
   protected async revertir(a: Abono): Promise<void> {

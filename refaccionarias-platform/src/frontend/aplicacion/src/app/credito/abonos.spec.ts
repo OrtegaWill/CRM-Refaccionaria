@@ -424,7 +424,46 @@ describe('Abonos (IT-038; SPEC-FIN-001 §5.1, BR-FIN-003, AC-FIN-03)', () => {
       expect((capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).disabled).toBe(
         true,
       );
-      expect(capa().textContent).not.toMatch(/revertid|anulad|no existe el abono/i);
+      expect(capa().textContent).toContain('El abono sigue registrado');
+      expect(capa().textContent).not.toMatch(/revertid|anulad|no existe el abono|venta/i);
+    });
+
+    it('si falla la impresión, habla del abono y no de una venta', async () => {
+      const m = await montar();
+      vi.spyOn(TestBed.inject(ImpresionServicio), 'imprimir').mockReturnValue(false);
+      boton106(m)?.click();
+      await esperarMs(50);
+      await m.esperar();
+      m.ctl
+        .expectOne((r) => r.url === `${POS}/comprobantes/${ABONO.id}`)
+        .flush({
+          esCopia: true,
+          formato: '80',
+          empresa: { nombre: 'Empresa de prueba', identificadorFiscal: 'XXX010101XXX' },
+          sucursal: { codigo: 'S1', nombre: 'Sucursal de prueba' },
+          pagos: [],
+          saldoPorPagar: 0,
+          cajero: { id: 'u-1', nombre: 'Cajera de prueba' },
+          caja: { clave: 'C1', nombre: 'Caja de prueba' },
+          leyendas: [],
+          abono: {
+            id: ABONO.id,
+            folio: 'AB-0001',
+            creadoEn: '2026-12-02T10:15:00-06:00',
+            terceroId: 't-1',
+            terceroNombre: 'Cliente de prueba',
+            importe: 600,
+            cambio: 0,
+            aplicaciones: [],
+            saldoRestanteDelCliente: 200,
+          },
+        });
+      await m.esperar();
+      (capa().querySelector('[data-imprimir-ticket]') as HTMLButtonElement).click();
+      await m.esperar();
+      const aviso = capa().querySelector('[data-falla-impresion]')?.textContent ?? '';
+      expect(aviso).toContain('reimprime desde Abonos');
+      expect(aviso).not.toMatch(/venta/i);
     });
 
     it('sin pos.cobro.registrar o con la caja apagada no hay botón', async () => {
