@@ -37,6 +37,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddScoped<ResolverComprobante>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Globales.FacturaGlobal>();
         servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Globales.AvisosDeGlobal>();
+        servicios.AddScoped<Plataforma.Fiscal.Aplicacion.Cola.AvisosDeCola>();
         servicios.AddHostedService<RevisorDelPlazoDeLaGlobal>();
         servicios.AddScoped<ProcesadorDeCola>();
         servicios.AddSingleton<ArranqueDeLaCola>();

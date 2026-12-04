@@ -237,7 +237,7 @@ internal static class RutasDeFiscal
             return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.RetirarAsync(c.SesionRequerida, id, p.Version, ct));
         }).ConPermiso(Emisor).Idempotente().WithMetadata(limite);
 
-        grupo.MapGet("/preparacion", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, AvisosDeGlobal avisos, ApoyoFiscal apoyo, CancellationToken ct) =>
+        grupo.MapGet("/preparacion", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, AvisosDeGlobal avisos, Plataforma.Fiscal.Aplicacion.Cola.AvisosDeCola deCola, ApoyoFiscal apoyo, CancellationToken ct) =>
         {
             if (await apoyo.ExigirAlgunoAsync(ct) is { } sinPermiso)
             {
@@ -246,7 +246,10 @@ internal static class RutasDeFiscal
 
             var sesion = c.SesionRequerida;
             var preparacion = await caso.PrepararAsync(sesion, ct);
-            return RespuestasApi.Json(preparacion with { Avisos = await avisos.DeSucursalAsync(sesion.EmpresaId, sesion.SucursalId, ct) });
+            return RespuestasApi.Json(preparacion with
+            {
+                Avisos = [.. await avisos.DeSucursalAsync(sesion.EmpresaId, sesion.SucursalId, ct), .. await deCola.DeSucursalAsync(sesion.EmpresaId, sesion.SucursalId, ct)],
+            });
         }).ConSesion();
 
         grupo.MapGet("/catalogos", async (HttpContext http, ConsultarCatalogos caso, CancellationToken ct) => RespuestasApi.Respuesta(http, await caso.ResumenAsync(ct))).ConSesion();
