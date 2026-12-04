@@ -1,3 +1,4 @@
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import { TestBed } from '@angular/core/testing';
 import { PRESENTADOR_DE_AUTORIZACION, SesionServicio } from '@nucleo';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
@@ -90,6 +91,13 @@ const RESPUESTA_COBRO = {
   turnoId: 't-1',
   pagos: [{ pagoId: 'p', formaPagoId: 'EFE', importe: 500, cambio: 191.73 }],
 };
+
+/** IT-109: una pestaña cuya primera marca no se pudo escribir. */
+function pestanaRota() {
+  const lista = Promise.reject(new Error('QuotaExceededError'));
+  lista.catch(() => undefined);
+  return usarPestana({ dueno: () => 'rota', lista, vivaDe: async () => null });
+}
 
 describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NFR-USA-01)', () => {
   afterEach(() => {
@@ -610,3 +618,26 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
 
 // El dueño de la pestaña vive en la memoria de sesión: cada prueba empieza sin nada guardado.
 afterEach(() => sessionStorage.clear());
+
+describe('Venta de mostrador sin marca de pestaña (IT-109)', () => {
+  afterEach(() => {
+    limpiar();
+    localStorage.clear();
+  });
+
+  it('lo dice, no deja cobrar ni con F9 y no envía nada', async () => {
+    const anterior = pestanaRota();
+    try {
+      const m = await montar();
+      await conCincoProductos(m);
+      expect(m.el.querySelector('[data-sin-pestana]')?.textContent).toContain('Libera espacio');
+      expect((m.el.querySelector('[data-cobrar]') as HTMLButtonElement).disabled).toBe(true);
+      pulsar('F9');
+      await asentar(m.f);
+      expect(document.querySelector('app-cobro-dialogo')).toBeNull();
+      m.ctl.expectNone(`${POS}/ventas`);
+    } finally {
+      usarPestana(anterior);
+    }
+  });
+});
