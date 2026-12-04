@@ -40,5 +40,8 @@ public interface IEjecutorDeReporte
 {
     DefinicionDeReporte Definicion { get; }
 
+    /// <summary>Verdadero si cada ejecución lee todas las filas del filtro y pagina en memoria: la exportación la pide una sola vez, porque pedirla por partes repetiría la consulta y los totales.</summary>
+    bool ComponeEnMemoria(string? agrupar) => false;
+
     Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion);
 }
