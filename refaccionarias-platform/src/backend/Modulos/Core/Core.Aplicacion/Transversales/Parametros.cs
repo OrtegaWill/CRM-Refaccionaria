@@ -34,7 +34,7 @@ public sealed record CuerpoDeParametro(string? Nivel, JsonElement Valor, int? Ve
 /// </summary>
 public sealed class ServicioDeParametros(
     IConexionOperacion operacion, ComandosSql sql, IContextoOperacion contexto, IReloj reloj, IGeneradorIdentificador identificadores, IBitacora bitacora,
-    ExtensionesDeModulos extensiones)
+    ExtensionesDeModulos extensiones, IServiceProvider servicios, IPermisosDeAdministracion administracion)
     : IParametros
 {
     private static readonly string[] Niveles = ["sucursal", "empresa", "organizacion"];
@@ -127,6 +127,12 @@ public sealed class ServicioDeParametros(
                     return Resultado.Fallo<ParametroDto>(ErroresTransversales.ParametroNivelNoPermitido(codigo, nivel));
                 }
 
+                // D-20 (CP-CORE-60): el valor de la organización lo cambia o lo quita solo quien tiene el permiso con alcance de organización.
+                if (nivel == "organizacion" && !await PuedeEditarLaOrganizacionAsync(ct))
+                {
+                    return Resultado.Fallo<ParametroDto>(ErroresDeCanal.PermisoDenegado());
+                }
+
                 string? nuevoTexto = null;
                 if (cuerpo.Valor.ValueKind != JsonValueKind.Null)
                 {
@@ -197,6 +203,20 @@ public sealed class ServicioDeParametros(
                 return Resultado.Correcto(Dto(definicion, valores, ubicacion));
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// <c>core.parametro.editar</c> concedido por una asignación de alcance de organización (DEC-204): las de empresa y de sucursal no cuentan, porque ese valor rige
+    /// también para las empresas sin valor propio.
+    /// </summary>
+    private async Task<bool> PuedeEditarLaOrganizacionAsync(CancellationToken ct)
+    {
+        var sesion = contexto.SesionRequerida;
+        // Se pide aquí y no en el constructor: leer parámetros no monta el contexto de datos (sin base configurada no se puede, L21).
+        var asignaciones = (IRepositorioAsignaciones)servicios.GetService(typeof(IRepositorioAsignaciones))!;
+        var deOrganizacion = (await asignaciones.EvaluablesDelUsuarioAsync(sesion.UsuarioId, ct)).Where(a => a.Tipo == TipoDeAlcance.Organizacion);
+        return EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(sesion.SucursalId, sesion.EmpresaId, sesion.OrganizacionId), deOrganizacion, administracion.ExigeAlcanceDeEmpresa)
+            .Tiene(PermisosDeCore.ParametroEditar);
     }
 
     /// <summary>La referencia debe ser un identificador que el módulo dueño reconoce como activo y de la empresa (y sucursal) de la sesión.</summary>

@@ -93,7 +93,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`PUT /core/parametros/{codigo}`,** con el cuerpo `{ nivel, valor, version? }`:
   - el nivel se aplica sobre la organización, la empresa o la sucursal **de la sesión**, nunca sobre un identificador que envíe el cliente;
   - `valor: null` quita la excepción de ese nivel;
-  - cambiar o quitar el valor de nivel `organizacion` exige alcance de organización (DEC-204; ver la enmienda del final, pendiente de construir);
+  - cambiar o quitar el valor de nivel `organizacion` exige `core.parametro.editar` con alcance de organización; sin él, 403 `core.permiso.denegado` (DEC-204, DEC-207; ver la enmienda del final);
   - responde 200 con la definición actualizada.
 - **Errores de parámetros:**
   - 422 `core.parametro.fuera_de_rango`;
@@ -257,16 +257,16 @@ Ninguna cambia el diseño: son valores de parámetros o evaluaciones para una et
 
 ## Enmienda redactada: parámetros de nivel organización y lectura de un módulo deshabilitado (DEC-204, SC-022)
 
-**Estado:** la regla está aceptada por el dueño del producto (DEC-204: D-20 y D-12). El texto de esta enmienda se aprueba antes de programar (DEC-032, DEC-204). **Pendiente de construir:** hoy el servidor no cumple ninguno de los dos puntos.
+**Estado:** aprobada (DEC-204, DEC-207). **D-20 construido en IT-202.** La lectura histórica de un módulo deshabilitado (D-12) se construye por partes: la composición de la ficha del tercero en IT-200; la lista de rutas de lectura sigue pendiente.
 
 ### Parámetros de nivel organización (D-20)
 
 - `PUT /core/parametros/{codigo}` con `nivel: "organizacion"`, también con `valor: null`, exige que quien lo hace tenga `core.parametro.editar` con **alcance de organización**. El alcance de empresa no basta: ese valor afecta a otras empresas sin valor propio.
-- Sin ese alcance se rechaza y no cambia nada. Código propuesto para el plan: 403 `core.permiso.denegado`.
+- Sin ese alcance se rechaza y no cambia nada: 403 `core.permiso.denegado`.
 - Los niveles `empresa` y `sucursal` y la consulta no cambian.
 - Caso: CP-CORE-60.
 
-**Por resolver antes de aprobar el plan:** desde DEC-080 y DEC-099 un rol de empresa solo se asigna dentro de su empresa y no hay rol de origen con alcance de organización. Con la regla tal cual, nadie podría cambiar un valor de nivel organización por la API. El plan debe decir quién lo cambia y cómo; si hace falta un rol o un comando nuevo, lo decide el dueño del producto.
+**Quién lo cambia (DEC-207, opción 1 de la ficha B):** no se crea rol ni comando y no se cambia DEC-080 ni DEC-099. Mientras nadie tenga alcance de organización, ese nivel no se cambia desde la aplicación; los valores ya guardados siguen rigiendo, y la empresa y la sucursal configuran el suyo. Se revisa con el portal central.
 
 ### Lectura histórica de un módulo deshabilitado (D-12)
 

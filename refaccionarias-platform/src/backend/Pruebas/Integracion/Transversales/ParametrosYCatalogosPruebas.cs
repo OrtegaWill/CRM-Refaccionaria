@@ -33,8 +33,10 @@ public sealed class ParametrosYCatalogosPruebas(MySqlDesechable mysql) : PruebaD
     [Fact(Timeout = 120_000)]
     public async Task AC_IT021_3_un_parametro_resuelve_sucursal_sobre_empresa_sobre_organizacion_sobre_omision_y_quitar_la_excepcion_regresa_al_nivel_de_arriba()
     {
-        var (e, token) = await EscenarioAsync();
-        using var _e = e;
+        using var e = await EscenarioTransversal.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        var (usuario, _, token) = await e.AdminCore002Async();
+        // D-20: el nivel organización exige alcance de organización.
+        await AlcanceDeOrganizacionDePrueba.SembrarAsync(e, usuario.Id);
         var inicial = Parametro(await e.ObtenerAsync("/api/v1/core/parametros?modulo=core", token), Vigencia);
         Assert.Equal(30, inicial.GetProperty("valorEfectivo").GetInt32());
         Assert.Equal("omision", inicial.GetProperty("nivelEfectivo").GetString());
