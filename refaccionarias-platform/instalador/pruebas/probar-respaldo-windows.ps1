@@ -81,6 +81,15 @@ function Poner-Destino([string]$Dir) {
 function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = (Sucursal-ParaArchivo 'S1'), [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
 # Las muestras las escribe otro proceso mientras se leen: se abren con permiso de lectura y escritura compartidos.
 function Leer-Muestras { $fs = [IO.File]::Open($muestras, 'Open', 'Read', 'ReadWrite'); try { return ([IO.StreamReader]::new($fs).ReadToEnd() -split "`r?`n") } finally { $fs.Dispose() } }
+function Esperar-Muestra([string]$Patron, [int]$Segundos) {
+    $fin = [DateTime]::UtcNow.AddSeconds($Segundos)
+    do {
+        # Un choque pasajero con la escritura del observador no es una falla: se vuelve a leer hasta agotar el tiempo.
+        try { if ((Test-Path $muestras) -and @(Leer-Muestras | Where-Object { $_ -like $Patron }).Count -gt 0) { return $true } } catch { }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $fin)
+    return $false
+}
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
@@ -96,9 +105,10 @@ try {
         param($f)
         while ($true) { Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine } | Add-Content -LiteralPath $f; Start-Sleep -Milliseconds 30 }
     }
+    # El trabajo tarda en arrancar (es otro proceso de PowerShell): el control se lanza solo cuando ya está muestreando.
+    Afirmar (Esperar-Muestra '?*' 60) 'el observador de procesos escribió su primera muestra'
     Start-Process cmd.exe -ArgumentList '/c ping -n 4 127.0.0.1 > nul & rem control-observador-de-procesos' -WindowStyle Hidden
-    Start-Sleep -Seconds 3
-    Afirmar ((Test-Path $muestras) -and (@(Leer-Muestras | Where-Object { $_ -like '*control-observador-de-procesos*' }).Count -gt 0)) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
+    Afirmar (Esperar-Muestra '*control-observador-de-procesos*' 30) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
 
     Write-Host '== Validaciones del destino (criterio 4)'
     $msg = ''; try { Instalar @{ RespaldoDestino = (Join-Path (Split-Path $Carpeta) 'disco-mismo-volumen') } } catch { $msg = "$_" }

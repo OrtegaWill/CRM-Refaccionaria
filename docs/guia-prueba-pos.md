@@ -4,19 +4,24 @@ Pasos para probar la caja: turno, cobro, crédito, pendientes, abono, movimiento
 
 Datos: use solo datos de prueba (clientes, productos y claves ficticios). No capture datos reales de clientes, tarjetas ni montos del negocio.
 
-## Qué versión se necesita (revisado el 2026-12-04)
+## Qué versión se necesita (revisado el 2026-12-04, `main` en `a7e81d00`)
 
-El paquete de Windows actual es el de la corrida 47258034999 del instalador (commit `b917c62c`; vence el domingo 6 por la noche).
+El último paquete de Windows anotado en esta guía es el de la corrida 47258034999 del instalador (commit `b917c62c`; vence el domingo 6 por la noche). Si hay uno posterior, **sin verificar**: pídalo al coordinador.
 
-| Qué probar | ¿En el paquete actual? | Qué falta |
+| Qué probar | ¿En ese paquete? | Qué falta |
 |---|---|---|
 | Pasos 1 a 5, 7 a 11 y 13 a 15 | Son la prueba base; cada paso no se volvió a comprobar contra ese commit | — |
 | Paso 12: comprobante de venta, 80 mm por omisión y 58 mm como opción | Sí | — |
 | Paso 6: reimprimir abonos desde la lista | **No** | Paquete posterior (ya está en `main`) |
-| Anticipos A1 a A3 y A5: recibir, consultar, comprobante, devolver | **No** (pantallas ausentes) | Paquete posterior (ya está en `main`) **y** bandera `anticipos` encendida |
-| Anticipo A4 (aplicar al vender) e historial de anticipos en la ficha del cliente | **No** | Integrar el pull request 93 (abierto a esta fecha), paquete posterior **y** bandera `anticipos` encendida |
+| Anticipos A1 a A5, F4, Alt+G, «Ver el reembolso anterior» | **No** | Paquete construido desde `a7e81d00` o posterior |
 
-**Banderas apagadas en producción** (`entorno.ts`): `anticipos` y `fis` (facturación). `venPos`, `fin`, `devoluciones`, `cotizaciones` y `core002` vienen encendidas. La bandera se fija al compilar la aplicación (en `entorno.desarrollo.ts` `anticipos` está encendida). Por eso **un paquete nuevo tampoco muestra anticipos** mientras el coordinador no entregue uno con la bandera encendida: no hay menú, ruta ni botón. No se encontró un ajuste en pantalla para encenderla.
+**Banderas en producción** (`entorno.ts`): `anticipos` viene **encendida** desde el pull request 112 (DEC-204). Solo `fis` (facturación) está apagada. La bandera se fija al compilar: un paquete anterior sigue sin anticipos.
+
+**Antes de probar anticipos en una instalación que se actualiza:** agregue `ven.anticipo.autorizar` en **Administración → Roles** a las copias de Administrador, Gerente y Supervisor. Las copias existentes no lo reciben solas.
+
+## Teclas del mostrador (pantalla Venta)
+
+F2 buscar · F3 cliente · F4 consultar precio · F8 en espera · F9 cobrar · Alt+C vender a crédito · Alt+G guardar cotización (con permiso de cotizar) · Alt+U facturar (solo con `fis` encendida y el botón a la vista). Falta probarlas en las cajas reales (DEC-201).
 
 ## Antes de empezar
 
@@ -84,7 +89,9 @@ El paquete de Windows actual es el de la corrida 47258034999 del instalador (com
 **11. Reembolso** (devolución de una venta, sección «Reembolso en caja»)
 - Haga una devolución de una venta cobrada y elija «Reembolso en caja».
 - Resultado esperado: el reembolso sale como pago negativo del turno de quien atiende. Un reembolso en efectivo no puede exceder el efectivo esperado. Requiere autorización.
-- Detalle del flujo y textos **sin verificar**: el contrato está pendiente en SPEC-VEN-003 §5.1.
+- Después, en el detalle de la venta: **Ver comprobante de reembolso**; si quedó una operación anterior por recuperar, **Ver el reembolso anterior**. Una segunda devolución imprime los reembolsos anteriores sin marca de copia (pendiente conocido).
+- Detalle del flujo y textos **sin verificar**.
+- Sin espacio en el navegador no se envía el cobro ni la devolución de dinero (aviso «No se envió nada…»).
 
 **12. Comprobante, 58 y 80 mm** (tras cobrar: Imprimir comprobante; o Reimprimir comprobante)
 - «Ancho del papel» viene en **80 mm**; 58 mm queda como opción. Botones **Imprimir** y **Cerrar**.
@@ -107,9 +114,9 @@ El paquete de Windows actual es el de la corrida 47258034999 del instalador (com
 
 ## Anticipos
 
-**Requiere paquete posterior y bandera `anticipos` encendida** (ver «Qué versión se necesita»). Si no aparece **Ventas → Anticipos**, no se prueba.
+**Requiere un paquete construido con la bandera encendida** (ver «Qué versión se necesita»). Si no aparece **Ventas → Anticipos**, revise el paquete y los permisos de la copia de rol.
 
-Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devolución (roles de origen: Administrador de empresa, Gerente, Supervisor y Cajero). Recibir, devolver en dinero, imprimir y reimprimir piden además `pos.cobro.registrar`. Autorizar una devolución es `ven.anticipo.autorizar` (de origen, solo Administrador de empresa). Se necesita un turno abierto para mover dinero y un cliente de prueba identificado.
+Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devolución (roles de origen: Administrador de empresa, Gerente, Supervisor y Cajero). Recibir, devolver en dinero, imprimir y reimprimir piden además `pos.cobro.registrar`. Autorizar una devolución es `ven.anticipo.autorizar` (de origen, Administrador de empresa, Gerente y Supervisor; no puede autorizar quien la solicita, salvo que la empresa lo haya activado). Se necesita un turno abierto para mover dinero y un cliente de prueba identificado.
 
 **A1. Recibir** (Ventas → Anticipos → **Recibir anticipo**)
 - **Elegir cliente**, escriba «Importe del anticipo» (mayor que cero, con punto decimal), observaciones opcionales, y **Continuar al cobro**. Cobre en «Cobrar el anticipo».
@@ -120,13 +127,13 @@ Permisos: `ven.anticipo.recibir` para ver, recibir, aplicar y solicitar la devol
 **A2. Consultar e historial**
 - En la lista, filtre por «Folio» o marque «Solo con saldo». Pulse **Ver**.
 - Resultado esperado: cliente, Importe, Aplicado, Devuelto, Saldo y los movimientos (Aplicación, Aplicación revertida, Devolución) con fecha e importe.
-- Historial en la ficha del cliente: ventas y anticipos en secciones separadas (requiere además el pull request 93). Nombres en pantalla **sin verificar**.
+- Historial en la ficha del cliente: secciones «Ventas y devoluciones» y «Anticipos», cada una según permiso.
 
 **A3. Comprobante del anticipo**
 - Imprima al terminar el cobro; después, **Ver** → **Reimprimir comprobante**.
 - Resultado esperado: «COMPROBANTE DE ANTICIPO» con folio, fecha, cliente, cajero y caja del cobro, importe y pagos; 80 mm por omisión. Solo la primera impresión tras registrar no es copia; las demás quedan en bitácora.
 
-**A4. Aplicar al vender** (requiere además el pull request 93)
+**A4. Aplicar al vender**
 - En **Venta**, elija el cliente (F3), agregue productos y pulse **Cobrar con anticipo**. El documento queda pendiente y se abre «Anticipos para (folio)».
 - Elija «Anticipo», ajuste «Importe a aplicar» y pulse **Aplicar anticipo**. Después **Cobrar (resto)**, o **Dejar pendiente de cobro**. Si no queda nada por cobrar, **Listo**.
 - Desde **Caja → Pendientes de cobro**, al pulsar Cobrar se ofrecen primero los anticipos con saldo del cliente.
