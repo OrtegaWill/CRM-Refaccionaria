@@ -21,7 +21,13 @@ export interface DatosSeccion {
 
 export const DATOS_SECCIONES: readonly DatosSeccion[] = [
   { id: 'venta', titulo: 'Venta', ruta: '/venta', prefijo: 'ven.' },
-  { id: 'ventas', titulo: 'Ventas', ruta: '/ventas', prefijo: 'ven.' },
+  {
+    id: 'ventas',
+    titulo: 'Ventas',
+    ruta: '/ventas',
+    prefijo: 'ven.',
+    prefijosConBandera: [{ prefijo: 'fis.comprobante.', bandera: 'fis' }],
+  },
   { id: 'existencias', titulo: 'Existencias', ruta: '/existencias', prefijo: 'inv.' },
   { id: 'compras', titulo: 'Compras', ruta: '/compras', prefijo: 'com.' },
   { id: 'credito', titulo: 'Crédito', ruta: '/credito', prefijo: 'fin.' },
@@ -56,6 +62,9 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
     prefijosConBandera: [
       { prefijo: 'syn.dispositivo.', bandera: 'pcConParDeClaves' },
       { prefijo: '*.autorizar', bandera: 'core002' },
+      // Con `fis`, quien solo configura la facturación (emisor o claves) también entra (IT-073).
+      { prefijo: 'fis.emisor.', bandera: 'fis' },
+      { prefijo: 'fis.clave.', bandera: 'fis' },
     ],
   },
 ];

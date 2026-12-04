@@ -171,6 +171,7 @@ export class Pendientes {
       moneda: d.moneda ?? 'MXN',
       etiquetaTotal: `Por cobrar de ${d.folio}`,
       parcial: true,
+      esVenta: true,
       enviar: async (pagos) => {
         await this.controlador.cobrarDocumento({
           documentoTipo: 'ven.documento',

@@ -73,5 +73,65 @@ public static class ErroresFiscales
     public static ErrorRegla CatalogoArchivoNoValido(string motivo) =>
         new(CodigoCatalogoArchivoNoValido, $"El archivo de catálogos no es válido: {motivo} (SPEC-FIS-001 §6.1 punto 15).");
 
+    // ---------- solicitud del comprobante (IT-072; punto 6) ----------
+
+    public const string CodigoYaAmparado = "BR-FIS-002";
+    public const string CodigoReceptorSinDatos = "BR-FIS-001";
+    public const string CodigoClavesFaltantes = "BR-FIS-005";
+    public const string CodigoNoCuadra = "BR-CAT-006";
+    public const string CodigoProveedorNoConfigurado = "fis.proveedor.no_configurado";
+    public const string CodigoComprobanteYaRegistrado = "fis.comprobante.ya_registrado";
+    public const string CodigoReceptorNoEsElCliente = "fis.receptor.no_es_el_cliente";
+    public const string CodigoDocumentoCancelado = "fis.documento.cancelado";
+    public const string CodigoDevueltoPorCompleto = "fis.documento.devuelto_por_completo";
+    public const string CodigoPendienteDeCobro = "fis.documento.pendiente_de_cobro";
+    public const string CodigoCreditoNoHabilitado = "fis.documento.credito_no_habilitado";
+    public const string CodigoMonedaNoAdmitida = "fis.documento.moneda_no_admitida";
+    public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
+    public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
+    public const string CodigoNoDescargado = "fis.comprobante.no_descargado";
+    public const string CodigoSinTimbrar = "fis.comprobante.sin_timbrar";
+
+    public static ErrorRegla YaAmparado(object? comprobante) =>
+        new ErrorRegla(CodigoYaAmparado, "El documento ya está amparado por otro comprobante vigente: un documento se factura una sola vez (BR-FIS-002).") { Datos = new Dictionary<string, object?> { ["comprobante"] = comprobante } };
+
+    public static ErrorRegla ReceptorSinDatos() =>
+        new(CodigoReceptorSinDatos, "El cliente no tiene datos fiscales válidos: la venta no se bloquea e irá a la factura global (BR-FIS-001).");
+
+    public static ErrorRegla ReceptorNoEsElCliente() => new(CodigoReceptorNoEsElCliente, "El receptor no es el cliente del documento (SPEC-FIS-001 §6.1 punto 6, F15).");
+
+    public static ErrorRegla ClavesFaltantes(IReadOnlyList<object> lineas) =>
+        new ErrorRegla(CodigoClavesFaltantes, "Hay conceptos, unidades, impuestos o formas de pago sin clave del SAT validada y vigente (BR-FIS-005).") { Datos = new Dictionary<string, object?> { ["lineas"] = lineas } };
+
+    public static ErrorRegla NoCuadra(string mensaje, decimal totalDocumento) =>
+        new ErrorRegla(CodigoNoCuadra, mensaje + " (BR-CAT-006).") { Datos = new Dictionary<string, object?> { ["totalDocumento"] = totalDocumento } };
+
+    public static ErrorRegla DeArmado(string codigo, string mensaje) => new(codigo, mensaje + " (SPEC-FIS-001 §6.1 puntos 9 y 10).");
+
+    public static ErrorRegla ProveedorNoConfigurado() =>
+        Con(new(CodigoProveedorNoConfigurado, "No hay proveedor de timbrado configurado: se puede vender, pero no facturar (SPEC-FIS-001 §6.1 punto 8) [PAC]."), new Faltante("proveedor", "Configure el proveedor de timbrado."));
+
+    public static ErrorRegla ComprobanteYaRegistrado() => new(CodigoComprobanteYaRegistrado, "Ese identificador de comprobante ya se usó con otros datos (SPEC-FIS-001 §6.1 punto 3).");
+
+    public static ErrorRegla DocumentoCancelado() => new(CodigoDocumentoCancelado, "El documento de venta está cancelado: no se puede facturar (SPEC-FIS-001 §6.1 punto 6).");
+
+    public static ErrorRegla DevueltoPorCompleto() => new(CodigoDevueltoPorCompleto, "El documento está devuelto por completo: no se puede facturar (SPEC-FIS-001 §6.1 punto 9, F6).");
+
+    public static ErrorRegla PendienteDeCobro() => new(CodigoPendienteDeCobro, "El documento de contado aún no está cobrado por completo: primero se cobra (SPEC-FIS-001 §6.1 punto 11, F4).");
+
+    public static ErrorRegla CreditoNoHabilitado() => new(CodigoCreditoNoHabilitado, "Facturar ventas a crédito no está habilitado (fis.facturar_credito; SPEC-FIS-001 §6.1 punto 11, F3).");
+
+    public static ErrorRegla MonedaNoAdmitida() => new(CodigoMonedaNoAdmitida, "La moneda del documento no se admite para facturar (SPEC-FIS-001 §6.1 punto 6).");
+
+    public static ErrorRegla FormaPagoRequerida(IReadOnlyList<string> opciones) =>
+        new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: hay empate o no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
+
+    public static ErrorRegla TransicionNoValida(string mensaje) => new(CodigoTransicionNoValida, mensaje + " (SPEC-FIS-001 §6.1 punto 8).");
+
+    public static ErrorRegla SinTimbrar() => new(CodigoSinTimbrar, "El comprobante no está timbrado: todavía no hay XML que descargar (SPEC-FIS-001 §6.1 punto 16).");
+
+    public static ErrorRegla NoDescargado(string mensaje) =>
+        new(CodigoNoDescargado, "No se pudo descargar el XML de ese folio fiscal: " + mensaje + " Verifique el folio o intente más tarde (SPEC-FIS-001 §6.1 punto 8).");
+
     private static ErrorRegla Con(ErrorRegla error, Faltante faltante) => error with { Datos = new Dictionary<string, object?> { ["faltantes"] = new[] { faltante } } };
 }

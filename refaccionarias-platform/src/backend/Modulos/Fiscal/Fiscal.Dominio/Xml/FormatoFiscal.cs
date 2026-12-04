@@ -4,7 +4,7 @@ using Plataforma.Fiscal.Dominio.Armado;
 namespace Plataforma.Fiscal.Dominio.Xml;
 
 /// <summary>Cómo se escribe cada valor en el XML y en la cadena original: una sola vez, para que los dos digan lo mismo.</summary>
-internal static class FormatoFiscal
+public static class FormatoFiscal
 {
     public const string Version = "4.0";
     public const string Moneda = "MXN";

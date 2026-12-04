@@ -30,11 +30,11 @@ public sealed class XmlYSelloPruebas
         return ArmadorDeIngreso.Armar(Encabezado(), lineas, 1050.78m, preciosConImpuesto: false, topeDeCentavos: 2).Comprobante!;
     }
 
-    private static Comprobante Egreso() =>
+    internal static Comprobante Egreso() =>
         ArmadorDeEgreso.Armar(
             Encabezado("E", new Relacionados("01", ["12345678-1234-4234-8234-123456789012"])), [Devuelta(1m, 1.03m, Tasa(Iva, 16m, 0m))], 1.03m, 2).Comprobante!;
 
-    private static Comprobante Global()
+    internal static Comprobante Global()
     {
         var ventas = new[]
         {

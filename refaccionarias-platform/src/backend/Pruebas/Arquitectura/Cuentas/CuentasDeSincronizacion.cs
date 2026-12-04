@@ -15,6 +15,7 @@ public sealed record CuentasDeSincronizacion() : CuentasDelModulo(
         "0005_modulos_aut_y_fin_por_tipo_de_pc:4ed5c5e64fc8",
         "0006_modulo_rep_por_tipo_de_pc:f39b4c3249d6",
         "0007_modulo_crm_por_tipo_de_pc:9e200b0aeb60",
+        "0008_modulo_fis_por_tipo_de_pc:05b3e3141a48",
     ],
     EscriturasSinIdempotencia:
     [
