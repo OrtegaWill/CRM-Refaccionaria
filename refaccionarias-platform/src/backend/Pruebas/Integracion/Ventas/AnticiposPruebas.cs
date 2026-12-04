@@ -62,6 +62,48 @@ public sealed class AnticiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         (await w.M.E.ObtenerAsync($"/api/v1/ven/documentos/{documento}", w.Usuario)).Cuerpo.GetProperty("total").GetDecimal();
 
     [Fact(Timeout = 300_000)]
+    public async Task BR_CORE_002_SPEC_VEN_003_T8_el_historial_del_cliente_trae_solo_los_anticipos_de_la_empresa_y_sucursal_y_pide_el_permiso()
+    {
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var p = await w.M.E.ProductoAsync(w.M.T, "ANT-H", 100m, existencia: 30m);
+        var cliente = await w.M.E.ClienteAsync(w.M.T, "Cliente con historial");
+        var (reciente, antiguo, otraSucursal, otraEmpresa) = (EscenarioVentas.NuevoId(), EscenarioVentas.NuevoId(), EscenarioVentas.NuevoId(), EscenarioVentas.NuevoId());
+        foreach (var (id, importe) in new[] { (reciente, 417.63m), (antiguo, 52.19m), (otraSucursal, 61.07m), (otraEmpresa, 73.41m) })
+        {
+            var r = await RecibirAsync(w, id, cliente, importe);
+            Assert.True(r.EsCorrecto, r.Error?.Codigo);
+        }
+
+        var doc = await w.M.VenderAsync([new(p, 2m)], cliente);
+        var aplicada = await AplicarAsync(w, reciente, doc, 100.25m, await VersionAsync(w, reciente));
+        Assert.True(aplicada.Estado == HttpStatusCode.OK, aplicada.Texto);
+        await w.M.E.EjecutarAsync($"UPDATE ven_anticipo SET creado_en = '2025-01-01' WHERE id = UUID_TO_BIN('{antiguo}')");
+        await w.M.E.EjecutarAsync($"SET foreign_key_checks = 0; UPDATE ven_anticipo SET sucursal_id = UUID_TO_BIN('{EscenarioVentas.NuevoId()}') WHERE id = UUID_TO_BIN('{otraSucursal}'); SET foreign_key_checks = 1");
+        await w.M.E.EjecutarAsync($"SET foreign_key_checks = 0; UPDATE ven_anticipo SET empresa_id = UUID_TO_BIN('{EscenarioVentas.NuevoId()}') WHERE id = UUID_TO_BIN('{otraEmpresa}'); SET foreign_key_checks = 1");
+        var sinPermiso = await EscenarioCatalogo.UsuarioAsync(w.M.E, "sin_anticipos", [.. EscenarioVentas.Todos]);
+
+        var ruta = $"/api/v1/ter/terceros/{cliente}/historial?modulo=ven";
+        var vista = await w.M.E.ObtenerAsync(ruta, w.Usuario);
+        Assert.True(vista.Estado == HttpStatusCode.OK, vista.Texto);
+        var seccion = vista.Cuerpo.GetProperty("secciones").EnumerateArray().Single(s => s.GetProperty("titulo").GetString() == "Anticipos");
+
+        Assert.Equal(2, seccion.GetProperty("total").GetInt32());
+        var elementos = seccion.GetProperty("elementos").EnumerateArray().ToList();
+        Assert.Equal([reciente, antiguo], elementos.Select(x => x.GetProperty("id").GetString()));
+        var folio = (await w.M.E.ObtenerAsync($"/api/v1/ven/anticipos/{reciente}", w.Usuario)).Propiedad("folio");
+        Assert.Equal(
+            ("anticipo", folio, 417.63m, "Saldo 317.38", "vigente"),
+            (elementos[0].GetProperty("tipo").GetString(), elementos[0].GetProperty("folio").GetString(), elementos[0].GetProperty("importe").GetDecimal(),
+                elementos[0].GetProperty("resumen").GetString(), elementos[0].GetProperty("estado").GetString()));
+
+        var negada = await w.M.E.ObtenerAsync(ruta, sinPermiso);
+        Assert.True(negada.Estado == HttpStatusCode.OK, negada.Texto);
+        Assert.DoesNotContain(negada.Cuerpo.GetProperty("secciones").EnumerateArray(), s => s.GetProperty("titulo").GetString() == "Anticipos");
+        Assert.DoesNotContain("417.63", negada.Texto, StringComparison.Ordinal);
+    }
+
+    [Fact(Timeout = 300_000)]
     public async Task BR_VEN_012_anticipo_se_aplica_en_parte_y_se_devuelve_a_saldo_a_favor_sin_pasar_de_su_saldo()
     {
         var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
