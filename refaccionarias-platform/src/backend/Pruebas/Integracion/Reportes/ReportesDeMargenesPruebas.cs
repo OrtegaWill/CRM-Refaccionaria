@@ -1,8 +1,10 @@
 using System.Net;
 using System.Text.Json;
+using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
+using Plataforma.Reportes.Aplicacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Reportes;
@@ -159,6 +161,39 @@ public sealed class ReportesDeMargenesPruebas(MySqlDesechable mysql) : PruebaDeI
                     Assert.True(columnas.Contains(total.Name) || declarados.Contains(total.Name), $"{reporte}/{agrupar}: el total «{total.Name}» no está declarado");
                 }
             }
+        }
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task IT_089_excepciones_en_segundo_plano_no_muestra_la_reservada_de_un_permiso_perdido_entre_pedir_y_generar()
+    {
+        const string Variable = "Reportes__Exportacion__SegundosEntreRevisiones";
+        const string Reservada = "Hay una diferencia que otra persona debe autorizar";
+        var anterior = Environment.GetEnvironmentVariable(Variable);
+        Environment.SetEnvironmentVariable(Variable, "3600");   // el servicio de fondo no interfiere: se procesa a mano
+        try
+        {
+            var c = await ConjuntoDeMargenes.CrearAsync(MySql, RutaDeMigracionesDelProducto);
+            using var _ = c.E;
+            await c.E.EjecutarAsync("UPDATE core_autorizacion SET reservada = 1 WHERE accion = 'ven.margen.autorizar'");
+            await c.E.EjecutarAsync("UPDATE core_parametro_definicion SET minimo = 0 WHERE codigo = 'rep.filas_en_linea'");
+            await c.E.ParametroAsync(c.M.T.Admin, "rep.filas_en_linea", "empresa", 0);
+            var pedida = await c.ConsultarAsync("excepciones", c.Margen, "&formato=xlsx");
+            Assert.True(pedida.Estado == HttpStatusCode.Accepted, pedida.Texto);
+            var id = pedida.Cuerpo.GetProperty("exportacionId").GetString();
+
+            await c.E.EjecutarAsync(
+                "DELETE FROM core_rol_permiso WHERE rol_id IN (SELECT a.rol_id FROM core_asignacion_rol a JOIN core_usuario u ON u.id = a.usuario_id WHERE u.nombre_acceso = 'con-margen') "
+                + "AND permiso_id = (SELECT id FROM core_permiso WHERE codigo = 'ven.margen.autorizar')");
+            Assert.True(await c.E.EnOperacionAsync(s => s.GetRequiredService<ProcesarExportaciones>().ProcesarSiguienteAsync(CancellationToken.None)));
+
+            var archivo = await c.E.ObtenerAsync($"/api/v1/rep/exportaciones/{id}/archivo", c.Margen);
+            Assert.True(archivo.Estado == HttpStatusCode.OK, archivo.Texto);
+            Assert.Contains(Reservada, ArchivosDeReporte.TodoElTexto(await archivo.Original.Content.ReadAsByteArrayAsync()), StringComparison.Ordinal);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(Variable, anterior);
         }
     }
 
