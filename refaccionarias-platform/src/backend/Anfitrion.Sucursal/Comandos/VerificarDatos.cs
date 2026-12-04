@@ -12,7 +12,8 @@ namespace Plataforma.Anfitrion.Sucursal.Comandos;
 /// <summary>
 /// El comando <c>verificar-datos</c> (lista de liberación 4.2, 4.5 y 5.3; PI-PLA-06 y 07): pide a cada módulo que revise sus datos por
 /// <see cref="IVerificacionDeDatos"/> y dice si pasan. Solo lee. Nombra los módulos de la instalación que todavía no ofrecen verificación, para que un
-/// «pasa» no se lea como si lo hubiera revisado todo.
+/// «pasa» no se lea como si lo hubiera revisado todo, y mientras quede alguno el resultado dice «parcial» (D-31, DEC-194). El código de salida solo
+/// distingue falla; los guiones del instalador leen ese código y el texto «Resultado: PASA».
 /// </summary>
 internal static class VerificarDatos
 {
@@ -74,7 +75,10 @@ internal static class VerificarDatos
             await salida.WriteLineAsync("Módulos sin verificación de datos (no se revisaron): " + string.Join(", ", sinVerificacion) + ".");
         }
 
-        await salida.WriteLineAsync(pasa ? "Resultado: PASA." : "Resultado: FALLA. No se corrigió ningún dato.");
+        var veredicto = !pasa ? "Resultado: FALLA. No se corrigió ningún dato."
+            : sinVerificacion.Count > 0 ? "Resultado: PASA (parcial: hay módulos sin revisar)."
+            : "Resultado: PASA.";
+        await salida.WriteLineAsync(veredicto);
         return pasa ? ComandosDelServidor.Correcto : ComandosDelServidor.Rechazado;
     }
 }

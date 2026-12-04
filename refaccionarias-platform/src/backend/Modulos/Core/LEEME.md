@@ -11,7 +11,7 @@
 
 ## Verificación tras migrar o restaurar (IT-127)
 
-El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): huérfanas entre tablas `core_` y series de folios que retrocedieron; ofrece `ISeriesParaVerificacion` a los demás. Una tabla o relación nueva se agrega a su lista.
+El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): huérfanas entre tablas `core_` y series de folios que retrocedieron; ofrece `ISeriesParaVerificacion` a los demás. Mientras haya módulos sin verificación, el comando termina con «Resultado: PASA (parcial: hay módulos sin revisar).» y código 0 (D-31); los guiones del instalador buscan «Resultado: PASA». Una tabla o relación nueva se agrega a su lista.
 
 ## Fallas de tareas programadas (IT-147)
 

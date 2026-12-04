@@ -187,7 +187,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task CP_POS_51_AC_POS_03_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio()
+    public async Task CP_POS_51_AC_POS_04_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio()
     {
         using var m = await PrepararAsync();
         var e = m.E;
@@ -205,7 +205,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
+    public async Task AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
     {
         using var m = await PrepararAsync();
         var e = m.E;
