@@ -5,10 +5,11 @@ namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 /// <summary>Cuentas de Terceros (ter): lo que declara el módulo para las pruebas que cuentan (IT-037). La búsqueda de duplicados es una consulta por POST.</summary>
 public sealed record CuentasDeTerceros() : CuentasDelModulo(
     "ter",
-    Rutas: 34,
-    Permisos: 7,
+    Rutas: 38,
+    Permisos: 8,
     Migraciones: [
         "0001_terceros_contactos_unidades:6b0fe4be3e52",
+        "0002_importacion_de_terceros:000000000000",
     ],
     EscriturasSinIdempotencia:
     [

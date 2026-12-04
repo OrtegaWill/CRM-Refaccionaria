@@ -244,7 +244,7 @@ public sealed class AdministrarCondiciones(
         return new CondicionesDto(cliente, proveedorDto);
     }
 
-    private static Dictionary<string, object?> Foto(CondicionesDto c) => new()
+    internal static Dictionary<string, object?> Foto(CondicionesDto c) => new()
     {
         ["clienteListaPrecioId"] = c.Cliente?.ListaPrecioId,
         ["clienteDescuentoPorcentaje"] = c.Cliente?.DescuentoPorcentaje,

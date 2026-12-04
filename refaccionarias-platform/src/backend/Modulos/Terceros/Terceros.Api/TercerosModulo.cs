@@ -26,6 +26,15 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<AdministrarClasificaciones>();
         servicios.AddScoped<AdministrarUnidades>();
         servicios.AddScoped<ConsultarHistorialDeTercero>();
+
+        // Importación de clientes y proveedores (SPEC-TER-001 §14).
+        servicios.AddSingleton(new OpcionesDeImportacionDeTerceros(
+            Positivo(configuracion, "Plataforma:Terceros:FilasInmediatas", 5000), Positivo(configuracion, "Plataforma:Terceros:MinutosMaximosInmediata", 30)));
+        servicios.AddScoped<PlanificadorDeImportacion>();
+        servicios.AddScoped<AplicadorDeImportacion>();
+        servicios.AddScoped<ImportarTerceros>();
+        servicios.AddScoped<ConsultarImportacionesDeTerceros>();
+        servicios.AddHostedService<ProcesadorDeImportacionesDeTerceros>();
         servicios.AddScoped<IEntidadConArchivos, ArchivosDeTerceros>();
 
         // Contratos en proceso para VEN, COM, FIN, CRM, TAL y AUT (SPEC-TER-001 §11).
@@ -38,5 +47,9 @@ public sealed class TercerosModulo : IModulo
     {
         RutasDeTerceros.Mapear(grupo);
         RutasDeUnidades.Mapear(grupo);
+        RutasDeImportaciones.Mapear(grupo);
     }
+
+    private static int Positivo(IConfiguration configuracion, string clave, int porOmision) =>
+        int.TryParse(configuracion[clave], out var valor) && valor > 0 ? valor : porOmision;
 }

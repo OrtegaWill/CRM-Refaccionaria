@@ -43,6 +43,12 @@ public interface ITerceros
     /// Los nombres de varios terceros en un lote (SPEC-REP-001 §2.5). Solo trae los de la empresa: un identificador inexistente o de otra empresa no aparece en el resultado; los repetidos cuentan una vez.
     /// </summary>
     Task<IReadOnlyDictionary<Guid, string>> NombresAsync(Guid empresaId, IReadOnlyCollection<Guid> ids, CancellationToken cancelacion);
+
+    /// <summary>
+    /// Los terceros de la empresa por su clave externa (SPEC-FIN-001 §14.4; SPEC-TER-001 §14.5), en lote y sin bloqueo. La comparación no distingue
+    /// mayúsculas. El diccionario usa la clave pedida; las que no existen (o son de otra empresa) no aparecen.
+    /// </summary>
+    Task<IReadOnlyDictionary<string, TerceroResumen>> BuscarPorClavesExternasAsync(Guid empresaId, IReadOnlyCollection<string> claves, CancellationToken cancelacion);
 }
 
 /// <summary>Una unidad tal como la ven TAL y AUT (que le agrega los datos del vehículo con la misma llave, DEC-054).</summary>
