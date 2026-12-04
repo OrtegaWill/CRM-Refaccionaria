@@ -13,8 +13,7 @@ import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/impor
 import type { ResultadoApi } from '@nucleo/comun/llamar-api';
 import { OperacionConDiario } from '@nucleo/comun/operacion-con-diario';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
-import type { Anticipo, DocumentoDetalle, ErrorDeApi } from '@nucleo/ventas';
-import type { AnticipoAplicado } from '@nucleo/ventas/anticipos.tipos';
+import type { Anticipo, AnticipoAplicado, DocumentoDetalle, ErrorDeApi } from '@nucleo/ventas';
 import { INTERVALO_DEL_LATIDO_MS, diarioDeAplicaciones } from '@nucleo/ventas/diario-de-dinero';
 import type { EntradaDeAplicacion } from '@nucleo/ventas/diario-de-dinero';
 import {

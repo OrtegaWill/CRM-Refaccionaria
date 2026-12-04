@@ -14,4 +14,4 @@
 - Respuesta perdida: diario `ven.diario-de-aplicaciones` (solo identificadores); está aplicada si `aplicacionId` aparece en `GET /ven/anticipos/{id}`. Mientras no se sepa no se aplica ni se cobra.
 - Cancelar y devolver muestran lo regresado a anticipos y, con dinero de caja, ofrecen imprimir el reembolso. Si la respuesta se confirmó por consulta al cancelar, se reimprime desde Ventas.
 - El corte se bloquea con una devolución de anticipo sin confirmar.
-- Los anticipos del diario y del contrato nuevo se importan por ruta directa (`@nucleo/ventas/diario-de-dinero`, `.../anticipos.tipos`): `index.ts` no estaba reservado.
+- Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
