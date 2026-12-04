@@ -1,7 +1,7 @@
 /**
  * Contrato de cancelaciones, devoluciones y reembolsos tal como lo fijan SPEC-VEN-003 §5.1 y SPEC-POS-001 §5.1 (IT-042;
  * DEC-132, DEC-133, DEC-135). **La pantalla no calcula cuánto se devuelve**: usa `calcular` y manda lo que éste responde.
- * Los anticipos son de E2 y no están aquí. Importes con dos decimales; cantidades con cuatro; enumerados en camelCase.
+ * Los anticipos tienen su contrato en `anticipos.tipos.ts`. Importes con dos decimales; cantidades con cuatro; enumerados en camelCase.
  */
 
 import type { ImpuestoDeLinea } from './ventas.tipos';
@@ -124,6 +124,8 @@ export interface VentaCancelada {
   readonly importeCancelado: number;
   readonly reembolsado?: number;
   readonly saldoFavorGenerado?: number;
+  /** Lo que volvió al saldo de los anticipos aplicados; no es dinero de caja. */
+  readonly anticiposRegresados?: number;
   readonly version: number;
 }
 

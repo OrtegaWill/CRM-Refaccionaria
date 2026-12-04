@@ -96,7 +96,5 @@ export const diarioDeAplicaciones = crearDiario<EntradaDeAplicacion>({
   claveDeAlmacen: 'ven.diario-de-aplicaciones',
   idDe: (e) => e.aplicacionId,
   validar: (x) =>
-    esTexto(x['aplicacionId'], 64) &&
-    esTexto(x['documentoId'], 64) &&
-    esTexto(x['anticipoId'], 64),
+    esTexto(x['aplicacionId'], 64) && esTexto(x['documentoId'], 64) && esTexto(x['anticipoId'], 64),
 });

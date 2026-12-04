@@ -17,7 +17,9 @@ describe('IT-102 SPEC-VEN-003 §5.1: diarios de anticipos', () => {
       documentoId: 'ant-1',
       pagoIds: ['p-1'],
     });
-    expect(devolucionesDeAnticipoPendientes('u-prueba').map((e) => e.operacionId)).toEqual(['op-1']);
+    expect(devolucionesDeAnticipoPendientes('u-prueba').map((e) => e.operacionId)).toEqual([
+      'op-1',
+    ]);
     expect(devolucionesDeAnticipoPendientes('otra-persona')).toEqual([]);
   });
 
