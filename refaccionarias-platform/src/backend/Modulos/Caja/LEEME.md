@@ -10,6 +10,7 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 - Mutaciones con `Idempotency-Key`; permisos en `PermisosDeCaja` (turno abrir, movimiento, corte, autorizar diferencia, reabrir, cobro).
 
 ## Contratos
+- Implementa `IPagosRecibidosDeDocumento` (VEN, IT-067; `ConsultarPagosRecibidos`): sin sesión, un renglón por pago positivo de `ven.documento`, importe menos cambio; sin reembolsos.
 - Ofrece: ninguno en proceso (nadie depende de POS); eventos `pos.*` (ver `EventosDeCaja`).
 - Usa: `IConfirmacionVentas`, `IConsultaDeDocumentos`, `IPagosDeDocumento` (VEN), `IFormasDePago`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IZonaDeLaSucursal` (CORE). FIN es opcional.
 

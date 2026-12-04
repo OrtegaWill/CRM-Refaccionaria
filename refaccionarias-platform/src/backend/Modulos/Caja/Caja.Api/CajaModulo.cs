@@ -6,6 +6,7 @@ using Plataforma.Caja.Contratos;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Contratos;
 using Plataforma.Finanzas.Contratos;
+using Plataforma.Ventas.Contratos;
 
 namespace Plataforma.Caja.Api;
 
@@ -44,6 +45,7 @@ public sealed class CajaModulo : IModulo
         servicios.AddScoped<CobrarAbonos>();
         servicios.AddScoped<Reembolsar>();
         servicios.AddScoped<ConsultarPagosReembolsables>();
+        servicios.AddScoped<IPagosRecibidosDeDocumento, ConsultarPagosRecibidos>();
         servicios.AddScoped<ConsultarComprobantes>();
     }
 
