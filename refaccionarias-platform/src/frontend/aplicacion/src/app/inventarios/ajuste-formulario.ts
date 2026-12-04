@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { InventariosServicio } from '@nucleo/inventarios';
-import type { Ajuste, ClaseDeAjuste, ErrorDeApi, LineaDeAjusteNueva } from '@nucleo/inventarios';
+import type { Ajuste, ClaseDeAjuste, LineaDeAjusteNueva } from '@nucleo/inventarios';
 import { Aviso, Boton, Campo, RefSuperposicion } from '@ui';
 import { OpcionSelector, Selector } from '@ui/pesados';
 import { SelectorConcepto } from '../catalogo/selector-concepto';
