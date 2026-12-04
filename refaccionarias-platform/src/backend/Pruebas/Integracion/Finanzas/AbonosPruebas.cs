@@ -20,7 +20,7 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
     }
 
     [Fact(Timeout = 120_000)]
-    public async Task AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto()
+    public async Task CP_FIN_03_AC_FIN_03_un_abono_se_reparte_por_antiguedad_o_exacto()
     {
         var (e, admin, cliente) = await BaseAsync();
         using var escenario = e;
@@ -47,6 +47,26 @@ public sealed class AbonosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(m
         Assert.Equal(0m, await e2.SaldoAsync(b.DocumentoPorCobrarId));
         await e2.AssertSaldosIgualesALosMovimientosAsync();
         Assert.Equal(1, await e2.ContarAsync("syn_bandeja_salida", "tipo = 'fin.abono.registrado'"));
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_FIN_03_AC_FIN_03_BR_FIN_003_600_aplicados_al_primero_y_parte_al_segundo_dejan_0_y_200()
+    {
+        var (e, admin, cliente) = await BaseAsync();
+        using var escenario = e;
+        var primero = await e.VentaConFolioAsync(admin, cliente, 500m, 1);
+        var segundo = await e.VentaConFolioAsync(admin, cliente, 300m, 2);
+
+        // El caso literal: quien abona dice a qué documentos va, 500.00 al primero y los 100.00 restantes al segundo.
+        var abono = await e.AbonarAsync(admin, cliente, 600m, aplicaciones: [new(primero.DocumentoPorCobrarId, 500m), new(segundo.DocumentoPorCobrarId, 100m)]);
+
+        Assert.True(abono.EsCorrecto, abono.Error?.Mensaje);
+        Assert.Equal(600m, abono.Valor.Importe);
+        Assert.Equal(0m, await e.SaldoAsync(primero.DocumentoPorCobrarId));
+        Assert.Equal(200m, await e.SaldoAsync(segundo.DocumentoPorCobrarId));
+        Assert.Equal(200m, abono.Valor.SaldoRestanteDelCliente);
+        Assert.Equal(2, await e.ContarAsync("fin_abono_aplicacion"));
+        await e.AssertSaldosIgualesALosMovimientosAsync();
     }
 
     [Fact(Timeout = 120_000)]
