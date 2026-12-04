@@ -401,7 +401,19 @@ describe('Movimiento de caja sin respuesta (IT-156 H1; SPEC-POS-001 §5.1, L27)'
     const q = m.ctl.expectOne((r) => r.url === MOV && r.method === 'POST');
     expect(q.request.body).toEqual(primero.cuerpo);
     expect(q.request.headers.get('Idempotency-Key')).toBe(primero.clave);
-    expect(localStorage.getItem('pos.diario-de-movimientos')).not.toContain('500');
+    expect(q.request.body.importe).toBe(500);
+    // El diario guarda solo identificadores. Se compara campo por campo: un identificador aleatorio puede contener «500».
+    const diario = JSON.parse(localStorage.getItem('pos.diario-de-movimientos') ?? '[]');
+    expect(diario).toStrictEqual([
+      {
+        usuarioId: expect.any(String),
+        clave: primero.clave,
+        movimientoId: primero.cuerpo.movimientoId,
+        turnoId: 't-1',
+        dueno: expect.stringMatching(/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/),
+        latido: expect.any(Number),
+      },
+    ]);
   });
 
   it('H1, DEC-195: en el reintento, si el diario ya no se puede reescribir, se repite el mismo envío y no se dice que no se registró', async () => {
