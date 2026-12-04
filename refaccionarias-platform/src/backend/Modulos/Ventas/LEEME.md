@@ -92,3 +92,7 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 - Sin `rep.ventas.consultar` solo las ventas del propio vendedor. Las devoluciones van solo con `ven.devolucion.registrar` o `rep.ventas.consultar` (como `GET /ven/devoluciones`, sin filtro por usuario).
 - `resumen`: la venta lleva su saldo por pagar; la devolución, el folio de la venta.
 - **Trampa:** VEN aporta tres secciones con el mismo módulo; se distinguen por título (una prueba con `Single(modulo == "ven")` falla).
+
+## Verificacion de datos (IT-137)
+
+`Ventas.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.
