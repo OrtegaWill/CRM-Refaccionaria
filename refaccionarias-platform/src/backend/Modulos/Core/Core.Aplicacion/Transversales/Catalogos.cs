@@ -28,7 +28,8 @@ public sealed class AdministrarCatalogos(
     IBitacora bitacora,
     IEnumerable<IUsoDeCatalogo> usos,
     ExtensionesDeModulos extensiones,
-    IEnumerable<ITurnosConEfectivoAbiertos> turnos)
+    IEnumerable<ITurnosConEfectivoAbiertos> turnos,
+    IFormasDePago formas)
 {
     private sealed record Catalogo(string Nombre, string Tabla, string Entidad, bool ConTipo, bool ConNivel, bool EsFormaDePago = false)
     {
@@ -112,6 +113,7 @@ public sealed class AdministrarCatalogos(
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
                 }
 
+                var efectivoAntes = await EfectivoVigenteAsync(c, sesion.EmpresaId, ct);
                 var id = identificadores.Nuevo();
                 var columnas = "id, empresa_id, clave, descripcion, activo" + (c.LlevaTipo ? ", tipo" : string.Empty) + (c.ConNivel ? ", nivel, padre_id" : string.Empty) + (c.EsFormaDePago ? ", requiere_referencia" : string.Empty);
                 var valores = "@id, @e, @c, @d, @a" + (c.LlevaTipo ? ", @t" : string.Empty) + (c.ConNivel ? ", @n, @p" : string.Empty) + (c.EsFormaDePago ? ", @r" : string.Empty);
@@ -126,6 +128,12 @@ public sealed class AdministrarCatalogos(
                 catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                // DEC-175: dar de alta una forma en efectivo de clave menor cambia la vigente. El fallo revierte el alta.
+                if (await AlteraElEfectivoConTurnosAsync(c, efectivoAntes, sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(EfectivoVigenteConTurnosAbiertos());
                 }
 
                 var creado = new ElementoDeCatalogoDto(id, clave, cuerpo.Descripcion!.Trim(), cuerpo.Activo ?? true, 1, c.LlevaTipo ? TipoDe(cuerpo) : null, c.ConNivel ? cuerpo.Nivel?.Trim() : null, c.ConNivel ? cuerpo.PadreId : null,
@@ -203,6 +211,7 @@ public sealed class AdministrarCatalogos(
                 };
                 var asignaciones = "clave = @c, descripcion = @d, activo = @a" + (c.LlevaTipo ? ", tipo = @t" : string.Empty) + (c.ConNivel ? ", nivel = @n, padre_id = @p" : string.Empty)
                     + (c.EsFormaDePago ? ", requiere_referencia = @r" : string.Empty);
+                var efectivoAntes = await EfectivoVigenteAsync(c, sesion.EmpresaId, ct);
                 try
                 {
                     _ = await sql.EjecutarAsync(
@@ -213,6 +222,12 @@ public sealed class AdministrarCatalogos(
                 catch (MySqlException ex) when (ex.ErrorCode == MySqlErrorCode.DuplicateKeyEntry)
                 {
                     return Resultado.Fallo<ElementoDeCatalogoDto>(ErroresTransversales.CatalogoClaveRepetida());
+                }
+
+                // DEC-175: cambiar el tipo o la clave de la vigente, o reactivar o convertir a efectivo otra de clave menor, cambia la vigente. El fallo revierte el cambio.
+                if (await AlteraElEfectivoConTurnosAsync(c, efectivoAntes, sesion.EmpresaId, ct))
+                {
+                    return Resultado.Fallo<ElementoDeCatalogoDto>(EfectivoVigenteConTurnosAbiertos());
                 }
 
                 await bitacora.RegistrarAsync(new EntradaDeBitacora(c.Entidad, id, activo == actual.Activo ? "cambio" : (activo ? "reactivar" : "desactivar"), Valores(actual), Valores(nuevo)), ct);
@@ -233,6 +248,22 @@ public sealed class AdministrarCatalogos(
 
         return false;
     }
+
+    /// <summary>La clave de la forma en efectivo que hoy recibe el fondo y los movimientos de caja; nula en los demás catálogos.</summary>
+    private async Task<string?> EfectivoVigenteAsync(Catalogo c, Guid empresaId, CancellationToken ct) => c.EsFormaDePago ? await formas.ClaveDeEfectivoAsync(empresaId, ct) : null;
+
+    /// <summary>
+    /// DEC-175: verdadero si lo ya escrito en esta transacción cambió la forma en efectivo vigente y la empresa tiene turnos abiertos. Se compara el resultado,
+    /// no la vía, y los turnos se preguntan después de escribir. Si no había ninguna forma en efectivo, no hay vigente que alterar.
+    /// </summary>
+    private async Task<bool> AlteraElEfectivoConTurnosAsync(Catalogo c, string? antes, Guid empresaId, CancellationToken ct) =>
+        antes is not null && await EfectivoVigenteAsync(c, empresaId, ct) != antes && await HayTurnosAbiertosAsync(empresaId, ct);
+
+    private static ErrorRegla EfectivoVigenteConTurnosAbiertos() =>
+        new(
+            ErroresTransversales.CodigoEfectivoConTurnosAbiertos,
+            "No se puede cambiar cuál es la forma de pago en efectivo vigente mientras haya turnos de caja abiertos en la empresa: haz el corte de esos turnos y vuelve a intentarlo (DEC-175).",
+            [new DetalleError("tipo", "Hay turnos de caja abiertos.")]);
 
     private static string? TipoDe(CuerpoDeCatalogo cuerpo) => string.IsNullOrWhiteSpace(cuerpo.Tipo) ? null : cuerpo.Tipo.Trim();
 
