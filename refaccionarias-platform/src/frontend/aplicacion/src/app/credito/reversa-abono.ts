@@ -190,7 +190,7 @@ export class ReversaAbono {
     inject(VentasServicio),
     () => this.sesion.usuario(),
   );
-  private readonly operacionId = uuidV7();
+  private operacionId = uuidV7();
   /** El cuerpo de la reversa, fijado al primer envío: un reintento repite exactamente este. */
   private cuerpo: ReversaDeAbonoPeticion | null = null;
   private respuesta: ReversaDeAbonoRegistrada | null = null;
@@ -231,6 +231,9 @@ export class ReversaAbono {
       this.reembolsable.set(null);
       this.hecho.set(null);
       this.cortar();
+      // Identificadores nuevos: con los de antes, la reversa de la persona siguiente reescribiría la anotación de la anterior.
+      this.operacionId = uuidV7();
+      this.pagoIds.clear();
     });
     guardarCierreDelPanel(this.ref, this.hayCaptura);
     inject(DestroyRef).onDestroy(() => this.cortar());

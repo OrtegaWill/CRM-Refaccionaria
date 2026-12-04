@@ -1,10 +1,19 @@
+import type { HttpTestingController } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import type { Pestana } from '@nucleo/comun/pestana';
 import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
 import { DATOS_SUPERPOSICION, RefSuperposicion } from '@ui';
-import { API, asentar, configurar, conSesion, limpiar } from '../../pruebas/aplicacion';
+import {
+  API,
+  asentar,
+  configurar,
+  conSesion,
+  limpiar,
+  responderPermisos,
+  respuestaDeInicio,
+} from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { POS } from '../../pruebas/ven';
 import { ABONO } from './datos-de-prueba';
@@ -63,6 +72,14 @@ describe('Reversa de abono sin espacio (SPEC-POS-001, DEC-196)', () => {
 async function saleLaSesion() {
   TestBed.inject(SesionServicio).cerrarLocal('usuario');
   TestBed.tick();
+  await new Promise((r) => setTimeout(r));
+}
+
+async function entraBeto(ctl: HttpTestingController) {
+  const alta = TestBed.inject(SesionServicio).iniciar('beto', 'secreta-123');
+  ctl.expectOne(`${API}/core/sesiones`).flush(respuestaDeInicio(2));
+  await alta;
+  responderPermisos(ctl, permisos('pos.cobro.registrar'));
   await new Promise((r) => setTimeout(r));
 }
 
@@ -144,5 +161,36 @@ describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
     expect(m.c.respuesta).not.toBeNull();
     await saleLaSesion();
     expect(m.c.respuesta).toBeNull();
+  });
+
+  it('SPEC-POS-001, IT-192: la reversa de la persona siguiente lleva otra operación y otros pagos', async () => {
+    const m = await enviada();
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    await saleLaSesion();
+    await entraBeto(m.ctl);
+    await asentar(m.f);
+    m.c.motivoId.set('mo-1');
+    void m.c.revertir(new Event('submit'));
+    await asentar(m.f);
+    interface Cuerpo {
+      operacionId: string;
+      reembolsos: { pagoId: string }[];
+    }
+    const a = m.q.request.body as Cuerpo;
+    const q = m.ctl.expectOne(`${POS}/reembolsos`);
+    const b = q.request.body as Cuerpo;
+    expect(b.operacionId).not.toBe(a.operacionId);
+    expect(b.reembolsos[0]?.pagoId).not.toBe(a.reembolsos[0]?.pagoId);
+    // La anotación de quien envió primero sigue a su nombre.
+    const diario = JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as {
+      usuarioId: string;
+      documentoId: string;
+    }[];
+    expect(diario.map((e) => [e.usuarioId, e.documentoId])).toEqual([
+      ['ana', a.operacionId],
+      ['beto', b.operacionId],
+    ]);
+    m.ctl.match(() => true);
   });
 });
