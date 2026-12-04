@@ -494,8 +494,8 @@ public sealed class ReembolsosPruebas(MySqlDesechable mysql) : PruebaDeIntegraci
         using var marco = w.M;
         var inexistente = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, [R("efectivo", 10m, EscenarioVentas.NuevoId())]));
         Assert.Equal(HttpStatusCode.NotFound, inexistente.Estado);
-        var anticipo = await PostAsync(w, new { tipo = "anticipo", operacionId = EscenarioVentas.NuevoId(), documentoId = EscenarioVentas.NuevoId(), version = 1, reembolsos = new[] { R("efectivo", 10m, EscenarioVentas.NuevoId()) } });
-        Assert.Equal(HttpStatusCode.UnprocessableEntity, anticipo.Estado);
+        var abono = await PostAsync(w, new { tipo = "abono", operacionId = EscenarioVentas.NuevoId(), documentoId = EscenarioVentas.NuevoId(), version = 1, reembolsos = new[] { R("efectivo", 10m, EscenarioVentas.NuevoId()) } });
+        Assert.Equal(HttpStatusCode.UnprocessableEntity, abono.Estado);
         var vacio = await PostAsync(w, Cancelacion(w, EscenarioVentas.NuevoId(), 1, []));
         Assert.Equal((HttpStatusCode.UnprocessableEntity, "core.datos_invalidos"), (vacio.Estado, vacio.Codigo));
         Assert.Equal(0, await NegativosAsync(w));

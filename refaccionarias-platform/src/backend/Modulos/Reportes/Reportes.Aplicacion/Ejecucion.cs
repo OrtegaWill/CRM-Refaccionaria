@@ -17,6 +17,11 @@ public sealed record ContextoDeEjecucion(
     /// <summary>Los permisos del solicitante, fijados al pedir el reporte; la tarea en segundo plano no tiene sesión y los lee de aquí.</summary>
     public IReadOnlySet<string>? Permisos { get; init; }
 
+    /// <summary>
+    /// Lo que los ejecutores preguntan por un permiso del solicitante: sale de <see cref="Permisos"/>, igual en pantalla (los de la sesión) que en segundo plano. Sin lista, no tiene ninguno.
+    /// </summary>
+    public bool TienePermiso(string permiso) => Permisos?.Contains(permiso) == true;
+
     public Guid? Identificador(string clave) => Parametros.TryGetValue(clave, out var v) && Guid.TryParse(v, out var g) ? g : null;
 
     public string? Texto(string clave) => Parametros.TryGetValue(clave, out var v) && !string.IsNullOrWhiteSpace(v) ? v.Trim() : null;
