@@ -48,11 +48,11 @@ Respuesta D-08: ☐ Sí ☐ No · Fecha: ______
 
 | Id | Ola | Recomendación | Respuesta |
 |---|---|---|---|
-| D-09a | IT-023 a IT-027 (condiciones C1 a C6 cerradas; H1 a H7 en IT-034 y siguientes) | Aceptar después del ensayo en la PC con Windows | ☐ Sí ☐ No |
-| D-09b | POS | Aceptar al cerrar C5 (equipo real) | ☐ Sí ☐ No |
-| D-09c | FIS (primera entrega, contra simulador) | Aceptar con condiciones; no equivale a encender | ☐ Sí ☐ No |
-| D-09d | CAT, TER y VEN | Aceptar al cerrar C1 a C6 y con datos reales (D6 del acta) | ☐ Sí ☐ No |
-| D-09e | INV, COM, FIN y CORE | Aceptar al cerrar sus condiciones C1 a C4 | ☐ Sí ☐ No |
+| D-09a | IT-023 a IT-027 (condiciones C1 a C6 cerradas; H1 a H7 en IT-034 y siguientes) | Aceptar después del ensayo en la PC con Windows | ☒ Sí ☐ No (Ortega, DEC-203; falta el cliente) |
+| D-09b | POS | Aceptar al cerrar C5 (equipo real) | ☒ Sí ☐ No (Ortega, DEC-203; falta el cliente) |
+| D-09c | FIS (primera entrega, contra simulador) | Aceptar con condiciones; no equivale a encender | ☒ Sí ☐ No (Ortega, DEC-203; falta el cliente) |
+| D-09d | CAT, TER y VEN | Aceptar al cerrar C1 a C6 y con datos reales (D6 del acta) | ☒ Sí ☐ No (Ortega, DEC-203; falta el cliente) |
+| D-09e | INV, COM, FIN y CORE | Aceptar al cerrar sus condiciones C1 a C4 | ☒ Sí ☐ No (Ortega, DEC-203; falta el cliente) |
 
 ### 1.2 Bloquean programación
 
