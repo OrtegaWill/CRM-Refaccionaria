@@ -118,6 +118,10 @@ describe('IT-102 SPEC-VEN-003 §5.1: aplicar anticipo antes de cobrar', () => {
     ctl.expectOne(`${VEN}/anticipos/an-1/aplicar`).flush({ aplicado: 300 });
     await asentar(f);
     expect(el.querySelector('[data-aplicado]')).toBeNull();
+    // IT-110: mientras relee no se ve el saldo anterior ni se ofrece cobrarlo.
+    expect(el.querySelector('[data-por-cobrar]')?.textContent?.trim()).toBe('Releyendo…');
+    expect(el.querySelector('[data-cobrar-resto]')).toBeNull();
+    expect(el.querySelector('[data-aplicar]')).toBeNull();
     ctl.expectOne(`${VEN}/documentos/doc-1`).error(new ProgressEvent('error'), { status: 0 });
     ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina([ANTICIPO]));
     await asentar(f);

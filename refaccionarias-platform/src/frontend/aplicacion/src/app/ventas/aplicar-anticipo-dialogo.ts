@@ -167,9 +167,13 @@ export async function abrirAplicarAnticipo(
           <dt>Documento</dt>
           <dd>{{ d.folio }}</dd>
           <dt>Por cobrar</dt>
-          <dd data-por-cobrar>{{ sinDocumento() ? 'Sin releer' : importe(d.saldoPorPagar) }}</dd>
+          <dd data-por-cobrar>
+            {{
+              sinDocumento() ? 'Sin releer' : leyendo() ? 'Releyendo…' : importe(d.saldoPorPagar)
+            }}
+          </dd>
         </dl>
-        @if (sinDocumento() || sinLista()) {
+        @if (leyendo() || sinLista()) {
           <!-- Sin lectura nueva no se muestran saldos viejos ni se dice que no hay anticipos. -->
         } @else if (anticipos().length === 0) {
           <p class="texto" data-sin-anticipos>El cliente no tiene anticipos con saldo.</p>
@@ -203,7 +207,7 @@ export async function abrirAplicarAnticipo(
           <button uiBoton type="button" variante="fantasma" data-dejar (click)="ref.cerrar()">
             {{ conSaldoPorCobrar() ? 'Dejar pendiente de cobro' : 'Listo' }}
           </button>
-          @if (conSaldoPorCobrar() && !sinDocumento()) {
+          @if (conSaldoPorCobrar() && !leyendo()) {
             <button
               uiBoton
               type="button"
@@ -237,7 +241,7 @@ export class AplicarAnticipoDialogo {
   protected readonly texto = signal('');
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
-  private readonly leyendo = signal(true);
+  protected readonly leyendo = signal(true);
   /** La última lectura del documento o de los anticipos falló: lo que hubiera en pantalla ya no vale. */
   protected readonly sinDocumento = signal(false);
   protected readonly sinLista = signal(false);
