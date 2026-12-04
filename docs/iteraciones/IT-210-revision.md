@@ -43,3 +43,31 @@
 El cierre (matriz, casos de prueba, `docs/estado.md`) es tarea del coordinador, no una decisión.
 
 Limpieza: sin procesos ni contenedores propios.
+
+## Ciclo 2 (último)
+
+- **Revisado:** `c84f9693` y `0b1cee64` (desde `edfde892`). Solo lectura: sin contenedores, sin pruebas de ejecución, sin push.
+- **Veredicto: PASA** (condicionado a la CI de Linux y Windows antes de fusionar, DEC-109).
+
+### Comprobado por lectura
+
+- **Reserva:** los archivos de los dos commits están en ella. `bash -n` de los guiones de Linux tocados y de las pruebas, y `git diff --check`: pasan.
+- **Bloqueante del ciclo 1:** corregido (`instalador/LEEME.md`). `codigo-primera-pc … --confirmar` existe con esas opciones (`ComandosDelServidor.cs:379`). La receta de la clave concuerda con ambos guiones: en versión igual no se pide código, sin el archivo de clave se genera otra, se muestra y se respalda.
+- **SPEC §5.1:** tabla corregida; los puntos de R5 y R6 describen lo construido.
+- **R5:** actúa en todo modo distinto de instalación nueva y antes de cambiar la instalación; lo dado manda; lo ilegible o no válido detiene y pide las opciones. Rangos de puerto y días equivalentes en Linux y Windows; patrones de destino iguales a la validación de entrada de cada sistema.
+- **R6:** solo tras actualización terminada; el recién hecho se excluye por nombre y, si no está, no se borra nada; quedan 3 en total aun con el reloj atrasado. `antes-de-recuperar` no coincide con el patrón. Paridad correcta (solo difieren mayúsculas y orden de nombres con la misma marca de tiempo, sin efecto práctico).
+
+### Puntos «a confirmar» del programador
+
+| Punto | Juicio |
+|---|---|
+| R5 también en versión igual y recuperar; tras desinstalar es instalación nueva | Aceptado: conforme a §5.1 y DEC-209. Conviene que el dueño sepa que tras desinstalar vuelven el puerto 443 y «sin respaldo» si se omiten |
+| Destino conservado no disponible: avisa y sigue; el dado a mano se niega | Aceptado: escrito en SPEC y LEEME; R5 no pide frenar la actualización |
+| `--respaldo-destino ""` no desprograma | Aceptado como conducta previa, no bloquea. Menor: la configuración queda sin destino pero la tarea y `respaldo.conf` siguen con el anterior; falta decirlo en el LEEME |
+| R6 no cuenta ni borra `antes-de-recuperar`; la actualización fallida no borra | Aceptado: conforme a §5.1. Esos volcados crecen sin límite |
+
+### No verificado
+
+- CI: `probar-linux.sh` de punta a punta, respaldo y restauración en Linux, y Windows en ejecución (PowerShell 5.1 incluido). Las pruebas y mutaciones locales del programador no se repitieron.
+
+Limpieza: sin procesos ni contenedores propios.
