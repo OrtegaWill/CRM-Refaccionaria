@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Routing;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Modulos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Ventas.Aplicacion;
 using Plataforma.Ventas.Contratos;
