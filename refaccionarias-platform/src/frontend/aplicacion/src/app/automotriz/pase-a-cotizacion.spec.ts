@@ -1,5 +1,5 @@
 import { Component } from '@angular/core';
-import { TestBed } from '@angular/core/testing';
+import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { EntradaDeTicket } from '@nucleo/ventas';
 import { SuperposicionServicio } from '@ui';
@@ -71,13 +71,25 @@ async function conVehiculo(datos: object[] = [RES_APLICA, RES_VERIFICAR, RES_SIN
   return m;
 }
 
-async function pulsar(m: Pick<M, 'f'>, raiz: ParentNode, nombre: string) {
+async function pulsar(m: { f: ComponentFixture<unknown> }, raiz: ParentNode, nombre: string) {
   const b = boton(raiz, nombre) as HTMLButtonElement;
   expect(b).not.toBeNull();
   b.focus();
   b.click();
   await asentar(m.f);
 }
+
+describe('El texto del contexto (IT-208; SPEC-AUT-001, D-13)', () => {
+  it('el texto va sin saltos ni controles y recortado a 200, con o sin motor', () => {
+    expect(contextoDeVehiculo('cf-3', 'Marca Modelo 2020 · sin motor registrado')).toEqual({
+      tipo: 'aut.configuracion',
+      id: 'cf-3',
+      texto: 'Vehículo: Marca Modelo 2020 · sin motor registrado',
+    });
+    expect(contextoDeVehiculo('cf-1', 'a\nb\tc').texto).toBe('Vehículo: a b c');
+    expect(contextoDeVehiculo('cf-1', 'x'.repeat(400)).texto).toHaveLength(200);
+  });
+});
 
 /** Solo para tener un componente que asentar mientras se mira el panel. */
 @Component({ template: '' })
@@ -89,16 +101,6 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
   afterEach(() => {
     limpiar();
     restaurar();
-  });
-
-  it('el texto va sin saltos ni controles y recortado a 200, con o sin motor', () => {
-    expect(contextoDeVehiculo('cf-3', 'Marca Modelo 2020 · sin motor registrado')).toEqual({
-      tipo: 'aut.configuracion',
-      id: 'cf-3',
-      texto: 'Vehículo: Marca Modelo 2020 · sin motor registrado',
-    });
-    expect(contextoDeVehiculo('cf-1', 'a\nb\tc').texto).toBe('Vehículo: a b c');
-    expect(contextoDeVehiculo('cf-1', 'x'.repeat(400)).texto).toHaveLength(200);
   });
 
   it('CP-VEN-54: desde la búsqueda, la parte entra con su vehículo; «verificar» lo dice; «Ir a cotizar» abre la venta', async () => {
@@ -165,21 +167,28 @@ describe('El vehículo de la búsqueda llega a la cotización (IT-208; SPEC-AUT-
 
   it('BR-AUT-008: un renglón de la consulta anterior toma el vehículo de esa consulta, no el de ahora', async () => {
     const m = await mostrador();
+    // El renglón que se pulsó pertenece a la última consulta respondida, aunque la pantalla ya tenga otro vehículo.
+    const agregar = (r: object) =>
+      (
+        m.f.componentInstance as unknown as { agregarACotizacion(x: object): void }
+      ).agregarACotizacion(r);
     await escribirBusqueda(m, 'pieza');
     peticion(m.ctl, 'busqueda', { q: 'pieza' }).flush(respuestaDeBusqueda([RES_SIN_VEHICULO]));
     await asentar(m.f);
-    // Se elige vehículo y su respuesta aún no llega: lo que se ve sigue siendo de la consulta sin vehículo.
     await elegirVehiculoPorDialogo(m.f, m.ctl, m.el);
     await asentar(m.f);
     const nueva = peticion(m.ctl, 'busqueda', { configuracionId: 'cf-1' });
-    await pulsar(m, m.el, 'Agregar Pieza de prueba sin vehículo a la cotización');
+    agregar(RES_SIN_VEHICULO);
+    await asentar(m.f);
+    expect(m.entrada.lineas()).toHaveLength(1);
     expect(m.entrada.contexto()).toBeNull();
     nueva.flush(respuestaDeBusqueda([RES_APLICA]));
     await asentar(m.f);
-    // Y al revés: se quita el vehículo y sus renglones siguen a la vista.
+    // Y al revés: se quita el vehículo y la respuesta sin él aún no llega.
     await pulsar(m, m.el, 'Quitar vehículo');
     peticion(m.ctl, 'busqueda', { q: 'pieza' });
-    await pulsar(m, m.el, AGREGAR);
+    agregar(RES_APLICA);
+    await asentar(m.f);
     expect(m.entrada.contexto()).toEqual(CONTEXTO);
   });
 

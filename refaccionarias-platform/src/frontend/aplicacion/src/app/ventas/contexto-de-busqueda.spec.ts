@@ -133,7 +133,7 @@ describe('Contexto de la búsqueda en la venta (IT-208; SPEC-VEN-002 §14.5)', (
   it('SPEC-VEN-002 §14.8-8: la confirmación de la venta no lleva el contexto', async () => {
     const m = await montar();
     await pulsarBoton(m, '[data-pendiente]');
-    const q = m.ctl.expectOne(`${VEN}/ventas`);
+    const q = m.ctl.expectOne(`${VEN}/documentos`);
     expect(JSON.stringify(q.request.body)).not.toContain('contexto');
   });
 
