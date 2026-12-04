@@ -92,6 +92,10 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 7:12 a.m.:** la tanda suma IT-133 (unidad en la cotización). IT-126 (rendimiento) corregida, en segunda revisión. IT-132 en curso. PR 102: repitiendo el grupo «modulos».
 
+**4 dic, 7:28 a.m.: PR 103 abierto** (tanda E1: IT-119, 121 a 133 y 135; grupo «fiscal» en CI). PR 102 cerrado: Windows en verde, pero «modulos» se canceló dos veces a los 30 min. IT-134 en curso; va después.
+
+**4 dic, 7:33 a.m.:** PR 103: frontend rojo (`reembolsos-por-ver.ts` usa almacenamiento del navegador, prohibido por IT-012); en corrección en `/root/wt/TANDA-E1`. Lección: la batería completa de pantallas no se corrió antes de subir. IT-134 en revisión.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
