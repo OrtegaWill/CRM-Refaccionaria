@@ -34,7 +34,7 @@ export function prepararWeb({ destino, tokenTerminal }) {
     t = t.replace(de, a);
   }
   // Las banderas son las del producto (IT-052): el guion solo avisa si alguna que necesita está apagada.
-  for (const b of ['venPos', 'fin', 'com', 'cotizaciones'])
+  for (const b of ['venPos', 'fin', 'com', 'cotizaciones', 'crm'])
     if (!new RegExp(`\\b${b}:\\s*true\\b`).test(t))
       throw new Error(`La bandera «${b}» está apagada en entorno.ts y el recorrido la necesita.`);
   writeFileSync(archivo, t);

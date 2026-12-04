@@ -1,0 +1,36 @@
+/* Estilos propios de las pantallas de facturación (IT-068); solo tokens. */
+.seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: var(--space-3);
+}
+
+.seccion h3 {
+  margin: 0;
+  font: var(--text-heading);
+}
+
+.lista-simple {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista-simple li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.desplazable {
+  overflow-x: auto;
+}

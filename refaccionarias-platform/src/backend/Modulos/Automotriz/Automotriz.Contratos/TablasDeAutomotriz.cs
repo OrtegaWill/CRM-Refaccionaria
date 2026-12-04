@@ -12,7 +12,7 @@ public static class TablasDeAutomotriz
     public static DeclaracionDeTablas Declaracion { get; } = new("aut",
     [
         new("aut_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
-        new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        new("aut_cerrojo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar), // se toma con «ON DUPLICATE KEY UPDATE» (IT-065)
         new("aut_configuracion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("aut_marca_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true), // la carga de paquete las escribe con un SQL armado con el nombre de la tabla
         new("aut_modelo_vehiculo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar, NoContrastable: true), // la carga de paquete las escribe con un SQL armado con el nombre de la tabla

@@ -17,19 +17,20 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-076 Parámetros con buscador | programador-2 | `iter/IT-076-parametros-buscador` | `/root/wt/IT-076` | `app/administracion/parametros` | 2026-12-03 |
-| IT-077 Guiones de control | programador-1 (Haiku) | `iter/IT-077-guiones-control` | `/root/wt/IT-077` | `docs/herramientas/antes-de-*.sh` | 2026-12-03 |
-| IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas | 2026-12-03 |
+| IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas`, `Cuentas/CuentasDeFiscal.cs` y el archivo del anfitrión que registre el simulador solo en Debug, `Core.Dominio/SeriesDeFolio.cs` y sus pruebas | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | `iter/IT-075-fis-pendientes` | `/root/wt/IT-075` | `catalogos-sat`, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, `Anfitrion.Sucursal/Idempotencia`, `modelo-logico.md` | 2026-12-03 |
-| IT-078 CRM encendido y recorrido | programador-2 | `iter/IT-078-crm-encender` | `/root/wt/IT-078` | `entorno*.ts`, `herramientas/recorrido`, `herramientas/navegador` | 2026-12-03 |
+| IT-082 Taller: contratos de Inventarios | programador-1 (Opus) | `iter/IT-082-tal-contratos-inv` | `/root/wt/IT-082` | `Modulos/Inventarios`, sus pruebas y cuentas, SPEC-INV-001 §5.1 | 2026-12-03 |
+| IT-083 Taller: contratos de Catálogo y Terceros | programador-1 | `iter/IT-083-tal-contratos-cat-ter` | `/root/wt/IT-083` | `Modulos/Catalogo`, `Modulos/Terceros`, sus pruebas y cuentas | 2026-12-03 |
+| IT-088 Importaciones mayores de 1 MB | programador-1 | `iter/IT-088-idempotencia-tope` | `/root/wt/IT-088` | `Anfitrion.Sucursal/Idempotencia`, tope de las rutas de carga, `Catalogos.cs`, `CargaDeCatalogosAlArrancar.cs`, las dos líneas de instaladores, pruebas nuevas, `Comandos/ComandosDelServidor.cs` (toma la reserva de IT-075, ya entregada) | 2026-12-03 |
+| IT-087 Taller: archivos vinculados | programador-1 | `iter/IT-087-archivos-vinculados` | `/root/wt/IT-087` | `Modulos/Core` (solo archivos, sin `SeriesDeFolio.cs`) y pruebas nuevas | 2026-12-03 |
+| IT-079 Exportaciones más rápidas | programador-1 | `iter/IT-079-exportaciones` | `/root/wt/IT-079` | `Modulos/Reportes` y sus pruebas | 2026-12-03 |
+| IT-073 Facturación: conexión de pantallas (encadenada sobre IT-078) | programador-2 | `iter/IT-073-fis-conexion` | `/root/wt/IT-073` | `app.routes.ts`, `cascaron/`, `entorno*.ts`, `herramientas/` (listas), `app/fiscal`, `nucleo/fiscal`, migración de `syn` y sus pruebas; ampliada: `app/administracion/administracion.ts` y `.spec.ts`, `nucleo/configuracion/entorno.ts`, `Cuentas/CuentasDeSincronizacion.cs` | 2026-12-03 |
+| IT-080 Existencia inicial en pantalla | programador-2 | `iter/IT-080-existencia-inicial` | `/root/wt/IT-080` | `aplicacion/src/app/inventarios` (solo captura; la plantilla automotriz queda fuera) | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
-| IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | `iter/IT-068-fis-ui` | `/root/wt/IT-068` | `app/fiscal` y `nucleo/fiscal`, nuevos | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
 | IT-067 Facturación: contratos neutros (iteración A) | programador-2 | `iter/IT-067-fis-contratos` | `/root/wt/IT-067` | Lo que dice su ficha, más los LEEME de Ventas y Caja | 2026-12-03 |
 | IT-066 Efectivo vigente con turnos abiertos | programador-1 | `iter/IT-066-efectivo-vigente` | `/root/wt/IT-066` | Lo que dice su ficha | 2026-12-03 |
-| IT-065 Interbloqueo en la carga automotriz | programador-1 | `iter/IT-065-aut-interbloqueo` | `/root/wt/IT-065` | `Modulos/Automotriz` y sus pruebas de integración | 2026-12-03 |
-| IT-064 Facturación: configuración en el servidor (iteración C; encadenada sobre IT-060) | programador-1 | `iter/IT-064-fis-configuracion` | `/root/wt/IT-064` | `Modulos/Fiscal` (salvo lo de IT-063), `migrations/fis` y el registro de módulos | 2026-12-03 |
 
 ## Iteraciones cerradas
 
@@ -68,6 +69,12 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-032 Catálogo automotriz en la interfaz | programador-2 | Integrada (pull request 32); bandera `aut` apagada hasta su servidor | 2026-12-02 |
 | IT-062 Preparar la tienda solo con pantallas | programador-2 | Integrada (pull request 68, `a883a5d2`), tras 2 ciclos de revisión; DEC-172 y DEC-173 | 2026-12-03 |
 | IT-057 Pantallas de reportes | programador | Integrada (pull request 61); `rep` encendida | 2026-12-03 |
+| IT-078 CRM encendido y recorrido | programador-2 | Integrada (pull request 79) | 2026-12-03 |
+| IT-065 Interbloqueo en la carga automotriz | programador-1 | Integrada (pull request 71) | 2026-12-03 |
+| IT-064 Facturación: configuración en el servidor | programador-1 | Integrada (pull request 67) | 2026-12-03 |
+| IT-068 Facturación: pantallas de configuración, parte 1 | programador-2 | Integrada (pull request 74) | 2026-12-03 |
+| IT-076 Parámetros con buscador | programador-2 | Integrada (pull request 77) | 2026-12-03 |
+| IT-077 Guiones de control | programador-1 | Integrada (pull request 78) | 2026-12-03 |
 | IT-061 Pantallas de CRM | programador | Integrada (pull request 66); `crm` se enciende en IT-078 | 2026-12-03 |
 | IT-060 Seguimiento de clientes en el servidor | programador-1 | Integrada (pull request 69, `be7b10ad`), tras 2 ciclos de revisión | 2026-12-03 |
 
