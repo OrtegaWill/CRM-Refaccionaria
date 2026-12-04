@@ -56,6 +56,7 @@ CREADO=0; EXITO=0; CARPETA_EXISTIA=0
 # Si la restauración falla a la mitad, limpia SOLO lo que ella creó (CREADO=1 se marca tras comprobar que no había nada) y se puede repetir.
 limpiar() {
   local rc=$?
+  ignorar_senales
   rm -rf "$TMP"
   if [ "$EXITO" = 0 ] && [ "$CREADO" = 1 ]; then
     echo "La restauración no terminó: se quita lo que creó (la carpeta estaba vacía y no había servicio) para poder repetirla." >&2
@@ -64,6 +65,7 @@ limpiar() {
   fi
   return $rc
 }
+atrapar_senales
 trap limpiar EXIT
 
 echo "== Verificando y abriendo el respaldo"
