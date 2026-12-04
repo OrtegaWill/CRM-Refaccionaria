@@ -4,11 +4,12 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Plataforma.Compartido.Datos;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Globales;
 
 namespace Plataforma.Fiscal.Api;
 
-/// <summary>Cada hora revisa el plazo de la global y lo deja en la bitácora de tareas (SPEC-FIS-001 §6.1 puntos 8 y 12). <c>Plataforma:Fiscal:TareasProgramadas = false</c> lo apaga.</summary>
+/// <summary>Cada hora revisa el plazo de la global, la cola y el certificado, y lo deja en la bitácora de tareas (SPEC-FIS-001 §6.1 puntos 8 y 12). <c>Plataforma:Fiscal:TareasProgramadas = false</c> lo apaga.</summary>
 internal sealed partial class RevisorDelPlazoDeLaGlobal(IServiceScopeFactory alcances, IConfiguration configuracion, ILogger<RevisorDelPlazoDeLaGlobal> registro) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken detener)
@@ -34,6 +35,8 @@ internal sealed partial class RevisorDelPlazoDeLaGlobal(IServiceScopeFactory alc
                         var avisos = alcance.ServiceProvider.GetRequiredService<AvisosDeGlobal>();
                         var tareas = alcance.ServiceProvider.GetRequiredService<ITareasProgramadas>();
                         _ = await tareas.EjecutarAsync(AvisosDeGlobal.Tarea, async ct => await avisos.RevisarAsync(ct), detener);
+                        var deCola = alcance.ServiceProvider.GetRequiredService<AvisosDeCola>();
+                        _ = await tareas.EjecutarAsync(AvisosDeCola.Tarea, async ct => await deCola.RevisarAsync(ct), detener);
                     }
                 }
 #pragma warning disable CA1031 // Sin base o con la base aún migrando, la revisión no detiene el servidor: se reintenta en la hora siguiente.

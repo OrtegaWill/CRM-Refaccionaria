@@ -39,8 +39,8 @@ public sealed record CondicionDeCola(bool Detenida, string? Motivo, int Pendient
 
 public sealed record Preparacion(bool Lista, IReadOnlyList<Faltante> Faltantes, string? Ambiente, string? Proveedor, DateTimeOffset? CertificadoVence, CondicionDeCola Cola)
 {
-    /// <summary>Avisos que no impiden facturar; por ahora, el plazo de la global (punto 12).</summary>
-    public IReadOnlyList<Globales.AvisoDeGlobalDto> Avisos { get; init; } = [];
+    /// <summary>Avisos que no impiden facturar: el plazo de la global (punto 12), la cola y el certificado (puntos 8 y 14). Cada uno con sus propios campos.</summary>
+    public IReadOnlyList<object> Avisos { get; init; } = [];
 }
 
 /// <summary>
@@ -271,7 +271,7 @@ public sealed class AdministrarEmisor(
     }
 
     /// <summary>
-    /// ¿Se puede facturar? Dice qué falta, sin secretos (punto 6). Esta iteración no tiene comprobantes: la cola solo informa si está detenida y sus cuentas son cero. <c>proveedor</c> espera al
+    /// ¿Se puede facturar? Dice qué falta, sin secretos (punto 6). La detención de la cola es de la empresa y sus cuentas, de la sucursal. <c>proveedor</c> espera al
     /// proveedor de timbrado [PAC]; <c>formasPago</c> e <c>impuestos</c>, a las correspondencias del contador.
     /// </summary>
     public async Task<Preparacion> PrepararAsync(SesionActual sesion, CancellationToken cancelacion)
@@ -318,7 +318,9 @@ public sealed class AdministrarEmisor(
             faltantes.Add(new Faltante("impuestos", "Falta la correspondencia de los impuestos con los del SAT."));
         }
 
-        return new Preparacion(faltantes.Count == 0, faltantes, emisor?.Ambiente, emisor?.Proveedor, vence, new CondicionDeCola(emisor?.ColaDetenida ?? false, emisor?.ColaMotivo, 0, 0, null));
+        var (pendientes, porConfirmar, masAntigua) = await Cola.AvisosDeCola.CuentasAsync(sql, sesion.EmpresaId, sesion.SucursalId, cancelacion);
+        return new Preparacion(
+            faltantes.Count == 0, faltantes, emisor?.Ambiente, emisor?.Proveedor, vence, new CondicionDeCola(emisor?.ColaDetenida ?? false, emisor?.ColaMotivo, pendientes, porConfirmar, masAntigua));
     }
 
     private async Task<EmisorDto?> CargarEmisorAsync(Guid empresaId, bool bloquear, CancellationToken cancelacion) =>

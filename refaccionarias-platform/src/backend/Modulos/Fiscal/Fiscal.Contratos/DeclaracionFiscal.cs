@@ -47,6 +47,15 @@ public static class ParametrosDeFiscal
 
     /// <summary>Ventas como máximo por global; las demás van en otra parte del periodo (T8).</summary>
     public const string GlobalMaximoDocumentos = "fis.global_maximo_documentos";
+
+    /// <summary>Tipo de relación del egreso por devolución con su factura: <c>01</c> o <c>03</c>; vacío, no se emite egreso (punto 13, F13) [CONT].</summary>
+    public const string EgresoTipoRelacion = "fis.egreso_tipo_relacion";
+
+    /// <summary>Uso del CFDI del egreso de una factura nominativa; vacío, no se emite egreso (F13) [CONT].</summary>
+    public const string EgresoUsoCfdi = "fis.egreso_uso_cfdi";
+
+    /// <summary>De dónde sale la forma de pago del egreso: <c>factura</c>; vacío, no se emite egreso (F13) [CONT].</summary>
+    public const string EgresoFormaPago = "fis.egreso_forma_pago";
 }
 
 /// <summary>Eventos de FIS, versión 1 (SPEC-FIS-001 §6.1 punto 7). Ninguno lleva certificado, llave, credencial ni XML (T9).</summary>
@@ -117,7 +126,8 @@ public static class TablasFiscales
         new("fis_comprobante_concepto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_comprobante_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_comprobante_documento", LeerInsertarActualizar),
-        new("fis_comprobante_relacion", OperacionesDeTabla.Leer),
+        // IT-117: la nota de crédito inserta su relación con la factura.
+        new("fis_comprobante_relacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_comprobante_xml", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("fis_cola", LeerInsertarActualizar),
         new("fis_bitacora", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),

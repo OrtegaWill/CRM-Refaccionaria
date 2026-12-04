@@ -4,6 +4,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Plataforma.Compartido.Datos;
 using Plataforma.Fiscal.Aplicacion.Cola;
+using Plataforma.Fiscal.Aplicacion.NotasDeCredito;
 
 namespace Plataforma.Fiscal.Api;
 
@@ -12,7 +13,7 @@ namespace Plataforma.Fiscal.Api;
 /// queda nada o una pide detenerse. <c>Plataforma:Fiscal:TareasProgramadas = false</c> lo apaga. Sin base configurada no hace nada (L21).
 /// </summary>
 internal sealed partial class ProcesadorDeLaColaFiscal(
-    IServiceScopeFactory alcances, IConfiguration configuracion, ArranqueDeLaCola arranque, ILogger<ProcesadorDeLaColaFiscal> registro) : BackgroundService
+    IServiceScopeFactory alcances, IConfiguration configuracion, ArranqueDeLaCola arranque, SenalDeTimbrado senal, ILogger<ProcesadorDeLaColaFiscal> registro) : BackgroundService
 {
     public const string ClaveEncendido = "Plataforma:Fiscal:TareasProgramadas";
 
@@ -42,6 +43,11 @@ internal sealed partial class ProcesadorDeLaColaFiscal(
                         }
 
                         vuelta = await alcance.ServiceProvider.GetRequiredService<ProcesadorDeCola>().ProcesarSiguienteAsync(detener);
+                        if (vuelta == VueltaDeCola.Siguiente)
+                        {
+                            // Se atendió una entrada (quizá un timbrado): la nota de crédito no espera al siguiente minuto (punto 13).
+                            senal.Avisar();
+                        }
                     }
                 }
 #pragma warning disable CA1031 // Un fallo de una vuelta (sin base, la base aún migra) no detiene el proceso: se registra y se reintenta en la siguiente.

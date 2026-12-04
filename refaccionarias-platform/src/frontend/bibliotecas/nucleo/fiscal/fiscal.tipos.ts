@@ -84,6 +84,91 @@ export interface Preparacion {
     readonly porConfirmar: number;
     readonly masAntiguaEn?: string | null;
   };
+  /** Plazo de la global, cola y certificado (punto 6). Ninguno impide facturar. */
+  readonly avisos?: readonly AvisoFiscal[];
+}
+
+/** Cada código trae solo sus campos; `mensaje` viene siempre. */
+export interface AvisoFiscal {
+  readonly codigo: string;
+  readonly mensaje: string;
+  readonly desde?: string;
+  readonly hasta?: string;
+  readonly limite?: string;
+  readonly vencido?: boolean;
+  readonly documentos?: number;
+  readonly total?: number;
+  readonly comprobantes?: number;
+  readonly masAntiguaEn?: string | null;
+  readonly vigenteHasta?: string;
+  readonly dias?: number;
+}
+
+export interface PropuestaDeGlobal {
+  readonly periodicidad: string;
+  readonly desde: string;
+  readonly hasta: string;
+  readonly cerrado: boolean;
+  readonly documentos: number;
+  readonly total: number;
+  readonly partes: number;
+  readonly formaPago?: string | null;
+  readonly excluidos: readonly VentaExcluida[];
+}
+
+export interface VentaExcluida {
+  readonly documentoId: string;
+  readonly folio: string;
+  readonly motivo: string;
+}
+
+export interface PeticionDeGlobal {
+  readonly globalId: string;
+  readonly desde: string;
+  readonly hasta: string;
+  readonly totalEsperado: number;
+  readonly documentosEsperados: number;
+}
+
+export interface EmisionDeGlobal {
+  readonly globalId: string;
+  readonly yaExistia: boolean;
+  readonly partes: readonly Comprobante[];
+}
+
+export interface VentaSinComprobante {
+  readonly documentoId: string;
+  readonly folio: string;
+  readonly fechaLocal: string;
+  readonly total: number;
+  readonly motivo?: string | null;
+}
+
+export interface EntradaDeCola {
+  readonly comprobanteId: string;
+  readonly serie: string;
+  readonly folio: string;
+  readonly receptorNombre: string;
+  readonly total: number;
+  readonly operacion: string;
+  readonly estado: string;
+  readonly estadoComprobante: EstadoDeComprobante;
+  readonly requiereAtencion: boolean;
+  readonly atencionMotivo?: string | null;
+  readonly intentos: number;
+  readonly ultimaFalla?: string | null;
+  readonly proximoEn: string;
+  readonly enviadoEn?: string | null;
+  readonly creadoEn: string;
+}
+
+export interface PaginaDeCola {
+  readonly datos: readonly EntradaDeCola[];
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly total: number;
+  readonly detenida: boolean;
+  readonly motivo?: string | null;
 }
 
 export interface ResumenDeCatalogos {
