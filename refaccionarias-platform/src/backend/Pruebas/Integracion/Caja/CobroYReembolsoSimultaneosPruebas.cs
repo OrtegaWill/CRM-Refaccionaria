@@ -54,7 +54,8 @@ public sealed class CobroYReembolsoSimultaneosPruebas(MySqlDesechable mysql) : P
         await e.EjecutarAsync("CREATE TRIGGER prueba_h1_pausa AFTER INSERT ON pos_pago FOR EACH ROW BEGIN IF NEW.importe > 0 THEN DO SLEEP(4); END IF; END");
         var cobro = m.CobrarAsync(m.Cajero, doc, [MarcoDeCobro.Pago("efectivo", 100m)]);
         var limite = DateTime.UtcNow.AddSeconds(30);
-        while (await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE DB = DATABASE() AND (INFO LIKE '%INSERT INTO pos_pago%' OR INFO LIKE '%SLEEP(4)%')") == 0)
+        // ID <> CONNECTION_ID(): esta misma consulta contiene el texto buscado y, sin excluirse, se encontraría a sí misma y soltaría la cancelación antes de la pausa.
+        while (await e.ConsultarEscalarAsync<long>("SELECT COUNT(*) FROM information_schema.PROCESSLIST WHERE DB = DATABASE() AND ID <> CONNECTION_ID() AND (INFO LIKE '%INSERT INTO pos_pago%' OR INFO LIKE '%SLEEP(4)%')") == 0)
         {
             Assert.False(cobro.IsCompleted, cobro.IsCompleted ? "El cobro terminó sin detenerse: " + (await cobro).Texto : string.Empty);
             Assert.True(DateTime.UtcNow < limite, "El cobro no llegó a insertar su pago.");
