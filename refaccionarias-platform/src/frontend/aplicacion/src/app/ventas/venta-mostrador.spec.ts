@@ -140,6 +140,31 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     expect(document.activeElement).toBe(campoDeBusqueda(m));
   });
 
+  it('CP_POS_55: una venta de contado de tres líneas se completa sin ratón', async () => {
+    const m = await montar();
+    for (const p of PRODUCTOS.slice(0, 3)) await escanear(m, p.codigo);
+    expect(m.el.querySelectorAll('[data-linea]')).toHaveLength(3);
+    await abrirCobro(m);
+    const efectivo = capa().querySelector('[data-forma="EFE"] input') as HTMLInputElement;
+    // 100 + 50 + 25.50 = 175.50; con IVA 203.58.
+    expect(efectivo.value).toBe('203.58');
+    expect(document.activeElement).toBe(efectivo);
+    await enviarCobro(m);
+    const q = m.ctl.expectOne(`${POS}/ventas`);
+    expect(q.request.body.aCredito).toBe(false);
+    expect(q.request.body.totalEsperado).toBe(203.58);
+    expect(q.request.body.lineas).toHaveLength(3);
+    expect(q.request.body.pagos).toEqual([
+      expect.objectContaining({ formaPagoId: 'EFE', importe: 203.58 }),
+    ]);
+    q.flush({ ...RESPUESTA_COBRO, total: 203.58, importePagado: 203.58, cambio: 0 });
+    await asentar(m.f);
+    expect(capa().textContent).toContain('A-000123');
+    // El foco queda en «venta nueva»: se sigue con Enter, sin tocar el ratón.
+    expect(document.activeElement).toBe(capa().querySelector('button[data-nueva-venta]'));
+    m.ctl.verify();
+  });
+
   it('F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio (F8, UC-VEN-01 FA1)', async () => {
     const m = await montar();
     await escanear(m, 'COD-001');

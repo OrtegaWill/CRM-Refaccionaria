@@ -201,7 +201,17 @@ public sealed class ReportesDeCarteraPruebas(MySqlDesechable mysql) : PruebaDeIn
         Assert.Equal(638.00m, await e.ConsultarEscalarAsync<decimal>("SELECT SUM(saldo) FROM fin_documento_cobrar WHERE saldo > 0"));
         var soloVencidos = await e.ObtenerAsync("/api/v1/rep/cartera?soloVencidos=true", lector);
         Assert.Equal(2, soloVencidos.Cuerpo.GetProperty("datos").GetArrayLength());
-        var sinPermiso = await e.ObtenerAsync("/api/v1/rep/cartera", await EscenarioCatalogo.UsuarioAsync(e, "repajeno", "rep.ventas.consultar"));
+        var ajeno = await EscenarioCatalogo.UsuarioAsync(e, "repajeno", "rep.ventas.consultar");
+        var sinPermiso = await e.ObtenerAsync("/api/v1/rep/cartera", ajeno);
         Assert.Equal(HttpStatusCode.Forbidden, sinPermiso.Estado);
+
+        // IT-081: el cliente se busca por nombre y su identificador filtra la cartera; sin el permiso del reporte tampoco hay opciones.
+        var opciones = await e.ObtenerAsync("/api/v1/rep/cartera/opciones/clienteId?q=dos", lector);
+        Assert.True(opciones.Estado == HttpStatusCode.OK, opciones.Texto);
+        var opcion = Assert.Single(opciones.Cuerpo.GetProperty("datos").EnumerateArray().ToList());
+        Assert.Equal((c2, "Cliente Dos"), (opcion.GetProperty("id").GetString(), opcion.GetProperty("nombre").GetString()));
+        var deUno = await e.ObtenerAsync($"/api/v1/rep/cartera?clienteId={c1}", lector);
+        Assert.Equal(510.40m, D(deUno.Cuerpo.GetProperty("totales"), "saldo"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/rep/cartera/opciones/clienteId", ajeno)).Estado);
     }
 }

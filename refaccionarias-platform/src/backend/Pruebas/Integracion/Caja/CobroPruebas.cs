@@ -187,7 +187,25 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
+    public async Task CP_POS_51_AC_POS_03_un_total_de_1814_24_pagado_con_2000_en_efectivo_da_185_76_de_cambio()
+    {
+        using var m = await PrepararAsync();
+        var e = m.E;
+        await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var producto = await e.ProductoAsync(m.T, "CP-51", 1814.24m, existencia: 5m);
+        var documento = EscenarioVentas.NuevoId();
+
+        var r = await (m with { Producto = producto }).VenderAsync(m.Cajero, documento, 1814.24m, [MarcoDeCobro.Pago("efectivo", 2000.00m)]);
+
+        Assert.True(r.Estado == HttpStatusCode.Created, r.Texto);
+        Assert.Equal((1814.24m, 185.76m, 0m), (r.Cuerpo.GetProperty("total").GetDecimal(), r.Cuerpo.GetProperty("cambio").GetDecimal(), r.Cuerpo.GetProperty("saldoPorPagar").GetDecimal()));
+        Assert.Equal(185.76m, r.Cuerpo.GetProperty("pagos")[0].GetProperty("cambio").GetDecimal());
+        Assert.Equal(1, await e.ContarAsync("pos_pago", $"pagado_id = UUID_TO_BIN('{documento}') AND forma_pago_id = 'efectivo' AND importe = 2000.00 AND cambio = 185.76"));
+        Assert.Equal(1, await e.ContarAsync("ven_documento", $"id = UUID_TO_BIN('{documento}') AND importe_pagado = 1814.24 AND saldo_por_pagar = 0"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
     {
         using var m = await PrepararAsync();
         var e = m.E;
@@ -340,7 +358,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_POS_comprobante_sale_de_las_copias_de_la_venta_y_los_pagos_y_la_reimpresion_queda_en_bitacora()
+    public async Task CP_POS_52_AC_POS_comprobante_sale_de_las_copias_de_la_venta_y_los_pagos_y_la_reimpresion_queda_en_bitacora()
     {
         using var m = await PrepararAsync();
         var e = m.E;
