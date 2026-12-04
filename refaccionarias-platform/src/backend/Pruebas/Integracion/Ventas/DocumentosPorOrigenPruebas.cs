@@ -1,5 +1,7 @@
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido;
+using Plataforma.Compartido.Datos;
+using Plataforma.Core.Aplicacion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Inventarios;
@@ -149,5 +151,45 @@ public sealed class DocumentosPorOrigenPruebas(MySqlDesechable mysql) : PruebaDe
         var otraVez = await w.M.E.EnProcesoAsync(w.M.Cajero, s => s.GetRequiredService<ISaldoDeDocumentos>().PasarSaldoACreditoAsync(doc, null, CancellationToken.None));
         Assert.Equal("ven.documento.sin_saldo", otraVez.Error?.Codigo);
         Assert.Equal(1, await w.M.E.ContarAsync("fin_documento_cobrar", $"documento_venta_id = UUID_TO_BIN('{doc}')"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_TAL_012_cincuenta_creaciones_a_la_vez_del_mismo_origen_dejan_un_documento_un_folio_un_anticipo_aplicado_y_un_evento()
+    {
+        const int Veces = 50;
+        var w = await CrearAsync(MySql, RutaDeMigracionesDelProducto);
+        using var marco = w.M.E;
+        var origen = Guid.CreateVersion7();
+        var anticipo = Guid.CreateVersion7();
+        var recibido = await w.M.E.EnProcesoAsync(
+            w.M.Cajero, s => s.GetRequiredService<IAnticipos>().RecibirAsync(new RecibirAnticipoComando(anticipo, Guid.Parse(w.Cliente), new OrigenDeDocumento(Tipo, origen), null, "Prueba", 147.31m, null), CancellationToken.None));
+        Assert.True(recibido.EsCorrecto, recibido.Error?.Mensaje);
+        var antes = await w.M.E.ConsultarEscalarAsync<long>("SELECT COALESCE(MAX(secuencia), 0) FROM syn_bandeja_salida");
+        var folioAntes = await w.M.E.FolioSiguienteAsync();
+
+        // Como el módulo de origen: dueño de su transacción, con el único reintento de la plataforma. Cada una con otros identificadores.
+        Task<Resultado<DocumentoPorOrigenCreado>> ModuloDeOrigen(CrearDocumentoPorOrigenComando comando) =>
+            w.M.E.EnOperacionAsync(async s =>
+            {
+                var sesion = await s.GetRequiredService<ValidarSesion>().EjecutarAsync(w.M.Cajero, CancellationToken.None);
+                Assert.True(sesion.EsCorrecto, sesion.Error?.Mensaje);
+                var operacion = s.GetRequiredService<IConexionOperacion>();
+                return await ReintentoDeOperacion.EjecutarAsync(
+                    operacion, "prueba.origen",
+                    (_, c) => operacion.EjecutarAsync(ct => s.GetRequiredService<IDocumentosPorOrigen>().CrearAsync(comando, ct), c),
+                    null, CancellationToken.None);
+            });
+
+        var comandos = Enumerable.Range(0, Veces).Select(_ => Comando(w, origen, 616.00m, anticipos: [new AnticipoAAplicar(anticipo, 147.31m)])).ToList();
+        var resultados = await Task.WhenAll(comandos.Select(c => Task.Run(() => ModuloDeOrigen(c))));
+
+        Assert.All(resultados, r => Assert.True(r.EsCorrecto, r.Error?.Mensaje));
+        _ = Assert.Single(resultados.Select(r => r.Valor.DocumentoId).Distinct());
+        _ = Assert.Single(resultados, r => !r.Valor.YaExistia);
+        Assert.All(resultados, r => Assert.Equal(468.69m, r.Valor.SaldoPorPagar));
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_documento", $"origen_id = UUID_TO_BIN('{origen}')"));
+        Assert.Equal(folioAntes + 1, await w.M.E.FolioSiguienteAsync());
+        Assert.Equal(1, await w.M.E.ContarAsync("ven_anticipo_aplicacion", $"anticipo_id = UUID_TO_BIN('{anticipo}')"));
+        Assert.Equal(1, await w.M.E.ContarAsync("syn_bandeja_salida", $"secuencia > {antes} AND tipo = 'ven.documento.confirmado'"));
     }
 }
