@@ -24,6 +24,7 @@ const RUTAS = [
       { path: 'catalogos', component: Subseccion },
       { path: 'series', component: Subseccion },
       { path: 'modulos', component: Subseccion },
+      { path: 'fiscal', component: Subseccion },
     ],
   },
   { path: '', component: Subseccion },
@@ -39,7 +40,7 @@ async function montar(...codigos: string[]) {
   return montarCon({}, ...codigos);
 }
 
-async function montarCon(banderas: { core002?: boolean }, ...codigos: string[]) {
+async function montarCon(banderas: { core002?: boolean; fis?: boolean }, ...codigos: string[]) {
   const ctl = configurar(RUTAS, { banderas });
   await conSesion(ctl, permisos(...codigos));
   const harness = await RouterTestingHarness.create();
@@ -110,6 +111,37 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'fiscal',
     ]);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
+  });
+
+  describe('entrada de configuración fiscal (IT-073; SPEC-FIS-001 §6.1 punto 17)', () => {
+    const enlaceFiscal = (el: HTMLElement) =>
+      Array.from(el.querySelectorAll('nav[aria-label="Subsecciones de administración"] a')).find(
+        (a) => a.textContent?.trim() === 'Configuración fiscal',
+      );
+
+    for (const permiso of ['fis.emisor.administrar', 'fis.clave.administrar']) {
+      it(`con la bandera fis encendida, solo ${permiso} ve el enlace y entra`, async () => {
+        const { el, router } = await montarCon({ fis: true }, permiso);
+        expect(enlaceFiscal(el)?.getAttribute('href')).toBe('/administracion/fiscal');
+        expect(enlaces(el)).toEqual(['Configuración fiscal']);
+        expect(router.url).toBe('/administracion/fiscal');
+      });
+
+      it(`con la bandera fis apagada, ${permiso} no ve el enlace`, async () => {
+        const { el } = await montarCon({ fis: false }, permiso);
+        expect(enlaceFiscal(el)).toBeUndefined();
+        expect(enlaces(el)).toEqual([]);
+      });
+    }
+
+    it('encendida y sin permiso de emisor ni de claves, no se ve', async () => {
+      const { el } = await montarCon(
+        { fis: true },
+        'fis.factura.emitir',
+        'core.usuario.administrar',
+      );
+      expect(enlaces(el)).toEqual(['Usuarios']);
+    });
   });
 
   describe('subsecciones de SPEC-CORE-002 (IT-020, alcance 11)', () => {
