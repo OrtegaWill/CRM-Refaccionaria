@@ -140,6 +140,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:43 a.m.:** IT-144, 147 e IT-149 entregadas; IT-144 en revisión. En curso: IT-150, 151, 152, 153. Semana 93 %. PR 105: falta «modulos».
 
+**4 dic, 9:46 a.m.:** a pedido de Ortega, 6 agentes más sin compilar (hoja de decisiones, guías, borradores de enmiendas, plan del taller sin programar, auditoría del instalador, especificaciones contra decisiones) y auditorías de núcleo y de pantallas. Compilando: IT-150 a 154. Sus documentos quedan sin commit hasta que entreguen.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
