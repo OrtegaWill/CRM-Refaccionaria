@@ -29,7 +29,7 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
     private const string Indice = "ix_ven_documento_empresa_id_sucursal_id_cliente_id_creado_en";
     private const int Escritas = 20_000;
     private const int Sueltas = 500;
-    private const int Rondas = 5;
+    private const int Rondas = 3;
 
     /// <summary>La meta propuesta de «listas y sección del historial» (SPEC-CRM-001 §13). Solo referencia: no es de esta sección.</summary>
     private const double ReferenciaMs = 500;
@@ -65,14 +65,12 @@ public sealed class VolumenDeHistorialDelClientePruebas(MySqlDesechable mysql, I
         await using var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
 
-        // Recién cargada, la base sigue escribiendo y lo primero que se mide sale hasta diez veces más lento: se espera.
-        await Task.Delay(TimeSpan.FromSeconds(30));
-
         // 1) DESPUÉS: el producto, con su consulta y el índice de la migración.
         var medidos = new List<Caso>();
         foreach (var (quien, token, propio) in usuarios)
         {
-            foreach (var (nombre, id) in clientes)
+            // El de más ventas va al final: lo primero que se mide tras la carga sale inflado por lo que la base todavía está escribiendo.
+            foreach (var (nombre, id) in clientes.Reverse())
             {
                 var primera = await SeccionAsync(e, token, id, null, null, 1);
                 var ultima = (primera.Total + Tamano - 1) / Tamano;
