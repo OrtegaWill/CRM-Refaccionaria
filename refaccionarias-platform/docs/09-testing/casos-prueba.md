@@ -141,7 +141,7 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-VEN-51 | Dada una cotización cuya vigencia terminó, cuando corre la tarea, entonces queda vencida | US-VEN-007 | FR-VEN-001, FR-VEN-003 | Integración |
 | CP-VEN-52 | Dada una devolución con saldo a favor, cuando el cliente compra de nuevo, entonces puede aplicarlo | US-VEN-010 | FR-VEN-010, FR-FIN-012 | Integración |
 | CP-VEN-53 | Dado un anticipo de 500.00 aplicado a un documento de 1,200.00, entonces queda por cobrar 700.00 y el saldo del anticipo es 0.00. Aplicar más que el saldo se rechaza | US-VEN-011 | FR-VEN-013, FR-FIN-011 | Integración |
-| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; pendiente de construir) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
+| CP-VEN-54 | Con la extensión automotriz activa, dada una búsqueda por vehículo, cuando cotizo una parte encontrada, entonces la cotización registra ese vehículo (BR-AUT-008; DEC-204; DEC-207; servidor construido en IT-201, SPEC-VEN-002 §14: `CotizacionContextoPruebas`; pendiente la interfaz) | US-VEN-007 | FR-VEN-001, FR-AUT-010 | Integración |
 | CP-POS-50 | Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide | US-POS-001 | FR-POS-001 | Integración |
 | CP-POS-51 | Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76 | US-POS-002 | FR-POS-004, FR-POS-012 | Integración |
 | CP-POS-52 | Dada una reimpresión, entonces lleva la marca de copia | US-POS-003 | FR-POS-005, FR-POS-010 | Integración |
@@ -191,8 +191,8 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-TAL-63 | Dada una solicitud, entonces el almacenista la ve con las cantidades reservadas por línea | US-TAL-012 | FR-TAL-030 | Integración |
 | CP-TAL-64 | Dada la misma entrega enviada dos veces, entonces existe una sola salida | US-TAL-013 | FR-TAL-032, FR-INV-019 | Integración |
 | CP-TAL-65 | Dada una devolución mayor a lo entregado, entonces se rechaza | US-TAL-015 | FR-TAL-033 | Integración |
-| CP-TAL-66 | Dada una actividad iniciada a las 10:00 y terminada a las 11:30, entonces su tiempo real es 90 minutos y se compara con el estimado. Dada una incidencia, entonces se avisa al jefe de taller | US-TAL-016 | FR-TAL-037, FR-TAL-038 | Integración |
-| CP-TAL-67 | Dada una sustitución por un equivalente registrado y del mismo precio, entonces no requiere nueva autorización del cliente; con otro precio, sí | US-TAL-028 | FR-TAL-034 | Integración |
+| CP-TAL-66 | Dada una actividad iniciada a las 10:00 y terminada a las 11:30, entonces su tiempo real es 90 minutos y se compara con el estimado. Dada una incidencia, entonces aparece en las alertas del tablero | US-TAL-016 | FR-TAL-037, FR-TAL-038 | Integración |
+| CP-TAL-67 | Dada una sustitución por un equivalente registrado que cuesta igual o menos, entonces no requiere nueva autorización del cliente; con precio mayor, sí | US-TAL-028 | FR-TAL-034 | Integración |
 | CP-TAL-68 | Dada una línea autorizada sin existencia, entonces la orden está En espera de refacción; cuando se registra la entrada, entonces la pieza queda reservada y la orden vuelve a En proceso | US-TAL-029 | FR-TAL-035 | Integración |
 | CP-TAL-69 | Dada una orden en control de calidad, cuando registro una prueba con resultado, entonces queda en la revisión con quién la hizo y cuándo | US-TAL-018 | FR-TAL-039 | Integración |
 | CP-TAL-70 | Dado un resultado "no pasa", entonces la orden regresa a En proceso con motivo | US-TAL-019 | FR-TAL-039 | Integración |
@@ -244,7 +244,7 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 | BR-AUT-005 | Escenario | CP-AUT-04 |
 | BR-AUT-006 | Historia | US-AUT-005 |
 | BR-AUT-007 | Historia | US-AUT-002 |
-| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54, pendiente de construir) |
+| BR-AUT-008 | Historia | US-VEN-007 (CP-VEN-54: servidor en IT-201; pendiente la interfaz) |
 | BR-AUT-009 | Posterior | — |
 | BR-INV-001 | Escenario | CP-INV-01 |
 | BR-INV-002 | Escenario | CP-INV-02 |

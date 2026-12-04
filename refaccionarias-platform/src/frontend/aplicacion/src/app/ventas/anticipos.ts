@@ -111,6 +111,8 @@ export class Anticipos {
 
   /** IT-109: sin la marca de la pestaña no se recibe dinero ni se toca el diario. */
   private sinPestana = false;
+  /** Cambia al salir la sesión y al destruirse: lo que venga de antes ya no sigue (IT-185). */
+  private vigencia = 0;
 
   private tiene(p: string): boolean {
     return tienePermiso(this.sesion.permisos(), p);
@@ -156,23 +158,35 @@ export class Anticipos {
   constructor() {
     capturaDeLaSesion(
       () => this.controlador.sinRespuesta,
-      () => this.controlador.descartar(),
+      () => {
+        this.cortar();
+        this.aviso.set(this.sinPestana ? AVISO_SIN_PESTANA : null);
+      },
     );
-    inject(DestroyRef).onDestroy(() => this.controlador.descartar());
+    inject(DestroyRef).onDestroy(() => this.cortar());
     void this.recuperar();
+  }
+
+  private cortar(): void {
+    this.vigencia++;
+    this.controlador.descartar();
   }
 
   /** Al abrir: lo que el diario dejó sin resolver se consulta por su identificador; no se cobra otra vez. */
   private async recuperar(): Promise<void> {
     const usuario = this.sesion.usuario();
     if (usuario === null) return;
-    if (!(await pestanaDisponible())) {
+    const vigencia = this.vigencia;
+    const disponible = await pestanaDisponible();
+    if (!disponible) {
       this.sinPestana = true;
       this.aviso.set(AVISO_SIN_PESTANA);
-      return;
     }
+    if (!disponible || vigencia !== this.vigencia) return;
     for (const e of anticiposSinResolver(usuario)) {
       await this.controlador.recuperar(e);
+      // Sin este corte, las entradas siguientes se apartarían con latidos que ya nadie detiene.
+      if (vigencia !== this.vigencia) return;
       if (this.controlador.fase() === 'registrado') {
         this.aviso.set(
           `El anticipo sin confirmar sí quedó registrado: ${this.controlador.resuelto()?.folio}.`,
@@ -216,11 +230,12 @@ export class Anticipos {
     }
     this.aviso.set(null);
     this.controlador.nuevaVenta();
+    const vigencia = this.vigencia;
     const ref = this.superposicion.abrirDialogo<AnticipoCapturado>(AnticipoRecibir, {
       titulo: 'Recibir anticipo',
     });
     ref.cerrado.subscribe((a) => {
-      if (a) this.cobrar(a);
+      if (a && vigencia === this.vigencia) this.cobrar(a);
     });
   }
 
@@ -229,6 +244,7 @@ export class Anticipos {
     const anticipoId = uuidV7();
     /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
     let impreso = false;
+    const vigencia = this.vigencia;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: a.importe,
@@ -241,8 +257,10 @@ export class Anticipos {
         abrirComprobante(this.superposicion, id, impreso, 'anticipo');
         impreso = true;
       },
-      enviar: (pagos) =>
-        this.controlador.recibirAnticipo({
+      enviar: async (pagos) => {
+        // Un diálogo que sobrevivió a su sesión no recibe dinero con la de otra persona.
+        if (vigencia !== this.vigencia) return ref.cerrar();
+        await this.controlador.recibirAnticipo({
           documentoTipo: 'ven.anticipo',
           documentoId: anticipoId,
           pagos,
@@ -251,7 +269,8 @@ export class Anticipos {
             clienteId: a.cliente.id,
             ...(a.observaciones ? { observaciones: a.observaciones } : {}),
           },
-        }),
+        });
+      },
     };
     const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
       titulo: 'Cobrar el anticipo',

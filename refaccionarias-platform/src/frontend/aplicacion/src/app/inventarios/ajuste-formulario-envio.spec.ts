@@ -155,6 +155,15 @@ for (const c of CASOS) {
       expect(panel()).toBeNull();
     }
 
+    /**
+     * Contesta lo que la prueba dejó sin respuesta. Lo que sigue en el aire se recuerda en la pestaña (IT-182) y estas
+     * pruebas comparten pestaña y el identificador `ANTERIOR`: sin esto, la siguiente no sería una carga limpia.
+     */
+    async function soltarEnvio(m: Montado, q: ReturnType<Montado['ctl']['expectOne']>) {
+      q.error(new ProgressEvent('error'));
+      await m.esperar();
+    }
+
     const consulta = (m: Montado, id: string) =>
       m.ctl.expectOne({ url: `${URL}/${id}`, method: 'GET' });
     const noExiste = { status: 404, statusText: 'x' };
@@ -367,7 +376,18 @@ for (const c of CASOS) {
       await cerrarDescartando(m);
       q.flush({}, noExiste);
       await m.esperar();
-      expect((await abrirYMandar(m)).id).toBe(ANTERIOR);
+      // La respuesta tardía no borra la anotación (IT-182): el panel nuevo vuelve a preguntar antes de dejar enviar.
+      expect(diario()).toHaveLength(1);
+      await abrir(m);
+      consulta(m, ANTERIOR).flush({}, noExiste);
+      await m.esperar();
+      expect(diario()).toEqual([]);
+      await llenar(m);
+      expect(enviar().disabled).toBe(true);
+      await pulsar(m, '[data-confirmar-nueva]');
+      const r = await mandar(m);
+      expect((r.request.body as Record<string, string>)[c.campo]).toBe(ANTERIOR);
+      await soltarEnvio(m, r);
     });
 
     it('H2-2: el que otra pestaña dejó por reutilizar con el panel ya abierto es el que sale', async () => {
@@ -377,6 +397,7 @@ for (const c of CASOS) {
       guardarPorReutilizar(TestBed.inject(SesionServicio).usuario() as string, c.tipo, ANTERIOR);
       const q = await mandar(m);
       expect((q.request.body as Record<string, string>)[c.campo]).toBe(ANTERIOR);
+      await soltarEnvio(m, q);
     });
 
     it('H2-2: el panel abierto con un identificador por reutilizar lo conserva aunque otra pestaña ya lo haya usado', async () => {
@@ -386,6 +407,7 @@ for (const c of CASOS) {
       soltarPorReutilizar(TestBed.inject(SesionServicio).usuario() as string, c.tipo, ANTERIOR);
       const q = await mandar(m);
       expect((q.request.body as Record<string, string>)[c.campo]).toBe(ANTERIOR);
+      await soltarEnvio(m, q);
     });
 
     it('el identificador por reutilizar de otra persona o de otro tipo no se usa', async () => {
