@@ -16,7 +16,14 @@ import {
   type VentaConCobro,
   type VentaConCobroPeticion,
 } from '@nucleo/pos';
-import type { ConfirmarVentaPeticion, VentaConfirmada, VentasServicio } from '@nucleo/ventas';
+import type {
+  AnticipoRecibido,
+  AnticiposServicio,
+  ConfirmarVentaPeticion,
+  RecibirAnticipoPeticion,
+  VentaConfirmada,
+  VentasServicio,
+} from '@nucleo/ventas';
 
 /**
  * Fases de un cobro (IT-033, criterio 3). `por-confirmar` es la más importante: la respuesta se perdió y **no se sabe** si el
@@ -37,7 +44,7 @@ export interface CobroResuelto {
   readonly pagos?: readonly PagoRegistrado[];
 }
 
-export type ModoDeCobro = 'venta' | 'documento' | 'pendiente' | 'credito';
+export type ModoDeCobro = 'venta' | 'documento' | 'pendiente' | 'credito' | 'anticipo';
 
 interface DatosDelEnvio {
   readonly modo: ModoDeCobro;
@@ -47,10 +54,14 @@ interface DatosDelEnvio {
   readonly pagoIds: readonly string[];
 }
 
-type RespuestaDeEnvio = ResultadoApi<VentaConCobro | CobroRegistrado | VentaConfirmada>;
+type RespuestaDeEnvio = ResultadoApi<
+  VentaConCobro | CobroRegistrado | VentaConfirmada | AnticipoRecibido
+>;
 
 /** Códigos que significan «eso ya estaba registrado» y traen el folio al nivel del error. */
 const YA_REGISTRADO = new Set(['ven.documento.ya_confirmado', 'pos.pago.ya_registrado']);
+/** En un anticipo el «ya registrado» no trae folio seguro: se pregunta al servidor por él (IT-101). */
+const ANTICIPO_REPETIDO = new Set(['ven.anticipo.ya_registrado', 'pos.pago.ya_registrado']);
 
 /** Un cobro de una sesión anterior del que el servidor no contestó si existe: solo se puede consultar (IT-049, punto 5). */
 export interface CobroSinConfirmar {
@@ -88,6 +99,8 @@ export class ControladorDeCobro {
     private readonly pos: PosServicio,
     private readonly ventas: VentasServicio,
     private readonly usuarioId: () => string | null,
+    /** Solo la pantalla de anticipos lo da (IT-101). */
+    private readonly anticipos?: AnticiposServicio,
   ) {}
 
   /** Hay un envío congelado que se puede repetir tal cual (no es el caso tras recargar: ahí solo hay identificadores). */
@@ -121,6 +134,24 @@ export class ControladorDeCobro {
       },
       (clave) => this.pos.cobrarDocumento(cuerpo, clave),
     );
+  }
+
+  /** Recibir un anticipo (SPEC-VEN-003 §5.1): mismo envío congelado y mismo diario que un cobro. */
+  async recibirAnticipo(cuerpo: RecibirAnticipoPeticion): Promise<void> {
+    const anticipos = this.anticipos;
+    if (!anticipos) return;
+    await this.lanzar(
+      {
+        modo: 'anticipo',
+        documentoId: cuerpo.documentoId,
+        pagoIds: cuerpo.pagos.map((p) => p.pagoId),
+      },
+      (clave) => anticipos.recibir(cuerpo, clave),
+    );
+    const e = this.error();
+    if (this.fase() === 'por-confirmar' && !this.hayEnvio && e?.codigo) {
+      if (ANTICIPO_REPETIDO.has(e.codigo)) await this.consultar();
+    }
   }
 
   async dejarPendiente(cuerpo: ConfirmarVentaPeticion): Promise<void> {
@@ -208,7 +239,7 @@ export class ControladorDeCobro {
     // Una entrada que otra pestaña viva tiene en curso no se toca: un 404 mientras envía no dice que no exista.
     if (!tomarCobro(e.documentoId)) return;
     const datos: DatosDelEnvio = {
-      modo: e.tipo === 'venta' ? 'venta' : 'documento',
+      modo: e.tipo === 'venta' || e.tipo === 'anticipo' ? e.tipo : 'documento',
       ...(e.tipo === 'abono' ? { abono: true } : {}),
       documentoId: e.documentoId,
       pagoIds: e.pagoIds,
@@ -274,7 +305,20 @@ export class ControladorDeCobro {
     this.fase.set('captura');
   }
 
+  /** Un anticipo está completo cuando existen el anticipo **y** su pago (SPEC-VEN-003, «Si se pierde la respuesta»). */
+  private async consultaDeAnticipo(id: string, pagoId: string | undefined) {
+    if (!this.anticipos || !pagoId) {
+      const error: ErrorDeApi = { clase: 'servidor', mensaje: '', recargar: false };
+      return { ok: false as const, error };
+    }
+    const a = await this.anticipos.obtener(id);
+    if (!a.ok) return a;
+    const p = await this.pos.consultarPago(pagoId);
+    return p.ok ? { ok: true as const, valor: { folio: a.valor.folio } } : p;
+  }
+
   private consultaCruda(d: Pick<DatosDelEnvio, 'modo' | 'documentoId' | 'pagoIds'>) {
+    if (d.modo === 'anticipo') return this.consultaDeAnticipo(d.documentoId, d.pagoIds[0]);
     return d.modo === 'documento' && d.pagoIds[0]
       ? this.pos.consultarPago(d.pagoIds[0])
       : this.ventas.obtenerDocumento(d.documentoId);
@@ -307,7 +351,11 @@ export class ControladorDeCobro {
     if (usuario === null) return;
     anotarCobro({
       usuarioId: usuario,
-      tipo: d.abono ? 'abono' : d.modo === 'documento' ? 'documento' : 'venta',
+      tipo: d.abono
+        ? 'abono'
+        : d.modo === 'anticipo' || d.modo === 'documento'
+          ? d.modo
+          : 'venta',
       clave,
       documentoId: d.documentoId,
       pagoIds: d.pagoIds,
@@ -325,6 +373,12 @@ export class ControladorDeCobro {
       return;
     }
     this.detenerLatido();
+    // Un anticipo «ya registrado» sigue en el diario hasta que la consulta lo confirme.
+    if (d.modo === 'anticipo' && !r.ok && ANTICIPO_REPETIDO.has(r.error.codigo ?? '')) {
+      this.error.set(r.error);
+      this.fase.set('por-confirmar');
+      return;
+    }
     resolverCobro(d.documentoId);
     if (destino === 'aplicado' && r.ok) {
       this.resuelto.set(normalizar(r.valor, d));
@@ -348,9 +402,11 @@ export class ControladorDeCobro {
 }
 
 function normalizar(
-  v: VentaConCobro | CobroRegistrado | VentaConfirmada,
+  v: VentaConCobro | CobroRegistrado | VentaConfirmada | AnticipoRecibido,
   d: DatosDelEnvio,
 ): CobroResuelto {
+  if ('anticipo' in v)
+    return { documentoId: v.documentoId, folio: v.folio, cambio: v.cambio, pagos: v.pagos };
   if ('aplicado' in v)
     return {
       documentoId: v.documentoId,

@@ -14,3 +14,10 @@ describe('Banderas de los entornos (IT-019)', () => {
     });
   }
 });
+
+describe('Bandera de anticipos (IT-101)', () => {
+  it('apagada en producción y encendida en desarrollo', () => {
+    expect(produccion.banderas?.anticipos).toBe(false);
+    expect(desarrollo.banderas?.anticipos).toBe(true);
+  });
+});
