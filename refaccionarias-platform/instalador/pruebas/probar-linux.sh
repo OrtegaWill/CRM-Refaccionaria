@@ -295,7 +295,7 @@ for _ in $(seq 1 240); do
 done
 [ "$(consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$BASE' AND table_name='core_prueba_cortada'")" = 1 ] || falla "la migración de v6 no empezó"
 GRUPO_CORTADA="$(ps -o pgid= -p "$PID_CORTADA" 2> /dev/null | tr -d ' ' || true)"
-[ -n "$GRUPO_CORTADA" ] && [ "$GRUPO_CORTADA" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && kill -9 -- "-$GRUPO_CORTADA" 2> /dev/null
+[ -n "$GRUPO_CORTADA" ] && [ "$GRUPO_CORTADA" != "$(ps -o pgid= -p $$ | tr -d ' ')" ] && kill -9 -- "-$GRUPO_CORTADA" 2> /dev/null || true
 # Por si setsid se bifurcó: el instalador, su comando y el servidor que migra, por su línea de órdenes.
 pkill -9 -f "instalar.sh --sucursal-nombre Sucursal de prueba" 2> /dev/null || true
 pkill -9 -f "$CARPETA/comando.sh migrar" 2> /dev/null || true
