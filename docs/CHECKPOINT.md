@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**19:20: IT-088 e IT-075 integradas** (PR 81; 14 de 14 por check-runs, con Windows). Se integra IT-080 (PR 80) y después se actualizan PR 73 (IT-069+070) y PR 70 (IT-066) a la vez. IT-092 (factura global) espera carga.
+
 **19:05:** Ortega pide poner más programadores sin esperar a que lo pida. Lanzadas IT-084, IT-089, IT-090 e IT-091, encadenadas. Siguiente número: IT-092.
 
 **18:47: GitHub no crea corridas** (PR 81 = IT-088+IT-075, PR 73 = IT-069+IT-070, PR 80 actualizado) y su API da 502 a ratos; la página de estado no reporta incidente. No se integra nada sin comprobaciones. Si no aparecen, repetir `listo-pr.sh`.
