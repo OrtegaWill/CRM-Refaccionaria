@@ -29,6 +29,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-126 Mediciones de rendimiento | programador-1 | `iter/IT-126-aut-volumen` | `/root/wt/IT-126` | pruebas nuevas de rendimiento | 2026-12-04 |
 | IT-132 FIS: vista previa y pendientes | programador-1 | `iter/IT-132-fis-vista-previa-y-pendientes` | `/root/wt/IT-132` | `Modulos/Fiscal`, `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
 | IT-133 VEN: unidad en la cotización | programador-2 | `iter/IT-133-ven-unidad-en-cotizacion` | `/root/wt/IT-133` | cotizaciones en `app/ventas`, mínimo de `app/automotriz` | 2026-12-04 |
+| IT-134 PI-COM-01 y 07 | programador-1 | `iter/IT-134-pi-com-extremo-a-extremo` | `/root/wt/IT-134` | pruebas nuevas en `Integracion/Ventas` | 2026-12-04 |
+| IT-135 Criterios sin prueba | programador-2 | `iter/IT-135-criterios-sin-prueba` | `/root/wt/IT-135` | pruebas nuevas en `Integracion/Sincronizacion`, `Core`, `Inventarios`, `Fiscal` | 2026-12-04 |
 | IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
