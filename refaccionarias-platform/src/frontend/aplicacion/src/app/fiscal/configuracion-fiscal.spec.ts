@@ -16,7 +16,7 @@ import { elegirOpcion } from '../../pruebas/inv';
 import { pagina, permisos } from '../../pruebas/ter-cat';
 import { ConfiguracionFiscal } from './configuracion-fiscal';
 import { FormularioDeReceptor } from './receptor-formulario';
-import { estadoDeVigencia } from './vigencia';
+import { estadoDeVigencia, tonoDeVigencia } from './vigencia';
 
 const F = `${API}/fis`;
 const TODOS = ['fis.emisor.administrar', 'fis.clave.administrar', 'cat.producto.consultar'];
@@ -126,6 +126,13 @@ describe('Configuración fiscal (IT-068; SPEC-FIS-001 §6.1 puntos 6, 14 y 17; U
     m.ctl.expectOne(`${F}/claves-concepto/faltantes`).flush({ faltantes: [] });
     await asentar(m.f);
     expect(m.el.textContent).toContain('Todavía no hay claves asignadas');
+  });
+
+  it('SPEC-FIS-001 §6.1 P2: el emisor ofrece pruebas y producción, nunca «Simulado»', async () => {
+    const m = await conEmisor();
+    expect(boton(m.el, 'Pruebas')).toBeTruthy();
+    expect(boton(m.el, 'Producción')).toBeTruthy();
+    expect(boton(m.el, 'Simulado')).toBeFalsy();
   });
 
   it('muestra lo que falta, el ambiente sin validez fiscal y la versión de catálogos; pasa axe', async () => {
@@ -510,5 +517,18 @@ describe('Vigencia del certificado (IT-068; SPEC-FIS-001 §6.1 punto 14)', () =>
     expect(estadoDeVigencia('2026-12-02T00:00:00Z', ahora).estado).toBe('vencido');
     expect(estadoDeVigencia('2027-02-01T00:00:00Z', ahora).estado).toBe('por-vencer');
     expect(estadoDeVigencia('2027-02-03T00:00:00Z', ahora).estado).toBe('vigente');
+  });
+
+  it('IT-073: avisa a 60, 30, 15 y 7 días, y a una semana pasa a peligro', () => {
+    const ahora = Date.parse('2026-12-03T00:00:00Z');
+    const en = (dias: number) =>
+      estadoDeVigencia(new Date(ahora + dias * 86_400_000).toISOString(), ahora);
+    expect(en(61).estado).toBe('vigente');
+    expect([60, 31, 30, 16, 15, 8, 7, 1].map((d) => en(d).aviso)).toEqual([
+      60, 60, 30, 30, 15, 15, 7, 7,
+    ]);
+    expect(tonoDeVigencia(en(8))).toBe('advertencia');
+    expect(tonoDeVigencia(en(7))).toBe('peligro');
+    expect(tonoDeVigencia(en(-1))).toBe('peligro');
   });
 });

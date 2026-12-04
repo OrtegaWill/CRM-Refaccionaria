@@ -41,6 +41,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<RegistroDeVentas>();
         servicios.AddScoped<CalcularPrecios>();
         servicios.AddScoped<ICalculoPrecios>(p => p.GetRequiredService<CalcularPrecios>());
+        servicios.AddScoped<ICalculoPorOrigen>(p => p.GetRequiredService<CalcularPrecios>());
         servicios.AddScoped<ConsultarDocumentos>();
         servicios.AddScoped<IConsultaDeDocumentos>(p => p.GetRequiredService<ConsultarDocumentos>());
         servicios.AddScoped<ConfirmarVenta>();
@@ -57,6 +58,12 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<ConsultarDevoluciones>();
         servicios.AddScoped<DevolverVenta>();
         servicios.AddScoped<IDevolucionDeVentas>(p => p.GetRequiredService<DevolverVenta>());
+
+        // Anticipos (SPEC-VEN-003 «Anticipos», IT-084): recibir y devolver con dinero los llama POS dentro de su transacción; aplicar y devolver a saldo a favor, las rutas de VEN.
+        servicios.AddScoped<LectorDeAnticipos>();
+        servicios.AddScoped<RegresoDeAnticipos>();
+        servicios.AddScoped<Anticipos>();
+        servicios.AddScoped<IAnticipos>(p => p.GetRequiredService<Anticipos>());
 
         // Cotizaciones (SPEC-VEN-002, IT-047): el mismo cálculo y las mismas autorizaciones de la venta; la tarea diaria de vencimiento corre sin sesión.
         servicios.AddScoped<CotizacionDeOrigen>();
@@ -77,5 +84,6 @@ public sealed class VentasModulo : IModulo
         RutasDeReglasDeDescuento.Mapear(grupo);
         RutasDeCotizaciones.Mapear(grupo);
         RutasDeCorrecciones.Mapear(grupo);
+        RutasDeAnticipos.Mapear(grupo);
     }
 }

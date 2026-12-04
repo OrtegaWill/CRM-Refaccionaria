@@ -348,6 +348,19 @@ export interface ComprobanteDeAbono {
   readonly saldoRestanteDelCliente: number;
 }
 
+/** El anticipo tal como se guardó al cobrarlo (SPEC-POS-001 §5.1). `origen` es opaco: su id no es un folio. */
+export interface ComprobanteDeAnticipo {
+  readonly id: string;
+  readonly folio: string;
+  readonly creadoEn: string;
+  readonly clienteId: string;
+  readonly clienteNombre: string;
+  readonly moneda: string;
+  readonly importe: number;
+  readonly cambio: number;
+  readonly origen?: { readonly tipo: string; readonly id: string } | null;
+}
+
 export interface Comprobante {
   readonly esCopia: boolean;
   readonly formato?: FormatoDeComprobante;
@@ -375,6 +388,14 @@ export interface Comprobante {
   readonly saldoPorPagar: number;
   /** El abono tal como se guardó al cobrarlo: el nombre del cliente es el de ese momento. */
   readonly abono?: ComprobanteDeAbono;
+  readonly anticipo?: ComprobanteDeAnticipo;
+  /** Dinero devuelto en caja, con importes negativos; solo viene si hubo. */
+  readonly reembolsos?: readonly {
+    readonly formaPagoId: string;
+    readonly descripcion: string;
+    readonly importe: number;
+    readonly referencia?: string | null;
+  }[];
   readonly cajero?: PersonaRef | null;
   readonly caja?: { readonly clave?: string; readonly nombre?: string } | null;
   /** Nombre comercial, aviso y pie: del negocio, pendientes (N10). Si no vienen no se inventan. */

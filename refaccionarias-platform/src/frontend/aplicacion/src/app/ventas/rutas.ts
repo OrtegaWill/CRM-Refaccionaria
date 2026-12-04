@@ -3,6 +3,7 @@ import { Route, Router, Routes } from '@angular/router';
 import type { Banderas } from '@nucleo/configuracion/entorno';
 import type { PermisoConcedido } from '@nucleo/sesion/sesion.tipos';
 import { DATOS_SECCIONES, DatosSeccion } from '../cascaron/secciones';
+import { PERMISOS_FIS as F } from '../fiscal/permisos';
 import { coincideConBandera, guardiaDeCondicion, guardiaDeSeccion } from '../guardias/guardias';
 import type { DatosDeSubseccion } from '../ter-cat/rutas';
 import { PERMISOS_VEN as P, con, cualquiera } from './permisos';
@@ -37,6 +38,14 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     cargar: () => import('./cotizaciones').then((m) => m.Cotizaciones),
   },
   {
+    ruta: 'anticipos',
+    titulo: 'Anticipos',
+    permiso: P.anticipo,
+    condicion: con(P.anticipo),
+    bandera: 'anticipos',
+    cargar: () => import('./anticipos').then((m) => m.Anticipos),
+  },
+  {
     ruta: 'en-espera',
     titulo: 'En espera',
     permiso: P.vender,
@@ -49,6 +58,14 @@ const PANTALLAS_VENTAS: readonly Pantalla[] = [
     permiso: P.reglas,
     condicion: con(P.reglas),
     cargar: () => import('./reglas').then((m) => m.Reglas),
+  },
+  {
+    ruta: 'facturas',
+    titulo: 'Facturas',
+    permiso: F.consultar,
+    condicion: con(F.consultar),
+    bandera: 'fis',
+    cargar: () => import('../fiscal/facturas').then((m) => m.Facturas),
   },
 ];
 

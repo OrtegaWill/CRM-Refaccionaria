@@ -63,3 +63,16 @@ SPEC-VEN-001 y SPEC-VEN-002 (cotizaciones, IT-047 parte 1; el PDF, el historial 
 
 ## Zona horaria con ventas (IT-059)
 `OperacionFechadaDeVentas` implementa `IOperacionFechadaDeLaEmpresa` (puerto de CORE): la empresa tiene operación fechada si tiene algún `ven_documento`. CORE (`EditarEmpresa`) lo consulta al cambiar `zonaHoraria` y responde 422 `core.empresa.zona_con_operacion`. Serialización: CORE bloquea la fila de `core_empresa` (`FOR UPDATE`) antes de mirar; guardar un `ven_documento` toma un bloqueo compartido sobre esa fila por su llave foránea, así que una venta simultánea espera al cambio o el cambio la espera y la ve (`ZonaHorariaConVentasPruebas`).
+
+## Anticipos (IT-084, SPEC-VEN-003 §5.1, K9)
+- **Rutas** (`RutasDeAnticipos`, todas con `ven.anticipo.recibir`; sin `PUT` ni `DELETE`): `GET /ven/anticipos?clienteId&conSaldo&origenTipo&origenId&folio`, `GET /ven/anticipos/{id}`, `POST /ven/anticipos/{id}/aplicar` (idempotente), `POST /ven/anticipos/{id}/devolver` (idempotente; a saldo a favor, con dinero va por POS).
+- **Contrato:** `IAnticipos` (recibir y devolver con dinero los llama POS en su transacción; aplicar; consultar). El origen (`tipo`, `id`) es opaco: un anticipo ligado solo se aplica a documentos de ese origen y de su cliente. Usa `IFolios` (serie `ven.anticipo`), `IAutorizaciones` (`ven.anticipo.autorizar`, límite cero), `IMotivos` (`devolucionAnticipo`), `ISaldosFavor` (opcional).
+- **Tablas (ven/0009):** `ven_anticipo`, `ven_anticipo_aplicacion` (solo inserción: lo regresado es un movimiento que compensa).
+- **Bloqueos:** aplicar: documento `FOR UPDATE` -> anticipo `FOR UPDATE`; cancelar y devolver la venta regresan lo aplicado ya con el documento bloqueado (`RegresoDeAnticipos`, la aplicación más reciente primero). Nunca anticipo -> documento.
+- **Decisiones sin dato en la especificación (por revisar):** sin cambio al recibir; otro cliente al aplicar es 422 `core.datos_invalidos`; `devolucionId` repetido 409; `motivoId` solo en bitácora. Pendiente: `anticiposAAplicar`, historial del tercero (T8).
+
+## Cálculo por origen (IT-085, SPEC-TAL-002 §6.1 punto 3)
+- **Contrato** `ICalculoPorOrigen` (`Ventas.Contratos/Calculo.cs`), sin nada de taller; lo implementa `CalcularPrecios` (interfaz explícita) con el mismo `PrepararAsync`. Solo lectura, nunca lanza `RequiereAutorizacionException`; cliente obligatorio.
+- **Tres formas por línea, exactamente una:** de lista (algoritmo de la venta; `DescuentoManual` pide `ven.descuento.manual` y su excepción viaja en `RequiereAutorizacion`); `PrecioConvenido` (sustituye al de lista, sin descuentos, sin `ven.precio.modificar` ni excepciones; solo conceptos con `ManejaExistencias = false`, si no 422 `ven.calculo.precio_convenido_no_valido`; sin precio en la lista usa precio de lista 0, los impuestos de `IConceptos.ImpuestosAsync` y la forma de precios de la empresa); `Firme` (`CopiaFirme` -> `LineaFirme` con `CotizacionLineaId = Guid.Empty`; tipo, código, nombre y unidad del catálogo; no consulta precios; sin excepciones).
+- Sin líneas de lista no hace falta lista de precios. Mezclar formas: 422 `core.datos_invalidos` (campo `firme`) o `BR-VEN-004` (convenido con descuento).
+- **Trampa:** `LineaSolicitada.PrecioConvenido`/`FirmeDeOrigen` solo los llena el cálculo por origen; `ICalculoPrecios` y la confirmación nunca los usan.

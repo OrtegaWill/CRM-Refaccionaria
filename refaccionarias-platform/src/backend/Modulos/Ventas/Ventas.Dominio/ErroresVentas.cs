@@ -8,6 +8,7 @@ public static class ErroresVentas
     public const string CreditoModuloNoDisponible = "ven.credito.modulo_no_disponible";
     public const string SaldoFavorModuloNoDisponible = "ven.saldo_favor.modulo_no_disponible";
     public const string CalculoDesactualizado = "ven.calculo.desactualizado";
+    public const string PrecioConvenidoNoValido = "ven.calculo.precio_convenido_no_valido";
     public const string DocumentoYaConfirmado = "ven.documento.ya_confirmado";
     public const string DocumentoCancelado = "ven.documento.cancelado";
     public const string DocumentoSinSaldo = "ven.documento.sin_saldo";
@@ -79,6 +80,10 @@ public static class ErroresVentas
 
     public static ErrorRegla SinAlmacen(string campo) =>
         new(AlmacenNoDefinido, "No está definido el almacén de salida de la venta (parámetro ven.almacen_venta) y la línea no indica uno.", [new DetalleError(campo, "Sin almacén de salida.")]);
+
+    /// <summary>Precio convenido en un concepto que maneja existencias (SPEC-TAL-002 §6.1 punto 3).</summary>
+    public static ErrorRegla PrecioConvenidoEnConceptoConExistencias(string campo) =>
+        new(PrecioConvenidoNoValido, "El precio convenido solo se admite en conceptos sin existencias.", [new DetalleError(campo, "Maneja existencias.")]);
 
     public static ErrorRegla PrecioYDescuentoALaVez(string campo) =>
         new(UnSoloDescuento, "Una línea no puede traer precio y descuento a mano a la vez (BR-VEN-004).", [new DetalleError(campo, "Precio y descuento a mano a la vez.")]);
@@ -252,4 +257,26 @@ public static class ErroresVentas
 
     public static ErrorRegla SaldoFavorSinCliente() =>
         new(SaldoFavorClienteNoIdentificado, "El saldo a favor necesita un cliente identificado: no se aplica al público en general.");
+
+    // ---------- IT-084: anticipos (SPEC-VEN-003 §5.1, «Anticipos»; BR-VEN-012) ----------
+
+    public const string AnticipoClienteNoIdentificado = "ven.anticipo.cliente_no_identificado";
+    public const string AnticipoOrigenDistinto = "ven.anticipo.origen_distinto";
+    public const string AnticipoSaldoInsuficiente = "ven.anticipo.saldo_insuficiente";
+    public const string AnticipoYaRegistrado = "ven.anticipo.ya_registrado";
+
+    public static ErrorRegla AnticipoSinCliente() =>
+        new(AnticipoClienteNoIdentificado, "Un anticipo necesita un cliente identificado: no se recibe del público en general (BR-VEN-012).");
+
+    public static ErrorRegla AnticipoDeOtroOrigen() =>
+        new(AnticipoOrigenDistinto, "El anticipo está ligado a otro origen: solo se aplica a documentos de ese origen.");
+
+    public static ErrorRegla AnticipoSinSaldo(decimal saldo) =>
+        new(AnticipoSaldoInsuficiente, "El anticipo no tiene saldo suficiente.") { Datos = new Dictionary<string, object?> { ["saldo"] = saldo } };
+
+    public static ErrorRegla AnticipoRepetido(Guid anticipoId, object? registro) =>
+        new(AnticipoYaRegistrado, "Ese anticipo ya se registró.") { Datos = new Dictionary<string, object?> { ["anticipoId"] = anticipoId, ["anticipo"] = registro } };
+
+    public static ErrorRegla AplicacionDeAnticipoRepetida(Guid aplicacionId, object? registro) =>
+        new(AplicacionYaRegistrada, "Esa aplicación de anticipo ya se registró.") { Datos = new Dictionary<string, object?> { ["aplicacionId"] = aplicacionId, ["aplicacion"] = registro } };
 }

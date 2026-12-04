@@ -42,6 +42,7 @@ public sealed class FiscalModulo : IModulo
         servicios.AddSingleton<ArranqueDeLaCola>();
         servicios.AddHostedService<CargaDeCatalogosAlArrancar>();
         servicios.AddHostedService<VerificadorDeProveedorAlArrancar>();
+        servicios.AddSingleton<IVerificadorDeComprobantesSimulados, VerificadorDeComprobantesSimulados>();
         servicios.AddHostedService<VerificadorDeComprobantesSimuladosAlArrancar>();
         servicios.AddHostedService<ProcesadorDeLaColaFiscal>();
     }

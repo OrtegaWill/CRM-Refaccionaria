@@ -1,0 +1,487 @@
+import { TestRequest } from '@angular/common/http/testing';
+import { Component, signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
+import { SuperposicionServicio } from '@ui';
+import { violacionesAxe } from '@ui/pruebas/axe';
+import {
+  API,
+  asentar,
+  boton,
+  campoPorEtiqueta,
+  capa,
+  conSesion,
+  configurar,
+  escribir,
+  limpiar,
+  simularMedidasDeTabla,
+} from '../../pruebas/aplicacion';
+import { permisos } from '../../pruebas/ter-cat';
+import { routes } from '../app.routes';
+import { INTERVALOS_FISCALES, estadoEnLaVenta } from './comprobante-comun';
+import { EstadoFiscal } from './estado-fiscal';
+import { Facturas } from './facturas';
+
+const F = `${API}/fis`;
+const DOC = `${API}/ven/documentos/d-1`;
+const TODOS = ['fis.factura.emitir', 'fis.comprobante.consultar', 'ven.venta.crear'];
+
+// Datos inventados: ninguna clave es del SAT ni de un negocio real.
+const LISTA = {
+  lista: true,
+  faltantes: [],
+  ambiente: 'pruebas',
+  cola: { detenida: false, pendientes: 0, porConfirmar: 0 },
+};
+const VENTA = {
+  id: 'd-1',
+  folio: 'V-001',
+  estado: 'confirmado',
+  cliente: { id: 't-1', nombre: 'Cliente ficticio' },
+  vendedor: { id: 'u-1', nombre: 'Vendedor ficticio' },
+  moneda: 'MXN',
+  total: 2417.63,
+  saldoPorPagar: 0,
+  aCredito: false,
+  lineas: [],
+  version: 4,
+};
+const RECEPTOR = {
+  terceroId: 't-1',
+  rfc: 'AAA010101AAA',
+  nombre: 'CLIENTE FICTICIO',
+  regimenFiscal: 'R-1',
+  codigoPostal: '00000',
+  usoHabitual: 'U-1',
+  version: 7,
+};
+const COMPROBANTE = {
+  id: 'f-1',
+  tipo: 'ingreso',
+  estado: 'pendiente',
+  requiereAtencion: false,
+  ambiente: 'pruebas',
+  serie: 'F',
+  folio: '000001',
+  fecha: '2026-12-03T10:00:00',
+  uuid: null,
+  emisor: {
+    rfc: 'BBB010101BBB',
+    nombre: 'EMISOR FICTICIO',
+    regimenFiscal: 'R-2',
+    lugarExpedicion: '00001',
+  },
+  receptor: {
+    terceroId: 't-1',
+    rfc: 'AAA010101AAA',
+    nombre: 'CLIENTE FICTICIO',
+    regimenFiscal: 'R-1',
+    codigoPostal: '00000',
+  },
+  usoCfdi: 'U-1',
+  formaPago: 'P-1',
+  metodoPago: 'M-1',
+  moneda: 'MXN',
+  subtotal: 2084.16,
+  descuento: 0,
+  impuestos: 333.47,
+  total: 2417.63,
+  documentos: [
+    { documentoId: 'd-1', folio: 'V-001', papel: 'ampara', total: 2417.63, activo: true },
+  ],
+  relacionados: [],
+  acciones: [],
+  version: 1,
+  creadoEn: '2026-12-03T10:00:00-06:00',
+};
+const TIMBRADO = {
+  ...COMPROBANTE,
+  estado: 'timbrado',
+  uuid: '00000000-0000-0000-0000-0000000000aa',
+};
+
+@Component({
+  imports: [EstadoFiscal],
+  template: `<app-estado-fiscal documentoId="d-1" [facturable]="facturable()" />`,
+})
+class Anfitrion {
+  readonly facturable = signal(true);
+}
+
+const encendida = { banderas: { fis: true } };
+const rapido = [{ provide: INTERVALOS_FISCALES, useValue: { dialogo: 30, lista: 60_000 } }];
+const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+async function montar(
+  p: readonly string[] = TODOS,
+  entorno: object = encendida,
+  prov = [] as never[],
+) {
+  const ctl = configurar([], entorno, prov);
+  await conSesion(ctl, permisos(...p));
+  const f = TestBed.createComponent(Anfitrion);
+  await asentar(f);
+  const el = f.nativeElement as HTMLElement;
+  return { f, ctl, el, ver: () => asentar(f) };
+}
+
+type Montaje = Awaited<ReturnType<typeof montar>>;
+
+const estado = (m: Montaje, cuerpo: object = { documentoId: 'd-1', amparado: false }) =>
+  m.ctl.expectOne(`${F}/documentos/d-1`).flush(cuerpo);
+
+async function abrir(m: Montaje, receptor: object | null = RECEPTOR, preparacion: object = LISTA) {
+  estado(m);
+  await m.ver();
+  boton(m.el, 'Facturar')!.click();
+  await m.ver();
+  m.ctl.expectOne(`${F}/preparacion`).flush(preparacion);
+  m.ctl.expectOne(DOC).flush(VENTA);
+  await m.ver();
+  if ((preparacion as { lista: boolean }).lista) {
+    const r = m.ctl.expectOne(`${F}/receptores/t-1`);
+    if (receptor) r.flush(receptor);
+    else r.flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await m.ver();
+  }
+}
+
+async function enviar(m: Montaje): Promise<TestRequest> {
+  boton(capa(), 'Facturar')!.click();
+  await m.ver();
+  return m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes` });
+}
+
+const clave = (p: TestRequest) => p.request.headers.get('Idempotency-Key');
+const texto = (selector: string) => capa().querySelector(selector)?.textContent ?? '';
+
+describe('Texto del estado en la venta (IT-091)', () => {
+  it('los cuatro estados que muestra la venta', () => {
+    const e = { documentoId: 'd-1', amparado: true } as const;
+    expect(estadoEnLaVenta({ ...e, amparado: false }).texto).toBe('Sin comprobante');
+    expect(estadoEnLaVenta({ ...e, tipo: 'global', estado: 'timbrado' }).texto).toBe(
+      'En la global',
+    );
+    expect(estadoEnLaVenta({ ...e, tipo: 'ingreso', estado: 'porConfirmar' }).texto).toBe(
+      'En cola',
+    );
+    expect(estadoEnLaVenta({ ...e, tipo: 'ingreso', estado: 'timbrado' }).texto).toBe('Facturada');
+  });
+});
+
+describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', () => {
+  afterEach(limpiar);
+
+  it('con la bandera `fis` apagada no pinta ni pide nada', async () => {
+    const m = await montar(TODOS, { banderas: { fis: false } });
+    expect(m.el.querySelector('[data-estado-fiscal]')).toBeNull();
+    m.ctl.expectNone(`${F}/documentos/d-1`);
+  });
+
+  it('sin permisos de FIS no pinta ni pide nada; sin emitir no ofrece facturar', async () => {
+    const sin = await montar(['ven.venta.crear']);
+    expect(sin.el.querySelector('[data-estado-fiscal]')).toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const solo = await montar(['fis.comprobante.consultar']);
+    estado(solo);
+    await solo.ver();
+    expect(solo.el.textContent).toContain('Sin comprobante');
+    expect(boton(solo.el, 'Facturar')).toBeNull();
+  });
+
+  it('BR-FIS-002: una venta ya amparada no ofrece facturar, sino ver la factura', async () => {
+    const m = await montar();
+    estado(m, {
+      documentoId: 'd-1',
+      amparado: true,
+      comprobanteId: 'f-1',
+      tipo: 'ingreso',
+      estado: 'timbrado',
+    });
+    await m.ver();
+    expect(m.el.textContent).toContain('Facturada');
+    expect(boton(m.el, 'Facturar')).toBeNull();
+    boton(m.el, 'Ver factura')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/comprobantes/f-1`).flush(TIMBRADO);
+    await m.ver();
+    expect(texto('[data-uuid]')).toContain(TIMBRADO.uuid);
+    expect(await violacionesAxe(capa())).toEqual([]);
+    boton(capa(), 'Descargar XML')!.click();
+    await m.ver();
+    const xml = m.ctl.expectOne(`${F}/comprobantes/f-1/xml`);
+    expect(xml.request.responseType).toBe('blob');
+    xml.flush(new Blob(['<x/>']));
+    // SPEC-FIS-001 §6.1 P2: «Ver factura» también descarga el PDF.
+    await m.ver();
+    expect(boton(capa(), 'Descargar PDF')).toBeTruthy();
+    boton(capa(), 'Descargar PDF')!.click();
+    await m.ver();
+    const pdf = m.ctl.expectOne(`${F}/comprobantes/f-1/pdf`);
+    expect(pdf.request.responseType).toBe('blob');
+    pdf.flush(new Blob(['%PDF-']));
+  });
+
+  it('AC-FIS-01: factura con el cuerpo exacto, queda en cola y se relee mientras el diálogo está abierto', async () => {
+    const m = await montar(TODOS, encendida, rapido as never[]);
+    await abrir(m);
+    expect(await violacionesAxe(capa())).toEqual([]);
+    const p = await enviar(m);
+    expect(p.request.body).toEqual({
+      comprobanteId: expect.stringMatching(/^[0-9a-f]{8}-[0-9a-f]{4}-7/),
+      documentoId: 'd-1',
+      usoCfdi: 'U-1',
+      versionDocumento: 4,
+      versionReceptor: 7,
+    });
+    expect(clave(p)).toBeTruthy();
+    p.flush(COMPROBANTE, { status: 201, statusText: 'Created' });
+    await m.ver();
+    expect(texto('[data-en-cola]')).toContain('Se timbrará sola; puede seguir vendiendo.');
+    await esperar(60);
+    m.ctl.expectOne(`${F}/comprobantes/f-1`).flush(TIMBRADO);
+    await m.ver();
+    expect(texto('[data-estado-comprobante]')).toContain('Timbrada');
+    await esperar(60);
+    m.ctl.expectNone(`${F}/comprobantes/f-1`);
+  });
+
+  it('respuesta perdida de algo que sí se guardó: se congela, repite igual y recupera con GET', async () => {
+    const m = await montar();
+    await abrir(m);
+    const primero = await enviar(m);
+    primero.error(new ProgressEvent('error'), { status: 0 });
+    await m.ver();
+    expect(texto('[data-sin-respuesta]')).toContain('No cambies los datos');
+    expect(campoPorEtiqueta(capa(), 'Uso del CFDI')).toBeNull();
+    boton(capa(), 'Repetir el mismo envío')!.click();
+    await m.ver();
+    const segundo = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes` });
+    expect(segundo.request.body).toEqual(primero.request.body);
+    expect(clave(segundo)).toBe(clave(primero));
+    segundo.flush({}, { status: 500, statusText: 'x' });
+    await m.ver();
+    boton(capa(), 'Consultar si quedó registrada')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/comprobantes/${primero.request.body.comprobanteId}`).flush(COMPROBANTE);
+    await m.ver();
+    expect(texto('[data-estado-comprobante]')).toContain('En cola');
+  });
+
+  it('ya facturada (200 yaExistia): muestra la existente', async () => {
+    const m = await montar();
+    await abrir(m);
+    (await enviar(m)).flush({ yaExistia: true, comprobante: TIMBRADO });
+    await m.ver();
+    expect(texto('[data-ya-facturada]')).toContain('no se generó otro');
+  });
+
+  it('empate de forma de pago: pide elegir y reenvía con la forma y otra clave', async () => {
+    const m = await montar();
+    await abrir(m);
+    const primero = await enviar(m);
+    primero.flush(
+      { codigo: 'fis.forma_pago.requerida', opciones: ['P-1', 'P-2'] },
+      { status: 422, statusText: 'x' },
+    );
+    await m.ver();
+    m.ctl
+      .expectOne((r) => r.url === `${F}/catalogos/c_FormaPago`)
+      .flush({ datos: [{ clave: 'P-2', descripcion: 'Forma ficticia dos' }], total: 1 });
+    await m.ver();
+    expect(texto('[data-formas]')).toContain('Forma ficticia dos');
+    (capa().querySelector('input[value="P-2"]') as HTMLInputElement).click();
+    await m.ver();
+    const segundo = await enviar(m);
+    expect(segundo.request.body.formaPago).toBe('P-2');
+    expect(clave(segundo)).not.toBe(clave(primero));
+    segundo.flush(COMPROBANTE, { status: 201, statusText: 'x' });
+  });
+
+  it('BR-FIS-005: lista lo que falta por línea y por forma', async () => {
+    const m = await montar();
+    await abrir(m);
+    (await enviar(m)).flush(
+      {
+        codigo: 'BR-FIS-005',
+        lineas: [
+          { linea: 2, codigo: 'COD-002', faltan: ['claveProducto', 'claveUnidad'] },
+          { origen: 'saldoFavor', forma: '' },
+        ],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await m.ver();
+    expect(texto('[data-error]')).toContain('BR-FIS-005');
+    expect(texto('[data-detalles]')).toContain(
+      'Línea 2 (COD-002): falta clave de producto o servicio, clave de unidad.',
+    );
+    expect(texto('[data-detalles]')).toContain('saldo a favor');
+  });
+
+  it('BR-FIS-001: sin datos fiscales no se bloquea la venta; se capturan o va a la global', async () => {
+    const m = await montar();
+    await abrir(m, null);
+    expect(texto('[data-sin-datos]')).toContain('factura global');
+    expect(boton(capa(), 'Irá a la global')).not.toBeNull();
+    expect(boton(capa(), 'Capturar datos fiscales')).not.toBeNull();
+    expect(boton(capa(), 'Facturar')).toBeNull();
+    expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  it('falta preparación: dice qué falta y quién lo resuelve', async () => {
+    const m = await montar();
+    await abrir(m, null, {
+      ...LISTA,
+      lista: false,
+      faltantes: [{ codigo: 'catalogos', mensaje: 'Faltan los catálogos.' }],
+    });
+    expect(texto('[data-faltantes]')).toContain('Quien instala la sucursal');
+    expect(boton(capa(), 'Facturar')).toBeNull();
+  });
+
+  it('rechazada: el motivo en palabras y «Corregir datos» empieza otra factura', async () => {
+    const m = await montar();
+    await abrir(m);
+    const primero = await enviar(m);
+    primero.flush(
+      {
+        ...COMPROBANTE,
+        estado: 'rechazado',
+        rechazo: { codigo: 'X-1', mensaje: 'Dato ficticio no válido.', queHacer: 'Corríjalo.' },
+      },
+      { status: 201, statusText: 'x' },
+    );
+    await m.ver();
+    expect(texto('[data-rechazo]')).toContain('Dato ficticio no válido.');
+    boton(capa(), 'Corregir datos')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    const segundo = await enviar(m);
+    expect(segundo.request.body.comprobanteId).not.toBe(primero.request.body.comprobanteId);
+    segundo.flush(COMPROBANTE, { status: 201, statusText: 'x' });
+  });
+
+  it('409 de versión: no se reenvía; se vuelve a leer y la persona decide', async () => {
+    const m = await montar();
+    await abrir(m);
+    (await enviar(m)).flush({ codigo: 'core.version_obsoleta' }, { status: 409, statusText: 'x' });
+    await m.ver();
+    m.ctl.expectNone({ method: 'POST', url: `${F}/comprobantes` });
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush({ ...VENTA, version: 5 });
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    expect(texto('[data-error]')).toContain('cambiaron');
+    const p = await enviar(m);
+    expect(p.request.body.versionDocumento).toBe(5);
+    p.flush(COMPROBANTE, { status: 201, statusText: 'x' });
+  });
+
+  it('el uso del CFDI vacío no deja facturar', async () => {
+    const m = await montar();
+    await abrir(m);
+    escribir(campoPorEtiqueta(capa(), 'Uso del CFDI'), '');
+    boton(capa(), 'Facturar')!.click();
+    await m.ver();
+    m.ctl.expectNone({ method: 'POST', url: `${F}/comprobantes` });
+    expect(capa().textContent).toContain('Elige el uso del CFDI.');
+    TestBed.inject(SuperposicionServicio).cerrarTodo();
+  });
+});
+
+describe('Lista de facturas (IT-091)', () => {
+  let restaurar: () => void;
+  beforeEach(() => (restaurar = simularMedidasDeTabla()));
+  afterEach(() => {
+    limpiar();
+    restaurar();
+  });
+
+  async function lista(p: readonly string[] = TODOS) {
+    const ctl = configurar([], encendida);
+    await conSesion(ctl, permisos(...p));
+    const f = TestBed.createComponent(Facturas);
+    await asentar(f);
+    return { ctl, f, el: f.nativeElement as HTMLElement };
+  }
+
+  it('lista con insignia con texto, «Requiere atención» arriba y filtros exactos', async () => {
+    const { ctl, f, el } = await lista();
+    const peticiones = ctl.match((r) => r.url === `${F}/comprobantes`);
+    expect(peticiones.map((r) => r.request.params.toString()).sort()).toEqual([
+      'pagina=1&tamano=1&requiereAtencion=true',
+      'pagina=1&tamano=50',
+    ]);
+    for (const r of peticiones) {
+      const una = r.request.params.get('tamano') === '1';
+      r.flush({ datos: [TIMBRADO], total: una ? 2 : 1 });
+    }
+    await asentar(f);
+    expect(el.querySelector('[data-aviso-atencion]')?.textContent).toContain('2');
+    expect(el.textContent).toContain('Timbrada');
+    expect(await violacionesAxe(el)).toEqual([]);
+    escribir(campoPorEtiqueta(el, 'Folio, venta'), 'V-001');
+    await asentar(f);
+    const filtrada = ctl.expectOne((r) => r.url === `${F}/comprobantes`);
+    expect(filtrada.request.params.toString()).toBe('pagina=1&tamano=50&q=V-001');
+    filtrada.flush({ datos: [], total: 0 });
+    await asentar(f);
+    expect(el.textContent).toContain('Sin resultados con esos filtros');
+  });
+
+  it('un error se dice como error; sin permiso no se pide nada', async () => {
+    const { ctl, f, el } = await lista();
+    for (const r of ctl.match((r) => r.url === `${F}/comprobantes`))
+      r.flush({}, { status: 500, statusText: 'x' });
+    await asentar(f);
+    expect(el.querySelector('[data-error]')).not.toBeNull();
+    limpiar();
+    TestBed.resetTestingModule();
+    const sin = await lista(['fis.factura.emitir']);
+    sin.ctl.expectNone((r) => r.url === `${F}/comprobantes`);
+    expect(sin.el.textContent).toContain('No tienes permiso para consultar las facturas');
+  });
+
+  it('la ruta /ventas/facturas solo existe con la bandera `fis`', async () => {
+    for (const fis of [true, false]) {
+      TestBed.resetTestingModule();
+      const ctl = configurar(routes, { banderas: { venPos: true, fis } });
+      await conSesion(ctl, permisos('ven.venta.crear', 'fis.comprobante.consultar'));
+      const h = await RouterTestingHarness.create();
+      await h.navigateByUrl('/ventas/facturas');
+      for (let i = 0; i < 4; i++) {
+        await asentar(h.fixture);
+        await esperar(0);
+      }
+      ctl.match(() => true);
+      const el = h.fixture.nativeElement as HTMLElement;
+      expect(el.querySelector('app-facturas') !== null).toBe(fis);
+      if (!fis) expect(TestBed.inject(Router).url).toBe('/ventas/documentos');
+      limpiar();
+    }
+  });
+
+  it('la ruta /ventas/facturas exige fis.comprobante.consultar', async () => {
+    TestBed.resetTestingModule();
+    const ctl = configurar(routes, { banderas: { venPos: true, fis: true } });
+    await conSesion(ctl, permisos('ven.venta.crear', 'fis.factura.emitir'));
+    const h = await RouterTestingHarness.create();
+    await h.navigateByUrl('/ventas/facturas');
+    for (let i = 0; i < 4; i++) {
+      await asentar(h.fixture);
+      await esperar(0);
+    }
+    ctl.match(() => true);
+    expect((h.fixture.nativeElement as HTMLElement).querySelector('app-facturas')).toBeNull();
+    expect(TestBed.inject(Router).url).toBe('/ventas/documentos');
+    limpiar();
+  });
+});

@@ -34,5 +34,9 @@ export const entorno: Entorno = {
     crm: true,
     // Reportes encendidos: integrados y recorridos contra el servidor real (IT-056, IT-057).
     rep: true,
+    // Facturación apagada: sin PAC ni valores del contador (SPEC-FIS-001; IT-073).
+    fis: false,
+    // Anticipos apagados fuera de desarrollo (IT-101).
+    anticipos: false,
   },
 };

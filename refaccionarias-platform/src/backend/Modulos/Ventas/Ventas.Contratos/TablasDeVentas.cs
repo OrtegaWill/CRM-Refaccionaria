@@ -18,6 +18,9 @@ public static class TablasDeVentas
         new("ven_documento", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
         new("ven_cancelacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("ven_devolucion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
+        // Actualizar: solo version y actualizado_en/por al aplicar, regresar o devolver; el saldo se deriva de las aplicaciones (IT-084).
+        new("ven_anticipo", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar | OperacionesDeTabla.Actualizar),
+        new("ven_anticipo_aplicacion", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("ven_devolucion_linea", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         new("ven_devolucion_linea_impuesto", OperacionesDeTabla.Leer | OperacionesDeTabla.Insertar),
         // Actualizar: solo el acumulado cantidad_devuelta que suma DevolverVenta; el resto de la línea se conserva (BR-VEN-007).

@@ -18,7 +18,7 @@ namespace Plataforma.Ventas.Aplicacion;
 public sealed class CancelarVenta(
     IContextoOperacion contexto, IConexionOperacion operacion, ComandosSql sql, LectorDeDocumento lector, IAutorizaciones autorizaciones, IParametros parametros, IMotivos motivos,
     IIntegracionOpcional<IMovimientosPorDocumento> movimientos, IIntegracionOpcional<ICredito> credito, IIntegracionOpcional<ISaldosFavor> saldosFavor,
-    IEnumerable<IRestriccionesDeDocumento> restricciones, IZonaDeLaSucursal zona, IReloj reloj, RegistroDeVentas registro) : ICancelacionDeVentas
+    IEnumerable<IRestriccionesDeDocumento> restricciones, IZonaDeLaSucursal zona, IReloj reloj, RegistroDeVentas registro, RegresoDeAnticipos anticipos) : ICancelacionDeVentas
 {
     public async Task<Resultado<VentaCancelada>> CancelarAsync(CancelarVentaComando comando, CancellationToken cancelacion)
     {
@@ -123,6 +123,9 @@ public sealed class CancelarVenta(
             return Resultado.Fallo<VentaCancelada>(autorizada.Error!);
         }
 
+        // Anticipos aplicados (nivel 3 del orden de bloqueo, antes de INV): cada aplicación se revierte y el saldo vuelve al anticipo; no se hace dinero de caja con él.
+        var anticiposRegresados = await anticipos.RegresarAsync(documento.Id, null, Correcciones.OrigenDeCancelacion, comando.CancelacionId, cancelacion);
+
         // 3) INV: la salida de cada línea con existencias regresa al almacén de la salida y a su costo original.
         var lineas = await lector.LineasAsync(documento.Id, cancelacion);
         var inventario = new List<MovimientoDeCancelacion>();
@@ -211,6 +214,7 @@ public sealed class CancelarVenta(
                 ["importe"] = documento.Total,
                 ["importeReembolsado"] = comando.ImporteReembolsado,
                 ["saldoFavorGenerado"] = saldoFavorGenerado,
+                ["anticiposRegresados"] = anticiposRegresados,
                 ["version"] = version,
             },
             cancelacion, autorizada.Valor);
@@ -239,7 +243,7 @@ public sealed class CancelarVenta(
                 creadoEn = Utiles.Truncar(reloj.Ahora),
             },
             cancelacion);
-        return Resultado.Correcto(new VentaCancelada(comando.CancelacionId, documento.Id, documento.Folio, "cancelado", documento.Total, inventario, comando.ImporteReembolsado, saldoFavorGenerado, 0m, version));
+        return Resultado.Correcto(new VentaCancelada(comando.CancelacionId, documento.Id, documento.Folio, "cancelado", documento.Total, inventario, comando.ImporteReembolsado, saldoFavorGenerado, anticiposRegresados, version));
     }
 
     private static string? Limpio(string? texto) => string.IsNullOrWhiteSpace(texto) ? null : texto.Trim();
@@ -258,6 +262,16 @@ public sealed class CancelarVenta(
     private async Task<bool> ExisteElIdentificadorAsync(Guid cancelacionId, CancellationToken cancelacion) =>
         await sql.ContarAsync("SELECT COUNT(*) FROM ven_cancelacion WHERE id = @id", cancelacion, ("@id", cancelacionId)) > 0;
 
+    /// <summary>Lo que la cancelación regresó a los anticipos: sus reversas guardadas.</summary>
+    private async Task<decimal> RegresadoAsync(Guid cancelacionId, CancellationToken cancelacion)
+    {
+        var sesion = contexto.SesionRequerida;
+        var filas = await sql.ListarAsync(
+            "SELECT COALESCE(SUM(importe), 0) FROM ven_anticipo_aplicacion WHERE origen_tipo = @t AND origen_id = @o AND empresa_id = @e AND sucursal_id = @s",
+            l => l.GetDecimal(0), cancelacion, ("@t", Correcciones.OrigenDeCancelacion), ("@o", cancelacionId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        return filas[0];
+    }
+
     /// <summary>La respuesta de una cancelación ya hecha, leída de lo guardado: los movimientos de INV son los de la compensación de cada línea.</summary>
     private async Task<VentaCancelada> RespuestaGuardadaAsync(DocumentoAbierto documento, Guardada previa, CancellationToken cancelacion)
     {
@@ -270,7 +284,7 @@ public sealed class CancelarVenta(
             }
         }
 
-        return new VentaCancelada(previa.CancelacionId, documento.Id, documento.Folio, "cancelado", previa.Importe, inventario, previa.Reembolsado, previa.SaldoFavor, 0m, documento.Version);
+        return new VentaCancelada(previa.CancelacionId, documento.Id, documento.Folio, "cancelado", previa.Importe, inventario, previa.Reembolsado, previa.SaldoFavor, await RegresadoAsync(previa.CancelacionId, cancelacion), documento.Version);
     }
 }
 

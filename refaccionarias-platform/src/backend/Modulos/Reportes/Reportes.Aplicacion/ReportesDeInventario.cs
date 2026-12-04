@@ -116,6 +116,8 @@ public sealed class ReporteDeExistencias(IConsultasInventario inventario, IConsu
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Existencias;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -201,6 +203,8 @@ public sealed class ReporteDePorAgotarse(IConsultasInventario inventario, IConsu
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.PorAgotarse;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -236,6 +240,8 @@ public sealed class ReporteDePorAgotarse(IConsultasInventario inventario, IConsu
 public sealed class ReporteDeSinMovimiento(IConsultasInventario inventario, IConsultasCatalogo catalogo, IPeriodosDeReporte periodos, IZonaDeLaSucursal zona, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.SinMovimiento;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
@@ -291,6 +297,8 @@ public sealed class ReporteDeKardexResumido(IConsultasInventario inventario, ICo
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.KardexResumido;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -314,9 +322,11 @@ public sealed class ReporteDeKardexResumido(IConsultasInventario inventario, ICo
     }
 }
 
-public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsultasCatalogo catalogo, IAutorizaciones autorizaciones, IUsuarios usuarios) : IEjecutorDeReporte
+public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsultasCatalogo catalogo, IResolucionesParaReportes autorizaciones, IUsuarios usuarios) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Negativos;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
@@ -328,7 +338,7 @@ public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsult
 
         var filas = await inventario.NegativosAsync(contexto.Alcance, ComposicionDeReportes.FiltroDeInventario(contexto), cancelacion);
         var clasificadas = await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, filas, f => f.ConceptoId, cancelacion);
-        var resoluciones = await autorizaciones.ResolucionesAsync([.. clasificadas.Where(x => x.Fila.AutorizacionId is not null).Select(x => x.Fila.AutorizacionId!.Value).Distinct()], cancelacion);
+        var resoluciones = await autorizaciones.ResolucionesAsync(contexto.Sesion.EmpresaId, contexto.Sesion.SucursalId, [.. clasificadas.Where(x => x.Fila.AutorizacionId is not null).Select(x => x.Fila.AutorizacionId!.Value).Distinct()], cancelacion);
         var personas = await ArmadoDeFilas.PersonasAsync(usuarios, resoluciones.Values.Select(r => (Guid?)r.AutorizadorId), cancelacion);
         var datos = clasificadas.Select(x =>
         {
@@ -349,6 +359,8 @@ public sealed class ReporteDeNegativos(IConsultasInventario inventario, IConsult
 public sealed class ReporteDeReservas(IConsultasInventario inventario, IConsultasCatalogo catalogo, IUsuarios usuarios, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeInventarioDefinidos.Reservas;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {

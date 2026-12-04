@@ -47,6 +47,7 @@ internal static class RutasDeReembolsos
         {
             Reembolsar.TipoCancelacion => PermisosDeVentas.VentaCancelar,
             Reembolsar.TipoDevolucion => PermisosDeVentas.DevolucionRegistrar,
+            Reembolsar.TipoAnticipo => PermisosDeVentas.AnticipoRecibir,
             _ => null,
         };
         if (permiso is not null && !await permisos.TieneAsync(permiso, ct))

@@ -30,6 +30,7 @@ public static class ReglasDeRecuperacion
         return new DateTime(local.Year, local.Month, local.Day, local.Hour, local.Minute, local.Second, DateTimeKind.Unspecified);
     }
 
+    /// <summary>Igual en Linux y en Windows (NFR-COM-02): Windows sin ICU no resuelve los identificadores IANA por sí solo.</summary>
     private static TimeZoneInfo Zona(string zona) =>
         Plataforma.Compartido.ZonasHorarias.Buscar(zona) ?? throw new TimeZoneNotFoundException($"Zona horaria desconocida: {zona}");
 

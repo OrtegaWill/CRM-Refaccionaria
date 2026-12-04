@@ -1,5 +1,6 @@
-import { HttpClient, HttpParams } from '@angular/common/http';
+import { HttpClient, HttpErrorResponse, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { Observable, catchError, from, map, switchMap, throwError } from 'rxjs';
 import { ResultadoApi, conClave, llamarApi, parametros } from '../comun/llamar-api';
 import { ENTORNO } from '../configuracion/entorno';
 import { MENSAJES_FIS } from './fiscal.mensajes';
@@ -8,6 +9,12 @@ import type {
   Certificado,
   ClaveConcepto,
   ClaveFaltante,
+  Comprobante,
+  ConsultaDeComprobantes,
+  EstadoFiscalDeDocumento,
+  PaginaDeComprobantes,
+  PeticionDeComprobante,
+  ResultadoDeFacturar,
   DatosDeClaveConcepto,
   DatosDeEmisor,
   DatosDeFormaPagoFiscal,
@@ -29,6 +36,24 @@ import type {
 } from './fiscal.tipos';
 
 const seg = encodeURIComponent;
+
+/** Con `responseType: 'blob'` el cuerpo de un error también es un `Blob`: se convierte a su JSON. */
+function errorLegible(e: unknown): Observable<never> {
+  if (!(e instanceof HttpErrorResponse && e.error instanceof Blob)) return throwError(() => e);
+  return from(e.error.text()).pipe(
+    switchMap((t) => {
+      let cuerpo: unknown = null;
+      try {
+        cuerpo = JSON.parse(t);
+      } catch {
+        cuerpo = null;
+      }
+      return throwError(
+        () => new HttpErrorResponse({ error: cuerpo, status: e.status, url: e.url ?? undefined }),
+      );
+    }),
+  );
+}
 
 /**
  * Cliente de la API de configuración de FIS (IT-068; SPEC-FIS-001 §6.1 punto 6). Una petición por método. Empresa y
@@ -54,6 +79,57 @@ export class FiscalServicio {
 
   private poner<T>(ruta: string, cuerpo: unknown, clave: string): Promise<ResultadoApi<T>> {
     return this.llamar(this.http.put<T>(`${this.base}${ruta}`, cuerpo, conClave(clave)));
+  }
+
+  // ---- comprobantes ----
+
+  /** 201 responde el comprobante; 200, `{ yaExistia: true, comprobante }`. No espera al proveedor. */
+  facturar(d: PeticionDeComprobante, clave: string): Promise<ResultadoApi<ResultadoDeFacturar>> {
+    return this.llamar(
+      this.http
+        .post<Comprobante | ResultadoDeFacturar>(`${this.base}/comprobantes`, d, conClave(clave))
+        .pipe(map((r) => ('yaExistia' in r ? r : { yaExistia: false, comprobante: r }))),
+    );
+  }
+
+  listarComprobantes(c: ConsultaDeComprobantes): Promise<ResultadoApi<PaginaDeComprobantes>> {
+    return this.leer(
+      '/comprobantes',
+      parametros(c, {
+        q: c.q,
+        tipo: c.tipo,
+        estado: c.estado,
+        requiereAtencion: c.requiereAtencion,
+        desde: c.desde,
+        hasta: c.hasta,
+      }),
+    );
+  }
+
+  obtenerComprobante(id: string): Promise<ResultadoApi<Comprobante>> {
+    return this.leer(`/comprobantes/${seg(id)}`);
+  }
+
+  estadoDeDocumento(documentoId: string): Promise<ResultadoApi<EstadoFiscalDeDocumento>> {
+    return this.leer(`/documentos/${seg(documentoId)}`);
+  }
+
+  /** El PDF del comprobante (`GET /comprobantes/{id}/pdf`, SPEC-FIS-001 §6.1 P2). Un error llega como `Blob`. */
+  descargarPdf(id: string): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http
+        .get(`${this.base}/comprobantes/${seg(id)}/pdf`, { responseType: 'blob' })
+        .pipe(catchError(errorLegible)),
+    );
+  }
+
+  /** El XML timbrado, byte por byte. Un error llega como `Blob`: se lee antes de traducirlo. */
+  descargarXml(id: string): Promise<ResultadoApi<Blob>> {
+    return this.llamar(
+      this.http
+        .get(`${this.base}/comprobantes/${seg(id)}/xml`, { responseType: 'blob' })
+        .pipe(catchError(errorLegible)),
+    );
   }
 
   obtenerPreparacion(): Promise<ResultadoApi<Preparacion>> {

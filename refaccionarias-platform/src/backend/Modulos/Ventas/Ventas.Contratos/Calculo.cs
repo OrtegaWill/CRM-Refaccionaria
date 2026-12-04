@@ -50,3 +50,32 @@ public interface ICalculoPrecios
 {
     Task<Resultado<CalculoDePrecios>> CalcularAsync(CalcularPreciosPeticion peticion, CancellationToken cancelacion);
 }
+
+/// <summary>
+/// Cálculo de precio, descuento e impuestos para un documento de otro módulo (SPEC-TAL-002 §6.1 punto 3, IT-085). Es el mismo cálculo de la venta, publicado: quien llama
+/// no suma, no redondea ni aplica impuestos o descuentos. Solo lectura, sin transacción propia ni idempotencia; nunca lanza <c>RequiereAutorizacionException</c>: las excepciones
+/// de las líneas de lista viajan en <c>RequiereAutorizacion</c>. Los errores de VEN suben tal cual (<c>core.no_existe</c>, <c>ven.precio.sin_precio</c>, <c>ven.concepto.inactivo</c>,
+/// <c>BR-VEN-004</c>, <c>core.datos_invalidos</c>) y, con precio convenido en un concepto que maneja existencias, <c>ven.calculo.precio_convenido_no_valido</c>.
+/// </summary>
+public interface ICalculoPorOrigen
+{
+    Task<Resultado<CalculoDePrecios>> CalcularAsync(CalcularPorOrigenPeticion peticion, CancellationToken cancelacion);
+}
+
+/// <summary>Cuerpo del cálculo por origen. El cliente es obligatorio; <see cref="IncluirExistencia"/> agrega el disponible (informativo) de las líneas con existencias.</summary>
+public sealed record CalcularPorOrigenPeticion(Guid ClienteId, IReadOnlyList<LineaPorCalcularDeOrigen> Lineas, bool IncluirExistencia);
+
+/// <summary>
+/// Una línea en exactamente una forma: de lista (con <see cref="DescuentoManual"/> opcional), con <see cref="PrecioConvenido"/> (sustituye al de lista, excluye descuentos, no pide
+/// permiso ni autorización de precio: de su política responde quien llama; no exige precio de lista vigente; solo conceptos sin existencias) o con <see cref="Firme"/>.
+/// </summary>
+public sealed record LineaPorCalcularDeOrigen(
+    Guid LineaId, Guid ConceptoId, decimal Cantidad, Guid? AlmacenId, decimal? DescuentoManual, decimal? PrecioConvenido, CopiaFirme? Firme);
+
+/// <summary>Lo ya decidido y guardado: se recalcula la cantidad con esto, aunque el catálogo haya cambiado. Sin excepciones ni consulta de precios.</summary>
+public sealed record CopiaFirme(
+    Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioConvenido, string DescuentoTipo, decimal DescuentoPorcentaje,
+    bool PreciosConImpuesto, IReadOnlyList<ImpuestoFirme> Impuestos);
+
+/// <summary>Un impuesto copiado, con su tasa en porcentaje.</summary>
+public sealed record ImpuestoFirme(string Clave, string Nombre, decimal Tasa);

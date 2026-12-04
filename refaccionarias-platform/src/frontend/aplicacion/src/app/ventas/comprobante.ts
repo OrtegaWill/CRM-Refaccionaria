@@ -16,7 +16,14 @@ export interface DatosDeComprobante {
   readonly documentoId: string;
   /** `false` solo en la primera impresión; toda reimpresión es `true` y queda en bitácora (`pos.comprobante.reimpreso`). */
   readonly copia: boolean;
+  /** Sin ella es el comprobante de una venta. */
+  readonly clase?: ClaseDeComprobante;
 }
+
+export type ClaseDeComprobante = 'abono' | 'anticipo' | 'reembolso';
+
+const SIN_COMPROBANTE_DE_ANTICIPO =
+  'No hay comprobante disponible para este anticipo. El anticipo sigue registrado.';
 
 // La impresora del negocio es térmica de 80 mm (DEC-136): es el ancho por omisión y 58 queda como opción. Se imprime por el
 // controlador de Windows desde el navegador; no hay comandos directos a la impresora ni al cajón.
@@ -39,8 +46,20 @@ const FORMATOS = [
         <ui-esqueleto tipo="lineas" [cantidad]="6" texto="Cargando el comprobante" />
       } @else if (error(); as e) {
         <ui-aviso tono="peligro" data-error-comprobante>
-          {{ e.mensaje }} La venta ya está registrada.
+          @if (!datos.clase) {
+            {{ e.mensaje }} La venta ya está registrada.
+          } @else if (datos.clase === 'abono') {
+            {{ e.mensaje }} El abono sigue registrado.
+          } @else if (e.clase === 'no-existe') {
+            {{ sinComprobante }}
+          } @else {
+            {{ e.mensaje }} El anticipo ya está registrado.
+          }
           <button uiBoton type="button" (click)="cargar()">Reintentar</button>
+        </ui-aviso>
+      } @else if (sinReembolso()) {
+        <ui-aviso tono="advertencia" data-sin-reembolso>
+          El servidor no tiene ningún reembolso en caja para este anticipo.
         </ui-aviso>
       } @else if (texto(); as t) {
         <ui-segmentado
@@ -53,7 +72,14 @@ const FORMATOS = [
       }
       @if (fallaImpresion()) {
         <ui-aviso tono="advertencia" data-falla-impresion>
-          No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.
+          @if (datos.clase === 'abono') {
+            No se pudo imprimir. El abono sigue registrado: reintenta o reimprime desde Abonos.
+          } @else if (datos.clase) {
+            No se pudo imprimir. El anticipo ya está registrado: reintenta o reimprime desde
+            Anticipos.
+          } @else {
+            No se pudo imprimir. La venta ya está registrada: reintenta o reimprime desde Ventas.
+          }
         </ui-aviso>
       }
       <div class="acciones">
@@ -77,20 +103,27 @@ const FORMATOS = [
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ComprobanteDialogo {
-  private readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeComprobante;
+  protected readonly datos = inject(DATOS_SUPERPOSICION) as DatosDeComprobante;
   protected readonly ref = inject<RefSuperposicion<void>>(RefSuperposicion);
   private readonly api = inject(PosServicio);
   private readonly impresion = inject(ImpresionServicio);
 
   protected readonly formatos = FORMATOS;
+  protected readonly sinComprobante = SIN_COMPROBANTE_DE_ANTICIPO;
   protected readonly formato = signal<FormatoDeComprobante>('80');
   protected readonly cargando = signal(true);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly fallaImpresion = signal(false);
   private readonly comprobante = signal<Comprobante | null>(null);
+  protected readonly sinReembolso = computed(() => {
+    const c = this.comprobante();
+    return this.datos.clase === 'reembolso' && c !== null && !c.reembolsos?.length;
+  });
   protected readonly texto = computed(() => {
     const c = this.comprobante();
-    return c ? textoDeComprobante(c, this.formato()) : null;
+    return c && !this.sinReembolso()
+      ? textoDeComprobante(c, this.formato(), this.datos.clase === 'reembolso')
+      : null;
   });
 
   constructor() {
@@ -117,15 +150,22 @@ export class ComprobanteDialogo {
   }
 }
 
-/** Abre el comprobante de un documento. */
+const DE_QUE: Readonly<Record<ClaseDeComprobante, string>> = {
+  abono: ' del abono',
+  anticipo: ' del anticipo',
+  reembolso: ' de reembolso',
+};
+
+/** Abre el comprobante de una venta o, con `clase`, el de un abono, un anticipo o su reembolso. */
 export function abrirComprobante(
   superposicion: SuperposicionServicio,
   documentoId: string,
   copia: boolean,
+  clase?: ClaseDeComprobante,
 ): RefSuperposicion<void> {
   return superposicion.abrirDialogo<void, DatosDeComprobante>(ComprobanteDialogo, {
-    titulo: copia ? 'Reimprimir comprobante' : 'Comprobante',
-    datos: { documentoId, copia },
+    titulo: (copia ? 'Reimprimir comprobante' : 'Comprobante') + (clase ? DE_QUE[clase] : ''),
+    datos: { documentoId, copia, ...(clase ? { clase } : {}) },
     ancho: 'amplio',
   });
 }

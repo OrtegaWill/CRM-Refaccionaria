@@ -24,9 +24,9 @@ public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, Co
     {
         ArgumentNullException.ThrowIfNull(sesion);
         var errores = new List<DetalleError>();
-        if (documentoTipo != RegistroDePagos.DocumentoDeVenta)
+        if (documentoTipo != RegistroDePagos.DocumentoDeVenta && documentoTipo != CobrarAnticipos.DocumentoDeAnticipo)
         {
-            errores.Add(new DetalleError("documentoTipo", "Debe ser ven.documento."));
+            errores.Add(new DetalleError("documentoTipo", "Debe ser ven.documento o ven.anticipo."));
         }
 
         if (documentoId is null || documentoId == Guid.Empty)
@@ -43,15 +43,23 @@ public sealed class ConsultarPagosReembolsables(IConexionOperacion operacion, Co
             async ct =>
             {
                 var id = documentoId!.Value;
-                if (await documentos.ObtenerAsync(id, ct) is null)
+                var esAnticipo = documentoTipo == CobrarAnticipos.DocumentoDeAnticipo;
+                if (!esAnticipo && await documentos.ObtenerAsync(id, ct) is null)
                 {
                     return Resultado.Fallo<PagosReembolsablesDto>(ErroresCaja.NoExiste());
                 }
 
-                var originales = await pagos.DeDocumentoAsync(sesion, RegistroDePagos.DocumentoDeVenta, id, ct);
+                var originales = await pagos.DeDocumentoAsync(sesion, documentoTipo!, id, ct);
+
+                // Un anticipo solo nace con sus pagos en caja (POS es quien lo recibe): sin pagos en esta empresa y sucursal, aquí no existe.
+                if (esAnticipo && originales.Count == 0)
+                {
+                    return Resultado.Fallo<PagosReembolsablesDto>(ErroresCaja.NoExiste());
+                }
+
                 var devuelto = (await sql.ListarAsync(
                     "SELECT c.compensa_a_id, SUM(-c.importe) FROM pos_pago c JOIN pos_pago o ON o.id = c.compensa_a_id WHERE o.pagado_tipo = @t AND o.pagado_id = @d AND c.importe < 0 AND c.empresa_id = @e AND c.sucursal_id = @s GROUP BY c.compensa_a_id",
-                    l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", RegistroDePagos.DocumentoDeVenta), ("@d", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
+                    l => (Pago: l.GetGuid(0), Suma: l.GetDecimal(1)), ct, ("@t", documentoTipo), ("@d", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
                     .ToDictionary(x => x.Pago, x => x.Suma);
                 var lista = new List<PagoReembolsableDto>(originales.Count);
                 foreach (var p in originales)
