@@ -98,6 +98,14 @@ export class FiscalServicio {
     );
   }
 
+  /** Historial de globales de la sucursal, de la más reciente a la más antigua. Pide `fis.global.emitir`. */
+  listarGlobales(c: {
+    pagina: number;
+    tamano: number;
+  }): Promise<ResultadoApi<PaginaDeComprobantes>> {
+    return this.leer('/globales', parametros(c));
+  }
+
   ventasSinComprobante(
     desde: string,
     hasta: string,

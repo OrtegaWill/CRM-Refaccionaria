@@ -2,6 +2,7 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
+import { seccionVisible } from '@nucleo/sesion/permisos';
 import { API, asentar, configurar, limpiar, respuestaDeInicio } from '../../pruebas/aplicacion';
 import { routes } from '../app.routes';
 import { DATOS_SECCIONES, prefijosDe } from '../cascaron/secciones';
@@ -55,11 +56,25 @@ describe('Ruta de configuración fiscal (IT-073; SPEC-FIS-001 §6.1 punto 17)', 
 });
 
 describe('Sección de Administración con `fis` (IT-073)', () => {
+  it('IT-120: la global y la consulta habilitan la sección; otro permiso de FIS no', () => {
+    const seccion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
+    const prefijos = prefijosDe(seccion, { banderas: { fis: true } as never });
+    for (const p of ['fis.global.emitir', 'fis.comprobante.consultar'])
+      expect(seccionVisible(permisos(p), prefijos)).toBe(true);
+    expect(seccionVisible(permisos('fis.factura.emitir'), prefijos)).toBe(false);
+  });
+
   it('Administración se habilita con emisor o claves solo si la bandera está encendida', () => {
     const seccion = DATOS_SECCIONES.find((s) => s.id === 'administracion')!;
     const apagada = prefijosDe(seccion, { banderas: { fis: false } as never });
     const encendida = prefijosDe(seccion, { banderas: { fis: true } as never });
     expect(apagada).toEqual(['core.']);
-    expect(encendida).toEqual(['core.', 'fis.emisor.', 'fis.clave.']);
+    expect(encendida).toEqual([
+      'core.',
+      'fis.emisor.',
+      'fis.clave.',
+      'fis.global.emitir',
+      'fis.comprobante.consultar',
+    ]);
   });
 });

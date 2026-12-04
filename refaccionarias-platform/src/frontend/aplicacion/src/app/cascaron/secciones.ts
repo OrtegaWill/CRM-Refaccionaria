@@ -65,6 +65,9 @@ export const DATOS_SECCIONES: readonly DatosSeccion[] = [
       // Con `fis`, quien solo configura la facturación (emisor o claves) también entra (IT-073).
       { prefijo: 'fis.emisor.', bandera: 'fis' },
       { prefijo: 'fis.clave.', bandera: 'fis' },
+      // Factura global y cola (IT-120): solo estos dos permisos de FIS; cada subpantalla tiene su guardia.
+      { prefijo: 'fis.global.emitir', bandera: 'fis' },
+      { prefijo: 'fis.comprobante.consultar', bandera: 'fis' },
     ],
   },
 ];

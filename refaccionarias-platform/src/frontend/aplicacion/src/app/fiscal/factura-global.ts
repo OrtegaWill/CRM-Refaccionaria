@@ -1,17 +1,20 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  TemplateRef,
   computed,
   effect,
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { FiscalServicio } from '@nucleo/fiscal';
 import type {
+  Comprobante,
   ResultadoApi,
   EmisionDeGlobal,
   ErrorDeApi,
@@ -22,6 +25,7 @@ import type {
 import { EnvioCongelado } from '@nucleo/comun/envio-congelado';
 import { Aviso, Boton, Campo, EstadoVacio, Insignia, SuperposicionServicio } from '@ui';
 import { esFecha } from '../inventarios/comun-inv';
+import { ListaInv } from '../inventarios/lista-inv';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { ESTADOS_DE_COMPROBANTE } from './comprobante-comun';
 import { abrirComprobanteFiscal } from './comprobante-panel';
@@ -30,12 +34,12 @@ import { PERMISOS_FIS } from './permisos';
 
 /**
  * Factura global (IT-118; SPEC-FIS-001 §6.1 puntos 6, 12 y 17): preparación con faltantes y avisos, propuesta del periodo
- * con sus excluidas y emisión. El total y el conteo que se confirman son los de la propuesta, sin recalcular. Si la
+ * con sus excluidas, emisión e historial (IT-120, `GET /globales`). El total y el conteo que se confirman son los de la propuesta, sin recalcular. Si la
  * respuesta se pierde, el envío queda congelado y solo se repite igual, con la misma clave y el mismo `globalId`.
  */
 @Component({
   selector: 'app-factura-global',
-  imports: [Aviso, Boton, Campo, EstadoVacio, Insignia, RouterLink],
+  imports: [Aviso, Boton, Campo, EstadoVacio, Insignia, ListaInv, RouterLink],
   template: `
     <section class="pagina" aria-labelledby="titulo-global">
       <header class="encabezado">
@@ -162,8 +166,36 @@ import { PERMISOS_FIS } from './permisos';
             </button>
           </section>
         }
+        <app-lista-inv
+          titulo="Globales emitidas"
+          etiquetaTabla="Globales emitidas"
+          [columnas]="columnas()"
+          [claveFila]="claveFila"
+          [consulta]="consulta"
+          tituloVacio="Sin globales"
+          descripcionVacio="Esta sucursal todavía no tiene facturas globales."
+          elementos="comprobantes"
+          (activar)="puedeConsultar() && ver($event.id)"
+        />
       }
     </section>
+    <ng-template #celdaEstado let-c>
+      <ui-insignia [tono]="estados[comp(c).estado].tono" [texto]="estados[comp(c).estado].texto" />
+      @if (comp(c).requiereAtencion) {
+        <ui-insignia tono="peligro" texto="Requiere atención" />
+      }
+    </ng-template>
+    <ng-template #celdaAcciones let-c>
+      <button
+        uiBoton
+        type="button"
+        variante="fantasma"
+        [attr.aria-label]="'Ver global ' + comp(c).serie + comp(c).folio"
+        (click)="ver(comp(c).id)"
+      >
+        Ver
+      </button>
+    </ng-template>
   `,
   styleUrls: ['../administracion/compartido/estilos.css', '../ter-cat/estilos.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -174,6 +206,11 @@ export class FacturaGlobal {
   private readonly superposicion = inject(SuperposicionServicio);
   /** El cuerpo y la clave enviados sin respuesta definitiva: es lo único que se puede repetir. */
   private readonly envio = new EnvioCongelado<null, ResultadoApi<EmisionDeGlobal>>();
+
+  private readonly historial = viewChild(ListaInv);
+  private readonly celdaEstado = viewChild<TemplateRef<{ $implicit: Comprobante }>>('celdaEstado');
+  private readonly celdaAcciones =
+    viewChild<TemplateRef<{ $implicit: Comprobante }>>('celdaAcciones');
 
   protected readonly estados = ESTADOS_DE_COMPROBANTE;
   protected readonly desde = signal('');
@@ -210,6 +247,35 @@ export class FacturaGlobal {
     );
   });
 
+  /** El detalle pide `fis.comprobante.consultar`: sin él no hay columna de acciones. */
+  protected readonly columnas = computed(() => [
+    { clave: 'folio', encabezado: 'Folio', valor: (c: Comprobante) => c.serie + c.folio },
+    {
+      clave: 'fecha',
+      encabezado: 'Expedida',
+      valor: (c: Comprobante) => c.fecha.replace('T', ' ').slice(0, 16),
+    },
+    {
+      clave: 'ventas',
+      encabezado: 'Ventas',
+      tipo: 'cifra' as const,
+      valor: (c: Comprobante) => String(c.documentos.length),
+    },
+    {
+      clave: 'total',
+      encabezado: 'Total',
+      tipo: 'cifra' as const,
+      valor: (c: Comprobante) => formatearImporte(c.total, 'MXN'),
+    },
+    { clave: 'estado', encabezado: 'Estado', peso: 2, plantilla: this.celdaEstado() },
+    ...(this.puedeConsultar()
+      ? [{ clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() }]
+      : []),
+  ]);
+  protected readonly claveFila = (c: Comprobante) => c.id;
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.api.listarGlobales(p);
+
   constructor() {
     effect(() => {
       if (this.puede()) untracked(() => void this.preparar());
@@ -218,6 +284,10 @@ export class FacturaGlobal {
 
   protected readonly motivo = motivoEnPalabras;
   protected readonly tono = tonoDeAviso;
+
+  protected comp(c: Comprobante): Comprobante {
+    return c;
+  }
 
   protected importe(v: number): string {
     return formatearImporte(v, 'MXN');
@@ -301,6 +371,7 @@ export class FacturaGlobal {
     const r = envio.resultado;
     if (r.ok) {
       this.emision.set(r.valor);
+      this.historial()?.recargar();
       void this.preparar();
       return;
     }
