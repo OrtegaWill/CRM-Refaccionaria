@@ -12,10 +12,12 @@ import {
   untracked,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { esIgual, esMayor, formatearCantidad, leerDecimal, restar } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { DevolucionesServicio, VentasServicio } from '@nucleo/ventas';
@@ -30,12 +32,13 @@ import type {
   ReembolsoRegistrado,
   ResolucionDeDevolucion,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo } from '@ui';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
 import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { abrirComprobante } from './comprobante';
 import {
   DatosDeOperacion,
   MotivosDeVenta,
@@ -82,7 +85,22 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
   selector: 'app-devolucion-panel',
   imports: [Aviso, AvisoOperacion, Boton, Campo, Segmentado, Selector],
   template: `
-    @if (resultado(); as r) {
+    @if (sinDetalle(); as id) {
+      <div class="cuadro" data-devuelta>
+        <ui-aviso tono="correcto" titulo="Devolución registrada">
+          La devolución sí quedó registrada y no se devolvió dinero otra vez, pero no se pudo leer
+          su detalle.
+        </ui-aviso>
+        <div class="acciones">
+          <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(id)">
+            Imprimir comprobante de reembolso
+          </button>
+          <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
+            Listo
+          </button>
+        </div>
+      </div>
+    } @else if (resultado(); as r) {
       <div class="cuadro" data-devuelta>
         <ui-aviso tono="correcto" titulo="Devolución registrada">
           Folio <code>{{ r.folio }}</code>: {{ importe(r.importeDevolucion) }}.
@@ -92,11 +110,25 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           @if (r.saldoFavor) {
             <span data-saldo-favor>Saldo a favor: {{ importe(r.saldoFavor.importe) }}.</span>
           }
+          @if (mayorQueCero(r.desglose.aAnticipos)) {
+            <span data-anticipos-regresados
+              >Regresó {{ importe(r.desglose.aAnticipos) }} al saldo de anticipos.</span
+            >
+          }
           @if (r.devueltoTotal) {
             <span data-devuelto-total>Ya se devolvió todo lo vendido.</span>
           }
         </ui-aviso>
         <div class="acciones">
+          @if (
+            anticiposEncendidos &&
+            (confirmadaConCaja() === r.id ||
+              (r.reembolso !== undefined && mayorQueCero(r.reembolso)))
+          ) {
+            <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(r.id)">
+              Imprimir comprobante de reembolso
+            </button>
+          }
           <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
             Listo
           </button>
@@ -108,6 +140,9 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           <ui-aviso tono="peligro" data-error-motivos>{{ e.mensaje }}</ui-aviso>
         } @else if (motivos.sinMotivos()) {
           <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
+        }
+        @if (op.sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
         }
         <app-aviso-operacion
           que="devolución"
@@ -132,7 +167,22 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 Consultar si ya se registró
               </button>
             }
+            @if (anticiposEncendidos && r.existe === 'si' && r.pagoIds.length > 0) {
+              <button
+                uiBoton
+                type="button"
+                data-imprimir-recuperado
+                (click)="imprimirReembolso(r.operacionId)"
+              >
+                Imprimir comprobante de reembolso
+              </button>
+            }
           </ui-aviso>
+        }
+        @if (leyendoDetalle()) {
+          <p class="texto" role="status" data-leyendo-detalle>
+            Leyendo el detalle de la devolución registrada…
+          </p>
         }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
@@ -258,6 +308,10 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 </dt>
                 <dd data-a-caja>{{ importe(c.desglose.aPagosDeCaja) }}</dd>
               }
+              @if (mayorQueCero(c.desglose.aAnticipos)) {
+                <dt>Regresa a anticipos</dt>
+                <dd data-a-anticipos>{{ importe(c.desglose.aAnticipos) }}</dd>
+              }
               @if (mayorQueCero(c.desglose.aSaldoFavorAplicado)) {
                 <dt>Regresa a su saldo a favor</dt>
                 <dd>{{ importe(c.desglose.aSaldoFavorAplicado) }}</dd>
@@ -364,6 +418,16 @@ export class DevolucionPanel implements OnInit {
   private readonly ventas = inject(VentasServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private readonly reembolsosImpresos = new Set<string>();
+
+  protected imprimirReembolso(operacion: string): void {
+    const copia = this.reembolsosImpresos.has(operacion);
+    this.reembolsosImpresos.add(operacion);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
+  }
 
   protected readonly motivos = new MotivosDeVenta(
     (t) => this.api.listarMotivos(t),
@@ -391,6 +455,11 @@ export class DevolucionPanel implements OnInit {
   >([]);
   protected readonly resultado = signal<DevolucionRegistrada | null>(null);
 
+  /** Devolución con reembolso en caja confirmada sin la respuesta del envío: la consulta puede no traer el importe. */
+  protected readonly confirmadaConCaja = signal<string | null>(null);
+  protected readonly sinDetalle = signal<string | null>(null);
+  private enviadaConCaja = false;
+
   protected readonly calculo = signal<CalculoDeDevolucion | null>(null);
   protected readonly calculando = signal(false);
   protected readonly errorDeCalculo = signal<ErrorDeApi | null>(null);
@@ -409,7 +478,11 @@ export class DevolucionPanel implements OnInit {
   protected readonly esIgual0 = (n: number) => esIgual(n, 0);
   protected readonly esMayor0 = (n: number) => esMayor(n, 0);
   protected readonly mayorQueCero = (n: number) => esMayor(n, 0);
-  protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
+  /** Ya registrada y leyendo su detalle: la captura sigue siendo la de esa devolución y no se puede volver a enviar. */
+  protected readonly leyendoDetalle = signal(false);
+  protected readonly bloqueado = computed(
+    () => this.op.fase() !== 'libre' || this.leyendoDetalle(),
+  );
 
   /** Lo que queda por devolver de una línea según el documento que se leyó; el tope firme lo da el servidor. */
   protected quedaDe(lineaId: string): number {
@@ -496,6 +569,7 @@ export class DevolucionPanel implements OnInit {
     this.motivos.lista().map((m) => ({ valor: m.id, etiqueta: m.descripcion || m.clave })),
   );
 
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
 
   /** Al abrir: lo que el diario dejó sin resolver de este documento se consulta, no se repite. */
@@ -707,6 +781,7 @@ export class DevolucionPanel implements OnInit {
         lineas,
         reembolsos,
       };
+      this.enviadaConCaja = true;
       await this.alResolver(await this.op.enviar(datos, (k) => this.api.reembolsar(cuerpo, k)));
       return;
     }
@@ -723,6 +798,7 @@ export class DevolucionPanel implements OnInit {
       resolucion: this.resolucion(),
       ...base,
     };
+    this.enviadaConCaja = false;
     await this.alResolver(
       await this.op.enviar(datos, (k) => this.api.registrarDevolucion(cuerpo, k)),
     );
@@ -754,8 +830,13 @@ export class DevolucionPanel implements OnInit {
   }
 
   private async mostrarRegistrada(): Promise<void> {
-    const r = await this.api.obtenerDevolucion(this.devolucionId);
+    const id = this.devolucionId;
+    // No se vuelve a liberar: lo que sigue es el resultado, el aviso sin detalle o el cierre del panel.
+    this.leyendoDetalle.set(true);
+    const r = await this.api.obtenerDevolucion(id);
+    if (this.enviadaConCaja) this.confirmadaConCaja.set(r.ok ? r.valor.id : id);
     if (r.ok) this.resultado.set(r.valor);
+    else if (this.anticiposEncendidos && this.enviadaConCaja) this.sinDetalle.set(id);
     else this.terminar.emit();
     this.nuevaOperacion();
   }

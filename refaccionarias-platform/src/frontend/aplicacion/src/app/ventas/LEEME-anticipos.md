@@ -7,4 +7,14 @@
 - Respuesta perdida: recibir usa el diario de cobros (`ControladorDeCobro`, modo `anticipo`; completo solo si existen anticipo y pago); devolver usa `OperacionDeDinero` con `ven.diario-de-dinero`. Mientras haya uno sin resolver no sale otro.
 - Comprobante: `comprobante.ts` con `clase` `anticipo` o `reembolso`; el texto en `impresion.ts`. `copia=false` solo la primera impresión tras registrar; lo demás es copia (bitácora). Los reembolsos se listan con el signo del servidor, sin sumar; también salen al reimprimir una venta cancelada o devuelta desde Ventas.
 - Trampas: un 404 en el comprobante no dice la causa; el id de `origen` es opaco y no se muestra; `cajero` y `caja` del servidor son los del cobro, no los del reembolso, y así se rotulan; el comprobante de reembolso trae todos los reembolsos del anticipo, no solo el último.
-- Pendiente: los paneles de cancelación y devolución no ofrecen imprimir el reembolso al terminar.
+
+## Aplicar antes de cobrar (IT-102)
+
+- `aplicar-anticipo-dialogo.ts`: en Pendientes, «Cobrar» ofrece primero los anticipos del cliente (`GET /ven/anticipos?clienteId&conSaldo`); en Venta, «Cobrar con anticipo» confirma pendiente, aplica (`POST /ven/anticipos/{id}/aplicar`, `version` del anticipo) y cobra el resto. Cerrar o fallar deja el documento pendiente. Pide `ven.anticipo.recibir` y la bandera `anticipos`.
+- Origen: no se ofrece un anticipo cuyo `origen` difiera del `origen` del documento; si todos traen origen, `ofrecerAnticipos` lee el documento antes de abrir.
+- El resultado del panel no sobrevive a cerrarlo; después solo se reimprime desde Ventas, como copia. La marca de copia es por comprobante del documento: la primera impresión de una segunda devolución incluye los reembolsos anteriores sin marcarlos (distinguirlos pide cambio de contrato).
+- Respuesta perdida: diario `ven.diario-de-aplicaciones` (solo identificadores); está aplicada si `aplicacionId` aparece en `GET /ven/anticipos/{id}`. Mientras no se sepa no se aplica ni se cobra.
+- Cancelar y devolver muestran lo regresado a anticipos y, con dinero de caja, ofrecen imprimir el reembolso. Si la respuesta se confirmó por consulta al cancelar, se reimprime desde Ventas.
+- El corte se bloquea con una devolución de anticipo sin confirmar.
+- Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
+- Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) `turno-actual.spec.ts` (corte bloqueado), `anticipos-en-paneles.spec.ts` (cancelar y devolver) y `terceros/tercero-ficha.spec.ts` (historial con dos secciones).

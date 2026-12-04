@@ -25,11 +25,12 @@ import {
   cobrosSinResolver,
   diarioDisponible,
   duenoDeEstaPestana,
-  pestanaLista,
   pestanaViva,
 } from '@nucleo/pos';
+import { AVISO_SIN_PESTANA, pestanaDisponible } from '@nucleo/comun/operacion-con-diario';
 import type { EntradaDeDiario } from '@nucleo/pos';
 import type { DatosDeVentaEnEspera, ErrorDeApi, Turno, VentaEnEspera } from '@nucleo/pos';
+import { abrirAplicarAnticipo } from './aplicar-anticipo-dialogo';
 import {
   BUSCADOR_DE_MOSTRADOR,
   CotizacionesServicio,
@@ -153,6 +154,9 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
             Este navegador no puede guardar el diario de cobros: si se pierde la respuesta de un
             cobro no podrás recuperarlo al recargar.
           </ui-aviso>
+        }
+        @if (sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
         }
         @if (cobroEnOtraPestana()) {
           <ui-aviso tono="informacion" data-otra-pestana>
@@ -469,7 +473,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                   uiBoton
                   type="button"
                   data-a-credito
-                  [disabled]="!puedeVenderACredito()"
+                  [disabled]="!puedeVenderACredito() || sinPestana()"
                   (click)="venderACredito()"
                 >
                   Vender a crédito <kbd uiTecla>Alt+C</kbd>
@@ -484,10 +488,21 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                   variante="primario"
                   tamano="principal"
                   data-cobrar
-                  [disabled]="!cobrable()"
+                  [disabled]="!cobrable() || sinPestana()"
                   (click)="cobrar()"
                 >
                   Cobrar <kbd uiTecla>F9</kbd>
+                </button>
+              }
+              @if (puedeCobrarConAnticipo()) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-con-anticipo
+                  [disabled]="!cobrable() || sinPestana()"
+                  (click)="cobrarConAnticipo()"
+                >
+                  Cobrar con anticipo
                 </button>
               }
               <button
@@ -601,6 +616,14 @@ export class VentaMostrador {
   protected readonly puedeCotizar = computed(
     () => this.cotizacionesEncendidas && tienePermiso(this.sesion.permisos(), PERMISOS_VEN.cotizar),
   );
+  private readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  protected readonly puedeCobrarConAnticipo = computed(
+    () =>
+      this.anticiposEncendidos &&
+      this.puedeCobrar() &&
+      this.carrito.cliente() !== null &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_VEN.anticipo),
+  );
   protected readonly puedeAjustar = computed(
     () =>
       tienePermiso(this.sesion.permisos(), PERMISOS_VEN.descuentoManual) ||
@@ -617,6 +640,9 @@ export class VentaMostrador {
   protected readonly avisoDeRecuperacion = signal<string | null>(null);
   protected readonly diario = diarioDisponible();
   protected readonly cobroEnOtraPestana = signal(false);
+  /** IT-109: sin la marca de la pestaña no sale dinero desde aquí. */
+  protected readonly sinPestana = signal(false);
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA;
   protected readonly turno = signal<Turno | null | 'desconocido'>('desconocido');
   protected readonly ultima = signal<{
     folio: string;
@@ -754,10 +780,14 @@ export class VentaMostrador {
   }
 
   private async iniciar(): Promise<void> {
+    const pestana = pestanaDisponible().then((hay) => {
+      this.sinPestana.set(!hay);
+      return hay;
+    });
     if (this.puedeCobrar()) await this.revisarTurno();
     // Ya se sabe si esta pestaña es una recarga (conserva su dueño) o un duplicado (tiene el suyo).
-    await pestanaLista();
-    const usuario = this.sesion.usuario();
+    const hayPestana = await pestana;
+    const usuario = hayPestana ? this.sesion.usuario() : null;
     let otraViva = usuario !== null && cobrosDeOtraPestana(usuario).length > 0;
     let pendiente: EntradaDeDiario | undefined;
     for (const e of usuario ? cobrosSinResolver(usuario) : []) {
@@ -1260,7 +1290,7 @@ export class VentaMostrador {
       });
       return;
     }
-    if (!this.puedeCobrar() || !this.cobrable()) return;
+    if (this.sinPestana() || !this.puedeCobrar() || !this.cobrable()) return;
     const total = this.carrito.total();
     if (total === null) return;
     this.errorDeAccion.set(null);
@@ -1302,9 +1332,63 @@ export class VentaMostrador {
     await this.atenderRechazo(base.totalEsperado, false);
   }
 
+  /**
+   * Cobrar aplicando anticipos (SPEC-VEN-003 §5.1, T7): tres llamadas completas, confirmar pendiente, aplicar y cobrar el
+   * resto. Si algo falla o se cierra, el documento queda pendiente de cobro y se retoma desde Pendientes.
+   */
+  protected async cobrarConAnticipo(): Promise<void> {
+    const cliente = this.carrito.cliente();
+    if (this.sinPestana() || !cliente || !this.puedeCobrarConAnticipo() || !this.cobrable()) return;
+    const base = this.carrito.peticionDeVenta();
+    if (!base) return;
+    const moneda = this.moneda();
+    this.errorDeAccion.set(null);
+    await this.controlador.dejarPendiente(base);
+    await this.atenderRechazo(base.totalEsperado, false);
+    const hecho =
+      this.controlador.resuelto()?.documentoId === base.documentoId
+        ? this.controlador.resuelto()
+        : this.ultima();
+    if (hecho?.documentoId !== base.documentoId) return;
+    const seguir = await abrirAplicarAnticipo(this.superposicion, {
+      documentoId: base.documentoId,
+      folio: hecho.folio,
+      clienteId: cliente.id,
+    });
+    if (!seguir) {
+      this.busqueda()?.enfocar();
+      return;
+    }
+    this.controlador.nuevaVenta();
+    const datos: DatosDelDialogoDeCobro = {
+      controlador: this.controlador,
+      total: seguir.cobrar,
+      moneda,
+      etiquetaTotal: `Por cobrar de ${hecho.folio}`,
+      parcial: true,
+      esVenta: true,
+      enviar: async (pagos) => {
+        await this.controlador.cobrarDocumento({
+          documentoTipo: 'ven.documento',
+          documentoId: base.documentoId,
+          pagos,
+        });
+      },
+      imprimir: (id) => this.imprimir(id),
+    };
+    const ref = this.superposicion.abrirDialogo<'nueva', DatosDelDialogoDeCobro>(CobroDialogo, {
+      titulo: `Cobrar ${hecho.folio}`,
+      datos,
+      ancho: 'amplio',
+    });
+    await firstResult(ref.cerrado);
+    if (this.controlador.fase() === 'registrado') this.controlador.nuevaVenta();
+    this.busqueda()?.enfocar();
+  }
+
   /** Venta a crédito (SPEC-VEN-001 §6.1): el cuerpo lleva `aCredito`; no se abre el cobro. El 428 lo atiende el interceptor. */
   protected async venderACredito(): Promise<void> {
-    if (!this.puedeVenderACredito()) return;
+    if (this.sinPestana() || !this.puedeVenderACredito()) return;
     this.carrito.aCredito.set(true);
     const base = this.carrito.peticionDeVenta();
     if (!base) return;

@@ -124,6 +124,59 @@ describe('Identidad de la pestaña (IT-033, revisión ciclo 2)', () => {
     });
   });
 
+  describe('sin Web Locks y con el almacenamiento lleno (IT-109)', () => {
+    class Llena implements AlmacenLike {
+      lleno = false;
+      private readonly datos = new Map<string, string>();
+      getItem(k: string) {
+        return this.datos.get(k) ?? null;
+      }
+      setItem(k: string, v: string) {
+        if (this.lleno) throw new Error('QuotaExceededError');
+        this.datos.set(k, v);
+      }
+      removeItem(k: string) {
+        this.datos.delete(k);
+      }
+    }
+
+    afterEach(() => vi.useRealTimers());
+
+    it('IT-109: un refresco de la marca que falla no lanza, y al haber espacio vuelve a marcar', async () => {
+      vi.useFakeTimers();
+      const compartido = new Llena();
+      let reloj = 1_800_000_000_000;
+      let alDescargar: () => void = () => undefined;
+      const p = crearPestana(
+        base({
+          compartido,
+          ahora: () => reloj,
+          intervaloMs: 5000,
+          alDescargar: (f) => (alDescargar = f),
+        }),
+      );
+      await p.lista;
+      const marca = () => compartido.getItem(`pestana.viva.${p.dueno()}`);
+      compartido.lleno = true;
+      reloj += 5000;
+      expect(() => vi.advanceTimersByTime(15_000)).not.toThrow();
+      expect(marca()).toBe('1800000000000');
+      compartido.lleno = false;
+      vi.advanceTimersByTime(5000);
+      expect(marca()).toBe('1800000005000');
+      alDescargar();
+    });
+
+    it('IT-109: si la primera marca no se puede escribir, `lista` se rechaza (no se sigue sin exclusión), y no queda sin atrapar si nadie la espera', async () => {
+      const compartido = new Llena();
+      compartido.lleno = true;
+      const p = crearPestana(base({ compartido }));
+      expect(p.dueno()).toMatch(/^id-/);
+      await new Promise((r) => setTimeout(r));
+      await expect(p.lista).rejects.toThrow('QuotaExceededError');
+    });
+  });
+
   it('solo guarda un identificador aleatorio de la pestaña: ni tokens ni datos del negocio', async () => {
     const sesion = new Memoria();
     const p = crearPestana(base({ sesion }));

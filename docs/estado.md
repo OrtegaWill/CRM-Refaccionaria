@@ -17,15 +17,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-102 POS: aplicar anticipos (pantallas) | programador-2 | `iter/IT-102-pos-aplicar-anticipos` | `/root/wt/IT-102` | las pantallas listadas en `iteraciones/IT-102.md` y `ventas/turno-actual.*` | 2026-12-04 |
-| IT-103 POS: historial de anticipos (servidor) | programador-1 | `iter/IT-103-pos-historial-anticipos` | `/root/wt/IT-103` | lo listado en `iteraciones/IT-103.md` | 2026-12-03 |
-| IT-104 POS: recorrido de anticipos | programador-2 | `iter/IT-104-pos-recorrido-anticipos` | `/root/wt/IT-104` | `herramientas/recorrido` | 2026-12-03 |
-| IT-107 POS: nombre y moneda en el anticipo recibido | programador-1 | `iter/IT-107-pos-anticipo-recibido` | `/root/wt/IT-107` | lo listado en `iteraciones/IT-107.md` | 2026-12-03 |
-| IT-108 POS: detalles de anticipos | programador-2 | `iter/IT-108-pos-anticipos-detalles` | `/root/wt/IT-108` | lo listado en `iteraciones/IT-108.md` (encadenada sobre IT-103) | 2026-12-04 |
-| IT-109 POS: marca de pestaña con almacenamiento lleno | programador-2 | `iter/IT-109-pos-marca-de-pestana` | `/root/wt/IT-109` | `comun/pestana.ts` y spec | 2026-12-04 |
 | IT-081 Reportes: filtros (servidor) | programador-1 | `iter/IT-081-rep-filtros` | `/root/wt/IT-081` | `Modulos/Reportes`, `ConsultasVentasParaReportes.cs`, pruebas, cuentas y LEEME | 2026-12-03 |
-| IT-074 Índice de documentos por fecha | programador-1 | `iter/IT-074-indice-documentos` | `/root/wt/IT-074` | migración `ven/0011`, `CuentasDeVentas.cs`, pruebas nuevas | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
+| IT-112 FIS: avisos y cuentas de la cola | programador-1 | `iter/IT-112-fis-avisos-y-cola` | `/root/wt/IT-112` | `Modulos/Fiscal`, pruebas, cuentas y LEEME (encadenada sobre IT-092) | 2026-12-04 |
+| IT-113 POS: pruebas de casos de prueba | programador-1 | `iter/IT-113-pos-pruebas-de-casos` | `/root/wt/IT-113` | `Pruebas/Integracion/Caja`, anticipos de Ventas, `venta-mostrador.spec.ts` y la matriz | 2026-12-04 |
 
 ## Iteraciones cerradas
 

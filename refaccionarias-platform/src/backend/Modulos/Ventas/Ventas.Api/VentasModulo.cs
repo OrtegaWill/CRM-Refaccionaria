@@ -76,6 +76,7 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<VencerCotizaciones>();
         servicios.AddScoped<ImprimirCotizacion>();
         servicios.AddScoped<ISeccionHistorialTercero, HistorialDeCotizaciones>();
+        servicios.AddScoped<ISeccionHistorialTercero, HistorialDeAnticipos>();
         servicios.AddScoped<IDocumentosPorSeguir, DocumentosPorSeguirDeCotizaciones>();
         servicios.TryAddScoped<IEncabezadoDelNegocio, EncabezadoSinConfigurar>();
         servicios.AddHostedService<TareaDeVencimientoDeCotizaciones>();

@@ -108,3 +108,21 @@ export interface ReembolsoDeAnticipo {
   readonly importeAReembolsar: number;
   readonly resultado: AnticipoDevuelto;
 }
+
+/** `POST /ven/anticipos/{id}/aplicar`: no pasa por caja. `version` es la del anticipo. */
+export interface AplicarAnticipoPeticion {
+  readonly aplicacionId: string;
+  readonly documentoId: string;
+  readonly importe: number;
+  readonly version: number;
+}
+
+export interface AnticipoAplicado {
+  readonly anticipoId: string;
+  readonly documentoId: string;
+  readonly aplicado: number;
+  readonly saldoAnticipo: number;
+  readonly saldoPorPagar: number;
+  readonly pagado: boolean;
+  readonly version: number;
+}

@@ -1,3 +1,4 @@
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import {
   ChangeDetectionStrategy,
   Component,
@@ -145,6 +146,9 @@ type ResultadoDeAccion = Awaited<ReturnType<ComprasServicio['cerrarCompra']>>;
           }
         </dl>
 
+        @if (op.sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
         <app-aviso-operacion
           que="recepción"
           [fase]="op.fase()"
@@ -425,6 +429,7 @@ export class CompraDetalle {
   protected readonly compra = signal<Compra | null>(null);
   protected readonly recepciones = signal<readonly Recepcion[]>([]);
   protected readonly errorRecepciones = signal<ErrorDeApi | null>(null);
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly recuperadas = this.op.recuperadas;
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorModo = signal<string | null>(null);
