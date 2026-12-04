@@ -134,6 +134,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 9:18 a.m.:** PR 105 abierto (IT-142, 143, 145; `/root/wt/TANDA-E1C`). Hasta integrarlo, no editar en `main` los documentos que cambia (L60).
 
+**4 dic, 9:19 a.m.:** destrabada la cola de compilación (nodo MSBuild huérfano con el candado, L61). En todo encargo nuevo: `flock -o` y `MSBUILDDISABLENODEREUSE=1`.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
