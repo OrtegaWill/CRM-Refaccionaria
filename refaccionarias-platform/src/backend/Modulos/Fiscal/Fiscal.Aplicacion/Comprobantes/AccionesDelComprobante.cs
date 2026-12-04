@@ -1,13 +1,15 @@
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion.NotasDeCredito;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
 
 /// <summary>
 /// Lo que el estado de un comprobante dice sobre sus acciones: además de tipo y estado, el estado de su entrada <c>timbrar</c>, el del sustituto vivo si lo hay, si tiene egresos vivos, si es
-/// un sustituto que todavía no se puede cancelar y si ampara una venta.
+/// un sustituto que todavía no se puede cancelar, si ampara una venta y, en un egreso, si ya se reintentó o su devolución tiene otro egreso vivo.
 /// </summary>
-public sealed record SituacionDelComprobante(string Tipo, string Estado, string? EstadoCola, string? SustitutoVivo, bool EgresosVivos, bool OriginalSinResolver, bool Ampara);
+public sealed record SituacionDelComprobante(
+    string Tipo, string Estado, string? EstadoCola, string? SustitutoVivo, bool EgresosVivos, bool OriginalSinResolver, bool Ampara, bool Reintentado = false, bool DevolucionConEgresoVivo = false);
 
 /// <summary><c>acciones</c> del comprobante (SPEC-FIS-001 §6.1 punto 6): qué puede hacer este usuario ahora. Regla pura; las rutas vuelven a comprobar todo.</summary>
 public static class AccionesDelComprobante
@@ -38,6 +40,11 @@ public static class AccionesDelComprobante
         if (cancela && s.EstadoCola == "porConfirmar")
         {
             acciones.Add("verificar");
+        }
+
+        if (emite && s.Tipo == EmisionDeNotasDeCredito.Tipo && s.Estado is "rechazado" or "descartado" or "cancelado" && !s.Reintentado && !s.DevolucionConEgresoVivo)
+        {
+            acciones.Add("reintentar");
         }
 
         return acciones;

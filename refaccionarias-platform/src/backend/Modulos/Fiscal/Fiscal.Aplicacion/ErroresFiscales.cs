@@ -155,5 +155,27 @@ public static class ErroresFiscales
     public static ErrorRegla SustitucionEnCurso() =>
         new(CodigoSustitucionEnCurso, "El comprobante tiene una sustitución en curso: una a la vez, y el original no se cancela por separado mientras tanto (SPEC-FIS-001 §6.1 punto 13).");
 
+    // ---------- reintento de una nota de crédito (enmienda de DEC-195) ----------
+
+    public const string CodigoNotaYaReintentada = "fis.nota_credito.ya_reintentada";
+    public const string CodigoNotaYaViva = "fis.nota_credito.ya_viva";
+    public const string CodigoNotaEnEspera = "fis.nota_credito.en_espera";
+
+    public static ErrorRegla NotaYaReintentada(object? reintento) =>
+        new ErrorRegla(CodigoNotaYaReintentada, "Esa nota de crédito ya se volvió a emitir: se reintenta el último intento, no uno anterior (SPEC-FIS-001, enmienda de DEC-195).")
+        {
+            Datos = new Dictionary<string, object?> { ["reintento"] = reintento },
+        };
+
+    public static ErrorRegla NotaYaViva(object? comprobante) =>
+        new ErrorRegla(CodigoNotaYaViva, "La devolución ya tiene otra nota de crédito viva (BR-FIS-003).") { Datos = new Dictionary<string, object?> { ["comprobante"] = comprobante } };
+
+    public static ErrorRegla NotaDeCreditoEnEspera(string motivo) => new ErrorRegla(CodigoNotaEnEspera, MensajeDeEspera) { Datos = new Dictionary<string, object?> { ["motivo"] = motivo } };
+
+    public static ErrorRegla EnEsperaPorPreparacion(Faltante faltante) =>
+        new ErrorRegla(CodigoNotaEnEspera, MensajeDeEspera) { Datos = new Dictionary<string, object?> { ["motivo"] = "preparacion", ["faltantes"] = new[] { faltante } } };
+
+    private const string MensajeDeEspera = "La nota de crédito todavía no se puede emitir; no se guardó nada (SPEC-FIS-001, enmienda de DEC-195).";
+
     private static ErrorRegla Con(ErrorRegla error, Faltante faltante) => error with { Datos = new Dictionary<string, object?> { ["faltantes"] = new[] { faltante } } };
 }

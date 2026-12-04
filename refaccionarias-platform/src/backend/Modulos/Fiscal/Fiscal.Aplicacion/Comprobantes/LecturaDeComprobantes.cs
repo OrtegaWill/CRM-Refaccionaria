@@ -4,6 +4,8 @@ using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Aplicacion.NotasDeCredito;
+using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
 
@@ -20,6 +22,9 @@ public sealed record RechazoDeComprobanteDto(string Codigo, string? Mensaje, str
 
 /// <summary>La última cancelación pedida (punto 6). <see cref="Rechazo"/>: por qué no procedió, si volvió a <c>timbrado</c>; <see cref="SustitutoUuid"/>, con motivo 01.</summary>
 public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn, string? Rechazo = null, string? SustitutoUuid = null);
+
+/// <summary>El intento anterior o el siguiente de una nota de crédito (enmienda de DEC-195): <c>folio</c> lleva serie y número.</summary>
+public sealed record IntentoRelacionadoDto(Guid Id, string Folio, string Estado);
 
 /// <summary>
 /// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> depende de los permisos de la sesión y del estado
@@ -53,7 +58,14 @@ public sealed record ComprobanteDto(
     CancelacionDeComprobanteDto? Cancelacion,
     IReadOnlyList<string> Acciones,
     int Version,
-    DateTimeOffset CreadoEn);
+    DateTimeOffset CreadoEn)
+{
+    /// <summary>El egreso fallido que este reintenta.</summary>
+    public IntentoRelacionadoDto? ReintentoDe { get; init; }
+
+    /// <summary>El egreso que reintentó a este.</summary>
+    public IntentoRelacionadoDto? ReintentadoPor { get; init; }
+}
 
 /// <summary>Filtros de <c>GET /comprobantes</c> (punto 6).</summary>
 public sealed record FiltroDeComprobantes(
@@ -63,6 +75,9 @@ public sealed record FiltroDeComprobantes(
     public DateOnly? DesdeDia { get; init; }
 
     public DateOnly? HastaDia { get; init; }
+
+    /// <summary>Solo los egresos con la acción <c>reintentar</c> disponible para la sesión: las notas por rehacer.</summary>
+    public bool? Reintentable { get; init; }
 
     public static IReadOnlyList<string> Tipos { get; } = ["ingreso", "global", "egreso"];
 
@@ -184,6 +199,11 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
         if (filtro.TerceroId is { } tercero)
         {
             Y("c.receptor_tercero_id = @ter", "@ter", tercero);
+        }
+
+        if (filtro.Reintentable == true)
+        {
+            condicion += (await permisos.DeLaSesionAsync(cancelacion)).Tiene(PermisosDeFiscal.FacturaEmitir) ? " AND " + ReintentarNotaDeCredito.CondicionReintentable : " AND FALSE";
         }
 
         var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM fis_comprobante c WHERE {condicion}", cancelacion, [.. p]);
@@ -308,21 +328,40 @@ public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
                 "AND s.estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1), " +
                 "EXISTS (SELECT 1 FROM fis_comprobante_relacion r JOIN fis_comprobante g ON g.id = r.comprobante_id AND g.empresa_id = r.empresa_id AND g.sucursal_id = r.sucursal_id " +
                 "WHERE r.relacionado_id = c.id AND r.empresa_id = c.empresa_id AND r.sucursal_id = c.sucursal_id AND g.tipo = 'egreso' AND g.estado NOT IN ('rechazado', 'descartado', 'cancelado')), " +
-                "o.estado, o.cancelacion_motivo, o.cancelacion_rechazo IS NOT NULL " +
+                "o.estado, o.cancelacion_motivo, o.cancelacion_rechazo IS NOT NULL, " +
+                ReintentarNotaDeCredito.DevolucionConEgresoVivo + " " +
                 "FROM fis_comprobante c LEFT JOIN fis_comprobante o ON o.id = c.sustituye_a_id AND o.empresa_id = c.empresa_id AND o.sucursal_id = c.sucursal_id " +
                 $"WHERE c.id IN ({nombres}) AND c.empresa_id = @e AND c.sucursal_id = @s",
                 l => Tuple.Create(
                     l.GetGuid(0), Utiles.TextoONulo(l, 1), Utiles.TextoONulo(l, 2), Convert.ToInt64(l.GetValue(3), System.Globalization.CultureInfo.InvariantCulture) != 0,
                     Utiles.TextoONulo(l, 4) is { } original
-                        && !new OriginalBloqueado(original, Utiles.TextoONulo(l, 5), Convert.ToInt64(l.GetValue(6), System.Globalization.CultureInfo.InvariantCulture) != 0).SustitutoCancelable),
+                        && !new OriginalBloqueado(original, Utiles.TextoONulo(l, 5), Convert.ToInt64(l.GetValue(6), System.Globalization.CultureInfo.InvariantCulture) != 0).SustitutoCancelable,
+                    Convert.ToInt64(l.GetValue(7), System.Globalization.CultureInfo.InvariantCulture) != 0),
                 cancelacion, p))
             .ToDictionary(t => t.Item1);
+        // Los intentos de una nota de crédito: el fallido que cada uno reintenta y el que lo reintentó.
+        var intentos = await sql.ListarAsync(
+            "SELECT n.reintento_de_id, n.id, CONCAT(n.serie, n.folio), n.estado, o.id, CONCAT(o.serie, o.folio), o.estado FROM fis_comprobante n " +
+            "JOIN fis_comprobante o ON o.id = n.reintento_de_id AND o.empresa_id = n.empresa_id AND o.sucursal_id = n.sucursal_id " +
+            $"WHERE n.empresa_id = @e AND n.sucursal_id = @s AND (n.id IN ({nombres}) OR n.reintento_de_id IN ({nombres}))",
+            l => (Nuevo: new IntentoRelacionadoDto(l.GetGuid(1), l.GetString(2), l.GetString(3)), Anterior: new IntentoRelacionadoDto(l.GetGuid(4), l.GetString(5), l.GetString(6))),
+            cancelacion, p);
+        var reintentoDe = intentos.ToDictionary(x => x.Nuevo.Id, x => x.Anterior);
+        var reintentadoPor = intentos.ToDictionary(x => x.Anterior.Id, x => x.Nuevo);
         return [.. filas.Select(f =>
         {
             var s = situaciones[f.Id];
             var propios = documentos[f.Id].ToList();
-            var situacion = new SituacionDelComprobante(f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Any(d => d is { Papel: "ampara", Activo: true }));
-            return f with { Documentos = propios, Relacionados = [.. relacionados[f.Id]], Acciones = AccionesDelComprobante.De(concedidos, situacion) };
+            var situacion = new SituacionDelComprobante(
+                f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Any(d => d is { Papel: "ampara", Activo: true }), reintentadoPor.ContainsKey(f.Id), s.Item6);
+            return f with
+            {
+                Documentos = propios,
+                Relacionados = [.. relacionados[f.Id]],
+                Acciones = AccionesDelComprobante.De(concedidos, situacion),
+                ReintentoDe = reintentoDe.GetValueOrDefault(f.Id),
+                ReintentadoPor = reintentadoPor.GetValueOrDefault(f.Id),
+            };
         })];
     }
 

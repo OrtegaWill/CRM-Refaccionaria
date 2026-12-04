@@ -62,6 +62,7 @@ public static class ParametrosDeFiscal
 public static class EventosFiscales
 {
     public const int Version = 1;
+    /// <summary>En un egreso reintentado lleva además <c>reintentoDeId</c> (campo aditivo, enmienda de DEC-195).</summary>
     public const string Registrado = "fis.comprobante.registrado";
     public const string Timbrado = "fis.comprobante.timbrado";
     public const string Rechazado = "fis.comprobante.rechazado";
