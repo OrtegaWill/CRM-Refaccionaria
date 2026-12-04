@@ -205,7 +205,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
+    public async Task CP_POS_03_AC_POS_04_AC_POS_03_AC_POS_cobro_criterio_4_el_cambio_solo_sale_de_efectivo_y_se_rechaza_forma_inactiva_repetida_o_sin_su_referencia()
     {
         using var m = await PrepararAsync();
         var e = m.E;
@@ -252,7 +252,7 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja()
+    public async Task CP_POS_01_AC_POS_01_BR_POS_001_AC_POS_cobro_criterio_5_cobrar_exige_turno_propio_abierto_y_de_esta_caja()
     {
         using var m = await PrepararAsync();
         var e = m.E;
@@ -383,6 +383,30 @@ public sealed class CobroPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(my
         Assert.Equal((true, "58"), (copia.Cuerpo.GetProperty("esCopia").GetBoolean(), copia.Propiedad("formato")));
         Assert.Equal(1, await e.ContarAsync("core_bitacora", "accion = 'pos.comprobante.reimpreso'"));
         Assert.Equal("core.datos_invalidos", (await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?formato=99", m.Cajero)).Codigo);
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task CP_VEN_05_AC_VEN_05_BR_VEN_007_renombrar_el_producto_despues_no_cambia_el_nombre_en_la_venta_ni_en_su_reimpresion()
+    {
+        using var m = await PrepararAsync();
+        var e = m.E;
+        var muelle = await e.ProductoAsync(m.T, "MUE-3H", 100m, existencia: 5m, nombre: "Muelle delantero 3 hojas");
+        await m.TurnoAbiertoAsync(m.Cajero, m.Caja1);
+        var documento = EscenarioVentas.NuevoId();
+        var vendida = await (m with { Producto = muelle }).VenderAsync(m.Cajero, documento, 100m, [MarcoDeCobro.Pago("efectivo", 100m)]);
+        Assert.True(vendida.Estado == HttpStatusCode.Created, vendida.Texto);
+
+        var concepto = await e.ObtenerAsync($"/api/v1/cat/conceptos/{muelle}", m.T.Admin);
+        var cambio = await e.ReemplazarAsync($"/api/v1/cat/conceptos/{muelle}", m.T.Admin, new { nombre = "Muelle renombrado", codigo = "MUE-3H", version = concepto.Cuerpo.GetProperty("version").GetInt32() });
+        Assert.True(cambio.Estado == HttpStatusCode.OK, cambio.Texto);
+
+        var venta = await e.ObtenerAsync($"/api/v1/ven/documentos/{documento}", m.T.Admin);
+        Assert.True(venta.Estado == HttpStatusCode.OK, venta.Texto);
+        Assert.Equal("Muelle delantero 3 hojas", venta.Cuerpo.GetProperty("lineas")[0].GetProperty("descripcion").GetString());
+        var reimpresion = await e.ObtenerAsync($"/api/v1/pos/comprobantes/{documento}?copia=true", m.Cajero);
+        Assert.True(reimpresion.Estado == HttpStatusCode.OK && reimpresion.Cuerpo.GetProperty("esCopia").GetBoolean(), reimpresion.Texto);
+        Assert.Equal("Muelle delantero 3 hojas", reimpresion.Cuerpo.GetProperty("documento").GetProperty("lineas")[0].GetProperty("descripcion").GetString());
+        Assert.DoesNotContain("Muelle renombrado", reimpresion.Texto, StringComparison.Ordinal);
     }
 
     [Fact(Timeout = 300_000)]
