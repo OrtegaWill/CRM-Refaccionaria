@@ -145,11 +145,19 @@ export interface ModuloDeCore {
 
 export type ResultadoDeRespaldo = 'correcto' | 'fallido' | 'sin-respaldo';
 
+/** Última falla de una tarea programada cuya ejecución más reciente falló (CP-CORE-56). */
+export interface TareaFallida {
+  readonly tarea: string;
+  readonly falloEn: string;
+  readonly detalle?: string | null;
+}
+
 export interface EstadoDeRespaldo {
   readonly ultimoRespaldoEn?: string | null;
   readonly resultado: ResultadoDeRespaldo;
   readonly semaforo: 'verde' | 'rojo';
   readonly discoUsoPorcentaje?: number | null;
+  readonly tareasFallidas?: readonly TareaFallida[];
 }
 
 // ---- Archivos ----

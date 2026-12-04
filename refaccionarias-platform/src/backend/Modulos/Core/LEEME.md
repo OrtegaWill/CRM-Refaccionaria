@@ -12,3 +12,7 @@
 ## Verificación tras migrar o restaurar (IT-127)
 
 El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): huérfanas entre tablas `core_` y series de folios que retrocedieron; ofrece `ISeriesParaVerificacion` a los demás. Una tabla o relación nueva se agrega a su lista.
+
+## Fallas de tareas programadas (IT-147)
+
+`GET /core/respaldos/estado` (`core.respaldo.consultar`) trae además `tareasFallidas` (`tarea`, `falloEn`, `detalle`): las tareas cuya última ejecución en `core_tarea_ejecucion` falló, sin contar `respaldo`. La tabla es de la instalación (sin empresa). **Trampa:** solo se ve lo que corre por `ITareasProgramadas`; una `OperationCanceledException` se propaga solo si la pidió el token del llamador.

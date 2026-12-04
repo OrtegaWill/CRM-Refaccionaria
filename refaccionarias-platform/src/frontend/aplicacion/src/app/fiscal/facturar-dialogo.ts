@@ -44,6 +44,9 @@ export interface DatosDeFacturar {
 /** Sin respuesta definitiva: el envío queda congelado y solo se repite igual o se consulta (L27). */
 const SIN_RESPUESTA = new Set(['sin-red', 'servidor', 'sesion']);
 
+/** Pausa al escribir el uso antes de volver a pedir la vista previa (cada consulta descifra la llave). */
+const ESPERA_DE_VISTA_PREVIA = 400;
+
 /** Quién resuelve cada faltante de `GET /preparacion` (punto 17). */
 const QUIEN_RESUELVE: Readonly<Record<string, string>> = {
   emisor: 'Quien administra el emisor, en Administración, Configuración fiscal.',
@@ -250,7 +253,8 @@ function describirFaltante(f: FaltanteDeClave): string {
               <app-campo-de-clave
                 etiqueta="Uso del CFDI"
                 catalogo="c_UsoCFDI"
-                [(valor)]="uso"
+                [valor]="uso()"
+                (valorChange)="cambiarUso($event)"
                 [error]="errorDeUso()"
               />
               @if (opciones().length) {
@@ -263,7 +267,7 @@ function describirFaltante(f: FaltanteDeClave): string {
                         name="forma-pago-fiscal"
                         [value]="o"
                         [checked]="forma() === o"
-                        (change)="forma.set(o)"
+                        (change)="elegirForma(o)"
                       />
                       {{ o }} {{ descripciones()[o] ?? '' }}
                     </label>
@@ -348,6 +352,13 @@ export class FacturarDialogo {
   private comprobanteId = uuidV7();
   /** El cuerpo enviado sin respuesta definitiva: es el único que se puede repetir. */
   private enviado: PeticionDeComprobante | null = null;
+  private usoPropuesto = '';
+  private readonly espera = inject(INTERVALOS_FISCALES).vistaPrevia ?? ESPERA_DE_VISTA_PREVIA;
+  private pendiente: ReturnType<typeof setTimeout> | undefined;
+  /** Solo vale la respuesta de la última vista previa pedida. */
+  private numeroDeVista = 0;
+  /** Se retiró la vista previa y la nueva todavía no se pide. */
+  private vistaPorPedir = false;
 
   protected readonly cargando = signal(true);
   protected readonly errorDeCarga = signal<ErrorDeApi | null>(null);
@@ -383,7 +394,10 @@ export class FacturarDialogo {
       },
       () => this.refrescar(),
     );
-    inject(DestroyRef).onDestroy(detener);
+    inject(DestroyRef).onDestroy(() => {
+      detener();
+      this.descartarVista();
+    });
   }
 
   protected quien(f: Faltante): string {
@@ -395,6 +409,7 @@ export class FacturarDialogo {
   }
 
   protected async cargar(): Promise<void> {
+    this.descartarVista();
     this.cargando.set(true);
     this.errorDeCarga.set(null);
     const [p, v] = await Promise.all([
@@ -418,8 +433,12 @@ export class FacturarDialogo {
     }
     this.preparacion.set(p.valor);
     this.venta.set(v.valor);
+    // El uso elegido a mano se respeta; el que venía de los datos fiscales sigue al nuevo habitual.
+    if (!this.uso() || this.uso() === this.usoPropuesto) {
+      this.uso.set(receptor?.usoHabitual ?? '');
+    }
+    this.usoPropuesto = receptor?.usoHabitual ?? '';
     this.receptor.set(receptor);
-    if (!this.uso()) this.uso.set(receptor?.usoHabitual ?? '');
     this.cargando.set(false);
     if (p.valor.lista && receptor) await this.previsualizar();
   }
@@ -428,20 +447,53 @@ export class FacturarDialogo {
     return v === null || v === undefined ? '' : formatearImporte(v, 'MXN');
   }
 
+  /** La vista previa depende del uso: mientras se escribe se retira la anterior y se pide al dejar de escribir. */
+  protected cambiarUso(uso: string): void {
+    this.uso.set(uso);
+    this.errorDeUso.set(null);
+    this.programarVista();
+  }
+
+  protected elegirForma(forma: string): void {
+    this.forma.set(forma);
+    this.programarVista(0);
+  }
+
+  private programarVista(ms = this.espera): void {
+    this.descartarVista();
+    this.vistaPorPedir = true;
+    this.revision.set(null);
+    this.sinVistaPrevia.set(false);
+    this.impedimentos.set([]);
+    this.pendiente = setTimeout(() => {
+      if (!this.ocupado() && !this.comprobante() && !this.sinRespuesta()) {
+        void this.previsualizar();
+      }
+    }, ms);
+  }
+
+  private descartarVista(): void {
+    clearTimeout(this.pendiente);
+    this.numeroDeVista++;
+  }
+
   /**
    * La forma empatada se ofrece en el formulario y un uso sin elegir se pide al facturar: ninguno se repite en la lista.
    * Si la venta ya está facturada, se abre su comprobante.
    */
   private async previsualizar(): Promise<void> {
+    this.vistaPorPedir = false;
     this.revision.set(null);
     this.sinVistaPrevia.set(false);
     this.impedimentos.set([]);
+    const numero = ++this.numeroDeVista;
     const uso = this.uso().trim();
     const r = await this.api.revisar({
       documentoId: this.datos.documentoId,
       ...(uso ? { usoCfdi: uso } : {}),
+      ...(this.forma() ? { formaPago: this.forma() } : {}),
     });
-    if (this.comprobante() || this.sinRespuesta()) return;
+    if (numero !== this.numeroDeVista || this.comprobante() || this.sinRespuesta()) return;
     if (!r.ok) {
       this.sinVistaPrevia.set(true);
       return;
@@ -449,6 +501,7 @@ export class FacturarDialogo {
     const amparado = r.valor.impedimentos.find((i) => i.comprobanteId)?.comprobanteId;
     if (amparado && this.puedeConsultar()) {
       const existente = await this.api.obtenerComprobante(amparado);
+      if (numero !== this.numeroDeVista) return;
       if (existente.ok) {
         this.mostrar(existente.valor, true);
         return;
@@ -460,6 +513,7 @@ export class FacturarDialogo {
       if (i.opciones) {
         this.opciones.set(i.opciones);
         await this.describirFormas();
+        if (numero !== this.numeroDeVista) return;
       } else if (i.campo === 'usoCfdi') {
         if (uso) this.errorDeUso.set(i.mensaje);
       } else {
@@ -556,6 +610,11 @@ export class FacturarDialogo {
     this.sinRespuesta.set(false);
     this.enviado = null;
     await this.explicar(e);
+    // La pausa venció, o aún corre, mientras se facturaba: tras el rechazo se pide la vista previa que faltaba.
+    if (this.vistaPorPedir && !this.comprobante() && this.receptor()) {
+      this.descartarVista();
+      await this.previsualizar();
+    }
   }
 
   private async explicar(e: ErrorDeApi): Promise<void> {

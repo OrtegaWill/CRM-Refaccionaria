@@ -170,6 +170,7 @@ INV y COM: rutas construidas (§10).
 | `/com/recepciones/{id}` | `GET`; `POST /{id}/corregir` (solo hacia menos; recepción correctiva) | `com.recepcion.registrar`; corregir, además la autorización `com.recepcion.autorizar` |
 | `/com/devoluciones` | `POST`, `GET`; `GET /{id}` | `com.devolucion.registrar` |
 | `/com/costos-historial` | `GET ?proveedorId&conceptoId&desde&hasta` | `cat.costo.consultar` |
+| `/com/sugerencia-compra` | `GET ?almacenId&categoriaId` (resurtido de INV menos lo pendiente de recibir) | `com.compra.registrar` |
 
 Las operaciones de reserva, salida por consumo y entrada por devolución que usan ventas y taller **no** son rutas HTTP: son contratos internos entre módulos. Desde fuera solo se llega a ellas a través de la operación de negocio (confirmar venta, entregar refacción). Lo mismo vale para las operaciones de dinero: ver §5.
 
@@ -405,7 +406,7 @@ En la construcción, cada módulo publica su descripción OpenAPI generada desde
 
 ## 10. Rutas registradas en el código
 
-Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api` el 2026-12-03 (`main` en `2d184c6`): **285 rutas**. Es la fuente de verdad de lo construido; las tablas de §2 a §6 describen el contrato y, si difieren, manda el código en lo construido y la diferencia se reporta, no se corrige aquí. Ruta completa: `/api/v1/{módulo}` + la ruta. **Permiso**: el que la ruta exige con `ConPermiso`; «sesión» es `ConSesion` (cualquier sesión válida; el caso de uso puede pedir más, como se indica); «sin sesión» es `SinSesion`. **Idem.**: la ruta acepta `Idempotency-Key` (`Idempotente()`).
+Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api` el 2026-12-03 (`main` en `2d184c6`): **286 rutas**. Es la fuente de verdad de lo construido; las tablas de §2 a §6 describen el contrato y, si difieren, manda el código en lo construido y la diferencia se reporta, no se corrige aquí. Ruta completa: `/api/v1/{módulo}` + la ruta. **Permiso**: el que la ruta exige con `ConPermiso`; «sesión» es `ConSesion` (cualquier sesión válida; el caso de uso puede pedir más, como se indica); «sin sesión» es `SinSesion`. **Idem.**: la ruta acepta `Idempotency-Key` (`Idempotente()`).
 
 ### CORE — `/api/v1/core` (57 rutas)
 
@@ -649,7 +650,7 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | GET | `/resurtido` | `inv.existencia.consultar` | No |
 | GET | `/sin-movimiento` | `inv.existencia.consultar` | No |
 
-### COM — `/api/v1/com` (18 rutas)
+### COM — `/api/v1/com` (19 rutas)
 
 | Método | Ruta | Permiso | Idem. |
 |---|---|---|---|
@@ -671,6 +672,7 @@ Lista generada de los `Map(Get|Post|Put|Delete)` de `src/backend/Modulos/*/*.Api
 | GET | `/devoluciones` | `com.devolucion.registrar` | No |
 | GET | `/devoluciones/{id}` | `com.devolucion.registrar` | No |
 | GET | `/costos-historial` | sesión; el caso de uso pide `cat.costo.consultar` | No |
+| GET | `/sugerencia-compra` | `com.compra.registrar` | No |
 
 ### VEN — `/api/v1/ven` (21 rutas)
 

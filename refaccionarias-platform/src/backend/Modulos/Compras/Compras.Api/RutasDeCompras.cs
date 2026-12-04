@@ -48,6 +48,8 @@ internal static class RutasDeCompras
         grupo.MapGet("/devoluciones/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, DevolverAProveedores caso, CancellationToken ct) =>
             Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida, id, ct))).ConPermiso(PermisosDeCompras.DevolucionRegistrar);
 
+        grupo.MapGet("/sugerencia-compra", SugerirCompraAsync).ConPermiso(PermisosDeCompras.CompraRegistrar);
+
         // cat.costo.consultar es de CAT: el caso de uso lo comprueba (403) en lugar de declararlo como permiso de la ruta.
         grupo.MapGet("/costos-historial", ListarCostosAsync).ConSesion();
     }
@@ -158,6 +160,18 @@ internal static class RutasDeCompras
         }
 
         return Respuesta(http, await caso.ListarAsync(c.SesionRequerida, new FiltroDeDevoluciones(proveedor, desde, hasta), pagina, ct));
+    }
+
+    // ---- sugerencia de compra ----
+
+    private static async Task<IResult> SugerirCompraAsync(HttpContext http, IContextoOperacion c, ConsultarSugerenciaDeCompra caso, CancellationToken ct)
+    {
+        if (!RespuestasApi.TryLeerPagina(http, out var pagina) || !ParametrosDeConsulta.TryGuid(http, "almacenId", out var almacen) || !ParametrosDeConsulta.TryGuid(http, "categoriaId", out var categoria))
+        {
+            return RespuestasApi.PeticionMalFormada(http);
+        }
+
+        return Respuesta(http, await caso.ListarAsync(c.SesionRequerida, almacen, categoria, pagina, ct));
     }
 
     // ---- historial de costo ----

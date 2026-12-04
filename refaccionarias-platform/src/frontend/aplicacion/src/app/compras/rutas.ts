@@ -29,6 +29,13 @@ const PANTALLAS_COM: readonly Pantalla[] = [
     cargar: () => import('./compras').then((m) => m.Compras),
   },
   {
+    ruta: 'sugerencia',
+    titulo: 'Sugerencia de compra',
+    permiso: P.compra,
+    condicion: con(P.compra),
+    cargar: () => import('./sugerencia').then((m) => m.SugerenciaDeCompraPantalla),
+  },
+  {
     ruta: 'productos-proveedor',
     titulo: 'Productos por proveedor',
     permiso: P.compra,

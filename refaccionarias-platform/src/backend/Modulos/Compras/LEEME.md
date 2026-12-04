@@ -2,13 +2,14 @@
 
 SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas), `Compras.Aplicacion` (casos de uso, SQL directo), `Compras.Dominio` (errores, validación, reglas), `Compras.Contratos` (permisos, eventos, parámetros, tipos de origen).
 
-## Rutas (18, `/api/v1/com`)
+## Rutas (19, `/api/v1/com`)
 - `productos-proveedor`: `GET`, `GET /{id}`, `POST`, `PUT /{id}` (`com.compra.registrar`). Un solo principal por concepto; se desactiva, no se borra.
 - `compras`: `POST` (con `recepcionInmediata`), `GET`, `GET /{id}` (cualquiera de `com.compra.registrar` o `com.recepcion.registrar`), `PUT /{id}`, `POST /{id}/cancelar`, `POST /{id}/cerrar`.
 - Recepciones: `POST` y `GET /compras/{id}/recepciones`, `GET /recepciones/{id}` (`com.recepcion.registrar`). Sin `PUT`, `PATCH` ni `DELETE` (405).
 - `POST /recepciones/{id}/corregir` (`com.recepcion.registrar` + autorización `com.recepcion.autorizar`, 428 si falta): recepción correctiva (`tipo: correccion`, `corrige_a_id`), cantidades en negativo, `recepcionLineaOrigenId` en cada línea. Solo hacia menos; no baja de lo ya devuelto (422 `BR-COM-003`). `version` es la de la compra. Compensa en INV cada movimiento original (`salida_ajuste`, promedio vigente, sin cambiar el promedio); sin existencia, 422 `com.recepcion.correccion_sin_existencia` con `disponible`.
 - `POST|GET /devoluciones`, `GET /devoluciones/{id}` (`com.devolucion.registrar`): una sola llamada `RegistrarSalidas` (`salida_devolucion_proveedor`, al promedio vigente); `importeAFavor` = cantidad × costo de la recepción (informativo). Tope por línea y origen: recibido − corregido − devuelto (`BR-COM-003`, con `lineas` al nivel del error); sin existencia 422 `com.devolucion.sin_existencia` (nunca ofrece autorización de negativo). Lo dañado solo se devuelve si entró a un almacén (`danadosDestino = noVendible`).
 - `GET /costos-historial` (`cat.costo.consultar`, comprobado en el caso de uso: 403 sin él): lo más reciente primero; una corrección marca `corregido`, nunca borra.
+- `GET /sugerencia-compra?almacenId&categoriaId` (`com.compra.registrar`, solo lectura, FR-COM-009): `IResurtido` de INV menos lo pendiente de compras `registrada` o `parcial`, por almacén de la compra (nulo: el único vendible; si no es uno, `pendienteSinAlmacen`, sin descontar). `Compras.Aplicacion/Sugerencia.cs`. Pagina en memoria sobre la lista completa de INV.
 - Escribir un costo exige `cat.costo.consultar`; sin él ningún costo sale (el campo se omite, no va en `null`).
 
 ## Permisos (`DeclaracionCompras.cs`; depende de `ter` e `inv`)
@@ -29,7 +30,7 @@ SPEC-COM-001 §5.1 y sus precisiones (DEC-145). Servidor: `Compras.Api` (rutas),
 Tipos de motivo que declara COM: `devolucionProveedor`, `correccionRecepcion`.
 
 ## Contratos
-Usa: `IMovimientosPorDocumento`, `IExistencias` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. No ofrece ninguno.
+Usa: `IMovimientosPorDocumento`, `IExistencias`, `IResurtido` e `IAlmacenes` (INV, opcionales: sin INV, 422 `com.inventarios.modulo_no_disponible`), `ITerceros`, `IConceptos`, `IFolios`, `IAutorizaciones`, `IParametros`, `IUsuarios`, `IPermisos`, `IMotivos`. No ofrece ninguno.
 `IAlmacenes` (nuevo, `Inventarios.Contratos/Almacenes.cs`): `ObtenerAsync(id)` → existe / activo / vendible (de la sucursal de la sesión) y `UnicoVendibleAsync()`. Sin almacén en la recepción ni en la compra, se usa el único vendible activo; si no es uno solo, 422 `com.almacen.no_definido`. Con `com.danados_destino = noVendible`, el destino de lo dañado debe ser un almacén activo no vendible (`com.almacen.no_valido`).
 
 ## Migraciones y tablas (`database/migrations/com`)
@@ -52,10 +53,11 @@ Mismo identificador y mismo contenido (huella) devuelve lo guardado; con otro co
 - Las carreras de las pruebas retienen el bloqueo de la compra con otra conexión.
 
 ## Pruebas
-- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
+- `Pruebas/Integracion/Compras`: `ComprasPruebas`, `CorreccionesYDevolucionesPruebas`, `SugerenciaDeCompraPruebas`, `GerenteAutorizaRecepcionPruebas`, `DevolucionConNegativoPermitidoPruebas` (la salida va con `PermiteNegativo: false`), `ComprasVolumenPruebas` (escenario en `EscenarioCompras.cs`).
 - `Pruebas/Unitarias/Modulos/IntegracionesOpcionalesPruebas.cs`: COM sin INV.
 
 ## Pantallas
+Sugerencia de compra (`sugerencia.ts`, `/compras/sugerencia`): su servicio y su tipo viven en ese archivo, no en `nucleo` (fuera de la reserva de IT-146). El filtro y el nombre de almacén piden `inv.existencia.consultar`.
 `src/frontend/aplicacion/src/app/compras` y `src/frontend/bibliotecas/nucleo/compras`.
 
 ## Pendientes (fuera de E1 o no declarado)

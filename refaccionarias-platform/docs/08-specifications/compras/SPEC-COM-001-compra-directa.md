@@ -228,3 +228,13 @@ Salen de construir las pantallas (IT-038). **Prevalecen** sobre los contratos de
 5. **Abono:** el objeto trae `version`, y su reversa la exige. El servidor decide cuánto se aplica, el cambio y el excedente; la caja muestra lo que responde.
 6. **Comprobante de abono:** lo da caja, `GET /pos/comprobantes/{abonoId}`, con `tipo: "abono"`.
 7. **Antigüedad de saldos** por rangos: fuera de E1. Se muestran días vencidos y saldo vencido.
+
+## Precisión del contrato: sugerencia de compra (FR-COM-009, IT-146)
+
+Contrato del coordinador (DEC-076 A). Desarrolla SPEC-INV-002 §6.4.
+- **`GET /com/sugerencia-compra?almacenId&categoriaId&pagina&tamano`** (`com.compra.registrar`), solo lectura: la lista de `IResurtido.Sugerir` de INV, paginada `{ datos, pagina, tamano, total }`.
+- **Elemento:** `{ conceptoId, codigo, nombre, almacenId, existencia, disponible, enTransito, minimo, maximo, puntoReorden, cantidadSugerida, pendienteDeRecibir, pendienteSinAlmacen, cantidadAComprar, sinMaximo }`. Sin costos.
+- **Pendiente:** por línea, `máximo(0, cantidad − recibida)`, de compras `registrada` o `parcial` de la empresa y la sucursal de la sesión. Se asigna al almacén de la compra y, si es nulo, al único almacén vendible activo. Sin un único vendible va en `pendienteSinAlmacen` (del concepto: se repite en cada almacén) y no se descuenta.
+- **`cantidadAComprar` = `máximo(0, cantidadSugerida − pendienteDeRecibir)`.** Sin máximo, `cantidadSugerida` y `cantidadAComprar` son `null` y `sinMaximo: true`. Un renglón con cero a comprar se sigue mostrando.
+- Sin INV habilitado, 422 `com.inventarios.modulo_no_disponible`.
+- Fuera: rotación, plazo de entrega y crear la compra desde la lista.
