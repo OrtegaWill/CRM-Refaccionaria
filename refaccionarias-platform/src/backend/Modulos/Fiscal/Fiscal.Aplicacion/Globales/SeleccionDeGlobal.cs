@@ -209,6 +209,11 @@ public static class ErroresDeGlobal
     public static ErrorRegla PeriodoAbierto() =>
         new(CodigoPeriodoAbierto, "El periodo aún no termina en la zona de la sucursal: la global se emite con el periodo cerrado (SPEC-FIS-001 §6.1 punto 12).");
 
+    public const string CodigoPeriodoYaEmitido = "fis.global.periodo_ya_emitido";
+
+    public static ErrorRegla PeriodoYaEmitido() =>
+        new(CodigoPeriodoYaEmitido, "El periodo ya tiene factura global: las ventas que llegaron después quedan en «ventas sin comprobante» y no se agregan solas (F5).");
+
     public static ErrorRegla SinDocumentos() => new(CodigoSinDocumentos, "Ninguna venta del periodo entra a la global; revise las excluidas y su motivo.");
 
     public static ErrorRegla PropuestaDesactualizada(object propuesta) =>

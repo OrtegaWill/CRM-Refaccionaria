@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Text.Json;
 using Microsoft.Extensions.DependencyInjection;
+using Plataforma.Fiscal.Aplicacion.Globales;
 using Plataforma.Fiscal.Aplicacion.Impresion;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
@@ -153,6 +154,56 @@ public sealed class FacturaGlobalPruebas(MySqlDesechable mysql) : PruebaDeIntegr
         Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento", $"documento_venta_id = UUID_TO_BIN('{delDia}') AND activo = 1"));
         Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento"));
         Assert.Equal(new DateTime(2027, 11, 8, 0, 30, 0, DateTimeKind.Unspecified), await m.E.ConsultarEscalarAsync<DateTime>("SELECT fecha FROM fis_comprobante"));
+    }
+
+    [Fact(Timeout = 300_000)]
+    public async Task Punto_12_avisa_antes_de_las_24_horas_del_cierre_deja_de_avisar_al_emitir_y_la_venta_tardia_dice_su_causa()
+    {
+        var (m, _) = await MundoAsync();
+        using var mundo = m;
+        await m.VentaCobradaAsync();
+        async Task<List<JsonElement>> AvisosAsync(string usuario)
+        {
+            var r = await m.E.ObtenerAsync("/api/v1/fis/preparacion", usuario);
+            Assert.True(r.Estado == HttpStatusCode.OK, r.Texto);
+            return [.. r.Cuerpo.GetProperty("avisos").EnumerateArray()];
+        }
+
+        // El 30 de noviembre cierra en la Ciudad de Mexico a las 06:00 UTC del 1 de diciembre; a las 17:59 UTC aun no pasan 12 horas.
+        m.E.Reloj.Ahora = new DateTimeOffset(2026, 12, 1, 17, 59, 0, TimeSpan.Zero);
+        var quien = await EscenarioFiscal.UsuarioAsync(m.E, "global-aviso", "fis.global.emitir", "fis.comprobante.consultar");
+        Assert.Empty(await AvisosAsync(quien));
+
+        m.E.Reloj.Ahora = new DateTimeOffset(2026, 12, 1, 18, 0, 0, TimeSpan.Zero);
+        var aviso = Assert.Single(await AvisosAsync(quien));
+        Assert.Equal("fis.global.plazo_por_vencer", aviso.GetProperty("codigo").GetString());
+        Assert.Equal(Dia, aviso.GetProperty("desde").GetString());
+        Assert.Equal(new DateTimeOffset(2026, 12, 2, 6, 0, 0, TimeSpan.Zero), aviso.GetProperty("limite").GetDateTimeOffset());
+        Assert.Equal(1, aviso.GetProperty("documentos").GetInt32());
+        Assert.Equal(116.00m, aviso.GetProperty("total").GetDecimal());
+
+        await using (var alcance = m.E.Servicios.CreateAsyncScope())
+        {
+            var detalle = await alcance.ServiceProvider.GetRequiredService<AvisosDeGlobal>().RevisarAsync(CancellationToken.None);
+            Assert.Contains("fis.global.plazo_por_vencer 2026-11-30 1", detalle, StringComparison.Ordinal);
+        }
+
+        m.E.Reloj.Ahora = new DateTimeOffset(2026, 12, 2, 6, 0, 0, TimeSpan.Zero);
+        quien = await EscenarioFiscal.UsuarioAsync(m.E, "global-vencida", "fis.global.emitir", "fis.comprobante.consultar");
+        Assert.Equal("fis.global.plazo_vencido", Assert.Single(await AvisosAsync(quien)).GetProperty("codigo").GetString());
+
+        var emitida = await EmitirAsync(m, quien, Guid.CreateVersion7(), 116.00m, 1);
+        Assert.True(emitida.Estado == HttpStatusCode.Created, emitida.Texto);
+        Assert.Empty(await AvisosAsync(quien));
+
+        // Venta que llega tarde al periodo ya emitido.
+        var vendedor = await EscenarioCatalogo.UsuarioAsync(m.E, "admin-aviso", EscenarioVentas.Todos);
+        var tardia = await m.VentaCobradaAsync(vendedor: vendedor);
+        await m.E.EjecutarAsync($"UPDATE ven_documento SET fecha_local = '{Dia}' WHERE id = UUID_TO_BIN('{tardia}')");
+        var otra = await EmitirAsync(m, quien, Guid.CreateVersion7(), 116.00m, 1);
+        Assert.True(otra.Estado == HttpStatusCode.UnprocessableEntity, otra.Texto);
+        Assert.Equal("fis.global.periodo_ya_emitido", otra.Codigo);
+        Assert.Empty(await AvisosAsync(quien));
     }
 
     [Fact(Timeout = 300_000)]

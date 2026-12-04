@@ -73,8 +73,15 @@ public sealed class FacturaGlobal(
         var docs = await DocumentosAsync(sesion, desde, hasta, cancelacion);
         var amparados = await AmparadosAsync(sesion, docs, cancelacion);
         var version = await catalogos.VigenteAsync(cancelacion);
+
+        // El objeto de impuesto se evalúa al día de la expedición, como en la propuesta y en la individual.
+        var nombreDeZona = Utiles.Primero(await sql.ListarAsync(
+            "SELECT zona_horaria FROM fis_sucursal WHERE empresa_id = @e AND sucursal_id = @s", l => l.GetString(0), cancelacion, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)));
+        var ahora = Utiles.Truncar(reloj.Ahora);
+        var local = nombreDeZona is not null && ZonasHorarias.Buscar(nombreDeZona) is { } zona ? TimeZoneInfo.ConvertTime(ahora, zona) : ahora;
         var seleccion = SeleccionDeGlobal.Seleccionar(
-            docs, amparados, await ImpuestosAsync(sesion.EmpresaId, cancelacion), await ObjetosAsync(sesion.EmpresaId, docs, version?.Id, hasta, cancelacion));
+            docs, amparados, await ImpuestosAsync(sesion.EmpresaId, cancelacion),
+            await ObjetosAsync(sesion.EmpresaId, docs, version?.Id, DateOnly.FromDateTime(local.DateTime), cancelacion));
         var motivos = seleccion.Excluidas.ToDictionary(e => e.DocumentoId, e => e.Motivo);
         return [.. docs
             .Where(d => !amparados.Contains(d.Documento.Id) && string.Equals(d.Documento.Estado, "confirmado", StringComparison.Ordinal) && !d.Documento.Devuelto.Total)
@@ -139,6 +146,14 @@ public sealed class FacturaGlobal(
         if (calculo.Partes.Count == 0)
         {
             return Resultado.Fallo<EmisionDeGlobal>(ErroresDeGlobal.SinDocumentos());
+        }
+
+        // Una venta tardía en un periodo con global viva chocaría con sus partes y la propuesta nueva sería la misma: se dice la causa. Cómo ampararla está por definir (F5).
+        if (await sql.ContarAsync(
+            "SELECT COUNT(*) FROM fis_comprobante WHERE empresa_id = @e AND global_viva_sucursal = @s AND periodo_desde = @desde AND periodo_hasta = @hasta",
+            ct, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@desde", Utiles.Dia(calculo.Propuesta.Desde)), ("@hasta", Utiles.Dia(calculo.Propuesta.Hasta))) > 0)
+        {
+            return Resultado.Fallo<EmisionDeGlobal>(ErroresDeGlobal.PeriodoYaEmitido());
         }
 
         if (calculo.Propuesta.Total != p.TotalEsperado || calculo.Propuesta.Documentos != p.DocumentosEsperados)
@@ -265,7 +280,7 @@ public sealed class FacturaGlobal(
         var mismo = await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, globalId, ct);
         if (mismo is null)
         {
-            return await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @i", ct, ("@i", globalId)) > 0
+            return await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @i AND empresa_id = @e", ct, ("@i", globalId), ("@e", sesion.EmpresaId)) > 0
                 ? Resultado.Fallo<EmisionDeGlobal>(ErroresFiscales.ComprobanteYaRegistrado())
                 : null;
         }
@@ -382,11 +397,15 @@ public sealed class FacturaGlobal(
             incluidas = [.. incluidas.Where(v => !fuera.Contains(v.Venta.Folio))];
         }
 
-        string? forma = null;
-        if (incluidas.Count > 0 && (await solicitud.FormaDePagoAsync(sesion, SeleccionDeGlobal.MayorImporte(incluidas).Documento, null, ct)) is { EsCorrecto: true } f)
+        // La forma es la que llevará cada parte (la de su venta mayor, S4). Si difieren entre partes, o alguna no se puede determinar, no se anuncia ninguna.
+        var formas = new HashSet<string?>(StringComparer.Ordinal);
+        foreach (var parte in partes)
         {
-            forma = f.Valor.Forma;
+            var f = await solicitud.FormaDePagoAsync(sesion, SeleccionDeGlobal.MayorImporte(parte).Documento, null, ct);
+            _ = formas.Add(f.EsCorrecto ? f.Valor.Forma : null);
         }
+
+        var forma = formas.Count == 1 ? formas.First() : null;
 
         var hoy = DateOnly.FromDateTime(local);
         var propuesta = new PropuestaDeGlobalDto(
