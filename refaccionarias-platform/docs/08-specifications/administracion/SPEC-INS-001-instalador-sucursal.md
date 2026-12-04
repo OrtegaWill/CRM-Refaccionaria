@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §5.1 (D-23, con D-P1 a D-P6). Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | Transversal (operación) |
 | Entrega | E1 |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
