@@ -86,7 +86,11 @@ public sealed class UnidadesLecturaPruebas(MySqlDesechable mysql) : PruebaDeInte
         {
             var r = await s.GetRequiredService<IUnidades>().RegistrarLecturaAsync(Empresa, unidad, 500m, false, default);
             segundo = Task.Run(() => RegistrarAsync(e, admin, unidad, 400m));
-            Assert.NotSame(segundo, await Task.WhenAny(segundo, Task.Delay(TimeSpan.FromSeconds(3)))); // espera a que el primero confirme
+            using var cancelarRetraso = new CancellationTokenSource();
+            var retraso = Task.Delay(TimeSpan.FromSeconds(3), cancelarRetraso.Token);
+            var ganador = await Task.WhenAny(segundo, retraso);
+            cancelarRetraso.Cancel(); // libera el temporizador
+            Assert.NotSame(segundo, ganador); // espera a que el primero confirme
             return r;
         });
 
