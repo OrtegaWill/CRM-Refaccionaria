@@ -184,6 +184,7 @@ Navegación:
 
 Reglas:
 
+- **Confirmado (DEC-194, SC-018):** `F4` consulta precio; cotizar y facturar, fuera de las teclas reservadas.
 - **Teclas reservadas:** no se usan `F1` (ayuda), `F5` (recargar), `F6` (barra de direcciones), `F7` (navegación con cursor), `F10`, `F11` ni `F12`.
 - **Alcance:** los atajos son globales. Los administra un solo servicio, con tres alcances: global, pantalla y diálogo, y el diálogo abierto tiene prioridad.
 - **Venta en efectivo:** se hace con `F9` y luego Enter, porque el importe escrito cuenta como pago al confirmar. Así se cumple NFR-USA-01.

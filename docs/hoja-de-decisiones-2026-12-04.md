@@ -109,7 +109,7 @@ Respuesta D-15: ☐ Sí ☐ No ______
 
 **D-16. Atajos de teclado (BR)** (h6; acta POS, C6; FR-POS-009). ¿F4 para consultar precio, y cotizar y facturar fuera de las teclas reservadas?
 Recomendación: sí.
-Respuesta D-16: ☐ Sí ☐ No ______
+Respuesta D-16: ☒ Sí ☐ No — DEC-194
 
 ### 1.3 Pueden esperar
 
@@ -143,47 +143,47 @@ Respuesta D-23: ☐ Sí ☐ No ______
 
 **D-24. FR-COM-010 (BR)** (acta INV, Q1). ¿«Margen sugerido e importación de listas de proveedor» pasa a V1 con solicitud de cambio?
 Recomendación: sí.
-Respuesta D-24: ☐ Sí ☐ No ______
+Respuesta D-24: ☒ Sí ☐ No — DEC-194
 
 **D-25. FR-FIN-005 (BR)** (acta INV, Q2). ¿La antigüedad de saldos por rangos queda en V1?
 Recomendación: sí.
-Respuesta D-25: ☐ Sí ☐ No ______
+Respuesta D-25: ☒ Sí ☐ No — DEC-194
 
 **D-26. Correo de facturas (BR)** (acta FIS; F17). ¿Descargar e imprimir en E1 y correo como iteración posterior? El contador opina en CO-14.
 Recomendación: sí.
-Respuesta D-26: ☐ Sí ☐ No ______
+Respuesta D-26: ☒ Sí ☐ No — DEC-194
 
 **D-27. Cambio de propietario de unidad (BR)** (acta CAT/TER/VEN, C4). Está construido y DEC-116 lo deja en E2. ¿Se acepta el adelanto y se registra con solicitud de cambio?
 Recomendación: sí.
-Respuesta D-27: ☐ Sí ☐ No ______
+Respuesta D-27: ☒ Sí ☐ No — DEC-194
 
 **D-28. AC-POS-03 con dos sentidos (BR)** (h12). ¿Queda el de criterios de aceptación y se renombra el de historias?
 Recomendación: sí.
-Respuesta D-28: ☐ Sí ☐ No ______
+Respuesta D-28: ☒ Sí ☐ No — DEC-194
 
 **D-29. Aviso de certificado por vencer (BR)** (h13). ¿Se deja continuo desde el umbral y se ajusta el texto de la especificación?
 Recomendación: sí.
-Respuesta D-29: ☐ Sí ☐ No ______
+Respuesta D-29: ☒ Sí ☐ No — DEC-194
 
 **D-30. `verificar` exige la versión del comprobante (BR)** (h19; DEC-190). ¿Se confirma y se escribe en la especificación?
 Recomendación: sí.
-Respuesta D-30: ☐ Sí ☐ No ______
+Respuesta D-30: ☒ Sí ☐ No — DEC-194
 
 **D-31. `verificar-datos` con módulos sin revisar (BR)** (h22; IT-137 amplió la cobertura y no cambió el veredicto). ¿Debe decir «parcial» mientras quede alguno «no revisado»?
 Recomendación: sí.
-Respuesta D-31: ☐ Sí ☐ No ______
+Respuesta D-31: ☒ Sí ☐ No — DEC-194
 
 **D-32. BR-CORE-007 (BR)** (h31; IT-144 la cubre en parte). ¿Se precisa la regla: instante universal más zona de la sucursal bastan, y la versión es la del contrato del evento, antes de construir el central?
 Recomendación: sí.
-Respuesta D-32: ☐ Sí ☐ No ______
+Respuesta D-32: ☒ Sí ☐ No — DEC-194
 
 **D-33. `Pos.Contratos.ITurnos` (BR)** (h11; acta POS, C6). ¿Se construye cuando un módulo lo necesite y se anota así en la especificación?
 Recomendación: sí.
-Respuesta D-33: ☐ Sí ☐ No ______
+Respuesta D-33: ☒ Sí ☐ No — DEC-194
 
 **D-34. Mediciones con volumen (BR)** (h14 y h16; acta FIS, D2). ¿Medir la sección «Ventas y devoluciones» de la ficha y la revisión diaria de devoluciones, y optimizar antes de abrir o de encender `fis` si hace falta?
 Recomendación: sí.
-Respuesta D-34: ☐ Sí ☐ No ______
+Respuesta D-34: ☒ Sí ☐ No — DEC-194
 
 ---
 

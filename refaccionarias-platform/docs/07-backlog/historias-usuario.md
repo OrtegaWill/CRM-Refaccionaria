@@ -155,7 +155,7 @@ US-VEN-010 está condicionada: la política fina de devoluciones es PENDIENTE (D
 | ID | Historia | FR | Reglas | Criterios | UC | Dep. | Pr. | T. |
 |---|---|---|---|---|---|---|---|---|
 | US-POS-001 | Como cajero quiero abrir mi turno con un fondo inicial para empezar a cobrar | FR-POS-001 | BR-POS-001, 005 | AC-POS-01. Dada una caja con turno abierto, cuando otro usuario intenta abrirla, entonces se impide. CP-POS-50 | UC-POS-01 | US-SYN-002 | M | 3 |
-| US-POS-002 | Como cajero quiero cobrar con una o varias formas de pago, con cambio y referencia, para cerrar la venta | FR-POS-004, 012 | BR-POS-002 | AC-POS-03. Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76. CP-POS-51 | UC-POS-02 | US-POS-001 | M | 5 |
+| US-POS-002 | Como cajero quiero cobrar con una o varias formas de pago, con cambio y referencia, para cerrar la venta | FR-POS-004, 012 | BR-POS-002 | AC-POS-04 (antes AC-POS-03; DEC-194). Dado un total de 1,814.24 y un pago en efectivo de 2,000.00, entonces el cambio es 185.76. CP-POS-51 | UC-POS-02 | US-POS-001 | M | 5 |
 | US-POS-003 | Como cajero quiero imprimir y reimprimir el comprobante para entregarlo al cliente | FR-POS-005, 010 | BR-VEN-007 | AC-VEN-05. Dada una reimpresión, entonces lleva la marca de copia. CP-POS-52 | UC-POS-02 | US-POS-002 | M | 5 |
 | US-POS-004 | Como cajero quiero registrar retiros y entradas de efectivo con motivo para que mi caja cuadre | FR-POS-006 | — | Dado un retiro de 1,000.00, entonces el efectivo esperado del turno baja 1,000.00. CP-POS-53 | UC-POS-03 | US-POS-001 | M | 2 |
 | US-POS-005 | Como cajero quiero hacer arqueos y el corte de mi turno, con diferencias registradas, para entregar cuentas claras | FR-POS-007, 008 | BR-POS-003, 004 | AC-POS-02. Dado un turno cerrado, cuando se reabre, entonces exige autorización y queda en bitácora. CP-POS-54 | UC-POS-03 | US-POS-002, US-POS-004 | M | 5 |
@@ -231,6 +231,7 @@ Estas historias se enuncian para dimensionar y ordenar. Se detallarán con crite
 | US-COM-012 | EP-COM-02 | Como comprador quiero órdenes de compra con autorización por monto | FR-COM-008 | V1 | 5 |
 | US-COM-013 | EP-COM-02 | Como comprador quiero distribuir fletes en el costo y comprar para la bodega central | FR-COM-005, 011 | V1 | 5 |
 | US-COM-014 | EP-COM-02 | Como comprador quiero comprar una pieza para un pedido o una orden concretos | FR-COM-013 | V1 | 5 |
+| US-COM-015 | EP-COM-02 | Como comprador quiero un margen sugerido por proveedor e importar sus listas de precios (DEC-194, SC-017) | FR-COM-010 | V1 | — |
 | US-VEN-020 | EP-VEN-04 | Como vendedor quiero levantar pedidos con fecha prometida y surtido parcial | FR-VEN-011 | V1 | 8 |
 | US-VEN-021 | EP-VEN-04 | Como vendedor quiero apartar mercancía con vigencia | FR-VEN-012 | V1 | 5 |
 | US-VEN-022 | EP-VEN-01 | Como administrador quiero descuentos por producto, categoría, volumen y promoción | FR-VEN-019, FR-CAT-012 | V1 | 5 |

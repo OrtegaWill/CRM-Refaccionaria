@@ -23,23 +23,23 @@ Nada se compiló ni ejecutó.
 3. ¿Retención por desistimiento? Recomendación: no; lo no devuelto queda como saldo.
 4. Motivos, formas de pago reales y tolerancia de caja: los da el negocio.
 5. Nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante.
-6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas.
+6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas. **Respondida (2026-12-04, D-16): sí a la recomendación, DEC-194.**
 7. Modelos y conexión de impresora, lector y cajón.
 8. Aviso de la factura global por plazo: usa el mismo parámetro que las horas sin timbrar de la cola (`fis.alerta_cola_horas`). Recomendación: dejarlo así en la primera entrega y separarlo cuando el contador fije el plazo.
 9. Navegador sin espacio para el diario de cobros: hoy avisa y permite cobrar (si se pierde la respuesta, al recargar no se sabrá si quedó registrado). ¿Se deja así o se bloquea el cobro? Recomendación: bloquear efectivo y dinero hasta liberar espacio, porque es un caso raro y el riesgo es cobrar dos veces.
 10. La pantalla de anticipos y la facturación vienen apagadas en el paquete de producción. Recomendación: encender `anticipos` después de la demostración de cierre, y `fis` hasta tener PAC.
-11. `Pos.Contratos.ITurnos` está en SPEC-POS-001 §11 pero no existe: nadie lo consume todavía y la especificación no fija sus métodos. Recomendación: construirlo cuando un módulo lo necesite y anotarlo así en la especificación.
-12. `AC-POS-03` significa cosas distintas en `historias-usuario.md` (cambio de 185.76) y en `criterios-aceptacion.md` (pago sin referencia). Recomendación: dejar el de criterios de aceptación y renombrar el otro.
-13. Certificado fiscal por vencer: la especificación dice avisar a 30, 15 y 7 días; hoy avisa de forma continua desde el umbral (cubre esas fechas). Recomendación: dejarlo continuo y ajustar el texto de la especificación.
-14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir.
+11. `Pos.Contratos.ITurnos` está en SPEC-POS-001 §11 pero no existe: nadie lo consume todavía y la especificación no fija sus métodos. Recomendación: construirlo cuando un módulo lo necesite y anotarlo así en la especificación. **Respondida (2026-12-04, D-33): sí a la recomendación, DEC-194.**
+12. `AC-POS-03` significa cosas distintas en `historias-usuario.md` (cambio de 185.76) y en `criterios-aceptacion.md` (pago sin referencia). Recomendación: dejar el de criterios de aceptación y renombrar el otro. **Respondida (2026-12-04, D-28): sí a la recomendación, DEC-194.**
+13. Certificado fiscal por vencer: la especificación dice avisar a 30, 15 y 7 días; hoy avisa de forma continua desde el umbral (cubre esas fechas). Recomendación: dejarlo continuo y ajustar el texto de la especificación. **Respondida (2026-12-04, D-29): sí a la recomendación, DEC-194.**
+14. Ficha del cliente: la sección «Ventas y devoluciones» crece en costo con el historial; en «público en general» puede ser lenta. Recomendación: medir con volumen y optimizar antes de abrir. **Respondida (2026-12-04, D-34): sí a la recomendación, DEC-194.**
 15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global.
-16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación.
+16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación. **Respondida (2026-12-04, D-34): sí a la recomendación, DEC-194.**
 17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar.
 18. Ficha del cliente con un módulo deshabilitado: CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 (líneas 111 y 162) dice que «no aporta sección», y así está programado. ¿Cuál vale? (Recomendación: la lectura histórica permanece, como en la arquitectura modular.)
-19. Facturación: `verificar` exige la versión del comprobante (la especificación no la pide). Aprobado por delegación; confirmar.
+19. Facturación: `verificar` exige la versión del comprobante (la especificación no la pide). Aprobado por delegación; confirmar. **Respondida (2026-12-04, D-30): sí a la recomendación, DEC-194.**
 20. Parámetros: un administrador con alcance de empresa puede cambiar valores a nivel organización, que afectan a otras empresas sin valor propio. SPEC-CORE-002 admite el nivel. ¿Debe exigirse alcance de organización? (Recomendación: sí.)
 21. `arquitectura-modular.md` §3 dice que TER depende solo de CORE; desde DEC-115 exige CAT. Además, un módulo apagado niega también las lecturas, y el mismo documento dice que la lectura histórica permanece (ver 18).
-22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.)
+22. `verificar-datos` dice «PASA» aunque Ventas, Compras, Facturación y otros módulos salgan «no revisados». ¿Debe decir «parcial»? (Recomendación: sí, hasta cubrirlos.) **Respondida (2026-12-04, D-31): sí a la recomendación, DEC-194.**
 23. Cotización: ya se puede elegir la unidad del cliente, pero no se obliga (BR-AUT-008) porque ninguna pantalla lleva el vehículo de una búsqueda al mostrador. ¿Se programa ese flujo?
 24. La factura no sale en el historial del cliente: Facturación no aporta su sección (PI-COM-01, paso 8). Es programable; queda en fila.
 25. «verificar-datos» comprueba reglas que en `reglas-negocio.md` siguen como PROPUESTO (BR-VEN-012, BR-VEN-013, BR-COM-003). Confirmar.
@@ -49,7 +49,7 @@ Nada se compiló ni ejecutó.
 29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica.
 Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna implementación. En fila: IT-143.
 30. Una nota de crédito rechazada o descartada no tiene forma de volver a solicitarse (SPEC-FIS-001 §6.1 punto 13 contra §8). Recomendación: una ruta de reintento con permiso, no la repetición automática.
-31. BR-CORE-007 pide fecha y hora local y versión del esquema; la bandeja de salida guarda el instante en UTC y la versión del contrato del evento. Recomendación: precisar la regla (instante UTC más zona de la sucursal bastan) antes de construir el central.
+31. BR-CORE-007 pide fecha y hora local y versión del esquema; la bandeja de salida guarda el instante en UTC y la versión del contrato del evento. Recomendación: precisar la regla (instante UTC más zona de la sucursal bastan) antes de construir el central. **Respondida (2026-12-04, D-32): sí a la recomendación, DEC-194.**
 32. La bitácora muestra costos a quien no tiene permiso de consultar costo. Recomendación: ocultarlos igual que en el historial del concepto.
 33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1.
 34. CP-TER-52 pide que la sección de un módulo deshabilitado quede de solo lectura; SPEC-TER-001 y el código la omiten. Recomendación: corregir el caso de prueba para que siga a la especificación.

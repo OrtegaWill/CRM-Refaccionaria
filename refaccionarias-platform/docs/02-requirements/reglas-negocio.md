@@ -16,7 +16,7 @@ Estado: CONFIRMADO = está en las fuentes sin contradicción; PROPUESTO = regla 
 | BR-CORE-004 | Una acción fuera de política solo procede con una autorización registrada: quién solicita, quién autoriza, motivo y momento | G | RN-12, RN-28 | CONFIRMADO |
 | BR-CORE-005 | Las operaciones confirmadas no se borran ni se editan. Se corrigen con cancelación, devolución o movimiento compensatorio | G | DEC-020 | CONFIRMADO |
 | BR-CORE-006 | Los folios son consecutivos por sucursal y serie, sin huecos generados por el sistema y sin colisiones. Folio legible, folio provisional e identificador global son tres datos distintos | G | D-05 §1 | CONFIRMADO |
-| BR-CORE-007 | Cada operación nace con un identificador global único y con su origen: empresa, sucursal, terminal, usuario, fecha y hora local y versión del esquema | G | D-05 §1 | CONFIRMADO |
+| BR-CORE-007 | Cada operación nace con un identificador global único y con su origen: empresa, sucursal, terminal, usuario, fecha y hora como instante universal, que con la zona de la sucursal basta, y versión del contrato del evento (precisada por DEC-194, SC-018) | G | D-05 §1; DEC-194 | CONFIRMADO |
 | BR-CORE-008 | Un módulo solo se habilita si sus dependencias obligatorias están habilitadas. Deshabilitarlo impide operaciones nuevas y conserva los datos consultables | G | D-01 §6.5, D-15 §3.2 | CONFIRMADO |
 | BR-CORE-009 | La configuración y los catálogos distribuidos se aplican por versión completa; una versión parcial nunca queda activa | G | D-02 §7.5, RN-24 | CONFIRMADO |
 | BR-CORE-010 | Las contraseñas se guardan con algoritmo de derivación resistente; los secretos viven fuera del código y del repositorio | G | D-05 §8 | CONFIRMADO |
