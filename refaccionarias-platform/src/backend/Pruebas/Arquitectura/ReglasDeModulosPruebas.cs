@@ -44,7 +44,32 @@ public sealed class ReglasDeModulosPruebas
     [Fact]
     public void Todo_proyecto_de_modulo_sigue_la_convencion_de_nombre_de_la_tabla()
     {
-        Assert.Empty(CodigoDescubierto.FueraDeConvencion(CodigoDescubierto.ProyectosDeModulo()));
+        Assert.Empty(FueraDeConvencionConElSimuladorFiscal(CodigoDescubierto.ProyectosDeModulo()));
+    }
+
+    /// <summary>SPEC-FIS-001 §6.1 punto 8, candado 1 (IT-072): la capa <c>Simulador</c> se admite solo en Fiscal y solo con ese nombre.</summary>
+    private const string SimuladorFiscal = "Plataforma.Fiscal.Simulador";
+
+    private static List<string> FueraDeConvencionConElSimuladorFiscal(IEnumerable<string> proyectos) =>
+        [.. CodigoDescubierto.FueraDeConvencion(proyectos).Where(p => p != SimuladorFiscal)];
+
+    [Fact]
+    public void CP_FIS_candado1_la_capa_simulador_solo_se_admite_en_fiscal()
+    {
+        Assert.Equal(
+            ["Plataforma.Ventas.Simulador", "Plataforma.Fiscal.Simuladores"],
+            FueraDeConvencionConElSimuladorFiscal(["Plataforma.Fiscal.Simulador", "Plataforma.Ventas.Simulador", "Plataforma.Fiscal.Simuladores"]));
+    }
+
+    [Fact]
+    public void CP_FIS_candado1_ningun_proyecto_de_modulo_usa_el_simulador()
+    {
+        Assert.Contains(CodigoReal, a => a.GetName().Name == SimuladorFiscal);
+        var queLoUsan = CodigoReal
+            .Where(a => a.GetName().Name != SimuladorFiscal && a.GetReferencedAssemblies().Any(r => r.Name == SimuladorFiscal))
+            .Select(a => a.GetName().Name)
+            .ToList();
+        Assert.Empty(queLoUsan);
     }
 
     [Fact]

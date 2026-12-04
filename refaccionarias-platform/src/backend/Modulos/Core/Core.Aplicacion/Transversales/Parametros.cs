@@ -298,8 +298,10 @@ public sealed class ServicioDeParametros(
             [.. valores.Where(v => v.ParametroId == d.Id && v.NivelId == u.IdDe(v.Nivel)).Select(v => new ValorDeParametroDto(v.Nivel, v.NivelId, Tipado(d.Tipo, v.Texto), v.Version))]);
     }
 
+    /// <summary>Un numérico sin texto no tiene valor (omisión vacía, como <c>fis.ajuste_centavos_maximo</c>): se entrega nulo.</summary>
     private static object? Tipado(string tipo, string texto) => tipo switch
     {
+        "entero" or "decimal" when string.IsNullOrWhiteSpace(texto) => null,
         "entero" => long.Parse(texto, CultureInfo.InvariantCulture),
         "decimal" => decimal.Parse(texto, CultureInfo.InvariantCulture),
         "logico" => string.Equals(texto, "true", StringComparison.OrdinalIgnoreCase),

@@ -19,7 +19,7 @@ import { SeccionCertificados } from './seccion-certificados';
 import { SeccionClaves } from './seccion-claves';
 import { SeccionCorrespondencias } from './seccion-correspondencias';
 import { SeccionEmisor } from './seccion-emisor';
-import { estadoDeVigencia } from './vigencia';
+import { estadoDeVigencia, tonoDeVigencia } from './vigencia';
 
 const DE_EMISOR: Pestana[] = [
   { clave: 'emisor', etiqueta: 'Emisor' },
@@ -88,7 +88,7 @@ const DE_CLAVES: Pestana[] = [
             </ui-aviso>
           }
           @if (avisoDeCertificado(); as a) {
-            <ui-aviso tono="advertencia" data-vence>{{ a }}</ui-aviso>
+            <ui-aviso [tono]="a.tono" data-vence>{{ a.texto }}</ui-aviso>
           }
           @if (p.cola.detenida) {
             <ui-aviso tono="peligro" data-cola>
@@ -174,9 +174,13 @@ export class ConfiguracionFiscal {
     if (!hasta) return null;
     const v = estadoDeVigencia(hasta);
     if (v.estado === 'vigente') return null;
-    return v.estado === 'vencido'
-      ? `El certificado venció el ${mostrarFecha(hasta)}.`
-      : `El certificado vence en ${v.dias} días (${mostrarFecha(hasta)}).`;
+    return {
+      tono: tonoDeVigencia(v),
+      texto:
+        v.estado === 'vencido'
+          ? `El certificado venció el ${mostrarFecha(hasta)}.`
+          : `El certificado vence en ${v.dias} días (${mostrarFecha(hasta)}). Aviso de ${v.aviso} días.`,
+    };
   });
   private consulta = 0;
 

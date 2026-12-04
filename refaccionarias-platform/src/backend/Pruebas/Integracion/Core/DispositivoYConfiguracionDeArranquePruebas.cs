@@ -5,6 +5,7 @@ using Plataforma.Compartido.Migraciones;
 using Plataforma.Compartido.Modulos;
 using Plataforma.Core.Api;
 using Plataforma.Core.Contratos;
+using Plataforma.Fiscal.Api;
 using Plataforma.Pruebas.Integracion.Base;
 using Xunit;
 
@@ -20,7 +21,8 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
 
     /// <summary>
     /// En producción, con las migraciones al arrancar apagadas, el servidor solo verifica el esquema (ADR-014 D5) y exige cadena y
-    /// carpeta. Estas pruebas no usan base: sustituyen la verificación por <see cref="EsquemaAlDia"/>.
+    /// carpeta. Estas pruebas no usan base: sustituyen la verificación por <see cref="EsquemaAlDia"/> y el candado 3
+    /// del simulador por <see cref="SinSimulados"/>.
     /// </summary>
     private static readonly Dictionary<string, string?> ParaVerificar = new()
     {
@@ -32,6 +34,11 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
     private sealed class EsquemaAlDia : IVerificadorDeEsquema
     {
         public Task VerificarAsync(EjecutorMigraciones ejecutor, IEnumerable<ModuloDeclaracion> modulos, CancellationToken cancelacion) => Task.CompletedTask;
+    }
+
+    private sealed class SinSimulados : IVerificadorDeComprobantesSimulados
+    {
+        public Task VerificarAsync(CancellationToken cancelacion) => Task.CompletedTask;
     }
 
     private static readonly Dictionary<string, string?> ConToken = new()
@@ -140,6 +147,7 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
             {
                 s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
                 s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+                s.AddSingleton<IVerificadorDeComprobantesSimulados, SinSimulados>();
             });
         using var cliente = fabrica.CreateClient();
 
@@ -148,7 +156,11 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
         Assert.DoesNotContain(fabrica.Services.GetServices<IVerificadorDispositivo>(), v => v.EsDeDesarrollo);
         // Desde IT-018 el anfitrión trae el verificador de SYN: producción arranca sin registrar ninguna terminal de desarrollo (criterio 9).
         Assert.Equal(string.Empty, Arrancar(new FabricaAnfitrion().ConConfiguracion(ConToken).ConEntorno("Production")
-            .ConServicios(s => s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>())));
+            .ConServicios(s =>
+            {
+                s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+                s.AddSingleton<IVerificadorDeComprobantesSimulados, SinSimulados>();
+            })));
     }
 
     [Fact]
@@ -159,10 +171,40 @@ public sealed class DispositivoYConfiguracionDeArranquePruebas
             {
                 s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
                 s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+                s.AddSingleton<IVerificadorDeComprobantesSimulados, SinSimulados>();
             }));
 
         Assert.Equal(string.Empty, error);
         await IniciarAsync("Production", new VerificadorReal());
+    }
+
+    [Fact(Timeout = 120_000)]
+    public async Task CP_FIS_candado3_sin_conexion_con_la_base_reintenta_y_detiene_el_arranque()
+    {
+        var sinServidor = new Dictionary<string, string?>(ParaVerificar)
+        {
+            ["Plataforma:Migraciones:ReintentosDeConexion"] = "2",
+            ["Plataforma:Migraciones:EsperaEntreReintentosSegundos"] = "0",
+        };
+        // La pieza real con los servicios reales, como si fuera producción: el anfitrión de pruebas no la ejecuta al arrancar.
+        using var fabrica = new FabricaAnfitrion().ConConfiguracion(sinServidor);
+        using var cliente = fabrica.CreateClient();
+        var real = new VerificadorDeComprobantesSimulados(
+            fabrica.Services.GetRequiredService<IServiceScopeFactory>(),
+            fabrica.Services.GetRequiredService<Microsoft.Extensions.Configuration.IConfiguration>(),
+            new EntornoFalso("Production"));
+
+        var error = await Assert.ThrowsAnyAsync<Exception>(() => real.VerificarAsync(CancellationToken.None));
+        var anfitrion = Arrancar(new FabricaAnfitrion().ConConfiguracion(sinServidor).ConEntorno("Production")
+            .ConServicios(s =>
+            {
+                s.AddSingleton<IVerificadorDispositivo, VerificadorReal>();
+                s.AddSingleton<IVerificadorDeEsquema, EsquemaAlDia>();
+            }));
+
+        Assert.Contains("tras 2 intento(s)", error.Message, StringComparison.Ordinal);
+        Assert.Contains("candado 3", error.Message, StringComparison.Ordinal);
+        Assert.NotEqual(string.Empty, anfitrion);
     }
 
     [Theory]
