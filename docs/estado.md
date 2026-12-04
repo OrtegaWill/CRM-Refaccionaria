@@ -11,6 +11,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 ## Iteraciones abiertas y reservas vigentes
 
+**2026-12-04, 4:05 p.m.:** integradas IT-183 (PR 122) e IT-191 (PR 120); sus reservas quedan libres.
+
 **2026-12-04, documentos:** IT-207 (SPEC-FIS-002 y `docs/borradores/cfdi-express-respuestas.md`).
 
 **2026-12-04 (DEC-208), documentos de taller:** IT-205 (`00-governance/cambios/`, `catalogo-api.md`, `catalogo-tablas.md`, modelo físico de TAL); IT-206 (archivos nuevos en `08-specifications/taller/` y un borrador).

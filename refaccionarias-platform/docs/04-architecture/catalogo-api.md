@@ -222,6 +222,8 @@ VEN, POS y FIN: rutas construidas (§10), incluidas las de `/ven/anticipos`. FIS
 | `/fis/cola` | `GET`; `POST /reanudar` | `fis.comprobante.consultar`; reanudar, `fis.emisor.administrar` |
 | `/fis/emisor`, `/fis/sucursal`, certificados, claves y catálogos | Lista completa en §10 | Ver §10 |
 
+**Factura a quien la pide (D-06, IT-183; SPEC-FIS-001 §6.1).** `POST /fis/comprobantes`, `/revisar` y `/{id}/sustituir` admiten `receptorTerceroId` solo cuando el cliente de la venta es el público en general; en venta nominal, 422 `fis.receptor.no_es_el_cliente`; tercero ajeno o inexistente, 404. Sustituir sin receptor conserva el del original. El mismo `comprobanteId` con otro receptor responde 409 (`BR-FIS-002`, o `ya_registrado` si ese comprobante ya no ampara).
+
 **Reintento de una nota de crédito (DEC-195, IT-161; SPEC-FIS-001).** `POST /fis/comprobantes/{id}/reintentar` con `{ comprobanteId, motivo, version }` (motivo de hasta 300 caracteres). Crea un egreso nuevo en `pendiente`, sin llamar al proveedor; el fallido no cambia y no hay repetición automática. Solo admite egresos `rechazado`, `descartado` o `cancelado`.
 
 | HTTP | Respuesta |

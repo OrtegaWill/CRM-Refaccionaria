@@ -407,10 +407,14 @@ export interface ConsultaDeComprobantes {
   readonly hasta?: string;
 }
 
-/** `POST /comprobantes`. `receptorTerceroId` no se manda: solo vale con el «público en general» (F15). */
+/**
+ * `POST /comprobantes`. `receptorTerceroId` solo se manda si el cliente de la venta es el «público en general» (F15);
+ * `versionReceptor` es la de los datos fiscales de ese receptor.
+ */
 export interface PeticionDeComprobante {
   readonly comprobanteId: string;
   readonly documentoId: string;
+  readonly receptorTerceroId?: string;
   readonly usoCfdi: string;
   readonly formaPago?: string;
   readonly versionDocumento: number;
@@ -437,6 +441,8 @@ export interface PeticionDeCancelacion {
 /** `POST /comprobantes/{id}/sustituir`. `comprobanteId` es el del sustituto; `version`, la del original. */
 export interface PeticionDeSustitucion {
   readonly comprobanteId: string;
+  /** Solo si la venta fue a «público en general»; sin él, el sustituto conserva el receptor del original. */
+  readonly receptorTerceroId?: string;
   readonly usoCfdi: string;
   readonly formaPago?: string;
   readonly observaciones: string;
@@ -493,6 +499,7 @@ export interface Lista<T> {
 /** `POST /comprobantes/revisar` (SPEC-FIS-001 §6.1 punto 6): vista previa, no guarda nada. */
 export interface PeticionDeRevision {
   readonly documentoId: string;
+  readonly receptorTerceroId?: string;
   readonly usoCfdi?: string;
   readonly formaPago?: string;
 }
