@@ -60,11 +60,11 @@ public sealed class CorreccionesSinModuloPruebas(MySqlDesechable mysql) : Prueba
         // Una venta hecha ya sin INV no movió nada: se cancela como siempre.
         var sinMovimiento = await m.VenderAsync([new(p, 1m)]);
         var cancelada = await m.CancelarAutorizadaAsync(sinMovimiento);
-        Assert.True(cancelada.Estado == HttpStatusCode.Created, cancelada.Texto);
+        Assert.True(cancelada.Estado == HttpStatusCode.OK, cancelada.Texto);
 
         await ModuloAsync(m, "inv", habilitado: true);
         var ahora = await m.CancelarAutorizadaAsync(doc);
-        Assert.True(ahora.Estado == HttpStatusCode.Created, ahora.Texto);
+        Assert.True(ahora.Estado == HttpStatusCode.OK, ahora.Texto);
         Assert.Equal(20m, await m.E.ExistenciaAsync(p, m.T.Almacen));
     }
 
@@ -86,7 +86,7 @@ public sealed class CorreccionesSinModuloPruebas(MySqlDesechable mysql) : Prueba
 
         await ModuloAsync(m, "fin", habilitado: true);
         var ahora = await m.CancelarAutorizadaAsync(doc);
-        Assert.True(ahora.Estado == HttpStatusCode.Created, ahora.Texto);
+        Assert.True(ahora.Estado == HttpStatusCode.OK, ahora.Texto);
         Assert.Equal(0m, await m.SaldoFinAsync(doc));
     }
 }
