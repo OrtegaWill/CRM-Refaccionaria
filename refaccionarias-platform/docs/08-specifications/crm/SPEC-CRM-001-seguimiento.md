@@ -346,7 +346,7 @@ Un fallo en una sucursal o en una fuente no detiene a las demás. Repetir la vue
 
 #### 9. Vista única del tercero
 
-`HistorialDeSeguimiento : ISeccionHistorialTercero`, con `Modulo` `crm`, `Titulo` «Seguimiento» y `PermisoRequerido` `crm.actividad.registrar`. Una sola sección, con interacciones y tareas de la empresa, de la más reciente a la más antigua (`UNION ALL` con límite en cada rama, desempate por `id`).
+`HistorialDeSeguimiento : ISeccionHistorialTercero`, con `Modulo` `crm`, `Titulo` «Seguimiento» y `PermisoRequerido` `crm.actividad.registrar`. Una sola sección, con interacciones y tareas de la empresa y de la sucursal de la sesión (DEC-209, H5; la sucursal no se recibe del cliente, BR-CORE-002), de la más reciente a la más antigua (`UNION ALL` con límite en cada rama, desempate por `id`).
 
 | `ElementoDeHistorial` | Interacción | Tarea |
 |---|---|---|
@@ -418,7 +418,7 @@ Integración por HTTP, con un `EscenarioCrm`, datos ficticios y reloj controlado
 | P13 | Día local: a las 23:30 y a las 00:30 de una zona con desfase, «hoy» y «vencida» son los de la sucursal y no los universales | — |
 | P14 | Misma `Idempotency-Key`: una fila, un evento y la misma respuesta | Regla dura 11 |
 | P15 | `resumen`, `asunto` y `resultado` con una frase inconfundible no aparecen en `core_bitacora` ni en el registro técnico | NFR-PRO-01 |
-| P16 | Vista única: interacciones y tareas en orden; sin permiso, la sección no viaja; si CRM falla, las demás se entregan | CP-TER-52 |
+| P16 | Vista única: interacciones y tareas en orden, solo las de la sucursal de la sesión (DEC-209); sin permiso, la sección no viaja; si CRM falla, las demás se entregan | CP-TER-52 |
 | P17 | La cuenta de operar no puede actualizar ni borrar `crm_interaccion` ni borrar `crm_tarea`; `PUT` y `DELETE`, 405 | N6 |
 | P18 | Ningún flujo de CRM cambia una fila de `ven_*`, `ter_*` ni `core_*`, salvo bitácora, idempotencia y ejecución de tareas | BR-CRM-004 |
 | P19 | Arquitectura: `TablaDeModulos`, fronteras, roles contra `permisos.md`, tablas declaradas y regla del giro, en verde con CRM cargado | Reglas duras 2 y 3 |

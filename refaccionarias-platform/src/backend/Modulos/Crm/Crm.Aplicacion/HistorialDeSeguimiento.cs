@@ -9,10 +9,10 @@ using Plataforma.Terceros.Contratos;
 namespace Plataforma.Crm.Aplicacion;
 
 /// <summary>
-/// La sección «Seguimiento» de la vista única del tercero (SPEC-CRM-001 §6.1 punto 9): interacciones y tareas de la empresa, de la más reciente a la más antigua, con un límite en cada rama
+/// La sección «Seguimiento» de la vista única del tercero (SPEC-CRM-001 §6.1 punto 9): interacciones y tareas de la empresa y la sucursal de la sesión (DEC-209, BR-CORE-002), de la más reciente a la más antigua, con un límite en cada rama
 /// y desempate por <c>id</c>. Solo para quien tiene <c>crm.actividad.registrar</c>. Los textos se recortan a 200 caracteres.
 /// </summary>
-public sealed class HistorialDeSeguimiento(ComandosSql sql, IZonaDeLaSucursal zona, IReloj reloj) : ISeccionHistorialTercero
+public sealed class HistorialDeSeguimiento(ComandosSql sql, IZonaDeLaSucursal zona, IReloj reloj, IContextoOperacion contexto) : ISeccionHistorialTercero
 {
     private const int Recorte = 200;
 
@@ -26,12 +26,18 @@ public sealed class HistorialDeSeguimiento(ComandosSql sql, IZonaDeLaSucursal zo
 
     public async Task<PaginaDeSeccion> ObtenerAsync(Guid empresaId, Guid terceroId, DateTimeOffset? desde, DateTimeOffset? hasta, int pagina, int tamano, CancellationToken cancelacion)
     {
+        var sesion = contexto.SesionRequerida;
+        if (empresaId != sesion.EmpresaId)
+        {
+            return new PaginaDeSeccion(0, []);
+        }
+
         var saltar = (pagina - 1) * tamano;
         var d = desde is { } a ? Utiles.Truncar(a) : (DateTimeOffset?)null;
         var h = hasta is { } b ? Utiles.Truncar(b) : (DateTimeOffset?)null;
-        var p = new (string, object?)[] { ("@e", empresaId), ("@t", terceroId), ("@desde", d), ("@hasta", h) };
-        const string FiltroI = "empresa_id = @e AND tercero_id = @t AND (@desde IS NULL OR momento >= @desde) AND (@hasta IS NULL OR momento <= @hasta)";
-        const string FiltroT = "empresa_id = @e AND tercero_id = @t AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en <= @hasta)";
+        var p = new (string, object?)[] { ("@e", empresaId), ("@s", sesion.SucursalId), ("@t", terceroId), ("@desde", d), ("@hasta", h) };
+        const string FiltroI = "empresa_id = @e AND sucursal_id = @s AND tercero_id = @t AND (@desde IS NULL OR momento >= @desde) AND (@hasta IS NULL OR momento <= @hasta)";
+        const string FiltroT = "empresa_id = @e AND sucursal_id = @s AND tercero_id = @t AND (@desde IS NULL OR creado_en >= @desde) AND (@hasta IS NULL OR creado_en <= @hasta)";
         var total = (int)await sql.ContarAsync($"SELECT (SELECT COUNT(*) FROM crm_interaccion WHERE {FiltroI}) + (SELECT COUNT(*) FROM crm_tarea WHERE {FiltroT})", cancelacion, p);
         var renglones = await sql.ListarAsync(
             $"(SELECT 'interaccion' AS clase, id, relacionado_folio AS folio, momento AS fecha, tipo AS texto, resumen AS detalle, 'registrada' AS estado, NULL AS compromiso FROM crm_interaccion WHERE {FiltroI} "
