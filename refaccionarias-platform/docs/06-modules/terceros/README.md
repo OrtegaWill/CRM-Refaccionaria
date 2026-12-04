@@ -51,3 +51,12 @@ Tercero con dos roles sin duplicar; advertencia de duplicado; inactivar con oper
 ## 10. Referencias
 
 `08-specifications/clientes/`.
+
+## 11. Estado de construcción (2026-12-04, `f8b90896`)
+
+Verificado leyendo código, migraciones y fichas; sin compilar ni correr pruebas. No es aceptación del cliente. Detalle de pruebas en `09-testing/matriz-trazabilidad.md`.
+
+- Construido: tercero con roles, contactos, direcciones, clasificación, condiciones de cliente y proveedor, aviso de posible duplicado, bloqueo e inactivación, vista única por secciones, unidades e historial de propietarios (10 tablas en `ter/0001`).
+- De los eventos de §7 se hallan en el código `ter.tercero.creado`, `ter.tercero.actualizado` y `ter.unidad.propietario_cambiado`. La fusión de duplicados (`ter.tercero.fusionado`) no tiene código.
+- Un tercero con ventas no se elimina, solo se inactiva (CP-TER-51).
+- Pendiente: sección de un módulo deshabilitado en solo lectura (CP-TER-52, parcial) y órdenes en el expediente de la unidad (E2). La importación de terceros está propuesta (SPEC-TER-001 §14, IT-176), sin código verificado.
