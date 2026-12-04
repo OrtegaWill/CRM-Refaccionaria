@@ -33,3 +33,7 @@ Contratos del taller (IT-082, SPEC-TAL-001 §F; sin nada de taller en INV): **K1
 
 ## Valuación en hora local (IT-059)
 `GET /inv/valuacion?fecha=AAAA-MM-DD` corta el día con la zona de la empresa de la sucursal (`IPeriodosDeReporte`, el mismo corte que el reporte de existencias) y rechaza una fecha futura según el día local (`IZonaDeLaSucursal`). Un instante con hora se respeta tal cual. Prueba: `ValuacionEnHoraLocalPruebas` (23:30 local cuenta ese día y coincide con `rep/existencias`).
+
+## Verificación tras migrar o restaurar (IT-127)
+
+El comando `verificar-datos` pide a este módulo, por `IVerificacionDeDatos` (solo lectura): saldos contra movimientos, reservas y tránsito, saldos que faltan, huérfanas entre tablas `inv_` y folios de ajuste, conteo y traspaso. Una tabla o relación nueva se agrega a su lista.
