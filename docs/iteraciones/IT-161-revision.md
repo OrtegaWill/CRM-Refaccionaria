@@ -10,3 +10,5 @@
 6. **Ruta y lista del navegador en `app/fiscal/reintentar-nota.ts:48-83`: aceptable por ahora.** El archivo está reservado y se carga en diferido. Moverlo a `@nucleo/fiscal` sigue pendiente, como dice la ficha.
 7. **Numeración: consistente, pero sin trazabilidad directa.** `DEC_195_caso_NN` corresponde a CP-FIS-(54+NN), del 01 al 14, más `DEC_195_P3` para el egreso cancelado. Sugiero citar el CP en el nombre o en un comentario.
 8. **Riesgo para las mutaciones:** si se quita la comprobación de egreso vivo, la llave única responde igual `ya_viva` a través de `CarreraAsync`. Esa mutación puede sobrevivir sin que haya defecto. Limpieza: sin procesos ni contenedores propios.
+
+Verificación del coordinador: formato, 75 pruebas fiscales, 54 de migraciones y 16 de reintento en verde; **las 5 mutaciones mueren**.
