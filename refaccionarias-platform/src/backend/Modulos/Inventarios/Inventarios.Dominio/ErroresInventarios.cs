@@ -56,6 +56,7 @@ public static class ErroresInventarios
     public const string CodigoAjusteTransicion = "inv.ajuste.transicion_invalida";
     public const string CodigoAjusteAutoautorizacion = "inv.ajuste.autoautorizacion_no_permitida";
     public const string CodigoAjusteMotivoRequerido = "inv.ajuste.motivo_requerido";
+    public const string CodigoAjusteYaRegistrado = "inv.ajuste.ya_registrado";
 
     public const string CodigoTraspasoOrigenIgualDestino = "inv.traspaso.origen_igual_destino";
     public const string CodigoTraspasoSinLineas = "inv.traspaso.sin_lineas";
@@ -65,6 +66,7 @@ public static class ErroresInventarios
     public const string CodigoTraspasoMayorSolicitada = "inv.traspaso.cantidad_mayor_solicitada";
     public const string CodigoTraspasoRecibidoMayorEnviado = "inv.traspaso.recibido_mayor_enviado";
     public const string CodigoTraspasoMotivoRequerido = "inv.traspaso.motivo_requerido";
+    public const string CodigoTraspasoYaRegistrado = "inv.traspaso.ya_registrado";
 
     public const string CodigoProductoAlmacenRango = "inv.producto_almacen.rango_invalido";
 
@@ -188,6 +190,13 @@ public static class ErroresInventarios
 
     public static ErrorRegla AjusteMotivoRequerido() =>
         new(CodigoAjusteMotivoRequerido, "Rechazar un ajuste exige un motivo.", [new DetalleError("motivo", "Es obligatorio.")]);
+
+    public static ErrorRegla AjusteYaRegistrado() => new(CodigoAjusteYaRegistrado, "Ese ajuste ya se registró: consúltelo (inv.ajuste.ya_registrado).");
+
+    public static ErrorRegla TraspasoYaRegistrado() => new(CodigoTraspasoYaRegistrado, "Ese traspaso ya se registró: consúltelo (inv.traspaso.ya_registrado).");
+
+    /// <summary>El identificador que mandó la terminal está tomado fuera de la sucursal de la sesión: no se dice nada de ese documento, solo que genere otro.</summary>
+    public static ErrorRegla IdentificadorNoUtilizable(string campo) => DatoInvalido(campo, "Ese identificador no se puede usar: genere otro.");
 
     public static ErrorRegla TraspasoOrigenIgualDestino() =>
         new(CodigoTraspasoOrigenIgualDestino, "El almacén de origen y el de destino deben ser distintos.", [new DetalleError("almacenDestinoId", "Debe ser distinto del origen.")]);
