@@ -66,15 +66,13 @@ export const renovarLatido = (documentoId: string, ahora = Date.now()): void =>
 export const cobrosSinResolver = (
   usuarioId: string,
   ahora = Date.now(),
-): readonly EntradaDeDiario[] =>
-  diario.sinResolver(usuarioId, ahora, (e) => e.tipo !== 'anticipo');
+): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora, (e) => e.tipo !== 'anticipo');
 
 /** Los anticipos que `usuarioId` dejó sin resolver y esta pestaña puede recuperar (IT-101). */
 export const anticiposSinResolver = (
   usuarioId: string,
   ahora = Date.now(),
-): readonly EntradaDeDiario[] =>
-  diario.sinResolver(usuarioId, ahora, (e) => e.tipo === 'anticipo');
+): readonly EntradaDeDiario[] => diario.sinResolver(usuarioId, ahora, (e) => e.tipo === 'anticipo');
 
 /** Los cobros de `usuarioId` que sigue teniendo en curso OTRA pestaña viva: esta no los toca. */
 export const cobrosDeOtraPestana = (

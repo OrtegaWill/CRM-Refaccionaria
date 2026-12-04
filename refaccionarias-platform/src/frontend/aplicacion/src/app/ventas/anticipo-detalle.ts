@@ -224,10 +224,7 @@ export class AnticipoDetalle {
     () => this.sesion.usuario(),
     (d) => this.consultaDeRegistro(d),
   );
-  protected readonly motivos = new MotivosDeVenta(
-    (t) => this.dev.listarMotivos(t),
-    TIPO_DE_MOTIVO,
-  );
+  protected readonly motivos = new MotivosDeVenta((t) => this.dev.listarMotivos(t), TIPO_DE_MOTIVO);
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly esMayor = esMayor;
 
@@ -419,7 +416,8 @@ export class AnticipoDetalle {
   }
 
   protected async consultar(): Promise<void> {
-    if ((await this.op.consultar()) === 'si') await this.registrada('La devolución ya estaba registrada.');
+    if ((await this.op.consultar()) === 'si')
+      await this.registrada('La devolución ya estaba registrada.');
   }
 
   protected async consultarAnteriores(): Promise<void> {

@@ -93,8 +93,7 @@ export class Anticipos {
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   private readonly lista = viewChild(ListaInv);
-  private readonly celdaAcciones =
-    viewChild<TemplateRef<{ $implicit: Anticipo }>>('celdaAcciones');
+  private readonly celdaAcciones = viewChild<TemplateRef<{ $implicit: Anticipo }>>('celdaAcciones');
 
   protected readonly folio = signal('');
   protected readonly conSaldo = signal(false);
@@ -115,9 +114,7 @@ export class Anticipos {
   protected readonly puedeRecibir = computed(
     () => this.puedeVer() && this.tiene(PERMISOS_VEN.cobrar),
   );
-  protected readonly sinPermiso = computed(
-    () => this.sesion.permisosListos() && !this.puedeVer(),
-  );
+  protected readonly sinPermiso = computed(() => this.sesion.permisosListos() && !this.puedeVer());
 
   protected readonly columnas = computed(() => [
     { clave: 'folio', encabezado: 'Folio', valor: (a: Anticipo) => a.folio },
@@ -134,7 +131,11 @@ export class Anticipos {
       tipo: 'cifra' as const,
       valor: (a: Anticipo) => formatearImporte(a.saldo, a.moneda),
     },
-    { clave: 'estado', encabezado: 'Estado', valor: (a: Anticipo) => ESTADOS_DE_ANTICIPO[a.estado] },
+    {
+      clave: 'estado',
+      encabezado: 'Estado',
+      valor: (a: Anticipo) => ESTADOS_DE_ANTICIPO[a.estado],
+    },
     { clave: 'fecha', encabezado: 'Recibido', valor: (a: Anticipo) => mostrarFecha(a.creadoEn) },
     { clave: 'acciones', encabezado: 'Acciones', plantilla: this.celdaAcciones() },
   ]);

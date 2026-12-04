@@ -11,5 +11,6 @@ export const MENSAJES_ANTICIPO: Readonly<Record<string, string>> = {
     'Otra persona cambió este anticipo mientras lo revisabas. Se recargó; revisa el saldo y vuelve a intentar.',
   'core.no_existe': 'El anticipo no existe o es de otra sucursal.',
   'BR-POS-001': 'No tienes un turno abierto. Ábrelo en Caja.',
-  'pos.turno.de_dia_anterior': 'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo.',
+  'pos.turno.de_dia_anterior':
+    'Tu turno es de un día anterior. Haz el corte en Caja y abre uno nuevo.',
 };

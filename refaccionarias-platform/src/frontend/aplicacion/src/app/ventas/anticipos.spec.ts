@@ -146,11 +146,13 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
     await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
     const f = TestBed.createComponent(AnticipoDetalle);
     f.detectChanges();
-    ctl.expectOne((r) => r.url === MOTIVOS_URL).flush(
-      pagina([
-        { id: 'mo-1', clave: 'M1', descripcion: 'Motivo de prueba', tipo: 'devolucionAnticipo' },
-      ]),
-    );
+    ctl
+      .expectOne((r) => r.url === MOTIVOS_URL)
+      .flush(
+        pagina([
+          { id: 'mo-1', clave: 'M1', descripcion: 'Motivo de prueba', tipo: 'devolucionAnticipo' },
+        ]),
+      );
     await leer(ctl, f);
     const c = f.componentInstance as unknown as {
       texto: { set(v: string): void };
@@ -194,7 +196,12 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
       motivoId: 'mo-1',
       version: 2,
       reembolsos: [
-        { pagoId: cuerpo.reembolsos[0].pagoId, compensaAPagoId: 'pg-1', formaPagoId: 'f-1', importe: 150.5 },
+        {
+          pagoId: cuerpo.reembolsos[0].pagoId,
+          compensaAPagoId: 'pg-1',
+          formaPagoId: 'f-1',
+          importe: 150.5,
+        },
       ],
     });
     expect(localStorage.getItem(DIARIO)).toContain(cuerpo.operacionId);

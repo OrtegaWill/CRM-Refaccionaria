@@ -351,11 +351,7 @@ export class ControladorDeCobro {
     if (usuario === null) return;
     anotarCobro({
       usuarioId: usuario,
-      tipo: d.abono
-        ? 'abono'
-        : d.modo === 'anticipo' || d.modo === 'documento'
-          ? d.modo
-          : 'venta',
+      tipo: d.abono ? 'abono' : d.modo === 'anticipo' || d.modo === 'documento' ? d.modo : 'venta',
       clave,
       documentoId: d.documentoId,
       pagoIds: d.pagoIds,

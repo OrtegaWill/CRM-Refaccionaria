@@ -56,9 +56,7 @@ export class AnticiposServicio {
   }
 
   recibir(c: RecibirAnticipoPeticion, clave: string): Promise<ResultadoApi<AnticipoRecibido>> {
-    return this.llamar(
-      this.http.post<AnticipoRecibido>(`${this.pos}/cobros`, c, conClave(clave)),
-    );
+    return this.llamar(this.http.post<AnticipoRecibido>(`${this.pos}/cobros`, c, conClave(clave)));
   }
 
   devolverASaldoFavor(
