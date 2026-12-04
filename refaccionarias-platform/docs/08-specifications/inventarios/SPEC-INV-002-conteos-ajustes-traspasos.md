@@ -195,3 +195,47 @@ Integración: conteo con diferencia positiva y negativa; conteo con movimientos 
 | Dueño del producto | 2026-12-02 | Aprobada (DEC-127) |
 
 **Precisiones del contrato:** al final de SPEC-INV-001 (DEC-129). Prevalecen sobre §5.1.
+
+## Enmienda aprobada: conteos pendientes de autorizar (DEC-195, SC-019, 2026-12-04)
+
+**Aprobada** por el dueño del producto. Prevalece sobre el texto anterior de esta especificación donde difiera.
+
+### El hueco
+
+La regla «un producto no puede estar en dos conteos **abiertos** del mismo almacén» (SPEC-INV-002 §7, `inv.conteo.producto_en_otro_conteo`) solo mira `abierto` (`Inventarios.Aplicacion/Conteos.cs`, al abrir y al agregar un producto no esperado en la captura). Secuencia: el conteo A se cierra con diferencia −3 y queda esperando autorización; se abre B del mismo producto (A ya no está abierto), su foto todavía no tiene el ajuste de A y también cierra en −3. Se autorizan los dos: −6 por una sola falta.
+
+### Reglas
+
+**R27-1 (al abrir y al agregar en la captura).** `inv.conteo.producto_en_otro_conteo` cuenta también los conteos `cerrado` (cerrados y sin autorizar ni cancelar) del mismo almacén y producto. El error trae `conteoId` y su `estado` al nivel del error, para que la pantalla diga «autorice o cancele el conteo F primero». Al agregar un producto en la captura se toma el mismo bloqueo del almacén que al abrir (`inv_almacen FOR UPDATE`), para que la regla no dependa de la suerte.
+
+**R27-2 (al autorizar, red de seguridad).** Antes de generar el ajuste, por cada línea a autorizar: si existe un movimiento `ajuste_conteo` del mismo producto y almacén, **de otro conteo**, registrado después de la apertura de este, responde 422 `inv.conteo.ajuste_posterior` con `lineas: [ { lineaId, conceptoId, codigo, conteoId, folio } ]` y no autoriza nada. La persona puede autorizar las demás con `lineaIds` (las excluidas se descartan sin ajuste, como hoy) o cancelar y volver a contar. Autorizar toma el bloqueo del almacén, de modo que dos autorizaciones del mismo almacén no se cruzan. Esto cubre los conteos que ya estén así en la base antes del cambio.
+
+**R27-3.** No se agrega la regla «no cerrar si hay otro cerrado» que proponía la pregunta 27: con R27-1 ese estado ya no puede nacer, y para los anteriores al cambio R27-2 detiene el daño en el único paso que mueve inventario, sin desperdiciar un conteo que ya se hizo.
+
+**R27-4.** No cambia: lo no contado no se ajusta (DEC-127 punto 1); `diferencia = contado − (foto + movimientos durante)`; movimientos de venta o compra entre el cierre y la autorización no afectan la diferencia (es un delta).
+
+### Contrato afectado
+
+- `POST /inv/conteos` y `POST /inv/conteos/{id}/capturar`: `inv.conteo.producto_en_otro_conteo` también por conteos `cerrado`; se agrega `estado` al error.
+- `POST /inv/conteos/{id}/autorizar`: nuevo 422 `inv.conteo.ajuste_posterior`.
+- Sin migración (los índices `ix_inv_conteo_almacen_id_estado` e `inv_movimiento` por origen bastan; confirmar con volumen). Sin evento nuevo.
+
+### Casos de prueba
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 27-1 | A cerrado sin autorizar; abrir B con el mismo producto | 422 `producto_en_otro_conteo` con `conteoId` de A y `estado: "cerrado"` |
+| 27-2 | A cerrado; capturar en B (abierto con otros productos) un producto no esperado que está en A | Mismo 422 |
+| 27-3 | A autorizado o cancelado; abrir B | Pasa; la foto de B ya trae el ajuste de A |
+| 27-4 | Datos previos: A y B cerrados del mismo producto (insertados por la prueba); autorizar A y luego B | A pasa; B 422 `ajuste_posterior` en esa línea; B con `lineaIds` sin ella pasa y solo ajusta las demás |
+| 27-5 | Autorizar A y B a la vez (datos previos) | Uno pasa; el otro recibe `ajuste_posterior`; la existencia cambia una sola vez |
+| 27-6 | Conteo con ventas entre el cierre y la autorización | Diferencia igual a la del cierre (regresión) |
+| 27-7 | Dos almacenes distintos con el mismo producto | Independientes |
+
+**Mutaciones que deben morir:** quitar `cerrado` de la consulta de R27-1; comparar el `ajuste_conteo` posterior sin excluir el del propio conteo; omitir el bloqueo del almacén al autorizar.
+
+Los códigos faltan en `catalogo-api.md`. Los ajustes manuales entre el cierre y la autorización (P3 del borrador) no quedan decididos: esta enmienda no los cambia.
+
+## Precisión: ajuste manual posterior al cierre de un conteo (DEC-196, 2026-12-04)
+
+Un ajuste manual (merma o ajuste) posterior al cierre de un conteo **no bloquea** su autorización.

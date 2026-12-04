@@ -792,3 +792,121 @@ Detalladas, con recomendación y responsable, en §6.1 punto 20 (F1 a F20 y T1 a
 |---|---|---|
 | Dueño del producto | 2026-12-03 | Aprobada la construcción sin PAC, A a G y P1 a P3 (DEC-167). H, I y J, pendientes |
 | Contador del cliente | Pendiente | Valores y dudas marcadas [CONT], antes de encender |
+
+## Enmienda aprobada: reintento de una nota de crédito (precisa §6.1 puntos 5, 6 y 13, y §8) (DEC-195, SC-020, 2026-12-04)
+
+**Aprobada** por el dueño del producto. Prevalece sobre el texto anterior de esta especificación donde difiera.
+
+### El hueco
+
+- La nota de crédito (egreso) **nace sola**: la tarea `EmisionDeNotasDeCredito` crea un egreso por devolución de un documento amparado por un comprobante `timbrado` (punto 13).
+- Si ese egreso termina `rechazado` (el PAC lo rechazó por sus datos) o `descartado` (una persona lo retiró antes de enviarse), `fis_comprobante_documento.activo` pasa a 0 y la llave `devolucion_activa` queda libre. Pero la tarea **excluye toda devolución que ya tenga una fila `papel = 'corrige'`, viva o no** (`CandidatasAsync`, `Fiscal.Aplicacion/NotasDeCredito/EmisionDeNotasDeCredito.cs`, l. 219-228). Resultado: la devolución se queda sin nota de crédito para siempre. La revisión diaria lo detecta (devuelto contra egresos vivos) y solo lo deja en la bitácora de tareas.
+- §8 dice «se corrige y se vuelve a solicitar», pero ninguna ruta permite solicitar un egreso: `POST /comprobantes` es solo de ingreso.
+- BR-FIS-003 exige que la devolución facturada genere nota de crédito. Hoy un solo rechazo la incumple sin salida.
+
+### Regla
+
+**Una ruta de reintento con permiso, sobre el egreso fallido, que arma un egreso nuevo con la configuración vigente.** No se repite de forma automática: un rechazo por datos se repetiría idéntico hasta corregir la causa, y repetir sin una persona gasta timbres y esconde el problema.
+
+#### Ruta
+
+`POST /api/v1/fis/comprobantes/{id}/reintentar` — permiso `fis.factura.emitir`, sin autorización adicional. Idempotente.
+
+- **Cuerpo:** `{ comprobanteId, motivo, version }`. `comprobanteId` es el identificador del egreso nuevo, generado por la terminal (UUID versión 7, como en `POST /comprobantes`). `motivo` de 1 a 300 caracteres: qué se corrigió. `version` es la del egreso fallido.
+- **201** con `Location` y el egreso nuevo en `pendiente`. No espera al PAC: entra a la cola como cualquier comprobante.
+- **200** `{ yaExistia: true, comprobante }` con el mismo `comprobanteId` (respuesta perdida), con cualquier clave.
+- Empresa y sucursal de la sesión; un comprobante ajeno es 404 `core.no_existe`.
+
+#### Cuándo se admite
+
+1. El comprobante `{id}` es `tipo = 'egreso'`, con estado `rechazado`, `descartado` o `cancelado` (recomendación P3: confirmar con el contador antes de encender facturación). Si no: 409 `fis.comprobante.transicion_no_valida`.
+2. Es el **último intento** de su devolución: no tiene ya un reintento (columna `reintento_de_id`, «Modelo de datos»). Si lo tiene: 409 `fis.nota_credito.ya_reintentada` con el reintento al nivel del error (se reintenta el último, no uno viejo).
+3. La devolución **no tiene otro egreso vivo**: si lo tiene, 409 `fis.nota_credito.ya_viva` con el comprobante. Lo sostiene la llave única `devolucion_activa` aunque dos personas reintenten a la vez.
+4. Se cumplen las mismas condiciones con que la tarea emite (punto 13). Si alguna falta, **no se guarda nada** y se responde 422 `fis.nota_credito.en_espera` con `motivo` al nivel del error:
+
+| `motivo` | Cuándo | Qué hacer (texto para la pantalla) |
+|---|---|---|
+| `facturaNoTimbrada` | La factura o global que ampara el documento no está `timbrado` | Esperar el timbrado |
+| `cancelacionEnCurso` / `sustitucionEnCurso` | La base tiene una cancelación o un sustituto vivo | Esperar su resultado |
+| `configuracionIncompleta` | Falta alguno de los tres valores de F13 | El contador fija tipo de relación, uso y forma |
+| `formaNoDefinida` | Factura no pagada sin forma (F13) | Igual |
+| `topeExcedido` | Los egresos vivos más este pasan del total amparado | Revisar las notas vivas del documento |
+| `importeCero` | La devolución vale 0.00 (DEC-179) | Ninguna, hasta que el contador decida |
+| `clavesIncompletas` | Falta clave, unidad o impuesto de alguna línea | Completar claves |
+| `preparacion` | Emisor, certificado, catálogo o proveedor no listos | Los `faltantes` de `GET /preparacion` |
+
+5. La categoría del rechazo no impide reintentar: es la persona quien dice que ya corrigió la causa.
+
+#### Efecto (una transacción, sin llamar al PAC)
+
+- Se arma y se sella el egreso **con los datos vigentes** (receptor y relación tomados de la factura, como en el punto 13; claves, correspondencias, F13, certificado y catálogo del momento). Mismo armado que la tarea: no hay un segundo camino de armado.
+- Folio interno nuevo de la serie `fis.egreso` (un hueco por rechazo o descarte es válido, T4).
+- Filas: `fis_comprobante` con `reintento_de_id = {id}`; `fis_comprobante_documento` con `papel = 'corrige'`, la misma `devolucion_id` y `activo = 1`; conceptos, impuestos, XML sellado; entrada `timbrar` en `fis_cola`; `fis_bitacora` con `operacion: "reintentar"` y el motivo; bitácora de CORE (acción sensible, BR-CORE-003).
+- Evento `fis.comprobante.registrado` del egreso nuevo, en la misma transacción, con `reintentoDeId` (campo nuevo, aditivo).
+- La carrera con «Cancelar» y «Sustituir» de la base se resuelve igual que en la tarea (relectura con bloqueo compartido de la factura; si ya no está `timbrado` o tiene sustituto vivo, se revierte todo y responde `en_espera`).
+- El egreso fallido **no cambia**: conserva su estado y su motivo.
+
+#### `acciones` y consulta
+
+- `acciones` del comprobante agrega `reintentar` cuando: tipo `egreso`, estado `rechazado`, `descartado` o `cancelado`, sin reintento propio, sin egreso vivo de la misma devolución y el usuario tiene `fis.factura.emitir`. Es una ayuda para la pantalla; la ruta vuelve a comprobar todo.
+- El detalle del comprobante agrega `reintentoDe?: { id, folio, estado }` y `reintentadoPor?: { id, folio, estado }`.
+- `GET /comprobantes` admite `reintentable=true`: egresos con la acción disponible. Sirve de bandeja de «notas por rehacer».
+- La revisión diaria agrega a su texto cuántas devoluciones tienen diferencia y cuántas son reintentables.
+- La tarea automática **no cambia**: sigue sin tocar devoluciones con alguna fila `corrige`.
+
+### Modelo de datos
+
+Migración `fis/0006_reintento_de_nota_de_credito.sql`:
+
+- `fis_comprobante.reintento_de_id BINARY(16) NULL`, llave a `fis_comprobante (id)`, índice, y **única**: un fallido tiene a lo más un reintento. Verificación: `reintento_de_id IS NULL OR tipo = 'egreso'`.
+- Sin tablas nuevas. `devolucion_activa` (de `fis/0002`) ya impide dos egresos vivos por devolución.
+- La declaración de tablas no cambia de privilegios (L I A ya en `fis_comprobante`).
+
+### Errores
+
+| HTTP | Código | Cuándo |
+|---|---|---|
+| 403 | `core.permiso.denegado`, `core.modulo.deshabilitado` | Sin `fis.factura.emitir`; FIS apagado |
+| 404 | `core.no_existe` | Comprobante ajeno o inexistente |
+| 409 | `core.version_obsoleta` | `version` distinta |
+| 409 | `fis.comprobante.transicion_no_valida` | No es egreso o su estado no admite reintento |
+| 409 | `fis.nota_credito.ya_reintentada`, `fis.nota_credito.ya_viva` | «Cuándo se admite», puntos 2 y 3 |
+| 409 | `fis.comprobante.ya_registrado` | `comprobanteId` repetido con otros datos |
+| 422 | `core.datos_invalidos` | Falta motivo o es largo |
+| 422 | `fis.nota_credito.en_espera` | «Cuándo se admite», punto 4, con `motivo` |
+| 422 | `fis.emisor.incompleto`, `fis.certificado.no_disponible`, `fis.proveedor.no_configurado`, `fis.catalogo.no_cargado` | Falta preparación, con `faltantes` |
+
+### Pantalla
+
+En `app/fiscal`: en el detalle de un egreso con la acción `reintentar`, el botón «Volver a emitir la nota de crédito», que abre un diálogo con el rechazo en palabras («qué pasó» y «qué hacer», punto 17), el campo de motivo y la confirmación. Con `en_espera`, el diálogo muestra el `motivo` traducido y no deja confirmar. En la lista de comprobantes, el filtro «Notas por rehacer» (`reintentable=true`). Teclado completo según el Design System.
+
+### Casos de prueba
+
+Con el adaptador simulado (punto 8) y datos ficticios generados por la prueba. **Compleja** (facturación, DEC-104): integración .NET; segunda revisión con Opus por ser facturación (DEC-170).
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| 1 | Egreso rechazado por el simulador (categoría `concepto`); se corrige la clave y se reintenta | 201; egreso nuevo `pendiente` con `reintento_de_id`; timbra; revisión diaria sin diferencia |
+| 2 | Egreso descartado y reintentado | Igual que 1 |
+| 3 | La tarea corre varias veces después del rechazo | No crea ningún egreso por su cuenta (sin repetición automática) |
+| 4 | Dos reintentos simultáneos del mismo fallido, con distinto `comprobanteId` | Uno 201; el otro 409 `ya_reintentada` o `ya_viva`; un solo egreso vivo |
+| 5 | Reintentar un reintento que también se rechazó | Procede sobre el último; sobre el primero, 409 `ya_reintentada` |
+| 6 | Mismo `comprobanteId` y clave / otra clave | 200 `yaExistia` en ambos; sin segundo egreso |
+| 7 | Factura base con cancelación en curso o sustituto vivo | 422 `en_espera` con su motivo; nada escrito, sin folio consumido |
+| 8 | F13 sin uno de sus tres valores | 422 `en_espera`, `configuracionIncompleta` |
+| 9 | Egreso `timbrado`, `pendiente`, `porConfirmar` o un ingreso | 409 `transicion_no_valida` |
+| 10 | Sin `fis.factura.emitir`; comprobante de otra sucursal | 403; 404 |
+| 11 | Carrera: reintento contra «Cancelar» de la factura base | O el egreso nace y la cancelación ve `con_relacionados`, o el reintento responde `en_espera`; nunca un egreso relacionado con una factura cancelada |
+| 12 | Devolución de una venta en la global (F6) | El reintento arma el egreso al público en general relacionado con la global, como la tarea |
+| 13 | Evento y bitácoras | `fis.comprobante.registrado` con `reintentoDeId` en la misma transacción; `fis_bitacora` y bitácora de CORE con el motivo |
+| 14 | `acciones` y `reintentable=true` | Solo en los egresos de «`acciones` y consulta» |
+
+**Mutaciones que deben morir:** quitar la comprobación de egreso vivo (depender solo de la llave); permitir reintentar `timbrado`; omitir la relectura con bloqueo de la factura base; dejar que la tarea tome devoluciones con egreso inactivo; no exigir el permiso.
+
+Un egreso `cancelado` también se reintenta (recomendación P3). No se agrega aviso en `GET /preparacion` (recomendación P5: filtro de la lista y texto de la revisión diaria).
+
+### Fuera de alcance
+
+Reintento automático; reintentar facturas de ingreso o globales rechazadas (ya tienen camino: la siguiente factura arrastra las devoluciones o se vuelve a facturar con `POST /comprobantes`); cambiar receptor o relación del egreso (son los de la factura, punto 13); notas de crédito que no vienen de una devolución.
+
+La ruta y sus errores faltan en `catalogo-api.md`.

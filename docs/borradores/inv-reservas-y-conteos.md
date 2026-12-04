@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| Estado | **Borrador**, sin aprobar. No autoriza a programar (DEC-032). No edita SPEC-INV-001, SPEC-INV-002 ni SPEC-COM-001 |
+| Estado | **Aprobado** el 2026-12-04 (DEC-195) e incorporado como enmienda a SPEC-INV-001 y SPEC-INV-002 (SC-019); vale la enmienda |
 | Módulos | INV (y COM solo para traducir un error) |
 | Base | Preguntas 26 y 27 de `docs/huecos-pos-2026-12-03.md`; SPEC-INV-001 §5.1 (Compensar, reservas, BR-INV-004 y 006); SPEC-INV-002 §5.1 (conteos) y §7; SPEC-COM-001 §5.1 (corrección de recepción, l. 96); DEC-122 punto 5, DEC-127 punto 1, DEC-129 |
 | Fecha | 2026-12-04 |
@@ -117,4 +117,4 @@ Precisiones al final de SPEC-INV-001 (Compensar), SPEC-INV-002 (§5.1 conteos y 
 |---|---|---|
 | P1 | Si corregir una recepción deja reservas sin piezas, ¿se libera primero la reserva o se autoriza dejarla sin respaldo? | Liberar primero (R26-4): las piezas no existen, la reserva no se puede cumplir y el cliente o la orden se enteran por el evento. La liberación ya tiene permiso, motivo y bitácora |
 | P2 | ¿Se impide abrir un segundo conteo del producto mientras otro espera autorización, o solo cerrarlo? | Impedir abrirlo (R27-1) y revisar al autorizar (R27-2): evita contar en balde y cubre lo ya existente |
-| P3 | ¿Un ajuste manual (merma o ajuste) hecho entre el cierre y la autorización de un conteo del mismo producto también puede duplicar la falta? | Sí puede, pero también puede ser una merma real distinta. Recomendación: no bloquear ni cambiar nada ahora (fuera de las fichas); si se quiere, un aviso posterior en la pantalla de autorización con los ajustes hechos después del cierre |
+| P3 (decidida, DEC-196: no bloquea) | ¿Un ajuste manual (merma o ajuste) hecho entre el cierre y la autorización de un conteo del mismo producto también puede duplicar la falta? | Sí puede, pero también puede ser una merma real distinta. Recomendación: no bloquear ni cambiar nada ahora (fuera de las fichas); si se quiere, un aviso posterior en la pantalla de autorización con los ajustes hechos después del cierre |

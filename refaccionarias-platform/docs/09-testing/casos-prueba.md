@@ -120,6 +120,20 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-INV-52 | Dada una reserva vencida, cuando corre la tarea, entonces queda liberada y registrada | US-INV-004 | FR-INV-006, FR-INV-007 | Integración |
 | CP-INV-53 | Dado un producto cuyo disponible cruza el mínimo, entonces aparece en la sugerencia con la cantidad para llegar al máximo | US-INV-010 | FR-INV-008, FR-INV-015, FR-COM-009 | Integración |
 | CP-INV-54 | Dado el parámetro encendido y una salida autorizada, cuando se registra la entrada, entonces el negativo desaparece de la lista | US-INV-011 | FR-INV-014 | Integración |
+| CP-INV-55 | Existencia 10, reservado 8; corregir 5. Resultado: 422 `com.recepcion.correccion_afecta_reservas`, `faltante` 3 y las reservas; nada escrito (ni recepción correctiva, ni movimiento, ni bitácora, ni evento) | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-56 | Igual, corregir 2. Resultado: Pasa; disponible 0 | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-57 | Liberar una reserva de 3 y corregir 5. Resultado: Pasa; `inv.reserva.liberada` y luego `com.recepcion.corregida` | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-58 | Parte ya vendida: existencia 3, reservado 0; corregir 5. Resultado: Sigue `com.recepcion.correccion_sin_existencia` (sin cambio) | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-59 | Corrección y una reserva nueva del mismo producto a la vez. Resultado: Se serializan por el saldo; nunca disponible negativo sin que una de las dos falle | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-60 | Corrección de piezas dañadas en almacén no vendible con reserva. Resultado: Misma regla | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-61 | Devolución y cancelación de una venta (compensación de salidas). Resultado: Sin cambio (regresión) | US-COM-002 | FR-COM-002, 003 | Integración |
+| CP-INV-62 | A cerrado sin autorizar; abrir B con el mismo producto. Resultado: 422 `producto_en_otro_conteo` con `conteoId` de A y `estado: "cerrado"` | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-63 | A cerrado; capturar en B (abierto con otros productos) un producto no esperado que está en A. Resultado: Mismo 422 | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-64 | A autorizado o cancelado; abrir B. Resultado: Pasa; la foto de B ya trae el ajuste de A | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-65 | Datos previos: A y B cerrados del mismo producto (insertados por la prueba); autorizar A y luego B. Resultado: A pasa; B 422 `ajuste_posterior` en esa línea; B con `lineaIds` sin ella pasa y solo ajusta las demás | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-66 | Autorizar A y B a la vez (datos previos). Resultado: Uno pasa; el otro recibe `ajuste_posterior`; la existencia cambia una sola vez | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-67 | Conteo con ventas entre el cierre y la autorización. Resultado: Diferencia igual a la del cierre (regresión) | US-INV-007 | FR-INV-009 | Integración |
+| CP-INV-68 | Dos almacenes distintos con el mismo producto. Resultado: Independientes | US-INV-007 | FR-INV-009 | Integración |
 | CP-COM-50 | Dada una recepción, entonces el historial de costo del proveedor tiene un registro nuevo | US-COM-001 | FR-COM-001, FR-COM-010 | Integración |
 | CP-COM-51 | Dada una recepción de 10 con 4 ya devueltas, cuando devuelvo 7, entonces se rechaza | US-COM-003 | FR-COM-004 | Integración |
 | CP-VEN-50 | Dada una venta en espera, entonces no tiene folio ni afecta existencias; al recuperarla conserva sus líneas | US-VEN-005 | FR-POS-003 | Integración |
@@ -132,11 +146,26 @@ Todos los casos están **por automatizar**: no existe código. Durante la constr
 | CP-POS-53 | Dado un retiro de 1,000.00, entonces el efectivo esperado del turno baja 1,000.00 | US-POS-004 | FR-POS-006 | Integración |
 | CP-POS-54 | Dado un turno cerrado, cuando se reabre, entonces exige autorización y queda en bitácora | US-POS-005 | FR-POS-007, FR-POS-008 | Integración |
 | CP-POS-55 | Dada una venta de contado de tres líneas, entonces se completa sin ratón | US-POS-006 | FR-POS-009 | Interfaz |
+| CP-POS-56 | Dado un navegador sin espacio, cuando intento un cobro en cualquier forma de pago, un anticipo, una devolución de dinero, un retiro o un depósito, entonces se bloquea hasta que haya espacio (DEC-195, DEC-196) | US-POS-002 | FR-POS-004, 012 | Interfaz |
 | CP-FIS-50 | Dado un certificado cargado, entonces no puede leerse desde ninguna pantalla ni aparece en respaldos sin cifrar | US-FIS-001 | FR-FIS-013, FR-FIS-002 | Integración |
 | CP-FIS-51 | Dado un rechazo del PAC por datos, entonces veo el motivo y la venta no cambia | US-FIS-002 | FR-FIS-001, FR-FIS-003, FR-FIS-004 | Integración |
 | CP-FIS-52 | Dada una venta incluida en una global, cuando se pide su factura individual, entonces se impide | US-FIS-004 | FR-FIS-005 | Integración |
 | CP-FIS-53 | Dada la devolución de una venta facturada, entonces existe un comprobante de egreso relacionado con la factura | US-FIS-005 | FR-FIS-006, FR-FIS-007 | Integración |
 | CP-FIS-54 | aplicado a un documento con origen en una orden | US-FIS-006 | FR-FIS-011 | Integración |
+| CP-FIS-55 | Egreso rechazado por el simulador (categoría `concepto`); se corrige la clave y se reintenta. Resultado: 201; egreso nuevo `pendiente` con `reintento_de_id`; timbra; revisión diaria sin diferencia | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-56 | Egreso descartado y reintentado. Resultado: Igual que 1 | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-57 | La tarea corre varias veces después del rechazo. Resultado: No crea ningún egreso por su cuenta (sin repetición automática) | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-58 | Dos reintentos simultáneos del mismo fallido, con distinto `comprobanteId`. Resultado: Uno 201; el otro 409 `ya_reintentada` o `ya_viva`; un solo egreso vivo | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-59 | Reintentar un reintento que también se rechazó. Resultado: Procede sobre el último; sobre el primero, 409 `ya_reintentada` | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-60 | Mismo `comprobanteId` y clave / otra clave. Resultado: 200 `yaExistia` en ambos; sin segundo egreso | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-61 | Factura base con cancelación en curso o sustituto vivo. Resultado: 422 `en_espera` con su motivo; nada escrito, sin folio consumido | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-62 | F13 sin uno de sus tres valores. Resultado: 422 `en_espera`, `configuracionIncompleta` | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-63 | Egreso `timbrado`, `pendiente`, `porConfirmar` o un ingreso. Resultado: 409 `transicion_no_valida` | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-64 | Sin `fis.factura.emitir`; comprobante de otra sucursal. Resultado: 403; 404 | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-65 | Carrera: reintento contra «Cancelar» de la factura base. Resultado: O el egreso nace y la cancelación ve `con_relacionados`, o el reintento responde `en_espera`; nunca un egreso relacionado con una factura cancelada | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-66 | Devolución de una venta en la global (F6). Resultado: El reintento arma el egreso al público en general relacionado con la global, como la tarea | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-67 | Evento y bitácoras. Resultado: `fis.comprobante.registrado` con `reintentoDeId` en la misma transacción; `fis_bitacora` y bitácora de CORE con el motivo | US-FIS-005 | FR-FIS-006, 007 | Integración |
+| CP-FIS-68 | `acciones` y `reintentable=true`. Resultado: Solo en los egresos de «`acciones` y consulta» | US-FIS-005 | FR-FIS-006, 007 | Integración |
 | CP-CRM-50 | Dada una tarea que vence hoy, cuando abro la aplicación, entonces la veo en mis pendientes | US-CRM-002 | FR-CRM-002, FR-CRM-003 | Integración |
 | CP-CRM-51 | Dado un presupuesto rechazado, entonces aparece en mi lista de seguimiento y puedo crear una tarea | US-CRM-004 | FR-CRM-006 | Integración |
 | CP-REP-50 | Dado un conjunto de ventas conocido, entonces los totales del reporte coinciden con la suma de los documentos confirmados menos devoluciones | US-REP-001 | FR-REP-001, FR-REP-006, FR-REP-012 | Integración |
@@ -289,6 +318,6 @@ Cómo se verifica cada regla. "Escenario" = tiene criterio Gherkin. "Historia" =
 
 ## 4. Resumen
 
-- Casos que automatizan criterios: 73. Casos adicionales: 76. Total: 149.
+- Casos que automatizan criterios: 73. Casos adicionales: 105. Total: 178.
 - Escenarios entre módulos: ver `pruebas-integracion.md`. Pruebas de seguridad: ver `pruebas-seguridad.md`.
 - Reglas de negocio (112): escenario: 65; historia: 37; posterior: 10.
