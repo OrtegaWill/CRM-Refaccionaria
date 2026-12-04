@@ -1,6 +1,7 @@
 using System.Net;
 using Plataforma.Inventarios.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
@@ -9,7 +10,7 @@ namespace Plataforma.Pruebas.Integracion.Inventarios;
 /// <summary>BR-CORE-003, IT-125: las escrituras de almacenes y ubicaciones comprueban el permiso dentro del caso de uso; sin él responden 403 y no cambian nada. Datos ficticios.</summary>
 public sealed class PermisosDentroDelCasoDeAlmacenesPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
-    private static async Task<(int Bitacora, int Eventos)> RastroAsync(EscenarioDeSesion e) =>
+    private static async Task<(long Bitacora, long Eventos)> RastroAsync(EscenarioDeSesion e) =>
         (await e.ContarAsync("core_bitacora", "entidad IN ('inv_almacen', 'inv_ubicacion')"), await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'inv.%'"));
 
     private static void Denegado(RespuestaHttp r) => Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, r.Codigo));

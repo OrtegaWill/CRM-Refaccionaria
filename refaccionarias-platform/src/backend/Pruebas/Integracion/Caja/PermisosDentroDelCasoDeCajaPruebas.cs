@@ -11,7 +11,7 @@ public sealed class PermisosDentroDelCasoDeCajaPruebas(MySqlDesechable mysql) : 
 {
     private Task<EscenarioDeSesion> EscenarioAsync() => EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCaja.Ajustes);
 
-    private static async Task<(int Bitacora, int Eventos)> RastroAsync(EscenarioDeSesion e) =>
+    private static async Task<(long Bitacora, long Eventos)> RastroAsync(EscenarioDeSesion e) =>
         (await e.ContarAsync("core_bitacora", "entidad LIKE 'pos\\_%'"), await e.ContarAsync("syn_bandeja_salida", "tipo LIKE 'pos.%'"));
 
     private static void Denegado(RespuestaHttp r) => Assert.Equal((HttpStatusCode.Forbidden, "core.permiso.denegado"), (r.Estado, r.Codigo));
