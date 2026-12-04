@@ -131,6 +131,15 @@ type Montaje = Awaited<ReturnType<typeof montar>>;
 const estado = (m: Montaje, cuerpo: object = { documentoId: 'd-1', amparado: false }) =>
   m.ctl.expectOne(`${F}/documentos/d-1`).flush(cuerpo);
 
+const REVISION = {
+  puedeFacturar: true,
+  impedimentos: [],
+  conceptos: [],
+  totalDocumento: 10,
+};
+const previa = (m: Montaje, cuerpo: object = REVISION) =>
+  m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes/revisar` }).flush(cuerpo);
+
 async function abrir(m: Montaje, receptor: object | null = RECEPTOR, preparacion: object = LISTA) {
   estado(m);
   await m.ver();
@@ -144,6 +153,10 @@ async function abrir(m: Montaje, receptor: object | null = RECEPTOR, preparacion
     if (receptor) r.flush(receptor);
     else r.flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
     await m.ver();
+    if (receptor) {
+      previa(m);
+      await m.ver();
+    }
   }
 }
 
@@ -363,6 +376,8 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     await m.ver();
     m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
     await m.ver();
+    previa(m);
+    await m.ver();
     const segundo = await enviar(m);
     expect(segundo.request.body.comprobanteId).not.toBe(primero.request.body.comprobanteId);
     segundo.flush(COMPROBANTE, { status: 201, statusText: 'x' });
@@ -379,10 +394,52 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     await m.ver();
     m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
     await m.ver();
+    previa(m);
+    await m.ver();
     expect(texto('[data-error]')).toContain('cambiaron');
     const p = await enviar(m);
     expect(p.request.body.versionDocumento).toBe(5);
     p.flush(COMPROBANTE, { status: 201, statusText: 'x' });
+  });
+
+  it('punto 17: la vista previa muestra conceptos e impedimentos antes de facturar', async () => {
+    const m = await montar();
+    estado(m);
+    await m.ver();
+    boton(m.el, 'Facturar')!.click();
+    await m.ver();
+    m.ctl.expectOne(`${F}/preparacion`).flush(LISTA);
+    m.ctl.expectOne(DOC).flush(VENTA);
+    await m.ver();
+    m.ctl.expectOne(`${F}/receptores/t-1`).flush(RECEPTOR);
+    await m.ver();
+    previa(m, {
+      ...REVISION,
+      puedeFacturar: false,
+      impedimentos: [
+        {
+          codigo: 'BR-FIS-005',
+          mensaje: 'Faltan claves.',
+          lineas: [{ linea: 1, codigo: 'P-1', faltan: ['claveUnidad'] }],
+        },
+      ],
+      conceptos: [
+        {
+          numero: 1,
+          claveProdServ: 'CLAVE-X',
+          claveUnidad: 'U-X',
+          cantidad: 1,
+          descripcion: 'Pieza inventada',
+          valorUnitario: 10,
+          importe: 10,
+          descuento: 0,
+        },
+      ],
+    });
+    await m.ver();
+    expect(texto('[data-vista-previa]')).toContain('Pieza inventada');
+    expect(texto('[data-impedimentos]')).toContain('clave de unidad');
+    m.ctl.expectNone({ method: 'POST', url: `${F}/comprobantes` });
   });
 
   it('el uso del CFDI vacío no deja facturar', async () => {

@@ -31,6 +31,13 @@ internal static class RutasDeFiscal
         const string Emisor = PermisosDeFiscal.EmisorAdministrar;
         const string Claves = PermisosDeFiscal.ClaveAdministrar;
 
+        // Revisar antes de facturar (punto 6): solo lectura, sin idempotencia porque no escribe.
+        grupo.MapPost("/comprobantes/revisar", async (HttpContext http, IContextoOperacion c, SolicitarComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeRevision>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.RevisarAsync(c.SesionRequerida, p, ct));
+        }).ConPermiso(PermisosDeFiscal.FacturaEmitir).WithMetadata(limite);
+
         // Facturar (punto 6): 201 en pendiente sin esperar al proveedor; 200 si ya existía para el mismo receptor; 409 BR-FIS-002 si lo ampara otro.
         grupo.MapPost("/comprobantes", async (HttpContext http, IContextoOperacion c, SolicitarComprobante caso, CancellationToken ct) =>
         {

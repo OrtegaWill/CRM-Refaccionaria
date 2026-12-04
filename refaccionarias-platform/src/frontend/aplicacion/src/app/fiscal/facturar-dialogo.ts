@@ -18,6 +18,7 @@ import type {
   PeticionDeComprobante,
   Preparacion,
   ReceptorFiscal,
+  Revision,
   ValorDeCatalogo,
 } from '@nucleo/fiscal';
 import { VentasServicio } from '@nucleo/ventas';
@@ -188,6 +189,63 @@ function describirFaltante(f: FaltanteDeClave): string {
                 Editar datos fiscales
               </button>
             </div>
+            @if (revision(); as previa) {
+              <section class="seccion" aria-label="Vista previa" data-vista-previa>
+                @if (previa.conceptos.length) {
+                  <div class="desplazable">
+                    <table class="tabla-simple" aria-label="Conceptos de la factura">
+                      <thead>
+                        <tr>
+                          <th scope="col">Clave</th>
+                          <th scope="col">Descripción</th>
+                          <th scope="col">Cantidad</th>
+                          <th scope="col">Valor unitario</th>
+                          <th scope="col">Importe</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (c of previa.conceptos; track c.numero) {
+                          <tr>
+                            <td>{{ c.claveProdServ }} · {{ c.claveUnidad }}</td>
+                            <td>{{ c.descripcion }}</td>
+                            <td>{{ c.cantidad }}</td>
+                            <td>{{ pesos(c.valorUnitario) }}</td>
+                            <td>{{ pesos(c.importe) }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </div>
+                  <dl class="resumen" data-importes>
+                    <dt>Subtotal</dt>
+                    <dd>{{ pesos(previa.subtotal) }}</dd>
+                    <dt>Descuento</dt>
+                    <dd>{{ pesos(previa.descuento) }}</dd>
+                    <dt>Impuestos</dt>
+                    <dd>{{ pesos(previa.impuestos) }}</dd>
+                    <dt>Total de la factura</dt>
+                    <dd>{{ pesos(previa.total) }}</dd>
+                    @if (previa.ajuste) {
+                      <dt>Ajuste de centavos</dt>
+                      <dd>{{ pesos(previa.ajuste) }}</dd>
+                    }
+                  </dl>
+                }
+                @if (impedimentos().length) {
+                  <ui-aviso tono="advertencia" titulo="Hay algo que impide facturar">
+                    <ul class="lista-simple" data-impedimentos>
+                      @for (i of impedimentos(); track $index) {
+                        <li>{{ i }}</li>
+                      }
+                    </ul>
+                  </ui-aviso>
+                }
+              </section>
+            } @else if (sinVistaPrevia()) {
+              <ui-aviso tono="advertencia" data-sin-vista-previa>
+                No se pudo preparar la vista previa. Al facturar se valida todo.
+              </ui-aviso>
+            }
             <form class="formulario" novalidate (submit)="facturar($event)">
               <app-campo-de-clave
                 etiqueta="Uso del CFDI"
@@ -308,6 +366,9 @@ export class FacturarDialogo {
   protected readonly nota = signal<string | null>(null);
   protected readonly comprobante = signal<Comprobante | null>(null);
   protected readonly yaExistia = signal(false);
+  protected readonly revision = signal<Revision | null>(null);
+  protected readonly sinVistaPrevia = signal(false);
+  protected readonly impedimentos = signal<readonly string[]>([]);
   protected readonly puedeConsultar = computed(() =>
     tienePermiso(this.sesion.permisos(), PERMISOS_FIS.consultar),
   );
@@ -360,6 +421,52 @@ export class FacturarDialogo {
     this.receptor.set(receptor);
     if (!this.uso()) this.uso.set(receptor?.usoHabitual ?? '');
     this.cargando.set(false);
+    if (p.valor.lista && receptor) await this.previsualizar();
+  }
+
+  protected pesos(v: number | null | undefined): string {
+    return v === null || v === undefined ? '' : formatearImporte(v, 'MXN');
+  }
+
+  /**
+   * La forma empatada se ofrece en el formulario y un uso sin elegir se pide al facturar: ninguno se repite en la lista.
+   * Si la venta ya está facturada, se abre su comprobante.
+   */
+  private async previsualizar(): Promise<void> {
+    this.revision.set(null);
+    this.sinVistaPrevia.set(false);
+    this.impedimentos.set([]);
+    const uso = this.uso().trim();
+    const r = await this.api.revisar({
+      documentoId: this.datos.documentoId,
+      ...(uso ? { usoCfdi: uso } : {}),
+    });
+    if (this.comprobante() || this.sinRespuesta()) return;
+    if (!r.ok) {
+      this.sinVistaPrevia.set(true);
+      return;
+    }
+    const amparado = r.valor.impedimentos.find((i) => i.comprobanteId)?.comprobanteId;
+    if (amparado && this.puedeConsultar()) {
+      const existente = await this.api.obtenerComprobante(amparado);
+      if (existente.ok) {
+        this.mostrar(existente.valor, true);
+        return;
+      }
+    }
+    this.revision.set(r.valor);
+    const lista: string[] = [];
+    for (const i of r.valor.impedimentos) {
+      if (i.opciones) {
+        this.opciones.set(i.opciones);
+        await this.describirFormas();
+      } else if (i.campo === 'usoCfdi') {
+        if (uso) this.errorDeUso.set(i.mensaje);
+      } else {
+        lista.push(i.mensaje, ...(i.lineas ?? []).map(describirFaltante));
+      }
+    }
+    this.impedimentos.set(lista);
   }
 
   protected capturar(): void {

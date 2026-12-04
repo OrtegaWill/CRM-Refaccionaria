@@ -475,3 +475,43 @@ export interface FaltanteDeClave {
 export interface Lista<T> {
   readonly datos: readonly T[];
 }
+
+/** `POST /comprobantes/revisar` (SPEC-FIS-001 §6.1 punto 6): vista previa, no guarda nada. */
+export interface PeticionDeRevision {
+  readonly documentoId: string;
+  readonly usoCfdi?: string;
+}
+
+export interface Impedimento {
+  readonly codigo: string;
+  readonly mensaje: string;
+  readonly campo?: string | null;
+  readonly lineas?: readonly FaltanteDeClave[] | null;
+  readonly opciones?: readonly string[] | null;
+  readonly comprobanteId?: string | null;
+}
+
+export interface ConceptoRevisado {
+  readonly numero: number;
+  readonly claveProdServ: string;
+  readonly claveUnidad: string;
+  readonly cantidad: number;
+  readonly descripcion: string;
+  readonly valorUnitario: number;
+  readonly importe: number;
+  readonly descuento: number;
+}
+
+export interface Revision {
+  readonly puedeFacturar: boolean;
+  readonly impedimentos: readonly Impedimento[];
+  readonly formaPago?: string | null;
+  readonly metodoPago?: string | null;
+  readonly conceptos: readonly ConceptoRevisado[];
+  readonly subtotal?: number | null;
+  readonly descuento?: number | null;
+  readonly impuestos?: number | null;
+  readonly total?: number | null;
+  readonly totalDocumento: number;
+  readonly ajuste?: number | null;
+}

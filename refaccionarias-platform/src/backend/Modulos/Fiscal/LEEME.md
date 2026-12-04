@@ -121,3 +121,14 @@ Contrato (escrito antes del código). Rutas idempotentes; responden 200 con el c
 - «Facturar» en «Ventas sin comprobante» (`app/fiscal/cola-fiscal.ts`, `fis.factura.emitir`) abre el mismo diálogo del detalle de la venta y al cerrarlo relee ventas, cola y avisos.
 - `GET /preparacion` suma `certificadoAlertaDias` (T5): `fis.certificado_alerta_dias`, nunca menor que 30; nulo si no hay un entero, y la pantalla usa 60. Los avisos de 30, 15 y 7 días no cambian.
 - `GET /comprobantes`: `desde` y `hasta` en `AAAA-MM-DD` son días completos de la zona actual de `fis_sucursal`, ambos incluidos, sobre `creadoEn` (T14). Un instante ISO se sigue admitiendo tal cual.
+
+## Revisar antes de facturar (IT-132; punto 6 y punto 17)
+
+Contrato (escrito antes del código). `POST /comprobantes/revisar` (`fis.factura.emitir`; solo lectura, sin clave de idempotencia, sin folio, sin sello, sin bitácora ni evento) → `Comprobantes/RevisarComprobante.cs` (parte de `SolicitarComprobante`: mismas reglas).
+
+- Entra `{ documentoId, receptorTerceroId?, usoCfdi?, formaPago? }`. Sin `documentoId`, 422; documento ajeno o inexistente, 404. Todo lo demás es 200.
+- Sale `{ puedeFacturar, impedimentos, receptor, usoCfdi, formaPago, metodoPago, conceptos, subtotal, descuento, impuestos, total, totalDocumento, ajuste, version }`. `version` es la del documento; `receptor` `{ terceroId, rfc, nombre, regimenFiscal, codigoPostal, usoHabitual, version }` o nulo; `usoCfdi` es el pedido o el habitual.
+- `impedimentos`: todos los que se puedan reunir, `{ codigo, mensaje, campo?, lineas?, opciones?, comprobanteId? }`, con los códigos de `POST /comprobantes`; `campo` en los datos inválidos (`usoCfdi`), `opciones` en `fis.forma_pago.requerida`, `comprobanteId` en `BR-FIS-002` (cualquier comprobante que ampare el documento).
+- `conceptos` `{ numero, claveProdServ, noIdentificacion, cantidad, claveUnidad, unidad, descripcion, valorUnitario, importe, descuento, objetoImp, impuestos: [ { impuesto, tipoFactor, tasaOCuota, base, importe } ] }`. Si no se puede armar (sin emisor, sucursal, catálogo, receptor o claves, o no cuadra), va vacío y `subtotal`, `descuento`, `impuestos`, `total` y `ajuste` son nulos.
+- No sella: lo que solo detecta el esquema aparece al facturar.
+- La pantalla pide la vista previa al abrir el diálogo; el botón sigue activo y `POST /comprobantes` vuelve a validar todo.
