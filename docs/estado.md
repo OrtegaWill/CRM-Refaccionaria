@@ -31,6 +31,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-156 Pantallas: hallazgos | programador-2 | `iter/IT-156-pantallas-hallazgos` | `/root/wt/IT-156` | `app/ventas/turno*`, `app/inventarios`, `app/credito/saldos-favor*`, `nucleo` (envíos) | 2026-12-04 |
 | IT-157 Activación y público en general | programador-1 | `iter/IT-157-activacion-y-publico-general` | `/root/wt/IT-157` | `Sincronizacion` (activación), `Terceros.Aplicacion/Terceros.cs`, pruebas nuevas | 2026-12-04 |
 | IT-158 Bitácora sin costos | programador-1 | `iter/IT-158-bitacora-sin-costos` | `/root/wt/IT-158` | `Bitacora.cs`, `Core.Contratos`, declaración en `Catalogo`, `app/administracion/bitacora`, SPEC-CORE-002 | 2026-12-04 |
+| IT-159 Cobro sin espacio | programador-2 | `iter/IT-159-cobro-sin-espacio` | `/root/wt/IT-159` | `app/ventas` (cobro, mostrador, operación, turno), `app/compras/operacion*`, `nucleo` | 2026-12-04 |
+| IT-160 Reservas y conteos | programador-1 | `iter/IT-160-reservas-y-conteos` | `/root/wt/IT-160` | archivos de INV-RC-1 y 2 de la fila | 2026-12-04 |
 
 ## Iteraciones cerradas
 
