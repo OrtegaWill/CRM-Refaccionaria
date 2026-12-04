@@ -9,7 +9,7 @@ public sealed record CuentasDeTerceros() : CuentasDelModulo(
     Permisos: 8,
     Migraciones: [
         "0001_terceros_contactos_unidades:6b0fe4be3e52",
-        "0002_importacion_de_terceros:000000000000",
+        "0002_importacion_de_terceros:be50fdf76887",
     ],
     EscriturasSinIdempotencia:
     [
