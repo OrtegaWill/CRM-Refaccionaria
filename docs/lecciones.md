@@ -120,3 +120,5 @@ Repetida en IT-083 (L54): los encargos exigen el guion antes de cada corrida, no
 **L59. Un grupo de integración de la CI creció hasta pasar los 30 minutos (2026-12-04).** «modulos» se canceló dos veces y el PR 102 tuvo que rehacerse como tanda. Regla: al cerrar cada tanda se mira la duración por grupo y se divide antes de llegar a 25 minutos.
 
 **L60. Editar en `main` documentos que la rama en CI también cambió obligó a repetir la corrida (2026-12-04).** Regla: con un pull request abierto, sus documentos no se tocan en `main` hasta integrarlo.
+
+**L61. Un nodo de MSBuild reutilizable heredó el candado de compilación (2026-12-04).** Cinco programadores esperaron unos 8 minutos con el servidor ocioso. Regla: con varios programadores, `flock -o` siempre y `-nodeReuse:false` (o `MSBUILDDISABLENODEREUSE=1`); si la carga es baja y hay cola, revisar `/proc/locks`.

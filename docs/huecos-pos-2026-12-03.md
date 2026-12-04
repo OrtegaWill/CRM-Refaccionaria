@@ -48,3 +48,4 @@ Nada se compiló ni ejecutó.
 28. Importar clientes y proveedores: borrador en `docs/borradores/importacion-de-terceros.md`, con 16 preguntas y recomendación. Hace falta tu aprobación.
 29. Posible hueco antes de cargar datos reales: no se halló implementación de los identificadores fiscales genéricos de DEC-115 punto 8; se verifica.
 Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna implementación. En fila: IT-143.
+30. Una nota de crédito rechazada o descartada no tiene forma de volver a solicitarse (SPEC-FIS-001 §6.1 punto 13 contra §8). Recomendación: una ruta de reintento con permiso, no la repetición automática.
