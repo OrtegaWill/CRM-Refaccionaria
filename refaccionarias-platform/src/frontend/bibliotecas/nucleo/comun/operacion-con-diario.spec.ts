@@ -1,5 +1,5 @@
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { OperacionConDiario } from './operacion-con-diario';
 import type { AdaptadorDeDiario } from './operacion-con-diario';
 import type { ResultadoApi } from './llamar-api';
@@ -194,6 +194,7 @@ const TARDIAS: readonly (readonly [string, Respuesta])[] = [
 function conDiario(consulta: () => Promise<Respuesta> = async () => fallo('no-existe')) {
   const anotadas = new Map<string, D>();
   const consultas: string[] = [];
+  const latidos: string[] = [];
   const adaptador: AdaptadorDeDiario<D> = {
     usuarioId: () => 'ana',
     consulta: (d) => (consultas.push(d.id), consulta()),
@@ -201,7 +202,7 @@ function conDiario(consulta: () => Promise<Respuesta> = async () => fallo('no-ex
     grupoDe: (d) => d.grupo,
     claseDe: (d) => d.clase,
     anotar: (_, d) => void anotadas.set(d.id, d),
-    renovarLatido: () => undefined,
+    renovarLatido: (id) => void latidos.push(id),
     sinResolver: (_, g) =>
       [...anotadas.values()]
         .filter((d) => d.grupo === g)
@@ -212,7 +213,7 @@ function conDiario(consulta: () => Promise<Respuesta> = async () => fallo('no-ex
     intervaloDelLatidoMs: 1000,
   };
   const nueva = () => new OperacionConDiario<D, Respuesta>(adaptador);
-  return { op: nueva(), nueva, anotadas, consultas };
+  return { op: nueva(), nueva, anotadas, consultas, latidos };
 }
 
 const envio = (id: string): D => ({ id, grupo: 'c-9', clase: 'devolucion' });
@@ -358,4 +359,40 @@ describe('OperacionConDiario: respuesta tardía de un envío descartado (IT-182,
     expect(await otra.consultarRecuperadas()).toBe(0);
     expect(anotadas.size).toBe(0);
   });
+});
+
+describe('OperacionConDiario: el latido de un envío en el aire (IT-182, revisión 2)', () => {
+  afterEach(() => vi.useRealTimers());
+
+  for (const caso of ['envío', 'reintento'] as const) {
+    it(`${caso} descartado: sigue latiendo pasados 180 s y para cuando llega la respuesta`, async () => {
+      vi.useFakeTimers();
+      const { op, latidos } = conDiario();
+      const r = diferida<Respuesta>();
+      let primera = caso === 'reintento';
+      const llamada = () => {
+        if (!primera) return r.pedir();
+        primera = false;
+        return Promise.resolve(fallo('sin-red'));
+      };
+      let enviado = op.enviar(envio('l-1'), llamada);
+      if (caso === 'reintento') {
+        await enviado;
+        enviado = op.reintentar();
+      }
+      await r.pedida;
+      op.descartar();
+      await vi.advanceTimersByTimeAsync(180_000);
+      const antes = latidos.length;
+      await vi.advanceTimersByTimeAsync(5_000);
+      expect(latidos.length).toBeGreaterThan(antes);
+      expect(latidos.at(-1)).toBe('l-1');
+      r.responder(exito);
+      await enviado;
+      const alResponder = latidos.length;
+      await vi.advanceTimersByTimeAsync(60_000);
+      expect(latidos.length).toBe(alResponder);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+  }
 });

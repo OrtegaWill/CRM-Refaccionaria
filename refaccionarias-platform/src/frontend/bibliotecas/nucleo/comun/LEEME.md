@@ -29,6 +29,10 @@
 
 Mientras un envío de esta pestaña no responde, un 404 de la consulta de recuperación se toma como `desconocido`: la entrada se queda y bloquea otra operación de la misma clase y grupo. Después de la respuesta, «Comprobar de nuevo» resuelve.
 
+## Latido
+
+Cada envío que salió lleva su propio latido hasta que responde, aunque se descarte: así otra pestaña no toma su entrada mientras sigue en el aire. Aparte, la operación mantiene el latido de lo que quedó por confirmar, y ese sí lo detiene `descartar()`.
+
 ## Trampas
 
 - La instancia descartada se puede volver a usar: lo viejo no toca lo nuevo.

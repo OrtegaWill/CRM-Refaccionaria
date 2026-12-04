@@ -185,7 +185,16 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
       salio = true;
       this.iniciarLatido(vuelo.id);
       enElAire.add(vuelo);
-      return llamada(clave).finally(() => enElAire.delete(vuelo));
+      // El latido de lo que salió es del vuelo, no de la pantalla: `descartar()` no lo detiene. Sin él, pasada la vigencia otra
+      // pestaña tomaría la entrada y la borraría con un 404 mientras el envío sigue sin responder (IT-182).
+      const latidoDelVuelo = setInterval(
+        () => this.diario.renovarLatido(vuelo.id),
+        this.diario.intervaloDelLatidoMs,
+      );
+      return llamada(clave).finally(() => {
+        clearInterval(latidoDelVuelo);
+        enElAire.delete(vuelo);
+      });
     });
     return vuelta === this.vuelta ? this.cerrar(resuelto) : null;
   }
