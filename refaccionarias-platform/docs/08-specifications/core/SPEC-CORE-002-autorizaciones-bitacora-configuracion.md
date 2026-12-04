@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Aprobación DEC-207 (2026-12-04)** | **Aprobada** la enmienda de D-20 (opción 1) y de D-12. Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | CORE |
 | Entrega | E1 (avisos en E2) |
 | Estado | **Aprobada** el 2026-11-30 por el dueño del producto (DEC-060) |
@@ -26,7 +27,7 @@ No incluye: Configuración publicada por versiones y licencias (V1); avisos por 
 | Reglas | BR-CORE-003 a 009, 011 a 013 |
 | Historias | US-CORE-005 a 013 |
 | Casos de uso | UC-CORE-04 a 09 |
-| Criterios de aceptación | AC-CORE-03 a 08; AC-INV-05; CP-CORE-54 a 58 |
+| Criterios de aceptación | AC-CORE-03 a 08; AC-INV-05; CP-CORE-54 a 59 |
 
 ## 4. Entidades y modelo de datos
 

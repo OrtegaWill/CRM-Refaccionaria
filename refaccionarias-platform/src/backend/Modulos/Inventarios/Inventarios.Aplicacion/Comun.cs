@@ -52,6 +52,10 @@ internal static class Utiles
 
     public static bool Presente(IReadOnlySet<string>? campos, string nombre) => campos is not null && campos.Contains(nombre);
 
+    /// <summary>La base rechazó la escritura porque la llave primaria ya existe (el identificador que mandó la terminal).</summary>
+    public static bool EsLlavePrimaria(Exception ex) =>
+        RespuestasApi.EsLlaveRepetida(ex) && (ex.Message.Contains("PRIMARY", StringComparison.Ordinal) || ex.InnerException?.Message.Contains("PRIMARY", StringComparison.Ordinal) == true);
+
     public const string ColumnasDeCreacion = "creado_en, creado_por, dispositivo_id";
 
     public const string ValoresDeCreacion = "@ahora, @u, @dsp";

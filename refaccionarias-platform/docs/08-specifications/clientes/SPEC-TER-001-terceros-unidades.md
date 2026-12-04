@@ -2,6 +2,7 @@
 
 | | |
 |---|---|
+| **Aprobación DEC-207 (2026-12-04)** | **Aprobada** §14. Prevalece sobre las notas «pendiente de aprobación» de esas secciones |
 | Módulo | TER |
 | Entrega | E1 (incluye el cambio de propietario, adelantado: DEC-194, SC-017) |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |

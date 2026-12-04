@@ -81,6 +81,15 @@ function Poner-Destino([string]$Dir) {
 function Nombre-Viejo([int]$Dias, [int]$Horas, [string]$Sucursal = (Sucursal-ParaArchivo 'S1'), [string]$Serv = $Servicio) { return ('plataforma-{0}-{1}-{2}.respaldo' -f $Serv, $Sucursal, [DateTime]::UtcNow.AddDays(-$Dias).AddHours(-$Horas).ToString('yyyyMMdd-HHmmss')) }
 # Las muestras las escribe otro proceso mientras se leen: se abren con permiso de lectura y escritura compartidos.
 function Leer-Muestras { $fs = [IO.File]::Open($muestras, 'Open', 'Read', 'ReadWrite'); try { return ([IO.StreamReader]::new($fs).ReadToEnd() -split "`r?`n") } finally { $fs.Dispose() } }
+function Esperar-Muestra([string]$Patron, [int]$Segundos) {
+    $fin = [DateTime]::UtcNow.AddSeconds($Segundos)
+    do {
+        # Un choque pasajero con la escritura del observador no es una falla: se vuelve a leer hasta agotar el tiempo.
+        try { if ((Test-Path $muestras) -and @(Leer-Muestras | Where-Object { $_ -like $Patron }).Count -gt 0) { return $true } } catch { }
+        Start-Sleep -Milliseconds 200
+    } while ([DateTime]::UtcNow -lt $fin)
+    return $false
+}
 function Diskpart([string]$Guion) { $f = Join-Path $T 'dp.txt'; Set-Content -LiteralPath $f -Value $Guion -Encoding ASCII; $r = Invoke-Nativo 'diskpart.exe' @('/s', $f); return $r }
 
 $muestras = Join-Path $T 'procesos.txt'; $observador = $null
@@ -96,9 +105,10 @@ try {
         param($f)
         while ($true) { Get-CimInstance Win32_Process | ForEach-Object { $_.CommandLine } | Add-Content -LiteralPath $f; Start-Sleep -Milliseconds 30 }
     }
+    # El trabajo tarda en arrancar (es otro proceso de PowerShell): el control se lanza solo cuando ya está muestreando.
+    Afirmar (Esperar-Muestra '?*' 60) 'el observador de procesos escribió su primera muestra'
     Start-Process cmd.exe -ArgumentList '/c ping -n 4 127.0.0.1 > nul & rem control-observador-de-procesos' -WindowStyle Hidden
-    Start-Sleep -Seconds 3
-    Afirmar ((Test-Path $muestras) -and (@(Leer-Muestras | Where-Object { $_ -like '*control-observador-de-procesos*' }).Count -gt 0)) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
+    Afirmar (Esperar-Muestra '*control-observador-de-procesos*' 30) 'el observador de procesos ve los argumentos de un proceso corto (control positivo)'
 
     Write-Host '== Validaciones del destino (criterio 4)'
     $msg = ''; try { Instalar @{ RespaldoDestino = (Join-Path (Split-Path $Carpeta) 'disco-mismo-volumen') } } catch { $msg = "$_" }
@@ -373,6 +383,30 @@ try {
     $secretos += $clave, (Clave-ParaMostrar $clave)
     $visto = $secretos | Where-Object { $v = $_; $lineas | Where-Object { $_ -and $_.Contains($v) } | Select-Object -First 1 }
     Afirmar (-not $visto) "criterio 6: en $($lineas.Count) líneas observadas (instalación, respaldos, restauración) no aparece ninguna contraseña ni la clave de recuperación"
+
+    Write-Host '== Restaurar una sucursal con código largo (IT-155, A4; DEC-143; IT-168)'
+    # Una instalación anterior a la regla de 7 letras o números conserva su código. Se simula: se cambia en la base y se vuelve a correr el instalador
+    # con la misma versión, que lo guarda en sus parámetros y en el respaldo.
+    $largo = 'SUCURSAL-ANTERIOR-01'
+    [void](Consulta "UPDATE core_sucursal SET codigo='$largo' WHERE codigo='S1'")
+    Instalar @{ SucursalCodigo = $largo; RespaldoDestino = $D1; RespaldoHora = '03:15'; RespaldoDias = 14 }
+    $deLargo = @(Listar-Respaldos $D1 $Servicio (Sucursal-ParaArchivo $largo))
+    Afirmar ($deLargo.Count -ge 1) 'la instalación con código largo respalda con ese código en el nombre'
+    $paraLargo = Join-Path $T 'para-restaurar-largo.respaldo'; Copy-Item -LiteralPath $deLargo[-1].FullName -Destination $paraLargo
+    Set-Location $T
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio -BorrarTodo -ConfirmoBorrarTodo | Out-Null
+    Afirmar (-not (Test-Path $Carpeta)) 'equipo limpio antes de restaurar la sucursal de código largo'
+    $env:PLATAFORMA_CLAVE_RECUPERACION = $clave
+    try { & (Join-Path $V1 'restaurar.ps1') -Respaldo $paraLargo -Carpeta $Carpeta -RespaldoDestino $D1 @restaurarExtra }
+    finally { Remove-Item Env:\PLATAFORMA_CLAVE_RECUPERACION -ErrorAction SilentlyContinue }
+    Afirmar ("$(Consulta 'SELECT codigo FROM core_sucursal')".Trim() -ceq $largo) 'la restauración acepta el código largo y la base lo conserva completo'
+    $parametros = [IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\parametros-instalacion.env'))
+    Afirmar ($parametros -ccontains "SUC_CODIGO=$largo") 'los parámetros de la instalación restaurada llevan el código completo, sin truncar'
+    Afirmar ([IO.File]::ReadAllLines((Join-Path $Carpeta 'configuracion\respaldo.conf')) -ccontains "Sucursal=$largo") 'el respaldo programado restaurado lleva el código completo'
+    Afirmar (@(Listar-Respaldos $D1 $Servicio (Sucursal-ParaArchivo $largo)).Count -gt $deLargo.Count) 'el equipo restaurado respalda con el mismo código completo'
+    $esperada = $false; for ($i = 0; $i -lt 60 -and -not $esperada; $i++) { $esperada = Salud; if (-not $esperada) { Start-Sleep -Seconds 1 } }
+    Afirmar $esperada 'tras restaurar la sucursal de código largo el servicio responde'
+
     Write-Host 'RESULTADO: todo pasa'
 } finally {
     $ErrorActionPreference = 'Continue'

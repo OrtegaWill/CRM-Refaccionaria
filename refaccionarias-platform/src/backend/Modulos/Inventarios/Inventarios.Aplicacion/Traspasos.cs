@@ -18,7 +18,8 @@ public sealed record TraspasoDto(
 
 public sealed record LineaDeTraspasoNueva(Guid? ConceptoId, decimal? Cantidad);
 
-public sealed record PeticionDeTraspaso(Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, string? Motivo, IReadOnlyList<LineaDeTraspasoNueva>? Lineas);
+/// <summary><c>TraspasoId</c> (opcional) es el identificador que genera la terminal y pasa a ser el del documento: con él se evita duplicar un envío sin respuesta (IT-167).</summary>
+public sealed record PeticionDeTraspaso(Guid? AlmacenOrigenId, Guid? AlmacenDestinoId, string? Motivo, IReadOnlyList<LineaDeTraspasoNueva>? Lineas, Guid? TraspasoId = null);
 
 public sealed record LineaAEnviar(Guid? LineaId, decimal? Cantidad);
 
@@ -144,6 +145,7 @@ public sealed class AdministrarTraspasos(
                 }
 
                 var motivo = Validacion.TextoOpcional("motivo", datos.Motivo, 500, errores);
+                Validacion.IdentificadorDeTerminal("traspasoId", datos.TraspasoId, errores);
                 var lineas = new List<(Guid Concepto, decimal Cantidad)>();
                 for (var i = 0; i < (datos.Lineas?.Count ?? 0); i++)
                 {
@@ -177,6 +179,12 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoOrigenIgualDestino());
                 }
 
+                // Igual que en el ajuste (IT-167): el reenvío con otra clave de idempotencia no crea otro traspaso, y se dice antes de revisar lo que pudo cambiar desde el primer envío.
+                if (datos.TraspasoId is { } repetido && await ExisteEnLaSucursalAsync(sesion, repetido, string.Empty, ct))
+                {
+                    return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoYaRegistrado());
+                }
+
                 var almacenes = await sql.ContarAsync(
                     "SELECT COUNT(*) FROM inv_almacen WHERE empresa_id = @e AND sucursal_id = @s AND activo = 1 AND id IN (@o, @d)", ct,
                     ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId));
@@ -203,12 +211,21 @@ public sealed class AdministrarTraspasos(
                     return Resultado.Fallo<TraspasoDto>(folio.Error!);
                 }
 
-                var id = identificadores.Nuevo();
+                var id = datos.TraspasoId ?? identificadores.Nuevo();
                 var ahora = Utiles.Truncar(reloj.Ahora);
-                _ = await sql.EjecutarAsync(
-                    "INSERT INTO inv_traspaso (id, empresa_id, sucursal_id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
-                    + "VALUES (@id, @e, @s, @folio, @o, @d, 'solicitado', @mot, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
-                    ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId), ("@mot", motivo)));
+                try
+                {
+                    _ = await sql.EjecutarAsync(
+                        "INSERT INTO inv_traspaso (id, empresa_id, sucursal_id, folio, almacen_origen_id, almacen_destino_id, estado, motivo, solicitado_por, solicitado_en, " + Utiles.ColumnasDeCreacion + ") "
+                        + "VALUES (@id, @e, @s, @folio, @o, @d, 'solicitado', @mot, @u, @ahora, " + Utiles.ValoresDeCreacion + ")",
+                        ct, Utiles.Origen(Actor.De(sesion), ahora).Con(("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@folio", folio.Valor.Texto), ("@o", datos.AlmacenOrigenId), ("@d", datos.AlmacenDestinoId), ("@mot", motivo)));
+                }
+                catch (Exception ex) when (datos.TraspasoId is not null && Utiles.EsLlavePrimaria(ex))
+                {
+                    return Resultado.Fallo<TraspasoDto>(
+                        await ExisteEnLaSucursalAsync(sesion, id, " FOR SHARE", ct) ? ErroresInventarios.TraspasoYaRegistrado() : ErroresInventarios.IdentificadorNoUtilizable("traspasoId"));
+                }
+
                 foreach (var l in lineas)
                 {
                     _ = await sql.EjecutarAsync(
@@ -224,6 +241,9 @@ public sealed class AdministrarTraspasos(
             },
             cancelacion);
     }
+
+    private async Task<bool> ExisteEnLaSucursalAsync(SesionActual sesion, Guid id, string candado, CancellationToken ct) =>
+        await sql.PrimeroAsync(Seleccion + "WHERE t.id = @id AND t.empresa_id = @e AND t.sucursal_id = @s" + candado, Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)) is not null;
 
     private Task<Fila?> BloquearAsync(SesionActual sesion, Guid id, CancellationToken ct) =>
         sql.PrimeroAsync(Seleccion + "WHERE t.id = @id AND t.empresa_id = @e AND t.sucursal_id = @s FOR UPDATE", Mapa, ct, ("@id", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));

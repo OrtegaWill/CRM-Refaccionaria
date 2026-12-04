@@ -239,3 +239,21 @@ Los códigos faltan en `catalogo-api.md`. Los ajustes manuales entre el cierre y
 ## Precisión: ajuste manual posterior al cierre de un conteo (DEC-196, 2026-12-04)
 
 Un ajuste manual (merma o ajuste) posterior al cierre de un conteo **no bloquea** su autorización.
+
+## Precisión: envíos sin respuesta de ajustes y traspasos (H2, DEC-205, IT-167, 2026-12-04)
+
+Aprobada por el dueño del producto. Completa §5.1; no cambia reglas de negocio, estados ni permisos.
+
+- `POST /inv/ajustes` acepta `ajusteId` y `POST /inv/traspasos` acepta `traspasoId`, opcionales: UUID v7 generado por la terminal, que es el identificador del documento. Sin él, todo igual que antes.
+- Identificador ya existente en la empresa y sucursal de la sesión, con otra clave de idempotencia o sin ella: 409 `inv.ajuste.ya_registrado` o `inv.traspaso.ya_registrado`, sin crear nada, sin gastar folio, sin movimientos, bitácora ni evento. Con la misma clave y cuerpo, la repetición idempotente. Dos envíos a la vez: uno se crea y el otro recibe el 409.
+- Identificador tomado en otra empresa o sucursal (o vacío): 422 `core.datos_invalidos` en ese campo, sin revelar nada del documento.
+- La terminal consulta con `GET /inv/ajustes/{id}` o `GET /inv/traspasos/{id}`: 200 si quedó; 404 `core.no_existe` si no, o si es de otra empresa o sucursal.
+- Sin migración: basta la llave primaria.
+
+| # | Caso | Resultado esperado |
+|---|---|---|
+| H2-1 | Reenvío con el mismo identificador y otra clave | 409 `ya_registrado`; nada cambia |
+| H2-2 | Consulta tras un envío sin respuesta | 200 si quedó; 404 si no, y se reenvía con el mismo identificador |
+| H2-3 | Dos envíos a la vez | Un 201 y un 409; un solo documento y un solo evento |
+| H2-4 | Identificador de otra empresa o sucursal | Consulta 404; envío 422 sin datos del documento |
+| H2-5 | Sin sesión o sin permiso | 401 o 403 |
