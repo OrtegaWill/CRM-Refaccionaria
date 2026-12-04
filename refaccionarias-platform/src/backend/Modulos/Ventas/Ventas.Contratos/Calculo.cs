@@ -72,7 +72,11 @@ public sealed record CalcularPorOrigenPeticion(Guid ClienteId, IReadOnlyList<Lin
 public sealed record LineaPorCalcularDeOrigen(
     Guid LineaId, Guid ConceptoId, decimal Cantidad, Guid? AlmacenId, decimal? DescuentoManual, decimal? PrecioConvenido, CopiaFirme? Firme);
 
-/// <summary>Lo ya decidido y guardado: se recalcula la cantidad con esto, aunque el catálogo haya cambiado. Sin excepciones ni consulta de precios.</summary>
+/// <summary>
+/// Lo ya decidido y guardado: se recalcula la cantidad con esto, aunque el catálogo haya cambiado. Sin excepciones ni consulta de precios.
+/// <para><see cref="DescuentoTipo"/> es «ninguno», «cliente», «producto», «categoria», «volumen», «promocion» o «manual»; otro valor, o un impuesto nulo o sin clave o nombre, es
+/// <c>core.datos_invalidos</c>. En el documento por origen, una línea con copia firme ignora su <c>PrecioAplicado</c> y su <c>Descuento</c> en el cálculo (solo cuentan para la huella).</para>
+/// </summary>
 public sealed record CopiaFirme(
     Guid ListaPrecioId, decimal PrecioLista, decimal? PrecioConvenido, string DescuentoTipo, decimal DescuentoPorcentaje,
     bool PreciosConImpuesto, IReadOnlyList<ImpuestoFirme> Impuestos);
