@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**18:03: DEC-186:** no se cierra la sesión hasta que Ortega lo indique; estos apuntes son solo por si se cae. En construcción: IT-072 (séptimo encargo), IT-073, IT-079. En CI con Windows: IT-065 e IT-067; IT-078 en verde, se integra después de ellas.
+
 **17:56: DEC-185** (construir por encima del ritmo, semana en curso). Lanzadas IT-072 (séptimo encargo), IT-079 e IT-073 (encadenada sobre IT-078).
 
 **17:40: IT-064 integrada** (PR 67). En CI con Windows: IT-065 (PR 71) e IT-067 (PR 72), actualizadas con `main`. Orden siguiente: IT-066, IT-075, IT-088, IT-070, IT-069, IT-071, IT-078, IT-082, IT-083. En construcción: IT-072 (quinto encargo, CP-FIS-60), IT-087, corrección de IT-078. No fusionar nada de frontend mientras corran dos de servidor, para no invalidarlas.
