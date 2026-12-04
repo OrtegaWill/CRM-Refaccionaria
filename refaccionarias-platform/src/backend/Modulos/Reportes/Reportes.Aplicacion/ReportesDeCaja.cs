@@ -13,9 +13,6 @@ internal static class ReglasDeCaja
 {
     public const string PermisoAutorizarDiferencia = "pos.corte.autorizar_diferencia";
 
-    /// <summary>Los permisos, además del propio del reporte, que estos reportes consultan: en segundo plano solo cuentan si se tenían al pedir y se tienen al generar.</summary>
-    public static readonly IReadOnlyList<string> PermisosQueSeRevalidan = [PermisoAutorizarDiferencia, PermisosDeReportes.CajaConsultar];
-
     /// <summary>Con alcance propio el cajero es siempre la sesión; pedir el de otra persona es 403.</summary>
     public static Resultado<T>? CajeroAjeno<T>(ContextoDeEjecucion contexto) =>
         contexto.Alcance.SoloUsuarioId is { } yo && contexto.Parametros.TryGetValue("cajeroId", out var pedido) && !(Guid.TryParse(pedido, out var g) && g == yo)

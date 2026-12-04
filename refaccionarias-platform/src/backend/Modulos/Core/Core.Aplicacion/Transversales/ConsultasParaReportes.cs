@@ -47,10 +47,22 @@ public sealed class AlcanceDeConsulta(ComandosSql sql, IRepositorioAsignaciones 
 {
     public async Task<IReadOnlyList<Guid>> SucursalesConPermisoAsync(Guid usuarioId, Guid empresaId, string permiso, CancellationToken cancelacion)
     {
+        var evaluadas = await EvaluarAsync(usuarioId, empresaId, cancelacion);
+        return [.. evaluadas.Where(s => s.Permisos.Tiene(permiso)).Select(s => s.Id)];
+    }
+
+    public async Task<IReadOnlySet<string>> PermisosEnSucursalAsync(Guid usuarioId, Guid empresaId, Guid sucursalId, CancellationToken cancelacion)
+    {
+        var evaluadas = await EvaluarAsync(usuarioId, empresaId, cancelacion);
+        return evaluadas.Where(s => s.Id == sucursalId).SelectMany(s => s.Permisos.Concedidos).Select(c => c.Permiso).ToHashSet(StringComparer.Ordinal);
+    }
+
+    private async Task<IReadOnlyList<(Guid Id, ConjuntoDePermisos Permisos)>> EvaluarAsync(Guid usuarioId, Guid empresaId, CancellationToken cancelacion)
+    {
         var sucursales = await sql.ListarAsync(
             "SELECT s.id, e.organizacion_id FROM core_sucursal s JOIN core_empresa e ON e.id = s.empresa_id WHERE s.empresa_id = @e AND s.estado <> 'baja' ORDER BY s.id",
             l => (Id: l.GetGuid(0), Organizacion: l.GetGuid(1)), cancelacion, ("@e", empresaId));
         var evaluables = await asignaciones.EvaluablesDelUsuarioAsync(usuarioId, cancelacion);
-        return [.. sucursales.Where(s => EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(s.Id, empresaId, s.Organizacion), evaluables, administracion.ExigeAlcanceDeEmpresa).Tiene(permiso)).Select(s => s.Id)];
+        return [.. sucursales.Select(s => (s.Id, EvaluadorDePermisos.Evaluar(new UbicacionEvaluable(s.Id, empresaId, s.Organizacion), evaluables, administracion.ExigeAlcanceDeEmpresa)))];
     }
 }

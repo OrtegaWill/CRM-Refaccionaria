@@ -216,20 +216,12 @@ public sealed class ProcesarExportaciones(
     }
 
     /// <summary>
-    /// Los permisos fijados al pedir, menos los que los ejecutores consultan y la persona ya no tiene en la sucursal desde la que pidió (la misma que evalúa la pantalla). Nunca agrega: uno ganado
-    /// después de pedir no cuenta.
+    /// Los permisos fijados al pedir, menos todos los que la persona ya no tiene en la sucursal desde la que pidió (la misma que evalúa la pantalla). Nunca agrega: uno ganado después de pedir no cuenta.
     /// </summary>
     private async Task<HashSet<string>> PermisosAlGenerarAsync(Exportacion e, CancellationToken cancelacion)
     {
         var permisos = JsonSerializer.Deserialize<HashSet<string>>(e.Permisos)!;
-        foreach (var permiso in ReglasDeCaja.PermisosQueSeRevalidan.Where(permisos.Contains).ToList())
-        {
-            if (!(await alcances.SucursalesConPermisoAsync(e.SolicitoId, e.EmpresaId, permiso, cancelacion)).Contains(e.SucursalId))
-            {
-                _ = permisos.Remove(permiso);
-            }
-        }
-
+        permisos.IntersectWith(await alcances.PermisosEnSucursalAsync(e.SolicitoId, e.EmpresaId, e.SucursalId, cancelacion));
         return permisos;
     }
 

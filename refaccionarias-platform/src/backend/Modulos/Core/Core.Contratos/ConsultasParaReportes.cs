@@ -42,6 +42,9 @@ public interface IResolucionesParaReportes
 public interface IAlcanceDeConsulta
 {
     Task<IReadOnlyList<Guid>> SucursalesConPermisoAsync(Guid usuarioId, Guid empresaId, string permiso, CancellationToken cancelacion);
+
+    /// <returns>Todos los permisos que el usuario tiene hoy en esa sucursal de la empresa; vacío si la sucursal es de otra empresa o está de baja.</returns>
+    Task<IReadOnlySet<string>> PermisosEnSucursalAsync(Guid usuarioId, Guid empresaId, Guid sucursalId, CancellationToken cancelacion);
 }
 
 /// <summary>
