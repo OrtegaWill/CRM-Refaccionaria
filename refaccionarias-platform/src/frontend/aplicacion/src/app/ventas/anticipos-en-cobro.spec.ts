@@ -147,6 +147,9 @@ describe('IT-102 SPEC-VEN-003 §5.1 T7: anticipos al cobrar, y a medias queda pe
     expect(q.request.body.pagos.map((p: { importe: number }) => p.importe)).toEqual([200]);
     expect(capa().textContent).toContain('$200.00');
     expect(capa().textContent).not.toContain('$500.00');
+    // Se contesta: un envío sin respuesta sigue «en el aire» para las demás pruebas del mismo proceso (IT-192).
+    q.error(new ProgressEvent('error'), { status: 0 });
+    await asentar(m.f);
   });
 
   it('pendientes: sin respuesta al aplicar y al dejarlo, no se cobra; al volver a cobrar sigue bloqueado', async () => {
