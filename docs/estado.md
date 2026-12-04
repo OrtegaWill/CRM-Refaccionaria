@@ -25,6 +25,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-087 Taller: archivos vinculados | programador-1 | `iter/IT-087-archivos-vinculados` | `/root/wt/IT-087` | `Modulos/Core` (solo archivos, sin `SeriesDeFolio.cs`) y pruebas nuevas | 2026-12-03 |
 | IT-079 Exportaciones más rápidas | programador-1 | `iter/IT-079-exportaciones` | `/root/wt/IT-079` | `Modulos/Reportes` y sus pruebas | 2026-12-03 |
 | IT-073 Facturación: conexión de pantallas (encadenada sobre IT-078) | programador-2 | `iter/IT-073-fis-conexion` | `/root/wt/IT-073` | `app.routes.ts`, `cascaron/`, `entorno*.ts`, `herramientas/` (listas), `app/fiscal`, `nucleo/fiscal`, migración de `syn` y sus pruebas; ampliada: `app/administracion/administracion.ts` y `.spec.ts`, `nucleo/configuracion/entorno.ts`, `Cuentas/CuentasDeSincronizacion.cs` | 2026-12-03 |
+| IT-080 Existencia inicial en pantalla y plantilla automotriz | programador-2 | `iter/IT-080-existencia-inicial` | `/root/wt/IT-080` | `app/inventario`, `app/automotriz` | 2026-12-03 |
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
