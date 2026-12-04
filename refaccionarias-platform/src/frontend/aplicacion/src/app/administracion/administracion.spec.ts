@@ -25,6 +25,8 @@ const RUTAS = [
       { path: 'series', component: Subseccion },
       { path: 'modulos', component: Subseccion },
       { path: 'fiscal', component: Subseccion },
+      { path: 'factura-global', component: Subseccion },
+      { path: 'cola-fiscal', component: Subseccion },
     ],
   },
   { path: '', component: Subseccion },
@@ -53,6 +55,22 @@ async function montarCon(banderas: { core002?: boolean; fis?: boolean }, ...codi
 
 describe('Sección Administración (IT-016, alcance 1)', () => {
   afterEach(limpiar);
+
+  for (const [permiso, titulo, ruta] of [
+    ['fis.global.emitir', 'Factura global', 'factura-global'],
+    ['fis.comprobante.consultar', 'Cola y pendientes', 'cola-fiscal'],
+  ]) {
+    it(`IT-120: con solo ${permiso} se ve únicamente «${titulo}»`, async () => {
+      const { el, router } = await montarCon({ core002: true, fis: true }, permiso);
+      expect(enlaces(el)).toEqual([titulo]);
+      expect(router.url).toBe(`/administracion/${ruta}`);
+    });
+
+    it(`IT-120: con la bandera fis apagada, ${permiso} no muestra nada`, async () => {
+      const { el } = await montarCon({ core002: true, fis: false }, permiso);
+      expect(enlaces(el)).toEqual([]);
+    });
+  }
 
   it('muestra una subsección por cada permiso y va a la primera disponible', async () => {
     const { el, router } = await montar(
@@ -109,6 +127,8 @@ describe('Sección Administración (IT-016, alcance 1)', () => {
       'series',
       'modulos',
       'fiscal',
+      'factura-global',
+      'cola-fiscal',
     ]);
     expect(routes.filter((r) => r.path === 'administracion')).toHaveLength(1);
   });
