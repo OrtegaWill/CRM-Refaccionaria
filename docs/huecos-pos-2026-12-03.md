@@ -50,3 +50,5 @@ Nada se compiló ni ejecutó.
 Verificado: `IIdentificadoresGenericos` (Terceros.Contratos) no tiene ninguna implementación. En fila: IT-143.
 30. Una nota de crédito rechazada o descartada no tiene forma de volver a solicitarse (SPEC-FIS-001 §6.1 punto 13 contra §8). Recomendación: una ruta de reintento con permiso, no la repetición automática.
 31. BR-CORE-007 pide fecha y hora local y versión del esquema; la bandeja de salida guarda el instante en UTC y la versión del contrato del evento. Recomendación: precisar la regla (instante UTC más zona de la sucursal bastan) antes de construir el central.
+32. La bitácora muestra costos a quien no tiene permiso de consultar costo. Recomendación: ocultarlos igual que en el historial del concepto.
+33. Un archivo adjunto a un cliente o concepto solo se ve en la sucursal que lo subió (aparece con varias sucursales). Recomendación: verlos en toda la empresa, a construir en V1.
