@@ -1,6 +1,13 @@
 # Punto de control del proyecto
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+- IT-093 e IT-097 integradas (PR 83, `0353b68b`). PR 82 subido con la corrección de CI (`6a93a581`). Pendiente menor: `ReportesDeCaja.cs:88` y `ReportesDeInventario.cs:258` buscan la zona sin `ZonasHorarias.Buscar` (falla en Windows sin ICU).
+
+**DEC-189:** PAC = CFDI Express (sella el proveedor). Falta confirmar sitio y custodia del CSD; luego especificar la iteración H.
+
+**DEC-188** aprobada (anticipo con cambio): SPEC-VEN-003 §5.1 al día; se implementa en IT-084.
+
+**DEC-187:** esta semana (hasta el 12-04, 8 p.m.) se usa hasta el 100 %. Riesgo: al agotarse se corta todo; los agentes hacen commit tras cada paso y el checkpoint se mantiene al día.
 
 **20:05:** Ortega reclama que los agentes solo se ponen cuando él lo pide. Queda un control de capacidad cada 20 minutos (cron de sesión: reprogramarlo al retomar). Lanzadas IT-084 (tercer encargo), IT-095 a IT-098. PR 83 = IT-093. Siguiente número: IT-099.
 
