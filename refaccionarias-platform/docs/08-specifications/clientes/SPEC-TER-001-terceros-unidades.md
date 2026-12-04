@@ -5,8 +5,9 @@
 | Módulo | TER |
 | Entrega | E1 (incluye el cambio de propietario, adelantado: DEC-194, SC-017) |
 | Estado | **Aprobada** el 2026-12-01 por el dueño del producto (DEC-111) |
-| Depende de | SPEC-CORE-001, SPEC-CORE-002 |
-| Decisiones | ADR-008; DEC-052, DEC-054 |
+| Depende de | SPEC-CORE-001, SPEC-CORE-002; SPEC-CAT-001 solo por contrato, para validar la lista de precios (DEC-115, punto 3) |
+| Decisiones | ADR-008; DEC-052, DEC-054, DEC-115, DEC-204 |
+| Adición | §14, importación de clientes y proveedores: **Propuesta, pendiente de aprobación**. No autoriza a programar (DEC-032) |
 
 ## 1. Objetivo
 
@@ -121,7 +122,11 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 
 **Vista única (FR-TER-009, §6.3)**
 - **`GET /ter/terceros/{id}/historial?modulo&desde&hasta&pagina&tamano`** (`ter.tercero.crear` más el permiso de cada sección). Responde 200 `{ tercero: { id, nombre }, secciones: [ { modulo, titulo, total, pagina, tamano, elementos: [ { tipo, id, folio, fecha, resumen, importe, estado } ] } ] }`, de lo más reciente a lo más antiguo dentro de cada sección.
-- **Composición:** TER pide cada sección a los módulos habilitados por `ISeccionHistorialTercero`. Un módulo deshabilitado o ausente no aporta sección. Una sección cuyo permiso no tiene el usuario se omite, sin 403 ni pista de que existe. La forma de `elementos` es la común; cada módulo la llena y TER no la interpreta.
+- **Composición (corregida por D-12, aceptada en DEC-204):** TER pide cada sección por `ISeccionHistorialTercero` a los módulos que la aportan. La forma de `elementos` es la común; cada módulo la llena y TER no la interpreta. Una sección cuyo permiso no tiene el usuario se omite, sin 403 ni pista de que existe.
+  - **Módulo deshabilitado** en la empresa y sucursal de la sesión: **la lectura histórica permanece** (`04-architecture/arquitectura-modular.md` §6). Su sección se entrega con los mismos datos, filtros, paginación y permiso, queda de solo lectura y no ofrece operaciones nuevas.
+  - **Módulo ausente** (sin implementación registrada): no aporta sección.
+  - **Precisión propuesta, por confirmar en el plan técnico:** cada sección lleva `soloLectura` (`true` si su módulo está deshabilitado) para que la pantalla lo diga; una sección deshabilitada sin elementos se entrega con `total: 0`.
+  - **Pendiente de programar:** el código actual omite la sección del módulo deshabilitado. Cambiarlo requiere su iteración (CP-TER-52).
 - **Errores:** 404 `core.no_existe` si el tercero no es de la empresa; si un módulo falla, su sección llega con `error: "no-disponible"` y las demás se entregan.
 
 **Unidades** (`ter.unidad.administrar`; DEC-054: nada del vehículo vive aquí, lo agrega AUT con la misma llave)
@@ -165,14 +170,14 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 13. **Entrega del cambio de propietario:** el encabezado dice E2, pero §6.4 y §10 lo prueban como parte de la especificación. ¿Entra en E1?
 14. **Rutas faltantes en §5:** historial de propietarios de la unidad, lista de clasificaciones y lista de tipos de unidad (hacen falta para los selectores de la interfaz); `catalogo-api.md` §3 lista además `GET /{id}/duplicados`, que §5 no contiene.
 15. **Documentos del tercero:** valor de `entidad` en `/core/archivos` y tipos de archivo permitidos para constancias y contratos (SPEC-CORE-002 solo admite JPEG, PNG y PDF).
-16. **Dependencia TER a CAT:** las condiciones validan la lista de precios, pero el encabezado «Depende de» no declara a CAT y la regla dura 3 no menciona esa dependencia; hace falta un contrato en proceso de CAT (por ejemplo, `IListasPrecio.Existe`) o confirmar la dependencia.
+16. **Dependencia TER a CAT:** las condiciones validan la lista de precios, pero el encabezado «Depende de» no declara a CAT y la regla dura 3 no menciona esa dependencia; hace falta un contrato en proceso de CAT (por ejemplo, `IListasPrecio.Existe`) o confirmar la dependencia. — **Resuelta:** DEC-115 (3). TER exige CAT, solo por contrato; CAT nunca consulta a TER.
 17. **Forma común de `elementos` del historial:** falta fijar `ISeccionHistorialTercero` con los equipos de VEN, FIN, FIS, CRM y TAL.
 
 ## 6. Flujos
 
 1. Alta: antes de guardar se buscan coincidencias por identificador fiscal exacto, teléfono exacto y nombre parecido; si hay, se muestran y el usuario elige usar la ficha existente (agregándole el rol) o confirmar que es otra.
 2. Alta rápida de mostrador: nombre y teléfono bastan; la ficha queda marcada como incompleta.
-3. Vista única: TER compone la respuesta pidiendo a cada módulo habilitado su sección por un contrato común (`ISeccionHistorialTercero`); un módulo ausente no aporta sección.
+3. Vista única: TER compone la respuesta pidiendo a cada módulo su sección por un contrato común (`ISeccionHistorialTercero`). Un módulo deshabilitado conserva su sección en solo lectura; un módulo ausente no aporta sección (D-12, DEC-204).
 4. Cambio de propietario: se cierra la vigencia del propietario actual y se abre la del nuevo; las órdenes anteriores conservan su cliente original.
 
 ## 7. Validaciones
@@ -196,7 +201,7 @@ Condiciones comerciales solo con `ter.tercero.condiciones`. Datos personales mar
 
 ## 10. Pruebas
 
-Integración: tercero con dos roles; duplicado por identificador fiscal; alta rápida; vista única con y sin módulos; cambio de propietario. Aceptación: AC-TER-01, 02.
+Integración: tercero con dos roles; duplicado por identificador fiscal; alta rápida; vista única con módulos habilitados, deshabilitados (sección en solo lectura) y ausentes (sin sección); cambio de propietario. Aceptación: AC-TER-01, 02.
 
 ## 11. Plan técnico
 
@@ -232,3 +237,193 @@ Integración: tercero con dos roles; duplicado por identificador fiscal; alta r�
 14. El **cambio de propietario** de una unidad entra en **E2**. **Reemplazado por DEC-194 (SC-017):** se acepta su adelanto a E1.
 15. Se puede **quitar un rol** a un tercero y **reactivar** un tercero, con permiso y registro en bitácora.
 16. Al marcar un contacto como principal, **el anterior deja de serlo** automáticamente.
+
+## 14. Adición: importación de clientes y proveedores — Propuesta, pendiente de aprobación
+
+**Estado:** Propuesta, pendiente de aprobación. No autoriza a programar (DEC-032, DEC-204). La aprobación de §13 no cubre esta sección.
+
+**Base:** paso 7 de §11; `04-architecture/integraciones.md` (importación de terceros, E1); D-11 con IMP-P1 a P11, P13 y P14 (DEC-204); CSV con plantilla (DEC-128); SPEC-CAT-001 §5.1; DEC-115, DEC-116. Origen: `docs/borradores/importacion-de-terceros.md` en la raíz del repositorio.
+
+### 14.1 Alcance
+
+Incluye: carga inicial y recargas de terceros con rol cliente o proveedor desde plantilla CSV propia: datos generales, un contacto, una dirección y condiciones comerciales básicas; simulación, reporte por fila y consulta de cargas.
+
+No incluye: prospectos; saldos iniciales, líneas de crédito y saldos a favor (enmienda posterior a SPEC-FIN-001, D-10, con la misma `claveExterna`); existencias (INV); datos fiscales del comprobante (FIS); unidades y vehículos; documentos; vendedor asignado; consentimiento y preferencia de contacto; varios contactos o direcciones por fila; fusión de duplicados (V1); lectura de Excel.
+
+TER no lee tablas de otros módulos y no conoce el giro ni lo fiscal mexicano.
+
+### 14.2 Contrato de API
+
+Prefijo `/api/v1/ter`; convenciones de `catalogo-api.md` §1 y comunes de §5.1.
+
+| Método | Ruta | Permiso | `Idempotency-Key` |
+|---|---|---|---|
+| `POST` | `/importaciones` (multiparte: `archivo`, `simular`, `huella?`, `id?`) | `ter.tercero.importar` y los de §14.3 | Sí |
+| `GET` | `/importaciones/plantilla` | `ter.tercero.importar` | No |
+| `GET` | `/importaciones?pagina&tamano` | `ter.tercero.importar` | No |
+| `GET` | `/importaciones/{id}?pagina&tamano` | `ter.tercero.importar` | No |
+
+- `simular` es obligatorio (`true` o `false`), sin valor por omisión. `id` es opcional: lo elige la terminal para consultar el avance mientras la petición sigue abierta.
+- **Objeto:** `{ id, estado: "simulada"|"procesando"|"aplicada"|"fallida", nombreArchivo, simular, huella?, totalFilas, filasCorrectas, filasConError, filasConAdvertencia, tercerosCreados, tercerosActualizados, filasSinCambio, errores: [ { fila, columna, codigo, mensaje } ], advertencias: [ misma forma ], totalErrores?, avance, creadoPor: { id, nombre }, creadoEn, aplicadaEn }`.
+- `POST` responde 201 en simulación o aplicación inmediata y 202 si queda en cola. La respuesta trae hasta 100 errores y se guardan hasta 10,000. En `GET /{id}`, `pagina` y `tamano` aplican a las listas de errores y advertencias. La lista de cargas no las trae.
+- Empresa y sucursal salen de la sesión; una carga de otra empresa responde 404 `core.no_existe`.
+- No hay `PUT`, `DELETE` ni deshacer (BR-TER-002). Lo cargado por error se corrige con otra carga o se inactiva en pantalla.
+- **Cambio en el objeto Tercero:** agrega `claveExterna` (nulo si no tiene), de solo lectura: `POST` y `PUT /ter/terceros` no la reciben.
+
+### 14.3 Permisos
+
+Permiso nuevo `ter.tercero.importar`, alcance de empresa, sembrado solo en «Administrador de empresa» (IMP-P1). Además se exigen:
+
+| Cuándo | Permiso adicional |
+|---|---|
+| Siempre | `ter.tercero.crear` y `ter.tercero.editar` |
+| Alguna columna de condiciones (de `lista_precio` a `moneda` en §14.4) trae valor | `ter.tercero.condiciones` |
+
+Sin alguno: 403 `core.permiso.denegado`, sin registrar la carga. Se comprueban al recibir el archivo; la carga en cola queda a nombre de quien la envió. La importación no inactiva, reactiva, bloquea ni desbloquea, y no quita roles.
+
+### 14.4 Formato y columnas
+
+CSV: UTF-8 con o sin BOM, o Windows-1252 si no es UTF-8 válido; separador coma o punto y coma según el encabezado; comillas según RFC 4180. La plantilla trae solo encabezados, en UTF-8 con BOM, en el orden de la tabla. Máximo 50,000 filas de datos y 5 MB. Una fila es un tercero. «Obligatoria» se refiere al valor; falta de las columnas `clave_externa`, `nombre` o `roles`, o una columna desconocida, rechaza el archivo.
+
+| Columna | Obligatoria | Destino y regla |
+|---|---|---|
+| `clave_externa` | Siempre (IMP-P3) | Clave del negocio; hasta 50; única en el archivo y por empresa. Si las numeraciones de clientes y proveedores chocan, el archivo antepone un prefijo |
+| `nombre` | En tercero nuevo | Hasta 200 |
+| `tipo_persona` | No | `fisica` o `moral`. Vacío en un nuevo: ficha `incompleto` (IMP-P4) |
+| `nombre_comercial` | No | Hasta 200 |
+| `identificador_fiscal` | No | Hasta 20; se recorta y pasa a mayúsculas; TER no valida su formato |
+| `roles` | En tercero nuevo | `cliente`, `proveedor` o ambos separados por `\|`. En uno existente se agregan. `prospecto` no se admite (IMP-P2) |
+| `clasificacion` | No | Clave de `ter_clasificacion` activa; no se crean |
+| `contacto_nombre` | No | Hasta 200. En un contacto nuevo, vacío: se usa el nombre del tercero |
+| `contacto_puesto` | No | Hasta 100 |
+| `telefono`, `telefono_alterno` | No | Hasta 30 |
+| `correo` | No | Hasta 200 |
+| `direccion_tipo` | Si hay otro dato de dirección | `fiscal`, `entrega` o `cobranza` |
+| `calle`, `numero_exterior`, `numero_interior`, `colonia`, `municipio`, `estado`, `codigo_postal`, `pais`, `referencias` | No | Largos de `ter_direccion`; `codigo_postal` es texto |
+| `lista_precio` | No | Clave de una lista activa de CAT; exige rol cliente |
+| `descuento_porcentaje`, `descuento_tope` | No | Punto decimal, hasta cuatro decimales; porcentaje de 0 a 100; tope mayor que 0 y hasta 100 (DEC-116); exigen rol cliente |
+| `descuento_desde`, `descuento_hasta` | No | `AAAA-MM-DD`, en la zona horaria de la sucursal; exigen porcentaje; `hasta` no anterior a `desde`; exigen rol cliente |
+| `condiciones_pago` | No | Hasta 500; exige rol proveedor |
+| `plazo_entrega_dias` | No | Entero de 0 en adelante; exige rol proveedor |
+| `moneda` | No | Clave de moneda de CORE; exige rol proveedor |
+
+**Contratos entre módulos que faltan** (los define el plan técnico): CAT hoy valida una lista por identificador (`IListasPrecio`), así que hace falta resolver una lista activa por su clave, con la comparación de `cat_lista_precio.clave`; CORE debe resolver una moneda por su clave. TER depende de CORE y de CAT, solo por contrato (DEC-115, punto 3).
+
+### 14.5 Identificación de la fila y reglas de actualización
+
+La clave se guarda en una columna nueva `ter_tercero.clave_externa`, opcional en el modelo, única por empresa y comparada sin distinguir mayúsculas. Cada fila se resuelve así:
+
+1. La clave existe: actualiza esa ficha. Si el identificador fiscal no genérico de la fila es de otra: `ter.tercero.identificador_fiscal_repetido`.
+2. La clave no existe y el identificador fiscal no genérico es de una ficha sin clave: actualiza esa ficha y le asigna la clave (IMP-P9). Si esa ficha tiene otra clave: `ter.importacion.coincidencia_ambigua`.
+3. En otro caso, crea. Teléfono exacto o nombre parecido (criterio de §5.1) solo advierten; nunca se une por ellos (IMP-P10). Aplicar con advertencias equivale a `confirmaDistinto`.
+
+- Un negocio que es cliente y proveedor va en una fila con ambos roles. En dos archivos, la segunda carga agrega el rol si comparte clave o identificador fiscal con la misma regla.
+- Dos filas que resuelven a la misma ficha, o repiten clave o identificador fiscal no genérico: `ter.importacion.fila_repetida`.
+- **Celda vacía:** sin cambio; la importación no borra datos (IMP-P7).
+- **Contacto** (IMP-P11): si la fila trae algún dato de contacto, actualiza al principal activo; si no hay, crea uno como principal. Un contacto resultante sin teléfono ni correo: `ter.contacto.sin_medio`. El consentimiento de un contacto nuevo queda en falso y el de uno existente no cambia (IMP-P6).
+- **Dirección:** actualiza la única activa del tipo; si no hay, la crea; si hay varias: `ter.importacion.coincidencia_ambigua`.
+- **Condiciones:** las celdas con valor se combinan con el bloque vigente y el resultado cumple las reglas de §5.1; los roles se evalúan después de agregar los de la fila. El vendedor asignado no cambia (IMP-P5).
+- **Genéricos:** los aporta FIS por `IIdentificadoresGenericos` (DEC-115, punto 8; IT-143). No sirven para resolver ni cuentan como repetidos. La lista la confirma el contador antes de la carga real; TER no la fija.
+- **Público en general (BR-TER-005):** ninguna carga lo cambia.
+
+### 14.6 Validación, simulación y aplicación
+
+1. **Del archivo** (rechazo total, sin registrar filas): vacío, tipo no admitido, sin encabezado, columnas desconocidas o faltantes, o por encima de los máximos. Un `.xlsx` o `.xls` se rechaza indicando guardarlo como CSV.
+2. **De cada fila:** forma, largos, caracteres de control, enumerados, referencias, coherencia e identificación. Se reportan todos los errores de todas las filas, con las mismas reglas del alta y cambio en pantalla.
+3. **Simulación obligatoria siempre** (IMP-P8): aplicar exige la `huella` (SHA-256 del archivo) de una simulación de la misma empresa. La simulación solo registra la carga: no escribe terceros, bitácora ni eventos.
+4. Al aplicar se valida otra vez contra los datos del momento. **Todo o nada:** con un error no se escribe ningún tercero, contacto, dirección ni condición, y la carga queda `fallida` y consultable.
+
+### 14.7 Errores y advertencias
+
+`fila` es el renglón de la hoja; el encabezado es el 1. Los mensajes citan fila y columna, sin repetir teléfonos, correos ni identificadores. Se mantienen los errores comunes de §5.1.
+
+Errores del archivo o de la operación (422):
+
+| Código | Cuándo |
+|---|---|
+| `ter.importacion.archivo_no_valido` | Vacío, formato, encabezado o columnas |
+| `ter.importacion.archivo_demasiado_grande` | Más filas o bytes que el máximo |
+| `ter.importacion.simulacion_requerida` | Aplicar sin `huella` de una simulación |
+| `ter.importacion.simulacion_obsoleta` | El archivo difiere de la `huella` |
+| `ter.importacion.con_errores` | Carga real con errores; lleva `importacionId` y los primeros en `detalle: [ { campo: "fila N", mensaje } ]` |
+
+Errores por fila (bloquean la carga):
+
+| Código | Cuándo |
+|---|---|
+| `core.datos_invalidos` | Obligatorio ausente; largo, fecha, número o enumerado mal formado |
+| `ter.importacion.fila_repetida` | §14.5 |
+| `ter.importacion.coincidencia_ambigua` | Ficha con otra clave, o varias direcciones activas del tipo |
+| `ter.tercero.identificador_fiscal_repetido` | El identificador es de otra ficha |
+| `ter.tercero.clasificacion_no_valida`, `ter.tercero.rol_no_valido` | Referencia o rol no admitido |
+| `ter.tercero.publico_general_no_editable` | La fila resolvería al público en general |
+| `ter.direccion.tipo_no_valido`, `ter.contacto.sin_medio` | Dirección o contacto incoherentes |
+| `ter.condicion.rol_no_asignado`, `.porcentaje_fuera_de_rango`, `.tope_fuera_de_rango`, `.vigencia_incoherente`, `.lista_no_existe`, `.moneda_no_valida` | Reglas de condiciones |
+
+Advertencias (no bloquean; se muestran en la simulación y se guardan): `ter.importacion.posible_duplicado` (teléfono exacto o nombre parecido con otra ficha u otra fila), `ter.importacion.ficha_incompleta`, `ter.importacion.tercero_inactivo` (actualiza una ficha que sigue inactiva).
+
+### 14.8 Idempotencia, transacción, eventos y bitácora
+
+- `Idempotency-Key` según SPEC-CORE-002 §5.1: misma clave y cuerpo, la respuesta guardada; otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. La ruta admite la clave hasta el tope de 5 MB.
+- Repetir el mismo archivo con otra clave no duplica. La fila que no cambia nada cuenta en `filasSinCambio`: no sube `version`, no deja bitácora ni evento.
+- Un `id` de carga ya usado: 422 `core.datos_invalidos` en `id`.
+- Una sola transacción por carga. Cada tercero creado o cambiado deja bitácora con valores anteriores y nuevos (BR-CORE-003) y publica en la misma transacción `ter.tercero.creado` o `ter.tercero.actualizado`, con la forma de las operaciones en pantalla.
+- Tabla nueva `ter_importacion`, análoga a `cat_importacion`, con empresa y sucursal de la sesión.
+
+### 14.9 Segundo plano, volumen y datos personales
+
+- Hasta 5,000 filas se aplica en la petición; con más, 202 `procesando`, una carga a la vez y en orden (IMP-P14). La simulación es siempre síncrona.
+- `avance` va de 0 a 99 mientras corre y llega a 100 al terminar; se publica en una operación aparte.
+- Tras detenerse el servidor, la carga en cola se retoma; una inmediata interrumpida pasa a `fallida` indicando que no se aplicó nada. Tras tres fallos inesperados: `fallida`.
+- La búsqueda de nombre parecido se hace por lotes y no trunca candidatos en silencio. Se mide con 50,000 filas sobre una base poblada. No hay límite de tiempo fijado; la cifra real del negocio no va al repositorio.
+- El archivo se guarda solo mientras está en cola y se borra al terminar, con cualquier resultado (IMP-P13). Quedan nombre, huella, totales, errores y advertencias. Su contenido no se escribe en los registros del servidor.
+
+### 14.10 Pantalla
+
+Asistente como el de catálogo: descargar plantilla, elegir archivo, simular, revisar totales, errores y advertencias paginados, aplicar (habilitado solo tras simular el mismo archivo sin errores), ver avance y lista de cargas. La entrada solo aparece con el permiso. Operable por teclado (`04-architecture/diseno-interfaz.md`).
+
+### 14.11 Criterios de aceptación
+
+Numeración local; los identificadores oficiales se asignan en requisitos y criterios.
+
+| # | Criterio |
+|---|---|
+| IMP-1 | Dado un archivo con al menos una fila errónea, cuando se aplica, entonces no se escribe ningún tercero y el reporte señala todas las filas y columnas con error |
+| IMP-2 | Dado un archivo correcto ya simulado, cuando se aplica, entonces se crean o actualizan fichas, roles, contacto, dirección y condiciones, con bitácora y eventos |
+| IMP-3 | Dado un archivo ya aplicado, cuando se simula y aplica de nuevo, entonces hay cero creados, cero actualizados y ningún evento |
+| IMP-4 | Dada una simulación, entonces no cambia ningún tercero; y sin ella no se puede aplicar |
+| IMP-5 | Dado un usuario sin los permisos de §14.3, entonces recibe 403 y no se registra ni escribe nada |
+| IMP-6 | Dada una carga de más de 5,000 filas, entonces corre en segundo plano, informa avance, termina completa o sin aplicar nada y su archivo se borra |
+| IMP-7 | Dadas dos empresas, entonces la misma clave externa convive y ninguna ve ni cambia datos o cargas de la otra |
+
+### 14.12 Casos de prueba
+
+Solo datos sintéticos. Iteración **compleja** (DEC-104), con integración.
+
+| # | Caso | Resultado esperado | Criterio |
+|---|---|---|---|
+| 1 | Plantilla descargada | Solo encabezados, con BOM, en el orden de §14.4 | IMP-2 |
+| 2 | 100 filas, 2 con `clave_externa` repetida | Ninguno creado; filas señaladas | IMP-1 |
+| 3 | Simular un archivo correcto | Totales y `huella`; cero cambios en terceros, bitácora y eventos | IMP-4 |
+| 4 | Aplicar sin `huella` o con otro archivo | 422 requerida u obsoleta | IMP-4 |
+| 5 | Aplicar cliente, proveedor y ambos | Fichas completas, bitácora y eventos; consentimiento en falso | IMP-2 |
+| 6 | Repetir el archivo con otra clave de idempotencia | Todas sin cambio; ningún evento | IMP-3 |
+| 7 | Misma `Idempotency-Key` con igual y con otro cuerpo; archivo entre 1 y 5 MB | Respuesta guardada; 422; se acepta | IMP-3 |
+| 8 | Identificador fiscal de una ficha sin clave; de una con otra clave; genérico en dos filas con FIS | Actualiza y asigna; ambigua; no es repetido | IMP-1, IMP-2 |
+| 9 | Teléfono o nombre parecido a una ficha | Se crea y queda la advertencia | IMP-2 |
+| 10 | Proveedores sobre clientes ya cargados, con celdas vacías | Agrega rol; no borra ni quita | IMP-2 |
+| 11 | Condiciones sin el rol, fuera de rango, vigencia invertida, lista inactiva, moneda inexistente | Error por fila con su código; nada escrito | IMP-1 |
+| 12 | Fila con el nombre del público en general | La ficha genérica no cambia | IMP-2 |
+| 13 | Sin `ter.tercero.importar`; con condiciones y sin `ter.tercero.condiciones` | 403; nada escrito | IMP-5 |
+| 14 | Dos empresas con la misma clave; consultar carga ajena | Conviven; 404 | IMP-7 |
+| 15 | Alta en pantalla del mismo identificador con la carga en cola | La carga falla completa en esa fila, sin duplicar | IMP-1, IMP-6 |
+| 16 | 5,001 filas | 202, avance, aplicada completa; contenido borrado | IMP-6 |
+| 17 | Detener el servidor a media carga | Nada a medias; se retoma o queda `fallida` | IMP-6 |
+| 18 | 50,001 filas, `.xlsx`, columna desconocida; Windows-1252 y punto y coma | Tres rechazos; lecturas correctas con acentos | IMP-1, IMP-2 |
+| 19 | Medición con 50,000 filas sobre base poblada | Termina completa; tiempo y memoria registrados | IMP-6 |
+
+**Mutaciones que deben morir** (DEC-110): quitar el permiso por columnas; quitar el filtro de empresa al resolver la clave; aplicar las filas correctas cuando otra tiene error; omitir la huella; tratar la celda vacía como borrado.
+
+### 14.13 Al aprobarse
+
+Actualizar §3, §4, §5, §7 y §10 de esta especificación; diccionario de datos, modelo físico y catálogo de tablas (`clave_externa`, `ter_importacion`); migración de TER; `catalogo-api.md`; `permisos.md`; requisitos, historias, criterios, casos de prueba y trazabilidad.
