@@ -261,12 +261,12 @@ public sealed class AdministrarConteos(
                 foreach (var lote in alcance.Keys.Chunk(500))
                 {
                     var abierto = await sql.ListarAsync(
-                        "SELECT DISTINCT c.id FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado = 'abierto' AND l.concepto_id IN ("
+                        "SELECT DISTINCT c.id, c.estado FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado IN ('abierto', 'cerrado') AND l.concepto_id IN ("
                         + string.Join(", ", lote.Select((_, i) => "@c" + i)) + ") LIMIT 1",
-                        l => l.GetGuid(0), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", almacen), .. lote.Select((c, i) => ("@c" + i, (object?)c))]);
+                        l => (Id: l.GetGuid(0), Estado: l.GetString(1)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", almacen), .. lote.Select((c, i) => ("@c" + i, (object?)c))]);
                     if (abierto.Count > 0)
                     {
-                        return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoProductoEnOtro(abierto[0]));
+                        return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoProductoEnOtro(abierto[0].Id, abierto[0].Estado));
                     }
                 }
 
@@ -300,6 +300,40 @@ public sealed class AdministrarConteos(
                 return await DespuesDeCambiarAsync(sesion, id, ct);
             },
             cancelacion);
+    }
+
+    /// <summary>
+    /// R27-2: bloquea el almacén (dos autorizaciones del mismo almacén no se cruzan) y busca, por cada línea, un <c>ajuste_conteo</c> de otro conteo registrado después de
+    /// la apertura de este. La lectura es con bloqueo para ver lo confirmado mientras se esperaba. Un ajuste manual no cuenta (DEC-196).
+    /// </summary>
+    private async Task<IReadOnlyList<LineaConAjustePosterior>> AjustesPosterioresAsync(
+        SesionActual sesion, Guid conteoId, Guid almacenId, DateTimeOffset abiertoEn, List<(Guid LineaId, Guid ConceptoId)> lineas, CancellationToken ct)
+    {
+        _ = await sql.ContarAsync("SELECT COUNT(*) FROM inv_almacen WHERE id = @a AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@a", almacenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
+        var ajustados = new Dictionary<Guid, (Guid ConteoId, string Folio)>();
+        foreach (var lote in lineas.Select(l => l.ConceptoId).Distinct().Chunk(500))
+        {
+            var filas = await sql.ListarAsync(
+                "SELECT m.concepto_id, c.id, c.folio FROM inv_movimiento m JOIN inv_ajuste a ON a.id = m.origen_id JOIN inv_conteo c ON c.id = a.conteo_id "
+                + "WHERE m.empresa_id = @e AND m.sucursal_id = @s AND m.almacen_id = @a AND m.tipo = @t AND m.creado_en > @desde AND c.id <> @self AND m.concepto_id IN ("
+                + string.Join(", ", lote.Select((_, i) => "@c" + i)) + ") ORDER BY m.secuencia FOR SHARE",
+                l => (Concepto: l.GetGuid(0), Conteo: l.GetGuid(1), Folio: l.GetString(2)), ct,
+                [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", almacenId), ("@t", TiposDeMovimiento.AjusteConteo), ("@desde", abiertoEn.UtcDateTime), ("@self", conteoId), .. lote.Select((c, i) => ("@c" + i, (object?)c))]);
+            foreach (var fila in filas)
+            {
+                ajustados[fila.Concepto] = (fila.Conteo, fila.Folio);
+            }
+        }
+
+        if (ajustados.Count == 0)
+        {
+            return [];
+        }
+
+        var resumenes = await conceptos.ObtenerVariosAsync(sesion.EmpresaId, ajustados.Keys.ToList(), ct);
+        return lineas.Where(l => ajustados.ContainsKey(l.ConceptoId))
+            .Select(l => new LineaConAjustePosterior(l.LineaId, l.ConceptoId, resumenes.TryGetValue(l.ConceptoId, out var r) ? r.Codigo : string.Empty, ajustados[l.ConceptoId].ConteoId, ajustados[l.ConceptoId].Folio))
+            .ToList();
     }
 
     private async Task<Resultado<ConteoDto>> DespuesDeCambiarAsync(SesionActual sesion, Guid id, CancellationToken ct, AjusteGeneradoDto? ajuste = null)
@@ -394,12 +428,12 @@ public sealed class AdministrarConteos(
                     _ = await sql.ContarAsync("SELECT COUNT(*) FROM inv_almacen WHERE id = @a AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", ct, ("@a", conteo.AlmacenId), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId));
 
                     var enOtro = await sql.ListarAsync(
-                        "SELECT DISTINCT c.id FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado = 'abierto' AND c.id <> @self AND l.concepto_id IN ("
+                        "SELECT DISTINCT c.id, c.estado FROM inv_conteo c JOIN inv_conteo_linea l ON l.conteo_id = c.id WHERE c.empresa_id = @e AND c.sucursal_id = @s AND c.almacen_id = @a AND c.estado IN ('abierto', 'cerrado') AND c.id <> @self AND l.concepto_id IN ("
                         + string.Join(", ", nuevos.Select((_, i) => "@c" + i)) + ") LIMIT 1",
-                        l => l.GetGuid(0), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", conteo.AlmacenId), ("@self", id), .. nuevos.Select((c, i) => ("@c" + i, (object?)c))]);
+                        l => (Id: l.GetGuid(0), Estado: l.GetString(1)), ct, [("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@a", conteo.AlmacenId), ("@self", id), .. nuevos.Select((c, i) => ("@c" + i, (object?)c))]);
                     if (enOtro.Count > 0)
                     {
-                        return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoProductoEnOtro(enOtro[0]));
+                        return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoProductoEnOtro(enOtro[0].Id, enOtro[0].Estado));
                     }
 
                     foreach (var c in nuevos)
@@ -604,6 +638,15 @@ public sealed class AdministrarConteos(
 
                 var elegidas = lineas.Where(l => l.Diferencia is { } d && d != 0m && (datos.LineaIds is null || datos.LineaIds.Contains(l.Id))).ToList();
                 var total = elegidas.Sum(l => Math.Abs(l.Diferencia!.Value));
+
+                if (elegidas.Count > 0)
+                {
+                    var posteriores = await AjustesPosterioresAsync(sesion, conteo.Id, conteo.AlmacenId, conteo.AbiertoEn, elegidas.Select(l => (l.Id, l.ConceptoId)).ToList(), ct);
+                    if (posteriores.Count > 0)
+                    {
+                        return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoAjustePosterior(posteriores));
+                    }
+                }
 
                 // Fuera del límite de quien autoriza (BR-CORE-004): 428 con la acción de autorizar ajustes, ligado a las líneas y a las diferencias que se aplican.
                 Guid? autorizacionId = null;

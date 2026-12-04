@@ -36,7 +36,11 @@ const TIPOS: OpcionSelector<TipoDeConteo>[] = [
         <ui-aviso tono="peligro" data-error>
           {{ e.mensaje }}
           @if (conteoEnCurso(); as id) {
-            <span class="ayuda" data-conteo-en-curso>Conteo en curso: {{ id }}</span>
+            <span class="ayuda" data-conteo-en-curso>{{
+              conteoCerrado()
+                ? 'Autorice o cancele primero el conteo ' + id
+                : 'Conteo en curso: ' + id
+            }}</span>
           }
         </ui-aviso>
       }
@@ -115,6 +119,7 @@ export class ConteoNuevo {
       .filter((u) => u.activo)
       .map((u) => ({ valor: u.id, etiqueta: `${u.clave} · ${u.nombre}` })),
   ]);
+  protected readonly conteoCerrado = computed(() => this.error()?.cuerpo?.['estado'] === 'cerrado');
   protected readonly conteoEnCurso = computed<string | null>(() => {
     const id = this.error()?.cuerpo?.['conteoId'];
     return typeof id === 'string' ? id : null;

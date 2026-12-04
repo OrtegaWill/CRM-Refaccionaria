@@ -46,6 +46,7 @@ public static class ErroresInventarios
 
     public const string CodigoConteoAlcanceVacio = "inv.conteo.alcance_vacio";
     public const string CodigoConteoProductoEnOtro = "inv.conteo.producto_en_otro_conteo";
+    public const string CodigoConteoAjustePosterior = "inv.conteo.ajuste_posterior";
     public const string CodigoConteoTransicion = "inv.conteo.transicion_invalida";
     public const string CodigoConteoSinCapturas = "inv.conteo.sin_capturas";
     public const string CodigoConteoAutorizacionDelContador = "inv.conteo.autorizacion_del_contador";
@@ -155,8 +156,18 @@ public static class ErroresInventarios
 
     public static ErrorRegla ConteoAlcanceVacio() => new(CodigoConteoAlcanceVacio, "El alcance del conteo no alcanza ningún producto.");
 
-    public static ErrorRegla ConteoProductoEnOtro(Guid conteoId) =>
-        new(CodigoConteoProductoEnOtro, "Un producto del alcance ya está en otro conteo abierto de este almacén (SPEC-INV-002 §7).") { Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId } };
+    public static ErrorRegla ConteoProductoEnOtro(Guid conteoId, string estado) =>
+        new(CodigoConteoProductoEnOtro, "Un producto del alcance ya está en otro conteo de este almacén sin terminar: autorícelo o cancélelo primero (SPEC-INV-002 §7).")
+        {
+            Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId, ["estado"] = estado },
+        };
+
+    /// <summary>R27-2: otro conteo ya ajustó el producto después de abrirse este. Autorizar sus diferencias las aplicaría dos veces.</summary>
+    public static ErrorRegla ConteoAjustePosterior(IReadOnlyList<LineaConAjustePosterior> lineas) =>
+        new(CodigoConteoAjustePosterior, "Otro conteo ya ajustó productos de este después de su apertura: autorice sin esas líneas, o cancele y vuelva a contar.")
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas },
+        };
 
     public static ErrorRegla ConteoTransicion() => new(CodigoConteoTransicion, "El conteo no está en un estado que admita esa acción.");
 
@@ -209,3 +220,6 @@ public sealed record OrigenDeReservaAfectada(string Tipo, Guid Id, Guid LineaId)
 
 /// <summary>Una reserva activa que la compensación dejaría sin respaldo (R26-2).</summary>
 public sealed record ReservaAfectada(Guid ReservaId, OrigenDeReservaAfectada Origen, decimal Pendiente);
+
+/// <summary>Una línea por autorizar cuyo producto ya ajustó otro conteo (R27-2).</summary>
+public sealed record LineaConAjustePosterior(Guid LineaId, Guid ConceptoId, string Codigo, Guid ConteoId, string Folio);
