@@ -6,7 +6,7 @@
 | Entrega | E1 (factura de orden de servicio en E2) |
 | Estado | **Aprobada para construir sin PAC** el 2026-12-03 por el dueño del producto (DEC-167): iteraciones A a G y P1 a P3 de §6.1, contra el simulador. No se enciende con un cliente hasta la iteración H, los valores del contador y la certificación |
 | Depende de | SPEC-VEN-001, SPEC-VEN-003, SPEC-TER-001, SPEC-CAT-001 |
-| Decisiones | ADR-013. DEC-167: la construcción ya no espera el PAC (DP-15); el encendido, sí |
+| Decisiones | ADR-013. DEC-167: la construcción ya no espera el PAC (DP-15); el encendido, sí. DEC-204 (D-07): rechazo por fecha después de un envío incierto, pendiente de construir |
 
 ## 1. Objetivo
 
@@ -336,7 +336,7 @@ public interface IProveedorTimbrado
 |---|---|---|
 | `Timbrado(xml)` | Respuesta completa | Verifica (abajo), guarda el XML y el folio fiscal, `timbrado` |
 | `YaTimbrado(uuid?, xml?)` | El PAC dice que ese documento ya se certificó | Con XML, igual que arriba; sin él, `porConfirmar` y `BuscarAsync` o `DescargarAsync` hasta obtenerlo |
-| `Rechazado(codigo, mensaje, categoria)` | Rechazo definitivo. `categoria`: `receptor`, `concepto`, `importe`, `fecha`, `certificado`, `otra` | `rechazado` y libera el documento, salvo `fecha` (se vuelve a fechar una sola vez) y `certificado` (detiene la cola) |
+| `Rechazado(codigo, mensaje, categoria)` | Rechazo definitivo. `categoria`: `receptor`, `concepto`, `importe`, `fecha`, `certificado`, `otra` | `rechazado` y libera el documento, salvo `fecha` (se vuelve a fechar una sola vez; para el rechazo siguiente rige la enmienda D-07, abajo, pendiente de construir) y `certificado` (detiene la cola) |
 | `NoEnviado(motivo)` | **Consta** que la petición no salió: sin red, nombre no resuelto, conexión rechazada antes de enviar el cuerpo | Sigue `pendiente`; espera |
 | `NoDisponible(motivo)` | El PAC contestó que no procesó la petición | Sigue `pendiente`; espera |
 | `NoSeSabe(motivo)` | Tiempo agotado, conexión cortada tras empezar a enviar, respuesta ilegible o código desconocido | `porConfirmar`. **Todo lo que el adaptador no reconozca cae aquí, nunca en `NoEnviado`** |
@@ -372,7 +372,14 @@ public interface IProveedorTimbrado
 3. Si ya pasaron 70 horas desde `fecha`, los mismos bytes ya no servirían. Se **vuelve a armar** (`armado_numero + 1`, fecha nueva, sello nuevo, XML `sellado` siguiente, mismo folio interno) **solo si consta que no se timbró**: o todos los envíos fueron `NoEnviado` o `NoDisponible`, o `BuscarAsync` contestó `NoExiste` dos veces, con 10 minutos o más entre una y otra y después del último envío. Un solo `NoSeSabe` posterior reinicia la cuenta.
 4. Sin esa prueba, `requiereAtencion` y se detiene ese comprobante, no la cola.
 
-**`POST /comprobantes/{id}/resolver`** (para 4): `{ resultado, uuid?, observaciones, version }`. `resultado: "timbrado"` exige el `uuid`, descarga el XML y lo verifica como arriba; `resultado: "noTimbrado"` declara que una persona comprobó en el portal del PAC o del SAT que no existe, y vuelve a `pendiente` para armarse de nuevo. Exige `fis.factura.cancelar`, observaciones y bitácora. Es la única puerta manual.
+**Enmienda D-07: rechazo por fecha después de un envío incierto (DEC-204; SPEC-FIS-002 §6.8 y T-H4; precisión PD5). Pendiente de construir:** el código todavía pasa a `rechazado` y libera la venta en el segundo rechazo por fecha. Al construirse, un `Rechazado` de categoría `fecha` que ya no admite otro armado pasa a `rechazado` y libera el documento **solo si** se cumplen las dos:
+
+1. el adaptador declara `RechazoDefinitivo = true` (capacidad nueva: el proveedor documenta por escrito que una solicitud rechazada nunca se timbra después), **y**
+2. el historial del comprobante no tiene un envío con resultado `NoSeSabe`, `porConfirmar` o `yaTimbrado` sin XML, de cualquier armado, sin resolver por la prueba de no timbrado.
+
+Si no, queda `porConfirmar` con `requiereAtencion` y motivo «Rechazo por fecha después de un envío incierto: confirme en el portal del proveedor o del SAT». No se reintenta solo; se resuelve con `POST /comprobantes/{id}/resolver`. Mientras tanto la venta sigue amparada: no entra a la global ni se factura de nuevo. Casos: CP-FIS-106 y CP-FIS-107 (SPEC-FIS-002).
+
+**`POST /comprobantes/{id}/resolver`** (para 4 y para la enmienda D-07): `{ resultado, uuid?, observaciones, version }`. `resultado: "timbrado"` exige el `uuid`, descarga el XML y lo verifica como arriba; `resultado: "noTimbrado"` declara que una persona comprobó en el portal del PAC o del SAT que no existe, y vuelve a `pendiente` para armarse de nuevo. Exige `fis.factura.cancelar`, observaciones y bitácora. Es la única puerta manual.
 
 **Avisos:** la más antigua sin timbrar pasa de `fis.alerta_cola_horas`; hay `requiereAtencion`; cola detenida; certificado por vencer. Salen en `GET /preparacion` y en la bitácora de tareas (`ITareasProgramadas`). `Reanudar` quita la detención, después de corregir la causa.
 
