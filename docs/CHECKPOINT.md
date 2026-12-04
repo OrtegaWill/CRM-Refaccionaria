@@ -1,6 +1,45 @@
 # Punto de control del proyecto
 
-## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+## Sesión nueva en marcha (2026-12-03, 10:00 p.m.)
+
+Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Controles programados; ventana al 0 %, semana 79 %, servidor libre. PR 82 en CI (integración). Lanzados: IT-092 corrección 1 (CP-FIS-81 y CP-FIS-70; falta el encargo 2: aviso de 24 h y menores), IT-085 (taller K8, Opus) y revisión de IT-098. Ficha IT-099 escrita (espera fila). Siguiente número: IT-100.
+
+**10:50 p.m.:** Ortega pide POS primero y sin agentes parados: `docs/plan-pos-2026-12-03.md`. PR 82 resubido con `146dbe5d` (el publish de la prueba heredaba el SDK 11; pendiente aparte: la CI no fija el SDK de `global.json` al invocar desde la raíz). En marcha: IT-085, IT-092 corrección 1, IT-099, auditoría de POS y guía de prueba de POS. Siguiente número: IT-103.
+
+**11:15 p.m.:** IT-085 construida (PR 87 en borrador, en revisión con Opus). En marcha: IT-100 (comprobante de anticipo), IT-101 (pantallas de anticipos, sin compilar), IT-099 (verificación). IT-092 corrección 1 hecha (`cece5323`), falta el encargo 2. Auditoría en `docs/huecos-pos-2026-12-03.md`.
+
+**11:45 p.m.:** IT-100 pasa revisión, espera turno de CI (máximo dos corridas). IT-086 escribiéndose (sin compilar); IT-101 e IT-099 en verificación. PR 82 y 87 en CI.
+
+**4 dic, 12:10 a.m.:** IT-099 e IT-101 (encargo 1) verificadas, sin subir. En marcha: IT-086 encargo 2 e IT-101 encargo 2.
+
+**4 dic, 12:20 a.m.: PR 82 integrado** (`2482e9d0`, IT-072, 073, 090 y 091; aprobado por DEC-190 con todo en verde). Al haber turno de CI: subir IT-099 (`/root/wt/IT-099`, ya trae IT-094, IT-098 y main), IT-100 e IT-101. En marcha: IT-086, IT-092 encargo 2, corrección de IT-101.
+
+## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
+
+Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
+
+**Vigente:** DEC-190 (hasta las 9:00 a.m. del 4 de diciembre apruebas lo que requiera a Ortega, con los límites de DEC-174; anota cada aprobación aquí). DEC-187 (semana sin tope hasta el viernes 8 p.m.; los cortes por ventana de 5 h siguen). DEC-185. Quiere pocos mensajes, cortos y directos, y que pongas agentes sin que lo pida.
+
+**Al arrancar, programa (CronCreate):** control de capacidad cada 20 min (minutos 13, 33, 53); control DEC-171 a las 12:21 a.m. y 1:37 a.m. del 4; informe semanal (5 líneas) el viernes 6:47 p.m. Ahora corre el control de inicio de la ventana.
+
+**Estado:** ningún agente en marcha.
+- PR 82 (`/root/wt/IT-090`, `25ced7be`, facturación): Windows en verde; faltaba solo integración «modulos». Si pasa y `ver-pr.sh 82` dice LISTO, integrar. Incluye IT-072, 073, 090, 091.
+- Tras integrarlo: subir IT-094 (`c8b8e515`) e IT-098 (`3b1d802c`), encadenadas y sin subir.
+- IT-092 (`4431e254`, sin subir): revisión ciclo 1 en falla (`docs/iteraciones/IT-092-revision.md`); corregir en dos encargos Sonnet.
+- Desbloqueadas: IT-085 (taller), IT-074 (índice, migración `ven`), IT-081 (filtros de reportes); IT-086 tras IT-085. Falta ficha de IT-099 (hallazgos en `IT-098.md`: ambiente «Simulado» en la pantalla del emisor; sin descarga de PDF en «Ver factura»).
+- Menor: `ReportesDeCaja.cs:88` y `ReportesDeInventario.cs:258` buscan la zona sin `ZonasHorarias.Buscar`.
+- Paquete de Windows de `main`: corrida 47258034999 (vence el domingo 6, 9:19 p.m.); Ortega aún no lo prueba.
+- De Ortega: D1–D7 y contadores (`docs/precisiones-pendientes-2026-12-03.md`); PAC (DEC-189): confirmar sitio cfdi.express y custodia del CSD; `CLAUDE.md` sin cambiar.
+- `/root/wt/IT-073`: quedan `node_modules` (enlace) y `dist` que un permiso denegó borrar; no borrarlos, los limpia Ortega.
+
+**Mejoras acordadas para esta ventana:** compilar y probar cada paquete antes de subirlo; encargos de 35 llamadas como máximo; Opus solo para planear y revisar dinero o seguridad; dos agentes compilando como máximo y revisores por lectura; confirmar que el agente anterior terminó antes de reusar su carpeta (L57); reservas por módulo completo con su LEEME; la ficha la escribe solo el coordinador.
+
+**Restricciones:** repositorio público (nada real ni secreto); ningún agente borra ramas ni worktrees, ni `reset --hard`, `clean` o push forzado (L51); no tocar `.claude/settings.json` ni permisos; no detener sesiones `claude` ajenas (tmux `miconta`, `nivelamas`) ni contenedores que no sean nuestros; commits y PR con las líneas de atribución de la sesión.
+
+## Relevo de sesión (2026-12-03, 12:50) — historial
+
+**DEC-190:** Ortega ausente hasta las 9 a.m. del viernes; aprobaciones delegadas con los límites de DEC-174. Anotar aquí cada una.
+- 9:33 p.m.: PR 82 resubido (`25ced7be`) con la prueba de publicación acotada. Al reinicio (9:55): IT-085/086 (taller), IT-074, IT-081, corrección de IT-092, IT-099 (pantallas de IT-098); IT-094 e IT-098 se suben tras integrar PR 82.
 - PR 86 integrado: IT-084 (anticipos, DEC-188) e IT-089. Desbloqueadas: IT-074 (índice), IT-085/086 (taller) e IT-081 (filtros de reportes).
 - 8:50 p.m.: PR 86 (IT-084 + IT-089) abierto en borrador, falta `listo-pr.sh 86`. PR 82: dos fallas reales (parámetros 500, prueba de publicación agotada) con programador; candado ya corregido en local (`6bbd3836`).
 - PR 84 integrado (`268d324d`): contratos del taller (IT-082/083/087/096) y exportaciones (IT-079). IT-085/086 esperan solo IT-084.
