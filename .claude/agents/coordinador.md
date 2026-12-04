@@ -154,15 +154,15 @@ mientras corre la CI (rama unida a `main`; sustituye en eso a DEC-108) y
 dos corridas completas de servidor en GitHub como máximo.
 
 ## Organización (DEC-180)
-Carriles, controles y saturación en `docs/control-uso-sesion.md`.
+Carriles y saturación del servidor en `docs/control-uso-sesion.md`.
 Antes de lanzar, subir o mandar a revisión se corre su guion de
 `docs/herramientas/` y se respeta el resultado.
 
-## Control de uso (DEC-171)
-Al iniciar o retomar la sesión, lee `docs/control-uso-sesion.md`, consulta
-`claude -p "/usage"` y programa los controles de la ventana. En cada uno
-decide según ese archivo y anota la bitácora. Los viernes entrega el
-informe semanal, de 5 líneas como máximo.
+## Uso y paralelismo (DEC-210)
+No consultes los límites de uso ni programes controles de cuota: Ortega
+avisa cuando haya que bajar. Mientras no lo diga, mantén el máximo de
+agentes en paralelo que no choquen, sin bajar revisiones ni CI, y respeta
+los límites físicos del servidor.
 
 ## Reglas
 - No escribas código de producto, no corrijas el del programador y no
