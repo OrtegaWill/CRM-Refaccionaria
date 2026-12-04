@@ -49,11 +49,31 @@ export function presentarRespaldo(e: EstadoDeRespaldo | null): Presentacion {
   return { tono: 'peligro', texto, detalle: ultimo + disco + ' Avisa al administrador.' };
 }
 
+/** Aviso de tareas programadas que siguen fallando; `null` si no hay ninguna (CP-CORE-56). */
+export function presentarTareas(e: EstadoDeRespaldo | null): Presentacion | null {
+  const fallas = e?.tareasFallidas ?? [];
+  if (!fallas.length) return null;
+  const lista = fallas
+    .map(
+      (f) =>
+        `${f.tarea}: falló el ${formatearFechaHora(f.falloEn)}` +
+        (f.detalle ? ` (${f.detalle})` : '') +
+        '.',
+    )
+    .join(' ');
+  return {
+    tono: 'peligro',
+    texto: fallas.length === 1 ? '1 tarea con falla' : `${fallas.length} tareas con falla`,
+    detalle: `${lista} Avisa al administrador.`,
+  };
+}
+
 /**
  * Semáforo del respaldo en la barra superior (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8). Solo se
  * dibuja con la bandera `core002` y el permiso `core.respaldo.consultar`. Se consulta al abrir la
  * sesión y cada 15 minutos; en rojo si el respaldo falló o tiene más de 24 horas (lo dice el servidor).
  * Si la consulta falla, no inventa un color: muestra «sin dato».
+ * Junto a él, y con la misma consulta, avisa de las tareas programadas que siguen fallando (IT-147).
  */
 @Component({
   selector: 'app-indicador-respaldo',
@@ -67,6 +87,9 @@ export function presentarRespaldo(e: EstadoDeRespaldo | null): Presentacion {
         [tono]="p().tono"
         [texto]="p().texto"
       />
+      @if (tareas(); as t) {
+        <ui-insignia data-tareas [attr.title]="t.detalle" [tono]="t.tono" [texto]="t.texto" />
+      }
     }
   `,
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -81,6 +104,7 @@ export class IndicadorRespaldo {
     () => this.encendida && tienePermiso(this.sesion.permisos(), PERMISO_RESPALDO),
   );
   protected readonly p = computed(() => presentarRespaldo(this.estado()));
+  protected readonly tareas = computed(() => presentarTareas(this.estado()));
   private consulta = 0;
 
   constructor() {

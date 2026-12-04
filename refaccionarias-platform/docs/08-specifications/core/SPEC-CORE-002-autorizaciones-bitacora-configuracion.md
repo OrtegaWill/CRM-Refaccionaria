@@ -209,7 +209,7 @@ Todos exigen alcance de empresa (DEC-099, 8) y entran en el rol semilla «Admini
 ## 8. Excepciones y recuperación
 
 - Autorización vencida: la operación original vuelve a pedirla.
-- Tarea programada fallida: registro, reintento según su política y aviso al administrador.
+- Tarea programada fallida: registro, reintento según su política y aviso al administrador. En E1 (IT-147, CP-CORE-56) el aviso se ve junto al indicador del respaldo, con el permiso `core.respaldo.consultar`: nombre, fecha y tipo de error de la última falla de cada tarea cuya ejecución más reciente falló; una ejecución correcta posterior lo quita y el registro se conserva. Sin reintentos nuevos (el siguiente turno de la tarea) ni bandeja de avisos (E2).
 - Respaldo fallido o con más de 26 horas: aviso y estado en rojo (SC-012: las 2 horas de margen evitan una alerta falsa cuando el respaldo diario tarda más que el anterior).
 - Disco sobre 85 %: aviso; al 95 % se rechaza la carga de archivos nuevos, no la operación.
 
