@@ -9,6 +9,7 @@ using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
 using Plataforma.Fiscal.Aplicacion.Globales;
 using Plataforma.Fiscal.Aplicacion.Impresion;
+using Plataforma.Fiscal.Aplicacion.NotasDeCredito;
 using Plataforma.Fiscal.Contratos;
 
 namespace Plataforma.Fiscal.Api;
@@ -78,6 +79,29 @@ internal static class RutasDeFiscal
             }
 
             return RespuestasApi.Json(r.Valor);
+        }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
+
+        // Volver a emitir la nota de crédito (enmienda de DEC-195): 201 con el egreso nuevo en pendiente; nunca llama al proveedor ni se repite sola.
+        grupo.MapPost("/comprobantes/{id:guid}/reintentar", async (Guid id, HttpContext http, IContextoOperacion c, ReintentarNotaDeCredito caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeReintento>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.ReintentarAsync(c.SesionRequerida, id, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo is ErroresFiscales.CodigoTransicionNoValida or ErroresFiscales.CodigoNotaYaReintentada or ErroresFiscales.CodigoNotaYaViva
+                    or ErroresFiscales.CodigoComprobanteYaRegistrado
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            return r.Valor.YaExistia
+                ? RespuestasApi.Json(new { yaExistia = true, comprobante = r.Valor.Comprobante })
+                : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
         }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
 
         // Verificar (punto 6): consulta al proveedor un comprobante incierto; nunca envía.
@@ -162,6 +186,7 @@ internal static class RutasDeFiscal
             var estado = ParametrosDeConsulta.Texto(http, "estado");
             if (!RespuestasApi.TryLeerPagina(http, out var pagina)
                 || !ParametrosDeConsulta.TryBooleano(http, "requiereAtencion", out var atencion)
+                || !ParametrosDeConsulta.TryBooleano(http, "reintentable", out var reintentable)
                 || !TryLimite(http, "desde", out var desde, out var desdeDia)
                 || !TryLimite(http, "hasta", out var hasta, out var hastaDia)
                 || !ParametrosDeConsulta.TryGuid(http, "documentoId", out var documento)
@@ -172,7 +197,7 @@ internal static class RutasDeFiscal
                 return RespuestasApi.PeticionMalFormada(http);
             }
 
-            var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero) { DesdeDia = desdeDia, HastaDia = hastaDia };
+            var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero) { DesdeDia = desdeDia, HastaDia = hastaDia, Reintentable = reintentable };
             return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
         }).ConPermiso(Consultar);
 

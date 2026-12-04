@@ -31,6 +31,7 @@ public static class ErroresInventarios
     public const string CodigoOrigenConDatosDistintos = "inv.movimiento.origen_con_datos_distintos";
     public const string CodigoMovimientoNoExiste = "inv.movimiento.no_existe";
     public const string CodigoCompensacionExcede = "inv.compensacion.excede_original";
+    public const string CodigoCompensacionAfectaReservas = "inv.compensacion.afecta_reservas";
 
     public const string CodigoReservaNoExiste = "inv.reserva.no_existe";
     public const string CodigoReservaTransicion = "inv.reserva.transicion_invalida";
@@ -45,6 +46,7 @@ public static class ErroresInventarios
 
     public const string CodigoConteoAlcanceVacio = "inv.conteo.alcance_vacio";
     public const string CodigoConteoProductoEnOtro = "inv.conteo.producto_en_otro_conteo";
+    public const string CodigoConteoAjustePosterior = "inv.conteo.ajuste_posterior";
     public const string CodigoConteoTransicion = "inv.conteo.transicion_invalida";
     public const string CodigoConteoSinCapturas = "inv.conteo.sin_capturas";
     public const string CodigoConteoAutorizacionDelContador = "inv.conteo.autorizacion_del_contador";
@@ -118,6 +120,20 @@ public static class ErroresInventarios
     public static ErrorRegla CompensacionExcede() =>
         new(CodigoCompensacionExcede, "Lo compensado no puede pasar de lo que el movimiento original movió (BR-INV-001).");
 
+    /// <summary>R26-2: la salida compensatoria dejaría la existencia debajo de lo reservado. Los datos van al nivel del error.</summary>
+    public static ErrorRegla CompensacionAfectaReservas(decimal existencia, decimal reservado, decimal faltante, IReadOnlyList<ReservaAfectada> reservas) =>
+        new(CodigoCompensacionAfectaReservas, "La compensación dejaría la existencia por debajo de lo reservado: libere o reduzca primero las reservas (BR-INV-004).")
+        {
+            Datos = new Dictionary<string, object?>
+            {
+                ["existencia"] = existencia,
+                ["reservado"] = reservado,
+                ["disponible"] = existencia - reservado,
+                ["faltante"] = faltante,
+                ["reservas"] = reservas,
+            },
+        };
+
     public static ErrorRegla ReservaNoExiste() => new(CodigoReservaNoExiste, "No hay una reserva para ese origen.");
 
     public static ErrorRegla ReservaTransicion() => new(CodigoReservaTransicion, "La reserva ya está consumida o liberada.");
@@ -140,8 +156,18 @@ public static class ErroresInventarios
 
     public static ErrorRegla ConteoAlcanceVacio() => new(CodigoConteoAlcanceVacio, "El alcance del conteo no alcanza ningún producto.");
 
-    public static ErrorRegla ConteoProductoEnOtro(Guid conteoId) =>
-        new(CodigoConteoProductoEnOtro, "Un producto del alcance ya está en otro conteo abierto de este almacén (SPEC-INV-002 §7).") { Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId } };
+    public static ErrorRegla ConteoProductoEnOtro(Guid conteoId, string estado) =>
+        new(CodigoConteoProductoEnOtro, "Un producto del alcance ya está en otro conteo de este almacén sin terminar: autorícelo o cancélelo primero (SPEC-INV-002 §7).")
+        {
+            Datos = new Dictionary<string, object?> { ["conteoId"] = conteoId, ["estado"] = estado },
+        };
+
+    /// <summary>R27-2: otro conteo ya ajustó el producto después de abrirse este. Autorizar sus diferencias las aplicaría dos veces.</summary>
+    public static ErrorRegla ConteoAjustePosterior(IReadOnlyList<LineaConAjustePosterior> lineas) =>
+        new(CodigoConteoAjustePosterior, "Otro conteo ya ajustó productos de este después de su apertura: autorice sin esas líneas, o cancele y vuelva a contar.")
+        {
+            Datos = new Dictionary<string, object?> { ["lineas"] = lineas },
+        };
 
     public static ErrorRegla ConteoTransicion() => new(CodigoConteoTransicion, "El conteo no está en un estado que admita esa acción.");
 
@@ -188,3 +214,12 @@ public static class ErroresInventarios
     public static ErrorRegla ProductoAlmacenRango() =>
         new(CodigoProductoAlmacenRango, "Se exige mínimo ≤ punto de reorden ≤ máximo.", [new DetalleError("minimo", "Debe cumplir mínimo ≤ punto de reorden ≤ máximo.")]);
 }
+
+/// <summary>El documento que aparta existencia en una reserva afectada.</summary>
+public sealed record OrigenDeReservaAfectada(string Tipo, Guid Id, Guid LineaId);
+
+/// <summary>Una reserva activa que la compensación dejaría sin respaldo (R26-2).</summary>
+public sealed record ReservaAfectada(Guid ReservaId, OrigenDeReservaAfectada Origen, decimal Pendiente);
+
+/// <summary>Una línea por autorizar cuyo producto ya ajustó otro conteo (R27-2).</summary>
+public sealed record LineaConAjustePosterior(Guid LineaId, Guid ConceptoId, string Codigo, Guid ConteoId, string Folio);

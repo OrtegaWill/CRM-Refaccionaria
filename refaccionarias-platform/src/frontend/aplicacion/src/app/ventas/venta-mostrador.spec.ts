@@ -165,6 +165,26 @@ describe('Venta de mostrador (IT-033; SPEC-VEN-001 §6.1, SPEC-POS-001 §5.1, NF
     m.ctl.verify();
   });
 
+  it('F4 consulta el precio que calcula el servidor sin tocar el ticket (FR-POS-009, DEC-194)', async () => {
+    const m = await montar();
+    pulsar('F4');
+    await asentar(m.f);
+    const campo = capa().querySelector('app-dialogo-precio input') as HTMLInputElement;
+    expect(campo).not.toBeNull();
+    escribir(campo, 'COD-001');
+    pulsar('Enter', campo);
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${VEN}/precios/calcular`);
+    expect(q.request.body.lineas).toEqual([
+      { lineaId: expect.any(String), conceptoId: 'c-1', cantidad: 1 },
+    ]);
+    q.flush(calculoDePrueba(q.request.body.lineas));
+    await asentar(m.f);
+    expect(capa().querySelector('[data-precio-total]')?.textContent).toContain('116.00');
+    expect(m.el.querySelector('[data-ticket-vacio]')).not.toBeNull();
+    m.ctl.verify();
+  });
+
   it('F2 enfoca la búsqueda y F8 deja la venta en espera sin precios ni folio (F8, UC-VEN-01 FA1)', async () => {
     const m = await montar();
     await escanear(m, 'COD-001');

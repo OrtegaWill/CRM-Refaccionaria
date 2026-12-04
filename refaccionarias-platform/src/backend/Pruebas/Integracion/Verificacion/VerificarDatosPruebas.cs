@@ -90,7 +90,9 @@ public sealed class VerificarDatosPruebas(MySqlDesechable mysql) : PruebaDeInteg
         Assert.Contains("pasa  inv.folios.inv_conteo: revisados=1 fallas=0", sana.Texto, StringComparison.Ordinal);
         Assert.Contains("pasa  core.folios.series:", sana.Texto, StringComparison.Ordinal);
         Assert.Contains("Módulos sin verificación de datos (no se revisaron):", sana.Texto, StringComparison.Ordinal);
-        Assert.Contains("Resultado: PASA.", sana.Texto, StringComparison.Ordinal);
+        // D-31 (DEC-194): con módulos sin revisar el veredicto es parcial; conserva «Resultado: PASA», que leen los guiones del instalador, y el código 0.
+        Assert.Contains("Resultado: PASA (parcial: hay módulos sin revisar).", sana.Texto, StringComparison.Ordinal);
+        Assert.DoesNotContain("Resultado: PASA.", sana.Texto, StringComparison.Ordinal);
 
         await e.EjecutarAsync($"UPDATE inv_saldo SET existencia = existencia + 3 WHERE concepto_id = UUID_TO_BIN('{primero}')");
         await e.EjecutarAsync($"DELETE FROM inv_saldo WHERE concepto_id = UUID_TO_BIN('{segundo}')");

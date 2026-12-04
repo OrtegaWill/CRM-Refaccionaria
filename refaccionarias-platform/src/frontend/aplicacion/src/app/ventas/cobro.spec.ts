@@ -1,6 +1,6 @@
 import { TestBed } from '@angular/core/testing';
 import { SesionServicio } from '@nucleo';
-import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
+import { AVISO_SIN_DIARIO, AVISO_SIN_SESION } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
 import { conSesion, limpiar } from '../../pruebas/aplicacion';
@@ -50,6 +50,20 @@ describe('Cobro sin espacio (SPEC-POS-001, DEC-195 y DEC-196)', () => {
     ctl.expectNone(() => true);
     expect(c.error()?.mensaje).toBe(AVISO_SIN_DIARIO);
     expect(c.fase()).toBe('captura');
+    expect(c.hayEnvio).toBe(false);
+  });
+
+  it('CP-POS-56: sin usuario en sesión el cobro no se envía (no se podría anotar)', async () => {
+    const ctl = configurarVen();
+    const c = new ControladorDeCobro(
+      TestBed.inject(PosServicio),
+      TestBed.inject(VentasServicio),
+      () => null,
+    );
+    void c.cobrarDocumento(CUERPO);
+    await esperar();
+    ctl.expectNone(() => true);
+    expect(c.error()?.mensaje).toBe(AVISO_SIN_SESION);
     expect(c.hayEnvio).toBe(false);
   });
 

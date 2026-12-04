@@ -116,7 +116,25 @@ const totalDe = (p: Pendiente): number => (p.modo === 'sumar' ? sumar(p.base, p.
           }
         </dl>
         @if (errorAccion(); as e) {
-          <ui-aviso tono="peligro" data-error-accion>{{ e.mensaje }}</ui-aviso>
+          <ui-aviso tono="peligro" data-error-accion>
+            {{ e.mensaje }}
+            @if (e.codigo === 'inv.conteo.producto_en_otro_conteo') {
+              <span
+                >{{
+                  e.cuerpo?.['estado'] === 'cerrado' ? 'Autorice o cancele primero' : 'Revise'
+                }}
+                el conteo {{ e.cuerpo?.['conteoId'] }}.</span
+              >
+            }
+            @if (ajustadasDespues().length) {
+              <ul data-ajuste-posterior>
+                @for (l of ajustadasDespues(); track l.lineaId) {
+                  <li>{{ l.codigo }}: ya lo ajustó el conteo {{ l.folio }}.</li>
+                }
+              </ul>
+              <span>Desmarque esas líneas y autorice las demás, o cancele y vuelva a contar.</span>
+            }
+          </ui-aviso>
         }
         @if (porConfirmar()) {
           <ui-aviso tono="advertencia" data-por-confirmar>
@@ -457,6 +475,14 @@ export class ConteoDetalle {
   protected readonly cargando = signal(false);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly errorAccion = signal<ErrorDeApi | null>(null);
+  /** R27-2: las líneas que otro conteo ya ajustó. */
+  protected readonly ajustadasDespues = computed(() => {
+    const e = this.errorAccion();
+    const lineas = e?.codigo === 'inv.conteo.ajuste_posterior' ? e.cuerpo?.['lineas'] : null;
+    return Array.isArray(lineas)
+      ? (lineas as { lineaId: string; codigo: string; folio: string }[])
+      : [];
+  });
   protected readonly ocupado = signal(false);
   protected readonly ajuste = signal<{ id: string; folio: string } | null>(null);
   /** El conteo está abierto: se cuenta a ciegas y no se muestra nada de la existencia esperada. */

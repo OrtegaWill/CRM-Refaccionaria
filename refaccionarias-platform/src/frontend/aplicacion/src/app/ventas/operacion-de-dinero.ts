@@ -90,6 +90,7 @@ export class OperacionDeDinero<R extends ResultadoEnviable> extends OperacionCon
         // Solo lo que devuelve dinero de caja exige el diario (DEC-196).
         return d.pagoIds.length > 0 ? escrito : undefined;
       },
+      exigeDiario: (d) => d.pagoIds.length > 0,
       renovarLatido: renovarLatidoDeDinero,
       sinResolver: (u, doc) => dineroSinResolver(u, doc).map(aEntrada),
       deOtraPestana: (u, doc) => dineroDeOtraPestana(u, doc).map(aEntrada),

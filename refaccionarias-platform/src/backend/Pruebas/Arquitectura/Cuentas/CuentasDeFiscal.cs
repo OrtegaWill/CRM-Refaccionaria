@@ -3,12 +3,12 @@ using Plataforma.Pruebas.Arquitectura.Reglas;
 namespace Plataforma.Pruebas.Arquitectura.Cuentas;
 
 /// <summary>
-/// Cuentas de Fiscal (fis): lo que declara el módulo para las pruebas que cuentan (IT-064, SPEC-FIS-001 §6.1). Las 21 rutas de configuración, POST /comprobantes, POST /comprobantes/{id}/resolver, POST /cola/reanudar y las consultas GET /comprobantes, /{id}, /{id}/xml, /documentos/{documentoId} y /cola (IT-072), GET /comprobantes/{id}/pdf (IT-090) y GET /globales/propuesta, POST y GET /globales y GET /documentos-sin-comprobante (IT-092); la nota de crédito (IT-117) no agrega rutas; cancelar y sustituir agregan POST /comprobantes/{id}/cancelar y /sustituir (IT-119); descartar y verificar agregan POST /comprobantes/{id}/descartar y /verificar (IT-122) (emisor, sucursal, certificados, preparación, catálogos,
+/// Cuentas de Fiscal (fis): lo que declara el módulo para las pruebas que cuentan (IT-064, SPEC-FIS-001 §6.1). Las 21 rutas de configuración, POST /comprobantes, POST /comprobantes/{id}/resolver, POST /cola/reanudar y las consultas GET /comprobantes, /{id}, /{id}/xml, /documentos/{documentoId} y /cola (IT-072), GET /comprobantes/{id}/pdf (IT-090) y GET /globales/propuesta, POST y GET /globales y GET /documentos-sin-comprobante (IT-092); la nota de crédito (IT-117) no agrega rutas; cancelar y sustituir agregan POST /comprobantes/{id}/cancelar y /sustituir (IT-119); descartar y verificar agregan POST /comprobantes/{id}/descartar y /verificar (IT-122); reintentar la nota de crédito agrega POST /comprobantes/{id}/reintentar (IT-161) (emisor, sucursal, certificados, preparación, catálogos,
 /// claves, unidades, impuestos, formas de pago y receptores); los seis permisos del módulo; la migración con su huella.
 /// </summary>
 public sealed record CuentasDeFiscal() : CuentasDelModulo(
     "fis",
-    Rutas: 39,
+    Rutas: 40,
     Permisos: 6,
     Migraciones: [
         "0001_configuracion_fiscal:dcf2f77cc02a",
@@ -16,6 +16,7 @@ public sealed record CuentasDeFiscal() : CuentasDelModulo(
         "0003_factura_global:70957bd8d442",
         "0004_nota_de_credito:4c4467da809b",
         "0005_cancelacion_y_sustitucion:bf8f030ca90c",
+        "0006_reintento_de_nota_de_credito:031636c5bbc5",
     ],
 
     // Revisar antes de facturar (IT-132) es de solo lectura y por contrato no pide idempotencia (SPEC-FIS-001 §6.1 punto 6).

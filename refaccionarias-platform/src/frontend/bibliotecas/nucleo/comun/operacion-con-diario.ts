@@ -30,6 +30,8 @@ export interface AdaptadorDeDiario<D> {
   readonly grupoDe: (d: D) => string;
   /** `false`: no se pudo escribir y el primer envío no sale (DEC-195, DEC-196). */
   readonly anotar: (usuarioId: string, d: D, clave: string) => boolean | void;
+  /** Sin persona en sesión no se puede anotar: si esto dice `true`, el envío no sale (DEC-196). */
+  readonly exigeDiario?: (d: D) => boolean;
   readonly renovarLatido: (id: string) => void;
   readonly sinResolver: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
   readonly deOtraPestana: (usuarioId: string, grupo: string) => readonly EntradaConDatos<D>[];
@@ -57,6 +59,9 @@ export const AVISO_SIN_PESTANA =
 /** Lo que se dice cuando, por lo mismo, no se puede comprobar nada (IT-110). */
 export const AVISO_SIN_PESTANA_AL_COMPROBAR =
   'No se pudo comprobar: no hay espacio en este navegador para asegurar que otra pestaña no esté con la misma operación. Libera espacio de almacenamiento y recarga la página.';
+/** Lo que se dice cuando no hay persona en sesión: sin ella no se puede anotar y el envío no sale (DEC-196). */
+export const AVISO_SIN_SESION =
+  'No se envió nada: no hay una sesión activa para anotar la operación. Vuelve a entrar e inténtalo de nuevo.';
 /** Lo que se dice cuando no se pudo anotar el envío en el diario: no salió (DEC-195, DEC-196). */
 export const AVISO_SIN_DIARIO =
   'No se envió nada: no hay espacio en este navegador para anotar la operación. Libera espacio de almacenamiento y vuelve a intentarlo.';
@@ -153,7 +158,8 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
     let salio = false;
     const resuelto = await this.envio.enviar(datos, (clave) => {
       if (this.anotar(datos, clave) === false && !salio) {
-        const error = { clase: 'regla', mensaje: AVISO_SIN_DIARIO, recargar: false };
+        const mensaje = this.diario.usuarioId() === null ? AVISO_SIN_SESION : AVISO_SIN_DIARIO;
+        const error = { clase: 'regla', mensaje, recargar: false };
         return Promise.resolve({ ok: false, error } as unknown as R);
       }
       salio = true;
@@ -314,7 +320,7 @@ export class OperacionConDiario<D, R extends ResultadoEnviable> {
 
   private anotar(d: D, clave: string): boolean | void {
     const usuario = this.diario.usuarioId();
-    if (usuario === null) return;
+    if (usuario === null) return this.diario.exigeDiario?.(d) ? false : undefined;
     return this.diario.anotar(usuario, d, clave);
   }
 
