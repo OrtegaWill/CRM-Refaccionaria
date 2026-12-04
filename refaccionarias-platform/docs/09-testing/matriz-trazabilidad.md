@@ -434,7 +434,8 @@ Contra `main` (`bda0b494`), leyendo código y nombres de pruebas; no se volvió 
 | CP-FIS-03 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (contra el simulador) | Cubierto con simulador | PAC real |
 | CP-FIS-50 | `Fiscal/CertificadosPruebas.cs`: `CP_FIS_75_…`, `CP_FIS_76_…` | Parcial | No se identificó la comprobación sobre respaldos |
 | CP-FIS-51 | `Fiscal/ColaDeTimbradoPruebas.cs`: `CP_FIS_65_…` (una rechazada no detiene a las demás) | Parcial | No se identificó la comprobación del motivo visible y la venta sin cambio; PAC real |
-| CP-FIS-52 | `Fiscal/FacturaGlobalPruebas.cs`: `CP_FIS_69_global_e_individual_a_la_vez_…` (solo una ampara la venta; si gana la global, la individual recibe 409 `BR-FIS-002`) | Parcial: solo en concurrencia | El caso en secuencia: global emitida y después la individual |
+| CP-FIS-52 | `Fiscal/GlobalYDespuesIndividualPruebas.cs` (en secuencia, antes y después de timbrar); `Fiscal/FacturaGlobalPruebas.cs` (en concurrencia) | Cubierto en la rama de IT-138, sin integrar | — |
+| CP-FIS-68 | `Fiscal/FacturarYCancelarVentaALaVezPruebas.cs` (50 rondas, contra el contrato de cancelación) | Cubierto en la rama de IT-138, sin integrar | No pasa por la ruta de caja |
 | CP-FIS-53 | `Fiscal/NotaDeCreditoPruebas.cs`: `CP_FIS_53_la_devolucion_de_una_venta_facturada_crea_un_egreso_…`; vecinas `CP_FIS_71_…` y `BR_FIS_003_…` (6); armado en `Pruebas/Unitarias/Fiscal` | Cubierto con simulador | PAC real. La cancelación (FR-FIS-007) no tiene prueba en `main`; en el PR 103: `Fiscal/CancelacionYSustitucionPruebas.cs` (`CP_FIS_72_…`, `CP_FIS_73_…`, `CP_FIS_74_…`, `BR_FIS_002_cancelar_…`, `BR_CORE_004_cancelar_…`; IT-119), `Fiscal/DescartarYVerificarPruebas.cs` (IT-122) y `aplicacion/src/app/fiscal/cancelar-sustituir.spec.ts` (IT-121) |
 | CP-FIS-54 | Ninguna | Sin prueba | E2 (documento con origen en una orden) |
 | CP-CRM-01 | `Crm/TareasPruebas.cs`: `P1_AC_CRM_01_…` | Cubierto | Etiqueta `CP-CRM-01` |
