@@ -97,6 +97,29 @@ describe('Conteos (IT-030; SPEC-INV-002 §5.1, FR-INV-008)', () => {
     expect(nav).toHaveBeenCalledWith(['/existencias/conteos', 'ct-2']);
   });
 
+  it('CP-INV-62: si el otro conteo está cerrado, dice que se autorice o cancele primero', async () => {
+    const m = await montar();
+    boton(m.el, 'Abrir conteo')?.click();
+    await asentar(m.f);
+    (panel().querySelector('app-selector-almacen [role="combobox"]') as HTMLElement).click();
+    await asentar(m.f);
+    (capa().querySelector('[role="option"]') as HTMLElement).click();
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.url === `${INV}/ubicaciones`).flush(pagina([], 200));
+    boton(panel(), 'Abrir conteo')?.click();
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${INV}/conteos`)
+      .flush(
+        { codigo: 'inv.conteo.producto_en_otro_conteo', conteoId: 'ct-0', estado: 'cerrado' },
+        { status: 422, statusText: 'x' },
+      );
+    await asentar(m.f);
+    expect(panel().querySelector('[data-conteo-en-curso]')?.textContent).toContain(
+      'Autorice o cancele primero el conteo ct-0',
+    );
+  });
+
   it('un conteo cíclico sin productos ni ubicación no se envía', async () => {
     const m = await montar();
     boton(m.el, 'Abrir conteo')?.click();

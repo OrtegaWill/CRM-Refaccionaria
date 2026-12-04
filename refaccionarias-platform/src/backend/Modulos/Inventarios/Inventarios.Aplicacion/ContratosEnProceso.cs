@@ -210,6 +210,15 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
 
         var cantidadACompensar = cantidad ?? resto;
         var esEntrada = sentido == 1;
+        if (!esEntrada)
+        {
+            var afecta = await AfectaReservasAsync(actor, original.ConceptoId, destino, cantidadACompensar, cancelacion);
+            if (afecta is not null)
+            {
+                return Resultado.Fallo<ResultadoMovimiento>(afecta);
+            }
+        }
+
         var aplicado = await unidad.AplicarAsync(
             new SolicitudDeMovimiento
             {
@@ -236,6 +245,29 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
         return Resultado.Correcto(aplicado.Valor.Resultado);
     }
 
+    /// <summary>
+    /// R26-1: una salida compensatoria no deja la existencia debajo de lo reservado (BR-INV-004). Se mide con el saldo bloqueado, que la unidad ya tomó. Lo que dejaría la
+    /// existencia debajo de cero no se contesta aquí: sigue siendo BR-INV-006 (R26-5).
+    /// </summary>
+    private async Task<ErrorRegla?> AfectaReservasAsync(Actor actor, Guid conceptoId, Guid almacenId, decimal cantidad, CancellationToken cancelacion)
+    {
+        var saldo = await sql.PrimeroAsync(
+            "SELECT existencia, reservado FROM inv_saldo WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a FOR UPDATE",
+            l => new Apartado(l.GetDecimal(0), l.GetDecimal(1)),
+            cancelacion, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@c", conceptoId), ("@a", almacenId));
+        if (saldo is null || saldo.Reservado <= 0 || cantidad > saldo.Existencia || cantidad <= saldo.Existencia - saldo.Reservado)
+        {
+            return null;
+        }
+
+        var reservas = await sql.ListarAsync(
+            "SELECT id, origen_tipo, origen_id, origen_linea_id, cantidad - cantidad_consumida FROM inv_reserva "
+            + "WHERE empresa_id = @e AND sucursal_id = @s AND concepto_id = @c AND almacen_id = @a AND estado = 'activa' ORDER BY creado_en DESC, id DESC LIMIT 20",
+            l => new ReservaAfectada(l.GetGuid(0), new OrigenDeReservaAfectada(l.GetString(1), l.GetGuid(2), l.GetGuid(3)), l.GetDecimal(4)),
+            cancelacion, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@c", conceptoId), ("@a", almacenId));
+        return ErroresInventarios.CompensacionAfectaReservas(saldo.Existencia, saldo.Reservado, cantidad - (saldo.Existencia - saldo.Reservado), reservas);
+    }
+
     public async Task<IReadOnlyList<ResultadoMovimiento>> PorOrigenAsync(string origenTipo, Guid documentoId, Guid? lineaId, CancellationToken cancelacion)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(origenTipo);
@@ -246,6 +278,8 @@ public sealed class MovimientosPorDocumento(IContextoOperacion contexto, Comando
             l => new ResultadoMovimiento(l.GetGuid(0), l.GetString(1), l.GetInt32(2), l.GetDecimal(3), l.GetDecimal(4), l.GetDecimal(5), true, l.GetDecimal(6)),
             cancelacion, ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@ot", origenTipo), ("@oi", documentoId), ("@ol", lineaId));
     }
+
+    private sealed record Apartado(decimal Existencia, decimal Reservado);
 
     private sealed record Previo(Guid Id, Guid? CompensaAId, Guid AlmacenId, decimal Cantidad, int Sentido, decimal Costo, decimal Existencia, decimal Promedio);
 

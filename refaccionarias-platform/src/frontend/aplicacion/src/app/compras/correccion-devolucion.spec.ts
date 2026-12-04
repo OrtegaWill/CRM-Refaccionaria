@@ -151,6 +151,32 @@ describe('Corregir una recepción (IT-038; SPEC-COM-001 §5.1 y §8)', () => {
     expect(panel().querySelector('[data-error]')?.textContent).toContain('Existencia que queda: 2');
   });
 
+  it('CP-INV-58: si la corrección dejaría reservas sin piezas, dice cuánto falta, cuáles son y cómo seguir', async () => {
+    const m = await montar();
+    await abrir(m, 'corregir', 'correccionRecepcion');
+    escribir(panel().querySelector('[data-recibida-correcta]'), '5');
+    await elegirOpcion(m.esperar, panel(), 'Motivo', 'Motivo de prueba uno');
+    (panel().querySelector('[data-corregir]') as HTMLButtonElement).click();
+    await m.esperar();
+    m.ctl.expectOne(`${COM}/recepciones/rc-1/corregir`).flush(
+      {
+        codigo: 'com.recepcion.correccion_afecta_reservas',
+        existencia: 10,
+        reservado: 8,
+        disponible: 2,
+        faltante: 3,
+        reservas: [{ reservaId: 'res-1', origen: { tipo: 'ven.documento_linea' }, pendiente: 8 }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await m.esperar();
+    const texto = panel().querySelector('[data-error]')?.textContent?.replace(/\s+/g, ' ');
+    expect(texto).toContain('faltan 3');
+    expect(texto).toContain('res-1');
+    expect(texto).toContain('vuelve a corregir');
+    expect(texto).not.toContain('Existencia que queda');
+  });
+
   it('criterio 4: dos personas corrigiendo la misma recepción: el 409 dice que otra persona cambió y no pisa nada', async () => {
     const m = await montar();
     await abrir(m, 'corregir', 'correccionRecepcion');

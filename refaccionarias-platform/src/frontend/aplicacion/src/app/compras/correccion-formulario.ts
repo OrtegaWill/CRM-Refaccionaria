@@ -25,6 +25,21 @@ import {
   esYaRegistrada,
 } from './operacion';
 
+const AFECTA_RESERVAS = 'com.recepcion.correccion_afecta_reservas';
+
+interface ReservasAfectadas {
+  existencia: number;
+  reservado: number;
+  faltante: number;
+  reservas: { reservaId: string; origen: { tipo: string }; pendiente: number }[];
+}
+
+/** R26-3: lo que el servidor dice de las reservas que la corrección dejaría sin piezas. */
+function reservasAfectadas(e: ErrorDeApi | null): ReservasAfectadas | null {
+  if (e?.codigo !== AFECTA_RESERVAS || !Array.isArray(e.cuerpo?.['reservas'])) return null;
+  return e.cuerpo as unknown as ReservasAfectadas;
+}
+
 type Resultado = Awaited<ReturnType<ComprasServicio['corregirRecepcion']>>;
 
 /**
@@ -48,6 +63,21 @@ type Resultado = Awaited<ReturnType<ComprasServicio['corregirRecepcion']>>;
           {{ e.mensaje }}
           @if (disponible() !== null) {
             Existencia que queda: {{ cant(disponible() ?? 0) }}.
+          }
+          @if (afectadas(); as a) {
+            <span data-faltante
+              >Existencia: {{ cant(a.existencia) }}; reservado: {{ cant(a.reservado) }}; faltan
+              {{ cant(a.faltante) }} para no tocar reservas.</span
+            >
+            <ul data-reservas>
+              @for (r of a.reservas; track r.reservaId) {
+                <li>
+                  Reserva {{ r.reservaId }} ({{ r.origen.tipo }}): {{ cant(r.pendiente) }}
+                  pendientes.
+                </li>
+              }
+            </ul>
+            <span>Libera o reduce esas reservas en Inventarios y vuelve a corregir.</span>
           }
         </ui-aviso>
       }
@@ -179,6 +209,7 @@ export class CorreccionFormulario {
   protected readonly errorLineas = signal<string | null>(null);
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly disponible = signal<number | null>(null);
+  protected readonly afectadas = computed(() => reservasAfectadas(this.error()));
   protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
   protected cant = cantidad;
 
@@ -283,7 +314,7 @@ export class CorreccionFormulario {
       ),
     );
     const d = r.error.cuerpo?.['disponible'];
-    if (typeof d === 'number') this.disponible.set(d);
+    if (r.error.codigo !== AFECTA_RESERVAS && typeof d === 'number') this.disponible.set(d);
   }
 
   private terminar(): void {

@@ -695,6 +695,28 @@ describe('Conteo: captura, cierre y autorización (IT-030; SPEC-INV-002 §5.1, A
     );
   });
 
+  it('CP-INV-65: ajuste_posterior nombra cada línea ya ajustada con el folio del otro conteo', async () => {
+    const m = await montar(cerrado);
+    (m.el.querySelector('[data-autorizar]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    boton(capa(), 'Autorizar diferencias')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/conteos/ct-1/autorizar`).flush(
+      {
+        codigo: 'inv.conteo.ajuste_posterior',
+        lineas: [{ lineaId: 'l-1', conceptoId: 'c-1', codigo: 'COD-001', folio: 'CT-0009' }],
+      },
+      { status: 422, statusText: 'x' },
+    );
+    await asentar(m.f);
+    const lista = m.el.querySelector('[data-ajuste-posterior]');
+    expect(lista?.querySelectorAll('li').length).toBe(1);
+    expect(lista?.textContent).toContain('COD-001: ya lo ajustó el conteo CT-0009.');
+    expect(m.el.querySelector('[data-error-accion]')?.textContent).toContain(
+      'Desmarque esas líneas',
+    );
+  });
+
   it('cancelar: pide motivo y manda motivo y version', async () => {
     const m = await montar();
     (m.el.querySelector('[data-cancelar]') as HTMLButtonElement).click();
