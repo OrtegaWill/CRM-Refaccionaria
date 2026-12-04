@@ -96,6 +96,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 7:33 a.m.:** PR 103: frontend rojo (`reembolsos-por-ver.ts` usa almacenamiento del navegador, prohibido por IT-012); en corrección en `/root/wt/TANDA-E1`. Lección: la batería completa de pantallas no se corrió antes de subir. IT-134 en revisión.
 
+**4 dic, 7:35 a.m.:** PR 103 vuelto a subir con la corrección (`ad8f94b7`, pantallas 2276/2276) y con IT-134. En CI. Sin agentes programando.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
