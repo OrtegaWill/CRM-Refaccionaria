@@ -127,3 +127,34 @@ describe('Envío congelado (IT-030, revisión)', () => {
     expect(new Set(claves).size).toBe(1);
   });
 });
+
+describe('Envío congelado descartado en el aire (IT-182)', () => {
+  it('la respuesta tardía no vuelve a dejarlo por confirmar ni entrega datos nulos', async () => {
+    for (const tardia of [ok, sinRed, regla]) {
+      const e = new EnvioCongelado<{ n: number }, ResultadoEnviable>();
+      let responder!: (r: ResultadoEnviable) => void;
+      const enviado = e.enviar({ n: 1 }, () => new Promise((r) => (responder = r)));
+      e.descartar();
+      responder(tardia);
+      expect(await enviado).toBeNull();
+      expect(e.porConfirmar()).toBe(false);
+      expect(await e.reintentar()).toBeNull();
+    }
+  });
+
+  it('la del reintento tampoco, y no estorba a un envío nuevo', async () => {
+    const e = new EnvioCongelado<string, ResultadoEnviable>();
+    let responder!: (r: ResultadoEnviable) => void;
+    let veces = 0;
+    await e.enviar('uno', () =>
+      ++veces === 1 ? Promise.resolve(sinRed) : new Promise((r) => (responder = r)),
+    );
+    const repetido = e.reintentar();
+    e.descartar();
+    await e.enviar('dos', async () => servidor);
+    responder(ok);
+    expect(await repetido).toBeNull();
+    expect(e.porConfirmar()).toBe(true);
+    expect((await e.reintentar())?.datos).toBe('dos');
+  });
+});
