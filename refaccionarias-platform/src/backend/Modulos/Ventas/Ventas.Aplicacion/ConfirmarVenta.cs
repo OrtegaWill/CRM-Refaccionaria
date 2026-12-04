@@ -351,7 +351,7 @@ public sealed class ConfirmarVenta(
         return Resultado.Correcto(ConPagos(confirmada, comando));
     }
 
-    private sealed record SaldosDelEvento(decimal ImporteACredito, decimal ImportePagado, decimal ImporteAnticipos, decimal ImporteSaldoFavor, decimal ImporteDevuelto, decimal SaldoPorPagar);
+    internal sealed record SaldosDelEvento(decimal ImporteACredito, decimal ImportePagado, decimal ImporteAnticipos, decimal ImporteSaldoFavor, decimal ImporteDevuelto, decimal SaldoPorPagar);
 
     internal sealed record ExcepcionAutorizada(ExcepcionDeDocumento Excepcion, Guid AutorizacionId, IReadOnlyList<LineaPreparada> Lineas);
 
@@ -560,7 +560,7 @@ public sealed class ConfirmarVenta(
         return parametro.EsCorrecto && parametro.Valor.EsVerdadero;
     }
 
-    private static List<object> LineasConFaltante(IEnumerable<LineaPreparada> lineas) =>
+    internal static List<object> LineasConFaltante(IEnumerable<LineaPreparada> lineas) =>
         [.. lineas.Select(l => (object)new { lineaId = l.Solicitud.LineaId, conceptoId = l.Copia.ConceptoId, solicitada = l.Solicitud.Cantidad, disponible = l.Disponible ?? 0m, almacenId = l.AlmacenId })];
 
     /// <summary>
@@ -606,7 +606,7 @@ public sealed class ConfirmarVenta(
         return sinDecidir.Count > 0 ? ErroresVentas.Faltantes(LineasConFaltante(sinDecidir)) : null;
     }
 
-    private async Task InsertarLineasAsync(
+    internal async Task InsertarLineasAsync(
         Actor actor, Guid documentoId, VentaPreparada venta, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
         IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones, CancellationToken cancelacion)
     {
@@ -619,13 +619,13 @@ public sealed class ConfirmarVenta(
                 "INSERT INTO ven_documento_linea (id, empresa_id, sucursal_id, documento_id, numero, concepto_id, tipo_concepto, codigo, descripcion, unidad_clave, unidad_nombre, categoria_nombre, marca_nombre, "
                 + "cantidad, lista_precio_id, precio_lista, precio_manual, precio_aplicado, descuento_tipo, descuento_porcentaje, descuento_monto, descuento_regla_id, base, importe, costo_unitario, "
                 + "surtida_por_origen, almacen_id, origen_linea_id, creado_en) VALUES (@id, @e, @s, @d, @n, @c, @tipo, @codigo, @desc, @uc, @un, @cat, @marca, @cant, @lista, @pl, @pm, @pa, @dt, @dp, @dm, @regla, @base, @imp, "
-                + "@costo, 0, @alm, @olinea, @ahora)",
+                + "@costo, @surtida, @alm, @olinea, @ahora)",
                 cancelacion,
                 ("@id", l.Solicitud.LineaId), ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@d", documentoId), ("@n", numero), ("@c", l.Copia.ConceptoId), ("@tipo", l.Copia.Tipo),
                 ("@codigo", l.Copia.Codigo), ("@desc", l.Copia.Nombre), ("@uc", l.Copia.UnidadClave), ("@un", l.Copia.UnidadNombre), ("@cat", l.Copia.CategoriaNombre), ("@marca", l.Copia.MarcaNombre),
                 ("@cant", i.Cantidad), ("@lista", l.Copia.Precio.ListaPrecioId), ("@pl", i.PrecioLista), ("@pm", i.PrecioEsManual ? i.PrecioUsado : null), ("@pa", i.PrecioAplicado),
                 ("@dt", i.Descuento.Tipo), ("@dp", i.Descuento.Porcentaje), ("@dm", i.Descuento.Monto), ("@regla", l.ReglaId), ("@base", i.Base), ("@imp", i.Importe),
-                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@olinea", l.Solicitud.Firme?.CotizacionLineaId), ("@ahora", venta.Fecha));
+                ("@costo", costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : null), ("@surtida", l.Solicitud.SurtidaPorOrigen), ("@alm", l.MueveInventario ? l.AlmacenId : null), ("@olinea", OrigenDeLaLinea(l)), ("@ahora", venta.Fecha));
             for (var n = 0; n < i.Impuestos.Count; n++)
             {
                 var impuesto = i.Impuestos[n];
@@ -664,22 +664,33 @@ public sealed class ConfirmarVenta(
         }
     }
 
-    /// <summary>Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia.</summary>
+    /// <summary>La línea de origen: la del módulo que creó el documento (IT-086) o la de la cotización convertida. Una copia firme por origen no tiene línea de cotización.</summary>
+    internal static Guid? OrigenDeLaLinea(LineaPreparada l) =>
+        l.Solicitud.OrigenLineaId ?? (l.Solicitud.Firme is { } f && f.CotizacionLineaId != Guid.Empty ? f.CotizacionLineaId : null);
+
     private static object CuerpoDeConfirmado(
         Actor actor, ConfirmarVentaComando comando, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
+        IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) =>
+        CuerpoDeConfirmado(
+            actor, comando.DocumentoId, comando.TurnoId, comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : null, "principal",
+            venta, folio, saldos, costos, autorizadas, resoluciones);
+
+    /// <summary>Cuerpo de <c>ven.documento.confirmado</c> (SPEC-VEN-001 §6.1, «Eventos publicados»): todas las líneas guardadas, con la cantidad vendida y su copia.</summary>
+    internal static object CuerpoDeConfirmado(
+        Actor actor, Guid documentoId, Guid? turnoId, object? origen, string clase, VentaPreparada venta, FolioAsignado folio, SaldosDelEvento saldos, Dictionary<Guid, decimal> costos, IReadOnlyList<ExcepcionAutorizada> autorizadas,
         IReadOnlyDictionary<Guid, ResolucionDeAutorizacion> resoluciones) => new
         {
-            documentoId = comando.DocumentoId,
+            documentoId,
             folio = folio.Texto,
             folioSerie = folio.Prefijo,
             folioNumero = folio.Numero,
             estado = "confirmado",
-            clase = "principal",
+            clase,
             clienteId = venta.Cliente.Id,
             clienteNombre = venta.Cliente.Nombre,
             vendedorId = actor.UsuarioId,
-            turnoId = comando.TurnoId,
-            origen = comando.CotizacionId is { } cotizacionDeOrigen ? new { tipo = CotizacionDeOrigen.TipoDeOrigen, id = cotizacionDeOrigen } : (object?)null,
+            turnoId,
+            origen,
             moneda = venta.Moneda,
             preciosConImpuesto = venta.PreciosConImpuesto,
             subtotal = venta.Totales.Subtotal,
@@ -713,8 +724,8 @@ public sealed class ConfirmarVenta(
                 importe = l.Importes.Importe,
                 costoUnitario = costos.TryGetValue(l.Solicitud.LineaId, out var costo) ? costo : (decimal?)null,
                 almacenId = l.MueveInventario ? l.AlmacenId : null,
-                surtidaPorOrigen = false,
-                origenLineaId = l.Solicitud.Firme?.CotizacionLineaId,
+                surtidaPorOrigen = l.Solicitud.SurtidaPorOrigen,
+                origenLineaId = OrigenDeLaLinea(l),
                 autorizaciones = autorizadas.Where(a => a.Lineas.Contains(l)).Select(a => new { accion = a.Excepcion.Accion, autorizacionId = a.AutorizacionId, autorizadorId = resoluciones[a.AutorizacionId].AutorizadorId, heredada = false })
                     .Concat((l.Solicitud.Firme?.Autorizaciones ?? []).Select(h => new { accion = h.Accion, autorizacionId = h.AutorizacionId, autorizadorId = h.AutorizadorId, heredada = true })).ToList(),
             }).ToList(),

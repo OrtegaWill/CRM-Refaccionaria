@@ -65,6 +65,10 @@ public sealed class VentasModulo : IModulo
         servicios.AddScoped<Anticipos>();
         servicios.AddScoped<IAnticipos>(p => p.GetRequiredService<Anticipos>());
 
+        // Documentos por cuenta de otro módulo y sus saldos (SPEC-VEN-003 §5.1; SPEC-TAL-004 T1, T2 y T4; IT-086, K10 y K11): los llama el módulo de origen dentro de su transacción.
+        servicios.AddScoped<IDocumentosPorOrigen, CrearDocumentoPorOrigen>();
+        servicios.AddScoped<ISaldoDeDocumentos, SaldoDeDocumentos>();
+
         // Cotizaciones (SPEC-VEN-002, IT-047): el mismo cálculo y las mismas autorizaciones de la venta; la tarea diaria de vencimiento corre sin sesión.
         servicios.AddScoped<CotizacionDeOrigen>();
         servicios.AddScoped<ConsultarCotizaciones>();
