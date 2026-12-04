@@ -3,6 +3,7 @@ using System.Security.Cryptography;
 using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
 using Plataforma.Compartido.Rutas;
+using Plataforma.Core.Contratos;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
 
@@ -21,8 +22,8 @@ public sealed record RechazoDeComprobanteDto(string Codigo, string? Mensaje, str
 public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn, string? Rechazo = null, string? SustitutoUuid = null);
 
 /// <summary>
-/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> va vacía mientras no existan las rutas de descartar,
-/// sustituir, cancelar y verificar: no se ofrece lo que no se puede hacer.
+/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> depende de los permisos de la sesión y del estado
+/// (<see cref="AccionesDelComprobante"/>).
 /// </summary>
 public sealed record ComprobanteDto(
     Guid Id,
@@ -90,7 +91,7 @@ public sealed record XmlTimbrado(string Uuid, byte[] Contenido);
 public sealed record EstadoFiscalDeDocumentoDto(Guid DocumentoId, bool Amparado, Guid? ComprobanteId, string? Tipo, string? Estado, string? Uuid);
 
 /// <summary>Lee comprobantes de la sucursal. Siempre filtra por empresa y sucursal (BR-CORE-001): lo ajeno no existe.</summary>
-public sealed class LecturaDeComprobantes(ComandosSql sql)
+public sealed class LecturaDeComprobantes(ComandosSql sql, IPermisos permisos)
 {
     private const string QueHacerConUnRechazo = "La venta quedó libre: corrija el dato que señala el mensaje y vuelva a facturarla.";
 
@@ -260,7 +261,30 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
                 $"SELECT comprobante_id, relacionado_id, uuid_relacionado, tipo_relacion FROM fis_comprobante_relacion {donde} ORDER BY relacionado_id",
                 l => Tuple.Create(l.GetGuid(0), new RelacionadoDeComprobanteDto(l.GetGuid(1), l.GetString(2), l.GetString(3))), cancelacion, p))
             .ToLookup(t => t.Item1, t => t.Item2);
-        return [.. filas.Select(f => f with { Documentos = [.. documentos[f.Id]], Relacionados = [.. relacionados[f.Id]] })];
+        var concedidos = await permisos.DeLaSesionAsync(cancelacion);
+        var situaciones = (await sql.ListarAsync(
+                "SELECT c.id, " +
+                "(SELECT q.estado FROM fis_cola q WHERE q.comprobante_id = c.id AND q.empresa_id = c.empresa_id AND q.sucursal_id = c.sucursal_id AND q.operacion = 'timbrar' LIMIT 1), " +
+                "(SELECT s.estado FROM fis_comprobante s WHERE s.sustituye_a_id = c.id AND s.empresa_id = c.empresa_id AND s.sucursal_id = c.sucursal_id " +
+                "AND s.estado NOT IN ('rechazado', 'descartado', 'cancelado') LIMIT 1), " +
+                "EXISTS (SELECT 1 FROM fis_comprobante_relacion r JOIN fis_comprobante g ON g.id = r.comprobante_id AND g.empresa_id = r.empresa_id AND g.sucursal_id = r.sucursal_id " +
+                "WHERE r.relacionado_id = c.id AND r.empresa_id = c.empresa_id AND r.sucursal_id = c.sucursal_id AND g.tipo = 'egreso' AND g.estado NOT IN ('rechazado', 'descartado', 'cancelado')), " +
+                "o.estado, o.cancelacion_motivo, o.cancelacion_rechazo IS NOT NULL " +
+                "FROM fis_comprobante c LEFT JOIN fis_comprobante o ON o.id = c.sustituye_a_id AND o.empresa_id = c.empresa_id AND o.sucursal_id = c.sucursal_id " +
+                $"WHERE c.id IN ({nombres}) AND c.empresa_id = @e AND c.sucursal_id = @s",
+                l => Tuple.Create(
+                    l.GetGuid(0), Utiles.TextoONulo(l, 1), Utiles.TextoONulo(l, 2), Convert.ToInt64(l.GetValue(3), System.Globalization.CultureInfo.InvariantCulture) != 0,
+                    Utiles.TextoONulo(l, 4) is { } original
+                        && !new OriginalBloqueado(original, Utiles.TextoONulo(l, 5), Convert.ToInt64(l.GetValue(6), System.Globalization.CultureInfo.InvariantCulture) != 0).SustitutoCancelable),
+                cancelacion, p))
+            .ToDictionary(t => t.Item1);
+        return [.. filas.Select(f =>
+        {
+            var s = situaciones[f.Id];
+            var propios = documentos[f.Id].ToList();
+            var situacion = new SituacionDelComprobante(f.Tipo, f.Estado, s.Item2, s.Item3, s.Item4, s.Item5, propios.Any(d => d is { Papel: "ampara", Activo: true }));
+            return f with { Documentos = propios, Relacionados = [.. relacionados[f.Id]], Acciones = AccionesDelComprobante.De(concedidos, situacion) };
+        })];
     }
 
     private static ComprobanteDto Leer(DbDataReader l)

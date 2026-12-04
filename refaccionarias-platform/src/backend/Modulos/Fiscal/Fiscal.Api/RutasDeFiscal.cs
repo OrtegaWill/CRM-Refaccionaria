@@ -53,6 +53,46 @@ internal static class RutasDeFiscal
                 : RespuestasApi.Creado($"/api/v1/fis/comprobantes/{r.Valor.Comprobante.Id}", r.Valor.Comprobante);
         }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
 
+        // Descartar (punto 6): retira de la cola lo que consta que no se envió y libera la venta.
+        grupo.MapPost("/comprobantes/{id:guid}/descartar", async (Guid id, HttpContext http, IContextoOperacion c, DescartarComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeDescarte>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.DescartarAsync(c.SesionRequerida, id, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo is ErroresFiscales.CodigoYaEnviado or ErroresFiscales.CodigoTransicionNoValida
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            return RespuestasApi.Json(r.Valor);
+        }).ConPermiso(PermisosDeFiscal.FacturaEmitir).Idempotente().WithMetadata(limite);
+
+        // Verificar (punto 6): consulta al proveedor un comprobante incierto; nunca envía.
+        grupo.MapPost("/comprobantes/{id:guid}/verificar", async (Guid id, HttpContext http, IContextoOperacion c, VerificarComprobante caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeVerificacion>(http, ct);
+            if (p is null)
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var r = await caso.VerificarAsync(c.SesionRequerida, id, p, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo is ErroresFiscales.CodigoYaEnviado or ErroresFiscales.CodigoTransicionNoValida
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            return RespuestasApi.Json(r.Valor);
+        }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
+
         // Resolver a mano un comprobante por confirmar que pide atención (punto 8, caso 4): la única puerta manual.
         grupo.MapPost("/comprobantes/{id:guid}/resolver", async (Guid id, HttpContext http, IContextoOperacion c, ResolverComprobante caso, CancellationToken ct) =>
         {

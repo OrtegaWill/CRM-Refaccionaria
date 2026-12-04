@@ -89,6 +89,7 @@ public static class ErroresFiscales
     public const string CodigoMonedaNoAdmitida = "fis.documento.moneda_no_admitida";
     public const string CodigoFormaPagoRequerida = "fis.forma_pago.requerida";
     public const string CodigoTransicionNoValida = "fis.comprobante.transicion_no_valida";
+    public const string CodigoYaEnviado = "fis.comprobante.ya_enviado";
     public const string CodigoNoDescargado = "fis.comprobante.no_descargado";
     public const string CodigoSinTimbrar = "fis.comprobante.sin_timbrar";
 
@@ -127,6 +128,9 @@ public static class ErroresFiscales
         new ErrorRegla(CodigoFormaPagoRequerida, "Elija la forma de pago: hay empate o no se conocen los pagos (SPEC-FIS-001 §6.1 punto 11).") { Datos = new Dictionary<string, object?> { ["opciones"] = opciones } };
 
     public static ErrorRegla TransicionNoValida(string mensaje) => new(CodigoTransicionNoValida, mensaje + " (SPEC-FIS-001 §6.1 punto 8).");
+
+    public static ErrorRegla YaEnviado() =>
+        new(CodigoYaEnviado, "Solo se descarta un comprobante pendiente que no se está enviando ni confirmando: este ya se envió o ya terminó (SPEC-FIS-001 §6.1 punto 6).");
 
     public static ErrorRegla SinTimbrar() => new(CodigoSinTimbrar, "El comprobante no está timbrado: todavía no hay XML que descargar (SPEC-FIS-001 §6.1 punto 16).");
 
