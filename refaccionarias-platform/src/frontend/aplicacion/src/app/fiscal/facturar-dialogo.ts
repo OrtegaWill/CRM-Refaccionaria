@@ -267,7 +267,7 @@ function describirFaltante(f: FaltanteDeClave): string {
                         name="forma-pago-fiscal"
                         [value]="o"
                         [checked]="forma() === o"
-                        (change)="forma.set(o)"
+                        (change)="elegirForma(o)"
                       />
                       {{ o }} {{ descripciones()[o] ?? '' }}
                     </label>
@@ -452,7 +452,12 @@ export class FacturarDialogo {
     this.programarVista();
   }
 
-  private programarVista(): void {
+  protected elegirForma(forma: string): void {
+    this.forma.set(forma);
+    this.programarVista(0);
+  }
+
+  private programarVista(ms = this.espera): void {
     this.descartarVista();
     this.revision.set(null);
     this.sinVistaPrevia.set(false);
@@ -461,7 +466,7 @@ export class FacturarDialogo {
       if (!this.ocupado() && !this.comprobante() && !this.sinRespuesta()) {
         void this.previsualizar();
       }
-    }, this.espera);
+    }, ms);
   }
 
   private descartarVista(): void {
@@ -482,6 +487,7 @@ export class FacturarDialogo {
     const r = await this.api.revisar({
       documentoId: this.datos.documentoId,
       ...(uso ? { usoCfdi: uso } : {}),
+      ...(this.forma() ? { formaPago: this.forma() } : {}),
     });
     if (numero !== this.numeroDeVista || this.comprobante() || this.sinRespuesta()) return;
     if (!r.ok) {

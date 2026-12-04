@@ -306,6 +306,10 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     await m.ver();
     expect(texto('[data-formas]')).toContain('Forma ficticia dos');
     (capa().querySelector('input[value="P-2"]') as HTMLInputElement).click();
+    await esperar(10);
+    const otra = m.ctl.expectOne({ method: 'POST', url: `${F}/comprobantes/revisar` });
+    expect(otra.request.body).toEqual({ documentoId: 'd-1', usoCfdi: 'U-1', formaPago: 'P-2' });
+    otra.flush(REVISION);
     await m.ver();
     const segundo = await enviar(m);
     expect(segundo.request.body.formaPago).toBe('P-2');
