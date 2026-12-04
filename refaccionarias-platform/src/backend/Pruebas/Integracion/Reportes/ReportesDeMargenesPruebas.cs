@@ -138,7 +138,10 @@ public sealed class ReportesDeMargenesPruebas(MySqlDesechable mysql) : PruebaDeI
         Assert.Equal("Sin marca", marcas.Cuerpo.GetProperty("datos")[0].GetProperty("id").GetString());
         Assert.Equal(0, (await c.E.ObtenerAsync("/api/v1/rep/margenes/opciones/marca?desde=2026-11-29&hasta=2026-12-01&q=zzz", c.Margen)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.NotFound, (await c.E.ObtenerAsync("/api/v1/rep/ventas/opciones/autorizadorId?desde=2026-11-29&hasta=2026-12-01", c.Margen)).Estado);
-        Assert.Equal(HttpStatusCode.NotFound, (await c.E.ObtenerAsync("/api/v1/rep/ventas/opciones/clienteId?desde=2026-11-29&hasta=2026-12-01", c.Margen)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await c.E.ObtenerAsync("/api/v1/rep/ventas/opciones/motivoId?desde=2026-11-29&hasta=2026-12-01", c.Margen)).Estado);
+        var clientes = await c.E.ObtenerAsync("/api/v1/rep/ventas/opciones/clienteId?desde=2026-11-29&hasta=2026-12-01", c.Margen);   // IT-081: ventas ya declara el filtro de cliente
+        Assert.True(clientes.Estado == HttpStatusCode.OK, clientes.Texto);
+        Assert.Equal(1, clientes.Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await c.E.ObtenerAsync("/api/v1/rep/margenes/opciones/marca?desde=2026-11-29&hasta=2026-12-01", c.SinMargen)).Estado);
         Assert.Equal(HttpStatusCode.UnprocessableEntity, (await c.E.ObtenerAsync("/api/v1/rep/margenes/opciones/marca", c.Margen)).Estado);
 

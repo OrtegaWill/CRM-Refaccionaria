@@ -261,7 +261,7 @@ public sealed class ReporteDeSinMovimiento(IConsultasInventario inventario, ICon
         var hoy = await zona.FechaLocalDeSucursalAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), reloj.Ahora, cancelacion);
         var primerDia = hoy.AddDays(-(dias - 1));
         var ventana = await periodos.ResolverAsync(contexto.Alcance.EmpresaId, ComposicionDeReportes.SucursalEjecutada(contexto), primerDia, primerDia, cancelacion);
-        var tz = TimeZoneInfo.FindSystemTimeZoneById(ventana.Zona);
+        var tz = ZonasHorarias.Buscar(ventana.Zona) ?? throw new TimeZoneNotFoundException(ventana.Zona);
         var filas = await inventario.SinMovimientoAsync(contexto.Alcance, ComposicionDeReportes.FiltroDeInventario(contexto), ventana.Inicio, cancelacion);
         var clasificadas = await ComposicionDeReportes.ClasificarAsync(catalogo, contexto, filas, f => f.ConceptoId, cancelacion);
         decimal valorTotal = 0m;
