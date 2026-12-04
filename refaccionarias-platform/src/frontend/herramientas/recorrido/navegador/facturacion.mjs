@@ -4,19 +4,23 @@ import { mkdirSync } from 'node:fs';
 import { entrar, foto, irA, limpio, observado, paso as pasoBase, texto } from './lib.mjs';
 
 // Lo aún no capturado responde 404 (lugar de expedición y receptor sin datos fiscales) y la pantalla lo muestra vacío.
-// Solo se descuenta en las fases que lo esperan (A y E); un 404 en cualquier otra fase sigue siendo falla (IT-099).
-const SIN_CAPTURAR = /\/fis\/(sucursal|receptores\/[0-9a-f-]{36})$/;
-const FASES_SIN_CAPTURAR = /^(A|E)\./;
+// Solo se descuenta en las fases que lo esperan; un 404 en cualquier otra fase sigue siendo falla (IT-099).
+// A y E: lugar de expedición y receptor. B: solo el receptor que el cajero llena (el lugar ya está capturado en A).
+const SIN_CAPTURAR_POR_FASE = [
+  [/^(A|E)\./, /\/fis\/(sucursal|receptores\/[0-9a-f-]{36})$/],
+  [/^B\./, /\/fis\/receptores\/[0-9a-f-]{36}$/],
+];
 
 async function paso(nombre, f) {
   const desde = observado.respuestas404.length;
   try {
     await pasoBase(nombre, f);
   } finally {
-    if (FASES_SIN_CAPTURAR.test(nombre)) {
+    const esperado = SIN_CAPTURAR_POR_FASE.find(([fase]) => fase.test(nombre))?.[1];
+    if (esperado) {
       observado.esperados404 ??= [];
       for (const r of observado.respuestas404.splice(desde)) {
-        (SIN_CAPTURAR.test(r.url) ? observado.esperados404 : observado.respuestas404).push(r);
+        (esperado.test(r.url) ? observado.esperados404 : observado.respuestas404).push(r);
       }
     }
   }
