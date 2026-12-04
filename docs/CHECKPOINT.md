@@ -78,6 +78,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 5:57 a.m.:** PR 102 abierto (IT-119 e IT-121: cancelar y sustituir). IT-122 (descartar, verificar, acciones) en curso.
 
+**4 dic, 5:55 a.m.: Ortega pide lanzar todos los agentes posibles** (26 % de la ventana). En curso: IT-122 (descartar y verificar), IT-123 (anticipos en pantalla y carga inicial), IT-124 (CP-TER-52 y LEEME de Compras), guía de prueba de facturación y matriz, búsqueda de huecos de E1 y auditoría de aislamiento y permisos (Opus). Se mantienen dos filas de compilación y dos corridas de CI (DEC-181). PR 102 en CI.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

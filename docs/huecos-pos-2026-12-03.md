@@ -35,3 +35,4 @@ Nada se compiló ni ejecutó.
 15. Nota de crédito: el contador debe fijar tipo de relación, uso y forma de pago del egreso (sin eso no se emite), y confirmar el egreso de una venta incluida en la factura global.
 16. Nota de crédito: la revisión diaria completa de devoluciones crece con el historial; conviene medirla con volumen antes de encender facturación.
 17. Facturación: «sustituir» pide autorización cuando el total pasa el límite de cancelación del rol (la especificación solo lo decía de «cancelar»). Aprobado por delegación; confirmar.
+18. Ficha del cliente con un módulo deshabilitado: CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 (líneas 111 y 162) dice que «no aporta sección», y así está programado. ¿Cuál vale? (Recomendación: la lectura histórica permanece, como en la arquitectura modular.)
