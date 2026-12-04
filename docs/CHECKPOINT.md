@@ -160,6 +160,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 10:46 a.m.:** a pedido de Ortega («inicia la programación»), en curso IT-155 (corrección Linux), IT-159 (`/root/wt/IT-159`, cobro sin espacio) e IT-160 (`/root/wt/IT-160`, reservas y conteos). FIS-NC-1 espera cuota. Semana 96 %: si el límite corta, retomar desde esos worktrees tras las 8 p.m.
 
+**4 dic, 10:55 a.m. (DEC-197: sin freno semanal):** en curso IT-159, IT-160, IT-161 (reintento de nota), revisiones de IT-158 y de 151/153/154. PR 106 y 107 en CI.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
