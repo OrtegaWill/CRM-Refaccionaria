@@ -1,5 +1,4 @@
 using System.Net;
-using Plataforma.Compras.Contratos;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Caja;
 using Plataforma.Pruebas.Integracion.Compras;
@@ -96,9 +95,13 @@ public sealed class PlataformaSinExtensionesPruebas(MySqlDesechable mysql) : Pru
     public async Task PI_PLA_03_AC_CRM_03_solo_terceros_y_crm_interacciones_y_tareas_funcionan_y_lo_demas_queda_negado()
     {
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioCrm.Ajustes);
-        string[] apagados = ["tal", "fis", "pos", "rep", "com", "ven", "fin", "aut", "inv", "cat"];
+        string[] apagados = ["tal", "fis", "pos", "rep", "com", "ven", "fin", "aut", "inv"];
         await e.DeshabilitarAsync(apagados);
         Assert.Equal(apagados.Length, await e.ContarAsync("core_modulo_habilitado", "habilitado = 0"));
+        // CAT queda encendido: TER lo requiere desde DEC-115 punto 3 (migración core/0006), así que «solo terceros y CRM» incluye el catálogo.
+        var sinCatalogo = await e.PublicarAsync("/api/v1/core/modulos/cat/deshabilitar", await e.TokenDeAsync("modulos"));
+        Assert.Equal("core.modulo.requerido_por", sinCatalogo.Codigo);
+        Assert.Equal(["ter"], sinCatalogo.Cuerpo.GetProperty("detalle").EnumerateArray().Select(d => d.GetProperty("campo").GetString()));
         var ana = await e.VendedorAsync("ana");
         var cliente = await e.NuevoTerceroAsync(ana, "Cliente de Relación Ficticio");
 
@@ -113,7 +116,7 @@ public sealed class PlataformaSinExtensionesPruebas(MySqlDesechable mysql) : Pru
         Assert.Equal(1, (await e.ObtenerAsync($"/api/v1/crm/interacciones?terceroId={cliente}", ana.Token)).Cuerpo.GetProperty("total").GetInt32());
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/crm/tareas/{tarea}", ana.Token)).Estado);
         Assert.Equal(HttpStatusCode.OK, (await e.ObtenerAsync($"/api/v1/ter/terceros/{cliente}", ana.Token)).Estado);
-        foreach (var modulo in new[] { "cat", "inv", "ven", "pos", "fin" })
+        foreach (var modulo in new[] { "inv", "ven", "pos", "fin" })
         {
             Assert.True(await e.ExigirRutasNegadasAsync(ana.Token, modulo) > 0, modulo);
         }

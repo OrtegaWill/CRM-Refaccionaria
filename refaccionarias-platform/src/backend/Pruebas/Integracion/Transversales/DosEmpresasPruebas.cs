@@ -5,6 +5,7 @@ using Plataforma.Core.Contratos;
 using Plataforma.Core.Dominio;
 using Plataforma.Pruebas.Integracion.Automotriz;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Caja;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Ventas;
 using Xunit;
@@ -27,7 +28,10 @@ public sealed class DosEmpresasPruebas(MySqlDesechable mysql) : PruebaDeIntegrac
     public async Task PI_PLA_05_dos_empresas_aislan_terceros_catalogo_precios_y_documentos_y_comparten_el_catalogo_automotriz_de_plataforma()
     {
         using var e = await EscenarioVentas.CrearAsync(MySql, RutaDeMigracionesDelProducto);
-        e.Verificador.Conocer(PcDeB, new(Guid.NewGuid(), EscenarioDeSesion.SucursalDeOtraEmpresaId, EstadoDeDispositivo.Activo));
+        // La PC de la empresa dos es una PC real de SYN, de tipo administración: la terminal de desarrollo es de la empresa uno.
+        var pc = await e.PcAsync("activa", EscenarioDeSesion.OtraEmpresaId, EscenarioDeSesion.SucursalDeOtraEmpresaId);
+        await e.EjecutarAsync($"UPDATE syn_dispositivo SET tipo = 'administracion' WHERE id = UUID_TO_BIN('{pc}')");
+        e.Verificador.Conocer(PcDeB, new(pc, EscenarioDeSesion.SucursalDeOtraEmpresaId, EstadoDeDispositivo.Activo));
         string[] permisos = [.. EscenarioVentas.Todos.Concat(EscenarioAutomotriz.Todos).Distinct()];
         var a = new Empresa(await AdministradorAsync(e, "admin-uno", EscenarioDeSesion.EmpresaId, permisos, EscenarioDeSesion.LaDeDesarrollo), EscenarioDeSesion.LaDeDesarrollo);
         var b = new Empresa(await AdministradorAsync(e, "admin-dos", EscenarioDeSesion.OtraEmpresaId, permisos, PcDeB), PcDeB);
