@@ -26,19 +26,19 @@ Respuesta D-03: ☒ Sí ☐ No — DEC-195: bloquear el cobro en efectivo y dine
 
 **D-04. Autorizar la devolución de un anticipo** (h2). Hoy solo el Administrador de empresa. ¿Dar `ven.anticipo.autorizar` también a gerente y supervisor?
 Recomendación: sí (la devolución sigue exigiendo otra persona).
-Respuesta D-04: ☐ Sí ☐ No ______
+Respuesta D-04: ☒ Sí ☐ No — DEC-204
 
 **D-05. Banderas apagadas en producción** (h10; acta POS). ¿Encender `anticipos` ya que la demostración de cierre pasó, y mantener `fis` apagada hasta tener adaptador, valores del contador y certificación?
 Recomendación: sí; `anticipos`, después de contestar D-04. `fis` apagada ya está fijado por DEC-167 y DEC-189.
-Respuesta D-05: ☐ Sí ☐ No ______
+Respuesta D-05: ☒ Sí ☐ No — DEC-204
 
 **D-06. Factura a quien la pide en una venta a «público en general»** (PD2; SPEC-FIS-001, F15). Hoy responde 422. ¿Construir el reconocimiento antes de encender `fis`?
 Recomendación: sí (ya existen los identificadores genéricos, IT-143).
-Respuesta D-06: ☐ Sí ☐ No ______
+Respuesta D-06: ☒ Sí ☐ No — DEC-204
 
 **D-07. Segundo rechazo por fecha después de un envío incierto** (PD5). ¿Exigir al proveedor que su rechazo sea definitivo y, mientras no conste, dejar ese caso con atención en lugar de liberar la venta?
 Recomendación: sí.
-Respuesta D-07: ☐ Sí ☐ No ______
+Respuesta D-07: ☒ Sí ☐ No — DEC-204
 
 **D-08. Prueba del equipo real** (h7; acta POS, C5). ¿Se prueban impresora, lector y cajón en la PC con Windows antes de abrir? (La impresora y su conexión USB ya están en DEC-136 y DEC-142.)
 Recomendación: sí; anotar la fecha.
@@ -58,46 +58,46 @@ Respuesta D-08: ☐ Sí ☐ No · Fecha: ______
 
 **D-10. Saldos iniciales de cartera** (acta INV/COM/FIN/CORE, Q4 y P3; fila, ficha B; IMP-P15; lista de liberación 8.4). ¿El sistema arranca con la cartera migrada, por una enmienda a SPEC-FIN-001 posterior a la importación de terceros y con la misma clave externa?
 Recomendación: sí.
-Respuesta D-10: ☐ Sí ☐ No ______
+Respuesta D-10: ☒ Sí ☐ No — DEC-204
 
 Detalle de la enmienda (recomendaciones propuestas en esta hoja; la ficha B no traía):
 
 | Id | Pregunta | Recomendación | Respuesta |
 |---|---|---|---|
-| D-10a | ¿Un saldo por cada documento anterior, y no uno global por cliente? | Sí: conserva vencimiento y abonos | ☐ Sí ☐ No |
-| D-10b | ¿Se conservan la fecha y el vencimiento originales? | Sí | ☐ Sí ☐ No |
-| D-10c | ¿Se cargan también los saldos a favor? | Sí, aparte de lo que se debe | ☐ Sí ☐ No |
-| D-10d | Cliente sin línea o que excede el límite: ¿se carga el saldo y se detiene el crédito nuevo? | Sí | ☐ Sí ☐ No |
-| D-10e | ¿Sin sobrescritura al recargar, y corrección solo por reversa con motivo? | Sí | ☐ Sí ☐ No |
-| D-10f | ¿Permiso propio, solo Administrador de empresa, con simulación y total conciliado contra el archivo? | Sí | ☐ Sí ☐ No |
+| D-10a | ¿Un saldo por cada documento anterior, y no uno global por cliente? | Sí: conserva vencimiento y abonos | ☒ Sí ☐ No (DEC-204) |
+| D-10b | ¿Se conservan la fecha y el vencimiento originales? | Sí | ☒ Sí ☐ No (DEC-204) |
+| D-10c | ¿Se cargan también los saldos a favor? | Sí, aparte de lo que se debe | ☒ Sí ☐ No (DEC-204) |
+| D-10d | Cliente sin línea o que excede el límite: ¿se carga el saldo y se detiene el crédito nuevo? | Sí | ☒ Sí ☐ No (DEC-204) |
+| D-10e | ¿Sin sobrescritura al recargar, y corrección solo por reversa con motivo? | Sí | ☒ Sí ☐ No (DEC-204) |
+| D-10f | ¿Permiso propio, solo Administrador de empresa, con simulación y total conciliado contra el archivo? | Sí | ☒ Sí ☐ No (DEC-204) |
 
 **D-11. Importación de clientes y proveedores** (h28; `borradores/importacion-de-terceros.md`; IMP-P16). ¿Se aprueba como adición a SPEC-TER-001 para E1, con las respuestas de la tabla? El formato CSV ya está decidido (DEC-128).
 Recomendación: sí.
-Respuesta D-11: ☐ Sí ☐ No ______
+Respuesta D-11: ☒ Sí ☐ No — DEC-204
 
 | Id | Pregunta | Recomendación | Respuesta |
 |---|---|---|---|
-| IMP-P1 | ¿Importa solo quien tenga el permiso propio `ter.tercero.importar` (Administrador de empresa)? | Sí | ☐ Sí ☐ No |
-| IMP-P2 | ¿Los prospectos quedan fuera de E1? | Sí | ☐ Sí ☐ No |
-| IMP-P3 | ¿`clave_externa` obligatoria en el archivo (con prefijo si chocan numeraciones)? | Sí (ver CL-13) | ☐ Sí ☐ No |
-| IMP-P4 | ¿Se aceptan fichas sin tipo de persona, marcadas `incompleto`? | Sí | ☐ Sí ☐ No |
-| IMP-P5 | ¿El vendedor asignado queda fuera de la importación? | Sí | ☐ Sí ☐ No |
-| IMP-P6 | ¿El consentimiento no se importa y queda en falso? | Sí | ☐ Sí ☐ No |
-| IMP-P7 | ¿Una celda vacía no borra el dato? | Sí | ☐ Sí ☐ No |
-| IMP-P8 | ¿Simulación previa siempre obligatoria? | Sí | ☐ Sí ☐ No |
-| IMP-P9 | ¿Se actualiza la ficha manual que coincide por identificador fiscal y se le asigna la clave? | Sí | ☐ Sí ☐ No |
-| IMP-P10 | ¿Nombre parecido o teléfono igual solo advierte? | Sí | ☐ Sí ☐ No |
-| IMP-P11 | ¿Basta un contacto y una dirección por fila? | Sí | ☐ Sí ☐ No |
-| IMP-P13 | ¿No se conserva el archivo cargado? | Sí | ☐ Sí ☐ No |
-| IMP-P14 | ¿Se mantienen los cortes de 5,000 y 50,000 filas y se mide? (la cifra real, fuera del repositorio) | Sí | ☐ Sí ☐ No |
+| IMP-P1 | ¿Importa solo quien tenga el permiso propio `ter.tercero.importar` (Administrador de empresa)? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P2 | ¿Los prospectos quedan fuera de E1? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P3 | ¿`clave_externa` obligatoria en el archivo (con prefijo si chocan numeraciones)? | Sí (ver CL-13) | ☒ Sí ☐ No (DEC-204) |
+| IMP-P4 | ¿Se aceptan fichas sin tipo de persona, marcadas `incompleto`? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P5 | ¿El vendedor asignado queda fuera de la importación? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P6 | ¿El consentimiento no se importa y queda en falso? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P7 | ¿Una celda vacía no borra el dato? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P8 | ¿Simulación previa siempre obligatoria? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P9 | ¿Se actualiza la ficha manual que coincide por identificador fiscal y se le asigna la clave? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P10 | ¿Nombre parecido o teléfono igual solo advierte? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P11 | ¿Basta un contacto y una dirección por fila? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P13 | ¿No se conserva el archivo cargado? | Sí | ☒ Sí ☐ No (DEC-204) |
+| IMP-P14 | ¿Se mantienen los cortes de 5,000 y 50,000 filas y se mide? (la cifra real, fuera del repositorio) | Sí | ☒ Sí ☐ No (DEC-204) |
 
 **D-12. Módulo deshabilitado y lectura histórica** (h18 y h21). CP-TER-52, US-TER-004 y UC-TER-04 piden la sección «solo de lectura»; SPEC-TER-001 dice que no aporta sección. ¿Prevalece que la lectura histórica permanece, como en la arquitectura modular? (Corregir de paso que TER exige CAT, DEC-115.)
 Recomendación: sí. CP-TER-52 está detenido por esto (IT-124).
-Respuesta D-12: ☐ Sí ☐ No ______
+Respuesta D-12: ☒ Sí ☐ No — DEC-204
 
 **D-13. Vehículo de la búsqueda hasta la cotización** (h23; BR-AUT-008, regla confirmada y hoy sin cumplir). ¿Se programa ese flujo en E1?
 Recomendación: sí.
-Respuesta D-13: ☐ Sí ☐ No ______
+Respuesta D-13: ☒ Sí ☐ No — DEC-204
 
 **D-14. Nota de crédito rechazada o descartada** (h30; acta FIS, D1). ¿Ruta de reintento con permiso, sin repetición automática?
 Recomendación: sí.
@@ -105,7 +105,7 @@ Respuesta D-14: ☒ Sí ☐ No — DEC-195, según las recomendaciones de su bor
 
 **D-15. Adaptador del proveedor de timbrado** (acta FIS, iteración H; DEC-189 deja por confirmar el sitio y la custodia del certificado). ¿Se redacta la especificación de la iteración H, y no se carga ningún certificado hasta confirmar sitio y custodia con el contador (CO-35)?
 Recomendación: sí.
-Respuesta D-15: ☐ Sí ☐ No ______
+Respuesta D-15: ☒ Sí ☐ No — DEC-204
 
 **D-16. Atajos de teclado (BR)** (h6; acta POS, C6; FR-POS-009). ¿F4 para consultar precio, y cotizar y facturar fuera de las teclas reservadas?
 Recomendación: sí.
@@ -115,31 +115,31 @@ Respuesta D-16: ☒ Sí ☐ No — DEC-194
 
 **D-17. Criterio AC-VEN-01** (acta CAT/TER/VEN, D1). Usa una promoción y las promociones son V1. ¿Reescribirlo para E1 (cliente contra manual) con solicitud de cambio? Conviene antes de D-09d.
 Recomendación: sí.
-Respuesta D-17: ☐ Sí ☐ No ______
+Respuesta D-17: ☒ Sí ☐ No — DEC-204
 
 **D-18. Desempate de descuentos y fórmula del margen** (acta CAT/TER/VEN, D2; SPEC-VEN-001, N3). ¿Se confirman las propuestas ya programadas?
 Recomendación: sí.
-Respuesta D-18: ☐ Sí ☐ No ______
+Respuesta D-18: ☒ Sí ☐ No — DEC-204
 
 **D-19. Reglas implementadas que siguen PROPUESTO** (h25; acta INV, Q3): BR-CORE-011, BR-CORE-012, BR-INV-009, BR-COM-002, BR-COM-003, BR-FIN-003, BR-FIN-004, BR-VEN-012 y BR-VEN-013. ¿Se confirman?
 Recomendación: sí.
-Respuesta D-19: ☐ Sí ☐ No ______
+Respuesta D-19: ☒ Sí ☐ No — DEC-204
 
 **D-20. Parámetros a nivel organización** (h20; auditoría de aislamiento, 2). ¿Exigir alcance de organización para cambiarlos?
 Recomendación: sí.
-Respuesta D-20: ☐ Sí ☐ No ______
+Respuesta D-20: ☒ Sí ☐ No — DEC-204
 
 **D-21. Autorización al sustituir una factura** (h17; aprobado por delegación, DEC-190). ¿Se confirma que sustituir pide autorización cuando el total pasa el límite de cancelación del rol?
 Recomendación: sí.
-Respuesta D-21: ☐ Sí ☐ No ______
+Respuesta D-21: ☒ Sí ☐ No — DEC-204
 
 **D-22. Aviso de la factura global por plazo** (h8). ¿Sigue usando el mismo parámetro que la alerta de la cola en E1 y se separa cuando el contador fije el plazo?
 Recomendación: sí.
-Respuesta D-22: ☐ Sí ☐ No ______
+Respuesta D-22: ☒ Sí ☐ No — DEC-204
 
 **D-23. Instalación sobre una base con datos** (PD7). ¿Negarse si son de otra aplicación u otra sucursal; si son de la misma, exigir confirmación expresa y anotarlo en SPEC-INS-001? Mientras, se usa el MySQL del instalador.
 Recomendación: sí.
-Respuesta D-23: ☐ Sí ☐ No ______
+Respuesta D-23: ☒ Sí ☐ No — DEC-204
 
 **D-24. FR-COM-010 (BR)** (acta INV, Q1). ¿«Margen sugerido e importación de listas de proveedor» pasa a V1 con solicitud de cambio?
 Recomendación: sí.
