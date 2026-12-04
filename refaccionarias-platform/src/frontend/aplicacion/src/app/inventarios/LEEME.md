@@ -17,3 +17,4 @@ En `rutas.ts` y `permisos.ts`: existencias y kardex, valuación, reservas, negat
 - Lo que mueve inventario sin respuesta se congela (`EnvioCongelado`) y se repite con la misma clave.
 - Captura a medias: `captura-sesion.ts`. En la existencia inicial y en el conteo avisa al cerrar sesión, al recargar y al cambiar de pantalla (`canDeactivate` en `rutas.ts`). Al simular, el navegador quita el foco a lo bloqueado: `captura-apertura.ts` lo devuelve.
 - Orden de bloqueos: es del servidor (ver el LEEME del módulo Inventarios); las pantallas no bloquean nada.
+- `lista-inv.ts` (la usan INV, COM, VEN, crédito y AUT): `recargar()` relee la misma página sin quitar filas ni foco (`conservarFilas` de `ui-tabla`) y, si falla, conserva lo mostrado con aviso; se limpia al cambiar filtros o página, con lista vacía y con error de sesión, permiso o inexistente (IT-095).

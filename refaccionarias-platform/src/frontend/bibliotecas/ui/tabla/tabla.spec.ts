@@ -42,6 +42,7 @@ function filasDe(n: number): Fila[] {
         [(seleccion)]="seleccion"
         [(orden)]="orden"
         [cargando]="cargando()"
+        [conservarFilas]="conservar()"
         [altoFila]="altoFila()"
         [varianteVacio]="variante()"
         tituloVacio="Sin artículos"
@@ -60,6 +61,7 @@ class Anfitrion {
   readonly filas = signal<Fila[]>(filasDe(25));
   readonly modo = signal<ModoSeleccion>('ninguna');
   readonly cargando = signal(false);
+  readonly conservar = signal(false);
   readonly altoFila = signal(56);
   readonly variante = signal<VarianteVacioTabla>('sin-datos');
   readonly columnas = signal<ColumnaTabla<Fila>[]>([
@@ -508,6 +510,31 @@ describe('Tabla de datos (IT-006 T5, criterio 5; diseno-interfaz.md §4)', () =>
       await estable();
       expect(el().querySelector('ui-esqueleto')).toBeNull();
       expect(filasPintadas().length).toBeGreaterThan(0);
+    });
+  });
+
+  describe('releyendo con las filas conservadas (IT-095)', () => {
+    it('no quita filas ni la parada de Tab, el foco se queda y anuncia ocupado', async () => {
+      a.conservar.set(true);
+      await estable();
+      rejilla().focus();
+      a.cargando.set(true);
+      await estable();
+      expect(rejilla().getAttribute('aria-busy')).toBe('true');
+      expect(rejilla().getAttribute('tabindex')).toBe('0');
+      expect(document.activeElement).toBe(rejilla());
+      expect(filasPintadas().length).toBeGreaterThan(0);
+      expect(el().querySelector('ui-esqueleto')).toBeNull();
+      expect(await violacionesAxe(el())).toEqual([]);
+    });
+
+    it('sin filas que conservar muestra el esqueleto', async () => {
+      a.conservar.set(true);
+      a.filas.set([]);
+      a.cargando.set(true);
+      await estable();
+      expect(el().querySelector('ui-esqueleto')).not.toBeNull();
+      expect(el().querySelector('ui-estado-vacio')).toBeNull();
     });
   });
 

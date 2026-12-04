@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  ElementRef,
   computed,
   effect,
   inject,
@@ -8,6 +9,7 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import type { ErrorDeApi, ResultadoApi } from '@nucleo/inventarios';
@@ -19,11 +21,16 @@ export const TAMANO_DE_PAGINA = 50;
 
 let siguiente = 0;
 
+/** Con estos errores no se conserva lo mostrado: ya no se tiene derecho a verlo o dejó de existir. */
+const SIN_DERECHO_A_VER: readonly ErrorDeApi['clase'][] = ['sesion', 'permiso', 'no-existe'];
+
 /**
  * Lista paginada de INV (IT-030): título, filtros proyectados, tabla de datos con sus estados (cargando, vacío, error)
  * y pie de paginación. La pantalla pasa cómo pedir una página (`consulta`) y una `revision` que cambia cuando cambian
  * sus filtros: entonces vuelve a la página 1. `habilitada` en falso (falta un filtro obligatorio) dice por qué en lugar
- * de pedir. Un error se dice como error, nunca como lista vacía. Ninguna lista de INV edita nada desde la tabla
+ * de pedir. Un error se dice como error, nunca como lista vacía. Al releer la misma página (`recargar`) las filas y
+ * el foco se quedan, y si la relectura falla se conserva lo mostrado con aviso (IT-095); salvo sin sesión, sin permiso
+ * o si ya no existe. Ninguna lista de INV edita nada desde la tabla
  * (regla dura 5): las acciones las proyecta la pantalla.
  */
 @Component({
@@ -43,12 +50,18 @@ let siguiente = 0;
         <ng-content select="[filtros]" />
         @if (!habilitada()) {
           <ui-aviso tono="informacion" data-falta-filtro>{{ mensajeSinFiltro() }}</ui-aviso>
-        } @else if (error(); as e) {
+        } @else if (!vigente() && error(); as e) {
           <ui-aviso tono="peligro" data-error>
             {{ e.mensaje }}
             <button uiBoton type="button" (click)="recargar()">Reintentar</button>
           </ui-aviso>
         } @else {
+          @if (error(); as e) {
+            <ui-aviso tono="peligro" data-error data-conservado>
+              {{ e.mensaje }} Se muestra lo último que se cargó; puede estar desactualizado.
+              <button uiBoton type="button" #reintentar (click)="recargar()">Reintentar</button>
+            </ui-aviso>
+          }
           <div class="contenedor-tabla">
             <ui-tabla
               [etiqueta]="etiquetaTabla()"
@@ -56,6 +69,7 @@ let siguiente = 0;
               [filas]="datos()"
               [claveFila]="claveFila()"
               [cargando]="cargando()"
+              [conservarFilas]="vigente()"
               [tituloVacio]="tituloVacio()"
               [descripcionVacio]="descripcionVacio()"
               [varianteVacio]="varianteVacio()"
@@ -114,7 +128,11 @@ export class ListaInv<T> {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly pagina = signal(1);
   protected readonly total = signal(0);
+  /** Lo que hay en `datos` es de la consulta actual (mismos filtros y página): releer puede conservarlo. */
+  protected readonly vigente = signal(false);
   private consultaNumero = 0;
+  private readonly tabla = viewChild<Tabla<T>>(Tabla);
+  private readonly reintentar = viewChild('reintentar', { read: ElementRef<HTMLElement> });
 
   /** ¿Hay una página pedida o por pedir? Para pruebas y pantallas que dependen del resultado. */
   readonly listo = computed(() => !this.cargando() && this.error() === null);
@@ -125,6 +143,7 @@ export class ListaInv<T> {
       if (this.puedeVer() && this.habilitada()) {
         untracked(() => {
           this.pagina.set(1);
+          this.vigente.set(false);
           void this.cargar();
         });
       }
@@ -139,16 +158,26 @@ export class ListaInv<T> {
   protected async cargar(): Promise<void> {
     const mia = ++this.consultaNumero;
     this.cargando.set(true);
-    this.error.set(null);
+    // Al releer lo conservado el aviso se queda hasta la respuesta: quitarlo se llevaría el foco de «Reintentar».
+    if (!this.vigente()) this.error.set(null);
     const r = await this.consulta()({ pagina: this.pagina(), tamano: TAMANO_DE_PAGINA });
     if (mia !== this.consultaNumero) return;
     this.cargando.set(false);
     if (r.ok) {
+      const boton = this.reintentar()?.nativeElement;
+      const conFoco = boton !== undefined && boton === boton.ownerDocument.activeElement;
+      // El foco pasa a la tabla antes de que el aviso desaparezca (ya tiene filas y parada de Tab).
+      if (conFoco) this.tabla()?.enfocar();
       this.datos.set(r.valor.datos);
       this.total.set(r.valor.total);
+      this.error.set(null);
+      this.vigente.set(r.valor.datos.length > 0);
     } else {
-      this.datos.set([]);
-      this.total.set(0);
+      if (!this.vigente() || SIN_DERECHO_A_VER.includes(r.error.clase)) {
+        this.vigente.set(false);
+        this.datos.set([]);
+        this.total.set(0);
+      }
       this.error.set(r.error);
     }
   }
@@ -156,6 +185,7 @@ export class ListaInv<T> {
   protected irA(p: number): void {
     if (p < 1 || p === this.pagina()) return;
     this.pagina.set(p);
+    this.vigente.set(false);
     void this.cargar();
   }
 

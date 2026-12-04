@@ -18,18 +18,11 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
 | IT-072 Facturación D | programador-1 (Opus) | `iter/IT-072-fis-cola` | `/root/wt/IT-072` | `Modulos/Fiscal` (menos los dos archivos de IT-075), migración `fis` y pruebas; ampliada: `Plataforma.sln`, csproj de Arquitectura, Unitarias, Integración y anfitrión, `ReglasDeModulosPruebas.cs`, `FronterasDeModulosPruebas.cs`, `Esquema*Pruebas` y `PrimeraConfiguracionPruebas`, `Cuentas/CuentasDeFiscal.cs` y el archivo del anfitrión que registre el simulador solo en Debug, `Core.Dominio/SeriesDeFolio.cs` y sus pruebas | 2026-12-03 |
-| IT-082 Taller: contratos de Inventarios | programador-1 (Opus) | `iter/IT-082-tal-contratos-inv` | `/root/wt/IT-082` | `Modulos/Inventarios`, sus pruebas y cuentas, SPEC-INV-001 §5.1 | 2026-12-03 |
-| IT-083 Taller: contratos de Catálogo y Terceros | programador-1 | `iter/IT-083-tal-contratos-cat-ter` | `/root/wt/IT-083` | `Modulos/Catalogo`, `Modulos/Terceros`, sus pruebas y cuentas | 2026-12-03 |
-| IT-087 Taller: archivos vinculados | programador-1 | `iter/IT-087-archivos-vinculados` | `/root/wt/IT-087` | `Modulos/Core` (solo archivos, sin `SeriesDeFolio.cs`) y pruebas nuevas | 2026-12-03 |
-| IT-079 Exportaciones más rápidas | programador-1 | `iter/IT-079-exportaciones` | `/root/wt/IT-079` | `Modulos/Reportes` y sus pruebas | 2026-12-03 |
 | IT-073 Facturación: conexión de pantallas (encadenada sobre IT-078) | programador-2 | `iter/IT-073-fis-conexion` | `/root/wt/IT-073` | `app.routes.ts`, `cascaron/`, `entorno*.ts`, `herramientas/` (listas), `app/fiscal`, `nucleo/fiscal`, migración de `syn` y sus pruebas; ampliada: `app/administracion/administracion.ts` y `.spec.ts`, `nucleo/configuracion/entorno.ts`, `Cuentas/CuentasDeSincronizacion.cs` | 2026-12-03 |
-| IT-093 Instalar sobre un MySQL existente | programador-2 | `iter/IT-093-instalador-mysql` | `/root/wt/IT-093` | La carpeta del instalador, sus pruebas y su LEEME | 2026-12-03 |
 | IT-094 Menores de las pantallas de facturar | programador-2 | `iter/IT-094-fis-menores` | `/root/wt/IT-094` | `app/fiscal` (toma la de IT-091) | 2026-12-03 |
-| IT-095 Foco de la lista compartida | programador-2 | `iter/IT-095-lista-foco` | `/root/wt/IT-095` | `app/inventarios/lista-inv.ts`, `ui-tabla` y pruebas | 2026-12-03 |
-| IT-096 Menores de contratos del taller | programador-1 | `iter/IT-082-tal-contratos-inv` | `/root/wt/IT-082` | `Modulos/Inventarios`, `Modulos/Catalogo`, `Modulos/Terceros` y pruebas | 2026-12-03 |
 | IT-098 Recorrido de facturación | programador-2 | `iter/IT-098-recorrido-fis` | `/root/wt/IT-098` | `herramientas/recorrido` | 2026-12-03 |
 | IT-084 Taller: anticipos (K9) | programador-1 | `iter/IT-084-tal-anticipos` | `/root/wt/IT-084` | `Modulos/Ventas`, `Modulos/Caja`, sus migraciones, pruebas y cuentas (toma lo de IT-066, IT-069 e IT-070, ya entregadas) | 2026-12-03 |
-| IT-089 Exportación en segundo plano con permisos | programador-1 | `iter/IT-089-exportacion-permisos` | `/root/wt/IT-089` | `Modulos/Reportes` (toma la de IT-079) y el contrato de CORE que use el procesador | 2026-12-03 |
+| IT-089 Exportación en segundo plano con permisos | programador-1 | `iter/IT-089-exportacion-permisos` | `/root/wt/IT-089` | `Modulos/Reportes` (toma la de IT-079) y en CORE: `Core.Contratos/ConsultasParaReportes.cs`, `Core.Aplicacion/Transversales/{ConsultasParaReportes,Autorizaciones}.cs` y `Core.Api/CoreModulo.cs` (ampliada tras la revisión) | 2026-12-03 |
 | IT-090 Facturación E: representación impresa | programador-1 | `iter/IT-090-fis-impresa` | `/root/wt/IT-090` | `Modulos/Fiscal` (toma la de IT-072), sus pruebas, cuentas y archivos de dependencias | 2026-12-03 |
 | IT-091 Facturación P2: pantallas | programador-2 | `iter/IT-091-fis-pantallas` | `/root/wt/IT-091` | `app/fiscal`, `nucleo/fiscal`, `app/ventas` (sin `cancelar-devolver.spec.ts`), rutas, menú y listas (toma la de IT-073) | 2026-12-03 |
 | IT-092 Facturación G: global | programador-1 | `iter/IT-092-fis-global` | `/root/wt/IT-092` | `Modulos/Fiscal` (toma la de IT-090), sus migraciones, pruebas y cuentas | 2026-12-03 |
@@ -77,6 +70,9 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-071 Dos huecos de pruebas | programador | Integrada en paquete (pull request 73) | 2026-12-03 |
 | IT-080 Existencia inicial capturada en pantalla | programador-2 | Integrada (pull request 80) | 2026-12-03 |
 | IT-088 Importaciones mayores de 1 MB | programador-1 | Integrada (pull request 81) | 2026-12-03 |
+| IT-082, IT-083, IT-087, IT-096, IT-079 Contratos del taller y exportaciones | programador-1 | Integradas en paquete (pull request 84) | 2026-12-03 |
+| IT-093, IT-097 Instalar sobre un MySQL existente | programador-2 | Integradas (pull request 83); D7 por decidir | 2026-12-03 |
+| IT-095 Foco de la lista compartida | programador-2 | Integrada (pull request 85) | 2026-12-03 |
 | IT-075 Pendientes de la revisión de IT-064 | programador-1 | Integrada con IT-088 (pull request 81) | 2026-12-03 |
 | IT-067 Facturación: contratos neutros | programador-2 | Integrada (pull request 72) | 2026-12-03 |
 | IT-078 CRM encendido y recorrido | programador-2 | Integrada (pull request 79) | 2026-12-03 |

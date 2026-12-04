@@ -131,3 +131,57 @@ cargar_en_base_vacia() {
 vaciar_si_cargada() {
   if [ "$4" -ne 0 ] && [ "${BASE_CARGADA:-0}" = 1 ]; then vaciar_base "$1" "$2" "$3" || true; fi
 }
+
+# ---- Cuentas de un MySQL que ya existe y señales del sistema (IT-093).
+# cuenta_utilizable CNF_ADMIN MYSQL CUENTA CNF_CUENTA "H1 H2": 0 si la cuenta no existe en esos orígenes, o si existe y acepta la contraseña de esta
+# instalación (CNF_CUENTA); 1 si existe con otra contraseña (es de otro: no se toca); 2 si no se pudo comprobar. No cambia nada.
+cuenta_utilizable() {
+  local h lista="" n
+  for h in $5; do lista="$lista${lista:+,}$(sql_cadena "$h")"; done
+  n="$("$2" --defaults-extra-file="$1" -N -e "SELECT COUNT(*) FROM mysql.user WHERE User=$(sql_cadena "$3") AND Host IN ($lista)" 2> /dev/null)" || return 2
+  [[ "$n" =~ ^[0-9]+$ ]] || return 2
+  [ "$n" -eq 0 ] && return 0
+  "$2" --defaults-extra-file="$4" -e "SELECT 1" > /dev/null 2>&1 || return 1
+}
+# sql_cuentas BASE "H1 H2" CUENTA_APP CLAVE_APP CUENTA_MIG CLAVE_MIG: la base y las dos cuentas. A una cuenta que ya existe nunca se le cambia la contraseña.
+sql_cuentas() {
+  local h sql="CREATE DATABASE IF NOT EXISTS \`$1\` CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;"
+  for h in $2; do
+    sql="$sql CREATE USER IF NOT EXISTS '$3'@'$h' IDENTIFIED BY '$4'; CREATE USER IF NOT EXISTS '$5'@'$h' IDENTIFIED BY '$6';
+         GRANT ALL PRIVILEGES ON \`$1\`.* TO '$5'@'$h' WITH GRANT OPTION;"
+  done
+  printf '%s\n' "$sql"
+}
+# Una señal del sistema (Ctrl+C, apagado, terminal cerrada) termina por la misma salida que un error, para que corra la limpieza de la trampa EXIT con un
+# código distinto de cero. Sin esto bash corre EXIT con el código de la última orden, que puede ser 0.
+atrapar_senales() { trap 'exit 129' HUP; trap 'exit 130' INT; trap 'exit 143' TERM; }
+# Mientras se limpia, una segunda señal no la corta a la mitad.
+ignorar_senales() { trap '' HUP INT TERM; }
+# correr_hijo ORDEN...: corre la orden y espera con "wait", para que una señal que llega solo a este guion se atienda de inmediato (con la orden en primer
+# plano bash espera a que termine, y una carga completa seguiría adelante). La trampa EXIT de quien llama debe empezar por terminar_hijo.
+# "trap - INT QUIT" devuelve al hijo esas señales, que bash le quita a lo que corre en segundo plano.
+HIJO=""
+correr_hijo() {
+  local rc=0
+  ( trap - INT QUIT; exec "$@" ) <&0 &
+  HIJO=$!
+  wait "$HIJO" || rc=$?
+  HIJO=""
+  return $rc
+}
+# terminar_hijo: si la orden de correr_hijo sigue viva, le pide terminar y espera a que haga su propia limpieza.
+terminar_hijo() {
+  [ -n "${HIJO:-}" ] || return 0
+  kill -TERM "$HIJO" 2> /dev/null || true
+  wait "$HIJO" 2> /dev/null || true
+  HIJO=""
+}
+# Salida del instalador: temporales fuera; y si falla una restauración después de cargar la base, esa base (que estaba vacía y la cargó este instalador) se
+# vacía para que la restauración se pueda repetir (en un MySQL existente la base no se va con la carpeta).
+salida_del_instalador() {
+  local rc=$?
+  ignorar_senales
+  [ "${BASE_CARGADA:-0}" = 1 ] && [ -f "$MY_MIG" ] && vaciar_si_cargada "$MY_MIG" "$CLIENTE_MYSQL" "$BASE" "$rc"
+  rm -rf "$TMP_MYSQL"
+  return $rc
+}

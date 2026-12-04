@@ -1,6 +1,10 @@
 # Punto de control del proyecto
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
+- PR 84 integrado (`268d324d`): contratos del taller (IT-082/083/087/096) y exportaciones (IT-079). IT-085/086 esperan solo IT-084.
+- IT-093 e IT-097 integradas (PR 83, `0353b68b`). PR 82 subido con la corrección de CI (`6a93a581`). Pendiente menor: `ReportesDeCaja.cs:88` y `ReportesDeInventario.cs:258` buscan la zona sin `ZonasHorarias.Buscar` (falla en Windows sin ICU).
+
+**DEC-189:** PAC = CFDI Express (sella el proveedor). Falta confirmar sitio y custodia del CSD; luego especificar la iteración H.
 
 **DEC-188** aprobada (anticipo con cambio): SPEC-VEN-003 §5.1 al día; se implementa en IT-084.
 

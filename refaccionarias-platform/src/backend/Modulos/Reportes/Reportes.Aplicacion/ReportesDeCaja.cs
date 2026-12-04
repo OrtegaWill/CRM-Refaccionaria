@@ -71,6 +71,8 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
 {
     public DefinicionDeReporte Definicion => ReportesDeCajaDefinidos.Cobros;
 
+    public bool ComponeEnMemoria(string? agrupar) => true;
+
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(contexto);
@@ -147,6 +149,8 @@ public sealed class ReporteDeCobros(IConsultasCaja caja, IUsuarios usuarios, IFo
 public sealed class ReporteDeCartera(IConsultasCartera cartera, IZonaDeLaSucursal zona, IReloj reloj) : IEjecutorDeReporte
 {
     public DefinicionDeReporte Definicion => ReportesDeCajaDefinidos.Cartera;
+
+    public bool ComponeEnMemoria(string? agrupar) => true;
 
     public async Task<Resultado<ResultadoDeEjecucion>> EjecutarAsync(ContextoDeEjecucion contexto, CancellationToken cancelacion)
     {

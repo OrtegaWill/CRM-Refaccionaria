@@ -26,11 +26,21 @@ public sealed class Reservas(
             Seleccion + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot AND origen_id = @oi AND origen_linea_id = @ol" + (bloquear ? " FOR UPDATE" : string.Empty),
             Mapa, ct, ("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", o.Tipo), ("@oi", o.DocumentoId), ("@ol", o.LineaId));
 
-    public async Task<Resultado<ResultadoReserva>> ReservarAsync(
+    public Task<Resultado<ResultadoReserva>> ReservarAsync(
         OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, DateTimeOffset? vigenteHasta, bool admiteParcial, CancellationToken cancelacion)
     {
         MovimientosPorDocumento.ExigirTransaccion(operacion);
-        var actor = Actor.De(contexto.SesionRequerida);
+        return ReservarComoAsync(Actor.De(contexto.SesionRequerida), origen, conceptoId, almacenId, cantidad, vigenteHasta, admiteParcial, cancelacion);
+    }
+
+    /// <summary>
+    /// Reservar con un actor dado: el de la sesión o, sin sesión, el de una tarea (<see cref="ReservasDesatendidas"/>, K3). El saldo se bloquea antes que la
+    /// fila de la reserva.
+    /// </summary>
+    internal async Task<Resultado<ResultadoReserva>> ReservarComoAsync(
+        Actor actor, OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, DateTimeOffset? vigenteHasta, bool admiteParcial, CancellationToken cancelacion)
+    {
+        MovimientosPorDocumento.ExigirTransaccion(operacion);
         var errores = new List<DetalleError>();
         ValidacionDeMovimientos.Origen("origen", origen, errores);
         var objetivo = Validacion.CantidadPositiva("cantidad", cantidad, errores);
@@ -89,11 +99,6 @@ public sealed class Reservas(
             return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.OrigenConDatosDistintos());
         }
 
-        if (fila.Estado == EstadosDeReserva.Consumida)
-        {
-            return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.ReservaTransicion());
-        }
-
         if (objetivo < fila.Consumida)
         {
             return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido("cantidad", "No puede ser menor que lo que ya se consumió."));
@@ -120,10 +125,14 @@ public sealed class Reservas(
         }
         else
         {
+            // Liberada o consumida (K1, SPEC-TAL-003 T1): con el objetivo mayor que lo consumido se reactiva y toma la diferencia.
             var necesito = objetivo - fila.Consumida;
             if (necesito <= 0)
             {
-                return Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido("cantidad", "Debe ser mayor que lo que ya se consumió para reactivar la reserva."));
+                // Una consumida con el objetivo igual a lo consumido ya está en su total: no cambia nada.
+                return fila.Estado == EstadosDeReserva.Consumida
+                    ? Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, EstadosDeReserva.Consumida))
+                    : Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido("cantidad", "Debe ser mayor que lo que ya se consumió para reactivar la reserva."));
             }
 
             var toma = Tomar(necesito, saldo.Disponible, admiteParcial);
@@ -134,7 +143,8 @@ public sealed class Reservas(
 
             if (toma.Cantidad <= 0)
             {
-                return Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, EstadosDeReserva.Liberada));
+                // Nada que tomar: se queda como estaba (liberada o consumida), sin error.
+                return Resultado.Correcto(new ResultadoReserva(fila.Id, fila.Cantidad, objetivo - fila.Cantidad, fila.Estado));
             }
 
             nuevaCantidad = fila.Consumida + toma.Cantidad;
@@ -143,10 +153,11 @@ public sealed class Reservas(
         }
 
         saldo.Sucio = true;
+        // Una reactivada lleva solo la vigencia de esta llamada: si heredara la anterior, la tarea de vencidas la podría liberar enseguida.
         _ = await sql.EjecutarAsync(
-            "UPDATE inv_reserva SET cantidad = @q, estado = @est, liberada_motivo = CASE WHEN @est = 'activa' THEN NULL ELSE liberada_motivo END, vigente_hasta = COALESCE(@vig, vigente_hasta), "
+            "UPDATE inv_reserva SET cantidad = @q, estado = @est, liberada_motivo = CASE WHEN @est = 'activa' THEN NULL ELSE liberada_motivo END, vigente_hasta = CASE WHEN @reac THEN @vig ELSE COALESCE(@vig, vigente_hasta) END, "
             + Utiles.AsignacionDeCambio + " WHERE id = @id AND empresa_id = @e AND sucursal_id = @s",
-            cancelacion, Utiles.Origen(actor, ahora).Con(("@q", nuevaCantidad), ("@est", estado), ("@vig", vigencia), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
+            cancelacion, Utiles.Origen(actor, ahora).Con(("@q", nuevaCantidad), ("@est", estado), ("@vig", vigencia), ("@reac", reactivada), ("@id", fila.Id), ("@e", actor.EmpresaId), ("@s", actor.SucursalId)));
         await unidad.GuardarAsync(cancelacion);
         if (reactivada)
         {
@@ -326,6 +337,30 @@ public sealed class Reservas(
         return f is null ? null : new ReservaConsultada(f.Id, f.Cantidad, f.Consumida, f.Cantidad - f.Consumida, f.Estado);
     }
 
+    /// <summary>Documentos por consulta en <see cref="ConsultarDeDocumentosAsync"/>: acota el tamaño de la lista <c>IN</c>.</summary>
+    internal const int DocumentosPorConsulta = 500;
+
+    public async Task<IReadOnlyDictionary<Guid, ReservaConsultada>> ConsultarDeDocumentosAsync(string origenTipo, IReadOnlyCollection<Guid> documentoIds, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(origenTipo);
+        ArgumentNullException.ThrowIfNull(documentoIds);
+        var actor = Actor.De(contexto.SesionRequerida);
+        var resultado = new Dictionary<Guid, ReservaConsultada>();
+        foreach (var lote in documentoIds.Distinct().Chunk(DocumentosPorConsulta))
+        {
+            var (condicion, parametros) = ConsultarExistencias.EnLista("origen_id", lote, "@d");
+            var filas = await sql.ListarAsync(
+                Seleccion + "WHERE empresa_id = @e AND sucursal_id = @s AND origen_tipo = @ot" + condicion,
+                Mapa, cancelacion, [("@e", actor.EmpresaId), ("@s", actor.SucursalId), ("@ot", origenTipo), .. parametros]);
+            foreach (var f in filas)
+            {
+                resultado[f.LineaId] = new ReservaConsultada(f.Id, f.Cantidad, f.Consumida, f.Cantidad - f.Consumida, f.Estado);
+            }
+        }
+
+        return resultado;
+    }
+
     private Task PublicarAsync(
         Actor actor, string evento, Guid id, Guid conceptoId, Guid almacenId, decimal cantidad, decimal consumida, string estado, OrigenDocumento origen, CancellationToken cancelacion, string? motivo = null) =>
         registro.EventoAsync(
@@ -343,4 +378,28 @@ public sealed class Reservas(
                 origen = new { tipo = origen.Tipo, documentoId = origen.DocumentoId, lineaId = origen.LineaId },
             },
             cancelacion);
+}
+
+/// <summary>
+/// Reservar sin sesión (K3, SPEC-TAL-003 T5): la tarea del módulo dueño del documento pone empresa y sucursal, que tomó de sus propias filas. Siempre parcial,
+/// sin vigencia y sin usuario, como la tarea de reservas vencidas (<see cref="TareasDeInventarios"/>). El almacén debe ser de esa empresa y sucursal.
+/// </summary>
+public sealed class ReservasDesatendidas(Reservas reservas, IContextoOperacion contexto) : IReservasDesatendidas
+{
+    public Task<Resultado<ResultadoReserva>> ReservarAsync(
+        Guid empresaId, Guid sucursalId, OrigenDocumento origen, Guid conceptoId, Guid almacenId, decimal cantidad, CancellationToken cancelacion)
+    {
+        // Empresa y sucursal vienen de las filas de la tarea, nunca de una petición (regla dura 4): llamarla con sesión es un error de programación.
+        if (contexto.Sesion is not null)
+        {
+            throw new InvalidOperationException("IReservasDesatendidas es solo para tareas sin sesión; con sesión se usa IReservas.");
+        }
+
+        if (empresaId == Guid.Empty || sucursalId == Guid.Empty)
+        {
+            return Task.FromResult(Resultado.Fallo<ResultadoReserva>(ErroresInventarios.DatoInvalido(empresaId == Guid.Empty ? "empresaId" : "sucursalId", "Es obligatorio.")));
+        }
+
+        return reservas.ReservarComoAsync(new Actor(empresaId, sucursalId, null, null), origen, conceptoId, almacenId, cantidad, null, true, cancelacion);
+    }
 }
