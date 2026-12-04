@@ -126,6 +126,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:56 a.m.:** resumen de las 9 entregado. DEC-190 vence a las 9:00. IT-145 en relevo (prueba H1 roja); IT-142 en pruebas; PR 104 con 18/19 verdes en borrador.
 
+**4 dic, 9:00 a.m.:** IT-142 en revisión (Opus). MySQL compartido: se reinició solo una vez, con 997 bases `pl_*` huérfanas; da «Command Timeout» con dos corridas. No se borró nada; al no haber pruebas en curso, usar Testcontainers o reiniciarlo (L58) y decidir la limpieza de bases.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
