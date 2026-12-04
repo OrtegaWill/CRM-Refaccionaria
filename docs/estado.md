@@ -25,6 +25,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-147 CORE: tareas fallidas | programador-1 | `iter/IT-147-core-tareas-fallidas` | `/root/wt/IT-147` | `Core/Transversales`, pruebas, cuentas, `app/cascaron`, SPEC-CORE-002 | 2026-12-04 |
 | IT-148 FIS: menores de pantalla | programador-2 | `iter/IT-148-fis-menores-pantalla` | `/root/wt/IT-148` | `app/fiscal`, `app/terceros` (montaje) | 2026-12-04 |
 | IT-149 FIS: deudas del acta | programador-1 | `iter/IT-149-fis-deudas-del-acta` | `/root/wt/IT-149` | `Modulos/Fiscal`, pruebas nuevas, cuentas | 2026-12-04 |
+| IT-150 Pantallas sin spec | programador-2 | `iter/IT-150-pantallas-sin-spec` | `/root/wt/IT-150` | specs nuevos en `app/cambio-contrasena`, `confirmar-cierre`, `inicio` | 2026-12-04 |
+| IT-151 Casos parciales | programador-1 | `iter/IT-151-casos-parciales` | `/root/wt/IT-151` | pruebas nuevas en `Ventas`, `Terceros`, `Catalogo` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
