@@ -30,6 +30,7 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - Un bloqueo mutuo o espera agotada deja la carga `fallida` con un detalle propio; el reintento, o el reenvío con el mismo `id` y archivo por quien la envió, reabre ese registro. Cualquier otro uso del `id` es «Ya se usó».
 
 ## Trampas
+- Toda sentencia por identificador lleva además `empresa_id`, aunque antes haya una lectura filtrada (IT-227).
 - «Público en general» nace perezosamente (listar o `PublicoEnGeneralAsync`) con origen, bitácora y `ter.tercero.creado` (IT-157). Sin sesión no hay sucursal: queda sin evento.
 - El cuerpo se lee de las filas ya guardadas dentro de la transacción, no del DTO de entrada.
 - `DeclaracionTerceros.cs` lo reserva otra iteración.

@@ -23,6 +23,7 @@ No usa a otro módulo de negocio.
 La fila que se cambia (`FOR UPDATE`) con su `version`; en precios, el precio abierto del concepto en la lista. Bitácora y evento al final.
 
 ## Trampas
+- Toda sentencia por identificador lleva además `empresa_id`, también en las uniones (IT-227).
 - Cambiar el margen mínimo exige además `cat.precio.administrar` con alcance de empresa (DEC-209).
 - El costo y el margen solo salen por HTTP con `cat.costo.consultar`; los contratos en proceso no lo filtran.
 - El precio mínimo de un servicio está en la misma forma que captura la empresa (con o sin impuesto).
