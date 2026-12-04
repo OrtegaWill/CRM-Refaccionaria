@@ -9,7 +9,12 @@ import {
   limpiar,
   respuestaDeInicio,
 } from '../../pruebas/aplicacion';
-import { INTERVALO_RESPALDO_MS, IndicadorRespaldo, presentarRespaldo } from './indicador-respaldo';
+import {
+  INTERVALO_RESPALDO_MS,
+  IndicadorRespaldo,
+  presentarRespaldo,
+  presentarTareas,
+} from './indicador-respaldo';
 
 const URL = `${API}/core/respaldos/estado`;
 const VERDE = {
@@ -116,6 +121,47 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     await asentar(f);
     expect(el.querySelector('[data-respaldo]')?.textContent).toContain('sin dato');
     expect(el.querySelector('[data-semaforo="sin-dato"]')).not.toBeNull();
+  });
+
+  it('CP-CORE-56: avisa de las tareas que siguen fallando, con su nombre y su última falla', async () => {
+    const { f, ctl, el } = await montar();
+    ctl.expectOne(URL).flush({
+      ...VERDE,
+      tareasFallidas: [
+        {
+          tarea: 'syn.bandeja.purga',
+          falloEn: '2026-12-01T03:00:00Z',
+          detalle: 'TimeoutException',
+        },
+        { tarea: 'prueba.otra', falloEn: '2026-12-01T04:00:00Z', detalle: null },
+      ],
+    });
+    await asentar(f);
+    const i = el.querySelector('[data-tareas]') as HTMLElement;
+    expect(i.textContent).toContain('2 tareas con falla');
+    expect(i.getAttribute('title')).toContain('syn.bandeja.purga: falló el');
+    expect(i.getAttribute('title')).toContain('(TimeoutException)');
+    expect(i.getAttribute('title')).toContain('prueba.otra');
+    expect(el.querySelector('[data-semaforo="verde"]')).not.toBeNull();
+    expect(await violacionesAxe(el)).toEqual([]);
+  });
+
+  it('CP-CORE-56: sin tareas fallando no hay aviso; con una, en singular', async () => {
+    expect(
+      presentarTareas({ resultado: 'correcto', semaforo: 'verde', tareasFallidas: [] }),
+    ).toBeNull();
+    expect(presentarTareas(null)).toBeNull();
+    const una = presentarTareas({
+      resultado: 'correcto',
+      semaforo: 'verde',
+      tareasFallidas: [{ tarea: 'a', falloEn: '2026-12-01T03:00:00Z' }],
+    });
+    expect(una?.texto).toBe('1 tarea con falla');
+    expect(una?.tono).toBe('peligro');
+    const { f, ctl, el } = await montar();
+    ctl.expectOne(URL).flush(VERDE);
+    await asentar(f);
+    expect(el.querySelector('[data-tareas]')).toBeNull();
   });
 
   it('sin core.respaldo.consultar no consulta ni se dibuja', async () => {
