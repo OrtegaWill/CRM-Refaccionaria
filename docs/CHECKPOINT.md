@@ -2,7 +2,9 @@
 
 ## Sesión nueva en marcha (2026-12-03, 10:00 p.m.)
 
-Controles programados; ventana al 0 %, semana 79 %, servidor libre. PR 82 en CI (integración). Lanzados: IT-092 corrección 1 (CP-FIS-81 y CP-FIS-70; falta el encargo 2: aviso de 24 h y menores), IT-085 (taller K8, Opus) y revisión de IT-098. Ficha IT-099 escrita (espera fila). Siguiente número: IT-100.
+Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Controles programados; ventana al 0 %, semana 79 %, servidor libre. PR 82 en CI (integración). Lanzados: IT-092 corrección 1 (CP-FIS-81 y CP-FIS-70; falta el encargo 2: aviso de 24 h y menores), IT-085 (taller K8, Opus) y revisión de IT-098. Ficha IT-099 escrita (espera fila). Siguiente número: IT-100.
+
+**10:50 p.m.:** Ortega pide POS primero y sin agentes parados: `docs/plan-pos-2026-12-03.md`. PR 82 resubido con `146dbe5d` (el publish de la prueba heredaba el SDK 11; pendiente aparte: la CI no fija el SDK de `global.json` al invocar desde la raíz). En marcha: IT-085, IT-092 corrección 1, IT-099, auditoría de POS y guía de prueba de POS. Siguiente número: IT-103.
 
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
