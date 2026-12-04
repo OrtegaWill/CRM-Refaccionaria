@@ -630,6 +630,12 @@ public sealed class AdministrarConteos(
                         }
 
                         autorizacionId = autorizada.Valor;
+
+                        // Tampoco por el 428: quien contó no aprueba la excepción de su propia diferencia (§7). Al fallar, el consumo se revierte.
+                        if ((await autorizaciones.ResolucionAsync(autorizada.Valor, ct)) is { } resolucion && lineas.Any(l => Contadores(l.ContadoPor).Contains(resolucion.AutorizadorId)))
+                        {
+                            return Resultado.Fallo<ConteoDto>(ErroresInventarios.ConteoAutorizacionDelContador());
+                        }
                     }
                 }
 
