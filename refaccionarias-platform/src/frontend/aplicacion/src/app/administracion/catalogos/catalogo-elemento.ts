@@ -25,6 +25,16 @@ export const TIPOS_DE_FORMA_DE_PAGO: readonly { clave: string; nombre: string }[
   { clave: 'otro', nombre: 'Otro' },
 ];
 
+/** El mismo código cubre desactivar el efectivo (DEC-173) y cambiar cuál es el vigente (DEC-175): el texto vale para ambos. */
+const MENSAJE_EFECTIVO_CON_TURNOS =
+  'No se puede cambiar cuál es la forma de pago en efectivo mientras haya turnos de caja abiertos. Se hace al cerrar los turnos.';
+
+function conMensajeDeCatalogo(error: ErrorUi): ErrorUi {
+  return error.codigo === 'core.catalogo.efectivo_con_turnos_abiertos'
+    ? { ...error, mensaje: MENSAJE_EFECTIVO_CON_TURNOS }
+    : error;
+}
+
 export const ETIQUETA_CATALOGO: Readonly<Record<NombreDeCatalogo, string>> = {
   monedas: 'Monedas',
   'formas-pago': 'Formas de pago',
@@ -238,7 +248,7 @@ export class CatalogoElemento {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      this.error.set(conMensajeDeCatalogo(r.error));
       return;
     }
     this.notificaciones.mostrar(actual ? 'Elemento guardado' : 'Elemento creado');
@@ -280,7 +290,7 @@ export class CatalogoElemento {
     );
     this.ocupado.set(false);
     if (!r.ok) {
-      this.error.set(r.error);
+      this.error.set(conMensajeDeCatalogo(r.error));
       return;
     }
     this.cambio = true;
