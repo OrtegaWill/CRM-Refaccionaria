@@ -168,3 +168,194 @@ describe('Sin usuario en sesión (DEC-196)', () => {
     expect(llamada).toHaveBeenCalledTimes(1);
   });
 });
+
+/** Una respuesta que la prueba entrega cuando quiere; `pedida` avisa de que ya se pidió. */
+function diferida<T>() {
+  let responder!: (r: T) => void;
+  let avisar!: () => void;
+  const respuesta = new Promise<T>((r) => (responder = r));
+  const pedida = new Promise<void>((r) => (avisar = r));
+  return { responder, pedida, pedir: () => (avisar(), respuesta) };
+}
+
+type Respuesta = ResultadoApi<unknown>;
+const exito: Respuesta = { ok: true, valor: {} };
+const fallo = (clase: 'sin-red' | 'regla' | 'no-existe'): Respuesta => ({
+  ok: false,
+  error: { clase, mensaje: '', recargar: false },
+});
+const TARDIAS: readonly (readonly [string, Respuesta])[] = [
+  ['sin red', fallo('sin-red')],
+  ['un 2xx', exito],
+  ['un 422', fallo('regla')],
+];
+
+/** IT-182: un diario en memoria, para ver qué queda anotado. */
+function conDiario(consulta: () => Promise<Respuesta> = async () => fallo('no-existe')) {
+  const anotadas = new Map<string, D>();
+  const consultas: string[] = [];
+  const adaptador: AdaptadorDeDiario<D> = {
+    usuarioId: () => 'ana',
+    consulta: (d) => (consultas.push(d.id), consulta()),
+    idDe: (d) => d.id,
+    grupoDe: (d) => d.grupo,
+    claseDe: (d) => d.clase,
+    anotar: (_, d) => void anotadas.set(d.id, d),
+    renovarLatido: () => undefined,
+    sinResolver: (_, g) =>
+      [...anotadas.values()]
+        .filter((d) => d.grupo === g)
+        .map((d) => ({ id: d.id, dueno: 'esta', datos: d })),
+    deOtraPestana: () => [],
+    tomar: () => true,
+    resolver: (id) => void anotadas.delete(id),
+    intervaloDelLatidoMs: 1000,
+  };
+  const nueva = () => new OperacionConDiario<D, Respuesta>(adaptador);
+  return { op: nueva(), nueva, anotadas, consultas };
+}
+
+const envio = (id: string): D => ({ id, grupo: 'c-9', clase: 'devolucion' });
+
+describe('OperacionConDiario: respuesta tardía de un envío descartado (IT-182, L27)', () => {
+  for (const [nombre, tardia] of TARDIAS) {
+    it(`envío: ${nombre} no revive la operación ni borra la entrada`, async () => {
+      const { op, anotadas, consultas } = conDiario();
+      const r = diferida<Respuesta>();
+      const llamada = vi.fn(r.pedir);
+      const enviado = op.enviar(envio('t-1'), llamada);
+      await r.pedida;
+      op.descartar();
+      r.responder(tardia);
+      expect(await enviado).toBeNull();
+      expect(op.fase()).toBe('libre');
+      expect(op.hayEnvio).toBe(false);
+      expect(await op.reintentar()).toBeNull();
+      expect(llamada).toHaveBeenCalledTimes(1);
+      expect(consultas).toEqual([]);
+      expect([...anotadas.keys()]).toEqual(['t-1']);
+    });
+
+    it(`reintento: ${nombre} no revive la operación ni borra la entrada`, async () => {
+      const { op, anotadas } = conDiario();
+      const r = diferida<Respuesta>();
+      let primera = true;
+      const llamada = vi.fn(() => {
+        if (!primera) return r.pedir();
+        primera = false;
+        return Promise.resolve(fallo('sin-red'));
+      });
+      await op.enviar(envio('t-2'), llamada);
+      const repetido = op.reintentar();
+      await r.pedida;
+      op.descartar();
+      r.responder(tardia);
+      expect(await repetido).toBeNull();
+      expect(op.fase()).toBe('libre');
+      expect(op.hayEnvio).toBe(false);
+      expect(llamada).toHaveBeenCalledTimes(2);
+      expect([...anotadas.keys()]).toEqual(['t-2']);
+    });
+  }
+
+  it('la respuesta tardía no toca el envío nuevo', async () => {
+    const { op, anotadas } = conDiario();
+    const vieja = diferida<Respuesta>();
+    const nueva = diferida<Respuesta>();
+    const primero = op.enviar(envio('t-3'), vieja.pedir);
+    await vieja.pedida;
+    op.descartar();
+    const segundo = op.enviar(envio('t-4'), nueva.pedir);
+    await nueva.pedida;
+    vieja.responder(exito);
+    expect(await primero).toBeNull();
+    expect(op.fase()).toBe('enviando');
+    nueva.responder(fallo('sin-red'));
+    expect((await segundo)?.datos.id).toBe('t-4');
+    expect(op.fase()).toBe('por-confirmar');
+    expect([...anotadas.keys()]).toEqual(['t-3', 't-4']);
+  });
+
+  it('descartado antes de salir: no se envía ni se anota', async () => {
+    const { op, anotadas } = conDiario();
+    const llamada = vi.fn(async () => exito);
+    const enviado = op.enviar(envio('t-5'), llamada);
+    op.descartar();
+    expect(await enviado).toBeNull();
+    expect(llamada).not.toHaveBeenCalled();
+    expect(anotadas.size).toBe(0);
+    expect(op.fase()).toBe('libre');
+  });
+
+  for (const [nombre, tardia] of [
+    ['200', exito],
+    ['404', fallo('no-existe')],
+    ['sin red', fallo('sin-red')],
+  ] as const) {
+    it(`consulta: un ${nombre} tardío no cambia la fase ni borra la entrada`, async () => {
+      const r = diferida<Respuesta>();
+      const { op, anotadas } = conDiario(r.pedir);
+      await op.enviar(envio('t-6'), async () => fallo('sin-red'));
+      const consultada = op.consultar();
+      await r.pedida;
+      op.descartar();
+      r.responder(tardia);
+      expect(await consultada).toBe('desconocido');
+      expect(op.fase()).toBe('libre');
+      expect([...anotadas.keys()]).toEqual(['t-6']);
+    });
+  }
+
+  it('recuperación en curso: no deja nada a la vista ni resuelve, y no sigue consultando', async () => {
+    const r = diferida<Respuesta>();
+    const { op, anotadas, consultas } = conDiario(r.pedir);
+    anotadas.set('t-7', envio('t-7'));
+    anotadas.set('t-8', envio('t-8'));
+    const recuperando = op.recuperar('c-9');
+    await r.pedida;
+    op.descartar();
+    r.responder(fallo('no-existe'));
+    expect(await recuperando).toEqual([]);
+    expect(op.recuperadas()).toEqual([]);
+    expect(consultas).toEqual(['t-7']);
+    expect(anotadas.size).toBe(2);
+  });
+
+  it('consultar de nuevo las recuperadas: la respuesta tardía no las devuelve ni resuelve', async () => {
+    const r = diferida<Respuesta>();
+    let primera = true;
+    const { op, anotadas } = conDiario(() => {
+      if (!primera) return r.pedir();
+      primera = false;
+      return Promise.resolve(fallo('sin-red'));
+    });
+    anotadas.set('t-9', envio('t-9'));
+    await op.recuperar('c-9');
+    const consultadas = op.consultarRecuperadas();
+    await r.pedida;
+    op.descartar();
+    expect(op.recuperadas()).toEqual([]);
+    r.responder(exito);
+    await consultadas;
+    expect(op.recuperadas()).toEqual([]);
+    expect(anotadas.size).toBe(1);
+  });
+
+  it('mientras el envío descartado sigue en el aire, un 404 no borra su entrada', async () => {
+    const r = diferida<Respuesta>();
+    const { op, nueva, anotadas } = conDiario();
+    const enviado = op.enviar(envio('t-10'), r.pedir);
+    await r.pedida;
+    op.descartar();
+    // La pantalla se abre otra vez antes de que llegue la respuesta.
+    const otra = nueva();
+    expect((await otra.recuperar('c-9')).map((x) => x.existe)).toEqual(['desconocido']);
+    expect(anotadas.size).toBe(1);
+    expect(otra.bloqueaA(envio('t-11'))).toBe(true);
+    r.responder(fallo('sin-red'));
+    await enviado;
+    // Ya sin nada en el aire, el 404 sí es una confirmación.
+    expect(await otra.consultarRecuperadas()).toBe(0);
+    expect(anotadas.size).toBe(0);
+  });
+});
