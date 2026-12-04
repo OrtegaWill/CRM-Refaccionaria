@@ -46,6 +46,10 @@ interface DatosDelEnvio {
 
 const SALDOS = { pagina: 1, tamano: 200, conSaldo: true } as const;
 
+/** Un anticipo con origen solo se aplica a documentos de ese origen; sin él, a cualquiera del cliente (SPEC-VEN-003 §5.1). */
+const aplicableA = (a: Anticipo, d: DocumentoDetalle) =>
+  !a.origen || (a.origen.tipo === d.origen?.tipo && a.origen.id === d.origen.id);
+
 /**
  * Antes de cobrar un documento (SPEC-VEN-003 §5.1): si el cliente tiene anticipos con saldo, o quedó una aplicación sin
  * confirmar, abre el diálogo; si no, sigue directo con `saldoPorPagar`. `null`: no se cobra, el documento queda pendiente.
@@ -53,6 +57,7 @@ const SALDOS = { pagina: 1, tamano: 200, conSaldo: true } as const;
 export async function ofrecerAnticipos(
   superposicion: SuperposicionServicio,
   api: AnticiposServicio,
+  ventas: VentasServicio,
   usuarioId: string | null,
   datos: DatosDeAplicarAnticipo,
   saldoPorPagar: number,
@@ -68,6 +73,12 @@ export async function ofrecerAnticipos(
     const r = await api.listar({ ...SALDOS, clienteId: datos.clienteId });
     // Sin poder consultarlos se cobra como siempre: no hay aplicación en el aire.
     if (!r.ok || r.valor.datos.length === 0) return { cobrar: saldoPorPagar };
+    // Si todos traen origen hay que leer el documento: los de otro origen no se ofrecen.
+    if (r.valor.datos.every((a) => a.origen)) {
+      const d = await ventas.obtenerDocumento(datos.documentoId);
+      if (!d.ok || !r.valor.datos.some((a) => aplicableA(a, d.valor)))
+        return { cobrar: saldoPorPagar };
+    }
   }
   return abrirAplicarAnticipo(superposicion, datos);
 }
@@ -339,8 +350,8 @@ export class AplicarAnticipoDialogo {
       this.ventas.obtenerDocumento(this.datos.documentoId),
       this.api.listar({ ...SALDOS, clienteId: this.datos.clienteId }),
     ]);
-    if (a.ok) this.anticipos.set(a.valor.datos);
-    else this.error.set(a.error);
+    if (!a.ok) this.error.set(a.error);
+    else if (d.ok) this.anticipos.set(a.valor.datos.filter((x) => aplicableA(x, d.valor)));
     if (d.ok) this.doc.set(d.valor);
     else this.error.set(d.error);
     this.anticipoId.set(null);

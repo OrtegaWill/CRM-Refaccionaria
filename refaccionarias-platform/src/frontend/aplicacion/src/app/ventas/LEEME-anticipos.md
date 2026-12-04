@@ -11,8 +11,10 @@
 ## Aplicar antes de cobrar (IT-102)
 
 - `aplicar-anticipo-dialogo.ts`: en Pendientes, «Cobrar» ofrece primero los anticipos del cliente (`GET /ven/anticipos?clienteId&conSaldo`); en Venta, «Cobrar con anticipo» confirma pendiente, aplica (`POST /ven/anticipos/{id}/aplicar`, `version` del anticipo) y cobra el resto. Cerrar o fallar deja el documento pendiente. Pide `ven.anticipo.recibir` y la bandera `anticipos`.
+- Origen: no se ofrece un anticipo cuyo `origen` difiera del `origen` del documento; si todos traen origen, `ofrecerAnticipos` lee el documento antes de abrir.
+- El resultado del panel no sobrevive a cerrarlo; después solo se reimprime desde Ventas, como copia. La marca de copia es por comprobante del documento: la primera impresión de una segunda devolución incluye los reembolsos anteriores sin marcarlos (distinguirlos pide cambio de contrato).
 - Respuesta perdida: diario `ven.diario-de-aplicaciones` (solo identificadores); está aplicada si `aplicacionId` aparece en `GET /ven/anticipos/{id}`. Mientras no se sepa no se aplica ni se cobra.
 - Cancelar y devolver muestran lo regresado a anticipos y, con dinero de caja, ofrecen imprimir el reembolso. Si la respuesta se confirmó por consulta al cancelar, se reimprime desde Ventas.
 - El corte se bloquea con una devolución de anticipo sin confirmar.
 - Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
-- Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) y `turno-actual.spec.ts` (corte bloqueado).
+- Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) `turno-actual.spec.ts` (corte bloqueado), `anticipos-en-paneles.spec.ts` (cancelar y devolver) y `terceros/tercero-ficha.spec.ts` (historial con dos secciones).

@@ -173,7 +173,7 @@ describe('IT-102 SPEC-VEN-003 §5.1 T7: anticipos al cobrar, y a medias queda pe
     m.ctl.expectNone(`${VEN}/anticipos/an-1/aplicar`);
   });
 
-  it('mostrador: se confirma pendiente y, si la aplicación se rechaza y se deja, no hay cobro', async () => {
+  async function mostrador() {
     const ctl = configurarVen([], BANDERAS);
     await conSesion(ctl, permisos(...PERMISOS_DE_VENTA, 'ven.anticipo.recibir'));
     const f = TestBed.createComponent(VentaMostrador);
@@ -209,7 +209,41 @@ describe('IT-102 SPEC-VEN-003 §5.1 T7: anticipos al cobrar, y a medias queda pe
       version: 1,
     });
     await asentar(f);
-    const m = { f, ctl };
+    return { f, ctl, el, documentoId };
+  }
+
+  it('mostrador: se confirma pendiente, se aplica una parte y se cobra solo el resto de ese documento', async () => {
+    const m = await mostrador();
+    await leerDialogo(m, m.documentoId, 116);
+    (await aplicar(m)).flush({
+      anticipoId: 'an-1',
+      documentoId: m.documentoId,
+      aplicado: 100,
+      saldoAnticipo: 200,
+      saldoPorPagar: 16,
+      pagado: false,
+      version: 3,
+    });
+    await asentar(m.f);
+    await leerDialogo(m, m.documentoId, 16);
+    await clic(m.f, '[data-cobrar-resto]');
+    responderFormas(m.ctl);
+    await asentar(m.f);
+    const efectivo = capa().querySelector('[data-forma="EFE"] input') as HTMLInputElement;
+    if (efectivo.value === '') escribir(efectivo, '16');
+    await asentar(m.f);
+    (capa().querySelector('app-cobro-dialogo form') as HTMLFormElement).requestSubmit();
+    await asentar(m.f);
+    const q = m.ctl.expectOne(`${POS}/cobros`);
+    expect(q.request.body.documentoId).toBe(m.documentoId);
+    expect(q.request.body.pagos.map((p: { importe: number }) => p.importe)).toEqual([16]);
+    m.ctl.expectNone(`${VEN}/documentos`);
+    m.ctl.expectNone(`${POS}/ventas`);
+  });
+
+  it('mostrador: se confirma pendiente y, si la aplicación se rechaza y se deja, no hay cobro', async () => {
+    const m = await mostrador();
+    const { f, ctl, el, documentoId } = m;
     await leerDialogo(m, documentoId, 116);
     (await aplicar(m)).flush(
       { codigo: 'ven.anticipo.sin_saldo' },
@@ -223,5 +257,51 @@ describe('IT-102 SPEC-VEN-003 §5.1 T7: anticipos al cobrar, y a medias queda pe
     ctl.expectNone(`${POS}/cobros`);
     ctl.expectNone(`${POS}/ventas`);
     expect(el.querySelector('[data-ultima-venta]')?.textContent).toContain('A-000500');
+  });
+
+  const DE_OTRO = { ...ANTICIPO, origen: { tipo: 'zzz.entidad', id: 'o-9' } };
+  const documento = {
+    id: 'doc-1',
+    folio: 'A-000777',
+    estado: 'confirmado',
+    saldoPorPagar: 500,
+    moneda: 'MXN',
+    version: 4,
+    lineas: [],
+  };
+
+  it('SPEC-VEN-003 §5.1: si todos los anticipos son de otro origen no se ofrecen y se cobra completo', async () => {
+    const m = await pendientes();
+    await m.cobrar();
+    m.ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina([DE_OTRO]));
+    await asentar(m.f);
+    m.ctl.expectOne(`${VEN}/documentos/doc-1`).flush(documento);
+    await asentar(m.f);
+    expect(capa().querySelector('app-aplicar-anticipo-dialogo')).toBeNull();
+    expect(capa().querySelector('app-cobro-dialogo')).not.toBeNull();
+    responderFormas(m.ctl);
+  });
+
+  it('SPEC-VEN-003 §5.1: en el selector solo van los anticipos sin origen o del origen del documento', async () => {
+    const m = await pendientes();
+    await m.cobrar();
+    const lista = [
+      { ...DE_OTRO, id: 'an-9', folio: 'AN-000009' },
+      { ...DE_OTRO, id: 'an-8', folio: 'AN-000008', origen: { tipo: 'zzz.entidad', id: 'o-1' } },
+      ANTICIPO,
+    ];
+    m.ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina(lista));
+    await asentar(m.f);
+    m.ctl
+      .expectOne(`${VEN}/documentos/doc-1`)
+      .flush({ ...documento, origen: { tipo: 'zzz.entidad', id: 'o-1' } });
+    m.ctl.expectOne((r) => r.url === `${VEN}/anticipos`).flush(pagina(lista));
+    await asentar(m.f);
+    (capa().querySelector('ui-selector [role="combobox"]') as HTMLElement).click();
+    await asentar(m.f);
+    const opciones = [...document.querySelectorAll('[role="option"]')].map((o) => o.textContent);
+    expect(opciones.join('|')).toContain('AN-000001');
+    expect(opciones.join('|')).toContain('AN-000008');
+    expect(opciones.join('|')).not.toContain('AN-000009');
   });
 });

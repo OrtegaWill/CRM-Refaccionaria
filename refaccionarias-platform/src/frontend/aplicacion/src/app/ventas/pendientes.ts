@@ -179,6 +179,7 @@ export class Pendientes {
     const r = await ofrecerAnticipos(
       this.superposicion,
       this.anticipos,
+      this.ventas,
       this.sesion.usuario(),
       { documentoId: d.documentoId, folio: d.folio, clienteId },
       d.saldoPorPagar,
