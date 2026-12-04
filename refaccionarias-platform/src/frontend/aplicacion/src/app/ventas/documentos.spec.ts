@@ -243,6 +243,41 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
       expect(localStorage.getItem('ven.reembolsos-por-ver')).toBeNull();
     });
 
+    it('IT-166: consultado a mano tras fallar la red y cerrado sin imprimir, el camino sigue', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).error(new ProgressEvent('error'));
+      await asentar(m.f);
+      // Sin saberse, cerrar no quita nada: la operación sigue en el diario de dinero.
+      await reabrir(m.f, m.ctl);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).error(new ProgressEvent('error'));
+      await asentar(m.f);
+      pulsar('[data-consultar-anterior]');
+      await asentar(m.f);
+      m.ctl.expectOne(`${POS}/pagos/pg-perdido`).flush({ pagoId: 'pg-perdido' });
+      await asentar(m.f);
+      await reabrir(m.f, m.ctl);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
+      m.ctl.expectNone((r) => r.method !== 'GET');
+    });
+
+    it('IT-166: cerrado antes de que responda la consulta, al volver se ofrece el comprobante', async () => {
+      const m = await abrirCerrada({ estado: 'cancelado' }, true);
+      pulsar('[data-ver-reembolso]');
+      await asentar(m.f);
+      const enVuelo = m.ctl.expectOne(`${POS}/pagos/pg-perdido`);
+      TestBed.inject(SuperposicionServicio).cerrarTodo();
+      await asentar(m.f);
+      enVuelo.flush({ pagoId: 'pg-perdido' });
+      await asentar(m.f);
+      await reabrir(m.f, m.ctl);
+      expect(capa().querySelector('[data-ver-comprobante-reembolso]')).not.toBeNull();
+      m.ctl.expectNone((r) => r.method !== 'GET');
+    });
+
     it('BR-VEN-009 (C7): si el reembolso no quedó registrado no se ofrece comprobante', async () => {
       const m = await abrirCerrada({ estado: 'cancelado' }, true);
       pulsar('[data-ver-reembolso]');
