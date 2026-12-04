@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
+  Injector,
+  afterNextRender,
   computed,
   inject,
   signal,
@@ -21,6 +24,7 @@ import type {
   Revision,
   ValorDeCatalogo,
 } from '@nucleo/fiscal';
+import { TercerosServicio } from '@nucleo/terceros';
 import { VentasServicio } from '@nucleo/ventas';
 import type { DocumentoDetalle } from '@nucleo/ventas';
 import {
@@ -31,9 +35,11 @@ import {
   RefSuperposicion,
   SuperposicionServicio,
 } from '@ui';
+import { PERMISOS_TER } from '../ter-cat/permisos';
 import { CampoDeClave, hoy } from './campo-de-clave';
 import { INTERVALOS_FISCALES, repetir, sigueEnMovimiento } from './comprobante-comun';
 import { ComprobanteVista } from './comprobante-vista';
+import { ElegirReceptor, ReceptorElegido, esPublicoEnGeneral } from './elegir-receptor';
 import { PERMISOS_FIS } from './permisos';
 import { DatosDeFormularioDeReceptor, FormularioDeReceptor } from './receptor-formulario';
 
@@ -96,7 +102,7 @@ function describirFaltante(f: FaltanteDeClave): string {
  */
 @Component({
   selector: 'app-facturar-dialogo',
-  imports: [Aviso, Boton, CampoDeClave, ComprobanteVista, Esqueleto],
+  imports: [Aviso, Boton, CampoDeClave, ComprobanteVista, ElegirReceptor, Esqueleto],
   template: `
     <div class="formulario">
       @if (cargando()) {
@@ -172,7 +178,43 @@ function describirFaltante(f: FaltanteDeClave): string {
             <dt>Total de la venta</dt>
             <dd data-total-venta>{{ importe(v) }}</dd>
           </dl>
-          @if (receptor(); as r) {
+          @if (esPublico()) {
+            @if (elegido(); as q) {
+              <p class="texto" data-elegido>
+                Se factura a <strong>{{ q.nombre }}</strong>
+              </p>
+              <div class="acciones">
+                <button
+                  uiBoton
+                  type="button"
+                  variante="fantasma"
+                  data-cambiar-receptor
+                  [disabled]="ocupado()"
+                  (click)="cambiarReceptor()"
+                >
+                  Cambiar receptor
+                </button>
+              </div>
+            } @else {
+              <ui-aviso tono="informacion" titulo="Venta a público en general" data-publico>
+                Elige a quién se factura. Si nadie la pide, irá a la factura global.
+              </ui-aviso>
+              <app-elegir-receptor (elegido)="elegirReceptor($event)" />
+            }
+          }
+          @if (esPublico() && !elegido()) {
+            <div class="acciones">
+              <button
+                uiBoton
+                type="button"
+                variante="fantasma"
+                data-a-la-global
+                (click)="ref.cerrar()"
+              >
+                Irá a la global
+              </button>
+            </div>
+          } @else if (receptor(); as r) {
             <dl class="resumen" data-receptor>
               <dt>RFC</dt>
               <dd>{{ r.rfc }}</dd>
@@ -302,7 +344,7 @@ function describirFaltante(f: FaltanteDeClave): string {
           } @else {
             <ui-aviso
               tono="advertencia"
-              titulo="Faltan los datos fiscales del cliente"
+              [titulo]="'Faltan los datos fiscales del ' + (esPublico() ? 'receptor' : 'cliente')"
               data-sin-datos
             >
               La venta no se bloquea: sin datos fiscales irá a la factura global.
@@ -317,7 +359,7 @@ function describirFaltante(f: FaltanteDeClave): string {
               >
                 Irá a la global
               </button>
-              @if (v.cliente.id) {
+              @if (receptorId()) {
                 <button
                   uiBoton
                   type="button"
@@ -344,6 +386,9 @@ function describirFaltante(f: FaltanteDeClave): string {
 export class FacturarDialogo {
   private readonly api = inject(FiscalServicio);
   private readonly ventas = inject(VentasServicio);
+  private readonly terceros = inject(TercerosServicio);
+  private readonly anfitrion = inject<ElementRef<HTMLElement>>(ElementRef);
+  private readonly inyector = inject(Injector);
   private readonly sesion = inject(SesionServicio);
   private readonly superposicion = inject(SuperposicionServicio);
   protected readonly ref = inject<RefSuperposicion<void>>(RefSuperposicion);
@@ -353,6 +398,7 @@ export class FacturarDialogo {
   /** El cuerpo enviado sin respuesta definitiva: es el único que se puede repetir. */
   private enviado: PeticionDeComprobante | null = null;
   private usoPropuesto = '';
+  private enfocarElegido = false;
   private readonly espera = inject(INTERVALOS_FISCALES).vistaPrevia ?? ESPERA_DE_VISTA_PREVIA;
   private pendiente: ReturnType<typeof setTimeout> | undefined;
   /** Solo vale la respuesta de la última vista previa pedida. */
@@ -365,6 +411,13 @@ export class FacturarDialogo {
   protected readonly preparacion = signal<Preparacion | null>(null);
   protected readonly venta = signal<DocumentoDetalle | null>(null);
   protected readonly receptor = signal<ReceptorFiscal | null>(null);
+  /** El cliente de la venta es el «público en general»: se factura a quien la pide (F15). */
+  protected readonly esPublico = signal(false);
+  protected readonly elegido = signal<ReceptorElegido | null>(null);
+  /** A quién se factura: el cliente de la venta o, en la del público, el elegido. */
+  protected readonly receptorId = computed(() =>
+    this.esPublico() ? (this.elegido()?.id ?? null) : (this.venta()?.cliente.id ?? null),
+  );
   protected readonly uso = signal('');
   protected readonly forma = signal('');
   protected readonly opciones = signal<readonly string[]>([]);
@@ -421,9 +474,25 @@ export class FacturarDialogo {
       this.errorDeCarga.set(!p.ok ? p.error : !v.ok ? v.error : null);
       return;
     }
+    let publico = false;
+    // Sin permiso para consultar terceros no se puede saber: queda como una venta a su cliente.
+    if (
+      p.valor.lista &&
+      v.valor.cliente.id &&
+      tienePermiso(this.sesion.permisos(), PERMISOS_TER.consultar)
+    ) {
+      const t = await esPublicoEnGeneral(this.terceros, v.valor.cliente.id);
+      if (t.ok) publico = t.valor;
+      else if (t.error.clase !== 'no-existe' && t.error.clase !== 'permiso') {
+        this.cargando.set(false);
+        this.errorDeCarga.set(t.error);
+        return;
+      }
+    }
+    const destinatario = publico ? this.elegido()?.id : v.valor.cliente.id;
     let receptor: ReceptorFiscal | null = null;
-    if (p.valor.lista && v.valor.cliente.id) {
-      const r = await this.api.obtenerReceptor(v.valor.cliente.id);
+    if (p.valor.lista && destinatario) {
+      const r = await this.api.obtenerReceptor(destinatario);
       if (r.ok) receptor = r.valor;
       else if (r.error.clase !== 'no-existe') {
         this.cargando.set(false);
@@ -438,9 +507,45 @@ export class FacturarDialogo {
       this.uso.set(receptor?.usoHabitual ?? '');
     }
     this.usoPropuesto = receptor?.usoHabitual ?? '';
+    this.esPublico.set(publico);
     this.receptor.set(receptor);
     this.cargando.set(false);
+    if (this.enfocarElegido) this.enfocar('[data-cambiar-receptor]');
     if (p.valor.lista && receptor) await this.previsualizar();
+  }
+
+  protected async elegirReceptor(elegido: ReceptorElegido): Promise<void> {
+    this.elegido.set(elegido);
+    this.limpiarErrores();
+    this.enfocarElegido = true;
+    await this.cargar();
+  }
+
+  /** Vuelve a la búsqueda; nada de lo revisado para el anterior se conserva. */
+  protected cambiarReceptor(): void {
+    this.descartarVista();
+    this.elegido.set(null);
+    this.receptor.set(null);
+    if (this.uso() === this.usoPropuesto) this.uso.set('');
+    this.usoPropuesto = '';
+    this.revision.set(null);
+    this.sinVistaPrevia.set(false);
+    this.impedimentos.set([]);
+    this.limpiarErrores();
+  }
+
+  /** El control con el foco desaparece al elegir: el foco pasa a lo que lo sustituye. */
+  private enfocar(selector: string): void {
+    this.enfocarElegido = false;
+    afterNextRender(
+      () => this.anfitrion.nativeElement.querySelector<HTMLElement>(selector)?.focus(),
+      { injector: this.inyector },
+    );
+  }
+
+  private paraOtro(): { receptorTerceroId?: string } {
+    const q = this.esPublico() ? this.elegido() : null;
+    return q ? { receptorTerceroId: q.id } : {};
   }
 
   protected pesos(v: number | null | undefined): string {
@@ -490,6 +595,7 @@ export class FacturarDialogo {
     const uso = this.uso().trim();
     const r = await this.api.revisar({
       documentoId: this.datos.documentoId,
+      ...this.paraOtro(),
       ...(uso ? { usoCfdi: uso } : {}),
       ...(this.forma() ? { formaPago: this.forma() } : {}),
     });
@@ -525,12 +631,13 @@ export class FacturarDialogo {
 
   protected capturar(): void {
     const v = this.venta();
-    if (!v?.cliente.id) return;
+    const terceroId = this.receptorId();
+    if (!v || !terceroId) return;
     const ref = this.superposicion.abrirPanel<boolean, DatosDeFormularioDeReceptor>(
       FormularioDeReceptor,
       {
-        titulo: 'Datos fiscales del cliente',
-        datos: { terceroId: v.cliente.id, cliente: v.cliente.nombre },
+        titulo: this.esPublico() ? 'Datos fiscales del receptor' : 'Datos fiscales del cliente',
+        datos: { terceroId, cliente: this.elegido()?.nombre ?? v.cliente.nombre },
       },
     );
     ref.cerrado.subscribe((guardado) => {
@@ -559,6 +666,7 @@ export class FacturarDialogo {
     await this.enviar({
       comprobanteId: this.comprobanteId,
       documentoId: this.datos.documentoId,
+      ...this.paraOtro(),
       usoCfdi: uso,
       ...(this.forma() ? { formaPago: this.forma() } : {}),
       versionDocumento: v.version,

@@ -348,3 +348,101 @@ describe('Cancelar y sustituir un comprobante (IT-121; SPEC-FIS-001 §6.1 punto 
     expect(texto('[data-hecho]')).toContain('se volvió a pedir la cancelación');
   });
 });
+
+describe('Sustituir una factura de una venta a público en general (IT-183; SPEC-FIS-001 F15)', () => {
+  afterEach(limpiar);
+
+  const CON_TERCEROS = [...TODOS, 'ter.tercero.consultar', 'fis.factura.emitir'];
+  const DOC = `${API}/ven/documentos/d-1`;
+  const TERCEROS = `${API}/ter/terceros`;
+  const ELEGIDO = {
+    id: 't-9',
+    nombre: 'Otro ficticio',
+    identificadorFiscal: 'DDD010101DDA',
+    estado: 'activo',
+    esPublicoGeneral: false,
+  };
+
+  async function abrirSustituir(publico = true) {
+    const m = await montar(TIMBRADO, CON_TERCEROS);
+    await pulsar(m, '[data-abrir-sustituir]');
+    m.ctl.expectOne(DOC).flush({ id: 'd-1', cliente: { id: 't-0', nombre: 'Cliente ficticio' } });
+    await m.ver();
+    m.ctl.expectOne(`${TERCEROS}/t-0`).flush({ id: 't-0', esPublicoGeneral: publico });
+    await m.ver();
+    escribir(campoPorEtiqueta(capa(), 'Qué se corrige'), 'Corrección ficticia');
+    await m.ver();
+    return m;
+  }
+
+  async function elegirOtro(m: Montaje) {
+    await pulsar(m, '[data-cambiar-receptor]');
+    escribir(campoPorEtiqueta(capa(), 'Buscar a quien pide la factura'), 'otro');
+    await m.ver();
+    await pulsar(m, '[data-buscar-receptor]');
+    m.ctl
+      .expectOne((r) => r.url === TERCEROS)
+      .flush({ datos: [ELEGIDO], pagina: 1, tamano: 20, total: 1 });
+    await m.ver();
+    await pulsar(m, '[aria-label="Facturar a Otro ficticio"]');
+  }
+
+  const cuerpoBase = {
+    comprobanteId: expect.any(String),
+    observaciones: 'Corrección ficticia',
+    version: 3,
+  };
+
+  it('sin cambiar de receptor no manda receptorTerceroId: el servidor conserva el del original', async () => {
+    const m = await abrirSustituir();
+    expect(texto('[data-receptor-del-sustituto]')).toContain('CLIENTE FICTICIO');
+    expect(await violacionesAxe(capa())).toEqual([]);
+    await pulsar(m, '[data-confirmar]');
+    expect(m.ctl.expectOne(SUSTITUIR).request.body).toEqual({ ...cuerpoBase, usoCfdi: 'U-1' });
+  });
+
+  it('elige otro receptor con datos: manda receptorTerceroId y propone su uso', async () => {
+    const m = await abrirSustituir();
+    await elegirOtro(m);
+    m.ctl.expectOne(`${F}/receptores/t-9`).flush({
+      terceroId: 't-9',
+      rfc: 'DDD010101DDA',
+      nombre: 'OTRO FICTICIO',
+      regimenFiscal: 'R-1',
+      codigoPostal: '00000',
+      usoHabitual: 'U-9',
+      version: 2,
+    });
+    await m.ver();
+    expect(texto('[data-datos-del-nuevo]')).toContain('DDD010101DDA');
+    expect(await violacionesAxe(capa())).toEqual([]);
+    await pulsar(m, '[data-confirmar]');
+    expect(m.ctl.expectOne(SUSTITUIR).request.body).toEqual({
+      ...cuerpoBase,
+      receptorTerceroId: 't-9',
+      usoCfdi: 'U-9',
+    });
+  });
+
+  it('el elegido sin datos fiscales no se envía; conservar el original lo destraba', async () => {
+    const m = await abrirSustituir();
+    await elegirOtro(m);
+    m.ctl
+      .expectOne(`${F}/receptores/t-9`)
+      .flush({ codigo: 'core.no_existe' }, { status: 404, statusText: 'x' });
+    await m.ver();
+    expect(q('[data-capturar-del-nuevo]')).not.toBeNull();
+    await pulsar(m, '[data-confirmar]');
+    m.ctl.expectNone(SUSTITUIR);
+    expect(texto('[data-error-receptor]')).toContain('Faltan los datos fiscales');
+    await pulsar(m, '[data-conservar-receptor]');
+    await pulsar(m, '[data-confirmar]');
+    expect(m.ctl.expectOne(SUSTITUIR).request.body).toEqual({ ...cuerpoBase, usoCfdi: 'U-1' });
+  });
+
+  it('venta nominal: no ofrece cambiar de receptor', async () => {
+    await abrirSustituir(false);
+    expect(q('[data-cambiar-receptor]')).toBeNull();
+    expect(q('[data-receptor-del-sustituto]')).toBeNull();
+  });
+});

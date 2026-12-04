@@ -90,14 +90,24 @@ public sealed partial class SolicitarComprobante
             Impide(ErroresFiscales.CreditoNoHabilitado());
         }
 
-        if (p.ReceptorTerceroId is { } pedido && pedido != doc.Cliente.Id)
+        var receptorTerceroId = doc.Cliente.Id;
+        var elegido = await ReceptorDelDocumentoAsync(sesion.EmpresaId, doc.Cliente.Id, p.ReceptorTerceroId, ct);
+        if (elegido.EsCorrecto)
         {
-            Impide(ErroresFiscales.ReceptorNoEsElCliente());
+            receptorTerceroId = elegido.Valor;
+        }
+        else if (elegido.Error!.Codigo == ErroresFiscales.CodigoReceptorNoEsElCliente)
+        {
+            Impide(elegido.Error);
+        }
+        else
+        {
+            return Resultado.Fallo<RevisionDto>(elegido.Error);
         }
 
         var receptor = Utiles.Primero(await sql.ListarAsync(
             "SELECT rfc, nombre, regimen_fiscal, codigo_postal, uso_habitual, version FROM fis_receptor WHERE empresa_id = @e AND tercero_id = @t",
-            l => new ReceptorRevisadoDto(doc.Cliente.Id, l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetInt32(5)), ct, ("@e", sesion.EmpresaId), ("@t", doc.Cliente.Id)));
+            l => new ReceptorRevisadoDto(receptorTerceroId, l.GetString(0), l.GetString(1), l.GetString(2), l.GetString(3), Utiles.TextoONulo(l, 4), l.GetInt32(5)), ct, ("@e", sesion.EmpresaId), ("@t", receptorTerceroId)));
         if (receptor is null)
         {
             Impide(ErroresFiscales.ReceptorSinDatos());
