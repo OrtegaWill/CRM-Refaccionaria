@@ -129,4 +129,47 @@ public sealed class AnticipoPorCajaPruebas(MySqlDesechable mysql) : PruebaDeInte
         Assert.Equal("pos.reembolso.excede_pagado", sinResto.Codigo);
         Assert.Equal(2, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
     }
+
+    [Fact(Timeout = 300_000)]
+    public async Task BR_VEN_012_los_pagos_reembolsables_de_un_anticipo_solo_se_ven_en_su_sucursal_y_con_su_tipo()
+    {
+        var w = await PrepararAsync();
+        using var marco = w.M;
+        var anticipo = EscenarioVentas.NuevoId();
+        var cobrado = await RecibirAsync(w, anticipo, [MarcoDeCobro.Pago("efectivo", 60.37m), MarcoDeCobro.Pago("tarjeta", 39.63m, "APR-3")]);
+        Assert.True(cobrado.Estado == HttpStatusCode.Created, cobrado.Texto);
+        var pEf = PagoDe(cobrado, "efectivo");
+        string Url(string tipo, string id) => $"/api/v1/pos/reembolsos/pagos-reembolsables?documentoTipo={tipo}&documentoId={id}";
+
+        var version = (await AnticipoAsync(w, anticipo)).Cuerpo.GetProperty("version").GetInt32();
+        var operacion = EscenarioVentas.NuevoId();
+        object[] parte = [R("efectivo", 10.37m, pEf)];
+        var autorizacion = await AutorizarAsync(w, Reembolso(w, anticipo, operacion, version, parte));
+        var hecho = await PostAsync(w, Reembolso(w, anticipo, operacion, version, parte, [autorizacion]));
+        Assert.True(hecho.Estado == HttpStatusCode.Created, hecho.Texto);
+
+        var visto = await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Atiende);
+        Assert.True(visto.Estado == HttpStatusCode.OK, visto.Texto);
+        var pagos = visto.Cuerpo.GetProperty("pagos").EnumerateArray().ToDictionary(p => p.GetProperty("pagoId").GetString()!);
+        Assert.Equal(2, pagos.Count);
+        Assert.Equal((60.37m, 10.37m, 50m), (pagos[pEf].GetProperty("importe").GetDecimal(), pagos[pEf].GetProperty("reembolsado").GetDecimal(), pagos[pEf].GetProperty("reembolsable").GetDecimal()));
+        Assert.True(visto.Cuerpo.GetProperty("turnoActual").GetProperty("abierto").GetBoolean());
+        Assert.DoesNotContain("esperado", visto.Texto, StringComparison.OrdinalIgnoreCase);
+
+        Assert.Equal(HttpStatusCode.Forbidden, (await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Gerente)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.documento", anticipo), w.Atiende)).Estado);
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.anticipo", EscenarioVentas.NuevoId()), w.Atiende)).Estado);
+
+        // El mismo anticipo, de otra sucursal: no se consulta ni se devuelve desde esta.
+        var devueltos = await w.M.E.ContarAsync("pos_pago", "importe < 0");
+        foreach (var tabla in new[] { "ven_anticipo", "pos_pago" })
+        {
+            await w.M.E.EjecutarAsync($"UPDATE {tabla} SET sucursal_id = UUID_TO_BIN('{EscenarioDeSesion.OtraSucursalId}')");
+        }
+
+        Assert.Equal(HttpStatusCode.NotFound, (await w.M.E.ObtenerAsync(Url("ven.anticipo", anticipo), w.Atiende)).Estado);
+        var ajeno = await PostAsync(w, Reembolso(w, anticipo, EscenarioVentas.NuevoId(), version + 1, [R("efectivo", 1m, pEf)]));
+        Assert.True(ajeno.Estado == HttpStatusCode.NotFound, ajeno.Texto);
+        Assert.Equal(devueltos, await w.M.E.ContarAsync("pos_pago", "importe < 0"));
+    }
 }
