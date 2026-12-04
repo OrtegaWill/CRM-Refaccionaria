@@ -211,6 +211,8 @@ export class Reservas {
     this.ocupado.set(false);
     if (!res.ok) {
       this.error.set(res.error);
+      // Perdida la respuesta o cambiada la versión, la fila puede estar vieja: se vuelve a leer (IT-162, H5).
+      this.lista()?.recargar();
       return;
     }
     this.notificaciones.mostrar('Reserva liberada');

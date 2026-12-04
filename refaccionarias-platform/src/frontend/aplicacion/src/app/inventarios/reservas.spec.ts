@@ -121,6 +121,36 @@ describe('Reservas (IT-030; SPEC-INV-001 §5.1, FR-INV-006, BR-INV-004 y 012)', 
     );
   });
 
+  it('H5: si la respuesta de liberar se pierde, vuelve a leer la lista y conserva el error', async () => {
+    const m = await montar();
+    boton(m.el, 'Liberar reserva de COD-001')?.click();
+    await asentar(m.f);
+    const c = campoPorEtiqueta(capa(), 'Motivo') as HTMLInputElement;
+    c.value = 'x';
+    c.dispatchEvent(new Event('input', { bubbles: true }));
+    await asentar(m.f);
+    boton(capa(), 'Liberar reserva')?.click();
+    await asentar(m.f);
+    m.ctl.expectOne(`${INV}/reservas/rs-1/liberar`).error(new ProgressEvent('error'));
+    await asentar(m.f);
+    m.ctl.expectOne(URL).flush(pagina([{ ...RESERVA, version: 7 }]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-error-accion]')).not.toBeNull();
+    // El siguiente intento sale con la versión recién leída, no con la vieja.
+    boton(m.el, 'Liberar reserva de COD-001')?.click();
+    await asentar(m.f);
+    const d = campoPorEtiqueta(capa(), 'Motivo') as HTMLInputElement;
+    d.value = 'x';
+    d.dispatchEvent(new Event('input', { bubbles: true }));
+    await asentar(m.f);
+    boton(capa(), 'Liberar reserva')?.click();
+    await asentar(m.f);
+    expect(m.ctl.expectOne(`${INV}/reservas/rs-1/liberar`).request.body).toEqual({
+      motivo: 'x',
+      version: 7,
+    });
+  });
+
   it('sin inv.reserva.liberar no se ofrece liberar; una reserva que no está activa tampoco', async () => {
     const m = await montar(['inv.existencia.consultar']);
     expect(boton(m.el, 'Liberar reserva')).toBeNull();
