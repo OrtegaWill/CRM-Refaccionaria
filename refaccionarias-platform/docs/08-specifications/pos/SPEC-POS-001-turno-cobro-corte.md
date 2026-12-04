@@ -4,7 +4,7 @@
 |---|---|
 | Módulo | POS |
 | Entrega | E1 |
-| Estado | **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133) |
+| Estado | **Implementada** el 2026-12-04 en lo listado en §14 (construido e integrado en `main`); lo que falta, también en §14. **Aprobada** el 2026-12-02 por el dueño del producto (DEC-133). **No aceptada:** la aceptación es del acta `OLA-POS-2026-12-04` y sigue abierta |
 | Depende de | SPEC-CORE-002, SPEC-SYN-001, SPEC-VEN-001 |
 | Decisiones | ADR-011; DEC-053 |
 
@@ -156,7 +156,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - El bloque `anticipo` sale de la copia que POS guarda al cobrar, en la misma transacción (`pos_anticipo_cobrado`, `pos/0006`); POS no lee las tablas de VEN. `copia=true` queda en bitácora (`pos.comprobante.reimpreso`).
 - Responde 404 `core.no_existe` si el anticipo es de otra empresa o sucursal, y también para un anticipo cobrado antes de `pos/0006`, que no tiene copia.
 
-**Reembolsos** (`POST /pos/reembolsos`). El cuerpo y las reglas de cancelar o devolver los define SPEC-VEN-003 §5.1, que está pendiente. Lo que fija POS aquí: el reembolso es un pago con importe negativo, de la forma de pago que corresponda, registrado en el **turno actual de quien atiende** aunque el turno de la venta esté cerrado (§8 de VEN-003); lleva `compensaAId` cuando devuelve un pago concreto; un reembolso en efectivo no puede exceder el efectivo esperado del turno; un reembolso electrónico lleva `referencia`; publica `pos.pago.devuelto`; exige además la autorización de la cancelación o devolución. POS abre la transacción y VEN nunca llama a POS.
+**Reembolsos** (`POST /pos/reembolsos`). El cuerpo y las reglas de cancelar o devolver los define SPEC-VEN-003 §5.1 (ya existe en el expediente; no se contrastó campo por campo en la verificación de §14). Lo que fija POS aquí: el reembolso es un pago con importe negativo, de la forma de pago que corresponda, registrado en el **turno actual de quien atiende** aunque el turno de la venta esté cerrado (§8 de VEN-003); lleva `compensaAId` cuando devuelve un pago concreto; un reembolso en efectivo no puede exceder el efectivo esperado del turno; un reembolso electrónico lleva `referencia`; publica `pos.pago.devuelto`; exige además la autorización de la cancelación o devolución. POS abre la transacción y VEN nunca llama a POS.
 
 **Venta en espera** (`/pos/ventas-espera`; `ven.venta.crear`; tabla `pos_venta_espera`, de POS)
 - **Objeto:** `{ id, etiqueta, clienteId, cliente: { id, nombre }, cotizacionId, lineas: [ { lineaId, conceptoId, codigo, nombre, cantidad, precioManual, descuentoManual, cotizacionLineaId } ], creadaPor: { id, nombre }, creadaEn }`. Es el carrito, **sin precios calculados, sin folio y sin efecto en inventario** (UC-VEN-01 FA1); no guarda autorizaciones, que se usan una sola vez.
@@ -277,3 +277,30 @@ Unitarias: efectivo esperado; cambio. Integración: un turno por caja en concurr
 - Cuando el navegador no tenga espacio, se **bloquean todas las operaciones de caja que mueven dinero y usan el diario** (cobros en cualquier forma de pago, anticipos, devoluciones de dinero, retiros y depósitos), **hasta que haya espacio** (DEC-196).
 - Texto de DEC-195: se bloquea el cobro en efectivo y dinero. Se relaciona con el diario local que la terminal escribe antes de enviar (§5.1, «Si se pierde la respuesta de un cobro», punto 3): sin él, al perderse la respuesta no se sabe si el cobro quedó registrado.
 - Caso de prueba: CP-POS-56.
+
+## 14. Estado de implementación (2026-12-04)
+
+Esta sección no cambia alcance, contratos ni reglas. Describe lo que se verificó: código en `origin/main` (`0aa9b524` al redactar; no se compiló ni se corrieron pruebas), migraciones `database/migrations/pos/0001` a `0006`, y los PR 88 a 109 integrados. Las fichas `docs/iteraciones/IT-1xx.md` no sirven de evidencia de estado: su línea «Estado» sigue diciendo «en curso».
+
+**Construido e integrado**
+- Rutas (`src/backend/Modulos/Caja/Caja.Api/`, nombre de módulo en código: `Caja`): cajas (`RutasDeCajas.cs`), turnos con movimientos, arqueo, corte y reapertura (`RutasDeTurnos.cs`), cobros, venta con cobro, pagos y comprobantes (`RutasDeCobros.cs`), reembolsos (`RutasDeReembolsos.cs`) y ventas en espera, con recuperación por `DELETE` (`RutasDeVentasEnEspera.cs`).
+- Eventos publicados por búsqueda en el código: `pos.caja.registrada` y `.actualizada`, `pos.turno.abierto`, `.cerrado` y `.reabierto`, `pos.movimiento.registrado`, `pos.arqueo.registrado`, `pos.pago.registrado`, `pos.pago.devuelto`; reimpresión en bitácora (`pos.comprobante.reimpreso`).
+- Tablas: `pos_caja`, `pos_turno`, `pos_pago`, `pos_movimiento_caja`, `pos_corte` (`0001`), con `0002` a `0006` (motivo de corte, abonos cobrados, huella de intento, índice de reportes y `pos_anticipo_cobrado`).
+- Errores de §5.1 presentes en el código (búsqueda por código): `pos.caja.dispositivo_ya_asignado`, `pos.movimiento.excede_efectivo`, `pos.turno.usuario_con_turno_abierto`, `pos.turno.motivo_requerido`, `pos.pago.forma_no_valida`, `pos.turno.transicion_invalida`, `pos.corte.ya_registrado`, `pos.turno.no_es_el_ultimo`, `pos.pago.ya_registrado`, `pos.pago.referencia_no_valida`, `pos.cobro.excede_saldo`, `pos.turno.de_dia_anterior`, `pos.corte.pendientes_de_cobro`, y `core.catalogo.efectivo_con_turnos_abiertos` (DEC-173).
+- Parámetro `pos.tolerancia_diferencia` (código; sin valor sembrado).
+- Atajos de la pantalla de venta: `F2`, `F3`, `F4` (consulta precio, IT-164, PR 109), `F8`, `F9` y `Alt+C` (venta a crédito).
+- Enmienda DEC-195 y DEC-196 (diario sin espacio, IT-156, IT-159 y IT-164, PR 108 y 109): las pruebas de `CP-POS-56` están en la interfaz (cuatro archivos `*.spec.ts` de `src/frontend/aplicacion/src/app/ventas/` y `credito/`). En el servidor no se encontró el identificador `CP-POS-56`.
+- Pruebas de `CP-POS-50` a `CP-POS-55`, `AC-POS-02` y `AC-POS-04`: ver la matriz de pruebas (`refaccionarias-platform/docs/09-testing/matriz-trazabilidad.md`, sección de verificación de POS).
+- Anticipos (`pos_anticipo_cobrado`, comprobante de anticipo, IT-100 a IT-103) e IT-111 (reembolso tras recargar; commit `a67c6dd9` contenido en `main` por el PR 96).
+
+**Pendiente (no construido o no verificado)**
+- §11 `Pos.Contratos.ITurnos`: no existe en el código. El contrato que hay de consulta es `IConsultasCaja` (`Caja.Contratos`). Su nombre y su namespace no coinciden con lo escrito aquí; el §11 pide construirlo cuando tenga consumidor (DEC-194, SC-018).
+- Atajos `Alt+G` (guardar cotización) y `Alt+U` (facturar), DEC-201: en construcción, IT-166. No están en el código.
+- «Ver el reembolso anterior» desaparece tras consultar y cerrar sin imprimir (acta C7; IT-166).
+- Una segunda devolución imprime los reembolsos anteriores sin marca de copia (acta C7): requiere precisión de §5.1 antes de construir.
+- Cobro de órdenes de servicio (FR-POS-011): es de E2 (TAL), no construido.
+- Impresora EC-PM-80250 por USB a 80 mm, lector y cajón: sin probar con el equipo real (N13, acta C5). El cajón no se abre al cobrar en efectivo (DEC-136).
+- Preguntas T y N de §5.1 y §12 que el negocio todavía no contesta (formas de pago, tolerancia, textos del comprobante, quién reabre y hasta cuándo, entre otras). Ninguna se siembra.
+- Recorrido de `CP-POS-55` en navegador real: no hecho; hoy la prueba corre con servidor simulado.
+
+**No se verificó en esta redacción:** que la CI de `backend` y `frontend` esté en verde en `main` (en las corridas recientes que devolvió `gh` aparecen `secretos` e `instalador` en verde sobre `3108e309`, no `backend` ni `frontend`); el cuerpo de reembolsos contra SPEC-VEN-003 §5.1 campo por campo; la legibilidad del comprobante en papel.
