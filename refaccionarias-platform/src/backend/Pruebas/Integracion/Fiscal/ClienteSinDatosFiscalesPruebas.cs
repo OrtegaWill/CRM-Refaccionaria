@@ -31,7 +31,8 @@ public sealed class ClienteSinDatosFiscalesPruebas(MySqlDesechable mysql) : Prue
 
         // Sin datos fiscales no hay factura individual.
         var individual = await m.FacturarAsync(id);
-        Assert.True((int)individual.Estado is >= 400 and < 500, "AC-FIS-02: " + individual.Texto);
+        Assert.True(individual.Estado == HttpStatusCode.UnprocessableEntity, "AC-FIS-02: " + individual.Texto);
+        Assert.Equal("BR-FIS-001", individual.Codigo);
         Assert.Equal(0, await m.E.ContarAsync("fis_comprobante"));
 
         m.E.Reloj.Avanzar(TimeSpan.FromDays(1));

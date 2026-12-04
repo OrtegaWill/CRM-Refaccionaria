@@ -48,6 +48,23 @@ public sealed class HistorialDelClientePruebas(MySqlDesechable mysql) : PruebaDe
         Assert.Equal(0, ajena.GetProperty("total").GetInt32());
         Assert.Empty(Ids(ajena));
 
+        // Otra empresa (BR-CORE-001): el comprobante deja de salir aunque conserve cliente y sucursal.
+        async Task EmpresaAsync(Guid empresa) => await m.E.EjecutarAsync(
+            $"SET FOREIGN_KEY_CHECKS = 0; UPDATE fis_comprobante SET empresa_id = UUID_TO_BIN('{empresa}') WHERE id = UUID_TO_BIN('{primero}'); SET FOREIGN_KEY_CHECKS = 1");
+        await EmpresaAsync(EscenarioDeSesion.OtraEmpresaId);
+        var deLaEmpresa = Assert.Single(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente), quien)));
+        Assert.Equal(1, deLaEmpresa.GetProperty("total").GetInt32());
+        Assert.Equal([segundo], Ids(deLaEmpresa));
+        await EmpresaAsync(EscenarioDeSesion.EmpresaId);
+
+        // Rango de fechas: solo lo creado dentro de él.
+        await m.E.EjecutarAsync($"UPDATE fis_comprobante SET creado_en = '2025-02-15 12:00:00' WHERE id = UUID_TO_BIN('{primero}')");
+        var enFebrero = Assert.Single(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente, "&desde=2025-02-01&hasta=2025-03-01"), quien)));
+        Assert.Equal(1, enFebrero.GetProperty("total").GetInt32());
+        Assert.Equal([primero], Ids(enFebrero));
+        var desdeMarzo = Assert.Single(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente, "&desde=2025-03-01"), quien)));
+        Assert.Equal([segundo], Ids(desdeMarzo));
+
         var sinPermiso = await EscenarioFiscal.UsuarioAsync(m.E, "sinfis", "ter.tercero.consultar");
         Assert.Empty(Secciones(await m.E.ObtenerAsync(Ruta(m.Cliente), sinPermiso)));
 
