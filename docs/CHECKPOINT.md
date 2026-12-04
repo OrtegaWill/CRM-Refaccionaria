@@ -2,6 +2,8 @@
 
 ## Relevo de sesión (2026-12-03, 12:50) — LEER PRIMERO
 
+**IT-067 integrada** (PR 72). La API de trabajos de GitHub daba error 502; se verificó cada comprobación del commit exacto por la API de check-runs (14 de 14 en verde, con Windows). Siguen: IT-080 (PR 80), IT-066 (PR 70, a actualizar), IT-075, IT-088, IT-070, IT-069, IT-071, IT-073, IT-079, IT-082, IT-083, IT-087; IT-072 en corrección.
+
 **IT-079** construida (`9a8e365d`, sin subir): la hoja de 200,000 filas baja de 134 s a 18 s; en revisión. Ficha **IT-089**: la exportación en segundo plano de cuatro reportes probablemente falla (sin reproducir). Siguiente número: IT-090.
 
 **IT-080** se reduce a la captura de existencia inicial. La plantilla del paquete automotriz no existe en el servidor ni en SPEC-AUT-001: necesita contrato aprobado antes de programarse.
