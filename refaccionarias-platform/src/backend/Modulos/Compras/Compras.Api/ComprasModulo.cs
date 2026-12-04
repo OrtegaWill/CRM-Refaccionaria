@@ -21,6 +21,7 @@ public sealed class ComprasModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeCompras>();
 
         servicios.AddSingleton<IDeclaraTiposDeMotivo, TiposDeMotivoDeCompras>();
 
