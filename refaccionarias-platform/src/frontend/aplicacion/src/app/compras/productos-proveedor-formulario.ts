@@ -162,7 +162,8 @@ export class ProductoProveedorFormulario {
     this.error.set(null);
     this.aviso.set(null);
     this.ocupado.set(true);
-    const r = this.congelado()
+    const eraReintento = this.congelado();
+    const r = eraReintento
       ? await envio(this.clave)
       : await this.intento.ejecutar(this.cuerpo, (k) => envio((this.clave = k)));
     this.ocupado.set(false);
@@ -176,6 +177,8 @@ export class ProductoProveedorFormulario {
       incierto(r.error) ||
         (this.congelado() && !['regla', 'conflicto', 'version'].includes(r.error.clase)),
     );
+    // Resuelto el reintento (422 o 409), el siguiente envío es otra operación: clave nueva aunque el cuerpo sea igual.
+    if (eraReintento && !this.congelado()) this.intento.terminar();
     if (r.error.clase === 'version') {
       await this.releer();
     } else {

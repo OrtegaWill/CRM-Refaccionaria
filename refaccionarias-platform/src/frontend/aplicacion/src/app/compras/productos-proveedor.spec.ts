@@ -182,6 +182,45 @@ describe('Productos por proveedor (IT-116; SPEC-COM-001 §5.1, FR-COM-001)', () 
     m.ctl.expectOne(LISTA).flush(pagina([FILA]));
   });
 
+  it('un reintento congelado que termina en 422 libera la captura y el siguiente envío usa clave nueva', async () => {
+    const m = await montar();
+    await editar(m);
+    (panel().querySelector('[data-principal]') as HTMLInputElement).click();
+    await guardar(m);
+    const primero = m.ctl.expectOne(`${BASE}/pp-1`);
+    const clave = primero.request.headers.get('Idempotency-Key');
+    primero.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    await guardar(m, 'Reintentar');
+    m.ctl
+      .expectOne(`${BASE}/pp-1`)
+      .flush({ codigo: 'core.datos_invalidos' }, { status: 422, statusText: 'x' });
+    await asentar(m.f);
+    expect(panel().querySelector('[data-incierto]')).toBeNull();
+    await guardar(m);
+    const otro = m.ctl.expectOne(`${BASE}/pp-1`);
+    expect(otro.request.headers.get('Idempotency-Key')).not.toBe(clave);
+  });
+
+  it('los filtros viajan como proveedorId, conceptoId, q y activo', async () => {
+    const m = await montar();
+    const c = m.f.componentInstance as unknown as Record<
+      'proveedorId' | 'conceptoId' | 'texto' | 'estado',
+      { set(v: string): void }
+    >;
+    c.proveedorId.set('pv-1');
+    c.conceptoId.set('c-1');
+    c.texto.set(' EXT ');
+    c.estado.set('false');
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === BASE);
+    expect(q.request.params.get('proveedorId')).toBe('pv-1');
+    expect(q.request.params.get('conceptoId')).toBe('c-1');
+    expect(q.request.params.get('q')).toBe('EXT');
+    expect(q.request.params.get('activo')).toBe('false');
+    q.flush(pagina([]));
+  });
+
   it('409 de versión: vuelve a leer, conserva lo capturado, avisa del choque y envía sobre la versión nueva', async () => {
     const m = await montar();
     await editar(m);
