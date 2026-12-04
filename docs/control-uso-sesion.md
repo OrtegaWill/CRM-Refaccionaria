@@ -83,6 +83,18 @@ vez, una por fila.
 locales y carril E; con archivos o una decisión pendientes, otra
 iteración y la propuesta escrita.
 
+## Reglas de mejora (DEC-198)
+
+1. **Sesión nueva** del coordinador al cerrar cada ola o al pasar de 200k de historial: dejar el relevo y pedir a Ortega la indicación (DEC-186).
+2. **Sin esperas en segundo plano:** todo encargo lo dice; las verificaciones largas las corre un guion del coordinador.
+3. **Iteraciones partidas** en servidor y pantalla cuando no quepan en 70 llamadas.
+4. **Tandas:** se arman, verifican y suben con `docs/herramientas/armar-tanda.sh`.
+5. **Ficha en `main` antes de crear el árbol** del programador; el reporte va en la ficha, que se incluye en la reserva.
+6. **Scratchpad:** cada iteración usa su subcarpeta, también en sus guiones.
+7. **Encargos de dinero:** pedir siempre prueba de reintento, sin respuesta, sin diario, sin sesión y cierre mientras envía.
+8. **Windows sin fallas falsas:** marcar listo el pull request antes del último push; ese push ya incluye Windows y no hace falta `listo-pr.sh` (se comprueba que la corrida lo incluya).
+9. **Auditorías con Opus:** una vez por ola, nunca en paralelo con el cierre.
+
 ## Cola
 
 1. Ruta crítica.
