@@ -170,8 +170,8 @@ describe('Indicador de respaldo (IT-020, alcance 9; SPEC-CORE-002 §5.1 y §8)',
     expect(renglones[1]).toContain('prueba.dos');
     expect(d.textContent).toContain('Avisa al administrador.');
     expect(await violacionesAxe(el)).toEqual([]);
-    const enLaLista = d.querySelector('li') as HTMLElement;
-    enLaLista.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    s.focus();
+    s.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     expect(d.open).toBe(false);
     expect(document.activeElement).toBe(s);
   });

@@ -92,8 +92,8 @@ export function presentarTareas(e: EstadoDeRespaldo | null): PresentacionDeTarea
         [texto]="p().texto"
       />
       @if (tareas(); as t) {
-        <details data-tareas #d (keydown.escape)="cerrar($event, d, s)">
-          <summary #s [attr.title]="t.detalle">
+        <details data-tareas #d>
+          <summary #s [attr.title]="t.detalle" (keydown.escape)="cerrar($event, d, s)">
             <ui-insignia [tono]="t.tono" [texto]="t.texto" />
           </summary>
           <div class="detalle">

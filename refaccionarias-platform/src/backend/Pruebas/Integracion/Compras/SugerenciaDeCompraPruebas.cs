@@ -142,8 +142,14 @@ public sealed class SugerenciaDeCompraPruebas(MySqlDesechable mysql) : PruebaDeI
         var alta = await e.PublicarAsync("/api/v1/com/compras", m.Admin, new { compraId = compra, proveedorId = m.Proveedor, documentoProveedor = "SUG-8", almacenId = m.Almacen, lineas = new[] { MarcoDeCompras.LineaDeCompra(corta, m.Producto, 5m, 10m), MarcoDeCompras.LineaDeCompra(larga, m.Producto, 10m, 10m) } });
         Assert.True(alta.Estado == HttpStatusCode.Created, alta.Texto);
 
-        // De la línea de 5 llegan 8 (quien administra puede autorizarlo); la de 10 sigue completa: pendiente 10, no 7.
-        var recibe = await m.RecibirAsync(m.Admin, compra.ToString(), MarcoDeCompras.CuerpoDeRecepcion(Guid.CreateVersion7(), corta.ToString(), 8m));
+        // De la línea de 5 llegan 8 (exige autorización); la de 10 sigue completa: pendiente 10, no 7.
+        var recepcion = Guid.CreateVersion7();
+        var recepcionLinea = Guid.CreateVersion7();
+        object Cuerpo(string? autorizacion) => new { recepcionId = recepcion, lineas = new[] { new { recepcionLineaId = recepcionLinea, compraLineaId = corta, cantidadRecibida = 8m, cantidadDanada = 0m } }, autorizacionId = autorizacion };
+        var sin = await m.RecibirAsync(m.Admin, compra.ToString(), Cuerpo(null));
+        Assert.Equal(HttpStatusCode.PreconditionRequired, sin.Estado);
+        Assert.Equal(HttpStatusCode.OK, (await e.PublicarAsync($"/api/v1/core/autorizaciones/{sin.Propiedad("solicitudId")}/aprobar", m.Autoriza, new { motivo = "Llegó de más" })).Estado);
+        var recibe = await m.RecibirAsync(m.Admin, compra.ToString(), Cuerpo(sin.Propiedad("solicitudId")));
         Assert.True(recibe.Estado == HttpStatusCode.Created, recibe.Texto);
         Cantidades(await UnicoAsync(m), 32m, 10m, 0m, 22m);
     }
