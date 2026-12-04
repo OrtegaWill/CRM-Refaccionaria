@@ -34,6 +34,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-136 FIS: historial del cliente | programador-1 | `iter/IT-136-fis-historial-del-cliente` | `/root/wt/IT-136` | `Modulos/Fiscal`, pruebas, cuentas (encadenada sobre la tanda) | 2026-12-04 |
 | IT-137 verificar-datos VEN, COM, FIS | programador-1 | `iter/IT-137-verificar-datos-ven-com-fis` | `/root/wt/IT-137` | verificación en `Ventas`, `Compras`, `Fiscal`, `VerificarDatos.cs`, pruebas (encadenada sobre IT-136) | 2026-12-04 |
 | IT-138 CP-FIS-68 y 52 | programador-2 | `iter/IT-138-fis-casos-sin-prueba` | `/root/wt/IT-138` | pruebas nuevas en `Integracion/Fiscal` | 2026-12-04 |
+| IT-139 FIS: pantalla verificar y descartar | programador-2 | `iter/IT-139-fis-verificar-y-descartar` | `/root/wt/IT-139` | `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
 | IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
