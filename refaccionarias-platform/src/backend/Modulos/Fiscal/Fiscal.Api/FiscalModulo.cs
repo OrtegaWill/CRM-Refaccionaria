@@ -46,6 +46,9 @@ public sealed class FiscalModulo : IModulo
         servicios.AddSingleton<IVerificadorDeComprobantesSimulados, VerificadorDeComprobantesSimulados>();
         servicios.AddHostedService<VerificadorDeComprobantesSimuladosAlArrancar>();
         servicios.AddHostedService<ProcesadorDeLaColaFiscal>();
+        servicios.AddScoped<Plataforma.Fiscal.Aplicacion.NotasDeCredito.EmisionDeNotasDeCredito>();
+        servicios.AddSingleton<Plataforma.Fiscal.Aplicacion.NotasDeCredito.SenalDeTimbrado>();
+        servicios.AddHostedService<EmisorDeNotasDeCredito>();
     }
 
     public void MapearRutas(IEndpointRouteBuilder grupo)
