@@ -10,7 +10,7 @@ namespace Plataforma.Anfitrion.Sucursal.Canal;
 /// <item>Dispositivo: el token de la terminal debe ser de una terminal activa. Si no, 403.</item>
 /// <item>Sesión: el token de acceso debe ser válido. Si no, 401. El contexto de la operación se llena con la empresa y la sucursal
 /// de la sesión, nunca con lo que envía el cliente (BR-CORE-002).</item>
-/// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403.</item>
+/// <item>La terminal debe ser la de la sesión y estar en su sucursal. Si no, 403. Si lo es, queda anotada su actividad.</item>
 /// <item>Si el usuario debe cambiar su contraseña, solo pasan las rutas que lo permiten. Si no, 403.</item>
 /// <item>Módulo habilitado: el módulo sale de la declaración de la ruta (SC-011). Si no está habilitado, 403.</item>
 /// <item>Tipo de PC: el tipo de la terminal debe admitir el módulo de la ruta, salvo CORE y SYN; una ruta sin módulo declarado se
@@ -94,6 +94,13 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
             return await RechazarAsync(contexto, StatusCodes.Status403Forbidden, RespuestaDeError.TipoAcceso, ErroresDeCanal.DispositivoNoAutorizado());
         }
 
+        // La actividad se anota aquí y no antes: el identificador de la PC no es secreto (ADR-016) y solo la sesión de esa PC prueba que
+        // ella operó (DEC-094; auditoría SY-3). Los rechazos de los pasos siguientes no cambian ese hecho.
+        if (servicios.GetService<IActividadDeDispositivos>() is { } actividad)
+        {
+            await actividad.RegistrarAsync(dispositivo.DispositivoId, cancelacion);
+        }
+
         // 4. Debe cambiar la contraseña: solo pasa lo que lo permite (FR-CORE-005).
         if (sesion.DebeCambiarContrasena && !acceso.PermiteConCambioDeContrasenaPendiente)
         {
@@ -125,8 +132,8 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
 
     /// <summary>
     /// La terminal activa que reconoce el primer verificador que la conoce; nula si falta, no se conoce o no está activa. Si se conoce y
-    /// no está activa, el motivo (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Una terminal
-    /// activa deja registrada su actividad.
+    /// no está activa, el motivo (<c>suspendida</c>, <c>revocada</c> o <c>no-reconocida</c>) viaja en el 403 (SPEC-SYN-001 §5). Aquí no se
+    /// registra actividad.
     /// </summary>
     private static async Task<(DispositivoVerificado? Dispositivo, string? Motivo, bool EsDeDesarrollo)> VerificarDispositivoAsync(
         IServiceProvider servicios, string token, CancellationToken cancelacion)
@@ -143,11 +150,6 @@ public sealed class CanalDePeticionesMiddleware(RequestDelegate siguiente)
                 if (dispositivo.Estado != EstadoDeDispositivo.Activo)
                 {
                     return (null, MotivosDeDispositivo.De(dispositivo.Estado), false);
-                }
-
-                if (servicios.GetService<IActividadDeDispositivos>() is { } actividad)
-                {
-                    await actividad.RegistrarAsync(dispositivo.DispositivoId, cancelacion);
                 }
 
                 return (dispositivo, null, verificador.EsDeDesarrollo);
