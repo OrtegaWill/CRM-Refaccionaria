@@ -22,7 +22,7 @@ public static class ParametrosDeVentas
 /// <summary>Una línea pedida, igual para calcular y para confirmar. <see cref="AutorizaNegativo"/> es la única decisión de faltante que viaja (DEC-137 punto 2).</summary>
 public sealed record LineaSolicitada(
     Guid LineaId, Guid ConceptoId, decimal Cantidad, Guid? AlmacenId, decimal? PrecioManual, decimal? DescuentoManual, bool AutorizaNegativo, Guid? CotizacionLineaId = null, LineaFirme? Firme = null,
-    decimal? PrecioConvenido = null, CopiaFirme? FirmeDeOrigen = null);
+    decimal? PrecioConvenido = null, CopiaFirme? FirmeDeOrigen = null, bool SurtidaPorOrigen = false, Guid? OrigenLineaId = null);
 
 /// <summary>Una autorización de la cotización que la venta hereda sin consumir otra (SPEC-VEN-002 §5.1, duda T2).</summary>
 public sealed record AutorizacionHeredada(string Accion, string Excepcion, Guid AutorizacionId, Guid AutorizadorId);
@@ -262,7 +262,8 @@ public sealed class CalcularPrecios(
         {
             for (var i = 0; i < lineas.Count; i++)
             {
-                if (!copiaDe[i].ManejaExistencias)
+                // Surtida por origen (BR-VEN-011): el módulo de origen ya la sacó de INV; VEN no pide almacén ni existencia para ella.
+                if (!copiaDe[i].ManejaExistencias || lineas[i].SurtidaPorOrigen)
                 {
                     continue;
                 }
@@ -349,7 +350,7 @@ public sealed class CalcularPrecios(
             }
 
             preparadas.Add(new LineaPreparada(
-                linea, copia, almacenes[i], inventario is not null && copia.ManejaExistencias, importes, linea.Firme is { } firmeDeLinea ? firmeDeLinea.ReglaId : reglaPorTipo.GetValueOrDefault(importes.Descuento.Tipo), existencia?.Disponible, faltante));
+                linea, copia, almacenes[i], inventario is not null && copia.ManejaExistencias && !linea.SurtidaPorOrigen, importes, linea.Firme is { } firmeDeLinea ? firmeDeLinea.ReglaId : reglaPorTipo.GetValueOrDefault(importes.Descuento.Tipo), existencia?.Disponible, faltante));
         }
 
         var totales = CalculadoraDePrecios.Totalizar([.. preparadas.Select(p => p.Importes)]);

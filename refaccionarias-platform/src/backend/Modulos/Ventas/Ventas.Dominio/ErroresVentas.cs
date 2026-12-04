@@ -92,6 +92,9 @@ public static class ErroresVentas
     public static ErrorRegla Desactualizado(object calculo) =>
         new(CalculoDesactualizado, "El total cambió desde que se calculó: revise la diferencia y confirme de nuevo.") { Datos = new Dictionary<string, object?> { ["calculo"] = calculo } };
 
+    public static ErrorRegla PorOrigenConDatosDistintos(Guid documentoId) =>
+        new(DocumentoPorOrigenConDatosDistintos, "Ya existe el documento de ese origen y clase con otras líneas o importes.") { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId } };
+
     public static ErrorRegla YaConfirmado(Guid documentoId, string? folio) =>
         new(DocumentoYaConfirmado, "Ese documento ya está confirmado con otro contenido.") { Datos = new Dictionary<string, object?> { ["documentoId"] = documentoId, ["folio"] = folio } };
 

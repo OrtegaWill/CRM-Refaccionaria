@@ -53,13 +53,31 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         Assert.Equal("America/Mexico_City", await ZonaAsync(e));
     }
 
+    /// <summary>Columnas de ven_documento que admiten valor: las generadas (como origen_vigente) las calcula MySQL y no se pueden copiar.</summary>
+    private static async Task<string> ColumnasCopiablesAsync(MySqlConnection conexion, MySqlTransaction? transaccion = null)
+    {
+        var columnas = new List<string>();
+        await using var comando = new MySqlCommand(
+            "SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'ven_documento' AND COALESCE(GENERATION_EXPRESSION, '') = '' ORDER BY ORDINAL_POSITION",
+            conexion,
+            transaccion);
+        await using var lector = await comando.ExecuteReaderAsync();
+        while (await lector.ReadAsync())
+        {
+            columnas.Add($"`{lector.GetString(0)}`");
+        }
+
+        return string.Join(", ", columnas);
+    }
+
     private static async Task CopiarUnaVentaAAsync(MySqlConnection conexion, Guid empresa, Guid sucursal, MySqlTransaction? transaccion = null)
     {
+        var columnas = await ColumnasCopiablesAsync(conexion, transaccion);
         foreach (var sql in new[]
         {
-            "CREATE TEMPORARY TABLE tmp_doc AS SELECT * FROM ven_documento LIMIT 1",
+            $"CREATE TEMPORARY TABLE tmp_doc AS SELECT {columnas} FROM ven_documento LIMIT 1",
             $"UPDATE tmp_doc SET id = UUID_TO_BIN(UUID()), empresa_id = UUID_TO_BIN('{empresa}'), sucursal_id = UUID_TO_BIN('{sucursal}'), folio = 'AJ-1', folio_numero = 1",
-            "INSERT INTO ven_documento SELECT * FROM tmp_doc",
+            $"INSERT INTO ven_documento ({columnas}) SELECT {columnas} FROM tmp_doc",
         })
         {
             await using var comando = new MySqlCommand(sql, conexion, transaccion);
@@ -122,7 +140,8 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         _ = await VenderUnaAsync(e, t, codigo);
         var conexion = new MySqlConnection(e.Cadena);
         await conexion.OpenAsync();
-        await using (var molde = new MySqlCommand("CREATE TEMPORARY TABLE tmp_doc AS SELECT * FROM ven_documento LIMIT 1", conexion))
+        var columnas = await ColumnasCopiablesAsync(conexion);
+        await using (var molde = new MySqlCommand($"CREATE TEMPORARY TABLE tmp_doc AS SELECT {columnas} FROM ven_documento LIMIT 1", conexion))
         {
             _ = await molde.ExecuteNonQueryAsync();
         }
@@ -132,7 +151,7 @@ public sealed class ZonaHorariaConVentasPruebas(MySqlDesechable mysql) : PruebaD
         foreach (var sql in new[]
         {
             "UPDATE tmp_doc SET id = UUID_TO_BIN(UUID()), folio = 'AJ-2', folio_numero = 2",
-            "INSERT INTO ven_documento SELECT * FROM tmp_doc",
+            $"INSERT INTO ven_documento ({columnas}) SELECT {columnas} FROM tmp_doc",
         })
         {
             await using var comando = new MySqlCommand(sql, conexion, transaccion);
