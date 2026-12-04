@@ -56,6 +56,37 @@ describe('Valuación (IT-030; SPEC-INV-001 §5.1, FR-INV-007; criterio 3)', () =
     expect(m.el.textContent).not.toContain('Costo promedio');
   });
 
+  async function dosFechas() {
+    const m = await montar();
+    const vieja = m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=${hoy()}`);
+    escribir(campoPorEtiqueta(m.el, 'Fecha (AAAA-MM-DD)'), '2026-01-15');
+    boton(m.el, 'Consultar')?.click();
+    await asentar(m.f);
+    const nueva = m.ctl.expectOne(`${INV}/valuacion?pagina=1&tamano=50&fecha=2026-01-15`);
+    const total = () => m.el.querySelector('[data-valor-total]')?.textContent ?? null;
+    return { ...m, vieja, nueva, total };
+  }
+
+  it('H4: la respuesta tardía de otra fecha no pisa el total ni la moneda de la fecha aplicada', async () => {
+    const m = await dosFechas();
+    m.nueva.flush({ ...respuesta([RENGLON]), valorTotal: 77 });
+    await asentar(m.f);
+    m.vieja.flush({ ...respuesta([RENGLON]), valorTotal: 999, moneda: 'USD' });
+    await asentar(m.f);
+    expect(m.total()).toContain('2026-01-15');
+    expect(m.total()).toContain('$77.00');
+  });
+
+  it('H4: mientras llega la fecha nueva no se rotula con ella el total de la anterior', async () => {
+    const m = await dosFechas();
+    m.vieja.flush(respuesta([RENGLON]));
+    await asentar(m.f);
+    expect(m.total()).toBeNull();
+    m.nueva.flush({}, { status: 500, statusText: 'x' });
+    await asentar(m.f);
+    expect(m.total()).toBeNull();
+  });
+
   it('con el permiso consulta a la fecha de hoy, con costo de cuatro decimales y total con dos', async () => {
     const m = await montar();
     m.ctl

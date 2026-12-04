@@ -15,6 +15,7 @@ import { ColumnaTabla } from '@ui/pesados';
 import { AlmacenesDeInv } from './almacenes.servicio';
 import { cantidad, concepto, costoUnitario, esFecha, hoy, importe } from './comun-inv';
 import { ListaInv } from './lista-inv';
+import { ResumenVigente } from './lista-inv-resumen';
 import { PERMISOS_INV } from './permisos';
 import { SelectorAlmacen } from './selector-almacen';
 
@@ -59,9 +60,9 @@ import { SelectorAlmacen } from './selector-almacen';
         />
         <button uiBoton type="submit" variante="primario" data-consultar>Consultar</button>
       </form>
-      @if (total() !== null) {
+      @if (total.dato(); as t) {
         <p class="texto" data-valor-total>
-          Valor total al {{ fechaAplicada() }}: <strong>{{ importe(total(), moneda()) }}</strong>
+          Valor total al {{ fechaAplicada() }}: <strong>{{ importe(t.valor, t.moneda) }}</strong>
         </p>
       }
     </app-lista-inv>
@@ -94,8 +95,10 @@ export class Valuacion {
   protected readonly fechaAplicada = signal<string | null>(hoy());
   private readonly almacenAplicado = signal('');
   protected readonly revision = computed(() => `${this.fechaAplicada()}|${this.almacenAplicado()}`);
-  protected readonly total = signal<number | null>(null);
-  protected readonly moneda = signal('MXN');
+  protected readonly total = new ResumenVigente<{ valor: number; moneda: string }>(() =>
+    this.revision(),
+  );
+  protected readonly moneda = computed(() => this.total.dato()?.moneda ?? 'MXN');
   protected importe = importe;
   protected nombre = concepto;
 
@@ -126,18 +129,16 @@ export class Valuacion {
     },
   ]);
   protected readonly claveFila = (r: RenglonDeValuacion) => `${r.conceptoId}|${r.almacenId}`;
-  protected readonly consulta = async (p: { pagina: number; tamano: number }) => {
-    const r = await this.api.obtenerValuacion({
-      ...p,
-      fecha: this.fechaAplicada() as string,
-      almacenId: this.almacenAplicado() || null,
-    });
-    if (r.ok) {
-      this.total.set(r.valor.valorTotal);
-      this.moneda.set(r.valor.moneda);
-    } else this.total.set(null);
-    return r;
-  };
+  protected readonly consulta = (p: { pagina: number; tamano: number }) =>
+    this.total.pedir(
+      () =>
+        this.api.obtenerValuacion({
+          ...p,
+          fecha: this.fechaAplicada() as string,
+          almacenId: this.almacenAplicado() || null,
+        }),
+      (v) => ({ valor: v.valorTotal, moneda: v.moneda }),
+    );
 
   protected consultar(evento: Event): void {
     evento.preventDefault();
