@@ -183,6 +183,42 @@ try {
     Afirmar ($msg -match 'ocupado') 'se niega si el puerto está ocupado'
     Afirmar (-not (Test-Path (Join-Path $Carpeta 'VERSION'))) 'una validación fallida no deja una instalación'
 
+    Write-Host '== Opciones conservadas y respaldos previos (DEC-209, R5 y R6)'
+    $r5 = Join-Path $T 'r5.env'
+    $omision = @{ Puerto = 443; Destino = ''; Hora = '02:00'; Dias = 14 }
+    function Guardar-R5([string[]]$Lineas) { [IO.File]::WriteAllText($r5, ((@('BASE=plataforma') + $Lineas) -join "`n") + "`n") }
+    function Resumen($o) { return "$($o.Puerto)|$($o.Destino)|$($o.Hora)|$($o.Dias)|$($o.Faltan)" }
+    Guardar-R5 'PUERTO=8443', 'RESP_DESTINO=E:\disco de respaldos', 'RESP_HORA=03:15', 'RESP_DIAS=30'
+    Afirmar ((Resumen (Conservar-Opciones $r5 @{} $omision)) -ceq '8443|E:\disco de respaldos|03:15|30|') 'R5: lo omitido sale de la configuración instalada'
+    $dado = @{ Puerto = 9443; Destino = ''; Hora = '02:00'; Dias = 7 }
+    Afirmar ((Resumen (Conservar-Opciones $r5 @{ Puerto = 9443; RespaldoDias = 7 } $dado)) -ceq '9443|E:\disco de respaldos|03:15|7|') 'R5: lo dado manda sobre lo guardado'
+    Guardar-R5 'PUERTO=8443', 'RESP_DESTINO=', 'RESP_HORA=02:00', 'RESP_DIAS=14'
+    Afirmar ((Resumen (Conservar-Opciones $r5 @{} $omision)) -ceq '8443||02:00|14|') 'R5: instalación sin respaldo programado'
+    Afirmar ((Conservar-Opciones (Join-Path $T 'r5-no-existe.env') @{} $omision).Faltan -ceq '-Puerto -RespaldoDestino -RespaldoHora -RespaldoDias') 'R5: sin configuración guardada se piden las cuatro opciones'
+    Afirmar (-not (Conservar-Opciones (Join-Path $T 'r5-no-existe.env') @{ Puerto = 9443; RespaldoDestino = '' } $omision).Faltan) 'R5: con puerto y destino vacío dados no falta nada'
+    foreach ($malo in 'PUERTO=abc', 'PUERTO=0', 'PUERTO=70000', 'PUERTO=') {
+        Guardar-R5 $malo, 'RESP_DESTINO=', 'RESP_HORA=02:00', 'RESP_DIAS=14'
+        Afirmar ((Conservar-Opciones $r5 @{} $omision).Faltan -ceq '-Puerto') "R5: con '$malo' guardado se pide el puerto"
+    }
+    Guardar-R5 'PUERTO=8443', 'RESP_DESTINO=E:\x', 'RESP_HORA=25:00', 'RESP_DIAS=0'
+    Afirmar ((Conservar-Opciones $r5 @{} $omision).Faltan -ceq '-RespaldoHora -RespaldoDias') 'R5: hora y días guardados no válidos se piden'
+    $r6 = Join-Path $T 'r6'
+    function Preparar-R6([string[]]$Nombres) {
+        if (Test-Path $r6) { Remove-Item -Recurse -Force $r6 }
+        New-Item -ItemType Directory $r6 | Out-Null
+        foreach ($n in $Nombres) { [IO.File]::WriteAllText((Join-Path $r6 $n), 'x') }
+    }
+    function Quedan { return (@(Get-ChildItem -LiteralPath $r6 -File | ForEach-Object { $_.Name } | Sort-Object) -join ' ') }
+    Preparar-R6 '20260101-000000-v1.sql.gz', '20260102-000000-v2.sql.gz', '20260103-000000-v3.sql.gz', '20260104-000000-v4.sql.gz', '20260105-000000-v5.sql.gz', '20200101-000000-7-antes-de-recuperar.sql.gz', 'notas.txt'
+    Afirmar ((Conservar-Previos $r6 (Join-Path $r6 '20260105-000000-v5.sql.gz')) -eq 2) 'R6: con 5 respaldos previos borra 2'
+    Afirmar ((Quedan) -ceq '20200101-000000-7-antes-de-recuperar.sql.gz 20260103-000000-v3.sql.gz 20260104-000000-v4.sql.gz 20260105-000000-v5.sql.gz notas.txt') "R6: quedan los 3 más recientes y no se toca lo demás ($(Quedan))"
+    Preparar-R6 '20260101-000000-v1.sql.gz', '20260102-000000-v2.sql.gz', '20260103-000000-v3.sql.gz', '20250101-000000-v4.sql.gz'
+    [void](Conservar-Previos $r6 (Join-Path $r6 '20250101-000000-v4.sql.gz'))
+    Afirmar ((Quedan) -ceq '20250101-000000-v4.sql.gz 20260102-000000-v2.sql.gz 20260103-000000-v3.sql.gz') "R6: con el reloj atrasado nunca se borra el recién hecho ($(Quedan))"
+    Preparar-R6 '20260101-000000-v1.sql.gz', '20260102-000000-v2.sql.gz', '20260103-000000-v3.sql.gz', '20260104-000000-v4.sql.gz'
+    $fallo = $false; try { [void](Conservar-Previos $r6 (Join-Path $r6 '20260109-000000-v9.sql.gz')) } catch { $fallo = $true }
+    Afirmar ($fallo -and @(Get-ChildItem -LiteralPath $r6).Count -eq 4) 'R6: si el recién hecho no está, no borra nada'
+
     Write-Host "== Instalación limpia"
     Instalar $V1
     Afirmar ($script:UltimaSalida -match 'Contraseña temporal: \S{8}') 'la instalación mostró la contraseña temporal del primer administrador'
@@ -268,8 +304,22 @@ try {
     Afirmar (((Get-Content -LiteralPath (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) -and -not (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso'))) 'IT-155 A6: la negativa no cambió la instalación'
     Afirmar (Salud) 'IT-155 A6: tras la negativa el servicio responde'
 
+    Write-Host '== Puerto omitido al actualizar (DEC-209, R5)'
+    $sinPuerto = $args1.Clone(); $sinPuerto.Remove('Puerto')
+    $guardadosR5 = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+    Move-Item -LiteralPath $guardadosR5 -Destination (Join-Path $T 'parametros.r5')
+    $mensaje = ''
+    try { & (Join-Path (Join-Path $T 'v2') 'instalar.ps1') @sinPuerto *>&1 | ForEach-Object { Write-Host "$_" } } catch { $mensaje = "$_" }
+    Set-Location $T
+    # La carpeta "configuracion" está protegida: se devuelve el mismo archivo.
+    Move-Item -LiteralPath (Join-Path $T 'parametros.r5') -Destination $guardadosR5
+    Afirmar ($mensaje -match 'R5.*-Puerto -RespaldoDestino -RespaldoHora -RespaldoDias') "R5: sin configuración guardada y sin -Puerto la actualización se detiene y las pide ($mensaje)"
+    Afirmar (((Get-Content -LiteralPath (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq $ver1) -and -not (Test-Path -LiteralPath (Join-Path $Carpeta 'actualizacion-en-curso')) -and (Salud)) 'R5: la negativa no cambió la instalación'
+
     Write-Host '== Actualización con respaldo previo (AC1)'
-    Instalar (Join-Path $T 'v2')
+    & (Join-Path (Join-Path $T 'v2') 'instalar.ps1') @sinPuerto *>&1 | ForEach-Object { Write-Host "$_" }
+    Set-Location $T
+    Afirmar ([IO.File]::ReadAllLines($guardadosR5) -ccontains "PUERTO=$Puerto") 'R5: al actualizar sin -Puerto se conserva el puerto instalado'
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-b") 'la versión cambió'
     $resp = Get-ChildItem (Join-Path $Carpeta 'respaldos') -Filter "*-v$ver1.sql.gz"
     Afirmar ($resp -and $resp[0].Length -gt 0) 'hay respaldo previo y no está vacío'
@@ -313,7 +363,11 @@ try {
     Afirmar $volvio 'tras la segunda actualización rota el servicio responde'
     Afirmar (Test-Path -LiteralPath $marca) 'la marca una-cuenta sobrevivió a la segunda actualización rota'
     # Una actualización correcta deja la cuenta limitada y sin marca.
+    function Previos { return @(Get-ChildItem -LiteralPath (Join-Path $Carpeta 'respaldos') -File -Filter '*-v*.sql.gz').Count }
+    Afirmar ((Previos) -gt 3) "R6: hay más de 3 respaldos previos antes de la actualización correcta ($(Previos))"
     Instalar (Join-Path $T 'v5')
+    $recien = [regex]::Match($script:UltimaSalida, 'Respaldo previo: (\S+\.sql\.gz)').Groups[1].Value
+    Afirmar (((Previos) -eq 3) -and $recien -and (Test-Path -LiteralPath $recien)) "R6: tras actualizar quedan 3 respaldos previos, con el recién hecho ($(Previos))"
     Afirmar ((Get-Content (Join-Path $Carpeta 'VERSION') -Raw).Trim() -eq "$ver1-e") 'la actualización correcta cambió la versión'
     Afirmar (-not (Test-Path -LiteralPath $marca)) 'la actualización correcta borró la marca una-cuenta'
     Verificar-Limitada 'tras la actualización correcta'
@@ -390,6 +444,74 @@ try {
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
     Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
+    Write-Host '== Base con datos (SPEC-INS-001 5.1, D-23)'
+    $ajena = 'prueba_ajena'; $media = 'prueba_media'
+    $cnfRaiz = Join-Path $T 'raiz.cnf'
+    [IO.File]::WriteAllText($cnfRaiz, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=root`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi'))`n")
+    $mysqlExe = Join-Path $Carpeta 'mysql\bin\mysql.exe'; $dumpExe = Join-Path $Carpeta 'mysql\bin\mysqldump.exe'
+    function Administrar([string]$Sql) {
+        $r = Consultar-Sql $cnfRaiz $mysqlExe $Sql $T
+        if ($r.Codigo -ne 0) { throw "administrar falló: $($r.Salida)" }
+        return $r.Salida
+    }
+    function Foto-Mysql {  # bases y cuentas, con sus privilegios
+        $destino = Join-Path $T 'foto.sql'
+        $r = Invoke-Nativo $dumpExe @("--defaults-extra-file=$cnfRaiz", '--skip-dump-date', '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$destino", '--databases', $base, $ajena)
+        if ($r.Codigo -ne 0) { throw "mysqldump falló: $($r.Salida)" }
+        return ([IO.File]::ReadAllText($destino) + (Administrar 'SELECT User, Host, authentication_string FROM mysql.user ORDER BY 1, 2; SELECT * FROM mysql.db ORDER BY Db, User, Host; SELECT Db, User, Host, Table_name, Table_priv FROM mysql.tables_priv ORDER BY 1, 2, 3, 4;'))
+    }
+    function Conteos { return "$(Consulta "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal))")".Trim() }
+    function Negar-Base([string]$Texto, [hashtable]$Extra) {
+        $mensaje = ''
+        try { Instalar (Join-Path $T 'v5') $Extra } catch { $mensaje = "$_" }
+        Set-Location $T
+        Afirmar ($mensaje.Contains($Texto)) "5.1: se niega y dice «$Texto» ($mensaje)"
+    }
+    Set-Location $T
+    Instalar (Join-Path $T 'v5')
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -notmatch 'ya tiene datos de esta sucursal') 'D-P5: reinstalar tras desinstalar, con la configuración guardada, sigue sin confirmación'
+    $conteos = Conteos
+    [void](Administrar "CREATE DATABASE $ajena; CREATE TABLE $ajena.pedidos (id INT PRIMARY KEY); INSERT INTO $ajena.pedidos VALUES (1);")
+    Stop-Service -Name $Servicio -Force
+    $antes = Foto-Mysql
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    $parametros = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+    $textoParametros = [IO.File]::ReadAllText($parametros)
+    Negar-Base 'otra aplicación' @{ BaseDatos = $ajena }
+    Negar-Base 'otra aplicación' @{ BaseDatos = $ajena; ConfirmoBaseConDatos = $true }
+    Negar-Base 'otra sucursal' @{ SucursalCodigo = 'S2'; ConfirmoBaseConDatos = $true }
+    Negar-Base 'otra sucursal' @{ IdentificadorFiscal = 'XEXX010101000'; ConfirmoBaseConDatos = $true }
+    Afirmar ([IO.File]::ReadAllText($parametros) -ceq $textoParametros) '5.1: las negativas no cambian la configuración guardada'
+    Remove-Item -LiteralPath $parametros -Force
+    Negar-Base '-ConfirmoBaseConDatos' @{}
+    # MySQL existente (el propio, que quedó corriendo): se comprueba antes de crear la carpeta; sin poder comprobar, se niega.
+    $otraCarpeta = "$Carpeta-d23"
+    $existente = @{ Carpeta = $otraCarpeta; Mysql = 'existente'; MysqlBin = (Join-Path $Carpeta 'mysql\bin'); MysqlAdminUsuario = 'root' }
+    $claveAnterior = $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA
+    try {
+        $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi')
+        Negar-Base '-ConfirmoBaseConDatos' $existente
+        $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = 'incorrecta-de-prueba'
+        $confirmada = $existente.Clone(); $confirmada['ConfirmoBaseConDatos'] = $true
+        Negar-Base 'no se pudo comprobar' $confirmada
+    } finally { $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = $claveAnterior }
+    Afirmar (-not (Test-Path -LiteralPath $otraCarpeta)) 'D-P1: las negativas no crean la carpeta'
+    Afirmar ((Foto-Mysql) -ceq $antes) '5.1: ninguna negativa cambió las bases ni las cuentas'
+    Instalar (Join-Path $T 'v5') @{ ConfirmoBaseConDatos = $true; Organizacion = 'Otro nombre de organizacion' }
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -match 'AVISO: la base') '5.1: con confirmación avisa y sigue'
+    Afirmar ((Conteos) -eq $conteos) '5.1: instalar sobre la misma sucursal no duplica organización, empresa ni sucursal'
+    Afirmar (Salud) '5.1: tras confirmar el servicio responde'
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
+    Set-Location $T
+    Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
+    Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
+    Set-Location $T
+    Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Write-Host 'RESULTADO: todo pasa'
 } finally {
     $ErrorActionPreference = 'Continue'

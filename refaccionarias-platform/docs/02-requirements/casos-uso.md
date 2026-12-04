@@ -135,7 +135,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 - **Flujo principal**: 1) El técnico o el asesor solicita el surtido. 2) El almacenista ve la solicitud con las reservas. 3) Entrega las piezas y lo registra con el técnico que recibe. 4) El sistema genera la salida por consumo referida a la línea y consume la reserva.
 - **FA1 Entrega parcial**: el resto sigue reservado.
 - **FA2 Devolución de sobrante**: el técnico devuelve; el almacenista registra la entrada referida a la salida.
-- **FA3 Sustitución**: se devuelve la original si ya salió, se cambia la línea y, si cambia el precio o no es equivalente registrada, se pide nueva autorización al cliente.
+- **FA3 Sustitución**: se devuelve la original si ya salió, se cambia la línea y, si cuesta más o no es equivalente registrada, se pide nueva autorización al cliente (una equivalente registrada que cuesta igual o menos hereda la autorización; DEC-209, D13).
 - **EX1 Sin existencia**: la orden pasa a En espera de refacción; al llegar la pieza se reserva y regresa a En proceso.
 - **EX2 Intento de entregar más de lo autorizado**: se rechaza (BR-TAL-008).
 - **EX3 Se registra dos veces la misma entrega**: el sistema reconoce la clave y no duplica.
@@ -148,7 +148,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 - **Flujo principal**: 1) El técnico inicia una actividad. 2) Registra observaciones y evidencia. 3) La termina; el sistema calcula el tiempo real.
 - **FA1 Pausa**: por espera de refacción o cambio de prioridad.
 - **EX1 Hallazgo nuevo**: UC-TAL-11.
-- **EX2 Incidencia**: se registra y se avisa al jefe de taller.
+- **EX2 Incidencia**: se registra y aparece en las alertas del tablero (DEC-209, D17).
 
 ### UC-TAL-08 Controlar la calidad
 
@@ -202,7 +202,7 @@ Los dieciocho pasos de D-15 §8 quedan cubiertos por UC-TER-01, UC-TER-05 y UC-T
 | UC-CORE-05 | Consultar la bitácora | ACT-02 | Filtra por usuario, entidad, acción y fecha | Exportar | Sin permiso: acceso denegado |
 | UC-CORE-06 | Configurar parámetros, catálogos y folios | ACT-02 | Edita valores por nivel | Excepción por sucursal | Valor fuera de rango: se rechaza. Cambio de nivel organización sin alcance de organización: se rechaza (DEC-204, SC-022; pendiente de construir) |
 | UC-CORE-07 | Habilitar o deshabilitar un módulo | ACT-01 | Elige módulo y alcance; el sistema valida dependencias | Deshabilitar: valida que no haya procesos abiertos del módulo | Dependencia faltante: lista cuáles. Procesos abiertos: lista cuáles |
-| UC-CORE-08 | Adjuntar archivos y recibir avisos | Todos | Adjunta archivo a una entidad; consulta su bandeja | Tomar fotografía desde el dispositivo | Archivo demasiado grande o de tipo no permitido: se rechaza. Sin espacio: alerta al administrador |
+| UC-CORE-08 | Adjuntar archivos y recibir avisos | Todos | Adjunta archivo a una entidad; consulta su bandeja de avisos (V1; DEC-209, D17) | Tomar fotografía desde el dispositivo | Archivo demasiado grande o de tipo no permitido: se rechaza. Sin espacio: alerta al administrador |
 | UC-CORE-09 | Respaldar y restaurar | ACT-17 | El respaldo corre programado; el administrador ve su estado | Respaldo manual antes de actualizar | Respaldo fallido: alerta. Restauración: procedimiento documentado, con verificación de saldos al terminar |
 | UC-SYN-01 | Enrolar y bloquear una terminal | ACT-17, ACT-02 | Genera código; la terminal lo captura; queda activa | Bloquear por pérdida; reactivar | Código vencido o usado: se rechaza |
 | UC-SYN-02 | Sincronizar operaciones (V1) | ACT-16 | Envía eventos pendientes; el central confirma | Reintento tras corte | Evento que no puede aplicarse: cola de revisión; el administrador resuelve con auditoría |
