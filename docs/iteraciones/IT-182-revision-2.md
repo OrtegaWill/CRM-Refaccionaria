@@ -16,3 +16,10 @@
 - Arreglo: aplicar el mismo patrón. Un contador `vuelta` que `descartar()` incrementa, y que `consultar`, `recuperar`, `consultarSinConfirmar` y `confirmarRepetido` revisan después de cada `await`; si cambió, no tocan fase, `resuelto`, `sinConfirmar` ni latidos, y no llaman a `resolverCobro`. Además, un conjunto de `documentoId` en el aire para que un 404 dé «desconocido», y el latido de cada vuelo hasta que responda. Mejor todavía: montar `ControladorDeCobro` sobre `OperacionConDiario`.
 
 Limpieza: sin procesos ni contenedores propios (no se levantó nada).
+
+## Ciclo 2 (commit 18f00955), 2026-12-04: PASA
+- Exclusividad: PASA. Los 4 archivos del commit están en la reserva.
+- FALLA anterior corregida: PASA. Ahora cada envío que sale tiene su propio latido (`operacion-con-diario.ts:190-197`). `descartar()` no lo detiene, y se limpia en el mismo `finally` que lo saca de `enElAire`. Cada `reintentar()` pasa por el mismo envoltorio, así que también lleva su latido.
+- Prueba: PASA. Hay una prueba para el envío y otra para el reintento (`operacion-con-diario.spec.ts:364-397`). Usa reloj falso: el latido sigue después de 180 s con el id correcto, se detiene cuando llega la respuesta y no deja temporizadores (`getTimerCount() === 0`). Sin el arreglo, la primera comprobación falla; sin el `clearInterval`, falla la última.
+- Nota menor, no bloquea: si `llamada` lanzara una excepción síncrona, el intervalo quedaría vivo. `llamarApi` devuelve siempre una promesa.
+- `cobro.ts` sigue pendiente para una iteración aparte, como se dijo arriba.
