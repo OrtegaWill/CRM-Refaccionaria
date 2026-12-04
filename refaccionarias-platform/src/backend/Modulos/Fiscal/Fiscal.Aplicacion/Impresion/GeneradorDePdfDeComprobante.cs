@@ -312,7 +312,7 @@ public static class GeneradorDePdfDeComprobante
         {
             if (i > 0)
             {
-                _ = p.AddLineBreak();
+                p.AddLineBreak();
             }
 
             _ = p.AddText(trozos[i]);
