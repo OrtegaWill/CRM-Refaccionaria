@@ -14,7 +14,8 @@ namespace Plataforma.Pruebas.Integracion.Rendimiento;
 /// <summary>
 /// IT-126 (lista de liberación 2.6). NFR-REN-02: agregar una línea a la venta en 300 ms o menos. NFR-ESC-01: 20 terminales simultáneas sin degradar los indicadores
 /// (búsqueda 1 s, agregar línea 300 ms, confirmar 10 líneas 2 s, existencia 500 ms). Los indicadores son el percentil 95. Volumen: 50 000 productos con precio y saldo y
-/// 100 000 documentos. La carga tarda: solo corre con <c>PLATAFORMA_VOLUMEN_REN=1</c> y se mide en local. El servidor y las terminales comparten máquina y no hay red.
+/// 100 000 documentos, solo encabezados: sin líneas ni movimientos. La carga tarda: solo corre con <c>PLATAFORMA_VOLUMEN_REN=1</c>
+/// (sin ella sale omitida) y se mide en local. La confirmación se mide sin cobro: el «con pago» de NFR-REN-03 no se mide aquí. El servidor y las terminales comparten máquina y no hay red.
 /// NFR-REN-07 (carga en la terminal con caché) no se mide aquí: exige un navegador. Datos ficticios.
 /// </summary>
 public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutputHelper salida) : PruebaDeIntegracion(mysql)
@@ -24,14 +25,9 @@ public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutput
     private const int Vendibles = 100;
     private const int Terminales = 20;
 
-    [Fact(Timeout = 480_000)]
+    [PruebaDeVolumen(Timeout = 480_000)]
     public async Task NFR_REN_02_agregar_una_linea_a_la_venta_tarda_300_ms_o_menos_en_el_percentil_95()
     {
-        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_REN") != "1")
-        {
-            return;
-        }
-
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
         var (t, productos, cliente) = await CargarAsync(e);
         var peor = new Dictionary<string, double>();
@@ -52,14 +48,9 @@ public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutput
         Assert.All(peor, p => Assert.True(p.Value <= 300, $"NFR-REN-02: {p.Key}, p95 {p.Value:0} ms"));
     }
 
-    [Fact(Timeout = 480_000)]
+    [PruebaDeVolumen(Timeout = 480_000)]
     public async Task NFR_ESC_01_con_20_terminales_simultaneas_los_indicadores_de_rendimiento_no_se_degradan()
     {
-        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_REN") != "1")
-        {
-            return;
-        }
-
         const int Ventas = 5;
         using var e = await EscenarioDeSesion.CrearAsync(MySql, RutaDeMigracionesDelProducto, EscenarioInventarios.Ajustes);
         var (t, productos, cliente) = await CargarAsync(e);
@@ -88,7 +79,10 @@ public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutput
                 var carrito = new List<LineaDePrueba>();
                 var total = 0m;
                 await Pausa();
-                await CronometrarAsync(busqueda, () => e.ObtenerAsync($"/api/v1/cat/conceptos?q=VOL-{azar.Next(100, 499):000}&tamano=20", token), HttpStatusCode.OK);
+                // En mostrador se busca por código exacto o por palabras del nombre: se alternan, y las dos deben encontrar algo.
+                var texto = (numero + v) % 2 == 0 ? $"VOL-{azar.Next(1, Productos):000000}" : $"volumen {azar.Next(100, 499)}";
+                var encontrados = await CronometrarAsync(busqueda, () => e.ObtenerAsync($"/api/v1/cat/conceptos?q={Uri.EscapeDataString(texto)}&tamano=20", token), HttpStatusCode.OK);
+                Assert.True(encontrados.Cuerpo.GetProperty("total").GetInt64() > 0, "La búsqueda volvió vacía: " + encontrados.Texto);
                 foreach (var producto in productos.OrderBy(_ => azar.Next()).Take(10))
                 {
                     await Pausa();
@@ -110,7 +104,7 @@ public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutput
         {
             ("Búsqueda (NFR-REN-01)", Informar("Búsqueda", busqueda), 1000d),
             ("Agregar línea (NFR-REN-02)", Informar("Agregar línea", linea), 300d),
-            ("Confirmar 10 líneas (NFR-REN-03)", Informar("Confirmar 10 líneas", confirmacion), 2000d),
+            ("Confirmar 10 líneas, sin cobro (NFR-REN-03)", Informar("Confirmar 10 líneas", confirmacion), 2000d),
             ("Existencia (NFR-REN-04)", Informar("Existencia", existencia), 500d),
         };
         var fuera = medidas.Where(m => m.Item2 > m.Item3).Select(m => $"{m.Item1}: p95 {m.Item2:0} ms, meta {m.Item3:0} ms").ToArray();
@@ -173,5 +167,17 @@ public sealed class VolumenDeMostradorPruebas(MySqlDesechable mysql, ITestOutput
         Assert.Equal(Documentos, await e.ContarAsync("ven_documento"));
         salida.WriteLine($"Carga: {guardia.Elapsed.TotalSeconds:0.0} s; {Productos + Vendibles} productos, {Documentos} documentos");
         return (t, productos, cliente);
+    }
+}
+
+/// <summary>Un <c>Fact</c> que sale como omitido si no se pide la medición con <c>PLATAFORMA_VOLUMEN_REN=1</c>.</summary>
+public sealed class PruebaDeVolumenAttribute : FactAttribute
+{
+    public PruebaDeVolumenAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("PLATAFORMA_VOLUMEN_REN") != "1")
+        {
+            Skip = "Medición de volumen: solo con PLATAFORMA_VOLUMEN_REN=1.";
+        }
     }
 }
