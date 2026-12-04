@@ -4,8 +4,8 @@ using MySqlConnector;
 using Plataforma.Core.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
 using Plataforma.Pruebas.Integracion.Base;
-using Plataforma.Pruebas.Integracion.Transversales;
 using Plataforma.Pruebas.Integracion.Core;
+using Plataforma.Pruebas.Integracion.Transversales;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal;
