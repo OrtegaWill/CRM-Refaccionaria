@@ -6,6 +6,11 @@ namespace Plataforma.Core.Aplicacion.Transversales;
 /// <summary>Implementa <see cref="IMonedasPorClave"/>.</summary>
 public sealed class MonedasPorClave(ComandosSql sql) : IMonedasPorClave
 {
+    public async Task<bool> ExisteActivaAsync(Guid empresaId, Guid monedaId, CancellationToken cancelacion) =>
+        await sql.ContarAsync(
+            "SELECT COUNT(*) FROM core_moneda WHERE id = @i AND (empresa_id IS NULL OR empresa_id = @e) AND activo = 1",
+            cancelacion, ("@i", monedaId), ("@e", empresaId)) > 0;
+
     public async Task<IReadOnlyDictionary<string, Guid>> ActivasPorClaveAsync(Guid empresaId, IReadOnlyCollection<string> claves, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(claves);

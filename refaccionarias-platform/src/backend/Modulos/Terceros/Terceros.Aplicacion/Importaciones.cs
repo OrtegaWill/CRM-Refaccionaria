@@ -68,6 +68,8 @@ public sealed class ImportarTerceros(
     public const int ErroresEnLaRespuesta = 100;
     public const int IntentosMaximos = 3;
     private const int ErroresGuardados = 10_000;
+    private const string Revertida = "No se aplicó: la operación se revirtió.";
+    private const string RevertidaPorBloqueo = "La base estaba ocupada y revirtió la carga: no se aplicó nada y se puede volver a enviar.";
 
     private static readonly ConcurrentDictionary<Guid, byte> EnCurso = new();
 
@@ -151,13 +153,22 @@ public sealed class ImportarTerceros(
 
                 // En la misma petición, pero el avance se ve desde otra: el registro se confirma antes de empezar, como «procesando» y sin contenido.
                 var vacio = new PlanDeImportacion([], [], []);
-                if (!await EnOtraOperacionAsync(sesion, async (propio, c) => await GuardarAsync(
-                    propio, sesion, id, nombre, "procesando", false, huellaDelArchivo, filas.Count, new Conteos(filas.Count, 0, 0, 0, 0, 0), vacio, null, null, c), ct))
+                if (!await EnOtraOperacionAsync(
+                    sesion,
+                    async (propio, c) =>
+                    {
+                        if (!await ReabrirAsync(propio, sesion, id, nombre, huellaDelArchivo, c))
+                        {
+                            _ = await GuardarAsync(propio, sesion, id, nombre, "procesando", false, huellaDelArchivo, filas.Count, new Conteos(filas.Count, 0, 0, 0, 0, 0), vacio, null, null, c);
+                        }
+                    },
+                    ct))
                 {
                     return Resultado.Fallo<ImportacionDeTercerosDto>(IdRepetido());
                 }
 
                 var concluida = false;
+                var bloqueada = false;
                 ErrorDeFila? choque = null;
                 _ = EnCurso.TryAdd(id, 0);
                 try
@@ -178,13 +189,19 @@ public sealed class ImportarTerceros(
                     concluida = true;
                     return Resultado.Correcto((await new ConsultarImportacionesDeTerceros(sql, usuarios).LeerAsync(sesion.EmpresaId, id, new ParametrosDePagina(1, ErroresEnLaRespuesta), ct))!);
                 }
+                catch (Exception ex) when (ErroresDeBloqueo.Es(ex))
+                {
+                    // Bloqueo mutuo o espera agotada: la operación se repite entera con el mismo identificador (DEC-139).
+                    bloqueada = true;
+                    throw;
+                }
                 finally
                 {
                     _ = EnCurso.TryRemove(id, out _);
                     if (!concluida)
                     {
                         _ = await EnOtraOperacionAsync(sesion, async (propio, c) => await FallarAsync(
-                            propio, id, "No se aplicó: la operación se revirtió.", choque is null ? null : [choque], c), CancellationToken.None);
+                            propio, id, bloqueada ? RevertidaPorBloqueo : Revertida, choque is null ? null : [choque], c), CancellationToken.None);
                     }
                 }
             },
@@ -192,6 +209,17 @@ public sealed class ImportarTerceros(
     }
 
     private static ErrorRegla IdRepetido() => ErroresTerceros.DatoInvalido("id", "Ya se usó.");
+
+    /// <summary>
+    /// La carga que un bloqueo revirtió no consumió su identificador: el reintento interno, o el reenvío tras «reintentable», vuelve a usar el mismo registro.
+    /// Solo la de quien la envió, en su sucursal y con el mismo archivo.
+    /// </summary>
+    private async Task<bool> ReabrirAsync(ComandosSql destino, SesionActual sesion, Guid id, string nombre, string huella, CancellationToken ct) =>
+        await destino.EjecutarAsync(
+            "UPDATE ter_importacion SET estado = 'procesando', avance = 0, detalle = NULL, nombre_archivo = @n, creado_en = @ahora "
+            + "WHERE id = @i AND empresa_id = @e AND sucursal_id = @s AND creado_por = @u AND huella = @h AND simular = 0 AND estado = 'fallida' AND detalle = @d",
+            ct, ("@n", nombre), ("@ahora", Utiles.Truncar(reloj.Ahora)), ("@i", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@u", sesion.UsuarioId), ("@h", huella),
+            ("@d", RevertidaPorBloqueo)) == 1;
 
     private static ErrorRegla ConErrores(Guid id, IReadOnlyList<ErrorDeFila> errores) =>
         ErroresTerceros.ImportacionConErrores(id, [.. errores.Take(ErroresEnLaRespuesta).Select(e => new DetalleError($"fila {e.Fila}", e.Mensaje))]);

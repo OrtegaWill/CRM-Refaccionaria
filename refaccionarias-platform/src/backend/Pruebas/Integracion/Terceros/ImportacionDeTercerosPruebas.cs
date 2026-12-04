@@ -10,7 +10,7 @@ using Xunit;
 namespace Plataforma.Pruebas.Integracion.Terceros;
 
 /// <summary>SPEC-TER-001 §14 (DEC-207; IT-200): importación de clientes y proveedores. Criterios IMP-1 a IMP-7 y casos de §14.12. Datos ficticios.</summary>
-public sealed class ImportacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
+public sealed partial class ImportacionDeTercerosPruebas(MySqlDesechable mysql) : PruebaDeIntegracion(mysql)
 {
     private const string Ruta = "/api/v1/ter/importaciones";
 
@@ -27,7 +27,7 @@ public sealed class ImportacionDeTercerosPruebas(MySqlDesechable mysql) : Prueba
 
     private static byte[] Csv(params string[] renglones) => Encoding.UTF8.GetBytes(string.Join("\r\n", renglones) + "\r\n");
 
-    private static async Task<RespuestaHttp> EnviarAsync(EscenarioDeSesion e, string token, byte[] bytes, bool simular, string? huella = null, string nombre = "terceros.csv")
+    private static async Task<RespuestaHttp> EnviarAsync(EscenarioDeSesion e, string token, byte[] bytes, bool simular, string? huella = null, string nombre = "terceros.csv", string? clave = null, Guid? id = null)
     {
         using var contenido = new MultipartFormDataContent();
         contenido.Add(new ByteArrayContent(bytes), "archivo", nombre);
@@ -37,9 +37,14 @@ public sealed class ImportacionDeTercerosPruebas(MySqlDesechable mysql) : Prueba
             contenido.Add(new StringContent(huella), "huella");
         }
 
+        if (id is not null)
+        {
+            contenido.Add(new StringContent(id.Value.ToString()), "id");
+        }
+
         using var peticion = new HttpRequestMessage(HttpMethod.Post, Ruta) { Content = contenido };
         peticion.Headers.Add("X-Dispositivo", EscenarioDeSesion.TokenDeDispositivo);
-        peticion.Headers.Add("Idempotency-Key", Guid.NewGuid().ToString("N"));
+        peticion.Headers.Add("Idempotency-Key", clave ?? Guid.NewGuid().ToString("N"));
         peticion.Headers.TryAddWithoutValidation("Authorization", "Bearer " + token);
         var respuesta = await e.Cliente.SendAsync(peticion);
         var texto = await respuesta.Content.ReadAsStringAsync();

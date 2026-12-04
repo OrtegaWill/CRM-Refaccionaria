@@ -33,6 +33,7 @@ public sealed class AdministrarCondiciones(
     IReloj reloj,
     IGeneradorIdentificador identificadores,
     IUsuarios usuarios,
+    IMonedasPorClave monedas,
     IServiceProvider proveedor)
 {
     public async Task<Resultado<CondicionesDto>> ObtenerAsync(SesionActual sesion, Guid terceroId, CancellationToken cancelacion)
@@ -106,8 +107,8 @@ public sealed class AdministrarCondiciones(
                     {
                         _ = await sql.EjecutarAsync(
                             "UPDATE ter_condicion_cliente SET lista_precio_id = @l, descuento_porcentaje = @dp, descuento_desde = @dd, descuento_hasta = @dh, descuento_tope = @dt, vendedor_id = @v, "
-                            + Utiles.AsignacionDeCambio + " WHERE tercero_id = @t",
-                            ct, origen.Con(("@t", terceroId)).Con(valores));
+                            + Utiles.AsignacionDeCambio + " WHERE tercero_id = @t AND empresa_id = @e",
+                            ct, origen.Con(("@t", terceroId), ("@e", sesion.EmpresaId)).Con(valores));
                     }
                 }
 
@@ -130,31 +131,30 @@ public sealed class AdministrarCondiciones(
                         return Resultado.Fallo<CondicionesDto>(ErroresTerceros.DatosInvalidos(errores));
                     }
 
+                    // La llave foránea no distingue empresa ni estado: la moneda la valida CORE (BR-CORE-001).
+                    if (proveedorDatos.MonedaId is { } moneda && !await monedas.ExisteActivaAsync(sesion.EmpresaId, moneda, ct))
+                    {
+                        return Resultado.Fallo<CondicionesDto>(ErroresTerceros.CondicionMoneda());
+                    }
+
                     if ((proveedorDatos.Version ?? 0) != antes.Proveedor!.Version)
                     {
                         return Resultado.Fallo<CondicionesDto>(ErroresTerceros.VersionObsoleta("Condiciones de proveedor"));
                     }
 
                     var origen = Utiles.Origen(sesion, ahora);
-                    try
+                    if (antes.Proveedor.Version == 0)
                     {
-                        if (antes.Proveedor.Version == 0)
-                        {
-                            _ = await sql.EjecutarAsync(
-                                "INSERT INTO ter_condicion_proveedor (id, empresa_id, tercero_id, condiciones_pago, plazo_entrega_dias, moneda_id, " + Utiles.ColumnasDeCreacion
-                                + ") VALUES (@id, @e, @t, @cp, @pl, @mo, " + Utiles.ValoresDeCreacion + ")",
-                                ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@t", terceroId), ("@cp", pago), ("@pl", proveedorDatos.PlazoEntregaDias), ("@mo", proveedorDatos.MonedaId)));
-                        }
-                        else
-                        {
-                            _ = await sql.EjecutarAsync(
-                                "UPDATE ter_condicion_proveedor SET condiciones_pago = @cp, plazo_entrega_dias = @pl, moneda_id = @mo, " + Utiles.AsignacionDeCambio + " WHERE tercero_id = @t",
-                                ct, origen.Con(("@t", terceroId), ("@cp", pago), ("@pl", proveedorDatos.PlazoEntregaDias), ("@mo", proveedorDatos.MonedaId)));
-                        }
+                        _ = await sql.EjecutarAsync(
+                            "INSERT INTO ter_condicion_proveedor (id, empresa_id, tercero_id, condiciones_pago, plazo_entrega_dias, moneda_id, " + Utiles.ColumnasDeCreacion
+                            + ") VALUES (@id, @e, @t, @cp, @pl, @mo, " + Utiles.ValoresDeCreacion + ")",
+                            ct, origen.Con(("@id", identificadores.Nuevo()), ("@e", sesion.EmpresaId), ("@t", terceroId), ("@cp", pago), ("@pl", proveedorDatos.PlazoEntregaDias), ("@mo", proveedorDatos.MonedaId)));
                     }
-                    catch (MySqlConnector.MySqlException ex) when (ex.ErrorCode == MySqlConnector.MySqlErrorCode.NoReferencedRow2)
+                    else
                     {
-                        return Resultado.Fallo<CondicionesDto>(ErroresTerceros.CondicionMoneda());
+                        _ = await sql.EjecutarAsync(
+                            "UPDATE ter_condicion_proveedor SET condiciones_pago = @cp, plazo_entrega_dias = @pl, moneda_id = @mo, " + Utiles.AsignacionDeCambio + " WHERE tercero_id = @t AND empresa_id = @e",
+                            ct, origen.Con(("@t", terceroId), ("@e", sesion.EmpresaId), ("@cp", pago), ("@pl", proveedorDatos.PlazoEntregaDias), ("@mo", proveedorDatos.MonedaId)));
                     }
                 }
 

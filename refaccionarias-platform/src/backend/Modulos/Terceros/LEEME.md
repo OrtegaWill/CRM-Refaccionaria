@@ -9,7 +9,7 @@ SPEC-TER-001. Servidor: `Terceros.Api`, `Terceros.Aplicacion` (SQL directo), `Te
 - `GET|POST|PUT /clasificaciones`; unidades: `GET|POST|PUT /unidades`, `GET /unidades/{id}/propietarios`, `POST /unidades/{id}/cambiar-propietario`; `GET|POST|PUT /tipos-unidad`.
 
 ## Contratos
-Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS, `IContactos` e `IUnidades` (consulta, propietario en una fecha y `RegistrarLecturaAsync`: va en la transacción de quien llama, con su sesión; una lectura menor sin `permitirMenor` devuelve la actual sin cambiar nada; un cambio sube `version`, deja bitácora y publica `ter.unidad.actualizada`). `ITerceros.BuscarPorClavesExternasAsync` (lote, sin bloqueo; para FIN §14). Usa de CAT `IListasPrecio` e `IListasPrecioPorClave`, y de CORE `IMonedasPorClave` e `IPeriodosDeReporte` (fechas de vigencia en la zona de la sucursal). La vista única entrega también la sección de un módulo apagado, con `soloLectura` (D-12).
+Ofrece `ITerceros` (consulta por lote y por identificador) para VEN, COM, FIN, CRM y POS, `IContactos` e `IUnidades` (consulta, propietario en una fecha y `RegistrarLecturaAsync`: va en la transacción de quien llama, con su sesión; una lectura menor sin `permitirMenor` devuelve la actual sin cambiar nada; un cambio sube `version`, deja bitácora y publica `ter.unidad.actualizada`). `ITerceros.BuscarPorClavesExternasAsync` (lote, sin bloqueo; para FIN §14). Usa de CAT `IListasPrecio` e `IListasPrecioPorClave`, y de CORE `IMonedasPorClave` (por clave; `ExisteActivaAsync` valida el `monedaId` del PUT de condiciones) e `IPeriodosDeReporte` (fechas de vigencia en la zona de la sucursal). La vista única entrega también la sección de un módulo apagado, con `soloLectura` (D-12).
 
 ## Tablas (`database/migrations/ter/0001`)
 `ter_tercero`, `ter_tercero_rol`, `ter_contacto`, `ter_direccion`, `ter_condicion_cliente`, `ter_condicion_proveedor`, `ter_clasificacion`, `ter_tipo_unidad`, `ter_unidad`, `ter_unidad_propietario` (vigencias). `ter/0002`: `ter_tercero.clave_externa` (única por empresa, sin distinguir mayúsculas) y `ter_importacion`. Las columnas de búsqueda son generadas: no se escriben.
@@ -27,6 +27,7 @@ El tercero (`FOR UPDATE`) con la `version` esperada, y después sus hijos. Sin o
 - La carga real bloquea primero las fichas que resuelve (orden por id). Una llave única tomada a media aplicación revierte toda la carga.
 - La inmediata registra «procesando» en otra operación antes de aplicar: `GET /{id}` responde mientras el `POST` sigue abierto (404 mientras aún valida).
 - Las opciones se leen al usarse, no en `RegistrarServicios`.
+- Un bloqueo mutuo o espera agotada deja la carga `fallida` con un detalle propio; el reintento, o el reenvío con el mismo `id` y archivo por quien la envió, reabre ese registro. Cualquier otro uso del `id` es «Ya se usó».
 
 ## Trampas
 - «Público en general» nace perezosamente (listar o `PublicoEnGeneralAsync`) con origen, bitácora y `ter.tercero.creado` (IT-157). Sin sesión no hay sucursal: queda sin evento.
