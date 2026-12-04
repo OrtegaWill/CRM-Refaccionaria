@@ -26,7 +26,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-128 Pruebas de plataforma | programador-2 | `iter/IT-128-pruebas-de-plataforma` | `/root/wt/IT-128` | archivos nuevos en `Pruebas/Integracion/Transversales` | 2026-12-04 |
 | IT-129 INV: autorización ligada al motivo | programador-1 | `iter/IT-129-inv-autorizacion-con-motivo` | `/root/wt/IT-129` | `MovimientoManual.cs`, prueba nueva | 2026-12-04 |
 | IT-131 INV: negativo en movimiento manual | programador-1 | `iter/IT-131-inv-negativo-manual` | `/root/wt/IT-131` | `Libro.cs`, `MovimientoManual.cs`, prueba nueva (encadenada sobre IT-129) | 2026-12-04 |
-| IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
+| IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
 
