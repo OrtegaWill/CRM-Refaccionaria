@@ -100,6 +100,55 @@ function Instantanea {
     return "$h`n$p`n" + (Consulta 'SELECT (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal)')
 }
 
+# ---- Actualización cortada (IT-155; IT-168)
+function Existe-Tabla([string]$Tabla) { return "$(Consulta "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema='$base' AND table_name='$Tabla'")".Trim() }
+function Leer-Gz([string]$Ruta) {
+    $e = [IO.File]::OpenRead($Ruta)
+    try {
+        $z = New-Object IO.Compression.GZipStream($e, [IO.Compression.CompressionMode]::Decompress)
+        $lector = New-Object IO.StreamReader($z)
+        try { return $lector.ReadToEnd() } finally { $lector.Dispose() }
+    } finally { $e.Dispose() }
+}
+# Corre el instalador en otro proceso del mismo intérprete y, cuando la migración de prueba ya creó su tabla y está esperando, mata el árbol
+# completo (instalador y "migrar"). La espera está acotada: si la migración no empieza, la prueba falla en lugar de colgarse.
+function Cortar-Actualizacion([string]$Dir) {
+    $lanzador = Join-Path $T 'lanzar.ps1'; $argumentos = Join-Path $T 'argumentos.xml'
+    [IO.File]::WriteAllText($lanzador, "param([string]`$Guion, [string]`$Argumentos)`n`$ErrorActionPreference = 'Stop'`n`$p = Import-Clixml -LiteralPath `$Argumentos`n& `$Guion @p`n")
+    $args1 | Export-Clixml -LiteralPath $argumentos
+    $registro = Join-Path $T ('cortada-' + [Guid]::NewGuid().ToString('N'))
+    $linea = '-NoProfile -NonInteractive -ExecutionPolicy Bypass -File "{0}" "{1}" "{2}"' -f $lanzador, (Join-Path $Dir 'instalar.ps1'), $argumentos
+    Set-Location $T
+    $proceso = Start-Process -FilePath (Get-Process -Id $PID).Path -ArgumentList $linea -PassThru -NoNewWindow -RedirectStandardOutput "$registro.out" -RedirectStandardError "$registro.err"
+    $empezo = $false
+    try {
+        $limite = (Get-Date).AddMinutes(5)
+        while (-not $empezo -and -not $proceso.HasExited -and (Get-Date) -lt $limite) {
+            try { $empezo = ((Existe-Tabla 'core_prueba_cortada') -eq '1') } catch { Write-Host "$_" }
+            if (-not $empezo) { Start-Sleep -Milliseconds 500 }
+        }
+    } finally {
+        if (-not $proceso.HasExited) { [void](Invoke-Nativo 'taskkill.exe' @('/T', '/F', '/PID', "$($proceso.Id)")) }
+        # Por si el árbol no lo alcanzó: el "migrar" de esta instalación de prueba, por su ejecutable y su orden.
+        Get-CimInstance Win32_Process -Filter "Name='Plataforma.Anfitrion.Sucursal.exe'" |
+            Where-Object { $_.ExecutablePath -and $_.ExecutablePath.StartsWith("$Carpeta\", [StringComparison]::OrdinalIgnoreCase) -and $_.CommandLine -match '\smigrar' } |
+            ForEach-Object { Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue }
+        [void]$proceso.WaitForExit(30000)
+        Start-Sleep -Seconds 2
+    }
+    if (-not $empezo) {
+        Get-Content -Path "$registro.out", "$registro.err" -ErrorAction SilentlyContinue | Select-Object -Last 40 | ForEach-Object { Write-Host $_ }
+        Falla 'la migración de la actualización a cortar no empezó (el instalador terminó antes o pasaron 5 minutos)'
+    }
+}
+# La recuperación termina siempre con error: se guardan la salida y el mensaje.
+function Instalar-QueRecupera([string]$Dir) {
+    $lineas = New-Object System.Collections.Generic.List[string]; $mensaje = ''
+    try { & (Join-Path $Dir 'instalar.ps1') @args1 *>&1 | ForEach-Object { Write-Host "$_"; $lineas.Add("$_") } }
+    catch { $mensaje = "$_"; Write-Host $mensaje }
+    return New-Object psobject -Property @{ Salida = ($lineas -join "`n"); Mensaje = $mensaje }
+}
+
 try {
     Write-Host '== Validaciones previas (SPEC-INS-001 5)'
     $oyente = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Any, ($Puerto + 1)); $oyente.Start()
@@ -245,6 +294,57 @@ try {
     Verificar-Limitada 'tras la actualización correcta'
 
     Afirmar ((Get-FileHash $maestra -Algorithm SHA256).Hash -eq $huellaMaestra) 'la llave maestra es la misma tras reinstalar y actualizar'
+
+    Write-Host '== Actualización cortada a medias (IT-155, A1; IT-168)'
+    # v6 crea una tabla y se queda esperando en la migración siguiente: se mata el instalador y su "migrar" (como un apagón) a media migración.
+    Variante (Join-Path $T 'v5') "$ver1-f" (Join-Path $T 'v6') @{ '9006_prueba_cortada.sql' = 'CREATE TABLE core_prueba_cortada (id INT PRIMARY KEY) ENGINE=InnoDB;'; '9007_prueba_espera.sql' = 'DO SLEEP(30);' }
+    $marcaCorte = Join-Path $Carpeta 'actualizacion-en-curso'
+    $resp = Join-Path $Carpeta 'respaldos'
+    Cortar-Actualizacion (Join-Path $T 'v6')
+    Afirmar (Test-Path -LiteralPath $marcaCorte) 'la actualización cortada dejó la marca actualizacion-en-curso'
+    $fv = Join-Path $Carpeta 'VERSION'
+    Afirmar (-not (Test-Path -LiteralPath $fv) -or (Get-Content -LiteralPath $fv -Raw).Trim() -ne "$ver1-f") 'la actualización cortada no anotó la versión nueva'
+    # Datos escritos después del corte: la recuperación restaura el respaldo previo, pero antes debe conservarlos en un volcado.
+    [void](Consulta "CREATE TABLE core_prueba_despues_corte (marca VARCHAR(40)); INSERT INTO core_prueba_despues_corte VALUES ('escrito-despues-del-corte')")
+    Afirmar (@(Get-ChildItem -LiteralPath $resp -Filter '*-antes-de-recuperar.sql.gz').Count -eq 0) 'antes de recuperar no hay ningún volcado de recuperación'
+    $r = Instalar-QueRecupera (Join-Path $T 'v6')
+    Afirmar ($r.Salida -match 'cortada') 'la corrida tras el corte la reconoce como actualización cortada'
+    Afirmar ($r.Mensaje -match 'Se recuperó la versión') "la corrida tras el corte recupera y termina avisando ($($r.Mensaje))"
+    $conservadas = @(Get-ChildItem -LiteralPath $resp -Filter '*-antes-de-recuperar.sql.gz')
+    Afirmar ($conservadas.Count -eq 1) 'la recuperación conservó un volcado de la base actual'
+    Afirmar ((Leer-Gz $conservadas[0].FullName).Contains('escrito-despues-del-corte')) 'el volcado conservado tiene lo escrito después del corte'
+    Afirmar ($r.Salida.Contains($conservadas[0].FullName)) 'la recuperación anunció la ruta del volcado conservado'
+    Afirmar ((Existe-Tabla 'core_prueba_despues_corte') -eq '0') 'la recuperación restauró el respaldo previo'
+    Afirmar ((Get-Content -LiteralPath $fv -Raw).Trim() -eq "$ver1-e") 'tras el corte volvió la versión anterior'
+    Afirmar ((Existe-Tabla 'core_prueba_cortada') -eq '0') 'tras el corte la base no conserva la migración a medias'
+    Afirmar ((Existe-Tabla 'core_prueba_buena') -eq '1') 'tras el corte sigue la migración de la versión anterior'
+    Afirmar (-not (Test-Path -LiteralPath $marcaCorte)) 'la recuperación quitó la marca'
+    Afirmar (Salud) 'tras recuperar el corte el servicio responde'
+
+    Write-Host '== Desinstalar con una actualización cortada (IT-155; IT-168)'
+    Cortar-Actualizacion (Join-Path $T 'v6')
+    Afirmar (Test-Path -LiteralPath $marcaCorte) 'el segundo corte dejó la marca'
+    $textoMarca = [IO.File]::ReadAllText($marcaCorte)
+    $respaldosAntes = (@(Get-ChildItem -LiteralPath $resp -File | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Length)" }) -join "`n")
+    # Lo que haya en la carpeta tras el corte y la recuperación necesita; ninguno se puede perder al desinstalar sin borrar.
+    $necesarios = @('actualizacion-en-curso', 'previa\servidor', 'previa\wwwroot', 'previa\migraciones', 'previa\VERSION', 'previa\HUELLA', 'servidor', 'wwwroot', 'migraciones',
+        'comando.ps1', 'datos\mysql\mysql', "datos\mysql\$base", 'secretos\mysql-aplicacion.clave.dpapi', 'secretos\mysql-migracion.clave.dpapi', 'secretos\datos-protegidos.clave.dpapi', 'pki\autoridad-local.crt')
+    $faltan = @($necesarios | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Carpeta $_)) })
+    Afirmar ($faltan.Count -eq 0) "antes de desinstalar está todo lo que la recuperación necesita ($($faltan -join ', '))"
+    Set-Location $T   # el instalador deja esta sesión dentro de la carpeta de instalación
+    $salidaDes = (& (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio *>&1 | ForEach-Object { Write-Host "$_"; "$_" } | Out-String)
+    Afirmar ($salidaDes -match 'actualización cortada') 'desinstalar avisa que hay una actualización cortada'
+    Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'con la marca, desinstalar quita el servicio'
+    $faltan = @($necesarios | Where-Object { -not (Test-Path -LiteralPath (Join-Path $Carpeta $_)) })
+    Afirmar ($faltan.Count -eq 0) "con la marca, desinstalar no borra datos ni archivos ($($faltan -join ', '))"
+    Afirmar ([IO.File]::ReadAllText($marcaCorte) -ceq $textoMarca) 'con la marca, desinstalar la deja como estaba'
+    Afirmar ((@(Get-ChildItem -LiteralPath $resp -File | Sort-Object Name | ForEach-Object { "$($_.Name) $($_.Length)" }) -join "`n") -ceq $respaldosAntes) 'con la marca, desinstalar no borra ni cambia respaldos'
+    $r = Instalar-QueRecupera (Join-Path $T 'v6')
+    Afirmar ($r.Mensaje -match 'Se recuperó la versión') "reinstalar tras desinstalar con la marca recupera ($($r.Mensaje))"
+    Afirmar ((Get-Content -LiteralPath $fv -Raw).Trim() -eq "$ver1-e" -and -not (Test-Path -LiteralPath $marcaCorte)) 'la reinstalación deja la versión anterior sin marca'
+    Instalar (Join-Path $T 'v5')
+    Afirmar (Salud) 'tras recuperar, el instalador vuelve a correr y el servicio responde'
+    Afirmar ((Consulta 'SELECT COUNT(*) FROM core_sucursal') -eq '1') 'los datos siguen tras desinstalar con la marca y reinstalar'
 
     Write-Host '== Desinstalación conserva los datos'
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
