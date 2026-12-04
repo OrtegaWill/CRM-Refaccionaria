@@ -42,6 +42,7 @@ flowchart BT
     CORE
     SYN --> CORE
     TER --> CORE
+    TER --> CAT
     CAT --> CORE
     INV --> CAT
     COM --> TER
@@ -60,7 +61,7 @@ flowchart BT
     REP --> CORE
 ```
 
-Orden de construcción que resulta: CORE → SYN, TER, CAT → INV, AUT, FIN, CRM → COM, VEN → POS, FIS → TAL. REP crece con cada módulo.
+Orden de construcción que resulta: CORE → SYN, CAT → TER → INV, AUT, FIN, CRM → COM, VEN → POS, FIS → TAL. REP crece con cada módulo.
 
 Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad genérica está en TER) y `TAL → INV` pasa a ser opcional por empresa (un taller que solo vende mano de obra). `VEN → INV` y `VEN → FIN` siguen siendo opcionales.
 
@@ -68,6 +69,7 @@ Cambios respecto de la Fase 1: `TAL → AUT` deja de ser obligatoria (la unidad 
 
 | Origen | Depende de | Tipo | Motivo | Datos intercambiados | Si el módulo del que depende está deshabilitado |
 |---|---|---|---|---|---|
+| TER | CAT | Obligatoria, solo por contrato (DEC-115) | Validar la lista de precios de las condiciones del tercero; CAT nunca consulta a TER | Id de lista de precios | No aplica: CAT es base |
 | CRM | TER | Obligatoria | Toda interacción es sobre un tercero | Tercero, contactos | No aplica: TER es base |
 | CRM | VEN | Opcional (eventos) | Seguimiento de cotizaciones | Cotización creada, convertida, vencida, perdida | El CRM funciona sin lista de cotizaciones |
 | CRM | TAL | Opcional (eventos) | Seguimiento de presupuestos y recomendaciones | Presupuesto rechazado, recomendación registrada, orden entregada | Sin esos disparadores |

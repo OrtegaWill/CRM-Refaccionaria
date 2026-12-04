@@ -64,19 +64,19 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Listas:** `{ datos, pagina, tamano, total }`, con tamaño máximo 200.
 - **`PUT`:** exige `version`. Una versión vieja responde 409 `core.version_obsoleta`. Las acciones (`/desactivar`) también envían `version`.
 - **Idempotencia (regla dura 11):** toda escritura que crea o cambia un documento acepta el encabezado `Idempotency-Key` (1 a 64 caracteres), con las reglas de SPEC-CORE-002 §5.1: misma clave y mismo cuerpo, la respuesta guardada; misma clave con otro cuerpo, 422 `core.idempotencia.cuerpo_distinto`. Aplica a todas las escrituras de este contrato, incluidos el cambio masivo y la importación.
-- **Fechas e importes:** fechas ISO 8601 con zona. Los importes son decimales con dos decimales (BR-CAT-006); la moneda va en campo aparte. Los enumerados viajan en camelCase.
+- **Fechas e importes:** fechas ISO 8601 con zona. Los precios son decimales con dos decimales como máximo (en el cambio masivo, redondeados según `ajuste.redondeo`) y el costo de referencia admite cuatro; la moneda es de la lista (en E1 solo MXN, DEC-116). Los enumerados viajan en camelCase.
 - **Aislamiento (regla dura 4):** el catálogo, las listas y los precios son de la empresa (DEC-052). La empresa sale de la sesión; ninguna ruta ni cuerpo acepta `empresaId` ni `sucursalId`. No hay precio por sucursal en E1 (BR-CAT-003, V2). Un recurso de otra empresa responde 404 `core.no_existe`.
 - **Bitácora (BR-CORE-003):** todo cambio de concepto, lista y precio queda en bitácora con valor anterior y nuevo, sin secretos (§9).
 - **Eventos:** se publican en la misma transacción: `cat.concepto.creado`; `cat.concepto.actualizado` en toda edición, incluidas desactivar y sustituir; `cat.precio.cambiado` por cada precio nuevo.
 - **Errores comunes:** 400 `core.peticion_mal_formada`; 401; 403 `core.permiso.denegado` y `core.modulo.deshabilitado`; 404 `core.no_existe`; 422 `core.datos_invalidos` con `detalle: [ { campo, mensaje } ]`.
-- **428:** ninguna ruta de CAT exige autorización de excepción. Un precio bajo el costo es advertencia y no bloqueo (§7); los descuentos y el margen mínimo se aplican en la venta (VEN, BR-VEN-005 y 006), no en CAT (duda 8).
+- **428 (DEC-116 punto 3, BR-CORE-004):** un precio **bajo el costo de referencia** exige autorización con la acción `cat.precio.autorizar`, en `POST /cat/precios` y en el cambio masivo; se repite la petición con `autorizacionId` (SPEC-CORE-002). El 428 no revela el costo ni el margen. Un precio bajo el **margen mínimo** solo genera advertencia. Los descuentos y el margen de la venta se resuelven en VEN (BR-VEN-005 y 006).
 - **Sin borrado:** no existe `DELETE` de concepto, lista ni precio (BR-CAT-004; los precios pasados no se editan). Un `DELETE` responde 405.
 - **Núcleo sin giro (regla dura 2):** nada de este contrato es automotriz. La compatibilidad, las aplicaciones y las referencias cruzadas son de AUT; CAT solo ofrece el punto de extensión `IFuenteBusqueda`.
 - **Costo y margen (§9):** `costoReferencia`, el margen mínimo y los avisos que revelan el costo solo se devuelven a quien tiene `cat.costo.consultar`. Sin ese permiso los campos se omiten del objeto (no vienen en `null`). Escribirlos exige el mismo permiso: sin él, 403 `core.permiso.denegado`.
 
 **Conceptos** (`cat.producto.consultar` para leer; `cat.producto.administrar` para escribir)
 - **Objeto:** `{ id, tipo: "producto"|"servicio"|"concepto", codigo, nombre, descripcion, categoriaId, marcaId, unidadMedidaId, manejaExistencias, costoReferencia, estado: "activo"|"descontinuado"|"sustituido"|"inactivo", sustitutoId, codigos: [ { id, codigo, tipo: "barras"|"secundario" } ], servicio: { precioMinimo, duracionEstimada }, impuestoIds: [id], version, creadoEn }`.
-  - `servicio` solo existe cuando `tipo` es `servicio`; la unidad de `duracionEstimada` es valor del negocio pendiente (duda 4).
+  - `servicio` solo existe cuando `tipo` es `servicio`; `duracionEstimada` va en minutos (DEC-116 punto 8). El tipo `concepto` entra en E2 (DEC-116 punto 9): el alta lo rechaza con 422 `core.datos_invalidos`.
   - No se define el detalle ampliado del producto (presentación, peso, dimensiones): FR-CAT-002 lo entrega en V1 y solo las imágenes en E1, por `/core/archivos` (duda 3).
 - **`GET /cat/conceptos?q&tipo&estado&categoriaId&marcaId&codigo&pagina&tamano`:** busca (FR-CAT-016, §6.3) en este orden de coincidencia: código interno exacto, código de barras o secundario exacto, y texto sobre nombre y descripción. Cada elemento agrega `coincidencia: "codigoInterno"|"codigoBarras"|"codigoSecundario"|"texto"` o el nombre de la fuente que aporte una extensión por `IFuenteBusqueda`; CAT no interpreta lo que esas fuentes devuelven. Un concepto en estado `sustituido` trae `sustituto: { id, codigo, nombre }` (§8). Por omisión no lista `inactivo`; `estado=inactivo` lo incluye. Meta de rendimiento: 1 segundo con 50 000 conceptos (§10).
 - **`GET /cat/conceptos/{id}`:** el mismo objeto.
@@ -90,8 +90,8 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **`PUT /cat/conceptos/{id}`:** `{ nombre?, descripcion?, categoriaId?, marcaId?, unidadMedidaId?, manejaExistencias?, costoReferencia?, estado?: "activo"|"descontinuado"|"sustituido", sustitutoId?, codigos?, servicio?, impuestoIds?, version }`.
   - `codigos` e `impuestoIds`, si vienen, **reemplazan** el conjunto completo.
   - `tipo` y `codigo` no se editan en este contrato (duda 5).
-  - El estado `inactivo` solo se alcanza con `/desactivar`; volver a `activo` se hace con este `PUT` (duda 6).
-  - Errores, además de los del alta: 422 `cat.concepto.sustituto_requerido` (estado `sustituido` sin `sustitutoId`), 422 `cat.concepto.sustituto_no_valido` (él mismo, inexistente, inactivo o forma un ciclo), 422 `cat.concepto.cambio_unidad_con_operaciones` solo si la regla de unidad con movimientos se confirma (duda 7).
+  - El estado `inactivo` solo se alcanza con `/desactivar` y solo se sale de él con `POST /{id}/reactivar` (DEC-115 punto 4).
+  - Errores, además de los del alta: 422 `cat.concepto.sustituto_requerido` (estado `sustituido` sin `sustitutoId`), 422 `cat.concepto.sustituto_no_valido` (él mismo, inexistente, inactivo o forma un ciclo), 422 `cat.concepto.cambio_unidad_con_operaciones`: el concepto ya tiene movimientos y su unidad de medida no cambia; se crea un concepto nuevo o una equivalencia (DEC-116 punto 7).
 - **`POST /cat/conceptos/{id}/desactivar`:** `{ motivo, version }`; responde 200 con el concepto en `inactivo`. Es la baja en lugar del borrado (BR-CAT-004). Errores: 409 `cat.concepto.transicion_invalida` si ya está inactivo; 422 `cat.concepto.motivo_requerido`.
 - **`GET /cat/conceptos/{id}/historial?desde&hasta&tipo&pagina&tamano`** (`cat.producto.consultar`): lista de `{ id, creadoEn, usuario: { id, nombre }, tipo: "concepto"|"costo"|"precio", campo, valorAnterior, valorNuevo, listaPrecioId, motivo }`, de lo más reciente a lo más antiguo, con los datos de bitácora de `cat_concepto` y `cat_precio` (FR-CAT-014). Los renglones `tipo: "costo"` y el `valorAnterior` y `valorNuevo` de `costoReferencia` solo se devuelven con `cat.costo.consultar`. Aquí el rango de fechas es opcional.
 
@@ -103,53 +103,58 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - **Valores:** las categorías, las marcas y las unidades de medida reales del negocio son **valor del negocio pendiente**; la migración solo siembra las unidades que el expediente declare (§11) y, mientras no se enumeren, la semilla queda vacía.
 
 **Listas de precios** (`cat.precio.administrar`)
-- **Objeto:** `{ id, clave, nombre, descripcion, monedaId, activa, version }` (duda 10 sobre la moneda).
+- **Objeto:** `{ id, clave, nombre, descripcion, monedaId, impuestoIncluido, activa, version }`. Cada lista indica si su precio incluye impuesto (DEC-116 punto 1); sin el dato en el alta, toma la preferencia de la empresa (DEC-125 punto 6) y, si no la hay, lo incluye. La única moneda en E1 es MXN, que se toma si no viene (DEC-116 punto 2).
 - **Rutas:** `GET /cat/listas-precio?activa&pagina&tamano`, `GET /cat/listas-precio/{id}`, `POST` (201) y `PUT /cat/listas-precio/{id}`. Se desactiva con `activa: false`; no se borra.
 - **Errores:** 422 `cat.lista.clave_repetida`; 422 `cat.lista.moneda_no_valida`; 422 `cat.lista.inactiva` al fijar un precio en una lista inactiva.
 - **Valores:** qué listas existen (por tipo de cliente y especiales, FR-CAT-007) y su clave son **valor del negocio pendiente** (DP-26); no se siembran.
 
-**Precios** (`cat.precio.administrar`)
-- **Objeto:** `{ id, conceptoId, listaPrecioId, importe, impuestoIncluido, vigenteDesde, vigenteHasta, motivo, creadoPor: { id, nombre }, creadoEn }`.
+**Precios** (`cat.precio.consultar` para leer; `cat.precio.administrar` para escribir)
+- **Objeto:** `{ id, conceptoId, listaPrecioId, importe, impuestoIncluido, vigenteDesde, vigenteHasta, estado, motivo, creadoPor: { id, nombre }, creadoEn, cancelado, concepto: { codigo, nombre } }`.
   - `vigenteHasta` es `null` mientras el precio no tenga cierre.
-  - `impuestoIncluido` refleja la forma de expresar el precio que fija la empresa (BR-CAT-007); es un parámetro de empresa de CORE, no un campo por precio. Su valor y su código son pendientes (pregunta abierta 1 de §12) y el contrato lo lee, no lo decide.
-  - El precio **no se edita**: no hay `PUT` (duda 11).
+  - `impuestoIncluido` es el de la lista del precio (DEC-116 punto 1); no es un campo por precio.
+  - El precio **no se edita**: no hay `PUT`. Uno programado que aún no entra en vigor se cancela con `POST /cat/precios/{id}/cancelar` `{ motivo? }`; queda en bitácora y se reabre la vigencia del anterior. En otro caso responde `cat.precio.no_cancelable` (DEC-116 punto 4).
 - **`GET /cat/precios?conceptoId&listaPrecioId&vigenteEn&desde&hasta&pagina&tamano`:**
   - `conceptoId` o `listaPrecioId` son obligatorios.
   - `vigenteEn=<fecha>` devuelve, por concepto y lista, el registro cuya vigencia contiene esa fecha, o ninguno (§6.1).
   - Sin `vigenteEn`, devuelve el historial completo, del más reciente al más antiguo.
   - Para VEN y TAL la resolución es el contrato en proceso `IPrecios` con la misma regla; no pasan por HTTP.
 - **`POST /cat/precios`** responde 201:
-  - Cuerpo: `{ conceptoId, listaPrecioId, importe, vigenteDesde?, motivo? }`. Sin `vigenteDesde` rige desde ahora.
+  - Cuerpo: `{ conceptoId, listaPrecioId, importe, vigenteDesde?, motivo?, autorizacionId? }`. Sin `vigenteDesde` rige desde ahora.
   - **Efecto (§6.1, BR-CAT-002):** inserta un registro nuevo y cierra la vigencia del registro anterior de ese concepto y lista en `vigenteDesde`. No toca ningún documento: las cotizaciones vigentes conservan su precio y las ventas existentes no cambian, porque cada línea guarda copia de lo vendido (BR-VEN-007). El precio nuevo solo lo ve quien consulta después de `vigenteDesde`.
   - **Respuesta:** `{ precio, anterior: { id, importe, vigenteHasta } | null, advertencias: [ { codigo, mensaje } ] }`.
-  - **`advertencias`:** `cat.precio.bajo_el_costo` (importe menor que `costoReferencia`). Solo se incluye para quien tiene `cat.costo.consultar`, porque revelaría el costo (duda 12). No impide guardar.
+  - **Bajo el costo:** si `importe` es menor que `costoReferencia`, responde 428 hasta que venga autorizado (DEC-116 punto 3).
+  - **`advertencias`** (solo para quien tiene `cat.costo.consultar`, porque revelan el costo; DEC-115 punto 5): `cat.precio.bajo_el_costo`, cuando se guarda autorizado, y `cat.precio.bajo_el_margen_minimo`, que no impide guardar.
   - **Errores:**
     - 422 `cat.precio.negativo`;
     - 422 `cat.precio.vigencia_en_el_pasado`: `vigenteDesde` anterior al momento de la petición (los precios pasados no se escriben);
-    - 422 `cat.precio.vigencia_traslape`: ya existe un precio programado para esa lista y concepto que empieza antes que el nuevo cierre, o `vigenteDesde` no es posterior al inicio del precio abierto (duda 13);
+    - 422 `cat.precio.vigencia_traslape`: `vigenteDesde` no es posterior al inicio del precio abierto (incluye uno programado; no hay dos con la misma fecha, DEC-116 punto 5);
     - 422 `cat.precio.concepto_no_valido`: el concepto no existe, está inactivo o es de otro tipo que no admita precio;
     - 422 `cat.lista.inactiva`;
     - 422 `cat.precio.sin_cambio`: mismo importe que el vigente en ese momento.
 - **`POST /cat/precios/cambio-masivo`** (§8):
-  - Cuerpo: `{ listaPrecioId, alcance: { categoriaId?, marcaId?, conceptoIds?: [id], tipo?: "producto"|"servicio"|"concepto" }, ajuste: { tipo: "porcentaje"|"importe", valor }, vigenteDesde?, motivo }`. Al menos un criterio de `alcance`.
+  - Cuerpo: `{ listaPrecioId, alcance: { categoriaId?, marcaId?, conceptoIds?: [id], tipo?: "producto"|"servicio"|"concepto" }, ajuste: { tipo: "porcentaje"|"importe", valor, redondeo?: "centavo"|"0.00"|"0.50" }, vigenteDesde?, motivo, simular?, huella?, autorizacionId? }`. Al menos un criterio de `alcance`.
+  - **Simulación previa obligatoria (DEC-116 punto 6):** con `simular: true` calcula sin escribir y devuelve `huella`; aplicar exige esa `huella` (422 `cat.precio.simulacion_requerida` si falta; `cat.precio.simulacion_obsoleta` si ya no corresponde).
+  - **Bajo el costo:** si algún resultado queda bajo el costo, aplicar responde 428 hasta que venga autorizado; una sola autorización cubre el cambio simulado (DEC-116 punto 3).
   - **Semántica:** crea una versión nueva por concepto alcanzado, con las mismas reglas de vigencia que `POST /cat/precios`, en **una sola transacción**: o se aplican todos o ninguno. `vigenteDesde` futuro programa el cambio (§8); no puede ser pasado.
-  - **Responde 200** `{ cambiados, omitidos: [ { conceptoId, codigo, motivo } ], advertencias: [ { conceptoId, codigo, mensaje } ], vigenteDesde }`. Se omiten los conceptos sin precio abierto en esa lista, con el motivo `sin_precio`.
+  - **Responde 200** `{ cambiados, omitidos: [ { conceptoId, codigo, motivo } ], advertencias: [ { conceptoId, codigo, mensaje } ], vigenteDesde, simulacion, huella, previsualizacion: [ { conceptoId, codigo, importeActual, importeNuevo } ], totales: { cambiados, omitidos, advertencias } }`. Se omiten los conceptos sin precio abierto en esa lista (`sin_precio`) y los que no cambian de importe (`sin_cambio`).
   - **Errores:** 422 `cat.precio.cambio_masivo_vacio` (el alcance no alcanza ningún concepto); 422 `cat.precio.negativo` (algún resultado quedaría negativo; no se aplica nada); 422 `cat.precio.vigencia_en_el_pasado`; 422 `cat.precio.vigencia_traslape`; 422 `cat.lista.inactiva`.
-  - **Redondeo:** a dos decimales por precio (BR-CAT-006). Las reglas de redondeo especiales del negocio son valor del negocio pendiente (duda 14).
+  - **Redondeo (DEC-116 punto 6):** al centavo si se omite o es `centavo`; `0.00` al entero más cercano y `0.50` al medio peso más cercano.
   - **Evento:** `cat.precio.cambiado` por precio creado.
 
 **Importación (§6.2, FR-CAT-013)** (`cat.producto.administrar`; si el archivo trae precios, también `cat.precio.administrar`, duda 15)
-- **`POST /cat/importaciones`,** multiparte: `archivo`, `simular` (`true` o `false`, obligatorio; no hay valor por omisión para que una carga no se aplique por error). Una carga es una importación y se registra en `cat_importacion` aunque sea simulación.
-  - **Formato del archivo y columnas:** valor del negocio pendiente; las plantillas de captura (X-08) no están en el repositorio. Los tipos admitidos y el tamaño máximo son parte de esa misma decisión (duda 16).
-  - **Proceso:** carga, validación completa y reporte por fila. Si no hay errores y `simular` es `false`, se aplica todo en una sola transacción; si no, no se aplica nada.
-  - **Responde 201** `{ id, estado: "simulada"|"aplicada", nombreArchivo, simular, totalFilas, filasCorrectas, filasConError, conceptosCreados, conceptosActualizados, preciosCreados, errores: [ { fila, columna, codigo, mensaje } ], creadoPor: { id, nombre }, creadoEn, aplicadaEn }`. En `errores` va un máximo de 100; el resto se consulta con `GET /{id}`.
+- **`POST /cat/importaciones`,** multiparte: `archivo`, `simular` (`true` o `false`, obligatorio; no hay valor por omisión para que una carga no se aplique por error), `huella?` e `id?` (para consultar el avance). Una carga es una importación y se registra en `cat_importacion` aunque sea simulación.
+  - **Formato (DEC-116 punto 10, DEC-125 punto 5):** plantilla propia en CSV (UTF-8 o Windows-1252), que se descarga en `GET /cat/importaciones/plantilla`, con las columnas `codigo`, `nombre`, `tipo`, `unidad`, `categoria`, `marca`, `descripcion`, `costo_referencia`, `codigo_barras`, `lista`, `precio`. Máximo 5 MB y 50,000 filas.
+  - **Simulación previa:** si el archivo trae precios o pasa de 5,000 filas, aplicar exige la `huella` de su simulación (`cat.importacion.simulacion_requerida`, `cat.importacion.simulacion_obsoleta`).
+  - **Costo:** un archivo con costos exige además `cat.costo.consultar`. Un precio bajo el costo es error de la fila (`cat.precio.requiere_autorizacion`): se captura aparte, con autorización (DEC-116 punto 3).
+  - **Proceso:** carga, validación completa y reporte por fila. Si no hay errores y `simular` es `false`, se aplica todo en una sola transacción; si no, no se aplica nada. Hasta 5,000 filas se aplica en la misma petición; con más, en segundo plano (202, estado `procesando`).
+  - **Responde 201** `{ id, estado: "simulada"|"aplicada"|"procesando"|"fallida", nombreArchivo, simular, totalFilas, filasCorrectas, filasConError, conceptosCreados, conceptosActualizados, preciosCreados, errores: [ { fila, columna, codigo, mensaje } ], creadoPor: { id, nombre }, creadoEn, aplicadaEn, avance, totalErrores?, huella? }`. En `errores` va un máximo de 100; el resto se consulta con `GET /{id}`.
   - **Importación real con errores:** responde 422 `cat.importacion.con_errores`, no aplica nada y lleva `importacionId` y los primeros errores en `detalle: [ { campo: "fila N", mensaje } ]`.
   - **Otros errores:** 422 `cat.importacion.archivo_no_valido`; 422 `cat.importacion.archivo_demasiado_grande`.
   - **Códigos de error por fila** (los mismos de las altas): `cat.concepto.codigo_repetido`, `cat.codigo.repetido`, `cat.concepto.referencia_no_valida`, `cat.concepto.sin_existencias`, `cat.precio.negativo`, y `cat.importacion.fila_repetida` (la misma clave dos veces en el archivo).
 - **`GET /cat/importaciones/{id}?pagina&tamano`:** el mismo objeto; `errores` se pagina (`pagina`, `tamano` aplican a esa lista). `GET /cat/importaciones?pagina&tamano` lista las importaciones sin `errores` (la ruta no está en §5, duda 17).
-- **Sin duplicar:** cómo se identifica una fila que ya existe (¿por `codigo` interno?) y si actualiza o se rechaza es una decisión pendiente (duda 18).
+- **Sin duplicar:** la fila existente se identifica por el `codigo` interno y se actualiza (DEC-115 punto 6); su `tipo` no cambia.
 
-**Permisos de CAT** (los declara el módulo, como en IT-018): `cat.producto.consultar`, `cat.producto.administrar`, `cat.precio.administrar`, `cat.costo.consultar`. Todos con alcance de empresa.
+**Permisos de CAT** (los declara el módulo, como en IT-018): `cat.producto.consultar`, `cat.producto.administrar`, `cat.precio.consultar`, `cat.precio.administrar`, `cat.costo.consultar`, `cat.precio.autorizar`. Administrar el catálogo y los precios y autorizar exigen alcance de empresa.
 
 **Dudas para el coordinador**
 1. **Estado de aprobación:** el encabezado dice «Aprobada» (DEC-111), pero la tabla de §13 sigue en «Pendiente». — **Resuelta:** DEC-115 (9).
@@ -184,7 +189,7 @@ Lo fija el coordinador para que la interfaz y el servidor se construyan en paral
 - Código interno único por empresa; códigos de barras únicos por empresa.
 - Un servicio o concepto comercial no maneja existencias.
 - Concepto con operaciones: no se elimina.
-- Precio no negativo; advertencia si queda por debajo del costo.
+- Precio no negativo; por debajo del costo exige autorización y por debajo del margen mínimo advierte (DEC-116 punto 3).
 - Vigencias de un mismo concepto y lista sin traslape.
 
 ## 8. Excepciones y recuperación
