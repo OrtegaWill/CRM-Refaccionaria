@@ -457,15 +457,15 @@ public sealed class AdministrarTraspasos(
 
                 var lineas = (await sql.ListarAsync(SeleccionDeLinea + "WHERE traspaso_id = @t AND empresa_id = @e AND sucursal_id = @s FOR UPDATE", MapaDeLinea, ct, ("@t", id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId)))
                     .ToDictionary(l => l.Id);
-                foreach (var (linea, buena, danada) in recepcion)
+                foreach (var (linea, _, _) in recepcion)
                 {
                     if (!lineas.TryGetValue(linea, out var l))
                     {
                         return Resultado.Fallo<TraspasoDto>(ErroresInventarios.DatoInvalido("lineas", "Hay una línea que no es del traspaso."));
                     }
 
-                    // El acumulado de lo recibido más lo dañado no puede pasar de lo enviado (§7).
-                    if (l.Recibida + l.Danada + buena + danada > l.Enviada)
+                    // El acumulado de lo recibido más lo dañado no puede pasar de lo enviado (§7), sumando las veces que la línea venga en la misma petición.
+                    if (l.Recibida + l.Danada + recepcion.Where(r => r.Linea == linea).Sum(r => r.Buena + r.Danada) > l.Enviada)
                     {
                         return Resultado.Fallo<TraspasoDto>(ErroresInventarios.TraspasoRecibidoMayorEnviado());
                     }
