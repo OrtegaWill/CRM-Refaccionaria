@@ -347,3 +347,63 @@ function Cargar-EnBaseVacia([string]$Cnf, [string]$Mysql, [string]$Base, [string
     if (-not (Cargar-Base $Cnf $Mysql $Base $Gz $Temporal)) { return 3 }
     return 0
 }
+
+# ---- Base elegida en una instalación nueva (SPEC-INS-001 §5.1, D-23). Nada de esto cambia la base ni las cuentas.
+# SQL desde un archivo UTF-8 sin BOM (los valores pueden llevar acentos o comillas); Temporal es una carpeta protegida.
+function Consultar-Sql([string]$Cnf, [string]$Mysql, [string]$Sql, [string]$Temporal) {
+    $archivo = Join-Path $Temporal ('c' + [Guid]::NewGuid().ToString('N') + '.sql')
+    [IO.File]::WriteAllText($archivo, $Sql, (New-Object System.Text.UTF8Encoding($false)))
+    try { return (Invoke-Nativo $Mysql @("--defaults-extra-file=$Cnf", '--default-character-set=utf8mb4', '-N', '-B', '-e', ('source ' + $archivo.Replace('\', '/')))) }
+    finally { Remove-Item -LiteralPath $archivo -Force -ErrorAction SilentlyContinue }
+}
+# La condición SQL de «la misma sucursal» (D-P4): mismo código Y mismo identificador fiscal, sin distinguir mayúsculas.
+function Condicion-MismaSucursal([string]$Codigo, [string]$Fiscal) {
+    return "s.codigo COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Codigo) AND e.identificador_fiscal COLLATE utf8mb4_0900_as_ci = $(Texto-Sql $Fiscal)"
+}
+# Devuelve vacia (o no existe), ajena (datos de otra aplicación), sin_sucursal (estructura de la plataforma sin ninguna sucursal), otra_sucursal,
+# misma_sucursal o indeterminada (error, o una cuenta que no alcanza a ver todo lo que la base puede tener).
+function Clasificar-Base([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    try {
+        # Sin estos privilegios information_schema calla objetos y una base con datos parecería vacía.
+        $yo = "CONCAT('''', REPLACE(CURRENT_USER(), '@', '''@'''), '''')"
+        $r = Consultar-Sql $Cnf $Mysql "SELECT COUNT(DISTINCT p.t) FROM (SELECT PRIVILEGE_TYPE t FROM information_schema.user_privileges WHERE GRANTEE = $yo UNION ALL SELECT PRIVILEGE_TYPE FROM information_schema.schema_privileges WHERE GRANTEE = $yo AND '$Base' LIKE TABLE_SCHEMA) p WHERE p.t IN ('SELECT','EXECUTE','EVENT','TRIGGER');" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -ne '4') { return 'indeterminada' }
+        $vacia = Base-Vacia $Cnf $Mysql $Base
+        if ($vacia -eq 0) { return 'vacia' }
+        if ($vacia -ne 1) { return 'indeterminada' }
+        $r = Consultar-Sql $Cnf $Mysql "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = '$Base' AND table_type = 'BASE TABLE' AND table_name IN ('core_migracion','core_empresa','core_sucursal');" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -notmatch '^\d+$') { return 'indeterminada' }
+        if ([int]$r.Salida.Trim() -ne 3) { return 'ajena' }
+        $condicion = Condicion-MismaSucursal $Codigo $Fiscal
+        $r = Consultar-Sql $Cnf $Mysql "SELECT CONCAT(COUNT(*), ' ', COALESCE(SUM($condicion), 0)) FROM ``$Base``.core_sucursal s LEFT JOIN ``$Base``.core_empresa e ON e.id = s.empresa_id;" $Temporal
+        if ($r.Codigo -ne 0 -or $r.Salida.Trim() -notmatch '^(\d+) (\d+)$') { return 'indeterminada' }
+        $total = [int]$Matches[1]; $propias = [int]$Matches[2]
+        if ($total -eq 0) { return 'sin_sucursal' }
+        if ($propias -gt 0) { return 'misma_sucursal' }
+        return 'otra_sucursal'
+    } catch { return 'indeterminada' }
+}
+# Nombre de la organización de esa sucursal en la base ('' si no está); $null si no se pudo leer. Viaja en hexadecimal para no perder acentos.
+function Organizacion-DeLaSucursal([string]$Cnf, [string]$Mysql, [string]$Base, [string]$Codigo, [string]$Fiscal, [string]$Temporal) {
+    $condicion = Condicion-MismaSucursal $Codigo $Fiscal
+    $r = Consultar-Sql $Cnf $Mysql "SELECT HEX(o.nombre) FROM ``$Base``.core_sucursal s JOIN ``$Base``.core_empresa e ON e.id = s.empresa_id JOIN ``$Base``.core_organizacion o ON o.id = e.organizacion_id WHERE $condicion ORDER BY s.creado_en LIMIT 1;" $Temporal
+    if ($r.Codigo -ne 0) { return $null }
+    $hex = $r.Salida.Trim()
+    if (-not $hex) { return '' }
+    if ($hex -notmatch '^([0-9A-Fa-f]{2})+$') { return $null }
+    $bytes = New-Object byte[] ($hex.Length / 2)
+    for ($i = 0; $i -lt $bytes.Length; $i++) { $bytes[$i] = [Convert]::ToByte($hex.Substring($i * 2, 2), 16) }
+    return [Text.Encoding]::UTF8.GetString($bytes)
+}
+# D-P5: «instalación nueva» es la que no tiene en esta carpeta la configuración guardada de esa misma base.
+function Leer-Guardados([string]$Archivo) {
+    $g = @{}
+    if (Test-Path -LiteralPath $Archivo) { foreach ($l in [IO.File]::ReadAllLines($Archivo)) { $i = $l.IndexOf('='); if ($i -gt 0) { $g[$l.Substring(0, $i)] = $l.Substring($i + 1) } } }
+    return $g
+}
+function Destino-Guardado($Guardados, [string]$Base, [string]$Modo, [string]$Anfitrion, [int]$PuertoMysql) {
+    return ($Guardados['BASE'] -eq $Base -and $Guardados['MYSQL_MODO'] -eq $Modo -and $Guardados['MYSQL_ANF'] -eq $Anfitrion -and $Guardados['MYSQL_PUERTO'] -eq "$PuertoMysql")
+}
+function Sucursal-Guardada($Guardados, [string]$Codigo, [string]$Fiscal) {
+    return ($Guardados['SUC_CODIGO'] -eq $Codigo -and $Guardados['FISCAL'] -ceq $Fiscal)
+}

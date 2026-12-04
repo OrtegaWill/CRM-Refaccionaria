@@ -390,6 +390,74 @@ try {
     & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Afirmar (-not (Get-Service -Name $Servicio -ErrorAction SilentlyContinue)) 'el servicio ya no existe'
     Afirmar ((Test-Path (Join-Path $Carpeta 'respaldos')) -and (Test-Path (Join-Path $Carpeta 'secretos\mysql-aplicacion.clave.dpapi')) -and (Test-Path $ca)) 'se conservan respaldos, secretos y autoridad'
+    Write-Host '== Base con datos (SPEC-INS-001 5.1, D-23)'
+    $ajena = 'prueba_ajena'; $media = 'prueba_media'
+    $cnfRaiz = Join-Path $T 'raiz.cnf'
+    [IO.File]::WriteAllText($cnfRaiz, "[client]`nhost=127.0.0.1`nport=$MysqlPuerto`nuser=root`npassword=$(Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi'))`n")
+    $mysqlExe = Join-Path $Carpeta 'mysql\bin\mysql.exe'; $dumpExe = Join-Path $Carpeta 'mysql\bin\mysqldump.exe'
+    function Administrar([string]$Sql) {
+        $r = Consultar-Sql $cnfRaiz $mysqlExe $Sql $T
+        if ($r.Codigo -ne 0) { throw "administrar falló: $($r.Salida)" }
+        return $r.Salida
+    }
+    function Foto-Mysql {  # bases y cuentas, con sus privilegios
+        $destino = Join-Path $T 'foto.sql'
+        $r = Invoke-Nativo $dumpExe @("--defaults-extra-file=$cnfRaiz", '--skip-dump-date', '--single-transaction', '--routines', '--triggers', '--events', '--no-tablespaces', '--set-gtid-purged=OFF', "--result-file=$destino", '--databases', $base, $ajena)
+        if ($r.Codigo -ne 0) { throw "mysqldump falló: $($r.Salida)" }
+        return ([IO.File]::ReadAllText($destino) + (Administrar 'SELECT User, Host, authentication_string FROM mysql.user ORDER BY 1, 2; SELECT * FROM mysql.db ORDER BY Db, User, Host; SELECT Db, User, Host, Table_name, Table_priv FROM mysql.tables_priv ORDER BY 1, 2, 3, 4;'))
+    }
+    function Conteos { return "$(Consulta "SELECT CONCAT_WS(' ', (SELECT COUNT(*) FROM core_organizacion), (SELECT COUNT(*) FROM core_empresa), (SELECT COUNT(*) FROM core_sucursal))")".Trim() }
+    function Negar-Base([string]$Texto, [hashtable]$Extra) {
+        $mensaje = ''
+        try { Instalar (Join-Path $T 'v5') $Extra } catch { $mensaje = "$_" }
+        Set-Location $T
+        Afirmar ($mensaje.Contains($Texto)) "5.1: se niega y dice «$Texto» ($mensaje)"
+    }
+    Set-Location $T
+    Instalar (Join-Path $T 'v5')
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -notmatch 'ya tiene datos de esta sucursal') 'D-P5: reinstalar tras desinstalar, con la configuración guardada, sigue sin confirmación'
+    $conteos = Conteos
+    [void](Administrar "CREATE DATABASE $ajena; CREATE TABLE $ajena.pedidos (id INT PRIMARY KEY); INSERT INTO $ajena.pedidos VALUES (1);")
+    Stop-Service -Name $Servicio -Force
+    $antes = Foto-Mysql
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    $parametros = Join-Path $Carpeta 'configuracion\parametros-instalacion.env'
+    $textoParametros = [IO.File]::ReadAllText($parametros)
+    Negar-Base 'otra aplicación' @{ BaseDatos = $ajena }
+    Negar-Base 'otra aplicación' @{ BaseDatos = $ajena; ConfirmoBaseConDatos = $true }
+    Negar-Base 'otra sucursal' @{ SucursalCodigo = 'S2'; ConfirmoBaseConDatos = $true }
+    Negar-Base 'otra sucursal' @{ IdentificadorFiscal = 'XEXX010101000'; ConfirmoBaseConDatos = $true }
+    Afirmar ([IO.File]::ReadAllText($parametros) -ceq $textoParametros) '5.1: las negativas no cambian la configuración guardada'
+    Remove-Item -LiteralPath $parametros -Force
+    Negar-Base '-ConfirmoBaseConDatos' @{}
+    # MySQL existente (el propio, que quedó corriendo): se comprueba antes de crear la carpeta; sin poder comprobar, se niega.
+    $otraCarpeta = "$Carpeta-d23"
+    $existente = @{ Carpeta = $otraCarpeta; Mysql = 'existente'; MysqlBin = (Join-Path $Carpeta 'mysql\bin'); MysqlAdminUsuario = 'root' }
+    $claveAnterior = $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA
+    try {
+        $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = Leer-Protegido (Join-Path $Carpeta 'secretos\mysql-administrador.clave.dpapi')
+        Negar-Base '-ConfirmoBaseConDatos' $existente
+        $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = 'incorrecta-de-prueba'
+        $confirmada = $existente.Clone(); $confirmada['ConfirmoBaseConDatos'] = $true
+        Negar-Base 'no se pudo comprobar' $confirmada
+    } finally { $env:PLATAFORMA_MYSQL_ADMIN_CONTRASENA = $claveAnterior }
+    Afirmar (-not (Test-Path -LiteralPath $otraCarpeta)) 'D-P1: las negativas no crean la carpeta'
+    Afirmar ((Foto-Mysql) -ceq $antes) '5.1: ninguna negativa cambió las bases ni las cuentas'
+    Instalar (Join-Path $T 'v5') @{ ConfirmoBaseConDatos = $true; Organizacion = 'Otro nombre de organizacion' }
+    Set-Location $T
+    Afirmar ($script:UltimaSalida -match 'AVISO: la base') '5.1: con confirmación avisa y sigue'
+    Afirmar ((Conteos) -eq $conteos) '5.1: instalar sobre la misma sucursal no duplica organización, empresa ni sucursal'
+    Afirmar (Salud) '5.1: tras confirmar el servicio responde'
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
+    Variante (Join-Path $T 'v5') "$ver1-h" (Join-Path $T 'v8') @{ '9006_prueba_falla.sql' = 'ESTO NO ES SQL;' }
+    $mensaje = ''; try { Instalar (Join-Path $T 'v8') @{ BaseDatos = $media } } catch { $mensaje = "$_" }
+    Set-Location $T
+    Afirmar ($mensaje -match 'Las migraciones fallaron') "la instalación limpia con migración rota falla al migrar ($mensaje)"
+    Instalar (Join-Path $T 'v5') @{ BaseDatos = $media }
+    Set-Location $T
+    Afirmar (Salud) 'D-P5: una instalación limpia que falló a medias se repite sin confirmación'
+    & (Join-Path $V1 'desinstalar.ps1') -Carpeta $Carpeta -NombreServicio $Servicio | Out-Null
     Write-Host 'RESULTADO: todo pasa'
 } finally {
     $ErrorActionPreference = 'Continue'
