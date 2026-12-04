@@ -38,6 +38,7 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-140 Pruebas reforzadas | programador-1 | `iter/IT-140-pruebas-reforzadas` | `/root/wt/IT-140` | pruebas de `Fiscal`, `Ventas`, `Core`, `Verificacion`, `Compras`; `Fiscal.Aplicacion/VerificacionDeDatos.cs` | 2026-12-04 |
 | IT-141 verificar-datos en Windows | programador-2 | `iter/IT-141-verificar-datos-windows` | `/root/wt/IT-141` | `instalador/pruebas/*windows.ps1`, `instalador/LEEME.md` | 2026-12-04 |
 | IT-142 INV y COM: hallazgos | programador-2 | `iter/IT-142-inv-com-hallazgos` | `/root/wt/IT-142` | `Modulos/Inventarios`, `Compras`, `Core/Transversales/Autorizaciones.cs`; pruebas nuevas | 2026-12-04 |
+| IT-145 POS: cobro contra reembolso | programador-1 | `iter/IT-145-pos-cobro-y-reembolso` | `/root/wt/IT-145` | `Modulos/Caja` (y `Ventas` si hace falta); pruebas nuevas | 2026-12-04 |
 | IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
