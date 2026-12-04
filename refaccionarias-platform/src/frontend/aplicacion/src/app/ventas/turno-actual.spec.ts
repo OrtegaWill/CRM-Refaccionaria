@@ -24,6 +24,7 @@ import {
   PERMISOS_DE_CAJA,
 } from '../../pruebas/ven';
 import { anotarCobro } from '@nucleo/pos';
+import { anotarOperacionDeDinero } from '@nucleo/ventas/diario-de-dinero';
 import { TurnoActual } from './turno-actual';
 
 const ESPERADO = 1234.56;
@@ -312,6 +313,26 @@ describe('Mi turno (IT-033; SPEC-POS-001 §5.1, BR-POS-001, BR-POS-003, FR-POS-0
       localStorage.clear();
     });
   }
+
+  it('BR-VEN-012: con una devolución de anticipo sin confirmar no hay corte', async () => {
+    localStorage.clear();
+    const m = await montar();
+    anotarOperacionDeDinero({
+      usuarioId: 'ana',
+      tipo: 'devolucionAnticipo',
+      clave: 'k-1',
+      operacionId: 'op-1',
+      documentoId: 'an-1',
+      pagoIds: [],
+    });
+    (m.el.querySelector('[data-corte]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const aviso = m.el.querySelector('[data-corte-bloqueado]') as HTMLElement;
+    expect(aviso.querySelector('[data-ir-devolucion-anticipo]')).not.toBeNull();
+    expect(aviso.querySelector('[data-ir-venta]')).toBeNull();
+    expect(capa()?.textContent ?? '').not.toContain('Cerrar turno');
+    localStorage.clear();
+  });
 
   it('un turno de un día anterior lo dice', async () => {
     const m = await montar(PERMISOS_DE_CAJA, { ...TURNO_ABIERTO, deDiaAnterior: true });

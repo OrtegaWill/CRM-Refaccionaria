@@ -12,6 +12,7 @@ import {
   untracked,
 } from '@angular/core';
 import { SesionServicio } from '@nucleo';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
 import { esIgual, esMayor, formatearCantidad, leerDecimal, restar } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
@@ -30,12 +31,13 @@ import type {
   ReembolsoRegistrado,
   ResolucionDeDevolucion,
 } from '@nucleo/ventas';
-import { Aviso, Boton, Campo } from '@ui';
+import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
 import { Segmentado, Selector } from '@ui/pesados';
 import type { OpcionSelector } from '@ui/pesados';
 import { AvisoOperacion } from '../compras/aviso-operacion';
 import { MENSAJE_SIN_MOTIVOS } from '../compras/comun-com';
 import { capturaDeLaSesion } from '../inventarios/captura-sesion';
+import { abrirComprobante } from './comprobante';
 import {
   DatosDeOperacion,
   MotivosDeVenta,
@@ -92,11 +94,21 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
           @if (r.saldoFavor) {
             <span data-saldo-favor>Saldo a favor: {{ importe(r.saldoFavor.importe) }}.</span>
           }
+          @if (mayorQueCero(r.desglose.aAnticipos)) {
+            <span data-anticipos-regresados
+              >Regresó {{ importe(r.desglose.aAnticipos) }} al saldo de anticipos.</span
+            >
+          }
           @if (r.devueltoTotal) {
             <span data-devuelto-total>Ya se devolvió todo lo vendido.</span>
           }
         </ui-aviso>
         <div class="acciones">
+          @if (anticiposEncendidos && r.reembolso !== undefined && mayorQueCero(r.reembolso)) {
+            <button uiBoton type="button" data-imprimir-reembolso (click)="imprimirReembolso(r.id)">
+              Imprimir comprobante de reembolso
+            </button>
+          }
           <button uiBoton type="button" variante="primario" data-listo (click)="terminar.emit()">
             Listo
           </button>
@@ -258,6 +270,10 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 </dt>
                 <dd data-a-caja>{{ importe(c.desglose.aPagosDeCaja) }}</dd>
               }
+              @if (mayorQueCero(c.desglose.aAnticipos)) {
+                <dt>Regresa a anticipos</dt>
+                <dd data-a-anticipos>{{ importe(c.desglose.aAnticipos) }}</dd>
+              }
               @if (mayorQueCero(c.desglose.aSaldoFavorAplicado)) {
                 <dt>Regresa a su saldo a favor</dt>
                 <dd>{{ importe(c.desglose.aSaldoFavorAplicado) }}</dd>
@@ -364,6 +380,16 @@ export class DevolucionPanel implements OnInit {
   private readonly ventas = inject(VentasServicio);
   private readonly pos = inject(PosServicio);
   private readonly sesion = inject(SesionServicio);
+  private readonly superposicion = inject(SuperposicionServicio);
+  protected readonly anticiposEncendidos = inject(ENTORNO).banderas?.anticipos === true;
+  /** La primera impresión no es copia; toda otra es reimpresión y queda en bitácora. */
+  private readonly reembolsosImpresos = new Set<string>();
+
+  protected imprimirReembolso(operacion: string): void {
+    const copia = this.reembolsosImpresos.has(operacion);
+    this.reembolsosImpresos.add(operacion);
+    abrirComprobante(this.superposicion, this.doc().id, copia, 'reembolso');
+  }
 
   protected readonly motivos = new MotivosDeVenta(
     (t) => this.api.listarMotivos(t),

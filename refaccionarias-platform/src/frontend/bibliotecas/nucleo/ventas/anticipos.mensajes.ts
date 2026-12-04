@@ -3,6 +3,9 @@ export const MENSAJES_ANTICIPO: Readonly<Record<string, string>> = {
   'ven.anticipo.cliente_no_identificado':
     'Un anticipo es de un cliente identificado, no del público en general.',
   'ven.anticipo.saldo_insuficiente': 'El anticipo no tiene tanto saldo.',
+  'ven.anticipo.origen_distinto': 'El anticipo es de otro origen y no se aplica a este documento.',
+  'ven.aplicacion.ya_registrada': 'Esta aplicación ya estaba registrada.',
+  'ven.documento.pago_excede_saldo': 'El importe es mayor que lo que falta por cobrar.',
   'ven.anticipo.ya_registrado': 'Este anticipo ya estaba registrado.',
   'ven.devolucion.ya_registrada': 'Esta devolución ya estaba registrada.',
   'ven.operacion.requiere_caja':

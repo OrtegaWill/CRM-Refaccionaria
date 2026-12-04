@@ -74,3 +74,27 @@ export const tomarOperacionDeDinero = (
 
 export const resolverOperacionDeDinero = (operacionId: string, ahora = Date.now()): void =>
   diario.resolver(operacionId, ahora);
+
+/** Devoluciones de anticipo sin confirmar, de cualquier pestaña: con alguna no se cierra el turno (IT-102). */
+export const devolucionesDeAnticipoPendientes = (
+  usuarioId: string,
+  ahora = Date.now(),
+): readonly EntradaDeDiarioDeDinero[] =>
+  diario.pendientesDe(usuarioId, ahora, (e) => e.tipo === 'devolucionAnticipo');
+
+/**
+ * Aplicaciones de anticipo (IT-102). Van en un diario aparte para que cancelar o devolver el mismo documento no las
+ * confunda con lo suyo. Solo identificadores: el anticipo es el que se consulta para saber si quedó aplicada.
+ */
+export interface EntradaDeAplicacion extends EntradaBase {
+  readonly aplicacionId: string;
+  readonly documentoId: string;
+  readonly anticipoId: string;
+}
+
+export const diarioDeAplicaciones = crearDiario<EntradaDeAplicacion>({
+  claveDeAlmacen: 'ven.diario-de-aplicaciones',
+  idDe: (e) => e.aplicacionId,
+  validar: (x) =>
+    esTexto(x['aplicacionId'], 64) && esTexto(x['documentoId'], 64) && esTexto(x['anticipoId'], 64),
+});

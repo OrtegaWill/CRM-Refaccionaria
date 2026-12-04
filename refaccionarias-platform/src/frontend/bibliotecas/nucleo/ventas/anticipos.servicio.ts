@@ -7,6 +7,8 @@ import { MENSAJES_POS } from '../pos/pos.mensajes';
 import { MENSAJES_ANTICIPO } from './anticipos.mensajes';
 import type {
   Anticipo,
+  AnticipoAplicado,
+  AplicarAnticipoPeticion,
   AnticipoConMovimientos,
   AnticipoDevuelto,
   AnticipoRecibido,
@@ -57,6 +59,16 @@ export class AnticiposServicio {
 
   recibir(c: RecibirAnticipoPeticion, clave: string): Promise<ResultadoApi<AnticipoRecibido>> {
     return this.llamar(this.http.post<AnticipoRecibido>(`${this.pos}/cobros`, c, conClave(clave)));
+  }
+
+  aplicar(
+    id: string,
+    c: AplicarAnticipoPeticion,
+    clave: string,
+  ): Promise<ResultadoApi<AnticipoAplicado>> {
+    return this.llamar(
+      this.http.post<AnticipoAplicado>(`${this.ven}/${seg(id)}/aplicar`, c, conClave(clave)),
+    );
   }
 
   devolverASaldoFavor(

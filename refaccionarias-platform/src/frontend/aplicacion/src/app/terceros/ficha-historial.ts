@@ -38,7 +38,8 @@ import { mostrarFecha } from '../ter-cat/comun';
             descripcion="Aquí aparecerán las operaciones de los módulos habilitados."
           />
         }
-        @for (s of h.secciones; track s.modulo) {
+        <!-- Un módulo puede traer varias secciones (ventas y anticipos): la llave no puede ser solo el módulo (IT-102). -->
+        @for (s of h.secciones; track s.modulo + '|' + s.titulo) {
           <section class="seccion" [attr.aria-label]="s.titulo" [attr.data-modulo]="s.modulo">
             <h4>{{ s.titulo }} ({{ s.total }})</h4>
             @if (s.error) {
