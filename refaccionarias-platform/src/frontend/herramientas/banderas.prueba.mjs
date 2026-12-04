@@ -27,9 +27,9 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
     expect(t).toMatch(/^\s*devoluciones:\s*true\b/m);
     // IT-057: reportes encendida, tras el recorrido contra el servidor real.
     expect(t).toMatch(/^\s*rep:\s*true\b/m);
-    // IT-061: CRM apagada hasta que su servidor esté integrado.
-    expect(t).toMatch(/^\s*crm:\s*false\b/m);
-    expect(t).not.toMatch(/^\s*crm:\s*true\b/m);
+    // IT-078: seguimiento (CRM) encendido, tras el recorrido contra el servidor real.
+    expect(t).toMatch(/^\s*crm:\s*true\b/m);
+    expect(t).not.toMatch(/^\s*crm:\s*false\b/m);
     // Sin el token de desarrollo en producción: la PC entra con su par de claves.
     expect(t).toMatch(/tokenTerminal:\s*null/);
   });
@@ -46,9 +46,9 @@ describe('Banderas de los entornos (IT-019, IT-024)', () => {
       expect(t).toMatch(new RegExp(`^\\s*${b}:\\s*true\\b`, 'm'));
     expect(t).toMatch(/^\s*devoluciones:\s*true\b/m);
     expect(t).toMatch(/^\s*rep:\s*true\b/m);
-    // IT-061: CRM apagada hasta que su servidor esté integrado.
-    expect(t).toMatch(/^\s*crm:\s*false\b/m);
-    expect(t).not.toMatch(/^\s*crm:\s*true\b/m);
+    // IT-078: seguimiento (CRM) encendido, tras el recorrido contra el servidor real.
+    expect(t).toMatch(/^\s*crm:\s*true\b/m);
+    expect(t).not.toMatch(/^\s*crm:\s*false\b/m);
   });
 });
 
