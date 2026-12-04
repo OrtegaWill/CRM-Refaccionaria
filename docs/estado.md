@@ -29,6 +29,10 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-070 Índice de cotizaciones | programador-1 | `iter/IT-070-indice-cotizaciones` | `/root/wt/IT-070` | `migrations/ven/0007`, `CuentasDeVentas.cs` y pruebas nuevas | 2026-12-03 |
 | IT-071 Dos huecos de pruebas | programador-2 | `iter/IT-071-pruebas` | `/root/wt/IT-071` | `cancelar-devolver.spec.ts` y una prueba nueva de Fiscal | 2026-12-03 |
 | IT-069 Centavos en devoluciones parciales | programador-1 | `iter/IT-069-centavos` | `/root/wt/IT-069` | `DevolverVenta.cs`, su cálculo y pruebas nuevas | 2026-12-03 |
+| IT-084 Taller: anticipos (K9) | programador-1 | `iter/IT-084-tal-anticipos` | `/root/wt/IT-084` | `Modulos/Ventas`, `Modulos/Caja`, sus migraciones, pruebas y cuentas (toma lo de IT-066, IT-069 e IT-070, ya entregadas) | 2026-12-03 |
+| IT-089 Exportación en segundo plano con permisos | programador-1 | `iter/IT-089-exportacion-permisos` | `/root/wt/IT-089` | `Modulos/Reportes` (toma la de IT-079) y el contrato de CORE que use el procesador | 2026-12-03 |
+| IT-090 Facturación E: representación impresa | programador-1 | `iter/IT-090-fis-impresa` | `/root/wt/IT-090` | `Modulos/Fiscal` (toma la de IT-072), sus pruebas, cuentas y archivos de dependencias | 2026-12-03 |
+| IT-091 Facturación P2: pantallas | programador-2 | `iter/IT-091-fis-pantallas` | `/root/wt/IT-091` | `app/fiscal`, `nucleo/fiscal`, `app/ventas` (sin `cancelar-devolver.spec.ts`), rutas, menú y listas (toma la de IT-073) | 2026-12-03 |
 | IT-066 Efectivo vigente con turnos abiertos | programador-1 | `iter/IT-066-efectivo-vigente` | `/root/wt/IT-066` | Lo que dice su ficha | 2026-12-03 |
 
 ## Iteraciones cerradas
