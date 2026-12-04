@@ -7,6 +7,7 @@ using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Finanzas;
 using Plataforma.Pruebas.Integracion.Fiscal;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Verificacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Ventas;
@@ -136,6 +137,19 @@ public sealed class FlujoComercialDeExtremoAExtremoPruebas(MySqlDesechable mysql
 
         // 10. Saldo = suma de movimientos.
         await EscenarioInventarios.AssertSaldosIgualesALosMovimientosAsync(e);
+
+        // SPEC-CORE-002 (IT-137): con datos reales de VEN y FIS, «verificar-datos» pasa; una corrupción por comprobación.
+        await VerificarDatosPruebas.ExigirSanosAsync(
+            e.Cadena, ["ven", "fis"], "pasa  ven.totales: revisados=1", "pasa  ven.folios.ven_cotizacion: revisados=1", "pasa  fis.documentos.una_vez: revisados=1", "pasa  fis.timbrados.xml: revisados=1");
+        await e.EjecutarAsync("UPDATE ven_documento_linea SET base = base + 1, cantidad_devuelta = 1");
+        await e.EjecutarAsync("UPDATE ven_documento SET saldo_por_pagar = 1, estado = 'cancelado'");
+        await e.EjecutarAsync("UPDATE core_serie_folio SET siguiente = 1, folios_emitidos = 0 WHERE tipo_documento = 'ven.documento'");
+        await e.EjecutarAsync("SET FOREIGN_KEY_CHECKS = 0; UPDATE ven_cotizacion_linea SET cotizacion_id = UUID_TO_BIN(UUID()); SET FOREIGN_KEY_CHECKS = 1");
+        await e.EjecutarAsync("UPDATE fis_comprobante SET estado = 'cancelado'");
+        await e.EjecutarAsync("UPDATE fis_comprobante_xml SET contenido = CONCAT(contenido, ' ') WHERE tipo = 'timbrado'");
+        await VerificarDatosPruebas.ExigirFallasAsync(
+            e.Cadena, "ven.totales", "ven.saldos", "ven.devoluciones.cantidades", "ven.cancelaciones", "ven.folios.ven_documento", "ven.huerfanas.ven_cotizacion_linea.cotizacion_id",
+            "fis.documentos.una_vez", "fis.timbrados.xml");
     }
 
     [Fact(Timeout = 280_000)]

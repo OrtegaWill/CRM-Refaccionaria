@@ -5,6 +5,7 @@ using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Catalogo;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Verificacion;
 using Plataforma.Terceros.Contratos;
 using Plataforma.Ventas.Contratos;
 using Xunit;
@@ -167,6 +168,10 @@ public sealed class AnticiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(HttpStatusCode.Forbidden, (await w.M.E.ObtenerAsync($"/api/v1/ven/anticipos?clienteId={cliente}", w.M.Cajero)).Estado);
         var lista = await w.M.E.ObtenerAsync($"/api/v1/ven/anticipos?clienteId={cliente}&conSaldo=true", w.Usuario);
         Assert.Equal(1, lista.Cuerpo.GetProperty("total").GetInt32());
+
+        await VerificarDatosPruebas.ExigirSanosAsync(w.M.E.Cadena, ["ven"], "pasa  ven.anticipos:", "pasa  ven.saldos:", "pasa  ven.folios.ven_anticipo:");
+        await w.M.E.EjecutarAsync("UPDATE ven_anticipo SET importe = 0.01");
+        await VerificarDatosPruebas.ExigirFallasAsync(w.M.E.Cadena, "ven.anticipos");
     }
 
     [Fact(Timeout = 300_000)]
@@ -258,5 +263,7 @@ public sealed class AnticiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         Assert.Equal(0m, await w.M.SaldoFavorAsync(cliente));
         Assert.Equal(2, await w.M.E.ContarAsync("syn_bandeja_salida", "tipo = 'ven.anticipo.regresado'"));
         Assert.Equal(0, await w.M.E.ContarAsync("pos_pago"));
+
+        await VerificarDatosPruebas.ExigirSanosAsync(w.M.E.Cadena, ["ven"], "pasa  ven.saldos:", "pasa  ven.cancelaciones:", "pasa  ven.devoluciones.cantidades:", "pasa  ven.anticipos:");
     }
 }

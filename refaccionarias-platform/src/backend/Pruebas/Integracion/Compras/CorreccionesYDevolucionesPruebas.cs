@@ -5,6 +5,7 @@ using Plataforma.Compartido;
 using Plataforma.Pruebas.Integracion.Base;
 using Plataforma.Pruebas.Integracion.Core;
 using Plataforma.Pruebas.Integracion.Inventarios;
+using Plataforma.Pruebas.Integracion.Verificacion;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Compras;
@@ -178,6 +179,11 @@ public sealed class CorreccionesYDevolucionesPruebas(MySqlDesechable mysql) : Pr
         Assert.Equal(2, detalle.GetProperty("devoluciones").GetArrayLength());
         Assert.Equal(HttpStatusCode.Forbidden, (await e.ObtenerAsync("/api/v1/com/devoluciones", m.Autoriza)).Estado);
         await e.AssertSaldosIgualesALosMovimientosAsync();
+
+        // SPEC-CORE-002 (IT-137): con devoluciones reales COM pasa; devolver más de lo recibido, como lo dejaría una restauración mala, falla.
+        await VerificarDatosPruebas.ExigirSanosAsync(m.E.Cadena, ["com"], "pasa  com.devoluciones:", "pasa  com.folios.com_devolucion:", "pasa  com.folios.com_recepcion:");
+        await m.E.EjecutarAsync("UPDATE com_devolucion_linea SET cantidad = cantidad + 1000");
+        await VerificarDatosPruebas.ExigirFallasAsync(m.E.Cadena, "com.devoluciones");
     }
 
     [Fact(Timeout = 240_000)]
