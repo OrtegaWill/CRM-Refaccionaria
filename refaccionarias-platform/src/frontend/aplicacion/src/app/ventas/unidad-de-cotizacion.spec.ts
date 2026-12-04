@@ -3,7 +3,15 @@ import { ActivatedRoute, convertToParamMap } from '@angular/router';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import { asentar, capa, conSesion, limpiar } from '../../pruebas/aplicacion';
 import { pagina, permisos } from '../../pruebas/ter-cat';
-import { PERMISOS_DE_VENTA, POS, TURNO_ABIERTO, VEN, configurarVen } from '../../pruebas/ven';
+import {
+  PERMISOS_DE_VENTA,
+  POS,
+  TURNO_ABIERTO,
+  VEN,
+  configurarVen,
+  responderCalculos,
+} from '../../pruebas/ven';
+import type { CarritoDeVenta } from './carrito';
 import { Cotizaciones } from './cotizaciones';
 import { VentaMostrador } from './venta-mostrador';
 
@@ -97,6 +105,8 @@ async function responderUnidades(m: M, datos: object[] = [UNIDAD, OTRA]) {
   q.flush(pagina(datos));
   await asentar(m.f);
 }
+const carritoDe = (m: { f: { componentInstance: unknown } }) =>
+  (m.f.componentInstance as { carrito: CarritoDeVenta }).carrito;
 const selector = (m: M) => m.el.querySelector('[data-unidad] [role="combobox"]') as HTMLElement;
 const tecla = (e: HTMLElement, key: string) =>
   e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
@@ -176,6 +186,42 @@ describe('Unidad del cliente en la cotización (IT-133; FR-VEN-001, BR-AUT-008, 
     m.ctl.expectNone((r) => r.url.includes('/ter/unidades'));
     const q = await guardar(m);
     expect(Object.keys(q.body as object)).not.toContain('unidadId');
+  });
+
+  it('FR-VEN-001: una cotización nueva lleva la unidad elegida', async () => {
+    const ctl = configurarVen();
+    await conSesion(ctl, permisos(...CON_UNIDADES));
+    const f = TestBed.createComponent(VentaMostrador);
+    f.detectChanges();
+    ctl.expectOne(`${POS}/turnos/actual`).flush(TURNO_ABIERTO);
+    await asentar(f);
+    const m = { f, ctl, el: f.nativeElement as HTMLElement };
+    const carrito = carritoDe(m);
+    carrito.agregar({ conceptoId: 'c-1', codigo: 'COD-001', nombre: 'Concepto de prueba uno' });
+    carrito.fijarCliente({ id: 'cl-1', nombre: 'Cliente de prueba' });
+    await asentar(f);
+    responderCalculos(ctl);
+    await asentar(f);
+    await responderUnidades(m);
+    await elegir(m, 'ArrowDown');
+    (m.el.querySelector('[data-guardar-cotizacion]') as HTMLButtonElement).click();
+    await asentar(f);
+    const q = ctl.expectOne(COT_URL);
+    expect((q.request.body as { unidadId: string }).unidadId).toBe('un-1');
+  });
+
+  it('SPEC-VEN-002 T9: al cambiar de cliente la unidad del anterior se quita', async () => {
+    const m = await corregir();
+    await responderUnidades(m);
+    carritoDe(m).fijarCliente({ id: 'cl-2', nombre: 'Otro cliente de prueba' });
+    await asentar(m.f);
+    responderCalculos(m.ctl);
+    await asentar(m.f);
+    m.ctl.expectOne((r) => r.params.get('clienteId') === 'cl-2').flush(pagina([]));
+    await asentar(m.f);
+    expect(m.el.querySelector('[data-sin-unidades]')).not.toBeNull();
+    const q = await guardar(m);
+    expect(q.body).toMatchObject({ clienteId: 'cl-2', unidadId: null });
   });
 
   it('el detalle de la cotización dice qué unidad es', async () => {
