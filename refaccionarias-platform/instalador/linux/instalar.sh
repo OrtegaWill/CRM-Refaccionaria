@@ -578,8 +578,8 @@ volver_a_la_previa() {  # mensaje final
   [ -f "$RESPALDO" ] || die "No está el respaldo previo $RESPALDO; no se tocó la base. Ver LEEME, sección Recuperación."
   restaurar_base "$RESPALDO" || die "No se pudo restaurar la base. El respaldo está en $RESPALDO; ver LEEME, sección Recuperación."
   restaurar_privilegios
-  systemctl restart "$UNIDAD" || true
-  verificar_instalacion || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
+  # Con habilitar: tras desinstalar con la marca, la unidad se vuelve a escribir sin habilitar.
+  arrancar_y_verificar || die "Se restauró, pero la versión anterior no responde. Ver LEEME, sección Recuperación."
   rm -f "$MARCA_ACTUALIZACION"
   die "$1"
 }
