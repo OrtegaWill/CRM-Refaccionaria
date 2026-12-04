@@ -1,14 +1,27 @@
 using System.Data.Common;
+using System.Security.Cryptography;
+using Plataforma.Compartido;
 using Plataforma.Compartido.Datos;
+using Plataforma.Compartido.Rutas;
 
 namespace Plataforma.Fiscal.Aplicacion.Comprobantes;
 
-/// <summary>Un documento de venta que el comprobante ampara, sustituye o corrige.</summary>
-public sealed record DocumentoDeComprobanteDto(Guid DocumentoId, string Papel, decimal Total, bool Activo);
+/// <summary>Un documento de venta que el comprobante ampara, sustituye o corrige. <see cref="Folio"/> es la copia del folio de venta tomada al solicitar.</summary>
+public sealed record DocumentoDeComprobanteDto(Guid DocumentoId, string Folio, string Papel, decimal Total, bool Activo);
+
+public sealed record EmisorDeComprobanteDto(string Rfc, string Nombre, string RegimenFiscal, string LugarExpedicion);
+
+public sealed record ReceptorDeComprobanteDto(Guid? TerceroId, string Rfc, string Nombre, string RegimenFiscal, string CodigoPostal);
+
+public sealed record RelacionadoDeComprobanteDto(Guid Id, string Uuid, string TipoRelacion);
+
+public sealed record RechazoDeComprobanteDto(string Codigo, string? Mensaje, string QueHacer);
+
+public sealed record CancelacionDeComprobanteDto(string? Motivo, string Estado, DateTimeOffset SolicitadaEn, DateTimeOffset? CanceladoEn);
 
 /// <summary>
-/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Esta parte trae el encabezado y sus documentos; relacionados, rechazo en palabras y acciones llegan con las
-/// consultas (cuarto encargo de IT-072). Nunca lleva XML, certificado ni llave.
+/// El comprobante como lo devuelve la API (SPEC-FIS-001 §6.1 punto 6). Nunca lleva XML, certificado ni llave. <see cref="Acciones"/> va vacía mientras no existan las rutas de descartar,
+/// sustituir, cancelar y verificar: no se ofrece lo que no se puede hacer.
 /// </summary>
 public sealed record ComprobanteDto(
     Guid Id,
@@ -22,11 +35,8 @@ public sealed record ComprobanteDto(
     DateTime Fecha,
     string? Uuid,
     DateTimeOffset? TimbradoEn,
-    string EmisorRfc,
-    string EmisorNombre,
-    Guid? ReceptorTerceroId,
-    string ReceptorRfc,
-    string ReceptorNombre,
+    EmisorDeComprobanteDto Emisor,
+    ReceptorDeComprobanteDto Receptor,
     string UsoCfdi,
     string? FormaPago,
     string? MetodoPago,
@@ -35,32 +45,174 @@ public sealed record ComprobanteDto(
     decimal Descuento,
     decimal Impuestos,
     decimal Total,
-    string? RechazoCodigo,
-    string? RechazoMensaje,
     IReadOnlyList<DocumentoDeComprobanteDto> Documentos,
+    IReadOnlyList<RelacionadoDeComprobanteDto> Relacionados,
+    RechazoDeComprobanteDto? Rechazo,
+    CancelacionDeComprobanteDto? Cancelacion,
+    IReadOnlyList<string> Acciones,
     int Version,
     DateTimeOffset CreadoEn);
+
+/// <summary>Filtros de <c>GET /comprobantes</c> (punto 6).</summary>
+public sealed record FiltroDeComprobantes(
+    string? Q, string? Tipo, string? Estado, bool? RequiereAtencion, DateTimeOffset? Desde, DateTimeOffset? Hasta, Guid? DocumentoId, Guid? TerceroId)
+{
+    public static IReadOnlyList<string> Tipos { get; } = ["ingreso", "global", "egreso"];
+
+    public static IReadOnlyList<string> Estados { get; } = ["pendiente", "porConfirmar", "timbrado", "rechazado", "descartado", "cancelacionEnProceso", "cancelado"];
+}
+
+/// <summary>Una entrada viva de la cola: qué espera, desde cuándo y por qué.</summary>
+public sealed record EntradaDeColaDto(
+    Guid ComprobanteId,
+    string Serie,
+    string Folio,
+    string ReceptorNombre,
+    decimal Total,
+    string Operacion,
+    string Estado,
+    string EstadoComprobante,
+    bool RequiereAtencion,
+    string? AtencionMotivo,
+    int Intentos,
+    string? UltimaFalla,
+    DateTimeOffset ProximoEn,
+    DateTimeOffset? EnviadoEn,
+    DateTimeOffset CreadoEn);
+
+public sealed record PaginaDeColaDto(IReadOnlyList<EntradaDeColaDto> Datos, int Pagina, int Tamano, int Total, bool Detenida, string? Motivo);
+
+/// <summary>El XML timbrado, byte por byte como lo devolvió el proveedor, y su folio fiscal.</summary>
+public sealed record XmlTimbrado(string Uuid, byte[] Contenido);
 
 /// <summary>Lee comprobantes de la sucursal. Siempre filtra por empresa y sucursal (BR-CORE-001): lo ajeno no existe.</summary>
 public sealed class LecturaDeComprobantes(ComandosSql sql)
 {
+    private const string QueHacerConUnRechazo = "La venta quedó libre: corrija el dato que señala el mensaje y vuelva a facturarla.";
+
     private const string Columnas =
-        "id, tipo, estado, requiere_atencion, atencion_motivo, ambiente, serie, folio, fecha, uuid, timbrado_en, emisor_rfc, emisor_nombre, receptor_tercero_id, receptor_rfc, receptor_nombre, " +
-        "uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, rechazo_codigo, rechazo_mensaje, version, creado_en";
+        "id, tipo, estado, requiere_atencion, atencion_motivo, ambiente, serie, folio, fecha, uuid, timbrado_en, emisor_rfc, emisor_nombre, emisor_regimen, lugar_expedicion, " +
+        "receptor_tercero_id, receptor_rfc, receptor_nombre, receptor_regimen, receptor_codigo_postal, uso_cfdi, forma_pago, metodo_pago, moneda, subtotal, descuento, impuestos, total, " +
+        "rechazo_codigo, rechazo_mensaje, cancelacion_motivo, cancelacion_solicitada_en, cancelado_en, version, creado_en";
 
     public async Task<ComprobanteDto?> ObtenerAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion)
     {
-        var fila = Utiles.Primero(await sql.ListarAsync(
-            $"SELECT {Columnas} FROM fis_comprobante WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", Leer, cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId)));
-        if (fila is null)
+        var filas = await sql.ListarAsync(
+            $"SELECT {Columnas} FROM fis_comprobante WHERE id = @i AND empresa_id = @e AND sucursal_id = @s", Leer, cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId));
+        return filas.Count == 0 ? null : (await CompletarAsync(empresaId, sucursalId, filas, cancelacion))[0];
+    }
+
+    /// <summary>Del más reciente al más antiguo (<c>-creadoEn</c>), con el identificador de desempate.</summary>
+    public async Task<PaginaDeDatos<ComprobanteDto>> ListarAsync(Guid empresaId, Guid sucursalId, FiltroDeComprobantes filtro, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(filtro);
+        ArgumentNullException.ThrowIfNull(pagina);
+        var condicion = "c.empresa_id = @e AND c.sucursal_id = @s";
+        var p = new List<(string, object?)> { ("@e", empresaId), ("@s", sucursalId) };
+        void Y(string sqlDeCondicion, string nombre, object? valor)
         {
-            return null;
+            condicion += " AND " + sqlDeCondicion;
+            p.Add((nombre, valor));
         }
 
-        var documentos = await sql.ListarAsync(
-            "SELECT documento_venta_id, papel, total, activo FROM fis_comprobante_documento WHERE comprobante_id = @i AND empresa_id = @e AND sucursal_id = @s ORDER BY documento_venta_id",
-            l => new DocumentoDeComprobanteDto(l.GetGuid(0), l.GetString(1), l.GetDecimal(2), l.GetBoolean(3)), cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId));
-        return fila with { Documentos = documentos };
+        const string Documento = "EXISTS (SELECT 1 FROM fis_comprobante_documento d WHERE d.comprobante_id = c.id AND d.empresa_id = c.empresa_id AND d.sucursal_id = c.sucursal_id AND ";
+        if (!string.IsNullOrWhiteSpace(filtro.Q))
+        {
+            var texto = "%" + filtro.Q.Trim().Replace("\\", "\\\\", StringComparison.Ordinal).Replace("%", "\\%", StringComparison.Ordinal).Replace("_", "\\_", StringComparison.Ordinal) + "%";
+            condicion +=
+                " AND (c.folio LIKE @q OR CONCAT(c.serie, c.folio) LIKE @q OR c.receptor_nombre LIKE @q OR c.receptor_rfc LIKE @qmay OR LOWER(c.uuid) LIKE @qmin OR " + Documento + "d.documento_folio LIKE @q))";
+            p.Add(("@q", texto));
+            p.Add(("@qmay", texto.ToUpperInvariant()));
+            p.Add(("@qmin", texto.ToLowerInvariant()));
+        }
+
+        if (filtro.Tipo is { } tipo)
+        {
+            Y("c.tipo = @tipo", "@tipo", tipo);
+        }
+
+        if (filtro.Estado is { } estado)
+        {
+            Y("c.estado = @estado", "@estado", estado);
+        }
+
+        if (filtro.RequiereAtencion is { } atencion)
+        {
+            Y("c.requiere_atencion = @atencion", "@atencion", atencion);
+        }
+
+        if (filtro.Desde is { } desde)
+        {
+            Y("c.creado_en >= @desde", "@desde", desde);
+        }
+
+        if (filtro.Hasta is { } hasta)
+        {
+            Y("c.creado_en <= @hasta", "@hasta", hasta);
+        }
+
+        if (filtro.DocumentoId is { } documento)
+        {
+            Y(Documento + "d.documento_venta_id = @doc)", "@doc", documento);
+        }
+
+        if (filtro.TerceroId is { } tercero)
+        {
+            Y("c.receptor_tercero_id = @ter", "@ter", tercero);
+        }
+
+        var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM fis_comprobante c WHERE {condicion}", cancelacion, [.. p]);
+        var filas = await sql.ListarAsync(
+            $"SELECT {Columnas} FROM fis_comprobante c WHERE {condicion} ORDER BY c.creado_en DESC, c.id DESC LIMIT @tomar OFFSET @saltar",
+            Leer, cancelacion, [.. p, ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar)]);
+        return new PaginaDeDatos<ComprobanteDto>(await CompletarAsync(empresaId, sucursalId, filas, cancelacion), pagina.Pagina, pagina.Tamano, total);
+    }
+
+    /// <summary>Lo que no ha terminado en la cola de la sucursal, en orden de envío, y si la cola de la empresa está detenida.</summary>
+    public async Task<PaginaDeColaDto> ColaAsync(Guid empresaId, Guid sucursalId, ParametrosDePagina pagina, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(pagina);
+        const string Viva = "q.empresa_id = @e AND q.sucursal_id = @s AND q.estado <> 'terminada'";
+        var total = (int)await sql.ContarAsync($"SELECT COUNT(*) FROM fis_cola q WHERE {Viva}", cancelacion, ("@e", empresaId), ("@s", sucursalId));
+        var datos = await sql.ListarAsync(
+            "SELECT c.id, c.serie, c.folio, c.receptor_nombre, c.total, q.operacion, q.estado, c.estado, c.requiere_atencion, c.atencion_motivo, q.intentos, q.ultima_falla, q.proximo_en, q.enviado_en, q.creado_en " +
+            "FROM fis_cola q JOIN fis_comprobante c ON c.id = q.comprobante_id AND c.empresa_id = q.empresa_id AND c.sucursal_id = q.sucursal_id " +
+            $"WHERE {Viva} ORDER BY q.secuencia LIMIT @tomar OFFSET @saltar",
+            l => new EntradaDeColaDto(
+                l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetString(3), l.GetDecimal(4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetBoolean(8), Utiles.TextoONulo(l, 9), l.GetInt32(10),
+                Utiles.TextoONulo(l, 11), Utiles.Fecha(l, 12), Utiles.FechaONula(l, 13), Utiles.Fecha(l, 14)),
+            cancelacion, ("@e", empresaId), ("@s", sucursalId), ("@tomar", pagina.Tamano), ("@saltar", pagina.Saltar));
+        var detenida = await sql.ListarAsync(
+            "SELECT cola_detenida, cola_motivo FROM fis_emisor WHERE empresa_id = @e", l => Tuple.Create(l.GetBoolean(0), Utiles.TextoONulo(l, 1)), cancelacion, ("@e", empresaId));
+        var estaDetenida = detenida.Count > 0 && detenida[0].Item1;
+        return new PaginaDeColaDto(datos, pagina.Pagina, pagina.Tamano, total, estaDetenida, estaDetenida ? detenida[0].Item2 : null);
+    }
+
+    /// <summary>
+    /// El XML timbrado guardado. Sin timbre no hay descarga (<c>fis.comprobante.sin_timbrar</c>). Si los bytes no corresponden a su SHA-256, no se entregan: es un error interno.
+    /// </summary>
+    public async Task<Resultado<XmlTimbrado>> XmlAsync(Guid empresaId, Guid sucursalId, Guid id, CancellationToken cancelacion)
+    {
+        var filas = await sql.ListarAsync(
+            "SELECT c.uuid, x.contenido, x.sha256 FROM fis_comprobante c " +
+            "LEFT JOIN fis_comprobante_xml x ON x.comprobante_id = c.id AND x.empresa_id = c.empresa_id AND x.sucursal_id = c.sucursal_id AND x.tipo = 'timbrado' " +
+            "WHERE c.id = @i AND c.empresa_id = @e AND c.sucursal_id = @s",
+            l => Tuple.Create(Utiles.TextoONulo(l, 0), l.IsDBNull(1) ? null : (byte[])l.GetValue(1), l.IsDBNull(2) ? null : Utiles.Bytes(l, 2)),
+            cancelacion, ("@i", id), ("@e", empresaId), ("@s", sucursalId));
+        if (filas.Count == 0)
+        {
+            return Resultado.Fallo<XmlTimbrado>(ErroresFiscales.NoExiste("Comprobante"));
+        }
+
+        var (uuid, contenido, sha) = filas[0];
+        if (uuid is null || contenido is null || sha is null)
+        {
+            return Resultado.Fallo<XmlTimbrado>(ErroresFiscales.SinTimbrar());
+        }
+
+        return SHA256.HashData(contenido).AsSpan().SequenceEqual(sha)
+            ? Resultado.Correcto(new XmlTimbrado(uuid, contenido))
+            : throw new InvalidOperationException($"El XML timbrado del comprobante {id} no corresponde a su SHA-256 (SPEC-FIS-001 §6.1 punto 16).");
     }
 
     /// <summary>El comprobante vivo que ampara el documento (fila <c>activo = 1</c> con papel <c>ampara</c>), o nulo.</summary>
@@ -69,8 +221,40 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
             "SELECT comprobante_id FROM fis_comprobante_documento WHERE ampara_activo = @d AND empresa_id = @e AND sucursal_id = @s",
             l => Tuple.Create(l.GetGuid(0)), cancelacion, ("@d", documentoId), ("@e", empresaId), ("@s", sucursalId))) is [var t, ..] ? t.Item1 : null;
 
-    private static ComprobanteDto Leer(DbDataReader l) => new(
-        l.GetGuid(0), l.GetString(1), l.GetString(2), l.GetBoolean(3), Utiles.TextoONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetDateTime(8), Utiles.TextoONulo(l, 9),
-        Utiles.FechaONula(l, 10), l.GetString(11), l.GetString(12), Utiles.GuidONulo(l, 13), l.GetString(14), l.GetString(15), l.GetString(16), Utiles.TextoONulo(l, 17), Utiles.TextoONulo(l, 18),
-        l.GetString(19), l.GetDecimal(20), l.GetDecimal(21), l.GetDecimal(22), l.GetDecimal(23), Utiles.TextoONulo(l, 24), Utiles.TextoONulo(l, 25), [], l.GetInt32(26), Utiles.Fecha(l, 27));
+    private async Task<IReadOnlyList<ComprobanteDto>> CompletarAsync(Guid empresaId, Guid sucursalId, IReadOnlyList<ComprobanteDto> filas, CancellationToken cancelacion)
+    {
+        if (filas.Count == 0)
+        {
+            return filas;
+        }
+
+        var nombres = string.Join(", ", filas.Select((_, n) => "@c" + n.ToString(System.Globalization.CultureInfo.InvariantCulture)));
+        (string, object?)[] p =
+            [("@e", empresaId), ("@s", sucursalId), .. filas.Select((f, n) => ("@c" + n.ToString(System.Globalization.CultureInfo.InvariantCulture), (object?)f.Id))];
+        var donde = $"WHERE comprobante_id IN ({nombres}) AND empresa_id = @e AND sucursal_id = @s";
+        var documentos = (await sql.ListarAsync(
+                $"SELECT comprobante_id, documento_venta_id, documento_folio, papel, total, activo FROM fis_comprobante_documento {donde} ORDER BY documento_folio, documento_venta_id",
+                l => Tuple.Create(l.GetGuid(0), new DocumentoDeComprobanteDto(l.GetGuid(1), l.GetString(2), l.GetString(3), l.GetDecimal(4), l.GetBoolean(5))), cancelacion, p))
+            .ToLookup(t => t.Item1, t => t.Item2);
+        var relacionados = (await sql.ListarAsync(
+                $"SELECT comprobante_id, relacionado_id, uuid_relacionado, tipo_relacion FROM fis_comprobante_relacion {donde} ORDER BY relacionado_id",
+                l => Tuple.Create(l.GetGuid(0), new RelacionadoDeComprobanteDto(l.GetGuid(1), l.GetString(2), l.GetString(3))), cancelacion, p))
+            .ToLookup(t => t.Item1, t => t.Item2);
+        return [.. filas.Select(f => f with { Documentos = [.. documentos[f.Id]], Relacionados = [.. relacionados[f.Id]] })];
+    }
+
+    private static ComprobanteDto Leer(DbDataReader l)
+    {
+        var estado = l.GetString(2);
+        var rechazo = Utiles.TextoONulo(l, 28) is { } codigo ? new RechazoDeComprobanteDto(codigo, Utiles.TextoONulo(l, 29), QueHacerConUnRechazo) : null;
+        var cancelacion = Utiles.FechaONula(l, 31) is { } solicitada
+            ? new CancelacionDeComprobanteDto(Utiles.TextoONulo(l, 30), estado, solicitada, Utiles.FechaONula(l, 32))
+            : null;
+        return new ComprobanteDto(
+            l.GetGuid(0), l.GetString(1), estado, l.GetBoolean(3), Utiles.TextoONulo(l, 4), l.GetString(5), l.GetString(6), l.GetString(7), l.GetDateTime(8), Utiles.TextoONulo(l, 9),
+            Utiles.FechaONula(l, 10), new EmisorDeComprobanteDto(l.GetString(11), l.GetString(12), l.GetString(13), l.GetString(14)),
+            new ReceptorDeComprobanteDto(Utiles.GuidONulo(l, 15), l.GetString(16), l.GetString(17), l.GetString(18), l.GetString(19)),
+            l.GetString(20), Utiles.TextoONulo(l, 21), Utiles.TextoONulo(l, 22), l.GetString(23), l.GetDecimal(24), l.GetDecimal(25), l.GetDecimal(26), l.GetDecimal(27),
+            [], [], rechazo, cancelacion, [], l.GetInt32(33), Utiles.Fecha(l, 34));
+    }
 }

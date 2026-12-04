@@ -267,9 +267,9 @@ public sealed class SolicitarComprobante(
                     ("@imp", comprobante.TotalImpuestosTrasladados ?? 0m), ("@total", comprobante.Total), ("@ajuste", comprobante.AjusteTotal), ("@cert", certificado.Item1), ("@certnum", certificado.Item2),
                     ("@cat", version.Id)]);
             _ = await sql.EjecutarAsync(
-                "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, papel, total, activo, creado_en, creado_por, dispositivo_id, version) " +
-                "VALUES (@id, @e, @s, @c, @d, 'ampara', @total, 1, @ahora, @u, @dsp, 1)",
-                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@d", documentoId), ("@total", doc.Total)]);
+                "INSERT INTO fis_comprobante_documento (id, empresa_id, sucursal_id, comprobante_id, documento_venta_id, documento_folio, papel, total, activo, creado_en, creado_por, dispositivo_id, version) " +
+                "VALUES (@id, @e, @s, @c, @d, @dfolio, 'ampara', @total, 1, @ahora, @u, @dsp, 1)",
+                ct, [.. origen, .. es, ("@id", identificadores.Nuevo()), ("@c", comprobanteId), ("@d", documentoId), ("@dfolio", doc.Folio), ("@total", doc.Total)]);
         }
         catch (Exception ex) when (RespuestasApi.EsLlaveRepetida(ex))
         {
@@ -345,7 +345,7 @@ public sealed class SolicitarComprobante(
         }
 
         var vivo = (await lectura.ObtenerAsync(sesion.EmpresaId, sesion.SucursalId, amparaId, ct))!;
-        var mismoReceptor = string.Equals(vivo.Tipo, Tipo, StringComparison.Ordinal) && (receptorPedido is null || vivo.ReceptorTerceroId == receptorPedido);
+        var mismoReceptor = string.Equals(vivo.Tipo, Tipo, StringComparison.Ordinal) && (receptorPedido is null || vivo.Receptor.TerceroId == receptorPedido);
         return mismoReceptor ? Resultado.Correcto(new ResultadoDeSolicitud(true, vivo)) : Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.YaAmparado(vivo));
     }
 

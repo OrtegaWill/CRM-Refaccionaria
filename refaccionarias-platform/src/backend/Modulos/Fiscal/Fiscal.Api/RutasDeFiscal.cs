@@ -12,7 +12,7 @@ using Plataforma.Fiscal.Contratos;
 namespace Plataforma.Fiscal.Api;
 
 /// <summary>
-/// Rutas de configuración de FIS (SPEC-FIS-001 §6.1 punto 6). Ninguna acepta empresa ni sucursal, no existe <c>DELETE</c>, toda escritura es idempotente y todas responden
+/// Rutas de configuración y de comprobantes de FIS (SPEC-FIS-001 §6.1 punto 6). Ninguna acepta empresa ni sucursal, no existe <c>DELETE</c>, toda escritura es idempotente y todas responden
 /// <c>Cache-Control: no-store</c>. Ninguna respuesta lleva llave, contraseña ni credencial (punto 14).
 /// </summary>
 internal static class RutasDeFiscal
@@ -70,6 +70,53 @@ internal static class RutasDeFiscal
 
             return RespuestasApi.Json(r.Valor);
         }).ConPermiso(PermisosDeFiscal.FacturaCancelar).Idempotente().WithMetadata(limite);
+
+        const string Consultar = PermisosDeFiscal.ComprobanteConsultar;
+
+        // Consultas y descarga (punto 6): solo lo de la empresa y la sucursal de la sesión.
+        grupo.MapGet("/comprobantes", async (HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+        {
+            var tipo = ParametrosDeConsulta.Texto(http, "tipo");
+            var estado = ParametrosDeConsulta.Texto(http, "estado");
+            if (!RespuestasApi.TryLeerPagina(http, out var pagina)
+                || !ParametrosDeConsulta.TryBooleano(http, "requiereAtencion", out var atencion)
+                || !ParametrosDeConsulta.TryFecha(http, "desde", out var desde)
+                || !ParametrosDeConsulta.TryFecha(http, "hasta", out var hasta)
+                || !ParametrosDeConsulta.TryGuid(http, "documentoId", out var documento)
+                || !ParametrosDeConsulta.TryGuid(http, "terceroId", out var tercero)
+                || (tipo is not null && !FiltroDeComprobantes.Tipos.Contains(tipo, StringComparer.Ordinal))
+                || (estado is not null && !FiltroDeComprobantes.Estados.Contains(estado, StringComparer.Ordinal)))
+            {
+                return RespuestasApi.PeticionMalFormada(http);
+            }
+
+            var filtro = new FiltroDeComprobantes(ParametrosDeConsulta.Texto(http, "q"), tipo, estado, atencion, desde, hasta, documento, tercero);
+            return RespuestasApi.Json(await lectura.ListarAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, filtro, pagina, ct));
+        }).ConPermiso(Consultar);
+
+        grupo.MapGet("/comprobantes/{id:guid}", async (Guid id, HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+            await lectura.ObtenerAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, id, ct) is { } comprobante
+                ? RespuestasApi.Json(comprobante)
+                : RespuestasApi.ErrorDeRegla(http, ErroresFiscales.NoExiste("Comprobante"))).ConPermiso(Consultar);
+
+        grupo.MapGet("/comprobantes/{id:guid}/xml", async (Guid id, HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+        {
+            var r = await lectura.XmlAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, id, ct);
+            if (!r.EsCorrecto)
+            {
+                return r.Error!.Codigo == ErroresFiscales.CodigoSinTimbrar
+                    ? RespuestasApi.Error(http, StatusCodes.Status409Conflict, RespuestasApi.TipoConflicto, r.Error)
+                    : RespuestasApi.ErrorDeRegla(http, r.Error);
+            }
+
+            http.Response.Headers.XContentTypeOptions = "nosniff";
+            return Results.File(r.Valor.Contenido, "application/xml", $"{r.Valor.Uuid}.xml");
+        }).ConPermiso(Consultar);
+
+        grupo.MapGet("/cola", async (HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+            RespuestasApi.TryLeerPagina(http, out var pagina)
+                ? RespuestasApi.Json(await lectura.ColaAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, pagina, ct))
+                : RespuestasApi.PeticionMalFormada(http)).ConPermiso(Consultar);
 
         grupo.MapGet("/emisor", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, CancellationToken ct) =>
             RespuestasApi.Respuesta(http, await caso.ObtenerAsync(c.SesionRequerida.EmpresaId, ct))).ConPermiso(Emisor);

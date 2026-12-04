@@ -156,6 +156,8 @@ CREATE TABLE fis_comprobante_documento (
   sucursal_id BINARY(16) NOT NULL,
   comprobante_id BINARY(16) NOT NULL,
   documento_venta_id BINARY(16) NOT NULL,
+  -- Copia del folio de venta al solicitar: la lista se busca por él sin leer tablas de Ventas.
+  documento_folio VARCHAR(40) NOT NULL,
   papel VARCHAR(10) NOT NULL,
   devolucion_id BINARY(16) NULL,
   total DECIMAL(14,2) NOT NULL,
