@@ -19,6 +19,8 @@ Servidor de la caja: cajas, turnos, movimientos, arqueo, corte, reapertura, vent
 
 ## Orden de bloqueos
 Cobro y movimiento: turno `FOR SHARE` (se busca sin bloqueo y se bloquea por llave primaria); después VEN bloquea el documento. Corte y reapertura: turno `FOR UPDATE`; la reapertura además bloquea la caja. El corte espera a cobros en vuelo o los deja fuera completos. No invertir el orden turno → documento.
+- **Documento antes que pagos (IT-145, H1):** `CobrarDocumentos` aplica el pago en VEN (que bloquea `ven_documento`) y solo después inserta los `pos_pago`, igual que el reembolso (documento → pagos `FOR UPDATE`). Al revés, un cobro y una cancelación o devolución del mismo documento se interbloqueaban (1213). Prueba: `CobroYReembolsoSimultaneosPruebas` (disparador que pausa la inserción del pago).
+- **Reintento:** POS es el dueño de la transacción en `/ventas`, `/cobros` (documento, abono y anticipo) y `/reembolsos`: las rutas usan `ReintentoDeOperacion` (1205/1213). Con `Idempotency-Key` reintenta el filtro; agotados los intentos responde 409 `core.operacion.reintentable` y no guarda nada bajo la clave, así que reenviar con la misma clave es seguro.
 
 ## Reglas que conviene recordar
 - Corte a ciegas: el esperado solo sale con `pos.corte.autorizar_diferencia` o con el turno cerrado.

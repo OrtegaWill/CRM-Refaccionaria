@@ -28,7 +28,7 @@ internal static class RutasDeCobros
         grupo.MapGet("/comprobantes/{documentoId:guid}", ComprobanteAsync).ConPermiso(PermisosDeCaja.CobroRegistrar);
     }
 
-    private static async Task<IResult> VenderAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, CobrarVentas caso, CancellationToken ct)
+    private static async Task<IResult> VenderAsync(HttpContext http, IContextoOperacion c, IPermisos permisos, IConexionOperacion operacion, CobrarVentas caso, CancellationToken ct)
     {
         // Es la confirmación de VEN con cobro: además del permiso de cobrar, el de vender.
         if (!await permisos.TieneAsync(PermisosDeVentas.VentaCrear, ct))
@@ -42,7 +42,8 @@ internal static class RutasDeCobros
             return RespuestasApi.PeticionMalFormada(http);
         }
 
-        var r = await caso.CobrarAsync(c.SesionRequerida, peticion, ct);
+        // POS es el dueño de la transacción (VEN confirma dentro): sin clave de idempotencia, la ruta repite ante 1205/1213; con clave, ya lo hace el filtro (IT-145).
+        var r = await ReintentoDeOperacion.EjecutarAsync(operacion, "pos.venta", (_, ct2) => caso.CobrarAsync(c.SesionRequerida, peticion, ct2), null, ct);
         return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/ven/documentos/{r.Valor.Id}" : string.Empty);
     }
 
@@ -75,11 +76,11 @@ internal static class RutasDeCobros
                 return RespuestasApi.Error(http, StatusCodes.Status403Forbidden, RespuestasApi.TipoAcceso, Caja.Dominio.ErroresCaja.PermisoDenegado());
             }
 
-            var abonado = await abonos.CobrarAsync(c.SesionRequerida, peticion, ct);
+            var abonado = await ReintentoDeOperacion.EjecutarAsync(operacion, "pos.cobro.abono", (_, ct2) => abonos.CobrarAsync(c.SesionRequerida, peticion, ct2), null, ct);
             return RespuestasCaja.Creado(http, abonado, abonado.EsCorrecto ? $"/api/v1/pos/pagos/{abonado.Valor.Pagos[0].PagoId}" : string.Empty);
         }
 
-        var r = await caso.CobrarAsync(c.SesionRequerida, peticion, ct);
+        var r = await ReintentoDeOperacion.EjecutarAsync(operacion, "pos.cobro", (_, ct2) => caso.CobrarAsync(c.SesionRequerida, peticion, ct2), null, ct);
         return RespuestasCaja.Creado(http, r, r.EsCorrecto ? $"/api/v1/pos/pagos/{r.Valor.Pagos[0].PagoId}" : string.Empty);
     }
 
