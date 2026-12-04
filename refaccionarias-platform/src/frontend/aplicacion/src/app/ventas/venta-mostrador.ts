@@ -93,7 +93,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
 
 /**
  * Venta de mostrador (IT-033; SPEC-VEN-001 §6.1 y SPEC-POS-001 §5.1; diseno-interfaz §6 y §7): una sola pantalla con lector y
- * teclado. `F2` busca, Enter agrega el primer resultado, `F3` elige cliente, `F4` consulta precio, `F8` deja la venta en espera y `F9` cobra.
+ * teclado. `F2` busca, Enter agrega el primer resultado, `F3` elige cliente, `F4` consulta precio, `F8` deja la venta en espera, `F9` cobra y `Alt+G` guarda la cotización.
  *
  * - **La pantalla no decide dinero** (criterio 2): todo importe que se ve y el `totalEsperado` salen del cálculo del
  *   servidor; si el servidor rechaza el total (422 `ven.calculo.desactualizado`) se explica la diferencia y se muestra el
@@ -544,6 +544,7 @@ const CODIGO_FALTANTE = 'BR-VEN-003';
                       ? 'Guardar cambios de la cotización'
                       : 'Guardar como cotización'
                   }}
+                  <kbd uiTecla>Alt+G</kbd>
                 </button>
               }
               <button
@@ -807,6 +808,20 @@ export class VentaMostrador {
           accion: () => void this.venderACredito(),
         }),
       );
+    // Los permisos llegan o cambian con la pantalla abierta (al volver a autenticarse se piden otra vez).
+    effect((alLimpiar) => {
+      if (!this.puedeCotizar()) return;
+      alLimpiar(
+        untracked(() =>
+          this.atajos.registrar({
+            tecla: 'Alt+G',
+            alcance: 'pantalla',
+            descripcion: 'Guardar cotización',
+            accion: () => void this.guardarCotizacion(),
+          }),
+        ),
+      );
+    });
     inject(DestroyRef).onDestroy(() => baja.forEach((b) => b()));
 
     void this.iniciar();
