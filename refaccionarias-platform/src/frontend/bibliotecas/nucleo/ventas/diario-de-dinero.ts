@@ -13,7 +13,8 @@ import {
  * El funcionamiento (pestañas, latido) es el del diario común; aquí solo viven los campos propios y la clave de almacenamiento.
  */
 
-export type TipoDeOperacionDeDinero = 'cancelacion' | 'devolucion';
+/** `devolucionAnticipo` (IT-101): ahí `documentoId` es el `anticipoId`. */
+export type TipoDeOperacionDeDinero = 'cancelacion' | 'devolucion' | 'devolucionAnticipo';
 
 export interface EntradaDeDiarioDeDinero extends EntradaBase {
   readonly tipo: TipoDeOperacionDeDinero;
@@ -31,7 +32,9 @@ const diario = crearDiario<EntradaDeDiarioDeDinero>({
   claveDeAlmacen: 'ven.diario-de-dinero',
   idDe: (e) => e.operacionId,
   validar: (x) =>
-    (x['tipo'] === 'cancelacion' || x['tipo'] === 'devolucion') &&
+    (x['tipo'] === 'cancelacion' ||
+      x['tipo'] === 'devolucion' ||
+      x['tipo'] === 'devolucionAnticipo') &&
     esTexto(x['operacionId'], 64) &&
     esTexto(x['documentoId'], 64) &&
     Array.isArray(x['pagoIds']) &&

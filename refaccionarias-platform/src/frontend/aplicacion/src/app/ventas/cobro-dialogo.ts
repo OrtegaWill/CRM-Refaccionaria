@@ -36,7 +36,10 @@ export interface DatosDelDialogoDeCobro {
   readonly esVenta?: boolean;
   /** Arma el cuerpo con estos pagos y lo envía por el controlador. */
   readonly enviar: (pagos: readonly PagoPeticion[]) => Promise<void>;
-  readonly imprimir: (documentoId: string) => void;
+  /** Sin ella no se ofrece imprimir. */
+  readonly imprimir?: (documentoId: string) => void;
+  /** Texto del botón que cierra lo ya registrado, si no es «Nueva venta» ni «Listo». */
+  readonly textoDeCierre?: string;
 }
 
 /** Cómo termina el diálogo: la venta ya está registrada y se sigue con otra, o se cerró sin cobrar. */
@@ -82,9 +85,11 @@ export type ResultadoDeCobro = 'nueva';
           />
         }
         <div class="acciones">
-          <button uiBoton type="button" data-imprimir (click)="imprimir()">
-            Imprimir comprobante
-          </button>
+          @if (datos.imprimir) {
+            <button uiBoton type="button" data-imprimir (click)="imprimir()">
+              Imprimir comprobante
+            </button>
+          }
           <button
             uiBoton
             type="button"
@@ -92,7 +97,7 @@ export type ResultadoDeCobro = 'nueva';
             data-nueva-venta
             (click)="ref.cerrar('nueva')"
           >
-            {{ datos.parcial ? 'Listo' : 'Nueva venta' }}
+            {{ datos.textoDeCierre ?? (datos.parcial ? 'Listo' : 'Nueva venta') }}
           </button>
         </div>
       } @else {
@@ -361,6 +366,6 @@ export class CobroDialogo {
 
   protected imprimir(): void {
     const id = this.resuelto()?.documentoId;
-    if (id) this.datos.imprimir(id);
+    if (id) this.datos.imprimir?.(id);
   }
 }
