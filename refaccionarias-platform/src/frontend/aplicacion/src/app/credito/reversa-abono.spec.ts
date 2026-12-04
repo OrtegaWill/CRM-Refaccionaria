@@ -1,4 +1,5 @@
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
 import { usarPestana } from '@nucleo/comun/diario-de-envios';
 import type { Pestana } from '@nucleo/comun/pestana';
 import { AVISO_SIN_DIARIO } from '@nucleo/comun/operacion-con-diario';
@@ -55,5 +56,93 @@ describe('Reversa de abono sin espacio (SPEC-POS-001, DEC-196)', () => {
     await asentar(f);
     ctl.expectNone(`${POS}/reembolsos`);
     expect(c.error()?.mensaje).toBe(AVISO_SIN_DIARIO);
+  });
+});
+
+/** Termina la sesión de quien estaba (como lo ve la pantalla, aunque siga viva). */
+async function saleLaSesion() {
+  TestBed.inject(SesionServicio).cerrarLocal('usuario');
+  TestBed.tick();
+  await new Promise((r) => setTimeout(r));
+}
+
+describe('Reversa de abono descartada (IT-185; SPEC-FIN-001 §5.1)', () => {
+  let anterior: Pestana;
+  beforeEach(() => {
+    localStorage.clear();
+    anterior = usarPestana(MIA);
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    usarPestana(anterior);
+    limpiar();
+    localStorage.clear();
+  });
+
+  interface Interno {
+    motivoId: { set(v: string): void };
+    respuesta: unknown;
+    revertir(e: Event): Promise<void>;
+  }
+
+  async function enviada() {
+    const ctl = configurar([], { banderas: { venPos: true, fin: true } }, [
+      { provide: DATOS_SUPERPOSICION, useValue: { abono: ABONO } },
+      { provide: RefSuperposicion, useValue: { cerrar: () => undefined } },
+    ]);
+    await conSesion(ctl, permisos('pos.cobro.registrar'));
+    const f = TestBed.createComponent(ReversaAbono);
+    f.detectChanges();
+    await asentar(f);
+    ctl
+      .expectOne((r) => r.url === `${POS}/reembolsos/pagos-reembolsables`)
+      .flush({
+        pagos: [{ pagoId: 'pg-1', formaPagoId: 'EFE', reembolsable: 400, referencia: null }],
+        turnoActual: { abierto: true, deDiaAnterior: false },
+      });
+    ctl.expectOne((r) => r.url === `${API}/core/catalogos/motivos`).flush(pagina([], 200));
+    await asentar(f);
+    vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval', 'Date'] });
+    const c = f.componentInstance as unknown as Interno;
+    c.motivoId.set('mo-1');
+    void c.revertir(new Event('submit'));
+    await asentar(f);
+    return { ctl, f, c, q: ctl.expectOne(`${POS}/reembolsos`) };
+  }
+  const latido = () =>
+    (JSON.parse(localStorage.getItem('pos.diario-de-cobros') ?? '[]') as { latido?: number }[])[0]
+      ?.latido;
+
+  it('CP-POS-57: al destruirse con la respuesta perdida no queda latido', async () => {
+    const m = await enviada();
+    m.q.error(new ProgressEvent('error'));
+    await asentar(m.f);
+    m.f.destroy();
+    const antes = latido();
+    expect(antes).toBeDefined();
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(latido()).toBe(antes);
+  });
+
+  for (const caso of ['destruida', 'con otra sesión'] as const) {
+    it(`CP-POS-57: la respuesta que llega ${caso} no se guarda`, async () => {
+      const m = await enviada();
+      if (caso === 'destruida') m.f.destroy();
+      else await saleLaSesion();
+      m.q.flush({
+        resultado: { documentosReabiertos: [{ documentoPorCobrarId: 'dc-1', saldo: 400 }] },
+      });
+      await new Promise((r) => setTimeout(r, 30));
+      expect(m.c.respuesta).toBeNull();
+    });
+  }
+
+  it('CP-POS-57: lo respondido antes de cambiar la sesión se olvida', async () => {
+    const m = await enviada();
+    m.q.flush({ resultado: { documentosReabiertos: [] } });
+    await asentar(m.f);
+    expect(m.c.respuesta).not.toBeNull();
+    await saleLaSesion();
+    expect(m.c.respuesta).toBeNull();
   });
 });

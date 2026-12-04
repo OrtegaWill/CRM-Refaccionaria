@@ -290,6 +290,8 @@ export class AbonoFormulario {
     importeFin(n, this.registrado()?.moneda ?? MONEDA_DE_LA_EMPRESA);
   protected dias = diasVencidos;
   private numero = 0;
+  /** Cambia al salir la sesión y al destruirse: lo que venga de antes ya no sigue (IT-185). */
+  private vigencia = 0;
 
   private readonly hayCaptura = () =>
     this.controlador.sinRespuesta ||
@@ -297,16 +299,43 @@ export class AbonoFormulario {
       (this.importeTexto().trim() !== '' || this.clienteId() !== null));
 
   constructor() {
-    capturaDeLaSesion(this.hayCaptura, () => {
-      this.importeTexto.set('');
-      this.aplicar.set({});
-      this.clienteId.set(null);
-      this.documentos.set([]);
-      this.controlador.descartar();
-    });
+    capturaDeLaSesion(this.hayCaptura, () => this.olvidar());
     guardarCierreDelPanel(this.ref, this.hayCaptura);
-    inject(DestroyRef).onDestroy(() => this.controlador.descartar());
+    inject(DestroyRef).onDestroy(() => this.cortar());
     void this.recuperar();
+  }
+
+  private cortar(): void {
+    this.vigencia++;
+    this.numero++;
+    this.controlador.descartar();
+  }
+
+  /**
+   * La sesión salió o entró otra persona: nada de la captura ni del envío anterior pasa a la siguiente. El `abonoId` es
+   * nuevo: con el anterior, dos abonos distintos serían el mismo documento. La entrada del diario se queda con quien envió.
+   */
+  private olvidar(): void {
+    this.cortar();
+    this.abonoId = uuidV7();
+    this.clienteId.set(null);
+    this.documentos.set([]);
+    this.documentosCargados.set(false);
+    this.importeTexto.set('');
+    this.modoElegido.set('antiguedad');
+    this.sobranteElegido.set('ninguno');
+    this.aplicar.set({});
+    this.observaciones.set('');
+    this.errorDocumentos.set(null);
+    this.errorCliente.set(null);
+    this.errorImporte.set(null);
+    this.errorAplicar.set(null);
+    this.error.set(null);
+    this.aviso.set(this.sinPestana() ? AVISO_SIN_PESTANA : null);
+    this.registrado.set(null);
+    this.errorComprobante.set(false);
+    this.yaSeImprimio = false;
+    this.alResponder = async () => undefined;
   }
 
   /**
@@ -314,17 +343,21 @@ export class AbonoFormulario {
    * consulta; nunca se captura otro con identificadores nuevos mientras no se sepa.
    */
   private async recuperar(): Promise<void> {
-    if (!(await pestanaDisponible())) {
+    const vigencia = this.vigencia;
+    const disponible = await pestanaDisponible();
+    if (!disponible) {
       this.sinPestana.set(true);
       this.aviso.set(AVISO_SIN_PESTANA);
-      return;
     }
+    // Destruida o con otra sesión: ya no se toma nada del diario ni se arrancan latidos.
+    if (!disponible || vigencia !== this.vigencia) return;
     const usuario = this.sesion.usuario();
     const e = usuario ? cobrosSinResolver(usuario).find((x) => x.tipo === 'abono') : undefined;
     if (!e) return;
     this.abonoId = e.documentoId;
     this.aviso.set('Había un abono sin confirmar. Consultando si quedó registrado…');
     await this.controlador.recuperar(e);
+    if (vigencia !== this.vigencia) return;
     const f = this.controlador.fase();
     if (f === 'registrado') {
       this.aviso.set(null);
@@ -452,6 +485,7 @@ export class AbonoFormulario {
       ...(observaciones ? { observaciones } : {}),
     };
     this.controlador.nuevaVenta();
+    const vigencia = this.vigencia;
     const datos: DatosDelDialogoDeCobro = {
       controlador: this.controlador,
       total: p.importe,
@@ -459,6 +493,8 @@ export class AbonoFormulario {
       etiquetaTotal: 'Abono',
       parcial: true,
       enviar: async (pagos: readonly PagoPeticion[]) => {
+        // Un diálogo que sobrevivió a su sesión no envía la captura de otra persona.
+        if (vigencia !== this.vigencia) return ref.cerrar();
         const cuerpo: CobroDeAbonoPeticion = {
           documentoTipo: 'fin.abono',
           documentoId: this.abonoId,
@@ -523,7 +559,9 @@ export class AbonoFormulario {
   /** El dinero ya está registrado: se lee el abono para mostrar cómo se aplicó, con lo que dice el servidor. */
   private async terminar(): Promise<void> {
     if (this.registrado()) return;
+    const vigencia = this.vigencia;
     const a = await this.cargarRegistrado();
+    if (vigencia !== this.vigencia) return;
     this.controlador.nuevaVenta();
     if (a) {
       this.registrado.set(a);

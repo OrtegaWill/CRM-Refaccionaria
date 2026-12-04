@@ -20,3 +20,10 @@
 - Lo nuevo del diario se importa por ruta directa (`@nucleo/ventas/diario-de-dinero`): `index.ts` no estaba reservado.
 - Pruebas: `aplicar-anticipo-recuperacion.spec.ts` (no se aplica dos veces tras recargar), `anticipos-en-cobro.spec.ts` (Pendientes y mostrador: solo se cobra el resto; a medias queda pendiente) `turno-actual.spec.ts` (corte bloqueado), `anticipos-en-paneles.spec.ts` (cancelar y devolver) y `terceros/tercero-ficha.spec.ts` (historial con dos secciones).
 - `reembolsos-por-ver.ts` (IT-123): un reembolso confirmado por consulta deja anotado el documento en memoria de la sesión (servicio `ReembolsosPorVer`, solo identificadores; no usa el almacenamiento del navegador, IT-012) y su detalle ofrece «Ver comprobante de reembolso» aunque se cierre sin imprimir, mientras no se recargue; tras recargar se reimprime desde Ventas, como copia. Solo hace `GET`. La primera apertura no es copia.
+
+## IT-185: envíos de dinero al cambiar la sesión (Pendientes, Anticipos, abono y reversa)
+
+- Al salir la sesión o entrar otra persona, y al destruirse, `pendientes.ts`, `anticipos.ts`, `credito/abono-formulario.ts` y `credito/reversa-abono.ts` llaman a `descartar()`: nadie ve ni reintenta el envío de otro y no quedan latidos. La entrada del diario sigue a nombre de quien envió.
+- Cada una lleva un contador `vigencia`: tras cada `await` propio se compara antes de seguir (recuperar al abrir, anticipos por aplicar, leer el abono, diálogo de cobro). `descartar()` solo protege lo que pasa dentro de `ControladorDeCobro`.
+- Abono: al cambiar la sesión se genera otro `abonoId` y se limpia la captura completa. Reversa: la respuesta descartada no se guarda.
+
