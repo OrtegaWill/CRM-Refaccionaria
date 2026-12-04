@@ -8,6 +8,14 @@ import { PERMISOS_INV as P, con, cualquiera, todos } from './permisos';
 
 type Condicion = (permisos: readonly PermisoConcedido[]) => boolean;
 
+/** Salir con una captura a medias pregunta (la sesión terminada no pregunta). */
+const preguntarAlSalir: NonNullable<Route['canDeactivate']> = [
+  () => {
+    const injector = inject(Injector);
+    return import('./captura-sesion').then((m) => m.permitirSalida(injector));
+  },
+];
+
 const seccion = DATOS_SECCIONES.find((s) => s.id === 'existencias') as DatosSeccion;
 const aSeccion = (router: Router) => router.parseUrl('/existencias');
 const cargarSeccion = () => import('../ter-cat/seccion').then((m) => m.SeccionConSubsecciones);
@@ -18,6 +26,7 @@ interface Pantalla {
   readonly permiso: string;
   readonly condicion: Condicion;
   readonly cargar: () => Promise<unknown>;
+  readonly alSalir?: Route['canDeactivate'];
 }
 
 /** Las pantallas de INV con el permiso que las habilita (IT-030). Lo que revela costos pide `cat.costo.consultar`. */
@@ -64,6 +73,7 @@ const PANTALLAS: readonly Pantalla[] = [
     // El costo de cada entrada es obligatorio y escribirlo exige el permiso de costos.
     condicion: todos(P.registrar, P.costo),
     cargar: () => import('./apertura').then((m) => m.Apertura),
+    alSalir: preguntarAlSalir,
   },
   {
     ruta: 'conteos',
@@ -120,6 +130,7 @@ const hija = (p: Pantalla): Route => ({
   path: p.ruta,
   title: p.titulo,
   canActivate: [guardiaDeCondicion(p.condicion, 'inv', aSeccion)],
+  canDeactivate: p.alSalir,
   loadComponent: p.cargar as Route['loadComponent'],
 });
 
@@ -142,13 +153,7 @@ export const rutasInv: Routes = [
         path: 'conteos/:id',
         title: 'Conteo',
         canActivate: [guardiaDeCondicion(cualquiera(P.contar, P.autorizarAjuste), 'inv', aSeccion)],
-        // Salir con una captura a medias pregunta (la sesión terminada no pregunta).
-        canDeactivate: [
-          () => {
-            const injector = inject(Injector);
-            return import('./captura-sesion').then((m) => m.permitirSalida(injector));
-          },
-        ],
+        canDeactivate: preguntarAlSalir,
         loadComponent: () => import('./conteo-detalle').then((m) => m.ConteoDetalle),
       },
     ],

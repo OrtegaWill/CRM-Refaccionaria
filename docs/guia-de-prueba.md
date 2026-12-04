@@ -6,7 +6,7 @@ Se escribió leyendo lo que la aplicación hace de verdad (pantallas, mensajes y
 
 > **Todo lo de esta guía es ficticio.** No escriba nombres, precios, teléfonos ni contraseñas reales. Esta guía vive en un repositorio público.
 
-**Qué no cubre.** Los reportes sí están en el menú (sección **Reportes**, paso 11). El seguimiento de clientes (CRM) está apagado en esta versión: no aparece en el menú. Más en la sección 6.
+**Qué no cubre.** Los reportes sí están en el menú (sección **Reportes**, paso 11). El seguimiento de clientes (CRM) está encendido: aparece como **Seguimiento** en el menú (sección 6). La facturación no entra en esta prueba (sección 6).
 
 ---
 
@@ -101,7 +101,7 @@ Antes de empezar, **Administración** avisa arriba qué falta para vender (almac
 | `CAN` | `Error de captura` | Cancelación de venta |
 | `DEV` | `Pieza no necesaria` | Devolución de venta |
 
-**Parámetros.** **Administración → Parámetros.** La lista es larga: en **Módulo** elija **VEN** y quedan solo los de ventas. Abra el parámetro, elija o escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
+**Parámetros.** **Administración → Parámetros.** La lista es larga: en **Módulo** elija **VEN** y quedan solo los de ventas. También puede escribir en **Buscar por nombre o código**. Abra el parámetro, elija o escriba el valor en la línea del nivel que corresponda y pulse **Guardar en …**:
 
 | Parámetro | Valor | Nivel |
 |---|---|---|
@@ -174,13 +174,15 @@ Si un aviso emergente de la esquina inferior derecha tapa **Simular** o **Aplica
 
 `FIL-001` queda **sin existencia a propósito**: sirve para probar que no se vende lo que no hay.
 
+**Archivos grandes.** Desde IT-088 la existencia inicial acepta un archivo de hasta 2 MB (más de 1 MB ya no se corta). Para esta prueba basta el de unas líneas.
+
 **Verifique.** **Existencias → Existencias**: `BAL-001` 50, `BAL-EQ1` 20.
 
 **Si no sale.** «El archivo no es válido. Usa la plantilla.»: revise que la primera línea sea idéntica y que no haya espacios; si Excel lo guardó con `;` en lugar de `,`, vuelva a hacerlo con el Bloc de notas.
 
 ### 2.8 Catálogo automotriz (solo para la prueba de búsqueda por vehículo)
 
-Se carga un paquete: una carpeta comprimida (`.zip`) con nueve archivos `.csv`.
+Se carga un paquete: una carpeta comprimida (`.zip`) con nueve archivos `.csv`. El `.zip` puede pesar hasta 16 MB (desde IT-088 ya no se corta en 1 MB); el de esta prueba pesa unos kilobytes.
 
 1. Cree una carpeta `paquete` en el Escritorio. En el Explorador, menú **Ver → Mostrar → Extensiones de nombre de archivo**, para ver y poner bien las extensiones.
 2. Con el Bloc de notas cree estos nueve archivos **con el nombre exacto**, guardados en UTF-8 y dentro de `paquete`. El contenido de cada uno va entre las líneas:
@@ -560,9 +562,9 @@ Solo los que existen hoy en la aplicación. En algunas laptops las teclas **F** 
 
 ## 6. Qué todavía no hace
 
-- **Facturación.** No hay pantalla ni botón de factura. Las ventas se guardan, pero no se timbran.
+- **Facturación.** No hay pantalla ni botón de factura. Las ventas se guardan, pero no se timbran. La configuración fiscal (emisor, certificados, claves y catálogos) ya está en el servidor y en la aplicación, pero sin ruta ni menú y con la bandera `fis` apagada: no aparece en esta prueba. Los catálogos del SAT no se cargan desde pantalla: el instalador los carga si el paquete los trae, y el administrador del servidor puede cargar uno con el comando `cargar-catalogos-fiscales <zip>` (con `--reactivar` vuelve a una versión reemplazada). Quien prueba no necesita ese comando.
 - **Reportes.** Sí están en el menú (paso 11). Esta guía no revisa cada reporte uno por uno ni la exportación a todos los formatos.
-- **Seguimiento de clientes (CRM).** Apagado en esta versión: no hay sección Seguimiento en el menú ni tareas, cotizaciones de seguimiento ni recordatorios. Solo existe la ficha del cliente, su crédito y sus unidades.
+- **Seguimiento de clientes (CRM).** Encendido en esta versión: la sección **Seguimiento** está en el menú, con las tareas y las interacciones de cada cliente, **Mis pendientes** en el inicio, una pestaña en la ficha del cliente y el registro de seguimiento desde las cotizaciones. Lo que ve cada usuario depende de sus permisos. Esta guía no tiene un paso propio para CRM: si lo prueba, anótelo con el formato de la sección 7. No hay recordatorios automáticos.
 - **Taller.** La sección Taller, si aparece en el menú, dice «Esta pantalla llega en una entrega posterior». No hay órdenes de servicio.
 - Otras ausencias: sucursales conectadas entre sí, tienda en línea, IA por foto o voz, nómina, contabilidad completa.
 - **Respaldo.** El indicador «Sin respaldo» en rojo es normal en una prueba (el respaldo programado se configura aparte).
