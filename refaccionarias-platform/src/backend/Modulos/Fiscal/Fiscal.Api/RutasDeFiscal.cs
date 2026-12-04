@@ -113,6 +113,16 @@ internal static class RutasDeFiscal
             return Results.File(r.Valor.Contenido, "application/xml", $"{r.Valor.Uuid}.xml");
         }).ConPermiso(Consultar);
 
+        grupo.MapGet("/documentos/{documentoId:guid}", async (Guid documentoId, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
+            RespuestasApi.Json(await lectura.EstadoDeDocumentoAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, documentoId, ct))).ConPermiso(Consultar);
+
+        // Cola detenida (punto 8, «Avisos»): quitar la detención después de corregir la causa.
+        grupo.MapPost("/cola/reanudar", async (HttpContext http, IContextoOperacion c, AdministrarEmisor caso, CancellationToken ct) =>
+        {
+            var p = await RespuestasApi.LeerAsync<PeticionDeVersion>(http, ct);
+            return p is null ? RespuestasApi.PeticionMalFormada(http) : RespuestasApi.Respuesta(http, await caso.ReanudarColaAsync(c.SesionRequerida, p.Version, ct));
+        }).ConPermiso(Emisor).Idempotente().WithMetadata(limite);
+
         grupo.MapGet("/cola", async (HttpContext http, IContextoOperacion c, LecturaDeComprobantes lectura, CancellationToken ct) =>
             RespuestasApi.TryLeerPagina(http, out var pagina)
                 ? RespuestasApi.Json(await lectura.ColaAsync(c.SesionRequerida.EmpresaId, c.SesionRequerida.SucursalId, pagina, ct))

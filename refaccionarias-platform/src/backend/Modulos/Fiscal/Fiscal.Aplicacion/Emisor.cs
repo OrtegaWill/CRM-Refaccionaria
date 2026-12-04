@@ -143,6 +143,51 @@ public sealed class AdministrarEmisor(
             cancelacion);
     }
 
+    /// <summary>
+    /// <c>POST /cola/reanudar</c> (punto 8, «Avisos»): quita la detención de la cola de la empresa después de corregir la causa. Con la versión del emisor; si la cola no está detenida no escribe y
+    /// responde el emisor como está. Bitácora con el motivo que tenía. Todo se valida antes de escribir (L56).
+    /// </summary>
+    public Task<Resultado<EmisorDto>> ReanudarColaAsync(SesionActual sesion, int? version, CancellationToken cancelacion)
+    {
+        ArgumentNullException.ThrowIfNull(sesion);
+        return operacion.EjecutarAsync(
+            async ct =>
+            {
+                if (version is null)
+                {
+                    return Resultado.Fallo<EmisorDto>(ErroresFiscales.DatoInvalido("version", "Es obligatoria: la del emisor."));
+                }
+
+                var anterior = await CargarEmisorAsync(sesion.EmpresaId, bloquear: true, ct);
+                if (anterior is null)
+                {
+                    return Resultado.Fallo<EmisorDto>(ErroresFiscales.NoExiste("Emisor"));
+                }
+
+                if (anterior.Version != version)
+                {
+                    return Resultado.Fallo<EmisorDto>(ErroresFiscales.VersionObsoleta("Emisor"));
+                }
+
+                if (!anterior.ColaDetenida)
+                {
+                    return Resultado.Correcto(anterior);
+                }
+
+                var ahora = Utiles.Truncar(reloj.Ahora);
+                _ = await sql.EjecutarAsync(
+                    "UPDATE fis_emisor SET cola_detenida = 0, cola_motivo = NULL, actualizado_en = @ahora, actualizado_por = @u, version = version + 1 WHERE empresa_id = @e AND cola_detenida = 1",
+                    ct, [.. Utiles.Origen(sesion, ahora), ("@e", sesion.EmpresaId)]);
+                var guardado = (await CargarEmisorAsync(sesion.EmpresaId, bloquear: false, ct))!;
+                await registro.BitacoraAsync(
+                    "fis_emisor", sesion.EmpresaId, "reanudarCola",
+                    new Dictionary<string, object?> { ["colaDetenida"] = true, ["colaMotivo"] = anterior.ColaMotivo },
+                    new Dictionary<string, object?> { ["colaDetenida"] = false }, ct);
+                return Resultado.Correcto(guardado);
+            },
+            cancelacion);
+    }
+
     public async Task<Resultado<SucursalFiscalDto>> ObtenerSucursalAsync(SesionActual sesion, CancellationToken cancelacion)
     {
         ArgumentNullException.ThrowIfNull(sesion);

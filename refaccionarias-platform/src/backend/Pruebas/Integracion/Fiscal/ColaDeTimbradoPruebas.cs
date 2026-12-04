@@ -2,6 +2,8 @@ using System.Net;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Simulador;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Catalogo;
+using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal;
@@ -135,7 +137,29 @@ public sealed class ColaDeTimbradoPruebas(MySqlDesechable mysql) : PruebaDeInteg
 
         // Mutación 5: el emisor cambia hoy de proveedor; lo ya armado se envía con el suyo.
         m.Simulador.CuentaSinTimbres = false;
-        await m.E.EjecutarAsync("UPDATE fis_emisor SET cola_detenida = 0, cola_motivo = NULL, proveedor = 'otro-proveedor'");
+        await m.E.EjecutarAsync("UPDATE fis_emisor SET proveedor = 'otro-proveedor'");
+        Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+        Assert.Single(m.Espia.Enviadas);
+
+        // Reanudar por la API (punto 6): fis.emisor.administrar, versión del emisor e idempotente.
+        const string Reanudar = "/api/v1/fis/cola/reanudar";
+        var version = (await m.E.ObtenerAsync("/api/v1/fis/emisor", m.F.Admin)).Cuerpo.GetProperty("version").GetInt32();
+        var soloConsulta = await EscenarioFiscal.UsuarioAsync(m.E, "solo-consulta", "fis.comprobante.consultar", "fis.factura.emitir");
+        Assert.Equal(HttpStatusCode.Unauthorized, (await m.E.EnviarAsync(HttpMethod.Post, Reanudar, null, new { version })).Estado);
+        Assert.Equal(HttpStatusCode.Forbidden, (await m.E.ConClaveAsync(HttpMethod.Post, Reanudar, soloConsulta, new { version }, Guid.NewGuid().ToString())).Estado);
+        Assert.Equal(HttpStatusCode.Conflict, (await m.E.ConClaveAsync(HttpMethod.Post, Reanudar, m.F.Admin, new { version = version - 1 }, Guid.NewGuid().ToString())).Estado);
+        Assert.Equal(1, await m.E.ContarAsync("fis_emisor", "cola_detenida = 1"));
+
+        var clave = Guid.NewGuid().ToString();
+        var reanudada = await m.E.ConClaveAsync(HttpMethod.Post, Reanudar, m.F.Admin, new { version }, clave);
+        Assert.True(reanudada.Estado == HttpStatusCode.OK, reanudada.Texto);
+        Assert.False(reanudada.Cuerpo.GetProperty("colaDetenida").GetBoolean());
+        Assert.Equal(version + 1, reanudada.Cuerpo.GetProperty("version").GetInt32());
+        var repetida = await m.E.ConClaveAsync(HttpMethod.Post, Reanudar, m.F.Admin, new { version }, clave);
+        Assert.Equal((HttpStatusCode.OK, reanudada.Texto), (repetida.Estado, repetida.Texto));
+        Assert.Equal(1, await m.E.ContarAsync("core_bitacora", "accion = 'reanudarCola'"));
+        Assert.Equal(0, await m.E.ContarAsync("fis_emisor", "cola_detenida = 1 OR cola_motivo IS NOT NULL"));
+
         Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
 
         Assert.Equal(3, await m.E.ContarAsync("fis_comprobante", "estado = 'timbrado'"));

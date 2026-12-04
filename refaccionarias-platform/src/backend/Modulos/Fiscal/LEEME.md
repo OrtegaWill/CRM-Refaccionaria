@@ -33,7 +33,10 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - `fis_comprobante_documento.documento_folio` (en `fis/0002`) es la copia del folio de venta: se busca por él sin leer tablas de Ventas. La global (iteración G) debe llenarla.
 - XML: los bytes `timbrado` comprobando su SHA-256, adjunto `<folio fiscal>.xml`, `nosniff` y `no-store`; sin timbre, 409 `fis.comprobante.sin_timbrar`.
 - `GET /cola`: lo no terminado de la sucursal en orden de `secuencia`, más `detenida` y `motivo` de la empresa.
-- Pendiente (otras iteraciones): `GET /documentos/{documentoId}`, `/pdf`, `/acuse`.
+- `GET /documentos/{documentoId}` (`fis.comprobante.consultar`; punto 7, «Ofrece»): `{ documentoId, amparado, comprobanteId, tipo, estado, uuid }` por la fila `ampara_activo` de la sucursal. Sin fila viva, `amparado: false` (FIS no lee Ventas para saber si existe).
+- `POST /cola/reanudar` (`fis.emisor.administrar`, idempotente, `{ version }` del emisor) → `AdministrarEmisor.ReanudarColaAsync`: bloquea `fis_emisor`, compara versión, quita `cola_detenida` y `cola_motivo`, bitácora `reanudarCola` y responde el emisor. Si no estaba detenida, no escribe. Sin evento (el punto 7 no lo define).
+- Rechazo por fecha (punto 8): se vuelve a fechar una vez; el segundo es rechazo definitivo (`rechazado`, libera el documento, evento `rechazado`).
+- Pendiente (otras iteraciones): `/pdf`, `/acuse`.
 
 ## Solicitud y cola (IT-072, iteración D): primera parte, puerto y simulador
 - `Fiscal.Aplicacion/Proveedores/PuertoDelProveedor.cs`: `IProveedorTimbrado` (punto 8) y sus resultados como registros cerrados (`ResultadoDeTimbrado.Timbrado`, `YaTimbrado`, `Rechazado`, `NoEnviado`, `NoDisponible`, `NoSeSabe`, `CuentaDetenida`; búsqueda, cancelación, estado, descarga y prueba). `ReferenciaDeEnvio` = id en 32 hexadecimales en minúsculas. `SolicitudDeTimbrado.Crear` calcula el SHA-256. `AmbientesFiscales.EsElegible`: `PUT /emisor` solo acepta `pruebas` y `produccion` (candado 4).
@@ -51,4 +54,4 @@ Rutas `/api/v1/fis` (21, `no-store`): `GET|PUT /emisor`, `GET|PUT /sucursal`, `G
 - Parámetros nuevos en `fis/0002`: `fis.ajuste_centavos_maximo` (vacío) y `fis.facturar_credito` (`false`). El anfitrión registra el simulador solo con `#if DEBUG` (`AnfitrionSucursal.cs`).
 - Series (DEC-184): `fis.ingreso` F, `fis.global` G y `fis.egreso` H en `Core.Dominio/SeriesDeFolio`.
 - Orden de bloqueos al facturar: fila de `core_idempotencia` (middleware) → fila de `core_serie_folio` (`fis.ingreso`, serializa las solicitudes de la sucursal) → llave única de `ampara_activo` → bandeja de eventos al confirmar.
-- Trampas: `POST /comprobantes` ya corre dentro de la transacción del middleware de idempotencia, así que el `EjecutarAsync` interno no revierte nada; perder la carrera sin `ROLLBACK TO SAVEPOINT` dejaba folio y comprobante a medias y respondía 409 `fis.comprobante.ya_registrado` (CP-FIS-60). El receptor distinto del cliente (F15) aún responde `fis.receptor.no_es_el_cliente`; rechazo por fecha queda con atención hasta la recuperación.
+- Trampas: `POST /comprobantes` ya corre dentro de la transacción del middleware de idempotencia, así que el `EjecutarAsync` interno no revierte nada; perder la carrera sin `ROLLBACK TO SAVEPOINT` dejaba folio y comprobante a medias y respondía 409 `fis.comprobante.ya_registrado` (CP-FIS-60). El receptor distinto del cliente (F15) aún responde `fis.receptor.no_es_el_cliente`.

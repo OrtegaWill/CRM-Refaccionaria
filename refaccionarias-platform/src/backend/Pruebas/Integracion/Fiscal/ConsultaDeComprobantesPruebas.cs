@@ -156,14 +156,30 @@ public sealed class ConsultaDeComprobantesPruebas(MySqlDesechable mysql) : Prueb
         var id = await m.ComprobanteAsync();
         m.Simulador.Programar(MundoDeTimbrado.Referencia(id), GuionDeTimbrado.Rechaza);
         Assert.Equal(Plataforma.Fiscal.Aplicacion.Cola.VueltaDeCola.Siguiente, await m.VueltaAsync());
-        var otro = await m.ComprobanteAsync();
+        var documento = await m.VentaCobradaAsync();
+        var otro = Guid.CreateVersion7();
+        Assert.Equal(HttpStatusCode.Created, (await m.FacturarAsync(documento, otro)).Estado);
         var quien = await ConsultorAsync(m);
         var sinPermiso = await EscenarioFiscal.UsuarioAsync(m.E, "solo-emite", "fis.factura.emitir");
-        string[] rutas = [Base, $"{Base}/{otro}", $"{Base}/{otro}/xml", "/api/v1/fis/cola"];
+        var porDocumento = $"/api/v1/fis/documentos/{documento}";
+        string[] rutas = [Base, $"{Base}/{otro}", $"{Base}/{otro}/xml", "/api/v1/fis/cola", porDocumento];
         foreach (var ruta in rutas)
         {
             Assert.Equal(HttpStatusCode.Forbidden, (await m.E.ObtenerAsync(ruta, sinPermiso)).Estado);
         }
+
+        // GET /documentos/{documentoId} (punto 7): la forma del contrato; un documento sin comprobante vivo no está amparado.
+        var amparado = await m.E.ObtenerAsync(porDocumento, quien);
+        Assert.True(amparado.Estado == HttpStatusCode.OK, amparado.Texto);
+        Assert.Equal(Guid.Parse(documento), amparado.Cuerpo.GetProperty("documentoId").GetGuid());
+        Assert.True(amparado.Cuerpo.GetProperty("amparado").GetBoolean());
+        Assert.Equal(otro, amparado.Cuerpo.GetProperty("comprobanteId").GetGuid());
+        Assert.Equal("ingreso", amparado.Cuerpo.GetProperty("tipo").GetString());
+        Assert.Equal("pendiente", amparado.Cuerpo.GetProperty("estado").GetString());
+        Assert.Equal(JsonValueKind.Null, amparado.Cuerpo.GetProperty("uuid").ValueKind);
+        var libre = (await m.E.ObtenerAsync($"/api/v1/fis/documentos/{Guid.CreateVersion7()}", quien)).Cuerpo;
+        Assert.False(libre.GetProperty("amparado").GetBoolean());
+        Assert.Equal(JsonValueKind.Null, libre.GetProperty("comprobanteId").ValueKind);
 
         var rechazado = (await m.E.ObtenerAsync($"{Base}/{id}", quien)).Cuerpo.GetProperty("rechazo");
         Assert.Equal("SIM-301", rechazado.GetProperty("codigo").GetString());
@@ -181,6 +197,8 @@ public sealed class ConsultaDeComprobantesPruebas(MySqlDesechable mysql) : Prueb
             Assert.Equal(HttpStatusCode.NotFound, r.Estado);
             Assert.Equal("core.no_existe", r.Codigo);
         }
+
+        Assert.False((await m.E.ObtenerAsync(porDocumento, quien)).Cuerpo.GetProperty("amparado").GetBoolean());
 
         foreach (var ruta in new[] { Base, "/api/v1/fis/cola", $"{Base}?q=receptor" })
         {

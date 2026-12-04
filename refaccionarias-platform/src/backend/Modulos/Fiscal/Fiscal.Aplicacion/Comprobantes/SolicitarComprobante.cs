@@ -334,7 +334,7 @@ public sealed class SolicitarComprobante(
                 : Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado());
         }
 
-        if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @i", ct, ("@i", comprobanteId)) > 0)
+        if (await sql.ContarAsync("SELECT COUNT(*) FROM fis_comprobante WHERE id = @i AND empresa_id = @e", ct, ("@i", comprobanteId), ("@e", sesion.EmpresaId)) > 0)
         {
             return Resultado.Fallo<ResultadoDeSolicitud>(ErroresFiscales.ComprobanteYaRegistrado());
         }

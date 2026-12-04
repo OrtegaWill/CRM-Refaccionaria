@@ -85,6 +85,9 @@ public sealed record PaginaDeColaDto(IReadOnlyList<EntradaDeColaDto> Datos, int 
 /// <summary>El XML timbrado, byte por byte como lo devolvió el proveedor, y su folio fiscal.</summary>
 public sealed record XmlTimbrado(string Uuid, byte[] Contenido);
 
+/// <summary>Estado fiscal de un documento de venta (punto 7): <c>{ documentoId, amparado, comprobanteId, tipo, estado, uuid? }</c>.</summary>
+public sealed record EstadoFiscalDeDocumentoDto(Guid DocumentoId, bool Amparado, Guid? ComprobanteId, string? Tipo, string? Estado, string? Uuid);
+
 /// <summary>Lee comprobantes de la sucursal. Siempre filtra por empresa y sucursal (BR-CORE-001): lo ajeno no existe.</summary>
 public sealed class LecturaDeComprobantes(ComandosSql sql)
 {
@@ -213,6 +216,21 @@ public sealed class LecturaDeComprobantes(ComandosSql sql)
         return SHA256.HashData(contenido).AsSpan().SequenceEqual(sha)
             ? Resultado.Correcto(new XmlTimbrado(uuid, contenido))
             : throw new InvalidOperationException($"El XML timbrado del comprobante {id} no corresponde a su SHA-256 (SPEC-FIS-001 §6.1 punto 16).");
+    }
+
+    /// <summary>
+    /// <c>GET /documentos/{documentoId}</c> (punto 7, «Ofrece»): si el documento de venta está amparado y por cuál comprobante. Sin fila viva responde <c>amparado: false</c>: FIS no lee las
+    /// tablas de Ventas para saber si el documento existe.
+    /// </summary>
+    public async Task<EstadoFiscalDeDocumentoDto> EstadoDeDocumentoAsync(Guid empresaId, Guid sucursalId, Guid documentoId, CancellationToken cancelacion)
+    {
+        var fila = Utiles.Primero(await sql.ListarAsync(
+            "SELECT c.id, c.tipo, c.estado, c.uuid FROM fis_comprobante_documento d " +
+            "JOIN fis_comprobante c ON c.id = d.comprobante_id AND c.empresa_id = d.empresa_id AND c.sucursal_id = d.sucursal_id " +
+            "WHERE d.ampara_activo = @d AND d.empresa_id = @e AND d.sucursal_id = @s",
+            l => new EstadoFiscalDeDocumentoDto(documentoId, true, l.GetGuid(0), l.GetString(1), l.GetString(2), Utiles.TextoONulo(l, 3)),
+            cancelacion, ("@d", documentoId), ("@e", empresaId), ("@s", sucursalId)));
+        return fila ?? new EstadoFiscalDeDocumentoDto(documentoId, false, null, null, null, null);
     }
 
     /// <summary>El comprobante vivo que ampara el documento (fila <c>activo = 1</c> con papel <c>ampara</c>), o nulo.</summary>

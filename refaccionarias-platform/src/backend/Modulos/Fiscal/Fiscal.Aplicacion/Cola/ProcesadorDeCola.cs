@@ -173,21 +173,18 @@ public sealed partial class ProcesadorDeCola(
                 return VueltaDeCola.Detener;
 
             case ResultadoDeTimbrado.Rechazado r when r.Categoria == CategoriaDeRechazo.Fecha:
-                // Consta que no se timbró: se vuelve a fechar una sola vez. La segunda vez pide atención y no se reintenta solo.
-                await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, envio.Sha256, ahora, ct);
+                // Consta que no se timbró: se vuelve a fechar una sola vez. Gastada esa vez rige la regla general (punto 8): rechazado y libera el documento, que queda para
+                // facturarse de nuevo o para la global (punto 12).
                 if (await sql.ContarAsync(
                         "SELECT COUNT(*) FROM fis_bitacora WHERE comprobante_id = @c AND empresa_id = @e AND sucursal_id = @s AND operacion = 'rearmar' AND resultado = 'rechazoFecha'",
                         ct, ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId)) == 0)
                 {
+                    await BitacoraAsync(e, "enviar", "rechazado", r.Codigo, Recortar(r.Mensaje, 500), duracion, referencia, envio.Sha256, ahora, ct);
                     _ = await RearmarAsync(e, "rechazoFecha", ahora, ct);
                     return VueltaDeCola.Siguiente;
                 }
 
-                _ = await sql.EjecutarAsync(
-                    "UPDATE fis_comprobante SET requiere_atencion = 1, atencion_motivo = @m, actualizado_en = @ahora, version = version + 1 " +
-                    "WHERE id = @c AND empresa_id = @e AND sucursal_id = @s AND estado IN ('pendiente', 'porConfirmar')",
-                    ct, ("@m", Recortar("Rechazado por la fecha otra vez: " + r.Mensaje, 300)), ("@ahora", ahora), ("@c", e.ComprobanteId), ("@e", e.EmpresaId), ("@s", e.SucursalId));
-                await ColaAsync(e, "porConfirmar", "rechazoFecha", null, ahora, ct);
+                await RechazarAsync(e, r, referencia, duracion, ahora, ct);
                 return VueltaDeCola.Siguiente;
 
             case ResultadoDeTimbrado.Rechazado r:

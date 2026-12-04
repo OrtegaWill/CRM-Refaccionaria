@@ -1,6 +1,7 @@
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Simulador;
 using Plataforma.Pruebas.Integracion.Base;
+using Plataforma.Pruebas.Integracion.Core;
 using Xunit;
 
 namespace Plataforma.Pruebas.Integracion.Fiscal;
@@ -179,19 +180,37 @@ public sealed class RecuperacionDeLaColaPruebas(MySqlDesechable mysql) : PruebaD
     }
 
     [Fact(Timeout = 300_000)]
-    public async Task Rechazo_por_fecha_se_vuelve_a_fechar_una_sola_vez_y_la_segunda_pide_atencion()
+    public async Task Rechazo_por_fecha_se_vuelve_a_fechar_una_sola_vez_y_la_segunda_queda_rechazado_y_libera_la_venta()
     {
         using var m = await MundoAsync();
-        var id = await m.ComprobanteAsync();
+        var documento = await m.VentaCobradaAsync();
+        var id = Guid.CreateVersion7();
+        Assert.Equal(System.Net.HttpStatusCode.Created, (await m.FacturarAsync(documento, id)).Estado);
         m.Simulador.Programar(MundoDeTimbrado.Referencia(id), GuionDeTimbrado.RechazaPorFecha, GuionDeTimbrado.RechazaPorFecha);
         m.E.Reloj.Avanzar(TimeSpan.FromSeconds(1));
 
         Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
 
+        // Gastado el único nuevo fechado rige la regla general (punto 8): rechazado, sin atención, cola terminada y el documento libre.
         Assert.Equal(2, await ArmadoAsync(m, id));
         Assert.Equal(2, m.Espia.Enviadas.Count);
-        Assert.Equal(1, await m.E.ConsultarEscalarAsync<int>($"SELECT requiere_atencion FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}')"));
+        Assert.Equal("rechazado", await m.EstadoAsync(id));
+        Assert.Equal("terminada", await m.ColaAsync(id));
+        Assert.Equal(0, await m.E.ConsultarEscalarAsync<int>($"SELECT requiere_atencion FROM fis_comprobante WHERE id = UUID_TO_BIN('{id}')"));
         Assert.Equal(0, m.Simulador.VecesTimbrado(MundoDeTimbrado.Referencia(id)));
-        Assert.Equal(1, await m.E.ContarAsync("fis_comprobante_documento", $"{Donde(id)} AND activo = 1"));
+        Assert.Equal(0, await m.E.ContarAsync("fis_comprobante_documento", $"{Donde(id)} AND activo = 1"));
+        Assert.Equal(1, await m.E.ContarAsync("syn_bandeja_salida", "tipo = 'fis.comprobante.rechazado'"));
+        Assert.False((await m.E.ObtenerAsync($"/api/v1/fis/documentos/{documento}", m.F.Admin)).Cuerpo.GetProperty("amparado").GetBoolean());
+
+        // La venta se resuelve: se vuelve a facturar y la nueva factura se timbra.
+        var nuevo = Guid.CreateVersion7();
+        var otra = await m.FacturarAsync(documento, nuevo);
+        Assert.True(otra.Estado == System.Net.HttpStatusCode.Created, otra.Texto);
+        Assert.Equal(VueltaDeCola.Nada, await m.ProcesarAsync());
+        Assert.Equal("timbrado", await m.EstadoAsync(nuevo));
+        var estado = (await m.E.ObtenerAsync($"/api/v1/fis/documentos/{documento}", m.F.Admin)).Cuerpo;
+        Assert.True(estado.GetProperty("amparado").GetBoolean());
+        Assert.Equal(nuevo, estado.GetProperty("comprobanteId").GetGuid());
+        Assert.Equal("timbrado", estado.GetProperty("estado").GetString());
     }
 }
