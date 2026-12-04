@@ -172,6 +172,12 @@ public sealed class CargarApertura(
             var errores = new List<ErrorDeFilaDeApertura>();
             var cantidad = Numero(f, 1, "cantidad", numero, errores);
             var costo = f.Count > 2 && f[2].Length > 0 ? Numero(f, 2, "costo_unitario", numero, errores) : null;
+            // AP-2: una celda con contenido después de la tercera suele ser un importe mal separado; no se carga truncado.
+            if (f.Skip(LectorDeApertura.Columnas.Count).Any(c => c.Length > 0))
+            {
+                errores.Add(new ErrorDeFilaDeApertura(numero, "fila", ErroresInventarios.CodigoDatosInvalidos, "La fila trae datos de más: solo lleva codigo, cantidad y costo_unitario."));
+            }
+
             lineas.Add(new Fila(numero, f.Count > 0 && f[0].Length > 0 ? f[0] : null, null, cantidad, costo, errores));
         }
 
@@ -283,6 +289,12 @@ public sealed class CargarApertura(
                     return Resultado.Fallo<AperturaDto>(bloqueo.Error!);
                 }
 
+                // AP-1: la validación leyó antes de bloquear; con los saldos tomados, otra apertura ya no puede colarse entre la lectura y la escritura.
+                if ((await ConMovimientosAsync(sesion, almacen, [.. filas.Select(f => f.Resuelto!.Value)], ct)).Count > 0)
+                {
+                    return Resultado.Fallo<AperturaDto>(ErroresInventarios.AperturaConceptoConMovimientos());
+                }
+
                 foreach (var f in filas)
                 {
                     var aplicado = await unidad.AplicarAsync(
@@ -376,6 +388,16 @@ public sealed class CargarApertura(
         }
 
         var ids = filas.Where(f => f.Resuelto is not null).Select(f => f.Resuelto!.Value).Distinct().ToList();
+        var conMovimientos = await ConMovimientosAsync(sesion, almacen, ids, ct);
+        foreach (var f in filas.Where(f => f.Resuelto is { } r && conMovimientos.Contains(r)))
+        {
+            f.Errores.Add(new ErrorDeFilaDeApertura(f.Numero, "codigo", ErroresInventarios.CodigoAperturaConceptoConMovimientos, "El producto ya tiene movimientos en este almacén: una apertura solo entra a un producto sin movimientos."));
+        }
+    }
+
+    /// <summary>De los productos dados, los que ya tienen algún movimiento en el almacén.</summary>
+    private async Task<HashSet<Guid>> ConMovimientosAsync(SesionActual sesion, Guid almacen, List<Guid> ids, CancellationToken ct)
+    {
         var conMovimientos = new HashSet<Guid>();
         foreach (var lote in ids.Chunk(500))
         {
@@ -387,10 +409,7 @@ public sealed class CargarApertura(
             }
         }
 
-        foreach (var f in filas.Where(f => f.Resuelto is { } r && conMovimientos.Contains(r)))
-        {
-            f.Errores.Add(new ErrorDeFilaDeApertura(f.Numero, "codigo", ErroresInventarios.CodigoAperturaConceptoConMovimientos, "El producto ya tiene movimientos en este almacén: una apertura solo entra a un producto sin movimientos."));
-        }
+        return conMovimientos;
     }
 
     /// <summary>Todo lo que se aplica o se decide entra en la huella: el almacén, cada línea (producto, cantidad, costo) y qué líneas traen error.</summary>

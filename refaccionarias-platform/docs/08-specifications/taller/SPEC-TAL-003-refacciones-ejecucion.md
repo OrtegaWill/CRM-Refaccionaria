@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TAL-002, SPEC-INV-001 |
-| Decisiones | DEC-050 (reserva al autorizar, salida al entregar, sin movimiento al cobrar) |
+| Decisiones | DEC-050 (reserva al autorizar, salida al entregar, sin movimiento al cobrar), DEC-209 |
 
 ## 1. Objetivo
 
@@ -16,7 +16,7 @@ Que cada refacción usada en una orden salga del inventario una sola vez, en el 
 
 Incluye: asignación de técnicos y bahía; solicitud de surtido; entrega al técnico; devolución de sobrante; sustitución; espera de refacción; actividades con inicio, pausa y fin; incidencias.
 
-No incluye: compra dirigida y trabajos con terceros (V1); productividad y carga de trabajo (V1); refacciones aportadas por el cliente e insumos generales (FR-TAL-036, pendiente).
+No incluye: compra dirigida y trabajos con terceros (V1); productividad y carga de trabajo (V1); refacciones aportadas por el cliente e insumos generales (FR-TAL-036, fuera de E2: DEC-209, D21).
 
 ## 3. Requisitos, reglas e historias
 
@@ -51,7 +51,7 @@ Columnas de las tablas no detalladas en el diccionario:
 | Solicitar surtido | `POST /tal/ordenes/{id}/solicitudes-surtido` | `tal.refaccion.solicitar` |
 | Pendientes de surtir (almacén) | `GET /tal/surtido-pendiente` | `tal.refaccion.entregar` |
 | Entregar al técnico | `POST /tal/ordenes/{id}/lineas/{lineaId}/entregas` | `tal.refaccion.entregar` |
-| Devolver sobrante | `POST /tal/ordenes/{id}/lineas/{lineaId}/devoluciones` | `tal.refaccion.devolver` |
+| Devolver sobrante | `POST /tal/ordenes/{id}/lineas/{lineaId}/devoluciones` | `tal.refaccion.devolver` (almacenista y jefe de taller; DEC-209, D12) |
 | Sustituir | `POST /tal/ordenes/{id}/lineas/{lineaId}/sustituir` | `tal.presupuesto.elaborar` |
 | Actividades | `POST /tal/ordenes/{id}/actividades`; `POST …/{actId}/iniciar`, `/pausar`, `/terminar` | `tal.actividad.registrar` |
 
@@ -156,7 +156,7 @@ Base `/api/v1/tal`. Errores comunes a todas: 400, 401, 403 `core.permiso.denegad
 - Responde 201 `{ entregaId, movimientoId, autorizada, consumida, pendiente, reservada, porSurtir }` y `Location`.
 - Errores: 422 `BR-TAL-003` (la línea no es de refacción o no está `autorizada`), 422 `BR-TAL-008` con `pendiente` al nivel del error, 422 `BR-INV-006` con `disponible`, 422 `tal.tecnico.no_asignado`, 422 `tal.refaccion.almacen_distinto`, 409 `tal.entrega_refaccion.ya_registrada`, 428 `inv.negativo.autorizar` (punto 7). Acción `refaccion_entregada`; bitácora general: sí.
 
-**Devolver** — `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` (`tal.refaccion.devolver`; quién, N4)
+**Devolver** — `POST /ordenes/{id}/lineas/{lineaId}/devoluciones` (`tal.refaccion.devolver`; solo almacenista y jefe de taller, N4; DEC-209, D12)
 - Cuerpo `{ devolucionId, entregaOriginalId, cantidad, motivo, condicion, reponer, tecnicoId, almacenDestinoId?, nota? }`. La nota es obligatoria con `motivo: "danada"`.
 - `reponer` es obligatorio y sin valor por omisión: `true` si hace falta otra pieza igual (vuelve a quedar pendiente y se reserva lo que haya); `false` si ya no hace falta (suma a `noRequerida` y no se cobra).
 - Responde 201 con los mismos campos que la entrega, más `movimientoId` de la entrada. Errores: 422 `BR-TAL-009` con `devolvible` (más de lo que queda de esa entrega), 422 `tal.devolucion.consumo_clasificado`, 422 `tal.devolucion.entrega_no_valida` (es de otra línea o es una devolución), 422 `tal.almacen.no_definido` (dañada sin un único almacén no vendible), 409 `tal.entrega_refaccion.ya_registrada`. Acción `refaccion_devuelta`; bitácora general: sí.
@@ -302,15 +302,15 @@ MC §H: OC-01, OC-02, OC-08, OC-12, OC-14, OC-15, OC-24 y OC-25.
 #### 14. Dudas
 **De negocio. Solo las puede contestar el cliente:**
 - **N1. ¿El taller surte del almacén de mostrador o de uno propio?** Es la N8 de SPEC-TAL-002; **recomendación:** el de mostrador. Se agrega una consecuencia: INV solo reserva en almacenes vendibles, así que lo que haya en uno propio también lo verá el mostrador como disponible en la sucursal. Es un parámetro: cambiarlo no obliga a programar.
-- **N2. Piezas que trae el cliente e insumos generales.** Es la N9 de SPEC-TAL-002; **recomendación:** no construirlo en la primera parte de E2. Consecuencia aquí: esas piezas no se entregan, no se devuelven y no salen del inventario por la orden; los insumos que sí son del almacén salen por un ajuste autorizado y su costo no entra a la orden.
+- **N2 (resuelta, DEC-209, D21). Piezas que trae el cliente e insumos generales.** Es la N9 de SPEC-TAL-002; **recomendación:** no construirlo en la primera parte de E2. Consecuencia aquí: esas piezas no se entregan, no se devuelven y no salen del inventario por la orden; los insumos que sí son del almacén salen por un ajuste autorizado y su costo no entra a la orden. **Resuelto:** fuera de E2; si el cliente pide control, historia de V1.
 - **N3. ¿Se entrega alguna pieza antes de que el cliente autorice?** **Recomendación:** no (BR-TAL-003 está confirmada). Aceptarlo obligaría a decidir quién paga si el cliente rechaza.
 - **N5. ¿Un mecánico puede tener dos trabajos corriendo a la vez?** (a) No (**recomendada**): los tiempos sirven para comparar, pero debe pausar uno. (b) Sí: más cómodo, y los minutos se cuentan dobles.
 - **N7. Si llega una pieza y la esperan dos órdenes, ¿a cuál le toca?** (a) A la que se autorizó primero (**recomendada**). (b) A la de fecha prometida más próxima: salva entregas y puede dejar atrás a un cliente indefinidamente. (c) Lo decide una persona: no se reserva sola.
 - **N8. Cuando el mecánico daña una pieza, ¿quién absorbe el costo?** **Recomendación:** el taller, como merma autorizada; al cliente se le cobra una. Si se le descuenta al mecánico, el sistema solo deja constancia de quién la tenía; no calcula descuentos de nómina.
 
 **De negocio. Las puede decidir el dueño del producto:**
-- **N4. ¿Quién registra la devolución de una pieza?** `permisos.md` da `tal.refaccion.devolver` también al mecánico. (a) Solo almacenista y jefe de taller (**recomendada**): la entrada la registra quien recibe la pieza; hay que quitar la `P` del mecánico. (b) También el mecánico: más rápido, pero puede subir existencia sin que nadie reciba la pieza.
-- **N6. ¿Una equivalente más barata hereda la autorización?** Los documentos no coinciden: §6.3 dice «igual o menor», FR-TAL-034 y US-TAL-028 dicen que con otro precio se autoriza de nuevo. (a) Igual o menor hereda (**recomendada**): no se detiene un trabajo para cobrar menos. (b) Solo el mismo precio: cualquier diferencia pide llamar al cliente.
+- **N4 (resuelta, DEC-209, D12). ¿Quién registra la devolución de una pieza?** `permisos.md` da `tal.refaccion.devolver` también al mecánico. (a) Solo almacenista y jefe de taller (**recomendada**): la entrada la registra quien recibe la pieza; hay que quitar la `P` del mecánico. (b) También el mecánico: más rápido, pero puede subir existencia sin que nadie reciba la pieza. **Resuelto:** la devolución la registran el almacenista y el jefe de taller, no el mecánico. El cambio de `permisos.md` está en SC-025.
+- **N6 (resuelta, DEC-209, D13). ¿Una equivalente más barata hereda la autorización?** Los documentos no coinciden: §6.3 dice «igual o menor», FR-TAL-034 y US-TAL-028 dicen que con otro precio se autoriza de nuevo. (a) Igual o menor hereda (**recomendada**): no se detiene un trabajo para cobrar menos. (b) Solo el mismo precio: cualquier diferencia pide llamar al cliente. **Resuelto:** una equivalente registrada que cuesta igual o menos hereda la autorización. El ajuste de FR-TAL-034 y CP-TAL-67 está en SC-025.
 
 **Técnicas:**
 - **T1. Surtir un faltante después de entregar lo primero falla hoy.** `Reservas.ReservarAsync` responde `inv.reserva.transicion_invalida` si la reserva está `consumida`, y con una reserva parcial de 3 entregada completa, o después de una devolución con reposición, la reserva ya está en ese estado. **Recomendación:** que INV trate la `consumida` como la `liberada` cuando el objetivo es mayor que lo consumido: la reactiva, toma la diferencia y, si no hay nada que tomar, la deja `consumida` y responde con cero reservado, sin error. Con el objetivo igual a lo consumido, no cambia nada. Cambia la regla de SPEC-INV-001 §5.1 y DEC-122, punto 1. La alternativa, una reserva por tanda con otro origen, complica toda consulta de «qué tiene reservado la línea».
@@ -419,10 +419,11 @@ Cada una está desarrollada, con recomendación y consecuencias, en las dudas N 
 
 1. ¿El taller surte del almacén de venta o de uno propio? (Parámetro previsto; pregunta 3 al negocio.)
 2. ¿Se permite entregar antes de la autorización en algún caso? La especificación lo impide.
-3. Tratamiento de insumos generales y piezas del cliente (FR-TAL-036).
+3. Tratamiento de insumos generales y piezas del cliente (FR-TAL-036). **Resuelta (DEC-209, D21): fuera de E2.**
 
 ## 13. Aprobación
 
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
+| Dueño del producto | 2026-12-04 | Aceptadas las recomendaciones de las dudas D4 a D22 que tocan esta especificación (DEC-209; SC-025). DEC-182 sigue vigente |

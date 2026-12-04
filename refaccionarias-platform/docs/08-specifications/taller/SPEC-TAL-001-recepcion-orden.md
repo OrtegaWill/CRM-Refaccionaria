@@ -6,7 +6,7 @@
 | Entrega | E2 |
 | Estado | **Aprobada** (Ortega, 2026-12-03, DEC-182); construcción iniciada solo con los contratos |
 | Depende de | SPEC-TER-001 (terceros y unidades), SPEC-CORE-001, SPEC-CORE-002 (folios, archivos) |
-| Decisiones | DEC-036, DEC-041, DEC-054 |
+| Decisiones | DEC-036, DEC-041, DEC-054, DEC-209 |
 
 ## 1. Objetivo
 
@@ -156,7 +156,7 @@ Llaves e índices: única `(sucursal_id, folio_serie, folio_numero)`; `(empresa_
 | `almacen_id` | `BINARY(16)` nulo | De donde se reserva y se surte |
 | `tecnico_id`, `tiempo_estimado_min`, `hallazgo_id` | nulos | |
 | `sustituye_a_id` | `BINARY(16)` nulo | Línea que reemplaza (003) |
-| `aporta_cliente` | `TINYINT(1)` | Siempre 0 hasta resolver FR-TAL-036 |
+| `aporta_cliente` | `TINYINT(1)` | Siempre 0 en E2: las piezas del cliente quedan fuera (FR-TAL-036; DEC-209, D21) |
 | `compatibilidad` | `VARCHAR(20)` nulo | `aplica`, `verificar`, `sin_aplicacion`; nulo sin AUT. Solo informa |
 | `lista_precio_id`, `precio_lista`, `precio_convenido`, `descuento_manual`, `descuento_tipo`, `descuento_porcentaje`, `descuento_monto`, `precio_aplicado`, `base`, `impuestos`, `importe` | Como `ven_cotizacion_linea` | Lo que calculó VEN; TAL no calcula |
 | `cantidad_presupuestada`, `cantidad_autorizada`, `cantidad_consumida`, `cantidad_cobrada` | `DECIMAL(14,4)` | Nacen en cero, salvo la primera |
@@ -208,7 +208,7 @@ Lista única: los puntos de «contratos» de las cuatro especificaciones remiten
 | K11 | `ISaldoDeDocumentos` (bloquear y consultar saldos, pasar el saldo a crédito) | VEN | No existe | 004 T4 | 004 | OC-05 |
 | K12 | `IArchivosVinculados.ObtenerAsync` | CORE | No existe | 001 §6.1, punto 7 | 001 a 004 | OC-06 |
 
-**No son contratos y van en OC-06:** roles de taller y letra de la serie de folios (CORE), y módulos por tipo de PC (SYN): `ter`, `cat` y `aut` a Taller, `tal` a Almacén y a Caja, **en una sola migración**. **Se usan como ya están:** `IRestriccionesDeDocumento` (VEN), `CompensarAsync`, `IExistencias` e `IAlmacenes` (INV). **No se construyen en E2:** reaccionar a eventos dentro del servidor (en su lugar, la tarea de reservas de 003 y la pregunta a VEN al entregar de 004) y los avisos a una persona (en su lugar, las alertas del tablero).
+**No son contratos y van en OC-06:** roles de taller y letra de la serie de folios (CORE), y módulos por tipo de PC (SYN): `ter`, `cat` y `aut` a Taller, `tal` a Almacén y a Caja, **en una sola migración**. **Se usan como ya están:** `IRestriccionesDeDocumento` (VEN), `CompensarAsync`, `IExistencias` e `IAlmacenes` (INV). **No se construyen en E2:** reaccionar a eventos dentro del servidor (en su lugar, la tarea de reservas de 003 y la pregunta a VEN al entregar de 004) y los avisos a una persona (en su lugar, las alertas del tablero; la bandeja de avisos es V1, DEC-209, D17). Tampoco hay tareas automáticas de CRM a partir de eventos del taller (D19).
 
 ### G. Dudas del modelo común
 
@@ -232,7 +232,7 @@ Orden único de las cuatro especificaciones; sustituye a las tablas de iteracion
 | OC-08 | Técnicos, bahías y asignaciones | TAL | OC-07 | R2 | Sí |
 | OC-09 | Hallazgos, borrador y líneas con cálculo; migración de línea, presupuesto y autorización | TAL | OC-04, OC-08 | 002-2 | Sí, con una respuesta deseable antes: quién paga (001 N6) |
 | OC-10 | Enviar con excepciones, versiones, descartar, consulta e impresión | TAL | OC-09 | 002-3 | Sí. Vigencia y precios mínimos son parámetros y datos |
-| OC-11 | Autorización total, parcial y rechazo, con reserva, espera, recomendaciones y cargo por diagnóstico; `RevisarEspera`, que las siguientes solo llaman | TAL | OC-01, OC-10 | 002-4 | Sí. Medios, firma, almacén y cargo son parámetros |
+| OC-11 | Autorización total, parcial y rechazo, con reserva, espera, recomendaciones y cargo por diagnóstico; `RevisarEspera`, que las siguientes solo llaman | TAL | OC-01, OC-10, OC-33 | 002-4 | Sí. Medios, firma, almacén y cargo son parámetros |
 | OC-12 | Solicitar, entregar, devolver y ajustar lo requerido; implementación sin INV | TAL | OC-11 | R3 | Sí, con la regla confirmada de no entregar sin autorización |
 | OC-13 | Complementario y corrección de autorizaciones | TAL | OC-12 | 002-5 | Sí |
 | OC-14 | Sustitución (también su aplicación al autorizar, en el código de OC-11) y tarea de reservas | TAL | OC-02, OC-13 | R4, T12 de 003 | Sí. El turno entre órdenes (003 N7) sigue la recomendación; cambiarlo es cambiar un orden de consulta |
@@ -250,12 +250,18 @@ Orden único de las cuatro especificaciones; sustituye a las tablas de iteracion
 | OC-26 | Pantallas: calidad, cierre, entrega y garantías; insignia y anticipo en caja | Interfaz | Contrato de OC-03 y OC-17 a OC-19; OC-22 | C6 | Sí |
 | OC-27 | Pantallas: tablero y expediente | Interfaz | Contrato de OC-20; OC-22 | 001-4 | Sí |
 | OC-28 | PI-TAL-01 a 11 y los tres recorridos de SPEC-TAL-004 §14, por la interfaz; demo de E2 | Pruebas | Todas, salvo OC-21 | C7 | Sí, con datos inventados |
+| OC-29 | Las dos implementaciones de `IDocumentosPorSeguir` (SPEC-TAL-005 §5.1) | TAL | OC-11, OC-13 | — | Sí, con las recomendaciones P1 a P5 |
+| OC-30 | `IConsultasTaller` (SPEC-TAL-005 §5.2) | TAL | OC-19 | — | Sí. Las fórmulas las valida el negocio antes de la aceptación |
+| OC-31 | Lado CRM de US-CRM-004, sin tareas automáticas (DEC-209, D19) | CRM | OC-29 | — | Sí |
+| OC-32 | Lado REP de US-REP-005 y panel | REP e interfaz | OC-30 | — | Sí |
+| OC-33 | Habilitar el tipo «concepto» de CAT (US-CAT-006; DEC-209, D20) | CAT | — | — | Sí. Antes de OC-11 |
 
 **«Sin respuesta del cliente»** quiere decir que se puede programar y probar con la recomendación de cada duda. No quita dos condiciones: la especificación tiene que estar aprobada (regla dura 1; solo la de OC-03 ya lo está) y las dudas del dueño del producto se resuelven antes de su iteración: C1 y C2 antes de OC-06, porque son filas de la tabla de estados; C3, antes de OC-16.
 
 **En paralelo**
 - **Primer bloque, cuatro a la vez:** OC-01 (INV), OC-02 (CAT y TER), OC-03 (VEN y POS) y OC-06 (TAL, CORE y SYN). No comparten módulo ni carpeta de migraciones.
 - **VEN, en fila:** OC-03, OC-04, OC-05, mientras avanza TAL.
+- **OC-29 a OC-33 (DEC-209):** OC-29 y OC-30 van en la fila del servidor de TAL; OC-31, OC-32 y OC-33 reservan su módulo y pueden ir en paralelo. OC-33 va antes de OC-11. OC-28 cierra después de OC-31 y OC-32.
 - **TAL en el servidor, en fila:** OC-07 a OC-20, una a la vez, porque la reserva de archivos es por módulo. El orden es el de la tabla; OC-20 puede adelantarse a cualquier punto después de OC-11, y OC-17 y OC-16 pueden intercambiarse.
 - **Pantallas, junto al servidor:** cada una desde que su contrato está aprobado, con otro programador. OC-22 va primero porque crea la ficha y las rutas que las demás llenan; después, dos a la vez si sus carpetas son distintas.
 - **Ruta crítica:** OC-02 y OC-06 → OC-07 → OC-08 → OC-09 → OC-10 → OC-11 → OC-12 → OC-13 → OC-14 → OC-18 → OC-19 → OC-28, con OC-04 lista antes de OC-09 y OC-15 a OC-17 antes de OC-18.
@@ -450,7 +456,7 @@ Distribución TAL de `diseno-interfaz.md` §6. Todas con cargando, vacío, error
 | Citas | Día y semana; en teléfono, lista del día |
 | Configuración del taller | Listas de verificación y campos obligatorios |
 
-**Tableta y teléfono en el patio (FR-TAL-048).** Recepción, hallazgos y actividades funcionan a 768 px y a 390 px de ancho, con controles de 44 px o más, cámara trasera por el selector de archivos del navegador y firma con el dedo en pantalla completa. `diseno-interfaz.md` §3.4 reserva hoy el teléfono para consulta: se agrega esta excepción (T5). Sin red con el servidor, lo capturado se conserva en la pantalla con el aviso «Sin conexión con el servidor», las fotografías pendientes muestran su estado y se reintentan; nada se guarda como dato del negocio en el equipo (§8 de ese documento). Cerrar con algo pendiente pide confirmación.
+**Tableta y teléfono en el patio (FR-TAL-048).** Recepción, hallazgos, trabajos, calidad y entrega funcionan a 768 px y a 390 px de ancho, con controles de 44 px o más, cámara trasera por el selector de archivos del navegador y firma con el dedo en pantalla completa. `diseno-interfaz.md` §3.4 reserva hoy el teléfono para consulta: se agrega esta excepción, solo para esas cinco áreas (T5; DEC-209, D8; SC-025). Sin red con el servidor, lo capturado se conserva en la pantalla con el aviso «Sin conexión con el servidor», las fotografías pendientes muestran su estado y se reintentan; nada se guarda como dato del negocio en el equipo (§8 de ese documento). Cerrar con algo pendiente pide confirmación.
 
 #### 9. Pruebas de aceptación y mutaciones
 
@@ -484,17 +490,17 @@ Modelo común H: OC-06, OC-07, OC-16, OC-20, OC-21, OC-22 y OC-27.
 - **N6.** ¿Paga siempre el dueño de la unidad (flotillas, aseguradoras, arrendadoras)? Recomendación: en E2 el cliente de la orden es el propietario. Si paga otro con frecuencia, se agrega «quién paga» a la orden antes de OC-09, porque de él salen los precios, el crédito y el documento comercial. Es una columna más: no detiene OC-06 a OC-08.
 
 **Las decide Ortega**
-- **N7.** ¿Se puede empezar sin firma? Recomendación: sí, **con motivo registrado**; sin firma ni motivo no se avanza. Exigir firma siempre: detiene las unidades que deja un chofer. No exigir nada: se pierde la constancia.
-- **N8.** ¿Quién cancela una orden? Recomendación: el jefe de taller directo; el asesor, con autorización del gerente o del jefe. Que cancele cualquiera: más rápido y sin control.
-- **N9.** Orden con anticipo que se cancela. Recomendación: **primero se devuelve el anticipo en caja** y luego se cancela. Si se permite antes, queda dinero del cliente ligado a una orden cerrada y alguien debe acordarse.
-- **N10.** ¿Cuánto tiempo se conservan fotografías y firmas? Recomendación: no borrar nada en E2 y revisar el plazo con asesoría legal (NFR-PRO-01). Consecuencia: el disco y el respaldo crecen; CORE avisa al 85 %.
+- **N7 (resuelta, DEC-209, D4).** ¿Se puede empezar sin firma? Recomendación: sí, **con motivo registrado**; sin firma ni motivo no se avanza. Exigir firma siempre: detiene las unidades que deja un chofer. No exigir nada: se pierde la constancia. **Resuelto:** se puede empezar sin firma, con motivo registrado.
+- **N8 (resuelta, DEC-209, D5).** ¿Quién cancela una orden? Recomendación: el jefe de taller directo; el asesor, con autorización del gerente o del jefe. Que cancele cualquiera: más rápido y sin control. **Resuelto:** cancela el jefe de taller; quien atiende, con autorización.
+- **N9 (resuelta, DEC-209, D6).** Orden con anticipo que se cancela. Recomendación: **primero se devuelve el anticipo en caja** y luego se cancela. Si se permite antes, queda dinero del cliente ligado a una orden cerrada y alguien debe acordarse. **Resuelto:** primero se devuelve el anticipo en caja y después se cancela.
+- **N10 (resuelta, DEC-209, D7).** ¿Cuánto tiempo se conservan fotografías y firmas? Recomendación: no borrar nada en E2 y revisar el plazo con asesoría legal (NFR-PRO-01). Consecuencia: el disco y el respaldo crecen; CORE avisa al 85 %. **Resuelto:** en E2 no se borra ninguna fotografía ni firma. El plazo de conservación sigue pendiente de asesoría legal; no se fija ninguno.
 
 **Técnicas (decide el coordinador)**
 - **T1.** `IIntegracionOpcional` está en `Ventas.Aplicacion`. Recomendación: moverla a `Core.Contratos` cuando la use el tercer módulo; aquí, copia propia.
 - **T2.** Permisos nuevos `tal.orden.consultar_todas`, `tal.importe.consultar` y `tal.orden.cancelacion.autorizar`: agregarlos a `permisos.md`. Recomendación: sí.
 - **T3.** `aut` en el tipo de PC Taller no está decidido (DEC-128 nombra clientes y catálogo). Recomendación: sí, para buscar refacciones por vehículo.
 - **T4.** La letra de la serie vive en `Core.Dominio`. Es un rótulo de tipo de documento, como los de VEN o COM, no lógica de taller. Recomendación: agregar el renglón y crearla sola.
-- **T5.** Excepción de teléfono en `diseno-interfaz.md` §3.4 para TAL. Recomendación: sí, por FR-TAL-048; es cambio visible y lo aprueba Ortega con la especificación.
+- **T5 (resuelta, DEC-209, D8).** Excepción de teléfono en `diseno-interfaz.md` §3.4 para TAL. Recomendación: sí, por FR-TAL-048; es cambio visible y lo aprueba Ortega con la especificación. **Resuelto:** sí, con la excepción limitada a recepción, hallazgos, trabajos, calidad y entrega. El texto para `diseno-interfaz.md` §3.4 está en SC-025.
 - **T6.** Retención de borradores de recepción: llevan datos personales. Recomendación: borrar los que no se tocan en 30 días al guardar cualquier otro.
 - **T7.** Las tres tablas o columnas que no estaban en el catálogo (`tal_recepcion_campo`, `tal_recepcion_borrador`, copias de vehículo) y los cambios de `permisos.md`, `catalogo-api.md`, `modelo-fisico.md` y el diccionario se registran como solicitud de cambio al aprobar.
 
@@ -564,3 +570,4 @@ El resto, con recomendación y consecuencia: C1 a C3 del modelo común y N1 a N1
 | Aprobador | Fecha | Decisión |
 |---|---|---|
 | Dueño del producto | 2026-12-03 | Aprobada (DEC-182) |
+| Dueño del producto | 2026-12-04 | Aceptadas las recomendaciones de las dudas D4 a D22 que tocan esta especificación (DEC-209; SC-025). DEC-182 sigue vigente |

@@ -48,12 +48,12 @@ Objetivo: validar el flujo de 18 pasos de D-15 §8. Contenido en `analisis-talle
 
 - INV: reserva y salida por orden de servicio, devolución de taller.
 - VEN: documento comercial con origen en orden de servicio; anticipos.
-- CRM: actividades y recordatorios; seguimiento de presupuestos; recordatorio de próximo servicio.
+- CRM: actividades y recordatorios; seguimiento de presupuestos y de trabajos recomendados. El recordatorio de próximo servicio es V1 (DEC-209, D22; SC-025).
 - CORE: roles de taller.
 
 ## 5. Primera versión comercial (PROPUESTO)
 
-Lo necesario para vender la plataforma a una segunda empresa: sincronización y consola central, operación de varias sucursales con traspasos y disponibilidad en red, compras completas, cuentas por pagar y tesorería, pedidos, CRM comercial, garantías con reclamación, agenda del taller con capacidad, indicadores, licenciamiento y habilitación de módulos desde el central.
+Lo necesario para vender la plataforma a una segunda empresa: sincronización y consola central, operación de varias sucursales con traspasos y disponibilidad en red, compras completas, cuentas por pagar y tesorería, pedidos, CRM comercial, garantías con reclamación, agenda del taller con capacidad, indicadores, licenciamiento y habilitación de módulos desde el central. Desde el taller (DEC-209; SC-025): bandeja de avisos, tareas automáticas de CRM por eventos del taller, recordatorio de próximo servicio y, si el cliente lo pide, control de piezas del cliente e insumos.
 
 ## 6. Evolución futura
 

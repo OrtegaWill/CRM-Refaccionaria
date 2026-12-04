@@ -108,9 +108,9 @@ Objetivo: administrar el trabajo sobre la unidad de un cliente desde la cita has
 | FR-TAL-031 | Reserva | Reservar automáticamente al autorizar; si no hay existencia, la línea queda pendiente de surtir | ACT-16 | BR-TAL-006 | E2 | 020, FR-INV-006 | CAP-062, DEC-050 | CONFIRMADO | UC-TAL-06 |
 | FR-TAL-032 | Entrega al técnico | El almacén entrega la pieza al técnico: genera la salida por consumo y consume la reserva | ACT-07 | BR-TAL-007, BR-TAL-008 | E2 | 031, FR-INV-019 | CAP-062, DEC-050 | CONFIRMADO | UC-TAL-06 |
 | FR-TAL-033 | Devolución de sobrante | Devolver al almacén lo no utilizado: genera entrada referida a la salida | ACT-12, ACT-07 | BR-TAL-009 | E2 | 032 | D-15 §3.2 H.7 | PROPUESTO | UC-TAL-06 |
-| FR-TAL-034 | Sustitución | Cambiar una refacción por otra equivalente; si cambia el precio o no es equivalente registrada, requiere nueva autorización | ACT-10, ACT-07 | BR-TAL-005 | E2 | 032, 033 | D-15 §3.2 H.7 | PROPUESTO | UC-TAL-06 |
+| FR-TAL-034 | Sustitución | Cambiar una refacción por otra equivalente; si cuesta más o no es equivalente registrada, requiere nueva autorización | ACT-10, ACT-07 | BR-TAL-005 | E2 | 032, 033 | D-15 §3.2 H.7 | PROPUESTO | UC-TAL-06 |
 | FR-TAL-035 | Refacción sin existencia | Marcar la orden en espera de refacción; origen del faltante visible; en V1, generar compra dirigida o traspaso | ACT-10, ACT-08 | — | E2 espera; V1 compra dirigida | 031, FR-COM-013 | CAP-123, G-TAL-05 | CONFIRMADO (estado); compra dirigida PROPUESTA | UC-TAL-06 |
-| FR-TAL-036 | Refacción del cliente e insumos | Registrar piezas que aporta el cliente (sin inventario ni cobro) y definir el tratamiento de insumos de consumo general | ACT-10 | BR-TAL-021 | E2 | 018 | Análisis | PENDIENTE (`analisis-taller.md` §4) | — |
+| FR-TAL-036 | Refacción del cliente e insumos | Registrar piezas que aporta el cliente (sin inventario ni cobro) y definir el tratamiento de insumos de consumo general | ACT-10 | BR-TAL-021 | V1, solo si el cliente pide control; en E2 la pieza se anota en la mano de obra y los insumos van como concepto con precio | 018 | Análisis | PENDIENTE: solo si el cliente pide control (DEC-209, D21) | — |
 
 ### 3.6 Calidad, cierre, entrega y garantía (H.9, H.10, H.12)
 
