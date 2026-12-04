@@ -17,20 +17,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-119 FIS: cancelar y sustituir | programador-1 (Opus) | `iter/IT-119-fis-cancelar-y-sustituir` | `/root/wt/IT-119` | `Modulos/Fiscal`, migraciones, pruebas, cuentas, LEEME; restricción en `Modulos/Ventas` (encadenada sobre IT-117) | 2026-12-04 |
-| IT-121 FIS: pantalla de cancelar y sustituir | programador-2 | `iter/IT-121-fis-pantalla-cancelar-sustituir` | `/root/wt/IT-121` | `app/fiscal`, `nucleo/fiscal` (encadenada sobre IT-119) | 2026-12-04 |
-| IT-122 FIS: descartar, verificar, acciones | programador-1 | `iter/IT-122-fis-descartar-y-verificar` | `/root/wt/IT-122` | `Modulos/Fiscal`, pruebas, cuentas, LEEME (encadenada sobre IT-121) | 2026-12-04 |
-| IT-123 POS: comprobantes de anticipo y carga inicial | programador-2 | `iter/IT-123-pos-comprobantes-y-carga-inicial` | `/root/wt/IT-123` | `app/ventas`, `app/caja` y bibliotecas, `app.config`, `app.routes`, `cascaron` | 2026-12-04 |
-| IT-125 Pruebas 403 | programador-1 | `iter/IT-125-pruebas-de-permiso-403` | `/root/wt/IT-125` | archivos nuevos en `Pruebas/Integracion/Caja`, `Inventarios`, `Ventas` | 2026-12-04 |
-| IT-127 Verificación tras migrar | programador-1 | `iter/IT-127-verificacion-tras-migrar` | `/root/wt/IT-127` | `Anfitrion.Sucursal/Comandos`, verificación en `Inventarios`, `Finanzas`, `Core`, `instalador/pruebas` | 2026-12-04 |
-| IT-128 Pruebas de plataforma | programador-2 | `iter/IT-128-pruebas-de-plataforma` | `/root/wt/IT-128` | archivos nuevos en `Pruebas/Integracion/Transversales` | 2026-12-04 |
-| IT-129 INV: autorización ligada al motivo | programador-1 | `iter/IT-129-inv-autorizacion-con-motivo` | `/root/wt/IT-129` | `MovimientoManual.cs`, prueba nueva | 2026-12-04 |
-| IT-131 INV: negativo en movimiento manual | programador-1 | `iter/IT-131-inv-negativo-manual` | `/root/wt/IT-131` | `Libro.cs`, `MovimientoManual.cs`, prueba nueva (encadenada sobre IT-129) | 2026-12-04 |
-| IT-126 Mediciones de rendimiento | programador-1 | `iter/IT-126-aut-volumen` | `/root/wt/IT-126` | pruebas nuevas de rendimiento | 2026-12-04 |
-| IT-132 FIS: vista previa y pendientes | programador-1 | `iter/IT-132-fis-vista-previa-y-pendientes` | `/root/wt/IT-132` | `Modulos/Fiscal`, `app/fiscal`, `nucleo/fiscal` | 2026-12-04 |
-| IT-133 VEN: unidad en la cotización | programador-2 | `iter/IT-133-ven-unidad-en-cotizacion` | `/root/wt/IT-133` | cotizaciones en `app/ventas`, mínimo de `app/automotriz` | 2026-12-04 |
-| IT-134 PI-COM-01 y 07 | programador-1 | `iter/IT-134-pi-com-extremo-a-extremo` | `/root/wt/IT-134` | pruebas nuevas en `Integracion/Ventas` | 2026-12-04 |
-| IT-135 Criterios sin prueba | programador-2 | `iter/IT-135-criterios-sin-prueba` | `/root/wt/IT-135` | pruebas nuevas en `Integracion/Sincronizacion`, `Core`, `Inventarios`, `Fiscal` | 2026-12-04 |
 | IT-136 FIS: historial del cliente | programador-1 | `iter/IT-136-fis-historial-del-cliente` | `/root/wt/IT-136` | `Modulos/Fiscal`, pruebas, cuentas (encadenada sobre la tanda) | 2026-12-04 |
 | IT-137 verificar-datos VEN, COM, FIS | programador-1 | `iter/IT-137-verificar-datos-ven-com-fis` | `/root/wt/IT-137` | verificación en `Ventas`, `Compras`, `Fiscal`, `VerificarDatos.cs`, pruebas (encadenada sobre IT-136) | 2026-12-04 |
 | IT-138 CP-FIS-68 y 52 | programador-2 | `iter/IT-138-fis-casos-sin-prueba` | `/root/wt/IT-138` | pruebas nuevas en `Integracion/Fiscal` | 2026-12-04 |
@@ -39,7 +25,6 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 | IT-141 verificar-datos en Windows | programador-2 | `iter/IT-141-verificar-datos-windows` | `/root/wt/IT-141` | `instalador/pruebas/*windows.ps1`, `instalador/LEEME.md` | 2026-12-04 |
 | IT-142 INV y COM: hallazgos | programador-2 | `iter/IT-142-inv-com-hallazgos` | `/root/wt/IT-142` | `Modulos/Inventarios`, `Compras`, `Core/Transversales/Autorizaciones.cs`; pruebas nuevas | 2026-12-04 |
 | IT-145 POS: cobro contra reembolso | programador-1 | `iter/IT-145-pos-cobro-y-reembolso` | `/root/wt/IT-145` | `Modulos/Caja` (y `Ventas` si hace falta); pruebas nuevas | 2026-12-04 |
-| IT-130 Restos de contratos del taller | programador-1 | `iter/IT-130-tal-restos-de-contratos` | `/root/wt/IT-130` | `CalcularPrecios.cs`, `SaldoDeDocumentos.cs`, `DocumentosPorOrigen.cs`, LEEME de Ventas, sus pruebas, `AnticipoPorCajaPruebas.cs` | 2026-12-04 |
 
 ## Iteraciones cerradas
 

@@ -120,6 +120,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 8:31 a.m.:** acta CAT, TER y VEN: «aprobado con condiciones» (`docs/aceptacion/OLA-CAT-TER-VEN-2026-12-04.md`). Programable: C1 (búsqueda con 50,000), C2/C3 (matriz e identificadores), C5 (especificaciones), C6 (CP-VEN-50, va en IT-144). C4 y D1 a D7 son del dueño.
 
+**4 dic, 8:34 a.m.: PR 103 INTEGRADO** (IT-119 y 121 a 135). Ya se pueden editar matriz, catálogos y SPEC-FIS-001. Sigue el PR de la segunda tanda (IT-136 a 141).
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
