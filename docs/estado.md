@@ -17,11 +17,8 @@ Actualizado: 2026-11-30. Lo mantiene el coordinador. `EXP/` es `refaccionarias-p
 
 | Iteración | Programador | Rama | Worktree | Archivos o carpetas reservadas | Desde |
 |---|---|---|---|---|---|
-| IT-102 POS: aplicar anticipos (pantallas) | programador-2 | `iter/IT-102-pos-aplicar-anticipos` | `/root/wt/IT-102` | las pantallas listadas en `iteraciones/IT-102.md` y `ventas/turno-actual.*` | 2026-12-04 |
-| IT-103 POS: historial de anticipos (servidor) | programador-1 | `iter/IT-103-pos-historial-anticipos` | `/root/wt/IT-103` | lo listado en `iteraciones/IT-103.md` | 2026-12-03 |
 | IT-104 POS: recorrido de anticipos | programador-2 | `iter/IT-104-pos-recorrido-anticipos` | `/root/wt/IT-104` | `herramientas/recorrido` | 2026-12-03 |
 | IT-107 POS: nombre y moneda en el anticipo recibido | programador-1 | `iter/IT-107-pos-anticipo-recibido` | `/root/wt/IT-107` | lo listado en `iteraciones/IT-107.md` | 2026-12-03 |
-| IT-108 POS: detalles de anticipos | programador-2 | `iter/IT-108-pos-anticipos-detalles` | `/root/wt/IT-108` | lo listado en `iteraciones/IT-108.md` (encadenada sobre IT-103) | 2026-12-04 |
 | IT-109 POS: marca de pestaña con almacenamiento lleno | programador-2 | `iter/IT-109-pos-marca-de-pestana` | `/root/wt/IT-109` | `comun/pestana.ts` y spec | 2026-12-04 |
 | IT-081 Reportes: filtros (servidor) | programador-1 | `iter/IT-081-rep-filtros` | `/root/wt/IT-081` | `Modulos/Reportes`, `ConsultasVentasParaReportes.cs`, pruebas, cuentas y LEEME | 2026-12-03 |
 | IT-074 Índice de documentos por fecha | programador-1 | `iter/IT-074-indice-documentos` | `/root/wt/IT-074` | migración `ven/0011`, `CuentasDeVentas.cs`, pruebas nuevas | 2026-12-03 |

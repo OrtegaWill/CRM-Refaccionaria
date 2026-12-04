@@ -38,6 +38,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 1:28 a.m.:** PR 93 en Windows/Linux; PR 94 abierto (IT-092, factura global). En cola: rama `iter/IT-107-…` (IT-107, 104, 074, 109), luego IT-081 (`51883e1e`). Guía de prueba del POS al día; preguntas 9 y 10 en `huecos-pos`.
 
+**4 dic, 1:35 a.m.: PR 93 integrado** (IT-103, IT-102, IT-108: anticipos completos en pantalla; DEC-190, Linux y Windows en verde). Sigue la rama de IT-107 (107, 104, 074, 109); luego IT-081. PR 94 corriendo.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
