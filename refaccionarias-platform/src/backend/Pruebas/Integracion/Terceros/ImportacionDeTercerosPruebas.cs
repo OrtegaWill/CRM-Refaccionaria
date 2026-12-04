@@ -113,16 +113,20 @@ public sealed class ImportacionDeTercerosPruebas(MySqlDesechable mysql) : Prueba
         Assert.Equal(1, await e.ContarAsync("ter_direccion", "calle = 'Calle Uno' AND codigo_postal = '01000'"));
         Assert.Equal(1, await e.ContarAsync("ter_condicion_cliente", "descuento_porcentaje = 5.5 AND lista_precio_id IS NOT NULL AND descuento_hasta > descuento_desde"));
         Assert.Equal(1, await e.ContarAsync("ter_condicion_proveedor", "plazo_entrega_dias = 3 AND moneda_id IS NOT NULL"));
-        Assert.Equal(eventos + 3, await Eventos(e));
+        var tipos = await e.ConsultarEscalarAsync<string>("SELECT GROUP_CONCAT(tipo ORDER BY secuencia) FROM syn_bandeja_salida WHERE tipo LIKE 'ter.%'");
+        Assert.True(await Eventos(e) == eventos + 3, tipos);
         Assert.Equal(3, await e.ContarAsync("core_bitacora", "entidad = 'ter_tercero' AND accion = 'alta'"));
         var lista = await e.ObtenerAsync("/api/v1/ter/terceros?q=Transportes", admin);
         Assert.Equal("C-1", lista.Cuerpo.GetProperty("datos")[0].GetProperty("claveExterna").GetString());
+
+        // Listar crea el público en general la primera vez, con su evento: se vuelve a contar.
+        var despuesDeListar = await Eventos(e);
 
         var repetida = await AplicarAsync(e, admin, archivo);
 
         Assert.True(repetida.Estado == HttpStatusCode.Created, repetida.Texto);
         Assert.Equal((0, 0, 3), (Numero(repetida, "tercerosCreados"), Numero(repetida, "tercerosActualizados"), Numero(repetida, "filasSinCambio")));
-        Assert.Equal(eventos + 3, await Eventos(e));
+        Assert.Equal(despuesDeListar, await Eventos(e));
         Assert.Equal(3, await e.ContarAsync("ter_tercero", "clave_externa IS NOT NULL AND version = 1"));
 
         var contratos = await e.EnOperacionAsync(p => p.GetRequiredService<ITerceros>()

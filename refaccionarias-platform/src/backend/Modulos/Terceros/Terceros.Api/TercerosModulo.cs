@@ -28,8 +28,13 @@ public sealed class TercerosModulo : IModulo
         servicios.AddScoped<ConsultarHistorialDeTercero>();
 
         // Importación de clientes y proveedores (SPEC-TER-001 §14).
-        servicios.AddSingleton(new OpcionesDeImportacionDeTerceros(
-            Positivo(configuracion, "Plataforma:Terceros:FilasInmediatas", 5000), Positivo(configuracion, "Plataforma:Terceros:MinutosMaximosInmediata", 30)));
+        // La configuración se lee al usarse, la del anfitrión ya armado.
+        servicios.AddSingleton(p =>
+        {
+            var vigente = p.GetRequiredService<IConfiguration>();
+            return new OpcionesDeImportacionDeTerceros(
+                Positivo(vigente, "Plataforma:Terceros:FilasInmediatas", 5000), Positivo(vigente, "Plataforma:Terceros:MinutosMaximosInmediata", 30));
+        });
         servicios.AddScoped<PlanificadorDeImportacion>();
         servicios.AddScoped<AplicadorDeImportacion>();
         servicios.AddScoped<ImportarTerceros>();
