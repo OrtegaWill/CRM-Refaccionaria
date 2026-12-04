@@ -11,6 +11,7 @@ import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
+import { MONEDA } from '@nucleo/formato/formato';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { AnticiposServicio, DevolucionesServicio, MENSAJES_ANTICIPO } from '@nucleo/ventas';
@@ -362,7 +363,7 @@ export class AnticipoDetalle {
   }
 
   protected importe(n: number): string {
-    return formatearImporte(n, this.anticipo()?.moneda ?? 'MXN');
+    return formatearImporte(n, this.anticipo()?.moneda ?? MONEDA);
   }
   protected fecha(iso: string): string {
     return mostrarFecha(iso);

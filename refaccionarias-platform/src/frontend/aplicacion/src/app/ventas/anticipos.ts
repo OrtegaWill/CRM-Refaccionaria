@@ -11,6 +11,7 @@ import {
 import { SesionServicio, tienePermiso } from '@nucleo';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
+import { MONEDA } from '@nucleo/formato/formato';
 import { PosServicio, anticiposSinResolver, cobrosPendientesDe, pestanaLista } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import type { Anticipo } from '@nucleo/ventas';
@@ -220,7 +221,7 @@ export class Anticipos {
       controlador: this.controlador,
       total: a.importe,
       // La moneda la fija el servidor; antes de recibir se muestra con la misma que usa el resto del cobro.
-      moneda: 'MXN',
+      moneda: MONEDA,
       etiquetaTotal: `Anticipo de ${a.cliente.nombre}`,
       parcial: false,
       textoDeCierre: 'Listo',

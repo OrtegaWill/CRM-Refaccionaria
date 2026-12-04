@@ -3,6 +3,8 @@ import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
 import { SesionServicio } from '@nucleo';
+import { usarPestana } from '@nucleo/comun/diario-de-envios';
+import type { Pestana } from '@nucleo/comun/pestana';
 import { esUuidV7 } from '@nucleo/comun/identificadores';
 import { PosServicio, anotarCobro, anticiposSinResolver, cobrosSinResolver } from '@nucleo/pos';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
@@ -49,6 +51,8 @@ const PAGO = {
   reembolsado: 0,
   reembolsable: 500,
 };
+/** Una pestaña de prueba con su propio dueño: lo anotado por otro dueño con latido reciente es de otra pestaña viva. */
+const MIA: Pestana = { dueno: () => 'mia', lista: Promise.resolve(), vivaDe: async () => null };
 const tick = () => new Promise((r) => setTimeout(r));
 const cortar = (q: { error(e: ProgressEvent, o: { status: number }): void }) =>
   q.error(new ProgressEvent('error'), { status: 0 });
@@ -207,6 +211,36 @@ describe('Anticipos: recuperar tras recargar (IT-101; SPEC-VEN-003 §5.1)', () =
     m.ctl.expectNone(`${POS}/cobros`);
     m.ctl.match(() => true);
   });
+
+  it('BR-VEN-012: el anticipo en curso en otra pestaña viva no se consulta ni se borra, y no deja recibir otro', async () => {
+    const anterior = usarPestana(MIA);
+    try {
+      const otra = {
+        usuarioId: 'ana',
+        tipo: 'anticipo',
+        clave: 'clave-1',
+        documentoId: 'an-1',
+        pagoIds: ['pg-1'],
+        dueno: 'otra-viva',
+        latido: Date.now(),
+      };
+      localStorage.setItem('pos.diario-de-cobros', JSON.stringify([otra]));
+      const ctl = configurar([], { banderas: { venPos: true, anticipos: true } });
+      await conSesion(ctl, permisos('ven.anticipo.recibir', 'pos.cobro.registrar'));
+      const f = TestBed.createComponent(Anticipos);
+      await vueltas(f);
+      ctl.expectNone(ANTICIPO);
+      (f.nativeElement.querySelector('[data-recibir]') as HTMLButtonElement).click();
+      await vueltas(f);
+      expect(texto(f)).toContain('No recibas otro');
+      expect(document.querySelector('app-anticipo-recibir')).toBeNull();
+      ctl.expectNone(`${POS}/cobros`);
+      expect(localStorage.getItem('pos.diario-de-cobros')).toContain('otra-viva');
+      ctl.match(() => true);
+    } finally {
+      usarPestana(anterior);
+    }
+  });
 });
 
 describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
@@ -326,6 +360,31 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
       'sí quedó registrada',
     );
     expect(localStorage.getItem(DIARIO) ?? '').not.toContain(pagoId);
+  });
+
+  it('BR-VEN-012: con una devolución en curso en otra pestaña viva avisa, no consulta su pago y no deja devolver', async () => {
+    const anterior = usarPestana(MIA);
+    try {
+      const otra = {
+        usuarioId: 'ana',
+        tipo: 'devolucionAnticipo',
+        clave: 'k-otra',
+        operacionId: 'dv-otra',
+        documentoId: 'an-1',
+        pagoIds: ['pg-otra'],
+        dueno: 'otra-viva',
+        latido: Date.now(),
+      };
+      localStorage.setItem(DIARIO, JSON.stringify([otra]));
+      const m = await detalle();
+      m.ctl.expectNone(`${POS}/pagos/pg-otra`);
+      expect(m.f.nativeElement.querySelector('[data-otra-pestana]')).not.toBeNull();
+      await m.devolver('100');
+      m.ctl.expectNone(REEMBOLSOS);
+      expect(localStorage.getItem(DIARIO)).toContain('dv-otra');
+    } finally {
+      usarPestana(anterior);
+    }
   });
 
   it('BR-VEN-012: un 409 «ya registrada» se toma como éxito y se relee el saldo', async () => {
