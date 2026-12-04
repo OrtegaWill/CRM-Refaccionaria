@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Routing;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Plataforma.Compartido.Modulos;
+using Plataforma.Core.Contratos;
 using Plataforma.Fiscal.Aplicacion;
 using Plataforma.Fiscal.Aplicacion.Cola;
 using Plataforma.Fiscal.Aplicacion.Comprobantes;
@@ -20,6 +21,7 @@ public sealed class FiscalModulo : IModulo
     public void RegistrarServicios(IServiceCollection servicios, IConfiguration configuracion)
     {
         ArgumentNullException.ThrowIfNull(servicios);
+        servicios.AddScoped<IVerificacionDeDatos, VerificacionDeDatosDeFiscal>();
         servicios.AddSingleton<ProtectorDeSecretos>();
         servicios.AddScoped<RegistroFiscal>();
         servicios.AddScoped<ConsultaDeCatalogos>();

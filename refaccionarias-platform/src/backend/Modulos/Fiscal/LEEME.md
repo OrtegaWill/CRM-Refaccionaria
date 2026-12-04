@@ -135,3 +135,7 @@ Contrato (escrito antes del código). `POST /comprobantes/revisar` (`fis.factura
 
 ## Historial del cliente (IT-136)
 - `Comprobantes/HistorialDeComprobantes` implementa `Terceros.Contratos.ISeccionHistorialTercero`: sección «Facturas» (`fis.comprobante.consultar`) en `GET /ter/terceros/{id}/historial`. Comprobantes con `receptor_tercero_id` = tercero, de la empresa y sucursal de la sesión, `-creadoEn`; `tipo` `factura` (ingreso o global) o `nota_credito` (egreso). Solo lectura. Con `fis` deshabilitado TER no la pide. Prueba: `Pruebas/Integracion/Fiscal/HistorialDelClientePruebas`.
+
+## Verificacion de datos (IT-137)
+
+`Fiscal.Aplicacion/VerificacionDeDatos.cs` es lo que revisa `verificar-datos`: solo lee tablas propias y cada comprobacion cita su regla en el codigo.
