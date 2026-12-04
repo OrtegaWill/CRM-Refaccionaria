@@ -86,6 +86,8 @@ public sealed class ConversorDeCatalogosPruebas
         { "persona-ilegible", "Sí o No" },
         { "fecha-como-texto", "fecha" },
         { "no-es-xls", "no se puede leer" },
+        { "sin-columna-de-fin", "c_Meses no tiene la fecha de fin" },
+        { "fin-renombrada-en-hoja-partida", "c_CodigoPostal_Parte_2 no tiene la fecha de fin" },
     };
 
     [Theory]
@@ -112,6 +114,12 @@ public sealed class ConversorDeCatalogosPruebas
                 break;
             case "fecha-como-texto":
                 libro.Hoja("c_FormaPago")[5][2] = "01/01/2022";
+                break;
+            case "sin-columna-de-fin":
+                libro.Hoja("c_Meses")[4][3] = null;
+                break;
+            case "fin-renombrada-en-hoja-partida":
+                libro.Hoja("c_CodigoPostal_Parte_2")[4] = ["c_CodigoPostal", "c_Estado", "Fecha inicio de vigencia", "Hasta"];
                 break;
         }
 
