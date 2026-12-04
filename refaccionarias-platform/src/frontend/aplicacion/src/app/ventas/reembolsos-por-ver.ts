@@ -5,11 +5,13 @@ import { SesionServicio } from '@nucleo';
  * Reembolsos que el servidor confirmó, por consulta o por la respuesta del envío (IT-123 y IT-166, condición C7). Al
  * resolverse, la entrada sale del diario de dinero; sin esto, cerrar sin imprimir dejaba sin camino al comprobante. Vive
  * solo en memoria y solo durante la sesión (IT-012: nada nuevo en el almacenamiento del navegador): se pierde al cerrarla o
- * al recargar; bloquear o volver a autenticarse la conserva. Solo identificadores de documento, sin importes ni datos del
- * cliente. Desde aquí solo se consulta el comprobante: nunca se cobra ni se reembolsa.
+ * al recargar; bloquear o volver a autenticarse la conserva. Solo identificadores de documento y de pago, sin importes ni
+ * datos del cliente. Desde aquí solo se consulta el comprobante: nunca se cobra ni se reembolsa.
  */
 export interface ReembolsoPorVer {
   readonly documentoId: string;
+  /** Los pagos de reembolso de la última operación confirmada del documento. */
+  readonly pagoIds: readonly string[];
   /** Ya se abrió su comprobante: lo siguiente es copia. */
   readonly abierto: boolean;
 }
@@ -19,7 +21,7 @@ export interface ReembolsoPorVer {
 class MemoriaDeReembolsos {
   readonly sesion = inject(SesionServicio);
   /** Señal: una respuesta que llega con el panel ya cerrado debe pintar el botón en el detalle. */
-  readonly abiertos = signal<ReadonlyMap<string, boolean>>(new Map());
+  readonly abiertos = signal<ReadonlyMap<string, ReembolsoPorVer>>(new Map());
   numeroDeSesion = 0;
 
   constructor() {
@@ -41,23 +43,23 @@ export class ReembolsosPorVer {
   private readonly sesionDeOrigen = this.memoria.numeroDeSesion;
 
   de(documentoId: string): ReembolsoPorVer | undefined {
-    const abierto = this.memoria.abiertos().get(documentoId);
-    return abierto === undefined ? undefined : { documentoId, abierto };
+    return this.memoria.abiertos().get(documentoId);
   }
 
   /** Un reembolso recién confirmado: su comprobante todavía no se ha abierto. */
-  recordar(documentoId: string): void {
-    this.poner(documentoId, false);
+  recordar(documentoId: string, pagoIds: readonly string[]): void {
+    this.poner({ documentoId, pagoIds: [...pagoIds], abierto: false });
   }
 
   marcarAbierto(documentoId: string): void {
-    if (untracked(this.memoria.abiertos).has(documentoId)) this.poner(documentoId, true);
+    const visto = untracked(this.memoria.abiertos).get(documentoId);
+    if (visto) this.poner({ ...visto, abierto: true });
   }
 
-  private poner(documentoId: string, abierto: boolean): void {
+  private poner(r: ReembolsoPorVer): void {
     const { memoria } = this;
     if (!untracked(memoria.sesion.conAcceso) || this.sesionDeOrigen !== memoria.numeroDeSesion)
       return;
-    memoria.abiertos.update((m) => new Map(m).set(documentoId, abierto));
+    memoria.abiertos.update((m) => new Map(m).set(r.documentoId, r));
   }
 }

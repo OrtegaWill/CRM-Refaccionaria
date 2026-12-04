@@ -290,9 +290,13 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
     return { ctl, f, devolver };
   }
 
-  async function leer(ctl: HttpTestingController, f: Parameters<typeof asentar>[0]) {
+  async function leer(
+    ctl: HttpTestingController,
+    f: Parameters<typeof asentar>[0],
+    anticipo: object = DETALLE,
+  ) {
     await asentar(f);
-    ctl.expectOne(ANTICIPO).flush(DETALLE);
+    ctl.expectOne(ANTICIPO).flush(anticipo);
     await asentar(f);
     ctl
       .expectOne((r) => r.url === PAGOS && r.params.get('documentoTipo') === 'ven.anticipo')
@@ -373,6 +377,7 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
     await asentar(f);
     const impresion = m.ctl.expectOne((r) => r.url.startsWith(`${POS}/comprobantes/`));
     expect(impresion.request.params.get('copia')).toBe('false');
+    expect(impresion.request.params.getAll('reembolso')).toEqual([pagoId]);
     impresion.flush({}, { status: 404, statusText: 'x' });
   });
 
@@ -427,12 +432,12 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
   it('tras devolver en dinero ofrece el comprobante de reembolso: original y después copia', async () => {
     const m = await detalle();
     await m.devolver('150.50');
-    m.ctl
-      .expectOne(REEMBOLSOS)
-      .flush(
-        { resultado: { reembolsado: 150.5, saldoFavorGenerado: 0 } },
-        { status: 201, statusText: 'Created' },
-      );
+    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const pagos = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos;
+    envio.flush(
+      { resultado: { reembolsado: 150.5, saldoFavorGenerado: 0 } },
+      { status: 201, statusText: 'Created' },
+    );
     await asentar(m.f);
     await leer(m.ctl, m.f);
     for (const copia of ['false', 'true']) {
@@ -440,7 +445,22 @@ describe('Anticipos: devolver (IT-101; SPEC-VEN-003 §5.1)', () => {
       await asentar(m.f);
       const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/an-1`);
       expect(q.request.params.get('copia')).toBe(copia);
+      expect(q.request.params.getAll('reembolso')).toEqual(pagos.map((p) => p.pagoId));
     }
+  });
+
+  it('CP_POS_57: de un reembolso anterior no se conocen los pagos: se reimprime entero como copia', async () => {
+    const m = await detalle();
+    await m.devolver('100', 'saldoFavor');
+    m.ctl
+      .expectOne(`${ANTICIPO}/devolver`)
+      .flush({ reembolsado: 0, saldoFavorGenerado: 100 }, { status: 201, statusText: 'Created' });
+    await leer(m.ctl, m.f, { ...DETALLE, aplicaciones: [{ reembolsado: 25 }] });
+    (m.f.nativeElement.querySelector('[data-reimprimir-reembolso]') as HTMLButtonElement).click();
+    await asentar(m.f);
+    const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/an-1`);
+    expect(q.request.params.get('copia')).toBe('true');
+    expect(q.request.params.has('reembolso')).toBe(false);
   });
 
   it('no devuelve más que el saldo ni acepta coma', async () => {

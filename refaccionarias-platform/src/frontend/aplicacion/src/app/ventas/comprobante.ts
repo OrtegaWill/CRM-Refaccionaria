@@ -18,6 +18,8 @@ export interface DatosDeComprobante {
   readonly copia: boolean;
   /** Sin ella es el comprobante de una venta. */
   readonly clase?: ClaseDeComprobante;
+  /** Los pagos de reembolso de la operación que se imprime; sin ellos el servidor no distingue los anteriores. */
+  readonly reembolsoPagoIds?: readonly string[];
 }
 
 export type ClaseDeComprobante = 'abono' | 'anticipo' | 'reembolso';
@@ -133,7 +135,12 @@ export class ComprobanteDialogo {
   protected async cargar(): Promise<void> {
     this.cargando.set(true);
     this.error.set(null);
-    const r = await this.api.comprobante(this.datos.documentoId, this.datos.copia, this.formato());
+    const r = await this.api.comprobante(
+      this.datos.documentoId,
+      this.datos.copia,
+      this.formato(),
+      this.datos.reembolsoPagoIds,
+    );
     this.cargando.set(false);
     if (r.ok) this.comprobante.set(r.valor);
     else this.error.set(r.error);
@@ -162,10 +169,16 @@ export function abrirComprobante(
   documentoId: string,
   copia: boolean,
   clase?: ClaseDeComprobante,
+  reembolsoPagoIds?: readonly string[],
 ): RefSuperposicion<void> {
   return superposicion.abrirDialogo<void, DatosDeComprobante>(ComprobanteDialogo, {
     titulo: (copia ? 'Reimprimir comprobante' : 'Comprobante') + (clase ? DE_QUE[clase] : ''),
-    datos: { documentoId, copia, ...(clase ? { clase } : {}) },
+    datos: {
+      documentoId,
+      copia,
+      ...(clase ? { clase } : {}),
+      ...(reembolsoPagoIds?.length ? { reembolsoPagoIds } : {}),
+    },
     ancho: 'amplio',
   });
 }

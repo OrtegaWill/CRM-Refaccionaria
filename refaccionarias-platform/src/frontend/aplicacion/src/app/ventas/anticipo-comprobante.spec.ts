@@ -67,6 +67,25 @@ describe('Comprobante del anticipo y de su reembolso (IT-101; SPEC-POS-001 §5.1
     expect(t).toMatch(/Efectivo\s+-\$150\.50/);
   });
 
+  it('CP_POS_57: en el de un anticipo, lo devuelto antes va aparte y marcado como copia', () => {
+    const [r] = CON_REEMBOLSO.reembolsos;
+    const t = textoDeComprobante(
+      {
+        ...CON_REEMBOLSO,
+        reembolsos: [
+          { ...r, importe: -33.33, deEstaOperacion: false },
+          { ...r, deEstaOperacion: true },
+        ],
+      },
+      '58',
+      true,
+    );
+    const marca = t.indexOf('*** COPIA ***');
+    expect(t.indexOf('-$150.50')).toBeGreaterThan(t.indexOf('Reembolsos de esta operación'));
+    expect(t.indexOf('-$150.50')).toBeLessThan(marca);
+    expect(t.indexOf('-$33.33')).toBeGreaterThan(marca);
+  });
+
   describe('en el diálogo', () => {
     afterEach(limpiar);
 
