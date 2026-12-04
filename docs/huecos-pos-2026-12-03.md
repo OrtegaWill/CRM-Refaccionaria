@@ -1,0 +1,27 @@
+# Huecos de POS (auditoría por lectura, 2026-12-03)
+
+Nada se compiló ni ejecutó.
+
+| Hueco | Dónde queda |
+|---|---|
+| Comprobante de anticipo | IT-100 |
+| Recibir, consultar y devolver anticipos en pantalla | IT-101 |
+| Comprobante de reembolso en pantalla | IT-101, encargo 2 |
+| Aplicar anticipo al cobrar; historial del tercero; anticipos al cancelar o devolver | IT-102 |
+| `anticiposAAplicar` y documentos por origen; cobro de taller (FR-POS-011) | IT-086 |
+| Reimprimir o consultar abonos anteriores (FR-POS-005) | sin iteración |
+| Atajos de cotizar, facturar y consultar precio (FR-POS-009) | sin iteración; pregunta 6 |
+| `Pos.Contratos.ITurnos` (SPEC-POS-001 §11) no existe y nadie lo usa | precisión |
+| Casos CP-POS-50 a 55 y AC-POS-01/03 sin rastro por identificador | verificar en el cierre |
+| Leyendas y datos del encabezado del comprobante (N10) | espera dato del negocio |
+| Cajón e impresora directa (DEC-136) | espera el equipo |
+
+## Preguntas para el dueño (recomendación; ningún valor fijado)
+
+1. ¿Quien cobra puede recibir y aplicar anticipos? Recomendación: sí.
+2. ¿Quién autoriza devolver un anticipo? Hoy solo el Administrador de empresa; recomendación: también supervisor y gerente.
+3. ¿Retención por desistimiento? Recomendación: no; lo no devuelto queda como saldo.
+4. Motivos, formas de pago reales y tolerancia de caja: los da el negocio.
+5. Nombre comercial, leyendas, pie, datos fiscales y logotipo del comprobante.
+6. Atajos: recomendación F4 para consultar precio; cotizar y facturar, fuera de las teclas reservadas.
+7. Modelos y conexión de impresora, lector y cajón.
