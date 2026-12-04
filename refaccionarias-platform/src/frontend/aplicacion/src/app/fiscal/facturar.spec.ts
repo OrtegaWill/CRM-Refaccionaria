@@ -214,6 +214,14 @@ describe('Estado en la venta y facturar (IT-091; SPEC-FIS-001 §6.1 punto 17)', 
     const xml = m.ctl.expectOne(`${F}/comprobantes/f-1/xml`);
     expect(xml.request.responseType).toBe('blob');
     xml.flush(new Blob(['<x/>']));
+    // SPEC-FIS-001 §6.1 P2: «Ver factura» también descarga el PDF.
+    await m.ver();
+    expect(boton(capa(), 'Descargar PDF')).toBeTruthy();
+    boton(capa(), 'Descargar PDF')!.click();
+    await m.ver();
+    const pdf = m.ctl.expectOne(`${F}/comprobantes/f-1/pdf`);
+    expect(pdf.request.responseType).toBe('blob');
+    pdf.flush(new Blob(['%PDF-']));
   });
 
   it('AC-FIS-01: factura con el cuerpo exacto, queda en cola y se relee mientras el diálogo está abierto', async () => {

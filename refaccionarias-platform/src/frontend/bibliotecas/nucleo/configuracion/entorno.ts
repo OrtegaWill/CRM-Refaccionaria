@@ -102,6 +102,12 @@ export interface Banderas {
    * contador no se enciende; sin ruta, sin entrada de menú y sin peticiones a `/fis`.
    */
   readonly fis: boolean;
+  /**
+   * Anticipos de clientes (IT-101; SPEC-VEN-003 §5.1, «Anticipos»): «Anticipos» en Ventas, recibir en caja, consultar y
+   * devolver. Apagada fuera de desarrollo: con ella apagada no hay ruta, entrada de menú ni petición. También necesita
+   * `venPos`; el 428 de la devolución, `core002`.
+   */
+  readonly anticipos: boolean;
 }
 
 export interface Entorno {

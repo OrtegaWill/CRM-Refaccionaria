@@ -10,9 +10,25 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **11:45 p.m.:** IT-100 pasa revisión, espera turno de CI (máximo dos corridas). IT-086 escribiéndose (sin compilar); IT-101 e IT-099 en verificación. PR 82 y 87 en CI.
 
-**4 dic, 12:10 a.m.:** IT-099 e IT-101 (encargo 1) verificadas, sin subir. En marcha: IT-086 encargo 2 e IT-101 encargo 2.
+**3 dic, noche (b):** IT-099 e IT-101 (encargo 1) verificadas, sin subir. En marcha: IT-086 encargo 2 e IT-101 encargo 2.
 
-**4 dic, 12:20 a.m.: PR 82 integrado** (`2482e9d0`, IT-072, 073, 090 y 091; aprobado por DEC-190 con todo en verde). Al haber turno de CI: subir IT-099 (`/root/wt/IT-099`, ya trae IT-094, IT-098 y main), IT-100 e IT-101. En marcha: IT-086, IT-092 encargo 2, corrección de IT-101.
+**3 dic, noche (c): PR 82 integrado** (`2482e9d0`, IT-072, 073, 090 y 091; aprobado por DEC-190 con todo en verde). Al haber turno de CI: subir IT-099 (`/root/wt/IT-099`, ya trae IT-094, IT-098 y main), IT-100 e IT-101. En marcha: IT-086, IT-092 encargo 2, corrección de IT-101.
+
+**3 dic, 10:42 p.m.:** IT-086 completa en local (`f64af03e`, 19/19, 4 mutaciones), en revisión; su ficha tiene reporte en la rama (cuidar al unir). IT-102 escrita, falta compilar. PR 89 falló por formato, en corrección. PR 87 espera turno para Windows. IT-092 encargo 2 terminando.
+
+**3 dic, noche (d):** cola para subir a CI, en este orden: IT-085 (PR 87, falta unir main y Windows), IT-086 (`29e6f4b0`), IT-101 (`/root/wt/IT-101`), IT-092 (`5df7b801`, revisada), IT-102 (en verificación). Abiertos: PR 88 (IT-100) y PR 89 (facturación, marcándose listo).
+
+**3 dic, noche (e): PR 89 integrado** (IT-094, 098 y 099; aprobado por DEC-190 con todo en verde).
+
+**3 dic, noche (f):** POS construido y revisado: IT-085 (PR 87, en Windows), IT-100 (PR 88, en Windows), IT-101 (PR 90), IT-086, IT-102 (`40705b2f`) e IT-103 (`5f02f857`) en local. Orden de CI: 087, 088, 090, 086, 102, 103, 092. Pendiente de POS tras integrar: `AnticipoRecibido` con nombre y moneda, aprobador y recorrido de anticipos.
+
+**3 dic, noche (g): PR 90 integrado** (IT-101, pantallas de anticipos; bandera apagada en producción; DEC-190, con todo en verde).
+
+**3 dic, 11:30 p.m. aprox.: PR 87 integrado** (IT-085; DEC-190, con todo en verde). IT-086 unida a main, espera turno. Siguen: PR 88 (IT-100), IT-103, IT-102, IT-105/106, IT-092, IT-074, IT-104.
+
+**4 dic, 12:02 a.m.: PR 92 integrado** (IT-105 e IT-106; simples, DEC-190). PR 91 en corrección (columna generada en pruebas); ojo: IT-092 e IT-074 pueden traer pruebas que clonan `ven_documento`. PR 88 en Windows. IT-107 e IT-081 (encargo 1) construidas.
+
+**4 dic, 12:07 a.m.: PR 88 integrado** (IT-100, comprobante de anticipo; DEC-190, Linux y Windows en verde). PR 91 (IT-086) corriendo de nuevo. Siguen: IT-103 e IT-102, IT-107, IT-092, IT-074, IT-104.
 
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
