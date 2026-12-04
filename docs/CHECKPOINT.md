@@ -10,6 +10,8 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **11:45 p.m.:** IT-100 pasa revisión, espera turno de CI (máximo dos corridas). IT-086 escribiéndose (sin compilar); IT-101 e IT-099 en verificación. PR 82 y 87 en CI.
 
+**4 dic, 12:10 a.m.:** IT-099 e IT-101 (encargo 1) verificadas, sin subir. En marcha: IT-086 encargo 2 e IT-101 encargo 2.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.
