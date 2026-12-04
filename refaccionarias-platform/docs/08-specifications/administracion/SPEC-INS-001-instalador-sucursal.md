@@ -37,6 +37,8 @@ Que una sucursal se instale y se actualice de forma repetible, en Windows o en L
   - el instalador llama a `codigo-primera-pc` y muestra el código;
   - `desbloquear-usuario` queda documentado (DEC-101).
 - **Actualización:** con la misma versión no cambia nada (idempotente). Una versión nueva hace respaldo previo, migra y reinicia el servicio. Si la migración falla, restaura.
+  - **Puerto y respaldo (DEC-209, R5):** al actualizar (también al reinstalar sobre una instalación o recuperar una actualización cortada) el puerto HTTPS y las opciones de respaldo que se omitan son los instalados (`configuracion/parametros-instalacion.env`); lo que se dé expresamente los cambia. Si no se pueden leer, el instalador se detiene sin cambiar nada y los pide. Un destino conservado que en ese momento no esté disponible no detiene la actualización: se conserva y se avisa.
+  - **Respaldos previos (DEC-209, R6):** al terminar bien una actualización se conservan los 3 últimos respaldos previos; el más reciente nunca se borra. Una actualización fallida no borra ninguno. El volcado `antes-de-recuperar` no es un respaldo previo y no se borra.
 - **Desinstalación:** conserva los datos y el respaldo, salvo que se pida lo contrario de forma explícita.
 
 **No incluye:**
@@ -77,6 +79,7 @@ Parámetros reales, según `refaccionarias-platform/instalador/LEEME.md` (Linux 
 | `--puerto` · `-Puerto` | Puerto HTTPS. 443 por omisión |
 | `--mysql` · `-Mysql` | `instalar` (por omisión) o `existente` |
 | `--carpeta` · `-Carpeta` | `/opt/plataforma` · `C:\Plataforma` |
+| `--confirmo-base-con-datos` · `-ConfirmoBaseConDatos` | Confirmación para instalar sobre datos de esta misma sucursal (§5.1) |
 | `--primera-pc-nombre` · `-PrimeraPcNombre`; `--primera-pc-tipo` · `-PrimeraPcTipo` | PC cuyo código de activación se muestra al final |
 
 Los datos del negocio (organización, empresa, sucursal y administrador) **no se inventan**: se piden como parámetros (BR-CORE-001) y el instalador se los pasa al comando `primera-configuracion` del servidor (DEC-117), que los crea. El asistente de primera configuración de SPEC-CORE-001 se entrega así.
@@ -85,7 +88,7 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 
 - La instalación se niega si el puerto está ocupado, si no hay permisos de administrador o si el sistema no está soportado.
 - El certificado debe incluir el nombre y la IP con los que las PCs abren la aplicación.
-- Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022; **pendiente de construir**, ver §5.1).
+- Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022; DEC-207): ver §5.1.
 - La instalación termina con una comprobación:
   - `GET /core/salud` responde `ok`;
   - el servicio arranca solo después de reiniciar;
@@ -93,19 +96,23 @@ Los datos del negocio (organización, empresa, sucursal y administrador) **no se
 
 ### 5.1 Instalación nueva sobre una base con datos (D-23, DEC-204, SC-022)
 
-La regla está aceptada por el dueño del producto; este texto se aprueba antes de programar. **Pendiente de construir:** hoy el instalador no avisa de datos en la base elegida (`instalador/LEEME.md`).
+Construida en IT-210. Aplica a la **instalación nueva**: la carpeta no tiene una versión instalada ni la configuración guardada de esa misma base y sucursal. La comprobación ocurre antes de crear la base, las cuentas o sus privilegios (en un MySQL existente, antes de crear la carpeta).
 
 | La base elegida | La instalación nueva |
 |---|---|
 | Está vacía | Sigue como hoy |
 | Tiene datos de otra aplicación | Se niega, sin cambiar nada |
 | Tiene datos de otra sucursal | Se niega, sin cambiar nada |
-| Tiene datos de la misma sucursal (mismo código) | Avisa y solo sigue con una confirmación expresa |
+| Tiene datos de la misma sucursal (mismo código e identificador fiscal) | Avisa y solo sigue con una confirmación expresa |
 
-- Nombre propuesto de la confirmación (PD7), por fijar en el plan: `--confirmo-base-con-datos` en Linux y `-ConfirmoBaseConDatos` en Windows. La confirmación no permite saltarse las dos negativas.
-- El plan define cómo se reconoce cada caso y qué pasa si no se puede determinar.
+- Confirmación: `--confirmo-base-con-datos` en Linux y `-ConfirmoBaseConDatos` en Windows. No permite saltarse las dos negativas ni la de no poder comprobar.
+- **Vacía:** no existe o no tiene tablas, vistas, rutinas, eventos ni disparadores.
+- **Otra aplicación:** tiene objetos y le falta el historial de migraciones (`core_migracion`), `core_empresa` o `core_sucursal`.
+- **Misma sucursal:** `core_sucursal` contiene el código dado en una empresa con el identificador fiscal dado (se exigen los dos, sin distinguir mayúsculas). Si no, es otra sucursal; también lo es la estructura sin ninguna sucursal, salvo que sea el resto de una instalación de la misma carpeta sobre esa base.
+- **No se puede determinar** (error de conexión, o una cuenta sin `SELECT`, `EXECUTE`, `EVENT` y `TRIGGER` sobre la base): se niega sin cambiar nada. En un MySQL existente se comprueba con la cuenta administradora o, si ya está en `secretos/`, con la de migrar.
+- **Configuración guardada:** `configuracion/parametros-instalacion.env` se escribe antes de migrar, así que repetir una instalación limpia que falló a medias, o reinstalar tras desinstalar con la misma base y sucursal, no pide confirmación.
+- Si la sucursal ya está en la base, se conserva su organización: no se crea una segunda aunque se dé otro nombre.
 - La actualización y la reinstalación de una instalación existente (§2) no cambian.
-- **Mientras no esté construido, con un cliente se usa el MySQL que pone el instalador.**
 
 ## 6. Seguridad
 
@@ -119,7 +126,8 @@ La regla está aceptada por el dueño del producto; este texto se aprueba antes 
 - **Instalación limpia y reinstalación idempotente en Linux:** en un contenedor de la CI.
 - **Instalación en Windows:** en un ejecutor `windows-latest` de la CI, con el servicio y HTTPS.
 - **Actualización con datos:** respaldo, migración y verificación.
-- **Base con datos (pendiente de construir):** en Linux y en Windows, los cuatro casos de §5.1; en las negativas, la base queda sin cambios.
+- **Puerto, opciones de respaldo y retención (DEC-209):** actualizar omitiéndolos los conserva; sin poder leerlos se detiene sin cambios; quedan 3 respaldos previos y el recién hecho nunca se borra.
+- **Base con datos:** en Linux y en Windows, los cuatro casos de §5.1, el de no poder comprobar y los de repetición; en las negativas, las bases y las cuentas quedan sin cambios.
 - **Confianza:** una petición HTTPS con el certificado de la autoridad local responde sin advertencia.
 
 ## 8. Plan técnico
