@@ -78,3 +78,86 @@ export const ABONO = {
   creadoEn: '2026-12-02T10:00:00-06:00',
   version: 7,
 };
+
+/** Un documento por cobrar que viene de un saldo inicial (SPEC-FIN-001 §14.4): sin venta, con la referencia anterior. */
+export const DOC_SI = {
+  ...DOC_1,
+  id: 'dc-9',
+  documentoVentaId: null,
+  folio: 'ANT-0001',
+  origen: 'saldoInicial',
+  referenciaAnterior: 'ANT-0001',
+  cargaId: 'ca-1',
+  partidaId: 'pa-1',
+};
+
+export const CLIENTE_DE_CARGA = {
+  terceroId: 't-1',
+  nombre: 'Cliente de prueba',
+  clave: 'EXT-1',
+  partidasCargo: 2,
+  porCobrar: 800.3,
+  vencido: 500.1,
+  aFavor: 50.2,
+  limite: 100,
+  excedido: true,
+  advertencias: ['excede_limite', 'vencido'],
+};
+
+export const PARTIDA_CARGO = {
+  id: 'pa-1',
+  fila: 2,
+  terceroId: 't-1',
+  tipo: 'cargo',
+  referencia: 'ANT-0001',
+  importe: 500.1,
+  saldoActual: 500.1,
+  revertida: false,
+  documentoPorCobrarId: 'dc-9',
+};
+export const PARTIDA_FAVOR = {
+  id: 'pa-2',
+  fila: 3,
+  terceroId: 't-1',
+  tipo: 'favor',
+  referencia: 'ANT-0002',
+  importe: 50.2,
+  saldoActual: 0,
+  revertida: true,
+  saldoFavorId: 'sf-9',
+};
+
+/** Una carga con importes inventados. */
+export const CARGA = {
+  id: 'ca-1',
+  estado: 'simulada',
+  nombreArchivo: 'saldos.csv',
+  fechaCorte: '2026-11-30',
+  huella: 'h-sim-1',
+  totalFilas: 3,
+  filasCorrectas: 3,
+  filasConError: 0,
+  filasConAdvertencia: 1,
+  partidasCargo: 2,
+  importePorCobrar: 800.3,
+  partidasFavor: 1,
+  importeAFavor: 50.2,
+  clientes: 1,
+  resumenPorCliente: [CLIENTE_DE_CARGA],
+  partidas: [PARTIDA_CARGO, PARTIDA_FAVOR],
+  errores: [] as object[],
+  advertencias: [
+    { fila: 2, columna: 'vence', codigo: 'vencido', mensaje: 'El documento ya venció.' },
+  ],
+  creadoPor: { id: 'u-1', nombre: 'Usuaria de prueba' },
+  creadoEn: '2026-12-02T10:00:00-06:00',
+  version: 3,
+};
+
+export const MOTIVO_DE_SALDO = {
+  id: 'mo-1',
+  clave: 'M1',
+  descripcion: 'Motivo de prueba',
+  activo: true,
+  tipo: 'reversaSaldoInicial',
+};

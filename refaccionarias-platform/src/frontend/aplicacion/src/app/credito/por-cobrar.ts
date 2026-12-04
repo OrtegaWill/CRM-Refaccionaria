@@ -14,7 +14,7 @@ import { Insignia } from '@ui';
 import { ColumnaTabla, OpcionSelector, Segmentado, Selector } from '@ui/pesados';
 import { SelectorTercero } from '../compras/selector-tercero';
 import { ListaInv } from '../inventarios/lista-inv';
-import { ETIQUETA_DE_DOCUMENTO, diasVencidos, importeFin } from './comun-fin';
+import { ETIQUETA_DE_DOCUMENTO, diasVencidos, importeFin, marcaDeSaldoInicial } from './comun-fin';
 import { PERMISOS_FIN } from './permisos';
 
 const ESTADOS: OpcionSelector[] = [
@@ -97,6 +97,7 @@ export class PorCobrar {
     viewChild<TemplateRef<{ $implicit: DocumentoPorCobrar }>>('celdaEstado');
   protected readonly columnas = computed<ColumnaTabla<DocumentoPorCobrar>[]>(() => [
     { clave: 'folio', encabezado: 'Folio', tipo: 'codigo', valor: (d) => d.folio },
+    { clave: 'origen', encabezado: 'Origen', valor: (d) => marcaDeSaldoInicial(d) },
     { clave: 'fecha', encabezado: 'Fecha', valor: (d) => d.fechaDocumento.slice(0, 10) },
     { clave: 'vence', encabezado: 'Vence', valor: (d) => d.vence.slice(0, 10) },
     { clave: 'importe', encabezado: 'Importe', tipo: 'cifra', valor: (d) => importeFin(d.importe) },

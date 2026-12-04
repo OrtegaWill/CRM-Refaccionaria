@@ -1,5 +1,11 @@
-import type { EstadoDeDocumento, TipoDeMovimiento } from '@nucleo/finanzas';
+import { HttpClient } from '@angular/common/http';
+import { Injectable, inject } from '@angular/core';
+import type { Pagina } from '@nucleo/administracion/administracion.tipos';
 import { formatearImporte } from '@nucleo/comun/importe';
+import { ResultadoApi, conClave, llamarApi, parametros } from '@nucleo/comun/llamar-api';
+import { ENTORNO } from '@nucleo/configuracion/entorno';
+import { MENSAJES_FIN } from '@nucleo/finanzas';
+import type { EstadoDeDocumento, TipoDeMovimiento } from '@nucleo/finanzas';
 
 /** Utilidades de las pantallas de crédito (IT-038). Los importes se muestran como los dice el servidor: no se recalculan. */
 
@@ -34,3 +40,212 @@ export const MENSAJE_SIN_CREDITO =
 export const TIPO_DE_MOTIVO_REVERSA = 'reversaAbono';
 export const MENSAJE_SIN_MOTIVOS =
   'Todavía no hay motivos de reversa configurados. Pide al administrador que los dé de alta en Administración, Catálogos, Motivos.';
+
+// ---- saldos iniciales de cartera (IT-225; SPEC-FIN-001 §14) ----
+// El contrato vive aquí y no en `@nucleo/finanzas` porque esos archivos no estaban reservados en IT-225.
+
+export const MARCA_DE_SALDO_INICIAL = 'Saldo inicial';
+/** Tipo de motivo del catálogo `motivos` (§14.3). Sin semilla: los motivos los da el negocio (P-SI-7). */
+export const TIPO_DE_MOTIVO_REVERSA_SALDO = 'reversaSaldoInicial';
+export const MENSAJE_SOLO_CSV =
+  'Solo se acepta un archivo .csv. En Excel: Archivo, Guardar como, «CSV UTF-8 (delimitado por comas)».';
+
+/** Los campos que §14.4 agrega a documentos por cobrar y a movimientos del estado de cuenta. */
+export interface OrigenDeCartera {
+  readonly origen?: 'venta' | 'saldoInicial';
+  readonly referenciaAnterior?: string | null;
+}
+
+/** «Saldo inicial · REF» si la partida viene del sistema anterior; vacío en lo demás. */
+export function marcaDeSaldoInicial(x: object, referencia?: string | null): string {
+  const o = x as OrigenDeCartera;
+  if (o.origen !== 'saldoInicial') return '';
+  const r = o.referenciaAnterior ?? referencia;
+  return r ? `${MARCA_DE_SALDO_INICIAL} · ${r}` : MARCA_DE_SALDO_INICIAL;
+}
+
+export type EstadoDeCarga = 'simulada' | 'aplicada' | 'fallida' | 'revertida';
+
+export const ETIQUETA_DE_CARGA: Readonly<Record<EstadoDeCarga, string>> = {
+  simulada: 'Simulada',
+  aplicada: 'Aplicada',
+  fallida: 'Fallida',
+  revertida: 'Revertida',
+};
+
+/** Las advertencias de R16, en palabras. Una que no esté aquí se muestra como la mande el servidor. */
+export const ETIQUETA_DE_ADVERTENCIA: Readonly<Record<string, string>> = {
+  sin_linea: 'Sin línea de crédito',
+  excede_limite: 'Excede su límite',
+  vencido: 'Con saldo vencido',
+  cliente_inactivo: 'Cliente inactivo o bloqueado',
+  cliente_con_movimientos: 'Ya tiene movimientos en este sistema',
+};
+
+export interface ErrorDeFila {
+  readonly fila: number;
+  readonly columna?: string | null;
+  readonly codigo: string;
+  readonly mensaje: string;
+}
+
+export interface ResumenDeCliente {
+  readonly terceroId: string;
+  readonly nombre: string;
+  readonly clave: string;
+  readonly partidasCargo: number;
+  readonly porCobrar: number;
+  readonly vencido: number;
+  readonly aFavor: number;
+  readonly limite?: number | null;
+  readonly excedido: boolean;
+  readonly advertencias: readonly string[];
+}
+
+export interface PartidaDeSaldoInicial {
+  readonly id: string;
+  readonly fila: number;
+  readonly terceroId: string;
+  readonly tipo: 'cargo' | 'favor';
+  readonly referencia: string;
+  readonly importe: number;
+  readonly saldoActual: number;
+  readonly revertida: boolean;
+}
+
+/** El objeto carga de §14.4. La lista no trae `resumenPorCliente`, `partidas`, `errores` ni `advertencias`. */
+export interface CargaDeSaldos {
+  readonly id: string;
+  readonly estado: EstadoDeCarga;
+  readonly nombreArchivo: string;
+  readonly fechaCorte: string;
+  readonly huella?: string | null;
+  readonly totalFilas: number;
+  readonly filasCorrectas: number;
+  readonly filasConError: number;
+  readonly filasConAdvertencia: number;
+  readonly partidasCargo: number;
+  readonly importePorCobrar: number;
+  readonly partidasFavor: number;
+  readonly importeAFavor: number;
+  readonly clientes: number;
+  readonly resumenPorCliente?: readonly ResumenDeCliente[];
+  readonly partidas?: readonly PartidaDeSaldoInicial[];
+  readonly errores?: readonly ErrorDeFila[];
+  readonly advertencias?: readonly ErrorDeFila[];
+  readonly creadoPor: { readonly id: string; readonly nombre: string };
+  readonly creadoEn: string;
+  readonly reversa?: { readonly revertidaEn: string } | null;
+  readonly acciones?: readonly string[] | null;
+  readonly version: number;
+}
+
+export interface EnvioDeSaldos {
+  readonly archivo: File;
+  readonly fechaCorte: string;
+  /** Solo al aplicar: la huella de la simulación y los totales de control que escribió la persona (R10, R11). */
+  readonly aplicar?: {
+    readonly huella: string;
+    readonly totalPorCobrar: string;
+    readonly totalAFavor: string;
+    readonly partidasCargo?: string;
+    readonly partidasFavor?: string;
+  };
+}
+
+export interface ReversaDeSaldoPeticion {
+  readonly operacionId: string;
+  readonly motivoId: string;
+  readonly version: number;
+}
+
+export const MENSAJES_SALDO_INICIAL: Readonly<Record<string, string>> = {
+  ...MENSAJES_FIN,
+  'fin.saldo_inicial.transicion_invalida':
+    'Eso ya no se puede revertir: la carga no está aplicada o la partida ya estaba revertida.',
+  'fin.saldo_inicial.operacion_repetida': 'Esa reversa ya estaba registrada.',
+  'fin.saldo_inicial.archivo_no_valido':
+    'El archivo no es válido: revisa el formato, los encabezados y las columnas.',
+  'fin.saldo_inicial.archivo_demasiado_grande':
+    'El archivo es demasiado grande: hasta 5,000 filas y 5 MB. Divídelo en varios.',
+  'fin.saldo_inicial.simulacion_requerida': 'Antes de aplicar hay que simular este archivo.',
+  'fin.saldo_inicial.simulacion_obsoleta':
+    'La simulación ya no sirve para este archivo y esta fecha de corte. Simula otra vez.',
+  'fin.saldo_inicial.totales_requeridos': 'Escribe los totales de control del sistema anterior.',
+  'fin.saldo_inicial.totales_no_cuadran':
+    'Los totales de control no coinciden con la suma del archivo. No se escribió nada.',
+  'fin.saldo_inicial.con_errores':
+    'El archivo tiene filas con error. No se escribió ninguna partida.',
+  'fin.saldo_inicial.con_aplicaciones':
+    'Ya se aplicó algo sobre estos saldos. Primero revierte esos abonos o aplicaciones.',
+  'fin.saldo_inicial.fecha_corte_no_valida': 'La fecha de corte no puede ser posterior a hoy.',
+};
+
+/** Cliente de las rutas de §14.4. No hay `PUT`, `PATCH` ni `DELETE`: se corrige con una reversa (R9). */
+@Injectable({ providedIn: 'root' })
+export class SaldosInicialesServicio {
+  private readonly http = inject(HttpClient);
+  private readonly entorno = inject(ENTORNO);
+
+  private get base(): string {
+    return `${this.entorno.urlApi}/fin/saldos-iniciales`;
+  }
+
+  private llamar<T>(p: Parameters<typeof llamarApi<T>>[0]): Promise<ResultadoApi<T>> {
+    return llamarApi(p, MENSAJES_SALDO_INICIAL);
+  }
+
+  plantilla(): Promise<ResultadoApi<Blob>> {
+    return this.llamar(this.http.get(`${this.base}/plantilla`, { responseType: 'blob' }));
+  }
+
+  /** Sin `aplicar` simula; con él aplica. `simular` viaja siempre: no tiene valor por omisión. */
+  cargar(d: EnvioDeSaldos, clave: string): Promise<ResultadoApi<CargaDeSaldos>> {
+    const f = new FormData();
+    f.set('archivo', d.archivo);
+    f.set('simular', d.aplicar ? 'false' : 'true');
+    f.set('fechaCorte', d.fechaCorte);
+    const a = d.aplicar;
+    if (a) {
+      f.set('huella', a.huella);
+      f.set('totalPorCobrarEsperado', a.totalPorCobrar);
+      f.set('totalAFavorEsperado', a.totalAFavor);
+      if (a.partidasCargo) f.set('partidasCargoEsperadas', a.partidasCargo);
+      if (a.partidasFavor) f.set('partidasFavorEsperadas', a.partidasFavor);
+    }
+    return this.llamar(this.http.post<CargaDeSaldos>(this.base, f, conClave(clave)));
+  }
+
+  listar(c: {
+    pagina: number;
+    tamano: number;
+    estado?: string | null;
+    desde?: string | null;
+    hasta?: string | null;
+  }): Promise<ResultadoApi<Pagina<CargaDeSaldos>>> {
+    const params = parametros(c, { estado: c.estado, desde: c.desde, hasta: c.hasta });
+    return this.llamar(this.http.get<Pagina<CargaDeSaldos>>(this.base, { params }));
+  }
+
+  obtener(id: string, pagina: number, tamano: number): Promise<ResultadoApi<CargaDeSaldos>> {
+    const params = parametros({ pagina, tamano });
+    return this.llamar(
+      this.http.get<CargaDeSaldos>(`${this.base}/${encodeURIComponent(id)}`, { params }),
+    );
+  }
+
+  /** El 428 de la reversa lo atiende el interceptor y reenvía con la misma clave. */
+  revertir(
+    destino: { readonly cargaId: string } | { readonly partidaId: string },
+    d: ReversaDeSaldoPeticion,
+    clave: string,
+  ): Promise<ResultadoApi<CargaDeSaldos>> {
+    const ruta =
+      'partidaId' in destino
+        ? `partidas/${encodeURIComponent(destino.partidaId)}`
+        : encodeURIComponent(destino.cargaId);
+    return this.llamar(
+      this.http.post<CargaDeSaldos>(`${this.base}/${ruta}/revertir`, d, conClave(clave)),
+    );
+  }
+}
