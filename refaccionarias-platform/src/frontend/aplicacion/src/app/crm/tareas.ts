@@ -84,13 +84,16 @@ type Vencimiento = 'vencida' | 'hoy' | 'porVencer' | 'todas';
             />
           }
           @if (equipo) {
-            <app-selector-responsable
-              etiqueta="Responsable"
-              marcador="Todas las personas"
-              [valor]="responsableId()"
-              [deshabilitado]="sinResponsable()"
-              (valorChange)="cambiarResponsable($event)"
-            />
+            <!-- Buscar responsables exige registrar (IT-078): quien solo consulta no tiene el selector. -->
+            @if (puedeEscribir()) {
+              <app-selector-responsable
+                etiqueta="Responsable"
+                marcador="Todas las personas"
+                [valor]="responsableId()"
+                [deshabilitado]="sinResponsable()"
+                (valorChange)="cambiarResponsable($event)"
+              />
+            }
             <label class="casilla-fila">
               <input
                 class="casilla"

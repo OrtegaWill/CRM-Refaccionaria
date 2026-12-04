@@ -239,7 +239,7 @@ export class Cotizaciones {
   private readonly celdaAcciones =
     viewChild<TemplateRef<{ $implicit: FilaDeSeguimiento }>>('celdaAcciones');
   protected readonly columnas = computed<ColumnaTabla<FilaDeSeguimiento>[]>(() => [
-    { clave: 'folio', encabezado: 'Folio', peso: 2, plantilla: this.celdaFolio() },
+    { clave: 'folio', encabezado: 'Folio', peso: 3, plantilla: this.celdaFolio() },
     { clave: 'cliente', encabezado: 'Cliente', peso: 2, valor: (f) => f.tercero.nombre },
     {
       clave: 'importe',
@@ -253,9 +253,10 @@ export class Cotizaciones {
       tipo: 'codigo',
       valor: (f) => fechaCorta(f.vigenteHasta),
     },
-    { clave: 'ultima', encabezado: 'Último seguimiento', peso: 3, plantilla: this.celdaUltima() },
-    { clave: 'tarea', encabezado: 'Tarea abierta', peso: 3, plantilla: this.celdaTarea() },
-    { clave: 'acciones', encabezado: 'Acciones', peso: 3, plantilla: this.celdaAcciones() },
+    { clave: 'ultima', encabezado: 'Último seguimiento', peso: 2, plantilla: this.celdaUltima() },
+    { clave: 'tarea', encabezado: 'Tarea abierta', peso: 2, plantilla: this.celdaTarea() },
+    // Las dos acciones caben a 1280×720: una cortada se ve pero no se puede pulsar (IT-078).
+    { clave: 'acciones', encabezado: 'Acciones', peso: 5, plantilla: this.celdaAcciones() },
   ]);
   protected readonly claveFila = (f: FilaDeSeguimiento) => f.id;
   private consulta = 0;

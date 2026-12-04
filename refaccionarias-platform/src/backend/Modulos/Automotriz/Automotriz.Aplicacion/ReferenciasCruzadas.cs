@@ -230,11 +230,8 @@ public sealed class AdministrarReferenciasCruzadas(
     /// Serializa las operaciones que agregan o reactivan sustituciones de la empresa: la regla del ciclo mira varias filas y ninguna llave única la protege. El cerrojo
     /// es una fila por empresa que se bloquea hasta confirmar o revertir; quien llega después ve lo que confirmó el primero.
     /// </summary>
-    private async Task TomarCerrojoDeSustitucionesAsync(SesionActual sesion, CancellationToken ct)
-    {
-        _ = await sql.EjecutarAsync("INSERT IGNORE INTO aut_cerrojo (empresa_id, nombre, creado_en) VALUES (@e, 'sustitucion', @ahora)", ct, ("@e", sesion.EmpresaId), ("@ahora", Utiles.Truncar(reloj.Ahora)));
-        _ = await sql.ContarAsync("SELECT COUNT(*) FROM aut_cerrojo WHERE empresa_id = @e AND nombre = 'sustitucion' FOR UPDATE", ct, ("@e", sesion.EmpresaId));
-    }
+    private Task TomarCerrojoDeSustitucionesAsync(SesionActual sesion, CancellationToken ct) =>
+        Cerrojos.TomarAsync(sql, reloj, sesion.EmpresaId, Cerrojos.Sustitucion, ct);
 
     /// <summary>El mismo par y tipo en cualquier estado; en una equivalencia (A, B) es lo mismo que (B, A). Solo dentro de lo que la empresa ve.</summary>
     private async Task<Guid?> BuscarParAsync(Guid empresaId, string tipo, string origen, string destino, CancellationToken ct) =>

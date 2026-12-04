@@ -54,6 +54,8 @@ export async function recorrer({ navegador, siembra: s }) {
       const { ctx, p } = await entrar(navegador, persona.rol, persona);
       const rol = { secciones: [], sinSecciones: false };
       observado.datos.menus[persona.rol] = rol;
+      // El riel se pinta cuando llegan los permisos: sin esperar, la primera persona puede salir «sin secciones» (IT-078).
+      await p.locator('nav.riel a.seccion, [data-sin-secciones]').first().waitFor();
       const etiquetas = (
         await p
           .locator('nav.riel a.seccion')
