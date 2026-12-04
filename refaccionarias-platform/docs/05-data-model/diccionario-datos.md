@@ -1585,6 +1585,22 @@ Restricciones: valores: `tipo IN ('pago', 'reembolso')`.
 | `saldo_restante` | decimal(14,2) | Sí |  |
 | `aplicaciones` | json | Sí |  |
 
+**`pos_anticipo_cobrado`** (`pos/0006`)
+
+| Columna | Tipo | Ob. | Nota |
+|---|---|---|---|
+| `turno_id` | id | Sí |  |
+| `folio` | varchar(50) | Sí |  |
+| `cliente_id` | id | Sí |  |
+| `cliente_nombre` | varchar(200) | Sí |  |
+| `moneda` | varchar(10) | Sí |  |
+| `importe` | decimal(14,2) | Sí |  |
+| `cambio` | decimal(14,2) | No | por omisión 0 |
+| `origen_tipo` | varchar(64) | No | comparación binaria |
+| `origen_id` | id | No |  |
+
+Restricciones: `importe > 0` y `cambio >= 0`; `origen_tipo` y `origen_id` van los dos o ninguno. La llave `id` es el `anticipoId` que genera la terminal. Sin edición ni borrado.
+
 ### FIN
 
 **`fin_verificacion`** (`fin/0001`)
