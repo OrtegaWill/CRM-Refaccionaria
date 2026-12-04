@@ -105,7 +105,7 @@ Elevación, con sombra en dos capas: una de contacto y una difusa.
 | 1366 px o más | Escritorio: mostrador y administración (NFR-USA-03) |
 | 1024 a 1365 px | Escritorio compacto: las columnas se comprimen y el ticket conserva al menos 340 px |
 | 768 a 1023 px | Tablet: diseño propio, no una reducción del de escritorio |
-| Menos de 768 px | Teléfono: solo consulta, escaneo, cotización rápida y aprobación de autorizaciones. No se replica el POS |
+| Menos de 768 px | Teléfono: solo consulta, escaneo, cotización rápida y aprobación de autorizaciones. No se replica el POS. Excepción del taller (E2, DEC-209): recepción, hallazgos, trabajos, calidad y entrega funcionan desde 390 px |
 
 ## 4. Componentes
 
