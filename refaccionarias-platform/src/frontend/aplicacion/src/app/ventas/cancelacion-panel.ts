@@ -14,6 +14,7 @@ import { esMayor } from '@nucleo/comun/decimal';
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { DevolucionesServicio, VentasServicio } from '@nucleo/ventas';
@@ -106,6 +107,9 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
         } @else if (motivos.sinMotivos()) {
           <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
         }
+        @if (op.sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
         <app-aviso-operacion
           que="cancelación"
           [fase]="op.fase()"
@@ -127,6 +131,16 @@ export const TIPO_DE_MOTIVO_CANCELACION = 'cancelacionVenta';
             @if (r.existe === 'desconocido') {
               <button uiBoton type="button" data-consultar-anterior (click)="consultarAnteriores()">
                 Consultar si ya se registró
+              </button>
+            }
+            @if (anticiposEncendidos && r.existe === 'si' && r.pagoIds.length > 0) {
+              <button
+                uiBoton
+                type="button"
+                data-imprimir-recuperado
+                (click)="imprimirReembolso(r.operacionId)"
+              >
+                Imprimir comprobante de reembolso
               </button>
             }
           </ui-aviso>
@@ -221,6 +235,7 @@ export class CancelacionPanel implements OnInit {
     TIPO_DE_MOTIVO_CANCELACION,
   );
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
   protected readonly op = new OperacionDeDinero<Resultado | ResultadoCaja>(
     () => this.sesion.usuario(),
@@ -400,7 +415,11 @@ export class CancelacionPanel implements OnInit {
 
   /** `si`: el servidor sí la registró; se muestra el registro y **no se devuelve de nuevo**. */
   protected async consultar(): Promise<void> {
-    if ((await this.op.consultar()) !== 'si') return;
+    if ((await this.op.consultar()) === 'si') this.mostrarConfirmada();
+  }
+
+  /** Registrada sin la respuesta de su envío: con dinero de caja se ofrece el comprobante antes de cerrar. */
+  private mostrarConfirmada(): void {
     if (this.anticiposEncendidos && this.enviadaConCaja) {
       // Se avisa a la página hasta «Listo»: releer antes quitaría el panel sin ofrecer el comprobante.
       this.confirmada.set(this.cancelacionId);
@@ -431,8 +450,7 @@ export class CancelacionPanel implements OnInit {
     const codigo = r.error.codigo;
     // «Ya estaba registrada»: un envío anterior sí llegó. Es un éxito, nunca una segunda cancelación.
     if (codigo === 'ven.cancelacion.ya_registrada' || codigo === 'pos.pago.ya_registrado') {
-      this.recargar.emit();
-      this.terminar.emit();
+      this.mostrarConfirmada();
       return;
     }
     if (codigo === 'core.version_obsoleta') this.recargar.emit();

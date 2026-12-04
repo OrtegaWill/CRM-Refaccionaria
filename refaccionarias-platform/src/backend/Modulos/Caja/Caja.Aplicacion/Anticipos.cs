@@ -27,7 +27,7 @@ public sealed record AnticipoDeComprobanteDto(
 /// <summary>Copia del anticipo cobrado (<c>pos_anticipo_cobrado</c>): POS no lee las tablas de VEN.</summary>
 public sealed class AnticiposCobrados(ComandosSql sql)
 {
-    public Task<int> GuardarAsync(SesionActual sesion, Guid turnoId, Anticipo anticipo, decimal cambio, DateTimeOffset ahora, CancellationToken ct)
+    public Task<int> GuardarAsync(SesionActual sesion, Guid turnoId, AnticipoRecibido anticipo, OrigenDeDocumento? origen, decimal cambio, DateTimeOffset ahora, CancellationToken ct)
     {
         ArgumentNullException.ThrowIfNull(sesion);
         ArgumentNullException.ThrowIfNull(anticipo);
@@ -37,7 +37,7 @@ public sealed class AnticiposCobrados(ComandosSql sql)
             ct,
             Utiles.Origen(Actor.De(sesion), ahora).Con(
                 ("@id", anticipo.Id), ("@e", sesion.EmpresaId), ("@s", sesion.SucursalId), ("@t", turnoId), ("@fo", anticipo.Folio), ("@cl", anticipo.Cliente.Id), ("@cn", anticipo.Cliente.Nombre),
-                ("@mon", anticipo.Moneda), ("@imp", anticipo.Importe), ("@cam", cambio), ("@ot", anticipo.Origen?.Tipo), ("@oi", anticipo.Origen?.Id)));
+                ("@mon", anticipo.Moneda), ("@imp", anticipo.Importe), ("@cam", cambio), ("@ot", origen?.Tipo), ("@oi", origen?.Id)));
     }
 
     public async Task<AnticipoDeComprobanteDto?> ObtenerAsync(SesionActual sesion, Guid anticipoId, CancellationToken ct)
@@ -140,13 +140,12 @@ public sealed class CobrarAnticipos(IConexionOperacion operacion, IAnticipos ant
                     return Resultado.Fallo<AnticipoCobradoDto>(error);
                 }
 
-                // El nombre del cliente y la moneda con que VEN guardó el anticipo salen de su contrato; se copian al cobrar.
-                var guardado = (await anticipos.ConsultarAsync(cuerpo.ClienteId.Value, origen, ct)).Single(a => a.Id == anticipo.Id);
+                // El nombre del cliente y la moneda con que VEN guardó el anticipo vienen en la respuesta de su contrato; se copian al cobrar.
                 var cambio = reparto.Sum(r => r.Cambio);
-                _ = await copias.GuardarAsync(sesion, turno.Valor.Id, guardado, cambio, Utiles.Truncar(reloj.Ahora), ct);
+                _ = await copias.GuardarAsync(sesion, turno.Valor.Id, anticipo, origen, cambio, Utiles.Truncar(reloj.Ahora), ct);
                 await registro.BitacoraAsync(
                     "pos_anticipo_cobrado", anticipo.Id, "registrar", null,
-                    new Dictionary<string, object?> { ["folio"] = anticipo.Folio, ["turnoId"] = turno.Valor.Id, ["clienteId"] = guardado.Cliente.Id, ["importe"] = anticipo.Importe, ["cambio"] = cambio }, ct);
+                    new Dictionary<string, object?> { ["folio"] = anticipo.Folio, ["turnoId"] = turno.Valor.Id, ["clienteId"] = anticipo.Cliente.Id, ["importe"] = anticipo.Importe, ["cambio"] = cambio }, ct);
 
                 return Resultado.Correcto(
                     new AnticipoCobradoDto(

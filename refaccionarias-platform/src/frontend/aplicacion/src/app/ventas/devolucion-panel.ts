@@ -17,6 +17,7 @@ import { esIgual, esMayor, formatearCantidad, leerDecimal, restar } from '@nucle
 import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte } from '@nucleo/comun/importe';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { DevolucionesServicio, VentasServicio } from '@nucleo/ventas';
@@ -140,6 +141,9 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
         } @else if (motivos.sinMotivos()) {
           <ui-aviso tono="advertencia" data-sin-motivos>{{ sinMotivos }}</ui-aviso>
         }
+        @if (op.sinPestana()) {
+          <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+        }
         <app-aviso-operacion
           que="devolución"
           [fase]="op.fase()"
@@ -163,7 +167,22 @@ export function textoDeAutorizacion(a: AutorizacionPrevista): string {
                 Consultar si ya se registró
               </button>
             }
+            @if (anticiposEncendidos && r.existe === 'si' && r.pagoIds.length > 0) {
+              <button
+                uiBoton
+                type="button"
+                data-imprimir-recuperado
+                (click)="imprimirReembolso(r.operacionId)"
+              >
+                Imprimir comprobante de reembolso
+              </button>
+            }
           </ui-aviso>
+        }
+        @if (leyendoDetalle()) {
+          <p class="texto" role="status" data-leyendo-detalle>
+            Leyendo el detalle de la devolución registrada…
+          </p>
         }
         @if (error(); as e) {
           <ui-aviso tono="peligro" data-error>{{ e.mensaje }}</ui-aviso>
@@ -459,7 +478,11 @@ export class DevolucionPanel implements OnInit {
   protected readonly esIgual0 = (n: number) => esIgual(n, 0);
   protected readonly esMayor0 = (n: number) => esMayor(n, 0);
   protected readonly mayorQueCero = (n: number) => esMayor(n, 0);
-  protected readonly bloqueado = computed(() => this.op.fase() !== 'libre');
+  /** Ya registrada y leyendo su detalle: la captura sigue siendo la de esa devolución y no se puede volver a enviar. */
+  protected readonly leyendoDetalle = signal(false);
+  protected readonly bloqueado = computed(
+    () => this.op.fase() !== 'libre' || this.leyendoDetalle(),
+  );
 
   /** Lo que queda por devolver de una línea según el documento que se leyó; el tope firme lo da el servidor. */
   protected quedaDe(lineaId: string): number {
@@ -546,6 +569,7 @@ export class DevolucionPanel implements OnInit {
     this.motivos.lista().map((m) => ({ valor: m.id, etiqueta: m.descripcion || m.clave })),
   );
 
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly textoOtraPestana = TEXTO_OTRA_PESTANA;
 
   /** Al abrir: lo que el diario dejó sin resolver de este documento se consulta, no se repite. */
@@ -807,6 +831,8 @@ export class DevolucionPanel implements OnInit {
 
   private async mostrarRegistrada(): Promise<void> {
     const id = this.devolucionId;
+    // No se vuelve a liberar: lo que sigue es el resultado, el aviso sin detalle o el cierre del panel.
+    this.leyendoDetalle.set(true);
     const r = await this.api.obtenerDevolucion(id);
     if (this.enviadaConCaja) this.confirmadaConCaja.set(r.ok ? r.valor.id : id);
     if (r.ok) this.resultado.set(r.valor);

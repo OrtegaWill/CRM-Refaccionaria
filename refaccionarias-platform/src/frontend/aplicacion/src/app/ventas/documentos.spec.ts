@@ -1,4 +1,6 @@
 import { TestBed } from '@angular/core/testing';
+import { SesionServicio } from '@nucleo';
+import { anotarOperacionDeDinero } from '@nucleo/ventas';
 import { violacionesAxe } from '@ui/pruebas/axe';
 import {
   asentar,
@@ -62,6 +64,7 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
   afterEach(() => {
     limpiar();
     restaurar();
+    localStorage.clear();
   });
 
   async function montar(p = ['ven.venta.crear', 'pos.cobro.registrar']) {
@@ -107,6 +110,79 @@ describe('Documentos de venta (IT-033; SPEC-VEN-001 §6.1, «Consultar»)', () =
     const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
     expect(q.request.params.get('copia')).toBe('true');
     expect(await violacionesAxe(capa())).toEqual([]);
+  });
+
+  describe('IT-111: reembolso de una venta ya cerrada, tras recargar', () => {
+    const DIARIO = 'ven.diario-de-dinero';
+    const CERRADAS = [
+      ['cancelada', { estado: 'cancelado' }],
+      ['devuelta por completo', { devuelto: { importe: 306.24, total: true } }],
+    ] as const;
+
+    async function abrirCerrada(cambios: object, anotada: boolean) {
+      const ctl = configurar([], {
+        banderas: { venPos: true, devoluciones: true, anticipos: true },
+      });
+      await conSesion(
+        ctl,
+        permisos('ven.venta.crear', 'pos.cobro.registrar', 'ven.venta.cancelar'),
+      );
+      if (anotada) {
+        anotarOperacionDeDinero({
+          usuarioId: TestBed.inject(SesionServicio).usuario()!,
+          tipo: 'cancelacion',
+          clave: 'clave-1',
+          operacionId: 'op-perdida',
+          documentoId: 'doc-1',
+          pagoIds: ['pg-perdido'],
+        });
+      }
+      const f = TestBed.createComponent(Documentos);
+      f.detectChanges();
+      ctl.expectOne(URL).flush(pagina([DOC]));
+      await asentar(f);
+      boton(f.nativeElement as HTMLElement, 'Ver documento A-000123')?.click();
+      await asentar(f);
+      ctl.expectOne(`${VEN}/documentos/doc-1`).flush({ ...DETALLE, saldoPorPagar: 0, ...cambios });
+      await asentar(f);
+      return { f, ctl };
+    }
+    const pulsar = (s: string) => (capa().querySelector(s) as HTMLButtonElement).click();
+
+    for (const [nombre, cambios] of CERRADAS) {
+      it(`BR-VEN-009: venta ${nombre}: abre la vista que imprime, sin cancelar, devolver ni enviar`, async () => {
+        const m = await abrirCerrada(cambios, true);
+        expect(capa().querySelector('[data-cancelar]')).toBeNull();
+        expect(capa().querySelector('[data-devolver]')).toBeNull();
+        pulsar('[data-ver-reembolso]');
+        await asentar(m.f);
+        const q = m.ctl.expectOne(`${POS}/pagos/pg-perdido`);
+        expect(q.request.method).toBe('GET');
+        q.flush({ pagoId: 'pg-perdido' });
+        await asentar(m.f);
+        expect(capa().querySelector('[data-cancelar-venta]')).toBeNull();
+        expect(capa().querySelector('[data-recuperada]')?.textContent).toContain(
+          'sí quedó registrada',
+        );
+        expect(localStorage.getItem(DIARIO)).toBeNull();
+        expect(await violacionesAxe(capa())).toEqual([]);
+        // «Volver» y entrar otra vez no pierde lo recuperado ni vuelve a consultar.
+        pulsar('[data-volver]');
+        await asentar(m.f);
+        pulsar('[data-ver-reembolso]');
+        await asentar(m.f);
+        pulsar('[data-imprimir-recuperado]');
+        await asentar(m.f);
+        const c = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+        expect(c.request.method).toBe('GET');
+        m.ctl.expectNone((r) => r.method !== 'GET');
+      });
+    }
+
+    it('sin nada en el diario no se ofrece la vista', async () => {
+      await abrirCerrada({ estado: 'cancelado' }, false);
+      expect(capa().querySelector('[data-ver-reembolso]')).toBeNull();
+    });
   });
 
   it('sin permiso de consulta lo dice', async () => {

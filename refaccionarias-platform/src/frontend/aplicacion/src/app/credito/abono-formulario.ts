@@ -21,7 +21,8 @@ import type {
   ErrorDeApi,
   Excedente,
 } from '@nucleo/finanzas';
-import { PosServicio, cobrosSinResolver, pestanaLista } from '@nucleo/pos';
+import { PosServicio, cobrosSinResolver } from '@nucleo/pos';
+import { AVISO_SIN_PESTANA, pestanaDisponible } from '@nucleo/comun/operacion-con-diario';
 import type { PagoPeticion } from '@nucleo/pos';
 import { VentasServicio } from '@nucleo/ventas';
 import {
@@ -279,9 +280,11 @@ export class AbonoFormulario {
   protected readonly error = signal<ErrorDeApi | null>(null);
   protected readonly aviso = signal<string | null>(null);
   protected readonly registrado = signal<Abono | null>(null);
+  /** IT-109: sin la marca de la pestaña no se cobra ni se toca el diario. */
+  private readonly sinPestana = signal(false);
   /** Un abono anterior sin confirmar bloquea «Cobrar abono» hasta saber si quedó registrado (sin cobrar dos veces). */
-  protected readonly bloqueado = computed(() =>
-    this.controlador.sinConfirmar().some((x) => x.abono),
+  protected readonly bloqueado = computed(
+    () => this.sinPestana() || this.controlador.sinConfirmar().some((x) => x.abono),
   );
   protected readonly importe = (n: number | null | undefined) =>
     importeFin(n, this.registrado()?.moneda ?? MONEDA_DE_LA_EMPRESA);
@@ -311,7 +314,11 @@ export class AbonoFormulario {
    * consulta; nunca se captura otro con identificadores nuevos mientras no se sepa.
    */
   private async recuperar(): Promise<void> {
-    await pestanaLista();
+    if (!(await pestanaDisponible())) {
+      this.sinPestana.set(true);
+      this.aviso.set(AVISO_SIN_PESTANA);
+      return;
+    }
     const usuario = this.sesion.usuario();
     const e = usuario ? cobrosSinResolver(usuario).find((x) => x.tipo === 'abono') : undefined;
     if (!e) return;

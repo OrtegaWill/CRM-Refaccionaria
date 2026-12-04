@@ -206,6 +206,40 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
     m.ctl.expectNone(REEMBOLSOS);
   });
 
+  for (const codigo of ['pos.pago.ya_registrado', 'ven.cancelacion.ya_registrada'])
+    it(`IT-110: cancelación con ${codigo} ofrece imprimir el reembolso, sin repetirlo`, async () => {
+      const m = await cancelacion([EFECTIVO]);
+      m.ctl.expectOne(REEMBOLSOS).flush({ codigo }, { status: 409, statusText: 'x' });
+      await asentar(m.f);
+      expect(await imprimir(m)).toBe('false');
+      m.ctl.expectNone(REEMBOLSOS);
+    });
+
+  it('IT-110: la cancelación recuperada tras recargar ofrece el reembolso: original y después copia', async () => {
+    const m = await cancelacion([EFECTIVO]);
+    const envio = m.ctl.expectOne(REEMBOLSOS);
+    const pagoId = (envio.request.body as { reembolsos: { pagoId: string }[] }).reembolsos[0]
+      .pagoId;
+    envio.error(new ProgressEvent('error'), sinRespuesta);
+    await asentar(m.f);
+    m.f.destroy();
+    const otro = await m.montar();
+    m.ctl.expectOne(`${POS}/pagos/${pagoId}`).flush({ pagoId });
+    await asentar(otro.f);
+    const nuevo = { ...otro, ctl: m.ctl };
+    const imprimirRecuperado = async () => {
+      await clic(otro.f, '[data-imprimir-recuperado]', otro.el);
+      const q = m.ctl.expectOne((r) => r.url === `${POS}/comprobantes/doc-1`);
+      q.flush({}, { status: 404, statusText: 'x' });
+      await asentar(nuevo.f);
+      await clic(otro.f, '[data-cerrar]', capa());
+      return q.request.params.get('copia');
+    };
+    expect(await imprimirRecuperado()).toBe('false');
+    expect(await imprimirRecuperado()).toBe('true');
+    m.ctl.expectNone(REEMBOLSOS);
+  });
+
   async function devolucion() {
     const ctl = configurar([], BANDERAS);
     await conSesion(ctl, permisos('ven.devolucion.registrar', 'pos.cobro.registrar'));
@@ -246,6 +280,10 @@ describe('IT-102 SPEC-VEN-003 §5.1 T8: lo regresado a anticipos y el comprobant
       await consultarElPago(m);
       const q = m.ctl.expectOne((r) => r.url.startsWith(`${VEN}/devoluciones/`));
       const id = q.request.url.split('/').at(-1);
+      // IT-110: mientras se lee el detalle no se puede capturar ni volver a registrar.
+      expect((m.el.querySelector('[data-registrar]') as HTMLButtonElement).disabled).toBe(true);
+      expect((m.el.querySelector('input[data-devolver]') as HTMLInputElement).disabled).toBe(true);
+      expect(m.el.querySelector('[data-leyendo-detalle]')).not.toBeNull();
       if (conDetalle)
         q.flush({
           id,

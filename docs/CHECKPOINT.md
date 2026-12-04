@@ -42,6 +42,20 @@ Ortega reconfirma DEC-190 en esta sesión (ausente hasta las 9 a.m. del 4). Cont
 
 **4 dic, 1:51 a.m.:** PR 95 abierto con la última tanda de POS (IT-107, 074, 104, 109, 110). PR 94 (factura global) corriendo. Sigue por subir IT-081. Pendiente de POS tras el PR 95: aprobador y demostración.
 
+**4 dic, 2:40 a.m.: PR 95 integrado** (IT-107, 074, 104, 109, 110; DEC-190, Linux y Windows en verde). POS en `main` salvo IT-111 (`a67c6dd9`). PR 94 en Windows. Sigue: subir IT-111 e IT-081; aprobador y demostración de POS.
+
+**4 dic, 3:00 a.m.:** PR 96 abierto (IT-111). PR 94 salió en verde, se puso al día con `main` y corre de nuevo. Aprobador de POS en curso (acta en `/root/wt/APR-pos`); IT-112 (FIS) encadenada sobre IT-092. Por subir: IT-081.
+
+**4 dic, 3:02 a.m.: aprobador de POS: aprobada con condiciones** (`docs/aceptacion/OLA-POS-2026-12-04.md`; demostración 47/47). En atención: C1 (trazabilidad, agente), C2 (llega con PR 94), C3 (CI de `main`), C4 (revisión de IT-104), C7 (PR 96). C5 (equipo real) depende de Ortega. C6: atajos esperan la pregunta 6; `ITurnos` no se construye hasta que tenga consumidor y métodos definidos (propuesta para Ortega). Aceptación final: pendiente de Ortega y del cliente.
+
+**4 dic, 3:06 a.m.: PR 96 integrado** (IT-111; simple, DEC-190). Todo el código de POS está en `main`. C4 y C7 (integración) atendidas; C1 con trazabilidad al día y pruebas en IT-113; C2 llega con PR 94.
+
+**4 dic, 3:12 a.m. aprox.:** PR 97 abierto (IT-081 + IT-113, pruebas de casos de POS; ambas revisadas). PR 94 corriendo. IT-112 en curso.
+
+**4 dic, 3:18 a.m. aprox.:** en curso IT-115 (historial de ventas en la ficha del cliente) e IT-116 (productos por proveedor). Por subir cuando haya turno: IT-112 (tras PR 94) e IT-114 (SDK).
+
+**4 dic, 3:20 a.m. aprox.: PR 94 integrado** (IT-092, factura global, con los contratos de POS y FIS en la especificación: atiende C2). Sigue IT-112. PR 97 corriendo.
+
 ## Relevo a sesión nueva del coordinador (2026-12-03, 9:55 p.m.) — LEER PRIMERO
 
 Sesión nueva abierta **a pedido de Ortega** («Abre sesión nueva del coordinador después de dejar el relevo en el checkpoint»). La anterior (tmux `main`) deja de coordinar y borra sus controles.

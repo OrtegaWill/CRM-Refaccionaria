@@ -12,6 +12,7 @@ import type { EnvioResuelto } from '@nucleo/comun/envio-congelado';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { MENSAJE_COMA, formatearImporte, leerImporte } from '@nucleo/comun/importe';
 import { MONEDA } from '@nucleo/formato/formato';
+import { AVISO_SIN_PESTANA_AL_COMPROBAR } from '@nucleo/comun/operacion-con-diario';
 import { PosServicio } from '@nucleo/pos';
 import type { FormaDePago } from '@nucleo/pos';
 import { AnticiposServicio, DevolucionesServicio, MENSAJES_ANTICIPO } from '@nucleo/ventas';
@@ -81,11 +82,24 @@ const SE_RELEE = new Set([
           }
         </ui-aviso>
       }
+      @if (op.sinPestana()) {
+        <ui-aviso tono="peligro" data-sin-pestana>{{ avisoSinPestana }}</ui-aviso>
+      }
       @for (r of op.recuperadas(); track r.operacionId) {
         <ui-aviso tono="advertencia" data-recuperada>
           @switch (r.existe) {
             @case ('si') {
               Una devolución anterior sin confirmar sí quedó registrada. No la repitas.
+              @if (puedeCaja() && r.pagoIds.length > 0) {
+                <button
+                  uiBoton
+                  type="button"
+                  data-imprimir-recuperado
+                  (click)="imprimirRecuperado(r.operacionId)"
+                >
+                  Imprimir comprobante de reembolso
+                </button>
+              }
             }
             @case ('no') {
               Una devolución anterior sin confirmar no quedó registrada.
@@ -251,6 +265,7 @@ export class AnticipoDetalle {
     () => this.sesion.usuario(),
     (d) => this.consultaDeRegistro(d),
   );
+  protected readonly avisoSinPestana = AVISO_SIN_PESTANA_AL_COMPROBAR;
   protected readonly motivos = new MotivosDeVenta((t) => this.dev.listarMotivos(t), TIPO_DE_MOTIVO);
   protected readonly sinMotivos = MENSAJE_SIN_MOTIVOS;
   protected readonly esMayor = esMayor;
@@ -287,6 +302,15 @@ export class AnticipoDetalle {
   protected imprimirReembolso(): void {
     const copia = !this.reembolsoNuevo() || this.reembolsoImpreso;
     this.reembolsoImpreso = true;
+    abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
+  }
+
+  private readonly recuperadosImpresos = new Set<string>();
+
+  /** Lo recuperado tras recargar nunca se pudo imprimir: la primera impresión no es copia. */
+  protected imprimirRecuperado(operacion: string): void {
+    const copia = this.recuperadosImpresos.has(operacion);
+    this.recuperadosImpresos.add(operacion);
     abrirComprobante(this.superposicion, this.datos.anticipoId, copia, 'reembolso');
   }
 

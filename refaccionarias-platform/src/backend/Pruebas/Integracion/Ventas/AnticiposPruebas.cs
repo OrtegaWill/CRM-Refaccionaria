@@ -115,6 +115,7 @@ public sealed class AnticiposPruebas(MySqlDesechable mysql) : PruebaDeIntegracio
         var recibido = await RecibirAsync(w, anticipo, cliente, 417.63m);
         Assert.True(recibido.EsCorrecto, recibido.Error?.Codigo);
         Assert.Equal((417.63m, 417.63m), (recibido.Valor.Importe, recibido.Valor.Saldo));
+        Assert.Equal((Guid.Parse(cliente), "Cliente con anticipo", "USD"), (recibido.Valor.Cliente.Id, recibido.Valor.Cliente.Nombre, recibido.Valor.Moneda));
         Assert.Equal(1, await w.M.E.ContarAsync("syn_bandeja_salida", "tipo = 'ven.anticipo.recibido'"));
         var repetido = await RecibirAsync(w, anticipo, cliente, 417.63m);
         Assert.Equal("ven.anticipo.ya_registrado", repetido.Error?.Codigo);

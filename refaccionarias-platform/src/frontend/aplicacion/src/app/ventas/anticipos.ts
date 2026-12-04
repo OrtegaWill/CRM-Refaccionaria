@@ -12,7 +12,8 @@ import { SesionServicio, tienePermiso } from '@nucleo';
 import { uuidV7 } from '@nucleo/comun/identificadores';
 import { formatearImporte } from '@nucleo/comun/importe';
 import { MONEDA } from '@nucleo/formato/formato';
-import { PosServicio, anticiposSinResolver, cobrosPendientesDe, pestanaLista } from '@nucleo/pos';
+import { PosServicio, anticiposSinResolver, cobrosPendientesDe } from '@nucleo/pos';
+import { AVISO_SIN_PESTANA, pestanaDisponible } from '@nucleo/comun/operacion-con-diario';
 import { AnticiposServicio, VentasServicio } from '@nucleo/ventas';
 import type { Anticipo } from '@nucleo/ventas';
 import { Aviso, Boton, Campo, SuperposicionServicio } from '@ui';
@@ -108,6 +109,9 @@ export class Anticipos {
     this.api,
   );
 
+  /** IT-109: sin la marca de la pestaña no se recibe dinero ni se toca el diario. */
+  private sinPestana = false;
+
   private tiene(p: string): boolean {
     return tienePermiso(this.sesion.permisos(), p);
   }
@@ -162,7 +166,11 @@ export class Anticipos {
   private async recuperar(): Promise<void> {
     const usuario = this.sesion.usuario();
     if (usuario === null) return;
-    await pestanaLista();
+    if (!(await pestanaDisponible())) {
+      this.sinPestana = true;
+      this.aviso.set(AVISO_SIN_PESTANA);
+      return;
+    }
     for (const e of anticiposSinResolver(usuario)) {
       await this.controlador.recuperar(e);
       if (this.controlador.fase() === 'registrado') {
@@ -198,6 +206,10 @@ export class Anticipos {
   }
 
   protected recibir(): void {
+    if (this.sinPestana) {
+      this.aviso.set(AVISO_SIN_PESTANA);
+      return;
+    }
     if (this.haySinConfirmar()) {
       this.aviso.set(SIN_CONFIRMAR);
       return;
