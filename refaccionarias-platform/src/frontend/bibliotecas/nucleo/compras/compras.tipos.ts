@@ -236,3 +236,45 @@ export interface ConsultaDeCostos {
   readonly desde?: string | null;
   readonly hasta?: string | null;
 }
+
+// ---- productos por proveedor (FR-COM-001; son de la empresa) ----
+
+export interface ProductoProveedor {
+  readonly id: string;
+  readonly proveedorId: string;
+  readonly proveedor: Persona;
+  readonly conceptoId: string;
+  /** `codigo` y `nombre` son los del concepto de CAT. */
+  readonly codigo: string;
+  readonly nombre: string;
+  readonly codigoProveedor?: string | null;
+  readonly esPrincipal: boolean;
+  readonly activo: boolean;
+  /** Se omite sin `cat.costo.consultar`, y cuando ese proveedor no tiene recepciones. */
+  readonly ultimoCosto?: number;
+  readonly version: number;
+}
+
+export interface ConsultaDeProductosProveedor {
+  readonly pagina: number;
+  readonly tamano: number;
+  readonly proveedorId?: string | null;
+  readonly conceptoId?: string | null;
+  readonly q?: string | null;
+  readonly activo?: boolean | null;
+}
+
+export interface DatosDeProductoProveedorNuevo {
+  readonly proveedorId: string;
+  readonly conceptoId: string;
+  readonly codigoProveedor?: string;
+  readonly esPrincipal?: boolean;
+}
+
+/** Solo lo que cambió, con `version`. Vaciar el código va como `null`. */
+export interface CambioDeProductoProveedor {
+  readonly codigoProveedor?: string | null;
+  readonly esPrincipal?: boolean;
+  readonly activo?: boolean;
+  readonly version: number;
+}
