@@ -62,7 +62,16 @@ public sealed class PaqueteSinSimuladorPruebas : IDisposable
             RedirectStandardOutput = true,
             RedirectStandardError = true,
             UseShellExecute = false,
+
+            // El SDK se elige por el directorio de trabajo: aquí rige el global.json del servidor, se invoque `dotnet test` desde donde se invoque.
+            WorkingDirectory = Path.Combine(RaizDelRepositorio.Raiz(), "src", "backend"),
         };
+
+        // `dotnet test` deja en el entorno las rutas de MSBuild de su propio SDK; heredadas, el hijo mezclaría los destinos de ese SDK con el suyo (MSB4216, MSB4027).
+        foreach (var variable in inicio.Environment.Keys.Where(EsDelSdkDelPadre).ToList())
+        {
+            inicio.Environment.Remove(variable);
+        }
 
         // Sin nodos ni servidores de compilación que sobrevivan: heredarían la salida redirigida.
         inicio.Environment["MSBUILDDISABLENODEREUSE"] = "1";
@@ -109,6 +118,11 @@ public sealed class PaqueteSinSimuladorPruebas : IDisposable
             return (codigo, texto.ToString());
         }
     }
+
+    private static bool EsDelSdkDelPadre(string variable) =>
+        variable.StartsWith("MSBuild", StringComparison.OrdinalIgnoreCase)
+        || variable.StartsWith("DOTNET_MSBUILD_SDK_RESOLVER_", StringComparison.OrdinalIgnoreCase)
+        || variable.Equals("DOTNET_HOST_PATH", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>Copia por trozos, para conservar lo escrito aunque la tubería nunca se cierre.</summary>
     private static async Task Copiar(StreamReader origen, StringBuilder destino)
